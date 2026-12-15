@@ -440,4 +440,33 @@ function writeManifest(m) {
   fs.writeFileSync(manifestPath(), JSON.stringify(m, null, 2) + '\n');
 }
 
-module.exports = { ROOT, SW, DISPATCH, MANIFEST, BUNDLE, SERVEUR_BUNDLE, serveurBundles, serveurBundleParts, serveurImports, HOTEL_BUNDLE, hotelBundleParts, hotelImporters, hotelImports, read, exists, sha, shellDocs, fontPages, resetFontPages, cssFiles, cssRefs, cssReferences, dispatchRevs, scan, referenceFiles, readManifest, buildManifest, writeManifest };
+/* Les empreintes que le service worker vérifie (kiwi-sw.js › SUMS, 15 déc.
+   2026) : pour chaque asset du manifeste, « estampille sha ». Le SW ne garde
+   jamais un fichier estampillé dont le contenu ne donne pas ce sha : juste
+   après un déploiement, Cloudflare peut servir l'ancien fichier sous la
+   nouvelle adresse (Santos Rabat, caisse vide deux heures). Une ligne par
+   asset, triée : deux sessions qui estampillent des fichiers différents ne se
+   marchent pas dessus au rebase. Clés sans « / » de tête ni « ?v= » : les
+   lectures de la liste SHELL (pwa-shell-test, SW_RE) ne les voient pas. */
+const SUMS_RE = /\/\* SUMS:begin[^]*?SUMS:end \*\//;
+function swSumsBlock(m, swSrc) {
+  /* Seulement les fichiers que le SW précache (sa liste SHELL) : un asset que
+     les caisses ne chargent pas n'a rien à faire nommé dans kiwi-sw.js
+     (ledger-agreement-test lit une mention comme une adoption). */
+  /* Dans l'ordre de SHELL : les lectures qui suivent l'ordre des parties d'une
+     feuille dans kiwi-sw.js (stylesheet-parts-test) le retrouvent ici aussi. */
+  const shell = [...new Set([...String(swSrc || '').matchAll(SW_RE())].map((x) => x[1]))];
+  const rows = shell.filter((a) => a !== SW && m[a]).map((a) => `  ${JSON.stringify(a)}: ${JSON.stringify(m[a].v + ' ' + m[a].sha)}`);
+  return '/* SUMS:begin · généré par tools/bump-stamp.js depuis tools/asset-stamps.json, ne pas éditer à la main */\nvar SUMS = {\n' + rows.join(',\n') + '\n};\n/* SUMS:end */';
+}
+function writeSwSums(m) {
+  const file = path.join(ROOT, SW);
+  if (!fs.existsSync(file)) return false;
+  const src = fs.readFileSync(file, 'utf8');
+  if (!SUMS_RE.test(src)) return false;   // un SW sans bloc (fixtures des tests) : rien à écrire
+  const next = src.replace(SUMS_RE, () => swSumsBlock(m, src));
+  if (next !== src) fs.writeFileSync(file, next);
+  return next !== src;
+}
+
+module.exports = { ROOT, SW, DISPATCH, MANIFEST, BUNDLE, SERVEUR_BUNDLE, serveurBundles, serveurBundleParts, serveurImports, HOTEL_BUNDLE, hotelBundleParts, hotelImporters, hotelImports, read, exists, sha, shellDocs, fontPages, resetFontPages, cssFiles, cssRefs, cssReferences, dispatchRevs, scan, referenceFiles, readManifest, buildManifest, writeManifest, swSumsBlock, writeSwSums, SUMS_RE };

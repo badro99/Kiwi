@@ -6,7 +6,7 @@
   if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) return;
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('/kiwi-sw.js?v=677').then(function (reg) {
+      navigator.serviceWorker.register('/kiwi-sw.js?v=678').then(function (reg) {
         try { reg.update(); } catch (_) {}
         if (window.KiwiPWAUpdate) window.KiwiPWAUpdate.watch(reg);
         /* La caisse se recharge seule sur la nouvelle version quand rien n'est
@@ -26,6 +26,13 @@
     fr.src = '/assets/till-fullscreen-resume.js?v=1';
     fr.defer = true;
     document.head.appendChild(fr);
+    /* La réparation de la caisse (till-repair.js) : fichiers mélangés après
+       un déploiement, elle vide le cache et recharge. Hors du register du SW :
+       elle doit exister même quand le SW ne s'enregistre pas. */
+    var tr = document.createElement('script');
+    tr.src = '/assets/till-repair.js?v=4';
+    tr.defer = true;
+    document.head.appendChild(tr);
   });
   /* Le son Kiwi (kiwi-chime.js) : orderpro-inbox.js le demande à chaque nouvelle
      commande en ligne ; sans lui, son ancien double bip. Chargé d'ici, pas par

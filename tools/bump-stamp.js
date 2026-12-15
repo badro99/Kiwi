@@ -294,8 +294,10 @@ if (SYNC_ONLY) {
   }
 }
 
-S.writeManifest(S.buildManifest());
+const sealed = S.buildManifest();
+S.writeManifest(sealed);
 touched.add(S.MANIFEST);
+if (S.writeSwSums(sealed)) touched.add(S.SW);   // les empreintes que le SW vérifie (kiwi-sw.js › SUMS)
 
 console.log(`\n${bumped} estampille(s) déplacée(s) · ${touched.size} fichier(s) touché(s) :`);
 [...touched].sort().forEach((f) => console.log(`  ${f}`));

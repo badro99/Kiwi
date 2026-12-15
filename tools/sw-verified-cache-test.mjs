@@ -1,0 +1,150 @@
+#!/usr/bin/env node
+/* sw-verified-cache-test · un fichier estampillé n'entre au cache du SW que vérifié.
+ *
+ * 15 déc. 2026, Santos Rabat : juste après un déploiement, Cloudflare a servi
+ * l'ANCIEN pos-boutique/checkout.js sous la NOUVELLE adresse (?v=418). Le SW
+ * l'a gardé pour toujours (une URL estampillée ne se revalide pas), la caisse a
+ * chargé deux versions d'elle-même et s'est ouverte vide deux heures.
+ *
+ * Ce test fait tourner le VRAI kiwi-sw.js dans un bac à sable (cache et réseau
+ * simulés, horloge instantanée) et tient :
+ *   A · SUMS (kiwi-sw.js) = tools/asset-stamps.json, asset par asset ;
+ *   B · une copie fausse au premier essai est redemandée hors cache (&_kiwi=),
+ *       la bonne est servie et rangée sous la vraie adresse ;
+ *   C · toujours fausse : servie pour cette fois, jamais gardée ;
+ *   D · juste du premier coup : un seul appel réseau, gardée ;
+ *   E · une 404 n'est pas une vieille copie : pas de nouvel essai ;
+ *   F · installation : une copie empoisonnée déjà en cache est remplacée, une
+ *       copie juste n'est pas retéléchargée, et chaque fichier de SHELL qui a
+ *       une empreinte se vérifie sur les octets du dépôt ;
+ *   G · un fichier sans empreinte garde l'ancien comportement.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const require = createRequire(import.meta.url);
+const S = require('./stamps.js');
+const ORIGIN = 'https://kiwi-os.com';
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail++; console.log('  ✗ ' + m); } };
+
+const SW_SRC = fs.readFileSync(path.join(ROOT, 'kiwi-sw.js'), 'utf8');
+const manifest = S.readManifest();
+
+/* ── A · SUMS suit le manifeste ─────────────────────────────────────────── */
+const block = SW_SRC.match(S.SUMS_RE);
+ok(!!block, 'kiwi-sw.js porte un bloc SUMS');
+ok(block && block[0] === S.swSumsBlock(manifest, SW_SRC), 'SUMS = tools/asset-stamps.json pour chaque fichier de SHELL (sinon : node tools/bump-stamp.js --sync)');
+ok(!/"assets\/kit\/ledger\.js"/.test(SW_SRC), 'un asset hors SHELL n’est pas nommé dans SUMS');
+
+/* ── le bac à sable ─────────────────────────────────────────────────────── */
+function boot({ cached = {}, net }) {
+  const handlers = {}, store = new Map(), calls = [];
+  const keyOf = (r) => (typeof r === 'string' ? new URL(r, ORIGIN).href : r.url);
+  for (const [k, body] of Object.entries(cached)) store.set(new URL(k, ORIGIN).href, new Response(body));
+  const cache = {
+    match: async (r) => { const h = store.get(keyOf(r)); return h ? h.clone() : undefined; },
+    put: async (r, res) => { store.set(keyOf(r), res.clone()); },
+    add: async (r) => { const res = await ctx.fetch(r); if (res.status === 200) store.set(keyOf(r), res); },
+    delete: async (r) => store.delete(keyOf(r)),
+  };
+  const basic = (res) => { Object.defineProperty(res, 'type', { value: 'basic' }); Object.defineProperty(res, 'redirected', { value: false }); return res; };
+  const ctx = vm.createContext({
+    self: { addEventListener: (t, fn) => { handlers[t] = fn; }, location: { origin: ORIGIN }, skipWaiting() {}, clients: { claim() {} } },
+    caches: { match: cache.match, open: async () => cache, keys: async () => [], delete: async () => true },
+    fetch: async (r) => { const href = keyOf(r); calls.push(href); return basic(await net(new URL(href), calls.length)); },
+    setTimeout: (fn) => { Promise.resolve().then(fn); return 0; },   // horloge instantanée : les attentes du SW ne coûtent rien ici
+    URL, Response, Promise, console, crypto: globalThis.crypto, TextEncoder,
+  });
+  vm.runInContext(SW_SRC, ctx, { filename: 'kiwi-sw.js' });
+  const get = (href) => new Promise((resolve, reject) => {
+    let answered = false;
+    handlers.fetch({
+      request: { method: 'GET', url: new URL(href, ORIGIN).href, mode: 'cors' },
+      waitUntil: () => {},
+      respondWith: (p) => { answered = true; Promise.resolve(p).then((res) => (res ? res.text() : null)).then(resolve, reject); },
+    });
+    if (!answered) resolve('(non intercepté)');
+  });
+  const install = () => new Promise((resolve, reject) => handlers.install({ waitUntil: (p) => Promise.resolve(p).then(resolve, reject) }));
+  const has = async (href) => { const h = store.get(new URL(href, ORIGIN).href); return h ? h.clone().text() : null; };
+  return { get, install, has, calls, store };
+}
+
+/* Un vrai fichier du dépôt, estampillé et présent dans SUMS. */
+const pick = 'assets/pos-boutique/checkout.js';
+const entry = manifest[pick];
+ok(!!entry, `${pick} est dans le manifeste`);
+const URLV = `/${pick}?v=${entry.v}`;
+const GOOD = fs.readFileSync(path.join(ROOT, pick), 'utf8');
+const OLD = GOOD.replace(/\?v=\d+/, '?v=1') + '\n// ancienne version\n';
+
+/* ── B · faux puis juste ────────────────────────────────────────────────── */
+{
+  const w = boot({ net: (u, n) => new Response(u.searchParams.has('_kiwi') ? GOOD : OLD) });
+  const body = await w.get(URLV);
+  ok(body === GOOD, 'B · la copie fausse du premier essai n’est pas servie : la bonne arrive au second');
+  ok(w.calls.length === 2 && /[?&]_kiwi=/.test(w.calls[1]), 'B · le second essai passe hors du cache de bord (&_kiwi=…)');
+  ok((await w.has(URLV)) === GOOD, 'B · rangée sous la vraie adresse, sans le &_kiwi=');
+  ok(![...w.store.keys()].some((k) => k.includes('_kiwi=')), 'B · aucune adresse &_kiwi= dans le cache');
+}
+
+/* ── C · toujours faux ──────────────────────────────────────────────────── */
+{
+  const w = boot({ net: () => new Response(OLD) });
+  const body = await w.get(URLV);
+  ok(body === OLD, 'C · après les essais, la dernière copie est servie pour cette fois');
+  ok(w.calls.length === 3, `C · trois essais en tout (${w.calls.length})`);
+  ok((await w.has(URLV)) === null, 'C · jamais gardée : le prochain chargement redemandera');
+}
+
+/* ── D · juste du premier coup ──────────────────────────────────────────── */
+{
+  const w = boot({ net: () => new Response(GOOD) });
+  ok((await w.get(URLV)) === GOOD && w.calls.length === 1, 'D · un seul appel réseau');
+  ok((await w.has(URLV)) === GOOD, 'D · gardée');
+  const again = await w.get(URLV);
+  ok(again === GOOD && w.calls.length === 1, 'D · ensuite servie du cache, sans réseau');
+}
+
+/* ── E · 404 ────────────────────────────────────────────────────────────── */
+{
+  const w = boot({ net: () => new Response('absent', { status: 404 }) });
+  await w.get(URLV);
+  ok(w.calls.length === 1, 'E · une 404 ne relance pas d’essais');
+  ok((await w.has(URLV)) === null, 'E · une 404 ne se garde pas');
+}
+
+/* ── F · installation ───────────────────────────────────────────────────── */
+{
+  const shell = [...SW_SRC.matchAll(/^\s*'(\/[^']+)'[,;]?/gm)].map((m) => m[1]);
+  ok(shell.includes(URLV), `F · ${URLV} est dans SHELL`);
+  const sure = shell.filter((u) => { const m = u.match(/^\/([^?]+)\?v=(\d+)$/); return m && manifest[m[1]] && manifest[m[1]].v === m[2]; });
+  ok(sure.length > 600, `F · ${sure.length} fichiers de SHELL ont une empreinte`);
+  const repo = (u) => { const f = path.join(ROOT, u.pathname); return fs.existsSync(f) ? new Response(fs.readFileSync(f)) : new Response('absent', { status: 404 }); };
+  const goodNeighbour = sure.find((u) => u !== URLV);
+  const w = boot({
+    cached: { [URLV]: OLD, [goodNeighbour]: fs.readFileSync(path.join(ROOT, goodNeighbour.slice(1).split('?')[0])) },
+    net: (u, n) => (u.pathname === '/' + pick && !u.searchParams.has('_kiwi') ? new Response(OLD) : repo(u)),
+  });
+  await w.install();
+  ok((await w.has(URLV)) === GOOD, 'F · la copie empoisonnée du cache est remplacée par la bonne à l’installation');
+  ok(!w.calls.includes(new URL(goodNeighbour, ORIGIN).href), 'F · une copie juste déjà en cache n’est pas retéléchargée');
+  let bad = 0;
+  for (const u of sure) { const b = await w.has(u); if (b == null) bad++; }
+  ok(bad === 0, `F · chaque fichier de SHELL à empreinte se vérifie et se garde (${sure.length - bad}/${sure.length})`);
+}
+
+/* ── G · sans empreinte ─────────────────────────────────────────────────── */
+{
+  const w = boot({ net: () => new Response('x') });
+  ok((await w.get('/assets/nexiste-pas.js?v=3')) === 'x' && w.calls.length === 1, 'G · un fichier sans empreinte part au réseau une fois, comme avant');
+  ok((await w.has('/assets/nexiste-pas.js?v=3')) === 'x', 'G · et se garde comme avant');
+}
+
+console.log(`\n${fail ? '✗' : '✓'} sw-verified-cache-test · ${pass} passed · ${fail} failed`);
+process.exit(fail ? 1 : 0);

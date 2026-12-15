@@ -1088,8 +1088,8 @@
       pop.textContent = '';
       if (who.role) { const p = document.createElement('p'); p.className = 'k-foot k-ink2'; p.style.margin = '-4px 0 12px'; p.textContent = who.role; pop.appendChild(p); }
       if (tillKitMeAsk) {
-        const p = document.createElement('p'); p.className = 'k-body'; p.style.margin = '0 0 12px'; p.textContent = kkt('till.me.logout_confirm'); pop.appendChild(p);
-        [['logout-go', 'till.me.logout_go', 'danger'], ['logout-back', 'action.back', 'secondary']].forEach(([id, key, v]) => {
+        const p = document.createElement('p'); p.className = 'k-body'; p.style.margin = '0 0 12px'; p.textContent = kkt(tillKitMeAsk === 'repair' ? 'till.me.repair_confirm' : tillKitMeAsk === 'offline' ? 'till.me.repair_offline' : 'till.me.logout_confirm'); pop.appendChild(p);
+        (tillKitMeAsk === 'repair' ? [['repair-go', 'till.me.repair_go', 'primary']] : tillKitMeAsk === 'offline' ? [] : [['logout-go', 'till.me.logout_go', 'danger']]).concat([['logout-back', 'action.back', 'secondary']]).forEach(([id, key, v]) => {
           const b = document.createElement('k-button');
           b.setAttribute('label', kkt(key)); b.setAttribute('variant', v); b.setAttribute('full', ''); b.setAttribute('data-me', id);
           if (id === 'logout-go') b.setAttribute('autofocus', '');
@@ -1102,6 +1102,7 @@
       list.setAttribute('label', who.name ? who.name + (document.documentElement.dir === 'rtl' ? '\u200e' : '') : kkt('till.me.title'));   // LRM: « Othmane N. » kept its dot on the wrong side in Arabic (audit 7)
       const rows = [{ id: 'switch', icon: 'lock', title: kkt('till.me.switch') }];
       if (tillKitLive('#theme-toggle')) rows.push({ id: 'night', icon: 'dark_mode', title: kkt('till.me.night'), trailing: 'switch', checked: tillKitNight() });
+      rows.push({ id: 'repair', icon: 'refresh', title: kkt('till.me.repair') });   // fichiers mélangés après un déploiement : vider le cache et recharger (assets/till-repair.js)
       list.rows = rows;
       list.style.marginBlockEnd = '12px';
       pop.appendChild(list);
@@ -1138,6 +1139,7 @@
           const host = e.composedPath().find((n) => n && n.getAttribute && n.hasAttribute('data-me'));
           const me = host ? host.getAttribute('data-me') : '';
           if (d.action === 'k.list.select' && d.id === 'switch') { e.stopPropagation(); tillKitMePop.removeAttribute('open'); tillKitLockCashier(); return; }
+          if (d.action === 'k.list.select' && d.id === 'repair') { e.stopPropagation(); tillKitMeAsk = 'repair'; tillKitMePaint(); tillKitMePop.place(); return; }
           if (d.action === 'k.list.toggle' && d.id === 'night') { e.stopPropagation(); const b = tillKitLive('#theme-toggle'); if (b && !!(d.value && d.value.checked) !== tillKitNight()) b.click(); return; }
           if (d.action === 'k.segmented.select' && me === 'lang') {
             e.stopPropagation();
@@ -1153,7 +1155,8 @@
           }
           if (d.action !== 'k.button.press') return;
           e.stopPropagation();
-          if (me === 'logout' || me === 'logout-back') { tillKitMeAsk = me === 'logout'; tillKitMePaint(); tillKitMePop.place(); return; }
+          if (me === 'logout' || me === 'logout-back') { tillKitMeAsk = me === 'logout' ? 'logout' : ''; tillKitMePaint(); tillKitMePop.place(); return; }
+          if (me === 'repair-go') { window.dispatchEvent(new CustomEvent('kiwi:till-repair', { detail: { reason: 'menu', auto: false, done: (ok) => { if (!ok) { tillKitMeAsk = 'offline'; tillKitMePaint(); tillKitMePop.place(); } } } })); return; }
           if (me === 'logout-go') {
             tillKitMePop.removeAttribute('open');
             const a = tillKitLive('.quick-actions a[href^="/auth/logout"]');

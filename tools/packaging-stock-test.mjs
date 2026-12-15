@@ -211,10 +211,10 @@ const RULES = {
 
 /* ── 6 · La caisse boutique les sort du catalogue ─────────────────────── */
 {
-  const src = R('assets/pos-boutique.js');
-  ok(/function packOut\(sale, delivery\)/.test(src) && /packOut\(sale, \(parts \|\| \[\]\)\.some\(\(x\) => x && x\.m === 'livraison'\)\)/.test(src),
+  const src = R('assets/pos-boutique.js'), po = R('assets/pos-boutique/pack-out.js');
+  ok(/import \{ packOut \} from '\.\/pos-boutique\/pack-out\.js\?v=\d+'/.test(src) && /packOut\(sale, \(parts \|\| \[\]\)\.some\(\(x\) => x && x\.m === 'livraison'\), \{ demo: IS_DEMO, real: pvReal, pid: canonicalPid/.test(src),
     'the boutique till takes the packaging out with every sale, delivery or not');
-  ok(/r\.all/.test(src.slice(src.indexOf('function packOut'), src.indexOf('function packOut') + 800)) && /'emballage'/.test(src), 'only boutique rules, written as « emballage » movements');
+  ok(/export function packOut\(sale, delivery, o\)/.test(po) && /r\.all/.test(po) && /o\.demo \|\| !o\.real\(\)/.test(po) && /'emballage'/.test(po), 'only boutique rules, real stores only, written as « emballage » movements');
   const ic = R('assets/inventory-consumption.js');
   ok(/pr\.on && !pr\.all/.test(ic), 'the restaurant consumption leaves boutique rules alone');
 }
