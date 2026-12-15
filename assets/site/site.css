@@ -2087,3 +2087,22 @@ html[lang="ar"] .quote-sm p { letter-spacing: 0; line-height: 1.75; }
 .quote-sm footer b { color: var(--text); font-size: 17px; font-weight: 500; }
 .quote-sm footer b::before { content: ""; display: block; width: 28px; height: 2px; margin-block-end: 12px; border-radius: 2px; background: var(--mint); }
 @media (max-width: 720px) { .quotes-more { grid-template-columns: 1fr; } }
+
+/* Tarifs plus serrés (15 déc.) : une carte tient dans l'écran d'un portable,
+ * le texte respire moins et se lit d'un coup d'œil. */
+.tier { gap: 12px; padding-block-end: 22px; }
+.tier--glow { padding-block-start: 22px; }
+.tier h3 { font-size: 20px; }
+.tier .tag { padding: 3px 9px; font-size: 11.5px; }
+.tier .amount b { font-size: 40px; }
+.tier .amount span { font-size: 14px; }
+.tier .button { min-height: 44px; font-size: 15px; }
+.tier .points { gap: 7px; }
+.tier .points li { grid-template-columns: 17px 1fr; gap: 9px; font-size: 14.5px; line-height: 1.42; }
+.tier .points li .ms { width: 16px; height: 16px; margin-block-start: 2px; }
+html[lang="ar"] .tier .points li { line-height: 1.6; }
+.tier details.more summary { min-height: 34px; font-size: 13.5px; }
+.tier details.more .points { margin-block-start: 6px; }
+.tier .fit { padding-block-start: 12px; font-size: 13px; line-height: 1.4; }
+.tier .fit .ms { width: 16px; height: 16px; }
+@media (min-width: 993px) { .tier .tier-cta { gap: 2px; } .tier .tier-cta .form-route { min-height: 30px; font-size: 13px; } }

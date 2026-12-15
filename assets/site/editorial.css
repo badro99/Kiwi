@@ -478,10 +478,39 @@ html[lang="ar"] .ed .ed-guide strong { letter-spacing: 0; line-height: 1.5; font
 @media (min-width: 993px) { .ed .feature-cards > .feature-card:last-child:nth-child(3n + 1) { grid-column: 2; } }
 .ed .feature-card .trade-card { flex: 1; }
 /* Chaque carte bouge : la figure flotte doucement à l'écran, et se rapproche au survol. */
-@keyframes feature-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-.ed .feature-card .fx.is-live .fx-svg { animation: feature-float 6s ease-in-out infinite; }
+@keyframes feature-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+.ed .feature-card .fx.is-live .fx-svg { animation: feature-float 5s ease-in-out infinite; }
+.ed .feature-card:nth-child(3n + 2) .fx.is-live .fx-svg { animation-delay: -1.7s; }
+.ed .feature-card:nth-child(3n) .fx.is-live .fx-svg { animation-delay: -3.4s; }
 .ed .feature-card .thumb .fx-stage { transition: transform .5s cubic-bezier(0.34, 1.45, 0.5, 1); }
-.ed .feature-card .trade-card:hover .thumb .fx-stage { transform: scale(1.035); }
+.ed .feature-card .trade-card:hover .thumb .fx-stage { transform: scale(1.06); }
+.ed .feature-card .trade-card { transition: transform 310ms cubic-bezier(0.34, 1.45, 0.5, 1), border-color 310ms var(--ease); }
+.ed .feature-card .trade-card:hover { transform: translateY(-6px); border-color: var(--mint-line); }
+/* Ce que montre la figure se voit (15 déc.) : sur le hub, le battement passe de
+ * 9 à 6 s, ce qui arrive saute en place, ce qui part s'efface en rapetissant,
+ * la lumière respire franchement, les fils s'épaississent et un reflet balaie
+ * la vignette. La figure arrive en zoom quand elle entre à l'écran.
+ * .is-live n'est jamais posé en mouvement réduit (site.js) : rien ne bouge alors. */
+.ed .feature-card .fx.is-live .fx-stage { animation: feature-enter 900ms cubic-bezier(0.34, 1.45, 0.5, 1) backwards; }
+@keyframes feature-enter { from { opacity: 0; transform: scale(.9) translateY(18px); } }
+.ed .feature-card .fx-svg :is(.k-in, .k-a, .k-b) { transform-box: fill-box; transform-origin: center; }
+.ed .feature-card .fx.is-live :is(.k-in, .k-a, .k-b, .k-flow, .k-drain, .k-out, .k-leave, .k-slide, .k-drop, .k-strike) { animation-duration: 6s; }
+.ed .feature-card .fx.is-live .k-in { animation-name: feature-in; }
+.ed .feature-card .fx.is-live .k-a { animation-name: feature-a; }
+.ed .feature-card .fx.is-live .k-b { animation-name: feature-b; }
+.ed .feature-card .fx.is-live .k-glow { animation: feature-glow 3.2s ease-in-out infinite; }
+.ed .feature-card .fx.is-live .k-ring { animation: feature-ring 2.2s var(--ease) infinite both; }
+.ed .feature-card .fx-svg .k-flow { stroke-width: 3; }
+@keyframes feature-in { 0%, 22% { opacity: 0; transform: translateY(16px) scale(.86); } 32% { opacity: 1; transform: translateY(-3px) scale(1.06); } 38%, 90% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; transform: none; } }
+@keyframes feature-a { 0%, 24% { opacity: 1; transform: none; } 32%, 94% { opacity: 0; transform: scale(.7); } 100% { opacity: 1; transform: none; } }
+@keyframes feature-b { 0%, 26% { opacity: 0; transform: scale(.6); } 34% { opacity: 1; transform: scale(1.14); } 40%, 92% { opacity: 1; transform: none; } 98%, 100% { opacity: 0; transform: none; } }
+@keyframes feature-glow { 0%, 100% { opacity: .3; transform: scale(.82); } 50% { opacity: 1; transform: scale(1.22); } }
+@keyframes feature-ring { 0% { opacity: 0; transform: scale(1); } 8% { opacity: 1; } 60%, 100% { opacity: 0; transform: scale(1.65); } }
+.ed .feature-card .thumb::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(105deg, transparent 38%, rgba(125, 242, 176, .09) 46%, rgba(247, 245, 240, .07) 50%, transparent 58%); transform: translateX(-110%); }
+.ed .feature-card .thumb:has(.fx.is-live)::after { animation: feature-sweep 6s var(--ease) infinite; }
+.ed .feature-card:nth-child(3n + 2) .thumb:has(.fx.is-live)::after { animation-delay: .5s; }
+.ed .feature-card:nth-child(3n) .thumb:has(.fx.is-live)::after { animation-delay: 1s; }
+@keyframes feature-sweep { 0%, 50% { transform: translateX(-110%); } 78%, 100% { transform: translateX(110%); } }
 .ed .feature-card .card-body { display: grid; grid-template-rows: auto 1fr auto; gap: 12px; }
 .ed .feature-card-summary { color: var(--text-soft); font-size: 16px; line-height: 1.55; }
 .ed .feature-card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding-block-start: 14px; border-block-start: 1px solid var(--line); }
@@ -604,6 +633,8 @@ html[lang="ar"] .ed .ed-guide strong { letter-spacing: 0; line-height: 1.5; font
 
 @media (prefers-reduced-motion: reduce) {
   .ed .cover-stage::before { animation: none; }
+  .ed .feature-card .trade-card, .ed .feature-card .thumb .fx-stage { transition: none; }
+  .ed .feature-card .trade-card:hover, .ed .feature-card .trade-card:hover .thumb .fx-stage { transform: none; }
   .ed .toc a::before, .ed .card-go, .ed .ed-guide, .ed .ed-guide-go, .ed--article .faq summary::after, .ed .mobile-toc summary::after { transition: none; }
 }
 
