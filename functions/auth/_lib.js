@@ -1143,7 +1143,9 @@ export async function activeAccountSession(request, env) {
        appel D1 coûte du CPU au Worker. Si elle échoue (table de révocation
        absente, base indisponible), le chemin d'origine décide, avec ses
        propres règles. */
-    let row = null, revocation = null;
+    let row = null;
+    /** @type {{revoked: boolean, unavailable?: boolean}} */
+    let revocation = { revoked: false, unavailable: true }; // fermé tant que rien n'a répondu
     const sid = SID_RE.test(String(session.sid || '')) ? String(session.sid) : '';
     try {
       row = await env.DB.prepare(sid
