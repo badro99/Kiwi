@@ -35,6 +35,7 @@ import { MQ, chargesDocs, marginFor, marginKpis, marginSentence } from './_repor
 import { weekdayName } from './_reports-words.js';
 import { formulasQuery, lineGrossQuery, formulaMenus, buildFormulas } from './_reports-formulas.js';
 import { catalogCosts } from './_reports-costs.js';
+import { moneyOf } from './_reports-money.js';
 
 export const REPORTS = ['summary', 'margin', 'products', 'categories', 'staff', 'payments', 'heatmap', 'channels', 'vat', 'customers', 'sites', 'promotions', 'formulas'];
 const COST_REPORTS = new Set(['summary', 'margin', 'products', 'categories', 'sites']);
@@ -259,6 +260,8 @@ export async function buildReport(env, request, url) {
           data.perSite.forEach((x, i) => Object.assign(x[key], marginKpis(m[pd].perSite[i]) || { cogs: null, costCoverage: null, margin: null, marginPct: null }));
         }
       }
+      /* Où est l'argent : ventes, marchandise, dépenses, stock, dû (_reports-money.js). Le patron seul. */
+      if (showCost) { try { data.money = await moneyOf(env, ctx, data.totals.cur); } catch (_) { data.money = null; } }
     } else if (report === 'margin') {
       if (!showCost) data = { steps: null, prevSteps: null, perSite: [], headline: marginSentence(null, false) };
       else {

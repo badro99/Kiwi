@@ -316,7 +316,7 @@
       kpiTile(L('Remises', 'Discounts', 'التخفيضات'), c.discounts, p.discounts, true, { invert: true }),
       kpiTile(L('Remboursements', 'Refunds', 'المرجوعات'), c.refunds, p.refunds, true, { invert: true, note: c.refundCount ? String(c.refundCount) + ' ' + L('tickets', 'tickets', 'تذاكر') : '' }),
       kpiTile(L('TVA collectée', 'VAT collected', 'الضريبة المحصّلة'), c.vat ? c.vat.vat : null, p.vat ? p.vat.vat : null, true),
-      d.showCost ? kpiTile(L('Marchandises (HT)', 'Goods (excl. VAT)', 'البضائع (دون ضريبة)'), c.cogs, p.cogs, true, { invert: true }) : '',
+      d.showCost ? kpiTile(L('Coût d’achat des ventes (HT)', 'Cost of goods sold (excl. VAT)', 'ثمن شراء المبيعات (دون ضريبة)'), c.cogs, p.cogs, true, { invert: true }) : '',
       d.showCost ? kpiTile(L('Marge réelle', 'Real margin', 'الهامش الحقيقي'), c.margin, p.margin, true, { note: c.marginPct != null ? L(`${pctTxt(c.marginPct)} des ventes HT`, `${pctTxt(c.marginPct)} of sales excl. VAT`, `${pctTxt(c.marginPct)} من المبيعات دون ضريبة`) + (costNote ? ' ' + costNote : '') : '' }) : '',
       kpiTile(L('Tickets', 'Tickets', 'التذاكر'), c.tickets, p.tickets, false),
       kpiTile(L('Panier moyen', 'Average basket', 'متوسط السلة'), c.basket, p.basket, true),
@@ -328,7 +328,7 @@
     return `<div class="rp-kpis">${tiles}</div>
       ${d.hourly ? `<section class="rp-card"><h3>${esc(L('Ventes nettes par heure', 'Net sales by hour', 'المبيعات الصافية حسب الساعة'))}</h3>${hourlyChart(d.hourly, d.peakHour)}</section>`
         : `<section class="rp-card"><h3>${esc(L('Ventes nettes par journée', 'Net sales by business day', 'المبيعات الصافية حسب اليوم'))}</h3>${seriesChart(d.series)}</section>`}
-      ${reconcile(d, true)}${unknownVat}${noDetail}`;
+      ${window.KiwiReportMoney ? window.KiwiReportMoney.render(d) : ''}${reconcile(d, true)}${unknownVat}${noDetail}`;
   }
 
   function table(head, rows, foot) {

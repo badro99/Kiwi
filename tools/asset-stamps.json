@@ -2020,8 +2020,8 @@
     "sha": "cc877e1a51544d40"
   },
   "assets/pages-pro.js": {
-    "v": "2290",
-    "sha": "652ca1c255e00a35"
+    "v": "2291",
+    "sha": "61211a8df641c45a"
   },
   "assets/pages-pro/boutique-promos-returns.js": {
     "v": "32",
@@ -2095,9 +2095,13 @@
     "v": "5",
     "sha": "1646eb134ccbf5c1"
   },
+  "assets/pages-pro/reports-money.js": {
+    "v": "1",
+    "sha": "d8264e41af1f3691"
+  },
   "assets/pages-pro/reports-views.js": {
-    "v": "11",
-    "sha": "3581c2cfa74e281c"
+    "v": "12",
+    "sha": "de5e723bb263edf7"
   },
   "assets/pages-pro/restaurant-stations.js": {
     "v": "3",
@@ -2132,8 +2136,8 @@
     "sha": "0fe0abebc2a1437a"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "569",
-    "sha": "17953ef2739d975b"
+    "v": "570",
+    "sha": "1e79a87223d05e9e"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
