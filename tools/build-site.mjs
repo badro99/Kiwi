@@ -28,6 +28,7 @@ import { SITE_LOCALES, OTHER_HOMES, OTHER_NAMES, HOME, TRADES, COMMERCE, PLAN_IN
 import HOME_COPY from '../content/site/home.mjs';
 import COMMERCE_COPY from '../content/site/commerce.mjs';
 import CHROME from '../content/site/chrome.mjs';
+import { COMPANY, APP_STORE } from '../content/site/company.mjs';
 import { figure } from './site-figures.mjs';
 import { emblem } from './site-emblems.mjs';
 
@@ -322,13 +323,13 @@ export function scripts() {
 
 const ORG = {
   '@type': 'Organization', '@id': `${SITE}/#organization`, name: 'Kiwi', url: `${SITE}/`,
-  logo: `${SITE}/images/kiwi-logo.svg`, email: 'contact@kiwi-os.com', telephone: '+212624495159',
+  logo: `${SITE}/images/kiwi-logo.svg`, ...COMPANY,
 };
 
 function software(locale, id, description, lowPrice) {
   return {
     '@type': 'SoftwareApplication', '@id': `${id}#software`, name: 'Kiwi', applicationCategory: 'BusinessApplication',
-    operatingSystem: 'Web, iPadOS, Android, Windows, macOS', description, inLanguage: CHROME[locale].language,
+    operatingSystem: 'Web, iOS, iPadOS, Android, Windows, macOS', description, inLanguage: CHROME[locale].language,
     publisher: { '@id': ORG['@id'] },
     offers: { '@type': 'AggregateOffer', priceCurrency: 'MAD', lowPrice: String(lowPrice), highPrice: String(prices[3].monthly), offerCount: 4 },
   };
@@ -465,7 +466,6 @@ function statementScreens(locale, text) {
  * trois promesses, et une fiche d'exemple (aucun commerce inventé). La figure
  * reprend le dessin des fiches de functions/api/_directory-page.js. */
 const DIRECTORY_HOME = { fr: '/fr/annuaire/', en: '/en/directory/', ar: '/ar/annuaire/' };
-const APP_STORE = 'https://apps.apple.com/ma/app/kiwi-pro/id6807952061';
 const DIRECTORY_ADD = { fr: '/fr/annuaire/ajouter/', en: '/en/directory/add/', ar: '/ar/annuaire/ajouter/' };
 function directoryIntro(locale, d) {
   const x = d.sample;

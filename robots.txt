@@ -15,6 +15,24 @@ Disallow: /booking
 Disallow: /OrderPro
 Disallow: /printer
 Disallow: /comptable
+# Le logiciel lui-même (caisse, tableau de bord, applis de l'équipe, API) :
+# rien à indexer, et rien que les robots doivent lire. Le site vitrine reste ouvert.
+Disallow: /dashboard
+Disallow: /kiwi-caisse
+Disallow: /kiwi-serveur
+Disallow: /kiwi-cuisine
+Disallow: /kiwi-order
+Disallow: /kiwi-report
+Disallow: /kiwi-health
+Disallow: /kiwi-admin
+Disallow: /order-tv
+Disallow: /tickets
+Disallow: /reset
+Disallow: /agent-access
+Disallow: /agent-connect
+Disallow: /origin-move
+Disallow: /api/
+Disallow: /auth/
 
 Host: https://kiwi-os.com
 Sitemap: https://kiwi-os.com/sitemap.xml

@@ -2,6 +2,7 @@
 
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import { COMPANY, APP_STORE, INSTAGRAM } from '../content/site/company.mjs';
 import path from 'node:path';
 
 import {
@@ -466,7 +467,7 @@ const organization = (locale) => ({
   url: absolute(`/${locale}/`),
   logo: { '@type': 'ImageObject', url: absolute('/images/kiwi-logo.svg') },
   description: UI[locale].orgDescription,
-  areaServed: { '@type': 'Country', name: 'Morocco' },
+  ...COMPANY,
   knowsAbout: CATEGORIES.map((category) => category.labels[locale]),
 });
 
@@ -786,6 +787,16 @@ function renderLlms() {
 > Kiwi is point-of-sale (POS) and management software for businesses in Morocco: restaurants and cafés, clothing boutiques, grocery stores, home and décor shops, hotels and riads, and dry cleaners. The till keeps selling without internet, and the software works in French, Arabic and English. ${pricing.body}
 
 Kiwi also runs Kiwi Commerce, an ecommerce website service for Morocco: the Kiwi team builds and hosts the merchant's online store, linked to the Kiwi stock, with orders landing on the till and in the dashboard, cash on delivery and Ozon Express shipping. It serves shops with or without the Kiwi till, online-only sellers, and restaurants with their own couriers. Basic pack: a one-off fee, no subscription and no commission on sales; full pack with SEO and Meta and Google ads on quote. The site exists in French (default), English and Arabic; every page below links its other languages.
+
+## Getting started
+
+- Devices: Kiwi runs in the browser on a Windows computer or a Mac, an Android tablet or phone, an iPhone or an iPad, with nothing to install to sell. On iPhone and iPad there is also the app [Kiwi Pro on the App Store](${APP_STORE}).
+- Hardware: the merchant keeps their own equipment. Receipts print on a thermal printer over Bluetooth, USB or the small Kiwi program on the counter computer; a USB barcode scanner or the phone camera reads barcodes.
+- Languages: French, Arabic and English. Receipts print in real Arabic letters.
+- Trial: 15 days free, no commitment. Kiwi charges a fixed subscription and takes no commission on sales.
+- Contact, demo and help: WhatsApp [+212 624 495 159](https://wa.me/212624495159), email contact@kiwi-os.com.
+- Team: designed in Cologne, with a team in Morocco, in Tangier and Casablanca. Founders: Badr-Eddin Bakkioui (CEO) and Zakariae Attahiri (CTO).
+- Instagram: [@kiwi.os.ma](${INSTAGRAM}).
 
 ## Pricing
 

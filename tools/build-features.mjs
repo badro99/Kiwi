@@ -25,6 +25,7 @@ import { fileURLToPath } from 'node:url';
 import { ROOT, SITE, UI, absolute, alternateLinks, esc, icon, json, writeOrCheck } from './site-chrome.mjs';
 import { AURA, arrowButton, subpageFooter, subpageHeader, subpageScripts, subpageStyles, trialCta } from './subpage-chrome.mjs';
 import CHROME from '../content/site/chrome.mjs';
+import { COMPANY } from '../content/site/company.mjs';
 import { TOPICS, TOPIC_CARDS } from '../content/guides/manifest.mjs';
 import { FEATURE_HUB, FEATURE_LOCALES, FEATURE_MORE, FEATURE_PAGES, FEATURES_MODIFIED, FEATURES_PUBLISHED, HUB_CARDS } from '../content/features/manifest.mjs';
 import { TRADES } from '../content/site/manifest.mjs';
@@ -368,7 +369,7 @@ function hubMain(locale) {
 const organization = (locale) => ({
   '@type': 'Organization', '@id': `${SITE}/#organization`, name: 'Kiwi', url: absolute(`/${locale}/`),
   logo: { '@type': 'ImageObject', url: absolute('/images/kiwi-logo.svg') },
-  description: FEAT[locale].orgDescription, areaServed: { '@type': 'Country', name: 'Morocco' },
+  description: FEAT[locale].orgDescription, ...COMPANY,
 });
 
 function structuredData(entry, locale) {
