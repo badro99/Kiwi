@@ -65,7 +65,7 @@
   const CSS = `
 .rp-page{display:grid;gap:16px;--rp-up:var(--atlas,#0B6E4F);--rp-down:var(--danger,#B3261E)}
 .rp-i{width:18px;height:18px;flex:none}
-.rp-bar{position:sticky;top:0;z-index:4;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0;background:var(--paper,#F7F5F0)}
+.rp-bar{position:sticky;top:0;z-index:4;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0;background:var(--vx-page,var(--paper,#F7F5F0))}
 .rp-acts{display:inline-flex;flex-wrap:nowrap;gap:8px;margin-inline-start:auto}
 .rp-bar2{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
 .rp-bar2:empty{display:none}
