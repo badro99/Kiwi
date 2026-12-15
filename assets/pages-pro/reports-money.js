@@ -154,6 +154,7 @@ html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
     const sinks = [
       { label: L('Marchandise vendue, au prix d’achat', 'Goods sold, at purchase price', 'السلعة المبيوعة بثمن الشراء'), cents: m.goodsSold, sign: -1 },
       { label: L('Stock acheté, encore en magasin', 'Stock bought, still in the shop', 'سلعة مشرية باقية فالمحل'), cents: m.stockBought || 0, sign: -1 },
+      { label: L('Achats fournisseurs ni vendus ni en stock', 'Supplier purchases neither sold nor in stock', 'سلعة مشرية لا تباعت لا فالمخزون'), cents: m.unexplained || 0, sign: -1 },
     ].concat(top.map((x) => ({ label: L('Dépenses · ', 'Expenses · ', 'المصاريف · ') + catName(x.cat), cents: x.cents, sign: -1 })))
       .concat(rest ? [{ label: L('Autres dépenses', 'Other expenses', 'مصاريف أخرى'), cents: rest, sign: -1 }] : [])
       .concat(m.cash > 0 ? [{ label: left, cents: m.cash, cls: 'keep' }] : []);
@@ -172,6 +173,12 @@ html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
       ${flowSvg}
       <div class="mn-facts">${fact(L('Achats de marchandise', 'Stock purchases', 'شراء السلعة'), mad(m.purchases))}${fact(L('Dépenses', 'Expenses', 'المصاريف'), mad(m.expensesTotal))}${fact(L('Ventes encaissées', 'Sales collected', 'المبيعات المقبوضة'), mad(m.sales))}</div>
       ${note(basis)}
+      ${m.supplierPaid ? note(L(`Les dépenses « Fournisseurs » (${mad(m.supplierPaid)}) sont comptées dans les achats de marchandise, pas dans les dépenses.`
+        + (m.unexplained ? ` Elles dépassent ce qui a été vendu et ce qui est en stock de ${mad(m.unexplained)} : marchandise perdue, offerte ou pas saisie dans le stock.` : ''),
+        `“Suppliers” expenses (${mad(m.supplierPaid)}) count as stock purchases, not as expenses.`
+        + (m.unexplained ? ` They are ${mad(m.unexplained)} more than what was sold and what is in stock: goods lost, given away or not entered in stock.` : ''),
+        `مصاريف « المورّدين » (${mad(m.supplierPaid)}) محسوبة فشرا السلعة، ماشي فالمصاريف.`
+        + (m.unexplained ? ` فاتو داكشي اللي تباع واللي فالمخزون ب ${mad(m.unexplained)} : سلعة ضاعت، تعطات ولا ما تدخلاتش للمخزون.` : ''))) : ''}
       ${note(L('Les achats de marchandise sont calculés avec vos prix d’achat. Votre fond de caisse de départ et l’argent que vous avez apporté ne sont pas comptés : Kiwi ne les connaît pas.',
         'Stock purchases are worked out from your purchase prices. Your starting float and any money you put in yourself are not counted: Kiwi does not know them.',
         'شراء السلعة محسوب بثمن الشراء ديالك. الفلوس اللي بديتي بيها والفلوس اللي زدتي من جيبك ما محسوبينش : Kiwi ما كيعرفهومش.'))}

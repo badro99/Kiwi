@@ -12,13 +12,17 @@
  *              dates de la période ;
  *   stock      ce qui est en magasin AUJOURD'HUI, au prix d'achat : la
  *              quantité de chaque taille × le prix d'achat du produit ;
- *   purchases  l'argent parti en marchandise sur la période. Kiwi ne voit pas
- *              chaque facture fournisseur, alors :
+ *   purchases  l'argent parti en marchandise sur la période : la catégorie
+ *              « Fournisseurs » de la page Dépenses en est (elle n'est pas
+ *              une dépense ici). Kiwi ne voit pas chaque facture, alors :
  *                · la période part de l'ouverture (la première vente du
  *                  magasin) et finit aujourd'hui : tout ce qui est en stock a
  *                  été acheté pendant la période → vendu + en stock ;
  *                · sinon le stock est supposé renouvelé à l'identique →
  *                  vendu seulement.  `basis` dit lequel.
+ *              Si les fournisseurs ont reçu plus que ça, on prend ce qui a été
+ *              payé ; l'écart (`unexplained`) est de la marchandise ni vendue
+ *              ni en stock.
  *   owed       ce qu'on doit encore au commerce, aujourd'hui : livraisons pas
  *              encore payées par le transporteur, chèques reçus pas encore
  *              encaissés ;
@@ -151,6 +155,10 @@ export async function moneyOf(env, ctx, totals) {
     const first = await firstSaleTs(env, s.buckets || [s.merchant]);
     if (first != null && s.cur && s.cur.from > first) startsAtOpening = false;
   }
+  /* « Fournisseurs » est de l'achat de marchandise, pas une dépense (le patron,
+     15 déc. 2026) : il sort de la liste et entre dans les achats ci-dessous. */
+  const supplierPaid = byCat.get('supplier') || 0;
+  byCat.delete('supplier');
   const expenses = [...byCat.entries()].map(([cat, cents]) => ({ cat, cents })).sort((a, b) => b.cents - a.cents);
   const expensesTotal = expenses.reduce((t, x) => t + x.cents, 0);
   const merchants = sites.map((s) => s.merchant);
@@ -159,14 +167,20 @@ export async function moneyOf(env, ctx, totals) {
 
   /* Sans coût d'achat connu, pas d'argent en marchandise à chiffrer : on le dit, on n'invente pas. */
   if (goodsSold == null) {
-    return { sales, goodsSold: null, stock, expenses, expensesTotal, owed, purchases: null, cash: null, value: null, basis: null };
+    return { sales, goodsSold: null, stock, expenses, expensesTotal, supplierPaid, owed, purchases: null, cash: null, value: null, basis: null };
   }
   const sinceOpening = startsAtOpening && toDay >= today;
   const stockBought = sinceOpening ? stock.cents : 0;
-  const purchases = goodsSold + stockBought;
+  /* Les achats : ce que la marchandise explique (vendu + en stock), ou ce
+     qui a été payé aux fournisseurs si c'est plus. L'écart est de la
+     marchandise achetée ni vendue ni en stock (perte, cadeau, stock pas
+     saisi) : il est dit à part, jamais compté deux fois. */
+  const explained = goodsSold + stockBought;
+  const unexplained = Math.max(0, supplierPaid - explained);
+  const purchases = explained + unexplained;
   const cash = sales - purchases - expensesTotal;
   return {
-    sales, goodsSold, stockBought, purchases, stock, expenses, expensesTotal, owed, cash,
+    sales, goodsSold, stockBought, supplierPaid, unexplained, purchases, stock, expenses, expensesTotal, owed, cash,
     /* La valeur du commerce n'a de sens que depuis l'ouverture : sur un mois,
        le stock d'aujourd'hui a pu être payé bien avant. */
     value: sinceOpening ? cash + stock.cents + owed.cents : null,

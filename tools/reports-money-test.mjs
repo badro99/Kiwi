@@ -11,6 +11,7 @@
  *   · une période qui part de l'ouverture : achats = vendu + en stock, et la
  *     valeur du commerce = argent restant + stock + dû ;
  *   · une période plus courte : achats = vendu, pas de valeur ;
+ *   · « Fournisseurs » = achats de marchandise, jamais comptés deux fois ;
  *   · « on vous doit » = livraisons pas encore payées + chèques reçus pas encaissés ;
  *   · un gérant ne voit rien de tout ça. */
 import assert from 'node:assert/strict';
@@ -136,6 +137,28 @@ await ok('a shorter period: stock is supposed renewed, no shop value', async () 
 await ok('a period that ends before today does not count today’s stock as bought in it', async () => {
   const m = (await money(day(-30), day(-6))).money;
   assert.equal(m.basis, 'renewed'); assert.equal(m.purchases, m.goodsSold); assert.equal(m.value, null);
+});
+
+await ok('« Fournisseurs » expenses are stock purchases: out of the expenses, never counted twice', async () => {
+  const doc = JSON.parse(sql.prepare("SELECT data FROM store_docs WHERE merchant = ? AND feature = 'expenses'").get(M).data);
+  const put = (list) => sql.prepare("UPDATE store_docs SET data = ? WHERE merchant = ? AND feature = 'expenses'").run(JSON.stringify({ list }), M);
+  try {
+    /* Moins que vendu + en stock : la marchandise l'explique déjà, rien ne change aux achats. */
+    put(doc.list.concat([{ id: 'f1', date: day(-2), amountCents: 30000, category: 'supplier' }]));
+    let m = (await money(day(-30), today)).money;
+    const explained = m.goodsSold + m.stock.cents;
+    assert.equal(m.supplierPaid, 30000);
+    assert.ok(!m.expenses.some((x) => x.cat === 'supplier'), 'not an expense');
+    assert.equal(m.expensesTotal, 22000);
+    assert.equal(m.unexplained, 0); assert.equal(m.purchases, explained);
+    assert.equal(m.cash, 150000 - explained - 22000);
+    /* Plus que vendu + en stock : on prend ce qui a été payé, l'écart est dit. */
+    put(doc.list.concat([{ id: 'f2', date: day(-2), amountCents: explained + 12300, category: 'supplier' }]));
+    m = (await money(day(-30), today)).money;
+    assert.equal(m.unexplained, 12300); assert.equal(m.purchases, explained + 12300);
+    assert.equal(m.cash, 150000 - explained - 12300 - 22000);
+    assert.equal(m.value, m.cash + m.stock.cents + m.owed.cents);
+  } finally { put(doc.list); }
 });
 
 await ok('a manager sees no money block', async () => {
