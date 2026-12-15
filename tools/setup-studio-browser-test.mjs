@@ -278,7 +278,8 @@ await tests.run('fr-desktop-preview-saves-nothing', async (t) => {
   const before = await keys();
   const profilesBefore = profiles.length, postsBefore = configPosts;
   assert.match(await page.$eval('[data-ks-trial]', (el) => el.textContent), /Essai.*rien n’est enregistré/s, 'every screen says it is a trial');
-  const hush = await page.evaluate(() => { try { window.Kiwi.toast('Codes de l’équipe non enregistrés', { type: 'danger', force: true }); } catch (_) {} const c = document.querySelector('.kiwi-toasts'); return c ? getComputedStyle(c).display : 'missing'; });
+  // Kiwi.toast builds its container on the next animation frame: wait two before measuring.
+  const hush = await page.evaluate(() => new Promise((done) => { try { window.Kiwi.toast('Codes de l’équipe non enregistrés', { type: 'danger', force: true }); } catch (_) {} requestAnimationFrame(() => requestAnimationFrame(() => { const c = document.querySelector('.kiwi-toasts'); done(c ? getComputedStyle(c).display : 'missing'); })); }));
   assert.equal(hush, 'none', 'the dashboard underneath keeps its notices to itself during the trial');
 
   t.step('walk it with a team member');
