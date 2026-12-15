@@ -1,4 +1,4 @@
-import { posMeMenu } from './me-menu.js?v=2';
+import { posMeMenu } from './me-menu.js?v=4';
 /* La caisse boutique sous la peau 2027 (kiwiSkin2027:till) : le rail du kit et
  * le fond d'ouverture compté sur le kit. Sorti de pos-boutique.js tel quel ;
  * drapeau éteint ou éléments du kit absents, rien ici ne s'exécute. */

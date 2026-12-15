@@ -811,7 +811,9 @@
    *   · cats[catégorie] : par plat, par défaut pour la catégorie ;
    *   · items[plat]     : par plat, prime sur sa catégorie ([] : aucun) ;
    *   · smart           : une entrée par commande avec `per` (un sac pour
-   *                       4 articles) se multiplie : 9 articles, 3 sacs.
+   *                       4 articles) se multiplie : 9 articles, 3 sacs ;
+   *   · all             : boutique, chaque vente emporte son sac, au comptoir
+   *                       comme en livraison (voir chanOf).
    * Le tableau de bord compile catégories et exceptions en `byItem` et fige
    * le coût de chaque article dans `art` (assets/packaging-setup.js) : la
    * caisse n'a ni la carte ni le stock détaillé, et le stock et la marge
@@ -855,7 +857,16 @@
       });
       const channels = {};
       Object.entries(kits(p.channels, 24)).forEach(([k, v]) => { channels[chKey(k)] = v; });
-      return { on: p.on === true, smart: p.smart === true, at: +p.at || 0, channels, cats: kits(p.cats, 80), items: kits(p.items, 80), byItem: kits(p.byItem, 80), art };
+      return { on: p.on === true, smart: p.smart === true, all: p.all === true, at: +p.at || 0, channels, cats: kits(p.cats, 80), items: kits(p.items, 80), byItem: kits(p.byItem, 80), art };
+    }
+    /* Le canal d'une vente pour ces règles, ou null quand elle ne prend rien.
+     * Restaurant : seul ce qui sort du commerce. Boutique (`all`) : chaque
+     * vente part dans un sac ; la vente au comptoir se range sous « magasin »,
+     * et les ventes antérieures saisies à la main ne prennent rien. */
+    function chanOf(r, c) {
+      const k = chKey(c);
+      if (r && r.all) return k === 'historique' ? null : (STAYS[k] ? 'magasin' : k);
+      return leaves(c) ? k : null;
     }
     const rules = () => normalize((store.get() || {}).packaging);
     /* Ce qu'UNE vente emporte : { order, items } (listes { a, q }), vide quand
@@ -864,7 +875,8 @@
      * divisée (split.index > 0) ne reprend pas le sac de la commande. */
     function forSale(r, sale) {
       const none = { order: [], items: [], units: 0 };
-      if (!r || !r.on || !sale || !leaves(sale.channel)) return none;
+      const ch = r && r.on && sale ? chanOf(r, sale.channel) : null;
+      if (ch == null) return none;
       const items = new Map(), order = new Map();
       const add = (m, a, q) => m.set(a, q3((m.get(a) || 0) + q));
       let units = 0;
@@ -875,7 +887,6 @@
         units += qty;
         (r.byItem[String(l.itemId || l.id || '')] || []).forEach((e) => add(items, e.a, e.q * qty));
       });
-      const ch = chKey(sale.channel);
       const part = sale.split && Number(sale.split.index) > 0;
       const n = sale.orders != null ? Math.max(0, Number(sale.orders) || 0) : 1;
       if (units > 0 && !part) (r.channels[ch] || r.channels['*'] || []).forEach((e) => {
@@ -911,7 +922,7 @@
       });
       return Object.assign(r, { byItem, art });
     }
-    return { leaves, normalize, rules, forSale, costOf, compile };
+    return { leaves, chanOf, normalize, rules, forSale, costOf, compile };
   })();
 
   /* La marge pas à pas (ventes HT − marchandises − emballages − commissions)

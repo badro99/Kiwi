@@ -56,7 +56,7 @@
      * vertical ordinaire, en tête de liste, et non plus une branche codée en
      * dur dans kiwi-caisse.html. */
     '0000': { id: 'pressing',    file: 'pressing-caisse', rev: '141', module: true, deps: [{ file: 'pressing-numbering', rev: '12' }], label: 'Pressing · Pressing Marshan' },
-    '0002': { id: 'boutique',    file: 'pos-boutique',    rev: '523', module: true, label: 'Boutique · Maison Mansour' },
+    '0002': { id: 'boutique',    file: 'pos-boutique',    rev: '529', module: true, label: 'Boutique · Maison Mansour' },
     '0003': { id: 'spa',         file: 'pos-spa',         rev: '21', label: 'Spa · Spa Bahia' },
     '0004': { id: 'hotel',       file: 'pos-hotel',       rev: '53', deps: [{ file: 'pos-hotel/stays-board', rev: '11' }], label: 'Hôtel / Riad' },
     '0005': { id: 'fastfood',    file: 'pos-fastfood',    rev: '17', label: 'Fast-food · Snack Chamal' },
@@ -71,7 +71,7 @@
     '0014': { id: 'coiffure',    file: 'pos-coiffure',    rev: '12', label: 'Coiffure · Salon Yasmine' },
     '0015': { id: 'gym',         file: 'pos-gym',         rev: '12', label: 'Salle de sport · Atlas Fitness' },
     '0016': { id: 'autre',       file: 'pos-autre',       rev: '16', label: 'Autre activité · caisse polyvalente' },
-    '0017': { id: 'maison',      file: 'pos-maison',      rev: '356', module: true, label: 'Maison · Vogue Home' },
+    '0017': { id: 'maison',      file: 'pos-maison',      rev: '360', module: true, label: 'Maison · Vogue Home' },
   };
 
   const apps = {};       /* id → registered spec */
@@ -296,6 +296,11 @@
       setTimeout(() => d.classList.add('is-success'), i * 40));
 
     const ready = ensureLoaded(entry).catch((err) => {
+      /* Le métier ne se charge pas : souvent des fichiers d'avant gardés sous
+         les adresses neuves (Santos Rabat, 15 déc. 2026). La caisse vide son
+         cache et recharge, une fois par 10 min au plus et jamais hors ligne
+         (assets/till-repair.js). */
+      try { window.dispatchEvent(new CustomEvent('kiwi:till-repair', { detail: { reason: 'module ' + entry.file + ' : ' + (err && err.message), auto: true } })); } catch (_) {}
       /* module missing (not built yet / bad path): be honest, reset the PIN */
       setTimeout(() => {
         dropVeil();
@@ -518,7 +523,18 @@
       if (!spec || !spec.id || typeof spec.mount !== 'function') {
         throw new Error('KiwiPosDispatch.register: spec {id, mount()} requis');
       }
+      const had = apps[spec.id];
       apps[spec.id] = spec;
+      /* Un métier ne s'exécute qu'une fois par page. Une seconde déclaration =
+         deux copies du module sous deux adresses : des fichiers d'avant gardés
+         sous les adresses neuves après un déploiement (Santos Rabat, 15 déc.
+         2026, caisse vide deux heures). La caisse vide son cache et recharge
+         (assets/till-repair.js ; une fois par 10 min, jamais hors ligne). */
+      if (had && had !== spec) {
+        const reason = 'deux copies de ' + spec.id;
+        try { window.dispatchEvent(new CustomEvent('kiwi:till-repair', { detail: { reason, auto: true } })); } catch (_) {}
+        window.KiwiPosDispatch.repairWanted = reason;   // till-repair.js pas encore chargé : il la reprendra
+      }
     },
     registry: REGISTRY,
   };

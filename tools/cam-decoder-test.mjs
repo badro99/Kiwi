@@ -22,7 +22,7 @@ registerHooks({ resolve(specifier, context, next) {
 async function swPrecache() {
   const on = {}, added = [];
   const self = { addEventListener: (t, f) => { on[t] = f; }, skipWaiting() {}, clients: { claim() {} }, location: { origin: 'https://kiwi.test' } };
-  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'kiwi-sw.js'), 'utf8'), { self, caches: { open: async () => ({ add: async (u) => { added.push(u); } }), keys: async () => [] }, URL, console, setTimeout, clearTimeout, Promise });
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'kiwi-sw.js'), 'utf8'), { self, caches: { open: async () => ({ add: async (u) => { added.push(u); }, match: async (u) => { added.push(u); }, put: async () => {}, delete: async () => true }), keys: async () => [] }, fetch: async () => { throw new Error('hors ligne'); }, URL, console, setTimeout, clearTimeout, Promise });   // match : un fichier à empreinte passe par match/put (kiwi-sw.js › precacheOne)
   let pending = null;
   on.install({ waitUntil: (p) => { pending = p; } });
   await pending;

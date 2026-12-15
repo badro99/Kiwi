@@ -136,13 +136,13 @@ try {
   const NEW_PROOF = rd('assets/hotel/checkout-proof.mjs');
   const sw = (cached) => {
     const handlers = {}, store = new Map(Object.entries(cached)), net = [];
-    class Res { constructor(body) { this.body = body; this.status = 200; this.type = 'basic'; this.redirected = false; } clone() { return new Res(this.body); } }
+    class Res { constructor(body) { this.body = body; this.status = 200; this.type = 'basic'; this.redirected = false; } clone() { return new Res(this.body); } arrayBuffer() { return Promise.resolve(new TextEncoder().encode(this.body).buffer); } }   // arrayBuffer + crypto : le SW vérifie l'empreinte d'un fichier estampillé avant de le garder (kiwi-sw.js › SUMS)
     const keyOf = (req) => (typeof req === 'string' ? req : req.url);
     const ctx = vm.createContext({
       self: { addEventListener: (t, fn) => { handlers[t] = fn; }, location: { origin: ORIGIN }, skipWaiting() {}, clients: { claim() {} } },
       caches: { match: async (req) => store.get(keyOf(req)), open: async () => ({ put: async (req, res) => { store.set(keyOf(req), res); }, addAll: async () => {} }), keys: async () => [], delete: async () => true },
       fetch: async (req) => { net.push(keyOf(req)); const p = new URL(keyOf(req)).pathname; return new Res(p === '/assets/hotel/checkout-proof.mjs' ? NEW_PROOF : ''); },
-      URL, Response: Res, Promise, console,
+      URL, Response: Res, Promise, console, crypto: globalThis.crypto, setTimeout,
     });
     vm.runInContext(rd('kiwi-sw.js'), ctx, { filename: 'kiwi-sw.js' });
     return {

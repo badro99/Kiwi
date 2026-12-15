@@ -533,7 +533,8 @@
     var pack = null;
     try {
       var P = window.KiwiCost && window.KiwiCost.packaging, pr = P && P.rules();
-      if (pr && pr.on) {
+      /* `all` : règles d'une boutique, que pos-boutique.js sort du catalogue. */
+      if (pr && pr.on && !pr.all) {
         var f = P.forSale(pr, sale), all = new Map();
         f.order.concat(f.items).forEach(function (x) { all.set(x.a, Math.round(((all.get(x.a) || 0) + x.q) * 1000) / 1000); });
         if (all.size) pack = { pack: Array.from(all, function (e) { var a = pr.art[e[0]]; return { itemId: e[0], qty: e[1], unitCost: a && a.c > 0 ? a.c : null, pack: true }; }) };

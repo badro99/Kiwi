@@ -51,6 +51,7 @@
       return {
         sale: (s, rows) => { const f = P.forSale(r, { channel: s && s.channel, orders: s && s.orders, split: s && s.split, lines: rows && rows.length ? rows : [{ qty: 1 }] }); return { order: P.costOf(r, f.order).total, items: P.costOf(r, f.items).total }; },
         item: (id) => P.costOf(r, r.byItem[id] || []).total,
+        counts: (c) => P.chanOf(r, c) != null,
       };
     } catch (_) { return null; }
   };
@@ -99,8 +100,8 @@
       packHelp: 'Ce que coûte l’emballage quand la commande sort : par commande (sac, carton de livraison) et par article (boîte à pizza, gobelet). Sur place : rien. Déduit tout seul de la marge.',
       packOrder: 'Par commande', packItems: 'Par article qui sort', packNoItems: 'Les articles vendus à emporter ou en livraison apparaîtront ici.',
       errPack: 'Entre 0 et 1 000 MAD.',
-      packStockOn: (n) => `Comptés au stock · ${n} emballage${n > 1 ? 's' : ''} réglé${n > 1 ? 's' : ''}. Chaque commande qui sort retire ses sacs et barquettes du stock, à leur prix d'achat.`,
-      packStockOff: 'Vos sacs, barquettes et gobelets s’achètent chez un fournisseur : comptez-les au stock, la marge prend leur vrai prix.',
+      packStockOn: (n) => `Comptés au stock · ${n} emballage${n > 1 ? 's' : ''} réglé${n > 1 ? 's' : ''}. Ils sortent du stock avec les ventes, à leur prix d'achat.`,
+      packStockOff: 'Vos sacs et emballages s’achètent chez un fournisseur : comptez-les au stock, la marge prend leur vrai prix.',
       packStockGo: 'Régler les emballages au stock',
       chan: { takeaway: 'À emporter', emporter: 'À emporter', delivery: 'Livraison', livraison: 'Livraison maison', counter: 'Comptoir', '': 'Sans canal' },
       save: 'Enregistrer',
@@ -185,8 +186,8 @@
       packHelp: 'What packaging costs when the order leaves: per order (bag, delivery box) and per item (pizza box, cup). Dine-in: nothing. Taken off the margin automatically.',
       packOrder: 'Per order', packItems: 'Per item that leaves', packNoItems: 'Items sold for takeaway or delivery will show here.',
       errPack: 'Between 0 and 1,000 MAD.',
-      packStockOn: (n) => `Counted in stock · ${n} packaging item${n > 1 ? 's' : ''} set. Every order that leaves takes its bags and boxes out of stock, at their purchase price.`,
-      packStockOff: 'Your bags, boxes and cups are bought from a supplier: count them in stock and the margin uses their real price.',
+      packStockOn: (n) => `Counted in stock · ${n} packaging item${n > 1 ? 's' : ''} set. They leave stock with your sales, at their purchase price.`,
+      packStockOff: 'Your bags and packaging are bought from a supplier: count them in stock and the margin uses their real price.',
       packStockGo: 'Set packaging in stock',
       chan: { takeaway: 'Takeaway', emporter: 'Takeaway', delivery: 'Delivery', livraison: 'Own delivery', counter: 'Counter', '': 'No channel' },
       save: 'Save',
@@ -270,8 +271,8 @@
       packHelp: 'تكلفة التغليف حين يخرج الطلب: لكل طلب (كيس، علبة توصيل) ولكل منتج (علبة بيتزا، كوب). في المحل: لا شيء. تُخصم تلقائياً من الهامش.',
       packOrder: 'لكل طلب', packItems: 'لكل منتج يخرج', packNoItems: 'ستظهر هنا المنتجات المبيعة للأخذ أو للتوصيل.',
       errPack: 'بين 0 و1000 درهم.',
-      packStockOn: (n) => `محسوبة في المخزون · ${n} من مواد التغليف. كل طلب يخرج يسحب أكياسه وعلبه من المخزون بسعر شرائها.`,
-      packStockOff: 'الأكياس والعلب والأكواب تُشترى من مورد: احسبها في المخزون لتأخذ الهامش سعرها الحقيقي.',
+      packStockOn: (n) => `محسوبة في المخزون · ${n} من مواد التغليف. تخرج من المخزون مع المبيعات بسعر شرائها.`,
+      packStockOff: 'الأكياس ومواد التغليف تُشترى من مورد: احسبها في المخزون لتأخذ الهامش سعرها الحقيقي.',
       packStockGo: 'ضبط التغليف في المخزون',
       chan: { takeaway: 'للأخذ', emporter: 'للأخذ', delivery: 'التوصيل', livraison: 'التوصيل الخاص', counter: 'الكونطوار', '': 'دون قناة' },
       save: 'حفظ',

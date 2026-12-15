@@ -25,7 +25,7 @@ const LOGOUT = '.quick-actions a[href^="/auth/logout"]';
    o.anchor()      la pastille du rail, une fois repeinte */
 function posMeMenu(o) {
   if (!customElements.get('k-popover') || !customElements.get('k-list')) return null;
-  let pop = null, ask = false;
+  let pop = null, ask = '';   // '' · 'logout' (confirmer la sortie) · 'repair' (confirmer la réparation) · 'offline'
 
   function paint() {
     const who = o.who() || {};
@@ -43,12 +43,15 @@ function posMeMenu(o) {
     }
     if (ask) {
       const p = document.createElement('p'); p.className = 'k-body'; p.style.margin = '0 0 12px';
-      p.textContent = kt('till.me.logout_confirm', "Pour revenir sur cette caisse, il faudra l'e-mail et le mot de passe du compte Kiwi.");
+      p.textContent = ask === 'repair' ? kt('till.me.repair_confirm', "La caisse va recharger tous ses fichiers depuis Kiwi. À faire quand l'écran reste vide ou que des boutons manquent. Terminez d'abord la vente en cours.")
+        : ask === 'offline' ? kt('till.me.repair_offline', 'Pas de connexion : la caisse garde ses fichiers. Réessayez une fois en ligne.')
+          : kt('till.me.logout_confirm', "Pour revenir sur cette caisse, il faudra l'e-mail et le mot de passe du compte Kiwi.");
       pop.appendChild(p);
-      [['logout-go', kt('till.me.logout_go', 'Oui, se déconnecter'), 'danger'], ['logout-back', kt('action.back', 'Retour'), 'secondary']].forEach(([id, label, v]) => {
+      const go = ask === 'repair' ? [['repair-go', kt('till.me.repair_go', 'Réparer maintenant'), 'primary']] : ask === 'offline' ? [] : [['logout-go', kt('till.me.logout_go', 'Oui, se déconnecter'), 'danger']];
+      go.concat([['logout-back', kt('action.back', 'Retour'), 'secondary']]).forEach(([id, label, v]) => {
         const b = document.createElement('k-button');
         b.setAttribute('label', label); b.setAttribute('variant', v); b.setAttribute('full', ''); b.setAttribute('data-me', id);
-        if (id === 'logout-go') b.setAttribute('autofocus', '');
+        if (id === 'logout-go' || id === 'repair-go') b.setAttribute('autofocus', '');
         b.style.display = 'block'; b.style.marginBlockEnd = '8px';
         pop.appendChild(b);
       });
@@ -58,6 +61,8 @@ function posMeMenu(o) {
     list.setAttribute('label', heading);
     const rows = [];
     if (o.root.querySelector(o.lockSel)) rows.push({ id: 'switch', icon: 'lock', title: kt('till.me.switch', 'Changer de caissier') });
+    /* Fichiers mélangés après un déploiement (Santos Rabat, 15 déc. 2026) : vider le cache et recharger (assets/till-repair.js). */
+    rows.push({ id: 'repair', icon: 'refresh', title: kt('till.me.repair', 'Réparer la caisse') });
     list.rows = rows;
     list.style.marginBlockEnd = '12px';
     if (rows.length) pop.appendChild(list);
@@ -84,7 +89,7 @@ function posMeMenu(o) {
     pop = document.createElement('k-popover');
     pop.addEventListener('kiwi:action', (e) => {
       const d = e.detail || {};
-      if (d.action === 'k.popover.close') { ask = false; return; }
+      if (d.action === 'k.popover.close') { ask = ''; return; }
       const host = e.composedPath().find((n) => n && n.getAttribute && n.hasAttribute('data-me'));
       const me = host ? host.getAttribute('data-me') : '';
       if (d.action === 'k.list.select' && d.id === 'switch') {
@@ -92,6 +97,11 @@ function posMeMenu(o) {
         pop.removeAttribute('open');
         const b = o.root.querySelector(o.lockSel);
         if (b) b.click();
+        return;
+      }
+      if (d.action === 'k.list.select' && d.id === 'repair') {
+        e.stopPropagation();
+        ask = 'repair'; paint(); pop.place();
         return;
       }
       if (d.action === 'k.segmented.select' && me === 'lang') {
@@ -109,7 +119,11 @@ function posMeMenu(o) {
       }
       if (d.action !== 'k.button.press') return;
       e.stopPropagation();
-      if (me === 'logout' || me === 'logout-back') { ask = me === 'logout'; paint(); pop.place(); return; }
+      if (me === 'logout' || me === 'logout-back') { ask = me === 'logout' ? 'logout' : ''; paint(); pop.place(); return; }
+      if (me === 'repair-go') {
+        window.dispatchEvent(new CustomEvent('kiwi:till-repair', { detail: { reason: 'menu', auto: false, done: (ok) => { if (!ok) { ask = 'offline'; paint(); pop.place(); } } } }));
+        return;
+      }
       if (me === 'logout-go') {
         pop.removeAttribute('open');
         const a = document.querySelector(LOGOUT);
@@ -128,7 +142,7 @@ function posMeMenu(o) {
       if (pop.hasAttribute('open')) { pop.removeAttribute('open'); return; }
       try { o.beforeOpen(); } catch (_) {}
       const a = anchor && anchor.isConnected ? anchor : o.anchor();
-      ask = false;
+      ask = '';
       paint();
       pop.anchor = a || null;
       pop.setAttribute('open', '');

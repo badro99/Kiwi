@@ -75,7 +75,13 @@ export function baseCte(scope) {
   ), s AS (
     SELECT x.*, ${cents} AS c, CASE WHEN rf = 1 THEN ${audit('a.sale_id')} END AS orig
     FROM x WHERE pd IS NOT NULL${acompte}
-  )`;
+  ), cc AS (
+    SELECT CAST(json_extract(e.value, '$.s') AS INTEGER) AS site, json_extract(e.value, '$.t') AS kind,
+      json_extract(e.value, '$.i') AS pid, json_extract(e.value, '$.n') AS nm, json_extract(e.value, '$.k') AS cost
+    FROM json_each(?) e
+  ), cci AS (SELECT site, pid, cost FROM cc WHERE kind = 'i'), ccn AS (SELECT site, nm, cost FROM cc WHERE kind = 'n')`;
+  const costs = JSON.stringify(Array.isArray(scope.costs) ? scope.costs : []);
+  args.push(costs);
   return { sql, args };
 }
 
@@ -89,8 +95,22 @@ const LINE = (j) => `COALESCE(NULLIF(json_extract(${j}.value, '$.bn'), ''), NULL
       COALESCE(json_extract(${j}.value, '$.c'), '') AS cat,
       CAST(COALESCE(json_extract(${j}.value, '$.q'), 0) AS REAL) AS q,
       CAST(ROUND(COALESCE(json_extract(${j}.value, '$.t'), 0) * 100) AS INTEGER) AS t,
-      json_extract(${j}.value, '$.k') AS uc`;
-export const LINES_CTE = `, l AS (
+      ${LINE_KEYS(j)}`;
+/* Ce qu'il faut pour retrouver le coût d'une ligne : le coût figé par la caisse
+   (`fk`), l'identifiant (`iid`) et le nom (`ln`, comme assets/cost.js ›
+   lineNameOf) de l'article. */
+export const LINE_KEYS = (j) => `CAST(json_extract(${j}.value, '$.k') AS REAL) AS fk,
+      CAST(COALESCE(json_extract(${j}.value, '$.i'), '') AS TEXT) AS iid,
+      COALESCE(NULLIF(json_extract(${j}.value, '$.n'), ''), json_extract(${j}.value, '$.bn'), '') AS ln`;
+/* Le coût unitaire connu d'une ligne de la table `t` (colonnes de LINE_KEYS) :
+   le coût figé s'il est positif, sinon le prix d'achat du catalogue (cc, voir
+   _reports-costs.js), par identifiant d'abord (le produit retrouvé décide
+   seul), puis par nom. NULL : coût inconnu. Même règle que le tableau de bord
+   (assets/cost.js › of, étage 2). */
+export const UC = (t) => `CASE WHEN ${t}.fk > 0 THEN ${t}.fk WHEN ci.pid IS NOT NULL THEN ci.cost ELSE cn.cost END`;
+export const UC_JOIN = (t) => `LEFT JOIN cci ci ON ci.site = ${t}.site AND ci.pid = ${t}.iid
+      LEFT JOIN ccn cn ON cn.site = ${t}.site AND cn.nm = lower(trim(${t}.ln))`;
+export const LINES_CTE = `, l0 AS (
     SELECT s.pd, s.site, s.id, s.c, s.ts, 0 AS rf, s.c AS oa, ${LINE('j')}
     FROM s, json_each(${ARR('s.lines')}) j
     WHERE s.rf = 0
@@ -98,7 +118,8 @@ export const LINES_CTE = `, l AS (
     SELECT s.pd, s.site, s.id, s.c, s.ts, 1 AS rf, COALESCE(o.amount_cents, CAST(ROUND(o.amount * 100) AS INTEGER)) AS oa, ${LINE('j')}
     FROM s JOIN sales o ON o.merchant = s.merchant AND o.id = s.orig, json_each(${ARR('o.lines')}) j
     WHERE s.rf = 1
-  ), w AS (SELECT l.*, SUM(t) OVER (PARTITION BY id) AS tot FROM l),
+  ), l AS (SELECT l0.*, ${UC('l0')} AS uc FROM l0 ${UC_JOIN('l0')}),
+  w AS (SELECT l.*, SUM(t) OVER (PARTITION BY id) AS tot FROM l),
   u AS (SELECT w.*, CASE WHEN tot > 0 THEN t * 1.0 * c / tot ELSE 0 END AS net,
     CASE WHEN rf = 0 THEN q WHEN oa > 0 THEN q * 1.0 * c / oa ELSE 0 END AS qq FROM w),
   v AS (SELECT u.*, CASE WHEN uc IS NOT NULL THEN uc * qq * 100 END AS cost FROM u)`;

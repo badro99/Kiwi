@@ -27,6 +27,9 @@
     fr: {
       title: 'Marge réelle', sub: 'Sur la période choisie', none: 'Aucune vente sur la période.',
       ttc: 'Ventes TTC', vat: 'TVA', ht: 'Ventes HT', refunds: 'dont remboursements', goods: 'Marchandises', pack: 'Emballages', com: 'Commissions', margin: 'Marge',
+      charges: 'Dépenses', result: 'Résultat', chargesNone: 'Aucune dépense saisie sur la période (page Dépenses).',
+      chargesGoods: 'Les achats de marchandise de la page Dépenses ({a}) ne sont pas retirés ici : « Marchandises » les compte déjà, au coût de ce qui a été vendu.',
+      chargesStaff: 'Les salaires ne comptent que s’ils sont saisis dans Dépenses › Personnel et avances.',
       ofSales: 'des ventes HT', measured: 'Mesurées sur {p} % des ventes, au coût d’achat de chaque ligne ; le reste est estimé au même ratio.', allMeasured: 'Mesurées sur toutes les ventes, au coût d’achat de chaque ligne.', offered: 'Dont offerts : {a} (coût de ce qui a été donné, sans vente en face).',
       packHow: 'Par commande {a} · par article qui sort {b}', packNone: 'Aucun emballage réglé.', comHow: 'Paiements {a} · plateformes {b}', comNone: 'Aucune commission réglée.',
       tooFew: 'Le coût d’achat n’est connu que sur {p} % des ventes : la marge n’est pas calculée en dessous de 50 %. Renseignez d’abord le coût de vos meilleures ventes.',
@@ -38,6 +41,9 @@
     en: {
       title: 'Real margin', sub: 'Over the selected period', none: 'No sales over the period.',
       ttc: 'Sales incl. VAT', vat: 'VAT', ht: 'Sales excl. VAT', refunds: 'including refunds', goods: 'Goods', pack: 'Packaging', com: 'Commissions', margin: 'Margin',
+      charges: 'Expenses', result: 'Result', chargesNone: 'No expense entered in this period (Expenses page).',
+      chargesGoods: 'Goods bought on the Expenses page ({a}) are not taken off here: “Goods” already counts them, at the cost of what was sold.',
+      chargesStaff: 'Salaries only count if they are entered in Expenses › Staff and advances.',
       ofSales: 'of sales excl. VAT', measured: 'Measured on {p} % of sales, at each line’s purchase cost; the rest is estimated at the same ratio.', allMeasured: 'Measured on every sale, at each line’s purchase cost.', offered: 'Including offered items: {a} (cost of what was given away, with no sale against it).',
       packHow: 'Per order {a} · per item that leaves {b}', packNone: 'No packaging set.', comHow: 'Payments {a} · platforms {b}', comNone: 'No commission set.',
       tooFew: 'Purchase cost is known on only {p} % of sales: the margin is not computed below 50 %. Set the cost of your best sellers first.',
@@ -49,6 +55,9 @@
     ar: {
       title: 'الهامش الحقيقي', sub: 'على الفترة المختارة', none: 'لا مبيعات في هذه الفترة.',
       ttc: 'المبيعات مع الضريبة', vat: 'الضريبة', ht: 'المبيعات دون ضريبة', refunds: 'منها المرجوعات', goods: 'البضائع', pack: 'التغليف', com: 'العمولات', margin: 'الهامش',
+      charges: 'المصاريف', result: 'النتيجة', chargesNone: 'لا مصاريف مسجّلة في هذه الفترة (صفحة المصاريف).',
+      chargesGoods: 'مشتريات البضاعة في صفحة المصاريف ({a}) لا تُخصم هنا: « البضائع » تحسبها مسبقاً، بتكلفة ما بيع.',
+      chargesStaff: 'الأجور لا تُحسب إلا إذا سُجّلت في المصاريف › الخدّامة والتسبيقات.',
       ofSales: 'من المبيعات دون ضريبة', measured: 'محسوبة على {p} % من المبيعات بتكلفة شراء كل سطر، والباقي مقدّر بالنسبة نفسها.', allMeasured: 'محسوبة على كل المبيعات بتكلفة شراء كل سطر.', offered: 'منها المُهدى: {a} (تكلفة ما قُدِّم دون بيع مقابل).',
       packHow: 'لكل طلب {a} · لكل منتج يخرج {b}', packNone: 'لم يُضبط أي تغليف.', comHow: 'الأداءات {a} · المنصات {b}', comNone: 'لم تُضبط أي عمولة.',
       tooFew: 'تكلفة الشراء معروفة على {p} % فقط من المبيعات: لا يُحسب الهامش تحت 50 %. أدخل أولاً تكلفة أكثر منتجاتك مبيعاً.',
@@ -92,6 +101,19 @@
 
   const row = (label, value, note, cls) => `<div class="ms-step${cls ? ' ' + cls : ''}"><dt>${esc(label)}</dt><dd>${esc(value)}</dd>${note ? `<p>${esc(note)}</p>` : ''}</div>`;
 
+  /* Marge − dépenses = résultat. Seulement quand le rapport Marge les apporte
+     (s.charges, en centimes, /api/reports) et que la marge est calculée. */
+  function chargeRows(s) {
+    const c = s.charges;
+    if (!c || s.margin == null) return '';
+    const name = (k) => { try { return window.KiwiReportMoney.catName(k); } catch (_) { return k; } };
+    const parts = (c.list || []).filter((x) => x.cents > 0).map((x) => name(x.cat) + ' ' + mad(x.cents / 100));
+    const note = [parts.length ? parts.join(' · ') + '.' : t('chargesNone'), c.goods > 0 ? t('chargesGoods', { a: mad(c.goods / 100) }) : '', t('chargesStaff')].filter(Boolean).join(' ');
+    const res = s.margin - (Number(c.total) || 0) / 100;
+    return row('− ' + t('charges'), mad((Number(c.total) || 0) / 100), note)
+      + row('= ' + t('result'), mad(res) + (s.salesHT > 0 ? ' · ' + pct((res / s.salesHT) * 100) : ''), '', 'is-total');
+  }
+
   /* Le corps du tiroir, pur : tools/margin-steps-view-test.mjs le rend tel quel. */
   function body(s) {
     if (!s || !(s.salesTTC > 0 || s.refundsTTC > 0)) return `<div class="ms-wrap"><p class="ms-note">${esc(t('none'))}</p></div>`;
@@ -110,6 +132,7 @@
       + row('− ' + t('pack'), mad(s.packaging.total), packNote)
       + row('− ' + t('com'), mad(s.commissions.total), comNote)
       + row('= ' + t('margin'), s.margin == null ? '·' : mad(s.margin) + ' · ' + pct(s.pct), '', 'is-total')
+      + chargeRows(s)
       + `</dl>`;
     const chans = (s.byChannel || []).filter((c) => c.salesTTC > 0);
     const byChannel = chans.length > 1 || (chans[0] && chans[0].channel) ? `<div class="ms-sec"><h3>${esc(t('byChannel'))}</h3><table class="ms-table"><thead><tr><th>${esc(t('channel'))}</th><th>${esc(t('sales'))}</th><th>${esc(t('margin'))}</th></tr></thead><tbody>`

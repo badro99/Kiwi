@@ -20,7 +20,7 @@
   }
   const scripts = [
     'assets/pages-pro-office.js?v=48',
-    'assets/pages-pro.js?v=2289',
+    'assets/pages-pro.js?v=2300',
     'assets/pages-pro-boutique.js?v=86',
     'assets/inventory-scan.js?v=1',
     'assets/owner-approvals.js?v=6',
@@ -76,7 +76,7 @@
     'assets/briefing.js?v=55',
     'assets/simple-food-cost.js?v=31',
     'assets/finance.js?v=26',
-    'assets/margin-steps-view.js?v=6',
+    'assets/margin-steps-view.js?v=7',
     'assets/delivery.js?v=17',
     'assets/production-action-guard.js?v=11',
     'assets/staff-roles.js?v=7',
@@ -95,7 +95,7 @@
     'assets/hotel/model.js?v=13',
     'assets/hotel.js?v=112',
     'assets/agent-doc-followup.js?v=2',
-    'assets/packaging-setup.js?v=1',
+    'assets/packaging-setup.js?v=2',
     'assets/team/advances.js?v=1',
   ];
   if (document.readyState !== 'loading') throw new Error('Dashboard startup requires the HTML parser');
