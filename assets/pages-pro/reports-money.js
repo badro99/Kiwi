@@ -133,11 +133,15 @@ html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
        son nom et son montant écrits dessus. Trop fin pour le texte (un petit
        manque), le texte passe juste dessous. */
     const left = src.map((n, i) => {
-      const lab = lines(n.label, wrapL), y0 = sTop[i], h = sh[i], x1 = sx, xm = (4 + x1) / 2, f = i ? 0 : flare, cx = (4 + sx) / 2;
+      /* Plusieurs sources : le faisceau ne s'évase que sur ses bords
+         extérieurs (le haut de la première, le bas de la dernière), sinon
+         l'évasement d'une source mord sur celle d'en dessous. */
+      const lab = lines(n.label, wrapL), y0 = sTop[i], h = sh[i], x1 = sx, xm = (4 + x1) / 2, cx = (4 + sx) / 2;
+      const ft = i === 0 ? flare : 0, fb = i === src.length - 1 ? flare : 0;
       const inside = h >= lab.length * 15 + 24;
       const top = inside ? y0 + h / 2 - ((lab.length + 1) * 15) / 2 + 11 : y0 + h + 14;
       const cls = n.cls || 'in';
-      return `<path class="src ${cls}" d="M${x1},${y0} C${xm},${y0} ${xm},${y0 - f} 4,${y0 - f} V${y0 + h + f} C${xm},${y0 + h + f} ${xm},${y0 + h} ${x1},${y0 + h} Z"><title>${esc(n.label)} : ${esc(mad(n.cents))}</title></path>
+      return `<path class="src ${cls}" d="M${x1},${y0} C${xm},${y0} ${xm},${y0 - ft} 4,${y0 - ft} V${y0 + h + fb} C${xm},${y0 + h + fb} ${xm},${y0 + h} ${x1},${y0 + h} Z"><title>${esc(n.label)} : ${esc(mad(n.cents))}</title></path>
         <rect class="bar ${cls}" x="${sx}" y="${y0}" width="${bw}" height="${h}"/>
         <text class="on ${cls}" x="${cx}" y="${top}" text-anchor="middle">${lab.map((t, k) => `<tspan x="${cx}" dy="${k ? 15 : 0}">${esc(t)}</tspan>`).join('')}<tspan class="sv ${cls}" x="${cx}" dy="18">${esc(signed(n.cents))}</tspan></text>`;
     }).join('');
