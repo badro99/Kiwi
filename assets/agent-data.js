@@ -2212,5 +2212,47 @@
   var TWO_P = W("compar|\\bvs\\.?\\b|versus|\\bthan\\b|par rapport|\\b9aren\\b|قارن|مقارنة|\\bfar9\\b|الفرق|evolu|trend|tendance|chang\\w*|\\btbd+el\\b|تبدل|تغير|baiss|augment|progress|\\bchut|\\bmonte|\\bdrop|\\brose\\b|\\bfell\\b|\\bdown\\b|\\bup\\b|\\bgrow|decline|why|pourquoi|3lach|علاش|لماذا|طلع|هبط|نقص|زاد|\\bt7et\\b|\\btl3\\b|over (?:the )?(?:last |past )?\\w+ (?:months|years)|depuis|since|\\bans?\\b|years?|l3am|العام|chhor|شهور|mois dernier|last (?:month|year)|l\\s?chhar li fat|الشهر الماضي|تطور|اتجاه|سنة|السنة|عام|أشهر|اشهر|الأشهر|كثر من|أكثر من|\\bkter mn\\b|plus que|moins que|more than|less than|\\bmoins\\b|\\bete\\b|summer|ramadan|رمضان|\\beid\\b|عيد|l3id");
   function twoPeriods(q) { return TWO_P.test(String(q || '')); }
 
-  window.KiwiAgentData = { reply: reply, intent: ownIntent, otherShop: otherShop, hire: hire, staffCount: staffCount, near: nearSnap, nearIndex: nearIndex, period: periodSpec, support: supportAsk, act: actIntent, math: wordMath, trend: twoPeriods, _rank: productRanking, _findClient: findClient };
+  /* What the model reads around the question (16 Dec 2026, Amira Cafe, first
+   * day on DeepSeek V4.1 Flash): « wach kayn chi commande m7loula daba? » went
+   * out with « rédige en FRANÇAIS », the model guessed today's date from the
+   * sales window, and « [chiffre retiré] » went back into the history. */
+  const DARIJA = "IMPÉRATIF : la question est en darija marocaine écrite en lettres latines. Réponds en darija, en lettres latines, comme le commerçant l'écrit (3, 7, 9 pour ع ح ق), phrases courtes ; les montants restent en chiffres avec MAD.";
+  /* One common Darija word is required, and a second clue (another word, or an
+   * arabizi word with 2 / 3 / 7 / 9 inside), so « mp3 h2o » or « covid19 »
+   * never switch a French question to Darija. */
+  const DJ_WORD_RX = /\b(?:wach|chno|chnou|kifach|kifax|bghit|bghina|dyal|dyali|dial|chhal|ch7al|daba|bzaf|bezzaf|mzyan|mzyana|ghedda|ghda|kayn|kayna|makaynch|3lach|walo|safi|khass|khassni|bach|chi|hadchi|wakha|mazal|n9der|ndir|nzid|nbi3)\b/g;
+  const DJ_ARABIZI_RX = /\b[a-z]*[a-z][2379][a-z]*\b|\b[2379][a-z]{2,}\b/g;
+
+  function isDarija(q) {
+    const t = String(q || '').toLowerCase();
+    if (/[؀-ۿ]/.test(t)) return false;
+    const words = (t.match(DJ_WORD_RX) || []).length;
+    return words >= 1 && words + (t.match(DJ_ARABIZI_RX) || []).length >= 2;
+  }
+
+  /* The business day turns at 5 h, like the till (CLAUDE.md « Two clocks »). */
+  function todayLine(now) {
+    const d = new Date((now == null ? Date.now() : now) - 5 * 3600e3);
+    const p = (n) => String(n).padStart(2, '0');
+    const day = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+    return 'Aujourd’hui (journée d’affaires, bascule 5h) : ' + d.toLocaleDateString('fr-FR', { weekday: 'long' }) + ' ' + day
+      + ' ; « ce mois-ci » = du ' + day.slice(0, 8) + '01 au ' + day + '.';
+  }
+
+  /* `system` is buildSystemPrompt(lang), `directive` the language line it
+   * carries (SP_DIR[lang]). A Darija question swaps that line, every question
+   * gets today's date. */
+  function composePrompt(system, directive, question, now) {
+    const s = String(system || '');
+    const body = isDarija(question) && directive ? s.split(directive).join(DARIJA) : s;
+    return body + '\n' + todayLine(now);
+  }
+
+  /* Drops every sentence holding a removed-figure mark, keeps the rest. */
+  function dropRedacted(text, marks) {
+    const m = (marks || []).filter(Boolean);
+    return String(text || '').split(/(?<=[.!?\n؟])/).filter((c) => !m.some((k) => c.includes(k))).join('').trim();
+  }
+
+  window.KiwiAgentData = { prompt: { DARIJA: DARIJA, isDarija: isDarija, todayLine: todayLine, compose: composePrompt, dropRedacted: dropRedacted }, reply: reply, intent: ownIntent, otherShop: otherShop, hire: hire, staffCount: staffCount, near: nearSnap, nearIndex: nearIndex, period: periodSpec, support: supportAsk, act: actIntent, math: wordMath, trend: twoPeriods, _rank: productRanking, _findClient: findClient };
 }());

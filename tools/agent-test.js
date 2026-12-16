@@ -770,10 +770,10 @@ section('Collaboration · draft + tools + corroboration');
   t('tool results enter the corroboration corpus BEFORE rendering (noteTurnFacts in the executor loop)',
     /const out = await runTool\(String\(c\.name \|\| ''\), args\);\s*noteTurnFacts\(out\);/.test(code));
   t('the draft facts enter the corpus and the FAITS block before the first call',
-    /const facts = hasDraft \? draftFacts\(draft\.reply\) : '';\s*if \(facts\) noteTurnFacts\(facts\);/.test(code) && /FACTS_LEAD \+ facts/.test(code));
-  t('TURN_FACTS is cleared at the start of every turn', /clearTurnFacts\(\);\s*llmHistory\.push\(\{ role: 'user', content: question \}\);/.test(code));
+    /const facts = hasDraft && !draft\.reply\.soft \? draftFacts\(draft\.reply\) : '';\s*if \(facts\) noteTurnFacts\(facts\);/.test(code) && /FACTS_LEAD \+ facts/.test(code));
+  t('TURN_FACTS is cleared at the start of every turn', /const tf = (?:__state\.)?clearTurnFacts\(\);\s*llmHistory\.push\(\{ role: 'user', content: question \}\);/.test(code));
   t('the redactor unions TURN_FACTS into all three namespaces',
-    /knownFigures\(\)\)\.concat\(Array\.from\(TURN_FACTS\.money\)\)/.test(code) && /knownPercents\(\)\)\.concat\(Array\.from\(TURN_FACTS\.pct\)\)/.test(code) && /knownCounts\(kind\)\)\.concat\(Array\.from\(TURN_FACTS\.counts\)\)/.test(code));
+    /const F = tf \|\| TURN_FACTS;/.test(code) && /knownFigures\(\)\)\.concat\(Array\.from\(F\.money\)\)/.test(code) && /knownPercents\(\)\)\.concat\(Array\.from\(F\.pct\)\)/.test(code) && /knownCounts\(kind\)\)\.concat\(Array\.from\(F\.counts\)\)/.test(code));
 
   /* tools: every declared tool has an executor, no write tool */
   const names = Array.from(code.matchAll(/function: \{ name: '([a-z_]+)'/g)).map((m) => m[1]);

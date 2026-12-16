@@ -948,13 +948,13 @@ function open(prefill) {
       const tLlm = Date.now();
       const hasDraft = !!(draft && draft.bubble);
       const typing = hasDraft ? null : pushTyping();
-      __state.clearTurnFacts();
+      const tf = __state.clearTurnFacts();
       __state.llmHistory.push({ role: 'user', content: question });
       /* No `/no_think` suffix: that was Qwen3's switch and Qwen3.5 removed it
        * (its template is non-thinking unless enable_thinking:true is passed).
        * Appending it now would only pollute the system prompt. */
-      const sys = __state.buildSystemPrompt(__state.detectQLang(question));
-      const facts = hasDraft ? __state.draftFacts(draft.reply) : '';
+      const ql = __state.detectQLang(question), KP = window.KiwiAgentData && window.KiwiAgentData.prompt, sys = KP ? KP.compose(__state.buildSystemPrompt(ql), __state.SP_DIR[ql], question) : __state.buildSystemPrompt(ql);
+      const facts = hasDraft && !draft.reply.soft ? __state.draftFacts(draft.reply) : '';
       if (facts) __state.noteTurnFacts(facts);
       __state.LLM.proposals = [];
       const messages = [{ role: 'system', content: sys }, { role: 'system', content: __state.TOOLS_RULE }]
@@ -971,7 +971,7 @@ function open(prefill) {
            * les statistiques, boutons et pistes restent. Si rien n'arrive, le
            * brouillon est encore là. */
           bubble = draft.bubble;
-          target = bubble.querySelector(':scope > div') || bubble;
+          target = bubble.querySelector(':scope > .fa-bubble > div:first-child') || bubble;
           draftText = target.textContent;
         } else {
           bubble = pushAgent('<span data-fa-stream></span><div class="fa-follow" data-fa-stopwrap><button type="button" class="fa-llm-btn" data-fa-stop-llm>' + __state.tr().llm.stop + '</button></div>');
@@ -993,7 +993,7 @@ function open(prefill) {
           const settled = m ? m[0] : '';
           if (settled.length > shown) {
             shown = settled.length;
-            if (target) target.textContent = __state.redactUnsupported(settled, __state.L).text;
+            if (target) target.textContent = __state.redactUnsupported(settled, __state.L, tf).text;
             scrollDown();
           }
         }
@@ -1003,7 +1003,7 @@ function open(prefill) {
         /* The guardrail REMOVES what it cannot support (see the block above
          * redactUnsupported). redacted === -1 means the detector itself threw:
          * an answer we could not check is an answer we do not show. */
-        const red = __state.redactUnsupported(clean, __state.L);
+        const red = __state.redactUnsupported(clean, __state.L, tf);
         if (target) {
           if (hasDraft && (red.redacted === -1 || !red.text.trim())) target.textContent = draftText;
           else target.textContent = red.redacted === -1 ? __state.tr().llm.runErr : red.text;
@@ -1063,7 +1063,7 @@ function open(prefill) {
          * invented figure straight back into the next turn's context, where
          * the model would treat its own slip as established fact — and Qwen
          * guidance is to keep prior thinking content out of history anyway. */
-        __state.llmHistory.push({ role: 'assistant', content: red.redacted === -1 ? '' : red.text });
+        __state.llmHistory.push({ role: 'assistant', content: red.redacted === -1 ? '' : (KP ? KP.dropRedacted(red.text, Object.values(__state.REDACTED)) : red.text) });
       } catch (e) {
         if (typing) typing.remove();
         /* Avec un brouillon déterministe à l'écran, une panne du modèle ne
@@ -2804,7 +2804,7 @@ function stripThink(s) {
       /* gpt-oss met les chiffres en **gras** et titre en ### : une bulle de
        * chat n'est pas une page markdown. On retire la syntaxe, pas le texte. */
       .replace(/\*\*/g, '')
-      .replace(/^#{1,4}\s+/gm, '')
+      .replace(/^#{1,4}\s+/gm, '').replace(/^\s*>\s?/gm, '')
       .replace(/^\s+/, '');
   }
 
@@ -3026,18 +3026,18 @@ function knownCounts(kind) {
     return s;
   }
 
-function redactUnsupported(text, lang) {
+function redactUnsupported(text, lang, tf) {
     const L2 = __state.REDACTED[lang] ? lang : 'fr';
     const mark = __state.REDACTED[L2];
-    let n = 0, rateSeen = false;
+    let n = 0, rateSeen = false; const F = tf || __state.TURN_FACTS;
     try {
-      const knownM = Array.from(knownFigures()).concat(Array.from(__state.TURN_FACTS.money));
-      const knownP = Array.from(knownPercents()).concat(Array.from(__state.TURN_FACTS.pct));
+      const knownM = Array.from(knownFigures()).concat(Array.from(F.money));
+      const knownP = Array.from(knownPercents()).concat(Array.from(F.pct));
       const citedM = (v) => knownM.some((k) => Math.abs(k - v) <= Math.max(50, v * 0.01));
       const citedP = (v) => knownP.some((k) => Math.abs(k - v) <= 0.6);
       /* Per namespace: a dish sold 312 times does not make 312 CLIENTS a
        * figure we hold. */
-      const citedC = (v, kind) => Array.from(knownCounts(kind)).concat(Array.from(__state.TURN_FACTS.counts)).some((k) => Math.abs(k - v) <= Math.max(1, v * 0.01));
+      const citedC = (v, kind) => Array.from(knownCounts(kind)).concat(Array.from(F.counts)).some((k) => Math.abs(k - v) <= Math.max(1, v * 0.01));
       const num = (raw) => parseFloat(String(raw).replace(/[\s  . ]/g, '').replace(',', '.'));
 
       /* Sentence by sentence — "is this a hypothesis?" is only answerable

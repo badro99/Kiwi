@@ -39,10 +39,9 @@ ok(/from '\.\/_run\.js'/.test(askSrc) && !/gateway:\s*\{/.test(askSrc), 'ask.js 
 ok(askModels.MODEL === '@cf/deepseek-ai/deepseek-v4.1-flash-1214', 'ask.js primary model is DeepSeek V4.1 Flash 1214 (16 Dec 2026, tools/copilot-model-eval.mjs)');
 ok(askModels.FALLBACK_MODEL === '@cf/openai/gpt-oss-120b', 'ask.js fallback model is gpt-oss-120b (the primary until 16 Dec 2026)');
 /* _run.js turns DeepSeek thinking off by default; the copilot keeps a short one. */
-ok(/chat_template_kwargs:\s*\{\s*thinking:\s*true\s*\}/.test(askSrc), 'ask.js asks DeepSeek to keep its low-effort thinking');
 /* gpt-oss without reasoning_effort spends max_tokens thinking and returns
  * content:null (observed 2026-08-19). The payload MUST carry it. */
-ok(/reasoning_effort:\s*REASONING_EFFORT/.test(askSrc) && /const REASONING_EFFORT = 'low'/.test(askSrc), 'ask.js payload carries reasoning_effort: low');
+ok(/reasoning_effort:\s*REASONING_EFFORT/.test(askSrc) && /const REASONING_EFFORT = 'low'/.test(askSrc) && /chat_template_kwargs:\s*\{\s*thinking:\s*true\s*\}/.test(askSrc), 'ask.js payload carries reasoning_effort: low and asks DeepSeek to keep that thinking');
 
 const modelHeaderMatch = askSrc.match(/['"]x-kiwi-ai-model['"]:\s*usedModel/);
 ok(!!modelHeaderMatch, 'ask.js returns x-kiwi-ai-model header with used model');
@@ -345,7 +344,7 @@ for (const file of routeFiles) {
 }
 
 // ── 9. Hard Count Pinning ───────────────────────────────────────────────────
-const EXPECTED_COUNT = 69 + routeFiles.filter(f => !f.startsWith('_')).length;
+const EXPECTED_COUNT = 68 + routeFiles.filter(f => !f.startsWith('_')).length;
 ok(passed + 1 === EXPECTED_COUNT, `exact control count verified (${passed + 1}/${EXPECTED_COUNT})`);
 
 if (failures.length) {

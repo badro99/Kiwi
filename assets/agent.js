@@ -232,7 +232,7 @@
     RATE_NOTE: { get: () => RATE_NOTE },
   }));
   let partFunctions = null, partLoading = null;
-  const partUrl = 'assets/agent/ui.js?v=26';
+  const partUrl = 'assets/agent/ui.js?v=27';
   function installPart() {
     if (!partFunctions && window.__kiwiAgentParts) partFunctions = window.__kiwiAgentParts(partState);
     return partFunctions;
@@ -905,7 +905,7 @@
   }
 
   function sScoped() {
-    return { text: gTxt().scoped, follow: [tr().chips.charges, tr().chips.forecast] };
+    return { text: gTxt().scoped, follow: [tr().chips.charges, tr().chips.forecast], soft: true };
   }
 
   function sNoTrend() {
@@ -2497,7 +2497,10 @@
    * NI ici, lui, reste retiré. Vidé à chaque question. */
   const TURN_FACTS = { money: new Set(), pct: new Set(), counts: new Set() };
   const TURN_EVIDENCE = [];
-  function clearTurnFacts() { TURN_FACTS.money.clear(); TURN_FACTS.pct.clear(); TURN_FACTS.counts.clear(); TURN_EVIDENCE.length = 0; }
+  /* De NOUVEAUX ensembles, jamais .clear() : une réponse encore en flux garde ceux
+   * de SON tour (la valeur rendue). Le 16 déc. 2026, une question posée pendant le flux
+   * vidait les faits et 648 · 522 · 440 MAD, sortis de top_products, étaient retirés. */
+  function clearTurnFacts() { TURN_FACTS.money = new Set(); TURN_FACTS.pct = new Set(); TURN_FACTS.counts = new Set(); TURN_EVIDENCE.length = 0; return { money: TURN_FACTS.money, pct: TURN_FACTS.pct, counts: TURN_FACTS.counts }; }
   function noteTurnEvidence(...args) { return callPart('noteTurnEvidence', this, args); }
   /* Tout nombre d'un résultat d'outil ou d'un brouillon déterministe est
    * corroboré dans les trois espaces : une source autoritaire n'a pas de
@@ -2545,7 +2548,7 @@
     en: { confirm: 'Confirm', cancel: 'Cancel', done: 'Done.', draft: 'Draft opened in WhatsApp. It goes when you press Send.', refused: 'Action refused', expired: 'Proposal expired · ask again.', cancelled: 'Cancelled, nothing changed.', autoOn: 'Direct execution: on · the assistant changes stock, orders and reprints without confirmation.', autoOff: 'Direct execution: off · every action waits for your confirmation.', autoToggleOn: 'Turn off direct execution', autoToggleOff: 'Turn on direct execution' },
     ar: { confirm: 'تأكيد', cancel: 'إلغاء', done: 'تم.', draft: 'تم فتح المسودة في واتساب. تُرسل عندما تضغط إرسال.', refused: 'رُفض الإجراء', expired: 'انتهت صلاحية الاقتراح · أعد الطلب.', cancelled: 'أُلغي، لم يتغيّر شيء.', autoOn: 'التنفيذ المباشر: مفعّل · يغيّر المساعد المخزون والطلبات وإعادة الطباعة دون تأكيد.', autoOff: 'التنفيذ المباشر: معطّل · كل إجراء ينتظر تأكيدك.', autoToggleOn: 'إيقاف التنفيذ المباشر', autoToggleOff: 'تفعيل التنفيذ المباشر' },
   };
-  const TOOLS_RULE = "OUTILS · les chiffres viennent des outils ou du bloc FAITS, jamais de toi. Pour agir (retirer ou ajouter du stock, changer le statut d'une commande, réimprimer, rédiger un message client) appelle propose_action après avoir résolu l'identifiant exact par stock_level ou orders_open ; quantité négative = retrait. Ne devine jamais un id : si tu ne trouves pas l'article ou la commande, dis-le. Le résultat de propose_action dit si c'est fait (executed), en attente de confirmation (awaiting_confirmation) ou si un brouillon WhatsApp a seulement été ouvert (draft_opened, sent:false) : annonce exactement cela, en une phrase. Un brouillon ouvert n'est PAS un message envoyé : Kiwi n'envoie aucun message, c'est le commerçant qui appuie sur Envoyer dans WhatsApp.";
+  const TOOLS_RULE = "OUTILS · les chiffres viennent des outils ou du bloc FAITS, jamais de toi. Pour agir (retirer ou ajouter du stock, changer le statut d'une commande, réimprimer, rédiger un message client) appelle propose_action après avoir résolu l'identifiant exact par stock_level ou orders_open ; quantité négative = retrait. Ne devine jamais un id : si tu ne trouves pas l'article ou la commande, dis-le. Le résultat de propose_action dit si c'est fait (executed), en attente de confirmation (awaiting_confirmation) ou si un brouillon WhatsApp a seulement été ouvert (draft_opened, sent:false) : annonce exactement cela, en une phrase. Un brouillon ouvert n'est PAS un message envoyé : Kiwi n'envoie aucun message, c'est le commerçant qui appuie sur Envoyer dans WhatsApp. Réponds à la DERNIÈRE question seulement : l'historique sert au contexte, ne redonne pas une réponse précédente. Périodes au calendrier : « ce mois-ci » va du 1er du mois à aujourd'hui, « cette semaine » depuis lundi ; les 30 derniers jours seulement si on les demande. Deux chiffres sur deux périodes différentes ne se contredisent pas : nomme la période de chacun, ne dis jamais qu'un chiffre précédent était faux. Texte simple : pas de markdown (ni gras, ni titres, ni citation >), pas d'emoji.";
   const FACTS_LEAD = "FAITS · calculés par Kiwi pour cette question, à partir des données réelles du commerce. Ils font autorité : reformule-les clairement dans la langue de la question, garde le fil de la conversation, ne modifie AUCUN chiffre et n'en invente aucun. Si la question demande une donnée absente des faits, appelle un outil. Pas de markdown.\n";
   const TOOL_DATE_RX = /^\d{4}-\d{2}-\d{2}$/;
   function toolDayBounds(day) {

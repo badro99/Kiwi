@@ -108,8 +108,8 @@
     "sha": "9f2e1a16520debe9"
   },
   "assets/agent-data.js": {
-    "v": "31",
-    "sha": "d024278caef45fa3"
+    "v": "32",
+    "sha": "d6dec04869d8726a"
   },
   "assets/agent-doc-followup.js": {
     "v": "2",
@@ -132,12 +132,12 @@
     "sha": "30c8de89f6b2d25b"
   },
   "assets/agent.js": {
-    "v": "76",
-    "sha": "a87ddb46c8d335be"
+    "v": "77",
+    "sha": "215c8dbbbc13f24e"
   },
   "assets/agent/ui.js": {
-    "v": "26",
-    "sha": "fa4943653c76dfcb"
+    "v": "27",
+    "sha": "224304eb198ee07b"
   },
   "assets/ai-image-import.js": {
     "v": "10",
