@@ -36,8 +36,10 @@ const runSrc = coreTestSource.readFileSync(path.join(ROOT, 'functions/api/ai/_ru
 ok(/gateway:\s*\{\s*id:\s*'kiwi',\s*cacheTtl:\s*0\s*\}/.test(runSrc), '_run.js configures AI Gateway id "kiwi" with cacheTtl: 0');
 ok(/from '\.\/_run\.js'/.test(askSrc) && !/gateway:\s*\{/.test(askSrc), 'ask.js imports the shared gateway runner (no local copy)');
 
-ok(askModels.MODEL === '@cf/openai/gpt-oss-120b', 'ask.js primary model is @cf/openai/gpt-oss-120b');
-ok(askModels.FALLBACK_MODEL === '@cf/google/gemma-4-26b-a4b-it', 'ask.js fallback model is Gemma 4 (Qwen 3 retired by Cloudflare on 20 Nov 2026, 410)');
+ok(askModels.MODEL === '@cf/deepseek-ai/deepseek-v4.1-flash-1214', 'ask.js primary model is DeepSeek V4.1 Flash 1214 (16 Dec 2026, tools/copilot-model-eval.mjs)');
+ok(askModels.FALLBACK_MODEL === '@cf/openai/gpt-oss-120b', 'ask.js fallback model is gpt-oss-120b (the primary until 16 Dec 2026)');
+/* _run.js turns DeepSeek thinking off by default; the copilot keeps a short one. */
+ok(/chat_template_kwargs:\s*\{\s*thinking:\s*true\s*\}/.test(askSrc), 'ask.js asks DeepSeek to keep its low-effort thinking');
 /* gpt-oss without reasoning_effort spends max_tokens thinking and returns
  * content:null (observed 2026-08-19). The payload MUST carry it. */
 ok(/reasoning_effort:\s*REASONING_EFFORT/.test(askSrc) && /const REASONING_EFFORT = 'low'/.test(askSrc), 'ask.js payload carries reasoning_effort: low');
@@ -53,7 +55,7 @@ const invSrc = coreTestSource.readFileSync(path.join(ROOT, 'functions/api/ai/inv
 
 ok(/from '\.\/_run\.js'/.test(invSrc) && !/gateway:\s*\{/.test(invSrc), 'invoice.js imports the shared gateway runner (no local copy)');
 ok(invoiceModels.MODEL === '@cf/google/gemma-4-26b-a4b-it', 'invoice.js text primary is Gemma 4 (Qwen 3 retired on 20 Nov 2026)');
-ok(invoiceModels.MODEL === '@cf/google/gemma-4-26b-a4b-it' && invoiceModels.FALLBACK_MODEL === '@cf/deepseek-ai/deepseek-v4.1-flash-1017', 'invoice.js: Gemma 4 primary, DeepSeek V4.1 Flash fallback (glm-4.7-flash scored 3/21 on 18 Nov 2026)');
+ok(invoiceModels.MODEL === '@cf/google/gemma-4-26b-a4b-it' && invoiceModels.FALLBACK_MODEL === '@cf/deepseek-ai/deepseek-v4.1-flash-1214', 'invoice.js: Gemma 4 primary, DeepSeek V4.1 Flash fallback (glm-4.7-flash scored 3/21 on 18 Nov 2026)');
 
 // ── 2b. Every model id in every AI route is Cloudflare-hosted ─────────────────
 /* A third-party id (openai/, anthropic/, google/, x-ai/…) through the same
@@ -261,6 +263,11 @@ ok(qOff.messages[1].content === 'U /no_think' && qOff.messages[0].content === 'S
 ok(thinkingOff(QWEN_ID, qOff).messages[1].content === 'U /no_think', 'thinkingOff: Qwen switch is not doubled');
 ok(thinkingOff(QWEN_ID, { prompt: 'P', max_tokens: 5 }).prompt === 'P /no_think', 'thinkingOff: Qwen prompt-style payload gets « /no_think »');
 ok(thinkingOff(GPT_OSS_ID, thinkBase) === thinkBase, 'thinkingOff: other families pass through unchanged');
+{
+  const { DEEPSEEK_FLASH: DS_ID } = await import(pathToFileURL(path.join(ROOT, 'functions/api/ai/_models.js')).href);
+  const keep = { ...thinkBase, chat_template_kwargs: { thinking: true } };
+  ok(thinkingOff(DS_ID, keep) === keep && thinkingOff(DS_ID, thinkBase).chat_template_kwargs.thinking === false, 'thinkingOff: DeepSeek thinks only when a route asks for it');
+}
 const seen = [];
 await runAiWithGateway({ AI: { run: async (m, p) => { seen.push(p); return {}; } } }, GEMMA_ID, thinkBase);
 ok(seen[0] && seen[0].chat_template_kwargs && seen[0].chat_template_kwargs.enable_thinking === false, 'runAiWithGateway sends the thinking-off payload to Workers AI');
@@ -338,7 +345,7 @@ for (const file of routeFiles) {
 }
 
 // ── 9. Hard Count Pinning ───────────────────────────────────────────────────
-const EXPECTED_COUNT = 67 + routeFiles.filter(f => !f.startsWith('_')).length;
+const EXPECTED_COUNT = 69 + routeFiles.filter(f => !f.startsWith('_')).length;
 ok(passed + 1 === EXPECTED_COUNT, `exact control count verified (${passed + 1}/${EXPECTED_COUNT})`);
 
 if (failures.length) {

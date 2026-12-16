@@ -37,7 +37,7 @@ const PRICING = { // dollars par million de jetons (entrée, sortie), pages mod�
   '@cf/openai/gpt-oss-120b': [0.35, 0.75],
   '@cf/zai-org/glm-5.3-flash': [0.15, 0.5],
   '@cf/qwen/qwen3-30b-a3b-fp8': [0.051, 0.335],
-  '@cf/deepseek-ai/deepseek-v4.1-flash-1017': [0.3, 1.2], // page tarifs Workers AI, 2026-10-20 · accès payant
+  '@cf/deepseek-ai/deepseek-v4.1-flash-1214': [0.3, 1.2], // API modèles Workers AI, 2026-12-16
 };
 const MODELS = opt('models', '@cf/openai/gpt-oss-120b,@cf/zai-org/glm-5.3-flash').split(',').filter(Boolean);
 const PASSES = Math.max(1, Number(opt('passes', 2)));

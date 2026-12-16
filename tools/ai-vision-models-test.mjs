@@ -27,7 +27,7 @@ console.log('■ Duo vision & évaluation (tools/ai-vision-models-test.mjs)');
 
 const GLM = '@cf/zai-org/glm-5.3-flash';
 const GEMMA = '@cf/google/gemma-4-26b-a4b-it';
-const DEEPSEEK = '@cf/deepseek-ai/deepseek-v4.1-flash-1017';
+const DEEPSEEK = '@cf/deepseek-ai/deepseek-v4.1-flash-1214';
 /* Le duo des routes. GLM 5.3 Flash (déprécié le 20 nov. 2026) reste testé ci-dessous comme FAMILLE de forme. */
 const PRIMARY = GEMMA, FALLBACK = DEEPSEEK;
 /* Gemma : messages image_url, réflexion coupée (_run.js thinkingOff), sans reasoning_effort. */

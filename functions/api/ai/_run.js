@@ -16,6 +16,9 @@ export function thinkingOff(model, payload) {
   /* DeepSeek V4.1 Flash réfléchit par défaut et peut épuiser max_tokens avant
      le JSON (invoice.js, 20 nov.) : chat_template_kwargs.thinking=false. */
   if (model === DEEPSEEK_FLASH) {
+    /* Une route qui demande la réflexion la garde (ask.js : effort 'low',
+       100 % au tours outils + réponse contre 94 % sans réflexion, 16 déc.). */
+    if (payload.chat_template_kwargs && payload.chat_template_kwargs.thinking === true) return payload;
     return { ...payload, chat_template_kwargs: { ...(payload.chat_template_kwargs || {}), thinking: false } };
   }
   if (model !== QWEN) return payload;

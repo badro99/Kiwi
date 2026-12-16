@@ -3,7 +3,8 @@ export const GEMMA_VISION = '@cf/google/gemma-4-26b-a4b-it';
 export const QWEN = '@cf/qwen/qwen3-30b-a3b-fp8';
 export const GLM_LEGACY = '@cf/zai-org/glm-4.7-flash';
 export const GPT_OSS = '@cf/openai/gpt-oss-120b';
-export const DEEPSEEK_FLASH = '@cf/deepseek-ai/deepseek-v4.1-flash-1017';
+/* 1214 replaces 1017, which Cloudflare retires on 28 Dec 2026 (16 Dec 2026). */
+export const DEEPSEEK_FLASH = '@cf/deepseek-ai/deepseek-v4.1-flash-1214';
 export const WHISPER_TURBO = '@cf/openai/whisper-large-v3-turbo';
 export const WHISPER = '@cf/openai/whisper';
 export const GLM_PREFIX = '@cf/zai-org/glm-';

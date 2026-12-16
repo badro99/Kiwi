@@ -1,5 +1,5 @@
 import { budgetRoute } from './_budget-route.js';
-import { GEMMA_VISION as FALLBACK_MODEL, GPT_OSS as MODEL } from './_models.js';  // Qwen retiré le 20 nov. 2026 (_models.js)
+import { GPT_OSS as FALLBACK_MODEL, DEEPSEEK_FLASH as MODEL } from './_models.js';  // DeepSeek depuis le 16 déc. 2026, gpt-oss en secours
 export { FALLBACK_MODEL, MODEL };
 // /api/ai/ask — le modèle de secours, côté serveur, pour les appareils qui ne
 // peuvent PAS faire tourner l'assistant local.
@@ -41,26 +41,25 @@ import { quotaOk, quotaBody, DAILY_CAPS } from './_quota.js';
 import { GATEWAY_OPTS, runAiWithGateway, runWithFallback } from './_run.js';
 export { GATEWAY_OPTS, runAiWithGateway };
 
-/* gpt-oss-120b plutôt que Qwen, et l'arbitrage est mesuré, pas lu sur une
- * fiche. Même question de seuil de rentabilité posée en darija aux deux, le
- * 2026-08-19 : gpt-oss répond EN DARIJA, juste, en 1,3 s ; Qwen3-30b répond en
- * français, juste, en 7,5 s après deux mille caractères de raisonnement caché.
- * C'est le modèle ouvert d'OpenAI, mais il tourne CHEZ Cloudflare (binding
- * Workers AI, données dans la région du compte) — pas un modèle tiers. 0,35 $/M en
- * entrée, 0,75 $/M en sortie : sept fois Qwen à l'entrée, deux fois en sortie,
- * soit quelques dirhams par mois pour cent commerçants.
+/* DeepSeek V4.1 Flash (1214) depuis le 16 déc. 2026, gpt-oss-120b en secours.
+ * Mesuré, pas lu sur une fiche : tools/copilot-model-eval.mjs, 10 scénarios ×
+ * 2 passages, deux tours (outils puis réponse), effort 'low' :
+ *   DeepSeek · bon outil 100 %, arguments valides 100 %, bonne langue 100 %,
+ *              aucun chiffre inventé 100 %, chiffres clés 100 %, 959 ms/tour ;
+ *   gpt-oss  · arguments 67 %, langue 86 % (répond en français à l'anglais),
+ *              aucun chiffre inventé 81 %, chiffres clés 75 %, 1 124 ms/tour.
+ * Prix comparables (0,30/1,20 $ le million contre 0,35/0,75) : ~0,23 $ pour
+ * mille questions contre ~0,25 sur le banc de 28 appels du même jour.
  *
- * Deux particularités, et sans elles la bascule casse en silence :
- * - `reasoning_effort: 'low'` est OBLIGATOIRE : par défaut le modèle dépense
- *   tout max_tokens à réfléchir et renvoie un contenu vide (constaté) ;
- * - il streame au format OpenAI (`choices[0].delta.content`, avec des deltas
- *   `reasoning` intercalés), pas au format `{response}` de Qwen. Le lecteur
- *   côté navigateur (assets/agent.js, llmChunkText) accepte les deux formes et
- *   ignore le raisonnement. Qwen ignore reasoning_effort (vérifié), ce qui en
- *   fait un secours enfichable sans second payload. */
-
-/* Modèle de secours si gpt-oss est indisponible : le précédent titulaire, le
- * meilleur des modèles bon marché en arabe. */
+ * Particularités, et sans elles la bascule casse en silence :
+ * - `reasoning_effort: 'low'` : gpt-oss dépense sinon tout max_tokens à
+ *   réfléchir ; DeepSeek garde une courte réflexion qui le rend juste sur les
+ *   chiffres (sans elle : 94 %, « 31.25 » lu pour 31 250). _run.js coupe la
+ *   réflexion de DeepSeek par défaut, d'où `chat_template_kwargs.thinking: true`
+ *   ci-dessous ; gpt-oss l'ignore (vérifié) ;
+ * - les deux streament au format OpenAI (`choices[0].delta.content`, avec des
+ *   deltas `reasoning` intercalés). Le lecteur côté navigateur (llmChunkText)
+ *   ignore le raisonnement. */
 
 /* Effort de raisonnement : voir ci-dessus. 'low' suffit à un copilote qui
  * rédige ; les chiffres viennent du moteur déterministe, pas de sa réflexion. */
@@ -205,6 +204,7 @@ async function budgetHandler(context) {
     temperature: TEMPERATURE,
     top_p: TOP_P,
     reasoning_effort: REASONING_EFFORT,
+    chat_template_kwargs: { thinking: true },
   };
   if (tools) {
     payload.tools = tools;
@@ -229,8 +229,8 @@ async function budgetHandler(context) {
      * liste déclarée), soit le texte directement quand le modèle n'avait
      * besoin de rien. */
     const msg = result && Array.isArray(result.choices) && result.choices[0] ? result.choices[0].message : null;
-    /* gpt-oss : choices[0].message.tool_calls ; Qwen (secours) : tool_calls au
-     * niveau racine à côté de response. Les deux passent par le même filtre. */
+    /* DeepSeek et gpt-oss : choices[0].message.tool_calls ; d'anciens modèles :
+     * tool_calls au niveau racine à côté de response. Les deux passent par le même filtre. */
     const calls = allowedToolCalls(msg && msg.tool_calls ? msg : result, tools);
     let text = '';
     if (!calls.length) {

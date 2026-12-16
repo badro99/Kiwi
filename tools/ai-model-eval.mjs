@@ -48,7 +48,7 @@ export const BASELINE_MODEL = '@cf/meta/llama-3.2-11b-vision-instruct';
 export const DEFAULT_MODELS = [
   BASELINE_MODEL,
   '@cf/google/gemma-4-26b-a4b-it',
-  '@cf/deepseek-ai/deepseek-v4.1-flash-1017',
+  '@cf/deepseek-ai/deepseek-v4.1-flash-1214',
 ];
 
 /* Dollars par million de tokens (entrée, sortie) · pages modèles Workers AI,
@@ -57,7 +57,7 @@ export const PRICING = {
   '@cf/zai-org/glm-5.3-flash': [0.15, 0.5],
   '@cf/google/gemma-4-26b-a4b-it': [0.1, 0.3],
   '@cf/meta/llama-3.2-11b-vision-instruct': [0.049, 0.676],
-  '@cf/deepseek-ai/deepseek-v4.1-flash-1017': [0.3, 1.2], // pricing page, 2026-11-18
+  '@cf/deepseek-ai/deepseek-v4.1-flash-1214': [0.3, 1.2], // pricing page, 2026-11-18
 };
 export const PRICING_DATE = '2026-10-11';
 
