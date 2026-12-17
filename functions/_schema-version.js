@@ -53,7 +53,17 @@ export const SHAPE_PROBES = [
   'SELECT merchant, day, data, closed_count, updated_ts FROM day_reports LIMIT 0',
   'SELECT sid, account_id, locked_ts FROM session_locks LIMIT 0',
 ];
-// One shared in-flight check per D1 binding per isolate.
+// One check per D1 binding per isolate, and only its VERDICT is shared.
+// 17 Dec 2026: this used to share the in-flight promise between requests. With
+// workerd's handle_cross_request_promise_resolution, a promise settles only in
+// the request that created it: when that request ended first (a bridge poll
+// dropping its connection, a client giving up), every other request awaiting it
+// threw « This promise was created by a request that has since ended » and
+// answered 500, on every route (print relay, menu, store, team live: ~7 % of
+// requests in a 90 s tail). Now a request never awaits another request's
+// promise: during a recheck the last verdict stands, and a cold isolate's
+// concurrent requests wait on their own short timer for the first verdict (one
+// ledger read), taking over after WAIT_MAX_MS if the checking request vanished.
 // - ledger readable, complete and the physical shape present: let requests through, look again in ten minutes;
 // - ledger absent ("no such table"), readable but incomplete, or complete but a
 //   required table/column physically missing: refuse (503), rechecked after a
@@ -63,8 +73,10 @@ export const SHAPE_PROBES = [
 //   UNLESS this binding was last seen refused (a fault is no evidence that the
 //   migration landed) or has never once been read successfully and keeps faulting
 //   (COLD_FAULT_LIMIT reads in a row): then the schema is unknown and we refuse.
-const checks = new WeakMap();
+const checks = new WeakMap(); // db -> {known, failure, until, runningSince}
 const verdicts = new WeakMap(); // db -> {state: 'ok' | 'refused', faults: n}
+const WAIT_STEP_MS = 15;
+const WAIT_MAX_MS = 3000;
 const absentLedger = (err) => /no\s+such\s+table/i.test(String((err && err.message) || err || ''));
 const absentShape = (err) => /no\s+such\s+(?:table|column)|has\s+no\s+column/i.test(String((err && err.message) || err || ''));
 /* 'present' only when every probe answered; 'absent' as soon as one reports a
@@ -78,49 +90,52 @@ async function shapeState(db) {
   }
   return unknown ? 'unknown' : 'present';
 }
+const REFUSAL = {code: 'incompatible_schema', error: 'incompatible_schema'};
+async function readVerdict(db) {
+  const seen = verdicts.get(db) || {state: '', faults: 0};
+  try {
+    const out = await db.prepare('SELECT name FROM d1_migrations').all();
+    const have = new Set((out.results || []).map(r => Number(/^(\d+)_/.exec(r.name || '')?.[1]) || 0));
+    const version = Math.max(0, ...have);
+    if (version >= MINIMUM_SCHEMA_VERSION && REQUIRED_MIGRATIONS.every(n => have.has(n))) {
+      const shape = await shapeState(db);
+      /* An unproven shape is a fault, handled like a ledger fault below:
+         a blip on a known-good binding, refused when the state is unknown. */
+      if (shape === 'unknown') throw new Error('shape probe fault');
+      if (shape === 'present') {
+        verdicts.set(db, {state: 'ok', faults: 0});
+        return {failure: null, until: Date.now() + RECHECK_OK_MS};
+      }
+    }
+  } catch (err) {
+    if (!absentLedger(err)) {
+      const faults = seen.faults + 1;
+      const unknown = seen.state === 'refused' || (seen.state !== 'ok' && faults >= COLD_FAULT_LIMIT);
+      if (!unknown) {
+        verdicts.set(db, {state: seen.state, faults});
+        return {failure: null, until: Date.now() + RECHECK_BLIP_MS};
+      }
+      verdicts.set(db, {state: 'refused', faults});
+      return {failure: REFUSAL, until: Date.now() + RECHECK_BLIP_MS};
+    }
+    /* The ledger table itself is missing: an untracked or very old database. */
+  }
+  verdicts.set(db, {state: 'refused', faults: 0});
+  return {failure: REFUSAL, until: Date.now() + RECHECK_REFUSED_MS};
+}
+const answer = (failure) => failure ? Response.json(failure, {status: 503, headers: {'Cache-Control':'no-store','Retry-After':'60'}}) : null;
 export async function schemaCompatibility(db) {
   if (!db) return null; // local static development has no D1 binding
-  let entry = checks.get(db);
-  if (!entry || entry.until < Date.now()) {
-    entry = {until: Infinity};
-    const seen = verdicts.get(db) || {state: '', faults: 0};
-    entry.promise = (async () => {
-      try {
-        const out = await db.prepare('SELECT name FROM d1_migrations').all();
-        const have = new Set((out.results || []).map(r => Number(/^(\d+)_/.exec(r.name || '')?.[1]) || 0));
-        const version = Math.max(0, ...have);
-        if (version >= MINIMUM_SCHEMA_VERSION && REQUIRED_MIGRATIONS.every(n => have.has(n))) {
-          const shape = await shapeState(db);
-          /* An unproven shape is a fault, handled like a ledger fault below:
-             a blip on a known-good binding, refused when the state is unknown. */
-          if (shape === 'unknown') throw new Error('shape probe fault');
-          if (shape === 'present') {
-            entry.until = Date.now() + RECHECK_OK_MS;
-            verdicts.set(db, {state: 'ok', faults: 0});
-            return null;
-          }
-        }
-      } catch (err) {
-        if (!absentLedger(err)) {
-          const faults = seen.faults + 1;
-          const unknown = seen.state === 'refused' || (seen.state !== 'ok' && faults >= COLD_FAULT_LIMIT);
-          if (!unknown) {
-            entry.until = Date.now() + RECHECK_BLIP_MS;
-            verdicts.set(db, {state: seen.state, faults});
-            return null;
-          }
-          entry.until = Date.now() + RECHECK_BLIP_MS;
-          verdicts.set(db, {state: 'refused', faults});
-          return {code: 'incompatible_schema', error: 'incompatible_schema'};
-        }
-        /* The ledger table itself is missing: an untracked or very old database. */
-      }
-      entry.until = Date.now() + RECHECK_REFUSED_MS;
-      verdicts.set(db, {state: 'refused', faults: 0});
-      return {code: 'incompatible_schema', error: 'incompatible_schema'};
-    })();
-    checks.set(db, entry);
+  for (;;) {
+    const entry = checks.get(db);
+    if (entry && entry.known && entry.until >= Date.now()) return answer(entry.failure);
+    if (!entry || !entry.runningSince || Date.now() - entry.runningSince >= WAIT_MAX_MS) break;
+    if (entry.known) return answer(entry.failure); // a recheck is under way: the last verdict stands
+    await new Promise((resolve) => setTimeout(resolve, WAIT_STEP_MS)); // cold: this request's own timer
   }
-  const failure = await entry.promise;
-  return failure ? Response.json(failure, {status: 503, headers: {'Cache-Control':'no-store','Retry-After':'60'}}) : null;
+  const prior = checks.get(db);
+  checks.set(db, {known: !!(prior && prior.known), failure: prior ? prior.failure : null, until: prior ? prior.until : 0, runningSince: Date.now()});
+  const out = await readVerdict(db);
+  checks.set(db, {known: true, failure: out.failure, until: out.until, runningSince: 0});
+  return answer(out.failure);
 }

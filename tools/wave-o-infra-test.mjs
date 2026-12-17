@@ -28,6 +28,25 @@ await run('schema', async () => {
  assert.equal(await schemaCompatibility(broken),null,'a failed read does not refuse requests');
  assert.equal(await schemaCompatibility(broken),null); assert.equal(brokenReads,1,'not re-read on every request');
  try { Date.now=()=>originalNow()+6000; assert.equal(await schemaCompatibility(broken),null); assert.equal(brokenReads,2,'read again after a few seconds'); } finally {Date.now=originalNow;}
+ /* 17 Dec 2026: a request never awaits a check another request started. Under workerd's
+    cross-request promise rule that promise dies with its request, and every waiter answered
+    500 on every route. A check whose request vanished never settles here. */
+ let hang=true, slowReads=0;
+ const slow={prepare(sql){if(!/d1_migrations/.test(sql)) return {all:async()=>({results:[]})}; slowReads++; return {all:()=>hang?new Promise(()=>{}):Promise.resolve({results:ledger(MIN)})};}};
+ schemaCompatibility(slow); hang=false;
+ const t0=originalNow(); let clock=t0;
+ try {
+  Date.now=()=>clock;
+  const cold=schemaCompatibility(slow); clock=t0+3001;
+  assert.equal(await cold,null,'a cold request takes over once the first check is abandoned');
+  assert.equal(slowReads,2);
+  clock+=11*60000; hang=true; schemaCompatibility(slow);
+  let answered=false; const during=schemaCompatibility(slow).then(r=>{answered=true;return r;});
+  await new Promise(r=>setImmediate(r));
+  assert.ok(answered,'during a recheck the last verdict answers at once'); assert.equal(await during,null);
+ } finally {Date.now=originalNow;}
+ const src=fs.readFileSync('functions/_schema-version.js','utf8');
+ assert.ok(!/await entry\.promise/.test(src) && !/\.promise\s*=/.test(src),'no in-flight promise is kept for other requests');
 });
 await run('promos', () => {
  const w={KiwiDayReport:{timezone:()=> 'America/New_York',cutoff:()=>8}};
