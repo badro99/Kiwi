@@ -192,13 +192,7 @@
     'html[data-theme="dark"] .cd-history-list{border-color:var(--n-200);}',
     '@media(max-width:760px){.cd-field input,.cd-field select,.cd-f-grid input,.cd-f-grid select,.cd-f-grid textarea{font-size:16px;}}',
   ].join('');
-  /* Carnet · Fidélisation : one Clients destination, two pages (owner, 29 Nov 2026).
-     customer-retention.js paints the same switch; the style lives here, loaded at boot. */
-  CSS += '.cx-switch{display:inline-flex;width:max-content;max-width:100%;justify-self:start;align-self:flex-start;gap:2px;padding:4px;margin:0 0 20px;border-radius:999px;background:var(--n-100);border:1px solid var(--n-200);}'
-    + '.cx-sw{border:0;background:transparent;color:var(--n-600);font:inherit;font-size:14px;font-weight:600;padding:8px 18px;border-radius:999px;cursor:pointer;white-space:nowrap;min-height:40px;}'
-    + '.cx-sw.on{color:var(--ink);}.cx-sw:not([data-kw-lens] *).on{background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.08);}'
-    + '.genpage-body .cx-switch .kw-lens{background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.10),inset 0 1px 0 rgba(255,255,255,.4);}'
-    + '.cx-sw:focus-visible{outline:2px solid var(--atlas);outline-offset:1px;}';
+  /* Carnet · Fidélisation : one Clients destination, two pages (owner, 29 Nov 2026); the tabs are the template's. */
   CSS += '.cd-pickbtns{display:flex;gap:8px;}.cd-pickbtns button[disabled]{opacity:.45;cursor:not-allowed;}#cd-pickbar:empty{display:none;}.cd-rows tr.cd-picked .cd-av{background:var(--atlas);color:var(--paper);}';
   var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
 
