@@ -959,3 +959,30 @@ html[data-theme="dark"] .kx-warn-box ul { color: var(--paper); }
 
 /* Restructure modal */
 
+
+/* Commandes : la liste (tx-tbl) est tout ce qui reste de propre à la page ; le reste vient du gabarit. */
+.kpg .tx-scroll { overflow-x: auto; }
+.kpg .tx-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+.kpg .tx-tbl th { text-align: start; font-size: 12px; font-weight: 500; color: var(--n-500); padding: 0 12px 10px; border-bottom: 1px solid var(--n-200); white-space: nowrap; }
+.kpg .tx-tbl td { padding: 11px 12px; border-bottom: 1px solid var(--n-100); white-space: nowrap; }
+.kpg .tx-tbl tbody tr { cursor: pointer; }
+.kpg .tx-tbl tbody tr:hover { background: var(--n-100); }
+.kpg .tx-tbl tbody tr:last-child td { border-bottom: 0; }
+.kpg .tx-tbl .right { text-align: end; }
+.kpg .tx-tbl .mono { font-variant-numeric: tabular-nums; font-family: inherit; }
+.kpg .tx-tbl td i[data-icon] { margin-inline-end: 6px; vertical-align: -4px; }
+.kpg .tx-tbl .tx-soft { color: var(--n-500); }
+.kpg .tx-tbl .tx-neg { color: var(--danger); }
+.kpg .tx-more { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 0 0; font-size: 13px; color: var(--n-500); }
+.kpg [data-tx-card] .kpg-toolbar { justify-content: space-between; }
+.kpg [data-tx-card] .tx-update-status { margin: 0; }
+.kpg .tx-tbl th { text-transform: none; letter-spacing: 0; }
+.kpg .tx-tbl td i[data-icon] { display: inline-block; width: 18px; height: 18px; vertical-align: -4px; }
+.kpg .tx-tbl td i[data-icon] svg { width: 18px; height: 18px; display: inline-block; }
+.kpg .tx-tbl td > svg { display: inline-block; width: 18px; height: 18px; vertical-align: -4px; margin-inline-end: 6px; fill: currentColor; }
+.kpg [data-kpg-lens] { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.kpg [data-kpg-lens]::-webkit-scrollbar { display: none; }
+@media (max-width: 640px) { .kpg .tx-tbl th:nth-child(5), .kpg .tx-tbl td:nth-child(5) { display: none; } .kpg .tx-tbl td, .kpg .tx-tbl th { padding-inline: 8px; } }
+.kpg .rtx-day-host { max-width: 100%; min-width: 0; }
+.kpg .rtx-day-host .dr-control, .kpg .rtx-day-host .dr-pills { max-width: 100%; }
+.kpg .rtx-day-host .dr-pills { overflow-x: auto; scrollbar-width: none; }

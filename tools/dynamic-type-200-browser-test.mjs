@@ -199,7 +199,7 @@ const openSettings = async (page) => { await page.evaluate(() => { const h = win
 /* The controls each screen must keep at 44 pt or more. */
 const CONTROLS = {
   home: ['.kw-hamburger', '.topbar .ai-btn', '.dash-date-range .dr-pill', '.kiwi-native-owner-actions button'],
-  orders: ['.kw-hamburger', '.topbar .ai-btn', 'button.chip[data-action="tx-filter"]'],
+  orders: ['.kw-hamburger', '.topbar .ai-btn', '[data-action="tx-filter"][data-kpg-item]'],
   clients: ['.kw-hamburger', '.cd-exp', '.cd-seg'],
   settings: ['.kw-hamburger', '.kset-row']
 };

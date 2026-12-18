@@ -247,7 +247,7 @@ handlers['nav-transactions'] = () => {
   let renderedSignature = "";
   const signature = rows => rows.map(r=>r.id+":"+r.amt).join("|");
   let host;
-  const dr = window.Kiwi.appPage('transactions', { title: T.title, subtitle: '…', body: `<div data-tx-host></div>` });
+  const dr = window.Kiwi.appPage('transactions', { title: T.title, subtitle: '…', actions: `<button type="button" class="kb" data-activation=money data-action="export-xlsx"><i data-icon="download" aria-hidden="true"></i><span>${T.excel}</span></button>`, body: `<div data-tx-host></div>` });
   host = dr.el.querySelector('[data-tx-host]');
 
   function render() {
@@ -270,61 +270,60 @@ handlers['nav-transactions'] = () => {
     const live    = activeRange === 'aujourdhui';
     const filtered = activeFilter !== T.all;
     const sortedDesc = list.slice().sort((a, b) => b.simIdx - a.simIdx || b.t.localeCompare(a.t));
-    const limit   = expanded ? 500 : 80;
+    const limit   = expanded ? 500 : 40;
     const display = sortedDesc.slice(0, limit);
     const hidden  = Math.max(0, total - display.length);
 
+    const ico = n => `<i data-icon="${n}" aria-hidden="true"></i>`;
+    const RANGES = ['aujourdhui', 'hier', 'sept', 'trente'];
+    const sent = t => { const x = String(t).toLowerCase(); return x.charAt(0).toUpperCase() + x.slice(1); };
+    const cntWord = n => n > 1 ? T.orders : T.order;
     host.innerHTML = `
-      <div class="p-hero">
-        <div class="l">${live ? T.heroLive : T.heroVolume + RANGE_LABEL[activeRange].toUpperCase()}</div>
-        <div class="big">${fmt0(Math.abs(heroSum))} <span style="font-size:18px; opacity:0.7;">${CUR}</span></div>
-        <div class="sub">${heroTotal} ${heroTotal > 1 ? T.orders : T.order} · ${T.avgBasket} ${heroAvg} ${CUR}${live ? '' : ' · ' + T.consolidated}</div>
-      </div>
-
-      <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; align-items:center;">
-        ${FILTERS.map(c => `
-          <button data-activation=write class="chip ${activeFilter === c ? 'ok' : 'neutral'}" data-action="tx-filter" data-arg="${c}" style="padding:6px 12px; font-size:12px; cursor:pointer; border:0;">${c}</button>
-        `).join('')}
-        <span style="flex:1;"></span>
-        <button data-activation=write class="kb ghost" data-action="tx-daterange" style="padding:6px 12px; font-size:12px; gap:6px;">${RANGE_LABEL[activeRange]} <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button>
-        <button data-activation=money class="kb ghost" data-action="export-xlsx" style="padding:6px 12px; font-size:12px;">${T.excel}</button>
-      </div>
-
-      ${filtered ? `
-        <div style="background:rgba(125,242,176,0.10); border:1px solid rgba(11,110,79,0.16); padding:8px 14px; border-radius:9px; margin-bottom:12px; font-size:12.5px; color:var(--riad); display:flex; align-items:center; justify-content:space-between; gap:10px;">
-          <span>${T.filterActive} <b>${activeFilter}</b> · ${total} ${total > 1 ? T.ordersDisplayed : T.orderDisplayed}${activeFilter !== T.refunds ? ` ${T.on} ${heroTotal}` : ''} · ${fmt0(Math.abs(sumAmt))} ${CUR}</span>
-          <button class="kb ghost" data-action="tx-filter" data-arg="${T.all}" style="padding:4px 10px; font-size:11.5px;">${T.clear}</button>
+      <div class="kpg-toolbar" data-zone="toolbar">
+        <div data-kpg-lens role="tablist" aria-label="${RANGE_LABEL[activeRange]}">
+          ${RANGES.map(k => `<button type="button" role="tab" data-kpg-item data-activation=write class="${activeRange === k ? 'on' : ''}" aria-selected="${activeRange === k}" data-action="tx-daterange" data-arg="${k}">${RANGE_LABEL[k]}</button>`).join('')}
         </div>
-      ` : ''}
+      </div>
 
-      <span class="tx-update-status" data-tx-refresh role="status">${({en:'Orders up to date',ar:'الطلبات محدثة'})[lang] || 'Commandes à jour'}</span>
-      <div data-tx-pane="flux">
+      <div class="kx-kpi-strip cols-3" data-zone="figures" data-tx-figures>
+        <div class="kx-kpi"><div class="l">${sent(live ? T.heroLive : T.heroVolume + RANGE_LABEL[activeRange])}</div><div class="v">${fmt0(Math.abs(heroSum))}<span class="u">${CUR}</span></div></div>
+        <div class="kx-kpi"><div class="l">${sent(T.orders)}</div><div class="v">${heroTotal}</div></div>
+        <div class="kx-kpi"><div class="l">${sent(T.avgBasket)}</div><div class="v">${heroAvg}<span class="u">${CUR}</span></div>${live ? '' : `<div class="d">${T.consolidated}</div>`}</div>
+      </div>
+
+      <section class="kpg-card" data-zone="content" data-tx-card>
+        <div class="kpg-card-head"><h2>${T.title}</h2><span>${filtered ? `${total} ${T.on} ${heroTotal} · ${fmt0(Math.abs(sumAmt))} ${CUR}` : `${heroTotal} ${cntWord(heroTotal)}`}</span></div>
+        <div class="kpg-toolbar">
+          <div data-kpg-lens role="tablist" aria-label="${T.method}">
+            ${FILTERS.map(c => `<button type="button" role="tab" data-kpg-item data-activation=write class="${activeFilter === c ? 'on' : ''}" aria-selected="${activeFilter === c}" data-action="tx-filter" data-arg="${c}">${c}</button>`).join('')}
+          </div>
+          <span class="tx-update-status" data-tx-refresh role="status">${({en:'Orders up to date',ar:'الطلبات محدثة'})[lang] || 'Commandes à jour'}</span>
+        </div>
+        <div data-tx-pane="flux">
         ${display.length === 0 ? `
-          <div style="padding:40px 16px; text-align:center; color:var(--n-500); font-size:13px;">${T.noOrders}</div>
+          <div class="kx-empty"><div class="ico">${ico('receipt_long')}</div><h3>${T.noOrders}</h3>${filtered ? `<button type="button" class="kb sm" data-action="tx-filter" data-arg="${T.all}">${T.clear}</button>` : ''}</div>
         ` : `
-          <table class="p-table">
-            <thead><tr><th>${T.hour.toUpperCase()}</th><th>${T.method.toUpperCase()}</th><th>${T.client.toUpperCase()}</th><th class="right">${T.amount.toUpperCase()}</th><th class="right">${T.tip.toUpperCase()}</th><th>${T.status.toUpperCase()}</th></tr></thead>
+          <div class="tx-scroll"><table class="tx-tbl">
+            <thead><tr><th>${sent(T.hour)}</th><th>${sent(T.method)}</th><th>${sent(T.client)}</th><th class="right">${sent(T.amount)}</th><th class="right">${sent(T.tip)}</th><th>${sent(T.status)}</th></tr></thead>
             <tbody>
               ${display.map(r => `
-                <tr tabindex="0" role="button" data-action="tx-detail" data-arg="${r.id}" data-payment-kind="${r.sale?.method === 'wallet' ? 'wallet' : r.cat === T.cash ? 'cash' : r.mask === 'QR' ? 'qr' : r.cat === T.cards || r.cat === T.mobile ? 'card' : 'other'}" style="cursor:pointer;">
+                <tr tabindex="0" role="button" data-action="tx-detail" data-arg="${r.id}" data-payment-kind="${r.sale?.method === 'wallet' ? 'wallet' : r.cat === T.cash ? 'cash' : r.mask === 'QR' ? 'qr' : r.cat === T.cards || r.cat === T.mobile ? 'card' : 'other'}">
                   <td class="mono">${r.t}</td>
-                  <td><b>${r.sale?.method === 'wallet' ? '<i data-lucide="wallet" aria-hidden="true" style="width:16px;height:16px;vertical-align:-3px;margin-inline-end:4px;"></i>' : ''}${r.n}</b> <span style="color:var(--n-500);">${r.mask}</span></td>
-                  <td style="color:var(--n-600);">${r.c}</td>
-                  <td class="mono right" style="${r.amt < 0 ? 'color:var(--danger);' : ''}">${r.amt < 0 ? '−' : ''}${fmt2(r.amt)} ${CUR}</td>
-                  <td class="mono right" style="color:${r.tip > 0 ? 'var(--success)' : 'var(--n-400)'};">${r.tip > 0 ? '+' + fmt2(r.tip) : '·'}</td>
-                  <td><span class="chip ${r.status === 'ok' ? 'ok' : 'pend'}">${r.status === 'ok' ? T.paid : r.status === 'ref' ? T.refunded : T.pending}</span></td>
+                  <td>${r.sale?.method === 'wallet' ? ico('account_balance_wallet') : ''}${r.n}${r.mask ? ` <span class="tx-soft">${r.mask}</span>` : ''}</td>
+                  <td class="tx-soft">${r.c}</td>
+                  <td class="mono right${r.amt < 0 ? ' tx-neg' : ''}">${r.amt < 0 ? '−' : ''}${fmt2(r.amt)} ${CUR}</td>
+                  <td class="mono right tx-soft">${r.tip > 0 ? '+' + fmt2(r.tip) : '·'}</td>
+                  <td><span class="kpg-badge ${r.status === 'ok' ? 'good' : 'neutral'}">${r.status === 'ok' ? T.paid : r.status === 'ref' ? T.refunded : T.pending}</span></td>
                 </tr>
               `).join('')}
             </tbody>
-          </table>
+          </table></div>
           ${hidden > 0 ? `
-            <div style="text-align:center; padding:14px; color:var(--n-500); font-size:12px;">
-              ${hidden} ${hidden > 1 ? T.olderOrdersHidden : T.olderOrderHidden} ·
-              <a href="#" data-action="tx-show-all" style="color:var(--atlas); font-weight:500;">${T.showAll}</a>
-            </div>
+            <div class="tx-more">${hidden} ${hidden > 1 ? T.olderOrdersHidden : T.olderOrderHidden} · <button type="button" class="kb sm" data-action="tx-show-all">${T.showAll}</button></div>
           ` : ''}
         `}
-      </div>
+        </div>
+      </section>
     `;
 
     /* Live subtitle */
@@ -342,8 +341,13 @@ handlers['nav-transactions'] = () => {
     expanded = false;
     render();
   };
-  handlers['tx-daterange'] = (el) => {
+  handlers['tx-daterange'] = (el, k) => {
     if (!el) return;
+    if (k) {
+      if (!RANGE_LABEL_STR.fr[k] || k === activeRange) return;
+      activeRange = k; activeFilter = T.all; expanded = false; render();
+      return;
+    }
     const lang = trLang();
     const T = TX_STR[lang] || TX_STR.fr;
     const RANGE_LABEL = RANGE_LABEL_STR[lang] || RANGE_LABEL_STR.fr;
@@ -407,7 +411,7 @@ handlers['nav-transactions'] = () => {
           update.replaceWith(status);
         } else if (!current && update.tagName !== 'BUTTON') {
           const button=document.createElement('button');
-          button.type='button'; button.className='kb ghost tx-update';
+          button.type='button'; button.className='kb sm tx-update';
           button.dataset.action='tx-refresh'; button.dataset.txRefresh='';
           button.textContent=({en:'Show updated orders',ar:'عرض الطلبات المحدثة'})[lang] || 'Afficher les nouvelles commandes';
           update.replaceWith(button);

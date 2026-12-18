@@ -31,7 +31,7 @@ check(/<key>CADisableMinimumFrameDurationOnPhone<\/key>\s*<true\/>/.test(read('a
 check(/var FLICK_MS = 320;/.test(runtime) && /if \(Date\.now\(\) - st > FLICK_MS\) return;/.test(runtime), 'period swipe needs a quick flick, a slow drag reads the chart');
 check(/Premium feel layer/.test(runtime) && /el\.animate\(\[\{ scale: '1' \}/.test(runtime), 'touch-down response animates `scale`, never an element\'s own transform');
 check(/const app = document\.body;/.test(dark) && !/setTimeout\(\(\) => \{\s*const roots/.test(dark) && !/setTimeout\(\(\) => run\(n\), 30\)/.test(dark), 'dark pass themes new surfaces before paint, no 30 to 150 ms wait');
-check(/\.rtx-summary>div\{[^}]*background:var\(--surface\)/.test(pro) && !/\.rtx-summary>div\{[^}]*--n-0/.test(pro), 'Orders summary cards use the theme surface, not an undefined token');
+check(!/\.rtx-summary\{/.test(pro) && /kx-kpi-strip/.test(pro), 'Orders figures come from the shared page template (kx-kpi), no private summary cards');
 check(/\.rtx-summary>div\{background:var\(--kno-card\)!important/.test(css), 'native Orders cards are solid from the first frame');
 check(/svg\[data-rev-svg\][^{]*\{touch-action:pan-y\}/.test(css) && /tabular-nums/.test(css), 'chart keeps horizontal drags, live amounts use tabular figures');
 check(!/—/.test(runtime.slice(runtime.indexOf('Premium feel layer'))), 'no em dash in the feel layer');
