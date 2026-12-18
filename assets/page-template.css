@@ -125,7 +125,9 @@
 
 /* Content card: flat, hairline border, one radius everywhere. */
 .kpg .kpg-card { border: 1px solid var(--n-200); border-radius: 18px; background: var(--surface); padding: 20px; box-shadow: none; }
-.kpg .kpg-card + :is(.kpg-card, .kx-empty), .kpg .kx-empty + .kpg-card { margin-top: 16px; }
+/* Low weight on purpose: a grid that already has its gap says margin-top: 0 with one class. */
+:where(.kpg) .kpg-card + :where(.kpg-card, .kx-empty), :where(.kpg) .kx-empty + :where(.kpg-card) { margin-top: 16px; }
+.kt-two > .kpg-card { margin-top: 0; }
 .kpg .kpg-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .kpg .kpg-card-head h2, .kpg .kpg-card-head h3 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
 .kpg .kpg-card-head > span:not([class]) { font-size: 13px; color: var(--n-500); }
@@ -209,10 +211,10 @@
 .kpg [data-kpg-lens]::-webkit-scrollbar { display: none; }
 .kpg [data-kpg-lens] > [data-kpg-item] { flex: none; }
 
-/* An amount is never cut. With a currency on a phone or an upright tablet the whole
+/* An amount is never cut. With a currency, from a small laptop down, the whole
  * strip steps down to 20 px, so the figures of one strip keep one size. */
 .kpg .kx-kpi .v { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: normal; }
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   .kpg .kx-kpi-strip:has(.v .u) .kx-kpi .v { font-size: 20px; line-height: 1.25; }
 }
 

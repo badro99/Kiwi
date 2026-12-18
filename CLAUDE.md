@@ -446,6 +446,17 @@ we actually use are checked in — the upstream repo is ~1 GB — and the folder
 and let CSS drive `color`. Never convert one to a stroke, and never edit a vendored
 `d`; if it doesn't fit, you want a different icon, not a modified one.
 
+### Dashboard subpages follow one template (owner, 2026-12-18)
+Every dashboard page except the home page follows `docs/specs/page-template.md`, in
+every trade. Read it before touching or adding a page, and reuse its parts
+(`.genpage-head`, `.kx-kpi-strip`, `.kpg-card`, `table.kpg-rows`, `.kpg-notice`,
+`.kx-empty`, `Kiwi.pageMore`, `Kiwi.shopLine`) instead of writing a private style.
+`tools/page-template-browser-test.mjs` opens every page of every trade and fails the
+gate on a new deviation, a lost function, or a page nobody checks. Check one page with
+`--store cafe --nav clients --size phone --shots <dir>`, and look at the photo. The home
+page and the floor plan's canvas stay as shipped.
+Changing a label never changes the `name` of a form field or the key that reads it.
+
 ### Two things that will make a "correct" CSS fix do nothing
 - **The dashboard stacks three skins.** The 2026 and iOS 27 layers are on by
   default, so the visible page title is `.dr-label`, not `h1.greeting`. Measure what

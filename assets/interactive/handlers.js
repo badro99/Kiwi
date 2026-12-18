@@ -291,7 +291,7 @@
 
       return appPage('settings', {
         title: tr({ fr: 'Paramètres', en: 'Settings', ar: 'الإعدادات' }),
-        subtitle: window.Kiwi && Kiwi.shopLine ? Kiwi.shopLine(tradeRaw) : tradeRaw,
+        subtitle: Kiwi.shopLine ? Kiwi.shopLine(tradeRaw) : tradeRaw,
         body: `
           <style>
             .gp-settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
