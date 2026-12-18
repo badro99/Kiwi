@@ -286,7 +286,7 @@ handlers['nav-transactions'] = () => {
       </div>
 
       <div class="kx-kpi-strip cols-3" data-zone="figures" data-tx-figures>
-        <div class="kx-kpi"><div class="l">${sent(live ? T.heroLive : T.heroVolume + RANGE_LABEL[activeRange])}</div><div class="v">${fmt0(Math.abs(heroSum))}<span class="u">${CUR}</span></div></div>
+        <div class="kx-kpi"><div class="l">${sent(T.heroVolume + RANGE_LABEL[activeRange])}</div><div class="v">${fmt0(Math.abs(heroSum))}<span class="u">${CUR}</span></div></div>
         <div class="kx-kpi"><div class="l">${sent(T.orders)}</div><div class="v">${heroTotal}</div></div>
         <div class="kx-kpi"><div class="l">${sent(T.avgBasket)}</div><div class="v">${heroAvg}<span class="u">${CUR}</span></div>${live ? '' : `<div class="d">${T.consolidated}</div>`}</div>
       </div>
@@ -308,18 +308,18 @@ handlers['nav-transactions'] = () => {
             <tbody>
               ${display.map(r => `
                 <tr tabindex="0" role="button" data-action="tx-detail" data-arg="${r.id}" data-payment-kind="${r.sale?.method === 'wallet' ? 'wallet' : r.cat === T.cash ? 'cash' : r.mask === 'QR' ? 'qr' : r.cat === T.cards || r.cat === T.mobile ? 'card' : 'other'}">
-                  <td class="mono">${r.t}</td>
-                  <td>${r.sale?.method === 'wallet' ? ico('account_balance_wallet') : ''}${r.n}${r.mask ? ` <span class="tx-soft">${r.mask}</span>` : ''}</td>
-                  <td class="tx-soft">${r.c}</td>
-                  <td class="mono right${r.amt < 0 ? ' tx-neg' : ''}">${r.amt < 0 ? '−' : ''}${fmt2(r.amt)} ${CUR}</td>
-                  <td class="mono right tx-soft">${r.tip > 0 ? '+' + fmt2(r.tip) : '·'}</td>
-                  <td><span class="kpg-badge ${r.status === 'ok' ? 'good' : 'neutral'}">${r.status === 'ok' ? T.paid : r.status === 'ref' ? T.refunded : T.pending}</span></td>
+                  <td class="tx-t mono">${r.t}</td>
+                  <td class="tx-m">${r.sale?.method === 'wallet' ? ico('account_balance_wallet') : ''}${r.n}${r.mask ? ` <span class="tx-soft">${r.mask}</span>` : ''}</td>
+                  <td class="tx-c tx-soft">${r.c}</td>
+                  <td class="tx-a mono right${r.amt < 0 ? ' tx-neg' : ''}">${r.amt < 0 ? '−' : ''}${fmt2(r.amt)} ${CUR}</td>
+                  <td class="tx-p mono right tx-soft">${r.tip > 0 ? '+' + fmt2(r.tip) : ''}</td>
+                  <td class="tx-s"><span class="kpg-badge ${r.status === 'ok' ? 'good' : 'neutral'}">${r.status === 'ok' ? T.paid : r.status === 'ref' ? T.refunded : T.pending}</span></td>
                 </tr>
               `).join('')}
             </tbody>
           </table></div>
           ${hidden > 0 ? `
-            <div class="tx-more">${hidden} ${hidden > 1 ? T.olderOrdersHidden : T.olderOrderHidden} · <button type="button" class="kb sm" data-action="tx-show-all">${T.showAll}</button></div>
+            <div class="tx-more">${hidden} ${hidden > 1 ? T.olderOrdersHidden : T.olderOrderHidden} <button type="button" class="kb sm" data-action="tx-show-all">${T.showAll}</button></div>
           ` : ''}
         `}
         </div>
@@ -328,7 +328,16 @@ handlers['nav-transactions'] = () => {
 
     /* Live subtitle */
     const subEl = dr.el.querySelector('.genpage-head p, .kiwi-drawer-head p');
-    if (subEl) subEl.textContent = `${heroTotal} ${heroTotal > 1 ? T.orders : T.order} · ${fmt0(Math.abs(heroSum))} ${CUR} · ${RANGE_LABEL[activeRange]}`;
+    if (subEl) {
+      const venueName = (() => { try { return window.KiwiVenue?.getCurrentVenueData?.()?.name || ''; } catch (_) { return ''; } })();
+      const period = RANGE_LABEL[activeRange].toLowerCase();
+      const parts = [venueName, period].filter(Boolean);
+      subEl.textContent = '';
+      parts.forEach((seg, i) => {
+        if (i) { const d = document.createElement('i'); d.className = 'dot'; d.setAttribute('aria-hidden', 'true'); subEl.appendChild(d); }
+        const sp = document.createElement('span'); sp.className = 'seg'; sp.textContent = seg; subEl.appendChild(sp);
+      });
+    }
     kitPublish({ live, heroSum, heroTotal, heroAvg, total, sumAmt, display, hidden });
   }
 
