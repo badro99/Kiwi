@@ -82,9 +82,6 @@
 .cp-it .x button.sure{color:var(--danger,#B3261E)}
 .cp-it .x button[data-cp="received"].sure{color:var(--atlas,#0B6E4F);font-weight:600}
 .cp-i{width:18px;height:18px;flex:none}
-.mn-cap{display:inline-flex;align-items:center;gap:6px;justify-self:start;border:1px solid var(--n-200,rgba(10,15,13,.14));background:transparent;color:inherit;border-radius:10px;padding:8px 12px;font:inherit;font-size:13.5px;font-weight:500;cursor:pointer}
-.mn-cap:hover{background:var(--n-100,rgba(10,15,13,.05))}
-html[data-theme="dark"] .mn-cap{border-color:rgba(255,255,255,.16)}
 html[data-theme="dark"] .cp input{background:rgba(255,255,255,.06)}
 html[data-theme="dark"] .cp-sum div{background:rgba(255,255,255,.06)}
 html[data-theme="dark"] .cp-seg button[aria-pressed="true"]{background:var(--mint,#7DF2B0);border-color:var(--mint,#7DF2B0);color:var(--ink,#0A0F0D)}
@@ -151,7 +148,7 @@ html[data-theme="dark"] .cp-seg button[aria-pressed="true"]{background:var(--min
   }
   function button() {
     css();          // le style du bouton et de son icône, avant que la fiche ne s'ouvre jamais
-    return `<button type="button" class="kb ghost mn-cap" data-rp-capital>${icon('wallet')}<span>${esc(L('Argent du patron', 'Owner’s money', 'فلوس مول المحل'))}</span></button>`;
+    return `<button type="button" class="kb sm" data-rp-capital>${icon('wallet')}<span>${esc(L('Argent du patron', 'Owner’s money', 'فلوس مول المحل'))}</span></button>`;
   }
 
   function dayTxt(d) {

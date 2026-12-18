@@ -275,14 +275,12 @@
   }
 
   const CSS = `
-.kt{display:grid;gap:16px;--kt-prep:var(--atlas,#0B6E4F);--kt-wait:rgba(11,110,79,.34)}
+.kt{--kt-prep:var(--atlas,#0B6E4F);--kt-wait:rgba(11,110,79,.34)}
 html[data-theme=dark] .kt,body[data-vexel-mode=dark] .kt{--kt-wait:rgba(125,242,176,.38)}
-.kt .rp-kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.kt .rp-kpi.hero{grid-column:1/-1}.kt .rp-kpi small{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px}
-@media(min-width:1100px){.kt .rp-kpis{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.kt .rp-kpi.hero{grid-column:span 2}}
 .kt-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px 18px;margin-bottom:18px}
 .kt-head h3{margin:0;font-size:16px;letter-spacing:-.01em}
-.kt-head p{margin:3px 0 0;font-size:12.5px;line-height:1.45;color:var(--n-500,#6F6C65);max-width:80ch}
-.kt-goal{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--n-500,#6F6C65)}
+.kt-head p{margin:3px 0 0;font-size:13px;line-height:1.45;color:var(--n-500,#6F6C65);max-width:80ch}
+.kt-goal{display:flex;flex-wrap:wrap;max-width:100%;align-items:center;gap:8px;font-size:13px;color:var(--n-500,#6F6C65)}
 .kt-tips{display:grid;gap:0;margin:0;padding:0;list-style:none}
 .kt-tips li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;padding:12px 0;border-top:1px solid var(--n-100,rgba(10,15,13,.07));font-size:14px;line-height:1.5}
 .kt-tips li:first-child{border-top:0;padding-top:0}.kt-tips li:last-child{padding-bottom:0}
@@ -294,19 +292,19 @@ html[data-theme=dark] .kt,body[data-vexel-mode=dark] .kt{--kt-wait:rgba(125,242,
 .kt-col b{position:relative;z-index:2;padding:0 3px;border-radius:4px;background:var(--surface,#FFFDFA);font-size:12px;font-weight:600;line-height:18px;font-variant-numeric:tabular-nums;color:var(--ink,#0A0F0D)}
 .kt-col.none b{color:var(--n-500,#6F6C65);font-weight:400}
 .kt-line{position:absolute;inset-inline:0;border-top:1.5px dashed var(--n-500,#6F6C65);opacity:.75;pointer-events:none;z-index:1}
-.kt-axis{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin-top:6px;text-align:center;font-size:11px;color:var(--n-500,#6F6C65);font-variant-numeric:tabular-nums}
+.kt-axis{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin-top:6px;text-align:center;font-size:12px;color:var(--n-500,#6F6C65);font-variant-numeric:tabular-nums}
 .kt-sub{margin:16px 0 4px;font-size:12px;color:var(--n-500,#6F6C65)}
 .kt-load .kt-col b{background:none}
 html[data-theme=dark] .kt-col b,body[data-vexel-mode=dark] .kt-col b{background:none;text-shadow:0 0 3px #0E0E0E,0 0 3px #0E0E0E,0 0 3px #0E0E0E}
 .kt-plot.kt-load{height:54px;padding-top:0;border-bottom:0}
 .kt-load .kt-col i{background:var(--n-200,rgba(10,15,13,.16));border-radius:3px}
-.kt-load .kt-col b{font-size:11px;font-weight:500;line-height:16px;color:var(--n-500,#6F6C65)}
+.kt-load .kt-col b{font-size:12px;font-weight:500;line-height:16px;color:var(--n-500,#6F6C65)}
 .kt-key{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px;font-size:12px;color:var(--n-500,#6F6C65)}
 .kt-key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px}
 .kt-key i.ln{height:0;width:16px;border-radius:0;border-top:1.5px dashed currentColor;vertical-align:3px}
 .kt-ch{display:grid;grid-template-columns:minmax(96px,150px) minmax(0,1fr) minmax(84px,auto);gap:6px 18px;align-items:center;padding:14px 0;border-top:1px solid var(--n-100,rgba(10,15,13,.07))}
 .kt-head+.kt-ch{border-top:0;padding-top:0}
-.kt-ch b{display:block;font-size:14.5px;font-weight:600}
+.kt-ch b{display:block;font-size:14px;font-weight:600}
 .kt-ch small{display:block;font-size:12px;line-height:1.45;color:var(--n-500,#6F6C65)}
 .kt-ch .tl{display:grid;gap:6px;min-width:0}
 .kt-ch .bar{display:flex;gap:2px;height:14px}
@@ -315,12 +313,12 @@ html[data-theme=dark] .kt-col b,body[data-vexel-mode=dark] .kt-col b{background:
 .kt-ch .val{text-align:end}
 .kt-ch .val b{font-size:20px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .kt-ch .val b.na{font-size:13px;font-weight:500;color:var(--n-500,#6F6C65);letter-spacing:0}
-.kt-grid{display:grid;gap:3px;align-items:center;font-size:11px;font-variant-numeric:tabular-nums;text-align:center;color:var(--n-500,#6F6C65)}
+.kt-grid{display:grid;gap:3px;align-items:center;font-size:12px;font-variant-numeric:tabular-nums;text-align:center;color:var(--n-500,#6F6C65)}
 .kt-grid .wd{text-align:start;padding-inline-end:8px;white-space:nowrap;font-size:12px}
 .kt-grid i{font-style:normal;display:grid;place-items:center;height:30px;border-radius:6px;background:var(--n-100,rgba(10,15,13,.05));color:var(--ink,#0A0F0D)}
 .kt-grid i.hi{color:#F7F5F0}
 .kt-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;align-items:start}
-.kt-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:11px 0;border-top:1px solid var(--n-100,rgba(10,15,13,.07));font-size:13.5px}
+.kt-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:11px 0;border-top:1px solid var(--n-100,rgba(10,15,13,.07));font-size:14px}
 .kt-head+.kt-row{border-top:0;padding-top:0}
 .kt-row b{text-align:end;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kt-row .nm{font-weight:500;overflow-wrap:anywhere}
@@ -331,10 +329,10 @@ html[data-theme=dark] .kt-col b,body[data-vexel-mode=dark] .kt-col b{background:
 .kt-how{display:grid;gap:8px;justify-items:start;padding:24px}
 .kt-how b{font-size:16px;font-weight:600}
 .kt-how p{margin:0;max-width:62ch;font-size:14px;line-height:1.55;color:var(--n-700,#3a4440)}
-@media(max-width:640px){.kt-plot{gap:3px;height:170px}.kt-axis{gap:3px}.kt-col b{font-size:11px}.kt-axis.many span:nth-child(even){visibility:hidden}
+@media(max-width:640px){.kt-goal [data-kpg-item]{padding-inline:10px}.kt-plot{gap:3px;height:170px}.kt-axis{gap:3px}.kt-col b{font-size:12px}.kt-axis.many span:nth-child(even){visibility:hidden}
 .kt-ch{grid-template-columns:minmax(0,1fr) auto}.kt-ch .tl{grid-column:1/-1;grid-row:2}}
 /* Sur papier, une grille coupée entre deux pages superpose ses blocs : on empile. */
-@media print{.kt details,.kt-goal{display:none}.kt,.kt-two{display:block}.kt>*+*,.kt-two>*+*{margin-top:16px}.rp-page:has(.kt){display:block}.rp-page:has(.kt)>*+*{margin-top:16px}}
+@media print{.kt details,.kt-goal{display:none}.kt,.kt-two{display:block}.kt>*+*,.kt-two>*+*{margin-top:16px}}
 `;
 
   /* L'écart en minutes, pas en pour cent : « +2 min » se comprend en cuisine.
@@ -347,15 +345,15 @@ html[data-theme=dark] .kt-col b,body[data-vexel-mode=dark] .kt-col b{background:
   }
   function tile(label, cur, prev, opts) {
     const o = opts || {};
-    return `<div class="rp-kpi${o.hero ? ' hero' : ''}"><span>${esc(label)}</span><b>${esc(o.text != null ? o.text : time(cur))}</b>
-      <small>${cur != null && prev != null ? gap(cur, prev) + (steady(cur, prev) ? '' : ' · ' + esc(L('avant', 'before', 'قبل')) + ' ' + esc(time(prev))) : esc(o.note || '')}</small></div>`;
+    return `<div class="kx-kpi"><div class="l">${esc(label)}</div><div class="v">${esc(o.text != null ? o.text : time(cur))}</div>
+      <div class="d">${cur != null && prev != null ? gap(cur, prev) + (steady(cur, prev) ? '' : ' ' + esc(L('avant', 'before', 'قبل')) + ' ' + esc(time(prev))) : esc(o.note || '')}</div></div>`;
   }
 
   function kpis(d) {
     const c = d.totals.cur, p = d.totals.prev;
     const on = R.kitchenOnTime(c.hist, target), onBefore = R.kitchenOnTime(p.hist, target);
-    return `<div class="rp-kpis">
-      ${tile(L('Préparation, en moyenne', 'Prep time, average', 'وقت التحضير، المعدل'), c.avg, p.avg, { hero: 1, note: L('de l’envoi en cuisine à « prêt »', 'from sent to the kitchen to ready', 'من الإرسال إلى المطبخ حتى «جاهز»') })}
+    return `<div class="kx-kpi-strip" data-zone="figures">
+      ${tile(L('Préparation, en moyenne', 'Prep time, average', 'وقت التحضير، المعدل'), c.avg, p.avg, { note: L('de l’envoi en cuisine à « prêt »', 'from sent to the kitchen to ready', 'من الإرسال إلى المطبخ حتى «جاهز»') })}
       ${tile(L(`Prêtes en ${target} min`, `Ready within ${target} min`, `جاهزة خلال ${target} دقيقة`), null, null, { text: V.pctTxt(on), note: onBefore == null ? '' : L('avant', 'before', 'قبل') + ' ' + V.pctTxt(onBefore) })}
       ${tile(L('Attente avant remise', 'Wait before pickup', 'الانتظار قبل الاستلام'), c.wait, p.wait, { note: c.wait == null ? L('pas encore mesurée', 'not measured yet', 'لم يُقس بعد') : '' })}
       ${c.p90 == null ? '' : tile(L('9 commandes sur 10 en moins de', '9 orders out of 10 under', '9 طلبات من 10 في أقل من'), c.p90, p.p90)}
@@ -366,7 +364,7 @@ html[data-theme=dark] .kt-col b,body[data-vexel-mode=dark] .kt-col b{background:
   const TIP = { coverage: 'lightbulb', rush: 'schedule', pickup: 'two_wheeler', dish: 'lunch_dining' };
   function tips(d) {
     if (!d.tips.length) return '';
-    return `<section class="rp-card"><div class="kt-head"><h3>${esc(L('À regarder en premier', 'Look at this first', 'ابدأ من هنا'))}</h3></div>
+    return `<section class="kpg-card"><div class="kt-head"><h3>${esc(L('À regarder en premier', 'Look at this first', 'ابدأ من هنا'))}</h3></div>
       <ul class="kt-tips">${d.tips.map((t) => `<li>${ic(TIP[t.kind] || 'lightbulb')}<span>${esc(t.text[lang()] || t.text.fr)}</span></li>`).join('')}</ul></section>`;
   }
 
@@ -376,8 +374,8 @@ html[data-theme=dark] .kt-col b,body[data-vexel-mode=dark] .kt-col b{background:
     const max = Math.max(target * 60 * 1.25, ...list.map((h) => h.avg || 0));
     const load = Math.max(0.1, ...list.map((h) => h.perDay));
     const one = d.period.days === 1;
-    const goal = `<div class="kt-goal"><span>${esc(L('Objectif', 'Target', 'الهدف'))}</span><div class="rp-seg" data-lens-demo role="group" aria-label="${esc(L('Objectif de préparation en minutes', 'Prep target in minutes', 'هدف التحضير بالدقائق'))}">
-      ${R.KITCHEN_TARGETS.map((m) => `<button type="button" data-lens-item class="${m === target ? 'on' : ''}" data-action="rp-kt" data-arg="${m}" aria-pressed="${m === target}">${esc(L(`${m} min`, `${m} min`, `${m} د`))}</button>`).join('')}</div></div>`;
+    const goal = `<div class="kt-goal"><span>${esc(L('Objectif', 'Target', 'الهدف'))}</span><div data-kpg-lens role="group" aria-label="${esc(L('Objectif de préparation en minutes', 'Prep target in minutes', 'هدف التحضير بالدقائق'))}">
+      ${R.KITCHEN_TARGETS.map((m) => `<button type="button" data-kpg-item class="${m === target ? 'on' : ''}" data-action="rp-kt" data-arg="${m}" aria-pressed="${m === target}">${esc(L(`${m} min`, `${m} min`, `${m} د`))}</button>`).join('')}</div></div>`;
     const cols = list.map((h) => {
       const tip = `${hourTxt(h.hour)} · ${h.avg == null ? L('non mesuré', 'not timed', 'غير مقيس') : time(h.avg)} · ${orders(h.orders)}`;
       return h.avg == null ? `<div class="kt-col none" title="${esc(tip)}"><b>·</b></div>`
@@ -387,7 +385,7 @@ html[data-theme=dark] .kt-col b,body[data-vexel-mode=dark] .kt-col b{background:
     const bars = list.map((h) => `<div class="kt-col" title="${esc(hourTxt(h.hour) + ' · ' + orders(h.orders))}"><b>${h.orders ? esc(list.length > 12 ? int(Math.max(1, Math.round(h.perDay))) : num(h.perDay)) : ''}</b><i style="height:calc((100% - 16px) * ${(h.perDay / load).toFixed(4)})"></i></div>`).join('');
     const th = (t, n) => `<th${n ? ' class="n"' : ''}>${esc(t)}</th>`;
     const rows = list.map((h) => `<tr><td>${esc(hourTxt(h.hour))}</td><td class="n">${esc(int(h.orders))}</td><td class="n">${esc(time(h.avg))}</td><td class="n">${esc(time(h.prev))}</td></tr>`).join('');
-    return `<section class="rp-card"><div class="kt-head"><div><h3>${esc(L('Temps de préparation par heure', 'Prep time by hour', 'وقت التحضير حسب الساعة'))}</h3>
+    return `<section class="kpg-card"><div class="kt-head"><div><h3>${esc(L('Temps de préparation par heure', 'Prep time by hour', 'وقت التحضير حسب الساعة'))}</h3>
         <p>${esc(L('En minutes, à l’heure où la commande part en cuisine.', 'In minutes, at the hour the order goes to the kitchen.', 'بالدقائق، حسب ساعة إرسال الطلب إلى المطبخ.'))}</p></div>${goal}</div>
       <div role="img" aria-label="${esc(L('Temps de préparation moyen par heure', 'Average prep time by hour', 'معدل وقت التحضير حسب الساعة'))}"><div class="kt-plot">${cols}<span class="kt-line" style="bottom:calc((100% - 38px) * ${((target * 60) / max).toFixed(4)})"></span></div></div>
       <div class="kt-axis${list.length > 12 ? ' many' : ''}" aria-hidden="true">${list.map((h) => `<span>${h.hour}${lang() === 'fr' && list.length <= 12 ? ' h' : ''}</span>`).join('')}</div>
@@ -408,7 +406,7 @@ html[data-theme=dark] .kt-col b,body[data-vexel-mode=dark] .kt-col b{background:
           <small>${esc([pr, most && L('attente : ', 'wait: ', 'الانتظار: ') + most].filter(Boolean).join(' · '))}</small></div>
         <div class="val">${c.wait == null ? `<b class="na">${esc(L('non mesurée', 'not timed', 'غير مقيس'))}</b>` : `<b>${esc(time(c.wait))}</b><small>${c.prevWait == null ? esc(L('d’attente', 'wait', 'انتظار')) : gap(c.wait, c.prevWait)}</small>`}</div></div>`;
     };
-    return `<section class="rp-card"><div class="kt-head"><div><h3>${esc(L('Attente avant remise, par canal', 'Wait before pickup, by channel', 'الانتظار قبل الاستلام، حسب القناة'))}</h3>
+    return `<section class="kpg-card"><div class="kt-head"><div><h3>${esc(L('Attente avant remise, par canal', 'Wait before pickup, by channel', 'الانتظار قبل الاستلام، حسب القناة'))}</h3>
         <p>${esc(L('Combien de temps une commande prête attend son livreur, son client ou son serveur.', 'How long a ready order waits for its rider, its customer or its waiter.', 'كم ينتظر الطلب الجاهز السائق أو الزبون أو النادل.'))}</p></div></div>
       ${list.map(row).join('')}
       <div class="kt-key"><span><i style="background:var(--kt-prep)"></i>${esc(L('Préparation', 'Prep', 'التحضير'))}</span><span><i style="background:var(--kt-wait)"></i>${esc(L('Attente', 'Wait', 'الانتظار'))}</span></div></section>`;
@@ -426,7 +424,7 @@ html[data-theme=dark] .kt-col b,body[data-vexel-mode=dark] .kt-col b{background:
       const a = 0.1 + 0.9 * ((c.avg - lo) / Math.max(1, hi - lo));
       return `<i class="${a > 0.85 ? 'hi' : ''}" style="background:rgba(11,110,79,${a.toFixed(2)})" title="${esc(WD()[wd] + ' ' + hourTxt(h) + ' · ' + time(c.avg) + ' · ' + orders(c.orders))}">${esc(mins(c.avg))}</i>`;
     };
-    return `<section class="rp-card"><div class="kt-head"><div><h3>${esc(L('La semaine de la cuisine', 'The kitchen’s week', 'أسبوع المطبخ'))}</h3>
+    return `<section class="kpg-card"><div class="kt-head"><div><h3>${esc(L('La semaine de la cuisine', 'The kitchen’s week', 'أسبوع المطبخ'))}</h3>
         <p>${esc(L('Minutes de préparation par jour et par heure. Plus la couleur est forte, plus c’est lent : c’est là qu’il faut du monde.', 'Prep minutes by day and hour. The stronger the colour, the slower: that is where you need people.', 'دقائق التحضير حسب اليوم والساعة. كلما كان اللون أقوى كان المطبخ أبطأ: هناك تحتاج إلى فريق أكبر.'))}</p></div></div>
       <div class="rp-scroll"><div class="kt-grid" style="grid-template-columns:auto repeat(${hs.length},minmax(26px,1fr));min-width:${60 + hs.length * 29}px"><span></span>${hs.map((h) => `<span>${h}</span>`).join('')}
         ${d.grid.map((r, wd) => `<span class="wd">${esc(WD()[wd])}</span>${hs.map((h) => cell(r[h], wd, h)).join('')}`).join('')}</div></div></section>`;
@@ -436,7 +434,7 @@ html[data-theme=dark] .kt-col b,body[data-vexel-mode=dark] .kt-col b{background:
     const dish = (x) => `<div class="kt-row"><span class="nm">${esc(x.name)}</span><b>${esc(time(x.avg))}</b><small>${esc(orders(x.orders))}</small><small class="r">${Math.abs(x.over) < 30 ? esc(L('dans la moyenne', 'about average', 'في المعدل')) : `<bdi dir="ltr">${x.over > 0 ? '+' : '\u2212'}${esc(time(Math.abs(x.over)))}</bdi>`}</small></div>`;
     const slow = (s) => `<div class="kt-row"><span class="nm">#${s.number} · ${esc(s.table ? L('table ', 'table ', 'طاولة ') + s.table : s.label[lang()] || s.label.fr)}</span><b>${esc(time(s.prep))}</b>
       <small>${esc(s.items.map((i) => (i.qty > 1 ? i.qty + ' × ' : '') + i.name).join(', '))}</small><small class="r">${esc(dayTxt(s.day))} ${esc(s.time)}</small></div>`;
-    const card = (title, sub, body) => `<section class="rp-card"><div class="kt-head"><div><h3>${esc(title)}</h3><p>${esc(sub)}</p></div></div>${body}</section>`;
+    const card = (title, sub, body) => `<section class="kpg-card"><div class="kt-head"><div><h3>${esc(title)}</h3><p>${esc(sub)}</p></div></div>${body}</section>`;
     return `<div class="kt-two">${d.items.length ? card(L('Les plats qui prennent du temps', 'Dishes that take time', 'الأطباق التي تأخذ وقتا'),
       L('Temps moyen des commandes où le plat figure, face à la moyenne.', 'Average time of the orders that include the dish, against the overall average.', 'معدل وقت الطلبات التي فيها الطبق، مقارنة بالمعدل العام.'), d.items.map(dish).join('')) : ''}
       ${d.slow.length ? card(L('Les commandes les plus longues', 'The longest orders', 'أطول الطلبات'), L('Pour retrouver ce qui a coincé.', 'To find out what got stuck.', 'لمعرفة أين وقع التأخير.'), d.slow.map(slow).join('')) : ''}</div>`;
@@ -446,17 +444,17 @@ html[data-theme=dark] .kt-col b,body[data-vexel-mode=dark] .kt-col b{background:
     const t = d.totals.cur;
     const style = `<style>${CSS}</style>`;
     if (!t.orders) {
-      return `<div class="kt">${style}<section class="rp-card kt-how"><b>${esc(L('Rien à mesurer pour l’instant', 'Nothing to time yet', 'لا شيء لقياسه حاليا'))}</b>
+      return `<div class="kt">${style}<section class="kpg-card kt-how"><b>${esc(L('Rien à mesurer pour l’instant', 'Nothing to time yet', 'لا شيء لقياسه حاليا'))}</b>
         <p>${esc(L('Ce rapport se remplit tout seul dès que la caisse ou le serveur envoie des commandes en cuisine. Essayez une autre période.', 'This report fills itself as soon as the till or the waiter sends orders to the kitchen. Try another period.', 'يمتلئ هذا التقرير وحده بمجرد إرسال الطلبات من الصندوق أو النادل إلى المطبخ. جرّب فترة أخرى.'))}</p></section></div>`;
     }
     if (!t.measured) {
-      return `<div class="kt">${style}<section class="rp-card kt-how"><b>${esc(L(`${orders(t.orders)} en cuisine, aucune marquée prête`, `${orders(t.orders)} sent to the kitchen, none marked ready`, `${orders(t.orders)} في المطبخ ولم يُسجَّل أي واحد منها جاهزا`))}</b>
+      return `<div class="kt">${style}<section class="kpg-card kt-how"><b>${esc(L(`${orders(t.orders)} en cuisine, aucune marquée prête`, `${orders(t.orders)} sent to the kitchen, none marked ready`, `${orders(t.orders)} في المطبخ ولم يُسجَّل أي واحد منها جاهزا`))}</b>
         <p>${esc(L('Quand un plat sort, touchez « Marquer prêt » sur l’écran cuisine ou sur la commande à la caisse. Le temps de préparation par heure apparaît ici dès la première commande.', 'When a dish goes out, tap Mark ready on the kitchen screen or on the order at the till. Prep time by hour shows up here from the first order.', 'عند خروج الطبق، اضغط «علّم كجاهز» على شاشة المطبخ أو على الطلب في الصندوق. يظهر وقت التحضير حسب الساعة هنا منذ أول طلب.'))}</p>
         ${t.total == null ? '' : `<p>${esc(L(`En attendant : de l’envoi à la remise, une commande prend ${time(t.total)} en moyenne.`, `Meanwhile: from sent to handed over, an order takes ${time(t.total)} on average.`, `في انتظار ذلك: من الإرسال إلى التسليم يأخذ الطلب ${time(t.total)} في المعدل.`))}</p>`}</section></div>`;
     }
     const stale = t.stale ? ' ' + L(`${orders(t.stale)} restée${t.stale >= 2 ? 's' : ''} ouverte${t.stale >= 2 ? 's' : ''} plus de 2 h à l’écran ${t.stale >= 2 ? 'ne comptent' : 'ne compte'} pas.`, `${orders(t.stale)} left open on screen for over 2 h ${t.stale === 1 ? 'is' : 'are'} left out.`, `لا تُحتسب الطلبات التي بقيت مفتوحة على الشاشة أكثر من ساعتين (${int(t.stale)}).`) : '';
-    return `<div class="kt">${style}${kpis(d)}${tips(d)}${hours(d)}${channels(d)}${week(d)}${details(d)}
-      <p class="rp-note">${esc(L('Préparation : de l’envoi en cuisine au bouton « Marquer prêt ». Attente : de là à la remise, notée par la caisse, ou par Glovo quand le coursier passe.', 'Prep: from sent to the kitchen to the Mark ready button. Wait: from there to handover, recorded by the till, or by Glovo when the rider comes.', 'التحضير: من الإرسال إلى المطبخ حتى زر «علّم كجاهز». الانتظار: من تلك اللحظة حتى التسليم، كما يسجله الصندوق، أو Glovo عند مرور السائق.') + stale)}</p></div>`;
+    return `<div class="kt">${style}${kpis(d)}<div class="kt" data-zone="content">${tips(d)}${hours(d)}${channels(d)}${week(d)}${details(d)}
+      <p class="rp-note">${esc(L('Préparation : de l’envoi en cuisine au bouton « Marquer prêt ». Attente : de là à la remise, notée par la caisse, ou par Glovo quand le coursier passe.', 'Prep: from sent to the kitchen to the Mark ready button. Wait: from there to handover, recorded by the till, or by Glovo when the rider comes.', 'التحضير: من الإرسال إلى المطبخ حتى زر «علّم كجاهز». الانتظار: من تلك اللحظة حتى التسليم، كما يسجله الصندوق، أو Glovo عند مرور السائق.') + stale)}</p></div></div>`;
   }
 
   /* La démo : des commandes tirées des heures de vente de la démo, regroupées

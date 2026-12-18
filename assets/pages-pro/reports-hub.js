@@ -160,14 +160,14 @@
       forbidden: L('Ces rapports ne sont pas accessibles depuis cette session.', 'These reports are not available from this session.', 'هذه التقارير غير متاحة من هذه الجلسة.'),
       error: L('Le rapport n’a pas pu être calculé. Réessayez dans un instant.', 'The report could not be computed. Try again in a moment.', 'تعذّر حساب التقرير. أعد المحاولة بعد لحظة.'),
     }[state.error] || '';
-    return `<section class="rp-card rp-empty" role="status"><p>${esc(msg)}</p>${state.error === 'nostore' ? '' : `<button type="button" class="kb ghost" data-action="rp-refresh">${esc(L('Réessayer', 'Try again', 'أعد المحاولة'))}</button>`}</section>`;
+    return `<section class="kpg-card rp-empty" role="status"><p>${esc(msg)}</p>${state.error === 'nostore' ? '' : `<button type="button" class="kb ghost" data-action="rp-refresh">${esc(L('Réessayer', 'Try again', 'أعد المحاولة'))}</button>`}</section>`;
   }
 
   function index() {
     const W = V();
     const multi = state.sites.length > 1;
     const card = (r, action) => `<button type="button" data-action="${action}" data-arg="${r.id}">${W.ic(r.icon)}<b>${esc(r.t())}</b><small>${esc(r.d())}</small></button>`;
-    return `<section class="rp-card"><h3>${esc(L('Tous les rapports', 'All reports', 'كل التقارير'))}</h3>
+    return `<section class="kpg-card"><h3>${esc(L('Tous les rapports', 'All reports', 'كل التقارير'))}</h3>
       <div class="rp-index">${REPORTS.filter((r) => (r.id !== 'sites' || multi) && shown(r)).map((r) => card(r, 'rp-tab')).join('')}${OTHERS.map((r) => card(r, 'rp-open')).join('')}</div></section>`;
   }
 
@@ -183,36 +183,34 @@
     if (!W) return;
     W.css();
     const multi = state.sites.length > 1;
-    const lensBtn = (action, key, label, on, extra) => `<button type="button" data-lens-item class="${on ? 'on' : ''}" data-action="${action}" data-arg="${key}" aria-pressed="${on}">${extra || ''}${esc(label)}</button>`;
+    const lensBtn = (action, key, label, on, extra) => `<button type="button" data-kpg-item class="${on ? 'on' : ''}" data-action="${action}" data-arg="${key}" aria-pressed="${on}">${extra || ''}${esc(label)}</button>`;
     const tabs = REPORTS.filter((r) => (r.id !== 'sites' || multi || !isReal()) && shown(r))
       .map((r) => lensBtn('rp-tab', r.id, r.t(), state.report === r.id, W.ic(r.icon))).join('');
     const ranges = PRESETS.map(([k, t]) => lensBtn('rp-range', k, t(), state.preset === k)).join('');
     const current = state.site || (state.data && state.data.site) || here();
-    const sitePick = multi && state.report !== 'sites' ? `<label class="rp-act"><span class="rp-note">${esc(L('Établissement', 'Location', 'المؤسسة'))}</span>
-      <select class="rp-site" data-rp-site aria-label="${esc(L('Établissement', 'Location', 'المؤسسة'))}">
+    const sitePick = multi && state.report !== 'sites' ? `<select class="rp-site" data-rp-site aria-label="${esc(L('Établissement', 'Location', 'المؤسسة'))}">
         ${state.sites.map((s) => `<option value="${esc(s.merchant)}"${current === s.merchant ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}
-        <option value="all"${state.site === 'all' ? ' selected' : ''}>${esc(L('Tous les établissements', 'All locations', 'كل المؤسسات'))}</option></select></label>` : '';
+        <option value="all"${state.site === 'all' ? ' selected' : ''}>${esc(L('Tous les établissements', 'All locations', 'كل المؤسسات'))}</option></select>` : '';
     const custom = state.preset === 'personnalise' ? `<form class="rp-custom" data-rp-custom><label>${esc(L('Du', 'From', 'من'))} <input type="date" name="from" value="${esc(state.from)}" required></label>
       <label>${esc(L('au', 'to', 'إلى'))} <input type="date" name="to" value="${esc(state.to)}" required></label>
-      <button type="submit" class="kb atlas" data-action="rp-custom">${esc(L('Afficher', 'Show', 'عرض'))}</button></form>` : '';
+      <button type="submit" class="kb sm" data-action="rp-custom">${esc(L('Afficher', 'Show', 'عرض'))}</button></form>` : '';
     const d = state.data && state.data.report === state.report ? state.data : null;
-    let main;
-    if (state.error) main = errorBody();
-    else if (!d || state.loading) main = (d ? W.lede(d, versusLabel(), { title: reportTitle(d) }) : '') + '<div class="rp-skel" aria-hidden="true"></div><div class="rp-skel" aria-hidden="true"></div>';
-    else main = W.lede(d, versusLabel(), { title: reportTitle(d) }) + reportBody(d);
-    /* Les actions restent groupées (elles ne passent jamais seules à la ligne) ;
-       l'établissement et les dates choisies vont sur la deuxième ligne. */
-    const actions = `<span class="rp-acts"><button type="button" class="kb ghost rp-act" data-action="rp-csv" ${d ? '' : 'disabled'}>${W.ic('download')}${esc(L('CSV', 'CSV', 'CSV'))}</button>
-      <button type="button" class="kb ghost rp-act" data-action="rp-print" ${d ? '' : 'disabled'}>${W.ic('print')}${esc(L('Imprimer / PDF', 'Print / PDF', 'طباعة / PDF'))}</button></span>`;
+    const says = d && !state.error ? W.lede(d, versusLabel(), { title: reportTitle(d) }) : '';
+    const body = state.error ? errorBody() : !d || state.loading ? '<div class="rp-skel" aria-hidden="true"></div><div class="rp-skel" aria-hidden="true"></div>' : reportBody(d);
+    /* Le résumé, les formules et la cuisine placent eux-mêmes leurs chiffres avant leur contenu. */
+    const main = body.includes('data-zone="content"') ? body : `<div data-zone="content">${body}</div>`;
+    const actions = `<button type="button" class="kb" data-action="rp-csv" ${d ? '' : 'disabled'}>${W.ic('download')}${esc(L('Exporter en CSV', 'Export CSV', 'تصدير CSV'))}</button>
+      <button type="button" class="kb" data-action="rp-print" ${d ? '' : 'disabled'}>${W.ic('print')}${esc(L('Imprimer / PDF', 'Print / PDF', 'طباعة / PDF'))}</button>`;
     const page = window.Kiwi.appPage('reports', {
       title: L('Rapports', 'Reports', 'التقارير'),
       subtitle: [siteName(), d ? W.rangeTxt(d.period) : ''].filter(Boolean).join(' · '),
+      actions,
       body: `<div class="rp-page" data-rp-page>
-        <div class="rp-bar"><div class="rp-seg" data-lens-demo role="group" aria-label="${esc(L('Période', 'Period', 'الفترة'))}">${ranges}</div>${actions}</div>
-        <div class="rp-bar2">${sitePick}${custom}</div>
-        <nav class="rp-tabs" aria-label="${esc(L('Rapports', 'Reports', 'التقارير'))}"><div class="rp-seg" data-lens-demo>${tabs}</div></nav>
+        <nav class="rp-strip rp-tabs" data-zone="tabs" aria-label="${esc(L('Rapports', 'Reports', 'التقارير'))}"><div class="kpg-tabs" data-kpg-lens>${tabs}</div></nav>
+        <div data-zone="toolbar"><div class="rp-strip"><div data-kpg-lens role="group" aria-label="${esc(L('Période', 'Period', 'الفترة'))}">${ranges}</div></div>${sitePick}${custom}</div>
+        ${says}
         ${main}
-        ${state.report === 'summary' && !state.loading ? index() : ''}
+        ${state.report === 'summary' && !state.loading ? `<div data-zone="content">${index()}</div>` : ''}
       </div>`,
     });
     /* Sur téléphone, l'onglet ouvert reste visible quand la page se redessine. */
