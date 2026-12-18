@@ -107,8 +107,8 @@ function css() {
     + '.prd-form input,.prd-form textarea,.prd-form select{min-height:42px;padding:8px 12px;border-radius:10px;border:1px solid var(--n-300);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;box-sizing:border-box;width:100%}'
     + '.prd-form textarea{min-height:64px;resize:vertical}.prd-form .kb{justify-self:start}.prd-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media (max-width:520px){.prd-two{grid-template-columns:1fr}}'
     + '.prd-round{display:grid;gap:8px;padding:16px;border-radius:12px;border:1px solid var(--n-200)}.prd-round+.prd-round{margin-top:12px}.prd-round.is-late{border-color:color-mix(in srgb,var(--warning) 45%,var(--n-200))}'
-    + '.prd-round-head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}.prd-round-head>div{flex:1 1 200px;min-width:0}.prd-round-head b{font-size:14px;font-weight:600}.prd-round-head small{display:block;margin-top:2px;font-size:13px;color:var(--n-500)}'
-    + '.prd-send{display:flex;gap:8px;flex-wrap:wrap;align-items:center}'
+    + '.prd-round-head{display:flex;flex-wrap:nowrap;gap:8px 12px;align-items:center;justify-content:space-between}.prd-round-head>div:first-child{flex:1 1 auto;min-width:0}.prd-round-head>.prd-send{flex:0 0 auto;flex-wrap:nowrap}.prd-send .kb{white-space:nowrap}@media (max-width:520px){.prd-round-head{flex-wrap:wrap}.prd-round-head>div:first-child{flex:1 1 100%}.prd-round-head>.prd-send{flex:1 1 100%;justify-content:flex-end}}.prd-round-head b{font-size:14px;font-weight:600}.prd-round-head small{display:block;margin-top:2px;font-size:13px;color:var(--n-500)}'
+    + '.prd-send{display:flex;gap:8px;align-items:center}'
     + '.prd-driver{display:grid;gap:6px;font-size:13px;font-weight:500;color:var(--n-500);margin-bottom:16px}'
     + '.prd-driver input{min-height:42px;width:100%;max-width:240px;padding:8px 12px;border-radius:10px;border:1px solid var(--n-300);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;direction:ltr;box-sizing:border-box}'
     + '.prd-stop{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;padding:12px 0;border-top:1px solid var(--n-100)}.prd-stop.is-done{opacity:.55}'
@@ -152,8 +152,8 @@ function roundsHTML() {
     const href = 'https://wa.me/' + wa + '?text=' + encodeURIComponent(roundMessage(r));
     return '<div class="prd-round' + (r.late ? ' is-late' : '') + '" data-prd-round="' + esc(r.key) + '"><div class="prd-round-head"><div><b>' + esc(dayLabel(r.day) + ' · ' + slotLabel(r.slot)) + '</b><br><small>'
       + esc(r.open + ' ' + L(r.open > 1 ? 'passages à faire' : 'passage à faire', r.open === 1 ? 'stop to do' : 'stops to do', 'محطات متبقية')) + '</small></div>'
-      + (r.late ? '<span class="kpg-badge bad">' + esc(L('En retard', 'Late', 'متأخرة')) + '</span>' : '')
-      + (r.open ? '<div class="prd-send"><a class="kb sm" target="_blank" rel="noopener" data-prd-wa href="' + esc(href) + '">' + esc(L('Envoyer au livreur', 'Send to the driver', 'أرسل إلى السائق')) + '</a></div>' : '') + '</div>'
+      + ((r.late || r.open) ? '<div class="prd-send">' + (r.late ? '<span class="kpg-badge bad">' + esc(L('En retard', 'Late', 'متأخرة')) + '</span>' : '')
+        + (r.open ? '<a class="kb sm" target="_blank" rel="noopener" data-prd-wa href="' + esc(href) + '">' + esc(L('Envoyer au livreur', 'Send to the driver', 'أرسل إلى السائق')) + '</a>' : '') + '</div>' : '') + '</div>'
       + r.stops.map((s, i) => '<div class="prd-stop' + (s.done ? ' is-done' : '') + '" data-prd-stop="' + esc(s.id) + '"><span class="prd-n">' + (i + 1) + '</span><div><span class="kpg-badge neutral">' + esc(kindLabel(s.kind)) + '</span><b>' + esc(s.name || '-') + '</b>'
         + (s.phone ? ' · <a href="tel:' + esc(s.phone.replace(/[^\d+]/g, '')) + '" dir="ltr">' + esc(s.phone) + '</a>' : '')
         + '<p>' + esc(s.address) + ' · <a target="_blank" rel="noopener" href="' + esc(mapLink(s.address)) + '">' + esc(L('Carte', 'Map', 'الخريطة')) + '</a>' + (s.orderId ? ' · ' + esc(L('commande', 'order', 'طلب')) + ' ' + esc(s.orderId) : '') + (s.note ? '<br>' + esc(s.note) : '') + '</p></div>'

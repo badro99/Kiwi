@@ -89,13 +89,13 @@ async function open(t, query, handler) {
   await p.evaluate((h) => window.Kiwi.handlers[h](), handler);
   await p.waitForFunction(() => document.getElementById('app').textContent.length > 20);
   const text = await p.$eval('#app', (el) => el.innerText);
-  const badge = await p.$eval('#app', (el) => { const b = el.querySelector('.acc-biz-badge'); return b ? b.textContent : null; });
+  const badge = await p.$eval('#app', (el) => { const b = el.querySelector('.acc-plan-badge'); return b ? b.textContent : null; });
   return { text, badge, errors };
 }
 
 await T.run('compte réel en Basic, appareil resté sur « pro » : le hub dit Basic', async (t) => {
   const r = await open(t, 'real=1&plan=basic&local=pro', 'account-billing');
-  assert.equal(r.badge, 'KIWI BASIC'); assert.doesNotMatch(r.text, /KIWI PRO|Kiwi Pro/); assert.deepEqual(r.errors, []);
+  assert.equal(r.badge, 'Kiwi Basic'); assert.doesNotMatch(r.text, /KIWI PRO|Kiwi Pro/); assert.deepEqual(r.errors, []);
 });
 await T.run('le titre du hub suit la langue (Mon Kiwi, My Kiwi, عربي)', async (t) => {
   for (const [lang, want] of [['fr', 'Mon Kiwi'], ['en', 'My Kiwi'], ['ar', 'Kiwi الخاص بي']]) {
@@ -105,11 +105,11 @@ await T.run('le titre du hub suit la langue (Mon Kiwi, My Kiwi, عربي)', asyn
 });
 await T.run('compte réel : aucun commerce de démo quand aucun nom n’est connu', async (t) => {
   const r = await open(t, 'real=1&plan=plus', 'account-billing');
-  assert.doesNotMatch(r.text, /Amira Boutique|Café Atlas|Rachid/); assert.equal(r.badge, 'KIWI PLUS');
+  assert.doesNotMatch(r.text, /Amira Boutique|Café Atlas|Rachid/); assert.equal(r.badge, 'Kiwi Plus');
 });
 await T.run('compte réel sans formule connue : pas de badge inventé', async (t) => {
   const r = await open(t, 'real=1&local=ultra', 'account-billing');
-  assert.equal(r.badge, null); assert.doesNotMatch(r.text, /KIWI ULTRA|KIWI PRO/);
+  assert.equal(r.badge, null); assert.doesNotMatch(r.text, /Kiwi Ultra|Kiwi Pro/);
 });
 await T.run('profil réel : la ligne de formule nomme la formule du serveur, en EN et AR aussi', async (t) => {
   for (const [lang, re] of [['fr', /Kiwi Plus/], ['en', /Kiwi Plus/], ['ar', /Kiwi Plus/]]) {

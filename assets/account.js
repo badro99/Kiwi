@@ -85,8 +85,8 @@
       .acc-section-head { display:flex; align-items:center; justify-content:space-between; margin:26px 0 14px; }
       .acc-section-head h3 { font-size:15px; font-weight:600; margin:0; letter-spacing:-0.01em; }
       .acc-section-head .ct { font-size:12px; color:var(--n-500); font-family:var(--mono); }
-      .acc-biz { border:1px solid var(--n-200); border-radius:16px; background:var(--surface); padding:18px 20px; margin-bottom:14px; transition:border-color 140ms, box-shadow 140ms; }
-      .acc-biz:hover { border-color:var(--n-300); box-shadow:0 8px 26px -18px rgba(11,110,79,0.30); }
+      .acc-site { border:1px solid var(--n-200); border-radius:16px; background:var(--surface); padding:18px 20px; margin-bottom:14px; transition:border-color 140ms, box-shadow 140ms; }
+      .acc-site:hover { border-color:var(--n-300); box-shadow:0 8px 26px -18px rgba(11,110,79,0.30); }
       .acc-biz-head { display:flex; align-items:flex-start; gap:13px; }
       .acc-biz-logo { width:44px; height:44px; border-radius:13px; background:var(--mint-soft); color:var(--atlas); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:15px; flex-shrink:0; overflow:hidden; }
       .acc-biz-logo img { width:100%; height:100%; object-fit:contain; background:#fff; }
@@ -184,7 +184,7 @@
       .acc-danger:hover { background:color-mix(in srgb,var(--danger) 10%,transparent); }
       /* Dark mode explicit harmony with crisp borders */
       html[data-theme="dark"] .acc-card,
-      html[data-theme="dark"] .acc-biz,
+      html[data-theme="dark"] .acc-site,
       html[data-theme="dark"] .acc-contact-card,
       html[data-theme="dark"] .acc-topic,
       html[data-theme="dark"] .acc-hero-card,
@@ -222,16 +222,22 @@
       .acc-pg .acc-row > b { font-weight:500; }
       .acc-pg .acc-row a, .acc-pg .acc-mail a { font-weight:500; }
       .acc-pg .acc-mail small { font-size:13px; }
-      .acc-pg .acc-biz { border-radius:12px; padding:16px; box-shadow:none; margin-bottom:12px; background:var(--surface); }
-      .acc-pg .acc-biz:last-child { margin-bottom:0; } .acc-pg .acc-biz:hover { box-shadow:none; }
+      html[data-theme="dark"] .acc-pg .acc-site { background:none; border:0; border-top:1px solid rgba(255,255,255,0.08); box-shadow:none; }
+      html[data-theme="dark"] .acc-pg .acc-site:first-child { border-top:0; }
+      .acc-pg .acc-site { border:0; border-top:1px solid var(--n-100); border-radius:0; padding:18px 0 0; margin:18px 0 0; box-shadow:none; background:none; }
+      .acc-pg .acc-site:first-child { border-top:0; padding-top:0; margin-top:0; } .acc-pg .acc-site:hover { box-shadow:none; border-color:var(--n-100); }
+      .acc-pg .acc-bizlist > .acc-site:first-child { border-top:0; }
       .acc-pg .acc-biz-logo { font-size:14px; font-weight:600; border-radius:12px; }
       .acc-pg .acc-biz-name { font-size:16px; font-weight:600; letter-spacing:0; }
       .acc-pg .acc-biz-meta { font-size:13px; }
       .acc-pg .acc-biz-badge { font-size:12px; font-weight:500; letter-spacing:0; background:color-mix(in srgb,var(--atlas) 10%,transparent); color:var(--atlas); }
-      .acc-pg .acc-stat { border:0; border-radius:12px; } .acc-pg .acc-stat .v { font-family:var(--sans); font-size:16px; font-weight:600; letter-spacing:0; }
+      .acc-pg .acc-stat-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(96px,1fr)); gap:12px; }
+      .acc-pg .acc-stat { min-width:0; border:0; border-radius:0; background:none; padding:0; } .acc-pg .acc-stat .v { font-family:var(--sans); font-size:16px; font-weight:600; letter-spacing:0; }
       .acc-pg .acc-stat .v span { font-size:12px; } .acc-pg .acc-stat .l, .acc-pg .acc-legal .k { font-family:var(--sans); font-size:12px; text-transform:none; letter-spacing:0; }
       .acc-pg .acc-legal .v { font-size:13px; } .acc-pg .acc-legal .v span { font-size:13px !important; }
-      .acc-pg .acc-act { border-radius:12px; box-shadow:none; } .acc-pg .acc-act:hover { box-shadow:none; }
+      .acc-pg .acc-acts { margin-top:12px; padding-top:0; border-top:0; gap:0 24px; }
+      .acc-pg .acc-act { border:0; border-top:1px solid var(--n-100); border-radius:0; background:none; padding:12px 0; box-shadow:none; } .acc-pg .acc-act:hover { box-shadow:none; background:none; }
+      .acc-pg .acc-act-ico { background:color-mix(in srgb,var(--atlas) 10%,transparent); }
       .acc-pg .acc-act-t { font-size:14px; font-weight:500; letter-spacing:0; } .acc-pg .acc-act-v { font-size:13px; } .acc-pg .acc-act-sub { font-size:12px; }
       .acc-pg .acc-plan { background:none; color:var(--ink); padding:0; margin:0 0 16px; border-radius:0; }
       .acc-pg .acc-plan-name { font-family:var(--sans); font-size:13px; letter-spacing:0; color:var(--n-500); }
@@ -245,10 +251,12 @@
       body .acc-pg .kb[data-action="open-assistant"] { background:var(--surface) !important; border:1px solid var(--n-200); color:var(--ink); box-shadow:none; }
       .acc-ft { display:inline-flex; align-items:center; gap:10px; } .acc-ft svg { width:20px; height:20px; flex-shrink:0; color:var(--atlas); }
       .acc-bar { display:block; height:6px; min-width:120px; border-radius:6px; background:var(--n-200); overflow:hidden; } .acc-bar i { display:block; height:100%; background:var(--atlas); border-radius:inherit; }
-      .acc-pg .kpg-rows { width:100%; border-collapse:collapse; }
-      .acc-pg .kpg-rows th { padding:0 12px 10px; text-align:start; font-size:13px; font-weight:500; color:var(--n-500); }
-      .acc-pg .kpg-rows td { padding:12px; border-top:1px solid var(--n-100); font-size:14px; vertical-align:middle; }
-      .acc-pg .kpg-rows :is(th,td):first-child { padding-inline-start:0; font-weight:500; } .acc-pg .kpg-rows :is(th,td):last-child { padding-inline-end:0; }
+      @media (min-width:641px) {
+        .acc-pg .kpg-rows { width:100%; border-collapse:collapse; }
+        .acc-pg .kpg-rows th { padding:0 12px 10px; text-align:start; font-size:13px; font-weight:500; color:var(--n-500); }
+        .acc-pg .kpg-rows td { padding:12px; border-top:1px solid var(--n-100); font-size:14px; vertical-align:middle; }
+        .acc-pg .kpg-rows :is(th,td):first-child { padding-inline-start:0; font-weight:500; } .acc-pg .kpg-rows :is(th,td):last-child { padding-inline-end:0; }
+      }
       @media (max-width:640px) { .acc-pg .acc-hero { flex-wrap:wrap; } .acc-pg .acc-bar { min-width:0; width:100%; } }`;
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   })();
@@ -738,13 +746,13 @@
       const todo = pick({ fr: 'à compléter', en: 'to complete', ar: 'ينقص' });
       const lg = (k, v, required) => `<div><div class="k">${esc(k)}</div><div class="v">${v ? esc(v) : (required ? `<span style="font-size:11.5px; color:var(--n-500);">${esc(todo)}</span>` : '·')}</div></div>`;
       return `
-        <div class="acc-biz">
+        <div class="acc-site">
           <div class="acc-biz-head">
             <div class="acc-biz-logo">${b.logo ? `<img src="${esc(b.logo)}" alt=""/>` : esc(initialsOf(b.name))}</div>
             <div style="flex:1; min-width:0;">
               <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                 <span class="acc-biz-name">${esc(b.name)}</span>
-                ${b.primary ? `<span class="acc-biz-badge">${esc(T.primary)}</span>` : ''}
+                ${b.primary ? `<span class="kpg-badge good">${esc(T.primary)}</span>` : ''}
               </div>
               <div class="acc-biz-meta">${esc(b.type)} · ${esc(b.city)}${b.address ? ' · ' + esc(b.address) : ''}</div>
               ${b.slogan ? `<div class="acc-biz-meta">${esc(b.slogan)}</div>` : ''}
@@ -792,7 +800,8 @@
         </div>`;
     const plusIc = '<svg viewBox="0 -960 960 960" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></svg>';
     Kiwi.appPage('account-profile', {
-      title: T.title, subtitle: T.sub,
+      title: T.title,
+      subtitle: (isReal() ? pick({ fr: 'Propriétaire · admin', en: 'Owner · admin', ar: 'مالك · مشرف' }) : T.role.split(' · ').slice(0, 2).join(' · ')) + ' · ' + biz.length + ' ' + (biz.length === 1 ? pick({ fr: 'établissement', en: 'business', ar: 'مؤسسة' }) : pick({ fr: 'établissements', en: 'businesses', ar: 'مؤسسات' })),
       actions: `<button type="button" class="kb" data-activation=write data-action="account-add-business">${plusIc}${esc(T.addBiz)}</button><button type="button" class="kb atlas" data-activation=write data-action="account-edit-profile">${esc(T.editProfile)}</button>`,
       body: `
         <div data-zone="content" class="acc-pg">
@@ -815,7 +824,7 @@
           <section class="kpg-card">
             <div class="kpg-card-head"><h2>${esc(T.security)}</h2></div>
             ${isReal() ? '' : row(T.lastLogin, esc(T.today))}
-            ${row(T.password, '', `<a data-action="account-change-pw">${esc(T.change)}</a>`)}
+            ${row(T.password, '', `<button type="button" class="kb sm" data-action="account-change-pw">${esc(T.change)}</button>`)}
             ${isReal() && window.KiwiMe && window.KiwiMe.twoStep ? row(pick({ fr: 'Vérification en deux étapes', en: 'Two-step verification', ar: 'التحقق بخطوتين' }), '', `<span class="acc-mail"><b>${esc(pick(window.KiwiMe.twoStep === 'on' ? { fr: 'Activée', en: 'On', ar: 'مفعّل' } : { fr: 'Désactivée', en: 'Off', ar: 'غير مفعّل' }))}</b><small><a data-action="account-2fa">${esc(pick({ fr: 'Gérer', en: 'Manage', ar: 'إدارة' }))}</a></small></span>`) : ''}
           </section>
         </div>
@@ -1323,7 +1332,7 @@
     const fig = (l, v, d, unit) => `<div class="kx-kpi"><div class="l">${esc(l)}</div><div class="v">${v}${unit ? ` <span class="u">${esc(unit)}</span>` : ''}</div><div class="d">${esc(d)}</div></div>`;
     Kiwi.appPage("account-billing", {
       title: T.title,
-      subtitle: T.sub + (plan ? ' · ' + plan.name : ''),
+      subtitle: Kiwi.shopLine ? Kiwi.shopLine(plan ? plan.name : '') : T.sub + (plan ? ' · ' + plan.name : ''),
       actions: nativeApp ? '' : `<button type="button" class="kb atlas" data-action="upgrade-pro">${esc(T.changePlan)}</button>`,
       body: `
         <div class="kx-kpi-strip" data-zone="figures">
@@ -1333,7 +1342,7 @@
           ${fig(T.kpiVolume, fmtMAD(realSalesVolume), T.kpiVolumeSub, 'MAD')}
         </div>
         <div data-zone="content" class="acc-pg">
-        ${plan ? `<section class="kpg-card"><div class="kpg-card-head"><h2>${esc(T.current)}</h2><span><span class="acc-biz-badge">${esc(plan.name.toUpperCase())}</span></span></div><p class="acc-status-line">${esc(T.accountStatus)}</p></section>` : ''}
+        ${plan ? `<section class="kpg-card"><div class="kpg-card-head"><h2>${esc(T.current)}</h2><span class="kpg-badge good acc-plan-badge">${esc(plan.name)}</span></div><p class="acc-status-line">${esc(T.accountStatus)}</p></section>` : ''}
         ${isReal() && Kiwi.accountPlan ? Kiwi.accountPlan.schedule({ lang: lang(), esc, tierPrice: plan && plan.price }) : ''}
         <section class="kpg-card">
           ${cardH(T.secUsage, T.secUsageSub)}

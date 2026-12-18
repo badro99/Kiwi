@@ -284,23 +284,19 @@
       const fmtN = (n) => (window.KiwiNumber?.format((+n || 0), {}) ?? (+n || 0).toLocaleString(document.documentElement?.lang === 'en' ? 'en-GB' : 'fr-FR', {}));
 
       const venueTitle = escape((vd && (vd.fullDisplay || vd.name)) || (window.KiwiMe && window.KiwiMe.business) || (window.KiwiEnv?.isReal?.() ? tr({ fr: 'Mon établissement', en: 'My business', ar: 'منشأتي' }) : 'Café Atlas · Maarif'));
-      const tradeLabel = escape((window.KiwiVenue?.getTypeLabel?.() || '') || tr({ fr: 'Restauration & Boissons', en: 'Food & Beverage', ar: 'المطاعم والمشروبات' }));
+      const tradeRaw = (window.KiwiVenue?.getTypeLabel?.() || '') || tr({ fr: 'Restauration & Boissons', en: 'Food & Beverage', ar: 'المطاعم والمشروبات' });
+      const tradeLabel = escape(tradeRaw);
+      const receiptMiss = (window.KiwiReceipt && window.KiwiReceipt.missing) ? window.KiwiReceipt.missing() : [];
+      const receiptNotice = receiptMiss.length ? `<div class="kpg-notice warn" data-zone="notice"><i data-icon="warning" aria-hidden="true"></i><div><b>${escape(receiptRowValue())}</b></div><button class="kb sm" type="button" data-action="settings-receipt">${tr({ fr: 'Compléter', en: 'Complete', ar: 'إكمال' })}</button></div>` : '';
 
       return appPage('settings', {
         title: tr({ fr: 'Paramètres', en: 'Settings', ar: 'الإعدادات' }),
-        subtitle: tr({
-          fr: `${venueTitle} · Configuration · Matériel & Caisse · Sécurité · Intégrations`,
-          en: `${venueTitle} · Configuration · Hardware & POS · Security · Integrations`,
-          ar: `${venueTitle} · الإعدادات · الأجهزة والصندوق · الأمان · الربط`,
-        }),
+        subtitle: window.Kiwi && Kiwi.shopLine ? Kiwi.shopLine(tradeRaw) : tradeRaw,
         body: `
           <style>
             .gp-settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
             @media (max-width: 920px) { .gp-settings-grid { grid-template-columns: minmax(0, 1fr); } }
             .gp-settings-grid > .kpg-card.kpg-card { margin-top: 0; }
-            .gp-settings-grid ~ *, [data-zone="figures"] .kx-kpi .v { overflow-wrap: anywhere; }
-            [data-zone="figures"] .kx-kpi .v { font-size: 20px; }
-            @media (max-width: 1280px) { [data-zone="figures"] .kx-kpi .v { font-size: 16px; } }
             .kset-row { display: flex; align-items: center; gap: 14px; padding: 10px 0; cursor: pointer; border-top: 1px solid var(--n-100); }
             .kset-row:first-child { border-top: 0; }
             .kset-row:hover .kset-t { color: var(--atlas); }
@@ -316,24 +312,7 @@
             .kset-badge { font-size: 12px; font-weight: 500; color: var(--atlas); background: color-mix(in srgb, var(--atlas) 10%, transparent); padding: 3px 9px; border-radius: 999px; flex-shrink: 0; }
           </style>
 
-          <div class="kx-kpi-strip" data-zone="figures">
-            <div class="kx-kpi">
-              <div class="l">${tr({ fr: 'Établissement', en: 'Location', ar: 'المنشأة' })}</div>
-              <div class="v">${venueTitle}</div>
-            </div>
-            <div class="kx-kpi">
-              <div class="l">${tr({ fr: 'Activité', en: 'Business type', ar: 'نوع النشاط' })}</div>
-              <div class="v">${tradeLabel}</div>
-            </div>
-            <div class="kx-kpi">
-              <div class="l">${tr({ fr: 'Reçu de caisse', en: 'Receipt state', ar: 'حالة الوصل' })}</div>
-              <div class="v">${escape(receiptRowValue())}</div>
-            </div>
-            <div class="kx-kpi">
-              <div class="l">${tr({ fr: 'Sécurité & Données', en: 'Security & Data', ar: 'الأمان والبيانات' })}</div>
-              <div class="v">${tr({ fr: 'Chiffrement actif', en: 'Encrypted', ar: 'مشفر' })}</div>
-            </div>
-          </div>
+          ${receiptNotice}
 
           <div class="gp-settings-grid" data-zone="content">
             <!-- Card 1: Établissement -->
@@ -356,7 +335,7 @@
                 ${settingsRow('credit_card', tr({ fr: 'Méthodes de paiement acceptées', en: 'Accepted payment methods', ar: 'وسائل الدفع المقبولة' }), escape(vd.methods || methodsSaved() || tr({ fr: 'À définir', en: 'To set', ar: 'غير محدد' })), { action: cv ? 'settings-edit-venue' : 'settings-methods' })}
                 ${settingsRow('percent', tr({ fr: 'Pourcentages de remise', en: 'Discount percentages', ar: 'نسب التخفيض' }), escape((window.KiwiDiscountPolicy?.percentages?.(vd?.id) || [5,10,15,20]).map(n => n + ' %').join(' · ')), { action: 'settings-discounts' })}
                 ${settingsRow('sell', tr({ fr: 'Remises nommées', en: 'Named discounts', ar: 'تخفيضات بأسماء' }), escape((window.KiwiDiscountPolicy?.presets?.(vd?.id) || []).map(p => p.name + ' ' + p.pct + ' %').join(' · ') || tr({ fr: 'Aucune · la caisse propose les pourcentages', en: 'None · the till offers the percentages', ar: 'لا شيء · الصندوق يقترح النسب' })), { action: 'settings-discount-presets' })}
-                ${(window.KiwiVenue?.getVenueType?.() || 'restaurant') === 'restaurant' ? settingsRow('storefront', tr({ fr: 'Commande au comptoir', en: 'Counter ordering', ar: 'الطلب في الكونتوار' }), escape(((f) => [f.payToKitchen && tr({ fr: 'Encaisser envoie en cuisine', en: 'Paying sends to the kitchen', ar: 'الدفع يرسل للمطبخ' }), f.typeAtPay && tr({ fr: 'Sur place ou à emporter au paiement', en: 'Eat in or take away at payment', ar: 'فالمحل أو للدار عند الدفع' }), f.direct && tr({ fr: 'Cuisine directe', en: 'Kitchen starts at once', ar: 'المطبخ يبدا دغيا' })].filter(Boolean).join(' · ') || tr({ fr: 'Envoyer en cuisine, puis encaisser', en: 'Send to kitchen, then charge', ar: 'صيفط للمطبخ، ومن بعد خلّص' }))(window.KiwiDiscountPolicy?.counterFlow?.(vd?.id) || {})), { action: 'settings-counter-flow' }) : ''}
+                ${(window.KiwiVenue?.getVenueType?.() || 'restaurant') === 'restaurant' ? settingsRow('point_of_sale', tr({ fr: 'Commande au comptoir', en: 'Counter ordering', ar: 'الطلب في الكونتوار' }), escape(((f) => [f.payToKitchen && tr({ fr: 'Encaisser envoie en cuisine', en: 'Paying sends to the kitchen', ar: 'الدفع يرسل للمطبخ' }), f.typeAtPay && tr({ fr: 'Sur place ou à emporter au paiement', en: 'Eat in or take away at payment', ar: 'فالمحل أو للدار عند الدفع' }), f.direct && tr({ fr: 'Cuisine directe', en: 'Kitchen starts at once', ar: 'المطبخ يبدا دغيا' })].filter(Boolean).join(' · ') || tr({ fr: 'Envoyer en cuisine, puis encaisser', en: 'Send to kitchen, then charge', ar: 'صيفط للمطبخ، ومن بعد خلّص' }))(window.KiwiDiscountPolicy?.counterFlow?.(vd?.id) || {})), { action: 'settings-counter-flow' }) : ''}
                 ${settingsRow('paid', tr({ fr: 'Devise d\'affichage', en: 'Display currency', ar: 'عملة العرض' }), escape(currencyLabel(getSet('currency', 'MAD'))), { action: 'settings-currency' })}
               </div>
             </section>
@@ -377,7 +356,7 @@
                 ${settingsRow('key', tr({ fr: 'Codes PIN de l\'équipe', en: 'Team PIN codes', ar: 'رموز الفريق' }), tr({ fr: 'Gérer les accès et rôles caisse', en: 'Manage till roles and access', ar: 'إدارة أدوار ووصول الصندوق' }), { action: 'nav-equipe' })}
                 ${window.KiwiEnv?.isReal?.() && String(window.KiwiLive?.merchant?.() || '').trim().toLowerCase() === 'browse' ? settingsRow('verified_user', tr({ fr: 'Accords du patron', en: 'Owner approvals', ar: 'موافقات المالك' }), tr({ fr: 'Sorties d\'espèces et annulations validées sur votre téléphone', en: 'Cash outs and cancellations approved on your phone', ar: 'السحوبات النقدية والإلغاءات تُعتمد من هاتفك' }), { action: 'owner-approvals' }) : ''}
                 ${(cv || window.KiwiEnv?.isReal?.()) ? settingsRow('receipt_long', tr({ fr: 'Espace comptable', en: 'Accountant access', ar: 'فضاء المحاسب' }), tr({ fr: 'Lecture seule pour votre expert-comptable', en: 'Read-only for your accountant', ar: 'وصول للقراءة فقط لمحاسبك' }), { action: 'settings-accountant' }) : ''}
-                ${(cv || window.KiwiEnv?.isReal?.()) ? settingsRow('storefront', tr({ fr: 'Annuaire Kiwi', en: 'Kiwi directory', ar: 'دليل Kiwi' }), tr({ fr: 'Votre fiche publique, gratuite, en tête de votre ville', en: 'Your free public listing, top of your city', ar: 'بطاقتك العامة المجانية في مقدمة مدينتك' }), { action: 'settings-directory' }) : ''}
+                ${(cv || window.KiwiEnv?.isReal?.()) ? settingsRow('menu_book', tr({ fr: 'Annuaire Kiwi', en: 'Kiwi directory', ar: 'دليل Kiwi' }), tr({ fr: 'Votre fiche publique, gratuite, en tête de votre ville', en: 'Your free public listing, top of your city', ar: 'بطاقتك العامة المجانية في مقدمة مدينتك' }), { action: 'settings-directory' }) : ''}
                 ${document.documentElement.classList.contains('kiwi-native') ? '' : settingsRow('shield_lock', tr({ fr: 'Chiffrement des données', en: 'Data encryption', ar: 'تشفير البيانات' }), tr({ fr: 'En transit (TLS 1.3) et au repos', en: 'In transit (TLS 1.3) and at rest', ar: 'أثناء النقل وفي التخزين' }), { badge: tr({ fr: 'Certifié', en: 'Certified', ar: 'معتمد' }) })}
                 ${settingsRow('file_upload', tr({ fr: 'Exporter mes données', en: 'Export my data', ar: 'تصدير بياناتي' }), tr({ fr: 'Ventes, articles, clients, TVA · 12 mois en CSV', en: 'Sales, items, customers, VAT · 12 months as CSV', ar: 'المبيعات والمنتجات والزبناء والضريبة · 12 شهراً CSV' }), { action: 'export-my-data' })}
                 ${settingsRow('person_remove', tr({ fr: 'Supprimer mon compte', en: 'Delete my account', ar: 'حذف حسابي' }), tr({ fr: 'Demande traitée sous 30 jours', en: 'Handled within 30 days', ar: 'تُعالج خلال 30 يوماً' }), { action: 'settings-delete-account' })}

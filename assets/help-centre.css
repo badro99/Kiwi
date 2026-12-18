@@ -50,7 +50,11 @@ html[data-theme="dark"] .kh-ticket{background:rgba(255,255,255,.04);border-color
 .kh-reader .kh-prose{font-size:14px;line-height:1.7;max-width:70ch}.kh-reader .kh-prose strong{font-weight:600}
 .kh-reader .kh-feedback{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:24px;padding-top:16px;border-top:1px solid var(--kh-line);font-size:14px}
 .kh-reader .kh-foot{margin-top:16px}
+@media (min-width:641px){
 .kh .kpg-rows{width:100%;border-collapse:collapse}
 .kh .kpg-rows th{padding:0 12px 10px;text-align:start;font-size:13px;font-weight:500;color:var(--n-500);white-space:nowrap}
 .kh .kpg-rows td{padding:12px;border-top:1px solid var(--n-100);font-size:14px;vertical-align:middle}
 .kh .kpg-rows :is(th,td):first-child{padding-inline-start:0;font-weight:500}.kh .kpg-rows :is(th,td):last-child{padding-inline-end:0}
+}
+
+.kh-reader .kh-feedback>span{flex:1 0 100%}.kh-reader .kh-feedback>.kb{flex:0 0 auto}

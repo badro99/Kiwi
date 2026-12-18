@@ -174,13 +174,10 @@ html[data-theme="dark"] .pxd-check {
 @media (max-width: 640px) {
   .pxd-pc > span { white-space: normal; }
   .pxd-pg .kpg-rows td small { display: inline; font-size: 13px; }
-  .pxd-pg .kpg-rows td:last-child { margin-inline-start: auto; }
+  .pxd-pg .kpg-rows td.pxd-pcell::before { content: none; }
+  .pxd-pc { flex-wrap: nowrap; gap: 8px; }
+  .pxd-pg .kpg-rows td.pxd-cx { order: 9; flex: 0 0 100%; justify-content: flex-end; margin-inline-start: 0; }
 }
-.pxd-b2b-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
-.pxd-b2b-form label { display: grid; gap: 6px; color: var(--n-500); font-size: 13px; font-weight: 500; }
-.pxd-b2b-form input { width: 120px; min-height: 42px; padding: 0 12px; border: 1px solid var(--n-300); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
-.pxd-b2b-form [role="status"] { font-size: 13px; color: var(--n-500); }
-.pxd-pc .pxd-garments { min-width: 0; }
 .pxd-b2b-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
 .pxd-b2b-form label { display: grid; gap: 6px; color: var(--n-500); font-size: 13px; font-weight: 500; }
 .pxd-b2b-form input { width: 120px; min-height: 42px; padding: 0 12px; border: 1px solid var(--n-300); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }

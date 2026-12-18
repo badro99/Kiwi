@@ -328,7 +328,7 @@
   function bonCell(o, instant) { return '<td data-l="' + esc(TH.bon()) + '">' + esc(o.id) + '<small>' + esc(when(instant)) + '</small></td>'; }
   function piecesCell(o) {
     var n = (o.pieces || []).length;
-    return '<td data-l="' + esc(TH.pieces()) + '"><div class="pxd-pc">' + garmentPreview(o.pieces) + '<span>' + num(n) + ' ' + pieces(n) + '</span></div></td>';
+    return '<td class="pxd-pcell"><div class="pxd-pc">' + garmentPreview(o.pieces) + '<span>' + num(n) + ' ' + pieces(n) + '</span></div></td>';
   }
   function cancelBtn(id, label, title) {
     return '<button class="kb sm" type="button" data-pxd-cancel="' + esc(id) + '"' + (title ? ' title="' + esc(title) + '"' : '') + '>' + esc(label) + '</button>';
@@ -345,7 +345,7 @@
           '<td' + (o.rack ? ' data-l="' + esc(TH.rack()) + '"' : ' class="z"') + '>' + esc(o.rack || '') + '</td>' +
           '<td' + (o.due ? ' class="k" data-l="' + esc(TH.due()) + '"' : ' class="z"') + '>' + (o.due ? esc(mad(o.due)) : '') + '</td>' +
           '<td data-l="' + esc(TH.status()) + '"><span class="kpg-badge ' + b[1] + '">' + esc(b[0]) + '</span></td>' +
-          '<td' + (canCancel ? '' : ' class="z"') + '>' + (canCancel ? cancelBtn(o.id, L('Annuler', 'Cancel', 'إلغاء'), L('Annuler la commande', 'Cancel the order', 'إلغاء الطلب')) : '') + '</td></tr>';
+          '<td' + (canCancel ? ' class="pxd-cx"' : ' class="z"') + '>' + (canCancel ? cancelBtn(o.id, L('Annuler', 'Cancel', 'إلغاء'), L('Annuler la commande', 'Cancel the order', 'إلغاء الطلب')) : '') + '</td></tr>';
       }).join('') + '</tbody></table>';
   }
   function deliveredTable(rows) {
@@ -377,7 +377,7 @@
         return '<tr data-pxd-order="' + esc(o.id) + '"><td data-l="' + esc(TH.client()) + '">' + who(o) + '</td>' + bonCell(o, o.cancelledAt) + piecesCell(o) +
           '<td' + (facts.length ? ' data-l="' + esc(L('Détails', 'Details', 'التفاصيل')) + '"' : ' class="z"') + '>' + facts.join(' · ') + '</td>' +
           '<td data-l="' + esc(TH.status()) + '"><span class="kpg-badge ' + (local ? 'warn' : 'bad') + '">' + esc(local ? L('À confirmer', 'To confirm', 'للتأكيد') : L('Annulée', 'Cancelled', 'ملغاة')) + '</span></td>' +
-          '<td' + (local ? '' : ' class="z"') + '>' + (local ? cancelBtn(o.id, L('Réessayer', 'Retry', 'إعادة المحاولة')) : '') + '</td></tr>';
+          '<td' + (local ? ' class="pxd-cx"' : ' class="z"') + '>' + (local ? cancelBtn(o.id, L('Réessayer', 'Retry', 'إعادة المحاولة')) : '') + '</td></tr>';
       }).join('') + '</tbody></table>' +
       (more > 0 ? '<div class="pxd-more"><button class="kb sm" type="button" data-pxd-more-cancelled>' + esc(L('Afficher plus (', 'Show more (', 'عرض المزيد (') + num(more) + L(' restantes)', ' left)', ' متبقية)')) + '</button></div>' : '');
   }
@@ -390,7 +390,7 @@
       [L('Remises', 'Handed over', 'مسلّمة'), s.delivered, L('Déjà rendues au client', 'Already returned to the customer', 'أُعيدت للزبون')]
     ];
     var mx = Math.max.apply(Math, stages.map(function (x) { return x[1]; }).concat([1]));
-    return '<table class="kpg-rows"><thead><tr><th scope="col">' + esc(L('Étape', 'Stage', 'المرحلة')) + '</th><th scope="col">' + esc(L('Commandes', 'Orders', 'الطلبات')) + '</th><th scope="col">' + esc(L('Part', 'Share', 'النسبة')) + '</th></tr></thead><tbody>' +
+    return '<table class="kpg-rows"><thead><tr><th scope="col">' + esc(L('Étape', 'Stage', 'المرحلة')) + '</th><th scope="col">' + esc(L('Commandes', 'Orders', 'الطلبات')) + '</th><th scope="col" aria-hidden="true"></th></tr></thead><tbody>' +
       stages.map(function (x) {
         return '<tr><td data-l="' + esc(L('Étape', 'Stage', 'المرحلة')) + '">' + esc(x[0]) + '<small>' + esc(x[2]) + '</small></td><td class="k" data-l="' + esc(L('Commandes', 'Orders', 'الطلبات')) + '">' + num(x[1]) + '</td>' +
           '<td class="z"><div class="pxd-bar" aria-hidden="true"><i style="width:' + Math.max(3, Math.round(x[1] / mx * 100)) + '%"></i></div></td></tr>';
