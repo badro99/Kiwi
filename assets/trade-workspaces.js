@@ -256,7 +256,7 @@
         + `<td>${badge(tone(cfg, r, sc), statusLabel(cfg, r.status))}${alertBadges(rich.derived)}</td>${cells}`
         + `<td class="tw-act">${done ? '' : `<button type="button" class="kb sm" data-tw-next="${esc(r.id)}">${esc(pick(UI.advance))}</button>`}<button data-activation=write type="button" class="kb sm" data-tw-edit="${esc(r.id)}">${esc(pick(UI.edit))}</button><button data-activation=write type="button" class="kb-icon sm" data-tw-delete="${esc(r.id)}" aria-label="${esc(pick(UI.remove))}" title="${esc(pick(UI.remove))}">${ic('del')}</button></td></tr>`;
     }).join('');
-    return `<table class="kpg-rows tw-rows"><thead>${head}</thead><tbody>${rowsHtml}</tbody></table>`;
+    return `<table class="kpg-rows tw-rows${cols.length>5?' tw-fold':''}"><thead>${head}</thead><tbody>${rowsHtml}</tbody></table>`;
   }
   /* ── Ce que la caisse a déjà enregistré ──────────────────────────────────────
      Les planches ci-dessous sont des fiches saisies à la main. Le traiteur,
@@ -460,7 +460,7 @@
     if(owedCards.length){sum.active+=owedCards.length;sum.alerts+=owedCards.filter((c)=>c.alert).length;sum.balance=(+sum.balance||0)+owedCards.reduce((n,c)=>n+c.owed,0);}
     const till=tillSection(cfg,tc);
     const last=Math.max(0,statusList(cfg).length-1),finished=active.filter((r)=>(+r.status||0)>=last).length;
-    const addBtn=(cls)=>`<button data-activation=write class="kb ${cls}" type="button" data-tw-add>${ic('add')}${esc(pick(PG.add(cfg.noun)))}</button>`;
+    const addBtn=(cls)=>`<button data-activation=write class="kb ${cls}" type="button" data-tw-add aria-label="${esc(pick(PG.add(cfg.noun)))}">${ic('add')}${esc(pick(UI.add))}</button>`;
     const money=(n)=>{const v=Math.round((+n||0)*100)/100,frac=Math.abs(v-Math.round(v))>0.004;return num(v,frac?2:0);};
     const unit=`<span class="u">${esc(pick(UI.currency))}</span>`;
     const third=sum.balance?`<div class="kx-kpi"><div class="l">${esc(pick(UI.balance))}</div><div class="v">${money(sum.balance)} ${unit}</div></div>`

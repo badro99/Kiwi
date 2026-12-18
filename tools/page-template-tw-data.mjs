@@ -77,4 +77,29 @@ export const fill = async (page, { late = true } = {}) => page.evaluate(({ TITLE
 }, { TITLES, POOL, TEXT, late });
 
 /** A data file for one nav: the trades that own the page, and the sheets written before it opens. */
-export const twData = (stores) => ({ stores, prepare: (page) => fill(page) });
+export const twData = (stores) => ({ stores, prepare: async (page) => { await fill(page); const t = await page.evaluate(() => { const v = window.KiwiVenue?.getCurrentVenueData?.() || {}; return v.subtype || v.type || ''; }); if (/traiteur|pizzeria/.test(t)) await till(page); } });
+
+/** The counter's own books (events, delivery orders, credit book), read by the « Depuis la caisse » card: invented, local, read-only. */
+export const till = (page) => page.evaluate(() => {
+  const d = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), iso = (n) => new Date(Date.now() - n * 864e5).toISOString();
+  const tr = (amount, paid, due) => ({ amount, paid, due: d(due), pct: paid ? 30 : 70 });
+  const doc = { verticals: {
+    traiteur: { data: { events: [
+      { id: 'ev-1', status: 'devis', devisRef: 'D-2026-14', name: 'Mariage Alaoui', client: 'Famille Alaoui', date: d(20), guests: 220, tranches: [tr(12000, false, 5), tr(28000, false, 20)] },
+      { id: 'ev-2', status: 'devis', devisRef: 'D-2026-15', name: 'Séminaire Atlas, deux jours, déjeuners et pauses café', client: 'Atlas Conseil', date: d(9), guests: 60, tranches: [tr(9000, false, 4)] },
+      { id: 'ev-3', status: 'confirme', name: 'Anniversaire Kenza', client: 'Kenza Berrada', date: d(6), guests: 40, tranches: [tr(2500, true, -10), tr(5000, false, -3)] },
+      { id: 'ev-4', status: 'acompte', name: 'Cocktail inauguration', client: 'Galerie Médina', date: d(12), guests: 90, tranches: [tr(4000, true, -2), tr(6000, false, 8)] },
+    ] } },
+    pizzeria: { customers: [], data: { orders: [
+      { id: 'P-301', mode: 'livraison', createdAt: Date.now() - 36e5, address: 'Rue Moulay Youssef 12', zoneSnap: { label: 'Centre', fee: 10 }, lines: [{ unit: 70, qty: 2 }], jobs: [{ status: 'four' }, { status: 'file' }], pay: { paid: 0 } },
+      { id: 'P-302', mode: 'livraison', createdAt: Date.now() - 18e5, address: 'Avenue Hassan II 4', zoneSnap: { label: 'Corniche', fee: 15 }, lines: [{ unit: 85, qty: 1 }], jobs: [{ status: 'prete' }], delivery: { departedAt: Date.now() - 6e5 }, pay: { paid: 100 } },
+    ] } },
+    epicerie: { data: { carnet: [
+      { id: 'c-1', name: 'Fatima-Zahra Benkirane', phone: '0612345678', hist: [{ id: 'h1', type: 'debt', amt: 12.5, at: iso(3) }] },
+      { id: 'c-2', name: 'Si Mohammed El Alaoui, quincaillerie du marché central', phone: '0661000000', hist: [{ id: 'h2', type: 'debt', amt: 350, at: iso(45) }, { id: 'h4', type: 'pay', amt: 250, at: iso(10) }, { id: 'h5', type: 'debt', amt: 80.75, at: iso(2) }] },
+    ] } },
+  } };
+  window.KiwiEnv = Object.assign(window.KiwiEnv || {}, { isReal: () => true });
+  const VS = window.KiwiVerticalState; if (VS && VS.store) VS.store.get = () => doc;
+  return !!VS;
+});

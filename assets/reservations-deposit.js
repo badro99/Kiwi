@@ -65,6 +65,10 @@
       return true;
     });
   }
+  /* Sur téléphone, les boutons d'acompte rejoignent « Modifier » sur une seule ligne qui passe à la ligne ; ailleurs ils ont leur ligne sous la réservation. */
+  var narrow = typeof matchMedia === 'function' ? matchMedia('(max-width: 640px)') : null;
+  function place(area) { var host = narrow && narrow.matches ? area.__row.querySelector('td.kr-act') : area.__cell; if (host && area.parentNode !== host) host.appendChild(area); }
+  if (narrow && narrow.addEventListener) narrow.addEventListener('change', function () { document.querySelectorAll('.kr-dep').forEach(function (a) { if (a.__row) place(a); }); });
   function enhance() {
     var api = root.KiwiReservations, shell = document.querySelector('[data-kr-root]'); if (!api || !shell) return;
     css();
@@ -90,7 +94,7 @@
         ok.setAttribute('aria-pressed', b.confirmed ? 'true' : 'false'); area.appendChild(ok);
       }
       if (row.tagName === 'BUTTON') row.insertAdjacentElement('afterend', area);
-      else if (row.tagName === 'TR') { var line = document.createElement('tr'), cell = document.createElement('td'); line.className = 'kr-dep-row'; cell.colSpan = row.children.length; cell.appendChild(area); line.appendChild(cell); row.insertAdjacentElement('afterend', line); }
+      else if (row.tagName === 'TR') { var line = document.createElement('tr'), cell = document.createElement('td'); line.className = 'kr-dep-row'; cell.colSpan = row.children.length; line.appendChild(cell); row.insertAdjacentElement('afterend', line); area.__row = row; area.__cell = cell; place(area); }
       else (row.querySelector('.kr-booking-main') || row).appendChild(area);
     });
   }
