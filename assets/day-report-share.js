@@ -47,7 +47,7 @@
 
   function paint() {
     var page = root.KiwiReportPage, m = page && page.model && page.model();
-    var navs = doc.querySelectorAll('.kdr-nav'), nav = navs[navs.length - 1];
+    var heads = doc.querySelectorAll('.dash-genpage .kpg-actions'), nav = heads[heads.length - 1];
     if (!nav) return;
     var old = nav.querySelector('[data-kdr-wa]');
     var text = summary(m, store(), lang());
@@ -55,18 +55,12 @@
     if (!text || !print) { if (old) old.remove(); return; }
     var s = T[lang()];
     if (!old) {
-      print.insertAdjacentHTML('afterend', '<a class="kdr-btn kdr-wa" data-kdr-wa target="_blank" rel="noopener" title="' + esc(s.title) + '"><img src="assets/icons/material/share.svg" alt=""><span>' + esc(s.btn) + '</span></a>');
+      var items = nav.querySelector('.kpg-more-items') || print.parentNode;
+      items.insertAdjacentHTML('beforeend', '<a class="kb" data-kdr-wa target="_blank" rel="noopener" title="' + esc(s.title) + '"><i data-icon="share" aria-hidden="true"></i><span>' + esc(s.btn) + '</span></a>');
       old = nav.querySelector('[data-kdr-wa]');
     }
     old.setAttribute('href', link(text));
   }
-  function css() {
-    if (doc.getElementById('kdr-wa-css')) return;
-    var st = doc.createElement('style'); st.id = 'kdr-wa-css';
-    st.textContent = '.kdr-btn.kdr-wa{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:inherit}.kdr-btn.kdr-wa img{width:16px;height:16px;opacity:.75}html[data-theme="dark"] .kdr-btn.kdr-wa img{filter:invert(1)}';
-    doc.head.appendChild(st);
-  }
-  css();
   root.addEventListener('kiwi:report-model', function () { try { paint(); } catch (_) {} });
   paint();
 })(typeof window !== 'undefined' ? window : globalThis);
