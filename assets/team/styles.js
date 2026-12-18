@@ -145,6 +145,7 @@
     .kt-plan-issues { display: grid; gap: 6px; margin: 0 0 12px; }
     .kt-plan-issue { display: flex; align-items: center; gap: 10px; font-size: 14px; }
     .kt-plan-tools { position: relative; }
+    @media (max-width: 640px) { .kt-plan-tools { flex: 1 1 100%; } .dash-equipe .kx-kpi .v { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; } }
     .kt-plan-tools > summary { list-style: none; cursor: pointer; }
     .kt-plan-tools > summary::-webkit-details-marker { display: none; }
     .kt-plan-tools-panel { display: grid; gap: 12px; margin-top: 12px; padding: 16px; border: 1px solid var(--n-200); border-radius: 12px; background: var(--surface); }
