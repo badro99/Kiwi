@@ -552,7 +552,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
     let cart = currentOrder().cart; // line: { uid, id, name, price, qty, note }
     /* Stable per-line id so the same dish can sit on two lines with
        different kitchen notes (id stays = menu id for menu/station lookups). */
-    let lineSeq = 0;/* À emporter · an existing board order can be re-opened in the builder
+    let lineSeq = Date.now() * 100 + Math.floor(Math.random() * 100);/* jamais 0 : après un rechargement ln1… revenait, et une addition neuve portait les numéros d'une note déjà payée (Browse, table 6, 18 déc. 2026) */ /* À emporter · an existing board order can be re-opened in the builder
        for editing. vrapEditingNum holds its number (null = new order).
        vrapDiscount holds a manager-approved réduction on the cart. */
     let vrapEditingNum = null;
@@ -3536,7 +3536,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
          * refusée pour une raison passagère rentre au tour suivant. */
         (all || []).forEach(o => {
           if (!o || o.mode !== 'table' || !o.table) return;
-          if (o.channel === 'caisse' && !canRecoverCaisseTable(o)) return;
+          if (typeof healStrippedBill === 'function') healStrippedBill(o); if (o.channel === 'caisse' && !canRecoverCaisseTable(o)) return;
           if (o.paid || o.status === 'rejected') return;
           // Retry missing line markers too, not just entirely absent orders.
           /* Le plan de salle ne connaît pas cette table : renommée en plein

@@ -370,7 +370,7 @@
     const serviceDraftTimers = new Map();
     /* Stable per-line id so the same dish can sit on two lines with
        different kitchen notes (id stays = menu id for menu / routing lookups). */
-    let lineSeq = 0;
+    let lineSeq = Date.now() * 100 + Math.floor(Math.random() * 100);   // jamais 0 : deux téléphones, ou un rechargement, redonnaient ln1 à deux plats
     const newLineUid = () => 'ln' + (++lineSeq);
     /* Escape user-typed text before it goes into innerHTML. */
     /* A refusal reads as a sentence, never as the API's code

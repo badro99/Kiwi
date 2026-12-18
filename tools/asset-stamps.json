@@ -280,8 +280,8 @@
     "sha": "22a175e0582b6450"
   },
   "assets/caisse-app.js": {
-    "v": "76",
-    "sha": "8d0a5a61a44dab5a"
+    "v": "77",
+    "sha": "250b853a862dc5c5"
   },
   "assets/caisse-cash-recovery.js": {
     "v": "1",
@@ -316,8 +316,8 @@
     "sha": "833b9fcb328b1d2a"
   },
   "assets/caisse-kitchen.js": {
-    "v": "66",
-    "sha": "821a7562c1d6893f"
+    "v": "67",
+    "sha": "ec0036ef217a32f2"
   },
   "assets/caisse-lang.js": {
     "v": "256",
@@ -496,8 +496,8 @@
     "sha": "fc17e1de643f9b22"
   },
   "assets/caisse/paid-stay.js": {
-    "v": "4",
-    "sha": "7fb34ead239f0edd"
+    "v": "5",
+    "sha": "aee08d242ab226bc"
   },
   "assets/caisse/payment.js": {
     "v": "19",
@@ -3056,8 +3056,8 @@
     "sha": "500072ae7c6ec283"
   },
   "assets/serveur-app.js": {
-    "v": "58",
-    "sha": "9f423af9b7748384"
+    "v": "59",
+    "sha": "79d519185dcef58a"
   },
   "assets/serveur-courses.js": {
     "v": "1",

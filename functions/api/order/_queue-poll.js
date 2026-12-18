@@ -1,6 +1,7 @@
 import { json } from '../../auth/_lib.js';
 import { pollBatch, pollCredits } from './_queue-poll-batch.js';
 import { normTable } from './_guest-tables.js';
+import { quietOldCloses } from './_queue-old-closes.js';
 import { CURSOR_LAG_MS, pollCursor } from './_lib.js';
 import { merchantZone, validZone, DEFAULT_ZONE } from '../_business-day.js';
 import { visitCredits } from '../_visit-cover.js';
@@ -345,6 +346,7 @@ export async function pollQueue({ env, url, merchant, role, service }) {
       closed_ts: s.closed_ts, closed_by: s.closed_by || '',
     }));
   } catch (_) { closedSessions = []; }
+  if (!service) closedSessions = await quietOldCloses(env, merchant, sessions, closedSessions);   // les caisses déjà installées (_queue-old-closes.js)
   if (service) sessions = sessions.filter((session) => service.allTables.has(normTable(session.table)));
   if (service) closedSessions = closedSessions.filter((session) => service.allTables.has(normTable(session.table)));
 

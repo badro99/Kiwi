@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import caisseTestSource from './caisse-test-source.cjs';
+import { deadlineVmSource, deadlineVmContext } from './deadline-vm-source.mjs';
 /* tools/table-visit-reuse-test.mjs — une nouvelle tablée ne doit jamais
  * hériter de la visite réglée de la précédente.
  *
@@ -25,7 +26,8 @@ import { tillToken, TILL_COOKIE } from '../functions/auth/_lib.js';
 import * as queue from '../functions/api/order/queue.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const source = caisseTestSource(fs.readFileSync(path.join(ROOT, 'kiwi-caisse.html'), 'utf8'));
+const source = caisseTestSource(fs.readFileSync(path.join(ROOT, 'kiwi-caisse.html'), 'utf8'))
+  + '\n' + fs.readFileSync(path.join(ROOT, 'assets/caisse/paid-stay.js'), 'utf8');   // sans lui, dropClosedVisitLines ne tournait pas ici et le banc restait vert
 const relaySource = fs.readFileSync(path.join(ROOT, 'assets/kitchen-relay.js'), 'utf8');
 function fn(name, indent = 4) {
   const start = source.search(new RegExp(`^ {${indent}}(?:async )?function ${name}\\(`, 'm'));
@@ -84,7 +86,7 @@ async function setup() {
     localStorage: { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) },
     fetch: (url, init) => api(url, init),
     navigator: {}, $: node, $$: () => [], lucide: { createIcons: noop }, kdsEl: node(),
-    toast: noop, currentMerchantSlug: () => MERCHANT,
+    toast: m => { c.said = m; }, currentMerchantSlug: () => MERCHANT,
     refreshTableNode: noop, renderRightPanel: noop, renderOrderPanel: noop, renderVrapBoard: noop, renderRealGrid: noop,
     renderSalle: noop, persistShift: noop, publishServiceFloor: noop, updateKdsCount: noop, printKitchenTickets: noop,
     closeRightPanel: () => { c.selectedId = null; }, renderMenu: noop,
@@ -95,16 +97,19 @@ async function setup() {
     archivedTakeawaySet: () => new Set(), newLineUid: () => 'uid-' + Math.random().toString(36).slice(2),
     lineLabel: l => l.name, discountAmountFor: () => 0, tooLongForKitchen: noop,
   };
+  Object.assign(c, { cashAmountOverride: null, ctrfFromId: null, ctrfSelectedToId: null, menu: [], menuItems: [], vrapDiscount: null });
   c.window = c; c.addEventListener = noop; c.setTimeout = setTimeout;
   c.KiwiOrderInbox = { orders: () => ({}) };
+  deadlineVmContext(c);
   vm.createContext(c);
   vm.runInContext(caisseTestSource.withSettlement(relaySource), c);
   const names = ['tableKey', 'caisseTableId', 'phoneSessionOf', 'locallySettledVisit', 'settledVisitsFor', 'billBelongsToOtherVisit',
     'locallySettledOrder', 'paidReceiptForCurrentTable', 'tableSaleLabel', 'releasePhoneTable', 'resetTableTimer',
     'startTableTimer', 'tableSentCount', 'attachOrderProTable', 'opRepairFormulaParents', 'opIngest',
     'canRecoverCaisseTable', 'sameMap', 'staleQueuedServerTicket', 'ticketNo', 'orderServerInitials',
+    'dropClosedVisitLines', 'healStrippedBill', 'currentTotal', 'generateOrder', 'applyCaisseMovedVisit', 'caisseMobilityIntent', 'confirmCaisseTransfer',
     'kitchenItemsFromLines', 'relayLinesFromCaisse', 'relayToKitchen', 'lineHeld', 'sendTableToKitchen'];
-  vm.runInContext(caisseTestSource.withSettlement(names.map(n => fn(n)).join('\n') + '\n' + bridgeSource), c);
+  vm.runInContext(deadlineVmSource(caisseTestSource.withSettlement(names.map(n => fn(n)).join('\n') + '\n' + bridgeSource)), c);
 
   /* Same mapping as assets/orderpro-inbox.js pull() + bridge(). */
   const inbox = { orders: {} };
@@ -227,6 +232,125 @@ console.log('■ controls');
   await h.poll();
   check('closing the bill\'s own visit still clears the table', h.bill().status === 'khawya' && h.bill().lines === 0, h.bill());
   check('and settles the ticket of that visit', h.orderB(b.opId)?.paid === 1, h.orderB(b.opId));
+}
+
+/* ── Browse, table 6, 18 déc. 2026 ─────────────────────────────────────────
+ * L'iPad s'était rechargé : les numéros de ligne repartaient de ln1. L'addition
+ * de 156 MAD portait ceux de deux notes payées le matin sur la même table, et
+ * le sondage les en retirait. Restait « Sans Boisson » à 0 MAD, qui bloquait la
+ * réparation ; la ressaisie disparaissait de même. */
+const L = (n, name, price, extra) => ({ uid: 'ln' + n, id: name.toLowerCase().replace(/\W/g, '-'), name, qty: 1, price, ...extra });
+async function paidParty(h, table, lines, saleId) {
+  h.c.tables[table] = { status: 'ka-yaklo', covers: 2 };
+  h.c.tableOrders[table] = lines;
+  await h.c.sendTableToKitchen(table).canonicalNumberPromise;
+  await h.poll();
+  const visit = h.c.phoneSessionOf(table);
+  h.c.journal.push({ id: saleId, table, session: visit, ref: 'Table ' + table + ' ' + saleId, amount: 100, visitClosed: true });
+  h.c.kdsOrders.forEach(o => { if (String(o.session || '') === visit) o.paid = true; });
+  h.c.tables[table] = { status: 'khawya', covers: 0 };
+  delete h.c.tableOrders[table];
+  h.c.releasePhoneTable(table, 'settle', true);
+  await h.replayReleases(); await h.poll();
+  h.c.tableClosedAt[table] = Date.now() - 60000 * 5;
+  return visit;
+}
+const due = (h, table) => { h.c.mode = 'salle'; h.c.selectedId = table; return h.c.currentTotal(); };
+const second = () => [L(4, 'Healthy', 78), L(5, 'Jus', 0), L(6, 'Pain', 0), L(7, 'Healthy', 78), L(8, 'Pain', 0), L(9, 'Sans Boisson', 0)];
+
+console.log('■ table 6 · repeated line numbers after a reload (Browse, 18 Dec 2026)');
+{
+  const h = await setup();
+  await paidParty(h, '6', [1, 2, 3, 4, 5, 6, 7].map(n => L(n, 'Petit dej ' + n, 20)), 'sale-226');
+  await paidParty(h, '6', [L(8, 'Cafe', 20)], 'sale-227');
+  h.c.tables['6'] = { status: 'ka-yaklo', covers: 2 };
+  h.c.tableOrders['6'] = second();
+  const b = h.c.sendTableToKitchen('6'); await b.canonicalNumberPromise;
+  await h.poll(); await h.poll(); await h.poll();
+  check('the 156 MAD bill stays whole', due(h, '6') === 156 && h.c.tableOrders['6'].length === 6, { due: due(h, '6'), lines: (h.c.tableOrders['6'] || []).map(l => l.uid + ' ' + l.name) });
+  h.c.tableOrders['6'].push(L(1, 'Veggie', 89), L(2, 'Veggie', 89));
+  await h.c.sendTableToKitchen('6').canonicalNumberPromise;
+  await h.poll(); await h.poll();
+  check('and what is added afterwards stays too', due(h, '6') === 334, { due: due(h, '6') });
+}
+
+console.log('■ a bill already stripped by the old version comes back by itself, once');
+{
+  const h = await setup();
+  await paidParty(h, '6', [L(1, 'Cafe', 20)], 'sale-226');
+  h.c.tables['6'] = { status: 'ka-yaklo', covers: 2 };
+  h.c.tableOrders['6'] = second();
+  await h.c.sendTableToKitchen('6').canonicalNumberPromise;
+  await h.poll();
+  h.c.tableOrders['6'] = h.c.tableOrders['6'].filter(l => l.uid === 'ln9');   // ce que l'ancienne version laissait
+  check('the broken state is the one Browse saw: nothing to pay', due(h, '6') === 0);
+  await h.poll(); await h.poll(); await h.poll();
+  check('the till rebuilds the 156 MAD from the kitchen ticket, not twice', due(h, '6') === 156, { due: due(h, '6') });
+}
+{
+  const h = await setup();
+  h.c.tables['5'] = { status: 'ka-yaklo', covers: 1 };
+  h.c.tableOrders['5'] = [L(1, 'Repas Staff', 0)];
+  await h.c.sendTableToKitchen('5').canonicalNumberPromise;
+  await h.poll(); await h.poll();
+  check('a real 0 MAD meal is left alone', h.c.tableOrders['5'].length === 1 && !h.c.tableOrders['5'][0].orderProLine, h.c.tableOrders['5']);
+}
+
+console.log('■ items, then a move to a table already paid today, then payment');
+for (const repeated of [false, true]) {
+  const h = await setup();
+  await paidParty(h, '6', [L(1, 'Cafe', 20), L(2, 'The', 15)], 'sale-x');
+  await paidParty(h, '7', [L(3, 'Jus', 20)], 'sale-y');
+  const base = repeated ? 1 : 500;
+  h.c.tables['6'] = { status: 'ka-yaklo', covers: 2 };
+  h.c.tableOrders['6'] = [L(base + 2, 'Tajine', 80), L(base + 3, 'Pizza', 60)];
+  await h.c.sendTableToKitchen('6').canonicalNumberPromise;
+  await h.poll();
+  h.c.ctrfFromId = '6'; h.c.ctrfSelectedToId = '7'; h.c.selectedId = '6';
+  h.c.openTable = id => { h.c.selectedId = id; };
+  await h.c.confirmCaisseTransfer();
+  await h.poll(); await h.poll();
+  const tag = repeated ? ' (line numbers repeated)' : '';
+  check('the moved bill is due on the new table' + tag, due(h, '7') === 140, { due: due(h, '7'), said: h.c.said });
+  if (!h.c.tableOrders['7']) continue;
+  h.c.tableOrders['7'].push(L(base + 600, 'Dessert', 30));
+  await h.c.sendTableToKitchen('7').canonicalNumberPromise;
+  await h.poll(); await h.poll();
+  check('items added after the move join it' + tag, due(h, '7') === 170, { due: due(h, '7') });
+  let error = '';
+  try { vm.runInContext("tableSettlement().bill('7',{totalCents:17000,lines:[],payments:[]});tableSettlement().addPayment('7',{id:'sale-z',amountCents:17000});tableSettlement().settle('7')", h.c); } catch (e) { error = e.message; }
+  check('and it can be paid' + tag, !error && h.c.tables['7'].status === 'khlass', { error });
+}
+
+console.log('■ an installed app that still reuses line numbers is protected by the server');
+{
+  const h = await setup();
+  const visitA = await paidParty(h, '6', [L(4, 'Petit dej', 20), L(5, 'Cafe', 20)], 'sale-226');
+  h.db.prepare('UPDATE table_sessions SET closed_ts = closed_ts - 5400000, opened_ts = opened_ts - 7200000 WHERE id = ?').run(visitA);
+  h.c.tables['6'] = { status: 'ka-yaklo', covers: 2 };
+  h.c.tableOrders['6'] = second();
+  await h.c.sendTableToKitchen('6').canonicalNumberPromise;
+  const told = (await h.get()).closedSessions.find(s => s.id === visitA);
+  check('the old visit stays listed, but no longer clears lines', told && told.closed_by === 'empty', told);
+  await h.poll(); await h.poll(); await h.poll();
+  check('and the bill is whole on that till', due(h, '6') === 156, { due: due(h, '6') });
+  const g = await setup();
+  const recent = await paidParty(g, '6', [L(4, 'Petit dej', 20)], 'sale-9');
+  g.c.tables['6'] = { status: 'ka-yaklo', covers: 2 };
+  g.c.tableOrders['6'] = second();
+  await g.c.sendTableToKitchen('6').canonicalNumberPromise;
+  const fresh = (await g.get()).closedSessions.find(s => s.id === recent);
+  check('a visit paid a moment ago keeps its real reason (the next party must not inherit it)', fresh && fresh.closed_by !== 'empty', fresh);
+}
+
+console.log('■ line numbers never restart');
+{
+  for (const f of ['assets/caisse-app.js', 'assets/serveur-app.js']) {
+    const seed = /let lineSeq = ([^;]+);/.exec(fs.readFileSync(path.join(ROOT, f), 'utf8'))[1];
+    const at = ms => vm.runInNewContext(seed, { Date: { now: () => ms }, Math });
+    const a = at(1797589472000), b = at(1797589473000);
+    check(f + ': a reload one second later starts past everything already given', Number.isSafeInteger(a) && b - a > 90000, { a, b });
+  }
 }
 
 console.log(`\n${failures ? '✗' : '✓'} table visit reuse · ${passes} passed, ${failures} failed`);

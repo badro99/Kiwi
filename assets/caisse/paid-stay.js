@@ -126,6 +126,12 @@
       const sentUnder = new Set();
       const note = (t) => { if (t && String(t.session || '') === visit && Array.isArray(t.relayLines)) t.relayLines.forEach((l) => { if (l && l.uid) sentUnder.add(String(l.uid)); }); };
       try { opTickets.forEach(note); kdsOrders.forEach(note); } catch (_) {}
+      /* Un numéro que porte aussi un bon pas encore payé d'une AUTRE visite de
+         cette table n'est pas celui de la visite close : les numéros repartaient
+         de ln1 à chaque rechargement, et la note de 156 MAD de la tablée suivante
+         partait avec celle de 9 h 11 (Browse, table 6, 18 déc. 2026). */
+      const alive = (t) => { if (t && !t.paid && String(t.session || '') !== visit && String(caisseTableId(t.table)) === String(id) && Array.isArray(t.relayLines)) t.relayLines.forEach((l) => { if (l && l.uid) sentUnder.delete(String(l.uid)); }); };
+      try { opTickets.forEach(alive); kdsOrders.forEach(alive); } catch (_) {}
       const kept = bill.filter((l) => !(l && l.sent && (String(l.orderSession || '') === visit || (!l.orderProLine && sentUnder.has(String(l.uid || ''))))));
       if (kept.length === bill.length) return false;
       currentOrder().replaceTable(id, kept);
@@ -133,4 +139,19 @@
       if (selectedId === id) { if (mode === 'order') renderOrderPanel(id); else renderRightPanel(id); }
       try { persistShift(); } catch (_) {}
       return true;
+    }
+
+    /* Une addition déjà vidée par ce défaut se répare seule. Il n'y reste que
+       des lignes envoyées à 0 MAD (« Sans Boisson »), alors que le serveur tient
+       pour la MÊME visite un bon de caisse impayé : ces restes sortent, et le bon
+       revient entier par canRecoverCaisseTable. Un vrai repas à 0 MAD a un bon à
+       0 MAD : il n'est jamais touché. */
+    function healStrippedBill(o) {
+      if (!o || o.channel !== 'caisse' || o.mode !== 'table' || o.paid || o.status === 'rejected' || !(Number(o.total) > 0)) return;
+      const id = caisseTableId(o.table), seat = id && phoneSeats.get(tableKey(id));
+      if (!seat || !o.session || String(seat.session) !== String(o.session)) return;
+      const bill = tableOrders[id] || [], own = bill.filter((l) => l && !l.orderProLine);
+      if (!own.length || (orders[id] || []).length || own.some((l) => !l.sent || l.voidPending || Number(l.price) !== 0)) return;
+      if (bill.some((l) => l && Number(l.price) > 0)) return;
+      currentOrder().replaceTable(id, bill.filter((l) => l && l.orderProLine));
     }
