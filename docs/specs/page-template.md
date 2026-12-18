@@ -35,6 +35,7 @@ stylesheets that load last, after every skin) and the end of `assets/ux.js`.
 | Removable filters, swatches, sizes | inside `.kpg-chips` |
 | Figures | `.kx-kpi-strip` (`cols-2`, `cols-3`, default 4) of `.kx-kpi` with `.l` label, `.v` value and `.u` unit, `.d` one short fact. Any number fills its rows by itself |
 | Card | `.kpg-card`, its title row `.kpg-card-head` with an `h2` |
+| Table of more than 3 columns | `table.kpg-rows`, every `td` with `data-l="column name"` `.k` on the amount and `.z` on a cell with nothing to say: it folds into two-line rows on a phone by itself |
 | Status | `.kpg-badge` + `neutral`, `good`, `warn` or `bad` |
 | Clickable list row | add `.kpg-row` |
 | Nothing to show | `.kx-empty` with `.ico`, `h3`, `p` and the page's action |
@@ -65,6 +66,11 @@ Each block says which zone it is with `data-zone`: `tabs`, `toolbar`, `notice`,
 7. **Foot** (editors/settings only): sticky save bar.
 
 A page can skip 2, 4, 5 and 7. It must always have 1 and 6.
+
+A table with more than 3 columns becomes two-line rows on a phone: the name and
+the amount on line 1, the small facts and the badge on line 2. Never columns
+that touch, never a column cut off at the edge. A fact is written once: a count
+in the figures is not repeated in the context line and the card title.
 
 Within the content, the thing the merchant came for is first. Setup help and
 optional extras go after it.
