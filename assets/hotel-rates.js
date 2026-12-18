@@ -11,8 +11,8 @@ window.__kiwiHotelInternal.define('rates', (scope) => {
   function cuPerformanceBlock() {
     cuLoadPerformance();
     const st = cuPerfState(), p = st.past, a = st.ahead;
-    const pct = (v) => (v == null ? '·' : ltr((window.KiwiNumber?.number(v, 1) ?? String(v).replace('.', ',')) + ' <small>%</small>'));
-    const money = (v) => (v == null ? '·' : ltr(fmt(v) + ' <small>MAD</small>'));
+    const pct = (v) => (v == null ? '·' : ltr((window.KiwiNumber?.number(v, 1) ?? String(v).replace('.', ',')) + '<span class="u">%</span>'));
+    const money = (v) => (v == null ? '·' : ltr(fmt(v) + '<span class="u">MAD</span>'));
     const head = `<div class="kpg-card-head hx-sec-head"><h2>${tx('Performance réelle')}</h2><span>${tx('calculée sur vos séjours')}</span></div>`;
     if (!p || !a) {
       return `${head}

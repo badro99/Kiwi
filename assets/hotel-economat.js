@@ -48,6 +48,10 @@
   /* La démo est un café dont le type est forcé : son hôtel s'appelle Riad Yasmina sur toutes les pages. */
   function hotelName(v) { return v && (v.type === 'hotel' || v.subtype === 'hotel') ? v.name : 'Riad Yasmina'; }
   function qty(value) { var n = value == null || String(value).trim() === '' ? NaN : Number(value); return Number.isFinite(n) ? n : null; }
+  function dayLabel(iso) {
+    var d = /^\d{4}-\d{2}-\d{2}$/.test(String(iso || '')) ? new Date(iso + 'T12:00:00') : null;
+    return d && !isNaN(d) ? d.toLocaleDateString(lang() === 'ar' ? 'ar-MA' : lang() === 'en' ? 'en-GB' : 'fr-FR', { day:'numeric', month:'short' }) : '';
+  }
   function fmt(value) { return qty(value) == null ? text().syncFail : qty(value).toLocaleString(lang() === 'ar' ? 'ar-MA' : lang() === 'en' ? 'en-GB' : 'fr-FR', { maximumFractionDigits:3 }); }
 
   /* Seule la liste affichée est bornée ; les compteurs lisent toutes les lignes. */
@@ -153,7 +157,7 @@
    * commandes.) */
   function when(value) { var n = Number(value); return Number.isFinite(n) && n > 0 ? n : 0; }
   function activityHtml(s, T) {
-    var rows = s.orders.filter(Boolean).map(function (order) { return { at:when(order.updatedAt) || when(order.sentAt) || when(order.createdAt), id:order.number || order.id || 'Commande', sub:order.expectedDate || order.status || T.pending, status:order.status || 'pending', value:order.status === 'received' ? T.received : T.pending }; });
+    var rows = s.orders.filter(Boolean).map(function (order) { return { at:when(order.updatedAt) || when(order.sentAt) || when(order.createdAt), id:order.number || order.id || 'Commande', sub:dayLabel(order.expectedDate) || (order.status === 'received' ? T.received : T.pending), status:order.status || 'pending', value:order.status === 'received' ? T.received : T.pending }; });
     s.receipts.filter(Boolean).forEach(function (receipt) { rows.push({ at:when(receipt.receivedAt) || when(receipt.updatedAt) || when(receipt.createdAt), id:receipt.number || receipt.externalRef || receipt.id || T.received, sub:receipt.externalRef || T.received, status:'received', value:T.received }); });
     rows = rows.map(function (row, i) { row.i = i; return row; }).sort(function (a, b) { return (b.at - a.at) || (a.i - b.i); }).slice(0, 6);
     if (!rows.length) return '<div class="kx-empty" role="status"><div class="ico"><i data-icon="inventory_2" aria-hidden="true"></i></div><h3>' + esc(T.noActivity) + '</h3><p>' + esc(T.noActivityD) + '</p></div>';

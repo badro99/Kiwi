@@ -612,8 +612,8 @@
         },
         {
           "name": "cuMatchNationality",
-          "start": 256259,
-          "end": 257905,
+          "start": 256247,
+          "end": 257893,
           "deps": [
             "cuNationalities",
             "cuNormalizeText"
@@ -626,8 +626,8 @@
         },
         {
           "name": "cuNationalitySelectorHtml",
-          "start": 258238,
-          "end": 260037,
+          "start": 258226,
+          "end": 260025,
           "deps": [
             "cuMatchNationality",
             "cuNationalityLabel",
@@ -642,8 +642,8 @@
         },
         {
           "name": "cuWireNationalitySelectors",
-          "start": 260041,
-          "end": 268176,
+          "start": 260029,
+          "end": 268164,
           "deps": [
             "tx",
             "cuLang",
@@ -661,8 +661,8 @@
         },
         {
           "name": "cuParseDelimitedLine",
-          "start": 293572,
-          "end": 294561,
+          "start": 293560,
+          "end": 294549,
           "deps": [],
           "mutations": [],
           "async": false,
@@ -672,8 +672,8 @@
         },
         {
           "name": "cuHasGroupRecovery",
-          "start": 294565,
-          "end": 295224,
+          "start": 294553,
+          "end": 295212,
           "deps": [
             "cuMerchantSlug"
           ],
@@ -685,8 +685,8 @@
         },
         {
           "name": "cuMoveStayStatus",
-          "start": 410809,
-          "end": 417231,
+          "start": 410797,
+          "end": 417219,
           "deps": [
             "cuMerchantSlug",
             "cuStayScope",
@@ -706,8 +706,8 @@
         },
         {
           "name": "cuBirthIso",
-          "start": 418890,
-          "end": 419687,
+          "start": 418878,
+          "end": 419675,
           "deps": [],
           "mutations": [],
           "async": false,
@@ -717,8 +717,8 @@
         },
         {
           "name": "cuCommercialError",
-          "start": 422392,
-          "end": 426657,
+          "start": 422380,
+          "end": 426645,
           "deps": [
             "tx",
             "txk"
@@ -731,8 +731,8 @@
         },
         {
           "name": "cuCommercialBody",
-          "start": 427435,
-          "end": 432307,
+          "start": 427423,
+          "end": 432295,
           "deps": [
             "cuCommercialState",
             "tx",
@@ -751,8 +751,8 @@
         },
         {
           "name": "cuCommercialEditor",
-          "start": 439075,
-          "end": 444975,
+          "start": 439063,
+          "end": 444963,
           "deps": [
             "cuStayScope",
             "cuLoadCommercial",
@@ -776,8 +776,8 @@
         },
         {
           "name": "cuEconomatBody",
-          "start": 452846,
-          "end": 456898,
+          "start": 452834,
+          "end": 456886,
           "deps": [
             "cuEconomatState",
             "tx",
@@ -797,8 +797,8 @@
         },
         {
           "name": "cuUnitsEditorHtml",
-          "start": 457729,
-          "end": 461260,
+          "start": 457717,
+          "end": 461248,
           "deps": [
             "cuOutletsMapped",
             "esc",
@@ -814,8 +814,8 @@
         },
         {
           "name": "cuPdvBody",
-          "start": 461651,
-          "end": 463444,
+          "start": 461639,
+          "end": 463432,
           "deps": [
             "cuEconomatState",
             "tx",
@@ -832,8 +832,8 @@
         },
         {
           "name": "cuLoadEconomat",
-          "start": 463447,
-          "end": 466136,
+          "start": 463435,
+          "end": 466124,
           "deps": [
             "isCustomHotel",
             "cuEconomatState",
@@ -851,8 +851,8 @@
         },
         {
           "name": "cuSaveEconomat",
-          "start": 466818,
-          "end": 469690,
+          "start": 466806,
+          "end": 469678,
           "deps": [
             "cuEconomatState",
             "cuCaptureEconomatDraft",
@@ -918,8 +918,8 @@
       "fragments": [
         {
           "name": "cuGroupReservationModal",
-          "start": 295228,
-          "end": 393463,
+          "start": 295216,
+          "end": 393451,
           "deps": [
             "cuStayScope",
             "cuMerchantSlug",
@@ -1543,7 +1543,7 @@
         {
           "name": "cuRackBody",
           "start": 168989,
-          "end": 183447,
+          "end": 183441,
           "deps": [
             "cuEnsureFilterVenue",
             "cuPendingBulk",
@@ -1598,13 +1598,13 @@
           ],
           "async": false,
           "offset": 38727,
-          "length": 14482,
+          "length": 14476,
           "replacement": "function cuRackBody() { return hotelSection('editors').cuRackBody.apply(this, arguments); }"
         },
         {
           "name": "cuFiltersModal",
-          "start": 183450,
-          "end": 187171,
+          "start": 183444,
+          "end": 187165,
           "deps": [
             "cuState",
             "cuFloorRows",
@@ -1629,14 +1629,14 @@
             }
           ],
           "async": false,
-          "offset": 53211,
+          "offset": 53205,
           "length": 3727,
           "replacement": "function cuFiltersModal() { return hotelSection('editors').cuFiltersModal.apply(this, arguments); }"
         },
         {
           "name": "cuBulkEditModal",
-          "start": 187201,
-          "end": 191061,
+          "start": 187195,
+          "end": 191055,
           "deps": [
             "cuSelectedNumbers",
             "toast",
@@ -1670,14 +1670,14 @@
             }
           ],
           "async": false,
-          "offset": 56940,
+          "offset": 56934,
           "length": 3872,
           "replacement": "function cuBulkEditModal() { return hotelSection('editors').cuBulkEditModal.apply(this, arguments); }"
         },
         {
           "name": "cuBulkReviewModal",
-          "start": 191064,
-          "end": 194326,
+          "start": 191058,
+          "end": 194320,
           "deps": [
             "cuBulkPlan",
             "cuSelectedNumbers",
@@ -1712,14 +1712,14 @@
             }
           ],
           "async": false,
-          "offset": 60814,
+          "offset": 60808,
           "length": 3280,
           "replacement": "function cuBulkReviewModal() { return hotelSection('editors').cuBulkReviewModal.apply(this, arguments); }"
         },
         {
           "name": "cuLoadPerformance",
-          "start": 195471,
-          "end": 196440,
+          "start": 195465,
+          "end": 196434,
           "deps": [
             "cuMerchantSlug",
             "cuPerfState",
@@ -1736,14 +1736,14 @@
             }
           ],
           "async": true,
-          "offset": 64096,
+          "offset": 64090,
           "length": 975,
           "replacement": "async function cuLoadPerformance() { return hotelSection('editors').cuLoadPerformance.apply(this, arguments); }"
         },
         {
           "name": "cuFoliosBody",
-          "start": 196685,
-          "end": 200529,
+          "start": 196679,
+          "end": 200517,
           "deps": [
             "cuWarmStays",
             "F",
@@ -1762,21 +1762,21 @@
           ],
           "mutations": [
             {
-              "start": 2714,
-              "end": 2728,
+              "start": 2708,
+              "end": 2722,
               "original": "cuStripUnknown",
               "replacement": "scope.cuStripUnknown"
             }
           ],
           "async": false,
-          "offset": 65073,
-          "length": 3850,
+          "offset": 65067,
+          "length": 3844,
           "replacement": "function cuFoliosBody() { return hotelSection('editors').cuFoliosBody.apply(this, arguments); }"
         },
         {
           "name": "cuSejoursBody",
-          "start": 200532,
-          "end": 206735,
+          "start": 200520,
+          "end": 206723,
           "deps": [
             "cuStayView",
             "cuSejoursAvailabilityBody",
@@ -1808,14 +1808,14 @@
             }
           ],
           "async": false,
-          "offset": 68925,
+          "offset": 68913,
           "length": 6215,
           "replacement": "function cuSejoursBody() { return hotelSection('editors').cuSejoursBody.apply(this, arguments); }"
         },
         {
           "name": "cuDispoBody",
-          "start": 208972,
-          "end": 213815,
+          "start": 208960,
+          "end": 213803,
           "deps": [
             "cuState",
             "roomTypeOf",
@@ -1850,14 +1850,14 @@
             }
           ],
           "async": false,
-          "offset": 75142,
+          "offset": 75130,
           "length": 4861,
           "replacement": "function cuDispoBody() { return hotelSection('editors').cuDispoBody.apply(this, arguments); }"
         },
         {
           "name": "cuStayEditor",
-          "start": 268180,
-          "end": 284246,
+          "start": 268168,
+          "end": 284234,
           "deps": [
             "cuState",
             "cuTypes",
@@ -1884,14 +1884,14 @@
             }
           ],
           "async": false,
-          "offset": 80005,
+          "offset": 79993,
           "length": 16072,
           "replacement": "function cuStayEditor() { return hotelSection('editors').cuStayEditor.apply(this, arguments); }"
         },
         {
           "name": "cuOpenDossier",
-          "start": 285784,
-          "end": 293568,
+          "start": 285772,
+          "end": 293556,
           "deps": [
             "cuStayScope",
             "cuChannelMerchant",
@@ -1924,14 +1924,14 @@
             }
           ],
           "async": true,
-          "offset": 96079,
+          "offset": 96067,
           "length": 7796,
           "replacement": "async function cuOpenDossier() { return hotelSection('editors').cuOpenDossier.apply(this, arguments); }"
         },
         {
           "name": "cuSubmitStay",
-          "start": 393467,
-          "end": 408899,
+          "start": 393455,
+          "end": 408887,
           "deps": [
             "cuStayScope",
             "tx",
@@ -1967,14 +1967,14 @@
             }
           ],
           "async": true,
-          "offset": 103877,
+          "offset": 103865,
           "length": 15444,
           "replacement": "async function cuSubmitStay() { return hotelSection('editors').cuSubmitStay.apply(this, arguments); }"
         },
         {
           "name": "cuCancelStay",
-          "start": 408903,
-          "end": 410446,
+          "start": 408891,
+          "end": 410434,
           "deps": [
             "cuMerchantSlug",
             "cuStayScope",
@@ -2000,14 +2000,14 @@
             }
           ],
           "async": true,
-          "offset": 119323,
+          "offset": 119311,
           "length": 1555,
           "replacement": "async function cuCancelStay() { return hotelSection('editors').cuCancelStay.apply(this, arguments); }"
         },
         {
           "name": "cuAwaitTariffAck",
-          "start": 420656,
-          "end": 421452,
+          "start": 420644,
+          "end": 421440,
           "deps": [
             "hotelCloud"
           ],
@@ -2020,14 +2020,14 @@
             }
           ],
           "async": true,
-          "offset": 120880,
+          "offset": 120868,
           "length": 802,
           "replacement": "async function cuAwaitTariffAck() { return hotelSection('editors').cuAwaitTariffAck.apply(this, arguments); }"
         },
         {
           "name": "cuLoadProduction",
-          "start": 432797,
-          "end": 433925,
+          "start": 432785,
+          "end": 433913,
           "deps": [
             "cuStayScope",
             "cuProductionState",
@@ -2051,14 +2051,14 @@
             }
           ],
           "async": true,
-          "offset": 121684,
+          "offset": 121672,
           "length": 1140,
           "replacement": "async function cuLoadProduction() { return hotelSection('editors').cuLoadProduction.apply(this, arguments); }"
         },
         {
           "name": "cuChannelGuide",
-          "start": 447991,
-          "end": 449441,
+          "start": 447979,
+          "end": 449429,
           "deps": [
             "tx",
             "K",
@@ -2074,14 +2074,14 @@
             }
           ],
           "async": false,
-          "offset": 122826,
+          "offset": 122814,
           "length": 1456,
           "replacement": "function cuChannelGuide() { return hotelSection('editors').cuChannelGuide.apply(this, arguments); }"
         },
         {
           "name": "cuCaptureEconomatDraft",
-          "start": 451818,
-          "end": 452843,
+          "start": 451806,
+          "end": 452831,
           "deps": [
             "openDrawer",
             "cuEconomatState"
@@ -2107,14 +2107,14 @@
             }
           ],
           "async": false,
-          "offset": 124284,
+          "offset": 124272,
           "length": 1043,
           "replacement": "function cuCaptureEconomatDraft() { return hotelSection('editors').cuCaptureEconomatDraft.apply(this, arguments); }"
         },
         {
           "name": "cuIntelBody",
-          "start": 469693,
-          "end": 475410,
+          "start": 469681,
+          "end": 475398,
           "deps": [
             "cuWarmStays",
             "cuState",
@@ -2143,7 +2143,7 @@
             }
           ],
           "async": false,
-          "offset": 125329,
+          "offset": 125317,
           "length": 5723,
           "replacement": "function cuIntelBody() { return hotelSection('editors').cuIntelBody.apply(this, arguments); }"
         }

@@ -34,7 +34,7 @@
 .hx-journal-mode { margin-top: 8px; }
 ${L} .hx-daily-list { margin-top:14px; border:1px solid var(--n-200); border-radius:12px; overflow:hidden; background:var(--surface,#fff); }
 ${L} .hx-dl-head, ${L} .hx-daily-row { display:flex; align-items:center; gap:12px; padding:0 14px; }
-${L} .hx-dl-head { min-height:34px; background:var(--n-50,var(--paper)); border-bottom:1px solid var(--n-200); font:600 11px var(--sans); color:var(--n-500); }
+${L} .hx-dl-head { min-height:34px; background:var(--n-50,var(--paper)); border-bottom:1px solid var(--n-200); font:600 12px var(--sans); color:var(--n-500); }
 ${L} .hx-daily-row { min-height:44px; padding-block:4px; border-bottom:1px solid var(--n-100); cursor:pointer; }
 ${L} .hx-daily-row:last-of-type { border-bottom:0; }
 ${L} .hx-daily-row:nth-of-type(even) { background:color-mix(in srgb, var(--n-100) 45%, transparent); }
@@ -51,7 +51,7 @@ ${L} .hx-dl-status, ${L} .hx-daily-status { flex:0 0 96px; text-align:center; }
 ${L} .hx-daily-status { padding:3px 8px; font-size:12px; }
 ${L} .hx-dl-act { flex:0 0 112px; }
 ${L} .hx-daily-row > .kb { display:none; }
-${L} .hx-daily-row > .kb.hx-row-act { display:inline-flex; align-items:center; justify-content:center; flex:0 0 112px; min-height:34px; padding:4px 10px; font-size:12px; }
+${L} .hx-daily-row > .kb.hx-row-act { display:inline-flex; align-items:center; justify-content:center; flex:0 0 112px; min-height:36px; padding:4px 12px; font-size:13px; }
 ${L} .hx-daily-row::after { content:''; flex:0 0 112px; }
 ${L} .hx-daily-row:has(> .hx-row-act)::after { display:none; }
 @media (max-width:640px) {

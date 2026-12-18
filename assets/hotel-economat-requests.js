@@ -212,7 +212,7 @@
   }
 
   /* ─── Liste ─── */
-  var PILL = { draft:'neutral', submitted:'pend', 'under-review':'pend', 'changes-proposed':'pend', approved:'ok', preparing:'pend', ready:'ok', 'out-for-delivery':'pend', 'partially-received':'pend', received:'dark', rejected:'late', cancelled:'neutral', disputed:'late' };
+  var PILL = { draft:'neutral', submitted:'warn', 'under-review':'warn', 'changes-proposed':'warn', approved:'good', preparing:'warn', ready:'good', 'out-for-delivery':'warn', 'partially-received':'warn', received:'good', rejected:'bad', cancelled:'neutral', disputed:'bad' };
   function pill(label) { var t = T(); return '<span class="kpg-badge ' + (PILL[label] || 'neutral') + '">' + esc(t.label[label] || label) + '</span>'; }
 
   /* Une lecture servie par le cache hors ligne dit son âge : jamais présentée comme à jour. */

@@ -96,14 +96,14 @@ window.__kiwiHotelInternal.define('channels', (scope) => {
     const lang = hxLang();
     const text = (fr, en, ar) => lang === 'ar' ? ar : lang === 'en' ? en : fr;
     const connected = cuChannelState.rows.map((c) => `<div class="hx-arr">
-      <span class="tm ${c.lastError ? 'red' : ''}">${({ airbnb: 'AIRBNB', expedia: 'EXPEDIA', agoda: 'AGODA' })[c.channel] || 'Booking'}</span>
+      <span class="tm ${c.lastError ? 'red' : ''}">${({ airbnb: 'Airbnb', expedia: 'Expedia', agoda: 'Agoda' })[c.channel] || 'Booking'}</span>
       <div class="who"><b>${esc(c.label)}</b><div class="sub">${esc(cuChannelRoomLabel(c.roomId))} · ${c.lastError ? tx('erreur : {reason}', { reason: esc(c.lastError) }) : c.lastSyncAt ? tx('actualisé {when}', { when: new Date(c.lastSyncAt).toLocaleString(hxLocale()) }) : tx('première synchronisation en attente')}</div>${c.exportUrl ? `<div style="margin-top:8px"><b>${text('Exporter le calendrier Kiwi','Export the Kiwi calendar','تصدير تقويم Kiwi')}</b><div class="sub">${text('Collez ce lien dans Booking.com › Calendrier › Synchroniser','Paste this link into Booking.com › Calendar › Sync','الصق هذا الرابط في Booking.com › التقويم › المزامنة')}</div><input readonly dir="ltr" value="${esc(c.exportUrl)}" aria-label="${text('Lien du calendrier','Calendar link','رابط التقويم')}" style="max-width:100%;width:400px"><button class="kb" data-hx-channel-copy>${text('Copier','Copy','نسخ')}</button></div>` : ''}</div>
       <button data-activation=write class="kb" data-action="hx-channel-status" data-arg="${esc(c.id)}:${c.status === 'paused' ? 'active' : 'paused'}">${c.status === 'paused' ? tx('Réactiver') : tx('Pause')}</button>
       <button data-activation=write class="kb" data-action="hx-channel-delete" data-arg="${esc(c.id)}">${tx('Retirer')}</button>
     </div>`).join('');
     const choices = [{id:'booking',name:'Booking.com'},{id:'airbnb',name:'Airbnb'},{id:'expedia',name:'Expedia'},{id:'agoda',name:'Agoda'}].map((c)=>`<div class="hx-arr"><span class="tm">iCal</span><div class="who"><b>${c.name}</b><div class="sub">${tx('Import des dates bloquées, chambre par chambre, si le fournisseur propose un lien iCal')}</div></div><button data-activation=write class="kb" data-action="hx-cb-connect" data-arg="${c.id}">${tx('Importer un calendrier')}</button></div>`).join('');
     return `<div class="hx-page">
-      <div class="kx-kpi-strip" data-zone="figures">
+      <div class="kx-kpi-strip cols-2" data-zone="figures">
         <div class="kx-kpi"><div class="l">${tx('Réservation directe')}</div><div class="v">${cuDirectOpen() ? tx('En ligne') : '·'}</div><div class="d">${cuDirectOpen() ? tx('lien de réservation ouvert · les arrivées apparaissent dans la Réception') : tx('lien de réservation fermé · à ouvrir dans Réservations &amp; RDV')}</div></div>
         <div class="kx-kpi"><div class="l">${tx('Canaux connectés')}</div><div class="v">${cuChannelState.loaded ? cuChannelState.rows.filter((x)=>x.status==='active').length : '·'}</div><div class="d">${tx('calendriers actifs')}</div></div>
       </div>
