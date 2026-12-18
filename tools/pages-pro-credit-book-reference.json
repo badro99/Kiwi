@@ -1,4 +1,4 @@
 {
-  "description": "SHA-256 of the appPage options rendered by the Carnet de crédit page (assets/pages-pro/credit-book.js) on first open, before the book is read: no merchant, default French locale. Sealed 21 November 2026 when the page was born lazy.",
-  "sha": "3968891988b06e6066cfb4b54d4ec73e819f6772f85280ceaf99f8127b6c89f3"
+  "description": "SHA-256 of the appPage options rendered by the Carnet de crédit page (assets/pages-pro/credit-book.js) on first open, before the book is read: no merchant, default French locale. Sealed 21 November 2026 when the page was born lazy. Resealed 18 December 2026 (tpl/boutique): the page passes an empty actions slot until the book is read; its views, figures and tables are the template parts. Resealed 2026-12-18 (gabarit, round 2): context line with the shop name, unavailable state as .kx-empty, currency in .u, figures before content, phone labels only where needed.",
+  "sha": "339b030087cadd5f5e3cd9eaa0b0e5f31624a87ea4d64b3e71932b3e88d71cd9"
 }

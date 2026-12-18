@@ -149,6 +149,16 @@
     return drop.length;
   }
 
+  /* Le tableau de bord verrouillé n'écrit RIEN. /api/store reste ouvert pendant le verrou
+   * (la caisse du même comptoir en a besoin), mais la session n'a alors aucun droit : chaque
+   * remontée automatique du chargement était refusée, et « Modification refusée » revenait à
+   * chaque ouverture sans que personne ait rien modifié (18 déc. 2026). La marque vient de
+   * dashboard-startup-gate.js ; la caisse ne l'a pas, rien ne change pour elle. L'assistant
+   * d'installation (.kob-root) s'ouvre par-dessus l'écran de code et enregistre : il écrit. */
+  function dashboardLocked() {
+    try { return document.documentElement.hasAttribute('data-kiwi-locked') && !document.querySelector('.kob-root'); } catch (_) { return false; }
+  }
+
   function lset(k, v) {
     try { localStorage.setItem(k, v); return true; } catch (_) {}
     /* Plein. On fait de la place, puis on réessaie UNE fois. */
@@ -537,7 +547,7 @@
     var localOf = typeof opts.localKey === 'function' ? opts.localKey : null;
 
     var st = { revs: Object.create(null), read: Object.create(null), timer: null, busy: false,
-               again: false, tries: 0, last: 0, retryN: 0, retryTimer: null, unsaved: false, busyAt: 0, lastStatus: 0, lastError: '' };
+               again: false, tries: 0, last: 0, retryN: 0, retryTimer: null, unsaved: false, edited: false, waiting: false, busyAt: 0, lastStatus: 0, lastError: '' };
 
     function on() { return !!(isReal() && feature && slugOf()); }
 
@@ -639,6 +649,7 @@
           st.last = Date.now();
 
           var serverRev = +res.rev || 0;
+          var mayPush = !res.redacted;   // une vue expurgée : cette session ne réécrit pas le document, rien ne remonte d'ici
           var theirs = res.data;
           var mine = opts.read();
           var mineEmpty = empty(mine);
@@ -647,7 +658,7 @@
           if (theirsEmpty) {
             // Rien en ligne : c'est ce navigateur qui fait référence (sauf en vue opérateur).
             setRevOf(slug, serverRev);
-            if (!mineEmpty && !operatorLooking(slug)) push(0);
+            if (mayPush && !mineEmpty && !operatorLooking(slug)) push(0);
             return false;
           }
           setRevOf(slug, serverRev);
@@ -655,7 +666,7 @@
              Sauf si une remontée a été refusée : le signet dit alors « à jour »
              pour une copie que le serveur n'a jamais acceptée. On repropose. */
           if (!mineEmpty && readRev(slug) === serverRev) {
-            if (isRefused(slug) || dirtyToken(slug)) push(0, true);
+            if (mayPush && (isRefused(slug) || dirtyToken(slug))) push(0, true);
             return false;
           }
 
@@ -670,7 +681,7 @@
              en attente (marque « modifié ») garde son ordre et part comme avant. */
           if (!adopt && !dirtyToken(slug) && sameContent(next, theirs)) next = theirs;
           opts.write(next);
-          writeRev(slug, serverRev);
+          if (mayPush || !dashboardLocked()) writeRev(slug, serverRev);   // lue sous le verrou, la copie n'est pas encore la révision N : elle se relit après le code
           if (opts.onPulled) { try { opts.onPulled(next); } catch (_) {} }
           /* Notre fusion doit remonter — SAUF si elle n'a rien ajouté à ce que le
            * serveur porte déjà. Repousser une copie identique incrémente `rev`
@@ -679,11 +690,32 @@
            * indéfiniment le même document à chaque retour d'onglet. Observé au
            * banc : une adresse propagée correctement faisait tout de même passer
            * la révision de 2 à 3 sans qu'un caractère ait changé. */
+          if (!mayPush) return true;
           if (!adopt && !identical(next, theirs)) push(0);
           else if (!adopt && pendingTok) { clearDirty(slug, pendingTok); settleRetry(slug, { ok: true }); }
           return true;
         })
         .catch(function (error) { if (opts.onPullError) opts.onPullError(error); return false; });   // hors ligne → le local fait foi
+    }
+
+    /* Au déverrouillage : on relit d'abord (une lecture verrouillée rend un document
+     * expurgé), puis la copie marquée « modifié » ne part que si elle diffère encore. */
+    function afterUnlock() {
+      if (st.waiting) return;
+      st.waiting = true;
+      window.addEventListener('kiwi:writes-open', function () {
+        st.waiting = false;
+        if (!on()) return;
+        pull(false).then(function () { if (on() && st.read[slugOf()] && dirtyToken(slugOf())) push(0, true); });
+      }, { once: true });
+    }
+
+    /* Le module qui remonte une saisie passe ici ; les remontées du miroir lui-même (fusion,
+     * reprise, relecture) appellent push() et restent « automatiques » : un refus ne se dit
+     * qu'à celui qui vient de modifier quelque chose. */
+    function pushEdit(delay, alreadyDirty) {
+      if (!alreadyDirty && !dashboardLocked()) st.edited = true;
+      return push(delay, alreadyDirty);
     }
 
     function push(delay, alreadyDirty) {
@@ -709,6 +741,11 @@
       o = o || {};
       var explicit = !!o.explicit;
       if (!on()) return Promise.resolve({ ok: false, status: 403, error: 'disabled', rev: revOf(slugOf()) });
+      if (dashboardLocked()) {
+        if (!explicit && !dirtyToken(slugOf())) markDirty(slugOf());
+        if (!explicit) afterUnlock();
+        return Promise.resolve({ ok: false, status: 423, error: 'held', rev: revOf(slugOf()) });
+      }
       /* Un document qui n'est pas en état de partir (opts.canPush) ne part pas :
        * remonter une copie qui a oublié une partie de ce que le serveur porte
        * l'EFFACERAIT là-bas. Ce n'est pas un échec : la marque « modifié » reste, et
@@ -857,8 +894,9 @@
           if (result && (result.ok === true || (result.ok === false && !/^(held|busy|unread|empty|disabled|tenant-switched|foreign-document)$/.test(String(result.error || ''))))) {
             /* `transient` : un échec que settleRetry() retente tout seul (réseau, délai, 5xx,
                conflit fusionné). L'écran ne prévient pas là-dessus, il attend `kiwi:doc-unsaved`. */
-            try { window.dispatchEvent(new CustomEvent('kiwi:doc-push', { detail: { feature: feature, ok: result.ok === true, status: result.status || 0, transient: result.ok !== true && passingFailure(result), error: result.ok ? '' : String(result.error || '').slice(0, 60) } })); } catch (_) {}
+            try { window.dispatchEvent(new CustomEvent('kiwi:doc-push', { detail: { feature: feature, ok: result.ok === true, status: result.status || 0, transient: result.ok !== true && passingFailure(result), auto: !explicit && !st.edited, error: result.ok ? '' : String(result.error || '').slice(0, 60) } })); } catch (_) {}
           }
+          if (result && (result.ok === true || !passingFailure(result)) && !st.again && !/^(busy|unread)$/.test(String(result.error || ''))) st.edited = false;
           if (st.again) {
             st.again = false;
             schedulePush(400, slug);
@@ -944,7 +982,7 @@
       enabled: on,
       bind: bind,
       pull: pull,
-      push: push,
+      push: pushEdit,
       pushNow: pushNow,
       rev: function () { return revOf(slugOf()); },
       unsaved: function () { return st.unsaved; },

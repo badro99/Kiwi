@@ -39,8 +39,19 @@
   function text() { return STR[lang()] || STR.fr; }
   function esc(value) { return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) { return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]; }); }
   function venue() { return window.KiwiVenue && window.KiwiVenue.getCurrentVenueData ? window.KiwiVenue.getCurrentVenueData() : null; }
-  function isHotel() { var v = venue(); return !!v && (v.type === 'hotel' || v.subtype === 'hotel'); }
+  /* Un hôtel de démonstration est un café dont le type est forcé : seule getVenueType() le sait. */
+  function isHotel() {
+    var v = venue(), kv = window.KiwiVenue;
+    if (kv && kv.getVenueType && kv.getVenueType() === 'hotel') return true;
+    return !!v && (v.type === 'hotel' || v.subtype === 'hotel');
+  }
+  /* La démo est un café dont le type est forcé : son hôtel s'appelle Riad Yasmina sur toutes les pages. */
+  function hotelName(v) { return v && (v.type === 'hotel' || v.subtype === 'hotel') ? v.name : 'Riad Yasmina'; }
   function qty(value) { var n = value == null || String(value).trim() === '' ? NaN : Number(value); return Number.isFinite(n) ? n : null; }
+  function dayLabel(iso) {
+    var d = /^\d{4}-\d{2}-\d{2}$/.test(String(iso || '')) ? new Date(iso + 'T12:00:00') : null;
+    return d && !isNaN(d) ? d.toLocaleDateString(lang() === 'ar' ? 'ar-MA' : lang() === 'en' ? 'en-GB' : 'fr-FR', { day:'numeric', month:'short' }) : '';
+  }
   function fmt(value) { return qty(value) == null ? text().syncFail : qty(value).toLocaleString(lang() === 'ar' ? 'ar-MA' : lang() === 'en' ? 'en-GB' : 'fr-FR', { maximumFractionDigits:3 }); }
 
   /* Seule la liste affichée est bornée ; les compteurs lisent toutes les lignes. */
@@ -120,22 +131,22 @@
   }
 
   function pill(row, T) {
-    if (row.qty == null) return '<span class="hx-pill pend hx-eco-state">' + esc(T.syncFail) + '</span>';
-    if (row.qty <= 0) return '<span class="hx-pill late hx-eco-state">' + esc(T.out) + '</span>';
-    if (row.low) return '<span class="hx-pill pend hx-eco-state">' + esc(T.lowState) + '</span>';
-    return '<span class="hx-pill ok hx-eco-state">' + esc(T.healthy) + '</span>';
+    if (row.qty == null) return '<span class="kpg-badge hx-eco-state warn">' + esc(T.syncFail) + '</span>';
+    if (row.qty <= 0) return '<span class="kpg-badge hx-eco-state bad">' + esc(T.out) + '</span>';
+    if (row.low) return '<span class="kpg-badge hx-eco-state warn">' + esc(T.lowState) + '</span>';
+    return '<span class="kpg-badge hx-eco-state good">' + esc(T.healthy) + '</span>';
   }
 
   function stockListHtml(s, T) {
-    if (!s.found.length) return '<div class="hx-eco-empty"><p>' + esc(T.noMatch) + '</p></div>';
+    if (!s.found.length) return '<div class="kx-empty" role="status"><div class="ico"><i data-icon="inventory_2" aria-hidden="true"></i></div><p>' + esc(T.noMatch) + '</p></div>';
     var hidden = s.found.length - s.shown.length;
     return '<div class="hx-eco-table">' + s.shown.map(function (row) {
       return '<div class="hx-eco-row"><div class="hx-eco-item"><b>' + esc(row.name) + '</b><small>' + esc(row.id) + (row.unit ? ' · ' + esc(row.unit) : '') + (row.location ? ' · ' + esc(row.location) : '') + (row.threshold == null && row.qty > 0 ? ' · ' + esc(T.noThreshold) : '') + '</small></div><div class="hx-eco-qty">' + fmt(row.qty) + '</div>' + pill(row, T) + '</div>';
-    }).join('') + '</div>' + (hidden > 0 ? '<p class="hx-eco-more" role="note">' + esc(T.hidden.replace('{n}', fmt(hidden))) + '</p><button type="button" class="hx-btn ghost" data-action="eco-show-more">' + esc(T.showMore) + '</button>' : '');
+    }).join('') + '</div>' + (hidden > 0 ? '<p class="hx-eco-more" role="note">' + esc(T.hidden.replace('{n}', fmt(hidden))) + '</p><button type="button" class="kb" data-action="eco-show-more">' + esc(T.showMore) + '</button>' : '');
   }
 
   function stockHtml(s, T) {
-    if (!s.rows.length) return '<div class="hx-eco-empty"><b>' + esc(T.noStock) + '</b><p>' + esc(T.noStockD) + '</p></div>';
+    if (!s.rows.length) return '<div class="kx-empty" role="status"><div class="ico"><i data-icon="inventory_2" aria-hidden="true"></i></div><h3>' + esc(T.noStock) + '</h3><p>' + esc(T.noStockD) + '</p></div>';
     return '<label class="hx-eco-search"><input type="search" data-eco-search value="' + esc(query) + '" placeholder="' + esc(T.search) + '" aria-label="' + esc(T.search) + '" autocomplete="off"></label><div data-eco-stock>' + stockListHtml(s, T) + '</div>';
   }
 
@@ -146,10 +157,10 @@
    * commandes.) */
   function when(value) { var n = Number(value); return Number.isFinite(n) && n > 0 ? n : 0; }
   function activityHtml(s, T) {
-    var rows = s.orders.filter(Boolean).map(function (order) { return { at:when(order.updatedAt) || when(order.sentAt) || when(order.createdAt), id:order.number || order.id || 'Commande', sub:order.expectedDate || order.status || T.pending, status:order.status || 'pending', value:order.status === 'received' ? T.received : T.pending }; });
+    var rows = s.orders.filter(Boolean).map(function (order) { return { at:when(order.updatedAt) || when(order.sentAt) || when(order.createdAt), id:order.number || order.id || 'Commande', sub:dayLabel(order.expectedDate) || (order.status === 'received' ? T.received : T.pending), status:order.status || 'pending', value:order.status === 'received' ? T.received : T.pending }; });
     s.receipts.filter(Boolean).forEach(function (receipt) { rows.push({ at:when(receipt.receivedAt) || when(receipt.updatedAt) || when(receipt.createdAt), id:receipt.number || receipt.externalRef || receipt.id || T.received, sub:receipt.externalRef || T.received, status:'received', value:T.received }); });
     rows = rows.map(function (row, i) { row.i = i; return row; }).sort(function (a, b) { return (b.at - a.at) || (a.i - b.i); }).slice(0, 6);
-    if (!rows.length) return '<div class="hx-eco-empty"><b>' + esc(T.noActivity) + '</b><p>' + esc(T.noActivityD) + '</p></div>';
+    if (!rows.length) return '<div class="kx-empty" role="status"><div class="ico"><i data-icon="inventory_2" aria-hidden="true"></i></div><h3>' + esc(T.noActivity) + '</h3><p>' + esc(T.noActivityD) + '</p></div>';
     return '<div class="hx-eco-activity">' + rows.map(function (row) { return '<div class="hx-eco-event ' + (row.status === 'received' ? '' : 'pending') + '"><i></i><div><b>' + esc(row.id) + '</b><small>' + esc(row.sub) + '</small></div><span>' + esc(row.value) + '</span></div>'; }).join('') + '</div>';
   }
 
@@ -157,12 +168,12 @@
     var T = text(), s = state(), v = venue() || {};
     Kiwi.appPage('economat', {
       title:T.title,
-      subtitle:esc(v.name || T.eyebrow) + (s.location ? ' · ' + esc(T.location) + ' ' + esc(s.location) : ''),
+      subtitle:esc(hotelName(v) || T.eyebrow) + (s.location ? ' · ' + esc(T.location) + ' ' + esc(s.location) : ''),
+      actions:'<button type="button" class="kb" data-action="nav-points-vente">' + esc(T.outlets) + '</button><button type="button" class="kb" data-action="eco-sync"' + (busy ? ' disabled aria-busy="true"' : '') + '>' + esc(T.sync) + '</button><button type="button" class="kb atlas" data-action="eco-receive">' + esc(T.receive) + '</button>',
       body:'<div class="hx-page hx-eco">' +
-        '<section class="hx-eco-hero"><div><div class="eyebrow">' + esc(T.eyebrow) + '</div><h2>' + esc(T.title) + '</h2><p>' + esc(T.intro) + '</p></div><div class="hx-eco-actions"><button class="hx-btn ghost" data-action="nav-points-vente">' + esc(T.outlets) + '</button><button class="hx-btn ghost" data-action="eco-sync"' + (busy ? ' disabled aria-busy="true"' : '') + '>' + esc(T.sync) + '</button><button class="hx-btn atlas" data-action="eco-receive">' + esc(T.receive) + '</button></div></section>' +
-        '<div class="hx-strip" tabindex="0" role="region" aria-label="' + esc(T.title) + '"><div class="hx-kpi"><div class="l">' + esc(T.products) + '</div><div class="v">' + s.rows.length + '</div><div class="d">' + esc(T.stock) + '</div></div><div class="hx-kpi"><div class="l">' + esc(T.low) + '</div><div class="v">' + s.low + '</div><div class="d ' + (s.low ? 'warn' : s.noThreshold ? '' : 'up') + '">' + esc(s.low ? T.lowState : s.noThreshold ? T.noThresholdN.replace('{n}', fmt(s.noThreshold)) : T.healthy) + '</div></div><div class="hx-kpi"><div class="l">' + esc(T.queued) + '</div><div class="v">' + s.queued + '</div><div class="d">' + esc(T.sync) + '</div></div><div class="hx-kpi"><div class="l">' + esc(T.orders) + '</div><div class="v">' + s.openOrders + '</div><div class="d">' + esc(T.activity) + '</div></div></div>' +
-        '<div class="hx-eco-grid"><section class="hx-eco-card"><div class="hx-eco-card-head"><div><b>' + esc(T.stock) + '</b><span>' + esc(T.stockSub) + '</span></div><span class="hx-pill ' + (s.queued ? 'pend' : 'ok') + '">' + esc(s.queued ? T.pending : T.healthy) + '</span></div>' + stockHtml(s,T) + '</section><aside class="hx-eco-side"><section class="hx-eco-card"><div class="hx-eco-card-head"><div><b>' + esc(T.activity) + '</b><span>' + esc(T.activitySub) + '</span></div></div>' + activityHtml(s,T) + '</section></aside></div>' +
-        '<div data-eco-requests-host></div>' +
+        '<div class="kx-kpi-strip" data-zone="figures" tabindex="0" role="region" aria-label="' + esc(T.title) + '"><div class="kx-kpi"><div class="l">' + esc(T.products) + '</div><div class="v">' + s.rows.length + '</div><div class="d">' + esc(T.stock) + '</div></div><div class="kx-kpi"><div class="l">' + esc(T.low) + '</div><div class="v">' + s.low + '</div><div class="d ' + (s.low ? 'warn' : s.noThreshold ? '' : 'up') + '">' + esc(s.low ? T.lowState : s.noThreshold ? T.noThresholdN.replace('{n}', fmt(s.noThreshold)) : T.healthy) + '</div></div><div class="kx-kpi"><div class="l">' + esc(T.queued) + '</div><div class="v">' + s.queued + '</div><div class="d">' + esc(T.sync) + '</div></div><div class="kx-kpi"><div class="l">' + esc(T.orders) + '</div><div class="v">' + s.openOrders + '</div><div class="d">' + esc(T.activity) + '</div></div></div>' +
+        '<div class="hx-eco-grid" data-zone="content"><section class="kpg-card hx-eco-card"><div class="kpg-card-head"><h2>' + esc(T.stock) + '</h2>' + (s.queued ? '<span class="kpg-badge warn">' + esc(T.pending) + '</span>' : '') + '</div>' + stockHtml(s,T) + '</section><aside class="hx-eco-side"><section class="kpg-card hx-eco-card"><div class="kpg-card-head"><h2>' + esc(T.activity) + '</h2></div>' + activityHtml(s,T) + '</section></aside></div>' +
+        '<div data-eco-requests-host data-zone="content"></div>' +
       '</div>'
     });
     mountRequests();
@@ -198,7 +209,7 @@
       if (live && Kiwi.activePage === 'economat' && window.KiwiEconomatRequests) window.KiwiEconomatRequests.mount(live);
     }).catch(function () {
       if (document.querySelector('[data-eco-requests-host]') !== host || Kiwi.activePage !== 'economat') return;
-      host.innerHTML = '<p role="alert">' + esc(text().requestsFail) + '</p><button type="button" class="hx-btn" data-action="eco-requests-retry">' + esc(text().retry) + '</button>';
+      host.innerHTML = '<p role="alert">' + esc(text().requestsFail) + '</p><button type="button" class="kb" data-action="eco-requests-retry">' + esc(text().retry) + '</button>';
     });
   }
   handlers['eco-requests-retry'] = function () { mountRequests(); };
@@ -209,7 +220,7 @@
    * qu'on tape, celles qui correspondent parmi TOUS les articles. Afficher plus
    * ajoute une page sans perdre la recherche ni les champs du formulaire. */
   function itemMoreHtml(count, T) {
-    return '<button type="button" class="hx-btn ghost wide" id="eco-items-more" data-action="eco-items-more"' + (count <= receiveLimit ? ' hidden' : '') + '>' + esc(T.showMore) + '</button>';
+    return '<button type="button" class="kb wide" id="eco-items-more" data-action="eco-items-more"' + (count <= receiveLimit ? ' hidden' : '') + '>' + esc(T.showMore) + '</button>';
   }
   function itemOptions(rows, q) {
     return matching(rows, q).slice(0, receiveLimit).map(function (row) { return '<option value="' + esc(row.id) + '">' + esc(row.name) + '</option>'; }).join('');
@@ -272,7 +283,7 @@
     modalRef = Kiwi.modal({
       tag:T.receiptTag, title:T.receiptTitle, width:580,
       body:'<div class="hx-eco-form"><label class="wide">' + esc(T.item) + '<input id="eco-item" list="eco-items" autocomplete="off"><datalist id="eco-items">' + itemOptions(rows, '') + '</datalist></label>' + itemMoreHtml(rows.length, T) + '<label>' + esc(T.qty) + '<input id="eco-qty" type="number" min="0.001" step="0.001" inputmode="decimal"></label><label>' + esc(T.cost) + '<input id="eco-cost" type="text" inputmode="decimal"></label><label>' + esc(T.supplier) + '<input id="eco-supplier" autocomplete="organization"></label><label>' + esc(T.reference) + '<input id="eco-ref" autocomplete="off"></label></div>',
-      foot:'<button class="kb ghost" data-dismiss>' + esc(T.cancel) + '</button><button data-activation=write class="kb atlas" data-action="eco-receive-save">' + esc(T.confirm) + '</button>'
+      foot:'<button class="kb" data-dismiss>' + esc(T.cancel) + '</button><button data-activation=write class="kb atlas" data-action="eco-receive-save">' + esc(T.confirm) + '</button>'
     });
     setTimeout(function () { document.getElementById('eco-item')?.focus(); }, 30);
   };

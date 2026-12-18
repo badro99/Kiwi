@@ -227,13 +227,10 @@ await check('the field packet keeps Discovery D evidence-blocked', async () => {
   assert.match(field, /Do not create the live `hotel-units` registry during discovery/);
 });
 
-await check('the storeroom hero stays readable whatever the skin does to --mint and --paper', async () => {
+await check('the storeroom page has no coloured hero any more, so no skin variable can make its text unreadable', async () => {
   const css = fs.readFileSync('assets/hotel.css', 'utf8');
-  const hero = css.slice(css.indexOf('.hx-eco-hero {'), css.indexOf('.hx-eco-grid'));
-  assert.match(hero, /--eco-deep:#053B2C; --eco-green:#0B6E4F; --eco-on:#F7F5F0; --eco-lit:#7DF2B0;/);
-  // Light Vexel sets --mint to atlas green and dark sets --paper to black: none may colour this surface.
-  assert.doesNotMatch(hero, /var\(--(mint|paper|riad|atlas)\)/);
-  assert.match(css, /\[data-theme="dark"\] \.hx-pill\.ok \{ color: var\(--mint\); \}/);
+  /* Gabarit de page : Économat n'a plus de bandeau vert ; les chiffres et les cartes suivent les jetons du gabarit. */
+  assert.ok(!css.includes('.hx-eco-hero {') && !css.includes('--eco-deep'), 'the dark hero and its private palette are gone');
 });
 
 /* L'écran Économat exécuté pour de vrai (vm, sans navigateur) : on lit les
@@ -290,8 +287,8 @@ await check('low stock follows the item reorder level and never invents one', as
   // (l'ancien « 5 ou moins » la classait basse) ; vide est à zéro : rupture, donc à commander.
   assert.equal(view.low, 3);
   assert.match(view.body, /<b>Draps<\/b>[^]*?À commander/);
-  assert.match(view.body, /<b>Savon<\/b><small>[^<]*<\/small><\/div><div class="hx-eco-qty">3<\/div><span class="hx-pill ok/);
-  assert.match(view.body, /<b>eau<\/b><small>eau[^<]*Seuil non défini<\/small><\/div><div class="hx-eco-qty">4<\/div><span class="hx-pill ok/, 'a row with no reorder level is available and says the level is missing');
+  assert.match(view.body, /<b>Savon<\/b><small>[^<]*<\/small><\/div><div class="hx-eco-qty">3<\/div><span class="kpg-badge hx-eco-state good/);
+  assert.match(view.body, /<b>eau<\/b><small>eau[^<]*Seuil non défini<\/small><\/div><div class="hx-eco-qty">4<\/div><span class="kpg-badge hx-eco-state good/, 'a row with no reorder level is available and says the level is missing');
   assert.doesNotMatch(view.body, /<b>Savon<\/b><small>[^<]*Seuil non défini/, 'a row with a level does not say it is missing');
   assert.match(view.body, /<b>vide<\/b>[^]*?Rupture/);
   const quiet = renderEconomat({ snapshot: { 'eau||u-economat': 4, 'sel||u-economat': 9 } });

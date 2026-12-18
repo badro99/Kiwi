@@ -60,7 +60,7 @@
           .ob-type.sel{border-color:var(--atlas);background:rgba(11,110,79,0.05);color:var(--atlas);}
           .ob-type.ob-more{display:none;}
           .ob-morebtn{margin-top:8px;width:100%;padding:9px;border:1px dashed var(--n-300);
-            border-radius:10px;background:var(--surface);cursor:pointer;font-family:var(--sans);font-size:12.5px;
+            border-radius:10px;background:var(--surface);cursor:pointer;font-family:var(--sans);font-size:13px;
             font-weight:500;color:var(--n-600);transition:border-color 140ms,color 140ms;}
           .ob-morebtn:hover{border-color:var(--atlas);color:var(--atlas);}
           .ob-field:focus{border-color:var(--atlas)!important;}
@@ -77,7 +77,7 @@
         <label style="${lbl}">${trL({fr:'Objectif de chiffre d\'affaires par jour', en:'Daily revenue goal', ar:'هدف رقم المعاملات اليومي'})} <span style="color: var(--n-500);font-weight:400;">· ${trL({fr:'optionnel', en:'optional', ar:'اختياري'})}</span></label>
         <input class="ob-field" data-ob-goal type="number" dir="ltr" inputmode="numeric" placeholder="${trL({fr:'Ex. 5000 MAD', en:'e.g. 5000 MAD', ar:'مثال: 5000 MAD'})}" style="${fld}" min="0"/>
       `,
-      foot: `<button data-activation=write class="kb atlas" data-ob-create type="button" style="width:100%;justify-content:center;padding:13px;font-size:15px;">${existing ? trL({fr:'Créer l\'établissement', en:'Create the business', ar:'إنشاء المؤسسة'}) : trL({fr:'Créer mon tableau de bord →', en:'Create my dashboard →', ar:'أنشئ لوحة التحكم ←'})}</button>`,
+      foot: `<button data-activation=write class="kb atlas" data-ob-create type="button" style="width:100%;justify-content:center;padding:13px;font-size:14px;">${existing ? trL({fr:'Créer l\'établissement', en:'Create the business', ar:'إنشاء المؤسسة'}) : trL({fr:'Créer mon tableau de bord →', en:'Create my dashboard →', ar:'أنشئ لوحة التحكم ←'})}</button>`,
     });
     const nameInput = m.el.querySelector('[data-ob-name]');
     setTimeout(() => nameInput && nameInput.focus(), 320);

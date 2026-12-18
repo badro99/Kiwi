@@ -76,69 +76,47 @@
     const st = document.createElement('style');
     st.id = 'rx-css';
     st.textContent = `
-      .rx-kpis .kx-kpi .l { text-transform: none; letter-spacing: 0; font-family: var(--sans); font-size: 12.5px; font-weight: 500; }
-      .rx-panel { margin-bottom: 18px; border: 1px solid var(--n-200, #e7e3da); border-radius: 16px; background: var(--surface, #fff); overflow: hidden; }
-      html[data-theme="dark"] .rx-panel { background: var(--paper-soft); }
-      .rx-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; padding: 16px 18px 14px; }
-      .rx-head h3 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
-      .rx-head p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--n-500, #77807b); }
-      .rx-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-      .rx-search { display: flex; align-items: center; gap: 8px; min-width: 240px; height: 38px; padding: 0 12px; border: 1px solid var(--n-200, #e7e3da);
-        border-radius: 11px; background: var(--paper-soft, #f3f1ea); color: var(--n-500, #77807b); }
-      .rx-search input { flex: 1; min-width: 0; height: auto; padding: 0; border: 0 !important; outline: 0; box-shadow: none !important; background: transparent !important; font: inherit; font-size: 13px; color: var(--ink, #0A0F0D); }
-      .rx-search:focus-within { border-color: var(--atlas, #0B6E4F); }
-      .rx-row { display: grid; align-items: center; gap: 16px; padding: 12px 18px; border-top: 1px solid var(--n-100, #efece5);
-        grid-template-columns: 150px minmax(200px, 2fr) minmax(140px, 1.2fr) 130px 210px; }
-      .rx-row[hidden] { display: none; }
-      .rx-row[data-action] { cursor: pointer; }
-      .rx-row[data-action]:hover { background: color-mix(in srgb, var(--atlas, #0B6E4F) 4%, transparent); }
-      .rx-th { padding-top: 9px; padding-bottom: 9px; font-size: 12px; font-weight: 500; color: var(--n-500, #77807b); background: var(--paper-soft, #f3f1ea); }
-      html[data-theme="dark"] .rx-th { background: var(--paper-muted); }
-      .rx-th .r { text-align: right; }
-      .rx-row > span { min-width: 0; }
-      .rx-row b { display: block; font-weight: 600; font-size: 13.5px; letter-spacing: -.005em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .rx-row small { display: block; margin-top: 3px; font-size: 12px; line-height: 1.35; color: var(--n-500, #77807b); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .rx-when b { font-variant-numeric: tabular-nums; }
-      .rx-when small { font-family: var(--mono); font-size: 11px; }
-      .rx-who { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .rx-amt { text-align: right; font-weight: 600; font-size: 13.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-      .rx-amt small { font-weight: 400; }
-      .rx-state { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
-      .rx-tag { display: inline-flex; align-items: center; padding: 4px 9px; border-radius: 999px; font: 500 11.5px/1 var(--sans); white-space: nowrap;
-        color: var(--atlas, #0B6E4F); background: color-mix(in srgb, var(--atlas, #0B6E4F) 10%, transparent); }
-      .rx-tag.exch { color: #3D6B8C; background: rgba(61, 107, 140, .12); }
-      .rx-tag.pend { color: #8A6210; background: rgba(217, 154, 43, .16); }
-      .rx-tag.out { color: #9B2F22; background: rgba(155, 47, 34, .10); }
-      .rx-tag.muted { color: var(--n-500, #77807b); background: var(--paper-soft, #f3f1ea); }
-      html[data-theme="dark"] .rx-tag { color: #7DF2B0; background: rgba(125, 242, 176, .12); }
-      html[data-theme="dark"] .rx-tag.out { color: #F0B3A4; background: rgba(240, 179, 164, .14); }
-      .rx-mini { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 8px; border: 1px solid var(--n-200, #e7e3da);
-        border-radius: 9px; background: var(--surface, #fff); color: var(--ink, #0A0F0D); font: 500 12px/1 var(--sans); cursor: pointer; }
-      .rx-mini:hover { border-color: var(--n-400, #a9aea9); }
-      .rx-mini.danger { color: #9B2F22; }
-      html[data-theme="dark"] .rx-mini { background: transparent; color: var(--paper, #F7F5F0); }
-      .rx-empty { padding: 26px 18px 30px; border-top: 1px solid var(--n-100, #efece5); font-size: 13px; color: var(--n-500, #77807b); }
-      .rx-page .p-grid-2 { margin-top: 0 !important; }
-      @media (max-width: 900px) {
-        .rx-th { display: none; }
-        .rx-row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 16px; }
-        .rx-row .rx-what { grid-column: 1; grid-row: 1; }
-        .rx-row .rx-amt { grid-column: 2; grid-row: 1; }
-        .rx-row .rx-when { grid-column: 1 / -1; grid-row: 2; display: flex; gap: 8px; align-items: baseline; }
-        .rx-row .rx-when b { font-weight: 500; font-size: 12px; color: var(--n-500, #77807b); }
-        .rx-row .rx-when small { margin: 0; }
-        .rx-row .rx-who { grid-column: 1 / -1; grid-row: 3; font-size: 12px; color: var(--n-500, #77807b); }
-        .rx-row .rx-state { grid-column: 1 / -1; grid-row: 4; justify-content: flex-start; margin-top: 6px; }
-        .rx-row .rx-state:empty { display: none; }
-        .rx-row .rx-who small { display: inline; margin-left: 6px; }
-        .rx-search { min-width: 0; flex: 1 1 220px; }
-        .rx-tools { width: 100%; }
+      .kpg .rx-table { width: 100%; border-collapse: collapse; }
+      .kpg .rx-table .rx-row[hidden] { display: none; }
+      .kpg .rx-table tr[data-action] { cursor: pointer; }
+      .kpg .rx-table tr[data-action]:hover td { background: color-mix(in srgb, var(--atlas) 4%, transparent); }
+      .kpg .rx-note { margin: 0 0 12px; font-size: 13px; line-height: 1.5; color: var(--n-500); }
+      .kpg .rx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+      .kpg .rx-grid > .kpg-card { margin: 0; }
+      .kpg .rx-grid { margin-top: 16px; }
+      .kpg .rx-grid + .kpg-card { margin-top: 16px; }
+      .kpg .rx-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+      .kpg .rx-fields label { display: block; font-size: 13px; font-weight: 500; color: var(--n-600); margin-bottom: 6px; }
+      .kpg .rx-fields input { width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--n-200); border-radius: 10px; background: var(--paper-soft); color: var(--ink); font: 400 14px var(--sans); }
+      .kpg .rx-fields small { display: block; margin-top: 4px; font-size: 12px; color: var(--n-500); }
+      .kpg .rx-rules { list-style: none; margin: 0 0 14px; padding: 0; font-size: 14px; line-height: 1.5; }
+      .kpg .rx-rules li { display: flex; gap: 9px; padding: 4px 0; }
+      .kpg .rx-rules li > span:first-child { flex: none; margin-top: 2px; color: var(--atlas); }
+      .kpg .rx-fraud { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--n-100); }
+      .kpg .kb.rx-danger { color: color-mix(in srgb, var(--danger) 65%, var(--ink)); }
+      .kpg .rx-fraud .ico { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+      .kpg .rx-fraud .tx { flex: 1; min-width: 0; font-size: 13px; color: var(--n-500); line-height: 1.45; }
+      .kpg .rx-fraud .tx b { display: block; font-size: 14px; font-weight: 500; color: var(--ink); }
+      .kpg .rx-channels { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+      .kpg .rx-channels > .kpg-card { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 0; padding: 16px; font: inherit; text-align: center; cursor: pointer; }
+      .kpg .rx-channels > .kpg-card:hover { border-color: var(--atlas); }
+      .kpg .rx-channels b { display: block; font-size: 14px; font-weight: 500; }
+      .kpg .rx-channels small { display: block; margin-top: 2px; font-size: 12px; color: var(--n-500); }
+      .kpg .rx-table small { font-size: 13px; color: var(--n-500); }
+      @media (min-width: 641px) {
+        .kpg .rx-table th { padding: 0 10px 10px; font-size: 13px; font-weight: 500; text-align: start; color: var(--n-500); border-bottom: 1px solid var(--n-200); }
+        .kpg .rx-table td { padding: 12px 10px; font-size: 14px; vertical-align: middle; border-bottom: 1px solid var(--n-100); }
+        .kpg .rx-table tr:last-child td { border-bottom: 0; }
+        .kpg .rx-table td.rx-state { text-align: end; white-space: nowrap; }
+        .kpg .rx-table td.rx-state > * { vertical-align: middle; margin-inline-start: 6px; }
+        .kpg .rx-table td.k { font-weight: 600; white-space: nowrap; text-align: end; }
+        .kpg .rx-table th.k, .kpg .rx-table th.rx-state { text-align: end; }
+        .kpg .rx-table td:first-child b, .kpg .rx-table td b { display: block; font-weight: 500; }
+        .kpg .rx-table td small { display: block; margin-top: 2px; }
+        .kpg .rx-table th:first-child, .kpg .rx-table td:first-child { padding-inline-start: 0; }
+        .kpg .rx-table th:last-child, .kpg .rx-table td:last-child { padding-inline-end: 0; }
       }
-      @media (max-width: 520px) {
-        .rx-kpis.kx-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .rx-kpis .kx-kpi { padding: 14px; }
-        .rx-kpis .kx-kpi .v { font-size: clamp(20px, 6vw, 26px); }
-      }
+      @media (max-width: 640px) { .kpg table.rx-table td.rx-name { order: 1; flex: 1 1 50%; flex-direction: column; align-items: flex-start; font-size: 14px; font-weight: 500; color: var(--ink); } .kpg table.rx-table td.rx-date { order: 4; font-size: 13px; font-weight: 400; color: var(--n-500); } .kpg table.rx-table td.rx-date b { display: inline; font-weight: 400; } .kpg .rx-fields { grid-template-columns: 1fr; } .kpg .rx-table td.rx-state { gap: 6px; } }
     `;
     document.head.appendChild(st);
   }
@@ -373,48 +351,48 @@
     const _nn = { retour: ['retour', 'return', 'مرتجع', 'مرتجعات'], echange: ['échange', 'exchange', 'استبدال', 'عمليات استبدال'], bon: ['bon', 'voucher', 'قسيمة', 'قسائم'], demande: ['demande', 'request', 'طلب', 'طلبات'] };
     const plural = (n, k) => { const w = _nn[k]; const l = window.KiwiI18n?.getLang?.(); return l === 'en' ? `${n} ${w[1]}${n === 1 ? '' : 's'}` : l === 'ar' ? `${n} ${n === 1 ? w[2] : w[3]}` : `${n} ${n > 1 ? w[0] + 's' : w[0]}`; };
     const statusChip = (r) => {
-      if (real && _rL('fr', 'en', 'ar') !== 'fr') return r.kind === 'echange' ? `<span class="rx-tag exch">${_rL('', 'Exchanged', 'تم الاستبدال')}</span>` : `<span class="rx-tag">${_rL('', 'Returned', 'تم الإرجاع')}</span>`;
-      if (real) return r.kind === 'echange' ? '<span class="rx-tag exch">Échangé</span>' : '<span class="rx-tag">Retourné</span>';
-      return r.status === 'pend' ? `<span class="rx-tag pend">${_rL('En attente', 'Pending', 'قيد الانتظار')}</span>` : r.status === 'ok' ? `<span class="rx-tag">${_rL('Approuvé', 'Approved', 'تمت الموافقة')}</span>`
-        : r.status === 'ref' ? `<span class="rx-tag out">${_rL('Refusé', 'Refused', 'مرفوض')}</span>` : `<span class="rx-tag exch">${_rL('Échangé', 'Exchanged', 'تم الاستبدال')}</span>`;
+      if (real && _rL('fr', 'en', 'ar') !== 'fr') return r.kind === 'echange' ? `<span class="kpg-badge neutral">${_rL('', 'Exchanged', 'تم الاستبدال')}</span>` : `<span class="kpg-badge good">${_rL('', 'Returned', 'تم الإرجاع')}</span>`;
+      if (real) return r.kind === 'echange' ? '<span class="kpg-badge neutral">Échangé</span>' : '<span class="kpg-badge good">Retourné</span>';
+      return r.status === 'pend' ? `<span class="kpg-badge warn">${_rL('En attente', 'Pending', 'قيد الانتظار')}</span>` : r.status === 'ok' ? `<span class="kpg-badge good">${_rL('Approuvé', 'Approved', 'تمت الموافقة')}</span>`
+        : r.status === 'ref' ? `<span class="kpg-badge bad">${_rL('Refusé', 'Refused', 'مرفوض')}</span>` : `<span class="kpg-badge neutral">${_rL('Échangé', 'Exchanged', 'تم الاستبدال')}</span>`;
     };
     /* Un retour de 14,50 MAD s'affichait « 15 » (0 décimale) : entiers sans
        décimales, sinon deux. */
     const fmtAmt = (n) => fmtMAD(n, Math.round(Number(n || 0) * 100) % 100 === 0 ? 0 : 2);
     const retRow = (r) => `
-      <div class="rx-row" data-ret-row data-ret-search="${esc([real ? r.ticket : r.id, r.name, r.reason, r.client, r.actor].join(' ').toLowerCase())}" ${real ? '' : `data-action="ret-detail" data-arg="${esc(r.id)}"`}>
-        <span class="rx-when"><b>${esc(r.d)}</b><small${real ? '' : ` title="${esc(r.id)}"`}>${esc(real ? r.ticket : r.id)}</small></span>
-        <span class="rx-what"><b>${esc(r.name)}</b><small>${esc(r.reason)}</small></span>
-        <span class="rx-who">${esc(r.client)}${real ? `<small>${esc(r.actor)}</small>` : ''}</span>
-        <span class="rx-amt">${fmtAmt(r.amt)} MAD</span>
-        <span class="rx-state">${statusChip(r)}${r.status === 'pend' ? `
-          <button class="rx-mini" data-action="ret-approve" data-arg="${esc(r.id)}" data-bubble="stop" title="${_rL('Approuver', 'Approve', 'موافقة')}" aria-label="${_rL('Approuver', 'Approve', 'موافقة')}">${SVG.check}</button>
-          <button class="rx-mini danger" data-action="ret-refuse" data-arg="${esc(r.id)}" data-bubble="stop" title="${_rL('Refuser', 'Refuse', 'رفض')}" aria-label="${_rL('Refuser', 'Refuse', 'رفض')}">${SVG.x}</button>
-          <button class="rx-mini" data-action="ret-exchange" data-arg="${esc(r.id)}" data-bubble="stop" title="${_rL('Échanger', 'Exchange', 'استبدال')}" aria-label="${_rL('Échanger', 'Exchange', 'استبدال')}">${SVG.swap}</button>` : ''}</span>
-      </div>`;
+      <tr class="rx-row" data-ret-row data-ret-search="${esc([real ? r.ticket : r.id, r.name, r.reason, r.client, r.actor].join(' ').toLowerCase())}" ${real ? '' : `data-action="ret-detail" data-arg="${esc(r.id)}"`}>
+        <td class="rx-date"><b>${esc(r.d)}</b><small${real ? '' : ` title="${esc(r.id)}"`}>${esc(real ? r.ticket : r.id)}</small></td>
+        <td class="rx-name"><b>${esc(r.name)}</b><small>${esc(r.reason)}</small></td>
+        <td>${esc(r.client)}${real ? `<small>${esc(r.actor)}</small>` : ''}</td>
+        <td class="k" data-l="${_rL('Montant', 'Amount', 'المبلغ')}">${fmtAmt(r.amt)} MAD</td>
+        <td class="rx-state">${statusChip(r)}${r.status === 'pend' ? `
+          <button class="kb-icon sm" data-action="ret-approve" data-arg="${esc(r.id)}" data-bubble="stop" title="${_rL('Approuver', 'Approve', 'موافقة')}" aria-label="${_rL('Approuver', 'Approve', 'موافقة')}">${SVG.check}</button>
+          <button class="kb-icon sm" data-action="ret-refuse" data-arg="${esc(r.id)}" data-bubble="stop" title="${_rL('Refuser', 'Refuse', 'رفض')}" aria-label="${_rL('Refuser', 'Refuse', 'رفض')}">${SVG.x}</button>
+          <button class="kb-icon sm" data-action="ret-exchange" data-arg="${esc(r.id)}" data-bubble="stop" title="${_rL('Échanger', 'Exchange', 'استبدال')}" aria-label="${_rL('Échanger', 'Exchange', 'استبدال')}">${SVG.swap}</button>` : ''}</td>
+      </tr>`;
     const creditRow = (credit) => {
       const issued = (credit.events || []).find((event) => event.action === 'issue') || {};
       const products = Array.isArray(issued.lines) && issued.lines.length
         ? issued.lines.map((line) => `${line.qty || 1}× ${line.name || _rL('Article', 'Item', 'منتج')}`).join(' · ') : (credit.reason || _rL('Retour', 'Return', 'مرتجع'));
       const search = [credit.code, credit.customerName, credit.originalRef, credit.originalSaleId, products].join(' ').toLowerCase();
-      const tag = credit.status === 'active' ? `<span class="rx-tag">${_rL('Actif', 'Active', 'نشط')}</span>` : credit.status === 'consumed' ? `<span class="rx-tag muted">${_rL('Utilisé', 'Used', 'مستخدم')}</span>`
-        : credit.status === 'cancelled' ? `<span class="rx-tag out">${_rL('Annulé', 'Cancelled', 'ملغى')}</span>` : `<span class="rx-tag muted">${esc(credit.status)}</span>`;
-      return `<div class="rx-row rx-credit" data-credit-row data-credit-search="${esc(search)}">
-        <span class="rx-when"><b>${esc(credit.code)}</b><small>${new Date(Number(credit.createdAt) || Date.now()).toLocaleDateString(_rL('fr-FR', 'en-GB', 'ar-MA-u-nu-latn'))}</small></span>
-        <span class="rx-what"><b>${esc(credit.customerName || _rL('Porteur du bon', 'Voucher holder', 'حامل القسيمة'))}</b><small>${_rL('Vente', 'Sale', 'عملية البيع')} ${esc(credit.originalRef || credit.originalSaleId || '·')} · ${esc(products)}</small></span>
-        <span class="rx-who">${esc(issued.actor || credit.issuedBy || _rL('Caisse', 'Till', 'الصندوق'))}<small>${_rL('expire le', 'expires', 'تنتهي في')} ${creditLastDay(credit.expiresAt).toLocaleDateString(_rL('fr-FR', 'en-GB', 'ar-MA-u-nu-latn'))}</small></span>
-        <span class="rx-amt">${fmtMAD(Number(credit.balanceCents || 0) / 100, 2)} MAD<small>${_rL('sur', 'of', 'من')} ${fmtMAD(Number(credit.amountCents || 0) / 100, 2)}</small></span>
-        <span class="rx-state">${tag}
-          ${credit.status !== 'cancelled' ? `<button data-activation=write class="rx-mini txt" data-action="credit-adjust" data-code="${esc(credit.code)}">${_rL('Corriger', 'Correct', 'تصحيح')}</button>` : ''}
-          ${credit.status === 'active' ? `<button data-activation=write class="rx-mini txt danger" data-action="credit-cancel" data-code="${esc(credit.code)}">${_rL('Annuler', 'Cancel', 'إلغاء')}</button>` : ''}</span>
-      </div>`;
+      const tag = credit.status === 'active' ? `<span class="kpg-badge good">${_rL('Actif', 'Active', 'نشط')}</span>` : credit.status === 'consumed' ? `<span class="kpg-badge neutral">${_rL('Utilisé', 'Used', 'مستخدم')}</span>`
+        : credit.status === 'cancelled' ? `<span class="kpg-badge bad">${_rL('Annulé', 'Cancelled', 'ملغى')}</span>` : `<span class="kpg-badge neutral">${esc(credit.status)}</span>`;
+      return `<tr class="rx-row rx-credit" data-credit-row data-credit-search="${esc(search)}">
+        <td data-l="${_rL('Client', 'Customer', 'الزبون')}"><b>${esc(credit.customerName || _rL('Porteur du bon', 'Voucher holder', 'حامل القسيمة'))}</b><small>${_rL('Vente', 'Sale', 'عملية البيع')} ${esc(credit.originalRef || credit.originalSaleId || '·')} · ${esc(products)}</small></td>
+        <td class="k" data-l="${_rL('Solde', 'Balance', 'الرصيد')}">${fmtMAD(Number(credit.balanceCents || 0) / 100, 2)} MAD<small>${_rL('sur', 'of', 'من')} ${fmtMAD(Number(credit.amountCents || 0) / 100, 2)}</small></td>
+        <td data-l="${_rL('Bon', 'Voucher', 'القسيمة')}"><b>${esc(credit.code)}</b><small>${new Date(Number(credit.createdAt) || Date.now()).toLocaleDateString(_rL('fr-FR', 'en-GB', 'ar-MA-u-nu-latn'))}</small></td>
+        <td data-l="${_rL('Émis par', 'Issued by', 'صادرة عن')}">${esc(issued.actor || credit.issuedBy || _rL('Caisse', 'Till', 'الصندوق'))}<small>${_rL('expire le', 'expires', 'تنتهي في')} ${creditLastDay(credit.expiresAt).toLocaleDateString(_rL('fr-FR', 'en-GB', 'ar-MA-u-nu-latn'))}</small></td>
+        <td class="rx-state">${tag}
+          ${credit.status !== 'cancelled' ? `<button data-activation=write class="kb sm" data-action="credit-adjust" data-code="${esc(credit.code)}">${_rL('Corriger', 'Correct', 'تصحيح')}</button>` : ''}
+          ${credit.status === 'active' ? `<button data-activation=write class="kb sm rx-danger" data-action="credit-cancel" data-code="${esc(credit.code)}">${_rL('Annuler', 'Cancel', 'إلغاء')}</button>` : ''}</td>
+      </tr>`;
     };
 
     window.Kiwi.appPage('returns', {
       title: _rL('Retours & échanges', 'Returns & exchanges', 'المرتجعات والاستبدال'),
-      subtitle: real ? `${(window.KiwiVenue?.getCurrentVenueData?.() || {}).fullDisplay || _rL('Boutique', 'Shop', 'المتجر')} · ${rxView.periodLabel(_rL)} · ${_rL('enregistrés depuis la caisse', 'recorded from the till', 'مسجّلة من الصندوق')}` : _rL('Maison Mansour · Gueliz · 5 demandes en attente · 2 clients flaggés', 'Maison Mansour · Gueliz · 5 requests pending · 2 flagged customers', 'Maison Mansour · غيليز · 5 طلبات قيد الانتظار · زبونان مُبلَّغ عنهما'),
-      body: `<div class="rx-page" data-live-returns>
-        <div class="kx-kpi-strip rx-kpis">
+      subtitle: real ? `${(window.KiwiVenue?.getCurrentVenueData?.() || {}).fullDisplay || _rL('Boutique', 'Shop', 'المتجر')} · ${rxView.periodLabel(_rL)} · ${_rL('enregistrés depuis la caisse', 'recorded from the till', 'مسجّلة من الصندوق')}` : _rL('Maison Mansour · Gueliz', 'Maison Mansour · Gueliz', 'Maison Mansour · غيليز'),
+      actions: `${real ? `<button class="kb" data-action="returns-refresh" title="${_rL('Un retour fait sur une autre caisse peut ne pas encore y figurer', 'A return made on another till may not appear yet', 'قد لا يظهر مرتجع تم في صندوق آخر بعد')}">${_rL('Actualiser', 'Refresh', 'تحديث')} · ${rxView.ledgerAgeLabel(_rL)}</button>` : ''}${pending.length ? `<button data-activation=money class="kb" data-action="ret-export">${SVG.download || ''}${_rL('Exporter', 'Export', 'تصدير')}</button>` : ''}${real ? '' : `<button class="kb" data-action="ret-policy-jump">${SVG.edit}${_rL('Politique', 'Policy', 'السياسة')}</button>`}`,
+      body: `<div class="kx-kpi-strip" data-zone="figures">
           ${real ? `
           <div class="kx-kpi"><div class="l">${_rL('Articles retournés', 'Items returned', 'المنتجات المرتجعة')}</div><div class="v">${nItems}</div><div class="d">${plural(pending.length - nExch, 'retour')} · ${plural(nExch, 'echange')}</div></div>
           <div class="kx-kpi"><div class="l">${_rL('Montant retourné', 'Amount returned', 'المبلغ المرتجع')}</div><div class="v">${fmtAmt(sumAmt)}<span class="u">MAD</span></div><div class="d">${_rL('Valeur des articles rendus', 'Value of items handed back', 'قيمة المنتجات المُعادة')}</div></div>
@@ -426,123 +404,71 @@
           <div class="kx-kpi"><div class="l">${_rL('Clients signalés', 'Flagged customers', 'زبائن مُبلَّغ عنهم')}</div><div class="v">${flagged.length}</div><div class="d">${_rL('3 retours ou plus en 30 jours', '3 or more returns in 30 days', '3 مرتجعات أو أكثر خلال 30 يومًا')}</div></div>`}
         </div>
 
-        <div class="rx-panel">
-          <header class="rx-head">
-            <div><h3>${real ? _rL('Articles retournés', 'Items returned', 'المنتجات المرتجعة') : _rL('Demandes de retour', 'Return requests', 'طلبات الإرجاع')}</h3><p>${real ? _rL('Article, motif, client et employé, tels qu’enregistrés à la caisse.', 'Item, reason, customer and employee, as recorded at the till.', 'المنتج والسبب والزبون والموظف كما سُجّلت في الصندوق.') : _rL('Approuvez, refusez ou échangez. Touchez une ligne pour l’historique client.', 'Approve, refuse or exchange. Tap a row for the customer history.', 'وافق أو ارفض أو استبدل. المس سطرًا لعرض سجل الزبون.')}</p></div>
-            <div class="rx-tools">
-              ${pending.length ? '<label class="rx-search"><span aria-hidden="true">' + SVG.search + '</span><input id="ret-search" placeholder="' + _rL('Article, client, motif…', 'Item, customer, reason…', 'المنتج أو الزبون أو السبب…') + '" aria-label="' + _rL('Rechercher un retour', 'Search returns', 'البحث في المرتجعات') + '" /></label>' : ''}
-              ${real ? `<button class="kb ghost" data-action="returns-refresh" title="${_rL('Un retour fait sur une autre caisse peut ne pas encore y figurer', 'A return made on another till may not appear yet', 'قد لا يظهر مرتجع تم في صندوق آخر بعد')}">${_rL('Actualiser', 'Refresh', 'تحديث')} · ${rxView.ledgerAgeLabel(_rL)}</button>` : ''}${pending.length ? `<button data-activation=money class="kb ghost" data-action="ret-export">${SVG.download || ''}${_rL('Exporter', 'Export', 'تصدير')}</button>` : ''}
-              ${real ? '' : `<button class="kb ghost" data-action="ret-policy-jump">${SVG.edit} ${_rL('Politique', 'Policy', 'السياسة')}</button>`}
-            </div>
-          </header>${real && returnsState === 'ready' && liveReturns.truncated ? `<p role="status" class="rx-empty" data-returns-truncated>${_rL('Seuls les 5 000 retours les plus récents sont affichés. Choisissez une période plus courte pour voir les plus anciens.', 'Only the 5,000 most recent returns are shown. Pick a shorter period to see older ones.', 'تظهر هنا أحدث 5 000 مرتجع فقط. اختر فترة أقصر لترى المرتجعات الأقدم.')}</p>` : ''}
-          ${real && returnsState !== 'ready' ? `<p role="status" class="rx-empty">${returnsState === 'failed' ? _rL('Historique serveur indisponible. Cache local uniquement, historique incomplet.', 'Server history unavailable. Local cache only, history is incomplete.', 'سجل الخادم غير متاح. ذاكرة محلية فقط، السجل غير مكتمل.') : _rL('Chargement de l’historique serveur…', 'Loading server history…', 'جارٍ تحميل سجل الخادم…')}</p>` : ''}
-          ${pending.length ? `<div class="rx-table">
-            <div class="rx-row rx-th" aria-hidden="true"><span>${_rL('Date', 'Date', 'التاريخ')}</span><span>${_rL('Article', 'Item', 'المنتج')}</span><span>${_rL('Client', 'Customer', 'الزبون')}</span><span class="r">${_rL('Montant', 'Amount', 'المبلغ')}</span><span class="r">${_rL('Statut', 'Status', 'الحالة')}</span></div>
+        <div data-zone="content" data-live-returns>
+        <section class="kpg-card">
+          <header class="kpg-card-head"><h2>${real ? _rL('Articles retournés', 'Items returned', 'المنتجات المرتجعة') : _rL('Demandes de retour', 'Return requests', 'طلبات الإرجاع')}</h2></header><p class="rx-note">${real ? _rL('Article, motif, client et employé, tels qu’enregistrés à la caisse.', 'Item, reason, customer and employee, as recorded at the till.', 'المنتج والسبب والزبون والموظف كما سُجّلت في الصندوق.') : _rL('Approuvez, refusez ou échangez. Touchez une ligne pour l’historique client.', 'Approve, refuse or exchange. Tap a row for the customer history.', 'وافق أو ارفض أو استبدل. المس سطرًا لعرض سجل الزبون.')}</p>
+          ${pending.length ? '<div class="kpg-toolbar">' + '<label class="kpg-search">' + SVG.search + '<input id="ret-search" placeholder="' + _rL('Article, client, motif…', 'Item, customer, reason…', 'المنتج أو الزبون أو السبب…') + '" aria-label="' + _rL('Rechercher un retour', 'Search returns', 'البحث في المرتجعات') + '" /></label></div>' : ''}
+${real && returnsState === 'ready' && liveReturns.truncated ? `<p role="status" class="rx-note" data-returns-truncated>${_rL('Seuls les 5 000 retours les plus récents sont affichés. Choisissez une période plus courte pour voir les plus anciens.', 'Only the 5,000 most recent returns are shown. Pick a shorter period to see older ones.', 'تظهر هنا أحدث 5 000 مرتجع فقط. اختر فترة أقصر لترى المرتجعات الأقدم.')}</p>` : ''}
+          ${real && returnsState !== 'ready' ? `<p role="status" class="rx-note">${returnsState === 'failed' ? _rL('Historique serveur indisponible. Cache local uniquement, historique incomplet.', 'Server history unavailable. Local cache only, history is incomplete.', 'سجل الخادم غير متاح. ذاكرة محلية فقط، السجل غير مكتمل.') : _rL('Chargement de l’historique serveur…', 'Loading server history…', 'جارٍ تحميل سجل الخادم…')}</p>` : ''}
+          ${pending.length ? `<table class="kpg-rows rx-table"><thead><tr><th>${_rL('Date', 'Date', 'التاريخ')}</th><th>${_rL('Article', 'Item', 'المنتج')}</th><th>${_rL('Client', 'Customer', 'الزبون')}</th><th class="k">${_rL('Montant', 'Amount', 'المبلغ')}</th><th class="rx-state">${_rL('Statut', 'Status', 'الحالة')}</th></tr></thead><tbody>
             ${pending.map(retRow).join('')}
-          </div>` : `<div class="rx-empty">${_rL('Aucun retour enregistré pour cette boutique. Les retours faits à la caisse apparaissent ici.', 'No returns recorded for this shop. Returns made at the till appear here.', 'لا توجد مرتجعات مسجّلة لهذا المتجر. تظهر هنا المرتجعات التي تتم في الصندوق.')}</div>`}
+          </tbody></table>` : `<div class="rx-note">${_rL('Aucun retour enregistré pour cette boutique. Les retours faits à la caisse apparaissent ici.', 'No returns recorded for this shop. Returns made at the till appear here.', 'لا توجد مرتجعات مسجّلة لهذا المتجر. تظهر هنا المرتجعات التي تتم في الصندوق.')}</div>`}
         </div>
 
-        ${real ? `<div class="rx-panel" data-credit-register>
-          <header class="rx-head">
-            <div><h3>${_rL('Registre des avoirs', 'Store credit register', 'سجل أرصدة المتجر')}</h3><p>${_rL('Émission, utilisation, solde, échéance et employé, conservés dans le registre serveur.', 'Issue, use, balance, expiry and employee, kept in the server register.', 'الإصدار والاستخدام والرصيد وتاريخ الانتهاء والموظف، محفوظة في سجل الخادم.')}</p></div>
-            <div class="rx-tools">${creditRows.length ? '<label class="rx-search"><span aria-hidden="true">' + SVG.search + '</span><input id="ret-credit-search" placeholder="' + _rL('Code, cliente ou vente d’origine…', 'Code, customer or original sale…', 'الرمز أو الزبون أو عملية البيع الأصلية…') + '" aria-label="' + _rL('Rechercher un avoir', 'Search store credits', 'البحث في أرصدة المتجر') + '" /></label>' : ''}</div>
-          </header>
-          <div id="ret-credit-rows">
-            ${creditRows.length ? `<div class="rx-table"><div class="rx-row rx-th" aria-hidden="true"><span>${_rL('Bon', 'Voucher', 'القسيمة')}</span><span>${_rL('Client', 'Customer', 'الزبون')}</span><span>${_rL('Émis par', 'Issued by', 'صادرة عن')}</span><span class="r">${_rL('Solde', 'Balance', 'الرصيد')}</span><span class="r">${_rL('Statut', 'Status', 'الحالة')}</span></div>${creditRows.map(creditRow).join('')}</div>`
-              : `<div class="rx-empty">${liveCreditsLoading ? _rL('Chargement du registre…', 'Loading the register…', 'جارٍ تحميل السجل…') : _rL('Aucun avoir émis pour cette boutique.', 'No store credit issued for this shop.', 'لم يُصدر أي رصيد متجر لهذا المتجر.')}</div>`}
+        </section>
+
+        ${real ? `<section class="kpg-card" data-credit-register>
+          <header class="kpg-card-head"><h2>${_rL('Registre des avoirs', 'Store credit register', 'سجل أرصدة المتجر')}</h2></header><p class="rx-note">${_rL('Émission, utilisation, solde, échéance et employé, conservés dans le registre serveur.', 'Issue, use, balance, expiry and employee, kept in the server register.', 'الإصدار والاستخدام والرصيد وتاريخ الانتهاء والموظف، محفوظة في سجل الخادم.')}</p>
+          ${creditRows.length ? '<div class="kpg-toolbar"><label class="kpg-search">' + SVG.search + '<input id="ret-credit-search" placeholder="' + _rL('Code, cliente ou vente d’origine…', 'Code, customer or original sale…', 'الرمز أو الزبون أو عملية البيع الأصلية…') + '" aria-label="' + _rL('Rechercher un avoir', 'Search store credits', 'البحث في أرصدة المتجر') + '" /></label></div>' : ''}
+
+          <div id="ret-credit-rows" class="rx-credit-rows">
+            ${creditRows.length ? `<table class="kpg-rows rx-table"><thead><tr><th>${_rL('Client', 'Customer', 'الزبون')}</th><th class="k">${_rL('Solde', 'Balance', 'الرصيد')}</th><th>${_rL('Bon', 'Voucher', 'القسيمة')}</th><th>${_rL('Émis par', 'Issued by', 'صادرة عن')}</th><th class="rx-state">${_rL('Statut', 'Status', 'الحالة')}</th></tr></thead><tbody>${creditRows.map(creditRow).join('')}</tbody></table>`
+              : `<div class="rx-note">${liveCreditsLoading ? _rL('Chargement du registre…', 'Loading the register…', 'جارٍ تحميل السجل…') : _rL('Aucun avoir émis pour cette boutique.', 'No store credit issued for this shop.', 'لم يُصدر أي رصيد متجر لهذا المتجر.')}</div>`}
           </div>
-        </div>` : ''}
+        </section>` : ''}
 
         ${real ? '<div data-ret-policy-real></div>' : `
-        <div class="p-grid-2" style="margin-top: 18px;">
-          <div class="p-card" style="margin-bottom: 0;">
-            <div class="head">
-              <h4>${_rL('Politique de retour', 'Return policy', 'سياسة الإرجاع')}</h4>
-              <span class="meta">${_rL('MODIFIABLE', 'EDITABLE', 'قابلة للتعديل')}</span>
+        <div class="rx-grid">
+          <section class="kpg-card">
+            <header class="kpg-card-head"><h2>${_rL('Politique de retour', 'Return policy', 'سياسة الإرجاع')}</h2><span>${_rL('Modifiable', 'Editable', 'قابلة للتعديل')}</span></header>
+            <p class="rx-note">${_rL('Affichée sur le ticket et la fiche produit. Toute modification s\'applique aux nouvelles ventes uniquement.', 'Shown on the receipt and the product page. Any change applies to new sales only.', 'تظهر على الإيصال وصفحة المنتج. يسري أي تعديل على المبيعات الجديدة فقط.')}</p>
+            <div class="rx-fields" id="retPolicy">
+              <div><label for="ret-win">${_rL('Fenêtre de retour', 'Return window', 'مهلة الإرجاع')}</label><input id="ret-win" type="number" value="14" min="0" max="90" step="1"/><small>${_rL('jours après l\'achat', 'days after purchase', 'أيام بعد الشراء')}</small></div>
+              <div><label for="ret-fee">${_rL('Frais de restocking', 'Restocking fee', 'رسوم إعادة التخزين')}</label><input id="ret-fee" type="number" value="0" min="0" max="50" step="1"/><small>${_rL('pourcentage retenu', 'percentage withheld', 'النسبة المقتطعة')}</small></div>
             </div>
-            <div style="font-size: 12.5px; color: var(--n-500); margin-bottom: 12px; line-height: 1.45;">${_rL('Affichée sur le ticket et la fiche produit. Toute modification s\'applique aux nouvelles ventes uniquement.', 'Shown on the receipt and the product page. Any change applies to new sales only.', 'تظهر على الإيصال وصفحة المنتج. يسري أي تعديل على المبيعات الجديدة فقط.')}</div>
-            <div class="b-ret-policy" id="retPolicy">
-              <div class="field">
-                <div class="lbl">${_rL('FENÊTRE DE RETOUR', 'RETURN WINDOW', 'مهلة الإرجاع')}</div>
-                <input type="number" value="${real ? 7 : 14}" min="0" max="90" step="1"/>
-                <div style="font-size: 11px; color: var(--n-500); margin-top: 4px;">${_rL('jours après l\'achat', 'days after purchase', 'أيام بعد الشراء')}</div>
-              </div>
-              <div class="field">
-                <div class="lbl">${_rL('FRAIS DE RESTOCKING', 'RESTOCKING FEE', 'رسوم إعادة التخزين')}</div>
-                <input type="number" value="0" min="0" max="50" step="1"/>
-                <div style="font-size: 11px; color: var(--n-500); margin-top: 4px;">${_rL('pourcentage retenu', 'percentage withheld', 'النسبة المقتطعة')}</div>
-              </div>
-            </div>
-            <div style="font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; color: var(--n-500); text-transform: uppercase; margin: 14px 0 8px;">${_rL('RÈGLES DE CONDITION', 'CONDITION RULES', 'قواعد الحالة')}</div>
-            <ul style="list-style: none; padding: 0; margin: 0; font-size: 13px; color: var(--n-700); line-height: 1.7;">
-              ${[
-                _rL('Article non porté, non lavé, étiquette d\'origine présente', 'Item unworn, unwashed, original tag attached', 'منتج غير مرتدى وغير مغسول والبطاقة الأصلية موجودة'),
-                _rL('Emballage et coffret-cadeau intacts', 'Packaging and gift box intact', 'التغليف وعلبة الهدية سليمان'),
-                _rL('Articles soldés > 30 % : crédit boutique uniquement', 'Items on sale over 30% off: store credit only', 'منتجات مخفّضة بأكثر من 30 %: رصيد المتجر فقط'),
-                _rL('Articles personnalisés (broderie, gravure) : non-retournables', 'Personalised items (embroidery, engraving): non-returnable', 'منتجات مخصّصة (تطريز أو نقش): غير قابلة للإرجاع'),
-                _rL('Bijoux : sceau anti-fraude non rompu', 'Jewellery: anti-tamper seal unbroken', 'المجوهرات: ختم مكافحة التلاعب سليم'),
-              ].map(rule => `<li style="display: flex; align-items: flex-start; gap: 9px; padding: 4px 0;"><span style="color: var(--atlas); flex-shrink: 0; margin-top: 4px;">${SVG.check}</span><span>${rule}</span></li>`).join('')}
-            </ul>
-            <button data-activation=write class="kb atlas" style="width: 100%; justify-content: center; margin-top: 12px;" data-action="ret-policy-save">${_rL('Enregistrer la politique', 'Save policy', 'حفظ السياسة')}</button>
-          </div>
+            <p class="rx-note"><b>${_rL('Règles de condition', 'Condition rules', 'قواعد الحالة')}</b></p>
+            <ul class="rx-rules"><li><span>${SVG.check}</span><span>${_rL('Article non porté, non lavé, étiquette d\'origine présente', 'Item unworn, unwashed, original tag attached', 'منتج غير مرتدى وغير مغسول والبطاقة الأصلية موجودة')}</span></li><li><span>${SVG.check}</span><span>${_rL('Emballage et coffret-cadeau intacts', 'Packaging and gift box intact', 'التغليف وعلبة الهدية سليمان')}</span></li><li><span>${SVG.check}</span><span>${_rL('Articles soldés > 30 % : crédit boutique uniquement', 'Items on sale over 30% off: store credit only', 'منتجات مخفّضة بأكثر من 30 %: رصيد المتجر فقط')}</span></li><li><span>${SVG.check}</span><span>${_rL('Articles personnalisés (broderie, gravure) : non-retournables', 'Personalised items (embroidery, engraving): non-returnable', 'منتجات مخصّصة (تطريز أو نقش): غير قابلة للإرجاع')}</span></li><li><span>${SVG.check}</span><span>${_rL('Bijoux : sceau anti-fraude non rompu', 'Jewellery: anti-tamper seal unbroken', 'المجوهرات: ختم مكافحة التلاعب سليم')}</span></li></ul>
+            <button data-activation=write class="kb sm" data-action="ret-policy-save">${_rL('Enregistrer la politique', 'Save policy', 'حفظ السياسة')}</button>
+          </section>
 
-          <div class="p-card" style="margin-bottom: 0;">
-            <div class="head">
-              <h4>${_rL('Veille fraude', 'Fraud watch', 'مراقبة الاحتيال')}</h4>
-              <span class="meta" style="color: var(--danger);">${flagged.length} ${_rL('CLIENTS FLAGGÉS', 'FLAGGED CUSTOMERS', 'زبائن مُبلَّغ عنهم')}</span>
-            </div>
-            <div style="font-size: 12.5px; color: var(--n-500); margin-bottom: 12px; line-height: 1.45;">${_rL('3 retours ou plus sur 30 jours glissants. Vous pouvez bloquer leurs futures demandes de retour.', '3 or more returns over a rolling 30 days. You can block their future return requests.', '3 مرتجعات أو أكثر خلال 30 يومًا متتالية. يمكنك حظر طلبات الإرجاع القادمة منهم.')}</div>
-            ${flagged.map((f, i) => `
-              <div style="display: flex; align-items: flex-start; gap: 12px; padding: 14px 0; border-top: 1px solid var(--n-200);">
-                <div style="width: 36px; height: 36px; border-radius: 50%; background: rgba(201,74,58,0.12); color: var(--danger); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">${SVG.flag}</div>
-                <div style="flex: 1; min-width: 0;">
-                  <div style="font-weight: 600; font-size: 13.5px;">${f.name}</div>
-                  <div style="font-size: 12px; color: var(--n-500); margin-top: 2px; line-height: 1.4;">${f.reason}</div>
-                  <div style="font-size: 11.5px; color: var(--n-500); margin-top: 6px; font-family: var(--mono);">${_rL('Volume retours', 'Return volume', 'حجم المرتجعات')} : ${f.amt} · ${_rL('Risque', 'Risk', 'الخطورة')} ${f.risk}</div>
-                </div>
+          <section class="kpg-card">
+            <header class="kpg-card-head"><h2>${_rL('Veille fraude', 'Fraud watch', 'مراقبة الاحتيال')}</h2><span>${flagged.length} ${_rL('Clients flaggés', 'Flagged customers', 'زبائن مُبلَّغ عنهم')}</span></header>
+            <p class="rx-note">${_rL('3 retours ou plus sur 30 jours glissants. Vous pouvez bloquer leurs futures demandes de retour.', '3 or more returns over a rolling 30 days. You can block their future return requests.', '3 مرتجعات أو أكثر خلال 30 يومًا متتالية. يمكنك حظر طلبات الإرجاع القادمة منهم.')}</p>
+            ${flagged.map((f) => `
+              <div class="rx-fraud">
+                <span class="ico">${SVG.flag}</span>
+                <span class="tx"><b>${f.name}</b>${f.reason}<br>${_rL('Volume retours', 'Return volume', 'حجم المرتجعات')} : ${f.amt} · ${_rL('Risque', 'Risk', 'الخطورة')} ${f.risk}</span>
                 <label class="kx-toggle">
                   <input type="checkbox" data-action="ret-block" data-arg="${f.name}"/>
                   <span class="track"></span>
                 </label>
               </div>
             `).join('')}
-            <div style="margin-top: 12px; padding: 10px 12px; background: rgba(217,154,43,0.08); border: 1px solid rgba(217,154,43,0.22); border-radius: 10px; font-size: 11.5px; color: var(--warn-ink); line-height: 1.5;">
-              <b>${_rL('Astuce.', 'Tip.', 'نصيحة.')}</b> ${_rL('Bloquer un client n\'empêche pas l\'achat, uniquement les retours. Notification email envoyée automatiquement.', 'Blocking a customer does not stop purchases, only returns. An email notification is sent automatically.', 'حظر الزبون لا يمنعه من الشراء، بل من الإرجاع فقط. يُرسل إشعار بالبريد الإلكتروني تلقائيًا.')}
-            </div>
-          </div>
+            <p class="rx-note"><b>${_rL('Astuce.', 'Tip.', 'نصيحة.')}</b> ${_rL('Bloquer un client n\'empêche pas l\'achat, uniquement les retours. Notification email envoyée automatiquement.', 'Blocking a customer does not stop purchases, only returns. An email notification is sent automatically.', 'حظر الزبون لا يمنعه من الشراء، بل من الإرجاع فقط. يُرسل إشعار بالبريد الإلكتروني تلقائيًا.')}</p>
+          </section>
         </div>
 
-        <div class="p-card" style="margin-top: 18px;">
-          <div class="head">
-            <h4>${_rL('Émission rapide d\'un remboursement', 'Quick refund', 'استرداد سريع للمبلغ')}</h4>
-            <span class="meta">${_rL('3 OPTIONS', '3 OPTIONS', '3 خيارات')}</span>
+        <section class="kpg-card">
+          <header class="kpg-card-head"><h2>${_rL('Émission rapide d\'un remboursement', 'Quick refund', 'استرداد سريع للمبلغ')}</h2></header>
+          <p class="rx-note">${_rL('Choisissez le canal, la commande d\'origine sera automatiquement liée pour la conformité.', 'Choose the channel. The original order is linked automatically for compliance.', 'اختر القناة، وسيُربط الطلب الأصلي تلقائيًا لأغراض الامتثال.')}</p>
+          <div class="rx-channels">
+            <button data-activation=money class="kpg-card" data-action="ret-refund-original">${SVG.card}<span><b>${_rL('Carte d\'origine', 'Original card', 'البطاقة الأصلية')}</b><small>Visa / Mastercard · ${_rL('1-3 jours', '1-3 days', '1-3 أيام')}</small></span></button>
+            <button data-activation=write class="kpg-card" data-action="ret-refund-credit">${SVG.voucher}<span><b>${_rL('Crédit boutique', 'Store credit', 'رصيد المتجر')}</b><small>${_rL('Bon valable 12 mois', 'Voucher valid for 12 months', 'قسيمة صالحة 12 شهرًا')}</small></span></button>
+            <button data-activation=money class="kpg-card" data-action="ret-refund-whatsapp">${SVG.wa}<span><b>${_rL('Notifier WhatsApp', 'Notify on WhatsApp', 'إشعار عبر واتساب')}</b><small>${_rL('Lien de remboursement', 'Refund link', 'رابط الاسترداد')}</small></span></button>
           </div>
-          <div style="font-size: 12.5px; color: var(--n-500); margin-bottom: 12px; line-height: 1.45;">${_rL('Choisissez le canal, la commande d\'origine sera automatiquement liée pour la conformité.', 'Choose the channel. The original order is linked automatically for compliance.', 'اختر القناة، وسيُربط الطلب الأصلي تلقائيًا لأغراض الامتثال.')}</div>
-          <div class="p-grid-3">
-            <button data-activation=money class="kb ghost" style="padding: 14px; flex-direction: column; gap: 8px; min-height: 76px; align-items: center; justify-content: center;" data-action="ret-refund-original">
-              ${SVG.card}
-              <div style="text-align: center;">
-                <div style="font-weight: 600; font-size: 13px;">${_rL('Carte d\'origine', 'Original card', 'البطاقة الأصلية')}</div>
-                <div style="font-size: 11px; color: var(--n-500); margin-top: 2px;">Visa / Mastercard · ${_rL('1-3 jours', '1-3 days', '1-3 أيام')}</div>
-              </div>
-            </button>
-            <button data-activation=write class="kb ghost" style="padding: 14px; flex-direction: column; gap: 8px; min-height: 76px; align-items: center; justify-content: center;" data-action="ret-refund-credit">
-              ${SVG.voucher}
-              <div style="text-align: center;">
-                <div style="font-weight: 600; font-size: 13px;">${_rL('Crédit boutique', 'Store credit', 'رصيد المتجر')}</div>
-                <div style="font-size: 11px; color: var(--n-500); margin-top: 2px;">${_rL('Bon valable 12 mois', 'Voucher valid for 12 months', 'قسيمة صالحة 12 شهرًا')}</div>
-              </div>
-            </button>
-            <button data-activation=money class="kb ghost" style="padding: 14px; flex-direction: column; gap: 8px; min-height: 76px; align-items: center; justify-content: center;" data-action="ret-refund-whatsapp">
-              ${SVG.wa}
-              <div style="text-align: center;">
-                <div style="font-weight: 600; font-size: 13px;">${_rL('Notifier WhatsApp', 'Notify on WhatsApp', 'إشعار عبر واتساب')}</div>
-                <div style="font-size: 11px; color: var(--n-500); margin-top: 2px;">${_rL('Lien de remboursement', 'Refund link', 'رابط الاسترداد')}</div>
-              </div>
-            </button>
-          </div>
-        </div>
+        </section>
 `}
+        </div>
       </div>`,
     });
     if (real) import('./returns-policy.js?v=4').then((m) => m.mount());   // le réglage de fenêtre est réel sur un compte réel

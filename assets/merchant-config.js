@@ -426,8 +426,23 @@
    * L'empreinte reste en mémoire de la page, jamais sur le disque. */
   var pinsKnown = '';
   function pinsPrint(pins) { try { return JSON.stringify(pins); } catch (_) { return ''; } }
+  /* Écran verrouillé : rien ne part, la session n'a encore aucun droit. La dernière liste
+   * attend le code et part au déverrouillage, comme un envoi automatique. */
+  var pinsHeld = null, pinsWait = null;
+  function pinsLocked() { try { return document.documentElement.hasAttribute('data-kiwi-locked') && !document.querySelector('.kob-root'); } catch (_) { return false; } }
+  function holdPins(pins) {
+    pinsHeld = pins;
+    if (!pinsWait) pinsWait = new Promise(function (resolve) {
+      window.addEventListener('kiwi:writes-open', function () {
+        var latest = pinsHeld; pinsHeld = pinsWait = null;
+        resolve(syncPins(latest, { auto: true }));
+      }, { once: true });
+    });
+    return pinsWait;
+  }
   function syncPins(pins, opts) {
     if (!Array.isArray(pins)) return Promise.resolve(false);
+    if (pinsLocked()) return holdPins(pins);
     var auto = !!(opts && opts.auto);
     var print = pinsPrint(pins);
     if (auto) pinsKnown = print;

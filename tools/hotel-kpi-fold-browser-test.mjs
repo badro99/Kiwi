@@ -61,8 +61,8 @@ const bootstrap = `<script>
   window.Kiwi = { handlers: {}, toast: () => {} };
 </script>`;
 const CSS = ['tokens', 'platform-ops', 'theme', 'polish', 'simple', 'ux', 'pages-pro', 'polish-dashboard', 'hotel', 'genpage'].map((f) => `<link rel="stylesheet" href="/assets/${f}.css">`).join('');
-const JS = ['interactive/helpers', 'interactive/handlers', 'interactive', 'hotel-language', 'hotel-rates', 'hotel-housekeeping', 'hotel-folio', 'hotel-channels',
-  'hotel/model', 'hotel/arrivals', 'hotel/room-board', 'hotel/folio-actions', 'hotel/rate-actions', 'hotel/views', 'hotel/groups', 'hotel/editors', 'hotel/rack-sheet', 'hotel/kpi-fold', 'hotel']
+const JS = ['interactive/helpers', 'interactive/handlers', 'interactive', 'ux', 'hotel-language', 'hotel-rates', 'hotel-housekeeping', 'hotel-folio', 'hotel-channels',
+  'hotel/model', 'hotel/arrivals', 'hotel/room-board', 'hotel/folio-actions', 'hotel/rate-actions', 'hotel/views', 'hotel/groups', 'hotel/editors', 'hotel/rack-sheet', 'hotel']
   .map((f) => `<script src="/assets/${f}.js"></script>`).join('');
 const page = (lang) => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${CSS}</head>
 <body><button data-action="nav-chambres" type="button">Open room plan</button><main class="container"></main>${bootstrap}${JS}</body></html>`;
@@ -91,44 +91,52 @@ async function open(t, { width = 1440, height = 900, stored = null } = {}) {
   if (stored != null) await p.evaluateOnNewDocument((v) => localStorage.setItem('kiwiHotelKpis', v), stored);
   await p.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'networkidle0' });
   await p.click('[data-action="nav-chambres"]');
-  await p.waitForSelector('.hx-room-kpis[data-hx-kpi-fold] [data-hx-kpi-toggle]');
+  await p.waitForSelector('[data-hx-kpis-more]');
   return p;
 }
-const state = (p) => p.$eval('.hx-room-kpis', (el) => ({
-  open: el.hasAttribute('data-open'),
-  h: Math.round(el.getBoundingClientRect().height),
-  toggle: el.querySelector('[data-hx-kpi-toggle]').textContent.trim(),
-  expanded: el.querySelector('[data-hx-kpi-toggle]').getAttribute('aria-expanded'),
-  notes: [...el.querySelectorAll('button small')].filter((s) => s.getClientRects().length).length,
-  pills: [...el.querySelectorAll('button[data-action="hx-room-status"]')].map((b) => b.innerText.replace(/\s+/g, ' ').trim()),
-}));
+/* Gabarit de page : replié, les compteurs sont la lentille d'états (une ligne de pastilles avec leur nombre) ; le + (icône) est à côté, hors piste, et ouvre une bande de six compteurs. */
+const state = (p) => p.evaluate(() => {
+  const t = document.querySelector('[data-hx-kpis-more]'), strip = document.querySelector('.hx-room-kpi-strip'), lens = document.querySelector('.hx-room-statuses');
+  const r = (e) => e ? Math.round(e.getBoundingClientRect().height) : 0;
+  return {
+    open: !!strip, h: strip ? r(strip) : r(lens),
+    expanded: t.getAttribute('aria-expanded'), icon: t.querySelector('[data-icon]').getAttribute('data-icon'),
+    outsideLens: !t.closest('[data-kpg-lens]'),
+    notes: strip ? [...strip.querySelectorAll('.d')].filter((s) => s.getClientRects().length).length : 0,
+    pills: [...document.querySelectorAll('.hx-room-statuses button[data-action="hx-room-status"]')].map((b) => b.innerText.replace(/\s+/g, ' ').trim()),
+  };
+});
 
 await T.run('default · les compteurs tiennent sur une ligne de pastilles, le + en bout', async (t) => {
   const p = await open(t);
   const s = await state(p);
   assert.equal(s.open, false);
-  assert.ok(s.h <= 48, 'one compact row: ' + s.h);
-  assert.equal(s.notes, 0, 'the second line of each card is hidden');
-  assert.equal(s.toggle, '+'); assert.equal(s.expanded, 'false');
+  assert.ok(s.h <= 56, 'one compact row (template pill height): ' + s.h);
+  assert.equal(s.notes, 0, 'no card strip while folded');
+  assert.equal(s.icon, 'add'); assert.equal(s.expanded, 'false'); assert.ok(s.outsideLens, 'the + sits outside the lens track');
   assert.ok(s.pills.includes('Total 26'), s.pills.join(' | '));
   assert.ok(s.pills.some((x) => /^Prêtes \d+$/.test(x)), s.pills.join(' | '));
-  await p.click('.hx-room-kpis button[data-arg="libre"]');
-  await p.waitForSelector('.hx-room-kpis[data-hx-kpi-fold] button[data-arg="libre"].on');
+  await p.click('.hx-room-statuses button[data-arg="libre"]');
+  await p.waitForSelector('.hx-room-statuses button[data-arg="libre"].on');
   assert.equal((await state(p)).open, false, 'a pill still filters and the row stays folded');
   assert.deepEqual(p.errors, []);
 });
 
 await T.run('open · le + rend les cartes, le − les replie, le choix est gardé', async (t) => {
   const p = await open(t);
-  await p.click('[data-hx-kpi-toggle]');
-  await p.waitForSelector('.hx-room-kpis[data-open]');
+  await p.click('[data-hx-kpis-more]');
+  await p.waitForSelector('.hx-room-kpi-strip');
   let s = await state(p);
   assert.ok(s.h > 70, 'cards are back: ' + s.h);
   assert.ok(s.notes >= 4);
-  assert.equal(s.toggle, '−'); assert.equal(s.expanded, 'true');
+  assert.equal(s.icon, 'remove'); assert.equal(s.expanded, 'true');
+  await p.click('.hx-room-kpi-strip button[data-arg="libre"]');
+  await p.waitForSelector('.hx-room-kpi-strip button[data-arg="libre"].on');
+  assert.equal((await state(p)).open, true, 'a counter still filters and the strip stays open');
+  await p.click('.hx-room-kpi-strip button[data-arg="all"]');
   assert.equal(await p.evaluate(() => localStorage.getItem('kiwiHotelKpis')), 'open');
-  await p.click('[data-hx-kpi-toggle]');
-  await p.waitForFunction(() => !document.querySelector('.hx-room-kpis').hasAttribute('data-open'));
+  await p.click('[data-hx-kpis-more]');
+  await p.waitForFunction(() => !document.querySelector('.hx-room-kpi-strip'));
   assert.equal(await p.evaluate(() => localStorage.getItem('kiwiHotelKpis')), 'closed');
   assert.deepEqual(p.errors, []);
 });
@@ -140,7 +148,7 @@ await T.run('remember · un appareil qui a ouvert les cartes les retrouve ouvert
 
 await T.run('phone · la ligne repliée ne déborde pas à 390 px', async (t) => {
   const p = await open(t, { width: 390, height: 844 });
-  const over = await p.$eval('.hx-room-kpis', (el) => el.scrollWidth - el.clientWidth);
+  const over = await p.$eval('.hx-room-toolbar', (el) => el.scrollWidth - el.clientWidth);
   assert.ok(over <= 1, 'no sideways scroll: ' + over);
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
 });

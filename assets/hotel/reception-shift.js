@@ -133,12 +133,12 @@ function io(deps) {
 }
 
 /* ─── la carte, en haut de la page Réception ──────────────────────────── */
-const CSS = '.hx-shift{display:grid;gap:10px}.hx-shift-title{margin:0;font-size:18px;font-weight:600;line-height:1.3}'
+const CSS = '.hx-shift{display:grid;gap:10px}.hx-shift-title{margin:0;font-size:20px;font-weight:600;line-height:1.3}'
   + '.hx-shift-sub{font-size:13px;line-height:1.5;color:var(--ink-2,#3d4541)}.hx-shift-sub b{font-weight:600;color:var(--ink,#0A0F0D)}.hx-shift-sum{font-size:14px}'
   + '.hx-shift-note{margin:4px 0 0;padding:8px 12px;border-inline-start:3px solid var(--atlas,#0B6E4F);background:color-mix(in srgb,var(--atlas,#0B6E4F) 7%,transparent);border-radius:8px;font-size:13px;line-height:1.5;color:var(--ink,#0A0F0D)}'
   + '.hx-shift-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.hx-shift-wide{grid-column:1/-1}'
   + '.hx-shift-form textarea{width:100%;box-sizing:border-box;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line,rgba(10,15,13,.14));background:transparent;color:inherit;resize:vertical}'
-  + '.hx-shift-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.hx-shift>.hx-btn{justify-self:start}';
+  + '.hx-shift-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.hx-shift>.kb{justify-self:start}';
 function styleOnce() {
   if (typeof document === 'undefined' || document.getElementById('hx-shift-css')) return;
   const st = document.createElement('style'); st.id = 'hx-shift-css'; st.textContent = CSS; document.head.appendChild(st);
@@ -174,7 +174,7 @@ export function mount(host, deps = {}) {
   function paint() {
     const last = doc.log[0];
     if (!doc.open) {
-      host.innerHTML = `<div class="block hx-shift" data-hxs-state="closed">
+      host.innerHTML = `<div class="kpg-card hx-shift" data-hxs-state="closed">
         <span class="hx-kicker">${esc(tr('Poste de réception'))}</span>
         <h3 class="hx-shift-title">${esc(tr('Aucun poste ouvert'))}</h3>
         ${lastHtml(last)}
@@ -182,12 +182,12 @@ export function mount(host, deps = {}) {
           <label><span>${esc(tr('Réceptionniste'))}</span><input data-hxs-who maxlength="80" autocomplete="off" value="${esc(typed('who', who()))}"></label>
           <label><span>${esc(tr('Fond de caisse (MAD)'))}</span><input data-hxs-float-in inputmode="decimal" dir="ltr" value="${esc(typed('float', String(suggestedFloat(doc) / 100)))}"></label>
         </div>
-        <button type="button" class="hx-btn atlas" data-hxs-open${busy ? ' disabled' : ''}>${esc(tr('Ouvrir mon poste'))}</button>
+        <button type="button" class="kb atlas" data-hxs-open${busy ? ' disabled' : ''}>${esc(tr('Ouvrir mon poste'))}</button>
       </div>`;
       return;
     }
     const t = totalsNow(), expected = doc.open.floatCents + t.cashCents;
-    host.innerHTML = `<div class="block hx-shift" data-hxs-state="open">
+    host.innerHTML = `<div class="kpg-card hx-shift" data-hxs-state="open">
       <span class="hx-kicker">${esc(tr('Poste de réception'))}</span>
       <h3 class="hx-shift-title">${esc(tr('{name} tient la réception depuis {time}', { name: doc.open.by, time: hm(doc.open.openedAt) }))}</h3>
       <div class="hx-shift-sub" data-hxs-figures>${figures(t)}</div>
@@ -197,8 +197,8 @@ export function mount(host, deps = {}) {
           <label><span>${esc(tr('Espèces comptées (MAD)'))}</span><input data-hxs-count-in inputmode="decimal" dir="ltr" autocomplete="off" value="${esc(typed('count', ''))}"></label>
           <label class="hx-shift-wide"><span>${esc(tr('Note pour le poste suivant'))}</span><textarea data-hxs-note maxlength="500" rows="2" placeholder="${esc(tr('Ex. Ch. 12 part à 6h, taxi réservé'))}">${esc(memo.typed.note ?? '')}</textarea></label>
         </div>
-        <div class="hx-shift-actions"><button type="button" class="hx-btn ghost" data-hxs-cancel>${esc(tr('Annuler'))}</button><button type="button" class="hx-btn atlas" data-hxs-close${busy ? ' disabled' : ''}>${esc(tr('Clôturer le poste'))}</button></div>`
-        : `<button type="button" class="hx-btn ghost" data-hxs-closing>${esc(tr('Clôturer et passer la main'))}</button>`}
+        <div class="hx-shift-actions"><button type="button" class="kb" data-hxs-cancel>${esc(tr('Annuler'))}</button><button type="button" class="kb atlas" data-hxs-close${busy ? ' disabled' : ''}>${esc(tr('Clôturer le poste'))}</button></div>`
+        : `<button type="button" class="kb" data-hxs-closing>${esc(tr('Clôturer et passer la main'))}</button>`}
     </div>`;
   }
   /* Les chiffres seuls, en place : le formulaire reste tel que la réceptionniste l'a laissé. */
@@ -254,9 +254,9 @@ export function mount(host, deps = {}) {
 
   const fresh = memo.doc && Date.now() - memo.at < 30000;
   if (fresh) paint();
-  else host.innerHTML = `<div class="block hx-shift" data-hxs-state="loading"><span class="hx-kicker">${esc(tr('Poste de réception'))}</span></div>`;
+  else host.innerHTML = `<div class="kpg-card hx-shift" data-hxs-state="loading"><span class="hx-kicker">${esc(tr('Poste de réception'))}</span></div>`;
   const ready = fresh ? Promise.resolve() : store.load().then((r) => { doc = r.doc; rev = r.rev; keep(); paint(); }, () => {
-    host.innerHTML = `<div class="block hx-shift" data-hxs-state="error"><span class="hx-kicker">${esc(tr('Poste de réception'))}</span><div class="hx-shift-sub">${esc(tr('Poste de réception indisponible pour le moment.'))}</div></div>`;
+    host.innerHTML = `<div class="kpg-card hx-shift" data-hxs-state="error"><span class="hx-kicker">${esc(tr('Poste de réception'))}</span><div class="hx-shift-sub">${esc(tr('Poste de réception indisponible pour le moment.'))}</div></div>`;
   });
   timer = setInterval(() => { if (!host.isConnected) { clearInterval(timer); return; } refreshFigures(); }, deps.everyMs || 20000);
   host.__kiwiShift = { ready, refresh: refreshFigures, state: () => ({ doc, rev }) };
