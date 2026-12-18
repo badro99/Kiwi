@@ -114,7 +114,7 @@
 .rp-say{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
 .rp-say p{margin:0;max-width:70ch;font-size:16px;line-height:1.45;font-weight:500}
 .rp-say small{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:4px;font-size:13px;color:var(--n-500,#6F6C65)}
-.rp-sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.rp-sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}.rp-sites>.kpg-card{margin-top:0}
 .rp-site-card{display:grid;gap:10px;align-content:start}
 .rp-site-card header{display:flex;align-items:center;gap:8px;justify-content:space-between}
 .rp-site-card h4{margin:0;font-size:16px;font-weight:600}

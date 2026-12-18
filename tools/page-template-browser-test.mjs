@@ -19,6 +19,14 @@ const file = path.join(root, 'tools/page-template-baseline.json');
 const base = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : { issues: {}, actions: {} };
 const h = await harness('page-template');
 const results = {};
+/* Destinations that are not a page of their own. Any other one the guard never opened is a page
+ * nobody looks at: four of them kept the old design for months (18 Dec 2026). */
+const NOT_A_PAGE = {
+  accueil: 'the home page, outside the template by decision', assistant: 'full-screen panel',
+  orders: 'opens the home page', terminals: 'opens the home page', 'transactions-day': 'opens the home page',
+  hotes: 'opens clients-directory', conformite: 'opens the daily report', reglements: 'opens the daily report', fournisseurs: 'a tab of the stock page',
+};
+const offered = new Set(), opened = new Set();
 
 /* Which cells to visit: a page shared by every trade is measured once. */
 const cells = [];
@@ -27,6 +35,10 @@ if (hand) for (const s of arg('store', 'cafe').split(',')) cells.push({ store: s
 else {
   for (const s of Object.keys(STORES)) cells.push({ store: s, own: s !== 'cafe', size: 'wide', locale: 'fr', theme: 'light' });
   for (const s of ['cafe', 'boutique', 'spa', 'hotel', 'pressing']) cells.push({ store: s, own: s !== 'cafe', size: 'phone', locale: 'fr', theme: 'light' });
+  /* The other shapes of the same page: Arabic and dark, a small laptop, a tablet held upright. */
+  for (const s of ['cafe', 'hotel']) cells.push({ store: s, own: s !== 'cafe', size: 'wide', locale: 'ar', theme: 'dark' });
+  for (const s of ['cafe', 'hotel']) cells.push({ store: s, own: s !== 'cafe', size: 'laptop', locale: 'fr', theme: 'light' });
+  for (const s of ['cafe', 'spa']) cells.push({ store: s, own: s !== 'cafe', size: 'portrait', locale: 'ar', theme: 'light' });
 }
 /* Then the pages the server fills, with the invented answers of tools/page-template-data/. */
 const DATA = await dataPages();
@@ -41,7 +53,9 @@ async function visit(c) {
   try {
     if (c.data?.prepare) await c.data.prepare(page);
     const navs = c.navs || (await navsOf(page)).filter((n) => !c.own || !SHARED.includes(n));
+    if (!hand) for (const k of await page.evaluate(() => Object.keys(window.Kiwi.handlers))) if (k.startsWith('nav-')) offered.add(k.slice(4));
     for (const nav of navs) {
+      opened.add(nav);
       const key = [c.store, nav + (c.data ? '+data' : ''), c.size, c.locale, c.theme].join('/');
       try {
         errors.length = 0;
@@ -98,6 +112,8 @@ if (process.env.KIWI_UPDATE_TEMPLATE_BASELINE === '1' && !hand) {
   process.exit(process.exitCode || 0);
 }
 let red = 0, owed = 0;
+const unseen = [...offered].filter((n) => !opened.has(n) && !NOT_A_PAGE[n]).sort();
+if (unseen.length) { red++; console.log('✗ pages no one checks: ' + unseen.join(', ') + ' · add tools/page-template-data/<name>.mjs, or say why in NOT_A_PAGE'); }
 for (const k of keys) {
   const c = count(results[k]), b = hand ? {} : base.issues[k] || {};
   const bad = Object.keys(c).filter((r) => c[r] > (b[r] || 0));

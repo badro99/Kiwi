@@ -26,7 +26,7 @@ export const STORES = {
   autre: seed('boutique', 'autre'), coiffure: seed('spa', 'coiffure'), sport: seed('spa', 'sport'), newhotel: seed('hotel', 'hotel'),
 };
 /* The home page and the pages that are the same code in every trade. */
-export const SHARED = ['transactions', 'rapport', 'reports', 'expenses', 'cheques', 'equipe', 'payroll', 'reservations'];
+export const SHARED = ['transactions', 'rapport', 'reports', 'expenses', 'cheques', 'equipe', 'payroll', 'reservations', 'clients-directory'];
 
 export async function openStore(h, name, { locale = 'fr', size = 'wide', theme = 'light', data = null } = {}) {
   const s = STORES[name];
@@ -63,15 +63,16 @@ export function seedExpenses(page) {
 }
 
 export function navsOf(page) {
-  return page.evaluate(() => [...document.querySelectorAll('.sidebar nav a[data-nav]')]
-    .filter((a) => getComputedStyle(a).display !== 'none' && a.dataset.nav !== 'accueil').map((a) => a.dataset.nav));
+  /* Some entries carry an action instead of a nav name (Clients): they are pages all the same. */
+  return page.evaluate(() => [...document.querySelectorAll('.sidebar nav a:is([data-nav], [data-action])')]
+    .filter((a) => getComputedStyle(a).display !== 'none' && a.dataset.nav !== 'accueil').map((a) => a.dataset.nav || a.dataset.action));
 }
 
 export async function openNav(page, nav) {
   await page.keyboard.press('Escape');
   await page.evaluate((id) => {
     document.querySelectorAll('.kiwi-backdrop .kiwi-modal-close, .kiwi-drawer .kiwi-drawer-close').forEach((b) => b.click());
-    const a = document.querySelector('.sidebar [data-nav="' + id + '"]');
+    const a = document.querySelector('.sidebar [data-nav="' + id + '"], .sidebar nav a[data-action="' + id + '"]');
     if (a) a.click(); else if (window.Kiwi.handlers['nav-' + id]) window.Kiwi.handlers['nav-' + id](); else throw new Error('no destination ' + id);
   }, nav);
   await sleep(1100);

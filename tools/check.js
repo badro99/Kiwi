@@ -2639,7 +2639,7 @@ section('Accessibility, axe-core (tools/a11y-browser-test.mjs)');
 }
 
 section('One page template, every subpage, every trade; a booking keeps the phone typed on it');
-for (const [file, timeout] of [['page-template-browser-test.mjs', 600000], ['reservation-phone-save-browser-test.mjs', 180000]]) {
+for (const [file, timeout] of [['page-template-browser-test.mjs', 1500000], ['reservation-phone-save-browser-test.mjs', 180000]]) {
   const r = require('child_process').spawnSync(process.execPath, [path.join(ROOT, 'tools', file)], { encoding: 'utf8', timeout });
   const out = (r.stdout || '') + (r.stderr || '');
   if (r.status === 0 && out.includes('○ skip')) warn(`${file} skipped, browser assertions not executed`);

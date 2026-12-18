@@ -208,7 +208,7 @@
 .wl-piece .wl-meta{font-size:13px;color:var(--ink-3,#667);line-height:1.5}
 .wl-nav{display:flex;gap:8px;align-items:center;justify-content:space-between}
 .wl-nav .kb{display:inline-flex;align-items:center;gap:6px}
-.wl-cat{display:grid;gap:10px}
+.wl-cat{display:grid;gap:10px}.wl-work>.wl-card{margin-top:0}
 .wl-list{display:grid;gap:6px;max-height:420px;overflow:auto}
 .wl-row{display:flex;gap:10px;align-items:center;width:100%;text-align:start;border:1px solid transparent;border-radius:12px;background:transparent;padding:8px;font:inherit;color:inherit;cursor:pointer;min-height:56px}
 .wl-row:hover{background:var(--surface-2,rgba(10,15,13,.04))}

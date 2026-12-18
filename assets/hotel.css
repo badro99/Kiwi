@@ -466,6 +466,7 @@
 /* ── Housekeeping queue ───────────────────────────────────────────────── */
 .hx-q { display: grid; grid-template-columns: 10px 1fr auto auto; gap: 12px; align-items: center; padding: 11px 4px; border-bottom: 1px solid var(--n-100); font-size: 13px; }
 .hx-q:last-child { border-bottom: 0; }
+@media (min-width: 641px) and (max-width: 1100px) { .hx-q { grid-template-columns: 10px minmax(0, 1fr) auto; } .hx-q > .kb { grid-column: 2 / -1; justify-self: start; } }
 .hx-q i.dot { width: 9px; height: 9px; border-radius: 50%; display: block; }
 .hx-q .nm { font-weight: 600; color: var(--ink); }
 .hx-q .nt { font-size: 12px; color: var(--n-500); margin-top: 2px; }
@@ -1331,6 +1332,7 @@
 .hx-bleed .sub { font-size: 13px; color: var(--n-500); margin-top: 6px; line-height: 1.55; }
 .hx-bleed-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--n-100); font-size: 13px; align-items: baseline; }
 .hx-bleed-row:last-child { border-bottom: 0; }
+@media (max-width: 1100px) { .hx-bleed-row { grid-template-columns: minmax(0, 1fr); } }
 .hx-bleed-row .am { font-weight: 600; font-variant-numeric: tabular-nums; }
 .hx-bleed-row .nt { font-size: 12px; color: var(--n-500); margin-top: 2px; }
 .hx-bleed-row .am.up { color: var(--atlas); }
@@ -1483,3 +1485,4 @@
 .kpg .hx-econ-terminal { align-items:start; }
 .kpg .hx-econ-terminal > button { margin-top:20px; }
 .kpg .hx-econ-terminal .hx-econ-field > input, .kpg .hx-econ-unit > input:not([type="checkbox"]):not([type="hidden"]) { min-height:44px; box-sizing:border-box; }
+:is(.hx-econ-shell, .hx-content) > .kpg-card.kpg-card { margin-block: 0; }
