@@ -1,1278 +1,6 @@
 {
  "note": "What each page still owes the page template. Only goes down. actions: the functions a page offered, none may disappear.",
- "issues": {
-  "autre/categories/wide/fr/light": {
-   "order": 1,
-   "type": 4
-  },
-  "autre/inventory/wide/fr/light": {
-   "order": 1,
-   "button": 10,
-   "primary": 2,
-   "selection": 1,
-   "type": 12,
-   "card": 3
-  },
-  "autre/promos/wide/fr/light": {
-   "order": 1,
-   "button": 2,
-   "primary": 1,
-   "type": 17
-  },
-  "autre/returns/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "autre/sold/wide/fr/light": {
-   "order": 1,
-   "button": 20,
-   "selection": 1,
-   "type": 16,
-   "card": 1
-  },
-  "autre/stock/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 2,
-   "primary": 1,
-   "type": 22,
-   "card": 6
-  },
-  "autre/workflows/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "bakery/finance/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "primary": 1,
-   "type": 6
-  },
-  "bakery/marge/wide/fr/light": {
-   "order": 1
-  },
-  "bakery/menu/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 6,
-   "primary": 3,
-   "type": 13,
-   "card": 2
-  },
-  "bakery/stock/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 2,
-   "primary": 1,
-   "type": 59,
-   "card": 7
-  },
-  "bakery/tables/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "bakery/waste/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "boutique/categories/phone/fr/light": {
-   "order": 1,
-   "button": 35,
-   "primary": 2,
-   "type": 18
-  },
-  "boutique/categories/wide/fr/light": {
-   "order": 1,
-   "button": 35,
-   "primary": 2,
-   "type": 18
-  },
-  "boutique/credit/phone/fr/light": {
-   "order": 1,
-   "button": 24,
-   "primary": 4,
-   "selection": 5,
-   "type": 30,
-   "card": 8
-  },
-  "boutique/credit/wide/fr/light": {
-   "order": 1,
-   "button": 24,
-   "primary": 4,
-   "selection": 5,
-   "type": 30,
-   "card": 8
-  },
-  "boutique/inventory/phone/fr/light": {
-   "order": 1,
-   "button": 35,
-   "primary": 3,
-   "selection": 1,
-   "type": 69,
-   "card": 3
-  },
-  "boutique/inventory/wide/fr/light": {
-   "order": 1,
-   "button": 45,
-   "primary": 3,
-   "selection": 1,
-   "type": 101,
-   "card": 3
-  },
-  "boutique/pricelists/phone/fr/light": {
-   "order": 1,
-   "primary": 1,
-   "type": 4
-  },
-  "boutique/pricelists/wide/fr/light": {
-   "order": 1,
-   "primary": 1,
-   "type": 4
-  },
-  "boutique/promos/phone/fr/light": {
-   "order": 1,
-   "button": 2,
-   "primary": 1,
-   "type": 17
-  },
-  "boutique/promos/wide/fr/light": {
-   "order": 1,
-   "button": 2,
-   "primary": 1,
-   "type": 17
-  },
-  "boutique/returns/phone/fr/light": {
-   "order": 1,
-   "button": 24,
-   "primary": 1,
-   "type": 56,
-   "card": 3
-  },
-  "boutique/returns/wide/fr/light": {
-   "order": 1,
-   "button": 24,
-   "primary": 1,
-   "type": 58,
-   "card": 3
-  },
-  "boutique/sold/phone/fr/light": {
-   "order": 1,
-   "button": 20,
-   "selection": 1,
-   "type": 16,
-   "card": 1
-  },
-  "boutique/sold/wide/fr/light": {
-   "order": 1,
-   "button": 20,
-   "selection": 1,
-   "type": 16,
-   "card": 1
-  },
-  "boutique/stock/phone/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 2,
-   "primary": 1,
-   "type": 22,
-   "card": 5
-  },
-  "boutique/stock/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 2,
-   "primary": 1,
-   "type": 22,
-   "card": 6
-  },
-  "cafe/cheques/phone/fr/light": {
-   "order": 1,
-   "button": 15,
-   "primary": 1,
-   "type": 72,
-   "card": 2
-  },
-  "cafe/cheques/wide/fr/light": {
-   "order": 1,
-   "button": 15,
-   "primary": 1,
-   "type": 72,
-   "card": 2
-  },
-  "cafe/equipe/phone/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 55,
-   "primary": 4,
-   "selection": 3,
-   "type": 61,
-   "card": 5
-  },
-  "cafe/equipe/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 103,
-   "primary": 4,
-   "selection": 3,
-   "type": 125,
-   "card": 5
-  },
-  "cafe/finance/phone/fr/light": {
-   "head": 2,
-   "order": 1,
-   "type": 139,
-   "card": 3
-  },
-  "cafe/finance/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 18,
-   "type": 173,
-   "card": 3
-  },
-  "cafe/marge/phone/fr/light": {
-   "order": 1
-  },
-  "cafe/marge/wide/fr/light": {
-   "order": 1
-  },
-  "cafe/menu/phone/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 9,
-   "primary": 3,
-   "type": 8
-  },
-  "cafe/menu/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 6,
-   "primary": 3,
-   "type": 13,
-   "card": 2
-  },
-  "cafe/payroll/phone/fr/light": {
-   "order": 1,
-   "button": 27,
-   "primary": 3,
-   "selection": 2,
-   "type": 56,
-   "card": 17
-  },
-  "cafe/payroll/wide/fr/light": {
-   "order": 1,
-   "button": 251,
-   "primary": 3,
-   "selection": 2,
-   "type": 106,
-   "card": 17
-  },
-  "cafe/rapport/phone/fr/light": {
-   "order": 1,
-   "type": 79,
-   "card": 1
-  },
-  "cafe/rapport/wide/fr/light": {
-   "order": 1,
-   "type": 79,
-   "card": 1
-  },
-  "cafe/reports/phone/fr/light": {
-   "order": 1,
-   "type": 21,
-   "card": 12
-  },
-  "cafe/reports/wide/fr/light": {
-   "order": 1,
-   "type": 21,
-   "card": 12
-  },
-  "cafe/reservations/phone/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 3,
-   "primary": 5,
-   "type": 20,
-   "card": 2
-  },
-  "cafe/reservations/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 3,
-   "primary": 5,
-   "type": 15
-  },
-  "cafe/stock/phone/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 10,
-   "primary": 5,
-   "type": 150,
-   "card": 17
-  },
-  "cafe/stock/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 10,
-   "primary": 5,
-   "type": 150,
-   "card": 13
-  },
-  "cafe/tables/phone/fr/light": {
-   "host": 1
-  },
-  "cafe/tables/wide/fr/light": {
-   "order": 1,
-   "button": 167,
-   "primary": 9,
-   "selection": 4,
-   "type": 134,
-   "card": 11
-  },
-  "cafe/transactions/phone/fr/light": {
-   "order": 1,
-   "button": 17,
-   "type": 496,
-   "card": 2
-  },
-  "cafe/transactions/wide/fr/light": {
-   "order": 1,
-   "button": 17,
-   "type": 496,
-   "card": 2
-  },
-  "coffee/finance/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "primary": 1,
-   "type": 6
-  },
-  "coffee/marge/wide/fr/light": {
-   "order": 1
-  },
-  "coffee/menu/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 6,
-   "primary": 3,
-   "type": 13,
-   "card": 2
-  },
-  "coffee/stock/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 2,
-   "primary": 1,
-   "type": 59,
-   "card": 7
-  },
-  "coffee/tables/wide/fr/light": {
-   "order": 1,
-   "button": 163,
-   "primary": 11,
-   "selection": 4,
-   "type": 91,
-   "card": 11
-  },
-  "coiffure/appointments/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "coiffure/chairs/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "coiffure/clients/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "coiffure/formulas/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "coiffure/practitioners/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "coiffure/services/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "epicerie/categories/wide/fr/light": {
-   "order": 1,
-   "type": 4
-  },
-  "epicerie/credit/wide/fr/light": {
-   "order": 1,
-   "button": 26,
-   "primary": 4,
-   "selection": 5,
-   "type": 30,
-   "card": 8
-  },
-  "epicerie/inventory/wide/fr/light": {
-   "order": 1,
-   "button": 10,
-   "primary": 2,
-   "selection": 1,
-   "type": 12,
-   "card": 3
-  },
-  "epicerie/promos/wide/fr/light": {
-   "order": 1,
-   "button": 2,
-   "primary": 1,
-   "type": 17
-  },
-  "epicerie/returns/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "epicerie/sold/wide/fr/light": {
-   "order": 1,
-   "button": 20,
-   "selection": 1,
-   "type": 16,
-   "card": 1
-  },
-  "epicerie/stock/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 2,
-   "primary": 1,
-   "type": 22,
-   "card": 6
-  },
-  "epicerie/suppliers/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "epicerie/weighed/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "fastfood/channels/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "fastfood/finance/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "primary": 1,
-   "type": 6
-  },
-  "fastfood/marge/wide/fr/light": {
-   "order": 1
-  },
-  "fastfood/menu/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 6,
-   "primary": 3,
-   "type": 13,
-   "card": 2
-  },
-  "fastfood/stock/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 2,
-   "primary": 1,
-   "type": 59,
-   "card": 7
-  },
-  "fastfood/tables/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "fleuriste/categories/wide/fr/light": {
-   "order": 1,
-   "type": 4
-  },
-  "fleuriste/delivery/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "fleuriste/flowerorders/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "fleuriste/freshness/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "fleuriste/inventory/wide/fr/light": {
-   "order": 1,
-   "button": 10,
-   "primary": 2,
-   "selection": 1,
-   "type": 12,
-   "card": 3
-  },
-  "fleuriste/promos/wide/fr/light": {
-   "order": 1,
-   "button": 2,
-   "primary": 1,
-   "type": 17
-  },
-  "fleuriste/returns/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "fleuriste/sold/wide/fr/light": {
-   "order": 1,
-   "button": 20,
-   "selection": 1,
-   "type": 16,
-   "card": 1
-  },
-  "fleuriste/stock/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 2,
-   "primary": 1,
-   "type": 22,
-   "card": 6
-  },
-  "foodtruck/finance/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "primary": 1,
-   "type": 6
-  },
-  "foodtruck/marge/wide/fr/light": {
-   "order": 1
-  },
-  "foodtruck/menu/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 6,
-   "primary": 3,
-   "type": 13,
-   "card": 2
-  },
-  "foodtruck/stock/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 2,
-   "primary": 1,
-   "type": 59,
-   "card": 7
-  },
-  "foodtruck/tables/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "foodtruck/vehicle/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "hotel/canaux/phone/fr/light": {
-   "order": 1,
-   "primary": 1,
-   "type": 43,
-   "card": 5,
-   "contrast": 1
-  },
-  "hotel/canaux/wide/fr/light": {
-   "order": 1,
-   "primary": 1,
-   "type": 43,
-   "card": 5,
-   "contrast": 1
-  },
-  "hotel/chambres/phone/fr/light": {
-   "order": 1,
-   "type": 116,
-   "card": 48
-  },
-  "hotel/chambres/wide/fr/light": {
-   "order": 1,
-   "type": 116,
-   "card": 48
-  },
-  "hotel/economat/phone/fr/light": {
-   "host": 1
-  },
-  "hotel/economat/wide/fr/light": {
-   "host": 1
-  },
-  "hotel/folios/phone/fr/light": {
-   "order": 1,
-   "type": 100,
-   "card": 10
-  },
-  "hotel/folios/wide/fr/light": {
-   "order": 1,
-   "type": 97,
-   "card": 10
-  },
-  "hotel/hotelintel/phone/fr/light": {
-   "order": 1,
-   "type": 35,
-   "card": 4
-  },
-  "hotel/hotelintel/wide/fr/light": {
-   "order": 1,
-   "type": 35,
-   "card": 4
-  },
-  "hotel/menage/phone/fr/light": {
-   "order": 1,
-   "button": 1,
-   "primary": 1,
-   "type": 38,
-   "card": 11
-  },
-  "hotel/menage/wide/fr/light": {
-   "order": 1,
-   "button": 1,
-   "primary": 1,
-   "type": 34,
-   "card": 11
-  },
-  "hotel/points-vente/phone/fr/light": {
-   "host": 1
-  },
-  "hotel/points-vente/wide/fr/light": {
-   "host": 1
-  },
-  "hotel/reception/phone/fr/light": {
-   "order": 1,
-   "button": 8,
-   "primary": 8,
-   "type": 100,
-   "card": 13,
-   "layout": 1
-  },
-  "hotel/reception/wide/fr/light": {
-   "order": 1,
-   "button": 9,
-   "primary": 9,
-   "type": 95,
-   "card": 13
-  },
-  "hotel/sejours/phone/fr/light": {
-   "order": 1,
-   "type": 121,
-   "card": 1
-  },
-  "hotel/sejours/wide/fr/light": {
-   "order": 1,
-   "type": 121,
-   "card": 1
-  },
-  "hotel/tarifs/phone/fr/light": {
-   "order": 1,
-   "button": 1,
-   "primary": 1,
-   "type": 73,
-   "card": 11,
-   "layout": 1
-  },
-  "hotel/tarifs/wide/fr/light": {
-   "order": 1,
-   "button": 1,
-   "primary": 1,
-   "type": 69,
-   "card": 11
-  },
-  "librairie/bookorders/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "librairie/categories/wide/fr/light": {
-   "order": 1,
-   "type": 4
-  },
-  "librairie/inventory/wide/fr/light": {
-   "order": 1,
-   "button": 10,
-   "primary": 2,
-   "selection": 1,
-   "type": 12,
-   "card": 3
-  },
-  "librairie/promos/wide/fr/light": {
-   "order": 1,
-   "button": 2,
-   "primary": 1,
-   "type": 17
-  },
-  "librairie/returns/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "librairie/schoollists/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "librairie/sold/wide/fr/light": {
-   "order": 1,
-   "button": 20,
-   "selection": 1,
-   "type": 16,
-   "card": 1
-  },
-  "librairie/stock/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 2,
-   "primary": 1,
-   "type": 22,
-   "card": 6
-  },
-  "maison/categories/wide/fr/light": {
-   "order": 1,
-   "type": 4
-  },
-  "maison/inventory/wide/fr/light": {
-   "order": 1,
-   "button": 14,
-   "primary": 3,
-   "selection": 1,
-   "type": 14,
-   "card": 3
-  },
-  "maison/promos/wide/fr/light": {
-   "order": 1,
-   "button": 2,
-   "primary": 1,
-   "type": 17
-  },
-  "maison/returns/wide/fr/light": {
-   "order": 1,
-   "primary": 1,
-   "type": 11,
-   "card": 3
-  },
-  "maison/sold/wide/fr/light": {
-   "order": 1,
-   "button": 20,
-   "selection": 1,
-   "type": 16,
-   "card": 1
-  },
-  "maison/stock/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 2,
-   "primary": 1,
-   "type": 22,
-   "card": 6
-  },
-  "newhotel/canaux/wide/fr/light": {
-   "order": 1,
-   "type": 18,
-   "card": 8
-  },
-  "newhotel/chambres/wide/fr/light": {
-   "order": 1,
-   "button": 1,
-   "primary": 1,
-   "type": 12,
-   "card": 1
-  },
-  "newhotel/economat/wide/fr/light": {
-   "order": 1,
-   "button": 1,
-   "primary": 1,
-   "type": 22,
-   "card": 15
-  },
-  "newhotel/folios/wide/fr/light": {
-   "order": 1,
-   "button": 1,
-   "primary": 1,
-   "type": 3,
-   "card": 3
-  },
-  "newhotel/hotelintel/wide/fr/light": {
-   "order": 1,
-   "button": 1,
-   "primary": 1,
-   "type": 38,
-   "card": 16
-  },
-  "newhotel/menage/wide/fr/light": {
-   "order": 1,
-   "button": 14,
-   "selection": 1,
-   "type": 33,
-   "card": 4
-  },
-  "newhotel/points-vente/wide/fr/light": {
-   "order": 1,
-   "button": 1,
-   "primary": 1,
-   "type": 17,
-   "card": 3
-  },
-  "newhotel/reception/wide/fr/light": {
-   "order": 1,
-   "button": 2,
-   "primary": 2,
-   "selection": 1,
-   "type": 16,
-   "card": 11
-  },
-  "newhotel/sejours/wide/fr/light": {
-   "order": 1,
-   "button": 2,
-   "primary": 2,
-   "type": 19,
-   "card": 10
-  },
-  "newhotel/tarifs/wide/fr/light": {
-   "order": 1,
-   "button": 1,
-   "primary": 1,
-   "type": 32,
-   "card": 9
-  },
-  "pharmacie/categories/wide/fr/light": {
-   "order": 1,
-   "type": 4
-  },
-  "pharmacie/drugs/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "pharmacie/duty/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "pharmacie/expiries/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "pharmacie/insurers/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "pharmacie/inventory/wide/fr/light": {
-   "order": 1,
-   "button": 10,
-   "primary": 2,
-   "selection": 1,
-   "type": 12,
-   "card": 3
-  },
-  "pharmacie/payers/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "pharmacie/prescriptions/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "pharmacie/promos/wide/fr/light": {
-   "order": 1,
-   "button": 2,
-   "primary": 1,
-   "type": 17
-  },
-  "pharmacie/returns/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "pharmacie/sold/wide/fr/light": {
-   "order": 1,
-   "button": 20,
-   "selection": 1,
-   "type": 16,
-   "card": 1
-  },
-  "pharmacie/stock/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 2,
-   "primary": 1,
-   "type": 22,
-   "card": 6
-  },
-  "pizzeria/delivery/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "pizzeria/finance/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "primary": 1,
-   "type": 6
-  },
-  "pizzeria/marge/wide/fr/light": {
-   "order": 1
-  },
-  "pizzeria/menu/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 6,
-   "primary": 3,
-   "type": 13,
-   "card": 2
-  },
-  "pizzeria/stock/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 2,
-   "primary": 1,
-   "type": 59,
-   "card": 7
-  },
-  "pizzeria/tables/wide/fr/light": {
-   "order": 1,
-   "button": 163,
-   "primary": 11,
-   "selection": 4,
-   "type": 91,
-   "card": 11
-  },
-  "pressing/pressing-delivery/phone/fr/light": {
-   "order": 1,
-   "button": 2,
-   "primary": 1,
-   "selection": 2,
-   "type": 18,
-   "card": 7
-  },
-  "pressing/pressing-delivery/wide/fr/light": {
-   "order": 1,
-   "button": 2,
-   "primary": 1,
-   "selection": 2,
-   "type": 18,
-   "card": 7
-  },
-  "pressing/pressing-orders/phone/fr/light": {
-   "order": 1,
-   "button": 1,
-   "type": 20,
-   "card": 9
-  },
-  "pressing/pressing-orders/wide/fr/light": {
-   "order": 1,
-   "button": 1,
-   "type": 20,
-   "card": 9
-  },
-  "pressing/pressing-pickup/phone/fr/light": {
-   "order": 1,
-   "button": 3,
-   "primary": 1,
-   "type": 23,
-   "card": 8
-  },
-  "pressing/pressing-pickup/wide/fr/light": {
-   "order": 1,
-   "button": 3,
-   "primary": 1,
-   "type": 23,
-   "card": 8
-  },
-  "pressing/pressing-quality/phone/fr/light": {
-   "order": 1,
-   "button": 1,
-   "type": 22,
-   "card": 8
-  },
-  "pressing/pressing-quality/wide/fr/light": {
-   "order": 1,
-   "button": 1,
-   "type": 22,
-   "card": 8
-  },
-  "pressing/pressing-services/phone/fr/light": {
-   "order": 1,
-   "button": 39,
-   "primary": 4,
-   "selection": 1,
-   "type": 76,
-   "card": 25
-  },
-  "pressing/pressing-services/wide/fr/light": {
-   "order": 1,
-   "button": 39,
-   "primary": 4,
-   "selection": 1,
-   "type": 92,
-   "card": 25
-  },
-  "pressing/pressing-workshop/phone/fr/light": {
-   "order": 1,
-   "button": 1,
-   "type": 36,
-   "card": 13
-  },
-  "pressing/pressing-workshop/wide/fr/light": {
-   "order": 1,
-   "button": 1,
-   "type": 36,
-   "card": 13
-  },
-  "pressing/stock/phone/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 2,
-   "primary": 1,
-   "type": 22,
-   "card": 5
-  },
-  "pressing/stock/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 2,
-   "primary": 1,
-   "type": 22,
-   "card": 6
-  },
-  "spa/appointments/phone/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 14,
-   "card": 5
-  },
-  "spa/appointments/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "spa/clients/phone/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 14,
-   "card": 5
-  },
-  "spa/clients/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "spa/practitioners/phone/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 14,
-   "card": 5
-  },
-  "spa/practitioners/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "spa/services/phone/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 14,
-   "card": 5
-  },
-  "spa/services/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "sport/appointments/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "sport/checkins/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "sport/clients/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "sport/practitioners/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "sport/renewals/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "sport/services/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "sport/shop/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "traiteur/deposits/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "traiteur/finance/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "primary": 1,
-   "type": 6
-  },
-  "traiteur/marge/wide/fr/light": {
-   "order": 1
-  },
-  "traiteur/menu/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 6,
-   "primary": 3,
-   "type": 13,
-   "card": 2
-  },
-  "traiteur/quotes/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  },
-  "traiteur/stock/wide/fr/light": {
-   "head": 2,
-   "order": 1,
-   "button": 2,
-   "primary": 1,
-   "type": 59,
-   "card": 7
-  },
-  "traiteur/tables/wide/fr/light": {
-   "order": 1,
-   "button": 6,
-   "primary": 2,
-   "type": 17,
-   "card": 5
-  }
- },
+ "issues": {},
  "actions": {
   "autre/categories/wide/fr/light": [
    "bqx-cat-new"
@@ -1286,47 +14,166 @@
    "bqx-scan",
    "bqx-sel-mode",
    "bqx-view",
-   "catalog-grid"
+   "catalog-grid",
+   "page-more"
   ],
   "autre/promos/wide/fr/light": [
    "bpd-new",
    "bpd-starter"
   ],
+  "autre/returns+data.1/wide/fr/light": [],
+  "autre/returns+data/wide/fr/light": [],
   "autre/returns/wide/fr/light": [],
   "autre/sold/wide/fr/light": [],
   "autre/stock/wide/fr/light": [
+   "nav-cheques",
+   "page-more",
+   "stock-add-cat",
    "stock-add-item",
+   "stock-cat-filter",
+   "stock-new-order",
    "stock-scan-invoice",
+   "stock-status-filter",
+   "stock-subview",
    "stock-tab",
-   "stock-workspace-actions"
+   "stock-view",
+   "stock-workspace-actions",
+   "sup-cashbook",
+   "sup-new",
+   "sup-tab"
   ],
+  "autre/workflows+data/wide/fr/light": [],
   "autre/workflows/wide/fr/light": [],
   "bakery/finance/wide/fr/light": [
    "costvar-period",
    "costvar-retry",
-   "nav-menu"
+   "nav-menu",
+   "rmw-sales-period"
   ],
-  "bakery/marge/wide/fr/light": [],
-  "bakery/menu/wide/fr/light": [
+  "bakery/kds+data/wide/fr/light": [],
+  "bakery/marge+data.1/wide/fr/light": [
+   "charges-open",
+   "margin-charges",
+   "nav-expenses",
+   "nav-menu",
+   "nav-payroll",
+   "nav-stock"
+  ],
+  "bakery/marge+data.2/wide/fr/light": [
+   "charges-open",
+   "margin-charges",
+   "nav-expenses",
+   "nav-menu",
+   "nav-payroll",
+   "nav-stock"
+  ],
+  "bakery/marge+data.3/wide/fr/light": [
+   "charges-open",
+   "margin-charges",
+   "nav-expenses",
+   "nav-menu",
+   "nav-payroll",
+   "nav-stock"
+  ],
+  "bakery/marge+data/wide/fr/light": [
+   "charges-open",
+   "margin-charges",
+   "nav-expenses",
+   "nav-menu",
+   "nav-payroll",
+   "nav-stock"
+  ],
+  "bakery/marge/wide/fr/light": [
+   "nav-expenses"
+  ],
+  "bakery/menu+data.1/wide/fr/light": [
    "catalog-grid",
    "mx-import",
+   "orderpro-guestpage",
+   "page-more",
+   "rmw-menu-scan",
+   "rmw-tab",
+   "rmw-tab-pick"
+  ],
+  "bakery/menu+data.2/wide/fr/light": [
+   "catalog-grid",
+   "mx-import",
+   "page-more",
+   "rmw-caisse-save",
+   "rmw-menu-scan",
+   "rmw-tab",
+   "rmw-tab-pick"
+  ],
+  "bakery/menu+data/wide/fr/light": [
+   "catalog-grid",
+   "mp-act=delete",
+   "mp-act=edit",
+   "mp-act=new",
+   "mp-act=pause",
+   "mx-import",
+   "page-more",
+   "ps-act=delete",
+   "ps-act=edit",
+   "ps-act=pause",
    "rmw-cat-add",
    "rmw-cat-filter",
    "rmw-group-add",
    "rmw-item-add",
    "rmw-menu-scan",
+   "rmw-nutrition-filter",
+   "rmw-nutrition-hide",
+   "rmw-prep-new",
+   "rmw-promo-new",
+   "rmw-reactivate",
+   "rmw-recipe-edit",
    "rmw-section-actions",
+   "rmw-station-add",
+   "rmw-station-delete",
+   "rmw-station-edit",
+   "rmw-tab",
+   "rmw-tab-pick"
+  ],
+  "bakery/menu/wide/fr/light": [
+   "catalog-grid",
+   "mp-act=new",
+   "mx-import",
+   "page-more",
+   "rmw-cat-add",
+   "rmw-cat-filter",
+   "rmw-group-add",
+   "rmw-item-add",
+   "rmw-menu-scan",
+   "rmw-nutrition-filter",
+   "rmw-prep-new",
+   "rmw-section-actions",
+   "rmw-station-add",
    "rmw-tab",
    "rmw-tab-pick"
   ],
   "bakery/stock/wide/fr/light": [
+   "nav-cheques",
+   "page-more",
+   "stock-add-cat",
    "stock-add-item",
+   "stock-cat-filter",
    "stock-day-detail",
    "stock-scan-invoice",
+   "stock-status-filter",
+   "stock-subview",
    "stock-tab",
-   "stock-workspace-actions"
+   "stock-upgrade-ultra",
+   "stock-view",
+   "stock-workspace-actions",
+   "sup-cashbook",
+   "sup-new",
+   "sup-tab",
+   "supplier-new-po"
   ],
+  "bakery/tables+data.1/wide/fr/light": [],
+  "bakery/tables+data.2/wide/fr/light": [],
+  "bakery/tables+data/wide/fr/light": [],
   "bakery/tables/wide/fr/light": [],
+  "bakery/waste+data/wide/fr/light": [],
   "bakery/waste/wide/fr/light": [],
   "boutique/categories/wide/fr/light": [
    "bqx-cat-color",
@@ -1334,10 +181,39 @@
    "bqx-cat-new",
    "bqx-cat-rename"
   ],
+  "boutique/clients-directory+data/wide/fr/light": [
+   "clients-directory",
+   "customer-retention",
+   "page-more"
+  ],
+  "boutique/credit+data.1/wide/fr/light": [
+   "credit-open",
+   "credit-refresh",
+   "credit-sort",
+   "credit-tab",
+   "credit-term-save"
+  ],
+  "boutique/credit+data.2/wide/fr/light": [
+   "credit-open",
+   "credit-refresh",
+   "credit-sort",
+   "credit-tab",
+   "credit-term-save"
+  ],
+  "boutique/credit+data/wide/fr/light": [
+   "credit-lang",
+   "credit-open",
+   "credit-refresh",
+   "credit-sort",
+   "credit-tab",
+   "credit-term-save",
+   "credit-wa"
+  ],
   "boutique/credit/wide/fr/light": [
    "credit-lang",
    "credit-open",
    "credit-refresh",
+   "credit-sort",
    "credit-tab",
    "credit-term-save",
    "credit-wa"
@@ -1353,15 +229,53 @@
    "bqx-scan",
    "bqx-sel-mode",
    "bqx-view",
-   "catalog-grid"
+   "catalog-grid",
+   "page-more"
+  ],
+  "boutique/pricelists+data.1/wide/fr/light": [
+   "pl-back",
+   "pl-derive",
+   "pl-remove",
+   "pl-save-meta",
+   "pl-save-prices",
+   "pl-tab"
+  ],
+  "boutique/pricelists+data/wide/fr/light": [
+   "pl-client-del",
+   "pl-new",
+   "pl-open",
+   "pl-rename-main",
+   "pl-tab"
   ],
   "boutique/pricelists/wide/fr/light": [
+   "nav-pricelists",
    "pl-new",
    "pl-tab"
+  ],
+  "boutique/promos+data/wide/fr/light": [
+   "bpd-delete",
+   "bpd-edit",
+   "bpd-filter",
+   "bpd-new",
+   "bpd-print",
+   "bpd-starter",
+   "bpd-toggle"
   ],
   "boutique/promos/wide/fr/light": [
    "bpd-new",
    "bpd-starter"
+  ],
+  "boutique/reservations+data.1/wide/fr/light": [
+   "page-more"
+  ],
+  "boutique/reservations+data.2/wide/fr/light": [
+   "page-more"
+  ],
+  "boutique/reservations+data.3/wide/fr/light": [
+   "page-more"
+  ],
+  "boutique/reservations+data/wide/fr/light": [
+   "page-more"
   ],
   "boutique/returns/wide/fr/light": [
    "ret-approve",
@@ -1376,12 +290,122 @@
    "ret-refund-whatsapp",
    "ret-refuse"
   ],
+  "boutique/sold+data/wide/fr/light": [],
   "boutique/sold/wide/fr/light": [],
+  "boutique/stock-movements+data/wide/fr/light": [
+   "mz-export",
+   "mz-new"
+  ],
   "boutique/stock/wide/fr/light": [
+   "nav-cheques",
+   "page-more",
+   "stock-add-cat",
    "stock-add-item",
+   "stock-cat-filter",
+   "stock-confirm-order",
+   "stock-delete-item",
+   "stock-edit-item",
+   "stock-edit-suggested",
+   "stock-item-detail",
+   "stock-new-order",
+   "stock-ord-cancel",
+   "stock-ord-contact",
+   "stock-ord-detail",
+   "stock-ord-edit",
+   "stock-ord-pause",
+   "stock-ord-track",
+   "stock-reorder",
    "stock-scan-invoice",
+   "stock-send-suggested",
+   "stock-sort",
+   "stock-status-filter",
+   "stock-subview",
    "stock-tab",
-   "stock-workspace-actions"
+   "stock-view",
+   "stock-workspace-actions",
+   "sup-cashbook",
+   "sup-new",
+   "sup-open",
+   "sup-sort",
+   "sup-tab"
+  ],
+  "boutique/weborders+data.1/wide/fr/light": [
+   "wo-confirm",
+   "wo-decline",
+   "wo-filter",
+   "wo-refresh",
+   "wo-tab"
+  ],
+  "boutique/weborders+data.2/wide/fr/light": [
+   "wo-filter",
+   "wo-refresh",
+   "wo-tab"
+  ],
+  "boutique/weborders+data.3/wide/fr/light": [
+   "wo-filter",
+   "wo-refresh",
+   "wo-tab"
+  ],
+  "boutique/weborders+data.4/wide/fr/light": [
+   "wl-filter",
+   "wl-go",
+   "wl-link",
+   "wl-site-save",
+   "wl-skip",
+   "wl-step",
+   "wo-refresh",
+   "wo-tab"
+  ],
+  "boutique/weborders+data.5/wide/fr/light": [
+   "wo-coupon-add",
+   "wo-coupon-del",
+   "wo-refresh",
+   "wo-settings-reset",
+   "wo-settings-save",
+   "wo-tab"
+  ],
+  "boutique/weborders+data/wide/fr/light": [
+   "wl-filter",
+   "wl-go",
+   "wl-link",
+   "wl-site-save",
+   "wl-skip",
+   "wl-step",
+   "wo-confirm",
+   "wo-connect",
+   "wo-coupon-add",
+   "wo-coupon-del",
+   "wo-decline",
+   "wo-filter",
+   "wo-online",
+   "wo-piece",
+   "wo-refresh",
+   "wo-settings-reset",
+   "wo-settings-save",
+   "wo-tab"
+  ],
+  "cafe/account-billing+data/wide/fr/light": [
+   "clients-directory",
+   "nav-reservations",
+   "open-assistant",
+   "team-settings",
+   "upgrade-pro"
+  ],
+  "cafe/account-help+data.1/wide/fr/light": [],
+  "cafe/account-help+data.2/wide/fr/light": [],
+  "cafe/account-help+data/wide/fr/light": [],
+  "cafe/account-profile+data/wide/fr/light": [
+   "account-add-business",
+   "account-billing",
+   "account-change-pw",
+   "account-edit-business",
+   "account-edit-profile",
+   "account-hours",
+   "account-plan-cancel",
+   "account-plan-downgrade",
+   "account-receipt",
+   "settings",
+   "upgrade-pro"
   ],
   "cafe/cheques/wide/fr/light": [
    "chq-csv",
@@ -1389,7 +413,25 @@
    "chq-new",
    "chq-open",
    "chq-party",
-   "chq-slip"
+   "chq-slip",
+   "page-more"
+  ],
+  "cafe/clients-directory+data/wide/fr/light": [
+   "clients-directory",
+   "customer-retention",
+   "page-more"
+  ],
+  "cafe/clients-directory/wide/fr/light": [
+   "clients-directory",
+   "customer-retention",
+   "page-more"
+  ],
+  "cafe/depenses+data/wide/fr/light": [
+   "dep-approve",
+   "dep-freeze",
+   "dep-new-card",
+   "dep-pay",
+   "dep-refuse"
   ],
   "cafe/equipe/wide/fr/light": [
    "kt-add-member",
@@ -1398,9 +440,15 @@
    "kt-export-csv",
    "kt-filter-contract",
    "kt-filter-dept",
+   "kt-import-csv",
+   "kt-period",
+   "kt-period-nav",
+   "kt-quick-entry",
    "kt-tab",
+   "kt-validate-period",
    "kt-view-profile",
-   "nav-permissions"
+   "nav-permissions",
+   "page-more"
   ],
   "cafe/expenses/wide/fr/light": [
    "charges-open",
@@ -1412,16 +460,110 @@
    "xp-act=prev",
    "xp-act=scan"
   ],
+  "cafe/finance+data.1/wide/fr/light": [
+   "rmw-sales-period"
+  ],
+  "cafe/finance+data.2/wide/fr/light": [
+   "rmw-recipe-edit"
+  ],
+  "cafe/finance+data.3/wide/fr/light": [
+   "rmw-hours-period"
+  ],
+  "cafe/finance+data.4/wide/fr/light": [
+   "costvar-csv",
+   "costvar-item",
+   "costvar-period",
+   "costvar-scope",
+   "costvar-target",
+   "costvar-wa",
+   "page-more"
+  ],
+  "cafe/finance+data.5/wide/fr/light": [
+   "costvar-csv",
+   "costvar-item",
+   "costvar-period",
+   "costvar-scope",
+   "costvar-target",
+   "costvar-wa",
+   "page-more"
+  ],
+  "cafe/finance+data.6/wide/fr/light": [
+   "costvar-csv",
+   "costvar-item",
+   "costvar-period",
+   "costvar-scope",
+   "costvar-target",
+   "costvar-wa",
+   "page-more"
+  ],
+  "cafe/finance+data/wide/fr/light": [
+   "costvar-csv",
+   "costvar-item",
+   "costvar-period",
+   "costvar-scope",
+   "costvar-target",
+   "costvar-wa",
+   "nav-expenses",
+   "nav-menu",
+   "rmw-hours-period",
+   "rmw-recipe-edit",
+   "rmw-sales-period"
+  ],
   "cafe/finance/wide/fr/light": [
    "costvar-csv",
    "costvar-item",
    "costvar-period",
-   "costvar-wa"
+   "costvar-wa",
+   "nav-menu",
+   "rmw-sales-period"
   ],
-  "cafe/marge/wide/fr/light": [],
-  "cafe/menu/wide/fr/light": [
+  "cafe/marge+data.1/wide/fr/light": [
+   "charges-open",
+   "margin-charges",
+   "nav-expenses",
+   "nav-menu",
+   "nav-payroll",
+   "nav-stock"
+  ],
+  "cafe/marge+data.2/wide/fr/light": [
+   "charges-open",
+   "margin-charges",
+   "nav-expenses",
+   "nav-menu",
+   "nav-payroll",
+   "nav-stock"
+  ],
+  "cafe/marge+data.3/wide/fr/light": [
+   "charges-open",
+   "margin-charges",
+   "nav-expenses",
+   "nav-menu",
+   "nav-payroll",
+   "nav-stock"
+  ],
+  "cafe/marge+data/wide/fr/light": [
+   "charges-open",
+   "margin-charges",
+   "nav-expenses",
+   "nav-menu",
+   "nav-payroll",
+   "nav-stock"
+  ],
+  "cafe/marge/wide/fr/light": [
+   "nav-expenses"
+  ],
+  "cafe/menu+data.1/wide/fr/light": [
    "catalog-grid",
    "mx-import",
+   "page-more",
+   "rmw-menu-scan",
+   "rmw-tab",
+   "rmw-tab-pick"
+  ],
+  "cafe/menu+data.2/wide/fr/light": [
+   "catalog-grid",
+   "mx-import",
+   "page-more",
    "rmw-cat-add",
    "rmw-cat-filter",
    "rmw-group-add",
@@ -1431,8 +573,57 @@
    "rmw-tab",
    "rmw-tab-pick"
   ],
+  "cafe/menu+data/wide/fr/light": [
+   "catalog-grid",
+   "mp-act=delete",
+   "mp-act=edit",
+   "mp-act=new",
+   "mp-act=pause",
+   "mx-import",
+   "page-more",
+   "ps-act=delete",
+   "ps-act=edit",
+   "ps-act=pause",
+   "rmw-cat-add",
+   "rmw-cat-filter",
+   "rmw-group-add",
+   "rmw-item-add",
+   "rmw-menu-scan",
+   "rmw-nutrition-filter",
+   "rmw-nutrition-hide",
+   "rmw-prep-edit",
+   "rmw-prep-new",
+   "rmw-promo-new",
+   "rmw-reactivate",
+   "rmw-recipe-edit",
+   "rmw-section-actions",
+   "rmw-station-add",
+   "rmw-station-delete",
+   "rmw-station-edit",
+   "rmw-tab",
+   "rmw-tab-pick"
+  ],
+  "cafe/menu/wide/fr/light": [
+   "catalog-grid",
+   "mp-act=new",
+   "mx-import",
+   "page-more",
+   "rmw-cat-add",
+   "rmw-cat-filter",
+   "rmw-group-add",
+   "rmw-item-add",
+   "rmw-menu-scan",
+   "rmw-nutrition-filter",
+   "rmw-prep-new",
+   "rmw-section-actions",
+   "rmw-station-add",
+   "rmw-tab",
+   "rmw-tab-pick"
+  ],
   "cafe/payroll/wide/fr/light": [
    "generate-payslips",
+   "kt-export-csv",
+   "kt-import-csv",
    "kt-paytab",
    "kt-period",
    "kt-period-nav",
@@ -1447,32 +638,314 @@
    "kt-plan-publish",
    "kt-plan-template-apply",
    "kt-plan-template-save",
+   "kt-quick-entry",
    "kt-shift-edit",
+   "kt-validate-period",
+   "page-more",
    "payslip-pdf"
   ],
-  "cafe/rapport/wide/fr/light": [],
+  "cafe/permissions+data/wide/fr/light": [
+   "pm-deactivate",
+   "pm-expand",
+   "pm-filter",
+   "pm-limit-save",
+   "pm-open",
+   "pm-ptoggle",
+   "pm-review-open",
+   "pm-tab",
+   "pm-undo"
+  ],
+  "cafe/rapport/wide/fr/light": [
+   "page-more"
+  ],
   "cafe/reports/wide/fr/light": [
+   "margin-charges",
    "rp-csv",
+   "rp-kt",
    "rp-open",
    "rp-print",
    "rp-range",
    "rp-tab"
   ],
+  "cafe/reservations+data.1/wide/fr/light": [
+   "page-more"
+  ],
+  "cafe/reservations+data.2/wide/fr/light": [
+   "page-more"
+  ],
+  "cafe/reservations+data.3/wide/fr/light": [
+   "page-more"
+  ],
+  "cafe/reservations+data/wide/fr/light": [
+   "page-more"
+  ],
   "cafe/reservations/wide/fr/light": [],
-  "cafe/stock/wide/fr/light": [
+  "cafe/settings+data/wide/fr/light": [
+   "add-integration",
+   "export-my-data",
+   "glass-level",
+   "nav-equipe",
+   "settings-counter-flow",
+   "settings-currency",
+   "settings-dark-ultra",
+   "settings-delete-account",
+   "settings-discount-presets",
+   "settings-discounts",
+   "settings-edit-store",
+   "settings-hours",
+   "settings-lang",
+   "settings-methods",
+   "settings-morning",
+   "settings-receipt"
+  ],
+  "cafe/stock+data.1/wide/fr/light": [
+   "page-more",
+   "stock-add-cat",
    "stock-add-item",
-   "stock-day-detail",
+   "stock-cat-filter",
+   "stock-delete-item",
+   "stock-edit-item",
+   "stock-item-detail",
    "stock-reorder",
    "stock-scan-invoice",
+   "stock-sort",
+   "stock-status-filter",
+   "stock-subview",
    "stock-tab",
-   "stock-urgent-order",
+   "stock-view",
    "stock-workspace-actions"
   ],
-  "cafe/tables/wide/fr/light": [
+  "cafe/stock+data.2/wide/fr/light": [
+   "page-more",
+   "stock-add-item",
+   "stock-export-waste-csv",
+   "stock-open-declare-waste",
+   "stock-scan-invoice",
+   "stock-subview",
+   "stock-tab",
+   "stock-waste-range",
+   "stock-waste-reason",
+   "stock-workspace-actions"
+  ],
+  "cafe/stock+data.3/wide/fr/light": [
+   "page-more",
+   "stock-add-item",
+   "stock-count-detail",
+   "stock-count-range",
+   "stock-count-status",
+   "stock-count-tab",
+   "stock-export-counts-csv",
+   "stock-physical-count",
+   "stock-scan-invoice",
+   "stock-subview",
+   "stock-tab",
+   "stock-workspace-actions"
+  ],
+  "cafe/stock+data.4/wide/fr/light": [
+   "page-more",
+   "stock-add-item",
+   "stock-count-range",
+   "stock-count-status",
+   "stock-count-tab",
+   "stock-export-counts-csv",
+   "stock-physical-count",
+   "stock-scan-invoice",
+   "stock-subview",
+   "stock-tab",
+   "stock-workspace-actions"
+  ],
+  "cafe/stock+data.5/wide/fr/light": [
+   "nav-cheques",
+   "page-more",
+   "stock-add-item",
+   "stock-scan-invoice",
+   "stock-tab",
+   "stock-workspace-actions",
+   "sup-cashbook",
+   "sup-new",
+   "sup-open",
+   "sup-sort",
+   "sup-tab"
+  ],
+  "cafe/stock+data.6/wide/fr/light": [
+   "page-more",
+   "stock-add-item",
+   "stock-scan-invoice",
+   "stock-tab",
+   "stock-workspace-actions",
+   "sup-archive",
+   "sup-back",
+   "sup-bill",
+   "sup-edit",
+   "sup-pay",
+   "sup-pay-po",
+   "sup-rank-open",
+   "sup-statement",
+   "sup-tab",
+   "sup-void"
+  ],
+  "cafe/stock+data.7/wide/fr/light": [
+   "page-more",
+   "stock-add-item",
+   "stock-confirm-order",
+   "stock-edit-suggested",
+   "stock-new-order",
+   "stock-ord-cancel",
+   "stock-ord-contact",
+   "stock-ord-detail",
+   "stock-ord-edit",
+   "stock-ord-pause",
+   "stock-ord-track",
+   "stock-scan-invoice",
+   "stock-send-suggested",
+   "stock-tab",
+   "stock-workspace-actions"
+  ],
+  "cafe/stock+data/wide/fr/light": [
+   "nav-cheques",
+   "page-more",
+   "stock-add-cat",
+   "stock-add-item",
+   "stock-cat-filter",
+   "stock-confirm-order",
+   "stock-day-detail",
+   "stock-delete-item",
+   "stock-edit-item",
+   "stock-edit-suggested",
+   "stock-item-detail",
+   "stock-new-order",
+   "stock-ord-cancel",
+   "stock-ord-contact",
+   "stock-ord-detail",
+   "stock-ord-edit",
+   "stock-ord-pause",
+   "stock-ord-track",
+   "stock-program-shortfall",
+   "stock-reorder",
+   "stock-scan-invoice",
+   "stock-send-suggested",
+   "stock-sort",
+   "stock-status-filter",
+   "stock-subview",
+   "stock-tab",
+   "stock-urgent-order",
+   "stock-view",
+   "stock-workspace-actions",
+   "sup-cashbook",
+   "sup-new",
+   "sup-open",
+   "sup-sort",
+   "sup-tab"
+  ],
+  "cafe/stock/wide/fr/light": [
+   "nav-cheques",
+   "page-more",
+   "stock-add-cat",
+   "stock-add-item",
+   "stock-cat-filter",
+   "stock-confirm-order",
+   "stock-day-detail",
+   "stock-delete-item",
+   "stock-edit-item",
+   "stock-edit-suggested",
+   "stock-item-detail",
+   "stock-new-order",
+   "stock-ord-cancel",
+   "stock-ord-contact",
+   "stock-ord-detail",
+   "stock-ord-edit",
+   "stock-ord-pause",
+   "stock-ord-track",
+   "stock-program-shortfall",
+   "stock-reorder",
+   "stock-scan-invoice",
+   "stock-send-suggested",
+   "stock-sort",
+   "stock-status-filter",
+   "stock-subview",
+   "stock-tab",
+   "stock-urgent-order",
+   "stock-view",
+   "stock-workspace-actions",
+   "sup-cashbook",
+   "sup-new",
+   "sup-open",
+   "sup-sort",
+   "sup-tab"
+  ],
+  "cafe/tables+data.1/wide/fr/light": [
+   "page-more",
    "pds-action=add-el",
    "pds-action=add-shape",
    "pds-action=add-zone",
    "pds-action=ambiance",
+   "pds-action=delete-zone",
+   "pds-action=deselect",
+   "pds-action=export",
+   "pds-action=obj-lock",
+   "pds-action=open-wizard",
+   "pds-action=pal-seats",
+   "pds-action=redo",
+   "pds-action=rename-zone",
+   "pds-action=renumber",
+   "pds-action=reset",
+   "pds-action=scan-salle",
+   "pds-action=seats-down",
+   "pds-action=seats-up",
+   "pds-action=table-delete",
+   "pds-action=table-duplicate",
+   "pds-action=table-group",
+   "pds-action=toggle-view",
+   "pds-action=undo",
+   "pds-action=versions",
+   "pds-action=zone-color",
+   "pds-action=zone-duplicate",
+   "pds-action=zone-move",
+   "pds-action=zoom-fit",
+   "pds-action=zoom-in",
+   "pds-action=zoom-out"
+  ],
+  "cafe/tables+data.2/wide/fr/light": [
+   "page-more",
+   "pds-action=add-el",
+   "pds-action=add-shape",
+   "pds-action=add-zone",
+   "pds-action=ambiance",
+   "pds-action=delete-zone",
+   "pds-action=deselect",
+   "pds-action=export",
+   "pds-action=obj-lock",
+   "pds-action=open-wizard",
+   "pds-action=pal-seats",
+   "pds-action=redo",
+   "pds-action=rename-zone",
+   "pds-action=renumber",
+   "pds-action=reset",
+   "pds-action=scan-salle",
+   "pds-action=seats-down",
+   "pds-action=seats-up",
+   "pds-action=table-delete",
+   "pds-action=table-duplicate",
+   "pds-action=table-group",
+   "pds-action=toggle-view",
+   "pds-action=undo",
+   "pds-action=versions",
+   "pds-action=zone-color",
+   "pds-action=zone-duplicate",
+   "pds-action=zone-move",
+   "pds-action=zoom-fit",
+   "pds-action=zoom-in",
+   "pds-action=zoom-out"
+  ],
+  "cafe/tables+data/wide/fr/light": [
+   "page-more",
+   "pds-action=add-el",
+   "pds-action=add-server",
+   "pds-action=add-shape",
+   "pds-action=add-zone",
+   "pds-action=ambiance",
+   "pds-action=clear-assign",
+   "pds-action=del-server",
    "pds-action=delete-zone",
    "pds-action=export",
    "pds-action=open-wizard",
@@ -1481,6 +954,8 @@
    "pds-action=rename-zone",
    "pds-action=renumber",
    "pds-action=reset",
+   "pds-action=rotate-configure",
+   "pds-action=rotate-now",
    "pds-action=scan-salle",
    "pds-action=toggle-view",
    "pds-action=undo",
@@ -1491,6 +966,42 @@
    "pds-action=zoom-fit",
    "pds-action=zoom-in",
    "pds-action=zoom-out"
+  ],
+  "cafe/tables/wide/fr/light": [
+   "page-more",
+   "pds-action=add-el",
+   "pds-action=add-server",
+   "pds-action=add-shape",
+   "pds-action=add-zone",
+   "pds-action=ambiance",
+   "pds-action=clear-assign",
+   "pds-action=del-server",
+   "pds-action=delete-zone",
+   "pds-action=export",
+   "pds-action=open-wizard",
+   "pds-action=pal-seats",
+   "pds-action=redo",
+   "pds-action=rename-zone",
+   "pds-action=renumber",
+   "pds-action=reset",
+   "pds-action=rotate-configure",
+   "pds-action=rotate-now",
+   "pds-action=scan-salle",
+   "pds-action=toggle-view",
+   "pds-action=undo",
+   "pds-action=versions",
+   "pds-action=zone-color",
+   "pds-action=zone-duplicate",
+   "pds-action=zone-move",
+   "pds-action=zoom-fit",
+   "pds-action=zoom-in",
+   "pds-action=zoom-out"
+  ],
+  "cafe/terminaux+data/wide/fr/light": [
+   "add-terminal",
+   "term-add",
+   "term-manage",
+   "term-test"
   ],
   "cafe/transactions/wide/fr/light": [
    "export-xlsx",
@@ -1502,34 +1013,57 @@
   "coffee/finance/wide/fr/light": [
    "costvar-period",
    "costvar-retry",
-   "nav-menu"
+   "nav-menu",
+   "rmw-sales-period"
   ],
-  "coffee/marge/wide/fr/light": [],
+  "coffee/marge/wide/fr/light": [
+   "nav-expenses"
+  ],
   "coffee/menu/wide/fr/light": [
    "catalog-grid",
+   "mp-act=new",
    "mx-import",
+   "page-more",
    "rmw-cat-add",
    "rmw-cat-filter",
    "rmw-group-add",
    "rmw-item-add",
    "rmw-menu-scan",
+   "rmw-nutrition-filter",
+   "rmw-prep-new",
    "rmw-section-actions",
+   "rmw-station-add",
    "rmw-tab",
    "rmw-tab-pick"
   ],
   "coffee/stock/wide/fr/light": [
+   "nav-cheques",
+   "page-more",
+   "stock-add-cat",
    "stock-add-item",
+   "stock-cat-filter",
    "stock-day-detail",
    "stock-scan-invoice",
+   "stock-status-filter",
+   "stock-subview",
    "stock-tab",
-   "stock-workspace-actions"
+   "stock-upgrade-ultra",
+   "stock-view",
+   "stock-workspace-actions",
+   "sup-cashbook",
+   "sup-new",
+   "sup-tab",
+   "supplier-new-po"
   ],
   "coffee/tables/wide/fr/light": [
+   "page-more",
    "pds-action=add-el",
+   "pds-action=add-server",
    "pds-action=add-shape",
    "pds-action=add-table-default",
    "pds-action=add-zone",
    "pds-action=ambiance",
+   "pds-action=clear-assign",
    "pds-action=delete-zone",
    "pds-action=export",
    "pds-action=open-wizard",
@@ -1538,6 +1072,8 @@
    "pds-action=rename-zone",
    "pds-action=renumber",
    "pds-action=reset",
+   "pds-action=rotate-configure",
+   "pds-action=rotate-now",
    "pds-action=scan-salle",
    "pds-action=toggle-view",
    "pds-action=undo",
@@ -1549,11 +1085,17 @@
    "pds-action=zoom-in",
    "pds-action=zoom-out"
   ],
+  "coiffure/appointments+data/wide/fr/light": [],
   "coiffure/appointments/wide/fr/light": [],
+  "coiffure/chairs+data/wide/fr/light": [],
   "coiffure/chairs/wide/fr/light": [],
+  "coiffure/clients+data/wide/fr/light": [],
   "coiffure/clients/wide/fr/light": [],
+  "coiffure/formulas+data/wide/fr/light": [],
   "coiffure/formulas/wide/fr/light": [],
+  "coiffure/practitioners+data/wide/fr/light": [],
   "coiffure/practitioners/wide/fr/light": [],
+  "coiffure/services+data/wide/fr/light": [],
   "coiffure/services/wide/fr/light": [],
   "epicerie/categories/wide/fr/light": [
    "bqx-cat-new"
@@ -1563,6 +1105,7 @@
    "credit-ledger",
    "credit-open",
    "credit-refresh",
+   "credit-sort",
    "credit-tab",
    "credit-term-save",
    "credit-wa"
@@ -1576,32 +1119,144 @@
    "bqx-scan",
    "bqx-sel-mode",
    "bqx-view",
-   "catalog-grid"
+   "catalog-grid",
+   "page-more"
   ],
   "epicerie/promos/wide/fr/light": [
    "bpd-new",
    "bpd-starter"
   ],
+  "epicerie/returns+data.1/wide/fr/light": [],
+  "epicerie/returns+data/wide/fr/light": [],
   "epicerie/returns/wide/fr/light": [],
   "epicerie/sold/wide/fr/light": [],
   "epicerie/stock/wide/fr/light": [
+   "nav-cheques",
+   "page-more",
+   "stock-add-cat",
    "stock-add-item",
+   "stock-cat-filter",
+   "stock-new-order",
    "stock-scan-invoice",
+   "stock-status-filter",
+   "stock-subview",
    "stock-tab",
-   "stock-workspace-actions"
+   "stock-view",
+   "stock-workspace-actions",
+   "sup-cashbook",
+   "sup-new",
+   "sup-tab"
   ],
+  "epicerie/suppliers+data/wide/fr/light": [],
   "epicerie/suppliers/wide/fr/light": [],
+  "epicerie/weighed+data/wide/fr/light": [],
   "epicerie/weighed/wide/fr/light": [],
+  "fastfood/channels+data/wide/fr/light": [],
   "fastfood/channels/wide/fr/light": [],
+  "fastfood/finance+data.1/wide/fr/light": [
+   "rmw-sales-period"
+  ],
+  "fastfood/finance+data.2/wide/fr/light": [
+   "rmw-recipe-edit"
+  ],
+  "fastfood/finance+data.3/wide/fr/light": [
+   "rmw-hours-period"
+  ],
+  "fastfood/finance+data.4/wide/fr/light": [
+   "costvar-csv",
+   "costvar-item",
+   "costvar-period",
+   "costvar-scope",
+   "costvar-target",
+   "costvar-wa",
+   "page-more"
+  ],
+  "fastfood/finance+data.5/wide/fr/light": [
+   "costvar-csv",
+   "costvar-item",
+   "costvar-period",
+   "costvar-scope",
+   "costvar-target",
+   "costvar-wa",
+   "page-more"
+  ],
+  "fastfood/finance+data.6/wide/fr/light": [
+   "costvar-csv",
+   "costvar-item",
+   "costvar-period",
+   "costvar-scope",
+   "costvar-target",
+   "costvar-wa",
+   "page-more"
+  ],
+  "fastfood/finance+data/wide/fr/light": [
+   "costvar-csv",
+   "costvar-item",
+   "costvar-period",
+   "costvar-scope",
+   "costvar-target",
+   "costvar-wa",
+   "nav-expenses",
+   "nav-menu",
+   "rmw-hours-period",
+   "rmw-recipe-edit",
+   "rmw-sales-period"
+  ],
   "fastfood/finance/wide/fr/light": [
    "costvar-period",
    "costvar-retry",
-   "nav-menu"
+   "nav-menu",
+   "rmw-sales-period"
   ],
-  "fastfood/marge/wide/fr/light": [],
-  "fastfood/menu/wide/fr/light": [
+  "fastfood/kds+data/wide/fr/light": [],
+  "fastfood/marge+data.1/wide/fr/light": [
+   "charges-open",
+   "margin-charges",
+   "nav-expenses",
+   "nav-menu",
+   "nav-payroll",
+   "nav-stock"
+  ],
+  "fastfood/marge+data.2/wide/fr/light": [
+   "charges-open",
+   "margin-charges",
+   "nav-expenses",
+   "nav-menu",
+   "nav-payroll",
+   "nav-stock"
+  ],
+  "fastfood/marge+data.3/wide/fr/light": [
+   "charges-open",
+   "margin-charges",
+   "nav-expenses",
+   "nav-menu",
+   "nav-payroll",
+   "nav-stock"
+  ],
+  "fastfood/marge+data/wide/fr/light": [
+   "charges-open",
+   "margin-charges",
+   "nav-expenses",
+   "nav-menu",
+   "nav-payroll",
+   "nav-stock"
+  ],
+  "fastfood/marge/wide/fr/light": [
+   "nav-expenses"
+  ],
+  "fastfood/menu+data.1/wide/fr/light": [
    "catalog-grid",
    "mx-import",
+   "orderpro-guestpage",
+   "page-more",
+   "rmw-menu-scan",
+   "rmw-tab",
+   "rmw-tab-pick"
+  ],
+  "fastfood/menu+data.2/wide/fr/light": [
+   "catalog-grid",
+   "mx-import",
+   "page-more",
    "rmw-cat-add",
    "rmw-cat-filter",
    "rmw-group-add",
@@ -1611,19 +1266,83 @@
    "rmw-tab",
    "rmw-tab-pick"
   ],
+  "fastfood/menu+data/wide/fr/light": [
+   "catalog-grid",
+   "mp-act=delete",
+   "mp-act=edit",
+   "mp-act=new",
+   "mp-act=pause",
+   "mx-import",
+   "page-more",
+   "ps-act=delete",
+   "ps-act=edit",
+   "ps-act=pause",
+   "rmw-cat-add",
+   "rmw-cat-filter",
+   "rmw-group-add",
+   "rmw-item-add",
+   "rmw-menu-scan",
+   "rmw-nutrition-filter",
+   "rmw-nutrition-hide",
+   "rmw-prep-new",
+   "rmw-promo-new",
+   "rmw-reactivate",
+   "rmw-recipe-edit",
+   "rmw-section-actions",
+   "rmw-station-add",
+   "rmw-station-delete",
+   "rmw-station-edit",
+   "rmw-tab",
+   "rmw-tab-pick"
+  ],
+  "fastfood/menu/wide/fr/light": [
+   "catalog-grid",
+   "mp-act=new",
+   "mx-import",
+   "page-more",
+   "rmw-cat-add",
+   "rmw-cat-filter",
+   "rmw-group-add",
+   "rmw-item-add",
+   "rmw-menu-scan",
+   "rmw-nutrition-filter",
+   "rmw-prep-new",
+   "rmw-section-actions",
+   "rmw-station-add",
+   "rmw-tab",
+   "rmw-tab-pick"
+  ],
   "fastfood/stock/wide/fr/light": [
+   "nav-cheques",
+   "page-more",
+   "stock-add-cat",
    "stock-add-item",
+   "stock-cat-filter",
    "stock-day-detail",
    "stock-scan-invoice",
+   "stock-status-filter",
+   "stock-subview",
    "stock-tab",
-   "stock-workspace-actions"
+   "stock-upgrade-ultra",
+   "stock-view",
+   "stock-workspace-actions",
+   "sup-cashbook",
+   "sup-new",
+   "sup-tab",
+   "supplier-new-po"
   ],
+  "fastfood/tables+data.1/wide/fr/light": [],
+  "fastfood/tables+data.2/wide/fr/light": [],
+  "fastfood/tables+data/wide/fr/light": [],
   "fastfood/tables/wide/fr/light": [],
   "fleuriste/categories/wide/fr/light": [
    "bqx-cat-new"
   ],
+  "fleuriste/delivery+data/wide/fr/light": [],
   "fleuriste/delivery/wide/fr/light": [],
+  "fleuriste/flowerorders+data/wide/fr/light": [],
   "fleuriste/flowerorders/wide/fr/light": [],
+  "fleuriste/freshness+data/wide/fr/light": [],
   "fleuriste/freshness/wide/fr/light": [],
   "fleuriste/inventory/wide/fr/light": [
    "bqx-export",
@@ -1634,46 +1353,85 @@
    "bqx-scan",
    "bqx-sel-mode",
    "bqx-view",
-   "catalog-grid"
+   "catalog-grid",
+   "page-more"
   ],
   "fleuriste/promos/wide/fr/light": [
    "bpd-new",
    "bpd-starter"
   ],
+  "fleuriste/returns+data.1/wide/fr/light": [],
+  "fleuriste/returns+data/wide/fr/light": [],
   "fleuriste/returns/wide/fr/light": [],
   "fleuriste/sold/wide/fr/light": [],
   "fleuriste/stock/wide/fr/light": [
+   "nav-cheques",
+   "page-more",
+   "stock-add-cat",
    "stock-add-item",
+   "stock-cat-filter",
+   "stock-new-order",
    "stock-scan-invoice",
+   "stock-status-filter",
+   "stock-subview",
    "stock-tab",
-   "stock-workspace-actions"
+   "stock-view",
+   "stock-workspace-actions",
+   "sup-cashbook",
+   "sup-new",
+   "sup-tab"
   ],
   "foodtruck/finance/wide/fr/light": [
    "costvar-period",
    "costvar-retry",
-   "nav-menu"
+   "nav-menu",
+   "rmw-sales-period"
   ],
-  "foodtruck/marge/wide/fr/light": [],
+  "foodtruck/kds+data/wide/fr/light": [],
+  "foodtruck/marge/wide/fr/light": [
+   "nav-expenses"
+  ],
   "foodtruck/menu/wide/fr/light": [
    "catalog-grid",
+   "mp-act=new",
    "mx-import",
+   "page-more",
    "rmw-cat-add",
    "rmw-cat-filter",
    "rmw-group-add",
    "rmw-item-add",
    "rmw-menu-scan",
+   "rmw-nutrition-filter",
+   "rmw-prep-new",
    "rmw-section-actions",
+   "rmw-station-add",
    "rmw-tab",
    "rmw-tab-pick"
   ],
   "foodtruck/stock/wide/fr/light": [
+   "nav-cheques",
+   "page-more",
+   "stock-add-cat",
    "stock-add-item",
+   "stock-cat-filter",
    "stock-day-detail",
    "stock-scan-invoice",
+   "stock-status-filter",
+   "stock-subview",
    "stock-tab",
-   "stock-workspace-actions"
+   "stock-upgrade-ultra",
+   "stock-view",
+   "stock-workspace-actions",
+   "sup-cashbook",
+   "sup-new",
+   "sup-tab",
+   "supplier-new-po"
   ],
+  "foodtruck/tables+data.1/wide/fr/light": [],
+  "foodtruck/tables+data.2/wide/fr/light": [],
+  "foodtruck/tables+data/wide/fr/light": [],
   "foodtruck/tables/wide/fr/light": [],
+  "foodtruck/vehicle+data/wide/fr/light": [],
   "foodtruck/vehicle/wide/fr/light": [],
   "hotel/canaux/wide/fr/light": [
    "hx-direct-push"
@@ -1681,7 +1439,46 @@
   "hotel/chambres/wide/fr/light": [
    "hx-room"
   ],
-  "hotel/economat/wide/fr/light": [],
+  "hotel/clients-directory+data/wide/fr/light": [
+   "clients-directory",
+   "customer-retention",
+   "page-more"
+  ],
+  "hotel/economat+data.1/wide/fr/light": [
+   "eco-receive",
+   "eco-req-new",
+   "eco-req-open",
+   "eco-req-refresh",
+   "eco-sync",
+   "nav-points-vente",
+   "page-more"
+  ],
+  "hotel/economat+data.2/wide/fr/light": [
+   "eco-receive",
+   "eco-req-new",
+   "eco-req-open",
+   "eco-req-refresh",
+   "eco-sync",
+   "nav-points-vente",
+   "page-more"
+  ],
+  "hotel/economat+data/wide/fr/light": [
+   "eco-receive",
+   "eco-req-new",
+   "eco-req-open",
+   "eco-req-refresh",
+   "eco-sync",
+   "nav-points-vente",
+   "page-more"
+  ],
+  "hotel/economat/wide/fr/light": [
+   "eco-receive",
+   "eco-req-new",
+   "eco-req-refresh",
+   "eco-sync",
+   "nav-points-vente",
+   "page-more"
+  ],
   "hotel/folios/wide/fr/light": [
    "hx-folio",
    "hx-taxe-export"
@@ -1695,21 +1492,26 @@
    "hx-hk-done",
    "nav-equipe"
   ],
-  "hotel/points-vente/wide/fr/light": [],
+  "hotel/points-vente/wide/fr/light": [
+   "nav-economat"
+  ],
   "hotel/reception/wide/fr/light": [
    "hx-checkin",
    "hx-checkout",
    "hx-demo-folio",
    "hx-walkin",
-   "nav-chambres"
+   "nav-chambres",
+   "page-more"
   ],
   "hotel/sejours/wide/fr/light": [
-   "hx-stay"
+   "hx-stay",
+   "hx-walkin"
   ],
   "hotel/tarifs/wide/fr/light": [
    "hx-apply-ai",
    "hx-rate-cell"
   ],
+  "librairie/bookorders+data/wide/fr/light": [],
   "librairie/bookorders/wide/fr/light": [],
   "librairie/categories/wide/fr/light": [
    "bqx-cat-new"
@@ -1723,20 +1525,35 @@
    "bqx-scan",
    "bqx-sel-mode",
    "bqx-view",
-   "catalog-grid"
+   "catalog-grid",
+   "page-more"
   ],
   "librairie/promos/wide/fr/light": [
    "bpd-new",
    "bpd-starter"
   ],
+  "librairie/returns+data.1/wide/fr/light": [],
+  "librairie/returns+data/wide/fr/light": [],
   "librairie/returns/wide/fr/light": [],
+  "librairie/schoollists+data/wide/fr/light": [],
   "librairie/schoollists/wide/fr/light": [],
   "librairie/sold/wide/fr/light": [],
   "librairie/stock/wide/fr/light": [
+   "nav-cheques",
+   "page-more",
+   "stock-add-cat",
    "stock-add-item",
+   "stock-cat-filter",
+   "stock-new-order",
    "stock-scan-invoice",
+   "stock-status-filter",
+   "stock-subview",
    "stock-tab",
-   "stock-workspace-actions"
+   "stock-view",
+   "stock-workspace-actions",
+   "sup-cashbook",
+   "sup-new",
+   "sup-tab"
   ],
   "maison/categories/wide/fr/light": [
    "bqx-cat-new"
@@ -1752,11 +1569,32 @@
    "bqx-templates",
    "bqx-view",
    "catalog-grid",
-   "nav-stock-movements"
+   "nav-stock-movements",
+   "page-more"
+  ],
+  "maison/promos+data/wide/fr/light": [
+   "bpd-delete",
+   "bpd-edit",
+   "bpd-filter",
+   "bpd-new",
+   "bpd-starter",
+   "bpd-toggle"
   ],
   "maison/promos/wide/fr/light": [
    "bpd-new",
    "bpd-starter"
+  ],
+  "maison/returns+data.1/wide/fr/light": [
+   "credit-adjust",
+   "credit-cancel",
+   "ret-policy-save",
+   "returns-refresh"
+  ],
+  "maison/returns+data/wide/fr/light": [
+   "credit-adjust",
+   "credit-cancel",
+   "ret-policy-save",
+   "returns-refresh"
   ],
   "maison/returns/wide/fr/light": [
    "ret-policy-save",
@@ -1764,29 +1602,133 @@
   ],
   "maison/sold/wide/fr/light": [],
   "maison/stock/wide/fr/light": [
+   "nav-cheques",
+   "page-more",
+   "stock-add-cat",
    "stock-add-item",
+   "stock-cat-filter",
+   "stock-new-order",
    "stock-scan-invoice",
+   "stock-status-filter",
+   "stock-subview",
    "stock-tab",
-   "stock-workspace-actions"
+   "stock-view",
+   "stock-workspace-actions",
+   "sup-cashbook",
+   "sup-new",
+   "sup-tab"
+  ],
+  "newhotel/canaux+data.1/wide/fr/light": [
+   "hx-cb-connect",
+   "hx-channel-delete",
+   "hx-channel-guide",
+   "hx-channel-status",
+   "hx-channel-sync"
+  ],
+  "newhotel/canaux+data.2/wide/fr/light": [
+   "hx-cb-connect",
+   "hx-channel-delete",
+   "hx-channel-guide",
+   "hx-channel-status",
+   "hx-channel-sync"
+  ],
+  "newhotel/canaux+data/wide/fr/light": [
+   "hx-cb-connect",
+   "hx-channel-delete",
+   "hx-channel-guide",
+   "hx-channel-status",
+   "hx-channel-sync"
   ],
   "newhotel/canaux/wide/fr/light": [
    "hx-cb-connect",
    "hx-channel-guide",
    "hx-channel-sync"
   ],
-  "newhotel/chambres/wide/fr/light": [
+  "newhotel/chambres+data/wide/fr/light": [
+   "hx-cb-rate-step",
+   "hx-commercial",
+   "hx-floor-edit",
+   "hx-floors",
+   "hx-hk-done",
+   "hx-kpi-toggle",
+   "hx-room",
    "hx-room-add",
-   "hx-room-types"
+   "hx-room-add-floor",
+   "hx-room-edit",
+   "hx-room-filters-open",
+   "hx-room-floor",
+   "hx-room-select-toggle",
+   "hx-room-status",
+   "hx-room-type-edit",
+   "hx-room-type-new",
+   "hx-room-types",
+   "hx-views-manage-open",
+   "nav-chambres",
+   "nav-menage",
+   "nav-tarifs",
+   "page-more"
+  ],
+  "newhotel/chambres/wide/fr/light": [
+   "hx-floors",
+   "hx-room-add",
+   "hx-room-select-toggle",
+   "hx-room-types",
+   "hx-views-manage-open",
+   "page-more"
+  ],
+  "newhotel/economat+data.1/wide/fr/light": [
+   "eco-receive",
+   "eco-req-new",
+   "eco-req-open",
+   "eco-req-refresh",
+   "eco-sync",
+   "nav-points-vente",
+   "page-more"
+  ],
+  "newhotel/economat+data.2/wide/fr/light": [
+   "eco-receive",
+   "eco-req-new",
+   "eco-req-open",
+   "eco-req-refresh",
+   "eco-sync",
+   "nav-points-vente",
+   "page-more"
+  ],
+  "newhotel/economat+data/wide/fr/light": [
+   "eco-receive",
+   "eco-req-new",
+   "eco-req-open",
+   "eco-req-refresh",
+   "eco-sync",
+   "nav-points-vente",
+   "page-more"
   ],
   "newhotel/economat/wide/fr/light": [
    "eco-receive",
    "eco-req-new",
    "eco-req-refresh",
    "eco-sync",
-   "nav-points-vente"
+   "nav-points-vente",
+   "page-more"
+  ],
+  "newhotel/folios+data.1/wide/fr/light": [
+   "hx-dossier",
+   "hx-folio"
+  ],
+  "newhotel/folios+data/wide/fr/light": [
+   "hx-dossier",
+   "hx-folio"
   ],
   "newhotel/folios/wide/fr/light": [
    "nav-reception"
+  ],
+  "newhotel/hotelintel+data/wide/fr/light": [
+   "hx-econ-add-terminal",
+   "hx-econ-add-unit",
+   "hx-econ-refresh",
+   "hx-econ-remove-terminal",
+   "hx-econ-save",
+   "hx-econ-shift"
   ],
   "newhotel/hotelintel/wide/fr/light": [
    "hx-econ-add-terminal",
@@ -1794,10 +1736,33 @@
    "hx-econ-refresh",
    "hx-econ-save"
   ],
-  "newhotel/menage/wide/fr/light": [
+  "newhotel/menage+data/wide/fr/light": [
+   "hx-cb-rate-step",
+   "hx-commercial",
+   "hx-hk-done",
+   "hx-room-type-edit",
+   "hx-room-type-new",
    "nav-chambres",
    "nav-menage",
    "nav-tarifs"
+  ],
+  "newhotel/menage/wide/fr/light": [
+   "hx-cb-rate-step",
+   "hx-commercial",
+   "hx-room-type-edit",
+   "hx-room-type-new",
+   "nav-chambres",
+   "nav-menage",
+   "nav-tarifs"
+  ],
+  "newhotel/points-vente+data/wide/fr/light": [
+   "hx-econ-add-terminal",
+   "hx-econ-add-unit",
+   "hx-econ-refresh",
+   "hx-econ-remove-terminal",
+   "hx-econ-save",
+   "hx-outlet-menu",
+   "nav-economat"
   ],
   "newhotel/points-vente/wide/fr/light": [
    "hx-econ-add-terminal",
@@ -1806,13 +1771,60 @@
    "hx-econ-save",
    "nav-economat"
   ],
+  "newhotel/reception+data.1/wide/fr/light": [
+   "hx-commercial",
+   "hx-daily-apply",
+   "hx-daily-refresh",
+   "hx-group-new",
+   "hx-monthly-closing",
+   "hx-stay-checkin",
+   "hx-stay-edit",
+   "hx-stay-new",
+   "hx-stay-noshow",
+   "page-more"
+  ],
+  "newhotel/reception+data/wide/fr/light": [
+   "hx-commercial",
+   "hx-daily-apply",
+   "hx-daily-refresh",
+   "hx-group-new",
+   "hx-monthly-closing",
+   "hx-stay-checkin",
+   "hx-stay-edit",
+   "hx-stay-new",
+   "hx-stay-noshow",
+   "page-more"
+  ],
   "newhotel/reception/wide/fr/light": [
    "hx-commercial",
    "hx-daily-apply",
    "hx-daily-refresh",
    "hx-group-new",
    "hx-monthly-closing",
-   "hx-stay-new"
+   "hx-stay-new",
+   "page-more"
+  ],
+  "newhotel/reservations+data.1/wide/fr/light": [
+   "page-more"
+  ],
+  "newhotel/reservations+data.2/wide/fr/light": [
+   "page-more"
+  ],
+  "newhotel/reservations+data.3/wide/fr/light": [
+   "page-more"
+  ],
+  "newhotel/reservations+data/wide/fr/light": [
+   "page-more"
+  ],
+  "newhotel/sejours+data/wide/fr/light": [
+   "hx-dispo",
+   "hx-group-new",
+   "hx-stay-edit",
+   "hx-stay-new",
+   "hx-tape-next",
+   "hx-tape-prev",
+   "hx-tape-today",
+   "page-more"
   ],
   "newhotel/sejours/wide/fr/light": [
    "hx-dispo",
@@ -1821,20 +1833,38 @@
    "hx-stay-new",
    "hx-tape-next",
    "hx-tape-prev",
-   "hx-tape-today"
+   "hx-tape-today",
+   "page-more"
+  ],
+  "newhotel/tarifs+data/wide/fr/light": [
+   "hx-cb-rate-step",
+   "hx-commercial",
+   "hx-hk-done",
+   "hx-room-type-edit",
+   "hx-room-type-new",
+   "nav-chambres",
+   "nav-menage",
+   "nav-tarifs"
   ],
   "newhotel/tarifs/wide/fr/light": [
    "hx-cb-rate-step",
    "hx-commercial",
    "hx-room-type-edit",
-   "hx-room-type-new"
+   "hx-room-type-new",
+   "nav-chambres",
+   "nav-menage",
+   "nav-tarifs"
   ],
   "pharmacie/categories/wide/fr/light": [
    "bqx-cat-new"
   ],
+  "pharmacie/drugs+data/wide/fr/light": [],
   "pharmacie/drugs/wide/fr/light": [],
+  "pharmacie/duty+data/wide/fr/light": [],
   "pharmacie/duty/wide/fr/light": [],
+  "pharmacie/expiries+data/wide/fr/light": [],
   "pharmacie/expiries/wide/fr/light": [],
+  "pharmacie/insurers+data/wide/fr/light": [],
   "pharmacie/insurers/wide/fr/light": [],
   "pharmacie/inventory/wide/fr/light": [
    "bqx-export",
@@ -1845,54 +1875,174 @@
    "bqx-scan",
    "bqx-sel-mode",
    "bqx-view",
-   "catalog-grid"
+   "catalog-grid",
+   "page-more"
   ],
+  "pharmacie/payers+data/wide/fr/light": [],
   "pharmacie/payers/wide/fr/light": [],
+  "pharmacie/prescriptions+data/wide/fr/light": [],
   "pharmacie/prescriptions/wide/fr/light": [],
   "pharmacie/promos/wide/fr/light": [
    "bpd-new",
    "bpd-starter"
   ],
+  "pharmacie/returns+data.1/wide/fr/light": [],
+  "pharmacie/returns+data/wide/fr/light": [],
   "pharmacie/returns/wide/fr/light": [],
   "pharmacie/sold/wide/fr/light": [],
   "pharmacie/stock/wide/fr/light": [
+   "nav-cheques",
+   "page-more",
+   "stock-add-cat",
    "stock-add-item",
+   "stock-cat-filter",
+   "stock-new-order",
    "stock-scan-invoice",
+   "stock-status-filter",
+   "stock-subview",
    "stock-tab",
-   "stock-workspace-actions"
+   "stock-view",
+   "stock-workspace-actions",
+   "sup-cashbook",
+   "sup-new",
+   "sup-tab"
   ],
+  "pizzeria/delivery+data/wide/fr/light": [],
   "pizzeria/delivery/wide/fr/light": [],
   "pizzeria/finance/wide/fr/light": [
    "costvar-period",
    "costvar-retry",
-   "nav-menu"
+   "nav-menu",
+   "rmw-sales-period"
   ],
-  "pizzeria/marge/wide/fr/light": [],
-  "pizzeria/menu/wide/fr/light": [
+  "pizzeria/kds+data/wide/fr/light": [],
+  "pizzeria/marge+data.1/wide/fr/light": [
+   "charges-open",
+   "margin-charges",
+   "nav-expenses",
+   "nav-menu",
+   "nav-payroll",
+   "nav-stock"
+  ],
+  "pizzeria/marge+data.2/wide/fr/light": [
+   "charges-open",
+   "margin-charges",
+   "nav-expenses",
+   "nav-menu",
+   "nav-payroll",
+   "nav-stock"
+  ],
+  "pizzeria/marge+data.3/wide/fr/light": [
+   "charges-open",
+   "margin-charges",
+   "nav-expenses",
+   "nav-menu",
+   "nav-payroll",
+   "nav-stock"
+  ],
+  "pizzeria/marge+data/wide/fr/light": [
+   "charges-open",
+   "margin-charges",
+   "nav-expenses",
+   "nav-menu",
+   "nav-payroll",
+   "nav-stock"
+  ],
+  "pizzeria/marge/wide/fr/light": [
+   "nav-expenses"
+  ],
+  "pizzeria/menu+data.1/wide/fr/light": [
    "catalog-grid",
    "mx-import",
+   "orderpro-guestpage",
+   "page-more",
+   "rmw-menu-scan",
+   "rmw-tab",
+   "rmw-tab-pick"
+  ],
+  "pizzeria/menu+data.2/wide/fr/light": [
+   "catalog-grid",
+   "mx-import",
+   "page-more",
+   "rmw-caisse-save",
+   "rmw-menu-scan",
+   "rmw-tab",
+   "rmw-tab-pick"
+  ],
+  "pizzeria/menu+data/wide/fr/light": [
+   "catalog-grid",
+   "mp-act=delete",
+   "mp-act=edit",
+   "mp-act=new",
+   "mp-act=pause",
+   "mx-import",
+   "page-more",
+   "ps-act=delete",
+   "ps-act=edit",
+   "ps-act=pause",
    "rmw-cat-add",
    "rmw-cat-filter",
    "rmw-group-add",
    "rmw-item-add",
    "rmw-menu-scan",
+   "rmw-nutrition-filter",
+   "rmw-nutrition-hide",
+   "rmw-prep-new",
+   "rmw-promo-new",
+   "rmw-reactivate",
+   "rmw-recipe-edit",
    "rmw-section-actions",
+   "rmw-station-add",
+   "rmw-station-delete",
+   "rmw-station-edit",
+   "rmw-tab",
+   "rmw-tab-pick"
+  ],
+  "pizzeria/menu/wide/fr/light": [
+   "catalog-grid",
+   "mp-act=new",
+   "mx-import",
+   "page-more",
+   "rmw-cat-add",
+   "rmw-cat-filter",
+   "rmw-group-add",
+   "rmw-item-add",
+   "rmw-menu-scan",
+   "rmw-nutrition-filter",
+   "rmw-prep-new",
+   "rmw-section-actions",
+   "rmw-station-add",
    "rmw-tab",
    "rmw-tab-pick"
   ],
   "pizzeria/stock/wide/fr/light": [
+   "nav-cheques",
+   "page-more",
+   "stock-add-cat",
    "stock-add-item",
+   "stock-cat-filter",
    "stock-day-detail",
    "stock-scan-invoice",
+   "stock-status-filter",
+   "stock-subview",
    "stock-tab",
-   "stock-workspace-actions"
+   "stock-upgrade-ultra",
+   "stock-view",
+   "stock-workspace-actions",
+   "sup-cashbook",
+   "sup-new",
+   "sup-tab",
+   "supplier-new-po"
   ],
   "pizzeria/tables/wide/fr/light": [
+   "page-more",
    "pds-action=add-el",
+   "pds-action=add-server",
    "pds-action=add-shape",
    "pds-action=add-table-default",
    "pds-action=add-zone",
    "pds-action=ambiance",
+   "pds-action=clear-assign",
    "pds-action=delete-zone",
    "pds-action=export",
    "pds-action=open-wizard",
@@ -1901,6 +2051,8 @@
    "pds-action=rename-zone",
    "pds-action=renumber",
    "pds-action=reset",
+   "pds-action=rotate-configure",
+   "pds-action=rotate-now",
    "pds-action=scan-salle",
    "pds-action=toggle-view",
    "pds-action=undo",
@@ -1912,56 +2064,129 @@
    "pds-action=zoom-in",
    "pds-action=zoom-out"
   ],
+  "pressing/pressing-delivery+data.1/wide/fr/light": [],
+  "pressing/pressing-delivery+data.2/wide/fr/light": [],
+  "pressing/pressing-delivery+data/wide/fr/light": [],
   "pressing/pressing-delivery/wide/fr/light": [],
+  "pressing/pressing-orders+data/wide/fr/light": [],
   "pressing/pressing-orders/wide/fr/light": [],
+  "pressing/pressing-pickup+data/wide/fr/light": [],
   "pressing/pressing-pickup/wide/fr/light": [],
+  "pressing/pressing-quality+data/wide/fr/light": [],
   "pressing/pressing-quality/wide/fr/light": [],
+  "pressing/pressing-services+data.1/wide/fr/light": [],
+  "pressing/pressing-services+data.2/wide/fr/light": [],
+  "pressing/pressing-services+data.3/wide/fr/light": [],
+  "pressing/pressing-services+data/wide/fr/light": [],
   "pressing/pressing-services/wide/fr/light": [],
+  "pressing/pressing-workshop+data/wide/fr/light": [],
   "pressing/pressing-workshop/wide/fr/light": [],
   "pressing/stock/wide/fr/light": [
+   "nav-cheques",
+   "page-more",
+   "stock-add-cat",
    "stock-add-item",
+   "stock-cat-filter",
+   "stock-new-order",
    "stock-scan-invoice",
+   "stock-status-filter",
+   "stock-subview",
    "stock-tab",
-   "stock-workspace-actions"
+   "stock-view",
+   "stock-workspace-actions",
+   "sup-cashbook",
+   "sup-new",
+   "sup-tab"
   ],
+  "spa/appointments+data/wide/fr/light": [],
   "spa/appointments/wide/fr/light": [],
+  "spa/clients+data/wide/fr/light": [],
   "spa/clients/wide/fr/light": [],
+  "spa/packages+data/wide/fr/light": [],
+  "spa/practitioners+data/wide/fr/light": [],
   "spa/practitioners/wide/fr/light": [],
+  "spa/products+data/wide/fr/light": [],
+  "spa/reservations+data.1/wide/fr/light": [
+   "page-more"
+  ],
+  "spa/reservations+data.2/wide/fr/light": [
+   "page-more"
+  ],
+  "spa/reservations+data.3/wide/fr/light": [
+   "page-more"
+  ],
+  "spa/reservations+data/wide/fr/light": [
+   "page-more"
+  ],
+  "spa/services+data/wide/fr/light": [],
   "spa/services/wide/fr/light": [],
+  "sport/appointments+data/wide/fr/light": [],
   "sport/appointments/wide/fr/light": [],
+  "sport/checkins+data/wide/fr/light": [],
   "sport/checkins/wide/fr/light": [],
+  "sport/clients+data/wide/fr/light": [],
   "sport/clients/wide/fr/light": [],
+  "sport/practitioners+data/wide/fr/light": [],
   "sport/practitioners/wide/fr/light": [],
+  "sport/renewals+data/wide/fr/light": [],
   "sport/renewals/wide/fr/light": [],
+  "sport/services+data/wide/fr/light": [],
   "sport/services/wide/fr/light": [],
+  "sport/shop+data/wide/fr/light": [],
   "sport/shop/wide/fr/light": [],
+  "traiteur/deposits+data/wide/fr/light": [],
   "traiteur/deposits/wide/fr/light": [],
   "traiteur/finance/wide/fr/light": [
    "costvar-period",
    "costvar-retry",
-   "nav-menu"
+   "nav-menu",
+   "rmw-sales-period"
   ],
-  "traiteur/marge/wide/fr/light": [],
+  "traiteur/kds+data/wide/fr/light": [],
+  "traiteur/marge/wide/fr/light": [
+   "nav-expenses"
+  ],
   "traiteur/menu/wide/fr/light": [
    "catalog-grid",
+   "mp-act=new",
    "mx-import",
+   "page-more",
    "rmw-cat-add",
    "rmw-cat-filter",
    "rmw-group-add",
    "rmw-item-add",
    "rmw-menu-scan",
+   "rmw-nutrition-filter",
+   "rmw-prep-new",
    "rmw-section-actions",
+   "rmw-station-add",
    "rmw-tab",
    "rmw-tab-pick"
   ],
+  "traiteur/quotes+data/wide/fr/light": [],
   "traiteur/quotes/wide/fr/light": [],
   "traiteur/stock/wide/fr/light": [
+   "nav-cheques",
+   "page-more",
+   "stock-add-cat",
    "stock-add-item",
+   "stock-cat-filter",
    "stock-day-detail",
    "stock-scan-invoice",
+   "stock-status-filter",
+   "stock-subview",
    "stock-tab",
-   "stock-workspace-actions"
+   "stock-upgrade-ultra",
+   "stock-view",
+   "stock-workspace-actions",
+   "sup-cashbook",
+   "sup-new",
+   "sup-tab",
+   "supplier-new-po"
   ],
+  "traiteur/tables+data.1/wide/fr/light": [],
+  "traiteur/tables+data.2/wide/fr/light": [],
+  "traiteur/tables+data/wide/fr/light": [],
   "traiteur/tables/wide/fr/light": []
  }
 }

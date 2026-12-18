@@ -2245,17 +2245,17 @@
   const stockUrls = [
     'assets/stock/import.js?v=3',
     'assets/stock/movements.js?v=3',
-    'assets/stock/overview.js?v=4',
-    'assets/stock/alerts.js?v=8',
-    'assets/stock/loss.js?v=5',
-    'assets/stock/counts.js?v=13',
-    'assets/stock/purchasing.js?v=19',
+    'assets/stock/overview.js?v=5',
+    'assets/stock/alerts.js?v=9',
+    'assets/stock/loss.js?v=6',
+    'assets/stock/counts.js?v=14',
+    'assets/stock/purchasing.js?v=20',
     'assets/stock/intake.js?v=24',
     'assets/stock/photo.js?v=2',
-    'assets/stock/sourcing.js?v=9',
+    'assets/stock/sourcing.js?v=10',
     'assets/stock/catalog.js?v=14',
-    'assets/stock/suppliers.js?v=7',
-    'assets/stock/forecast.js?v=2',
+    'assets/stock/suppliers.js?v=8',
+    'assets/stock/forecast.js?v=3',
   ];
   const stockLoads = new Map();
   function loadStockParts() {

@@ -471,11 +471,11 @@
     if (nav === 'pressing-services') requestAnimationFrame(function () {
       var editor = document.querySelector('[data-pce-host]');
       if (editor && window.KiwiPressingCatalog) KiwiPressingCatalog.mountEditor(editor);
-      if (editor) import('./pressing-b2b-card.js?v=4').then(function (m) { return m.mount(editor); }).catch(function () {});   // remise B2B du commerçant
+      if (editor) import('./pressing-b2b-card.js?v=5').then(function (m) { return m.mount(editor); }).catch(function () {});   // remise B2B du commerçant
     });
     if (nav === 'pressing-delivery') requestAnimationFrame(function () {
       var rh = document.querySelector('[data-prd-host]');
-      if (rh) import('./pressing-rounds.js?v=2').then(function (m) { m.mount(rh, { lang: lang, readyOrders: function () { return summary().orders.filter(function (o) { return !isCancelled(o) && effStatus(o) === 'pret'; }).map(function (o) { return { id: o.id, ref: o.id, name: (o.customer && o.customer.name) || '', phone: (o.customer && o.customer.phone) || '' }; }); } }); }).catch(function () {});
+      if (rh) import('./pressing-rounds.js?v=3').then(function (m) { m.mount(rh, { lang: lang, readyOrders: function () { return summary().orders.filter(function (o) { return !isCancelled(o) && effStatus(o) === 'pret'; }).map(function (o) { return { id: o.id, ref: o.id, name: (o.customer && o.customer.name) || '', phone: (o.customer && o.customer.phone) || '' }; }); } }); }).catch(function () {});
     });
   }
   /* Une relecture périodique ne doit pas reconstruire l'éditeur de tarifs sous

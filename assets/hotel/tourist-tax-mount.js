@@ -11,7 +11,7 @@
   document.__hxTaxMount = true;
   const real = () => { try { return !!(window.KiwiEnv && window.KiwiEnv.isReal && window.KiwiEnv.isReal()); } catch (_) { return false; } };
   let loading = null;
-  const load = () => (loading = loading || import('./tourist-tax-card.js?v=1'));
+  const load = () => (loading = loading || import('./tourist-tax-card.js?v=2'));
   function place() {
     if (!real()) return;
     document.querySelectorAll('.hx-page > .hx-audit').forEach((audit) => {

@@ -1,9 +1,9 @@
-import {} from './team/styles.js?v=6';
+import {} from './team/styles.js?v=7';
 import {} from './team/access-rules.js?v=11';
 import {} from './team/member-state.js?v=20';
 import {} from './team/venue-scope.js?v=6';
 import {} from './team/invitations.js?v=9';
-import {} from './team/roster-list.js?v=9';
+import {} from './team/roster-list.js?v=10';
 /* ═══════════════════════════════════════════════════════════════════════════
  * Kiwi · ÉQUIPE — team & profile management (full-page surface)
  *

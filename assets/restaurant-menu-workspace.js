@@ -267,7 +267,7 @@
      Rien du tout si l’opérateur a coupé la nutrition pour ce commerçant. */
   function nutritionCardPill(x){if(!menuNutritionFeature())return'';const [cls,label]=nutritionStatus(x);const kcal=x.nutritionComplete===true&&x.nutrition&&Number.isFinite(+x.nutrition.kcal)?Math.round(+x.nutrition.kcal):null;const text=kcal!=null?`${kcal} kcal`:ui('nutritionShort');return ` · <span title="${esc(label)}">${esc(text)}</span>`;}
   /* La barre de recherche des longues listes (assets/find-bar.mjs, 27 nov. 2026) : un plat par son nom ou sa section. */
-  const findText=x=>{const c=D().cats.find(k=>k.id===x.catId);return t(x.name)+' '+(c?t(c.name):'');},findSlot=(k,n)=>{import('/assets/find-bar.mjs?v=1').catch(()=>{});return n>6?`<div class="kpg-toolbar rmw-find" data-find="${k}" data-find-ph="${esc(ui('findDishes',{n}))}"></div>`:'';};
+  const findText=x=>{const c=D().cats.find(k=>k.id===x.catId);return t(x.name)+' '+(c?t(c.name):'');},findSlot=(k,n)=>{import('/assets/find-bar.mjs?v=2').catch(()=>{});return n>6?`<div class="kpg-toolbar rmw-find" data-find="${k}" data-find-ph="${esc(ui('findDishes',{n}))}"></div>`:'';};
   /* Un plat, sa section et son nombre d'ingrédients : la première case des tableaux Recettes et Nutrition. */
   const dishCell=(x,facts)=>`<td><b>${esc(t(x.name))}</b>${facts.filter(Boolean).length?`<small>${facts.filter(Boolean).map(esc).join(' · ')}</small>`:''}</td>`;
   const dishTable=(cols,rows)=>`<table class="st-table kpg-rows rmw-dishes"><thead><tr>${cols.map(([l,n])=>`<th${n?' class="n"':''}>${l?esc(l):`<span class="kpg-sr">${esc(ui('viewAndEdit'))}</span>`}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;

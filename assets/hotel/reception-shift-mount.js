@@ -11,7 +11,7 @@
   if (typeof document === 'undefined' || document.__hxShiftMount) return;
   document.__hxShiftMount = true;
   let loading = null;
-  const load = () => (loading = loading || import('./reception-shift.js?v=3'));
+  const load = () => (loading = loading || import('./reception-shift.js?v=4'));
   function place() {
     document.querySelectorAll('.hx-page > .hx-audit').forEach((audit) => {
       const pageEl = audit.parentElement;

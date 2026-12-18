@@ -21,24 +21,24 @@
       'assets/hotel/room-board.js?v=6',
       'assets/hotel/folio-actions.js?v=4',
       'assets/hotel/rate-actions.js?v=6',
-      'assets/hotel-rates.js?v=1',
-      'assets/hotel-folio.js?v=14',
-      'assets/hotel-channels.js?v=10',
-      'assets/hotel/views.js?v=16',
-      'assets/hotel/forecast.js?v=1',
+      'assets/hotel-rates.js?v=2',
+      'assets/hotel-folio.js?v=15',
+      'assets/hotel-channels.js?v=11',
+      'assets/hotel/views.js?v=17',
+      'assets/hotel/forecast.js?v=2',
       'assets/hotel/rack-toolbar.js?v=1',
       'assets/hotel/head-actions.js?v=1',
       'assets/hotel/demo-cards.js?v=1',
       'assets/hotel/page-actions.js?v=1',
-      'assets/hotel/editors.js?v=27',
-      'assets/hotel/rack-sheet.js?v=1',
-      'assets/hotel/journal-list.js?v=1',
-      'assets/hotel/reception-shift-mount.js?v=3',
-      'assets/hotel/tourist-tax-mount.js?v=1',
-      'assets/hotel-paper.js?v=3',
+      'assets/hotel/editors.js?v=28',
+      'assets/hotel/rack-sheet.js?v=2',
+      'assets/hotel/journal-list.js?v=2',
+      'assets/hotel/reception-shift-mount.js?v=4',
+      'assets/hotel/tourist-tax-mount.js?v=2',
+      'assets/hotel-paper.js?v=4',
     ] },
-    groups: { dependencies: ['hotel'], scripts: ['assets/hotel/groups.js?v=11'] },
-    economat: { dependencies: ['hotel'], scripts: ['assets/hotel-economat.js?v=68'] },
+    groups: { dependencies: ['hotel'], scripts: ['assets/hotel/groups.js?v=12'] },
+    economat: { dependencies: ['hotel'], scripts: ['assets/hotel-economat.js?v=69'] },
     /* « Ouvrir la caisse » on the PIN lock: the store picker and the opening ticket. */
     lock: { dependencies: [], scripts: ['assets/lock-till.js?v=3'] },
     /* Paramètres → « Annuaire Kiwi »: the opt-in sheet, fetched on first open. */
@@ -46,7 +46,7 @@
     /* « Dépenses » (interrupteur par commerçant) : un module ES, ouvert au premier clic. */
     expenses: { dependencies: [], scripts: ['assets/expenses/index.js?v=23'], module: true },
     /* « Marge réelle » (restaurant, café) : la cascade CA → résultat net, au premier clic. */
-    marge: { dependencies: [], scripts: ['assets/marge-reelle.js?v=2'] },
+    marge: { dependencies: [], scripts: ['assets/marge-reelle.js?v=3'] },
     /* Intégrations → Glovo : le panneau du patron (adresses, carte, fermeture), au premier clic. */
     glovo: { dependencies: [], scripts: ['assets/channel-glovo.js?v=1'] },
     /* Programme de fidélité → « Carte Wallet » : la section se pose dans la fenêtre ouverte. */
@@ -57,9 +57,9 @@
     goto: { dependencies: [], scripts: ['assets/shortcuts-goto.js?v=3'] },
     /* Cuisine › la vraie file en lecture seule pour un vrai restaurant (la démo garde son tableau). */
     /* Réservations › acompte reçu et confirmation WhatsApp : attend la page et ne touche à rien avant. */
-    reservationsDeposit: { dependencies: [], scripts: ['assets/reservations-deposit.js?v=6'] },
+    reservationsDeposit: { dependencies: [], scripts: ['assets/reservations-deposit.js?v=7'] },
     kitchenLive: { dependencies: [], scripts: ['assets/kitchen-live.js?v=5'] },
-    dayShare: { dependencies: [], scripts: ['assets/day-report-share.js?v=1'] },
+    dayShare: { dependencies: [], scripts: ['assets/day-report-share.js?v=2'] },
     kpiDrill: { dependencies: [], scripts: ['assets/kpi-drill.js?v=2'] },
     /* PIN 0505 on the demo gate: the keynote-style preview, fetched only when asked for. */
     tease: { dependencies: [], scripts: ['assets/marketing-suite-tease.js?v=2'] },

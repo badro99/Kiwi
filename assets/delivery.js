@@ -639,7 +639,7 @@
     function paintAll() { paintProducts(); paintFormulas(); paintChoices(); }
     paintAll();
     /* La barre de recherche (assets/find-bar.mjs) se pose d'elle-même. */
-    if (q('[data-find]')) import('/assets/find-bar.mjs?v=1').catch(() => {});
+    if (q('[data-find]')) import('/assets/find-bar.mjs?v=2').catch(() => {});
     root.addEventListener('input', (e) => {
       const lab = e.target.closest && e.target.closest('.kdl-money');
       if (lab) lab.classList.toggle('is-empty', num(e.target.value) == null);

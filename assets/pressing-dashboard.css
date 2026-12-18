@@ -90,16 +90,6 @@
 .pxd-callout b { display: block; color: var(--ink); font-size: 12px; }
 .pxd-callout span { display: block; margin-top: 3px; color: var(--n-500); font-size: 11px; line-height: 1.4; }
 
-.pxd-page-grid { display: grid; gap: 14px; }
-.pxd-page-grid.two { grid-template-columns: repeat(2,minmax(0,1fr)); }
-.pxd-page-card { padding: 18px; border: 1px solid var(--n-200); border-radius: 18px; background: var(--surface); box-shadow: var(--elev-1); }
-.pxd-page-card h3 { margin: 0 0 5px; color: var(--ink); font-size: 15px; }
-.pxd-page-card > p { margin: 0 0 14px; color: var(--n-500); font-size: 12px; }
-.pxd-checks { display: grid; gap: 8px; }
-.pxd-check { padding: 11px 12px; border: 1px solid var(--n-200); border-radius: 12px; background: var(--paper-soft); display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--ink); font-size: 12px; }
-.pxd-check small { color: var(--n-500); }
-.pxd-page-action { padding: 4px 18px 18px; display: flex; justify-content: flex-end; }
-
 @media (max-width: 1180px) {
   .pxd-kpis { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .pxd-grid { grid-template-columns: 1fr; }
@@ -116,7 +106,7 @@
   .pxd-kpi:last-child { grid-column: 1/-1; }
   .pxd-flow { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .pxd-stage + .pxd-stage::before { display: none; }
-  .pxd-stack.side, .pxd-page-grid.two { grid-template-columns: 1fr; }
+  .pxd-stack.side { grid-template-columns: 1fr; }
   .pxd-order { grid-template-columns: 72px minmax(0,1fr); padding: 9px 0; }
   .pxd-garments { grid-column: 2; grid-row: 1; justify-self: end; }
   .pxd-order-main { grid-column: 1/-1; }
@@ -133,14 +123,12 @@
 
 html[data-theme="dark"] .pxd-kpi,
 html[data-theme="dark"] .pxd-card,
-html[data-theme="dark"] .pxd-page-card,
 html[data-theme="dark"] .pxd-btn:not(.primary) {
   background: rgba(255, 255, 255, 0.04);
   border-color: rgba(255, 255, 255, 0.08);
 }
 html[data-theme="dark"] .pxd-stage,
-html[data-theme="dark"] .pxd-action,
-html[data-theme="dark"] .pxd-check {
+html[data-theme="dark"] .pxd-action {
   background: rgba(255, 255, 255, 0.035);
   border-color: rgba(255, 255, 255, 0.08);
 }

@@ -148,6 +148,17 @@ with its selector. Zero is the floor, not the goal: open the photo and look.
 Text cut off, a label on three lines, a lonely button, a hole in the layout or
 a word that looks like a button are faults the checker cannot see.
 
+Three more things it checks:
+
+- **Space between cards:** 16 px, always. Two margins that add up to 32 fail.
+- **Arabic numbers:** a phone, an e-mail or a serial number goes in
+  `<span class="kpg-ltr">`, otherwise `06 12 34 56 78` reads backwards.
+- **Pages no one checks:** every `nav-*` destination must be opened by the
+  checker, or listed in `NOT_A_PAGE` with the reason. A new page cannot hide.
+
+The record in `tools/page-template-baseline.json` has been at zero since
+19 December 2026. Never add a fault to it.
+
 ## A new page, or a new kind of block
 
 Start from the parts above. If the template truly has no answer, add the part

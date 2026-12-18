@@ -181,8 +181,8 @@
 
   /* Demandes des services : assets/hotel-economat-requests.js (+ .css),
    * chargé à la première visite de l'Économat plutôt que par la coquille. */
-  var REQUESTS_JS = 'assets/hotel-economat-requests.js?v=50';
-  var REQUESTS_CSS = 'assets/hotel-economat-requests.css?v=4';
+  var REQUESTS_JS = 'assets/hotel-economat-requests.js?v=51';
+  var REQUESTS_CSS = 'assets/hotel-economat-requests.css?v=5';
   var requestsLoading = null;
   function loadRequests() {
     if (window.KiwiEconomatRequests) return Promise.resolve();
