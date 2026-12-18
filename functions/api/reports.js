@@ -2,7 +2,7 @@
 // toutes les boutiques du compte.
 //
 //   ?merchant=<boutique ouverte>        la boutique du tableau de bord (obligatoire)
-//   &report=summary|products|categories|staff|payments|heatmap|channels|vat|customers|sites|formulas
+//   &report=summary|products|categories|staff|payments|heatmap|channels|vat|customers|sites|formulas|kitchen
 //   &site=<slug>|all                    une autre boutique DU MÊME COMPTE, ou toutes
 //   &preset=aujourdhui|hier|septJours|trenteJours|moisDernier|trimestre|annee
 //   &from=YYYY-MM-DD&to=YYYY-MM-DD      une plage choisie (journées commerciales)
@@ -29,15 +29,17 @@ import { validZone, businessBoundary, DEFAULT_ZONE, DEFAULT_CUTOFF } from './_bu
 import { resolvePeriod, windowFor } from './_reports-period.js';
 import { baseCte, Q, run } from './_reports-sql.js';
 import { buildSummary, buildRanking, buildStaff, buildPayments, buildChannels, buildHeatmap, buildVat, buildCustomers, buildSites, vatFor } from './_reports-build.js';
-import { reportCsv } from './_reports-csv.js';
+import { reportCsv, toCsv } from './_reports-csv.js';
 import { memberName } from './_commissions.js';
 import { MQ, chargesDocs, marginFor, marginKpis, marginSentence } from './_reports-margin.js';
 import { weekdayName } from './_reports-words.js';
 import { formulasQuery, lineGrossQuery, formulaMenus, buildFormulas } from './_reports-formulas.js';
 import { catalogCosts } from './_reports-costs.js';
 import { moneyOf, chargesOf } from './_reports-money.js';
+import { kitchenReport } from './_reports-kitchen.js';
+import { kitchenCsv } from './_rules-kitchen-report.js';
 
-export const REPORTS = ['summary', 'margin', 'products', 'categories', 'staff', 'payments', 'heatmap', 'channels', 'vat', 'customers', 'sites', 'promotions', 'formulas'];
+export const REPORTS = ['summary', 'margin', 'products', 'categories', 'staff', 'payments', 'heatmap', 'channels', 'vat', 'customers', 'sites', 'promotions', 'formulas', 'kitchen'];
 const COST_REPORTS = new Set(['summary', 'margin', 'products', 'categories', 'sites']);
 export const MAX_SITES = 12;
 export const CSV_ROWS = 20000;
@@ -301,6 +303,9 @@ export async function buildReport(env, request, url) {
       /* Ce que les clients choisissent dans chaque formule (_reports-formulas.js). */
       const [rows, gross] = await run(env, base, [formulasQuery(), lineGrossQuery()]);
       data = buildFormulas(ctx, rows, gross, await formulaMenus(env, scoped));
+    } else if (report === 'kitchen') {
+      /* Les temps de la cuisine et des retraits (_reports-kitchen.js). */
+      data = await kitchenReport(env, scoped, run, tri('channel'));
     } else if (report === 'customers') {
       data = buildCustomers(ctx, await run(env, base, [Q.customers(ctx.page), Q.topTen(), Q.hours()]));
     } else {
@@ -325,7 +330,8 @@ export async function onRequestGet({ request, env }) {
   if (out.status !== 200 || url.searchParams.get('format') !== 'csv') return json(out.body, out.status);
   const b = out.body;
   const file = `kiwi-${b.report}-${b.site}-${b.period.fromDay}_${b.period.toDay}.csv`;
-  return new Response(reportCsv(b.report, b, out.lang, out.labels), {
+  const body = b.report === 'kitchen' ? toCsv(...kitchenCsv(b, out.lang)) : reportCsv(b.report, b, out.lang, out.labels);
+  return new Response(body, {
     status: 200,
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',

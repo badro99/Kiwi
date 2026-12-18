@@ -733,6 +733,12 @@
       const open = byWeekday.map((v, i) => ({ v, i })).filter((x) => x.v > 0);
       const total = byWeekday.reduce((a, b) => a + b, 0);
       data = { grid, byWeekday, byHour, occurrences, peak, total, headline: Words.heatmapSentence({ peak, total, quiet: open.length > 1 ? open.sort((a, b) => a.v - b.v)[0].i : null }) };
+    } else if (st.report === 'kitchen') {
+      /* Seul le restaurant a une cuisine ; [plat, minutes de feu]. */
+      const own = (pd) => per.filter((x) => x.site.merchant === 'cafeAtlas').flatMap((x) => x[pd].cells);
+      data = window.KiwiReportKitchen.demo({ c: own('cur'), p: own('prev') },
+        [['Tajine kefta', 9], ['Couscous royal', 8], ['Pastilla au poulet', 7], ['Petit-déjeuner beldi', 5], ['Msemen au miel', 3], ['Jus d’orange pressé', 1], ['Thé à la menthe', 1]],
+        rnd, window.KiwiReportViews.channelTri, CUT);
     } else if (st.report === 'vat') {
       const m = new Map();
       for (const x of per) { const r = m.get(x.site.vat) || { rate: x.site.vat, ht: 0, vat: 0, ttc: 0 }; ['ht', 'vat', 'ttc'].forEach((f) => { r[f] += x.cur.vat[f]; }); m.set(x.site.vat, r); }
@@ -767,6 +773,7 @@
   function csv(data, lang) {
     const V = window.KiwiReportViews;
     const i = lang === 'en' ? 'en' : lang === 'ar' ? 'ar' : 'fr';
+    if (data.report === 'kitchen') return KiwiReportCsv.toCsv(...window.KiwiReportKitchen.csv(data, i));
     const labels = { method: (m) => V.methodTri(m)[i], channel: (c) => V.channelTri(c)[i], weekday: (w) => Words.weekdayName(w, i) };
     return KiwiReportCsv.reportCsv(data.report, data, i, labels);
   }

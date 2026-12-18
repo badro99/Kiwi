@@ -389,7 +389,7 @@ console.log('\nLe hub du tableau de bord');
 /* Le hub tel qu'il tourne : vues, démo et hub chargés dans un bac à sable
    (le tableau de bord réduit à ce que le hub appelle), puis ouverts. */
 const vmMod = await import('node:vm');
-const HUB_FILES = ['reports-views.js', 'reports-demo.js', 'reports-hub.js'].map((f) => fs.readFileSync(path.join(ROOT, 'assets/pages-pro', f), 'utf8'));
+const HUB_FILES = ['reports-views.js', 'reports-kitchen.js', 'reports-demo.js', 'reports-hub.js'].map((f) => fs.readFileSync(path.join(ROOT, 'assets/pages-pro', f), 'utf8'));
 function hubBox(env) {
   const handlers = {}, pages = [], styles = [];
   const window = { Kiwi: { handlers, toast() {}, appPage: (key, o) => { pages.push(o.body); return o; } }, KiwiI18n: { getLang: () => 'fr' }, addEventListener() {} };
@@ -432,7 +432,7 @@ console.log('\nLa démo et l’impression');
   const vm = await import('node:vm');
   const box = { window: { KiwiI18n: { getLang: () => 'fr' } }, URL, document: { baseURI: 'https://k.invalid/dashboard.html' } };
   vm.createContext(box);
-  for (const f of ['reports-views.js', 'reports-demo.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/pages-pro', f), 'utf8'), box);
+  for (const f of ['reports-views.js', 'reports-kitchen.js', 'reports-demo.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/pages-pro', f), 'utf8'), box);
   const Demo = box.window.KiwiReportDemo, Views = box.window.KiwiReportViews;
   const at0 = Date.parse('2026-11-21T19:00:00Z');
   const build = (report, extra) => Demo.build(Object.assign({ report, preset: 'septJours', site: 'cafeAtlas', anchor: 'cafeAtlas', offset: 0 }, extra || {}), at0);

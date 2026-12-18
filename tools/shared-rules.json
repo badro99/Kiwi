@@ -146,6 +146,13 @@
       ]
     },
     {
+      "name": "KiwiKitchenReport",
+      "source": "functions/api/_rules-kitchen-report.js",
+      "targets": [
+        "assets/pages-pro/reports-kitchen.js"
+      ]
+    },
+    {
       "name": "KiwiSegmentRules",
       "source": "functions/api/_rules-segments.js",
       "targets": [

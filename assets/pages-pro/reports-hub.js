@@ -51,6 +51,7 @@
     { id: 'channels', icon: 'storefront', t: () => L('Canaux', 'Channels', 'القنوات'), d: () => L('Sur place, à emporter, livraison, en ligne', 'Dine-in, takeaway, delivery, online', 'في المحل، للأخذ، التوصيل، عبر الإنترنت') },
     { id: 'vat', icon: 'percent', t: () => L('TVA', 'VAT', 'الضريبة'), d: () => L('HT, TVA et TTC par taux', 'Excl. VAT, VAT and total by rate', 'دون ضريبة، الضريبة والمجموع حسب النسبة') },
     { id: 'formulas', icon: 'lunch_dining', t: () => L('Formules', 'Set menus', 'الفورمولات'), d: () => L('Dans chaque formule, la boisson, le plat, le dessert que les clients choisissent', 'In each set menu, the drink, dish and dessert guests pick', 'في كل فورمولة، المشروب والطبق والحلوى التي يختارها الزبناء') },
+    { id: 'kitchen', icon: 'skillet', t: () => L('Cuisine', 'Kitchen', 'المطبخ'), d: () => L('Temps de préparation par heure, attente des livreurs par canal', 'Prep time by hour, rider wait by channel', 'وقت التحضير حسب الساعة وانتظار السائقين حسب القناة') },
     { id: 'customers', icon: 'person', t: () => L('Clients', 'Customers', 'الزبناء'), d: () => L('Vos meilleurs clients et leur fidélité', 'Your best customers and their loyalty', 'أفضل زبنائك ووفاؤهم') },
     { id: 'sites', icon: 'apartment', t: () => L('Établissements', 'Locations', 'المؤسسات'), d: () => L('Chaque établissement côte à côte, le total, le meilleur', 'Each location side by side, the total, the best', 'كل مؤسسة جنب الأخرى، المجموع والأفضل') },
   ];
@@ -69,7 +70,9 @@
   /* L'onglet Formules : seulement pour une carte qui a des formules (et jamais
      en démo, qui n'a pas de choix de formule à montrer). */
   const hasFormulas = () => { try { return !demo() && (window.KiwiMenuStore?.items?.() || []).some((i) => i && !i.archived && i.formula && i.formula.slots && i.formula.slots.length); } catch (_) { return false; } };
-  const shown = (r) => (r.id !== 'formulas' || hasFormulas() || state.report === 'formulas');
+  /* L'onglet Cuisine : seulement pour un établissement qui a une cuisine. */
+  const hasKitchen = () => !!window.KiwiReportKitchen?.available(demo() ? demoAnchor() : null);
+  const shown = (r) => (r.id === 'formulas' ? hasFormulas() : r.id === 'kitchen' ? hasKitchen() : true) || state.report === r.id;
   const state = { fx: '', report: 'summary', preset: 'septJours', from: '', to: '', site: '', offset: 0, data: null, loading: false, error: '', seq: 0, sites: [] };
 
   /* La période du tableau de bord, reprise à l'ouverture. Une plage choisie
@@ -143,6 +146,7 @@
       case 'vat': return W.vat(d);
       case 'customers': return W.customers(d);
       case 'formulas': return W.formulas(d, d.rows.some((f) => f.key === state.fx) ? state.fx : '');
+      case 'kitchen': return window.KiwiReportKitchen.render(d);
       case 'sites': return W.sites(d);
       default: return '';
     }
@@ -211,6 +215,9 @@
         ${state.report === 'summary' && !state.loading ? index() : ''}
       </div>`,
     });
+    /* Sur téléphone, l'onglet ouvert reste visible quand la page se redessine. */
+    const tab = document.querySelector('.rp-tabs .on'), strip = tab && tab.closest('.rp-tabs');
+    if (strip) strip.scrollLeft += tab.getBoundingClientRect().left - strip.getBoundingClientRect().left - (strip.clientWidth - tab.offsetWidth) / 2;
     const sel = document.querySelector('[data-rp-site]');
     if (sel) sel.addEventListener('change', () => { state.site = sel.value; state.offset = 0; load(); });
     const form = document.querySelector('[data-rp-custom]');
@@ -246,6 +253,8 @@
   };
   /* Formules : une formule ou toutes, sans relire le serveur. */
   handlers['rp-fx'] = (el, arg) => { state.fx = String(typeof el === 'string' ? el : arg || '').slice(0, 120); render(); };
+  /* Cuisine : l'objectif en minutes, sans relire le serveur. */
+  handlers['rp-kt'] = (el, arg) => { window.KiwiReportKitchen.setTarget(typeof el === 'string' ? el : arg); render(); };
   handlers['rp-range'] = (el, arg) => {
     const k = typeof el === 'string' ? el : arg;
     if (!PRESETS.find((p) => p[0] === k)) return;
@@ -306,7 +315,8 @@
     if (!popup) { toast(L('La fenêtre d’impression a été bloquée par le navigateur.', 'The print window was blocked by the browser.', 'منع المتصفح نافذة الطباعة.'), { type: 'error' }); return; }
     popup.document.write(`<p style="font-family:system-ui;padding:24px">${esc(L('Préparation du document…', 'Preparing the document…', 'جاري تحضير الوثيقة…'))}</p>`);
     const extra = {};
-    try {
+    /* La page de garde du comptable n'a rien à faire devant un rapport de cuisine. */
+    if (d.report !== 'kitchen') try {
       const want = (report) => (d.report === report ? d : demo() ? demoData({ report })
         : fetch(query({ report }), { credentials: 'same-origin', headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null)).catch(() => null));
       [extra.summary, extra.vat] = await Promise.all([want('summary'), want('vat')]);
