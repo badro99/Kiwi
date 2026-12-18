@@ -283,11 +283,9 @@ html body:not(#kno) .st-md-list-row.st-src-row{display:flex;align-items:flex-sta
 .st-src-pack select{width:auto}
 .st-src-pack .kiwi-select{flex:0 0 auto;min-width:72px}
 .st-src-err{flex:1 0 100%;font-size:11.5px;color:var(--danger,#9a1f1f)}
-.st-src-fam td{padding:10px 14px 6px;background:color-mix(in srgb,var(--atlas,#0b6e4f) 5%,transparent);font-size:12.5px;color:var(--n-600,#4d4d48)}
-.st-src-fam b{color:var(--ink,#0a0f0d);font-weight:700;margin-inline-end:8px}
+.st-src-fam td{font-size:13px;color:var(--n-600,#4d4d48)}
+.st-src-fam b{color:var(--ink,#0a0f0d);font-weight:600;margin-inline-end:8px}
 .st-src-member td:first-child{padding-inline-start:26px}
-.st-src-fam-dense{padding:10px 12px 4px;font-size:12.5px;color:var(--n-600,#4d4d48)}
-.st-src-fam-dense b{color:var(--ink,#0a0f0d);margin-inline-end:6px}
 .st-src-hint{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--atlas,#0b6e4f) 7%,transparent);font-size:12.5px;line-height:1.5;color:var(--ink,#0a0f0d)}
 .st-src-hint p{margin:0 0 4px}
 `;
@@ -307,7 +305,7 @@ html body:not(#kno) .st-md-list-row.st-src-row{display:flex;align-items:flex-sta
     return bits.join(' · ');
   }
 
-  /* Le tableau et la liste mobile : les qualités d'une famille se suivent sous
+  /* Le tableau (sur téléphone, les mêmes lignes) : les qualités d'une famille se suivent sous
      une ligne d'en-tête, à la place du premier de ses membres dans le tri. */
   function grouped(items, all, one, head) {
     ensureStyle();
@@ -329,9 +327,6 @@ html body:not(#kno) .st-md-list-row.st-src-row{display:flex;align-items:flex-sta
       const html = renderRow(it);
       return member ? html.replace('<tr class="st-row-in">', '<tr class="st-row-in st-src-member">') : html;
     }, (line) => `<tr class="st-src-fam"><td colspan="10">${line}</td></tr>`);
-  }
-  function denseRows(items, renderDense) {
-    return grouped(items, safeAll(items), (it) => renderDense(it), (line) => `<div class="st-src-fam-dense">${line}</div>`);
   }
   function safeAll(fallback) { try { return S.getInv() || fallback; } catch (_) { return fallback; } }
 
@@ -525,5 +520,5 @@ html body:not(#kno) .st-md-list-row.st-src-row{display:flex;align-items:flex-sta
   }
 
   return { familyKey, baseQty, offersFor, principalGap, unitPrice, familyView, membersOf,
-    tableRows, denseRows, detail, wireDetail, formField, readForm, orderHint, wireOrder, setPrincipal, setPack, tr };
+    tableRows, detail, wireDetail, formField, readForm, orderHint, wireOrder, setPrincipal, setPack, tr };
 });

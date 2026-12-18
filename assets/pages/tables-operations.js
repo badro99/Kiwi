@@ -13,7 +13,7 @@ function pdsFixMini(kind, K) {
      ce qui sera réellement posé. Le texte n'a pas de dessin — un Aa suffit. */
   const inkAa = pdsNoir() ? 'rgba(255,255,255,0.45)' : 'rgba(10,15,13,0.55)';
   if (K.render === 'none') {
-    return `<span style="font:600 9px/1 var(--font-mono,monospace);color:${inkAa};">Aa</span>`;
+    return `<span style="font-size:12px;font-weight:600;line-height:1;color:${inkAa};">Aa</span>`;
   }
   return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${pdsNoirFixture({ type: kind }, K, g)}</svg>`;
 }
@@ -43,7 +43,7 @@ function pdsRenderRoomCard(state, T) {
   const r = pdsRoom(zone);
   const P = pdsPlane(zone);
   const sw = (val, field) => PDS_MAT.map(m => `
-    <button data-activation=write class="pds-sw ${m.c.toLowerCase() === String(val).toLowerCase() ? 'active' : ''}"
+    <button data-activation=write class="salle-sw ${m.c.toLowerCase() === String(val).toLowerCase() ? 'active' : ''}"
             data-pds-room-field="${field}" data-pds-val="${m.c}"
             style="background:${m.c};" title="${T['mat' + m.id] || m.id}"
             aria-label="${T['mat' + m.id] || m.id}"></button>`).join('');
@@ -51,7 +51,7 @@ function pdsRenderRoomCard(state, T) {
      handler pulls it back into a legible luminance band so pdsInk() can
      always find readable ink for a table number — see pdsSafeColor. */
   const custom = (val, field) => `
-    <label class="pds-sw pds-sw-custom" title="${T.customColor}">
+    <label class="salle-sw custom" title="${T.customColor}">
       <input type="color" data-pds-room-field="${field}" value="${pdsHexOf(val)}"/>
     </label>`;
   /* En vue nuit le rendu aplatit toute matière vers le charbon (pdsNoirC) :
@@ -61,37 +61,43 @@ function pdsRenderRoomCard(state, T) {
      murs et finition ont suivi le même sort que la nuit. */
   const noir = pdsNoir();
   return `
-    <details class="pds-rail-card pds-fold" data-pds-fold="room"${PDS_FOLD.room ? ' open' : ''}>
-      <summary class="pds-rail-title">${T.roomTitle}</summary>
-      <div class="pds-rail-hint">${noir ? T.roomHintNuit : T.roomHint}</div>
+    <details class="kpg-card salle-room" data-pds-fold="room"${PDS_FOLD.room ? ' open' : ''}>
+      <summary class="kpg-card-head salle-head"><h2>${T.roomTitle}</h2>${pdsIcon('expand_more')}</summary>
+      <p class="salle-note">${noir ? T.roomHintNuit : T.roomHint}</p>
       ${noir ? '' : `
-      <label class="pds-mini-label">${T.ambianceLabel}</label>
-      <div class="pds-amb-row">
-        ${Object.keys(PDS_AMBIANCE).map(k => {
-          const A = PDS_AMBIANCE[k];
-          return `<button data-activation=write class="pds-amb ${zone && zone.ambiance === k ? 'active' : ''}"
-                          data-pds-action="ambiance" data-pds-amb="${k}" title="${T['amb'+k]}">
-            <span class="pds-amb-chips" aria-hidden="true">
-              <i style="background:${A.room.floor}"></i><i style="background:${A.room.wall}"></i>
-              <i style="background:${A.table}"></i><i style="background:${A.backdrop}"></i>
-            </span>
-            <span class="pds-amb-name">${T['amb'+k]}</span>
-          </button>`;
-        }).join('')}
+      <div class="salle-field">
+        <span class="salle-label">${T.ambianceLabel}</span>
+        <div class="kpg-chips salle-ambs">
+          ${Object.keys(PDS_AMBIANCE).map(k => {
+            const A = PDS_AMBIANCE[k];
+            return `<button data-activation=write class="salle-amb ${zone && zone.ambiance === k ? 'active' : ''}"
+                            data-pds-action="ambiance" data-pds-amb="${k}" title="${T['amb'+k]}">
+              <span class="salle-amb-tones" aria-hidden="true">
+                <i style="background:${A.room.floor}"></i><i style="background:${A.room.wall}"></i>
+                <i style="background:${A.table}"></i><i style="background:${A.backdrop}"></i>
+              </span>
+              <span>${T['amb'+k]}</span>
+            </button>`;
+          }).join('')}
+        </div>
       </div>
-      <label class="pds-mini-label">${T.roomFloor}</label>
-      <div class="pds-sw-row">${sw(r.floor, 'floor')}${custom(r.floor, 'floor')}</div>
-      <label class="pds-mini-label">${T.roomBackdrop}</label>
-      <div class="pds-sw-row">
-        <button data-activation=write class="pds-sw pds-sw-none ${r.backdrop ? '' : 'active'}"
-                data-pds-room-field="backdrop" data-pds-val=""
-                title="${T.backdropNone}" aria-label="${T.backdropNone}"></button>
-        ${sw(r.backdrop, 'backdrop')}${custom(r.backdrop || '#F7F5F0', 'backdrop')}
+      <div class="salle-field">
+        <span class="salle-label">${T.roomFloor}</span>
+        <div class="kpg-chips salle-sws">${sw(r.floor, 'floor')}${custom(r.floor, 'floor')}</div>
+      </div>
+      <div class="salle-field">
+        <span class="salle-label">${T.roomBackdrop}</span>
+        <div class="kpg-chips salle-sws">
+          <button data-activation=write class="salle-sw none ${r.backdrop ? '' : 'active'}"
+                  data-pds-room-field="backdrop" data-pds-val=""
+                  title="${T.backdropNone}" aria-label="${T.backdropNone}"></button>
+          ${sw(r.backdrop, 'backdrop')}${custom(r.backdrop || '#F7F5F0', 'backdrop')}
+        </div>
       </div>`}
-      <div class="pds-num-grid">
-        <label>${T.roomW}<input class="kf-input pds-input" type="number" min="240" max="2400" step="20" data-pds-room-field="w" value="${P.w}"/></label>
-        <label>${T.roomH}<input class="kf-input pds-input" type="number" min="200" max="2000" step="20" data-pds-room-field="h" value="${P.h}"/></label>
-        <label>${T.roomWallW}<input class="kf-input pds-input" type="number" min="0" max="14" step="1" data-pds-room-field="wallW" value="${r.wallW}"/></label>
+      <div class="salle-dims">
+        <label>${T.roomW}<input class="kf-input salle-in" type="number" min="240" max="2400" step="20" data-pds-room-field="w" value="${P.w}"/></label>
+        <label>${T.roomH}<input class="kf-input salle-in" type="number" min="200" max="2000" step="20" data-pds-room-field="h" value="${P.h}"/></label>
+        <label>${T.roomWallW}<input class="kf-input salle-in" type="number" min="0" max="14" step="1" data-pds-room-field="wallW" value="${r.wallW}"/></label>
       </div>
     </details>
   `;
@@ -104,51 +110,50 @@ function pdsRenderAssignRail(state, T) {
   const nOn = duty ? state.staff.filter(x => duty[x.id] === 'on-duty').length : null;
   const dutyLabel = (st) => st === 'on-duty' ? T.onShift : st === 'on-pause' ? T.onPause : T.offShift;
   return `
-    <div class="pds-rail-card">
-      <div class="pds-rail-title">${T.rosterTitle}</div>
-      <div class="pds-rail-hint">${pdsEsc(nOn == null ? T.rosterHint : T.rosterShiftNow(nOn))}</div>
+    <section class="kpg-card">
+      <div class="kpg-card-head"><h2>${T.rosterTitle}</h2><span>${pdsEsc(nOn == null ? T.rosterHint : T.rosterShiftNow(nOn))}</span></div>
       <div class="pds-roster">
         ${state.staff.length ? state.staff.map(s => {
           const tbls = state.tables.filter(t => pdsHasServer(t, s.id));
           const seats = tbls.reduce((acc, t) => acc + pdsGeom(t).seats, 0);
           const st = duty && s.from === 'team' ? (duty[s.id] || 'off-duty') : null;
           return `
-            <div class="pds-chip${st && st !== 'on-duty' ? ' is-off' : ''}" draggable="false" data-pds-chip="${pdsEsc(s.id)}" style="--chip:${pdsEsc(s.color)};">
+            <div data-kpg-row class="pds-chip${st && st !== 'on-duty' ? ' is-off' : ''}" draggable="false" data-pds-chip="${pdsEsc(s.id)}" style="--chip:${pdsEsc(s.color)};">
               <span class="pds-chip-dot"></span>
               <span class="pds-chip-body">
                 <b>${pdsEsc(s.name)}</b>
-                <em>${st ? `<span class="pds-duty pds-duty-${st}">${pdsEsc(dutyLabel(st))}</span> · ` : ''}${T.rosterTables(tbls.length)} · ${T.rosterCovers(seats)}</em>
+                <em>${st ? `${pdsEsc(dutyLabel(st))} · ` : ''}${T.rosterTables(tbls.length)} · ${T.rosterCovers(seats)}</em>
               </span>
-              ${s.from === 'team' ? '' : `<button class="pds-chip-x" type="button" title="${T.rosterRemove}" aria-label="${T.rosterRemove}" data-pds-action="del-server" data-pds-sid="${pdsEsc(s.id)}">×</button>`}
+              ${s.from === 'team' ? '' : `<button class="kb kb-icon sm pds-chip-x" type="button" title="${T.rosterRemove}" aria-label="${T.rosterRemove}" data-pds-action="del-server" data-pds-sid="${pdsEsc(s.id)}">${pdsIcon('close')}</button>`}
             </div>
           `;
-        }).join('') : `<div class="pds-roster-empty">${T.rosterEmpty}</div>`}
+        }).join('') : `<p class="salle-note">${T.rosterEmpty}</p>`}
       </div>
-      <button data-activation=write class="kb ghost pds-rail-cta" data-pds-action="add-server">${T.rosterAdd}</button>
-    </div>
-    <div class="pds-rail-card">
-      <button class="kb ghost pds-rail-cta pds-rail-danger" data-pds-action="clear-assign">${T.clearAssign}</button>
-    </div>
+      <div class="salle-acts">
+        <button data-activation=write class="kb sm" data-pds-action="add-server">${pdsIcon('add')}${T.rosterAdd}</button>
+        <button class="kb sm salle-danger" data-pds-action="clear-assign">${T.clearAssign}</button>
+      </div>
+    </section>
   `;
 }
 
 function pdsRenderAssignSummary(state, T) {
   /* Tables per server — quick overview when no table is selected */
   return `
-    <div class="pds-assign-sum">
+    <div class="salle-sum">
       ${state.staff.map(s => {
         const tbls = state.tables.filter(t => pdsHasServer(t, s.id));
-        return `<div class="pds-asum-row" style="--chip:${s.color};">
-          <span class="pds-asum-dot"></span>
-          <span class="pds-asum-name">${pdsEsc(s.name.split(' ')[0])}</span>
-          <span class="pds-asum-n">${tbls.length}</span>
+        return `<div style="--chip:${s.color};">
+          <i class="salle-dot"></i>
+          <span>${pdsEsc(s.name.split(' ')[0])}</span>
+          <b>${tbls.length}</b>
         </div>`;
       }).join('')}
       ${state.tables.filter(t => !pdsServerIds(t).length).length > 0 ? `
-        <div class="pds-asum-row pds-asum-unassigned">
-          <span class="pds-asum-dot" style="--chip:#9CA3AF;"></span>
-          <span class="pds-asum-name">${T.rosterUnassigned}</span>
-          <span class="pds-asum-n">${state.tables.filter(t => !pdsServerIds(t).length).length}</span>
+        <div>
+          <i class="salle-dot"></i>
+          <span>${T.rosterUnassigned}</span>
+          <b>${state.tables.filter(t => !pdsServerIds(t).length).length}</b>
         </div>
       ` : ''}
     </div>
@@ -164,120 +169,117 @@ function pdsRenderInspector(state, T, obj) {
   const title = isT ? T.inspectorTitle(obj.num)
                     : (T['fix' + obj.type] || obj.type);
   const swatches = PDS_MAT.map(m => `
-    <button data-activation=write class="pds-sw ${m.c.toLowerCase() === String(c).toLowerCase() ? 'active' : ''}"
+    <button data-activation=write class="salle-sw ${m.c.toLowerCase() === String(c).toLowerCase() ? 'active' : ''}"
             data-pds-field="color" data-pds-val="${m.c}" style="background:${m.c};"
             title="${T['mat' + m.id] || m.id}" aria-label="${T['mat' + m.id] || m.id}"></button>`).join('')
     /* Free picker per object. Choosing one sets colorLock, so a later
        ambiance repaints the room around this piece and leaves it alone. */
-    + `<label class="pds-sw pds-sw-custom ${obj.colorLock ? 'active' : ''}" title="${T.customColor}">
+    + `<label class="salle-sw custom ${obj.colorLock ? 'active' : ''}" title="${T.customColor}">
          <input type="color" data-pds-field="color" value="${pdsHexOf(c)}"/>
        </label>`;
   return `
-    <div class="pds-rail-card pds-inspect" data-pds-inspect-id="${obj.id}">
-      <div class="pds-inspect-head">
-        <div class="pds-rail-title">${pdsEsc(title)}</div>
-        <button class="pds-inspect-close" data-pds-action="deselect" title="${T.bulkClear}" aria-label="${T.bulkClear}">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
+    <section class="kpg-card" data-pds-inspect data-pds-inspect-id="${obj.id}">
+      <div class="kpg-card-head salle-head">
+        <h2>${pdsEsc(title)}</h2>
+        <button class="kb kb-icon sm" data-pds-action="deselect" title="${T.bulkClear}" aria-label="${T.bulkClear}">${pdsIcon('close')}</button>
       </div>
+      <div class="salle-fields">
 
       ${isT ? `
-        <div class="pds-form-row">
+        <div class="salle-field">
           <label>${T.inspectorNum}</label>
-          <input class="kf-input pds-input" data-pds-field="num" value="${pdsEsc(obj.num)}"/>
+          <input class="kf-input salle-in" data-pds-field="num" value="${pdsEsc(obj.num)}"/>
           ${state.tables.some(o => o.id !== obj.id && pdsNumKey(o.num) && pdsNumKey(o.num) === pdsNumKey(obj.num))
-            ? `<span class="pds-field-warn" role="status">${pdsEsc(T.dupNumField)}</span>` : ''}
+            ? `<span class="salle-warn" role="status">${pdsEsc(T.dupNumField)}</span>` : ''}
         </div>
-        <div class="pds-form-row">
+        <div class="salle-field">
           <label>${T.inspectorType}</label>
-          <select class="kf-input pds-input" data-pds-field="type">
+          <select class="kf-input salle-in" data-pds-field="type">
             ${Object.entries(PDS_TABLE_TYPES).map(([k,v]) => `<option value="${k}" ${k===obj.type?'selected':''}>${v.label(T)}</option>`).join('')}
           </select>
         </div>
-        <div class="pds-form-row">
+        <div class="salle-field">
           <label>${T.inspectorSeats}</label>
-          <div class="pds-step">
-            <button class="pds-step-btn" data-pds-action="seats-down" data-pds-id="${obj.id}" aria-label="${pdsEsc(T.inspectorSeats)} −">−</button>
-            <input class="kf-input pds-input pds-step-val" type="number" min="0" max="24" data-pds-field="seats" value="${g.seats}"/>
-            <button class="pds-step-btn" data-pds-action="seats-up" data-pds-id="${obj.id}" aria-label="${pdsEsc(T.inspectorSeats)} +">+</button>
+          <div class="salle-step">
+            <button class="kb kb-icon sm" data-pds-action="seats-down" data-pds-id="${obj.id}" aria-label="${pdsEsc(T.inspectorSeats)} −">${pdsIcon('remove')}</button>
+            <input class="kf-input salle-in" type="number" min="0" max="24" data-pds-field="seats" value="${g.seats}"/>
+            <button class="kb kb-icon sm" data-pds-action="seats-up" data-pds-id="${obj.id}" aria-label="${pdsEsc(T.inspectorSeats)} +">${pdsIcon('add')}</button>
           </div>
         </div>
       ` : `
-        <div class="pds-form-row">
+        <div class="salle-field">
           <label>${T.inspectorLabel}</label>
-          <input class="kf-input pds-input" data-pds-field="label"
+          <input class="kf-input salle-in" data-pds-field="label"
                  value="${pdsEsc(pdsFixLabel(obj, K, T))}" placeholder="·"/>
         </div>
       `}
 
-      <div class="pds-form-row">
-        <label>${T.inspectorSize} <span class="pds-unit">${T.unitCm}</span></label>
-        <div class="pds-num-grid pds-num-4">
-          <label>L<input class="kf-input pds-input" type="number" min="${K.minW||16}" max="2400" data-pds-field="w" value="${Math.round(g.w)}"/></label>
-          <label>H<input class="kf-input pds-input" type="number" min="${K.minH||16}" max="2000" data-pds-field="h" value="${Math.round(g.h)}"/></label>
-          <label>X<input class="kf-input pds-input" type="number" min="0" max="2400" data-pds-field="x" value="${Math.round(obj.x)}"/></label>
-          <label>Y<input class="kf-input pds-input" type="number" min="0" max="2000" data-pds-field="y" value="${Math.round(obj.y)}"/></label>
+      <div class="salle-field">
+        <span class="salle-label">${T.inspectorSize} (${T.unitCm})</span>
+        <div class="salle-dims four">
+          <label>L<input class="kf-input salle-in" type="number" min="${K.minW||16}" max="2400" data-pds-field="w" value="${Math.round(g.w)}"/></label>
+          <label>H<input class="kf-input salle-in" type="number" min="${K.minH||16}" max="2000" data-pds-field="h" value="${Math.round(g.h)}"/></label>
+          <label>X<input class="kf-input salle-in" type="number" min="0" max="2400" data-pds-field="x" value="${Math.round(obj.x)}"/></label>
+          <label>Y<input class="kf-input salle-in" type="number" min="0" max="2000" data-pds-field="y" value="${Math.round(obj.y)}"/></label>
         </div>
       </div>
 
-      <div class="pds-form-row">
-        <label>${T.inspectorRotation} <span class="pds-unit" data-pds-rotout>${Math.round(obj.rot||0)}°</span></label>
-        <div class="pds-rot-row">
-          <input class="pds-range" type="range" min="0" max="359" step="1" data-pds-field="rot" value="${Math.round(obj.rot||0)}"/>
-          <input class="kf-input pds-input pds-rot-num" type="number" min="0" max="359" step="1"
+      <div class="salle-field">
+        <label>${T.inspectorRotation} <span data-pds-rotout>${Math.round(obj.rot||0)}°</span></label>
+        <div class="salle-turn">
+          <input type="range" min="0" max="359" step="1" data-pds-field="rot" value="${Math.round(obj.rot||0)}"/>
+          <input class="kf-input salle-in" type="number" min="0" max="359" step="1"
                  data-pds-field="rot" value="${Math.round(obj.rot||0)}" aria-label="${T.inspectorRotation}"/>
-          <button class="pds-step-btn" data-pds-action="rot-90" data-pds-id="${obj.id}" title="+90°">90°</button>
+          <button class="kb sm" data-pds-action="rot-90" data-pds-id="${obj.id}" title="+90°">90°</button>
         </div>
       </div>
 
       ${!pdsNoir() && isT ? `
-      <div class="pds-form-row">
-        <label>${T.inspectorMaterial}</label>
-        <div class="pds-sw-row">${swatches}</div>
+      <div class="salle-field">
+        <span class="salle-label">${T.inspectorMaterial}</span>
+        <div class="kpg-chips salle-sws">${swatches}</div>
       </div>` : ''}
 
       ${isT ? `
         ${pdsRenderStatusRow(state, T, obj)}
         ${obj.status === 'reserved' ? `
-        <div class="pds-resv-fields">
-          <label class="pds-resv-field">
-            <span>${T.reservationName}</span>
-            <input class="kf-input pds-input" data-pds-field="reservationName"
+          <label class="salle-field">
+            <span class="salle-label">${T.reservationName}</span>
+            <input class="kf-input salle-in" data-pds-field="reservationName"
                    value="${pdsEsc(obj.reservationName || '')}" placeholder="${pdsEsc(T.reservationNamePlaceholder)}"/>
           </label>
-          <label class="pds-resv-field">
-            <span>${T.reservationTime}</span>
-            <input class="kf-input pds-input" type="time" data-pds-field="reservationTime"
+          <label class="salle-field">
+            <span class="salle-label">${T.reservationTime}</span>
+            <input class="kf-input salle-in" type="time" data-pds-field="reservationTime"
                    value="${pdsEsc(obj.reservationTime || '')}"/>
-          </label>
-        </div>` : ''}
-        <div class="pds-form-row">
+          </label>` : ''}
+        <div class="salle-field">
           <label>${T.inspectorServer} · ${PDS_MAX_TABLE_SERVERS} max.</label>
           ${(() => {
             /* An empty roster used to render three selects reading
                "Aucun", "·", "·" — a picker with nothing to pick. Say so,
                and otherwise offer one empty slot after the filled ones. */
-            if (!state.staff.length) return `<p class="pds-field-hint">${pdsEsc(T.inspectorNoStaff)}</p>`;
+            if (!state.staff.length) return `<p class="salle-note">${pdsEsc(T.inspectorNoStaff)}</p>`;
             const assigned = pdsServerIds(obj);
             const spare = state.staff.length > assigned.length ? 1 : 0;
             const shown = Math.min(PDS_MAX_TABLE_SERVERS, Math.max(1, assigned.length + spare));
-            return Array.from({ length: shown }, (_, slot) => `<select class="kf-input pds-input pds-server-slot" data-pds-server-slot="${slot}">
+            return Array.from({ length: shown }, (_, slot) => `<select class="kf-input salle-in" data-pds-server-slot="${slot}">
               <option value="">${slot === 0 ? T.inspectorUnassigned : pdsEsc(T.inspectorAddServer)}</option>
               ${state.staff.filter(s => s.id === assigned[slot] || !assigned.includes(s.id))
                 .map(s => `<option value="${pdsEsc(s.id)}" ${s.id===assigned[slot]?'selected':''}>${pdsEsc(s.name)}</option>`).join('')}
             </select>`).join('');
           })()}
         </div>
-        <div class="pds-form-row">
+        <div class="salle-field">
           <label>${T.inspectorNotes}</label>
-          <input class="kf-input pds-input" data-pds-field="notes" value="${pdsEsc(obj.notes || '')}" placeholder="·"/>
+          <input class="kf-input salle-in" data-pds-field="notes" value="${pdsEsc(obj.notes || '')}" placeholder="·"/>
         </div>
       ` : `
-        <div class="pds-form-row">
-          <label>${T.inspectorDepth}</label>
-          <div class="pds-inspect-actions pds-actions-tight">
-            <button class="kb ghost" data-pds-action="layer-back" data-pds-id="${obj.id}">${T.layerBack}</button>
-            <button class="kb ghost" data-pds-action="layer-front" data-pds-id="${obj.id}">${T.layerFront}</button>
+        <div class="salle-field">
+          <span class="salle-label">${T.inspectorDepth}</span>
+          <div class="salle-acts">
+            <button class="kb sm" data-pds-action="layer-back" data-pds-id="${obj.id}">${T.layerBack}</button>
+            <button class="kb sm" data-pds-action="layer-front" data-pds-id="${obj.id}">${T.layerFront}</button>
           </div>
         </div>
       `}
@@ -289,51 +291,43 @@ function pdsRenderInspector(state, T, obj) {
           .sort((a, b) => String(a.num).localeCompare(String(b.num), undefined, { numeric: true }));
         const seats = state.tables.filter(tt => tt.group === obj.group)
           .reduce((s, tt) => s + (pdsGeom(tt).seats || 0), 0);
-        return `<div class="pds-group-info">${pdsEsc(T.groupedWith(peers.map(p => disp(p.num)).join(' + ')))} · ${pdsEsc(T.groupCovers(seats))}</div>`;
+        return `<p class="salle-note wide">${pdsEsc(T.groupedWith(peers.map(p => disp(p.num)).join(' + ')))} · ${pdsEsc(T.groupCovers(seats))}</p>`;
       })() : ''}
-
-      <div class="pds-inspect-actions">
-        <button class="kb ghost" data-pds-action="obj-lock" data-pds-id="${obj.id}">${obj.locked ? T.unlock : T.lock}</button>
-        ${isT ? `<button class="kb ghost ${state._groupPickFrom === obj.id ? 'pds-group-arming' : ''}" data-pds-action="table-group" data-pds-id="${obj.id}">${T.groupTables}</button>` : ''}
-        ${isT && obj.group ? `<button class="kb ghost" data-pds-action="table-ungroup" data-pds-id="${obj.id}">${T.ungroupTables}</button>` : ''}
-        <button class="kb ghost" data-pds-action="table-duplicate" data-pds-id="${obj.id}">${T.inspectorDuplicate}</button>
-        <button data-activation=write class="kb ghost pds-rail-danger" data-pds-action="table-delete" data-pds-id="${obj.id}">${T.inspectorDelete}</button>
       </div>
-    </div>
+      <div class="salle-acts">
+        <button class="kb sm" data-pds-action="obj-lock" data-pds-id="${obj.id}">${obj.locked ? T.unlock : T.lock}</button>
+        ${isT ? `<button class="kb sm ${state._groupPickFrom === obj.id ? 'pds-group-arming' : ''}" data-pds-action="table-group" data-pds-id="${obj.id}">${T.groupTables}</button>` : ''}
+        ${isT && obj.group ? `<button class="kb sm" data-pds-action="table-ungroup" data-pds-id="${obj.id}">${T.ungroupTables}</button>` : ''}
+        <button class="kb sm" data-pds-action="table-duplicate" data-pds-id="${obj.id}">${T.inspectorDuplicate}</button>
+        <button data-activation=write class="kb sm salle-danger" data-pds-action="table-delete" data-pds-id="${obj.id}">${T.inspectorDelete}</button>
+      </div>
+    </section>
   `;
 }
 
 function pdsRenderBulkInspector(state, T, selectedIds) {
+  const act = (id, label, tone) => `<button${tone ? ' data-activation=write' : ''} class="kb sm${tone || ''}" data-pds-action="${id}">${label}</button>`;
   return `
-    <div class="pds-rail-card pds-inspect">
-      <div class="pds-inspect-head">
-        <div class="pds-rail-title">${T.selection} · ${selectedIds.length}</div>
-        <button class="pds-inspect-close" data-pds-action="deselect" title="${T.bulkClear}" aria-label="${T.bulkClear}">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
+    <section class="kpg-card" data-pds-inspect>
+      <div class="kpg-card-head salle-head">
+        <h2>${T.selection} · ${selectedIds.length}</h2>
+        <button class="kb kb-icon sm" data-pds-action="deselect" title="${T.bulkClear}" aria-label="${T.bulkClear}">${pdsIcon('close')}</button>
       </div>
-      <div class="pds-form-row">
-        <label>${T.bulkSetStatus}</label>
-        <div class="pds-status-pills">
+      <div class="salle-field">
+        <span class="salle-label">${T.bulkSetStatus}</span>
+        <div class="kpg-chips">
           ${pdsManualStatuses().map(st => `
-            <button class="pds-status-pill pds-pill-${st}" data-pds-action="bulk-status" data-pds-status="${st}">
-              ${pdsEsc(pdsStatusLabel(st, T))}
+            <button class="salle-chip" data-pds-action="bulk-status" data-pds-status="${st}">
+              <span class="pds-legend-swatch pds-sw-${st}"></span>${pdsEsc(pdsStatusLabel(st, T))}
             </button>
           `).join('')}
         </div>
       </div>
-      <div class="pds-inspect-actions" style="margin-top:6px;">
-        <button class="kb ghost" data-pds-action="bulk-align-h">${T.bulkAlignH}</button>
-        <button class="kb ghost" data-pds-action="bulk-align-v">${T.bulkAlignV}</button>
-        <button class="kb ghost" data-pds-action="bulk-dist-h">${T.bulkDistH}</button>
-        <button class="kb ghost" data-pds-action="bulk-dist-v">${T.bulkDistV}</button>
+      <div class="salle-acts">
+        ${act('bulk-align-h', T.bulkAlignH)}${act('bulk-align-v', T.bulkAlignV)}${act('bulk-dist-h', T.bulkDistH)}${act('bulk-dist-v', T.bulkDistV)}
+        ${act('bulk-group', T.bulkGroup)}${act('bulk-clear', T.bulkClear)}${act('bulk-delete', T.bulkDelete, ' salle-danger')}
       </div>
-      <div class="pds-inspect-actions">
-        <button class="kb ghost" data-pds-action="bulk-group">${T.bulkGroup}</button>
-        <button class="kb ghost" data-pds-action="bulk-clear">${T.bulkClear}</button>
-        <button data-activation=write class="kb ghost pds-rail-danger" data-pds-action="bulk-delete" style="grid-column:1 / -1;">${T.bulkDelete}</button>
-      </div>
-    </div>
+    </section>
   `;
 }
 
@@ -559,88 +553,69 @@ function pdsRenderRotateStage(state, T) {
   const rot = state.rotation || { period: 'shift', strategy: 'zones' };
   const zoneName = (id) => (state.zones.find(z => z.id === id) || {}).name || '·';
   const strategyLabel = rot.strategy === 'zones' ? T.rotZones : rot.strategy === 'tables' ? T.rotTables : T.rotPairs;
-  const enough = rot.strategy === 'pairs' ? (rot.pairs || []).length > 0 : state.staff.length >= 2;
-  const preview = enough ? pdsRotationPreview(state, 3) : [];
+  const preview = pdsRotationPreview(state, 3), enough = preview.length > 0;
   const fairness = pdsFairness(state);
   const history = (state.history || []).filter(h => h && h.at).slice(-7);
   const autoTxt = rot.auto
     ? T.rotateAuto(rot.period === 'daily' ? T.rotateAutoDaily : rot.period === 'weekly' ? T.rotateAutoWeekly : T.rotateAutoShift)
     : T.rotateOff;
-  const fmt = (ts) => { const d = new Date(ts); return `${d.toLocaleDateString(trLang() === 'ar' ? 'ar-MA' : trLang() === 'en' ? 'en-GB' : 'fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })} ${pdsClock(ts)}`; };
-  const zoneTag = (z) => 'abcdefgh'.charAt(Math.max(0, state.zones.findIndex(x => x.id === z)) % 8) || 'd';
+  const loc = trLang() === 'ar' ? 'ar-MA' : trLang() === 'en' ? 'en-GB' : 'fr-FR';
+  const fmt = (ts) => `${new Date(ts).toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'short' })} ${pdsClock(ts)}`;
+  const zoneTag = (z) => 'abcd'.charAt(Math.max(0, state.zones.findIndex(x => x.id === z)) % 4) || 'd';
+  const first = (sv) => pdsEsc(String(sv.name).split(' ')[0]);
+  const need = pdsEsc(rot.strategy === 'pairs' ? T.rotPairsNone : T.rotNeedStaff);
   return `
-    <div class="pds-rotate">
-      <div class="pds-rotate-grid">
-        <div class="pds-rail-card">
-          <div class="pds-rail-title">${T.rotateTitle}</div>
-          <div class="pds-rail-hint">${pdsEsc(T.rotateDesc)}</div>
-          <div class="pds-rot-meta">
-            <div><span class="pds-rot-lbl">${T.rotatePeriod}</span><span class="pds-rot-val">${pdsEsc(pdsPeriodLabel(T, rot.period))}</span></div>
-            <div><span class="pds-rot-lbl">${T.rotateStrategy}</span><span class="pds-rot-val">${pdsEsc(strategyLabel)}</span></div>
-          </div>
-          <p class="pds-rot-auto${rot.auto ? ' on' : ''}">${pdsEsc(autoTxt)}</p>
-          <p class="pds-rail-hint">${pdsEsc(rot.lastAt ? T.rotateLast(fmt(rot.lastAt)) : T.rotateNever)}</p>
-          <div class="pds-rot-actions">
-            <button class="kb atlas" data-pds-action="rotate-configure">${T.rotateCTA}</button>
-            <button class="kb ghost" data-pds-action="rotate-now"${enough ? '' : ' disabled'}>${T.rotNow}</button>
-          </div>
-          ${enough ? '' : `<p class="pds-rail-hint">${pdsEsc(rot.strategy === 'pairs' ? T.rotPairsNone : T.rotNeedStaff)}</p>`}
+    <div class="salle-cards">
+      <section class="kpg-card">
+        <div class="kpg-card-head"><h2>${T.modeRotate}</h2></div>
+        <div class="salle-sum">
+          <div><span>${T.rotatePeriod}</span><b>${pdsEsc(pdsPeriodLabel(T, rot.period))}</b></div>
+          <div><span>${T.rotateStrategy}</span><b>${pdsEsc(strategyLabel)}</b></div>
         </div>
-        <div class="pds-rail-card">
-          <div class="pds-rail-title">${T.rotPreview}</div>
-          <div class="pds-rail-hint">${pdsEsc(rot.strategy === 'zones' ? T.rotZonesDesc : rot.strategy === 'tables' ? T.rotTablesDesc : T.rotPairsDesc)}</div>
-          <div class="pds-rot-preview">
-            ${preview.map((step, idx) => `
-              <div class="pds-rot-step">
-                <div class="pds-rot-step-h">+${idx + 1}</div>
-                ${state.staff.slice(0, 8).map(sv => `<div class="pds-rot-line" style="--chip:${pdsEsc(sv.color)};">
-                    <span class="pds-asum-dot"></span>
-                    <b>${pdsEsc(String(sv.name).split(' ')[0])}</b>
-                    <em>${pdsEsc(rot.strategy === 'zones' ? zoneName(step.home[sv.id]) : (step.tablesOf[sv.id] || []).slice(0, 4).join(' · ') || '·')}</em>
-                  </div>`).join('')}
-              </div>`).join('')}
-          </div>
-        </div>
-        <div class="pds-rail-card">
-          <div class="pds-rail-title">${T.rotFairness}</div>
-          ${fairness ? `
-          <div class="pds-rail-hint">${T.rotHistoryHint}</div>
-          <div class="pds-fair">
-            ${state.staff.slice(0, 8).map(sv => {
-              const f = fairness[sv.id];
-              if (!f) return '';
-              const cls = f.score >= 70 ? 'high' : f.score >= 50 ? 'mid' : 'low';
-              return `
-                <div class="pds-fair-row" style="--chip:${pdsEsc(sv.color)};">
-                  <span class="pds-asum-dot"></span>
-                  <span class="pds-fair-name">${pdsEsc(String(sv.name).split(' ')[0])}</span>
-                  <span class="pds-fair-bar"><i class="pds-fair-${cls}" style="width:${f.score}%;"></i></span>
-                  <span class="pds-fair-pct">${f.score}%</span>
-                </div>
-                <div class="pds-fair-note">${f.hot ? `<b>${pdsEsc(zoneName(f.hot))}</b> · ${T.fairnessLow}` : T.fairnessHigh}</div>`;
-            }).join('')}
-          </div>` : `<p class="pds-rail-hint">${pdsEsc(T.fairnessEmpty)}</p>`}
-        </div>
-      </div>
-      <div class="pds-rail-card pds-rot-history">
-        <div class="pds-rail-title">${T.rotHistoryTitle}</div>
-        ${history.length ? `
-        <div class="pds-history-grid" style="--cols:${history.length};">
-          <div class="pds-hist-h">
-            <span></span>
-            ${history.map(h => `<span title="${pdsEsc(fmt(h.at))}">${pdsEsc(new Date(h.at).toLocaleDateString(trLang() === 'ar' ? 'ar-MA' : trLang() === 'en' ? 'en-GB' : 'fr-FR', { weekday: 'short' }))}</span>`).join('')}
-          </div>
-          ${state.staff.slice(0, 8).map(sv => `
-            <div class="pds-hist-row" style="--chip:${pdsEsc(sv.color)};">
-              <span class="pds-hist-name"><span class="pds-asum-dot"></span>${pdsEsc(String(sv.name).split(' ')[0])}</span>
-              ${history.map(h => {
-                const z = h.servers && h.servers[sv.id];
-                const zname = z ? zoneName(z) : '·';
-                return `<span class="pds-hist-cell pds-hist-${z ? zoneTag(z) : 'd'}" title="${pdsEsc(zname)}">${pdsEsc(zname.slice(0, 1))}</span>`;
-              }).join('')}
+        <p class="salle-note">${pdsEsc(autoTxt)}</p>
+        <p class="salle-note">${pdsEsc(rot.lastAt ? T.rotateLast(fmt(rot.lastAt)) : T.rotateNever)}</p>
+      </section>
+      <section class="kpg-card">
+        <div class="kpg-card-head"><h2>${T.rotFairness}</h2>${fairness ? `<span>${T.rotHistoryHint}</span>` : ''}</div>
+        ${fairness ? `<div class="salle-fair">
+          ${state.staff.slice(0, 8).map(sv => {
+            const f = fairness[sv.id];
+            if (!f) return '';
+            const cls = f.score >= 70 ? 'good' : f.score >= 50 ? 'warn' : 'bad';
+            return `<div style="--chip:${pdsEsc(sv.color)};">
+                <i class="salle-dot"></i><b>${first(sv)}</b>
+                <span class="salle-gauge"><i class="${cls}" style="width:${f.score}%;"></i></span><span>${f.score}%</span>
+                <small>${f.hot ? `${pdsEsc(zoneName(f.hot))} · ${T.fairnessLow}` : T.fairnessHigh}</small>
+              </div>`;
+          }).join('')}
+        </div>` : `<p class="salle-note">${pdsEsc(T.fairnessEmpty)}</p>`}
+      </section>
+      <section class="kpg-card">
+        <div class="kpg-card-head"><h2>${T.rotPreview}</h2><span>${pdsEsc(rot.strategy === 'zones' ? T.rotZonesDesc : rot.strategy === 'tables' ? T.rotTablesDesc : T.rotPairsDesc)}</span></div>
+        ${enough ? `<div class="salle-steps">
+          ${preview.map((step, idx) => `
+            <div class="salle-sum"><h3>\u200e+${idx + 1}</h3>
+              ${state.staff.slice(0, 8).map(sv => `<div style="--chip:${pdsEsc(sv.color)};">
+                  <i class="salle-dot"></i><span>${first(sv)}</span>
+                  <b>${pdsEsc(rot.strategy === 'zones' ? zoneName(step.home[sv.id]) : (step.tablesOf[sv.id] || []).slice(0, 4).join(' · ') || '·')}</b>
+                </div>`).join('')}
             </div>`).join('')}
-        </div>` : `<p class="pds-rail-hint">${pdsEsc(T.rotHistoryEmpty)}</p>`}
-      </div>
+        </div>` : `<p class="salle-note">${need}</p>`}
+      </section>
+      <section class="kpg-card">
+        <div class="kpg-card-head"><h2>${T.rotHistoryTitle}</h2></div>
+        ${history.length ? `<table class="kpg-rows salle-hist">
+          <thead><tr><th>${T.kpiServers}</th>${history.map(h => `<th title="${pdsEsc(fmt(h.at))}">${pdsEsc(new Date(h.at).toLocaleDateString(loc, { weekday: 'short' }))}</th>`).join('')}</tr></thead>
+          <tbody>${state.staff.slice(0, 8).map(sv => `<tr style="--chip:${pdsEsc(sv.color)};">
+            <td><i class="salle-dot"></i> ${first(sv)}</td>
+            ${history.map(h => {
+              const z = h.servers && h.servers[sv.id];
+              const zname = z ? zoneName(z) : '·';
+              return `<td><span class="salle-z ${z ? zoneTag(z) : ''}" title="${pdsEsc(zname)}">${pdsEsc(zname.slice(0, 1))}</span></td>`;
+            }).join('')}
+          </tr>`).join('')}</tbody>
+        </table>` : `<p class="salle-note">${pdsEsc(T.rotHistoryEmpty)}</p>`}
+      </section>
     </div>
   `;
 }
@@ -648,18 +623,17 @@ function pdsRenderRotateStage(state, T) {
 function pdsRenderActions(state, T) {
   const nv = pdsVersions(state).length;
   const dups = pdsDuplicateNums(state).length;
-  return `
-    <button class="kb ghost pds-act" data-pds-action="versions">${pdsEsc(T.versions)}${nv ? ` <span class="pds-count">${nv}</span>` : ''}</button>
-    <details class="pds-more" data-pds-more>
-      <summary class="kb ghost pds-act" aria-label="${pdsEsc(T.more)}">${pdsEsc(T.more)}${dups ? '<i class="pds-more-dot" aria-hidden="true"></i>' : ''}</summary>
-      <div class="pds-more-pop" role="menu">
-        <button role="menuitem" data-pds-action="renumber">${pdsEsc(T.renumber)}${dups ? `<em>${pdsEsc(T.dupShort(dups))}</em>` : ''}</button>
-        <button role="menuitem" data-pds-action="open-wizard">${pdsEsc(T.wizTitle)}</button>
-        <button role="menuitem" data-pds-action="scan-salle">${pdsEsc(T.scanSalle)}</button>
-        <button role="menuitem" class="is-danger" data-pds-action="reset">${pdsEsc(T.reset)}</button>
-      </div>
-    </details>
-    <button data-activation=money class="kb primary pds-act" data-pds-action="export">${pdsEsc(T.export)}</button>`;
+  const act = (id, label, cls) => `<button class="kb${cls || ''}" data-pds-action="${id}">${pdsEsc(label)}</button>`;
+  const versions = act('versions', nv ? `${T.versions} · ${nv}` : T.versions);
+  const rare = act('renumber', dups ? `${T.renumber} · ${T.dupShort(dups)}` : T.renumber)
+    + act('open-wizard', T.wizTitle) + act('scan-salle', T.scanSalle) + act('reset', T.reset);
+  const give = (cls) => `<button data-activation=money class="kb${cls}" data-pds-action="export">${pdsEsc(T.export)}</button>`;
+  if (state.mode === 'rotate') {
+    return Kiwi.pageMore(versions + give('') + rare)
+      + `<button class="kb" data-pds-action="rotate-now"${pdsRotationPreview(state, 1).length ? '' : ' disabled'}>${pdsEsc(T.rotNow)}</button>`
+      + act('rotate-configure', T.rotateTitle, ' atlas');
+  }
+  return Kiwi.pageMore(rare) + versions + give(' atlas');
 }
 
 function pdsAttachDrag(el, id, state, T, root, refresh, selection) {

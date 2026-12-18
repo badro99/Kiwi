@@ -33,7 +33,7 @@
     fr: {
       breadcrumb: 'Marges',
       pageTitle: 'Marges & budget',
-      pageSub: (n) => `Vos résultats à jour · ${n}`,
+      pageSub: (n, r) => `${n} · ${r} aujourd’hui`,
       // P&L
       pnlEyebrow: 'Résultat aujourd\'hui',
       pnlUpdated: (h) => `mis à jour à ${h}`,
@@ -50,7 +50,7 @@
       budgetTarget: 'Cible',
       budgetMtd: 'Réalisé',
       budgetLeft: (d, mad, perDay) => `Reste <b>${mad} MAD</b> en ${d} jour${d > 1 ? 's' : ''} (~<b>${perDay} MAD/jour</b>)`,
-      budgetForecast: (mad) => `À ce rythme → fin de mois ≈ <b>${mad} MAD</b>`,
+      budgetForecast: (mad) => `À ce rythme, fin de mois à environ <b>${mad} MAD</b>`,
       budgetWillMiss: (mad) => `Vous risquez de manquer la cible de <b>${mad} MAD</b>.`,
       budgetWillBeat: (mad) => `Vous êtes parti·e pour la dépasser de <b>${mad} MAD</b>.`,
       budgetOnTrack: 'Vous êtes pile sur la trajectoire.',
@@ -68,7 +68,9 @@
       bevBelowBy: (n) => `Aujourd'hui vous êtes <b>${n} %</b> en dessous du seuil, la journée doit être rattrapée.`,
       // Service
       serviceTitle: 'Rentabilité par service',
-      serviceSub: 'Où se cache vraiment votre marge',
+      serviceSub: 'Depuis le début du mois',
+      serviceCol: 'Service',
+      priceKicker: 'Kiwi AI · 30 derniers jours',
       serviceLunch: 'Midi (12h–15h)',
       serviceDinner: 'Soir (19h–23h)',
       serviceWeekend: 'Brunch & week-end',
@@ -77,8 +79,6 @@
       serviceAi: (best, worst, gap) => `Le service <b>${best}</b> est votre plus rentable. <b>${worst}</b> a une marge inférieure de <b>${gap} pts</b>, examinez le ratio personnel/couverts.`,
       // Pricing
       priceTitle: 'Recommandations de prix',
-      priceSub: 'Décisions data-driven plutôt qu\'à l\'intuition',
-      priceAiEyebrow: 'Kiwi AI · prix',
       priceFoot: 'Ces suggestions reposent sur l\'évolution réelle de vos coûts matière + votre mix de ventes des 30 derniers jours.',
       priceAbody: (v, m) => `Le coût matière a glissé de <b>+${v} %</b> sur 30 jours, votre marge est tombée à <b>${m} %</b>.`,
       priceAaction: (d, nm, imp) => `+${d} MAD restaure votre marge à <b>${nm} %</b>. Impact CA estimé : <b>+${imp} MAD/mois</b>.`,
@@ -89,14 +89,14 @@
       priceCaction: (np, old, nw) => `Tester <b>${np} MAD</b> pendant 2 semaines. Si le volume monte de +40 %, le CA mensuel sur ce plat passe de <b>${old}</b> à <b>${nw} MAD</b>.`,
       priceFbTitle: 'Complétez vos recettes pour activer les suggestions de prix',
       priceFbBody: `Une fois que Kiwi connaît la composition exacte de chaque plat, l'algorithme peut détecter dérives de coût matière, marges anormales, et volumes décevants.`,
-      priceFbAction: 'Direction : Menu › Recettes → ouvrir un plat → ajouter ses ingrédients.',
+      priceFbAction: 'Dans Menu › Recettes, ouvrez un plat puis ajoutez ses ingrédients.',
       // Footer note
       noteUpdatePolicy: 'Toutes les valeurs sont calculées à partir des ventes du jour, du stock et de votre effectif. Aucune écriture comptable n\'est produite.',
     },
     en: {
       breadcrumb: 'Margins',
       pageTitle: 'Margins & budget',
-      pageSub: (n) => `Live financials · ${n}`,
+      pageSub: (n, r) => `${n} · ${r} today`,
       pnlEyebrow: 'Today\'s result',
       pnlUpdated: (h) => `updated at ${h}`,
       pnlRevenue: 'Revenue',
@@ -111,7 +111,7 @@
       budgetTarget: 'Target',
       budgetMtd: 'Actual',
       budgetLeft: (d, mad, perDay) => `<b>${mad} MAD</b> left over ${d} day${d > 1 ? 's' : ''} (~<b>${perDay} MAD/day</b>)`,
-      budgetForecast: (mad) => `At this pace → month-end ≈ <b>${mad} MAD</b>`,
+      budgetForecast: (mad) => `At this pace, month-end at about <b>${mad} MAD</b>`,
       budgetWillMiss: (mad) => `You may miss the target by <b>${mad} MAD</b>.`,
       budgetWillBeat: (mad) => `You are on track to beat it by <b>${mad} MAD</b>.`,
       budgetOnTrack: 'You are right on track.',
@@ -127,7 +127,9 @@
       bevAboveBy: (n) => `Today you are <b>${n} %</b> above break-even.`,
       bevBelowBy: (n) => `Today you are <b>${n} %</b> below break-even, the day needs catching up.`,
       serviceTitle: 'Profit per service',
-      serviceSub: 'Where your margin actually hides',
+      serviceSub: 'Since the start of the month',
+      serviceCol: 'Service',
+      priceKicker: 'Kiwi AI · last 30 days',
       serviceLunch: 'Lunch (12pm–3pm)',
       serviceDinner: 'Dinner (7pm–11pm)',
       serviceWeekend: 'Brunch & weekend',
@@ -135,8 +137,6 @@
       serviceRevCol: 'Est. revenue',
       serviceAi: (best, worst, gap) => `<b>${best}</b> is your most profitable service. <b>${worst}</b> trails by <b>${gap} pts</b>, review labour-to-covers ratio.`,
       priceTitle: 'Pricing recommendations',
-      priceSub: 'Data-driven price moves, not gut feelings',
-      priceAiEyebrow: 'Kiwi AI · pricing',
       priceFoot: 'Suggestions are based on actual food-cost drift + your sales mix over the last 30 days.',
       priceAbody: (v, m) => `Food cost slipped <b>+${v} %</b> over 30 days, your margin fell to <b>${m} %</b>.`,
       priceAaction: (d, nm, imp) => `+${d} MAD restores your margin to <b>${nm} %</b>. Est. revenue impact: <b>+${imp} MAD/mo</b>.`,
@@ -147,13 +147,13 @@
       priceCaction: (np, old, nw) => `Test <b>${np} MAD</b> for 2 weeks. If volume rises +40 %, this dish's monthly revenue goes from <b>${old}</b> to <b>${nw} MAD</b>.`,
       priceFbTitle: 'Complete your recipes to unlock price suggestions',
       priceFbBody: `Once Kiwi knows the exact composition of each dish, the algorithm can flag food-cost drift, abnormal margins, and disappointing volumes.`,
-      priceFbAction: 'Go to: Menu › Recipes → open a dish → add its ingredients.',
+      priceFbAction: 'In Menu › Recipes, open a dish, then add its ingredients.',
       noteUpdatePolicy: 'All values are computed from today\'s sales, stock and headcount. No accounting entries are produced.',
     },
     ar: {
       breadcrumb: 'الهوامش',
       pageTitle: 'الهامش والميزانية',
-      pageSub: (n) => `النتائج المالية مباشرة · ${n}`,
+      pageSub: (n, r) => `${n} · ${r} اليوم`,
       pnlEyebrow: 'نتيجة اليوم',
       pnlUpdated: (h) => `حُدِّثت ${h}`,
       pnlRevenue: 'الإيرادات',
@@ -168,7 +168,7 @@
       budgetTarget: 'الهدف',
       budgetMtd: 'المُحقق',
       budgetLeft: (d, mad, perDay) => `يبقى <b>${mad} درهم</b> في ${d} يوم (~<b>${perDay} درهم/يوم</b>)`,
-      budgetForecast: (mad) => `بهذا الإيقاع → نهاية الشهر ≈ <b>${mad} درهم</b>`,
+      budgetForecast: (mad) => `بهذا الإيقاع، نهاية الشهر عند حوالي <b>${mad} درهم</b>`,
       budgetWillMiss: (mad) => `قد تفوتك الهدف بـ <b>${mad} درهم</b>.`,
       budgetWillBeat: (mad) => `أنت في طريقك لتجاوز الهدف بـ <b>${mad} درهم</b>.`,
       budgetOnTrack: 'أنت على المسار الصحيح تمامًا.',
@@ -184,7 +184,9 @@
       bevAboveBy: (n) => `اليوم أنت أعلى من نقطة التعادل بـ <b>${n} %</b>.`,
       bevBelowBy: (n) => `اليوم أنت أدنى من نقطة التعادل بـ <b>${n} %</b>، يجب تعويض اليوم.`,
       serviceTitle: 'الربحية حسب الخدمة',
-      serviceSub: 'أين يختبئ هامشك فعلاً',
+      serviceSub: 'منذ بداية الشهر',
+      serviceCol: 'الخدمة',
+      priceKicker: 'Kiwi AI · آخر 30 يومًا',
       serviceLunch: 'خدمة الغداء',
       serviceDinner: 'خدمة العشاء',
       serviceWeekend: 'الفطور وعطلة نهاية الأسبوع',
@@ -192,8 +194,6 @@
       serviceRevCol: 'الإيرادات المُقدَّرة',
       serviceAi: (best, worst, gap) => `<b>${best}</b> هي الأكثر ربحية. <b>${worst}</b> أقل بـ <b>${gap}</b> نقطة، راجع نسبة الموظفين/الزبائن.`,
       priceTitle: 'توصيات التسعير',
-      priceSub: 'قرارات مبنية على البيانات لا على الحدس',
-      priceAiEyebrow: 'كيوي AI · الأسعار',
       priceFoot: 'هذه الاقتراحات مبنية على تطور تكاليف المكونات + مزيج المبيعات خلال 30 يومًا.',
       priceAbody: (v, m) => `ارتفعت تكلفة المكوّنات بـ <b>+${v} %</b> خلال 30 يومًا، وتراجع هامشك إلى <b>${m} %</b>.`,
       priceAaction: (d, nm, imp) => `<b>+${d} درهم</b> يُعيد هامشك إلى <b>${nm} %</b>. الأثر المُقدَّر على رقم المعاملات: <b>+${imp} درهم/شهر</b>.`,
@@ -204,7 +204,7 @@
       priceCaction: (np, old, nw) => `جرّب <b>${np} درهم</b> لمدة أسبوعين. إذا ارتفع الحجم بـ +40%، ينتقل رقم معاملات هذا الطبق من <b>${old}</b> إلى <b>${nw} درهم</b>.`,
       priceFbTitle: 'أكمل وصفاتك لتفعيل اقتراحات التسعير',
       priceFbBody: `بمجرد أن يعرف كيوي التركيبة الدقيقة لكل طبق، تستطيع الخوارزمية رصد انحرافات تكلفة المكوّنات والهوامش غير الطبيعية والكميات المخيّبة.`,
-      priceFbAction: 'الوجهة: القائمة › الوصفات → افتح طبقًا → أضِف مكوّناته.',
+      priceFbAction: 'في القائمة › الوصفات، افتح طبقًا ثم أضِف مكوّناته.',
       noteUpdatePolicy: 'جميع القيم محسوبة من مبيعات اليوم والمخزون وعدد الموظفين. لا يتم إنتاج أي قيود محاسبية.',
     },
   };
@@ -218,6 +218,16 @@
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const fmtInt = (n) => window.KiwiNumber?.number(Math.round(n)) || Math.round(n).toLocaleString('fr-FR');
   const fmtMad = (n) => `${fmtInt(n)} MAD`;
+  /* Les pièces du gabarit de page (docs/specs/page-template.md) : cartes, pastilles,
+     onglets, en-tête. Cette page n'a plus de boîte ni de bouton à elle. */
+  const ui = () => window.KiwiCatalogUI;
+  const pageHead = (title, facts, actions) => window.Kiwi.pageHead({ title, subtitle: facts, actions });
+  const side = (s) => `<span>${esc(s)}</span>`;
+  const hint = (html) => `<p class="st-foot">${html}</p>`;
+  /* Une ligne de résultat : libellé, part, pastille, montant. `attrs` porte le chiffre brut lu par les tests. */
+  const line = (label, value, share, badge, kind, attrs) => `<tr class="fin-line${kind ? ` ${kind}` : ''}"><td>${label}</td><td class="n s">${share || ''}</td>${badge == null ? '' : `<td class="n">${badge}</td>`}<td class="n k"${attrs ? ` ${attrs}` : ''}>${value}</td></tr>`;
+  const ledger = (rows) => `<table class="st-table kpg-rows fin-lines"><tbody>${rows}</tbody></table>`;
+  const mad = (n) => esc(fmtMad(n));
   /* locPeriod() et ses tables de mois vivaient ici pour traduire « Mai 2026 » et
      « 30 juin 2026 » sur la déclaration de TVA. La déclaration est partie
      (section 6), et rien d'autre n'affichait de mois : elles partent avec elle
@@ -290,16 +300,8 @@
     return { cafeAtlas: 27.5, maisonMansour: 24.0, spaBahia: 18.0 }[venueId] || 26.0;
   }
 
-  /* Labour cost % comes from the TEAM block when KiwiTeam exposes it.
-   * Otherwise compute from inlined daily-rate × headcount estimate. */
+  /* Labour cost % of the demo venues: industry baselines. */
   function laborCostPct(venueId) {
-    const T = window.KiwiTeam;
-    if (T && typeof T.getDailyLaborCost === 'function') {
-      const dailyLabor = T.getDailyLaborCost(venueId);
-      const dailyRev = todayRevenue(venueId);
-      if (dailyLabor && dailyRev) return Math.min(45, (dailyLabor / dailyRev) * 100);
-    }
-    /* Industry baselines for the demo venues. */
     return { cafeAtlas: 30.0, maisonMansour: 26.0, spaBahia: 36.0 }[venueId] || 30.0;
   }
 
@@ -337,35 +339,13 @@
     const sevLabel = (s) => s === 'ok' ? t('pnlOk') : s === 'warn' ? t('pnlWatch') : t('pnlBad');
     const now = new Date();
     const hh = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    return `
-      <div class="fin-pnl fin-card">
-        <div class="fin-eyebrow"><span>${esc(t('pnlEyebrow'))}</span><span class="fin-eyebrow-sub">${esc(t('pnlUpdated', hh))}</span></div>
-        <div class="fin-pnl-rows">
-          <div class="fin-pnl-row">
-            <span class="fin-pnl-l">${esc(t('pnlRevenue'))}</span>
-            <span class="fin-pnl-v">${fmtMad(rev)}</span>
-            <span class="fin-pnl-p">100 %</span>
-          </div>
-          <div class="fin-pnl-row fin-pnl-row-sub">
-            <span class="fin-pnl-l">− ${esc(t('pnlFood'))}</span>
-            <span class="fin-pnl-v">${fmtMad(foodCost)}</span>
-            <span class="fin-pnl-p">${fmtPct(fcPct)}</span>
-            <span class="fin-pip fin-pip-${fcSevCls}">${esc(sevLabel(fcSevCls))}</span>
-          </div>
-          <div class="fin-pnl-row fin-pnl-row-sub">
-            <span class="fin-pnl-l">− ${esc(t('pnlLabor'))}</span>
-            <span class="fin-pnl-v">${fmtMad(laborCost)}</span>
-            <span class="fin-pnl-p">${fmtPct(lcPct)}</span>
-            <span class="fin-pip fin-pip-${lcSevCls}">${esc(sevLabel(lcSevCls))}</span>
-          </div>
-          <div class="fin-pnl-row fin-pnl-total">
-            <span class="fin-pnl-l">= ${esc(t('pnlMargin'))}</span>
-            <span class="fin-pnl-v">${fmtMad(margin)}</span>
-            <span class="fin-pnl-p">${fmtPct(marginPct)}</span>
-          </div>
-        </div>
-        <div class="fin-pnl-foot">${t('pnlKeep', fmtInt(margin))}</div>
-      </div>`;
+    const tone = { ok: 'good', warn: 'warn', crit: 'bad' };
+    const tag = (c) => ui().badge(tone[c], sevLabel(c));
+    return ui().card(t('pnlEyebrow'), side(t('pnlUpdated', hh)), ledger(
+      line(esc(t('pnlRevenue')), mad(rev), '100 %', '') +
+      line(`− ${esc(t('pnlFood'))}`, mad(foodCost), fmtPct(fcPct), tag(fcSevCls), 'sub') +
+      line(`− ${esc(t('pnlLabor'))}`, mad(laborCost), fmtPct(lcPct), tag(lcSevCls), 'sub') +
+      line(`= ${esc(t('pnlMargin'))}`, mad(margin), fmtPct(marginPct), '', 'tot')) + hint(t('pnlKeep', fmtInt(margin))));
   }
 
   /* ═══════════════════════════════════════════════════════════════════════
@@ -383,32 +363,14 @@
     const forecast = dailyPace * 30;
     const variance = forecast - target;
     const pctReached = Math.min(100, (mtd / target) * 100);
-    const verdictHtml = variance >= 0
-      ? `<div class="fin-budget-verdict fin-budget-verdict-ok">✓ ${t('budgetWillBeat', fmtInt(variance))}</div>`
-      : Math.abs(variance) < target * 0.02
-        ? `<div class="fin-budget-verdict fin-budget-verdict-warn">○ ${t('budgetOnTrack')}</div>`
-        : `<div class="fin-budget-verdict fin-budget-verdict-bad">▲ ${t('budgetWillMiss', fmtInt(Math.abs(variance)))}</div>`;
-    return `
-      <div class="fin-budget fin-card">
-        <div class="fin-eyebrow"><span>${esc(t('budgetTitle'))}</span></div>
-        <div class="fin-budget-grid">
-          <div class="fin-budget-stat">
-            <div class="fin-budget-stat-l">${esc(t('budgetTarget'))}</div>
-            <div class="fin-budget-stat-v">${fmtMad(target)}</div>
-          </div>
-          <div class="fin-budget-stat">
-            <div class="fin-budget-stat-l">${esc(t('budgetMtd'))}</div>
-            <div class="fin-budget-stat-v">${fmtMad(mtd)}</div>
-          </div>
-        </div>
-        <div class="fin-budget-bar"><i style="width:${pctReached}%"></i></div>
-        <div class="fin-budget-bar-l">${pctReached.toFixed(0)} %</div>
-        <div class="fin-budget-rows">
-          <div class="fin-budget-row">${t('budgetLeft', daysLeft, fmtInt(left), fmtInt(left / Math.max(1, daysLeft)))}</div>
-          <div class="fin-budget-row">${t('budgetForecast', fmtInt(forecast))}</div>
-        </div>
-        ${verdictHtml}
-      </div>`;
+    const verdict = variance >= 0 ? ['', 'check_circle', t('budgetWillBeat', fmtInt(variance))]
+      : Math.abs(variance) < target * 0.02 ? ['', 'target', t('budgetOnTrack')]
+        : ['warn', 'warning', t('budgetWillMiss', fmtInt(Math.abs(variance)))];
+    return ui().card(t('budgetTitle'), '', ledger(
+      line(esc(t('budgetTarget')), mad(target)) +
+      line(`${esc(t('budgetMtd'))}<span class="st-bar"><i style="width:${pctReached}%"></i></span>`, mad(mtd), `${pctReached.toFixed(0)} %`)) +
+      hint(`${t('budgetLeft', daysLeft, fmtInt(left), fmtInt(left / Math.max(1, daysLeft)))}.`) + hint(`${t('budgetForecast', fmtInt(forecast))}.`) +
+      `<p class="st-calm fin-verdict ${verdict[0]}">${ui().ic(verdict[1])}<span>${verdict[2]}</span></p>`);
   }
 
   /* ═══════════════════════════════════════════════════════════════════════
@@ -433,27 +395,13 @@
     const sorted = [...segs].sort((a, b) => b.marginPct - a.marginPct);
     const best = sorted[0];
     const worst = sorted[sorted.length - 1];
-    const gap = (best.marginPct - worst.marginPct).toFixed(1);
+    const gap = fmtPct(best.marginPct - worst.marginPct).replace(/\s*%/, '');
 
-    const rows = segs.map((s) => `
-      <div class="fin-service-row">
-        <div class="fin-service-name">${esc(t(s.eyebrow))}</div>
-        <div class="fin-service-rev">${fmtMad(s.rev)}</div>
-        <div class="fin-service-bar"><i style="width:${Math.min(100, s.marginPct * 2)}%; background:${s.sev === 'ok' ? 'var(--atlas)' : s.sev === 'warn' ? 'var(--warning)' : 'var(--danger)'};"></i></div>
-        <div class="fin-service-pct fin-service-pct-${s.sev}">${fmtPct(s.marginPct)}</div>
-      </div>`).join('');
-    return `
-      <div class="fin-service fin-card">
-        <div class="fin-eyebrow"><span>${esc(t('serviceTitle'))}</span><span class="fin-eyebrow-sub">${esc(t('serviceSub'))}</span></div>
-        <div class="fin-service-head">
-          <span>Service</span>
-          <span>${esc(t('serviceRevCol'))}</span>
-          <span></span>
-          <span>${esc(t('serviceMarginCol'))}</span>
-        </div>
-        <div class="fin-service-rows">${rows}</div>
-        <div class="fin-service-ai">${t('serviceAi', t(best.eyebrow), t(worst.eyebrow), gap)}</div>
-      </div>`;
+    const rows = segs.map((s) => `<tr><td><b>${esc(t(s.eyebrow))}</b><span class="st-bar"><i class="${{ ok: '', warn: 'warn', crit: 'bad' }[s.sev]}" style="width:${Math.min(100, s.marginPct * 2)}%"></i></span></td>
+      <td class="n" data-l="${esc(t('serviceRevCol'))}">${mad(s.rev)}</td><td class="n k">${fmtPct(s.marginPct)}</td></tr>`).join('');
+    return ui().card(t('serviceTitle'), side(t('serviceSub')), `<table class="st-table kpg-rows">
+      <thead><tr><th>${esc(t('serviceCol'))}</th><th class="n">${esc(t('serviceRevCol'))}</th><th class="n">${esc(t('serviceMarginCol'))}</th></tr></thead>
+      <tbody>${rows}</tbody></table>${hint(t('serviceAi', t(best.eyebrow), t(worst.eyebrow), gap))}`);
   }
 
   /* ═══════════════════════════════════════════════════════════════════════
@@ -485,8 +433,7 @@
       const newPrice = Math.round(overrun.it.price * 1.06 / 5) * 5;
       const margenRecovery = Math.min(8, Math.round(overrun.variancePts * 0.4));
       cards.push({
-        tone: 'up',
-        symbol: '↗',
+        symbol: 'trending_up',
         title: `${overrun.it.name} · ${fmtInt(overrun.it.price)} → ${fmtInt(newPrice)} MAD`,
         body: t('priceAbody', overrun.variancePts.toFixed(0), overrun.marginPct.toFixed(0)),
         action: t('priceAaction', newPrice - overrun.it.price, (overrun.marginPct + margenRecovery).toFixed(0), fmtInt((newPrice - overrun.it.price) * (overrun.it.unitsThisMonth || 200))),
@@ -501,8 +448,7 @@
     if (highMargin) {
       const newP = highMargin.it.price + (highMargin.it.price >= 30 ? 5 : 3);
       cards.push({
-        tone: 'up',
-        symbol: '⇧',
+        symbol: 'trending_up',
         title: `${highMargin.it.name} · ${fmtInt(highMargin.it.price)} → ${fmtInt(newP)} MAD`,
         body: t('priceBbody', highMargin.marginPct.toFixed(0)),
         action: t('priceBaction', newP - highMargin.it.price, Math.round((newP - highMargin.it.price) / highMargin.it.price * 100), fmtInt(highMargin.it.unitsThisMonth || 800), fmtInt((newP - highMargin.it.price) * (highMargin.it.unitsThisMonth || 800))),
@@ -516,8 +462,7 @@
     if (underperf) {
       const newP = Math.round(underperf.it.price * 0.9 / 5) * 5;
       cards.push({
-        tone: 'down',
-        symbol: '↘',
+        symbol: 'trending_down',
         title: `${underperf.it.name} · ${fmtInt(underperf.it.price)} → ${fmtInt(newP)} MAD${t('priceCpromo')}`,
         body: t('priceCbody', underperf.it.unitsThisMonth || 0, underperf.marginPct.toFixed(0)),
         action: t('priceCaction', fmtInt(newP), fmtInt(underperf.it.price * (underperf.it.unitsThisMonth || 50)), fmtInt(newP * (underperf.it.unitsThisMonth || 50) * 1.4)),
@@ -527,29 +472,15 @@
     /* Fallback when no recipes are wired — show a "complete your recipes" prompt. */
     if (!cards.length) {
       cards.push({
-        tone: 'neutral', symbol: '○',
+        symbol: 'lightbulb',
         title: t('priceFbTitle'),
         body: t('priceFbBody'),
         action: t('priceFbAction'),
       });
     }
 
-    const cardsHtml = cards.map((c) => `
-      <div class="fin-price-card fin-price-card-${c.tone}">
-        <div class="fin-price-symbol">${c.symbol}</div>
-        <div class="fin-price-body">
-          <div class="fin-price-eyebrow">${esc(t('priceAiEyebrow'))}</div>
-          <div class="fin-price-t">${esc(c.title)}</div>
-          <div class="fin-price-b">${c.body}</div>
-          <div class="fin-price-a">→ ${c.action}</div>
-        </div>
-      </div>`).join('');
-    return `
-      <div class="fin-price fin-card">
-        <div class="fin-eyebrow"><span>${esc(t('priceTitle'))}</span><span class="fin-eyebrow-sub">${esc(t('priceSub'))}</span></div>
-        <div class="fin-price-grid">${cardsHtml}</div>
-        <div class="fin-price-foot">${esc(t('priceFoot'))}</div>
-      </div>`;
+    return ui().card(t('priceTitle'), side(t('priceKicker')), cards.map((c) => `<div class="st-line fin-price">
+        ${ui().ic(c.symbol)}<div><b>${esc(c.title)}</b><small>${c.body}</small><p>${c.action}</p></div></div>`).join('') + hint(esc(t('priceFoot'))));
   }
 
   /* ═══════════════════════════════════════════════════════════════════════
@@ -603,7 +534,7 @@
   const REAL = {
     fr: {
       title: 'Marges',
-      sub: (v) => `Ce que vous gardez sur ce que vous vendez · ${v}`,
+      sub: (v, p, n) => `${v} · ${p} · ${n} produit${n > 1 ? 's' : ''} à la carte`,
       periods: { aujourdhui: 'Aujourd’hui', septJours: '7 jours', trenteJours: '30 jours' },
       periodAria: 'Période',
       pnl: 'Résultat matière',
@@ -654,7 +585,7 @@
     },
     en: {
       title: 'Margins',
-      sub: (v) => `What you keep from what you sell · ${v}`,
+      sub: (v, p, n) => `${v} · ${p} · ${n} product${n > 1 ? 's' : ''} on the menu`,
       periods: { aujourdhui: 'Today', septJours: '7 days', trenteJours: '30 days' },
       periodAria: 'Period',
       pnl: 'Food-cost result',
@@ -705,7 +636,7 @@
     },
     ar: {
       title: 'الهوامش',
-      sub: (v) => `ما تحتفظ به مما تبيعه · ${v}`,
+      sub: (v, p, n) => `${v} · ${p} · ${n} في القائمة`,
       periods: { aujourdhui: 'اليوم', septJours: '7 أيام', trenteJours: '30 يومًا' },
       periodAria: 'الفترة',
       pnl: 'نتيجة المواد',
@@ -810,63 +741,13 @@
   }
   function finEmpty() {
     const c = rt();
-    return `<div class="fin-page"><div class="fin-empty" style="padding:56px 24px;text-align:center;max-width:520px;margin:0 auto;">
-      <div style="font-size:17px;font-weight:640;letter-spacing:-.01em;margin-bottom:8px;">${esc(c.emptyH)}</div>
-      <div style="font-size:13px;color:var(--ink);font-weight:560;margin-top:14px;">${esc(c.none)}</div>
-      <button class="kb atlas" type="button" data-action="nav-menu" style="margin-top:18px;">${esc(c.cta)}</button>
-    </div></div>`;
-  }
-  function finCss() {
-    if (document.getElementById('fin-real-css')) return;
-    const st = document.createElement('style');
-    st.id = 'fin-real-css';
-    st.textContent = [
-      '.fin-seg{display:inline-flex;gap:2px;padding:4px;border-radius:999px;background:var(--n-100);border:1px solid var(--n-200);}',
-      '.fin-seg button{border:0;background:transparent;color:var(--n-600);font:inherit;font-size:13px;font-weight:500;padding:7px 14px;border-radius:999px;cursor:pointer;white-space:nowrap;}',
-      '.fin-seg button.on{color:var(--ink);}',
-      '.fin-seg:not([data-kw-lens]) button.on{background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.08);}',
-      '.fin-seg button:focus-visible{outline:2px solid var(--atlas);outline-offset:2px;}',
-      '.fin-real{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start;}',
-      '.fin-real>.fin-products{grid-column:1/-1;}',
-      '.fin-col{display:grid;gap:16px;align-content:start;min-width:0;}',
-      '.fin-real .chg-link{border:0;background:none;color:var(--atlas);font:inherit;font-weight:560;padding:0;cursor:pointer;}',
-      '.fin-tabrow{margin:4px 0 18px;overflow-x:auto;}',
-      '@media (max-width:980px){.fin-real{grid-template-columns:minmax(0,1fr);}}',
-      '.fin-note-line{font-size:12.5px;color:var(--n-600);line-height:1.5;margin-top:10px;}',
-      '.fin-pnl-mid{font-weight:600;color:var(--ink);border-bottom:1px solid var(--n-200);}',
-      '.fin-pnl-mid .fin-pnl-v{font-weight:600;}',
-      '.fin-pnl-l small{font-size:11.5px;color:var(--n-500);font-weight:500;}',
-      '.fin-pnl-net .fin-pnl-v{font-weight:650;}',
-      '.fin-note-line .chg-link{border:0;background:none;color:var(--atlas);font:inherit;font-weight:600;padding:0;cursor:pointer;}',
-      '.fin-miss{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--n-200);font-size:13px;}',
-      '.fin-miss:first-of-type{border-top:0;}',
-      '.fin-miss b{font-weight:560;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
-      '.fin-miss span{color:var(--n-500);font-variant-numeric:tabular-nums;white-space:nowrap;}',
-      '.fin-tbl-wrap{overflow-x:auto;}',
-      '.fin-tbl{width:100%;border-collapse:collapse;font-size:13px;}',
-      '.fin-tbl th{text-align:start;font-size:11px;font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--n-500);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--n-200);white-space:nowrap;}',
-      '.fin-tbl td{padding:10px;border-bottom:1px solid var(--n-200);vertical-align:top;}',
-      '.fin-tbl tr:last-child td{border-bottom:0;}',
-      '.fin-tbl .num{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap;}',
-      '.fin-tbl small{display:block;color:var(--n-500);font-size:11.5px;margin-top:2px;}',
-    ].join('');
-    document.head.appendChild(st);
+    return ui().empty('menu_book', c.emptyH, c.none, `<button class="kb atlas" type="button" data-action="nav-menu">${esc(c.cta)}</button>`);
   }
   function finReal(v) {
     const parts = finRealParts(v);
-    if (parts.empty) return parts.empty;
     const c = rt();
-    return `<div class="fin-page">
-      <div class="fin-head">
-        <div>
-          <div class="fin-title">${esc(c.title)}</div>
-          <div class="fin-sub">${esc(c.sub(venueName(v)))}</div>
-        </div>
-        ${parts.seg}
-      </div>
-      ${parts.body}
-      <div data-costvar-slot></div>
-    </div>`;
+    if (parts.empty) return pageHead(c.title, venueName(v)) + `<div data-zone="content">${parts.empty}</div>`;
+    return `${pageHead(c.title, parts.facts)}${parts.seg}<div data-zone="content">${parts.body}<div data-costvar-slot></div></div>`;
   }
   /* Le contenu de la page réelle, sans son en-tête : « Analyse du menu » le
      range sous son onglet « Vue d'ensemble », les autres métiers gardent la
@@ -875,7 +756,6 @@
     const c = rt();
     const items = finMenuItems();
     if (!items.length) return { empty: finEmpty() };
-    finCss();
     const C = window.KiwiCost;
     const [from, to] = finBounds(finPeriod);
     const sales = finSales(v);
@@ -899,44 +779,43 @@
     const showNet = !!(net && (net.configured || net.staff));
     const netRows = () => {
       if (!showNet) return '';
-      const row = (cls, label, v, p) => `<div class="fin-pnl-row ${cls}"><span class="fin-pnl-l">${label}</span><span class="fin-pnl-v">${v}</span><span class="fin-pnl-p">${p || ''}</span><span></span></div>`;
+const row = (kind, label, v, p, attrs) => line(label, esc(v), p, null, kind, attrs);
       const out = [];
       /* De la marge des ventes chiffrées à celle de toutes les ventes : chaque
          part de KiwiChargesEngine.result (parts), arrondie au centime, pour que
          les lignes affichées s'additionnent au résultat net. */
       const P = net.parts, B = c.bridge;
       const bridged = P ? [['estimated', P.estimated, '+'], ['fees', P.fees, '+'], ['refunds', -P.refunds, '−'], ['offered', -P.offered, '−']].filter((x) => Math.abs(x[1]) >= 0.005) : [];
-      bridged.forEach(([k, v, sign]) => out.push(row('fin-pnl-row-sub', `${sign} ${esc(B[k])}`, cash(v), '')));
-      if (net.margin != null && (bridged.length || net.estimated)) out.push(row('fin-pnl-row-sub', `= ${esc(c.marginAll)}${net.estimated ? ` <small>· ${esc(c.estimated)}</small>` : ''}`, `<span data-margin-all="${net.margin}">${cash(net.margin)}</span>`, ''));
-      if (net.packaging && net.packaging.total > 0) out.push(row('fin-pnl-row-sub', `− ${esc(B.packaging)}`, cash(net.packaging.total), ''));
-      if (net.commissions.total > 0) out.push(row('fin-pnl-row-sub', `− ${esc(c.commissions)}`, cash(net.commissions.total), '')); Object.keys(net.commissions.byKey || {}).filter((k) => k.indexOf('ch:') === 0 && net.commissions.byKey[k] > 0).forEach((k) => out.push(row('fin-pnl-row-sub', `<small>· ${esc(K.channelLabel ? K.channelLabel(k.slice(3)) : k.slice(3))}</small>`, cash(net.commissions.byKey[k]), '')));   /* chaque plateforme : sa commission et ses frais par commande */
-      if (net.staff) out.push(row('fin-pnl-row-sub', `− ${esc(net.staff.socialSet ? c.staff : c.staffNoSocial)}`, cash(net.staff.total), ''));
-      if (net.fixed.total > 0) out.push(row('fin-pnl-row-sub', `− ${esc(c.fixed(K.daysFor(finPeriod).length))}`, cash(net.fixed.total), ''));
+      bridged.forEach(([k, v, sign]) => out.push(row('sub', `${sign} ${esc(B[k])}`, cash(v), '')));
+      if (net.margin != null && (bridged.length || net.estimated)) out.push(row('sub', `= ${esc(c.marginAll)}${net.estimated ? ` <small>· ${esc(c.estimated)}</small>` : ''}`, cash(net.margin), '', `data-margin-all="${net.margin}"`));
+      if (net.packaging && net.packaging.total > 0) out.push(row('sub', `− ${esc(B.packaging)}`, cash(net.packaging.total), ''));
+      if (net.commissions.total > 0) out.push(row('sub', `− ${esc(c.commissions)}`, cash(net.commissions.total), '')); Object.keys(net.commissions.byKey || {}).filter((k) => k.indexOf('ch:') === 0 && net.commissions.byKey[k] > 0).forEach((k) => out.push(row('sub', `<small>· ${esc(K.channelLabel ? K.channelLabel(k.slice(3)) : k.slice(3))}</small>`, cash(net.commissions.byKey[k]), '')));   /* chaque plateforme : sa commission et ses frais par commande */
+      if (net.staff) out.push(row('sub', `− ${esc(net.staff.socialSet ? c.staff : c.staffNoSocial)}`, cash(net.staff.total), ''));
+      if (net.fixed.total > 0) out.push(row('sub', `− ${esc(c.fixed(K.daysFor(finPeriod).length))}`, cash(net.fixed.total), ''));
       const netPct = net.net != null && net.salesHT > 0 ? (net.net / net.salesHT) * 100 : null;
-      out.push(row('fin-pnl-total fin-pnl-net', `= ${esc(c.netRes)}${net.estimated ? ` <small>· ${esc(c.estimatedNet)}</small>` : ''}`,
-        net.net == null ? '·' : `<span data-net="${net.net}">${cash(net.net)}</span>`, net.net == null ? '' : pct(netPct)));
+      out.push(row('tot', `= ${esc(c.netRes)}${net.estimated ? ` <small>· ${esc(c.estimatedNet)}</small>` : ''}`,
+        net.net == null ? '·' : cash(net.net), net.net == null ? '' : pct(netPct), net.net == null ? '' : `data-net="${net.net}"`));
       return out.join('');
     };
+    const expenses = (why, label) => `<div class="st-line fin-more"><p class="st-foot">${esc(why)}</p><button class="kb sm" type="button" data-action="nav-expenses">${esc(label)}</button></div>`;
     const netNotes = () => {
-      if (!showNet) return [`<div class="fin-note-line">${esc(c.excl)} <button class="chg-link" type="button" data-action="nav-expenses">${esc(c.exclBtn)}</button></div>`];
+      if (!showNet) return [expenses(c.excl, c.exclBtn)];
       const n = [];
       if (net.tooFew) n.push(c.netTooFew(pct(net.costedPct)));
       else if (net.estimated) n.push(c.netEst(pct(net.costedPct)));
       if (net.todayShare != null) n.push(c.todayProrata(pct(net.todayShare * 100)));
       if (!net.staff) n.push(c.noStaff);
-      return n.map((x) => `<div class="fin-note-line">${esc(x)}</div>`).concat(`<div class="fin-note-line">${esc(c.chargesBasis)} <button class="chg-link" type="button" data-action="nav-expenses">${esc(c.chargesWhere)}</button></div>`);
+      return n.map((x) => hint(esc(x))).concat(expenses(c.chargesBasis, c.chargesWhere));
     };
 
-    const seg = `<div class="fin-seg" data-lens-demo role="group" aria-label="${esc(c.periodAria)}">` +
-      FIN_PERIODS.map((p) => `<button type="button" data-lens-item data-fin-period="${p}" class="${p === finPeriod ? 'on' : ''}" aria-pressed="${p === finPeriod}">${esc(c.periods[p])}</button>`).join('') +
-      `</div>`;
+    const seg = `<div data-zone="toolbar"><div data-kpg-lens role="group" aria-label="${esc(c.periodAria)}">` +
+      FIN_PERIODS.map((p) => `<button type="button" data-kpg-item data-fin-period="${p}" class="${p === finPeriod ? 'on' : ''}" aria-pressed="${p === finPeriod}">${esc(c.periods[p])}</button>`).join('') +
+      `</div></div>`;
 
     let pnl;
     if (!cov || !(cov.revenue > 0)) {
       /* Un jour sans vente n'est pas un jour sans charges : le loyer court. */
-      pnl = `<div class="fin-pnl fin-card"><div class="fin-eyebrow"><span>${esc(showNet ? c.pnlNet : c.pnl)}</span>${showNet ? `<span class="fin-eyebrow-sub">${esc(c.periods[finPeriod])}</span>` : ''}</div>` +
-        `<div class="fin-note-line" style="margin-top:0;">${esc(c.noSales)}</div>` +
-        (showNet ? `<div class="fin-pnl-rows">${netRows()}</div>${netNotes().slice(1).join('')}` : '') + `</div>`;
+      pnl = ui().card(showNet ? c.pnlNet : c.pnl, side(c.periods[finPeriod]), `<p class="st-hint">${esc(c.noSales)}</p>` + (showNet ? ledger(netRows()) + netNotes().join('') : ''));
     } else {
       const costPct = cov.netCosted > 0 ? (cov.cost / cov.netCosted) * 100 : null;
       const notes = [];
@@ -948,29 +827,20 @@
       if (cov.dupN) notes.push(c.dups(cov.dupN, cash(cov.dupAmt)));
       if (cov.todayCostQty > 0) notes.push(c.todayCost);
       if (!showNet && cov.offeredCost >= 0.01) notes.push(c.offeredNote(cash(cov.offeredCost)));
-      pnl = `<div class="fin-pnl fin-card">
-        <div class="fin-eyebrow"><span>${esc(showNet ? c.pnlNet : c.pnl)}</span><span class="fin-eyebrow-sub">${esc(c.periods[finPeriod])}</span></div>
-        <div class="fin-pnl-rows">
-          <div class="fin-pnl-row"><span class="fin-pnl-l">${esc(c.sales)}</span><span class="fin-pnl-v">${cash(cov.revenue)}</span><span class="fin-pnl-p"></span><span></span></div>
-          <div class="fin-pnl-row fin-pnl-row-sub"><span class="fin-pnl-l">${esc(c.costed(pct(cov.pctCosted)))}</span><span class="fin-pnl-v">${cash(cov.revenueCosted)}</span><span class="fin-pnl-p"></span><span></span></div>
-          ${vat ? `<div class="fin-pnl-row fin-pnl-row-sub"><span class="fin-pnl-l">${esc(c.net)}</span><span class="fin-pnl-v">${cash(cov.netCosted)}</span><span class="fin-pnl-p">100 %</span><span></span></div>` : ''}
-          <div class="fin-pnl-row fin-pnl-row-sub"><span class="fin-pnl-l">− ${esc(c.cost)}</span><span class="fin-pnl-v">${cov.revenueCosted > 0 ? cash(cov.cost) : '·'}</span><span class="fin-pnl-p">${pct(costPct)}</span><span></span></div>
-          <div class="fin-pnl-row ${showNet ? 'fin-pnl-mid' : 'fin-pnl-total'}"><span class="fin-pnl-l">= ${esc(c.margin)}</span><span class="fin-pnl-v">${cov.revenueCosted > 0 ? cash(cov.profit) : '·'}</span><span class="fin-pnl-p">${pct(cov.marginPct)}</span><span></span></div>
-          ${netRows()}
-        </div>
-        ${notes.map((n) => `<div class="fin-note-line">${esc(n)}</div>`).join('')}
-        ${netNotes().join('')}
-      </div>`;
+      const known = cov.revenueCosted > 0;
+      const row = (label, value, share, kind) => line(label, esc(value), share, null, kind);
+      pnl = ui().card(showNet ? c.pnlNet : c.pnl, side(c.periods[finPeriod]), ledger(
+        row(esc(c.sales), cash(cov.revenue)) + row(esc(c.costed(pct(cov.pctCosted))), cash(cov.revenueCosted), '', 'sub') +
+        (vat ? row(esc(c.net), cash(cov.netCosted), '100 %', 'sub') : '') +
+        row(`− ${esc(c.cost)}`, known ? cash(cov.cost) : '·', pct(costPct), 'sub') +
+        row(`= ${esc(c.margin)}`, known ? cash(cov.profit) : '·', pct(cov.marginPct), showNet ? 'mid' : 'tot') + netRows()) +
+        notes.map((n) => hint(esc(n))).join('') + netNotes().join(''));
     }
 
     const miss = (cov && cov.missing) || [];
-    const missing = `<div class="fin-card">
-      <div class="fin-eyebrow"><span>${esc(c.missingT)}</span>${miss.length ? `<span class="fin-eyebrow-sub">${esc(c.missingS)}</span>` : ''}</div>
-      ${miss.length
-        ? miss.slice(0, 6).map((m) => `<div class="fin-miss"><b>${esc(m.name || '·')}</b><span>${esc(c.missingRow(m.units, cash(m.revenue)))}</span></div>`).join('') +
-          `<button class="kb atlas" type="button" data-action="nav-menu" style="margin-top:14px;">${esc(c.cta)}</button>`
-        : `<div class="fin-note-line" style="margin-top:0;">${esc(cov && cov.revenue > 0 ? c.missingNone : c.noSales)}</div>`}
-    </div>`;
+    const missing = ui().card(c.missingT, miss.length ? `<button class="kb sm" type="button" data-action="nav-menu">${esc(c.cta)}</button>` : '', miss.length
+      ? `<p class="st-hint">${esc(c.missingS)}</p>` + miss.slice(0, 6).map((m) => `<div class="st-line"><div><b>${esc(m.name || '·')}</b><small>${esc(c.missingRow(m.units, cash(m.revenue)))}</small></div></div>`).join('')
+      : `<p class="st-calm">${ui().ic('check_circle')}<span>${esc(cov && cov.revenue > 0 ? c.missingNone : c.noSales)}</span></p>`);
 
     const rows = items.map((it) => {
       let hit = null;
@@ -980,25 +850,21 @@
       try { m = C && C.marginOf ? C.marginOf(it.price, costMad) : null; } catch (_) { m = null; }
       return { it, costMad, src: hit && hit.src, m, sold: units(it) };
     }).sort((a, b) => (b.sold * (+b.it.price || 0)) - (a.sold * (+a.it.price || 0)) || String(a.it.name).localeCompare(String(b.it.name), 'fr'));
-    const products = `<div class="fin-card fin-products">
-      <div class="fin-eyebrow"><span>${esc(c.productsT)}</span><span class="fin-eyebrow-sub">${esc(c.productsS(items.length))}</span></div>
-      <div class="fin-tbl-wrap" tabindex="0" role="region" aria-label="${esc(c.productsT)}"><table class="fin-tbl">
-        <thead><tr><th>${esc(c.cols[0])}</th><th class="num">${esc(c.cols[1])}</th><th class="num">${esc(c.cols[2])}</th><th class="num">${esc(c.cols[3])}</th><th class="num">${esc(c.cols[4])}</th><th class="num">${esc(c.cols[5])}</th></tr></thead>
+    const products = ui().card(c.productsT, side(c.productsS(items.length)), `<table class="st-table kpg-rows fin-products">
+        <thead><tr>${c.cols.map((h, k) => `<th${k ? ' class="n"' : ''}>${esc(h)}</th>`).join('')}</tr></thead>
         <tbody>${rows.map((r) => `<tr>
-          <td>${esc(r.it.name)}</td>
-          <td class="num">${+r.it.price > 0 ? cash(r.it.price) : '·'}</td>
-          <td class="num">${r.costMad != null ? `${cash(r.costMad)}${c.src[r.src] ? `<small>${esc(c.src[r.src])}</small>` : ''}` : `·<small>${esc(c.toCost)}</small>`}</td>
-          <td class="num">${r.m ? cash(r.m.profit) : '·'}</td>
-          <td class="num">${r.m ? pct(r.m.pct) : '·'}</td>
-          <td class="num">${r.sold}</td>
-        </tr>`).join('')}</tbody>
-      </table></div>
-    </div>`;
+          <td><b>${esc(r.it.name)}</b></td>
+          <td class="n" data-l="${esc(c.cols[1])}">${+r.it.price > 0 ? esc(cash(r.it.price)) : '·'}</td>
+          <td class="n" data-l="${esc(c.cols[2])}">${r.costMad != null ? `${esc(cash(r.costMad))}${c.src[r.src] ? `<small>${esc(c.src[r.src])}</small>` : ''}` : ui().badge('warn', c.toCost)}</td>
+          <td class="n" data-l="${esc(c.cols[3])}">${r.m ? esc(cash(r.m.profit)) : '·'}</td>
+          <td class="n k">${r.m ? pct(r.m.pct) : '·'}</td>
+          <td class="n" data-l="${esc(c.cols[5])}">${r.sold}</td>
+        </tr>`).join('')}</tbody></table>`);
 
     /* Les charges fixes et le seuil de rentabilité vivent dans Dépenses
        (charges.js › panel) ; ici, le résultat du menu et ce qu'il reste à chiffrer. */
-    const body = `<div class="fin-real">${pnl}${missing}${products}</div>`;
-    return { seg, body };
+    const body = `<div class="st-pair">${pnl}${missing}</div>${products}`;
+    return { seg, body, facts: c.sub(venueName(v), c.periods[finPeriod], items.length) };
   }
   document.addEventListener('click', (e) => {
     const b = e.target && e.target.closest && e.target.closest('[data-fin-period]');
@@ -1039,11 +905,11 @@
    * sur la vue d'ensemble. Les autres métiers gardent la page « Marges » sans
    * onglets. */
   const ANALYSIS = {
-    fr: { title: 'Analyse du menu', sub: (v) => `Ce que votre carte vend, et ce qu’elle vous laisse · ${v}`, aria: 'Sections de l’analyse',
+    fr: { title: 'Analyse du menu', aria: 'Sections de l’analyse',
       tabs: { overview: 'Vue d’ensemble', sales: 'Ventes', performance: 'Performance', hours: 'Heures de pointe' } },
-    en: { title: 'Menu analysis', sub: (v) => `What your menu sells, and what it leaves you · ${v}`, aria: 'Analysis sections',
+    en: { title: 'Menu analysis', aria: 'Analysis sections',
       tabs: { overview: 'Overview', sales: 'Sales', performance: 'Performance', hours: 'Peak hours' } },
-    ar: { title: 'تحليل القائمة', sub: (v) => `ما تبيعه قائمتك، وما تتركه لك · ${v}`, aria: 'أقسام التحليل',
+    ar: { title: 'تحليل القائمة', aria: 'أقسام التحليل',
       tabs: { overview: 'نظرة عامة', sales: 'المبيعات', performance: 'الأداء', hours: 'ساعات الذروة' } },
   };
   const at = () => ANALYSIS[lang()] || ANALYSIS.fr;
@@ -1061,42 +927,42 @@
       return W && W.analysis && W.isRestaurant && W.isRestaurant() ? W.analysis : null;
     } catch (_) { return null; }
   }
+  const demoBody = () => `<div class="st-pair">${pnlHtml()}${budgetHtml()}</div>${serviceHtml()}${priceHtml()}${hint(esc(t('noteUpdatePolicy')))}`;
   function analysisPage(v, A) {
     const a = at();
     if (finTab === 'cost' && !costOn()) finTab = 'overview';
-    const tabs = `<div class="fin-seg fin-tabs" data-lens-demo role="tablist" aria-label="${esc(a.aria)}">` +
-      tabsNow().map((k) => `<button type="button" role="tab" data-lens-item data-fin-tab="${k}" class="${k === finTab ? 'on' : ''}" aria-selected="${k === finTab}">${esc(k === 'cost' ? window.KiwiSimpleFoodCost.tabLabel() : a.tabs[k])}</button>`).join('') +
+    const tabs = `<div class="kpg-tabs" data-zone="tabs" data-kpg-lens role="tablist" aria-label="${esc(a.aria)}">` +
+      tabsNow().map((k) => `<button type="button" role="tab" data-kpg-item data-fin-tab="${k}" class="${k === finTab ? 'on' : ''}" aria-selected="${k === finTab}">${esc(k === 'cost' ? window.KiwiSimpleFoodCost.tabLabel() : a.tabs[k])}</button>`).join('') +
       `</div>`;
-    let seg = '';
+    let facts = t('pageSub', venueName(v), fmtMad(todayRevenue(v)));
+    let zones = '';
     let body = '';
     /* Le coût réel (assets/pages-pro/cost-variance.js) vit sur l'écran du
        coût, jamais dans Ventes, qui ne parle que d'argent encaissé : au bas de
        l'onglet Coût quand il existe, sinon au bas de la vue d'ensemble. */
     const varianceSlot = '<div data-costvar-slot></div>';
-    if (finTab === 'cost') body = window.KiwiSimpleFoodCost.panel() + varianceSlot;
-    else if (finTab === 'sales' && A.sales) body = A.sales();
-    else if (finTab === 'performance') body = A.performance();
-    else if (finTab === 'hours') body = A.hours();
+    const moved = { sales: A.sales, performance: A.performance, hours: A.hours }[finTab];
+    /* « Coût simple » porte lui-même l'en-tête et les onglets : ses boutons changent à chaque dessin de la fiche. */
+    if (finTab === 'cost') {
+      const frame = (actions, more) => pageHead(a.title, [venueName(v)].concat(more).join(' · '), actions) + tabs;
+      frame.more = window.Kiwi.pageMore;
+      return `<div data-fin-tab-open="cost">${window.KiwiSimpleFoodCost.panel(frame)}<div data-zone="content">${varianceSlot}</div></div>`;
+    }
+    if (moved) {
+      /* Ces panneaux rendent leurs propres zones (filtres, chiffres, cartes) ; l'en-tête, lui, dit la période lue. */
+      zones = moved();
+      const range = A.range ? A.range(finTab) : '';
+      facts = venueName(v) + (range ? ` · ${range}` : '');
+    }
     else if (finShowReal(v)) {
       const parts = finRealParts(v);
-      if (parts.empty) body = parts.empty;
-      else { seg = parts.seg; body = parts.body; }
+      if (parts.empty) { body = parts.empty; facts = venueName(v); }
+      else { zones = parts.seg; body = parts.body; facts = parts.facts; }
     } else {
-      body = `<div class="fin-grid">${pnlHtml()}${budgetHtml()}${serviceHtml()}${priceHtml()}</div>
-        <div class="fin-note">${esc(t('noteUpdatePolicy'))}</div>`;
+      body = demoBody();
     }
     if (finTab === 'overview' && !costOn()) body += varianceSlot;
-    return `<div class="fin-page fin-analysis" data-fin-tab-open="${finTab}">
-      <div class="fin-head">
-        <div>
-          <div class="fin-title">${esc(a.title)}</div>
-          <div class="fin-sub">${esc(a.sub(venueName(v)))}</div>
-        </div>
-        ${seg}
-      </div>
-      <div class="fin-tabrow">${tabs}</div>
-      ${body}
-    </div>`;
+    return `<div data-fin-tab-open="${finTab}">${pageHead(a.title, facts)}${tabs}${zones}${body ? `<div data-zone="content">${body}</div>` : ''}</div>`;
   }
   document.addEventListener('click', (e) => {
     const b = e.target && e.target.closest && e.target.closest('[data-fin-tab]');
@@ -1123,24 +989,9 @@
     if (!root) return;
     const v = currentVenueId();
     const A = menuAnalysis();
-    if (A) { finCss(); finBindLive(); root.innerHTML = analysisPage(v, A); mountVariance(root, v, true); return; }
+    if (A) { finBindLive(); root.innerHTML = analysisPage(v, A); ui().settle(root); mountVariance(root, v, true); return; }
     if (finShowReal(v)) { finBindLive(); root.innerHTML = finReal(v); mountVariance(root, v, false); return; }
-    root.innerHTML = `
-      <div class="fin-page">
-        <div class="fin-head">
-          <div>
-            <div class="fin-title">${esc(t('pageTitle'))}</div>
-            <div class="fin-sub">${esc(t('pageSub', venueName(v)))}</div>
-          </div>
-        </div>
-        <div class="fin-grid">
-          ${pnlHtml()}
-          ${budgetHtml()}
-          ${serviceHtml()}
-          ${priceHtml()}
-        </div>
-        <div class="fin-note">${esc(t('noteUpdatePolicy'))}</div>
-      </div>`;
+    root.innerHTML = `${pageHead(t('pageTitle'), t('pageSub', venueName(v), fmtMad(todayRevenue(v))))}<div data-zone="content">${demoBody()}</div>`;
   }
 
   /* ═══════════════════════════════════════════════════════════════════════

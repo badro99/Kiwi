@@ -5,10 +5,11 @@ const menuWorkspaceSource = require('./menu-workspace-test-source.cjs');
 const assert = require('assert');
 const fs = require('fs');
 const vm = require('vm');
+const catalogKit = require('./catalog-kit.cjs');
 
 const source = menuWorkspaceSource();
 
-assert.ok(source.includes('data-action="rmw-sub-add"'), 'the restaurant workspace exposes subsection creation');
+assert.ok(source.includes("sb('rmw-sub-add'"), 'the restaurant workspace exposes subsection creation');
 assert.ok(!source.includes("if(!subs.length&&all.length<2)return ''"),
   'subsection creation must stay visible even in an empty or partially restored section');
 /* Les actions de la fiche article ont quitté la délégation globale
@@ -29,7 +30,7 @@ assert.ok(source.includes("Aucune formule enregistrée") && source.includes('Cop
 assert.ok(source.includes('template.formula.slots') && source.includes('JSON.parse(JSON.stringify'),
   'reusing a saved formula copies its stages instead of sharing mutable state');
 ['rmw-sub-rename','rmw-sub-delete'].forEach((action) => {
-  assert.ok(source.includes(`data-action="${action}"`) && source.includes(`H['${action}']`),
+  assert.ok(source.includes(`ib('${action}'`) && source.includes(`H['${action}']`),
     `${action} must have a visible control and a wired handler`);
 });
 
@@ -68,8 +69,10 @@ function boot(venueType) {
   const window = {
     Kiwi: {
       handlers: { 'nav-menu': () => { legacyCalls += 1; } },
+      pageHead: (o) => o.title + o.subtitle + o.actions, pageMore: (b) => b,
       pageShell(name) { shell.lastName = name; if (name === 'menu') shell.menuCalls += 1; },
     },
+    KiwiCatalogUI: catalogKit({}, { bare: true }),
     KiwiVenue: {
       getCurrentVenueData: () => ({ id: 'v', type: venueType }),
       getVenueType: () => venueType,

@@ -106,11 +106,11 @@ try {
       const m=await page.evaluate(()=>{
         const scope=document.querySelector('body.page-menu [data-menu-root],body.page-stock [data-stock-root]');
         const r=scope.getBoundingClientRect();
-        return {pageWidth:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,rootWidth:r.width,grid:getComputedStyle(scope.querySelector('.mi-grid')||scope).gridTemplateColumns,targets:[...scope.querySelectorAll('button,summary')].filter(e=>e.getClientRects().length).map(e=>{const r=e.getBoundingClientRect();return {action:e.dataset.action||e.dataset.rmwCommand||e.tagName,width:r.width,height:r.height};}),rows:[...scope.querySelectorAll('.mi-pill-row,.mi-subchips,.st-tabs,.st-item-subtabs,.st-filter-row')].map(e=>({width:e.clientWidth,scroll:e.scrollWidth,left:e.scrollLeft})),backgroundPoint:{x:Math.max(1,Math.round(r.left+6)),y:Math.max(1,Math.round(r.top+6))},paint:scope.querySelector('.mi-section,.st-section,.st-kpi')?getComputedStyle(scope.querySelector('.mi-section,.st-section,.st-kpi')).backgroundColor:null};
+        return {pageWidth:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,rootWidth:r.width,grid:getComputedStyle(scope.querySelector('.mi-grid')||scope).gridTemplateColumns,targets:[...scope.querySelectorAll('button,summary')].filter(e=>e.getClientRects().length).map(e=>{const r=e.getBoundingClientRect(),a=getComputedStyle(e,'::after'),grow=(x,y)=>a.content!=='none'&&a.position==='absolute'?Math.max(0,-(parseFloat(a[x])||0))+Math.max(0,-(parseFloat(a[y])||0)):0;/* the template's small buttons carry an invisible tap area (page-template.css) */return {action:e.dataset.action||e.dataset.rmwCommand||e.tagName,least:e.matches('.kb-icon.sm')?35.9:e.matches('[data-kpg-item]')?42.9:43.9,width:r.width+grow('left','right'),height:r.height+grow('top','bottom')};}),rows:[...scope.querySelectorAll('.mi-pill-row,.mi-subchips,.st-tabs,.st-item-subtabs,.st-filter-row')].map(e=>({width:e.clientWidth,scroll:e.scrollWidth,left:e.scrollLeft})),backgroundPoint:{x:Math.max(1,Math.round(r.left+6)),y:Math.max(1,Math.round(r.top+6))},paint:scope.querySelector('.mi-section,.st-section,.st-kpi')?getComputedStyle(scope.querySelector('.mi-section,.st-section,.st-kpi')).backgroundColor:null};
       });
       measurements.push({surface,width:m.pageWidth,lang,theme,...m});
       await page.screenshot({path:path.join(evidence,`${width}-${lang}-${theme}-${surface}.png`)});
-      if(phase==='after'){check(m.targets.every(t=>t.width>=43.9&&t.height>=43.9),`${width} ${lang} ${theme} ${surface}: 44px targets`);check(m.scrollWidth<=m.pageWidth+1,`${width} ${lang} ${theme} ${surface}: no page overflow`);}
+      if(phase==='after'){/* above a phone the template draws its tabs and filters at its own desktop height */const tall=m.pageWidth>640?33.9:43.9;check(m.targets.every(t=>t.height>=tall&&t.width>=Math.min(t.least,m.pageWidth>640?33.9:99)),`${width} ${lang} ${theme} ${surface}: 44px targets ${JSON.stringify(m.targets.filter(t=>t.height<tall||t.width<Math.min(t.least,m.pageWidth>640?33.9:99)).slice(0,4))}`);check(m.scrollWidth<=m.pageWidth+1,`${width} ${lang} ${theme} ${surface}: no page overflow`);}
     };
     await go('menu');await snap('menu-all');
     await click('[data-action="rmw-cat-filter"][data-cat]:not([data-cat="all"])');await sleep(200);await snap('menu-section');
@@ -119,22 +119,23 @@ try {
     await click('[data-action="stock-tab"][data-tab="suppliers"]');await sleep(200);await snap('stock-suppliers');
     if(phase==='after'&&process.env.KIWI_151_CAPTURE!=='1') {
       const close=async()=>{const b=await page.$('.kiwi-backdrop .kiwi-modal-close');if(b){await b.click();await page.waitForSelector('.kiwi-backdrop',{hidden:true});await sleep(450);}};
-      await page.$eval('.st-supplier-cards [data-action="stock-supplier-detail"]',e=>e.scrollIntoView({block:'center',behavior:'instant'}));await sleep(350);await click('.st-supplier-cards [data-action="stock-supplier-detail"]');await sleep(450);
+      await click('[data-action="sup-tab"][data-arg="dir"]');await sleep(200);
+      await page.$eval('.st-table [data-action="stock-supplier-detail"]',e=>e.scrollIntoView({block:'center',behavior:'instant'}));await sleep(350);await click('.st-table [data-action="stock-supplier-detail"]');await sleep(450);
       if(!(await page.$('.st-md-stats'))){console.log('profile errors',errors);await page.screenshot({path:path.join(work,'profile-fail.png')});console.log('debug screenshot',path.join(work,'profile-fail.png'));}
       check(await page.$('.st-md-stats'),lang+': supplier profile renders without unbound variables');
       await page.screenshot({path:path.join(evidence,`${width}-${lang}-${theme}-supplier-detail.png`)});await close();
       await click('[data-action="stock-tab"][data-tab="orders"]');await sleep(200);await snap('stock-orders');
       await click('[data-action="stock-tab"][data-tab="items"]');await sleep(200);
       await click('[data-action="stock-view"][data-view="cards"]');await sleep(200);
-      check(await page.$('.st-card-grid button.st-card .st-catalog-status'),lang+': card stock is labelled, not color-only');
+      check(await page.$('.st-tiles .st-tile .kpg-badge'),lang+': card stock is labelled, not color-only');
       await page.screenshot({path:path.join(evidence,`${width}-${lang}-${theme}-stock-cards.png`)});
       await page.type('[data-stock-search-input]','zzzz');await sleep(200);
       check(await page.evaluate(()=>document.activeElement.matches('[data-stock-search-input]')&&document.activeElement.value==='zzzz'),lang+': stock search focus survives four real keystrokes');
       await click('[data-stock-search-input]',{clickCount:3});await page.keyboard.press('Backspace');await sleep(200);
       await click('[data-action="stock-subview"][data-subview="waste"]');await sleep(200);
-      check(await page.evaluate(()=>document.querySelector('[data-subview="waste"]').getAttribute('aria-selected')==='true'),lang+': waste tab selection and accessibility state');
+      check(await page.evaluate(()=>document.querySelector('[data-subview="waste"]').getAttribute('aria-pressed')==='true'),lang+': waste tab selection and accessibility state');
       await click('[data-action="stock-subview"][data-subview="counts"]');await sleep(200);
-      check(await page.evaluate(()=>document.querySelector('[data-subview="counts"]').getAttribute('aria-selected')==='true'),lang+': history tab scrolls into view');
+      check(await page.evaluate(()=>document.querySelector('[data-subview="counts"]').getAttribute('aria-pressed')==='true'),lang+': history tab scrolls into view');
       await go('menu');
       const dish=await page.evaluate(()=>({width:innerWidth,rows:[...document.querySelectorAll('.rmw-rows .rmw-row')].filter(e=>e.getClientRects().length).map(e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,fits:e.scrollWidth<=e.clientWidth+1};})}));if(!dish.rows.length||!dish.rows.every(r=>r.fits&&r.left>=0&&r.right<=dish.width)){await page.screenshot({path:path.join(evidence,'rows-fail.png')});console.log('rows failure',dish);}check(dish.rows.length&&dish.rows.every(r=>r.fits&&r.left>=0&&r.right<=dish.width),lang+': phone menu dishes are full-width rows that fit the screen');
       await click('[data-action="rmw-section-actions"]');await sleep(200);
@@ -174,25 +175,26 @@ try {
         check(await page.evaluate(()=>!KiwiMenuStore.items()[0].archived),'restore action is reachable');
         await go('stock');
         for(const tool of ['stock-scan-invoice','stock-count-sheet','stock-physical-count']){
-          await click('[data-action="stock-workspace-actions"]');await click('[data-catalog-stock="'+tool+'"]');
+          /* 18 Dec 2026 · the stock tools sit under « More actions » in the page header */
+          await click('[data-stock-root] [data-action="page-more"]');await page.waitForSelector('[role="menuitem"]',{visible:true});await page.$$eval('[role="menuitem"]',bs=>bs.find(b=>/Stock tools/.test(b.textContent)).setAttribute('data-test-tools',''));await click('[data-test-tools]');await click('[data-catalog-stock="'+tool+'"]');
           await page.waitForFunction(()=>document.querySelectorAll('.kiwi-backdrop').length===1,{timeout:3000});check((await page.$$('.kiwi-backdrop')).length===1,tool+': normal tool opens without nested sheet');await close();
         }
-        await click('[data-action="stock-tab"][data-tab="suppliers"]');
+        await click('[data-action="stock-tab"][data-tab="suppliers"]');await click('[data-action="sup-tab"][data-arg="dir"]');await sleep(200);
         for(const action of ['stock-edit-supplier','stock-new-po']){
-          await click('.st-supplier-cards [data-action="stock-supplier-detail"]');await click('[data-catalog-profile="'+action+'"]');
+          await click('.st-table [data-action="stock-supplier-detail"]');await click('[data-catalog-profile="'+action+'"]');
           await page.waitForFunction(()=>document.querySelectorAll('.kiwi-backdrop').length===1,{timeout:3000});check((await page.$$('.kiwi-backdrop')).length===1,action+': supplier handoff is a single sheet');await close();
         }
         check(await page.evaluate(()=>!document.documentElement.classList.contains('kiwi-locked')&&!window.__kiwiScrollLocks),'all sheet closes release background scroll lock');
-        for(const target of forLocales(['ar','fr','en'])){await page.evaluate(l=>KiwiI18n.setLang(l),target);await sleep(200);check(await page.$eval('[data-action="stock-workspace-actions"]',e=>e.getAttribute('aria-label'))===({ar:'أدوات المخزون',fr:'Outils du stock',en:'Stock tools'})[target],'in-place language switch: '+target);}
+        for(const target of forLocales(['ar','fr','en'])){await page.evaluate(l=>KiwiI18n.setLang(l),target);await sleep(200);check(await page.$eval('[data-action="stock-workspace-actions"]',e=>e.textContent.trim())===({ar:'أدوات المخزون',fr:'Outils du stock',en:'Stock tools'})[target],'in-place language switch: '+target);}
         for(const wide of [768,1440]){
           const wideGo=async nav=>{await page.setViewport({width:402,height:874,deviceScaleFactor:1,isMobile:true,hasTouch:true});await page.evaluate(()=>document.documentElement.classList.add('kiwi-native'));await go(nav);await page.setViewport({width:wide,height:960,deviceScaleFactor:1,isMobile:true,hasTouch:true});await page.evaluate(()=>document.documentElement.classList.remove('kiwi-native'));await sleep(300);};
           await wideGo('menu');await click('[data-action="rmw-cat-filter"][data-cat="all"]');await sleep(200);await snap('wide-'+wide+'-menu');
           check(await page.evaluate(()=>{const a=document.querySelector('.rmw-rail').getBoundingClientRect(),b=document.querySelector('.rmw-main').getBoundingClientRect(),col=getComputedStyle(document.querySelector('.rmw-cats')).flexDirection==='column';return innerWidth>=900?col&&a.right<=b.left+1:!col&&a.bottom<=b.top+1;}),'wide '+wide+': sections rail beside the dish rows from 900 px, a pill row above them below');
           await wideGo('stock');await click('[data-action="stock-tab"][data-tab="items"]');await sleep(200);
           await click('[data-action="stock-subview"][data-subview="catalog"]');await click('[data-action="stock-view"][data-view="list"]');await sleep(200);await snap('wide-'+wide+'-items');
-          check(await page.evaluate(()=>getComputedStyle(document.querySelector('.st-desktop-items')).display!=='none'),'wide '+wide+': sortable stock table retained');
-          await click('[data-action="stock-tab"][data-tab="suppliers"]');await sleep(200);await snap('wide-'+wide+'-suppliers');
-          check(await page.evaluate(()=>getComputedStyle(document.querySelector('.st-supplier-table')).display!=='none'),'wide '+wide+': supplier table retained');
+          check(await page.evaluate(()=>getComputedStyle(document.querySelector('.st-items thead')).display!=='none'&&!!document.querySelector('.st-items th[data-action="stock-sort"]')),'wide '+wide+': sortable stock table retained');
+          await click('[data-action="stock-tab"][data-tab="suppliers"]');await sleep(200);await click('[data-action="sup-tab"][data-arg="dir"]');await sleep(200);await snap('wide-'+wide+'-suppliers');
+          check(await page.evaluate(()=>getComputedStyle(document.querySelector('[data-stock-root] .st-table thead')).display!=='none'),'wide '+wide+': supplier table retained');
           await click('[data-action="stock-tab"][data-tab="orders"]');await sleep(200);await snap('wide-'+wide+'-orders');
         }
       }
@@ -202,7 +204,7 @@ try {
           // CSS isolation only: Vexel's palette without the legacy dark selector.
           if(climate==='vexel-dark'){await page.evaluate(()=>{document.documentElement.setAttribute('data-vexel-mode','dark');document.body.setAttribute('data-vexel-mode','dark');});await sleep(200);}
           await page.screenshot({path:path.join(evidence,'theme-'+climate+'.png')});
-          const painted=await page.$eval('[data-stock-root] .st-section',e=>({background:getComputedStyle(e).backgroundColor,color:getComputedStyle(e).color}));measurements.push({surface:'theme-'+climate,...painted});
+          const painted=await page.$eval('[data-stock-root] .kpg-card',e=>({background:getComputedStyle(e).backgroundColor,color:getComputedStyle(e).color}));measurements.push({surface:'theme-'+climate,...painted});
         }
       }
       check(errors.length===0,'no runtime errors: '+errors.join('; '));

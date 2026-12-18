@@ -99,7 +99,7 @@ ok('le coût matière d’un vrai commerce ne bouge pas sur une minuterie', () =
   assert.match(grab(STOCK, 'function tickFoodCost('), /if \(stShowReal\(\)\) return;/);
 });
 ok('pas de courbe de tendance sans historique', () => {
-  assert.match(STOCK, /const trendBars = stShowReal\(\) \? '' :/);
+  assert.ok(!/trendBars|st-kpi-trend/.test(STOCK), 'the figures carry no trend bars at all (page template, 18 Dec 2026)');
 });
 ok('accords et fournisseurs : rien d’inventé', () => {
   assert.match(STOCK, /kpiValueSub: \(n\) => `\$\{n\} \$\{n > 1 \? 'articles' : 'article'\} en stock`/);

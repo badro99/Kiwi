@@ -1,3 +1,16 @@
+/* Runs `fn` once when the page goes: another destination replaces the host
+   (appPage removes it) or the dashboard leaves the genpage shell. The plan is
+   saved on the way out, on the big screen as on the phone. */
+const pdsOnLeave = (root, fn) => {
+  const mo = new MutationObserver(() => {
+    if (root.isConnected && document.body.classList.contains('page-genpage')) return;
+    mo.disconnect();
+    fn();
+  });
+  mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  if (root.parentElement) mo.observe(root.parentElement, { childList: true });
+};
+
 function pdsAttach(root, state, T, dr) {
   /* La vue nuit est une classe sur la racine du tiroir : tout le squelette
      pds- en hérite, et la bascule ne re-rend que le corps. */
@@ -14,7 +27,7 @@ function pdsAttach(root, state, T, dr) {
     const cv = root.querySelector('[data-pds-backdrop]');
     const keepX = cv ? [cv.scrollLeft, cv.scrollTop] : null;
     if (body) body.innerHTML = pdsRenderBody(state, T);
-    pdsSetSubtitle(root, pdsSubtitle(state, T));
+    pdsSetHead(root, pdsSubtitle(state, T), pdsRenderActions(state, T));
     if (Math.abs(window.scrollY - keepY) > 1) window.scrollTo({ top: keepY });
     const cv2 = root.querySelector('[data-pds-backdrop]');
     if (cv2 && keepX) { cv2.scrollLeft = keepX[0]; cv2.scrollTop = keepX[1]; }
@@ -48,11 +61,11 @@ function pdsAttach(root, state, T, dr) {
   const bind = () => {
     root.querySelectorAll('input,select,textarea').forEach(el => {
       if (el.getAttribute('aria-label') || [...(el.labels || [])].some(l => l.textContent.trim())) return;
-      const row = el.closest('.pds-form-row,.pds-room-row');
-      const label = row?.querySelector('label')?.textContent.trim() || el.closest('[title]')?.title;
+      const row = el.closest('.salle-field');
+      const label = row?.querySelector('label,.salle-label')?.textContent.trim() || el.closest('[title]')?.title;
       if (label) el.setAttribute('aria-label', label);
-      if (el.type === 'color' && el.closest('.pds-sw-custom')) {
-        const sw = el.closest('.pds-sw-custom');
+      if (el.type === 'color' && el.closest('.salle-sw.custom')) {
+        const sw = el.closest('.salle-sw.custom');
         el.tabIndex = -1; sw.tabIndex = 0; sw.setAttribute('role', 'button'); sw.setAttribute('aria-label', label || T.customColor);
         sw.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (el.showPicker) el.showPicker(); else el.click(); } };
       }
@@ -92,7 +105,6 @@ function pdsAttach(root, state, T, dr) {
         ev.preventDefault();
         ev.stopPropagation();
         const action = btn.getAttribute('data-pds-action');
-        btn.closest('details[data-pds-more]')?.removeAttribute('open');
         const returnId = action === 'deselect' ? [...selection][0] : null;
         pdsHandleAction(action, btn, state, T, root, dr, refresh, selection);
         if (returnId) root.querySelector(`[data-pds-table="${CSS.escape(returnId)}"],[data-pds-el="${CSS.escape(returnId)}"]`)?.focus();
@@ -155,7 +167,7 @@ function pdsAttach(root, state, T, dr) {
     if (found) {
       const o = found.o;
       root.querySelectorAll('[data-pds-field]').forEach(input => {
-        if (!input.closest('.pds-inspect')) return;
+        if (!input.closest('[data-pds-inspect]')) return;
         const f = input.getAttribute('data-pds-field');
 
         /* Material swatches are buttons, not inputs. */
@@ -682,14 +694,14 @@ function pdsAttach(root, state, T, dr) {
       if (holder.firstElementChild) old.replaceWith(holder.firstElementChild);
     });
     const kp = root.querySelector('[data-pds-kpis]'); if (kp) kp.outerHTML = pdsKpis(state, T);
-    const lg = root.querySelector('.pds-legend'); if (lg) lg.outerHTML = pdsRenderLegend(state, T);
-    const ht = root.querySelector('.pds-heat'); if (ht) ht.outerHTML = pdsRenderHeatSwitch(T);
+    const lg = root.querySelector('[data-pds-legend]'); if (lg) lg.outerHTML = pdsRenderLegend(state, T);
+    const ht = root.querySelector('[data-pds-heats]'); if (ht) ht.outerHTML = pdsRenderHeatSwitch(T);
     root.querySelectorAll('[data-pds-live-badge]').forEach(b => { b.outerHTML = pdsLiveBadge(T); });
     const lp = root.querySelector('[data-pds-live-panel]');
-    if (lp && !root.querySelector('[data-pds-inspect-id]') && !root.querySelector('.pds-inspector .pds-inspect')) lp.outerHTML = pdsRenderLivePanel(state, T);
+    if (lp && !root.querySelector('[data-pds-inspect]')) lp.outerHTML = pdsRenderLivePanel(state, T);
     const fc = root.querySelector('[data-pds-floor-count]');
     if (fc) fc.textContent = pdsFloorCount(state.tables.filter(t => t.zone === state.activeZone), T);
-    pdsSetSubtitle(root, pdsSubtitle(state, T));
+    pdsSetHead(root, pdsSubtitle(state, T));
     bind();
   };
   state._repaintLive = repaintLive;
@@ -709,40 +721,25 @@ function pdsAttach(root, state, T, dr) {
     setTimeout(() => Kiwi.toast(T.rotAutoDone, { type: 'success', desc: T.rotAppliedDesc }), 300);
   }
 
-  /* Tear everything down when the page goes: another destination replaces
-     the host (appPage removes it) or the dashboard leaves the genpage shell.
-     The plan is saved on the way out, as the old drawer did on close. */
   let alive = true;
-  const teardown = () => {
-    if (!alive) return;
+  pdsOnLeave(root, () => {
     alive = false;
     document.removeEventListener('keydown', onKey, true);
     document.removeEventListener('keyup', onKeyUp, true);
     document.removeEventListener('pointerup', release, true);
     document.removeEventListener('pointercancel', release, true);
-    document.removeEventListener('pointerdown', closeMenus, true);
     window.removeEventListener('kiwi-reservations-changed', onBookings);
     window.removeEventListener('resize', onResize);
     clearInterval(tick);
     if (unwatch) unwatch();
-    mo.disconnect();
     themeMo.disconnect();
-    document.body.classList.remove('pds-dark-page');
     try { pdsSave(state); } catch (_) {}
     if (pdsLive === state) pdsLive = null;
-  };
-  const gone = () => !root.isConnected || (root.classList.contains('dash-genpage') && !document.body.classList.contains('page-genpage'));
-  const mo = new MutationObserver(() => { if (gone()) teardown(); });
-  mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  if (root.parentElement) mo.observe(root.parentElement, { childList: true });
-  /* The Plus menu closes on any press outside it. */
-  const closeMenus = (ev) => {
-    root.querySelectorAll('details[data-pds-more][open]').forEach(d => { if (!d.contains(ev.target)) d.removeAttribute('open'); });
-  };
-  document.addEventListener('pointerdown', closeMenus, true);
-  const onResize = () => pdsMeasureChrome(root);
+  });
+  /* Une image plus tard : au moment de l'événement, la barre et le pied ont
+     encore la hauteur de l'ancienne largeur, et la salle gardait leur taille. */
+  const onResize = () => requestAnimationFrame(() => { if (alive) pdsMeasureChrome(root); });
   window.addEventListener('resize', onResize);
-  document.body.classList.toggle('pds-dark-page', pdsNoir());
   /* Night or day follows <html data-theme>, whoever writes it: the topbar
      switch, the plan's own sun button, or fusion mode. */
   let wasNoir = pdsNoir();
@@ -751,7 +748,6 @@ function pdsAttach(root, state, T, dr) {
     if (noir === wasNoir || !alive) return;
     wasNoir = noir;
     root.classList.toggle('pds-noir', noir);
-    document.body.classList.toggle('pds-dark-page', noir);
     refresh();
   });
   themeMo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

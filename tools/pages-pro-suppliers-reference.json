@@ -1,4 +1,4 @@
 {
-  "description": "SHA-256 of the appPage options rendered by the Fournisseurs page (assets/pages-pro/suppliers.js) on first open, before any supplier is read: no merchant (demo), default French locale, loading card. Sealed 21 November 2026 when the page was born lazy; resealed the same day when the subtitle gained the ranking (one destination for what I owe and who deserves the next order).",
-  "sha": "390caca508c24bcd8c220b39693afe85f483ceec5d2877c00c45b2c30b653037"
+  "description": "SHA-256 of the appPage options rendered by the Fournisseurs page (assets/pages-pro/suppliers.js) on first open, before any supplier is read: no merchant (demo), default French locale, loading card. Sealed 21 November 2026 when the page was born lazy; resealed the same day when the subtitle gained the ranking (one destination for what I owe and who deserves the next order); resealed 18 December 2026 for the page template (shared header, tabs and loading card).",
+  "sha": "1e7a1a0ec9da68005939bc7cf008f4fd5fca10cc69ee55611d88ec5eee93bb4d"
 }

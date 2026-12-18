@@ -1,7 +1,7 @@
 /* Stock · counts. Fonctions privées, installées au premier usage. */
 window.KiwiStockInternal.install('counts', (S) => {
   'use strict';
-  const { allCategories, closeTopModal, countStock, ct, ctMad, ctNum, ctReviewNote, ctRole, ctStore, ctUnit, ctWhen, ctWho, currentStockFor, esc, fmtMad, fmtNum, fmtUnit, getInv, lang, moveStock, render, rerenderTabBody, stCountDate, stCountHistKey, stSaveOverlay, stShowReal, stockLocationId, svg, t, theoreticalUsageFor, topBackdrop, wireDismiss } = S;
+  const { allCategories, closeTopModal, countStock, ct, ctMad, ctNum, ctReviewNote, ctRole, ctStore, ctUnit, ctWhen, ctWho, currentStockFor, esc, fmtMad, fmtNum, fmtUnit, getInv, kit, lang, moveStock, render, rerenderTabBody, stCountDate, stCountHistKey, stSaveOverlay, stShowReal, stockLocationId, subViews, svg, t, theoreticalUsageFor, topBackdrop, wireDismiss } = S;
 
   function fetchServerCounts(...args) { return S.stockState.fetchServerCounts(S, {  }).apply(this, args); }
 
@@ -97,108 +97,42 @@ window.KiwiStockInternal.install('counts', (S) => {
     const allCounts = getAllCounts();
     const filtered = filterCounts(allCounts);
 
-    const rangePill = (id, label) => `<button class="st-cat-pill${S.stCountDateFilter === id ? ' on' : ''}" type="button" data-action="stock-count-range" data-range="${id}">${esc(label)}</button>`;
-    const statusPill = (id, label) => `<button class="st-cat-pill${S.stCountStatusFilter === id ? ' on' : ''}" type="button" data-action="stock-count-status" data-status="${id}">${esc(label)}</button>`;
-    const tabBtn = (id, label) => `<button class="st-cat-pill${S.stCountSubTab === id ? ' on' : ''}" type="button" data-action="stock-count-tab" data-tab="${id}" style="font-weight:600;">${esc(label)}</button>`;
-
+    const K = kit();
     const totalEcartsMad = filtered.reduce((acc, c) => acc + (c.totalVarianceCostMAD || 0), 0);
     const totalAbsEcartsMad = filtered.reduce((acc, c) => acc + (c.absVarianceCostMAD || 0), 0);
     const pendingCount = allCounts.filter(c => c.status === 'submitted').length;
 
+    const signed = (mad) => (mad > 0 ? '+' : '') + ctMad(mad);
     return `
-      <div class="st-section">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
-          <div style="display:flex;gap:6px;">
-            ${tabBtn('list', ct('tabList'))}
-            ${tabBtn('rollup', ct('tabRollup'))}
-          </div>
-          <div style="display:flex;gap:8px;">
-            <button data-activation=money class="st-btn secondary" type="button" data-action="stock-export-counts-csv" style="display:flex;align-items:center;gap:6px;">
-              ${svg('download', 14)}<span>${esc(ct('exportCsv'))}</span>
-            </button>
-            <button class="st-btn primary" type="button" data-action="stock-physical-count">
-              ${svg('plus', 14)}<span>${esc(ct('newCount'))}</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="st-toolbar" style="margin-bottom:16px;">
-          <div class="st-search-row">
-            <div class="st-search-wrap">
-              ${svg('search', 16)}
-              <input class="st-search" type="text" placeholder="${esc(ct('countSearchPh'))}" value="${esc(S.stCountSearch)}" data-stock-count-search aria-label="${esc(ct('countSearchAria'))}" />
-            </div>
-          </div>
-          <div class="st-filter-row" style="display:flex; gap:5px; background:var(--paper-soft); padding:4px; border-radius:999px; border:1px solid var(--n-200); width:fit-content; max-width:100%; flex-wrap:wrap;">
-            ${rangePill('aujourdhui', ct('rangeToday'))}
-            ${rangePill('7j', ct('range7'))}
-            ${rangePill('30j', ct('range30'))}
-            ${rangePill('tout', ct('rangeAll'))}
-          </div>
-          <div class="st-filter-row" style="display:flex; gap:5px; background:var(--paper-soft); padding:4px; border-radius:999px; border:1px solid var(--n-200); width:fit-content; max-width:100%; flex-wrap:wrap;">
-            ${statusPill('all', ct('statusAll'))}
-            ${statusPill('submitted', ct('statusPending', pendingCount))}
-            ${statusPill('applied', ct('statusApplied'))}
-            ${statusPill('rejected', ct('statusRejected'))}
-          </div>
-        </div>
-
-        <div class="st-kpis" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:12px;margin-bottom:16px;">
-          <div class="st-kpi"><div class="st-kpi-l">${esc(ct('kpiCounts'))}</div><div class="st-kpi-v">${filtered.length}</div><div class="st-kpi-sub">${esc(ct('kpiCountsSub', pendingCount))}</div></div>
-          <div class="st-kpi"><div class="st-kpi-l">${esc(ct('kpiNet'))}</div><div class="st-kpi-v" style="color:${totalEcartsMad < 0 ? '#b91c1c' : 'var(--atlas)'};">${totalEcartsMad > 0 ? '+' : ''}${ctMad(totalEcartsMad)}</div><div class="st-kpi-sub">${esc(ct('kpiAbs', ctMad(totalAbsEcartsMad)))}</div></div>
-        </div>
-
-        ${S.stCountSubTab === 'rollup' ? renderCountsRollup(filtered) : `
-          <div class="st-tbl-wrap">
-            <table class="st-tbl">
-              <thead>
-                <tr>
-                  <th>${esc(ct('thDate'))}</th>
-                  <th>${esc(ct('thRef'))}</th>
-                  <th>${esc(ct('thStore'))}</th>
-                  <th>${esc(ct('thEmployee'))}</th>
-                  <th style="text-align:center;">${esc(ct('thItems'))}</th>
-                  <th style="text-align:right;">${esc(ct('thNetMad'))}</th>
-                  <th style="text-align:center;">${esc(ct('thStatus'))}</th>
-                  <th style="text-align:right;">${esc(ct('thActions'))}</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${filtered.length ? filtered.map(c => {
-                  const when = ctWhen(c.submittedAt);
-                  const stLabel = c.status === 'submitted' ? ct('stPending') : (c.status === 'applied' || c.status === 'approved' ? ct('stApplied') : ct('stRejected'));
-                  const stClass = c.status === 'submitted' ? 'warn' : (c.status === 'applied' || c.status === 'approved' ? 'ok' : 'bad');
-                  const mad = c.totalVarianceCostMAD || 0;
-                  return `
-                    <tr>
-                      <td class="st-mono" style="font-size:12px;color:var(--n-600);white-space:nowrap;">${esc(when.date + ' ' + when.time)}</td>
-                      <td><b>${esc(c.id)}</b></td>
-                      <td>${esc(ctStore(c.storeName))}</td>
-                      <td>${esc(ctWho(c.employeeName) || '·')} <span style="font-size:11px;color:var(--n-500);">(${esc(ctRole(c.employeeRole) || '·')})</span></td>
-                      <td style="text-align:center;" class="st-mono">${c.totalLines || 0}</td>
-                      <td style="text-align:right;font-weight:600;color:${mad < 0 ? '#b91c1c' : mad > 0 ? 'var(--atlas)' : 'inherit'};" class="st-mono">
-                        ${mad > 0 ? '+' : ''}${ctMad(mad)}
-                      </td>
-                      <td style="text-align:center;">
-                        <span class="st-badge ${stClass}" style="font-size:11px;">${esc(stLabel)}</span>
-                      </td>
-                      <td style="text-align:right;">
-                        <button class="st-btn small" type="button" data-action="stock-count-detail" data-count-id="${esc(c.id)}" style="${c.status === 'submitted' ? 'background:#059669;color:#fff;border-color:#047857;' : ''}">
-                          ${esc(c.status === 'submitted' ? ct('btnReview') : ct('btnDetails'))}
-                        </button>
-                      </td>
-                    </tr>
-                  `;
-                }).join('') : `<tr><td colspan="8" style="text-align:center;padding:28px;color:var(--n-500);">${esc(ct('countsEmpty'))}</td></tr>`}
-              </tbody>
-            </table>
-          </div>
-          <div class="st-tbl-foot">
-            ${esc(ct('countsFoot', filtered.length))}
-          </div>
-        `}
+      <div data-zone="toolbar">
+        ${subViews()}
+        ${K.lens('stock-count-tab', 'tab', [['list', ct('tabList')], ['rollup', ct('tabRollup')]], S.stCountSubTab, ct('tabList'))}
+        ${K.lens('stock-count-range', 'range', [['aujourdhui', ct('rangeToday')], ['7j', ct('range7')], ['30j', ct('range30')], ['tout', ct('rangeAll')]], S.stCountDateFilter, ct('thDate'))}
+        ${K.lens('stock-count-status', 'status', [['all', ct('statusAll')], ['submitted', ct('statusPending', pendingCount)], ['applied', ct('statusApplied')], ['rejected', ct('statusRejected')]], S.stCountStatusFilter, ct('thStatus'))}
+        ${K.search('data-stock-count-search', S.stCountSearch, ct('countSearchPh'))}
       </div>
-    `;
+      ${K.figures([
+        [ct('kpiCounts'), String(filtered.length), esc(ct('kpiCountsSub', pendingCount))],
+        [ct('kpiNet'), K.amount(signed(totalEcartsMad)), esc(ct('kpiAbs', ctMad(totalAbsEcartsMad))), { warn: totalEcartsMad < 0 }],
+      ])}
+      ${S.stCountSubTab === 'rollup' ? renderCountsRollup(filtered) : `<div data-zone="content">${!filtered.length ? K.empty('checklist', ct('countsEmpty')) : `<section class="kpg-card"><table class="st-table kpg-rows">
+        <thead><tr><th>${esc(ct('thDate'))}</th><th>${esc(ct('thRef'))}</th><th>${esc(ct('thStore'))}</th><th>${esc(ct('thEmployee'))}</th><th class="n">${esc(ct('thItems'))}</th><th class="n">${esc(ct('thNetMad'))}</th><th>${esc(ct('thStatus'))}</th><th class="n">${esc(ct('thActions'))}</th></tr></thead>
+        <tbody>${filtered.map(c => {
+          const when = ctWhen(c.submittedAt);
+          const pending = c.status === 'submitted', done = c.status === 'applied' || c.status === 'approved';
+          const mad = c.totalVarianceCostMAD || 0;
+          return `<tr>
+            <td class="s">${esc(when.date + ' ' + when.time)}</td>
+            <td><b>${esc(c.id)}</b></td>
+            <td class="s">${esc(ctStore(c.storeName))}</td>
+            <td>${esc(ctWho(c.employeeName) || '·')}<small>${esc(ctRole(c.employeeRole) || '')}</small></td>
+            <td class="n" data-l="${esc(ct('thItems'))}">${c.totalLines || 0}</td>
+            <td class="n k${mad < 0 ? ' bad' : ''}">${signed(mad)}</td>
+            <td>${K.badge(pending ? 'warn' : done ? 'good' : 'bad', pending ? ct('stPending') : done ? ct('stApplied') : ct('stRejected'))}</td>
+            <td class="n"><button class="kb sm" type="button" data-action="stock-count-detail" data-count-id="${esc(c.id)}">${esc(pending ? ct('btnReview') : ct('btnDetails'))}</button></td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table><p class="st-foot">${esc(ct('countsFoot', filtered.length))}</p></section>`}</div>`}`;
   }
 
   function renderCountsRollup(counts) {
@@ -238,67 +172,17 @@ window.KiwiStockInternal.install('counts', (S) => {
     const topEmployees = Array.from(employeeMap.values()).sort((a, b) => b.absCostSum - a.absCostSum).slice(0, 8);
     const stores = Array.from(storeMap.values());
 
-    return `
-      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(320px, 1fr));gap:16px;">
-        <div style="background:var(--paper);border:1px solid var(--n-200);border-radius:14px;padding:16px;">
-          <h4 style="margin:0 0 12px;font-size:15px;">${esc(ct('rollTopItems'))}</h4>
-          <div class="st-tbl-wrap">
-            <table class="st-tbl" style="font-size:12.5px;">
-              <thead><tr><th>${esc(ct('thItem'))}</th><th>${esc(ct('thCountTimes'))}</th><th style="text-align:right;">${esc(ct('thCumDiff'))}</th><th style="text-align:right;">${esc(ct('thImpactMad'))}</th></tr></thead>
-              <tbody>
-                ${topVariants.length ? topVariants.map(v => `
-                  <tr>
-                    <td><b>${esc(v.label)}</b>${v.sku ? `<div style="font-size:11px;color:var(--n-500);">${esc(ct('sku', v.sku))}</div>` : ''}</td>
-                    <td class="st-mono">${v.countTimes}</td>
-                    <td style="text-align:right;" class="st-mono">${v.netDiffSum > 0 ? '+' : ''}${ctNum(Math.round(v.netDiffSum * 10) / 10)} ${esc(ctUnit(v.unit))}</td>
-                    <td style="text-align:right;font-weight:600;color:#b91c1c;" class="st-mono">${ctMad(v.absCostSum)}</td>
-                  </tr>
-                `).join('') : `<tr><td colspan="4" style="text-align:center;padding:16px;color:var(--n-500);">${esc(ct('rollNoVariance'))}</td></tr>`}
-              </tbody>
-            </table>
-          </div>
+    const K = kit();
+    const cells = (heads, rows, none) => (rows.length
+      ? `<table class="st-table kpg-rows"><thead><tr>${heads.map((h, i) => `<th${i ? ' class="n"' : ''}>${esc(ct(h))}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td${!i ? '' : i === r.length - 1 ? ' class="n k"' : ` class="n" data-l="${esc(ct(heads[i]))}"`}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+      : `<p class="st-calm">${K.ic('check')}<span>${esc(ct(none))}</span></p>`);
+    return `<div data-zone="content">
+        ${K.card(ct('rollTopItems'), '', cells(['thItem', 'thCountTimes', 'thCumDiff', 'thImpactMad'], topVariants.map(v => [`<b>${esc(v.label)}</b>${v.sku ? `<small>${esc(ct('sku', v.sku))}</small>` : ''}`, v.countTimes, `${v.netDiffSum > 0 ? '+' : ''}${ctNum(Math.round(v.netDiffSum * 10) / 10)} ${esc(ctUnit(v.unit))}`, `<b>${ctMad(v.absCostSum)}</b>`]), 'rollNoVariance'))}
+        <div class="st-pair">
+          ${K.card(ct('rollByEmployee'), '', cells(['thEmployee', 'thCountsN', 'thAbsCum'], topEmployees.map(e => [`<b>${esc(ctWho(e.name))}</b>`, e.countTimes, `<b>${ctMad(e.absCostSum)}</b>`]), 'rollNoCount'))}
+          ${K.card(ct('rollByStore'), '', cells(['thVenue', 'thCountsN', 'thNet', 'thAbs'], stores.map(s => [`<b>${esc(ctStore(s.name))}</b>`, s.countTimes, (s.netCostSum > 0 ? '+' : '') + ctMad(s.netCostSum), `<b>${ctMad(s.absCostSum)}</b>`]), 'rollNoCount'))}
         </div>
-
-        <div style="display:grid;gap:16px;">
-          <div style="background:var(--paper);border:1px solid var(--n-200);border-radius:14px;padding:16px;">
-            <h4 style="margin:0 0 12px;font-size:15px;">${esc(ct('rollByEmployee'))}</h4>
-            <div class="st-tbl-wrap">
-              <table class="st-tbl" style="font-size:12.5px;">
-                <thead><tr><th>${esc(ct('thEmployee'))}</th><th>${esc(ct('thCountsN'))}</th><th style="text-align:right;">${esc(ct('thAbsCum'))}</th></tr></thead>
-                <tbody>
-                  ${topEmployees.length ? topEmployees.map(e => `
-                    <tr>
-                      <td><b>${esc(ctWho(e.name))}</b></td>
-                      <td class="st-mono">${e.countTimes}</td>
-                      <td style="text-align:right;font-weight:600;" class="st-mono">${ctMad(e.absCostSum)}</td>
-                    </tr>
-                  `).join('') : `<tr><td colspan="3" style="text-align:center;padding:16px;color:var(--n-500);">${esc(ct('rollNoCount'))}</td></tr>`}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div style="background:var(--paper);border:1px solid var(--n-200);border-radius:14px;padding:16px;">
-            <h4 style="margin:0 0 12px;font-size:15px;">${esc(ct('rollByStore'))}</h4>
-            <div class="st-tbl-wrap">
-              <table class="st-tbl" style="font-size:12.5px;">
-                <thead><tr><th>${esc(ct('thVenue'))}</th><th>${esc(ct('thCountsN'))}</th><th style="text-align:right;">${esc(ct('thNet'))}</th><th style="text-align:right;">${esc(ct('thAbs'))}</th></tr></thead>
-                <tbody>
-                  ${stores.length ? stores.map(s => `
-                    <tr>
-                      <td><b>${esc(ctStore(s.name))}</b></td>
-                      <td class="st-mono">${s.countTimes}</td>
-                      <td style="text-align:right;" class="st-mono">${s.netCostSum > 0 ? '+' : ''}${ctMad(s.netCostSum)}</td>
-                      <td style="text-align:right;font-weight:600;" class="st-mono">${ctMad(s.absCostSum)}</td>
-                    </tr>
-                  `).join('') : `<tr><td colspan="4" style="text-align:center;padding:16px;color:var(--n-500);">${esc(ct('rollNoCount'))}</td></tr>`}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
+      </div>`;
   }
 
   async function openCountDetailModal(countId, merchant) {

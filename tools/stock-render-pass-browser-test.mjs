@@ -90,8 +90,8 @@ await S.run(`${N} articles · un repeint d'Articles relit le catalogue au plus d
   await page.click('[data-stock-root] [data-action="stock-tab"][data-tab="items"]');
   await page.waitForSelector('[data-stock-search-input]', { timeout: 15000 });
   await sleep(500);
-  const header = await page.$eval('.st-sub', (e) => e.textContent.trim());
-  assert.match(header, new RegExp(`^${N} articles`), 'the header counts every item: ' + header);
+  const header = await page.$eval('[data-stock-root] .genpage-head p', (e) => e.innerText.trim());
+  assert.match(header, new RegExp(`(^|\\s)${N} articles`), 'the header counts every item: ' + header);
 
   t.step('count catalogue rebuilds during one repaint');
   const before = await page.evaluate(() => [...document.querySelectorAll('[data-stock-root] [data-stock-qty], [data-stock-root] tr')].map((e) => e.textContent.replace(/\s+/g, ' ').trim()).join('|'));
@@ -111,7 +111,7 @@ await S.run(`${N} articles · un repeint d'Articles relit le catalogue au plus d
   assert.ok(counted <= 4, `two repaints rebuild the catalogue at most twice each (got ${counted}; before the fix: about one per row)`);
   const after = await page.evaluate(() => [...document.querySelectorAll('[data-stock-root] [data-stock-qty], [data-stock-root] tr')].map((e) => e.textContent.replace(/\s+/g, ' ').trim()).join('|'));
   assert.equal(after, before, 'the rows read the same stock as before');
-  assert.equal(await page.$eval('.st-sub', (e) => e.textContent.trim()), header, 'and the header the same totals');
+  assert.equal(await page.$eval('[data-stock-root] .genpage-head p', (e) => e.innerText.trim()), header, 'and the header the same totals');
 
   t.step('one repaint builds no number formatter per cell and forces no layout per tab rail');
   const costs = await page.evaluate(() => new Promise((ok) => {

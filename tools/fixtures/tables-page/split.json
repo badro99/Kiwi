@@ -129,7 +129,6 @@
             "pdsTableNum",
             "pdsPhoneLive",
             "pdsPhoneBody",
-            "PDS_PHONE_CSS",
             "pdsOpenPhoneAssign"
           ]
         },
@@ -267,7 +266,7 @@
             "pdsPeriodLabel",
             "pdsRenderRotateStage",
             "pdsRenderActions",
-            "pdsSetSubtitle",
+            "pdsSetHead",
             "pdsRememberFocus"
           ]
         },
@@ -279,6 +278,7 @@
             2479
           ],
           "declares": [
+            "pdsOnLeave",
             "pdsAttach"
           ]
         },

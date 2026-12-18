@@ -158,8 +158,8 @@ assert(/H\['rmw-i18n-add'\]/.test(ws) && /H\['rmw-i18n-remove'\]/.test(ws) && /m
 assert(/function scheduleAutoTranslate\(\)/.test(ws) && /S\(\)\.subscribe\(scheduleAutoTranslate\);/.test(ws), 'workspace : traduction automatique 2,5 s après un changement de carte');
 assert(/if\(!realSession\(\)\)\{/.test(ws), 'workspace : rien ne part sur le réseau hors session réelle');
 assert(/if\(res\.status===429\)\{failed='quota';break;\}/.test(ws) && /i18nCooldown=Date\.now\(\)\+/.test(ws), 'workspace : quota et erreurs → pause, pas de boucle');
-assert(/\['i18n', ui\('tabI18n'\), 'languages'\]/.test(ws) && /i18n:i18nPanel/.test(ws), 'workspace : onglet « Traductions »');
-assert(/data-action="rmw-i18n-fill"/.test(ws) && /H\['rmw-i18n-fill'\]=\(\)=>ensureTranslations/.test(ws) && /H\['rmw-i18n-redo'\]/.test(ws), 'workspace : « Traduire ce qui manque » / « Tout retraduire » branchés');
+assert(/\['i18n',ui\('tabI18n'\)\]/.test(ws) && /i18n:i18nPanel/.test(ws), 'workspace : onglet « Traductions »');
+assert(/hb\('rmw-i18n-fill'/.test(ws) && /hb\('rmw-i18n-redo'/.test(ws) && /H\['rmw-i18n-fill'\]=\(\)=>ensureTranslations/.test(ws) && /H\['rmw-i18n-redo'\]/.test(ws), 'workspace : « Traduire ce qui manque » / « Tout retraduire » branchés');
 assert(/e\.target\.matches\('\[data-rmw-i18n\]'\)\)\{onI18nEdit\(e\.target\);\}/.test(ws) && /S\(\)\.setI18nEntry\(k\.kind,k\.id,k\.sub\|\|null,k\.lang,patch\)/.test(ws), 'workspace : une cellule corrigée passe par setI18nEntry (manuel)');
 assert(!/data-action="rmw-menu-translate" style="display:none;"/.test(ws), 'workspace : plus de bouton caché');
 for (const l of ['en', 'ar', 'fr']) assert(new RegExp(`    ${l}: \\{[\\s\\S]*?tabI18n: '`).test(ws), `workspace : clés UI i18n en ${l}`);
@@ -198,7 +198,7 @@ for (const f of ['assets/kitchen-print-queue.js', 'assets/food-production-print.
 }
 
 // Cards retain compact nutrition and option metadata without overlapping the action target.
-assert(ws.includes('nutritionCardPill(x)') && ws.includes('catalog-item-meta') && /\.catalog-item-meta \{ display:block;[^}]*text-overflow:ellipsis;white-space:nowrap;/.test(fs.readFileSync('assets/catalog-workspace.css','utf8')) && ws.includes('data-rmw-command="actions"'), 'card metadata remains compact and constrained beside a separate action button');
+assert(ws.includes('nutritionCardPill(x)') && ws.includes('class="rmw-row-meta') && /\.rmw-row-meta>span:last-child\{[^}]*-webkit-line-clamp:1;overflow:hidden/.test(fs.readFileSync('assets/restaurant-menu/styles.js','utf8')) && ws.includes('data-rmw-command="actions"'), 'card metadata remains compact and constrained beside a separate action button');
 
 /* ── l'éditeur de carte (assets/menu-catalog.js) dans la langue du patron ──
  * L'éditeur de formule écrivait « aucun produit », « Sans section », « Monter »

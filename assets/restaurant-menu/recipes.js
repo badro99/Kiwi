@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const parts = window.KiwiMenuWorkspaceParts ||= {};
-  parts.recipes = function ({$, $$, esc, ui, venue, cash, cat, t, modal, recipeStyle, toast, S, render, pct1, confirm}) {
+  parts.recipes = function ({$, $$, esc, ui, venue, cash, cat, t, modal, recipeStyle, toast, S, render, pct1, confirm, K}) {
   /* menu-part:recipes */
   const rxFiche = () => window.KiwiMenuWorkspaceParts?.fiche; // the body is also inlined by the vm harnesses, where `parts` does not exist
   /* Unités courtes dans la liste (« g », « kg », « Botte ») : le libellé long
@@ -400,16 +400,15 @@
     const api=window.KiwiRestaurantRecipes;
     if(!api?.preps)return'';
     const all=api.all(venue()),list=api.preps(venue());
-    const card=p=>{
+    const tile=p=>{
       const c=prepCost(p),n=all.filter(r=>r.ingredients.some(l=>l.recipeId===p.itemId)).length,q=String(+(+p.portions).toFixed(3));
-      return `<button type="button" data-activation=write class="rmw-prep-card" data-action="rmw-prep-edit" data-arg="${esc(p.itemId)}">` +
-        `<span class="rmw-prep-top"><span class="rmw-prep-name"><i data-icon="skillet" aria-hidden="true"></i>${esc(p.itemName)}</span><i data-icon="chevron_right" aria-hidden="true"></i></span>` +
-        (c==null?`<span class="rmw-prep-pending">${esc(ui('prepNotCosted'))}</span>`:`<span class="rmw-prep-cost"><b>${cash(c)}</b><small>/ ${esc(p.yieldUnit)}</small></span>`) +
-        `<span class="rmw-prep-meta"><span>${esc(ui('prepYieldOf',{qty:q,unit:p.yieldUnit}))}</span><span>${esc(ui('ingredientCount',{n:p.ingredients.length}))}</span><b>${esc(n?ui('prepUsedIn',{n}):ui('prepUsedNone'))}</b></span></button>`;
+      return `<button type="button" data-activation=write class="st-tile" data-action="rmw-prep-edit" data-arg="${esc(p.itemId)}">` +
+        `<span class="st-tile-t"><b>${esc(p.itemName)}</b><small>${esc(ui('prepYieldOf',{qty:q,unit:p.yieldUnit}))}</small></span>` +
+        `<span class="st-tile-v">${c==null?K().badge('warn',ui('prepNotCosted')):`<span>${K().amount(cash(c))} <i>/ ${esc(p.yieldUnit)}</i></span>`}</span>` +
+        `<span class="st-tile-m"><span>${esc(ui('ingredientCount',{n:p.ingredients.length}))}</span><span>${esc(n?ui('prepUsedIn',{n}):ui('prepUsedNone'))}</span></span></button>`;
     };
-    return `<section class="mi-section rmw-preps" data-preps><div class="rmw-preps-head"><span class="rmw-preps-mark"><i data-icon="skillet" aria-hidden="true"></i></span><div class="rmw-preps-copy"><div class="mi-title">${esc(ui('prepTitle'))}</div><div class="mi-sub">${esc(ui('prepSub'))}</div></div>` +
-      `<button data-activation=write class="btn-slim primary" data-action="rmw-prep-new"><i data-icon="add" aria-hidden="true"></i>${esc(ui('prepNew'))}</button></div>` +
-      (list.length?`<div class="rmw-preps-grid">${list.map(card).join('')}</div>`:`<div class="rmw-empty-note rmw-preps-empty"><i data-icon="skillet" aria-hidden="true"></i><span>${esc(ui('prepEmpty'))}</span></div>`) + `</section>`;
+    return K().card(ui('prepTitle'),'',`<p class="st-hint">${esc(ui('prepSub'))}</p>` +
+      (list.length?`<div class="st-tiles">${list.map(tile).join('')}</div>`:`<p class="st-calm">${esc(ui('prepEmpty'))}</p>`),'data-preps');
   }
   function openPrep(id){
     const api=window.KiwiRestaurantRecipes;

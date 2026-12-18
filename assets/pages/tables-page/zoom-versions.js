@@ -8,7 +8,7 @@ function pdsMeasureChrome(root) {
      between that bar and the window's foot once the KPIs have scrolled by. */
   const bar = document.querySelector('.topbar, .main > header, .dash-topbar');
   const top = bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 64;
-  const chrome = top + h('.pds-canvas-bar') + h('.pds-plan-footer') + 48;
+  const chrome = top + h('[data-pds-bar]') + h('[data-pds-foot]') + 38;
   root.style.setProperty('--pds-chrome', Math.round(chrome) + 'px');
   root.style.setProperty('--pds-top', Math.round(top) + 'px');
 }

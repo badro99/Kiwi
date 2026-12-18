@@ -12,7 +12,7 @@
  * `supplierId`, et le prochain classement les compte. */
 window.KiwiStockInternal.install('suppliers', (S) => {
   'use strict';
-  const { esc, fmtMad: fmtMadExact, lang, stMerchantSlug } = S;
+  const { esc, fmtMad: fmtMadExact, kit, lang, stMerchantSlug } = S;
   /* Des dirhams entiers : sur un classement, les centimes ne départagent rien
      et font passer « 15 195,28 MAD » à la ligne. */
   const fmtMad = (v) => fmtMadExact(Math.round(+v || 0));
@@ -179,136 +179,28 @@ window.KiwiStockInternal.install('suppliers', (S) => {
   }
 
   const CSS = `
-  .sr-board,.sr-pro{--sr-glow:#7DF2B0}
-  .sr-board{--sr-line:color-mix(in srgb,currentColor 11%,transparent);--sr-soft:color-mix(in srgb,currentColor 5%,transparent);--sr-mute:color-mix(in srgb,currentColor 62%,transparent)}
+  .sr-pro,.sr-board{--sr-glow:#7DF2B0;--sr-soft:color-mix(in srgb,currentColor 5%,transparent)}
   .sr-board:empty{display:none}
-  .sr-head{display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin-bottom:20px}
-  .sr-eyebrow{display:inline-flex;align-items:center;gap:6px;margin:0 0 6px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--atlas)}
-  .sr-eyebrow svg{width:15px;height:15px}
-  .sr-title{margin:0;font-size:26px;line-height:1.1;font-weight:600;letter-spacing:-.025em}
-  .sr-sub{margin:6px 0 0;font-size:13px;color:var(--sr-mute)}
-  .sr-tagdemo{display:inline-block;margin-inline-start:8px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:500;background:var(--sr-soft);vertical-align:2px}
-  .sr-seg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--sr-soft);border:1px solid var(--sr-line)}
-  .sr-seg button{font:inherit;font-size:12.5px;font-weight:500;padding:7px 14px;min-height:34px;border:0;border-radius:999px;background:transparent;color:inherit;cursor:pointer}
-  .sr-seg button.on{font-weight:600}
-  .sr-podium{display:grid;grid-template-columns:1fr 1.12fr 1fr;gap:12px;align-items:end;margin-bottom:22px}
-  .sr-card{position:relative;display:grid;gap:12px;padding:18px 18px 0;border-radius:18px;border:1px solid var(--sr-line);background:var(--surface);color:inherit;font:inherit;text-align:start;cursor:pointer;overflow:hidden;transition:border-color .18s,box-shadow .18s,transform .31s var(--spring)}
-  .sr-card:hover{border-color:color-mix(in srgb,var(--atlas) 50%,transparent);box-shadow:0 10px 28px -18px rgba(5,59,44,.45);transform:translateY(-2px)}
-  .sr-card:focus-visible,.sr-row:focus-visible{outline:2px solid var(--atlas);outline-offset:2px}
-  /* Le premier garde le vert profond de la marque (#053B2C, --riad) et la menthe (#7DF2B0) dans les deux thèmes : les peaux sombres repeignent --riad presque noir. */
-  .sr-card[data-rank="1"]{--sr-glow:#7DF2B0;background:radial-gradient(120% 90% at 100% 0%,rgba(125,242,176,.16),transparent 58%),#053B2C;color:#F7F5F0;border-color:rgba(125,242,176,.22);padding-top:22px}
-  .sr-card[data-rank="1"]:hover{box-shadow:0 18px 40px -20px rgba(5,59,44,.75)}
-  .sr-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
-  .sr-ord{font-size:24px;line-height:1;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:color-mix(in srgb,currentColor 82%,transparent)}
-  .sr-card[data-rank="1"] .sr-ord{font-size:30px;color:var(--sr-glow)}
-  .sr-who{display:flex;align-items:center;gap:10px;min-width:0}
   .sr-mono{flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:13px;font-weight:600;letter-spacing:.02em;background:color-mix(in srgb,var(--atlas) 12%,transparent);color:var(--atlas)}
-  .sr-card[data-rank="1"] .sr-mono{background:color-mix(in srgb,var(--sr-glow) 16%,transparent);color:var(--sr-glow)}
   .sr-name{font-weight:600;font-size:15px;line-height:1.2;overflow-wrap:anywhere}
-  .sr-ringrow{display:flex;align-items:center;gap:14px}
   .sr-ring{flex:none;position:relative;display:grid;place-items:center}
   .sr-ring svg{display:block;transform:rotate(-90deg)}
   .sr-ring .trk{stroke:color-mix(in srgb,currentColor 12%,transparent)}
   .sr-ring .val{stroke:var(--atlas);stroke-linecap:round}
-  .sr-card[data-rank="1"] .sr-ring .val{stroke:var(--sr-glow)}
   .sr-ring b{position:absolute;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
   .sr-ring small{position:absolute;bottom:-1px;font-size:9.5px;opacity:.6;letter-spacing:.04em;text-transform:uppercase}
-  .sr-spark{display:block;max-width:none;width:calc(100% + 36px);height:46px;margin:0 -18px;direction:ltr}
-  .sr-spark .ln{fill:none;stroke:var(--atlas);stroke-width:1.6;vector-effect:non-scaling-stroke}
-  .sr-spark .ar{fill:color-mix(in srgb,var(--atlas) 13%,transparent)}
-  .sr-card[data-rank="1"] .sr-spark .ln{stroke:var(--sr-glow)}
-  .sr-card[data-rank="1"] .sr-spark .ar{fill:color-mix(in srgb,var(--sr-glow) 16%,transparent)}
   .sr-move{display:inline-flex;align-items:center;gap:3px;padding:3px 8px 3px 6px;border-radius:999px;font-size:11.5px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums;background:var(--sr-soft)}
   .sr-move svg{width:13px;height:13px}
   .sr-move.up{color:var(--atlas);background:color-mix(in srgb,var(--atlas) 11%,transparent)}
   .sr-move.down{color:var(--danger);background:color-mix(in srgb,var(--danger) 10%,transparent)}
-  .sr-card[data-rank="1"] .sr-move{color:var(--sr-glow);background:color-mix(in srgb,var(--sr-glow) 14%,transparent)}
-  .sr-card[data-rank="1"] .sr-move.same{color:#F7F5F0}
-  .sr-verdict{display:inline-flex;align-items:center;gap:5px;width:max-content;max-width:100%;padding:4px 9px 4px 7px;border-radius:999px;font-size:11.5px;font-weight:500}
-  .sr-verdict svg{width:14px;height:14px;flex:none}
-  .sr-verdict.good{color:var(--atlas);background:color-mix(in srgb,var(--atlas) 11%,transparent)}
-  .sr-verdict.watch{color:var(--warn-ink);background:var(--warn-soft)}
-  .sr-verdict.bad{color:var(--danger);background:color-mix(in srgb,var(--danger) 10%,transparent)}
-  .sr-verdict.ok,.sr-verdict.idle{background:var(--sr-soft)}
-  .sr-card[data-rank="1"] .sr-verdict.good{color:var(--riad);background:var(--sr-glow)}
-  .sr-tablehead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 10px}
-  .sr-tablehead h4{margin:0;font-size:14px;font-weight:600}
-  .sr-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--sr-mute)}
-  .sr-legend span{display:inline-flex;align-items:center;gap:5px}
-  .sr-legend i{width:9px;height:9px;border-radius:3px}
-  .sr-howbtn{font:inherit;font-size:12px;display:inline-flex;align-items:center;gap:5px;padding:6px 10px;min-height:32px;border-radius:999px;border:1px solid var(--sr-line);background:transparent;color:inherit;cursor:pointer}
-  .sr-howbtn svg{width:14px;height:14px}
-  .sr-howbody{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:var(--sr-soft);font-size:12.5px;line-height:1.5}
   .p-sales{background:var(--riad,#053B2C)}.p-margin{background:var(--atlas)}.p-sell{background:color-mix(in srgb,var(--atlas) 45%,var(--sr-glow))}.p-returns{background:color-mix(in srgb,var(--sr-glow) 55%,transparent)}
-  .sr-rows{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-  .sr-row,.sr-cols{display:grid;grid-template-columns:28px minmax(170px,1.3fr) minmax(160px,2.2fr) 120px 48px 20px;gap:14px;align-items:center;width:100%;padding:11px 12px;border-radius:13px;border:1px solid var(--sr-line);background:transparent;color:inherit;font:inherit;text-align:start;cursor:pointer;transition:border-color .18s,background-color .18s}
-  .sr-row:hover{border-color:color-mix(in srgb,var(--atlas) 45%,transparent);background:color-mix(in srgb,var(--atlas) 3%,transparent)}
-  .sr-row:hover .sr-chev{color:var(--atlas);transform:translateX(2px)}
-  [dir="rtl"] .sr-row:hover .sr-chev{transform:translateX(-2px)}
-  .sr-chev{display:grid;place-items:center;color:var(--sr-mute);transition:transform .31s var(--spring),color .18s}
-  .sr-chev svg{width:18px;height:18px}
-  .sr-cardfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-  .sr-view{display:inline-flex;align-items:center;gap:1px;font-size:12px;font-weight:500;color:var(--atlas)}
-  .sr-view svg{width:16px;height:16px}
-  .sr-card[data-rank="1"] .sr-view{color:var(--sr-glow)}
-  .sr-sparkcap{margin-bottom:-8px;font-size:10.5px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;opacity:.55}
-  .sr-order-sub{margin:-4px 0 10px;font-size:12.5px;color:color-mix(in srgb,currentColor 62%,transparent)}
-  .sr-cols{padding:0 13px 6px;border:0;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--sr-mute)}
-  .sr-cols span:first-child{text-align:center}.sr-cols span:nth-child(4),.sr-cols span:nth-child(5){text-align:end}
-  .sr-pair{display:grid;gap:8px;min-width:0;font-variant-numeric:tabular-nums}
-  .sr-pair span{display:grid;gap:1px;font-size:15px;font-weight:600;letter-spacing:-.01em}
-  .sr-pair small{font-size:11px;font-weight:500;letter-spacing:.03em;text-transform:uppercase;opacity:.62}
-  .sr-demonote{display:flex;align-items:flex-start;gap:6px;margin:10px 0 0;max-width:62ch;padding:8px 11px;border-radius:10px;background:var(--sr-soft);font-size:12.5px;line-height:1.4}
-  .sr-demonote svg{width:15px;height:15px;flex:none;margin-top:1px;color:var(--atlas)}
   .sr-ring .val.mid{stroke:var(--warning)}.sr-ring .val.low{stroke:var(--danger)}
-  .sr-rank{font-weight:600;font-variant-numeric:tabular-nums;font-size:15px;text-align:center;color:var(--sr-mute)}
-  .sr-row[data-rank="1"] .sr-rank{color:var(--atlas)}
-  .sr-row .sr-name{font-size:13.5px}
-  .sr-row .sr-verdict{margin-top:4px;padding:2px 8px 2px 6px;font-size:11px}
-  .sr-stack{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--sr-soft)}
-  .sr-stack i{display:block;height:100%}
-  .sr-stack i+i{box-shadow:inset 1.5px 0 0 var(--surface)}
-  .sr-money{font-size:12.5px;font-variant-numeric:tabular-nums;text-align:end}
-  .sr-money small{display:block;margin-top:2px}
-  .sr-sc{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.03em;text-align:end}
-  .sr-nc{font-style:normal;font-weight:500;opacity:.72}
-  .sr-pair bdi,.sr-money bdi,.sr-first-sub bdi{white-space:nowrap}
-  .sr-note.sr-costall{justify-content:flex-start;align-items:flex-start;flex-wrap:nowrap;margin:18px 0 14px;line-height:1.45}
-  .sr-costall i[data-icon],.sr-gone i[data-icon]{flex:none}
-  .sr-gone{display:flex;gap:8px;align-items:flex-start;margin-top:12px}
-  .sr-first{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:26px;align-items:center;padding:26px;border-radius:20px;background:radial-gradient(120% 90% at 100% 0%,rgba(125,242,176,.14),transparent 58%),#053B2C;color:#F7F5F0}
-  .sr-first-t{margin:0 0 10px;font-size:21px;line-height:1.25;font-weight:600;letter-spacing:-.015em;text-wrap:balance}
-  .sr-first-sub{margin:0 0 18px;font-size:14px;line-height:1.5;color:rgba(247,245,240,.78)}
-  .sr-first-sub bdi{color:#7DF2B0;font-weight:600}
-  .sr-first-act{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
-  .sr-first-cta{display:inline-flex;gap:8px;align-items:center;min-height:42px;padding:0 18px;border-radius:12px;border:0;background:#F7F5F0;color:#053B2C;font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:transform .31s var(--spring),box-shadow .18s}
-  .sr-first-cta:hover{box-shadow:0 10px 24px -12px rgba(0,0,0,.6);transform:translateY(-1px)}
-  .sr-first-cta:focus-visible{outline:2px solid #7DF2B0;outline-offset:3px}
-  .sr-first-alt{font-size:12.5px;color:rgba(247,245,240,.62)}
-  .sr-ghost{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:end}
-  .sr-ghost-card{display:grid;justify-items:center;gap:8px;padding:14px 8px 16px;border-radius:14px;border:1px dashed rgba(247,245,240,.22)}
-  .sr-ghost-card.one{padding-top:22px;border-color:rgba(125,242,176,.4)}
-  .sr-ghost-card .sr-ord{font-size:15px;color:rgba(247,245,240,.7)}
-  .sr-ghost-card.one .sr-ord{color:#7DF2B0;font-size:19px}
-  .sr-ghost-card .sr-ring .trk{stroke:rgba(247,245,240,.16)}
-  .sr-ghost-card i{display:block;width:70%;height:7px;border-radius:4px;background:rgba(247,245,240,.14)}
-  .sr-ghost-card i.short{width:45%}
-  @media (max-width:720px){.sr-first{grid-template-columns:1fr;padding:20px}.sr-ghost{display:none}.sr-first-t{font-size:18px}}
-  .sr-note{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:14px;padding:12px 14px;border-radius:13px;background:var(--warn-soft);color:var(--warn-ink);font-size:13px}
-  .sr-state{padding:28px 18px;border-radius:14px;border:1px dashed var(--sr-line);text-align:center;color:var(--sr-mute);font-size:13px}
-  .sr-skel{display:grid;grid-template-columns:1fr 1.12fr 1fr;gap:12px;align-items:end}
-  .sr-skel i{display:block;border-radius:18px;background:var(--sr-soft);animation:sr-pulse 1.4s ease-in-out infinite}
-  .sr-skel i:nth-child(1){height:190px}.sr-skel i:nth-child(2){height:230px}.sr-skel i:nth-child(3){height:170px}
-  @keyframes sr-pulse{50%{opacity:.45}}
   .sr-anim .sr-ring .val{animation:sr-ring 1.1s var(--expo) both}
   .sr-anim .sr-stack i,.sr-anim .sr-bar i{transform-origin:left center;animation:sr-grow .9s var(--expo) both}
   [dir="rtl"] .sr-anim .sr-stack i,[dir="rtl"] .sr-anim .sr-bar i{transform-origin:right center}
-  .sr-anim .sr-card{animation:sr-rise .6s var(--expo) both}
-  .sr-anim .sr-card[data-rank="1"]{animation-delay:.06s}.sr-anim .sr-card[data-rank="3"]{animation-delay:.12s}
   @keyframes sr-ring{from{stroke-dashoffset:var(--c)}}
   @keyframes sr-grow{from{transform:scaleX(0)}}
-  @keyframes sr-rise{from{opacity:0;transform:translateY(14px)}}
-  @media (prefers-reduced-motion:reduce){.sr-anim .sr-ring .val,.sr-anim .sr-stack i,.sr-anim .sr-bar i,.sr-anim .sr-bars i,.sr-anim .sr-card,.sr-skel i{animation:none}.sr-card,.sr-card:hover{transition:none;transform:none}}
+  @media (prefers-reduced-motion:reduce){.sr-anim .sr-ring .val,.sr-anim .sr-stack i,.sr-anim .sr-bar i,.sr-anim .sr-bars i{animation:none}}
   .sr-pro{display:grid;gap:18px}
   .sr-pro-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
   .sr-pro-head .sr-mono{width:52px;height:52px;border-radius:15px;font-size:17px}
@@ -368,16 +260,22 @@ window.KiwiStockInternal.install('suppliers', (S) => {
   .sr-pick small{opacity:.6;margin-inline-start:auto}
   .sr-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sr-actions>*{flex:1 1 180px}
   .sr-actions button:disabled{opacity:.5;cursor:not-allowed}
-  @media (max-width:992px){.sr-row,.sr-cols{grid-template-columns:24px minmax(130px,1fr) minmax(110px,1.4fr) 100px 40px 18px}}
-  @media (max-width:720px){
-    .sr-podium,.sr-skel{grid-template-columns:1fr}.sr-card[data-rank="1"]{order:-1}
-    .sr-card:not([data-rank="1"]){display:none}
-    .sr-cols{display:none}
-    .sr-title{font-size:22px}
-    .sr-row{grid-template-columns:22px 1fr 44px 16px;gap:10px}
-    .sr-legend{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;width:100%}.sr-row .sr-stack{grid-column:2/-1;grid-row:2}.sr-row .sr-money{display:none}
-    .sr-pro-grid{grid-template-columns:1fr}.sr-kpis{grid-template-columns:repeat(2,1fr)}
-  }`;
+  @media (max-width:720px){.sr-pro-grid{grid-template-columns:1fr}.sr-kpis{grid-template-columns:repeat(2,1fr)}}
+  /* La carte du classement (gabarit de page) : seules la barre des quatre parts et la courbe sont à elle. */
+  .sr-legend{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 12px;font-size:13px;color:var(--n-600)}
+  .sr-legend span{display:inline-flex;align-items:center;gap:6px}
+  .sr-legend .kb{margin-inline-start:auto}
+  .sr-legend i[class^="p-"]{width:10px;height:10px;border-radius:3px}
+  .sr-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .sr-tags svg{width:12px;height:12px}
+  .sr-parts{width:22%}
+  .sr-stack{display:flex;height:8px;min-width:120px;border-radius:999px;overflow:hidden;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+  .sr-stack i{display:block;height:100%}
+  .sr-stack i+i{box-shadow:inset 1.5px 0 0 var(--surface)}
+  .sr-spark{display:block;width:120px;height:30px;direction:ltr}
+  .sr-spark .ln{fill:none;stroke:var(--atlas);stroke-width:1.6;vector-effect:non-scaling-stroke}
+  .sr-spark .ar{fill:color-mix(in srgb,var(--atlas) 13%,transparent)}
+  @media (max-width:1180px){.sr-ranking :is(.sr-trend,th:nth-child(3)){display:none}}`;
   function styles() {
     if (document.getElementById('sr-css')) return;
     const style = document.createElement('style'); style.id = 'sr-css'; style.textContent = CSS; document.head.appendChild(style);
@@ -433,7 +331,6 @@ window.KiwiStockInternal.install('suppliers', (S) => {
     const [label, say] = V[k];
     return { k, tone, ico, label, say: typeof say === 'function' ? say(pct(s.returnRate)) : say };
   }
-  const chip = (v) => `<span class="sr-verdict ${v.tone}">${icon(v.ico)}<span>${esc(v.label)}</span></span>`;
 
   function move(s) {
     const T = L();
@@ -474,96 +371,66 @@ window.KiwiStockInternal.install('suppliers', (S) => {
     return `<div class="sr-bars" aria-hidden="true">${pts.map((v) => `<i style="height:${v > 0 ? Math.max(4, Math.round(100 * v / max)) : 0}%" title="${esc(fmtMad(v))}"></i>`).join('')}</div>`;
   }
 
-  /* Les mêmes deux chiffres sur chaque marche du podium, pour comparer d'un coup d'œil. */
-  function pair(s) {
-    const T = L();
-    return `<span class="sr-pair"><span><small>${esc(T.revenue)}</small>${nb(fmtMad(s.revenue))}</span><span><small>${esc(T.margin)}</small>${s.marginRate == null ? `<em class="sr-nc">${esc(T.noCostShort)}</em>` : nb(pct(s.marginRate))}</span></span>`;
-  }
-
   function stack(s) {
     if (!s.parts) return '<span class="sr-stack"></span>';
     return `<span class="sr-stack" aria-hidden="true">${PARTS.map(([k]) => `<i class="p-${k}" style="width:${Math.max(0, s.parts[k])}%"></i>`).join('')}</span>`;
   }
 
-  function cardHtml(s) {
-    const T = L(), big = s.rank === 1;
-    const v = verdict(s);
-    return `<button type="button" class="sr-card" data-sr-open="${esc(s.id)}" data-rank="${s.rank}" aria-label="${esc(T.open)} · ${esc(s.name || s.id)} · ${esc(T.ord(s.rank))}">
-      <span class="sr-card-top"><span class="sr-ord">${esc(T.ord(s.rank))}</span>${move(s)}</span>
-      <span class="sr-who"><span class="sr-mono">${initials(s.name)}</span><span class="sr-name">${esc(s.name || s.id)}</span></span>
-      <span class="sr-ringrow">${ring(s.score, big ? 96 : 76, big ? 8 : 7)}${pair(s)}</span>
-      <span class="sr-cardfoot">${chip(v)}<span class="sr-view">${esc(T.viewProfile)}${icon(document.documentElement.dir === 'rtl' ? 'chevron_left' : 'chevron_right')}</span></span>
-      <span class="sr-sparkcap">${esc(T.sparkCap(T.period[days]))}</span>
-      ${spark(s.series, 'sr-spark', 120, big ? 34 : 30)}
-    </button>`;
+  /* Une ligne par fournisseur : place, verdict, les quatre parts du score, la courbe, ventes et marge. */
+  const TONE = { good: 'good', watch: 'warn', bad: 'bad', ok: 'neutral', idle: 'neutral' };
+  function moveBadge(s) {
+    const T = L(), d = s.prevRank - s.rank;
+    if (!(s.revenue > 0)) return '';
+    const [tone, ico, label] = s.prevRank == null ? ['good', 'star', T.fresh] : d > 0 ? ['good', 'arrow_upward', T.up(d)] : d < 0 ? ['bad', 'arrow_downward', T.down(-d)] : ['neutral', 'remove', T.same];
+    return `<span class="kpg-badge ${tone}" title="${esc(T.vsBefore)}">${icon(ico)}${esc(label)}</span>`;
   }
-
   function rowHtml(s) {
-    const T = L(), v = verdict(s);
-    return `<li><button type="button" class="sr-row" data-sr-open="${esc(s.id)}" data-rank="${s.rank}" aria-label="${esc(T.open)} · ${esc(s.name || s.id)}">
-      <span class="sr-rank">${s.rank}</span>
-      <span style="min-width:0"><span class="sr-name">${esc(s.name || s.id)}</span><br>${chip(v)}</span>
-      ${stack(s)}
-      <span class="sr-money">${nb(fmtMad(s.revenue))}<small>${move(s)}</small></span>
-      <span class="sr-sc">${s.score == null ? esc(T.none) : s.score}</span>
-      <span class="sr-chev">${icon(document.documentElement.dir === 'rtl' ? 'chevron_left' : 'chevron_right')}</span>
-    </button></li>`;
+    const T = L(), v = verdict(s), name = esc(s.name || s.id);
+    return `<tr>
+      <td><b>${s.rank} · ${name}</b><span class="sr-tags">${kit().badge(TONE[v.tone], v.label)}${moveBadge(s)}</span></td>
+      <td class="sr-parts" data-l="${esc(T.colParts)}">${stack(s)}</td>
+      <td class="sr-trend" data-l="${esc(T.sparkCap(T.period[days]))}">${spark(s.series, 'sr-spark', 120, 30)}</td>
+      <td class="n" data-l="${esc(T.revenue)}">${nb(fmtMad(s.revenue))}</td>
+      <td class="n" data-l="${esc(T.margin)}">${s.marginRate == null ? esc(T.noCostShort) : nb(pct(s.marginRate))}</td>
+      <td class="n k"><b>${s.score == null ? esc(T.none) : s.score}</b></td>
+      <td class="n"><button type="button" class="kb-icon sm" data-sr-open="${esc(s.id)}" title="${esc(T.viewProfile)}" aria-label="${esc(T.viewProfile)} · ${name}">${icon('visibility')}</button></td>
+    </tr>`;
   }
-
-  function headHtml(data) {
-    const T = L(), n = data && data.suppliers ? data.suppliers.length : 0;
-    const seg = `<div class="sr-seg" data-lens-demo role="group" aria-label="${esc(T.periodLong[days])}">${PERIODS.map((p) => `<button type="button" data-lens-item data-sr-days="${p}" class="${p === days ? 'on' : ''}" aria-pressed="${p === days}">${esc(T.period[p])}</button>`).join('')}</div>`;
-    return `<div class="sr-head"><div>
-      <p class="sr-eyebrow">${icon('emoji_events')}<span>${esc(T.eyebrow)}</span></p>
-      <h3 class="sr-title">${esc(T.title)}${data && data.demo ? `<span class="sr-tagdemo">${esc(T.demo)}</span>` : ''}</h3>
-      <p class="sr-sub">${esc(T.sub(T.periodLong[days], n))}</p>${data && data.demo ? `<p class="sr-demonote">${icon('info')}<span>${esc(T.demoNote)}</span></p>` : ''}</div>${seg}</div>`;
-  }
+  const periods = () => `<div role="group" data-kpg-lens aria-label="${esc(L().periodLong[days])}">${PERIODS.map((p) => `<button type="button" data-kpg-item data-sr-days="${p}" class="${p === days ? 'on' : ''}" aria-pressed="${p === days}">${esc(L().period[p])}</button>`).join('')}</div>`;
+  const notice = (ico, html, tone = '', act = '') => `<div class="kpg-notice${tone}" data-zone="notice">${icon(ico)}<div>${html}</div>${act}</div>`;
+  const tagButton = (cls) => `<button type="button" class="kb${cls}" data-sr-tag>${icon('category')}<span>${esc(L().tagCta)}</span></button>`;
 
   /* Un montant dans une phrase garde son sens de lecture, même en arabe. */
   function withMoney(fn, v, ...rest) { return esc(fn('\u0001', ...rest)).replace('\u0001', nb(fmtMad(v))); }
 
-  /* Ce que voit une vraie boutique avant d'avoir rangé ses articles : ses
-     propres chiffres, ce qu'ils deviendront, et un seul bouton. Mesuré sur
-     les boutiques en production (21 nov. 2026) : aucune n'avait encore de
-     fournisseur, c'était donc le premier écran de toutes. */
-  function firstHtml(data, n) {
-    const T = L(), u = data.untagged || {};
-    const sub = u.revenue > 0 ? withMoney(T.firstSub, u.revenue, T.periodLong[days]) : esc(T.firstSubNone);
-    const ghost = [2, 1, 3].map((r) => `<span class="sr-ghost-card${r === 1 ? ' one' : ''}"><span class="sr-ord">${esc(T.ord(r))}</span>${ring(null, r === 1 ? 64 : 52, 6)}<i></i><i class="short"></i></span>`).join('');
-    return `<div class="sr-first sr-anim">
-      <div class="sr-first-copy">
-        <p class="sr-first-t">${esc(T.firstT(n))}</p>
-        <p class="sr-first-sub">${sub}</p>
-        <div class="sr-first-act"><button type="button" class="sr-first-cta" data-sr-tag>${icon('category')}<span>${esc(T.tagCta)}</span></button><span class="sr-first-alt">${esc(T.firstAlt)}</span></div>
-      </div>
-      <div class="sr-ghost" aria-hidden="true">${ghost}</div>
-    </div>`;
-  }
-
   function boardHtml(data, howOpen) {
-    const T = L();
-    if (!data) return `${headHtml(null)}<div class="sr-skel" aria-label="${esc(T.loading)}"><i></i><i></i><i></i></div>`;
+    const T = L(), K = kit();
+    const content = (html) => `<div data-zone="content">${html}</div>`;
+    if (!data) return content(K.card(T.table, '', `<div class="sr-legend">${periods()}</div><p class="st-calm">${esc(T.loading)}</p>`));
     /* Le catalogue local fait foi (c'est lui qu'on range) ; tant qu'il n'est pas
        chargé, le compte du serveur prend le relais. */
     const loose = data.demo ? 0 : (untaggedLocal().length || (data.untagged && data.untagged.products) || 0);
-    const note = loose ? `<div class="sr-note"><span>${esc(T.untagged(loose))}</span><button type="button" class="st-btn" data-sr-tag>${esc(T.tagCta)}</button></div>` : '';
-    if (data.offline) return `${headHtml(null)}<div class="sr-state">${esc(T.offline)}</div>${note}`;
+    const note = loose ? notice('category', `<p>${esc(T.untagged(loose))}</p>`, ' warn', tagButton(' sm')) : '';
+    if (data.offline) return `${note}${content(K.empty('cloud_off', T.table, T.offline))}`;
     const list = data.suppliers || [];
     costAll = list.length > 0 && list.every((s) => s.marginRate == null);
-    const gone = data.retired && data.retired.revenue > 0 ? `<p class="sr-howbody sr-gone">${icon('inventory_2')}<span>${withMoney(T.retiredNote, data.retired.revenue)}</span></p>` : '';
-    if (!list.length && !data.demo && loose) return `${headHtml(data)}${firstHtml(data, loose)}${gone}`;
-    if (!list.length) return `${headHtml(data)}<div class="sr-state">${esc(T.empty)}</div>${note}${gone}`;
-    const costNote = costAll ? `<p class="sr-note sr-costall">${icon('sell')}<span>${esc(T.costAll)}</span></p>` : '';
-    const podium = list.slice(0, 3);
-    const order = podium.length === 3 ? [podium[1], podium[0], podium[2]] : podium;
-    const legend = `<span class="sr-legend">${PARTS.map(([k, max, label]) => `<span><i class="p-${k}"></i>${esc(k === 'returns' ? T.legendReturns : T[label])} ${max}</span>`).join('')}</span>`;
-    return `${headHtml(data)}
-      <div class="sr-podium" style="${podium.length < 3 ? `grid-template-columns:repeat(${podium.length},1fr)` : ''}">${order.map(cardHtml).join('')}</div>
-      ${costNote}
-      <div class="sr-tablehead"><h4>${esc(T.table)}</h4>${legend}<button type="button" class="sr-howbtn" data-sr-how aria-expanded="${!!howOpen}">${icon('info')}<span>${esc(T.how)}</span></button></div>
-      ${howOpen ? `<p class="sr-howbody">${esc(T.howBody)}</p>` : ''}
-      <div class="sr-cols" aria-hidden="true"><span>#</span><span>${esc(T.colSupplier)}</span><span>${esc(T.colParts)}</span><span>${esc(T.colSales)}</span><span>${esc(T.score)}</span><span></span></div>
-      <ol class="sr-rows">${list.map(rowHtml).join('')}</ol>${note}${gone}`;
+    const gone = data.retired && data.retired.revenue > 0 ? notice('inventory_2', `<p>${withMoney(T.retiredNote, data.retired.revenue)}</p>`) : '';
+    /* Ce que voit une vraie boutique avant d'avoir rangé ses articles : ses propres chiffres, ce
+       qu'ils deviendront, et un seul bouton. Mesuré sur les boutiques en production (21 nov. 2026) :
+       aucune n'avait encore de fournisseur, c'était donc le premier écran de toutes. */
+    if (!list.length && !data.demo && loose) {
+      const u = data.untagged || {};
+      const sub = u.revenue > 0 ? withMoney(T.firstSub, u.revenue, T.periodLong[days]) : esc(T.firstSubNone);
+      return `${gone}${content(`<div class="kx-empty"><div class="ico">${icon('category')}</div><h3>${esc(T.firstT(loose))}</h3><p>${sub} ${esc(T.firstAlt)}</p>${tagButton('')}</div>`)}`;
+    }
+    if (!list.length) return `${note}${gone}${content(K.empty('local_shipping', T.table, T.empty))}`;
+    const legend = `<div class="sr-legend">${periods()}${PARTS.map(([k, max, label]) => `<span><i class="p-${k}"></i>${esc(k === 'returns' ? T.legendReturns : T[label])} ${max}</span>`).join('')}
+      <button type="button" class="kb sm" data-sr-how aria-expanded="${!!howOpen}">${icon('info')}<span>${esc(T.how)}</span></button></div>${howOpen ? `<p class="st-hint">${esc(T.howBody)}</p>` : ''}`;
+    const th = (label, cls) => `<th${cls ? ` class="${cls}"` : ''}>${esc(label)}</th>`;
+    return `${data.demo ? notice('info', `<b>${esc(T.demo)}</b><p>${esc(T.demoNote)}</p>`) : ''}${costAll ? notice('sell', `<p>${esc(T.costAll)}</p>`, ' warn') : ''}${note}${gone}
+      ${content(K.card(T.table, `<span>${esc(T.sub(T.periodLong[days], list.length))}</span>`, `${legend}<table class="st-table kpg-rows sr-ranking">
+        <thead><tr>${th(T.colSupplier)}${th(T.colParts)}${th(T.sparkCap(T.period[days]))}${th(T.revenue, 'n')}${th(T.margin, 'n')}${th(T.score, 'n')}<th></th></tr></thead>
+        <tbody>${list.map(rowHtml).join('')}</tbody></table>`))}`;
   }
 
   /* ─── La fiche d'un fournisseur ─── */

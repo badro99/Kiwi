@@ -65,17 +65,18 @@ function tableDrawing() {
     get PDS_SEED_ZONES() { return PDS_SEED_ZONES; },
     get PDS_SERVICE_STATUSES() { return PDS_SERVICE_STATUSES; },
     get PDS_STAFF_COLORS() { return PDS_STAFF_COLORS; },
+    get PDS_STR() { return PDS_STR; },
     get PDS_TRANSIENT_IDS() { return PDS_TRANSIENT_IDS; },
     get PDS_UNDO() { return PDS_UNDO; },
     get pdsAttachDrag() { return pdsAttachDrag; },
     get pdsAttachElDrag() { return pdsAttachElDrag; },
     get pdsCloud() { return pdsCloud; },
+    get pdsDuplicateNums() { return pdsDuplicateNums; },
     get pdsEff() { return pdsEff; },
     get pdsK() { return pdsK; },
     get pdsKpis() { return pdsKpis; },
     get pdsLiveBadge() { return pdsLiveBadge; },
     get pdsPhoneLive() { return pdsPhoneLive; },
-    get pdsRenderActions() { return pdsRenderActions; },
     get pdsRenderElement() { return pdsRenderElement; },
     get pdsRenderStage() { return pdsRenderStage; },
     get pdsRenderTable() { return pdsRenderTable; },
@@ -125,8 +126,7 @@ const PDS_CANVAS_H = 540;
  * l'ancienne clé kiwiPdsView2, laissait la page noire sous un dashboard
  * clair : deux interrupteurs qui se contredisent. On lit donc ce que <html>
  * affiche (data-theme, que le mode fusion peint aussi), et le bouton soleil
- * du plan bascule le thème du dashboard lui-même. En nuit, la page peint
- * son fond (body.pds-dark-page) pour que la salle soit posée sur du noir. */
+ * du plan bascule le thème du dashboard lui-même. */
 function pdsNoir() { return tableDrawing().pdsNoir.apply(this, arguments); }
 function pdsSetNoir() { return tableDrawing().pdsSetNoir.apply(this, arguments); }
 /* Une matière sur la scène nuit : rabattue vers le charbon en gardant `keep`
@@ -512,27 +512,27 @@ Object.assign(PDS_STR.ar, {
 });
 
 const PDS_PHONE_STR = {
-  fr: { tables: 'tables', title: 'Affectation des tables', sub: (n, u) => `${n} table${n > 1 ? 's' : ''} · ${u} sans serveur`,
+  fr: { title: 'Affectation des tables', sub: (n, u) => `${n} table${n > 1 ? 's' : ''} · ${u} sans serveur`,
         note: 'Le plan de salle se dessine sur ordinateur ou tablette. Ici, touchez un serveur, puis ses tables.',
         noStaff: 'Aucun serveur dans l’équipe. Ajoutez-en un depuis Équipe, avec le rôle Serveur.',
         noTables: 'Aucune table sur le plan. Dessinez la salle depuis un ordinateur.',
         count: (n, c) => `${n} table${n > 1 ? 's' : ''} · ${c} couverts`, none: 'Aucune table',
         pick: 'Touchez les tables de ce serveur. Une table peut avoir jusqu’à 3 serveurs.',
-        full: 'Cette table a déjà 3 serveurs', unassigned: 'Sans serveur', close: 'Fermer' },
-  en: { tables: 'tables', title: 'Table assignment', sub: (n, u) => `${n} table${n === 1 ? '' : 's'} · ${u} unassigned`,
+        full: 'Cette table a déjà 3 serveurs', unassigned: 'Sans serveur' },
+  en: { title: 'Table assignment', sub: (n, u) => `${n} table${n === 1 ? '' : 's'} · ${u} unassigned`,
         note: 'The floor plan is drawn on a computer or tablet. Here, tap a server, then their tables.',
         noStaff: 'No servers in the team yet. Add one from Team with the Server role.',
         noTables: 'No tables on the plan yet. Draw the room from a computer.',
         count: (n, c) => `${n} table${n === 1 ? '' : 's'} · ${c} covers`, none: 'No tables',
         pick: 'Tap this server’s tables. A table can have up to 3 servers.',
-        full: 'This table already has 3 servers', unassigned: 'Unassigned', close: 'Close' },
-  ar: { tables: 'طاولات', title: 'توزيع الطاولات', sub: (n, u) => `${n} طاولة · ${u} بدون نادل`,
+        full: 'This table already has 3 servers', unassigned: 'Unassigned' },
+  ar: { title: 'توزيع الطاولات', sub: (n, u) => `${n} طاولة · ${u} بدون نادل`,
         note: 'يُرسم مخطط القاعة من الحاسوب أو اللوحة. هنا اختر نادلاً ثم طاولاته.',
         noStaff: 'لا يوجد نُدُل في الفريق بعد. أضف واحداً من صفحة الفريق بدور نادل.',
         noTables: 'لا توجد طاولات في المخطط بعد. ارسم القاعة من الحاسوب.',
         count: (n, c) => `${n} طاولة · ${c} مقعد`, none: 'لا طاولات',
         pick: 'اختر طاولات هذا النادل. يمكن أن يكون للطاولة حتى 3 نُدُل.',
-        full: 'لهذه الطاولة 3 نُدُل بالفعل', unassigned: 'بدون نادل', close: 'إغلاق' },
+        full: 'لهذه الطاولة 3 نُدُل بالفعل', unassigned: 'بدون نادل' },
 };
 function pdsPhoneWanted() { return tableDrawing().pdsPhoneWanted.apply(this, arguments); }
 function pdsInitials() { return tableDrawing().pdsInitials.apply(this, arguments); }
@@ -554,81 +554,26 @@ function pdsPhoneLive(state) {
     const si = e.since && e.status !== 'reserved' ? pdsSince(e.since) : null;
     const meta = [pdsStatusLabel(e.status, T)];
     if (e.covers && e.status !== 'reserved') meta.push(T.coversNow(e.covers, pdsGeom(t).seats));
-    if (si) meta.push(si.check ? T.checkTable : si.label);
-    return `<div class="pdsp-lrow is-${e.status}"><b>${pdsEsc(pdsTableNum(t))}</b><span>${pdsEsc(meta.join(' · '))}</span>${e.billCents ? `<em>${pdsEsc(T.mad(e.billCents / 100))}</em>` : ''}</div>`;
+    if (si) meta.push(si.check ? T.checkTable : `\u2066${si.label}\u2069`);
+    return `<div class="salle-row${e.status === 'bill' ? ' urgent' : ''}" data-kpg-row><b>${pdsEsc(pdsTableNum(t))}</b><span>${pdsEsc(meta.join(' · '))}</span>${e.billCents ? `<em>${pdsEsc(T.mad(e.billCents / 100))}</em>` : ''}</div>`;
   }).join('');
-  return `<div class="pdsp-live" data-pdsp-live>
-    <div class="pdsp-lhead"><b>${pdsEsc(T.liveTitle)}</b>${pdsLiveBadge(T)}</div>
-    ${rows || `<p class="pdsp-lnone">${pdsEsc(T.liveAllFree)}</p>`}
-  </div>`;
+  return `<section class="kpg-card" data-pdsp-live>
+    <div class="kpg-card-head"><h2>${pdsEsc(T.liveTitle)}</h2>${pdsLiveBadge(T)}</div>
+    ${rows || `<p class="salle-note">${pdsEsc(T.liveAllFree)}</p>`}
+  </section>`;
 }
 function pdsPhoneBody() { return tableDrawing().pdsPhoneBody.apply(this, arguments); }
-const PDS_PHONE_CSS = `
-.pdsp :focus-visible{outline:2px solid var(--atlas);outline-offset:-2px}
-.pdsp{display:flex;flex-direction:column;gap:12px;padding-bottom:8px}
-.pdsp-live{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:16px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--n-200)}
-.pdsp-live > .pds-live-badge{align-self:flex-start}
-.pdsp-lhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px}
-.pdsp-lhead b{font-size:15px;font-weight:600}
-.pdsp-lrow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border-radius:12px;background:var(--paper)}
-.pdsp-lrow b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
-.pdsp-lrow span{font-size:13px;color:var(--n-600);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pdsp-lrow em{font-style:normal;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
-.pdsp-lrow.is-bill{background:rgba(194,69,111,0.10);box-shadow:inset 3px 0 0 #C2456F}
-.pdsp-lrow.is-bill span,.pdsp-lrow.is-bill em{color:#A0335A}
-.pdsp-lrow.is-ordering{box-shadow:inset 3px 0 0 #C89235}
-.pdsp-lrow.is-occupied{box-shadow:inset 3px 0 0 #0B6E4F}
-.pdsp-lnone{margin:0;font-size:13px;color:var(--n-600)}
-.pdsp-note{margin:0;font-size:14px;line-height:1.45;color:var(--n-600)}
-.pdsp-sum{display:flex;gap:6px;align-items:baseline;font-size:14px;color:var(--n-600)}
-.pdsp-sum b{font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums}
-.pdsp-empty{padding:28px 18px;border-radius:16px;background:var(--surface);text-align:center;font-size:14px;line-height:1.45;color:var(--n-600)}
-.pdsp-list{display:flex;flex-direction:column;gap:8px}
-.pdsp-srv{min-height:0;margin:0;padding:0;border-radius:16px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--n-200);overflow:hidden}
-.pdsp-srv.open{box-shadow:inset 0 0 0 1.5px var(--c)}
-.pdsp-head{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 14px 4px;border:0;background:none;color:inherit;text-align:start;font:inherit;cursor:pointer}
-.pdsp-av{flex:0 0 auto;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--c-bg,var(--c));color:var(--c-ink,#fff);font-weight:600;font-size:13px}
-.pdsp-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.pdsp-who b{font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pdsp-who small{font-size:13px;color:var(--n-600)}
-.pdsp-chev{width:9px;height:9px;border-right:2px solid var(--n-500);border-bottom:2px solid var(--n-500);transform:rotate(45deg);transition:transform .2s}
-.pdsp-srv.open .pdsp-chev{transform:rotate(-135deg)}
-.pdsp-mini{display:flex;flex-wrap:wrap;gap:5px;padding:4px 14px 12px 64px}
-[dir="rtl"] .pdsp-mini{padding:4px 64px 12px 14px}
-.pdsp-chip{padding:3px 8px;border-radius:8px;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--ink);font:600 12px/1.3 "JetBrains Mono",monospace}
-.pdsp-chip.more{background:var(--n-100,rgba(10,15,13,.06))}
-.pdsp-none{font-size:13px;color:var(--n-500)}
-.pdsp-pick{padding:4px 14px 16px;border-top:1px solid var(--n-200)}
-.pdsp-pick p{margin:12px 0 4px;font-size:13px;line-height:1.4;color:var(--n-600)}
-.pdsp-zone{margin:12px 0 8px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--n-500)}
-.pdsp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
-.pdsp-t{position:relative;min-height:56px;border-radius:12px;border:1px solid var(--n-200);background:var(--paper);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:inherit;cursor:pointer;transition:transform .12s,background .15s}
-.pdsp-t:active{transform:scale(.95)}
-.pdsp-t b{font:600 16px/1.1 "JetBrains Mono",monospace}
-.pdsp-t small{font-size:11px;color:var(--n-500)}
-.pdsp-t i{position:absolute;top:3px;inset-inline-end:5px;font-size:11px;font-weight:600;color:var(--n-500)}
-.pdsp-t.on{background:var(--c-bg,var(--c));border-color:var(--c-bg,var(--c));color:var(--c-ink,#fff)}
-.pdsp-t.on small,.pdsp-t.on i{color:var(--c-ink,#fff)}
-html[data-theme="dark"] .pdsp-t:not(.on){background:rgba(255,255,255,.04)}
-@media (prefers-reduced-motion: reduce){.pdsp-chev,.pdsp-t{transition:none}}
-`;
 function pdsOpenPhoneAssign(state, v) {
   const P = PDS_PHONE_STR[trLang()] || PDS_PHONE_STR.fr;
-  if (!document.getElementById('pdsp-css')) {
-    const st = document.createElement('style'); st.id = 'pdsp-css'; st.textContent = PDS_PHONE_CSS; document.head.appendChild(st);
-  }
   const free = () => state.tables.filter(t => !pdsServerIds(t).length).length;
+  const subtitle = () => `${v.name} · ${P.sub(state.tables.length, free())}`;
   let openSid = state.staff.length === 1 ? String(state.staff[0].id) : null;
-  const dr = fullpage({
+  const dr = window.Kiwi.appPage('tables', {
     title: P.title,
-    subtitle: `${v.name} · ${P.sub(state.tables.length, free())}`,
-    width: 640,
-    body: pdsPhoneBody(state, P, openSid),
-    foot: `<div class="pds-foot"><div class="pds-foot-actions"><button class="kb atlas" data-dismiss>${pdsEsc(P.close)}</button></div></div>`,
+    subtitle: subtitle(),
+    body: `<div data-pds-body>${pdsPhoneBody(state, P, openSid)}</div>`,
   });
-  wireDismiss(dr);
   if (!dr || !dr.el) return;
-  window.Kiwi?.setActivePage?.('tables');
   /* La salle en direct : seul le bloc du haut est remplacé, jamais la
      liste qu'on est en train de toucher (un rebuild sous le doigt avale
      le tap). */
@@ -643,20 +588,17 @@ function pdsOpenPhoneAssign(state, v) {
   let lastLive = '';
   pdsIndexBookings(state);
   const unwatch = window.KiwiFloorLive ? window.KiwiFloorLive.watch((d) => { PDS_LIVE = d; repaintLive(); }) : null;
-  const prevClose = dr.close;
-  dr.close = () => {
+  pdsOnLeave(dr.el, () => {
     try { unwatch && unwatch(); } catch (_) {}
     try { pdsSave(state); } catch (_) {}
     if (pdsLive === state) pdsLive = null;
-    window.Kiwi?.setActivePage?.('accueil');
-    prevClose();
-  };
+  });
   const paint = () => {
     const restoreFocus = pdsRememberFocus(dr.el);
-    const body = dr.el.querySelector('.kiwi-drawer-body');
-    if (body) body.innerHTML = pdsPhoneBody(state, P, openSid);
-    const sub = dr.el.querySelector('.kiwi-drawer-head p');
-    if (sub) sub.textContent = `${v.name} · ${P.sub(state.tables.length, free())}`;
+    const y = window.scrollY;
+    dr.el.querySelector('[data-pds-body]').innerHTML = pdsPhoneBody(state, P, openSid);
+    pdsSetHead(dr.el, subtitle());
+    window.scrollTo({ top: y });
     restoreFocus();
   };
   dr.el.addEventListener('click', (e) => {
@@ -681,9 +623,7 @@ function pdsOpenPhoneAssign(state, v) {
     /* A chip toggle is a Choose, on the confirmed tap (design 2027, §20.3). */
     try { if (window.KiwiHaptics) window.KiwiHaptics.play('Choose', window.KiwiHaptics.gid('table-servers'), { trigger: 'tap', eventTimeStamp: e.timeStamp }); } catch (_) {}
     try { pdsSave(state); } catch (_) {}
-    const y = dr.el.querySelector('.kiwi-drawer-body')?.scrollTop || 0;
     paint();
-    const b = dr.el.querySelector('.kiwi-drawer-body'); if (b) b.scrollTop = y;
   });
 }
 
@@ -714,11 +654,12 @@ handlers['nav-tables'] = () => {
   const dr = window.Kiwi.appPage('tables', {
     title: T.title,
     subtitle: pdsSubtitle(state, T, v),
+    actions: pdsRenderActions(state, T),
     body: `<div class="pds-page" data-pds-body>${pdsRenderBody(state, T)}</div>`,
   });
   if (!dr || !dr.el) return;
   dr.el.classList.add('pds-host');
-  pdsSetSubtitle(dr.el, pdsSubtitle(state, T, v));
+  pdsSetHead(dr.el, pdsSubtitle(state, T, v));
 
   pdsAttach(dr.el, state, T, dr);
 };
@@ -755,11 +696,11 @@ function pdsKpis(state, T) {
   const floorStaff = state.staff.filter(x => x.from === 'team' || !duty);
   const onShift = duty ? state.staff.filter(x => duty[x.id] === 'on-duty').length : null;
   return `
-    <div class="kx-kpi-strip pds-kpis" data-pds-kpis>
+    <div class="kx-kpi-strip" data-zone="figures" data-pds-kpis>
       <div class="kx-kpi"><div class="l">${T.kpiTables}</div><div class="v">${nTables}</div><div class="d">${pdsEsc(T.kpiTablesD(free, nTables))}</div></div>
       ${live
         ? `<div class="kx-kpi"><div class="l">${T.kpiCoversLive}</div><div class="v">${seated}</div><div class="d">${pdsEsc(T.kpiCoversD(capacity))}</div></div>
-           <div class="kx-kpi${asked ? ' warn' : ''}"><div class="l">${T.kpiBills}</div><div class="v">${pdsEsc(T.mad(billCents / 100))}</div><div class="d">${pdsEsc(T.kpiBillsD(asked))}</div></div>`
+           <div class="kx-kpi${asked ? ' warn' : ''}"><div class="l">${T.kpiBills}</div><div class="v">${pdsEsc(T.mad(billCents / 100)).replace(/\s(\S+)$/, ' <span class="u">$1</span>')}</div><div class="d">${pdsEsc(T.kpiBillsD(asked))}</div></div>`
         : `<div class="kx-kpi"><div class="l">${T.kpiCoversPlan}</div><div class="v">${capacity}</div><div class="d">${pdsEsc(T.kpiCoversPlanD(nTables))}</div></div>
            <div class="kx-kpi"><div class="l">${T.kpiZones}</div><div class="v">${state.zones.length}</div><div class="d">${pdsEsc(state.zones.map(pdsZoneName).slice(0, 2).join(' · '))}${state.zones.length > 2 ? ' …' : ''}</div></div>`}
       <div class="kx-kpi"><div class="l">${T.kpiServers}</div><div class="v">${onShift == null ? state.staff.length : onShift}</div><div class="d">${pdsEsc(T.kpiServersD(onShift, onShift == null ? state.staff.length : floorStaff.length))}</div></div>
@@ -771,20 +712,20 @@ function pdsKpis(state, T) {
 const PDS_TILL_FRESH_MS = 90 * 1000;
 function pdsLiveBadge(T) {
   const L = PDS_LIVE;
-  let cls = 'is-demo', txt = pdsIsRealStore() ? T.liveNone : T.liveDemo;
+  let tone = 'neutral', txt = pdsIsRealStore() ? T.liveNone : T.liveDemo;
   /* `live` only means /api/floor/live answered. "Caisse en direct" is a claim
      about the till, so it needs the till's own heartbeat (order_desk, stamped
      by its authenticated queue poll every few seconds). */
   if (L && L.live && !L.stale) {
     const serverNow = (L.at || Date.now()) + (L.skew || 0);
     const seen = Number(L.tillSeen) || 0;
-    if (seen && serverNow - seen < PDS_TILL_FRESH_MS) { cls = 'is-live'; txt = T.liveOn; }
-    else if (seen) { cls = 'is-stale'; txt = T.liveTillAway(pdsClock(seen - (L.skew || 0)).replace('h', ':')); }
-    else { cls = 'is-demo'; txt = T.liveNoTill; }
+    if (seen && serverNow - seen < PDS_TILL_FRESH_MS) { tone = 'good'; txt = T.liveOn; }
+    else if (seen) { tone = 'warn'; txt = T.liveTillAway(pdsClock(seen - (L.skew || 0)).replace('h', ':')); }
+    else txt = T.liveNoTill;
   }
-  else if (L && L.live && L.stale) { cls = 'is-stale'; txt = T.liveStale(pdsClock(L.at).replace('h', ':')); }
-  else if (L && L.reason === 'offline') { cls = 'is-stale'; txt = T.liveOffline; }
-  return `<span class="pds-live-badge ${cls}" data-pds-live-badge><i aria-hidden="true"></i>${pdsEsc(txt)}</span>`;
+  else if (L && L.live && L.stale) { tone = 'warn'; txt = T.liveStale(pdsClock(L.at).replace('h', ':')); }
+  else if (L && L.reason === 'offline') { tone = 'warn'; txt = T.liveOffline; }
+  return `<span class="kpg-badge ${tone}" data-pds-live-badge>${pdsEsc(txt)}</span>`;
 }
 
 function pdsRenderBody() { return tableDrawing().pdsRenderBody.apply(this, arguments); }
@@ -889,34 +830,34 @@ function pdsRenderStage(state, T) {
   const ordered = elsInZone.slice().sort((a, b) => (a.z || 0) - (b.z || 0));
   const noir = pdsNoir();
   return `
-    <div class="pds-stage-grid pds-stage-${state.mode}">
-      <div class="pds-rail" data-pds-rail>
+    <div class="salle-grid" data-mode="${state.mode}">
+      <div class="salle-rail" data-pds-rail>
         ${state.mode === 'layout' ? pdsRenderLayoutRail(state, T) : pdsRenderAssignRail(state, T)}
       </div>
-      <div class="pds-canvas-wrap">
-        <div class="pds-canvas-bar">
+      <div class="salle-plan">
+        <div class="kpg-toolbar salle-bar" data-pds-bar>
           ${pdsRenderHeatSwitch(T)}
-          <div class="pds-bar-tools">
-            <span class="pds-zoom" role="group" aria-label="Zoom">
-              <button class="pds-tool" data-pds-action="zoom-out" title="${pdsEsc(T.zoomOut)}" aria-label="${pdsEsc(T.zoomOut)}">${pdsIcon('remove')}</button>
-              <button class="pds-tool pds-zoom-val" data-pds-action="zoom-fit" title="${pdsEsc(T.zoomFitHint)}">${PDS_ZOOM ? Math.round(PDS_ZOOM * 100) + ' %' : pdsEsc(T.zoomFit)}</button>
-              <button class="pds-tool" data-pds-action="zoom-in" title="${pdsEsc(T.zoomIn)}" aria-label="${pdsEsc(T.zoomIn)}">${pdsIcon('add')}</button>
+          <div class="salle-tools">
+            <span class="salle-tools" role="group" aria-label="Zoom">
+              <button class="kb kb-icon sm" data-pds-action="zoom-out" title="${pdsEsc(T.zoomOut)}" aria-label="${pdsEsc(T.zoomOut)}">${pdsIcon('remove')}</button>
+              <button class="kb sm" data-pds-action="zoom-fit" title="${pdsEsc(T.zoomFitHint)}">${PDS_ZOOM ? Math.round(PDS_ZOOM * 100) + ' %' : pdsEsc(T.zoomFit)}</button>
+              <button class="kb kb-icon sm" data-pds-action="zoom-in" title="${pdsEsc(T.zoomIn)}" aria-label="${pdsEsc(T.zoomIn)}">${pdsIcon('add')}</button>
             </span>
             ${state.mode === 'layout' ? `
-              <button class="pds-tool" data-pds-action="undo" title="${pdsEsc(T.undo)} (⌘Z)" aria-label="${pdsEsc(T.undo)}"${PDS_UNDO.stack.length ? '' : ' disabled'}>${pdsIcon('undo')}</button>
-              <button class="pds-tool" data-pds-action="redo" title="${pdsEsc(T.redo)} (⇧⌘Z)" aria-label="${pdsEsc(T.redo)}"${PDS_UNDO.redo.length ? '' : ' disabled'}>${pdsIcon('redo')}</button>` : ''}
-            <button class="pds-tool pds-tool-view" data-pds-action="toggle-view"
+              <button class="kb kb-icon sm" data-pds-action="undo" title="${pdsEsc(T.undo)} (⌘Z)" aria-label="${pdsEsc(T.undo)}"${PDS_UNDO.stack.length ? '' : ' disabled'}>${pdsIcon('undo')}</button>
+              <button class="kb kb-icon sm" data-pds-action="redo" title="${pdsEsc(T.redo)} (⇧⌘Z)" aria-label="${pdsEsc(T.redo)}"${PDS_UNDO.redo.length ? '' : ' disabled'}>${pdsIcon('redo')}</button>` : ''}
+            <button class="kb kb-icon sm" data-pds-action="toggle-view"
                     title="${pdsEsc(noir ? T.viewJour : T.viewNuit)}" aria-label="${pdsEsc(noir ? T.viewJour : T.viewNuit)}">
               ${pdsIcon(noir ? 'light_mode' : 'dark_mode')}
             </button>
             ${state.mode === 'layout' ? `
-            <label class="pds-snap" title="${pdsEsc(T.snapHint)}">
+            <label class="salle-switch" title="${pdsEsc(T.snapHint)}">
               <input type="checkbox" role="switch" data-pds-snap ${state.snap?'checked':''}/>
               <span>${T.snapOn}</span>
             </label>` : ''}
           </div>
         </div>
-        <div class="pds-plan-canvas${PDS_ZOOM ? ' is-zoomed' : ''}" data-pds-backdrop
+        <div class="pds-plan-canvas${PDS_ZOOM ? ' is-zoomed' : ''}" data-kpg-exempt data-pds-backdrop
              style="${!noir && pdsRoom(zone).backdrop ? `background:${pdsRoom(zone).backdrop};` : ''}">
           <div class="pds-plan-room" data-pds-room style="${pdsRoomSize(P)} aspect-ratio:${P.w} / ${P.h};">
             <div class="pds-plan-label"${zone && zone.color ? ` style="--zone:${pdsEsc(zone.color)};"` : ''}>${pdsEsc(pdsZoneName(zone))}</div>
@@ -943,15 +884,15 @@ function pdsRenderStage(state, T) {
             </div>
           </div>
         </div>
-        <div class="pds-plan-footer">
+        <div class="salle-foot" data-pds-foot>
           ${pdsRenderLegend(state, T)}
-          <span class="pds-plan-meta">
-            <span class="pds-plan-floor-count" data-pds-floor-count>${pdsEsc(pdsFloorCount(tablesInZone, T))}</span>
-            <span class="pds-plan-dims" title="${state.mode === 'layout' ? pdsEsc(T.kbdHint) : ''}">${P.w} × ${P.h} ${T.unitCm}</span>
+          <span class="salle-tools">
+            <span data-pds-floor-count>${pdsEsc(pdsFloorCount(tablesInZone, T))}</span>
+            <span title="${state.mode === 'layout' ? pdsEsc(T.kbdHint) : ''}">${P.w} × ${P.h} ${T.unitCm}</span>
           </span>
         </div>
       </div>
-      <div class="pds-inspector" data-pds-inspector>
+      <div class="salle-side" data-pds-inspector>
         ${pdsRenderInspectorEmpty(state, T)}
       </div>
     </div>
@@ -968,6 +909,10 @@ const PDS_ICONS = {
   redo: 'M396-200q-97 0-166.5-63T160-420q0-94 69.5-157T396-640h252L544-744l56-56 200 200-200 200-56-56 104-104H396q-63 0-109.5 40T240-420q0 60 46.5 100T396-280h284v80H396Z',
   light_mode: 'M565-395q35-35 35-85t-35-85q-35-35-85-35t-85 35q-35 35-35 85t35 85q35 35 85 35t85-35Zm-226.5 56.5Q280-397 280-480t58.5-141.5Q397-680 480-680t141.5 58.5Q680-563 680-480t-58.5 141.5Q563-280 480-280t-141.5-58.5ZM200-440H40v-80h160v80Zm720 0H760v-80h160v80ZM440-760v-160h80v160h-80Zm0 720v-160h80v160h-80ZM256-650l-101-97 57-59 96 100-52 56Zm492 496-97-101 53-55 101 97-57 59Zm-98-550 97-101 59 57-100 96-56-52ZM154-212l101-97 55 53-97 101-59-57Zm326-268Z',
   dark_mode: 'M480-120q-150 0-255-105T120-480q0-150 105-255t255-105q14 0 27.5 1t26.5 3q-41 29-65.5 75.5T444-660q0 90 63 153t153 63q55 0 101-24.5t75-65.5q2 13 3 26.5t1 27.5q0 150-105 255T480-120Zm0-80q88 0 158-48.5T740-375q-20 5-40 8t-40 3q-123 0-209.5-86.5T364-660q0-20 3-40t8-40q-78 32-126.5 102T200-480q0 116 82 198t198 82Zm-10-270Z',
+  close: 'm256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z',
+  groups: 'M0-240v-63q0-43 44-70t116-27q13 0 25 .5t23 2.5q-14 21-21 44t-7 48v65H0Zm240 0v-65q0-32 17.5-58.5T307-410q32-20 76.5-30t96.5-10q53 0 97.5 10t76.5 30q32 20 49 46.5t17 58.5v65H240Zm540 0v-65q0-26-6.5-49T754-397q11-2 22.5-2.5t23.5-.5q72 0 116 26.5t44 70.5v63H780Zm-455-80h311q-10-20-55.5-35T480-370q-55 0-100.5 15T325-320ZM160-440q-33 0-56.5-23.5T80-520q0-34 23.5-57t56.5-23q34 0 57 23t23 57q0 33-23 56.5T160-440Zm640 0q-33 0-56.5-23.5T720-520q0-34 23.5-57t56.5-23q34 0 57 23t23 57q0 33-23 56.5T800-440Zm-320-40q-50 0-85-35t-35-85q0-51 35-85.5t85-34.5q51 0 85.5 34.5T600-600q0 50-34.5 85T480-480Zm0-80q17 0 28.5-11.5T520-600q0-17-11.5-28.5T480-640q-17 0-28.5 11.5T440-600q0 17 11.5 28.5T480-560Zm1 240Zm-1-280Z',
+  table_restaurant: 'M173-600h614l-34-120H208l-35 120Zm307-60Zm192 140H289l-11 80h404l-10-80ZM160-160l49-360h-89q-20 0-31.5-16T82-571l57-200q4-13 14-21t24-8h606q14 0 24 8t14 21l57 200q5 19-6.5 35T840-520h-88l48 360h-80l-27-200H267l-27 200h-80Z',
+  expand_more: 'M480-345 240-585l56-56 184 184 184-184 56 56-240 240Z',
   chevron_left: 'M560-240 320-480l240-240 56 56-184 184 184 184-56 56Z',
   chevron_right: 'M504-480 320-664l56-56 240 240-240 240-56-56 184-184Z',
   print: 'M640-640v-120H320v120h-80v-200h480v200h-80Zm-480 80h640-640Zm560 100q17 0 28.5-11.5T760-500q0-17-11.5-28.5T720-540q-17 0-28.5 11.5T680-500q0 17 11.5 28.5T720-460Zm-80 260v-160H320v160h320Zm80 80H240v-160H80v-240q0-51 35-85.5t85-34.5h560q51 0 85.5 34.5T880-520v240H720v160Zm80-240v-160q0-17-11.5-28.5T760-560H200q-17 0-28.5 11.5T160-520v160h80v-80h480v80h80Z',
@@ -996,19 +941,19 @@ function pdsRenderLegend(state, T) {
      on n'affiche que les statuts qui existent dans cette salle, plus les
      trois de base. */
   const shown = PDS_LEGEND.filter(st => counts[st] || ['free', 'occupied', 'reserved'].includes(st) || (live && st === 'bill'));
-  return `<div class="pds-legend" role="group" aria-label="${pdsEsc(T.legendTitle)}">
+  return `<div class="kpg-chips" data-pds-legend role="group" aria-label="${pdsEsc(T.legendTitle)}">
     ${shown.map(st => `
-      <button type="button" class="pds-legend-item${PDS_FILTER.has(st) ? ' on' : ''}" data-pds-filter="${st}" aria-pressed="${PDS_FILTER.has(st)}">
+      <button type="button" class="salle-chip" data-pds-filter="${st}" aria-pressed="${PDS_FILTER.has(st)}">
         <span class="pds-legend-swatch pds-sw-${st}"></span>${pdsEsc(pdsStatusLabel(st, T))}<b>${counts[st] || 0}</b>
       </button>`).join('')}
-    ${PDS_FILTER.size ? `<button type="button" class="pds-legend-clear" data-pds-filter="">${pdsEsc(T.filterAll)}</button>` : ''}
+    ${PDS_FILTER.size ? `<button type="button" class="salle-chip" data-pds-filter="">${pdsEsc(T.filterAll)}</button>` : ''}
   </div>`;
 }
 
 function pdsRenderHeatSwitch(T) {
   const live = !!(PDS_LIVE && PDS_LIVE.live);
-  const opt = (k, l) => `<button type="button" class="pds-heat-opt${PDS_HEAT === k ? ' on' : ''}" data-pds-heat="${k}"${!live && k !== 'status' ? ` disabled title="${pdsEsc(T.heatNeedsLive)}"` : ''}>${pdsEsc(l)}</button>`;
-  return `<span class="pds-heat" role="group" aria-label="${pdsEsc(T.heatLabel)}">${opt('status', T.heatStatus)}${opt('revenue', T.heatRevenue)}${opt('turns', T.heatTurns)}</span>`;
+  const opt = (k, l) => `<button type="button" data-kpg-item class="${PDS_HEAT === k ? 'on' : ''}" aria-pressed="${PDS_HEAT === k}" data-pds-heat="${k}"${!live && k !== 'status' ? ` disabled title="${pdsEsc(T.heatNeedsLive)}"` : ''}>${pdsEsc(l)}</button>`;
+  return `<span data-kpg-lens data-pds-heats role="group" aria-label="${pdsEsc(T.heatLabel)}">${opt('status', T.heatStatus)}${opt('revenue', T.heatRevenue)}${opt('turns', T.heatTurns)}</span>`;
 }
 
 /* Merchant-authored strings (zone names, fixture labels) reach innerHTML, so
@@ -1067,73 +1012,71 @@ function pdsRenderLayoutRail(state, T) {
   Object.entries(PDS_FIX).forEach(([k, v]) => { (groups[v.grp] = groups[v.grp] || []).push([k, v]); });
   const zone = state.zones.find(z => z.id === state.activeZone) || state.zones[0];
   const zi = state.zones.indexOf(zone);
-  const dups = pdsDuplicateNums(state);
   /* Les clés sont en minuscules (grpsalle) : la recherche capitalisée tombait
      toujours sur PDS_FIX_GRP, en français sous EN et AR. */
   const grpName = (grp) => T['grp' + grp] || PDS_FIX_GRP[grp];
   return `
-    ${dups.length ? `<div class="pds-rail-warn" role="status">
-      <span>${pdsEsc(T.dupNums(dups.join(', ')))}</span>
-      <button class="pds-link" data-pds-action="renumber">${pdsEsc(T.renumber)}</button>
-    </div>` : ''}
-    <section class="pds-rail-card">
-      <h3 class="pds-rail-title">${T.paletteTitle}</h3>
-      <div class="pds-pal-seats">
+    <section class="kpg-card">
+      <div class="kpg-card-head"><h2>${T.paletteTitle}</h2></div>
+      <div class="salle-line">
         <span>${pdsEsc(T.paletteSeats)}</span>
-        <div class="pds-step">
-          <button class="pds-step-btn" data-pds-action="pal-seats" data-pds-delta="-1" aria-label="${pdsEsc(T.inspectorSeats)} −">−</button>
-          <output class="pds-step-out" data-pds-pal-seats>${PDS_PAL_SEATS}</output>
-          <button class="pds-step-btn" data-pds-action="pal-seats" data-pds-delta="1" aria-label="${pdsEsc(T.inspectorSeats)} +">+</button>
-        </div>
+        <span class="salle-step">
+          <button class="kb kb-icon sm" data-pds-action="pal-seats" data-pds-delta="-1" aria-label="${pdsEsc(T.inspectorSeats)} −">${pdsIcon('remove')}</button>
+          <output data-pds-pal-seats>${PDS_PAL_SEATS}</output>
+          <button class="kb kb-icon sm" data-pds-action="pal-seats" data-pds-delta="1" aria-label="${pdsEsc(T.inspectorSeats)} +">${pdsIcon('add')}</button>
+        </span>
       </div>
-      <div class="pds-palette pds-palette-shapes">
+      <div class="salle-tiles">
         ${PDS_SHAPES.map(sh => {
           const t = PDS_TABLE_TYPES[pdsTypeFor(sh, PDS_PAL_SEATS)];
           const label = T['shape' + sh.charAt(0).toUpperCase() + sh.slice(1)];
           return `
-            <button data-activation=write class="pds-pal-item" data-pds-action="add-shape" data-pds-shape="${sh}" title="${pdsEsc(label)} · ${pdsPalSeats(sh)} ${pdsEsc(T.seats)}">
-              <span class="pds-pal-shape pds-pal-${t.shape}" style="width:${Math.min(t.w/2, 30)}px; height:${Math.min(t.h/2, 26)}px;"></span>
-              <span class="pds-pal-label">${pdsEsc(label)}</span>
+            <button data-activation=write class="salle-tile" data-pds-action="add-shape" data-pds-shape="${sh}" title="${pdsEsc(label)} · ${pdsPalSeats(sh)} ${pdsEsc(T.seats)}">
+              <span class="salle-shape ${t.shape}" style="width:${Math.min(t.w/2, 30)}px; height:${Math.min(t.h/2, 26)}px;"></span>
+              <span>${pdsEsc(label)}</span>
             </button>`;
         }).join('')}
       </div>
     </section>
-    <section class="pds-rail-card">
-      <h3 class="pds-rail-title">${pdsEsc(T.furnitureTitle)}</h3>
+    <section class="kpg-card">
+      <div class="kpg-card-head"><h2>${pdsEsc(T.furnitureTitle)}</h2></div>
       ${Object.entries(groups).map(([grp, items], gi) => {
         const key = 'grp-' + grp;
         const open = PDS_FOLD[key] == null ? gi === 0 : PDS_FOLD[key];
         return `
-        <details class="pds-fold pds-fold-sub" data-pds-fold="${key}"${open ? ' open' : ''}>
-          <summary class="pds-rail-sub">${pdsEsc(grpName(grp))}<em>${items.length}</em></summary>
-          <div class="pds-palette pds-palette-el">
+        <details class="salle-fold" data-pds-fold="${key}"${open ? ' open' : ''}>
+          <summary><span>${pdsEsc(grpName(grp))}</span><em>${items.length}</em>${pdsIcon('expand_more')}</summary>
+          <div class="salle-tiles">
             ${items.map(([k, v]) => `
-              <button data-activation=write class="pds-pal-item pds-pal-el" data-pds-action="add-el" data-pds-eltype="${k}" title="${T['fix' + k] || k}">
-                <span class="pds-pal-mini">${pdsFixMini(k, v)}</span>
-                <span class="pds-pal-label">${T['fix' + k] || k}</span>
+              <button data-activation=write class="salle-tile" data-pds-action="add-el" data-pds-eltype="${k}" title="${T['fix' + k] || k}">
+                <span class="salle-mini">${pdsFixMini(k, v)}</span>
+                <span>${T['fix' + k] || k}</span>
               </button>`).join('')}
           </div>
         </details>`;
       }).join('')}
     </section>
-    <section class="pds-rail-card">
-      <div class="pds-rail-head">
-        <h3 class="pds-rail-title">${pdsEsc(zone ? pdsZoneName(zone) : '')}</h3>
-        <span class="pds-rail-head-tools">
-          <button class="pds-tool" data-pds-action="zone-move" data-pds-delta="-1" title="${pdsEsc(T.zoneMoveL)}" aria-label="${pdsEsc(T.zoneMoveL)}"${zi <= 0 ? ' disabled' : ''}>${pdsIcon('chevron_left')}</button>
-          <button class="pds-tool" data-pds-action="zone-move" data-pds-delta="1" title="${pdsEsc(T.zoneMoveR)}" aria-label="${pdsEsc(T.zoneMoveR)}"${zi >= state.zones.length - 1 ? ' disabled' : ''}>${pdsIcon('chevron_right')}</button>
+    <section class="kpg-card">
+      <div class="kpg-card-head salle-head">
+        <h2>${pdsEsc(zone ? pdsZoneName(zone) : '')}</h2>
+        <span class="salle-tools">
+          <button class="kb kb-icon sm" data-pds-action="zone-move" data-pds-delta="-1" title="${pdsEsc(T.zoneMoveL)}" aria-label="${pdsEsc(T.zoneMoveL)}"${zi <= 0 ? ' disabled' : ''}>${pdsIcon('chevron_left')}</button>
+          <button class="kb kb-icon sm" data-pds-action="zone-move" data-pds-delta="1" title="${pdsEsc(T.zoneMoveR)}" aria-label="${pdsEsc(T.zoneMoveR)}"${zi >= state.zones.length - 1 ? ' disabled' : ''}>${pdsIcon('chevron_right')}</button>
         </span>
       </div>
-      <div class="pds-zone-tools">
-        <button class="kb ghost" data-pds-action="rename-zone">${pdsEsc(T.renameShort)}</button>
-        <button class="kb ghost" data-pds-action="zone-duplicate">${pdsEsc(T.duplicateShort)}</button>
+      <div class="salle-acts">
+        <button class="kb sm" data-pds-action="rename-zone">${pdsEsc(T.renameShort)}</button>
+        <button class="kb sm" data-pds-action="zone-duplicate">${pdsEsc(T.duplicateShort)}</button>
+        <button data-activation=write class="kb sm" data-pds-action="add-zone">${pdsIcon('add')}${pdsEsc(T.addZone)}</button>
       </div>
-      <div class="pds-rail-sub">${pdsEsc(T.zoneColor)}</div>
-      <div class="pds-sw-row">
-        <button data-activation=write class="pds-sw pds-sw-none ${zone && zone.color ? '' : 'active'}" data-pds-action="zone-color" data-pds-val="" title="${pdsEsc(T.backdropNone)}" aria-label="${pdsEsc(T.backdropNone)}"></button>
-        ${PDS_ZONE_COLORS.map(c => `<button data-activation=write class="pds-sw ${zone && zone.color === c ? 'active' : ''}" data-pds-action="zone-color" data-pds-val="${c}" style="background:${c};" aria-label="${c}"></button>`).join('')}
+      <div class="salle-field">
+        <span class="salle-label">${pdsEsc(T.zoneColor)}</span>
+        <div class="kpg-chips salle-sws">
+          <button data-activation=write class="salle-sw none ${zone && zone.color ? '' : 'active'}" data-pds-action="zone-color" data-pds-val="" title="${pdsEsc(T.backdropNone)}" aria-label="${pdsEsc(T.backdropNone)}"></button>
+          ${PDS_ZONE_COLORS.map(c => `<button data-activation=write class="salle-sw ${zone && zone.color === c ? 'active' : ''}" data-pds-action="zone-color" data-pds-val="${c}" style="background:${c};" aria-label="${c}"></button>`).join('')}
+        </div>
       </div>
-      <button data-activation=write class="pds-link pds-link-danger" data-pds-action="delete-zone">${T.deleteZone}</button>
+      <div class="salle-acts"><button data-activation=write class="kb sm salle-danger" data-pds-action="delete-zone">${T.deleteZone}</button></div>
     </section>
     ${pdsRenderRoomCard(state, T)}
   `;
@@ -1161,16 +1104,15 @@ function pdsRenderAssignRail() { return tableOperations().pdsRenderAssignRail.ap
 /* Empty inspector */
 function pdsRenderInspectorEmpty(state, T) {
   const head = state.mode === 'assign'
-    ? `<div class="pds-rail-card pds-inspect-empty">
-        <div class="pds-rail-title">${T.modeAssign}</div>
-        <div class="pds-rail-hint">${T.modeAssignDesc}</div>
+    ? `<section class="kpg-card">
+        <div class="kpg-card-head"><h2>${T.modeAssign}</h2><span>${T.modeAssignDesc}</span></div>
         ${pdsRenderAssignSummary(state, T)}
-      </div>`
-    : `<div class="pds-rail-card pds-inspect-empty pds-inspect-hint">
-        <div class="pds-rail-title">${T.selection}</div>
-        <div class="pds-rail-hint">${pdsEsc(T.bulkHintNone)}</div>
-        ${state.mode === 'layout' ? `<p class="pds-kbd-hint">${pdsEsc(T.kbdHint)}</p>` : ''}
-      </div>`;
+      </section>`
+    : `<section class="kpg-card">
+        <div class="kpg-card-head"><h2>${T.selection}</h2></div>
+        <p class="salle-note">${pdsEsc(T.bulkHintNone)}</p>
+        ${state.mode === 'layout' ? `<p class="salle-note">${pdsEsc(T.kbdHint)}</p>` : ''}
+      </section>`;
   return pdsRenderLivePanel(state, T) + head;
 }
 
@@ -1184,17 +1126,17 @@ function pdsRenderLivePanel(state, T) {
   const rows = state.tables.map(t => ({ t, e: pdsEff(t) }));
   const bills = rows.filter(r => r.e.status === 'bill');
   const check = rows.filter(r => r.e.since && (r.e.status === 'occupied' || r.e.status === 'ordering' || r.e.status === 'bill') && pdsSince(r.e.since)?.check);
-  const goto = (t, body) => `<button type="button" class="pds-live-row" data-pds-goto="${pdsEsc(t.id)}">${body}</button>`;
-  let html = `<div class="pds-rail-card pds-live" data-pds-live-panel>
-    <div class="pds-live-head"><div class="pds-rail-title">${pdsEsc(T.liveTitle)}</div></div>`;
+  const goto = (t, body) => `<button type="button" class="salle-row" data-kpg-row data-pds-goto="${pdsEsc(t.id)}">${body}</button>`;
+  let html = `<section class="kpg-card" data-pds-live-panel>
+    <div class="kpg-card-head"><h2>${pdsEsc(T.liveTitle)}</h2></div>`;
   if (bills.length) {
-    html += `<div class="pds-live-sec is-urgent"><div class="pds-live-sub">${pdsEsc(T.liveBills)} · ${bills.length}</div>
+    html += `<div class="salle-sec urgent"><h3>${pdsEsc(T.liveBills)} · ${bills.length}</h3>
       ${bills.map(({ t, e }) => goto(t, `<b>${pdsEsc(num(t))}</b><span>${pdsEsc(zoneName(t.zone))}</span><em>${e.billCents ? pdsEsc(T.mad(e.billCents / 100)) : ''}</em>`)).join('')}
     </div>`;
   }
   if (check.length) {
-    html += `<div class="pds-live-sec is-check"><div class="pds-live-sub">${pdsEsc(T.liveCheck)} · ${check.length}</div>
-      <p class="pds-live-note">${pdsEsc(T.liveCheckHint)}</p>
+    html += `<div class="salle-sec"><h3>${pdsEsc(T.liveCheck)} · ${check.length}</h3>
+      <p class="salle-note">${pdsEsc(T.liveCheckHint)}</p>
       ${check.map(({ t, e }) => goto(t, `<b>${pdsEsc(num(t))}</b><span>${pdsEsc(zoneName(t.zone))}</span><em>${pdsEsc(pdsSince(e.since).label)}</em>`)).join('')}
     </div>`;
   }
@@ -1206,13 +1148,13 @@ function pdsRenderLivePanel(state, T) {
   });
   placed.sort((a, b) => a.b.startAt - b.b.startAt);
   const unplaced = (PDS_BOOK.unplaced || []).filter(b => b.startAt >= now - 15 * 60000);
-  html += `<div class="pds-live-sec"><div class="pds-live-sub">${pdsEsc(T.liveUpcoming)}${placed.length + unplaced.length ? ' · ' + (placed.length + unplaced.length) : ''}</div>`;
-  if (!placed.length && !unplaced.length) html += `<p class="pds-live-note">${pdsEsc(T.liveNoBookings)}</p>`;
+  html += `<div class="salle-sec"><h3>${pdsEsc(T.liveUpcoming)}${placed.length + unplaced.length ? ' · ' + (placed.length + unplaced.length) : ''}</h3>`;
+  if (!placed.length && !unplaced.length) html += `<p class="salle-note">${pdsEsc(T.liveNoBookings)}</p>`;
   html += placed.slice(0, 8).map(({ b, t }) => goto(t,
     `<b>${pdsEsc(pdsClock(b.startAt))}</b><span>${pdsEsc(b.name)}${b.partySize ? ` · ${b.partySize}p` : ''}</span><em>${pdsEsc(num(t))}</em>`)).join('');
-  html += unplaced.slice(0, 6).map(b => `<div class="pds-live-row is-unplaced">
+  html += unplaced.slice(0, 6).map(b => `<div class="salle-row" data-kpg-row>
       <b>${pdsEsc(pdsClock(b.startAt))}</b><span>${pdsEsc(b.name)}${b.partySize ? ` · ${b.partySize}p` : ''}</span>
-      <button type="button" class="kb ghost pds-live-place" data-pds-action="place-booking" data-pds-booking="${pdsEsc(b.id)}">${pdsEsc(T.livePlace)}</button>
+      <button type="button" class="kb sm" data-pds-action="place-booking" data-pds-booking="${pdsEsc(b.id)}">${pdsEsc(T.livePlace)}</button>
     </div>`).join('');
   html += `</div>`;
   /* Today, per zone: turns, average time at table, revenue per seat. */
@@ -1229,15 +1171,15 @@ function pdsRenderLivePanel(state, T) {
       const seats = ts.reduce((n, t) => n + pdsGeom(t).seats, 0);
       return { z, turns, open, avg: timed ? Math.round(minutes / timed) : 0, perSeat: seats ? rev / 100 / seats : 0 };
     }).filter(x => x.turns || x.open);
-    html += `<div class="pds-live-sec"><div class="pds-live-sub">${pdsEsc(T.liveToday)}</div>`;
+    html += `<div class="salle-sec"><h3>${pdsEsc(T.liveToday)}</h3>`;
     html += zones.length
-      ? zones.map(x => `<div class="pds-live-stat"><b>${pdsEsc(pdsZoneName(x.z))}</b>
+      ? zones.map(x => `<div class="salle-stat"><b>${pdsEsc(pdsZoneName(x.z))}</b>
           <span>${pdsEsc(T.liveTurns(x.turns))}${x.open ? ' · ' + pdsEsc(T.liveOpen(x.open)) : ''}${x.avg ? ' · ' + pdsEsc(T.liveAvg(x.avg)) : ''}</span>
           <em>${pdsEsc(T.liveRevSeat(T.mad(x.perSeat)))}</em></div>`).join('')
-      : `<p class="pds-live-note">${pdsEsc(T.liveNoStats)}</p>`;
+      : `<p class="salle-note">${pdsEsc(T.liveNoStats)}</p>`;
     html += `</div>`;
   }
-  return html + `</div>`;
+  return html + `</section>`;
 }
 
 function pdsRenderAssignSummary() { return tableOperations().pdsRenderAssignSummary.apply(this, arguments); }
@@ -1262,30 +1204,30 @@ function pdsRenderStatusRow(state, T, obj) {
   if (fromTill || (PDS_LIVE && PDS_LIVE.live)) {
     const si = eff.since ? pdsSince(eff.since) : null;
     const g = pdsGeom(obj);
-    html += `<div class="pds-form-row">
-      <label>${pdsEsc(T.tillStatus)}</label>
-      <div class="pds-till-status pds-till-${eff.status}">
+    html += `<div class="salle-field">
+      <span class="salle-label">${pdsEsc(T.tillStatus)}</span>
+      <div class="salle-state">
         <span class="pds-legend-swatch pds-sw-${eff.status}"></span>
         <b>${pdsEsc(pdsStatusLabel(eff.status, T))}</b>
         ${eff.covers && eff.status !== 'free' ? `<span>${pdsEsc(T.coversNow(eff.covers, g.seats))}</span>` : ''}
         ${si && eff.status !== 'free' ? `<span>${pdsEsc(si.check ? T.checkTable : T.since(si.label))}</span>` : ''}
         ${eff.billCents ? `<span>${pdsEsc(T.billNow)} · ${pdsEsc(T.mad(eff.billCents / 100))}</span>` : ''}
       </div>
-      <p class="pds-field-hint">${pdsEsc(T.tillStatusHint)}</p>
+      <p class="salle-note">${pdsEsc(T.tillStatusHint)}</p>
     </div>`;
   }
   const choices = pdsManualStatuses();
-  html += `<div class="pds-form-row">
-    <label>${pdsEsc(pdsIsRealStore() ? T.holdLabel : T.inspectorStatus)}</label>
-    <div class="pds-status-pills" data-pds-status-row>
+  html += `<div class="salle-field wide">
+    <span class="salle-label">${pdsEsc(pdsIsRealStore() ? T.holdLabel : T.inspectorStatus)}</span>
+    <div class="kpg-chips" data-pds-status-row>
       ${choices.map(st => `
-        <button data-activation=write class="pds-status-pill pds-pill-${st} ${manual === st ? 'active' : ''}" data-pds-status="${st}" aria-pressed="${manual === st}">
-          ${pdsEsc(st === 'free' && pdsIsRealStore() ? T.holdNone : pdsStatusLabel(st, T))}
+        <button data-activation=write class="salle-chip" data-pds-status="${st}" aria-pressed="${manual === st}">
+          <span class="pds-legend-swatch pds-sw-${st}"></span>${pdsEsc(st === 'free' && pdsIsRealStore() ? T.holdNone : pdsStatusLabel(st, T))}
         </button>`).join('')}
     </div>
   </div>`;
   if (eff.booking) {
-    html += `<div class="pds-group-info">${pdsEsc(pdsClock(eff.booking.startAt))} · ${pdsEsc(eff.booking.name)}${eff.booking.partySize ? ' · ' + eff.booking.partySize + 'p' : ''}</div>`;
+    html += `<p class="salle-note wide">${pdsEsc(pdsClock(eff.booking.startAt))} · ${pdsEsc(eff.booking.name)}${eff.booking.partySize ? ' · ' + eff.booking.partySize + 'p' : ''}</p>`;
   }
   return html;
 }
@@ -1669,6 +1611,7 @@ function pdsAutoRotate(state) {
 }
 function pdsRotationPreview(state, count) {
   const r = state.rotation || {};
+  if (r.strategy === 'pairs' ? !(r.pairs || []).length : state.staff.length < 2) return [];   // nothing to rotate yet
   let tables = JSON.parse(JSON.stringify(state.tables));
   const steps = [];
   for (let i = 0; i < count; i++) {
@@ -1690,15 +1633,21 @@ function pdsPeriodLabel(T, period) {
 }
 function pdsRenderRotateStage() { return tableOperations().pdsRenderRotateStage.apply(this, arguments); }
 
-/* What the old footer bar carried, in the page's own toolbar: Versions and
-   Exporter in reach, the rarer tools (renuméroter, assistant, scan, réinitia-
-   liser) behind Plus. Autosave needs no button and no banner. */
+/* The page header's buttons: Versions and Exporter in reach, the rarer tools
+   (renuméroter, assistant, scan, réinitialiser) in « Plus d’actions ». In
+   Rotation the button that matters is the one that sets it up. */
 function pdsRenderActions() { return tableOperations().pdsRenderActions.apply(this, arguments); }
 
 /* The page head's context line, split on « · » into the same dotted spans
    appPage() draws, and only rewritten when the words change (the live room
    repaints every eight seconds). */
-function pdsSetSubtitle(root, text) {
+function pdsSetHead(root, text, actions) {
+  const box = actions && root.querySelector('.genpage-head .kpg-actions');
+  if (box && box._pdsHtml !== actions) {
+    box.insertAdjacentHTML('afterend', Kiwi.pageActions(actions));
+    box.nextElementSibling._pdsHtml = actions;
+    box.remove();
+  }
   const p = root.querySelector('.genpage-head p');
   if (!p || p.getAttribute('data-pds-sub') === text) return;
   p.setAttribute('data-pds-sub', text);
@@ -1708,6 +1657,9 @@ function pdsSetSubtitle(root, text) {
     const sp = document.createElement('span'); sp.className = 'seg'; sp.textContent = seg; p.appendChild(sp);
   });
 }
+
+/* The header's buttons follow the mode, the versions and the duplicate
+   numbers; untouched when nothing changed, so an open menu keeps its buttons. */
 
 /* ═══ INTERACTIVITY ═════════════════════════════════════════════════ */
 /* Keep keyboard focus on the equivalent control when a panel is repainted. */
@@ -1719,6 +1671,19 @@ function pdsRememberFocus(root) {
   const i = [...root.querySelectorAll(sel)].indexOf(el);
   return () => { if (!el.isConnected) root.querySelectorAll(sel)[i]?.focus(); };
 }
+/* Runs `fn` once when the page goes: another destination replaces the host
+   (appPage removes it) or the dashboard leaves the genpage shell. The plan is
+   saved on the way out, on the big screen as on the phone. */
+const pdsOnLeave = (root, fn) => {
+  const mo = new MutationObserver(() => {
+    if (root.isConnected && document.body.classList.contains('page-genpage')) return;
+    mo.disconnect();
+    fn();
+  });
+  mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  if (root.parentElement) mo.observe(root.parentElement, { childList: true });
+};
+
 function pdsAttach(root, state, T, dr) {
   /* La vue nuit est une classe sur la racine du tiroir : tout le squelette
      pds- en hérite, et la bascule ne re-rend que le corps. */
@@ -1735,7 +1700,7 @@ function pdsAttach(root, state, T, dr) {
     const cv = root.querySelector('[data-pds-backdrop]');
     const keepX = cv ? [cv.scrollLeft, cv.scrollTop] : null;
     if (body) body.innerHTML = pdsRenderBody(state, T);
-    pdsSetSubtitle(root, pdsSubtitle(state, T));
+    pdsSetHead(root, pdsSubtitle(state, T), pdsRenderActions(state, T));
     if (Math.abs(window.scrollY - keepY) > 1) window.scrollTo({ top: keepY });
     const cv2 = root.querySelector('[data-pds-backdrop]');
     if (cv2 && keepX) { cv2.scrollLeft = keepX[0]; cv2.scrollTop = keepX[1]; }
@@ -1769,11 +1734,11 @@ function pdsAttach(root, state, T, dr) {
   const bind = () => {
     root.querySelectorAll('input,select,textarea').forEach(el => {
       if (el.getAttribute('aria-label') || [...(el.labels || [])].some(l => l.textContent.trim())) return;
-      const row = el.closest('.pds-form-row,.pds-room-row');
-      const label = row?.querySelector('label')?.textContent.trim() || el.closest('[title]')?.title;
+      const row = el.closest('.salle-field');
+      const label = row?.querySelector('label,.salle-label')?.textContent.trim() || el.closest('[title]')?.title;
       if (label) el.setAttribute('aria-label', label);
-      if (el.type === 'color' && el.closest('.pds-sw-custom')) {
-        const sw = el.closest('.pds-sw-custom');
+      if (el.type === 'color' && el.closest('.salle-sw.custom')) {
+        const sw = el.closest('.salle-sw.custom');
         el.tabIndex = -1; sw.tabIndex = 0; sw.setAttribute('role', 'button'); sw.setAttribute('aria-label', label || T.customColor);
         sw.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (el.showPicker) el.showPicker(); else el.click(); } };
       }
@@ -1813,7 +1778,6 @@ function pdsAttach(root, state, T, dr) {
         ev.preventDefault();
         ev.stopPropagation();
         const action = btn.getAttribute('data-pds-action');
-        btn.closest('details[data-pds-more]')?.removeAttribute('open');
         const returnId = action === 'deselect' ? [...selection][0] : null;
         pdsHandleAction(action, btn, state, T, root, dr, refresh, selection);
         if (returnId) root.querySelector(`[data-pds-table="${CSS.escape(returnId)}"],[data-pds-el="${CSS.escape(returnId)}"]`)?.focus();
@@ -1876,7 +1840,7 @@ function pdsAttach(root, state, T, dr) {
     if (found) {
       const o = found.o;
       root.querySelectorAll('[data-pds-field]').forEach(input => {
-        if (!input.closest('.pds-inspect')) return;
+        if (!input.closest('[data-pds-inspect]')) return;
         const f = input.getAttribute('data-pds-field');
 
         /* Material swatches are buttons, not inputs. */
@@ -2403,14 +2367,14 @@ function pdsAttach(root, state, T, dr) {
       if (holder.firstElementChild) old.replaceWith(holder.firstElementChild);
     });
     const kp = root.querySelector('[data-pds-kpis]'); if (kp) kp.outerHTML = pdsKpis(state, T);
-    const lg = root.querySelector('.pds-legend'); if (lg) lg.outerHTML = pdsRenderLegend(state, T);
-    const ht = root.querySelector('.pds-heat'); if (ht) ht.outerHTML = pdsRenderHeatSwitch(T);
+    const lg = root.querySelector('[data-pds-legend]'); if (lg) lg.outerHTML = pdsRenderLegend(state, T);
+    const ht = root.querySelector('[data-pds-heats]'); if (ht) ht.outerHTML = pdsRenderHeatSwitch(T);
     root.querySelectorAll('[data-pds-live-badge]').forEach(b => { b.outerHTML = pdsLiveBadge(T); });
     const lp = root.querySelector('[data-pds-live-panel]');
-    if (lp && !root.querySelector('[data-pds-inspect-id]') && !root.querySelector('.pds-inspector .pds-inspect')) lp.outerHTML = pdsRenderLivePanel(state, T);
+    if (lp && !root.querySelector('[data-pds-inspect]')) lp.outerHTML = pdsRenderLivePanel(state, T);
     const fc = root.querySelector('[data-pds-floor-count]');
     if (fc) fc.textContent = pdsFloorCount(state.tables.filter(t => t.zone === state.activeZone), T);
-    pdsSetSubtitle(root, pdsSubtitle(state, T));
+    pdsSetHead(root, pdsSubtitle(state, T));
     bind();
   };
   state._repaintLive = repaintLive;
@@ -2430,40 +2394,25 @@ function pdsAttach(root, state, T, dr) {
     setTimeout(() => Kiwi.toast(T.rotAutoDone, { type: 'success', desc: T.rotAppliedDesc }), 300);
   }
 
-  /* Tear everything down when the page goes: another destination replaces
-     the host (appPage removes it) or the dashboard leaves the genpage shell.
-     The plan is saved on the way out, as the old drawer did on close. */
   let alive = true;
-  const teardown = () => {
-    if (!alive) return;
+  pdsOnLeave(root, () => {
     alive = false;
     document.removeEventListener('keydown', onKey, true);
     document.removeEventListener('keyup', onKeyUp, true);
     document.removeEventListener('pointerup', release, true);
     document.removeEventListener('pointercancel', release, true);
-    document.removeEventListener('pointerdown', closeMenus, true);
     window.removeEventListener('kiwi-reservations-changed', onBookings);
     window.removeEventListener('resize', onResize);
     clearInterval(tick);
     if (unwatch) unwatch();
-    mo.disconnect();
     themeMo.disconnect();
-    document.body.classList.remove('pds-dark-page');
     try { pdsSave(state); } catch (_) {}
     if (pdsLive === state) pdsLive = null;
-  };
-  const gone = () => !root.isConnected || (root.classList.contains('dash-genpage') && !document.body.classList.contains('page-genpage'));
-  const mo = new MutationObserver(() => { if (gone()) teardown(); });
-  mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  if (root.parentElement) mo.observe(root.parentElement, { childList: true });
-  /* The Plus menu closes on any press outside it. */
-  const closeMenus = (ev) => {
-    root.querySelectorAll('details[data-pds-more][open]').forEach(d => { if (!d.contains(ev.target)) d.removeAttribute('open'); });
-  };
-  document.addEventListener('pointerdown', closeMenus, true);
-  const onResize = () => pdsMeasureChrome(root);
+  });
+  /* Une image plus tard : au moment de l'événement, la barre et le pied ont
+     encore la hauteur de l'ancienne largeur, et la salle gardait leur taille. */
+  const onResize = () => requestAnimationFrame(() => { if (alive) pdsMeasureChrome(root); });
   window.addEventListener('resize', onResize);
-  document.body.classList.toggle('pds-dark-page', pdsNoir());
   /* Night or day follows <html data-theme>, whoever writes it: the topbar
      switch, the plan's own sun button, or fusion mode. */
   let wasNoir = pdsNoir();
@@ -2472,7 +2421,6 @@ function pdsAttach(root, state, T, dr) {
     if (noir === wasNoir || !alive) return;
     wasNoir = noir;
     root.classList.toggle('pds-noir', noir);
-    document.body.classList.toggle('pds-dark-page', noir);
     refresh();
   });
   themeMo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -2490,7 +2438,7 @@ function pdsMeasureChrome(root) {
      between that bar and the window's foot once the KPIs have scrolled by. */
   const bar = document.querySelector('.topbar, .main > header, .dash-topbar');
   const top = bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 64;
-  const chrome = top + h('.pds-canvas-bar') + h('.pds-plan-footer') + 48;
+  const chrome = top + h('[data-pds-bar]') + h('[data-pds-foot]') + 38;
   root.style.setProperty('--pds-chrome', Math.round(chrome) + 'px');
   root.style.setProperty('--pds-top', Math.round(top) + 'px');
 }

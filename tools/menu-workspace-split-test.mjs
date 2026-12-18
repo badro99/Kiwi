@@ -6,19 +6,23 @@ import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import menuWorkspaceSource from './menu-workspace-test-source.cjs';
 import dashboardDependencies from './dashboard-dependencies.cjs';
+import sinceTemplate from './since-template.cjs';
 const read = f => fs.readFileSync(f, 'utf8');
+/* Le gabarit de page (18 déc. 2026) a réécrit la page après la découpe : la preuve
+ * relit le code d'avant, morceau par morceau (tools/fixtures/since-template.json). */
+const was = f => sinceTemplate.undo(f, read(f));
 const map = JSON.parse(read('tools/fixtures/menu-workspace/split.json'));
 const original = gunzipSync(fs.readFileSync('tools/fixtures/menu-workspace/original.js.gz')).toString();
 assert.equal(createHash('sha256').update(original).digest('hex'), map.sha256);
 // Recipes were reformatted for reviewability. Keep byte equality for every
 // other owner; the renderer comparisons below prove the recipe outputs.
 const recipePart = map.segments.find(s => s.name === 'recipes');
-const recipeSource = read(recipePart.file);
+const recipeSource = was(recipePart.file);
 const recipeStart = '  /* menu-part:recipes */\n';
 const recipeBody = recipeSource.slice(recipeSource.indexOf(recipeStart) + recipeStart.length, recipeSource.indexOf('  /* /menu-part:recipes */'));
-assert.ok(menuWorkspaceSource().includes(recipeBody));
-assert.equal(menuWorkspaceSource().replace(recipeBody, () => original.slice(recipePart.start, recipePart.end)), original, 'other owners retain byte-exact reconstruction');
-const core = read('assets/restaurant-menu-workspace.js');
+assert.ok(menuWorkspaceSource(sinceTemplate.undo).includes(recipeBody));
+assert.equal(menuWorkspaceSource(sinceTemplate.undo).replace(recipeBody, () => original.slice(recipePart.start, recipePart.end)), original, 'other owners retain byte-exact reconstruction');
+const core = was('assets/restaurant-menu-workspace.js');
 const dashboard = dashboardDependencies.eager(read('dashboard.html'));
 const sw = read('kiwi-sw.js');
 for (const segment of map.segments) {
@@ -78,7 +82,7 @@ window.window = window;
 window.document = document;
 vm.createContext(context);
 
-if (split) for (const segment of map.segments) vm.runInContext(read(segment.file), context);
+if (split) for (const segment of map.segments) vm.runInContext(was(segment.file), context);
 const expose = '  window.__menuProof = {recipeSummary, recipeUnitOptions, recipeIngredientRow, recipeNutrition, recipeLineInfo};\n';
 vm.runInContext((split ? core : original).replace('  let booted=false', expose + '  let booted=false'), context);
 return {window, root, updates};

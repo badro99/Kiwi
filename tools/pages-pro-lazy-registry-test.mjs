@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
+import catalogKit from './catalog-kit.cjs';
 import pagesProSource from './pages-pro-test-source.cjs'; // pages-pro.js en quatre fichiers depuis le 22 octobre 2026
 const require = createRequire(import.meta.url);
 const stripActivation = (s) => String(s).replace(/data-activation=(?:\\?")?(?:write|money)(?:\\?")? /g, ''); // marqueurs d'installation ajoutés le 23 octobre, absents du rendu de référence
@@ -54,7 +55,7 @@ for (const [, url, list] of entries) {
     querySelector: () => node(), querySelectorAll: () => [], addEventListener() {}, removeEventListener() {},
     appendChild() {}, remove() {}, setAttribute() {}, getAttribute: () => null, closest: () => null, focus() {} });
   const capture = (opts) => { output = opts; return { el: node(), close() {} }; };
-  vm.runInNewContext(chunk, {window:{KiwiNumber,Kiwi:{handlers:originalH,appPage:(_name,opts)=>capture(opts),fullpage:capture,drawer:capture,modal:capture,toast(){}}},document:{documentElement:{lang:'fr'},body:node(),getElementById:()=>null,querySelector:()=>null,querySelectorAll:()=>[],createElement:()=>node(),head:{appendChild(){}}},setTimeout(){},clearTimeout(){},setInterval(){},clearInterval(){},requestAnimationFrame(){}});
+  vm.runInNewContext(chunk, {window:{KiwiNumber,KiwiCatalogUI:catalogKit(),Kiwi:{pageHead:(o)=>JSON.stringify(o),pageMore:(b)=>b,handlers:originalH,appPage:(_name,opts)=>capture(opts),fullpage:capture,drawer:capture,modal:capture,toast(){}}},document:{documentElement:{lang:'fr'},body:node(),getElementById:()=>null,querySelector:()=>null,querySelectorAll:()=>[],createElement:()=>node(),head:{appendChild(){}}},setTimeout(){},clearTimeout(){},setInterval(){},clearInterval(){},requestAnimationFrame(){}});
   originalH[navName]();
   assert.equal(crypto.createHash('sha256').update(stripActivation(JSON.stringify(output))).digest('hex'),JSON.parse(fs.readFileSync(refFile,'utf8')).sha, file + ' renders like the unsplit file');
   assert.deepEqual(JSON.parse(list).sort(), [...chunk.matchAll(/handlers\['([^']+)'\]\s*=/g)].map(m => m[1]).sort());

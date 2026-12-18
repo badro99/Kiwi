@@ -125,7 +125,7 @@ ok(/kpi\(T\(L\.net\), money\(r\.net\), 'lead', (?:'MAD'|CUR\(\))/.test(read('ass
 ok(/\.kdr-nav \.kdr-day span\{display:none!important/.test(css), 'day report does not repeat Today or Yesterday beside the selected date');
 
 // #0125 · New item should lead into New section when there are no sections.
-ok(/data-action="rmw-item-add">/.test(menu) && /if\(!d\.cats\.length\)\{openCategory\(null\);return;\}/.test(menu), 'New item opens section creation when no section exists');
+ok(/hb\('rmw-item-add'/.test(menu) && /if\(!d\.cats\.length\)\{openCategory\(null\);return;\}/.test(menu), 'New item opens section creation when no section exists');
 
 // #0126 · empty reservation counters do not announce a meaningless dot.
 const reservations = read('assets/reservations.js');

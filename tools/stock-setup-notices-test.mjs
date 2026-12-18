@@ -15,6 +15,7 @@
  * Il charge assets/stock/alerts.js, assets/stock/purchasing.js,
  * et assets/stock/state.js.
  */
+import catalogKit from './catalog-kit.cjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -30,10 +31,11 @@ function ok(cond, name, detail) {
 }
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const baseS = () => ({
+  kit: () => catalogKit(),
   esc, t: (k) => k, svg: (k) => `<i data-ico="${k}"></i>`, lang: () => 'fr', currentVenueId: () => 'v1',
   fmtMad: (n) => (Math.round(n * 100) / 100).toFixed(2) + ' MAD', fmtPct: (n, d) => Number(n).toFixed(d) + ' %',
   fmtUnit: (q, u) => q + ' ' + u, fmtDateShort: () => '01/12', stShowReal: () => true, isRetailStock: () => false,
-  stOverlayScope: () => 'v1', catLabel: (c) => c,
+  stOverlayScope: () => 'v1', itemHistory: () => [], catLabel: (c) => c,
   getInv: () => [{ id: 'persil', name: 'Persil', unit: 'botte' }, { id: 'poulet', name: 'Poulet', unit: 'kg' }, { id: 'tomate', name: 'Tomate', unit: 'kg' }],
 });
 function install(file, S, window, document = { dispatchEvent() {} }) {
@@ -61,7 +63,7 @@ function install(file, S, window, document = { dispatchEvent() {} }) {
   };
   window.fetch = (url) => { urls.push(url); return Promise.resolve({ ok: true, json: async () => ({ refused: [{ id: 'loss-a', itemId: 'tomate', qty: -2, reason: 'loss', why: 'reason-forbidden', ts: 1, label: 'Caisse 1' }] }) }); };
   const api = install('assets/stock/alerts.js', S, window, document);
-  const first = api.setupNotices();
+  const first = api.setupNotices() + api.setupList();   // le bandeau, puis le détail dans la carte « à régler »
   ok(/2 fiches techniques incomplètes/.test(first), 'le bandeau compte les fiches incomplètes', first.slice(0, 300));
   ok(first.includes('unité incompatible : recette g, stock botte') && first.includes('prix manquant') && first.includes('aucun article du stock'), 'chaque raison est dite, unité de la recette contre unité du stock');
   ok(/data-action="stock-edit-item" data-item-id="persil"/.test(first) && /data-action="stock-edit-item" data-item-id="sel"/.test(first), 'un bouton ouvre chaque article à corriger');
@@ -70,15 +72,15 @@ function install(file, S, window, document = { dispatchEvent() {} }) {
   ok(urls.length === 1 && urls[0] === '/api/inventory/movements?view=refused&merchant=resto-test', 'les refus de caisse sont demandés au serveur', urls.join(','));
   await new Promise((r) => setTimeout(r, 5));
   ok(rendered === 1, 'la page se redessine quand les refus arrivent');
-  const second = api.setupNotices();
+  const second = api.setupNotices() + api.setupList();
   ok(/1 mouvement de caisse non pris en compte/.test(second) && second.includes('Tomate') && second.includes('Perte') && second.includes('code responsable requis') && second.includes('Caisse 1'), 'le refus de caisse est montré : article, motif, raison, caisse', second.slice(second.indexOf('data-stock-till-refused'), second.indexOf('data-stock-till-refused') + 900));
   ok(urls.length === 1, 'pas de nouvelle requête dans la minute');
   const retail = install('assets/stock/alerts.js', Object.assign(baseS(), { isRetailStock: () => true }), Object.assign({}, window));
-  ok(retail.setupNotices() === '', 'rien côté boutique');
+  ok(retail.setupNotices() + retail.setupList() === '', 'rien côté boutique');
   const demo = install('assets/stock/alerts.js', Object.assign(baseS(), { stShowReal: () => false }), Object.assign({}, window));
-  ok(demo.setupNotices() === '', 'rien en démo');
+  ok(demo.setupNotices() + demo.setupList() === '', 'rien en démo');
   const overview = read('assets/stock/overview.js'), core = read('assets/stock.js');
-  ok(/\$\{setupNotices\(\)\}/.test(overview) && /retailProcurementDoc, setupNotices, stShowReal/.test(overview), 'la vue d\'ensemble du restaurant affiche le bandeau');
+  ok(/\$\{setupNotices\(\)\}/.test(overview) && /\$\{setupList\(\)\}/.test(overview) && /retailProcurementDoc, setupNotices, setupList, stShowReal/.test(overview), 'la vue d\'ensemble du restaurant affiche le bandeau');
   ok(/setupNotices\(\) \{ return stockParts\.alerts \? stockParts\.alerts\.setupNotices\(\) : ''; \}/.test(core), 'stock.js relaie le bandeau des alertes vers la vue d\'ensemble, lu à l\'appel');
   ok(/document\.addEventListener\('kiwi-stock-refused', repaintFromSharedStock\)/.test(core), 'stock.js repeint la page ouverte quand les refus arrivent');
 }
@@ -114,7 +116,7 @@ function install(file, S, window, document = { dispatchEvent() {} }) {
   const blind = install('assets/stock/purchasing.js', baseS(), {});
   ok(blind.priceTrend30d().articles.length === 0, 'sans registre, la lecture ne casse pas');
   const row = blind.renderSupRow({ id: 's', name: 'Herbes', priceChangeLast30d: null, monthlySpend: 0, rating: null });
-  ok(/st-sup-price neutral"><i data-ico="minus"><\/i>·</.test(row) && !row.includes('priceStable'), 'sans tendance connue, la colonne affiche « · », pas « stable »', row.slice(row.indexOf('st-sup-price'), row.indexOf('st-sup-price') + 80));
+  ok(/class="st-sup-price" data-l="colSupPrice">·</.test(row) && !row.includes('priceStable'), 'sans tendance connue, la colonne affiche « · », pas « stable »', row.slice(row.indexOf('st-sup-price'), row.indexOf('st-sup-price') + 80));
 }
 
 /* 3 · « mettre à jour le coût » écrit le prix sur l'article, aux deux réceptions */

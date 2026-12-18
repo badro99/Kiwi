@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import catalogKit from './catalog-kit.cjs';
 import stockTestSource from './stock-test-source.cjs';
 /* Stock · la ligne « rupture totale » dit vrai et se lit en sombre (owner, 2026-10-12).
  *
@@ -34,7 +35,7 @@ function alertCards() {
   const S = { lang: () => L, esc: (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])),
     t: (k, ...a) => { const v = (STR[L] || STR.fr)[k] != null ? (STR[L] || STR.fr)[k] : STR.fr[k]; return typeof v === 'function' ? v(...a) : v != null ? v : k; },
     statusOf: (it) => it.status, daysOfStock: () => 3, currentStockFor: (it) => it.stock, fmtUnit: (q, u) => `${Math.round(q * 1000) / 1000} ${u}`,
-    svg: () => '', catLabel: (c) => c, fmtDateShort: (d) => String(d), actualLastDelivery: () => null };
+    kit: () => catalogKit(), svg: () => '', catLabel: (c) => c, fmtDateShort: (d) => String(d), actualLastDelivery: () => null };
   const book = [{ itemName: 'Pizza', ingredients: [{ stock: 'farine' }] }, { itemName: 'Calzone', ingredients: [{ stock: 'farine' }] }, { itemName: 'Salade', ingredients: [{ stock: 'tomate' }] }];
   let api = null;
   const win = { KiwiStockInternal: { install: (_, fn) => { api = fn(S); } },
@@ -81,5 +82,6 @@ ok(low.asked === 0 && !low.text.includes('Pizza'), 'only a rupture asks which di
 }
 ok(!/\.st-btn\.primary:hover \{ background: var\(--paper\); color: var\(--riad-deep\); \}/.test(html), 'the dark hover never paints the button with the page colour');
 ok(/html\[data-vexel-mode="dark"\] \.st-btn\.primary:hover \{ background: color-mix\(in srgb, var\(--mint\) 82%, #fff\); color: var\(--riad-deep\); \}/.test(html), 'dark hover lightens the mint and keeps a dark label');
-ok(/html\[data-vexel-mode="dark"\] \.st-suggest-acts \.st-btn\.primary:hover \{ background: color-mix/.test(html), 'the suggested-order button follows');
+/* 18 Dec 2026 (page template): the suggested order has no button paint of its own, it uses the shared button. */
+ok(!/st-suggest/.test(html) && /class="kb sm"[^>]*data-action="stock-/.test(fs.readFileSync(path.join(ROOT, 'assets/stock/purchasing.js'), 'utf8')), 'the suggested order carries the shared button');
 console.log(`✓ stock alert truth: ${n} checks`);

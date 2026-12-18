@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 const menuWorkspaceSource = require('./menu-workspace-test-source.cjs');
+const catalogKit = require('./catalog-kit.cjs');
 /* Performance et Heures de pointe vivent dans « Analyse du menu » : la page les rend par KiwiRestaurantMenuWorkspace.analysis, les mêmes panneaux qu'avant. */
 'use strict';
 /* Restaurant MixMax, septembre 2026. « Performance des articles · 30 derniers
@@ -44,7 +45,8 @@ let refundRows = [];
 let liveStatus = { backfillComplete: true };
 const window = {
   localStorage,
-  Kiwi: { handlers: {}, pageShell() {}, setActivePage() {} },
+  KiwiCatalogUI: catalogKit({}, { bare: true }),
+  Kiwi: { pageHead: (o) => o.title + o.subtitle + o.actions, pageMore: (b) => b, handlers: {}, pageShell() {}, setActivePage() {} },
   KiwiVenue: { getCurrentVenueData: () => ({ id: 'resto', name: 'Restaurant test', type: 'restaurant' }), getVenueType: () => 'restaurant', subscribe() {} },
   KiwiMenuStore: { data: () => data, items: () => data.items, subscribe() {}, kitchenId: () => '' },
   KiwiSales: { list: () => salesRows },
@@ -123,13 +125,13 @@ has(html, 'Hors de la carte actuelle', 'the deleted product is labelled as off-m
    DECLARED; the 30 MAD ticket without detail is the only unexplained amount. */
 has(html, money(30) + ' de ventes ne sont pas expliqués', 'the gap between sales and item lines is named, never spread');
 has(html, money(5) + ' de remises au ticket, réparties au prorata', 'ticket discounts are spread over their own lines and declared');
-assert.match(html, /<b>Pizza Fruits de Mer<\/b><small>[^<]+<\/small><\/td><td>1<\/td><td>45 MAD/, 'the discounted line carries what was actually collected');
+assert.match(html, /<b>Pizza Fruits de Mer<\/b><small>[^<]+<\/small><\/td><td class="n"[^>]*>1<\/td><td class="n"[^>]*>45 MAD/, 'the discounted line carries what was actually collected');
 /* recipe-eligible = menu lines only = (60+60) + 85 + 85 + 20 = 310 */
 has(html, 'CA analysable en recettes', 'recipe-eligible revenue has its own label');
-assert.match(html, /CA analysable en recettes<\/span><b>310 MAD<\/b>/, 'recipe-eligible revenue excludes free-amount and off-menu lines');
-assert.match(html, /<b>Shawarma<\/b><small>Menu Enfants<\/small><\/td><td>1<\/td><td>20 MAD/, 'kids Shawarma keeps its own id and sale');
-assert.match(html, /<b>Shawarma<\/b><small>Shawarma<\/small><\/td><td>4<\/td><td>110 MAD/, 'adult Shawarma sums its option variants by id');
-assert.match(html, /<b>King Shawarma<\/b><small>Shawarma<\/small><\/td><td>3<\/td><td>180 MAD/, 'duplicates are not counted in product quantities');
+assert.match(html, /CA analysable en recettes<\/b>(?:<small>[^<]*<\/small>)?<\/div><span class="st-val">310 MAD</, 'recipe-eligible revenue excludes free-amount and off-menu lines');
+assert.match(html, /<b>Shawarma<\/b><small>Menu Enfants<\/small><\/td><td class="n"[^>]*>1<\/td><td class="n"[^>]*>20 MAD/, 'kids Shawarma keeps its own id and sale');
+assert.match(html, /<b>Shawarma<\/b><small>Shawarma<\/small><\/td><td class="n"[^>]*>4<\/td><td class="n"[^>]*>110 MAD/, 'adult Shawarma sums its option variants by id');
+assert.match(html, /<b>King Shawarma<\/b><small>Shawarma<\/small><\/td><td class="n"[^>]*>3<\/td><td class="n"[^>]*>180 MAD/, 'duplicates are not counted in product quantities');
 assert.ok(!html.includes('999 MAD') && !html.includes(money(999)), 'a sale one second before the first business day is outside the window');
 assert.ok(!html.includes(money(500)), 'a voided sale is not counted');
 assert.match(html, /Du .+ au .+ · journées commerciales/, 'the exact business-day range is displayed');

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import catalogKit from './catalog-kit.cjs';
 import adminConsoleSource from './admin-console-test-source.cjs'; // kiwi-admin.html with its assets/admin/ code back in place
 import menuWorkspaceSource from './menu-workspace-test-source.cjs';
 import coreTestSource from './core-test-source.cjs';
@@ -43,7 +44,8 @@ function bootWorkspace({ finance } = {}) {
   };
   const data = { cats: [{ id: 'plats', name: 'Plats' }], items: [{ id: 'a', name: 'Tajine', price: 80, catId: 'plats', avail: true }], stations: [], opts: [] };
   const window = {
-    Kiwi: { handlers: {}, pageShell() {}, setActivePage() {} },
+    KiwiCatalogUI: catalogKit({}, { bare: true }),
+    Kiwi: { pageHead: (o) => o.title + o.subtitle + o.actions, pageMore: (b) => b, handlers: {}, pageShell() {}, setActivePage() {} },
     KiwiVenue: { getCurrentVenueData: () => ({ id: 'resto', name: 'Restaurant test', type: 'restaurant' }), getVenueType: () => 'restaurant', subscribe() {} },
     KiwiMenuStore: { data: () => data, subscribe() {}, kitchenId: () => '' },
     KiwiSales: { list: () => [] },
@@ -82,8 +84,8 @@ function bootWorkspace({ finance } = {}) {
 
   const perf = window.KiwiRestaurantMenuWorkspace.analysis.performance();
   const hours = window.KiwiRestaurantMenuWorkspace.analysis.hours();
-  ok(/rmw-analysis-panel/.test(perf) && /rmw-perf/.test(perf), 'analysis.performance() rend le panneau Performance', perf.slice(0, 160));
-  ok(/rmw-analysis-panel/.test(hours) && hours.length > 120, 'analysis.hours() rend le panneau Heures de pointe', hours.slice(0, 160));
+  ok(/data-zone="content"/.test(perf) && /data-icon="bar_chart"[\s\S]*Pas encore de ventes par article/.test(perf), 'analysis.performance() rend le panneau Performance', perf.slice(0, 160));
+  ok(/data-zone="content"/.test(hours) && /data-icon="schedule"[\s\S]*Pas encore de ventes par article/.test(hours) && hours.length > 120, 'analysis.hours() rend le panneau Heures de pointe', hours.slice(0, 160));
 
   /* Sans finance.js chargé, l'ancien lien ne casse rien et ne bascule pas d'onglet. */
   const lone = bootWorkspace();
@@ -126,6 +128,7 @@ function bootFinance({ restaurant = true, role = 'owner', lang = 'fr', saved = n
     querySelector: (s) => (s === '[data-finance-root]' ? root : null), querySelectorAll: () => [] };
   const ctx = vm.createContext({ window: win, Kiwi: win.Kiwi, document, console, setTimeout, clearTimeout,
     localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) } });
+  catalogKit.page(ctx.window);
   vm.runInContext(R('assets/finance.js'), ctx, { filename: 'finance.js' });
   return { win, root, breadcrumb, store };
 }
@@ -133,11 +136,11 @@ function bootFinance({ restaurant = true, role = 'owner', lang = 'fr', saved = n
   const f = bootFinance();
   f.win.Kiwi.handlers['nav-finance']();
   const html = f.root.innerHTML;
-  ok(/class="fin-title">Analyse du menu</.test(html), 'restaurant : la page s’appelle « Analyse du menu »', html.slice(0, 300));
+  ok(/<h1>Analyse du menu<\/h1>/.test(html), 'restaurant : la page s’appelle « Analyse du menu »', html.slice(0, 300));
   ok(f.breadcrumb.read() === 'Analyse du menu', 'restaurant : le fil d’Ariane dit « Analyse du menu »', f.breadcrumb.read());
   const tabs = html.match(/data-fin-tab="(\w+)"/g) || [];
   ok(tabs.join() === 'data-fin-tab="overview",data-fin-tab="sales",data-fin-tab="performance",data-fin-tab="hours"', 'quatre onglets : Vue d’ensemble · Ventes · Performance · Heures de pointe', tabs.join());
-  ok(/class="fin-seg fin-tabs" data-lens-demo role="tablist"/.test(html) && (html.match(/role="tab" data-lens-item/g) || []).length === 4, 'les onglets passent par la lentille liquide (data-lens-demo / data-lens-item)');
+  ok(/class="kpg-tabs" data-zone="tabs" data-kpg-lens role="tablist"/.test(html) && (html.match(/role="tab" data-kpg-item/g) || []).length === 4, 'les onglets passent par la lentille liquide du gabarit (data-kpg-lens / data-kpg-item)');
   ok(/data-fin-tab="overview" class="on" aria-selected="true"/.test(html) && /data-fin-tab-open="overview"/.test(html), 'par défaut, la vue d’ensemble est ouverte');
   ok(!/data-stub=/.test(html), 'la vue d’ensemble ne rend ni Performance ni Heures');
 

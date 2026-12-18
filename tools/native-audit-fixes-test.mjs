@@ -166,7 +166,8 @@ await apiBaseAbort();
    * avec sa CSS. tools/legacy-venue-modals-test.mjs veille à ce qu'elle ne
    * revienne pas. */
   check('la chorégraphie des cartes ne rejoue pas à chaque déverrouillage', /function enterCards\(\)/.test(dashboard) && (dashboard.match(/document\.body\.classList\.add\('cards-enter'\)/g) || []).length === 1);
-  check('les statistiques Équipe et Stock sont visibles au repos (l’entrée remplit vers l’arrière)', /@keyframes eq-rise \{ from \{ opacity: 0;/.test(dashboard) && /@keyframes st-rise \{ from \{ opacity: 0;/.test(dashboard) && !/\.eq-stat \{[^}]*opacity: 0;/.test(dashboard));
+  /* 18 déc. 2026 · Stock montre ses chiffres dans la bande commune (.kx-kpi-strip) : plus d'animation st-rise, et aucune règle du tableau de bord ne la cache au repos. */
+  check('les statistiques Équipe et Stock sont visibles au repos (l’entrée remplit vers l’arrière)', /@keyframes eq-rise \{ from \{ opacity: 0;/.test(dashboard) && !/\.(?:st-stat|kx-kpi)\b[^{}]*\{[^}]*opacity: ?0[;}]/.test(dashboard) && !/\.eq-stat \{[^}]*opacity: 0;/.test(dashboard));
   {
     const lang = read('assets/caisse-lang.js');
     check('mouvement de caisse : « Entrée » ne devient plus la touche « Enter »',

@@ -525,30 +525,49 @@
   /* ── rendu ───────────────────────────────────────────────────────────── */
   const statusLabel = (st) => tr({ ok: 'stOk', incomplete: 'stIncomplete', stale: 'stStale', empty: 'stEmpty' }[st] || 'stEmpty');
   const visibleSheets = () => S.sheets.filter((s) => S.showArchived || !s.archived);
-  const unkeptNote = () => (S.draftUnkept && S.dirty && S.draft ? `<p class="sfc-note warn" role="alert" data-sfc-state="draft-unkept">${esc(tr('draftUnkept'))} <button type="button" class="sfc-btn ghost" data-sfc="export-sheet">${esc(tr('exportSheet'))}</button></p>` : '');
+  /* Le panneau emprunte les pièces du gabarit de page ; seules la grille de la
+     fiche et la saisie des lignes lui sont propres. */
+  const ic = (name) => `<i data-icon="${name}" aria-hidden="true"></i>`;
+  const badge = (tone, label) => `<span class="kpg-badge ${tone}">${esc(label)}</span>`;
+  const TONE = { ok: 'good', incomplete: 'warn', stale: 'warn' };
+  const btn = (act, label, attrs, cls) => `<button type="button" class="${cls || 'kb'}" data-sfc="${act}"${attrs || ''}>${esc(label)}</button>`;
+  const card = (title, side, html) => `<section class="kpg-card"><div class="kpg-card-head"><h2>${esc(title)}</h2>${side ? `<span>${side}</span>` : ''}</div>${html}</section>`;
+  const note = (state, html, acts, role) => `<div class="kpg-notice warn" data-zone="notice"${state ? ` data-sfc-state="${state}"` : ''}${role ? ` role="${role}"` : ''}>${ic('warning')}<div><p>${html}</p></div>${acts ? `<div class="kpg-actions">${acts}</div>` : ''}</div>`;
+  const blank = (state, icon, title, body, act) => `<div data-zone="content"><div class="kx-empty" data-sfc-state="${state}"><div class="ico">${ic(icon)}</div><h3>${esc(title)}</h3>${body ? `<p>${esc(body)}</p>` : ''}${act || ''}</div></div>`;
+  const unkeptNote = () => (S.draftUnkept && S.dirty && S.draft ? note('draft-unkept', esc(tr('draftUnkept')), btn('export-sheet', tr('exportSheet'), '', 'kb sm'), 'alert') : '');
   function banner() {
     const out = [];
-    if (!online()) out.push(`<p class="sfc-note warn" data-sfc-state="offline">${esc(tr('offline'))}</p>`);
+    if (!online()) out.push(note('offline', esc(tr('offline'))));
     out.push(`<div data-sfc-unkept>${unkeptNote()}</div>`);
-    if (S.exportError) out.push(`<p class="sfc-note warn" role="alert" data-sfc-state="export-error">${esc(tr('exportError'))}</p>`);
-    if (S.status === 'ready' && !S.enabled) out.push(`<p class="sfc-note warn" data-sfc-state="readonly">${esc(tr('readOnly'))}</p>`);
+    if (S.exportError) out.push(note('export-error', esc(tr('exportError')), '', 'alert'));
+    if (S.status === 'ready' && !S.enabled) out.push(note('readonly', esc(tr('readOnly'))));
     return out.join('');
   }
-  function head() {
-    return `<div class="sfc-head"><div><div class="mi-title">${esc(tr('title'))}</div><div class="mi-sub">${esc(tr('sub'))}</div></div></div>`;
+  /* L'en-tête et les onglets sont ceux d'« Analyse du menu » (finance.js) ; le
+     panneau lui donne ses boutons et ses faits à chaque dessin. */
+  let frame = null;
+  const more = (html) => (html && frame && frame.more ? frame.more(html) : html);
+  function headParts() {
+    if (S.status !== 'ready') return { actions: '', facts: [] };
+    if (S.draft) return editorHead();
+    const list = visibleSheets(), can = editable() && list.length;
+    return { facts: [],
+      actions: more((list.length ? btn('export-all', tr('exportAll'), ' data-activation="money"') : '')
+        + (S.sheets.some((s) => s.archived) ? btn('toggle-archived', tr(S.showArchived ? 'hideArchived' : 'showArchived')) : ''))
+        + (can ? btn('new', tr('newSheet'), '', 'kb atlas') : '') };
   }
   function listView() {
-    const toolbar = `<div class="sfc-toolbar">${editable() ? `<button type="button" class="sfc-btn primary" data-sfc="new">${esc(tr('newSheet'))}</button>` : ''}<button data-activation=money type="button" class="sfc-btn" data-sfc="export-all"${S.sheets.length ? '' : ' disabled'}>${esc(tr('exportAll'))}</button>${S.sheets.some((s) => s.archived) ? `<button type="button" class="sfc-btn ghost" data-sfc="toggle-archived">${esc(tr(S.showArchived ? 'hideArchived' : 'showArchived'))}</button>` : ''}</div>`;
     const list = visibleSheets();
-    if (!list.length) return toolbar + `<div class="rmw-empty" data-sfc-state="empty"><h3>${esc(tr('empty'))}</h3><p>${esc(tr('emptyDesc'))}</p></div>`;
+    if (!list.length) return blank('empty', 'calculate', tr('empty'), tr('emptyDesc'), editable() ? btn('new', tr('newSheet'), '', 'kb atlas') : '');
+    const l = (k) => ` data-l="${esc(tr(k))}"`;
     const row = (s) => {
       const c = calc(s.data);
       const portion = c.perPortion != null ? money(c.perPortion) : c.lines.length ? `<span class="sfc-unknown">${esc(tr('atLeast', { amount: money(c.knownPerPortion) }))}</span>` : '·';
-      return `<tr data-sfc-row="${esc(s.id)}"><td><b>${esc(s.name)}</b>${s.archived ? `<small>${esc(tr('archived'))}</small>` : ''}</td><td>${portion}</td><td>${pct(c.pct)}</td><td><span class="sfc-st ${c.status}">${esc(statusLabel(c.status))}</span></td><td><small>${esc(when(s.updatedTs, storeZone()))}<br>${esc(s.updatedBy || '')}</small></td><td>${s.kind === 'template' && editable() ? `<button type="button" class="sfc-btn" data-sfc="use-template" data-id="${esc(s.id)}">${esc(tr('useTemplate'))}</button> ` : ''}<button type="button" class="sfc-btn" data-sfc="open" data-id="${esc(s.id)}">${esc(tr('open'))}</button></td></tr>`;
+      return `<tr data-sfc-row="${esc(s.id)}"><td><b>${esc(s.name)}</b>${s.archived ? `<small>${esc(tr('archived'))}</small>` : ''}</td><td class="n k">${portion}</td><td class="n"${l('colPct')}>${pct(c.pct)}</td><td>${badge(TONE[c.status] || 'neutral', statusLabel(c.status))}</td><td>${esc(when(s.updatedTs, storeZone()))}${s.updatedBy ? `<small>${esc(s.updatedBy)}</small>` : ''}</td><td class="st-acts">${s.kind === 'template' && editable() ? btn('use-template', tr('useTemplate'), ` data-id="${esc(s.id)}"`, 'kb sm') : ''}${btn('open', tr('open'), ` data-id="${esc(s.id)}"`, 'kb sm')}</td></tr>`;
     };
-    const table = (rows, heading) => `<div class="mi-list-wrap" tabindex="0" role="region" aria-label="${esc(tr(heading))}"><table class="mi-list sfc-table"><thead><tr><th>${esc(tr('colName'))}</th><th>${esc(tr('colPortion'))}</th><th>${esc(tr('colPct'))}</th><th>${esc(tr('colStatus'))}</th><th>${esc(tr('colUpdated'))}</th><th></th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table></div>`;
+    const table = (rows, heading) => card(tr(heading), '', `<table class="st-table kpg-rows sfc-table"><thead><tr>${['colName', 'colPortion', 'colPct', 'colStatus', 'colUpdated'].map((k, i) => `<th${i === 1 || i === 2 ? ' class="n"' : ''}>${esc(tr(k))}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table>`);
     const sheets = list.filter((s) => s.kind !== 'template'), tpls = list.filter((s) => s.kind === 'template');
-    return toolbar + (sheets.length ? `<h3 class="sfc-h3">${esc(tr('sheets'))}</h3>${table(sheets, 'sheets')}` : '') + (tpls.length ? `<h3 class="sfc-h3">${esc(tr('templates'))}</h3>${table(tpls, 'templates')}` : '');
+    return `<div data-zone="content">${sheets.length ? table(sheets, 'sheets') : ''}${tpls.length ? table(tpls, 'templates') : ''}<p class="st-foot">${esc(tr('sub'))}</p></div>`;
   }
   function unitOptions(selected) {
     const list = units() ? units().list() : [{ id: 'g' }, { id: 'kg' }, { id: 'ml' }, { id: 'L' }, { id: 'unité' }];
@@ -573,27 +592,38 @@
     return `<span class="sfc-unknown">${esc(tr('unknown'))}</span><small>${esc(tr({ price: 'rPrice', packQty: 'rPackQty', useQty: 'rUseQty', unit: 'rUnit', yield: 'rYield', overflow: 'rOverflow' }[r.reason] || 'rPrice'))}</small>`;
   }
   function summary(c, d) {
-    const notes = [];
-    if (c.unknown.length) notes.push(`<p class="warn">${esc(tr('incompleteNote', { n: c.unknown.length, names: c.unknown.map((r) => r.name || '·').join(', ') }))}</p>`);
-    if (c.stale.length) notes.push(`<p class="warn">${esc(tr('staleNote', { n: c.stale.length }))}</p>`);
-    if (c.price == null) notes.push(`<p>${esc(tr('noPrice'))}</p>`);
-    else if (c.vatOn) notes.push(`<p>${esc(tr('vatNote', { rate: c.vatRate }))}</p>`);
+    const notes = [], say = (tone, x) => notes.push(`<p class="st-foot${tone}">${esc(x)}</p>`);
+    if (c.unknown.length) say(' warn', tr('incompleteNote', { n: c.unknown.length, names: c.unknown.map((r) => r.name || '·').join(', ') }));
+    if (c.stale.length) say(' warn', tr('staleNote', { n: c.stale.length }));
+    if (c.price == null) say('', tr('noPrice'));
+    else if (c.vatOn) say('', tr('vatNote', { rate: c.vatRate }));
     const cellv = (label, v, cls) => `<div${cls ? ` class="${cls}"` : ''}><span>${esc(label)}</span><b>${v}</b></div>`;
     const portion = c.perPortion != null ? money(c.perPortion) : `<span class="sfc-unknown">${esc(c.lines.length ? tr('atLeast', { amount: money(c.knownPerPortion) }) : tr('unknown'))}</span>`;
-    return `<div class="sfc-summary" data-sfc-summary data-sfc-status="${c.status}">${cellv(tr('sumFood'), money(c.food))}${cellv(tr('sumPack'), money(c.packaging))}${cellv(tr('sumTotal'), c.total != null ? money(c.total) : `<span class="sfc-unknown">${esc(tr('atLeast', { amount: money(c.known) }))}</span>`)}${cellv(tr('sumPortion'), portion, 'hl')}${cellv(tr('sumPriceHT'), money(c.priceHT))}${cellv(tr('sumPct'), pct(c.pct), 'hl')}${cellv(tr('sumContribution'), money(c.contribution))}${cellv(tr('sumSuggested'), c.target ? money(c.suggested) : '·')}</div>${notes.length ? `<div class="rmw-perf-notes sfc-notes">${notes.join('')}</div>` : ''}`;
+    return `<div class="sfc-summary" data-sfc-summary data-sfc-status="${c.status}">${cellv(tr('sumFood'), money(c.food))}${cellv(tr('sumPack'), money(c.packaging))}${cellv(tr('sumTotal'), c.total != null ? money(c.total) : `<span class="sfc-unknown">${esc(tr('atLeast', { amount: money(c.known) }))}</span>`)}${cellv(tr('sumPortion'), portion, 'hl')}${cellv(tr('sumPriceHT'), money(c.priceHT))}${cellv(tr('sumPct'), pct(c.pct), 'hl')}${cellv(tr('sumContribution'), money(c.contribution))}${cellv(tr('sumSuggested'), c.target ? money(c.suggested) : '·')}</div>${notes.join('')}`;
+  }
+  /* Enregistrer est le seul bouton plein ; tout ce qui agit sur la fiche entière le suit. */
+  function editorHead() {
+    const d = S.draft, sheet = S.sheets.find((s) => s.id === S.openId) || null, it = d.menuItemId ? menuItem(d.menuItemId) : null;
+    const write = ' data-activation="write"';
+    return { facts: [d.name || tr('newSheet')].concat(d.kind === 'template' ? tr('kindTemplate') : [], sheet ? [tr('version', { v: sheet.version }), when(sheet.updatedTs, storeZone()), sheet.updatedBy || ''] : []),
+      actions: btn('back', tr('back')) + more(
+        (sheet && editable() ? btn('duplicate', tr('duplicate')) + btn('save-template', tr('saveTemplate'), write) : '')
+        + (d.kind !== 'template' && it && recipeBridge() ? btn('to-recipe', tr('toRecipe')) : '')
+        + (sheet ? btn('history', tr('history')) : '') + btn('export-sheet', tr('exportSheet'), ' data-activation="money"')
+        + (sheet && editable() ? btn('archive', tr(sheet.archived ? 'unarchive' : 'archive'), write) : ''))
+        + (editable() ? btn('save', tr(S.saving ? 'saving' : 'save'), write + (S.saving ? ' disabled' : ''), 'kb atlas') : '') };
   }
   function editorView() {
     const d = S.draft, c = calc(d), sheet = S.sheets.find((s) => s.id === S.openId) || null;
     const items = menuItems(), it = d.menuItemId ? menuItem(d.menuItemId) : null;
-    const priceHint = it && isNum(it.price) && +it.price !== +d.sellingPrice ? `<small class="sfc-hint">${esc(tr('menuPriceNow', { amount: money(it.price) }))} ${editable() ? `<button type="button" class="sfc-link" data-sfc="use-menu-price">${esc(tr('usePrice'))}</button>` : ''}</small>` : '';
-    const conflict = S.conflict ? `<div class="sfc-note warn" data-sfc-state="conflict"><p>${esc(tr('conflict', { who: S.conflict.updatedBy || '·', when: when(S.conflict.updatedTs, storeZone()) }))}</p><button type="button" class="sfc-btn" data-sfc="take-server">${esc(tr('reloadServer'))}</button> <button type="button" class="sfc-btn" data-sfc="keep-mine">${esc(tr('keepMine'))}</button></div>` : '';
-    const msg = S.message ? `<p class="sfc-note ${S.messageKind === 'ok' ? 'ok' : 'warn'}" role="status">${esc(S.message)}</p>` : '';
-    const lines = (d.lines || []).map((l, i) => `<tr data-sfc-line="${i}"><td>${inp('name', l.name, ` maxlength="120"${named(l, i, 'lName')}`)}</td><td data-sfc-linecost="${i}">${lineCostCell(c.lines[i])}</td><td><select data-sfc-field="type"${named(l, i, 'lType')}${editable() ? '' : ' disabled'}><option value="food"${l.type !== 'packaging' ? ' selected' : ''}>${esc(tr('food'))}</option><option value="packaging"${l.type === 'packaging' ? ' selected' : ''}>${esc(tr('packaging'))}</option></select></td><td>${numIn('packPrice', l.packPrice, named(l, i, 'lPackPrice'))}</td><td>${numIn('packQty', l.packQty, named(l, i, 'lPackQty'))}</td><td><select data-sfc-field="packUnit"${named(l, i, 'lPackUnit')}${editable() ? '' : ' disabled'}>${unitOptions(l.packUnit)}</select></td><td>${numIn('useQty', l.useQty, named(l, i, 'lUseQty'))}</td><td><select data-sfc-field="useUnit"${named(l, i, 'lUseUnit')}${editable() ? '' : ' disabled'}>${unitOptions(l.useUnit || l.packUnit)}</select></td><td>${numIn('yieldPct', l.yieldPct == null ? 100 : l.yieldPct, ' max="100"' + named(l, i, 'lYield'))}</td><td>${inp('priceDate', l.priceDate, ' type="date"' + named(l, i, 'lDate'))}</td><td>${editable() ? `<button type="button" class="sfc-btn ghost" data-sfc="remove-line" data-i="${i}" data-sfc-label="remove" aria-label="${esc(lineLabel(l, i, 'remove'))}">${esc(tr('remove'))}</button>` : ''}</td></tr>`).join('');
+    const priceHint = it && isNum(it.price) && +it.price !== +d.sellingPrice ? `<small>${esc(tr('menuPriceNow', { amount: money(it.price) }))} ${editable() ? `<button type="button" class="sfc-link" data-kpg-row data-sfc="use-menu-price">${esc(tr('usePrice'))}</button>` : ''}</small>` : '';
+    const conflict = S.conflict ? note('conflict', esc(tr('conflict', { who: S.conflict.updatedBy || '·', when: when(S.conflict.updatedTs, storeZone()) })), btn('take-server', tr('reloadServer'), '', 'kb sm') + btn('keep-mine', tr('keepMine'), '', 'kb sm')) : '';
+    const ok = S.messageKind === 'ok';
+    const msg = S.message ? `<div class="kpg-notice${ok ? '' : ' warn'}" data-zone="notice" role="status">${ic(ok ? 'check_circle' : 'warning')}<div><p>${esc(S.message)}</p></div></div>` : '';
+    const lines = (d.lines || []).map((l, i) => `<tr data-sfc-line="${i}"><td>${inp('name', l.name, ` maxlength="120"${named(l, i, 'lName')}`)}</td><td data-sfc-linecost="${i}">${lineCostCell(c.lines[i])}</td><td><select data-sfc-field="type"${named(l, i, 'lType')}${editable() ? '' : ' disabled'}><option value="food"${l.type !== 'packaging' ? ' selected' : ''}>${esc(tr('food'))}</option><option value="packaging"${l.type === 'packaging' ? ' selected' : ''}>${esc(tr('packaging'))}</option></select></td><td>${numIn('packPrice', l.packPrice, named(l, i, 'lPackPrice'))}</td><td>${numIn('packQty', l.packQty, named(l, i, 'lPackQty'))}</td><td><select data-sfc-field="packUnit"${named(l, i, 'lPackUnit')}${editable() ? '' : ' disabled'}>${unitOptions(l.packUnit)}</select></td><td>${numIn('useQty', l.useQty, named(l, i, 'lUseQty'))}</td><td><select data-sfc-field="useUnit"${named(l, i, 'lUseUnit')}${editable() ? '' : ' disabled'}>${unitOptions(l.useUnit || l.packUnit)}</select></td><td>${numIn('yieldPct', l.yieldPct == null ? 100 : l.yieldPct, ' max="100"' + named(l, i, 'lYield'))}</td><td>${inp('priceDate', l.priceDate, ' type="date"' + named(l, i, 'lDate'))}</td><td class="st-acts">${editable() ? `<button type="button" class="kb-icon sm" data-sfc="remove-line" data-i="${i}" data-sfc-label="remove" aria-label="${esc(lineLabel(l, i, 'remove'))}" title="${esc(tr('remove'))}">${ic('delete')}</button>` : ''}</td></tr>`).join('');
     const lbl = ['lName', 'lCost', 'lType', 'lPackPrice', 'lPackQty', 'lPackUnit', 'lUseQty', 'lUseUnit', 'lYield', 'lDate'].map((k, i) => `--l${i + 1}:${JSON.stringify(tr(k))}`).join(';');
-    const history = S.history ? `<div class="sfc-history" data-sfc-history><div class="sfc-history-h"><b>${esc(tr('historyTitle'))}</b><button type="button" class="sfc-btn ghost" data-sfc="close-history">${esc(tr('close'))}</button></div>${S.historyError || S.snapshotError != null ? `<div role="alert">${esc(tr('readError'))}<button type="button" data-sfc="${S.historyError ? 'history' : 'view-version'}" data-v="${S.snapshotError || ''}">${esc(tr('retryRead'))}</button></div>` : ''}${S.history.map((h) => `<div class="sfc-hrow"><span>${esc(tr('version', { v: h.version }))} · ${esc(when(h.ts, storeZone()))} · ${esc(h.actor || '')}</span><button type="button" class="sfc-btn ghost" data-sfc="view-version" data-v="${h.version}">${esc(tr('view'))}</button></div>`).join('')}${S.snapshot ? snapshotView(S.snapshot) : ''}</div>` : '';
-    const actions = `<div class="sfc-actions">${editable() ? `<button data-activation=write type="button" class="sfc-btn primary" data-sfc="save"${S.saving ? ' disabled' : ''}>${esc(tr(S.saving ? 'saving' : 'save'))}</button>` : ''}${sheet && editable() ? `<button type="button" class="sfc-btn" data-sfc="duplicate">${esc(tr('duplicate'))}</button><button data-activation=write type="button" class="sfc-btn" data-sfc="save-template">${esc(tr('saveTemplate'))}</button><button type="button" class="sfc-btn" data-sfc="archive">${esc(tr(sheet.archived ? 'unarchive' : 'archive'))}</button>` : ''}${d.kind !== 'template' && it && recipeBridge() ? `<button type="button" class="sfc-btn" data-sfc="to-recipe">${esc(tr('toRecipe'))}</button>` : ''}${sheet ? `<button type="button" class="sfc-btn" data-sfc="history">${esc(tr('history'))}</button>` : ''}<button data-activation=money type="button" class="sfc-btn" data-sfc="export-sheet">${esc(tr('exportSheet'))}</button></div>`;
-    return `<div class="sfc-toolbar"><button type="button" class="sfc-btn ghost" data-sfc="back">${esc(tr('back'))}</button>${d.kind === 'template' ? `<span class="sfc-st tpl">${esc(tr('kindTemplate'))}</span>` : ''}${sheet ? `<small class="sfc-hint">${esc(tr('version', { v: sheet.version }))} · ${esc(when(sheet.updatedTs, storeZone()))} · ${esc(sheet.updatedBy || '')}</small>` : ''}</div>${conflict}${msg}
-      <div class="sfc-form">
+    const history = S.history ? `<section class="kpg-card" data-sfc-history><div class="kpg-card-head"><h2>${esc(tr('historyTitle'))}</h2>${btn('close-history', tr('close'), '', 'kb sm')}</div>${S.historyError || S.snapshotError != null ? `<div class="st-line" role="alert"><div>${esc(tr('readError'))}</div>${btn(S.historyError ? 'history' : 'view-version', tr('retryRead'), ` data-v="${S.snapshotError || ''}"`, 'kb sm')}</div>` : ''}${S.history.map((h) => `<div class="st-line"><div><b>${esc(tr('version', { v: h.version }))}</b><small>${esc(when(h.ts, storeZone()))} · ${esc(h.actor || '')}</small></div>${btn('view-version', tr('view'), ` data-v="${h.version}"`, 'kb sm')}</div>`).join('')}${S.snapshot ? snapshotView(S.snapshot) : ''}</section>` : '';
+    return `${conflict}${msg}<div data-zone="content">${card(d.name || tr('newSheet'), '', `<div class="sfc-form">
         <label class="wide"><span>${esc(tr('name'))}</span>${inp('sheet.name', d.name, ' maxlength="120"')}</label>
         <label><span>${esc(tr('menuItem'))}</span><select data-sfc-field="sheet.menuItemId"${editable() ? '' : ' disabled'}><option value="">${esc(tr('none'))}</option>${items.map((x) => `<option value="${esc(x.id)}"${String(x.id) === String(d.menuItemId) ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}${d.menuItemId && !it ? `<option value="${esc(d.menuItemId)}" selected>${esc(d.menuItemName || d.menuItemId)}</option>` : ''}</select></label>
         <label><span>${esc(tr('sellingPrice'))}</span>${numIn('sheet.sellingPrice', d.sellingPrice)}${priceHint}</label>
@@ -602,22 +632,26 @@
         <label><span>${esc(tr('portions'))}</span>${numIn('sheet.portions', d.portions, ' min="1" step="1"')}</label>
         <label><span>${esc(tr('target'))}</span>${numIn('sheet.targetPct', d.targetPct, ' max="100"')}</label>
         <label class="wide"><span>${esc(tr('note'))}</span>${inp('sheet.note', d.note, ' maxlength="1000"')}</label>
-      </div>
-      <h3 class="sfc-h3">${esc(tr('lines'))}</h3>
-      <div class="mi-list-wrap" tabindex="0" role="region" aria-label="${esc(tr('lines'))}"><table class="mi-list sfc-lines" style="${esc(lbl)}"><thead><tr><th>${esc(tr('lName'))}</th><th>${esc(tr('lCost'))}</th><th>${esc(tr('lType'))}</th><th>${esc(tr('lPackPrice'))}</th><th>${esc(tr('lPackQty'))}</th><th>${esc(tr('lPackUnit'))}</th><th>${esc(tr('lUseQty'))}</th><th>${esc(tr('lUseUnit'))}</th><th>${esc(tr('lYield'))}</th><th>${esc(tr('lDate'))}</th><th></th></tr></thead><tbody>${lines}</tbody></table></div>
-      ${editable() ? `<div class="sfc-toolbar"><button data-activation=write type="button" class="sfc-btn" data-sfc="add-food">${esc(tr('addFood'))}</button><button data-activation=write type="button" class="sfc-btn" data-sfc="add-pack">${esc(tr('addPack'))}</button></div>` : ''}
-      <div data-sfc-summary-host>${summary(c, d)}</div>
-      ${actions}${history}`;
+      </div>`)}
+      <section class="kpg-card"><div class="kpg-card-head"><h2>${esc(tr('lines'))}</h2>${editable() ? `<div class="st-acts">${btn('add-food', tr('addFood'), ' data-activation="write"', 'kb sm')}${btn('add-pack', tr('addPack'), ' data-activation="write"', 'kb sm')}</div>` : ''}</div>
+      ${lines ? `<div class="st-clip" tabindex="0" role="region" aria-label="${esc(tr('lines'))}"><table class="st-table sfc-lines" style="${esc(lbl)}"><thead><tr><th>${esc(tr('lName'))}</th><th>${esc(tr('lCost'))}</th><th>${esc(tr('lType'))}</th><th>${esc(tr('lPackPrice'))}</th><th>${esc(tr('lPackQty'))}</th><th>${esc(tr('lPackUnit'))}</th><th>${esc(tr('lUseQty'))}</th><th>${esc(tr('lUseUnit'))}</th><th>${esc(tr('lYield'))}</th><th>${esc(tr('lDate'))}</th><th></th></tr></thead><tbody>${lines}</tbody></table></div>` : `<p class="st-calm">${esc(tr('stEmpty'))}</p>`}</section>
+      ${card(tr('colPortion'), '', `<div data-sfc-summary-host>${summary(c, d)}</div>`)}
+      ${history}</div>`;
   }
   function snapshotView(snap) {
     const c = calc(snap.data || {});
-    return `<div class="sfc-snapshot" data-sfc-snapshot="${snap.version}"><p><b>${esc(tr('snapshotOf', { v: snap.version, when: when(snap.ts, storeZone()), who: snap.actor || '' }))}</b> · ${esc(tr('frozen'))}</p>${summary(c, snap.data || {})}</div>`;
+    return `<div class="sfc-snapshot" data-sfc-snapshot="${snap.version}"><p class="st-hint"><b>${esc(tr('snapshotOf', { v: snap.version, when: when(snap.ts, storeZone()), who: snap.actor || '' }))}</b> · ${esc(tr('frozen'))}</p>${summary(c, snap.data || {})}</div>`;
+  }
+  function zones() {
+    if (S.status === 'idle' || S.status === 'loading') return blank('loading', 'calculate', tr('loading'));
+    if (S.status === 'forbidden') return blank('forbidden', 'lock', tr('forbidden'));
+    if (S.status === 'error' || S.status === 'offline-empty') return banner() + blank('error', 'cloud_off', tr('loadError'), '', btn('retry', tr('retry')));
+    return banner() + (S.draft ? editorView() : listView());
   }
   function inner() {
-    if (S.status === 'idle' || S.status === 'loading') return head() + `<div class="rmw-empty" data-sfc-state="loading"><p>${esc(tr('loading'))}</p></div>`;
-    if (S.status === 'forbidden') return head() + `<div class="rmw-empty" data-sfc-state="forbidden"><h3>${esc(tr('forbidden'))}</h3></div>`;
-    if (S.status === 'error' || S.status === 'offline-empty') return head() + banner() + `<div class="rmw-empty" data-sfc-state="error"><h3>${esc(tr('loadError'))}</h3><button type="button" class="sfc-btn" data-sfc="retry">${esc(tr('retry'))}</button></div>`;
-    return head() + banner() + (S.draft ? editorView() : listView());
+    const h = headParts();
+    const facts = h.facts.filter(Boolean);
+    return (frame ? frame(h.actions, facts) : `<div data-zone="head"><p>${facts.map(esc).join(' · ')}</p>${h.actions}</div>`) + zones();
   }
   function paint() {
     style();
@@ -625,13 +659,14 @@
     const root = document.querySelector('[data-sfc-root]');
     if (root) root.innerHTML = inner();
   }
-  function panel() {
+  function panel(head) {
+    frame = typeof head === 'function' ? head : null;
     style();
     if (S.status === 'idle' || (S.merchant && S.merchant !== merchant())) {
       S.status = 'idle'; S.sheets = []; S.draft = null; S.openId = null; S.pendingSave = false;
       setTimeout(load, 0);
     }
-    return `<div class="rmw-analysis-panel"><section class="mi-section sfc" data-sfc-root>${inner()}</section></div>`;
+    return `<div class="sfc" data-sfc-root>${inner()}</div>`;
   }
 
   /* Pendant la saisie, seuls le coût de la ligne et le résumé se redessinent :
@@ -740,74 +775,62 @@
     const s = document.createElement('style');
     s.id = 'sfc-css';
     s.textContent = `
-.sfc-head{margin-bottom:14px}
-.sfc-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
-.sfc-btn{font:inherit;font-size:13px;padding:8px 13px;border-radius:999px;border:1px solid var(--n-200);background:var(--surface);color:var(--ink);cursor:pointer;transition:background-color .17s,border-color .17s}
-.sfc-btn:hover{border-color:var(--n-400,#9aa29e)}
-.sfc-btn.primary{background:var(--atlas);border-color:var(--atlas);color:var(--paper)}
-.sfc-btn.ghost{background:transparent}
-.sfc-btn[disabled]{opacity:.5;cursor:default}
 .sfc-link{font:inherit;background:none;border:0;padding:0;color:var(--atlas);text-decoration:underline;cursor:pointer}
-.sfc-h3{font-size:14px;font-weight:600;margin:18px 0 6px}
-.sfc-note{margin:10px 0;padding:10px 13px;border-radius:11px;border:1px solid var(--n-200);background:var(--paper-soft);font-size:13px}
-.sfc-note.warn{border-color:color-mix(in srgb,var(--atlas) 35%,var(--n-200))}
-.sfc-note.ok{border-color:var(--atlas)}
-.sfc-unknown{color:var(--n-500)}
-.sfc-hint{display:block;margin-top:4px;color:var(--n-500);font-size:12px}
-.sfc-st{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;border:1px solid var(--n-200);background:var(--paper-soft)}
-.sfc-st.ok{border-color:var(--atlas);color:var(--atlas)}
-.sfc-st.incomplete,.sfc-st.stale{color:var(--n-600)}
-.sfc-table td small,.sfc-lines td small{display:block;margin-top:3px;color:var(--n-500);font-size:11px}
-.sfc-table td:last-child{text-align:end;white-space:nowrap}
-.sfc-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.sfc-form label{display:grid;gap:5px;font-size:12px;color:var(--n-600)}
+.sfc-unknown{color:var(--n-500);font-weight:400}
+.kpg .sfc .st-foot.warn{color:var(--warning)}
+[data-sfc-unkept]:empty{display:none}
+.sfc-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.sfc-form label{display:grid;align-content:start;gap:6px;font-size:13px;color:var(--n-600)}
 .sfc-form label.wide{grid-column:1/-1}
-.sfc-form label.check{display:flex;align-items:center;gap:8px;align-self:end}
-.sfc input,.sfc select{font:inherit;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--n-200);border-radius:9px;padding:7px 9px;min-width:0;width:100%;box-sizing:border-box}
-.sfc input[type=checkbox]{width:auto}
+.sfc-form label.check{display:flex;align-items:center;gap:8px;align-self:end;min-height:44px;font-size:14px;color:var(--ink)}
+.sfc-form small{font-size:13px;color:var(--n-500)}
+.sfc input,.sfc select{font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--n-200);border-radius:12px;height:44px;padding:0 12px;min-width:0;width:100%;box-sizing:border-box}
+.sfc-lines :is(input,select,.kiwi-select-btn){height:40px;border-radius:10px}
+.sfc :is(input,select):focus-visible{outline:2px solid var(--atlas);outline-offset:1px}
+.sfc input[type=checkbox]{width:18px;height:18px;accent-color:var(--atlas)}
 .sfc input:disabled,.sfc select:disabled{opacity:.7}
 .sfc-lines td{vertical-align:top}
 /* Le select natif caché est en position absolue : sans bloc conteneur ici il
    échappe au défilement du tableau et élargit toute la page sur tablette. */
-.sfc .mi-list-wrap{position:relative}
-.sfc-lines{min-width:1120px}
-.sfc-lines td:nth-child(1){min-width:150px}
-.sfc-lines td:nth-child(2){min-width:104px;white-space:nowrap}
-.sfc-lines td:nth-child(3){min-width:130px}
-.sfc-lines td:nth-child(6),.sfc-lines td:nth-child(8){min-width:96px}
-.sfc-lines td:nth-child(10){min-width:140px}
+.sfc .st-clip{position:relative}
+.sfc-lines{min-width:1040px}
+.kpg .sfc-lines :is(th,td){padding-inline:5px}
+.sfc-lines td:nth-child(1){width:100%;min-width:110px}
+.sfc-lines td:nth-child(2){min-width:84px;white-space:nowrap}
+.sfc-lines td:nth-child(3){min-width:118px}
+.sfc-lines td:nth-child(4){min-width:78px}
+.sfc-lines td:nth-child(5),.sfc-lines td:nth-child(7),.sfc-lines td:nth-child(9){min-width:62px}
+.sfc-lines td:nth-child(6),.sfc-lines td:nth-child(8){min-width:80px}
+.sfc-lines td:nth-child(10){min-width:138px}
 .sfc-lines .kiwi-select{min-width:100%}
-.sfc-lines td:nth-child(n+4):nth-child(-n+9) input{max-width:110px}
-.sfc-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 8px}
-.sfc-summary>div{display:grid;gap:6px;padding:14px 15px;background:var(--surface);border:1px solid var(--n-200);border-radius:13px}
-.sfc-summary>div.hl{border-color:var(--atlas)}
-.sfc-summary span{font:10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--n-500)}
-.sfc-summary b{font-size:19px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.sfc-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.sfc-history{margin-top:16px;padding:14px;border:1px solid var(--n-200);border-radius:13px;background:var(--paper-soft)}
-.sfc-history-h,.sfc-hrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0}
-.sfc-hrow{border-top:1px solid var(--n-200);font-size:13px}
-.sfc-snapshot{margin-top:12px}
-@media (max-width:900px){.sfc-summary{grid-template-columns:1fr 1fr}.sfc-form{grid-template-columns:1fr 1fr}}
+.sfc-lines .kiwi-select-trigger{min-height:40px;padding:0 6px 0 10px;grid-template-columns:minmax(0,1fr) 18px;gap:4px;border-radius:10px}
+.sfc-lines input{padding:0 8px}
+.sfc-summary{display:grid;grid-template-columns:1fr 1fr;column-gap:40px}
+.sfc-summary>div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--n-100);font-size:14px}
+.sfc-summary>div>span{color:var(--n-600)}
+.sfc-summary b{font-weight:500;font-variant-numeric:tabular-nums;text-align:end}
+.sfc-summary>div.hl>span{color:var(--ink)}
+.sfc-summary>div.hl b{font-size:16px;font-weight:600}
+.sfc-snapshot{margin-top:16px;padding-top:16px;border-top:1px solid var(--n-200)}
+@media (max-width:900px){.sfc-form{grid-template-columns:1fr 1fr}}
 /* Tablette (721 à 900 px) : la saisie des lignes passe en fiches de trois colonnes au lieu d'un tableau de 1 120 px à faire défiler. */
 @media (max-width:900px){
 .sfc-lines thead{display:none}
 .sfc-lines,.sfc-lines tbody{display:block}
 .sfc-lines tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;padding:12px 0;border-bottom:1px solid var(--n-200)}
-.sfc-lines td{display:block;padding:0}
+.kpg .sfc-lines td{display:block;padding:0;border:0}
+.sfc-lines tr:last-child{border-bottom:0;padding-bottom:0}
 .sfc-lines td:first-child{grid-column:1/-1}
 .sfc-lines td:nth-child(2)::before{content:var(--l2)}.sfc-lines td:nth-child(3)::before{content:var(--l3)}.sfc-lines td:nth-child(4)::before{content:var(--l4)}.sfc-lines td:nth-child(5)::before{content:var(--l5)}.sfc-lines td:nth-child(6)::before{content:var(--l6)}.sfc-lines td:nth-child(7)::before{content:var(--l7)}.sfc-lines td:nth-child(8)::before{content:var(--l8)}.sfc-lines td:nth-child(9)::before{content:var(--l9)}.sfc-lines td:nth-child(10)::before{content:var(--l10)}
-.sfc-lines td::before{display:block;font:10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--n-500);margin-bottom:3px}
+.sfc-lines td::before{display:block;margin-bottom:4px;font-size:13px;color:var(--n-500)}
+.sfc-lines td.st-acts::before{content:none}
+.sfc-lines tr{position:relative}
+.kpg .sfc-lines td:first-child{padding-inline-end:46px}
+.kpg .sfc-lines td.st-acts{position:absolute;inset-inline-end:0;top:14px}
 .sfc-lines td:nth-child(n+4):nth-child(-n+9) input{max-width:none}
 .sfc-lines{min-width:0}.sfc-lines td{min-width:0!important}}
-@media (max-width:720px){.sfc-form{grid-template-columns:1fr}
-.sfc-lines tr{grid-template-columns:1fr 1fr}
-.sfc-table thead{display:none}
-.sfc-table,.sfc-table tbody{display:block}
-.sfc-table tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;padding:12px 0;border-bottom:1px solid var(--n-200)}
-.sfc-table td{display:block;padding:0}
-.sfc-table td:first-child{grid-column:1/-1}
-.sfc-table td:last-child{text-align:start}}
+@media (max-width:720px){.sfc-form,.sfc-summary{grid-template-columns:1fr}
+.sfc-lines tr{grid-template-columns:1fr 1fr}}
 `;
     document.head.appendChild(s);
   }

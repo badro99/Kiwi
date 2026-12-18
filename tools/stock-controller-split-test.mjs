@@ -6,11 +6,13 @@ import vm from 'node:vm';
 import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
-import source from './stock-controller-test-source.cjs';
+import liveSource from './stock-controller-test-source.cjs';
+import template from './since-template.cjs';
 import dashboardDependencies from './dashboard-dependencies.cjs';
 const require = createRequire(import.meta.url);
 const ts = require('../app/node_modules/typescript');
 const read = f => fs.readFileSync(f, 'utf8');
+const source = file => liveSource(file, undefined, true);   // the page-template hunks put back first
 const map = JSON.parse(read('tools/fixtures/stock-controller/split.json'));
 const hash = s => createHash('sha256').update(s).digest('hex');
 for (const [file, fixture] of Object.entries(map.files)) {
@@ -21,7 +23,8 @@ for (const [file, fixture] of Object.entries(map.files)) {
 const platform = new Set(['window', 'document', 'localStorage', 'console', 'Date', 'Math', 'Object', 'Array', 'String', 'Number', 'Set', 'Map', 'JSON', 'Promise', 'Error', 'Uint8Array', 'TextEncoder', 'fetch', 'AbortController', 'setTimeout', 'clearTimeout', 'encodeURIComponent', 'requestAnimationFrame', 'Boolean', 'CustomEvent']);
 for (const part of map.parts) {
   const text = read(part.file);
-  assert.ok(text.startsWith(part.prefix) && text.endsWith(part.suffix), part.file + ': explicit wrapper');
+  const before = template.undo(part.file, text);
+  assert.ok(before.startsWith(part.prefix) && before.endsWith(part.suffix), part.file + ': explicit wrapper');
   const globals = [...new Set([...text.matchAll(/window\.([\w$]+)/g)].map(m => m[1]))].sort();
   assert.deepEqual(globals, part.globals, part.file + ': declared window services only');
   assert.ok(!/window\s*\[|globalThis|\beval\s*\(|\bFunction\s*\(/.test(text), 'no indirect access to sibling state');

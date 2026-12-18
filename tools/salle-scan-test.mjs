@@ -96,7 +96,8 @@ ok(!/pdsSave|kiwiPlanDeSalle|localStorage\.setItem/.test(scan), 'salle-scan.js n
 ok(/onFacts/.test(scan) && /callApi\('\/api\/ai\/salle-import'/.test(scan), 'salle-scan.js remet les faits à onFacts et n\'appelle que sa route');
 
 // ── 4. Câblage — boutons, case, mix, i18n ×3, estampilles accordées ──────────
-ok((pro.match(/data-pds-action="scan-salle"/g) || []).length === 2, 'deux boutons « Scanner ma salle » : écran vide + rail latéral');
+ok((pro.match(/data-pds-action="scan-salle"/g) || []).length === 1 && (pro.match(/act\('scan-salle', T\.scanSalle\)/g) || []).length === 1
+  && /const act = \(id, label, cls\) => `[^`]*data-pds-action="\$\{id\}"/.test(pro), 'deux boutons « Scanner ma salle » : écran vide + « Plus d\'actions » de l\'en-tête');
 ok(/case 'scan-salle':/.test(pro) && /window\.KiwiSalleScan/.test(pro), 'pdsHandleAction porte le case scan-salle branché sur KiwiSalleScan');
 ok(/A\.mix && A\.mix\.length\) \? A\.mix :/.test(pro), 'build() du magicien : le mix scanné gagne sur le mix par défaut du venue');
 ok((pro.match(/scanSalle:/g) || []).length === 3 && (pro.match(/scanUnavailable:/g) || []).length === 3, 'les libellés du scan existent en fr, en et ar');

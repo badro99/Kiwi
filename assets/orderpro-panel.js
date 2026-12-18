@@ -28,6 +28,12 @@
   function merchant() { try { return (window.KiwiOrderPro && KiwiOrderPro.merchant()) || ''; } catch (_) { return ''; } }
   function vertical() { try { return (window.KiwiOrderPro && KiwiOrderPro.type()) || 'restaurant'; } catch (_) { return 'restaurant'; } }
 
+  /* Dans la page Menu, le panneau suit le gabarit (cartes, boutons .sm, rien de plein) ;
+   * dans son tiroir il garde son dessin. */
+  var inPage = false;
+  function btn(main) { return inPage ? 'kb sm' : (main ? 'kb atlas' : 'kb ghost'); }
+  function box(title, html) { return inPage ? '<section class="kpg-card">' + (title ? '<div class="kpg-card-head"><h2>' + title + '</h2></div>' : '') + html + '</section>' : html; }
+
   function enabled() {
     // Same rule as the server (functions/api/catalog.js): a PUBLIC surface is
     // never on by default — the operator has to have switched it on.
@@ -184,20 +190,20 @@
       // happens automatically on every edit, but it is invisible — so show its
       // state and give a way to force it, rather than leaving a merchant staring
       // at "carte pas encore publiée" with nothing to press.
-      '<div class="opp-pub">' +
+      box('', '<div class="opp-pub">' +
         '<div class="opp-pub-row">' +
           '<div><b>Ce que voient vos clients</b><span data-opp-pub-state>Vérification…</span></div>' +
-          '<button class="kb atlas" type="button" data-opp-publish>Publier maintenant</button>' +
+          '<button class="' + btn(1) + '" type="button" data-opp-publish>Publier maintenant</button>' +
         '</div>' +
       '</div>' +
       (isBoutique ? '' :
         '<div class="opp-pub">' +
           '<div class="opp-pub-row">' +
             '<div><b>Page client</b><span>Wi-Fi, avis, jeux et classement, Ramadan, écran de la salle.</span></div>' +
-            '<button class="kb ghost" type="button" data-action="orderpro-guestpage">Régler</button>' +
+            '<button class="' + btn() + '" type="button" data-action="orderpro-guestpage">Régler</button>' +
           '</div>' +
-        '</div>') +
-      '<div class="opp-intro">' +
+        '</div>')) +
+      box(isBoutique ? 'Tag de la boutique' : 'Tags des tables', '<div class="opp-intro">' +
         '<p>Un seul lien par tag. Le tag connaît votre établissement : un client chez vous ne peut pas commander ailleurs.</p>' +
         (nfcSupported
           ? '<p class="opp-ok">Ce téléphone peut écrire les tags directement. Achetez des stickers NTAG213, puis « Écrire le tag ».</p>'
@@ -207,7 +213,7 @@
       (isBoutique || !planTables ? '' : PLAN_NOTE) +
       '<div class="opp-rows">' + rows.join('') + '</div>' +
       (isBoutique || planTables ? '' :
-        '<div class="opp-more"><button class="kb ghost" type="button" data-opp-more>Afficher plus de tables</button></div>');
+        '<div class="opp-more"><button class="' + btn() + '" type="button" data-opp-more>Afficher plus de tables</button></div>'));
   }
 
   function row(title, desc, url, cls) {
@@ -216,8 +222,8 @@
         '<div class="opp-rmeta"><b>' + esc(title) + '</b><span>' + esc(desc) + '</span>' +
           '<code>' + esc(url) + '</code></div>' +
         '<div class="opp-racts">' +
-          (nfcSupported ? '<button class="kb atlas" type="button" data-opp-write="' + esc(url) + '">Écrire le tag</button>' : '') +
-          '<button class="kb ghost" type="button" data-opp-copy="' + esc(url) + '">Copier le lien</button>' +
+          (nfcSupported ? '<button class="' + btn(1) + '" type="button" data-opp-write="' + esc(url) + '">Écrire le tag</button>' : '') +
+          '<button class="' + btn() + '" type="button" data-opp-copy="' + esc(url) + '">Copier le lien</button>' +
         '</div>' +
       '</div>';
   }
@@ -259,6 +265,14 @@
       '.opp-more{margin-top:12px;text-align:center}',
       '.opp-row.is-blocked{background:var(--paper-soft,#F7F5F0)}',
       '.opp-row.is-blocked .opp-rmeta b{color:var(--n-600,#4a544d)}',
+      '.kpg .opp-pub{margin:0;padding:12px 0;border:0;border-radius:0;background:none}.kpg .opp-pub:first-child{padding-top:0}.kpg .opp-pub:last-child{padding-bottom:0}',
+      '.kpg .opp-pub+.opp-pub{border-top:1px solid var(--n-100)}',
+      '.kpg :is(.opp-pub-row,.opp-racts) .kb{min-height:36px;padding:0 12px}',
+      '.kpg .opp-pub-row>div{min-width:200px}.kpg .opp-pub-row .kb{margin-inline-start:auto}',
+      '.kpg .opp-intro{margin:0}.kpg .opp-intro b{font-weight:600}.kpg .opp-msg{font-size:13px;margin:0 0 8px}',
+      '.kpg .opp-rows{background:none;border:0;border-radius:0;overflow:visible}',
+      '.kpg .opp-row{padding:12px 0}.kpg .opp-row+.opp-row{border-color:var(--n-100)}.kpg .opp-row.is-blocked{background:none}.kpg .opp-rmeta span{font-size:13px}.kpg .opp-rmeta code{font-family:var(--sans)}',
+      '.kpg .opp-more{margin-top:8px;text-align:start}',
       '.opp-plan{margin:0 0 12px;font-size:13px;line-height:1.5;color:var(--n-600,#4a544d)}',
     ].join('');
     document.head.appendChild(s);
@@ -293,6 +307,7 @@
         if (!el.isConnected) return;
         var list = el.querySelector('.opp-rows');
         if (!list) return;
+        inPage = !!(el.closest && el.closest('.kpg'));
         list.innerHTML = tableRows();
         var more = el.querySelector('.opp-more');
         if (more) more.hidden = !!planTables;
@@ -319,6 +334,7 @@
       var c = e.target.closest('[data-opp-copy]');
       if (c) { copy(c.dataset.oppCopy, msg); return; }
       if (e.target.closest('[data-opp-more]')) {
+        inPage = !!(el.closest && el.closest('.kpg'));
         tableCount += 12;
         var rows = el.querySelector('.opp-rows');
         if (rows) {
@@ -334,6 +350,7 @@
   function mount(el) {
     if (!el || !merchant()) return false;
     css();
+    inPage = !!(el.closest && el.closest('.kpg'));
     el.innerHTML = bodyHtml();
     bindPanel(el);
     return true;
@@ -344,6 +361,7 @@
     if (!Kw || !Kw.drawer) return;
     if (!merchant()) return;
     css();
+    inPage = false;
     var d = Kw.drawer({
       title: 'Order Pro · tags NFC',
       subtitle: 'Commande depuis le téléphone du client',

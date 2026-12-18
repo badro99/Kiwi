@@ -26,11 +26,12 @@ handlers['nav-tables'] = () => {
   const dr = window.Kiwi.appPage('tables', {
     title: T.title,
     subtitle: pdsSubtitle(state, T, v),
+    actions: pdsRenderActions(state, T),
     body: `<div class="pds-page" data-pds-body>${pdsRenderBody(state, T)}</div>`,
   });
   if (!dr || !dr.el) return;
   dr.el.classList.add('pds-host');
-  pdsSetSubtitle(dr.el, pdsSubtitle(state, T, v));
+  pdsSetHead(dr.el, pdsSubtitle(state, T, v));
 
   pdsAttach(dr.el, state, T, dr);
 };
@@ -67,11 +68,11 @@ function pdsKpis(state, T) {
   const floorStaff = state.staff.filter(x => x.from === 'team' || !duty);
   const onShift = duty ? state.staff.filter(x => duty[x.id] === 'on-duty').length : null;
   return `
-    <div class="kx-kpi-strip pds-kpis" data-pds-kpis>
+    <div class="kx-kpi-strip" data-zone="figures" data-pds-kpis>
       <div class="kx-kpi"><div class="l">${T.kpiTables}</div><div class="v">${nTables}</div><div class="d">${pdsEsc(T.kpiTablesD(free, nTables))}</div></div>
       ${live
         ? `<div class="kx-kpi"><div class="l">${T.kpiCoversLive}</div><div class="v">${seated}</div><div class="d">${pdsEsc(T.kpiCoversD(capacity))}</div></div>
-           <div class="kx-kpi${asked ? ' warn' : ''}"><div class="l">${T.kpiBills}</div><div class="v">${pdsEsc(T.mad(billCents / 100))}</div><div class="d">${pdsEsc(T.kpiBillsD(asked))}</div></div>`
+           <div class="kx-kpi${asked ? ' warn' : ''}"><div class="l">${T.kpiBills}</div><div class="v">${pdsEsc(T.mad(billCents / 100)).replace(/\s(\S+)$/, ' <span class="u">$1</span>')}</div><div class="d">${pdsEsc(T.kpiBillsD(asked))}</div></div>`
         : `<div class="kx-kpi"><div class="l">${T.kpiCoversPlan}</div><div class="v">${capacity}</div><div class="d">${pdsEsc(T.kpiCoversPlanD(nTables))}</div></div>
            <div class="kx-kpi"><div class="l">${T.kpiZones}</div><div class="v">${state.zones.length}</div><div class="d">${pdsEsc(state.zones.map(pdsZoneName).slice(0, 2).join(' · '))}${state.zones.length > 2 ? ' …' : ''}</div></div>`}
       <div class="kx-kpi"><div class="l">${T.kpiServers}</div><div class="v">${onShift == null ? state.staff.length : onShift}</div><div class="d">${pdsEsc(T.kpiServersD(onShift, onShift == null ? state.staff.length : floorStaff.length))}</div></div>
@@ -83,20 +84,20 @@ function pdsKpis(state, T) {
 const PDS_TILL_FRESH_MS = 90 * 1000;
 function pdsLiveBadge(T) {
   const L = PDS_LIVE;
-  let cls = 'is-demo', txt = pdsIsRealStore() ? T.liveNone : T.liveDemo;
+  let tone = 'neutral', txt = pdsIsRealStore() ? T.liveNone : T.liveDemo;
   /* `live` only means /api/floor/live answered. "Caisse en direct" is a claim
      about the till, so it needs the till's own heartbeat (order_desk, stamped
      by its authenticated queue poll every few seconds). */
   if (L && L.live && !L.stale) {
     const serverNow = (L.at || Date.now()) + (L.skew || 0);
     const seen = Number(L.tillSeen) || 0;
-    if (seen && serverNow - seen < PDS_TILL_FRESH_MS) { cls = 'is-live'; txt = T.liveOn; }
-    else if (seen) { cls = 'is-stale'; txt = T.liveTillAway(pdsClock(seen - (L.skew || 0)).replace('h', ':')); }
-    else { cls = 'is-demo'; txt = T.liveNoTill; }
+    if (seen && serverNow - seen < PDS_TILL_FRESH_MS) { tone = 'good'; txt = T.liveOn; }
+    else if (seen) { tone = 'warn'; txt = T.liveTillAway(pdsClock(seen - (L.skew || 0)).replace('h', ':')); }
+    else txt = T.liveNoTill;
   }
-  else if (L && L.live && L.stale) { cls = 'is-stale'; txt = T.liveStale(pdsClock(L.at).replace('h', ':')); }
-  else if (L && L.reason === 'offline') { cls = 'is-stale'; txt = T.liveOffline; }
-  return `<span class="pds-live-badge ${cls}" data-pds-live-badge><i aria-hidden="true"></i>${pdsEsc(txt)}</span>`;
+  else if (L && L.live && L.stale) { tone = 'warn'; txt = T.liveStale(pdsClock(L.at).replace('h', ':')); }
+  else if (L && L.reason === 'offline') { tone = 'warn'; txt = T.liveOffline; }
+  return `<span class="kpg-badge ${tone}" data-pds-live-badge>${pdsEsc(txt)}</span>`;
 }
 
 function pdsRenderBody() { return tableDrawing().pdsRenderBody.apply(this, arguments); }
@@ -201,34 +202,34 @@ function pdsRenderStage(state, T) {
   const ordered = elsInZone.slice().sort((a, b) => (a.z || 0) - (b.z || 0));
   const noir = pdsNoir();
   return `
-    <div class="pds-stage-grid pds-stage-${state.mode}">
-      <div class="pds-rail" data-pds-rail>
+    <div class="salle-grid" data-mode="${state.mode}">
+      <div class="salle-rail" data-pds-rail>
         ${state.mode === 'layout' ? pdsRenderLayoutRail(state, T) : pdsRenderAssignRail(state, T)}
       </div>
-      <div class="pds-canvas-wrap">
-        <div class="pds-canvas-bar">
+      <div class="salle-plan">
+        <div class="kpg-toolbar salle-bar" data-pds-bar>
           ${pdsRenderHeatSwitch(T)}
-          <div class="pds-bar-tools">
-            <span class="pds-zoom" role="group" aria-label="Zoom">
-              <button class="pds-tool" data-pds-action="zoom-out" title="${pdsEsc(T.zoomOut)}" aria-label="${pdsEsc(T.zoomOut)}">${pdsIcon('remove')}</button>
-              <button class="pds-tool pds-zoom-val" data-pds-action="zoom-fit" title="${pdsEsc(T.zoomFitHint)}">${PDS_ZOOM ? Math.round(PDS_ZOOM * 100) + ' %' : pdsEsc(T.zoomFit)}</button>
-              <button class="pds-tool" data-pds-action="zoom-in" title="${pdsEsc(T.zoomIn)}" aria-label="${pdsEsc(T.zoomIn)}">${pdsIcon('add')}</button>
+          <div class="salle-tools">
+            <span class="salle-tools" role="group" aria-label="Zoom">
+              <button class="kb kb-icon sm" data-pds-action="zoom-out" title="${pdsEsc(T.zoomOut)}" aria-label="${pdsEsc(T.zoomOut)}">${pdsIcon('remove')}</button>
+              <button class="kb sm" data-pds-action="zoom-fit" title="${pdsEsc(T.zoomFitHint)}">${PDS_ZOOM ? Math.round(PDS_ZOOM * 100) + ' %' : pdsEsc(T.zoomFit)}</button>
+              <button class="kb kb-icon sm" data-pds-action="zoom-in" title="${pdsEsc(T.zoomIn)}" aria-label="${pdsEsc(T.zoomIn)}">${pdsIcon('add')}</button>
             </span>
             ${state.mode === 'layout' ? `
-              <button class="pds-tool" data-pds-action="undo" title="${pdsEsc(T.undo)} (⌘Z)" aria-label="${pdsEsc(T.undo)}"${PDS_UNDO.stack.length ? '' : ' disabled'}>${pdsIcon('undo')}</button>
-              <button class="pds-tool" data-pds-action="redo" title="${pdsEsc(T.redo)} (⇧⌘Z)" aria-label="${pdsEsc(T.redo)}"${PDS_UNDO.redo.length ? '' : ' disabled'}>${pdsIcon('redo')}</button>` : ''}
-            <button class="pds-tool pds-tool-view" data-pds-action="toggle-view"
+              <button class="kb kb-icon sm" data-pds-action="undo" title="${pdsEsc(T.undo)} (⌘Z)" aria-label="${pdsEsc(T.undo)}"${PDS_UNDO.stack.length ? '' : ' disabled'}>${pdsIcon('undo')}</button>
+              <button class="kb kb-icon sm" data-pds-action="redo" title="${pdsEsc(T.redo)} (⇧⌘Z)" aria-label="${pdsEsc(T.redo)}"${PDS_UNDO.redo.length ? '' : ' disabled'}>${pdsIcon('redo')}</button>` : ''}
+            <button class="kb kb-icon sm" data-pds-action="toggle-view"
                     title="${pdsEsc(noir ? T.viewJour : T.viewNuit)}" aria-label="${pdsEsc(noir ? T.viewJour : T.viewNuit)}">
               ${pdsIcon(noir ? 'light_mode' : 'dark_mode')}
             </button>
             ${state.mode === 'layout' ? `
-            <label class="pds-snap" title="${pdsEsc(T.snapHint)}">
+            <label class="salle-switch" title="${pdsEsc(T.snapHint)}">
               <input type="checkbox" role="switch" data-pds-snap ${state.snap?'checked':''}/>
               <span>${T.snapOn}</span>
             </label>` : ''}
           </div>
         </div>
-        <div class="pds-plan-canvas${PDS_ZOOM ? ' is-zoomed' : ''}" data-pds-backdrop
+        <div class="pds-plan-canvas${PDS_ZOOM ? ' is-zoomed' : ''}" data-kpg-exempt data-pds-backdrop
              style="${!noir && pdsRoom(zone).backdrop ? `background:${pdsRoom(zone).backdrop};` : ''}">
           <div class="pds-plan-room" data-pds-room style="${pdsRoomSize(P)} aspect-ratio:${P.w} / ${P.h};">
             <div class="pds-plan-label"${zone && zone.color ? ` style="--zone:${pdsEsc(zone.color)};"` : ''}>${pdsEsc(pdsZoneName(zone))}</div>
@@ -255,15 +256,15 @@ function pdsRenderStage(state, T) {
             </div>
           </div>
         </div>
-        <div class="pds-plan-footer">
+        <div class="salle-foot" data-pds-foot>
           ${pdsRenderLegend(state, T)}
-          <span class="pds-plan-meta">
-            <span class="pds-plan-floor-count" data-pds-floor-count>${pdsEsc(pdsFloorCount(tablesInZone, T))}</span>
-            <span class="pds-plan-dims" title="${state.mode === 'layout' ? pdsEsc(T.kbdHint) : ''}">${P.w} × ${P.h} ${T.unitCm}</span>
+          <span class="salle-tools">
+            <span data-pds-floor-count>${pdsEsc(pdsFloorCount(tablesInZone, T))}</span>
+            <span title="${state.mode === 'layout' ? pdsEsc(T.kbdHint) : ''}">${P.w} × ${P.h} ${T.unitCm}</span>
           </span>
         </div>
       </div>
-      <div class="pds-inspector" data-pds-inspector>
+      <div class="salle-side" data-pds-inspector>
         ${pdsRenderInspectorEmpty(state, T)}
       </div>
     </div>
@@ -280,6 +281,10 @@ const PDS_ICONS = {
   redo: 'M396-200q-97 0-166.5-63T160-420q0-94 69.5-157T396-640h252L544-744l56-56 200 200-200 200-56-56 104-104H396q-63 0-109.5 40T240-420q0 60 46.5 100T396-280h284v80H396Z',
   light_mode: 'M565-395q35-35 35-85t-35-85q-35-35-85-35t-85 35q-35 35-35 85t35 85q35 35 85 35t85-35Zm-226.5 56.5Q280-397 280-480t58.5-141.5Q397-680 480-680t141.5 58.5Q680-563 680-480t-58.5 141.5Q563-280 480-280t-141.5-58.5ZM200-440H40v-80h160v80Zm720 0H760v-80h160v80ZM440-760v-160h80v160h-80Zm0 720v-160h80v160h-80ZM256-650l-101-97 57-59 96 100-52 56Zm492 496-97-101 53-55 101 97-57 59Zm-98-550 97-101 59 57-100 96-56-52ZM154-212l101-97 55 53-97 101-59-57Zm326-268Z',
   dark_mode: 'M480-120q-150 0-255-105T120-480q0-150 105-255t255-105q14 0 27.5 1t26.5 3q-41 29-65.5 75.5T444-660q0 90 63 153t153 63q55 0 101-24.5t75-65.5q2 13 3 26.5t1 27.5q0 150-105 255T480-120Zm0-80q88 0 158-48.5T740-375q-20 5-40 8t-40 3q-123 0-209.5-86.5T364-660q0-20 3-40t8-40q-78 32-126.5 102T200-480q0 116 82 198t198 82Zm-10-270Z',
+  close: 'm256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z',
+  groups: 'M0-240v-63q0-43 44-70t116-27q13 0 25 .5t23 2.5q-14 21-21 44t-7 48v65H0Zm240 0v-65q0-32 17.5-58.5T307-410q32-20 76.5-30t96.5-10q53 0 97.5 10t76.5 30q32 20 49 46.5t17 58.5v65H240Zm540 0v-65q0-26-6.5-49T754-397q11-2 22.5-2.5t23.5-.5q72 0 116 26.5t44 70.5v63H780Zm-455-80h311q-10-20-55.5-35T480-370q-55 0-100.5 15T325-320ZM160-440q-33 0-56.5-23.5T80-520q0-34 23.5-57t56.5-23q34 0 57 23t23 57q0 33-23 56.5T160-440Zm640 0q-33 0-56.5-23.5T720-520q0-34 23.5-57t56.5-23q34 0 57 23t23 57q0 33-23 56.5T800-440Zm-320-40q-50 0-85-35t-35-85q0-51 35-85.5t85-34.5q51 0 85.5 34.5T600-600q0 50-34.5 85T480-480Zm0-80q17 0 28.5-11.5T520-600q0-17-11.5-28.5T480-640q-17 0-28.5 11.5T440-600q0 17 11.5 28.5T480-560Zm1 240Zm-1-280Z',
+  table_restaurant: 'M173-600h614l-34-120H208l-35 120Zm307-60Zm192 140H289l-11 80h404l-10-80ZM160-160l49-360h-89q-20 0-31.5-16T82-571l57-200q4-13 14-21t24-8h606q14 0 24 8t14 21l57 200q5 19-6.5 35T840-520h-88l48 360h-80l-27-200H267l-27 200h-80Z',
+  expand_more: 'M480-345 240-585l56-56 184 184 184-184 56 56-240 240Z',
   chevron_left: 'M560-240 320-480l240-240 56 56-184 184 184 184-56 56Z',
   chevron_right: 'M504-480 320-664l56-56 240 240-240 240-56-56 184-184Z',
   print: 'M640-640v-120H320v120h-80v-200h480v200h-80Zm-480 80h640-640Zm560 100q17 0 28.5-11.5T760-500q0-17-11.5-28.5T720-540q-17 0-28.5 11.5T680-500q0 17 11.5 28.5T720-460Zm-80 260v-160H320v160h320Zm80 80H240v-160H80v-240q0-51 35-85.5t85-34.5h560q51 0 85.5 34.5T880-520v240H720v160Zm80-240v-160q0-17-11.5-28.5T760-560H200q-17 0-28.5 11.5T160-520v160h80v-80h480v80h80Z',
@@ -308,19 +313,19 @@ function pdsRenderLegend(state, T) {
      on n'affiche que les statuts qui existent dans cette salle, plus les
      trois de base. */
   const shown = PDS_LEGEND.filter(st => counts[st] || ['free', 'occupied', 'reserved'].includes(st) || (live && st === 'bill'));
-  return `<div class="pds-legend" role="group" aria-label="${pdsEsc(T.legendTitle)}">
+  return `<div class="kpg-chips" data-pds-legend role="group" aria-label="${pdsEsc(T.legendTitle)}">
     ${shown.map(st => `
-      <button type="button" class="pds-legend-item${PDS_FILTER.has(st) ? ' on' : ''}" data-pds-filter="${st}" aria-pressed="${PDS_FILTER.has(st)}">
+      <button type="button" class="salle-chip" data-pds-filter="${st}" aria-pressed="${PDS_FILTER.has(st)}">
         <span class="pds-legend-swatch pds-sw-${st}"></span>${pdsEsc(pdsStatusLabel(st, T))}<b>${counts[st] || 0}</b>
       </button>`).join('')}
-    ${PDS_FILTER.size ? `<button type="button" class="pds-legend-clear" data-pds-filter="">${pdsEsc(T.filterAll)}</button>` : ''}
+    ${PDS_FILTER.size ? `<button type="button" class="salle-chip" data-pds-filter="">${pdsEsc(T.filterAll)}</button>` : ''}
   </div>`;
 }
 
 function pdsRenderHeatSwitch(T) {
   const live = !!(PDS_LIVE && PDS_LIVE.live);
-  const opt = (k, l) => `<button type="button" class="pds-heat-opt${PDS_HEAT === k ? ' on' : ''}" data-pds-heat="${k}"${!live && k !== 'status' ? ` disabled title="${pdsEsc(T.heatNeedsLive)}"` : ''}>${pdsEsc(l)}</button>`;
-  return `<span class="pds-heat" role="group" aria-label="${pdsEsc(T.heatLabel)}">${opt('status', T.heatStatus)}${opt('revenue', T.heatRevenue)}${opt('turns', T.heatTurns)}</span>`;
+  const opt = (k, l) => `<button type="button" data-kpg-item class="${PDS_HEAT === k ? 'on' : ''}" aria-pressed="${PDS_HEAT === k}" data-pds-heat="${k}"${!live && k !== 'status' ? ` disabled title="${pdsEsc(T.heatNeedsLive)}"` : ''}>${pdsEsc(l)}</button>`;
+  return `<span data-kpg-lens data-pds-heats role="group" aria-label="${pdsEsc(T.heatLabel)}">${opt('status', T.heatStatus)}${opt('revenue', T.heatRevenue)}${opt('turns', T.heatTurns)}</span>`;
 }
 
 /* Merchant-authored strings (zone names, fixture labels) reach innerHTML, so

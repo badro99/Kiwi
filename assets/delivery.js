@@ -505,11 +505,15 @@
     if (!K || (!host && !K.modal)) return;
     const d = doc();
     const plats = platforms(d);
+    /* Dans la page Menu : les cartes du gabarit, boutons .sm, « Enregistrer » dans le pied
+       (docs/specs/page-template.md). Sur la caisse, la fenêtre garde son dessin. */
+    const ghost = host ? 'kb sm' : 'kb ghost';
+    const sec = (title, html) => (host ? `<section class="kpg-card"><div class="kpg-card-head"><h2>${esc(title)}</h2></div>${html}</section>` : `<div class="kdl-h">${esc(title)}</div>${html}`);
     const rowFor = (p) => {
       const c = commissionOf(p.id);
       return `<div class="kdl-card${p.on ? ' is-on' : ''}" data-pid="${p.id}">
         <div class="kdl-head">${logoHTML(p.id, 36)}<b>${esc(p.name)}</b>
-          ${p.preset ? '' : `<button type="button" class="kdl-link" data-kdl-del>${esc(tr(S.remove))}</button>`}
+          ${p.preset ? '' : `<button type="button" class="${host ? 'kb sm' : 'kdl-link'}" data-kdl-del>${esc(tr(S.remove))}</button>`}
           <button type="button" class="kdl-sw${p.on ? ' on' : ''}" role="switch" aria-checked="${p.on}" aria-label="${esc(p.name)}" data-kdl-on></button></div>
         <div class="kdl-body">
           <div class="kdl-grid">
@@ -521,7 +525,7 @@
           <label class="kdl-check"><input type="checkbox" data-kdl-cash${(d.platforms[p.id] || {}).cash ? ' checked' : ''}><span>${esc(tr(SP.cash))}</span></label>
           <div class="kf-help kdl-gap">${esc(tr(SP.cashP).split('{n}').join(p.name))}</div>
           <label class="kf-label">${esc(tr(S.fillLbl))}</label>
-          <div class="kdl-fill"><span class="kdl-pct"><input class="kf-input" type="number" inputmode="decimal" step="1" data-kdl-pct placeholder="25" aria-label="${esc(tr(S.fillLbl))}"><span class="kdl-pct-u">%</span></span><button type="button" class="kb ghost" data-kdl-fill>${esc(tr(S.fill))}</button></div>
+          <div class="kdl-fill"><span class="kdl-pct"><input class="kf-input" type="number" inputmode="decimal" step="1" data-kdl-pct placeholder="25" aria-label="${esc(tr(S.fillLbl))}"><span class="kdl-pct-u">%</span></span><button type="button" class="${ghost}" data-kdl-fill>${esc(tr(S.fill))}</button></div>
           <div class="kf-help">${esc(tr(S.fillP))}</div>
         </div>
       </div>`;
@@ -548,33 +552,31 @@
     const groups = optGroups().filter((g) => g && Array.isArray(g.choices) && g.choices.length);
     const fCount = formulas.reduce((n, f) => n + f.formula.slots.reduce((m, sl) => m + ((sl && sl.choices) || []).filter((c) => nameOf.has(String(c.itemId))).length, 0), 0);
     const oCount = groups.reduce((n, g) => n + g.choices.length, 0);
-    const pane = (key, label, n, on) => `<button type="button" class="kdl-seg-b${on ? ' on' : ''}" role="tab" aria-selected="${on}" data-kdl-pane="${key}">${esc(label)}<span>${n}</span></button>`;
+    const pane = (key, label, n, on) => `<button type="button" ${host ? 'data-kpg-item ' : ''}class="${host ? '' : 'kdl-seg-b'}${on ? ' on' : ''}" role="tab" aria-selected="${on}" data-kdl-pane="${key}">${esc(label)}<span>${n}</span></button>`;
     const body = `<div class="kdl-set">
-        <div class="kdl-h">${esc(tr(S.platforms))}</div>
-        <div class="kdl-list" data-kdl-list>${shown.map(rowFor).join('')}</div>
-        <div class="kdl-add"><input class="kf-input" type="text" maxlength="30" data-kdl-newname placeholder="${esc(tr(S.otherName))}" aria-label="${esc(tr(S.otherAdd))}"><button type="button" class="kb ghost" data-kdl-add>${esc(tr(S.add))}</button></div>
-        <div class="kdl-err" data-kdl-err hidden></div>
-        <div class="kdl-h">${esc(tr(S.house))}</div>
-        <div class="kdl-card${h.on ? ' is-on' : ''}" data-house>
+        ${sec(tr(S.platforms), `<div class="kdl-list" data-kdl-list>${shown.map(rowFor).join('')}</div>
+        <div class="kdl-add"><input class="kf-input" type="text" maxlength="30" data-kdl-newname placeholder="${esc(tr(S.otherName))}" aria-label="${esc(tr(S.otherAdd))}"><button type="button" class="${ghost}" data-kdl-add>${esc(tr(S.add))}</button></div>
+        <div class="kdl-err" data-kdl-err hidden></div>`)}
+        ${sec(tr(S.house), `<div class="kdl-card${h.on ? ' is-on' : ''}" data-house>
           <div class="kdl-head">${logoHTML(HOUSE, 36)}<b>${esc(tr(S.house))}</b>
             <button type="button" class="kdl-sw${h.on ? ' on' : ''}" role="switch" aria-checked="${h.on}" aria-label="${esc(tr(S.house))}" data-kdl-house></button></div>
           <div class="kdl-body">
             <div class="kdl-grid"><div><label class="kf-label">${esc(tr(S.houseFee))}</label><input class="kf-input" type="number" inputmode="decimal" min="0" step="1" data-kdl-housefee value="${h.fee || ''}" placeholder="20"></div></div>
             <div class="kf-help">${esc(tr(S.houseP))}</div>
           </div>
-        </div>
-        <div class="kdl-h">${esc(tr(S.prices))}</div>
-        <div class="kdl-px">
-          <div class="kdl-seg" role="tablist" aria-label="${esc(tr(S.prices))}">${[['items', S.paneItems, products.length], ['formulas', S.paneFormulas, fCount], ['choices', S.paneChoices, oCount]].map(([k, l, n], i) => pane(k, tr(l), n, !i)).join('')}</div>
+        </div>`)}
+        ${sec(tr(S.prices), `<div class="kdl-px">
+          <div ${host ? 'data-kpg-lens' : 'class="kdl-seg"'} role="tablist" aria-label="${esc(tr(S.prices))}">${[['items', S.paneItems, products.length], ['formulas', S.paneFormulas, fCount], ['choices', S.paneChoices, oCount]].map(([k, l, n], i) => pane(k, tr(l), n, !i)).join('')}</div>
           <div class="kdl-pane" data-kdl-body="items" data-find-scope><p class="kdl-pane-p">${esc(tr(S.productsP))}</p>${products.length ? `<div class="kdl-find-bar" data-find="delivery-prices" data-find-ph="${esc(tr(S.findPh).replace('{n}', products.length))}"></div>` : ''}<div data-kdl-products></div></div>
           <div class="kdl-pane" data-kdl-body="formulas" data-find-scope hidden><p class="kdl-pane-p">${esc(tr(S.formulasP))}</p>${fCount ? `<div class="kdl-find-bar" data-find="delivery-formulas" data-find-ph="${esc(tr(S.findFormulas))}"></div>` : ''}<div data-kdl-formulas></div></div>
           <div class="kdl-pane" data-kdl-body="choices" data-find-scope hidden><p class="kdl-pane-p">${esc(tr(S.choicesP))}</p>${oCount ? `<div class="kdl-find-bar" data-find="delivery-choices" data-find-ph="${esc(tr(S.findChoices))}"></div>` : ''}<div data-kdl-choices></div></div>
-        </div>
+        </div>`)}
       </div>`;
     const saveBtn = `<button class="kb atlas" type="button" data-kdl-save>${esc(tr(S.save))}</button>`;
     let m;
     if (host) {
-      host.innerHTML = `<div class="kdl-inline" data-kdl-inline><div class="kdl-intro"><div class="kdl-title">${esc(tr(S.title))}</div><p class="kdl-lede">${esc(tr(S.lede))}</p></div>${body}<div class="kdl-foot">${saveBtn}</div></div>`;
+      host.innerHTML = `<div class="kdl-inline" data-kdl-inline><div data-zone="content"><p class="st-hint">${esc(tr(S.lede))}</p>${body}</div></div>`;
+      host.firstElementChild.addEventListener('kdl-save', () => commit(true));
       m = { el: host.firstElementChild, close() {} };
     } else {
       m = K.modal({
@@ -773,8 +775,7 @@
     if (document.getElementById('kdl-set-css')) return;
     const s = document.createElement('style');
     s.id = 'kdl-set-css';
-    s.textContent = '.kdl-inline{display:grid;gap:16px;max-width:720px}.kdl-title{font-size:17px;font-weight:600;color:var(--ink)}.kdl-lede{margin:4px 0 0;font-size:14px;line-height:1.5;color:var(--n-600)}'
-      + '.kdl-foot{position:sticky;bottom:0;display:flex;justify-content:flex-end;padding:12px 0;background:var(--paper);border-top:1px solid var(--n-200)}'
+    s.textContent = '.kdl-inline>div{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}'
       + '.kdl-set{display:grid;gap:12px}.kdl-h{font-size:13px;font-weight:600;color:var(--ink);margin-top:10px}'
       + '.kdl-list{display:grid;gap:10px}'
       + '.kdl-card{border:1px solid var(--n-200);border-radius:14px;background:var(--surface);transition:border-color 160ms}'
@@ -823,7 +824,14 @@
       + '.kdl-split{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:12px;font-size:13px}.kdl-split-i{display:inline-flex;align-items:center;gap:6px}.kdl-split-i b{font-weight:600}.kdl-split-i span{font-variant-numeric:tabular-nums;opacity:.8}'
       + '.kdl-check{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:6px;font-size:14px;color:var(--ink);cursor:pointer}.kdl-check input{width:18px;height:18px;margin:0;accent-color:var(--atlas)}.kdl-gap{margin-bottom:6px}'
       + '.kdl-due{display:flex;flex-basis:100%;flex-wrap:wrap;gap:6px 16px;margin-top:6px;font-size:12.5px;color:var(--n-600)}.kdl-due b{font-weight:600;color:var(--ink)}'
-      + '@media (max-width:640px){.kdl-grid{grid-template-columns:1fr}.kdl-pct{flex:1}}';
+      + '@media (max-width:640px){.kdl-grid{grid-template-columns:1fr}.kdl-pct{flex:1}}'
+      + '.kpg .kdl-set{grid-template-columns:minmax(0,1fr);gap:16px}.kpg .kdl-set .kpg-card{margin:0}.kpg .kdl-list{gap:0}'
+      + '.kpg .kdl-card{border:0;border-radius:0;background:none}.kpg .kdl-card+.kdl-card{border-top:1px solid var(--n-100)}.kpg .kdl-head{min-height:60px;padding:0}.kpg .kdl-head>b{font-size:14px}.kpg .kdl-body{padding:0 0 20px;border:0}.kpg .kdl-body .kdl-grid{max-width:640px}'
+      + '.kpg :is(.kf-label,.kf-help){font-size:13px}.kpg .kdl-set .kf-input{height:44px;border-radius:12px;font-size:14px}.kpg .kdl-sw{margin:0}.kpg .kdl-add{max-width:420px;margin-top:12px}'
+      + '.kpg .kdl-px>[data-kpg-lens]{justify-self:start;max-width:100%}.kpg .kdl-px [data-kpg-item] span{font-size:12px;font-variant-numeric:tabular-nums;color:var(--n-500)}'
+      + '.kpg .kdl-rows{border:0;border-radius:0;background:none;overflow:visible}.kpg .kdl-row{padding-inline:0}.kpg .kdl-grp{padding:16px 0 8px;background:none;font-size:13px;letter-spacing:0}.kpg .kdl-none{padding:12px 0;border:0;text-align:start;font-size:14px}'
+      + '.kpg .kdl-money{height:44px;border-radius:12px}.kpg .kdl-money i{font-size:12px}.kpg .kdl-money input{font-weight:500}.kpg .kdl-row-h b{font-weight:500}'
+      + '[data-kdl-open-tab] .kpg-actions>.atlas:not([data-kdl-save]){display:none}';
     document.head.appendChild(s);
   }
 
@@ -849,29 +857,18 @@
       const rs = e.target.closest('.rmw-item-workspace [data-save]');
       if (rs) savePriceRow(rs.closest('.rmw-item-workspace'));
       if (e.target.closest && e.target.closest('[data-kdl-open]')) openSettings();
-      // L'onglet « Livraison » s'ouvre ; tout autre onglet de la carte le referme.
-      if (e.target.closest('[data-kdl-tab]')) { tabOn = true; tabNode = null; tick(); }
-      else leaveTab(e);
+      if (e.target.closest && e.target.closest('.kpg-actions [data-kdl-save]')) { const set = document.querySelector('[data-kdl-inline]'); if (set) set.dispatchEvent(new CustomEvent('kdl-save')); }
+      const tab = e.target.closest('[data-kdl-tab]');
+      if (tab) { tabOn = true; tabNode = null; tick(); }
     }, true);
-    /* La carte change d'onglet au relâcher (interactive.js), avant le clic :
-     * la sortie de « Livraison » écoute les deux. */
-    document.addEventListener('pointerup', (e) => { if (e.button === 0 && e.target.closest) leaveTab(e); }, true);
-    function leaveTab(e) {
-      if (!tabOn || !e.target.closest('[data-action="rmw-tab"],[data-pick]')) return;
+    /* Un onglet de la carte s'ouvre : « Livraison » se referme. La carte ne repeint
+     * pas un HTML identique (KiwiCatalogUI.replace) : on efface sa mémoire. */
+    document.addEventListener('kiwi:menu-tab', () => {
+      if (!tabOn) return;
       tabOn = false; tabNode = null;
-      /* La carte ne repeint pas un HTML identique (KiwiCatalogUI.replace) et
-       * son geste passe avant celui-ci : si le panneau Livraison est encore
-       * là après son tour, on efface la mémoire et on relance l'onglet. */
-      const pick = e.target.closest('[data-tab],[data-pick]');
-      const key = pick && (pick.getAttribute('data-tab') || pick.getAttribute('data-pick'));
-      setTimeout(() => {
-        const r = document.querySelector('[data-menu-root]');
-        const H = window.Kiwi && window.Kiwi.handlers;
-        if (!r || !key || /^(performance|hours)$/.test(key) || !r.querySelector('[data-kdl-inline]') || !H || !H['rmw-tab']) return;
-        r.__catalogHTML = null;
-        H['rmw-tab']({ dataset: { tab: key } });
-      }, 0);
-    }
+      const r = document.querySelector('[data-menu-root]');
+      if (r) r.__catalogHTML = null;
+    });
     let tabOn = false, tabNode = null;
     /* Une mutation de page en appelle cent : un passage par image suffit. */
     let queued = false;
@@ -886,12 +883,11 @@
        * pour chaque restaurant : un vrai role=tab (le rail est un tablist) dont
        * le panneau porte les cartes des plateformes. Le rendu de la carte
        * reconstruit la page à chaque vente : le panneau garde son nœud, donc ce
-       * qui est en cours de saisie. Sur téléphone le rail cède la place au
-       * sélecteur : le bouton d'en-tête prend le relais. */
-      const rail = document.querySelector('[data-menu-root] .mi-filters > .mi-pill-row');
+       * qui est en cours de saisie. */
+      const rail = document.querySelector('[data-menu-root] .rmw-menu-tabs');
       if (rail && !rail.querySelector('[data-kdl-tab]')) {
         const at = rail.querySelector('[data-tab="nfc"]');
-        const b = `<button class="mi-pill" type="button" role="tab" aria-selected="false" tabindex="-1" data-lens-item data-kdl-tab><img class="catalog-icon" draggable="false" src="assets/icons/material/local_shipping.svg" alt="" aria-hidden="true"><span>${esc(tr(S.tab))}</span></button>`;
+        const b = `<button data-kpg-item type="button" role="tab" aria-selected="false" tabindex="-1" data-kdl-tab>${esc(tr(S.tab))}</button>`;
         if (at) at.insertAdjacentHTML('afterend', b); else rail.insertAdjacentHTML('beforeend', b);
       }
       const panel = rail && document.querySelector('[data-menu-root] [data-rmw-panel]');
@@ -899,7 +895,7 @@
         const mine = rail.querySelector('[data-kdl-tab]');
         rail.querySelectorAll('[role="tab"]').forEach((b) => {
           const on = b === mine;
-          if (b.classList.contains('on') !== on) b.classList.toggle('on', on);
+          if (b.classList.contains('on') !== on) { b.classList.toggle('on', on); if (on) { try { b.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (_) { /* vieux navigateur */ } } }
           if (b.getAttribute('aria-selected') !== String(on)) b.setAttribute('aria-selected', String(on));
           if (b.getAttribute('tabindex') !== (on ? '0' : '-1')) b.setAttribute('tabindex', on ? '0' : '-1');
         });
@@ -913,14 +909,12 @@
         const mine = rail.querySelector('[data-kdl-tab].on');
         if (mine) { mine.classList.remove('on'); mine.setAttribute('aria-selected', 'false'); }
       }
-      const scan = document.querySelector('.mi-head-acts [data-action="rmw-menu-scan"]');
-      const acts = scan && scan.parentElement;
-      const head = acts && acts.querySelector('[data-kdl-open]');
-      const railShown = !!(rail && rail.offsetParent);
-      if (acts && !head && !railShown) {
-        acts.insertAdjacentHTML('afterbegin', `<button class="btn-slim" type="button" aria-haspopup="dialog" data-kdl-open data-activation=write>${esc(tr(S.tab))}</button>`);
-      } else if (head && railShown) head.remove();
-      const old = !acts && document.querySelector('.mx-menu-tabs');
+      const menu = document.querySelector('[data-menu-root]');
+      if (menu && menu.hasAttribute('data-kdl-open-tab') !== tabOn) menu.toggleAttribute('data-kdl-open-tab', tabOn);
+      /* « Enregistrer » est l'action pleine de l'onglet, dans l'en-tête comme ailleurs. */
+      const acts = tabOn && menu && menu.querySelector('.kpg-actions');
+      if (acts && !acts.querySelector('[data-kdl-save]')) acts.insertAdjacentHTML('beforeend', `<button class="kb atlas" type="button" data-kdl-save>${esc(tr(S.save))}</button>`);
+      const old = !rail && document.querySelector('.mx-menu-tabs');
       if (old && !old.querySelector('[data-kdl-open]')) {
         old.insertAdjacentHTML('beforeend', `<button class="mx-menu-tab" type="button" aria-haspopup="dialog" data-kdl-open data-activation=write>${logoHTML(HOUSE, 18)}<span>${esc(tr(S.tab))}</span></button>`);
       }

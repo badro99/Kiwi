@@ -36,15 +36,14 @@
     return text;
   }
   const t=(str)=>window.KiwiMenuI18n?window.KiwiMenuI18n.t(str,lang()):str;
-  const icons={caisse:'calculate',menu:'menu',languages:'translate',station:'skillet',book:'menu_book',leaf:'eco',chart:'bar_chart',clock:'schedule',alert:'warning',tag:'sell',promo:'percent',plus:'add',edit:'edit',trash:'delete',archive:'archive',restore:'settings_backup_restore',more:'more_vert',up:'arrow_upward',down:'arrow_downward'};
   const catalogText=(key,fr)=>window.KiwiCatalogUI?.text(key,fr)||fr;
   const catalogLabel=(key,fr)=>window.KiwiCatalogUI?.label(key,fr)||esc(fr);
+  /* Les pièces du gabarit de page, écrites une fois dans assets/catalog-workspace.js. */
+  const K=()=>window.KiwiCatalogUI,plain=(v)=>String(v==null?'':v).replace(/^\+\s*/,'');
   const catalogIcon=(name)=>`<img class="catalog-icon" draggable="false" src="assets/icons/material/${name}.svg" alt="" aria-hidden="true"/>`;
-  const ic=(n)=>`<i data-icon="${icons[n]||icons.menu}" style="width:14px;height:14px" aria-hidden="true"></i>`;
   const pickerSearchIcon='<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z"/></svg>';
   const pickerChevronIcon='<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M480-360 280-560l56-56 144 144 144-144 56 56-200 200Z"/></svg>';
   const toast=(t,d,type='success')=>window.Kiwi?.toast?.(t,{desc:d||'',type});
-  const TAB_ICONS={menu:'restaurant',i18n:'translate',stations:'soup_kitchen',recipes:'menu_book',nutrition:'eco',performance:'bar_chart',hours:'schedule',alerts:'warning',nfc:'nfc',caisse:'point_of_sale',promos:'sell'};
   /* The open tab is the page's own state, never the DOM's: a re-render, a
      store notification or a poller tick repaints the same tab (#0149). It also
      survives leaving the page and a reload within the session. */
@@ -52,40 +51,48 @@
   function tabList(){
     return [['menu',ui('tabMenu')],['i18n',ui('tabI18n')],['stations',ui('tabStations')],['recipes',ui('tabRecipes')],['nutrition',ui('tabNutrition')]].concat(promosOn()?[['promos',ui('tabPromos')]]:[]).concat([['alerts',ui('tabAlerts')],['nfc',ui('tabNfc')]]).concat(caisseOn()?[['caisse',ui('tabCaisse')]]:[]);
   }
-  /* #0149 · Nine tabs do not fit a phone. A sideways strip hides most of them
-     and moves under the thumb, so on a phone one button names the open tab
-     and lists every tab on tap. Wider screens keep the strip. */
-  function tabPicker(){
-    const n=D().items.filter(x=>x.avail===false).length,cur=tabList().find(([id])=>id===tab)||tabList()[0];
-    return `<button type="button" class="rmw-tabpick" data-action="rmw-tab-pick" aria-haspopup="dialog">${catalogIcon(TAB_ICONS[cur[0]])}<span class="rmw-tabpick-label">${esc(cur[1])}</span>${n&&cur[0]!=='alerts'?`<span class="mi-tab-badge" aria-label="${esc(ui('tabAlerts'))}">${n}</span>`:''}${catalogIcon('expand_more')}</button>`;
-  }
-  function openTabPicker(){
-    const n=D().items.filter(x=>x.avail===false).length;
-    const rows=tabList().map(([id,l])=>`<button type="button" class="rmw-tabpick-row${tab===id?' on':''}" data-pick="${id}"${tab===id?' aria-current="page"':''}>${catalogIcon(TAB_ICONS[id])}<span>${esc(l)}</span>${id==='alerts'&&n?`<span class="mi-tab-badge">${n}</span>`:''}${tab===id?catalogIcon('check'):''}</button>`).join('');
-    const m=modal({tag:ui("title"),body:`<div class="rmw-tabpick-list">${rows}</div>`,width:420});
-    if(!m?.el)return;
-    m.el.addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;if(ANALYSIS_TABS[b.dataset.pick]){m.close();openAnalysis(b.dataset.pick);return;}setTab(b.dataset.pick);m.close();render();$('[data-menu-root]')?.scrollIntoView({block:'start'});});
-  }
+  /* #0149 · Nine tabs do not fit a phone: the template's strip stays on one line,
+     scrolls, and render() keeps the open tab in view after every repaint. */
   function tabs(){
     const n=D().items.filter(x=>x.avail===false).length;
-    return [
-      ['menu', ui('tabMenu'), 'menu'],
-      ['i18n', ui('tabI18n'), 'languages'],
-      ['stations', ui('tabStations'), 'station'],
-      ['recipes', ui('tabRecipes'), 'book'],
-      ['nutrition', ui('tabNutrition'), 'leaf'],
-    ].concat(promosOn()?[['promos', ui('tabPromos'), 'promo']]:[]).concat([
-      ['alerts', ui('tabAlerts'), 'alert'],
-      ['nfc', ui('tabNfc'), 'tag']
-    ]).concat(caisseOn()?[['caisse', ui('tabCaisse'), 'caisse']]:[]).map(([id,l,i])=>`<button class="mi-pill${tab===id?' on':''}" data-action="rmw-tab" data-tab="${id}">${ic(i)}<span>${esc(l)}</span>${id==='alerts'&&n?`<span class="mi-tab-badge">${n}</span>`:''}</button>`).join('');
+    return K().lens('rmw-tab','tab',tabList().map(([id,l])=>[id,l,id==='alerts'&&n?`<span class="kpg-badge warn">${n}</span>`:'']),tab,ui('title'),true).replace('class="kpg-tabs"','class="kpg-tabs rmw-menu-tabs"');
   }
+  /* Toutes les vues en une liste, dans « Plus d'actions » : elle lit la rangée d'onglets,
+     donc « Livraison », posée par assets/delivery.js, y est aussi. */
+  function openTabPicker(){
+    const row=[...document.querySelectorAll('[data-menu-root] .rmw-menu-tabs [role="tab"]')];
+    const m=modal({title:ui('title'),width:420,body:`<div class="rmw-views">${row.map((b,i)=>`<button type="button" class="kb" data-pick="${i}"${b.classList.contains('on')?' aria-current="page"':''}><span>${esc(b.firstChild?.textContent||'')}</span>${b.classList.contains('on')?K().ic('check'):''}</button>`).join('')}</div>`});
+    m?.el?.addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;m.close();row[+b.dataset.pick].click();});
+  }
+  /* L'en-tête du gabarit (docs/specs/page-template.md) : une seule action pleine, celle de
+     l'onglet ouvert ; tout le reste est sous « Plus d'actions ». Une carte vide garde la sienne
+     dans son écran vide. */
+  function headActions(){
+    const d=D(),hb=(action,icon,label,o={})=>`<button type="button"${o.free?'':' data-activation=write'} class="kb${o.main?' atlas':''}" data-action="${action}"${o.arg?` data-arg="${o.arg}"`:''}${o.off?' disabled':''}>${K().ic(icon)}${esc(plain(label))}</button>`;
+    const scan=hb('rmw-menu-scan','document_scanner',ui('scanMenu'),{free:1}),more=hb('catalog-grid','edit_note',ui('spreadsheet'),{arg:'menu'})+hb('mx-import','upload',ui('importExcel'));
+    const main={
+      menu:()=>d.items.length?hb('rmw-item-add','add',ui('newItem'),{main:1}):'',
+      stations:()=>hb('rmw-station-add','add',ui('addStation'),{main:1}),
+      recipes:()=>window.KiwiRestaurantRecipes?.preps?hb('rmw-prep-new','add',ui('prepNew'),{main:1}):'',
+      promos:()=>window.KiwiMenuPromosPanel.count?.()?hb('rmw-promo-new','add',window.KiwiMenuPromosPanel.addLabel(),{main:1}).replace('data-action','data-mp-act="new" data-action'):'',
+      caisse:()=>hb('rmw-caisse-save','check',window.KiwiFoodTradeSettings.saveLabel(),{main:1}).replace('data-action','data-fts-save data-action'),
+      i18n:()=>d.items.length||d.cats.length?hb('rmw-i18n-fill','translate',ui('i18nFill'),{main:1,free:1,off:i18nBusy}):'',
+    }[tab]?.()||'';
+    const redo=tab==='i18n'&&main?hb('rmw-i18n-redo','refresh',ui('i18nRedo'),{free:1,off:i18nBusy}):'';
+    const first=tab==='menu'&&!d.items.length?hb('rmw-item-add','add',ui('newItem'))+hb('rmw-group-add','tune',ui('newGroupBtn')):'';
+    const views=`<button class="kb" type="button" data-action="rmw-tab-pick">${K().ic('list')}${esc(ui('allViews'))}</button>`;
+    return tab==='menu'?window.Kiwi.pageMore(first+more+views)+scan+main:window.Kiwi.pageMore(redo+scan+more+views)+main;
+  }
+  /* Un volet rend ses cartes ; celui qui a sa propre barre pose ses zones lui-même. */
+  const zoned=(html)=>/data-zone=|data-rmw-promos/.test(html)?html:`<div data-zone="content">${html}</div>`;
+  function pageHead(facts){return window.Kiwi.pageHead({title:ui('title'),subtitle:facts,actions:headActions()});}
   let readyTimer=0,readyTries=0;
   function show(forceRestaurantRoute=false){
     if(!forceRestaurantRoute&&!isRestaurant())return false;
     window.Kiwi?.pageShell?.('menu');document.body.classList.add('page-menu');$$('.sidebar nav a').forEach(a=>a.classList.toggle('active',a.dataset.nav==='menu'));window.Kiwi?.breadcrumb?.(()=>ui('title'));
     const root=$('[data-menu-root]');if(root)root.hidden=false;
     if(!S()||!isRestaurant()){
-      if(root)root.innerHTML=`<div class="mi-head"><div><div class="mi-title">${esc(ui('title'))}</div><div class="mi-sub">${esc(ui('loading'))}</div></div></div>`;
+      if(root)root.innerHTML=window.Kiwi.pageHead({title:ui('title'),subtitle:ui('loading')});
       clearTimeout(readyTimer);
       if(readyTries++>100){readyTries=0;if(!isRestaurant()&&legacyMenuHandler){legacyMenuHandler();}return true;}
       readyTimer=setTimeout(()=>{if(document.body.classList.contains('page-menu'))show(true);},50);
@@ -103,30 +110,31 @@
     /* A switch or a row button keeps the keyboard focus across the repaint
        its own click caused. */
     const was=document.activeElement,focusKey=was&&root.contains?.(was)&&was.dataset?.rmwCommand?`[data-rmw-command="${was.dataset.rmwCommand}"][data-arg="${String(was.dataset.arg||'').replace(/["\\]/g,'\\$&')}"]`:null;
-    const pillRows = (root.querySelectorAll ? Array.from(root.querySelectorAll('.mi-pill-row')) : []);
+    const pillRows = (root.querySelectorAll ? Array.from(root.querySelectorAll('[data-kpg-lens]')) : []);
     const scrolls = pillRows.map(r => r.scrollLeft || 0);
     const d=D(),v=window.KiwiVenue?.getCurrentVenueData?.()||{};
     root.hidden=false;
     const itemCountStr = d.items.length === 1 ? `1 ${ui('article')}` : `${d.items.length} ${ui('articles')}`;
     const catCountStr = d.cats.length === 1 ? `1 ${ui('section')}` : `${d.cats.length} ${ui('sections')}`;
-    const html=`<div class="mi-head"><div><div class="mi-title">${esc(ui('title'))}</div><div class="mi-sub">${itemCountStr} · ${catCountStr} · ${esc(v.name||'')}</div></div><div class="mi-head-acts"><button class="btn-slim" data-action="rmw-menu-scan">${esc(ui('scanMenu'))}</button><button data-activation=write class="btn-slim" data-action="catalog-grid" data-arg="menu">${esc(ui('spreadsheet'))}</button><button data-activation=write class="btn-slim" data-action="mx-import">${esc(ui('importExcel'))}</button></div></div><div class="mi-filters"><div class="mi-pill-row">${tabs()}</div>${tabPicker()}</div><div class="mi-panel" data-rmw-panel>${panel()}</div>`;
+    const html=`${pageHead([v.name||'',itemCountStr,catCountStr].join(' · '))}${tabs()}<div data-rmw-panel>${zoned(panel())}</div>`;
     if(window.KiwiCatalogUI)window.KiwiCatalogUI.replace(root,html);else root.innerHTML=html;
     /* Fresh nodes: the pre-swap rows captured above are detached by the
        replacement, so re-query after painting. */
-    (root.querySelectorAll ? Array.from(root.querySelectorAll('.mi-pill-row')) : []).forEach((row, i) => {
+    (root.querySelectorAll ? Array.from(root.querySelectorAll('[data-kpg-lens]')) : []).forEach((row, i) => {
       if (scrolls[i]) row.scrollLeft = scrolls[i];
       /* The selected tab stays in view with its outline, even when it lives
          past the right edge. Only scrolls rows that actually overflow. */
       if (row.scrollWidth > row.clientWidth + 1) {
-        const on = row.querySelector('.mi-pill.on');
-        if (on) { try { on.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (_) {} }
+        const on = row.querySelector('.on');
+        const R = row.getBoundingClientRect(), b = on && on.getBoundingClientRect();
+        if (on && (b.left < R.left || b.right > R.right)) { try { on.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (_) {} }
       }
     });
     if(focusKey&&document.activeElement!==root.querySelector(focusKey))root.querySelector(focusKey)?.focus({preventScroll:true});
     stickyTop(root);
     if(tab==='nfc')window.KiwiOrderProPanel?.mount?.($('[data-rmw-nfc]',root));
     if(tab==='caisse')window.KiwiFoodTradeSettings?.mount?.($('[data-rmw-caisse]',root));
-    if(tab==='promos')window.KiwiMenuPromosPanel?.mount?.($('[data-rmw-promos]',root));
+    if(tab==='promos')window.KiwiMenuPromosPanel?.mount?.($('[data-rmw-promos]',root),K());
   }
   /* The bar holding search and "New item" sticks under the dashboard's own
      sticky header, whatever height the skin gives it. */
@@ -151,16 +159,14 @@
   function subChips(){
     if(filter==='all')return '';
     const subs=subsOf(filter),all=D().items.filter(x=>x.catId===filter);
-    const none=all.filter(x=>!x.subId).length;
-    const chip=(id,l,on)=>`<button class="mi-subchip${on?' on':''}" data-action="rmw-sub-filter" data-sub="${id}">${l}</button>`;
-    let h=chip('',ui('allWithCount', { n: all.length }),!subFilter)+subs.map(s=>chip(s.id,`${esc(t(s.name))} · ${all.filter(x=>x.subId===s.id).length}`,subFilter===s.id)).join('');
-    if(subs.length&&none)h+=chip('__none',ui('uncategorizedWithCount', { n: none }),subFilter==='__none');
-    h+=`<button data-activation=write class="mi-subchip add" data-action="rmw-sub-add" data-arg="${filter}">${esc(ui('addSubCat'))}</button>`;
-    if(subFilter&&subFilter!=='__none'&&subs.some(s=>s.id===subFilter)){
-      h+=`<button class="mi-subchip add" data-action="rmw-sub-rename" data-arg="${filter}::${subFilter}">${ic('edit')} ${esc(ui('rename'))}</button><button data-activation=write class="mi-subchip add danger" data-action="rmw-sub-delete" data-arg="${filter}::${subFilter}">${ic('trash')} ${esc(ui('delete'))}</button>`;
-    }
-    return `<div class="mi-subchips">${h}</div>`;
+    const none=all.filter(x=>!x.subId).length,n=(v)=>`<small>${v}</small>`;
+    const items=[['',ui('all'),n(all.length)],...subs.map(s=>[s.id,t(s.name),n(all.filter(x=>x.subId===s.id).length)]),...(subs.length&&none?[['__none',ui('withoutSubcat'),n(none)]]:[])];
+    const open=subFilter&&subFilter!=='__none'&&subs.some(s=>s.id===subFilter)?`${filter}::${subFilter}`:'';
+    return `<div class="rmw-subs">${subs.length?K().lens('rmw-sub-filter','sub',items,subFilter||'',ui('sectionsTitle')):''}${sb('rmw-sub-add','add',ui('addSubCat'),filter)}${open?ib('rmw-sub-rename','edit',ui('rename'),open)+ib('rmw-sub-delete','delete',ui('delete'),open):''}</div>`;
   }
+  /* Petits boutons d'une carte : avec un mot, ou l'icône seule et son nom lu. */
+  const sb=(action,icon,label,arg,attrs='')=>`<button type="button" data-activation=write class="kb sm" data-action="${action}"${arg?` data-arg="${esc(arg)}"`:''}${attrs}>${icon?K().ic(icon):''}${esc(plain(label))}</button>`;
+  const ib=(action,icon,label,arg,attrs='')=>`<button type="button" data-activation=write class="kb kb-icon sm" data-action="${action}" data-arg="${esc(arg)}" aria-label="${esc(label)}" title="${esc(label)}"${attrs}>${K().ic(icon)}</button>`;
   const countLabel=(n)=>`${n} ${n>1?ui('articles'):ui('article')}`;
   /* Menu shell (2026-10-19, #0114 #0149 #0150 #0151). Sections sit on a rail
      beside the dishes (a pill row under 900 px, lensed by liquid-lens.js through
@@ -169,8 +175,6 @@
      many option groups the till will ask for. Search and "New item" ride a bar
      that stays on screen while the list scrolls. The editors behind a row
      (openItem, openGroup, the actions sheet) are the ones of 12 October. */
-  const MSVG={add:'M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z',tune:'M440-120v-240h80v80h320v80H520v80h-80Zm-320-80v-80h240v80H120Zm160-160v-80H120v-80h160v-80h80v240h-80Zm160-80v-80h400v80H440Zm160-160v-240h80v80h160v80H680v80h-80Zm-480-80v-80h400v80H120Z'};
-  const msvg=(n)=>`<svg class="rmw-msvg" viewBox="0 -960 960 960" aria-hidden="true"><path d="${MSVG[n]}"/></svg>`;
   function rowsHtml(list){
     const flat=()=>`<div class="rmw-rows">${list.map(row).join('')}</div>`;
     if(query.trim()||subFilter)return flat();
@@ -182,7 +186,7 @@
       const loose=list.filter(x=>!known.has(x.catId));
       if(loose.length)groups.push({id:'',label:ui('withoutSubcat'),items:loose});
       if(groups.length<2)return flat();
-      return groups.map(g=>`<div class="rmw-sec">${g.id?`<button type="button" class="rmw-sec-head" data-action="rmw-cat-filter" data-cat="${esc(g.id)}">`:'<div class="rmw-sec-head">'}<span>${esc(g.label)}</span><small>${countLabel(g.items.length)}</small>${g.id?`${catalogIcon('chevron_right')}</button>`:'</div>'}<div class="rmw-rows">${g.items.map(row).join('')}</div></div>`).join('');
+      return groups.map(g=>`<div class="rmw-sec">${g.id?`<button type="button" data-kpg-row class="rmw-sec-head" data-action="rmw-cat-filter" data-cat="${esc(g.id)}">`:'<div data-kpg-row class="rmw-sec-head">'}<span>${esc(g.label)}</span><small>${countLabel(g.items.length)}</small>${g.id?`${K().ic('chevron_right')}</button>`:'</div>'}<div class="rmw-rows">${g.items.map(row).join('')}</div></div>`).join('');
     }
     const subs=subsOf(filter);
     if(!subs.length)return flat();
@@ -190,12 +194,12 @@
     const rest=list.filter(x=>!x.subId||!subs.some(s=>s.id===x.subId));
     if(rest.length)groups.push({id:'__none',label:ui('withoutSubcat'),items:rest,muted:true});
     if(groups.length<2)return flat();
-    return groups.map(g=>`<div class="rmw-sec rmw-sec-sub"><button type="button" class="rmw-sec-head${g.muted?' muted':''}" data-action="rmw-sub-filter" data-sub="${esc(g.id)}"><span>${esc(g.label)}</span><small>${countLabel(g.items.length)}</small>${catalogIcon('chevron_right')}</button><div class="rmw-rows">${g.items.map(row).join('')}</div></div>`).join('');
+    return groups.map(g=>`<div class="rmw-sec rmw-sec-sub"><button type="button" data-kpg-row class="rmw-sec-head${g.muted?' muted':''}" data-action="rmw-sub-filter" data-sub="${esc(g.id)}"><span>${esc(g.label)}</span><small>${countLabel(g.items.length)}</small>${K().ic('chevron_right')}</button><div class="rmw-rows">${g.items.map(row).join('')}</div></div>`).join('');
   }
   function row(x){
     const name=t(x.name),off=x.avail===false,n=(x.opts||[]).length,meta=[];
     /* L'état se lit d'abord, en pastille, avant la description (9 nov. 2026). */
-    const state=x.archived?`<b class="rmw-row-state is-archived">${esc(ui('archived'))}</b>`:off?`<b class="rmw-row-state">${esc(ui('unavailableBadge'))}</b>`:'';
+    const state=x.archived?K().badge('neutral',ui('archived')):off?K().badge('warn',ui('unavailableBadge')):'';
     if(x.desc)meta.push(esc(t(x.desc)));
     if(x.formula)meta.push(`${esc(ui('formula'))} · ${esc(ui('stepCount',{n:(x.formula.slots||[]).length}))}`);
     if(x.formulaOnly)meta.push(esc(ui('formulaOnlyBadge')));
@@ -203,44 +207,45 @@
     const thumb=x.photo?`<img class="rmw-row-thumb" src="${esc(x.photo)}" alt="" loading="lazy"/>`:'';
     const mods=esc(ui('optGroupCount',{n}));
     return `<div class="rmw-row${off&&!x.archived?' rmw-off':''}${x.archived?' rmw-archived':''}" data-rmw-row="${esc(x.id)}">
-      <button data-activation=write type="button" class="rmw-row-main" data-rmw-command="edit" data-arg="${esc(x.id)}" aria-label="${esc(ui('editItemTitle',{name}))}">${thumb}<span class="rmw-row-text"><span class="rmw-row-name">${esc(name)}</span>${state||meta.length?`<span class="catalog-item-meta">${state}${meta.join(' · ')}</span>`:''}</span></button>
+      <button data-activation=write type="button" data-kpg-row class="rmw-row-main" data-rmw-command="edit" data-arg="${esc(x.id)}" aria-label="${esc(ui('editItemTitle',{name}))}">${thumb}<span class="rmw-row-text"><span class="rmw-row-name">${esc(name)}</span>${state||meta.length?`<span class="rmw-row-meta">${state}<span>${meta.join(' · ')}</span></span>`:''}</span></button>
       <span class="rmw-row-price">${cash(x.price)}</span>
-      <span class="rmw-row-mods${n?'':' none'}" title="${mods}">${msvg('tune')}<b aria-hidden="true">${n}</b><span class="rmw-sr">${mods}</span></span>
-      ${x.archived?`<button type="button" class="rmw-restore" data-rmw-command="restore" data-arg="${esc(x.id)}" aria-label="${esc(ui('restore'))}: ${esc(name)}" title="${esc(ui('restore'))}"><span class="rmw-ico" style="--i:url(assets/icons/material/unarchive.svg)" aria-hidden="true"></span></button>`:`<button type="button" class="rmw-avail" role="switch" aria-checked="${!off}" data-rmw-command="avail" data-arg="${esc(x.id)}" aria-label="${esc(ui('availableToggle',{name}))}"><span></span></button>`}
-      <button type="button" class="catalog-more rmw-row-more" data-rmw-command="actions" data-arg="${esc(x.id)}" aria-label="${esc(catalogText('itemActions','Actions de l’article'))}: ${esc(name)}">${catalogIcon('more_vert')}</button>
+      <span class="rmw-row-mods${n?'':' none'}" title="${mods}">${K().ic('tune')}<b aria-hidden="true">${n}</b><span class="kpg-sr">${mods}</span></span>
+      ${x.archived?`<button type="button" class="kb kb-icon sm rmw-restore" data-rmw-command="restore" data-arg="${esc(x.id)}" aria-label="${esc(ui('restore'))}: ${esc(name)}" title="${esc(ui('restore'))}">${K().ic('unarchive')}</button>`:`<button type="button" class="rmw-avail" role="switch" aria-checked="${!off}" data-rmw-command="avail" data-arg="${esc(x.id)}" aria-label="${esc(ui('availableToggle',{name}))}"><span></span></button>`}
+      <button type="button" class="kb kb-icon sm rmw-row-more" data-rmw-command="actions" data-arg="${esc(x.id)}" aria-label="${esc(catalogText('itemActions','Actions de l’article'))}: ${esc(name)}">${K().ic('more_vert')}</button>
     </div>`;
   }
-  function groupCard(g){
-    const used=D().items.filter(x=>(x.opts||[]).includes(g.id)).length;
-    const gName=t(g.name);
-    const choicesHtml=(g.choices||[]).map(c=>`<span class="mi-group-opt-pill">${esc(c.emoji||'')} ${esc(t(c.name))}${c.price?` <span class="price">+${cash(c.price)}</span>`:''}</span>`).join('')||esc(ui('noChoices'));
-    return `<div class="mi-group-card"><div class="mi-group-card-head"><span class="mi-group-card-name">${esc(gName)}</span><span class="mi-group-card-pill ${g.required?'req':'opt'}">${esc(g.required?ui('required'):ui('optional'))}</span><span class="mi-group-card-pill mode">${esc(g.kind==='many'?ui('manyChoices'):ui('oneChoice'))}</span></div><div class="mi-group-card-opts">${choicesHtml}</div><div class="mi-group-card-scope">${esc(ui('usedByCount', { n: used }))}</div><div class="mi-group-card-acts">${[['up',-1,'moveUp'],['down',1,'moveDown']].map(([k,dl,l])=>{const at=D().opts.findIndex(o=>o&&o.id===g.id)+dl;return `<button data-activation=write class="btn-slim" data-action="rmw-group-move" data-arg="${esc(g.id)}:${dl}" aria-label="${esc(ui(l))}: ${esc(gName)}" title="${esc(ui(l))}"${at<0||at>=D().opts.length?' disabled':''}>${ic(k)}</button>`;}).join('')}<button data-activation=write class="btn-slim" data-action="rmw-group-edit" data-arg="${esc(g.id)}">${ic('edit')} ${esc(ui('editGroup'))}</button><button data-activation=write class="btn-slim danger" data-action="rmw-group-delete" data-arg="${esc(g.id)}">${ic('trash')} ${esc(ui('delete'))}</button></div></div>`;
+  function groupLine(g){
+    const used=D().items.filter(x=>(x.opts||[]).includes(g.id)).length,gName=t(g.name),at=D().opts.findIndex(o=>o&&o.id===g.id);
+    const choices=(g.choices||[]).map(c=>`${c.emoji?esc(c.emoji)+' ':''}${esc(t(c.name))}${c.price?` <bdi>+${cash(c.price)}</bdi>`:''}`).join(' · ')||esc(ui('noChoices'));
+    const move=[['arrow_upward',-1,'moveUp'],['arrow_downward',1,'moveDown']].map(([k,dl,l])=>ib('rmw-group-move',k,`${ui(l)}: ${gName}`,`${g.id}:${dl}`,at+dl<0||at+dl>=D().opts.length?' disabled':'')).join('');
+    return `<div class="st-line" data-rmw-group="${esc(g.id)}"><div><div class="rmw-line-t"><b>${esc(gName)}</b>${K().badge('neutral',g.required?ui('required'):ui('optional'))}${K().badge('neutral',g.kind==='many'?ui('manyChoices'):ui('oneChoice'))}</div><small>${choices}</small><small>${esc(ui('usedByCount',{n:used}))}</small></div><div class="st-acts">${move}${sb('rmw-group-edit','edit',ui('editGroup'),g.id)}${ib('rmw-group-delete','delete',`${ui('delete')}: ${gName}`,g.id)}</div></div>`;
   }
   function menuPanel(){
-    searchStyle();shellStyle();
+    shellStyle();
     if(filter!=='all'&&!cat(filter)){filter='all';subFilter=null;}
     const d=D(),list=shownItems(),selected=filter==='all'?null:cat(filter);
+    const groups=K().card(ui('modAndOpts'),`<div class="st-acts">${d.opts.length?sb('rmw-opts-reorder','swap_vert',ui('reorderOpts')):''}${sb('rmw-group-add','add',ui('newGroupBtn'))}</div>`,d.opts.map(groupLine).join('')||K().empty('tune',ui('noOptGroups'),ui('noOptGroupsDesc')));
+    /* Une carte vide : un seul écran, un seul bouton. Les sections déjà créées gardent leur rail. */
+    const blank=(title,desc,action,label)=>K().empty('restaurant',title,desc,`<button type="button" data-activation=write class="kb atlas" data-action="${action}">${K().ic('add')}${esc(label)}</button>`);
     const pill=(id,label,n)=>`<button class="mi-pill${filter===id?' on':''}" data-action="rmw-cat-filter" data-cat="${esc(id)}"><span class="rmw-cat-name">${esc(label)}</span><small>${n}</small></button>`;
-    const rail=`<nav class="rmw-rail" aria-label="${esc(ui('sectionsTitle'))}"><div class="rmw-rail-head"><span>${esc(ui('sectionsTitle'))}</span><button type="button" class="catalog-more rmw-rail-acts" data-action="rmw-section-actions" aria-label="${esc(catalogText('sectionActions','Actions des sections'))}">${msvg('tune')}</button></div><div class="mi-pill-row rmw-cats">${pill('all',ui('all'),d.items.length)}${d.cats.map(c=>pill(c.id,t(c.name),d.items.filter(x=>x.catId===c.id).length)).join('')}</div><button data-activation=write type="button" class="rmw-rail-add" data-action="rmw-cat-add">${msvg('add')}<span>${esc(ui('newSection').replace(/^\+\s*/,''))}</span></button></nav>`;
-    const searching=!!query.trim();
-    const empty=(title,more='')=>`<div class="rmw-empty rmw-empty-note"><b>${esc(title)}</b>${more}</div>`;
-    const body=d.items.length?(list.length?rowsHtml(list):searching?empty(ui('noItemMatch')):empty(ui('emptySectionText'),`<button data-activation=write class="btn-slim primary" data-action="rmw-item-add">${esc(ui('addFirstItemBtn'))}</button>`)):`<div class="rmw-empty" style="display:flex;flex-direction:column;align-items:center;padding:48px 20px;"><div style="width:48px;height:48px;border-radius:14px;background:rgba(11,110,79,0.10);border:1px solid rgba(11,110,79,0.18);color:var(--atlas);display:grid;place-items:center;margin-bottom:16px;"><svg width="24" height="24" viewBox="0 -960 960 960" fill="currentColor"><path d="M200-80q-33 0-56.5-23.5T120-160v-451q-18-11-29-28.5T80-680v-120q0-33 23.5-56.5T160-880h640q33 0 56.5 23.5T880-800v120q0 23-11 40.5T840-611v451q0 33-23.5 56.5T760-80H200Zm0-520v440h560v-440H200Zm-40-80h640v-120H160v120Zm200 280h240v-80H360v80Zm120 20Z"/></svg></div><h3 style="font-family:var(--sans);font-weight:600;font-size:18px;color:var(--ink);margin:0 0 6px;letter-spacing:-0.015em;">${esc(ui('emptyMenuTitle'))}</h3><p style="font-size:13px;color:var(--n-500);margin:0 0 18px;line-height:1.55;max-width:380px;text-align:center;">${esc(ui((d.cats||[]).length?'emptyItemsDesc':'emptyMenuDesc'))}</p>${(d.cats||[]).length?`<button data-activation=write class="btn-slim primary" data-action="rmw-item-add">${esc(ui('addFirstItemBtn'))}</button>`:`<button data-activation=write class="btn-slim primary" data-action="rmw-cat-add">${esc(ui('createSectionBtn'))}</button>`}</div>`;
-    const resultLabel=searching?`${list.length} / ${d.items.length}`:`${d.items.length}`;
-    const searchIcon='<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z"/></svg>';
-    const bar=`<div class="rmw-bar"><label class="rmw-menu-search${searching?' has-query':''}"><span class="rmw-menu-search-icon">${searchIcon}</span><input type="search" value="${esc(query)}" placeholder="${esc(ui('searchPlaceholder'))}" aria-label="${esc(ui('searchPlaceholder'))}" autocomplete="off" data-rmw-search/><span class="rmw-menu-search-count" aria-live="polite"><strong>${resultLabel}</strong><small>${(searching?list.length:d.items.length)>1?catalogLabel(searching?'results':'items',searching?'résultats':'articles'):catalogLabel(searching?'result':'item',searching?'résultat':'article')}</small></span></label><button data-activation=write type="button" class="rmw-add" data-action="rmw-item-add" aria-label="${esc(ui('newItem').replace(/^\+\s*/,''))}">${msvg('add')}<span class="rmw-add-long">${esc(ui('newItem').replace(/^\+\s*/,''))}</span><span class="rmw-add-short" aria-hidden="true">${esc(ui('newItemShort'))}</span></button></div>`;
-    const grouped=filter==='all'&&!searching&&!subFilter&&d.items.length&&list.length;
-    const head=grouped?'':`<div class="rmw-list-head"><h3>${esc(selected?t(selected.name):ui('all'))}</h3><small>${esc(countLabel(list.length))}</small></div>`;
-    return `<section class="mi-section rmw-shell"><div class="rmw-layout">${rail}<div class="rmw-main">${bar}${head}${subChips()}${body}</div></div></section><section class="mi-section"><div class="mi-section-head"><h3>${esc(ui('modAndOpts'))}</h3><div style="display:flex;flex-wrap:wrap;gap:8px">${d.opts.length?`<button data-activation=write class="btn-slim" data-action="rmw-opts-reorder">${mico('swap_vert')} ${esc(ui('reorderOpts'))}</button>`:''}<button data-activation=write class="btn-slim primary" data-action="rmw-group-add">${ic('plus')} ${esc(ui('newGroupBtn').replace(/^\+\s*/,''))}</button></div></div><div class="mi-groups-grid">${d.opts.map(groupCard).join('')||`<div class="kx-empty"><div class="ico">${mico('tune')}</div><h3>${esc(ui('noOptGroups'))}</h3><p>${esc(ui('noOptGroupsDesc'))}</p></div>`}</div></section>`;
+    const rail=`<nav class="rmw-rail" aria-label="${esc(ui('sectionsTitle'))}"><div class="rmw-rail-head"><h2>${esc(ui('sectionsTitle'))}</h2><button type="button" class="kb kb-icon sm" data-action="rmw-section-actions" aria-label="${esc(catalogText('sectionActions','Actions des sections'))}">${K().ic('tune')}</button></div><div class="mi-pill-row rmw-cats">${pill('all',ui('all'),d.items.length)}${d.cats.map(c=>pill(c.id,t(c.name),d.items.filter(x=>x.catId===c.id).length)).join('')}</div><button data-activation=write type="button" class="kb sm rmw-rail-add" data-action="rmw-cat-add">${K().ic('add')}${esc(plain(ui('newSection')))}</button></nav>`;
+    const searching=!!query.trim(),calm=(text)=>`<p class="st-calm rmw-calm">${esc(text)}</p>`;
+    const body=d.items.length?(list.length?rowsHtml(list):calm(ui(searching?'noItemMatch':'emptySectionText'))):blank(ui('emptyMenuTitle'),ui('emptyItemsDesc'),'rmw-item-add',ui('addFirstItemBtn'));
+    const bar=d.items.length?`<div class="kpg-toolbar rmw-bar">${K().search('autocomplete="off" data-rmw-search',query,ui('searchPlaceholder'))}${ib('rmw-item-add','add',plain(ui('newItem')),'').replace('kb-icon sm','kb-icon sm rmw-add').replace(' data-arg=""','')}</div>`:'';
+    const head=`<div class="kpg-card-head rmw-list-head"><h2>${esc(selected?t(selected.name):ui('all'))}</h2><span aria-live="polite">${searching?`${list.length} / ${d.items.length} ${catalogLabel(list.length>1?'results':'result',list.length>1?'résultats':'résultat')}`:esc(countLabel(list.length))}</span></div>`;
+    if(!d.cats.length&&!d.items.length)return `<div class="rmw-layout">${rail}${blank(ui('emptyMenuTitle'),ui('emptyMenuDesc'),'rmw-cat-add',ui('createSectionBtn'))}</div>${d.opts.length?groups:''}`;
+    return `<div class="rmw-layout">${rail}<section class="kpg-card rmw-shell rmw-main">${bar}${head}${subChips()}${body}</section></div>${groups}`;
   }
   function stationsPanel(){
-    const d=D(),kid=S().kitchenId(venue());
-    const cards=d.stations.map(s=>{
-      const cats=d.cats.filter(c=>(c.station||kid)===s.id);
-      const catCountStr = cats.length === 1 ? `1 ${ui('section')}` : `${cats.length} ${ui('sections')}`;
-      return `<div class="mi-station mi-station-card"><div class="mi-station-top"><span class="mi-st-dot on" style="background:${esc(s.color||'#1F5D3C')}"></span><span class="mi-station-name">${esc(t(s.name))}</span>${s.id===kid?`<span class="mi-group-card-pill req">${esc(ui('defaultStationFallback'))}</span>`:''}</div><div class="mi-station-routed">${catCountStr} · ${cats.map(c=>esc(t(c.name))).join(', ')}</div><div class="mi-group-card-acts"><button data-activation=write class="btn-slim" data-action="rmw-station-edit" data-arg="${esc(s.id)}">${ic('edit')} ${esc(ui('rename'))}</button>${s.id!==kid?`<button data-activation=write class="btn-slim danger" data-action="rmw-station-delete" data-arg="${esc(s.id)}">${ic('trash')} ${esc(ui('delete'))}</button>`:''}</div></div>`;
+    shellStyle();
+    const d=D(),kid=S().kitchenId(venue()),dot=(s)=>`<span class="rmw-dot" style="background:${esc(s.color||'#1F5D3C')}" aria-hidden="true"></span>`;
+    const lines=d.stations.map(s=>{
+      const cats=d.cats.filter(c=>(c.station||kid)===s.id),names=cats.map(c=>esc(t(c.name))).join(', ');
+      return `<div class="st-line"><div><div class="rmw-line-t">${dot(s)}<b>${esc(t(s.name))}</b>${s.id===kid?K().badge('neutral',ui('defaultStationFallback')):''}</div><small>${cats.length} ${esc(cats.length===1?ui('section'):ui('sections'))}${names?` · ${names}`:''}</small></div><div class="st-acts">${sb('rmw-station-edit','edit',ui('rename'),s.id)}${s.id!==kid?ib('rmw-station-delete','delete',`${ui('delete')}: ${t(s.name)}`,s.id):''}</div></div>`;
     }).join('');
-    const routes=d.cats.map(c=>`<div class="rmw-route"><b>${esc(t(c.name))}</b><select aria-label="${esc(ui('stationLabel'))}: ${esc(t(c.name))}" data-rmw-route="${esc(c.id)}"><option value="">${esc(ui('defaultRoute', { name: t(station(kid)?.name)||ui('kitchen') }))}</option>${d.stations.filter(s=>s.id!==kid).map(s=>`<option value="${esc(s.id)}"${c.station===s.id?' selected':''}>${esc(t(s.name))}</option>`).join('')}</select></div>`).join('');
-    return `<section class="mi-section"><div class="mi-recettes-head"><div><div class="mi-title">${esc(ui('stationsTitle'))}</div><div class="mi-sub">${esc(ui('stationsSub'))}</div></div><button data-activation=write class="btn-slim primary" data-action="rmw-station-add">${ic('plus')} ${esc(ui('addStation'))}</button></div><div class="mi-stations">${cards||`<div class="rmw-empty">${esc(ui('addFirstStation'))}</div>`}</div><div class="mi-section-head"><h3>${esc(ui('routingBySection'))}</h3></div><div class="rmw-routes">${routes||`<div class="rmw-empty">${esc(ui('createSectionsForRouting'))}</div>`}</div></section>`;
+    const routes=d.cats.map(c=>`<div class="st-line rmw-route"><div><b>${esc(t(c.name))}</b></div><select aria-label="${esc(ui('stationLabel'))}: ${esc(t(c.name))}" data-rmw-route="${esc(c.id)}"><option value="">${esc(ui('defaultRoute', { name: t(station(kid)?.name)||ui('kitchen') }))}</option>${d.stations.filter(s=>s.id!==kid).map(s=>`<option value="${esc(s.id)}"${c.station===s.id?' selected':''}>${esc(t(s.name))}</option>`).join('')}</select></div>`).join('');
+    return K().card(ui('stationsTitle'),'',`<p class="st-hint">${esc(ui('stationsSub'))}</p>${lines||`<p class="st-calm">${esc(ui('addFirstStation'))}</p>`}`)
+      +K().card(ui('routingBySection'),'',routes||`<p class="st-calm">${esc(ui('createSectionsForRouting'))}</p>`);
   }
   function recipeStatus(m,r){
     if(!r?.ingredients?.length)return['opt',ui('statusToComplete')];
@@ -254,35 +259,43 @@
     if(x.hideNutrition)return['mode',ui('nutritionHidden')];
     return x.nutritionComplete===true?['req',ui('nutritionComplete')]:['opt',ui('nutritionIncomplete')];
   }
-  function nutritionPill(x){const [cls,label]=nutritionStatus(x);return `<span class="mi-group-card-pill rmw-nutrition-pill ${cls}">${esc(label)}</span>`;}
+  const TONE={req:'good',opt:'warn',mode:'neutral'};
+  function nutritionPill(x){const [cls,label]=nutritionStatus(x);return K().badge(TONE[cls],label);}
   /* Sur la carte, la place manque (le pied porte déjà « N groupe(s) d’options » et
      le bouton Disponible) : un point coloré + un mot, l’état complet en info-bulle ;
      quand la fiche est complète on affiche les kcal, plus utiles que le mot.
      Rien du tout si l’opérateur a coupé la nutrition pour ce commerçant. */
-  function nutritionCardPill(x){if(!menuNutritionFeature())return'';const [cls,label]=nutritionStatus(x);const kcal=x.nutritionComplete===true&&x.nutrition&&Number.isFinite(+x.nutrition.kcal)?Math.round(+x.nutrition.kcal):null;const text=kcal!=null?`${kcal} kcal`:ui('nutritionShort');return ` · <span class="rmw-nutri-dot ${cls}" title="${esc(label)}"><i></i>${esc(text)}</span>`;}
+  function nutritionCardPill(x){if(!menuNutritionFeature())return'';const [cls,label]=nutritionStatus(x);const kcal=x.nutritionComplete===true&&x.nutrition&&Number.isFinite(+x.nutrition.kcal)?Math.round(+x.nutrition.kcal):null;const text=kcal!=null?`${kcal} kcal`:ui('nutritionShort');return ` · <span title="${esc(label)}">${esc(text)}</span>`;}
   /* La barre de recherche des longues listes (assets/find-bar.mjs, 27 nov. 2026) : un plat par son nom ou sa section. */
-  const findText=x=>{const c=D().cats.find(k=>k.id===x.catId);return t(x.name)+' '+(c?t(c.name):'');},findSlot=(k,n)=>{import('/assets/find-bar.mjs?v=1').catch(()=>{});return n>6?`<div class="rmw-find" data-find="${k}" data-find-ph="${esc(ui('findDishes',{n}))}"></div>`:'';};
+  const findText=x=>{const c=D().cats.find(k=>k.id===x.catId);return t(x.name)+' '+(c?t(c.name):'');},findSlot=(k,n)=>{import('/assets/find-bar.mjs?v=1').catch(()=>{});return n>6?`<div class="kpg-toolbar rmw-find" data-find="${k}" data-find-ph="${esc(ui('findDishes',{n}))}"></div>`:'';};
+  /* Un plat, sa section et son nombre d'ingrédients : la première case des tableaux Recettes et Nutrition. */
+  const dishCell=(x,facts)=>`<td><b>${esc(t(x.name))}</b>${facts.filter(Boolean).length?`<small>${facts.filter(Boolean).map(esc).join(' · ')}</small>`:''}</td>`;
+  const dishTable=(cols,rows)=>`<table class="st-table kpg-rows rmw-dishes"><thead><tr>${cols.map(([l,n])=>`<th${n?' class="n"':''}>${l?esc(l):`<span class="kpg-sr">${esc(ui('viewAndEdit'))}</span>`}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
   function recipesPanel(){
+    shellStyle();
     const api=window.KiwiRestaurantRecipes,items=D().items,done=items.filter(x=>api?.get(x.id,x.name,venue())?.ingredients?.length).length;
-    return `<section class="mi-section" data-find-scope><div class="mi-recettes-head"><div><div class="mi-title">${esc(ui('recipesTitle'))}</div><div class="mi-sub">${esc(ui('recipesSub'))}</div></div><div class="mi-recettes-progress"><div class="mi-recettes-progress-l">${esc(ui('recipesCompletedCount', { done, total: items.length }))}</div><div class="mi-recettes-progress-bar"><i style="width:${items.length?done/items.length*100:0}%"></i></div></div></div>${findSlot('recipes',items.length)}<div class="rmw-recipe-list">${items.map(x=>{const r=api?.get(x.id,x.name,venue()),m=r?api?.metrics(x,r,venue()):null,[cls,label]=recipeStatus(m,r);return `<div class="rmw-recipe-card" data-find-row data-find-text="${esc(findText(x))}"><div><div class="rmw-recipe-name">${esc(t(x.name))}</div><div class="rmw-recipe-meta">${esc(ui('ingredientCount', { n: r?.ingredients?.length||0 }))}${r?.prepMinutes?` · ${r.prepMinutes} min`:''}</div></div><div class="rmw-recipe-result"><span class="mi-group-card-pill ${cls}">${esc(label)}</span>${nutritionPill(x)}${m?.costComplete?`<small>${esc(ui('costSummaryPortion', { cost: m.theoreticalCost.toFixed(2) }))}</small>`:`<small>${esc(ui('missingCostOrQty'))}</small>`}</div><button data-activation=write class="btn-slim${r?'':' primary'}" data-action="rmw-recipe-edit" data-arg="${esc(x.id)}">${esc(r?ui('viewAndEdit'):ui('complete'))} →</button></div>`;}).join('')||`<div class="rmw-empty">${esc(ui('addItemsFirst'))}</div>`}</div></section>${prepsSection()}`;
+    const rows=items.map(x=>{const r=api?.get(x.id,x.name,venue()),m=r?api?.metrics(x,r,venue()):null,[cls,label]=recipeStatus(m,r);
+      return `<tr data-find-row data-find-text="${esc(findText(x))}">${dishCell(x,[ui('ingredientCount',{n:r?.ingredients?.length||0}),r?.prepMinutes?`${r.prepMinutes} min`:''])}<td>${K().badge(TONE[cls],label)}</td><td>${nutritionPill(x)}</td>${m?.costComplete?`<td class="n k">${cash(m.theoreticalCost)}</td>`:`<td class="n s z" title="${esc(ui('missingCostOrQty'))}">${esc(ui('missingCostOrQty'))}</td>`}<td class="st-acts">${sb('rmw-recipe-edit','',r?ui('viewAndEdit'):ui('complete'),x.id)}</td></tr>`;}).join('');
+    return `<div data-find-scope>${K().card(ui('recipesTitle'),`<span>${esc(ui('recipesCompletedCount', { done, total: items.length }))}</span>`,`<p class="st-hint">${esc(ui('recipesSub'))}</p>${findSlot('recipes',items.length)}${rows?dishTable([[ui('colItem')],[ui('costSrcRecipe')],[ui('tabNutrition')],[ui('rxCostPortion'),1],['']],rows):`<p class="st-calm">${esc(ui('addItemsFirst'))}</p>`}`)}</div>${prepsSection()}`;
   }
   /* Onglet Nutrition : une ligne par plat, l'état de la fiche (complète, à
      compléter, masquée), les valeurs par portion et les allergènes, le
      commutateur Visible/Masquée et le lien vers la recette. Tout est calculé
      depuis les recettes + fiches du stock ; rien n'est saisi ici. */
   function nutritionPanel(){
+    shellStyle();
     const api=window.KiwiRestaurantRecipes,items=D().items,feature=menuNutritionFeature();
     const rows=items.map(x=>{const r=api?.get(x.id,x.name,venue());const res=r&&r.ingredients?.length?api.nutrition(r,x.id):null;const missing=res?[...new Set([...res.missingNutrition,...res.missingConversion,...res.missingAllergens])]:[];const state=x.hideNutrition?'hidden':(res&&res.complete?'done':'todo');return {x,r,res,missing,state};});
     const count=k=>rows.filter(o=>k==='all'||o.state===k).length,done=count('done');
     const list=rows.filter(o=>nutriFilter==='all'||o.state===nutriFilter);
-    const pills=[['all',ui('nutritionFilterAll')],['todo',ui('nutritionFilterTodo')],['done',ui('nutritionFilterDone')],['hidden',ui('nutritionFilterHidden')]].map(([k,l])=>`<button class="mi-pill${nutriFilter===k?' on':''}" data-action="rmw-nutrition-filter" data-arg="${k}">${esc(l)}<span class="mi-tab-badge">${count(k)}</span></button>`).join('');
-    const row=o=>{const {x,r,res,missing,state}=o;const cat=D().cats.find(c=>c.id===x.catId);let values;
-      if(!r||!r.ingredients?.length)values=`<span class="rmw-nutri-muted">${esc(ui('nutritionNoRecipe'))} · ${esc(ui('nutritionNoRecipeHint'))}</span>`;
-      else if(res&&res.complete)values=`<div class="rmw-nutrition-values"><bdi dir="ltr">${res.nutrition.kcal} kcal</bdi><bdi dir="ltr">${esc(ui('nutritionProtein'))} ${res.nutrition.protein} g</bdi><bdi dir="ltr">${esc(ui('nutritionCarbs'))} ${res.nutrition.carbs} g</bdi><bdi dir="ltr">${esc(ui('nutritionFat'))} ${res.nutrition.fat} g</bdi></div><div class="rmw-nutri-allergens">${res.allergens.length?res.allergens.map(k=>`<span>${esc(ui(`allergen_${k}`))}</span>`).join(''):`<span class="rmw-nutri-muted">${esc(ui('nutritionAllergens'))} : ${esc(ui('nutritionNone'))}</span>`}</div>`;
-      else values=`<span class="rmw-nutri-muted">${esc(ui('nutritionMissingShort',{n:missing.length}))}</span>`;
-      const stateLabel=state==='hidden'?ui('nutritionHidden'):state==='done'?ui('nutritionComplete'):ui('nutritionIncomplete');
-      return `<div class="rmw-recipe-card rmw-nutri-row ${state}" data-find-row data-find-text="${esc(findText(x))}"><div><div class="rmw-recipe-name">${esc(t(x.name))}</div><div class="rmw-recipe-meta">${esc(cat?t(cat.name):'')}${r?.ingredients?.length?` · ${esc(ui('ingredientCount',{n:r.ingredients.length}))}`:''}</div></div><div class="rmw-nutri-values"><span class="rmw-nutri-dot ${state==='done'?'req':state==='hidden'?'mode':'opt'}"><i></i>${esc(stateLabel)}</span>${values}</div><div class="rmw-nutri-acts"><button class="mi-state-toggle" role="switch" aria-checked="${x.hideNutrition?'false':'true'}" data-action="rmw-nutrition-hide" data-arg="${esc(x.id)}" title="${esc(ui('nutritionHideHint'))}">${esc(x.hideNutrition?ui('nutritionHiddenToggle'):ui('nutritionVisibleToggle'))}</button><button data-activation=write class="btn-slim${state==='todo'?' primary':''}" data-action="rmw-recipe-edit" data-arg="${esc(x.id)}">${esc(state==='todo'?ui('complete'):ui('viewAndEdit'))} →</button></div></div>`;};
-    return `<section class="mi-section" data-find-scope><div class="mi-recettes-head"><div><div class="mi-title">${esc(ui('nutritionTitle'))}</div><div class="mi-sub">${esc(ui('nutritionSub'))}</div></div><div class="mi-recettes-progress"><div class="mi-recettes-progress-l">${esc(ui('nutritionProgress',{done,total:items.length}))}</div><div class="mi-recettes-progress-bar"><i style="width:${items.length?done/items.length*100:0}%"></i></div></div></div>${feature?'':`<div class="rmw-nutri-notice">${esc(ui('nutritionDisabledNotice'))}</div>`}<div class="rmw-nutri-filters">${pills}</div>${findSlot('nutrition',list.length)}<div class="rmw-recipe-list">${list.map(row).join('')||`<div class="rmw-empty">${esc(items.length?ui('nutritionFilterEmpty'):ui('addItemsFirst'))}</div>`}</div></section>`;
+    const filters=K().lens('rmw-nutrition-filter','arg',[['all',ui('nutritionFilterAll')],['todo',ui('nutritionFilterTodo')],['done',ui('nutritionFilterDone')],['hidden',ui('nutritionFilterHidden')]].map(([k,l])=>[k,l,`<small>${count(k)}</small>`]),nutriFilter,ui('nutritionTitle'));
+    const row=o=>{const {x,r,res,missing,state}=o,cat=D().cats.find(c=>c.id===x.catId);let values;
+      if(!r||!r.ingredients?.length)values=`${esc(ui('nutritionNoRecipe'))} · ${esc(ui('nutritionNoRecipeHint'))}`;
+      else if(res&&res.complete)values=`<b class="rmw-nutri-values"><bdi dir="ltr">${res.nutrition.kcal} kcal</bdi></b> <span><bdi>${esc(ui('nutritionProtein'))} ${res.nutrition.protein} g</bdi> · <bdi>${esc(ui('nutritionCarbs'))} ${res.nutrition.carbs} g</bdi> · <bdi>${esc(ui('nutritionFat'))} ${res.nutrition.fat} g</bdi></span><small>${esc(ui('nutritionAllergens'))} : ${esc(res.allergens.length?res.allergens.map(k=>ui(`allergen_${k}`)).join(', '):ui('nutritionNone'))}</small>`;
+      else values=esc(ui('nutritionMissingShort',{n:missing.length}));
+      const badge=state==='hidden'?['neutral',ui('nutritionHidden')]:state==='done'?['good',ui('nutritionComplete')]:['warn',ui('nutritionIncomplete')];
+      return `<tr data-find-row data-find-text="${esc(findText(x))}">${dishCell(x,[cat?t(cat.name):'',r?.ingredients?.length?ui('ingredientCount',{n:r.ingredients.length}):''])}<td>${K().badge(...badge)}</td><td class="rmw-nutri">${values}</td><td class="rmw-on" data-l="${esc(ui('colOnMenu'))}"><button type="button" class="rmw-avail" role="switch" aria-checked="${x.hideNutrition?'false':'true'}" data-action="rmw-nutrition-hide" data-arg="${esc(x.id)}" title="${esc(ui('nutritionHideHint'))}" aria-label="${esc(ui('nutritionVisibleToggle'))}: ${esc(t(x.name))}"><span></span></button></td><td class="st-acts">${sb('rmw-recipe-edit','',state==='todo'?ui('complete'):ui('viewAndEdit'),x.id)}</td></tr>`;};
+    return `<div class="kpg-toolbar" data-zone="toolbar">${filters}</div>${feature?'':`<div class="kpg-notice" data-zone="notice">${K().ic('info')}<div><p>${esc(ui('nutritionDisabledNotice'))}</p></div></div>`}<div data-zone="content" data-find-scope>${K().card(ui('nutritionTitle'),`<span>${esc(ui('nutritionProgress',{done,total:items.length}))}</span>`,`<p class="st-hint">${esc(ui('nutritionSub'))}</p>${findSlot('nutrition',list.length)}${list.length?dishTable([[ui('colItem')],[ui('colSheet')],[ui('colPerPortion')],[ui('colOnMenu')],['']],list.map(row).join('')):`<p class="st-calm">${esc(items.length?ui('nutritionFilterEmpty'):ui('addItemsFirst'))}</p>`}`)}</div>`;
   }
   function sales(){try{return window.KiwiSales?.list?.(venue())||[];}catch(_){return[];}}
   const norm=(v)=>String(v==null?'':v).trim().toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -444,7 +457,7 @@
     return {clusters,vx:X(p.medQty),hy:Y(p.medProfit),zero:yMin<0?Y(0):null};
   }
   function performanceMatrix(p){
-    if(p.measured.length<2)return `<section class="mi-section rmw-mx"><div class="rmw-mx-head"><div><h3>${esc(ui('mxTitle'))}</h3></div></div><div class="rmw-mx-few"><p>${esc(ui('mxTooFew'))}</p></div></section>`;
+    if(p.measured.length<2)return K().card(ui('mxTitle'),'',`<p class="st-calm">${esc(ui('mxTooFew'))}</p>`);
     const quads=perfQuads(),M=perfMatrixLayout(p),pc=(v)=>v.toFixed(2)+'%';
     const ZL={star:'matrixLabelStar',plow:'matrixLabelPlow',puzzle:'matrixLabelPuzzle',dog:'matrixLabelDog'},zone=(k,css)=>`<div class="rmw-mx-zone ${k}" style="${css}"><em>${esc(ui(ZL[k]))}</em></div>`;
     const zones=zone('puzzle',`left:0;top:0;width:${pc(M.vx)};height:${pc(100-M.hy)}`)+zone('star',`left:${pc(M.vx)};right:0;top:0;height:${pc(100-M.hy)}`)+zone('dog',`left:0;bottom:0;width:${pc(M.vx)};height:${pc(M.hy)}`)+zone('plow',`left:${pc(M.vx)};right:0;bottom:0;height:${pc(M.hy)}`);
@@ -460,14 +473,14 @@
       return dot+lab;
     }).join('');
     const med=`<i class="rmw-mx-med v" style="left:${pc(M.vx)}"><span>${esc(ui('mxMedianQty',{n:perfNum(Math.round(p.medQty*10)/10)}))}</span></i><i class="rmw-mx-med h" style="bottom:${pc(M.hy)}"><span>${esc(ui('mxMedianProfit',{amount:cash(Math.round(p.medProfit*100)/100)}))}</span></i>${M.zero!=null?`<i class="rmw-mx-zero" style="bottom:${pc(M.zero)}"><span>0 MAD</span></i>`:''}`;
-    return `<section class="mi-section rmw-mx" data-mx><div class="rmw-mx-head"><div><h3>${esc(ui('mxTitle'))}</h3><p>${esc(ui('mxSub'))}</p></div><div class="rmw-mx-key"><span><i style="width:8px;height:8px"></i><i style="width:14px;height:14px"></i>${esc(ui('mxSize'))}</span><span>${esc(ui('mxBasis',{n:p.measured.length}))}</span></div></div><div class="rmw-mx-body"><figure class="rmw-mx-chart"><figcaption class="rmw-mx-axis y">${esc(ui('mxAxisY'))}</figcaption><div class="rmw-mx-plot" dir="ltr"><div class="rmw-mx-zones">${zones}</div>${med}${dots}</div><div class="rmw-mx-axis x">${esc(ui('mxAxisX',{n:p.days}))}</div></figure>${perfQuadPanel(p,quads)}</div></section>`;
+    return K().card(ui('mxTitle'),`<span>${esc(ui('mxBasis',{n:p.measured.length}))}</span>`,`<div class="rmw-mx-body"><figure class="rmw-mx-chart" data-kpg-exempt><figcaption class="rmw-mx-axis y">${esc(ui('mxAxisY'))}</figcaption><div class="rmw-mx-plot" dir="ltr"><div class="rmw-mx-zones">${zones}</div>${med}${dots}</div><div class="rmw-mx-axis x">${esc(ui('mxAxisX',{n:p.days}))}</div></figure>${perfQuadPanel(p,quads)}</div><p class="st-foot">${esc(ui('mxSub'))} ${esc(ui('mxSize'))}.</p>`,'data-mx');
   }
   /* Les quatre quadrants, rangés comme sur la matrice : chaque plat nommé,
      cliquable vers sa recette, avec ses deux chiffres. */
   function perfQuadPanel(p,quads){
     return `<div class="rmw-mx-quads">${['puzzle','star','dog','plow'].map(k=>{
       const list=p.measured.filter(x=>x.quadrant===k).sort((a,b)=>b.profit-a.profit),total=list.reduce((n,x)=>n+x.profit,0);
-      const rows=list.slice(0,4).map(x=>`<li><button data-activation=write type="button" data-action="rmw-recipe-edit" data-arg="${esc(x.item.id)}">${esc(t(x.item.name))}</button><small>${esc(ui('mxSoldN',{n:perfNum(x.qty)}))} · ${esc(ui('mxPerUnit',{amount:cash(x.unitProfit)}))}</small></li>`).join('');
+      const rows=list.slice(0,4).map(x=>`<li><button data-activation=write data-kpg-row type="button" data-action="rmw-recipe-edit" data-arg="${esc(x.item.id)}">${esc(t(x.item.name))}</button><small>${esc(ui('mxSoldN',{n:perfNum(x.qty)}))} · ${esc(ui('mxPerUnit',{amount:cash(x.unitProfit)}))}</small></li>`).join('');
       return `<article class="rmw-mx-q ${k}" data-quad="${k}"><header><i></i><b>${esc(quads[k].title)}</b><span>${list.length}</span></header><p>${esc(quads[k].hint)}</p>${list.length?`<ul>${rows}</ul>${list.length>4?`<small class="more">${esc(ui('mxMore',{n:list.length-4}))}</small>`:''}<footer><b>${esc(quads[k].action)}</b><span>${esc(ui('mxContribution',{amount:cash(total)}))}</span></footer>`:`<p class="none">${esc(ui('mxEmptyQuad'))}</p>`}</article>`;
     }).join('')}</div>`;
   }
@@ -480,29 +493,34 @@
     const costed=p.measured.length,costedNet=p.measured.reduce((n,x)=>n+x.net,0),rate=costed&&costedNet>0?p.grossProfit/costedNet*100:null;
     const sold=p.items.reduce((n,x)=>n+x.qty,0),cov=p.totalRevenue?Math.max(0,Math.min(100,p.coverage)):0;
     const soldLabel=ui(sold===1?'itemSold':'itemsSold');
-    return `<section class="rmw-sum" data-ledger-gross="${L.gross.toFixed(2)}" data-ledger-net="${L.net.toFixed(2)}"><div class="rmw-sum-kpis"><div><span>${esc(ui('analyzedRevenue'))}</span><b>${cash(p.totalRevenue)}</b><small>${perfNum(sold)} ${esc(soldLabel)} · ${esc(ui('menuItemsOnly'))}</small></div><div><span>${esc(ui('grossProfitCalc'))}</span><b>${costed?cash(p.grossProfit):'·'}</b><small>${esc(ui('recipesSoldAndCosted',{n:costed}))}</small></div><div><span>${esc(ui('colMargin'))}</span><b>${rate==null?'·':pct1(rate)}</b><small>${esc(ui('mxRateSub'))}</small></div><div><span>${esc(ui('costCoverage'))}</span><b>${p.totalRevenue?p.coverage.toFixed(0)+' %':'·'}</b><i class="rmw-sum-bar"><i style="width:${cov.toFixed(1)}%"></i></i><small>${esc(ui('costCoverageSub'))}</small></div></div><div class="rmw-sum-recon"><span class="rmw-sum-i"><span>${esc(ui('ledgerGross'))}</span><b>${cash(L.gross)}</b><small>${esc(ui('ledgerTickets',{n:L.grossN}))}</small></span><i aria-hidden="true">·</i><span class="rmw-sum-i"><span>${esc(ui('ledgerRefunds'))}</span><b>${L.refunds?'− '+cash(L.refunds):cash(0)}</b></span><i aria-hidden="true">=</i><span class="rmw-sum-i"><span>${esc(ui('ledgerNet'))}</span><b>${cash(L.net)}</b></span><i aria-hidden="true">·</i><span class="rmw-sum-i"><span>${esc(ui('ledgerEligible'))}</span><b>${cash(L.attributed)}</b><small>${esc(share)}</small></span></div>${notes.length?`<div class="rmw-perf-notes">${notes.join('')}</div>`:''}</section>`;
+    const line=(k,v,d)=>`<div class="st-line"><div><b>${esc(ui(k))}</b>${d?`<small>${esc(d)}</small>`:''}</div><span class="st-val">${amt(v)}</span></div>`;
+    return {figures:K().figures([
+      [ui('analyzedRevenue'),money(p.totalRevenue),`${perfNum(sold)} ${esc(soldLabel)}`],
+      [ui('grossProfitCalc'),costed?money(p.grossProfit):'·',esc(ui('recipesSoldAndCosted',{n:costed}))],
+      [ui('colMargin'),rate==null?'·':pct1(rate),esc(ui('mxRateSub'))],
+      [ui('costCoverage'),p.totalRevenue?p.coverage.toFixed(0)+' %':'·',`<span class="st-bar"><i style="width:${cov.toFixed(1)}%"></i></span>${esc(ui('costCoverageSub'))}`]]),
+      warn:notes.warn,
+      card:K().card(ui('ledgerTitle'),`<span>${esc(rangeLabel(p.window))}</span>`,line('ledgerGross',L.gross,ui('ledgerTickets',{n:L.grossN}))+line('ledgerRefunds',L.refunds?-L.refunds:0)+line('ledgerNet',L.net)+line('ledgerEligible',L.attributed,share+' · '+ui('menuItemsOnly'))+notes.facts,`data-ledger-gross="${L.gross.toFixed(2)}" data-ledger-net="${L.net.toFixed(2)}"`)};
   }
   /* Les remarques du registre, communes à la Performance et aux Ventes : ce
      qui manque, ce qui est écarté, ce qui n'est pas attribué. */
   function ledgerNotes(L,loadingKey){
-    const notes=[];
-    if(L.completeness==='loading')notes.push(`<p class="warn">${esc(ui(loadingKey))}</p>`);
-    else if(L.completeness==='unknown')notes.push(`<p class="warn">${esc(ui('ledgerUnknown'))}</p>`);
-    if(L.dupN)notes.push(`<p>${esc(ui('ledgerDuplicates',{n:L.dupN,amount:cash(L.dupAmt)}))}</p>`);
-    if(L.offMenu)notes.push(`<p>${esc(ui('ledgerOffMenu',{amount:cash(L.offMenu),free:cash(L.freeAmount)}))}</p>`);
-    if(Math.abs(L.unitemised)>=0.01)notes.push(`<p>${esc(ui('ledgerUnitemised',{amount:cash(L.unitemised),n:L.unitemisedN}))}</p>`);
-    if(L.discounts>=0.01)notes.push(`<p>${esc(ui('ledgerDiscounts',{amount:cash(L.discounts)}))}</p>`);
-    if(L.basis&&L.basis.mode==='rate'&&L.basis.included)notes.push(`<p>${esc(ui('ledgerVatBasis',{rate:L.basis.rate}))}</p>`);
-    if(L.todayCostQty>0)notes.push(`<p>${esc(ui('ledgerTodayCost'))}</p>`);
-    if(L.refunds)notes.push(`<p>${esc(ui('ledgerRefundLines'))}</p>`);
-    return notes;
+    const notes=[],warn=[];
+    if(L.completeness==='loading')warn.push(ui(loadingKey));
+    else if(L.completeness==='unknown')warn.push(ui('ledgerUnknown'));
+    if(L.dupN)notes.push(`<p class="st-foot">${esc(ui('ledgerDuplicates',{n:L.dupN,amount:cash(L.dupAmt)}))}</p>`);
+    if(L.offMenu)notes.push(`<p class="st-foot">${esc(ui('ledgerOffMenu',{amount:cash(L.offMenu),free:cash(L.freeAmount)}))}</p>`);
+    if(Math.abs(L.unitemised)>=0.01)notes.push(`<p class="st-foot">${esc(ui('ledgerUnitemised',{amount:cash(L.unitemised),n:L.unitemisedN}))}</p>`);
+    if(L.discounts>=0.01)notes.push(`<p class="st-foot">${esc(ui('ledgerDiscounts',{amount:cash(L.discounts)}))}</p>`);
+    if(L.basis&&L.basis.mode==='rate'&&L.basis.included)notes.push(`<p class="st-foot">${esc(ui('ledgerVatBasis',{rate:L.basis.rate}))}</p>`);
+    if(L.todayCostQty>0)notes.push(`<p class="st-foot">${esc(ui('ledgerTodayCost'))}</p>`);
+    if(L.refunds)notes.push(`<p class="st-foot">${esc(ui('ledgerRefundLines'))}</p>`);
+    return {facts:notes.join(''),warn};
   }
-  /* #0150 · On a phone each table row becomes a card. The column names ride
-     on the table as CSS strings so every cell stays labelled once the header
-     is hidden, without touching the cells themselves. */
-  function perfLabels(){
-    return ['colItem','colSold','colRevenue','colUnitCost','colProfit','colMargin','colReadout'].map((k,i)=>`--l${i+1}:${JSON.stringify(ui(k))}`).join(';');
-  }
+  const warnings=(list)=>list.map(x=>`<div class="kpg-notice warn" data-zone="notice">${K().ic('warning')}<div><p>${esc(x)}</p></div></div>`).join('');
+  const toMenu=()=>`<button class="kb atlas" type="button" data-action="nav-menu">${esc(ui('openMenu'))}</button>`;
+  const amt=(v)=>esc(cash(v)).replace(/^-/,'− ');
+  const money=(v)=>K().amount(cash(v)).replace(/^-/,'− ');
   /* Coût simple (option) : l'estimation d'une fiche de coût liée au plat.
      Affichée À CÔTÉ du coût de la recette et du coût observé, jamais à leur
      place : elle n'entre dans aucune contribution ni aucun quadrant. */
@@ -534,9 +552,10 @@
     return out;
   }
   function insightsBlock(list){
-    const li=list.map(x=>`<li data-insight="${esc(x.key)}"><p>${esc(x.text)}</p>${x.item?`<button data-activation=write class="rmw-perf-link" data-action="rmw-recipe-edit" data-arg="${esc(x.item.id)}">${esc(ui(x.key==='uncosted'?'completeRecipeLink':'insightOpenRecipe'))}</button>`:x.sheets?`<button class="rmw-perf-link" data-fin-tab="cost">${esc(ui('insightOpenSheet'))}</button>`:''}</li>`).join('');
-    return `<section class="mi-section rmw-perf-insights"><div class="mi-section-head"><h3>${esc(ui('insightsTitle'))}</h3></div><p class="rmw-perf-insights-sub">${esc(ui('insightsSub'))}</p>${list.length?`<ul>${li}</ul>`:`<p class="rmw-perf-insights-none">${esc(ui('insightNone'))}</p>`}</section>`;
+    const li=list.map(x=>`<div class="st-line" data-insight="${esc(x.key)}"><div>${esc(x.text)}</div>${x.item?`<button data-activation=write class="kb sm" type="button" data-action="rmw-recipe-edit" data-arg="${esc(x.item.id)}">${esc(ui(x.key==='uncosted'?'completeRecipeLink':'insightOpenRecipe'))}</button>`:x.sheets?`<button class="kb sm" type="button" data-fin-tab="cost">${esc(ui('insightOpenSheet'))}</button>`:''}</div>`).join('');
+    return K().card(ui('insightsTitle'),'',`<p class="st-hint">${esc(ui('insightsSub'))}</p>${li||calm(ui('insightNone'))}`,'data-insights');
   }
+  const calm=(x,attr='')=>`<p class="st-calm"${attr}>${K().ic('check_circle')}<span>${esc(x)}</span></p>`;
   /* ═══ SOUVENT PRIS ENSEMBLE ═══════════════════════════════════════════════
      Sur les tickets de la période (le même registre KiwiCost.ledger :
      annulations, doublons et remboursements déjà écartés), les paires de plats
@@ -578,21 +597,23 @@
   }
   function pairsBlock(){
     const q=pairsData(30),num=(v,o)=>window.KiwiNumber?.format(v,o||{})??(+v).toLocaleString(lang()==='ar'?'ar-MA':lang()==='en'?'en-GB':'fr-FR',o||{});
-    const body=!q.enough?`<p class="rmw-perf-insights-none" data-pairs-few="${q.tickets}">${esc(ui('pairsFew',{n:num(q.tickets),min:num(q.min)}))}</p>`
-      :!q.pairs.length?`<p class="rmw-perf-insights-none" data-pairs-none>${esc(ui('pairsNone'))}</p>`
-      :`<ul>${q.pairs.map(x=>`<li data-pair="${esc(x.from.id)}|${esc(x.to.id)}"><p>${esc(ui('pairsLine',{pct:num(Math.round(x.share*100))+' %',a:'\u0001',b:'\u0002'})).replace('\u0001',`<bdi>${esc(t(x.from.name))}</bdi>`).replace('\u0002',`<bdi>${esc(t(x.to.name))}</bdi>`)}<small style="display:block;color:var(--n-500);margin-top:2px;">${esc(ui('pairsMeta',{n:num(x.together),lift:num(x.lift,{minimumFractionDigits:1,maximumFractionDigits:1})}))}</small></p></li>`).join('')}</ul>`;
-    return `<section class="mi-section rmw-perf-insights" data-pairs><div class="mi-section-head"><h3>${esc(ui('pairsTitle'))}</h3></div><p class="rmw-perf-insights-sub">${esc(ui('pairsSub'))}</p>${body}</section>`;
+    const body=!q.enough?`<p class="st-calm" data-pairs-few="${q.tickets}">${esc(ui('pairsFew',{n:num(q.tickets),min:num(q.min)}))}</p>`
+      :!q.pairs.length?`<p class="st-calm" data-pairs-none>${esc(ui('pairsNone'))}</p>`
+      :q.pairs.map(x=>`<div class="st-line" data-pair="${esc(x.from.id)}|${esc(x.to.id)}"><div>${esc(ui('pairsLine',{pct:num(Math.round(x.share*100))+' %',a:'\u0001',b:'\u0002'})).replace('\u0001',`<bdi>${esc(t(x.from.name))}</bdi>`).replace('\u0002',`<bdi>${esc(t(x.to.name))}</bdi>`)}<small>${esc(ui('pairsMeta',{n:num(x.together),lift:num(x.lift,{minimumFractionDigits:1,maximumFractionDigits:1})}))}</small></div></div>`).join('');
+    return K().card(ui('pairsTitle'),'',`<p class="st-hint">${esc(ui('pairsSub'))}</p>${body}`,'data-pairs');
   }
   function performancePanel(){
     const p=performanceData(30),costed=p.measured.length,est=costEstimates(),quads=perfQuads();
-    const rows=[...p.items].sort((a,b)=>b.profit-a.profit||b.revenue-a.revenue).map(r=>{const itName=t(r.item.name),catName=cat(r.item.catId)?.name?t(cat(r.item.catId).name):ui('noSection');return `<tr><td><b>${esc(itName)}</b><small>${esc(catName)}</small></td><td>${(window.KiwiNumber?.format(r.qty, {}) ?? r.qty.toLocaleString(document.documentElement?.lang === 'en' ? 'en-GB' : 'fr-FR', {}))}</td><td>${cash(r.revenue)}</td><td>${r.unitCost==null?'<button data-activation=write class="rmw-perf-link" data-action="rmw-recipe-edit" data-arg="'+esc(r.item.id)+'">'+esc(ui('completeRecipeLink'))+'</button>':`${cash(r.unitCost)}<small>${esc(r.costSource)}${r.observedCost!=null?' · '+esc(ui('costObserved',{amount:cash(r.observedCost)})):''}</small>`}${estimateNote(est,r)}</td><td>${r.profit==null?'·':cash(r.profit)}</td><td>${r.marginPct==null?'·':`<span class="rmw-perf-margin ${r.marginPct>=65?'hi':r.marginPct>=50?'mid':'lo'}">${pct1(r.marginPct)}</span>`}</td><td>${r.quadrant?quads[r.quadrant].title:(r.qty?ui('marginMissing'):ui('noSaleRecorded'))}</td></tr>`;}).join('');
-    const offRows=p.offMenu.map(o=>`<tr class="rmw-perf-off"><td><b>${esc(o.name)}</b><small>${esc(o.free?ui('freeAmountSection'):ui('offMenuSection'))}</small></td><td>${(window.KiwiNumber?.format(o.qty, {}) ?? o.qty.toLocaleString(document.documentElement?.lang === 'en' ? 'en-GB' : 'fr-FR', {}))}</td><td>${cash(o.revenue)}</td><td>·</td><td>·</td><td>·</td><td>${esc(o.free?ui('freeAmountReadout'):ui('offMenuReadout'))}</td></tr>`).join('');
-    if(!p.items.length)return `<section class="mi-section"><div class="rmw-empty"><h3>${esc(ui('noItemsToAnalyze'))}</h3><p>${esc(ui('noItemsToAnalyzeDesc'))}</p></div></section>`;
-    const emptySales=!p.items.some(x=>x.qty>0)&&!p.offMenu.length&&!p.ledger.grossN;
-    const head=`<div class="rmw-perf-head"><div><h2>${esc(ui('perfTitle'))}</h2><p>${esc(ui('perfSub'))}</p></div><div class="rmw-perf-period" title="${esc(p.window.zone||'')}">${esc(rangeLabel(p.window))}</div></div>`;
-    if(emptySales)return `<div class="rmw-performance">${head}<section class="mi-section"><div class="rmw-empty"><h3>${esc(ui('noSalesYet'))}</h3><p>${esc(ui('noSalesYetDesc'))}</p></div></section></div>`;
-    const matrix=costed?performanceMatrix(p):`<section class="mi-section rmw-mx"><div class="rmw-empty"><h3>${esc(ui('completeRecipesForProfit'))}</h3><p>${esc(ui('completeRecipesForProfitDesc'))}</p></div></section>`;
-    return `<div class="rmw-performance">${head}${perfLedger(p)}${matrix}${insightsBlock(perfInsights(p,est))}${pairsBlock()}<section class="mi-section"><div class="mi-section-head"><h3>${esc(ui('perfDetail'))}</h3></div><div class="mi-list-wrap" tabindex="0" role="region" aria-label="${esc(ui('perfDetail'))}"><table class="mi-list rmw-perf-table" style="${esc(perfLabels())}"><thead><tr><th>${esc(ui('colItem'))}</th><th>${esc(ui('colSold'))}</th><th>${esc(ui('colRevenue'))}</th><th>${esc(ui('colUnitCost'))}</th><th>${esc(ui('colProfit'))}</th><th>${esc(ui('colMargin'))}</th><th>${esc(ui('colReadout'))}</th></tr></thead><tbody>${rows}${offRows}</tbody></table></div></section></div>`;
+    const L=(k)=>` data-l="${esc(ui(k))}"`,num=(v)=>window.KiwiNumber?.format(v,{})??v.toLocaleString(lang()==='en'?'en-GB':'fr-FR');
+    const rows=[...p.items].sort((a,b)=>b.profit-a.profit||b.revenue-a.revenue).map(r=>{const itName=t(r.item.name),catName=cat(r.item.catId)?.name?t(cat(r.item.catId).name):ui('noSection'),tone=r.marginPct>=65?'good':r.marginPct>=50?'warn':'bad';
+      return `<tr><td><b>${esc(itName)}</b><small>${esc(catName)}</small></td><td class="n"${L('colSold')}>${num(r.qty)}</td><td class="n"${L('colRevenue')}>${amt(r.revenue)}</td><td class="n"${L('colUnitCost')}>${r.unitCost==null?`<button data-activation=write class="kb sm" type="button" data-action="rmw-recipe-edit" data-arg="${esc(r.item.id)}">${esc(ui('completeRecipeLink'))}</button>`:`${amt(r.unitCost)}<small>${esc(r.costSource)}${r.observedCost!=null?' · '+esc(ui('costObserved',{amount:cash(r.observedCost)})):''}</small>`}${estimateNote(est,r)}</td><td class="n k">${r.profit==null?'·':amt(r.profit)}</td><td class="n"${L('colMargin')}>${r.marginPct==null?'·':K().badge(tone,pct1(r.marginPct))}</td><td class="s">${esc(r.quadrant?quads[r.quadrant].title:(r.qty?ui('marginMissing'):ui('noSaleRecorded')))}</td></tr>`;}).join('');
+    const offRows=p.offMenu.map(o=>`<tr class="off"><td><b>${esc(o.name)}</b><small>${esc(o.free?ui('freeAmountSection'):ui('offMenuSection'))}</small></td><td class="n"${L('colSold')}>${num(o.qty)}</td><td class="n"${L('colRevenue')}>${amt(o.revenue)}</td><td class="n z">·</td><td class="n z">·</td><td class="n z">·</td><td class="s">${esc(o.free?ui('freeAmountReadout'):ui('offMenuReadout'))}</td></tr>`).join('');
+    const none=(icon,h,d,act)=>`<div data-zone="content">${K().empty(icon,ui(h),ui(d),act)}</div>`;
+    if(!p.items.length)return none('menu_book','noItemsToAnalyze','noItemsToAnalyzeDesc',toMenu());
+    if(!p.items.some(x=>x.qty>0)&&!p.offMenu.length&&!p.ledger.grossN)return none('bar_chart','noSalesYet','noSalesYetDesc');
+    const led=perfLedger(p),matrix=costed?performanceMatrix(p):K().empty('calculate',ui('completeRecipesForProfit'),ui('completeRecipesForProfitDesc'));
+    const head=['colItem','colSold','colRevenue','colUnitCost','colProfit','colMargin','colReadout'].map((k,i)=>`<th${i&&i<6?' class="n"':''}>${esc(ui(k))}</th>`).join('');
+    return `${warnings(led.warn)}${led.figures}<div data-zone="content" class="rmw-performance"><div class="st-pair">${led.card}${insightsBlock(perfInsights(p,est))}</div>${matrix}${pairsBlock()}${K().card(ui('perfDetail'),'',`<div class="st-clip" tabindex="0" role="region" aria-label="${esc(ui('perfDetail'))}"><table class="st-table kpg-rows rmw-perf-table"><thead><tr>${head}</tr></thead><tbody>${rows}${offRows}</tbody></table></div>`)}</div>`;
   }
   /* ═══ VENTES PAR CATÉGORIE ET PAR ARTICLE ═══════════════════════════════
      Le même registre que la Performance (KiwiCost.ledger) : annulations,
@@ -667,39 +688,31 @@
       unsold:items.filter(r=>!r.qty&&!r.item.archived&&r.item.avail!==false).length};
   }
   function salesPanel(){
-    const pills=SALES_PRESETS.map(k=>`<button class="mi-pill${k===salesPeriod?' on':''}" type="button" role="tab" aria-selected="${k===salesPeriod}" data-action="rmw-sales-period" data-period="${k}">${esc(ui(SALES_LABEL[k]))}</button>`).join('');
+    const pills=`<div data-zone="toolbar">${K().lens('rmw-sales-period','period',SALES_PRESETS.map(k=>[k,ui(SALES_LABEL[k])]),salesPeriod,ui('salesPeriodAria'))}</div>`;
     let p=null;try{p=salesData(salesPeriod);}catch(_){p=null;}
-    const head=`<section class="mi-section"><div class="mi-recettes-head"><div><div class="mi-title">${esc(ui('salesTitle'))}</div><div class="mi-sub">${esc(ui('salesSub'))}</div></div>${p?`<div class="rmw-perf-period" data-sales-from="${p.window.from}" data-sales-to="${p.window.to}" title="${esc(p.window.zone||'')}">${esc(salesRangeLabel(p.window))}</div>`:''}</div><div class="mi-pill-row rmw-sales-pills" role="tablist" aria-label="${esc(ui('salesPeriodAria'))}">${pills}</div></section>`;
-    if(!p)return `<div class="rmw-sales" data-sales-state="error">${head}<section class="mi-section"><div class="rmw-empty"><h3>${esc(ui('salesError'))}</h3></div></section></div>`;
-    const L=p.ledger,notes=ledgerNotes(L,'salesLoading');
+    if(!p)return `<div data-sales-state="error">${pills}<div data-zone="content">${K().empty('error',ui('salesError'))}</div></div>`;
+    const L=p.ledger,notes=ledgerNotes(L,'salesLoading'),warn=[...notes.warn];
     let offline=false;try{offline=navigator.onLine===false;}catch(_){}
-    if(offline)notes.unshift(`<p class="warn">${esc(ui('salesOffline'))}</p>`);
+    if(offline)warn.unshift(ui('salesOffline'));
     const num=(v)=>window.KiwiNumber?.format(v,{})??v.toLocaleString(lang()==='en'?'en-GB':'fr-FR');
-    const pct=(v)=>p.itemised>0?(v/p.itemised*100).toFixed(v/p.itemised*100<10?1:0)+' %':'·';
-    const strip=`<div class="rmw-perf-ledger rmw-sales-ledger" data-ledger-gross="${L.gross.toFixed(2)}" data-ledger-net="${L.net.toFixed(2)}"><div><span>${esc(ui('ledgerGross'))}</span><b>${cash(L.gross)}</b><small>${esc(ui('ledgerTickets',{n:L.grossN}))}</small></div><div><span>${esc(ui('ledgerRefunds'))}</span><b>${L.refunds?'− '+cash(L.refunds):cash(0)}</b><small>${esc(ui('ledgerRefundCount',{n:L.refundN}))}</small></div><div><span>${esc(ui('ledgerNet'))}</span><b>${cash(L.net)}</b><small>${esc(ui('ledgerNetSub'))}</small></div><div><span>${esc(ui('salesAvgTicket'))}</span><b>${L.grossN?cash(L.gross/L.grossN):'·'}</b><small>${esc(ui('salesAvgTicketSub'))}</small></div></div>${notes.length?`<div class="rmw-perf-notes">${notes.join('')}</div>`:''}`;
+    const pct=(v)=>{const x=p.itemised>0?v/p.itemised*100:null;return x==null?'·':x<10?pct1(x):`${num(Math.round(x))} %`;};
+    const strip=K().figures([
+      [ui('ledgerGross'),money(L.gross),esc(ui('ledgerTickets',{n:L.grossN}))],
+      [ui('ledgerRefunds'),money(L.refunds?-L.refunds:0),esc(ui('ledgerRefundCount',{n:L.refundN}))],
+      [ui('ledgerNet'),money(L.net),esc(ui('ledgerNetSub'))],
+      [ui('salesAvgTicket'),L.grossN?money(L.gross/L.grossN):'·',esc(ui('salesAvgTicketSub'))]]);
+    const open=(state,body)=>`<div data-sales-state="${state}" data-ledger-gross="${L.gross.toFixed(2)}" data-ledger-net="${L.net.toFixed(2)}" data-sales-from="${p.window.from}" data-sales-to="${p.window.to}">${pills}${warnings(warn)}${body}</div>`;
     if(!L.grossN&&!p.items.length&&!p.offMenu.length){
-      const empty=!D().items.length?`<h3>${esc(ui('noItemsToAnalyze'))}</h3><p>${esc(ui('noItemsToAnalyzeDesc'))}</p>`:`<h3>${esc(ui('salesNone'))}</h3><p>${esc(ui('salesNoneDesc'))}</p>`;
-      return `<div class="rmw-sales" data-sales-state="${L.completeness==='loading'?'loading':'empty'}">${head}${strip}<section class="mi-section"><div class="rmw-empty">${empty}</div></section></div>`;
+      const bare=!D().items.length;
+      return open(L.completeness==='loading'?'loading':'empty',`<div data-zone="content">${K().empty(bare?'menu_book':'bar_chart',ui(bare?'noItemsToAnalyze':'salesNone'),ui(bare?'noItemsToAnalyzeDesc':'salesNoneDesc'),bare?toMenu():'')}${notes.facts}</div>`);
     }
-    const max=Math.max(1,...p.categories.map(g=>g.revenue));
-    const catRows=p.categories.map(g=>`<tr class="${g.off?'rmw-perf-off':''}" data-sales-cat="${esc(g.key)}"><td><b>${esc(g.name)}</b><small>${esc(ui('salesItemsCount',{n:g.n}))}</small></td><td>${num(g.qty)}</td><td>${cash(g.revenue)}</td><td><div class="rmw-sales-share"><i style="width:${(Math.max(0,g.revenue)/max*100).toFixed(1)}%"></i><span>${pct(g.revenue)}</span></div></td></tr>`).join('');
-    const itemRow=(name,sub,r,off)=>{const extra=[];if(r.formulaQty)extra.push(ui('salesInFormula',{n:num(r.formulaQty)}));if(r.zeroQty)extra.push(ui('salesAtZero',{n:num(r.zeroQty)}));return `<tr class="${off?'rmw-perf-off':''}"><td><b>${esc(name)}</b><small>${esc(sub)}</small></td><td>${num(r.qty)}${extra.length?`<small>${esc(extra.join(' · '))}</small>`:''}</td><td>${cash(r.revenue)}</td><td>${pct(r.revenue)}</td><td>${r.pricedQty?cash(r.revenue/r.pricedQty):'·'}</td></tr>`;};
-    const itemRows=p.items.map(r=>itemRow(t(r.item.name),cat(r.item.catId)?.name?t(cat(r.item.catId).name):ui('noSection'),r,false)).join('')+p.offMenu.map(o=>itemRow(o.name,ui(o.free?'freeAmountSection':'offMenuSection'),{qty:o.qty,revenue:o.revenue,pricedQty:o.revenue>0?o.qty:0},true)).join('');
-    const lbl=(keys)=>keys.map((k,i)=>`--l${i+1}:${JSON.stringify(ui(k))}`).join(';');
-    return `<div class="rmw-sales" data-sales-state="ready">${head}${strip}
-      <section class="mi-section"><div class="mi-section-head"><h3>${esc(ui('salesByCategory'))}</h3></div><div class="mi-list-wrap" tabindex="0" role="region" aria-label="${esc(ui('salesByCategory'))}"><table class="mi-list rmw-sales-table" style="${esc(lbl(['salesColCategory','salesColQty','salesColRevenue','salesColShare']))}"><thead><tr><th>${esc(ui('salesColCategory'))}</th><th>${esc(ui('salesColQty'))}</th><th>${esc(ui('salesColRevenue'))}</th><th>${esc(ui('salesColShare'))}</th></tr></thead><tbody>${catRows}</tbody></table></div></section>
-      <section class="mi-section"><div class="mi-section-head"><h3>${esc(ui('salesByItem'))}</h3></div><div class="mi-list-wrap" tabindex="0" role="region" aria-label="${esc(ui('salesByItem'))}"><table class="mi-list rmw-sales-table" style="${esc(lbl(['colItem','salesColQty','salesColRevenue','salesColShare','salesColAvgPrice']))}"><thead><tr><th>${esc(ui('colItem'))}</th><th>${esc(ui('salesColQty'))}</th><th>${esc(ui('salesColRevenue'))}</th><th>${esc(ui('salesColShare'))}</th><th>${esc(ui('salesColAvgPrice'))}</th></tr></thead><tbody>${itemRows}</tbody></table></div>
-      <div class="rmw-perf-notes"><p>${esc(ui('salesShareNote',{amount:cash(p.itemised)}))}</p>${p.unsold?`<p>${esc(ui('salesUnsold',{n:p.unsold}))}</p>`:''}</div></section></div>`;
+    const max=Math.max(1,...p.categories.map(g=>g.revenue)),l=(k)=>` data-l="${esc(ui(k))}"`;
+    const catRows=p.categories.map(g=>`<tr data-sales-cat="${esc(g.key)}"><td><b>${esc(g.name)}</b><small>${esc(ui('salesItemsCount',{n:g.n}))}</small><span class="st-bar"><i style="width:${(Math.max(0,g.revenue)/max*100).toFixed(1)}%"></i></span></td><td class="n"${l('salesColQty')}>${num(g.qty)}</td><td class="n k">${amt(g.revenue)}</td><td class="n"${l('salesColShare')}>${pct(g.revenue)}</td></tr>`).join('');
+    const itemRow=(name,sub,r)=>{const extra=[];if(r.formulaQty)extra.push(ui('salesInFormula',{n:num(r.formulaQty)}));if(r.zeroQty)extra.push(ui('salesAtZero',{n:num(r.zeroQty)}));return `<tr><td><b>${esc(name)}</b><small>${esc(sub)}</small></td><td class="n"${l('salesColQty')}>${num(r.qty)}${extra.length?`<small>${esc(extra.join(' · '))}</small>`:''}</td><td class="n k">${amt(r.revenue)}</td><td class="n"${l('salesColShare')}>${pct(r.revenue)}</td><td class="n"${l('salesColAvgPrice')}>${r.pricedQty?amt(r.revenue/r.pricedQty):'·'}</td></tr>`;};
+    const itemRows=p.items.map(r=>itemRow(t(r.item.name),cat(r.item.catId)?.name?t(cat(r.item.catId).name):ui('noSection'),r)).join('')+p.offMenu.map(o=>itemRow(o.name,ui(o.free?'freeAmountSection':'offMenuSection'),{qty:o.qty,revenue:o.revenue,pricedQty:o.revenue>0?o.qty:0})).join('');
+    const table=(title,keys,rows,foot)=>K().card(ui(title),'',`<table class="st-table kpg-rows rmw-sales-table"><thead><tr>${keys.map((k,i)=>`<th${i?' class="n"':''}>${esc(ui(k))}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>${foot}`);
+    return open('ready',`${strip}<div data-zone="content">${table('salesByCategory',['salesColCategory','salesColQty','salesColRevenue','salesColShare'],catRows,`<p class="st-foot">${esc(ui('salesSub'))}</p>${notes.facts}`)}${table('salesByItem',['colItem','salesColQty','salesColRevenue','salesColShare','salesColAvgPrice'],itemRows,`<p class="st-foot">${esc(ui('salesShareNote',{amount:cash(p.itemised)}))}</p>${p.unsold?`<p class="st-foot">${esc(ui('salesUnsold',{n:p.unsold}))}</p>`:''}`)}</div>`);
   }
-  function salesStyle(){if($('#rmw-sales-css'))return;const s=document.createElement('style');s.id='rmw-sales-css';s.textContent=`
-.rmw-sales-pills{margin-top:14px}
-.rmw-sales-table td small{display:block;margin-top:3px;color:var(--n-500);font-size:11px}
-.rmw-sales-table td:not(:first-child),.rmw-sales-table th:not(:first-child){text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
-.rmw-sales-share{display:flex;align-items:center;justify-content:flex-end;gap:10px}
-.rmw-sales-share i{display:block;height:6px;min-width:2px;max-width:120px;flex:0 1 120px;border-radius:999px;background:var(--atlas)}
-.rmw-sales-share span{min-width:44px}
-@media (max-width:720px){.rmw-sales-table thead{display:none}.rmw-sales-table,.rmw-sales-table tbody{display:block}.rmw-sales-table tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--n-200)}.rmw-sales-table td{display:block;text-align:start!important;padding:0}.rmw-sales-table td:first-child{grid-column:1/-1}.rmw-sales-table td:nth-child(2)::before{content:var(--l2);display:block;font:10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--n-500)}.rmw-sales-table td:nth-child(3)::before{content:var(--l3);display:block;font:10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--n-500)}.rmw-sales-table td:nth-child(4)::before{content:var(--l4);display:block;font:10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--n-500)}.rmw-sales-table td:nth-child(5)::before{content:var(--l5);display:block;font:10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--n-500)}.rmw-sales-share{justify-content:flex-start}}
-`;document.head.appendChild(s);}
   const SERVICE_WINDOWS=[
     {id:'matin',name:'Matin',from:5*60,to:11*60},
     {id:'midi',name:'Midi',from:11*60,to:15*60},
@@ -767,20 +780,24 @@
     const configured=api?.isConfigured?.(venue());
     const L=menuLedger(analysisWindow(30)),recent=configured?[]:(L?L.lines:[]);
     const periods=configured?servicePeriods():Array.from({length:24},(_,h)=>({id:'hour-'+h,name:minuteLabel(h*60),from:h*60,to:(h+1)*60,label:`${minuteLabel(h*60)}-${minuteLabel((h+1)*60)}`})).filter(p=>recent.some(s=>minuteInService(+s.ts,p)));
-    if(!periods.length)return `<section class="mi-section"><div class="rmw-empty"><h3>${esc(ui(configured?'noServiceToAnalyze':'noSalesYet'))}</h3><p>${esc(ui(configured?'noServiceToAnalyzeDesc':'noSalesYetDesc'))}</p></div></section>`;
+    if(!periods.length)return `<div data-zone="content">${K().empty('schedule',ui(configured?'noServiceToAnalyze':'noSalesYet'),ui(configured?'noServiceToAnalyzeDesc':'noSalesYetDesc'))}</div>`;
     if(!periods.some(x=>x.id===hoursPeriod))hoursPeriod=configured?periods[0].id:periods.map(p=>({id:p.id,qty:hoursData(periods,p,30,L).totalQty})).sort((a,b)=>b.qty-a.qty)[0].id;
     const selected=periods.find(x=>x.id===hoursPeriod)||periods[0],data=hoursData(periods,selected,30,L),max=Math.max(1,...data.ranked.slice(0,10).map(x=>x.qty));
-    const pills=periods.map(p=>`<button class="mi-pill${p.id===selected.id?' on':''}" data-action="rmw-hours-period" data-period="${esc(p.id)}">${esc(p.label)}</button>`).join('');
-    const bars=data.ranked.slice(0,10).map(row=>`<div class="rmw-hours-row"><div class="rmw-hours-name" title="${esc(t(row.item.name))}">${esc(t(row.item.name))}</div><div class="rmw-hours-track"><i style="width:${(row.qty/max*100).toFixed(1)}%"></i></div><b>${(window.KiwiNumber?.format(row.qty, {}) ?? row.qty.toLocaleString(document.documentElement?.lang === 'en' ? 'en-GB' : 'fr-FR', {}))}</b></div>`).join('');
+    const num=(v)=>window.KiwiNumber?.format(v,{})??v.toLocaleString(lang()==='en'?'en-GB':'fr-FR'),of=(q)=>`${num(q)} ${ui(q!==1?'articles':'article')}`;
+    const bars=data.ranked.slice(0,10).map(row=>`<tr class="rmw-hours-row"><td><b>${esc(t(row.item.name))}</b><span class="st-bar"><i style="width:${(row.qty/max*100).toFixed(1)}%"></i></span></td><td class="n k">${num(row.qty)}</td></tr>`).join('');
     const totalForTop=data.top?Object.values(data.top.byPeriod).reduce((n,x)=>n+x,0):0,topShare=data.top&&totalForTop?data.top.qty/totalForTop*100:0;
-    const insight=data.top?`<div class="rmw-hours-insight"><span>${esc(ui('peakInsightTag', { label: selected.label }))}</span><h3>${esc(ui('peakInsightTitle', { item: t(data.top.item.name) }))}</h3><p>${esc(ui('peakInsightBody', { qty: (window.KiwiNumber?.format(data.top.qty, {}) ?? data.top.qty.toLocaleString(document.documentElement?.lang === 'en' ? 'en-GB' : 'fr-FR', {})), share: (data.top.qty/data.totalQty*100).toFixed(0), peakShare: topShare.toFixed(0), period: selected.name.toLowerCase() }))}</p></div>`:'';
-    const notable=data.notable.map(x=>`<div class="rmw-hours-notable"><i></i><div><b>${esc(t(x.row.item.name))}</b><span>${esc(ui('peakNotableBody', { share: x.share.toFixed(0), total: (window.KiwiNumber?.format(x.total, {}) ?? x.total.toLocaleString(document.documentElement?.lang === 'en' ? 'en-GB' : 'fr-FR', {})), period: x.best.name.toLowerCase(), hours: `${minuteLabel(x.best.from)}-${minuteLabel(x.best.to)}` }))}</span></div></div>`).join('');
-    const topQtyStr = data.top ? `${(window.KiwiNumber?.format(data.top.qty, {}) ?? data.top.qty.toLocaleString(document.documentElement?.lang === 'en' ? 'en-GB' : 'fr-FR', {}))} ${data.top.qty !== 1 ? ui('articles') : ui('article')}` : ui('noSaleRecorded');
-    return `<div class="rmw-hours-page"><section class="mi-section"><div class="mi-section-head"><div><h3>${esc(ui('hoursTitle'))}</h3><div class="mi-section-sub">${esc(ui('hoursSub', { n: data.days }))} · ${esc(rangeLabel(analysisWindow(data.days)))}${configured?'':` · ${esc(ui('hoursObserved'))}`}</div></div></div><div class="mi-pill-row rmw-hours-pills">${pills}</div><div class="rmw-hours-kpis"><div><span>${esc(ui('itemsSold'))}</span><b>${(window.KiwiNumber?.format(data.totalQty, {}) ?? data.totalQty.toLocaleString(document.documentElement?.lang === 'en' ? 'en-GB' : 'fr-FR', {}))}</b><small>${esc(selected.label)}</small></div><div><span>${esc(ui('generatedRevenue'))}</span><b>${cash(data.totalRevenue)}</b><small>${esc(ui('inPeriod'))}</small></div><div><span>${esc(ui('topItem'))}</span><b>${data.top?esc(t(data.top.item.name)):'·'}</b><small>${esc(topQtyStr)}</small></div></div><div class="rmw-hours-list-title">${esc(ui('top10Items', { label: selected.label }))}</div>${bars?`<div class="rmw-hours-bars">${bars}</div>`:`<div class="rmw-empty"><h3>${esc(ui('noSalesInPeriod'))}</h3><p>${esc(ui('noSalesInPeriodDesc'))}</p></div>`}</section>${insight}${notable?`<section class="mi-section"><div class="mi-section-head"><h3>${esc(ui('itemsWithPeak'))}</h3></div><div class="rmw-hours-notables">${notable}</div></section>`:''}</div>`;
+    const insight=data.top?K().card(ui('peakInsightTitle',{item:t(data.top.item.name)}),`<span>${esc(ui('peakInsightTag',{label:selected.label}))}</span>`,`<p class="st-hint">${esc(ui('peakInsightBody',{qty:num(data.top.qty),share:(data.top.qty/data.totalQty*100).toFixed(0),peakShare:topShare.toFixed(0),period:selected.name.toLowerCase()}))}</p>`):'';
+    const notable=data.notable.map(x=>`<div class="st-line"><div><b>${esc(t(x.row.item.name))}</b><small>${esc(ui('peakNotableBody',{share:x.share.toFixed(0),total:num(x.total),period:x.best.name.toLowerCase(),hours:`${minuteLabel(x.best.from)}-${minuteLabel(x.best.to)}`}))}</small></div></div>`).join('');
+    const top=K().card(ui('top10Items',{label:selected.label}),'',(bars?`<table class="st-table kpg-rows"><tbody>${bars}</tbody></table>`:calm(ui('noSalesInPeriod')))+`<p class="st-foot">${esc(rangeLabel(analysisWindow(data.days)))}${configured?'':` · ${esc(ui('hoursObserved'))}`}</p>`);
+    return `<div data-zone="toolbar">${K().lens('rmw-hours-period','period',periods.map(p=>[p.id,p.label]),selected.id,ui('hoursTitle'))}</div>${K().figures([
+      [ui('itemsSold').replace(/^./,c=>c.toUpperCase()),num(data.totalQty),esc(selected.label)],
+      [ui('generatedRevenue'),money(data.totalRevenue),esc(ui('inPeriod'))],
+      [ui('topItem'),data.top?num(data.top.qty):'·',esc(data.top?t(data.top.item.name):ui('noSaleRecorded'))]])}<div data-zone="content" class="rmw-hours-page">${top}${insight}${notable?K().card(ui('itemsWithPeak'),'',notable):''}</div>`;
   }
   function alertsPanel(){
-    const rows=D().items.filter(x=>x.avail===false).map(x=>`<div class="mi-group-card"><div class="mi-group-card-head"><span class="mi-group-card-name">${esc(t(x.name))}</span><span class="mi-group-card-pill req">${esc(ui('unavailableBadge'))}</span></div><button data-activation=write class="btn-slim primary" data-action="rmw-reactivate" data-arg="${esc(x.id)}">${esc(ui('reactivate'))}</button></div>`).join('');
-    return `<section class="mi-section"><div class="mi-title">${esc(ui('alerts86Title'))}</div><div class="mi-sub">${esc(ui('alerts86Sub'))}</div><div class="mi-groups-grid">${rows||`<div class="rmw-empty">${esc(ui('no86Alerts'))}</div>`}</div></section>`;
+    shellStyle();
+    const rows=D().items.filter(x=>x.avail===false).map(x=>`<div class="st-line"><div><div class="rmw-line-t"><b>${esc(t(x.name))}</b>${K().badge('warn',ui('unavailableBadge'))}</div>${cat(x.catId)?`<small>${esc(t(cat(x.catId).name))}</small>`:''}</div><div class="st-acts">${sb('rmw-reactivate','check',ui('reactivate'),x.id)}</div></div>`).join('');
+    return rows?K().card(ui('alerts86Title'),'',`<p class="st-hint">${esc(ui('alerts86Sub'))}</p>${rows}`):K().empty('check_circle',ui('no86Alerts'),ui('alerts86Sub'));
   }
   /* Réglages de caisse des métiers de bouche (pizzeria, traiteur, boulangerie) :
      l'onglet n'existe que là, et seulement en vrai (assets/food-trade-settings.js). */
@@ -788,13 +805,12 @@
   /* Promotions de la carte (assets/menu-promos-dashboard.js) : la règle, son
      éditeur et le prix appliqué par la caisse, l'appli Serveur et le serveur. */
   const promosOn=()=>!!window.KiwiMenuPromosPanel?.enabled?.();
-  function promosPanel(){return `<div data-rmw-promos>${window.KiwiMenuPromosPanel?.html?.()||''}</div>`;}
+  function promosPanel(){return `<div data-rmw-promos>${window.KiwiMenuPromosPanel?.html?.(K())||''}</div>`;}
   function caissePanel(){
-    return `<section class="mi-section"><div class="mi-title">${esc(ui('caisseTitle'))}</div><div class="mi-sub">${esc(ui('caisseSub'))}</div><div data-rmw-caisse></div></section>`;
+    return `<p class="st-hint">${esc(ui('caisseSub'))}</p><div data-rmw-caisse></div>`;
   }
   function nfcPanel(){
-    const on=!!window.KiwiOrderProPanel?.enabled?.();
-    return `<section class="mi-section"><div class="mi-title">${esc(ui('nfcTitle'))}</div><div class="mi-sub">${esc(ui('nfcSub'))}</div>${on?'<div class="rmw-nfc" data-rmw-nfc></div>':`<div class="rmw-empty"><h3>${esc(ui('nfcUnavailable'))}</h3><p>${esc(ui('nfcUnavailableDesc'))}</p></div>`}</section>`;
+    return window.KiwiOrderProPanel?.enabled?.()?`<p class="st-hint">${esc(ui('nfcSub'))}</p><div data-rmw-nfc></div>`:K().empty('nfc',ui('nfcUnavailable'),ui('nfcUnavailableDesc'));
   }
   const modal=(o)=>window.Kiwi?.modal?.(o);
   function ask(title,label,value,save){const m=modal({title,width:460,body:`<label class="kf-label">${esc(label)}</label><input class="kf-input" data-value value="${esc(value||'')}"/>`,foot:`<button class="kb ghost" data-cancel>${esc(ui('cancelBtn'))}</button><button data-activation=write class="eq-cta-gradient" data-save>${esc(ui('saveBtn'))}</button>`});$('[data-cancel]',m.el).onclick=m.close;$('[data-save]',m.el).onclick=()=>{const v=$('[data-value]',m.el).value.trim();if(!v)return;save(v);m.close();render();};$('[data-value]',m.el).focus();}
@@ -1048,9 +1064,9 @@
 .rmw-emoji-pop{max-width:calc(100vw - 16px);box-sizing:border-box;background:var(--paper)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html[data-theme="dark"] .rmw-emoji-pop{background:#151C18!important;border-color:rgba(255,255,255,.1)}
 .rmw-emoji-pop button:focus-visible{outline:2px solid var(--atlas);outline-offset:1px}
-@media(max-width:620px){.rmw-og-grid{grid-template-columns:1fr}.rmw-og-cols{display:none}.rmw-og-row{grid-template-columns:44px minmax(0,1fr) 32px 32px 32px;grid-template-areas:"mark name up dn del" ". price price price .";row-gap:8px}.rmw-og-row>.rmw-og-mark{grid-area:mark}.rmw-og-row>[data-choice-name]{grid-area:name}.rmw-og-row>.rmw-rx-suffix{grid-area:price}.rmw-og-row>.rmw-rx-del{grid-area:del}.rmw-og-row>.rmw-og-up{grid-area:up}.rmw-og-row>.rmw-og-dn{grid-area:dn}.rmw-og .rmw-rx-in{font-size:16px}}
+@media(max-width:620px){.rmw-og-grid{grid-template-columns:1fr}.rmw-og-cols{display:none}.rmw-og-row{grid-template-columns:44px minmax(0,1fr) 32px 32px 32px;grid-template-areas:"mark name name name name" ". price up dn del";row-gap:8px}.rmw-og-row>.rmw-og-mark{grid-area:mark}.rmw-og-row>[data-choice-name]{grid-area:name}.rmw-og-row>.rmw-rx-suffix{grid-area:price}.rmw-og-row>.rmw-rx-del{grid-area:del}.rmw-og-row>.rmw-og-up{grid-area:up}.rmw-og-row>.rmw-og-dn{grid-area:dn}.rmw-og .rmw-rx-in{font-size:16px}}
 `;document.head.appendChild(s);}
-  const {recipeUnitOptions, recipeIngredientRow, recipeLineInfo, recipeNutrition, recipeSummary, recipeDraft, openRecipe, prepsSection, openPrep} = window.KiwiMenuWorkspaceParts.recipes({$, $$, esc, ui, venue, cash, cat, t, modal, recipeStyle: (...args)=>recipeStyle(...args), toast, S, render, pct1, confirm: (...args)=>confirm(...args)});
+  const {recipeUnitOptions, recipeIngredientRow, recipeLineInfo, recipeNutrition, recipeSummary, recipeDraft, openRecipe, prepsSection, openPrep} = window.KiwiMenuWorkspaceParts.recipes({$, $$, esc, ui, venue, cash, cat, t, modal, recipeStyle: (...args)=>recipeStyle(...args), toast, S, render, pct1, confirm: (...args)=>confirm(...args), K});
   function confirm(title,run,detail=ui('confirmDeleteDefault')){const m=modal({title,width:440,body:`<p>${esc(detail)}</p>`,foot:`<button class="kb ghost" data-cancel>${esc(ui('cancelBtn'))}</button><button class="kb danger" data-confirm>${esc(ui('delete'))}</button>`});$('[data-cancel]',m.el).onclick=m.close;$('[data-confirm]',m.el).onclick=()=>{run();m.close();render();};}
   let legacyMenuHandler=null;
   function restaurantMenuHandler(){
@@ -1136,27 +1152,29 @@ html[data-theme="dark"] .rmw-emoji-pop{background:#151C18!important;border-color
   function i18nPanel(){
     i18nStyle();
     const M=window.KiwiMenuI18n,d=D();
-    if(!M)return `<div class="rmw-empty"><p>${esc(ui('reloadPage'))}</p></div>`;
+    if(!M)return K().empty('translate',ui('reloadPage'));
     const L=menuLangFeature()?M.langs(d):M.LANGS,sum=M.summary(d,L);
     const available=M.EXTRA.filter(l=>!L.includes(l));
-    const picker=menuLangFeature()?`<div class="rmw-lang-select"><button type="button" class="rmw-lang-trigger" data-action="rmw-i18n-toggle" aria-expanded="${i18nChooserOpen?'true':'false'}"${available.length?'':' disabled'}><span class="rmw-lang-trigger-plus">+</span><span><b>${esc(ui('i18nAddLang'))}</b><small>${esc(ui('i18nAvailable',{n:available.length}))}</small></span></button>${i18nChooserOpen&&available.length?`<section class="rmw-lang-popover"><div class="rmw-lang-popover-head"><div><b>${esc(ui('i18nChooseLang'))}</b><span>${esc(ui('i18nChooseHint'))}</span></div><button type="button" data-action="rmw-i18n-toggle">${esc(ui('i18nClosePicker'))}</button></div><div class="rmw-lang-grid">${available.map(l=>`<button data-activation=write type="button" data-action="rmw-i18n-add" data-arg="${l}"><span class="rmw-lang-code">${esc(l)}</span><span class="rmw-lang-copy"><b>${esc(menuLangLabel(l))}</b><small dir="${M.rtl(l)?'rtl':'ltr'}">${esc(M.NAMES[l])}</small></span><span class="rmw-lang-add">+</span></button>`).join('')}</div></section>`:''}</div>`:'';
-    const head=`<div class="rmw-i18n-head"><div><div class="rmw-i18n-title">${esc(ui('i18nTitle'))}</div><p class="rmw-i18n-hint">${esc(ui('i18nHint'))}</p></div><div class="rmw-i18n-acts"><button class="btn-slim" data-action="rmw-i18n-fill"${i18nBusy?' disabled':''}>${esc(ui('i18nFill'))}</button><button class="btn-slim" data-action="rmw-i18n-redo"${i18nBusy?' disabled':''}>${esc(ui('i18nRedo'))}</button></div></div>${picker}<p class="rmw-i18n-hint" role="note">${esc(ui('i18nReview'))}</p>`;
-    const stats=`<div class="rmw-i18n-stats">${L.map(l=>{const s=sum[l],extra=M.EXTRA.includes(l),label=extra?menuLangLabel(l):(M.NAMES[l]||l),native=extra&&M.NAMES[l]!==label?M.NAMES[l]:'';return `<div class="rmw-i18n-stat"><span class="rmw-i18n-stat-name"><b>${esc(label)}</b>${native?`<small dir="${M.rtl(l)?'rtl':'ltr'}">${esc(native)}</small>`:''}</span><span>${s.ok+s.manual}/${s.total} ${esc(ui('i18nStatusOk'))}</span>${s.unreviewed?`<span class="is-stale">${s.unreviewed} ${esc(ui('i18nStatusUnreviewed'))}</span>`:''}${s.stale?`<span class="is-stale">${s.stale} ${esc(ui('i18nStatusStale'))}</span>`:''}${s.missing?`<span class="is-missing">${s.missing} ${esc(ui('i18nStatusMissing'))}</span>`:''}${extra?`<button type="button" data-action="rmw-i18n-remove" data-arg="${l}" title="${esc(ui('i18nRemoveLang'))}" aria-label="${esc(ui('i18nRemoveLang'))} ${esc(label)}">×</button>`:''}</div>`;}).join('')}${i18nProgress?`<div class="rmw-i18n-busy"><span class="rmw-i18n-spin" aria-hidden="true"></span>${esc(i18nProgress)}</div>`:''}</div>`;
+    const chooser=menuLangFeature()&&i18nChooserOpen&&available.length?`<div class="rmw-lang-pick"><p class="st-hint">${esc(ui('i18nChooseLang'))}. ${esc(ui('i18nChooseHint'))}</p><div class="st-tiles">${available.map(l=>`<button data-activation=write type="button" class="st-tile" data-action="rmw-i18n-add" data-arg="${l}"><span class="st-tile-t"><b>${esc(menuLangLabel(l))}</b><small dir="${M.rtl(l)?'rtl':'ltr'}">${esc(M.NAMES[l])}</small></span></button>`).join('')}</div></div>`:'';
+    const adder=menuLangFeature()?`<button type="button" class="kb sm" data-action="rmw-i18n-toggle" aria-expanded="${i18nChooserOpen?'true':'false'}" title="${esc(ui('i18nAvailable',{n:available.length}))}"${available.length?'':' disabled'}>${K().ic(i18nChooserOpen?'close':'add')}${esc(ui(i18nChooserOpen?'i18nClosePicker':'i18nAddLang'))}</button>`:'';
+    const langs=L.map(l=>{const s=sum[l],extra=M.EXTRA.includes(l),label=extra?menuLangLabel(l):(M.NAMES[l]||l),native=extra&&M.NAMES[l]!==label?M.NAMES[l]:'',ok=s.ok+s.manual;
+      return `<div class="st-line rmw-lang"><div><div class="rmw-line-t"><b>${esc(label)}</b>${native?`<small dir="${M.rtl(l)?'rtl':'ltr'}">${esc(native)}</small>`:''}</div></div><div class="st-acts">${K().badge(ok&&ok===s.total?'good':'neutral',`${ok}/${s.total} ${ui('i18nStatusOk')}`)}${s.unreviewed?K().badge('warn',`${s.unreviewed} ${ui('i18nStatusUnreviewed')}`):''}${s.stale?K().badge('warn',`${s.stale} ${ui('i18nStatusStale')}`):''}${s.missing?K().badge('neutral',`${s.missing} ${ui('i18nStatusMissing')}`):''}${extra?`<button type="button" class="kb kb-icon sm" data-action="rmw-i18n-remove" data-arg="${l}" title="${esc(ui('i18nRemoveLang'))}" aria-label="${esc(ui('i18nRemoveLang'))} ${esc(label)}">${K().ic('delete')}</button>`:''}</div></div>`;}).join('');
+    const head=K().card(ui('i18nLangs'),adder,`<p class="st-hint">${esc(ui('i18nHint'))}</p>${i18nProgress?`<p class="st-calm rmw-i18n-busy" role="status"><span class="rmw-i18n-spin" aria-hidden="true"></span>${esc(i18nProgress)}</p>`:''}${chooser}${langs}`);
     const stLabel=(st)=>ui('i18nStatus'+st.charAt(0).toUpperCase()+st.slice(1));
     const cell=(kind,id,sub,e,l,field)=>{
       const x=e.i18n&&e.i18n[l];const st=M.status(e,l);
       const val=x?(field==='desc'?(x.desc||''):(x.name||'')):'';
-      return `<td class="st-${st}"><input type="text" data-rmw-i18n data-kind="${kind}" data-id="${esc(id)}" data-sub="${esc(sub||'')}" data-lang="${l}" data-field="${field}" value="${esc(val)}" placeholder="${st==='stale'?esc(stLabel('stale')):''}" title="${esc(stLabel(st))}" dir="${M.rtl(l)?'rtl':'ltr'}" />${st==='unreviewed'||st==='stale'?`<span>${esc(stLabel(st))}</span><button type="button" data-action="rmw-i18n-approve" data-kind="${kind}" data-id="${esc(id)}" data-sub="${esc(sub||'')}" data-lang="${l}">${esc(ui('i18nApprove'))}</button>`:''}</td>`;
+      return `<td class="st-${st}" data-l="${esc(M.NAMES[l]||l)}"><input type="text" data-rmw-i18n data-kind="${kind}" data-id="${esc(id)}" data-sub="${esc(sub||'')}" data-lang="${l}" data-field="${field}" value="${esc(val)}" placeholder="${st==='stale'?esc(stLabel('stale')):''}" title="${esc(stLabel(st))}" dir="${M.rtl(l)?'rtl':'ltr'}" />${st==='unreviewed'||st==='stale'?`<span>${esc(stLabel(st))}</span><button type="button" class="kb sm" data-action="rmw-i18n-approve" data-kind="${kind}" data-id="${esc(id)}" data-sub="${esc(sub||'')}" data-lang="${l}">${esc(ui('i18nApprove'))}</button>`:''}</td>`;
     };
-    const row=(kind,id,sub,e,mark,field)=>`<tr><td class="rmw-i18n-src">${mark?`<span class="rmw-i18n-kind">${esc(mark)}</span>`:''}${esc(field==='desc'?(e.desc||''):e.name)}</td>${L.map(l=>cell(kind,id,sub,e,l,field||'name')).join('')}</tr>`;
+    const row=(kind,id,sub,e,mark,field)=>`<tr><td class="rmw-i18n-src">${mark?`<small class="rmw-i18n-kind">${esc(mark)}</small>`:''}${esc(field==='desc'?(e.desc||''):e.name)}</td>${L.map(l=>cell(kind,id,sub,e,l,field||'name')).join('')}</tr>`;
     const rows=[];
     const section=(t)=>rows.push(`<tr class="rmw-i18n-section"><td colspan="${1+L.length}">${esc(t)}</td></tr>`);
     if(d.cats.length){section(ui('i18nSections'));d.cats.forEach(c=>{rows.push(row('cat',c.id,'',c,''));(c.sub||[]).forEach(s=>rows.push(row('sub',c.id,s.id,s,'↳')));});}
     const items=d.items.filter(x=>!x.archived);
-    if(items.length){section(ui('i18nItems'));items.forEach(it=>{rows.push(row('item',it.id,'',it,''));if(it.desc)rows.push(row('item',it.id,'',it,ui('i18nDesc'),'desc'));if(it.allergens?.length)rows.push(`<tr><td>${esc(it.allergens.map(k=>UI_I18N.fr['allergen_'+k]||k).join(' · '))}</td>${L.map(l=>`<td>${esc(it.allergens.map(k=>(UI_I18N[l]||UI_I18N.en)['allergen_'+k]||k).join(' · '))}</td>`).join('')}</tr>`);});}
+    if(items.length){section(ui('i18nItems'));items.forEach(it=>{rows.push(row('item',it.id,'',it,''));if(it.desc)rows.push(row('item',it.id,'',it,ui('i18nDesc'),'desc'));if(it.allergens?.length)rows.push(`<tr><td>${esc(it.allergens.map(k=>UI_I18N.fr['allergen_'+k]||k).join(' · '))}</td>${L.map(l=>`<td data-l="${esc(M.NAMES[l]||l)}">${esc(it.allergens.map(k=>(UI_I18N[l]||UI_I18N.en)['allergen_'+k]||k).join(' · '))}</td>`).join('')}</tr>`);});}
     if((d.opts||[]).length){section(ui('i18nOptions'));d.opts.forEach(g=>{rows.push(row('opt',g.id,'',g,''));(g.choices||[]).forEach(c=>rows.push(row('choice',g.id,c.id,c,'↳')));});}
-    if(!rows.length)return head+`<div class="rmw-empty"><p>${esc(ui('i18nEmpty'))}</p></div>`;
-    return head+stats+`<div class="rmw-i18n-wrap" tabindex="0" role="region" aria-label="${esc(ui('i18nTitle'))}"><table class="rmw-i18n"><thead><tr><th>${esc(ui('i18nOriginal'))}</th>${L.map(l=>`<th>${esc(M.NAMES[l]||l)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+    if(!rows.length)return K().empty('translate',ui('i18nEmpty'));
+    return head+K().card(ui('i18nTitle'),'',`<p class="st-hint" role="note">${esc(ui('i18nReview'))}</p><div class="rmw-i18n-wrap" tabindex="0" role="region" aria-label="${esc(ui('i18nTitle'))}"><table class="st-table rmw-i18n"><thead><tr><th>${esc(ui('i18nOriginal'))}</th>${L.map(l=>`<th>${esc(M.NAMES[l]||l)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`);
   }
   function onI18nEdit(input){
     const k=input.dataset;const v=input.value;
@@ -1165,64 +1183,37 @@ html[data-theme="dark"] .rmw-emoji-pop{background:#151C18!important;border-color
     i18nRefreshPanel();
   }
   function i18nStyle(){if($('#rmw-i18n-css'))return;const s=document.createElement('style');s.id='rmw-i18n-css';s.textContent=`
-.rmw-i18n-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:0 0 14px}
-.rmw-i18n-title{font:650 16px var(--sans);letter-spacing:-.01em;color:var(--ink)}
-.rmw-i18n-hint{max-width:70ch;margin:4px 0 0;font-size:12px;line-height:1.45;color:var(--n-500)}
-.rmw-i18n-acts{display:flex;gap:8px;flex-wrap:wrap}
-.rmw-lang-select{margin:0 0 16px}
-.rmw-lang-trigger{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:7px 14px 7px 8px;border:1px solid color-mix(in srgb,var(--atlas) 30%,var(--n-200));border-radius:13px;background:color-mix(in srgb,var(--atlas) 7%,var(--surface));color:var(--ink);text-align:start;cursor:pointer}
-.rmw-lang-trigger:hover{border-color:var(--atlas);background:color-mix(in srgb,var(--atlas) 11%,var(--surface))}
-.rmw-lang-trigger:disabled{opacity:.48;cursor:default}
-.rmw-lang-trigger-plus{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--atlas);color:var(--paper);font:500 22px/1 var(--sans)}
-.rmw-lang-trigger>span:last-child{display:grid;gap:2px}
-.rmw-lang-trigger b{font:650 12px var(--sans)}
-.rmw-lang-trigger small{color:var(--n-500);font:500 10px var(--sans)}
-.rmw-lang-popover{margin-top:9px;padding:14px;border:1px solid var(--n-200);border-radius:16px;background:var(--paper-soft);box-shadow:0 16px 40px rgba(0,0,0,.12)}
-.rmw-lang-popover-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:12px}
-.rmw-lang-popover-head>div{display:grid;gap:3px}
-.rmw-lang-popover-head b{font:650 13px var(--sans);color:var(--ink)}
-.rmw-lang-popover-head span{font-size:11px;color:var(--n-500)}
-.rmw-lang-popover-head button{border:0;background:transparent;color:var(--n-500);font:600 11px var(--sans);cursor:pointer}
-.rmw-lang-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:7px}
-.rmw-lang-grid>button{display:grid;grid-template-columns:34px 1fr 24px;align-items:center;gap:9px;min-height:56px;padding:7px 9px;border:1px solid var(--n-200);border-radius:11px;background:var(--surface);color:var(--ink);text-align:start;cursor:pointer}
-.rmw-lang-grid>button:hover{border-color:var(--atlas);background:color-mix(in srgb,var(--atlas) 7%,var(--surface));transform:translateY(-1px)}
-.rmw-lang-code{display:grid;place-items:center;min-height:30px;border-radius:8px;background:var(--paper-soft);color:var(--n-500);font:650 9px var(--mono);text-transform:uppercase}
-.rmw-lang-copy{display:grid;gap:2px;min-width:0}
-.rmw-lang-copy b{overflow:hidden;color:var(--ink);font:650 12px var(--sans);text-overflow:ellipsis;white-space:nowrap}
-.rmw-lang-copy small{overflow:hidden;color:var(--n-500);font:500 11px var(--sans);text-overflow:ellipsis;white-space:nowrap}
-.rmw-lang-add{display:grid;place-items:center;width:23px;height:23px;border-radius:7px;background:color-mix(in srgb,var(--atlas) 12%,var(--surface));color:var(--atlas);font:600 16px/1 var(--sans)}
-.rmw-i18n-stats{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
-.rmw-i18n-stat{display:flex;gap:10px;align-items:center;padding:8px 9px 8px 13px;border:1px solid var(--n-200);border-radius:11px;background:var(--surface);font-size:12px;color:var(--n-500)}
-.rmw-i18n-stat b{color:var(--ink);font-weight:650}
-.rmw-i18n-stat-name{display:grid;gap:1px}
-.rmw-i18n-stat-name small{color:var(--n-500);font:500 10px var(--sans)}
-.rmw-i18n-stat>button{display:grid;place-items:center;width:25px;height:25px;margin-inline-start:2px;border:0;border-radius:7px;background:var(--paper-soft);color:var(--n-500);font:500 15px/1 var(--sans);cursor:pointer}
-.rmw-i18n-stat>button:hover{background:color-mix(in srgb,#c94835 12%,var(--surface));color:#b94b38}
-.rmw-i18n-stat .is-stale{color:#a77617}.rmw-i18n-stat .is-missing{color:#b94b38}
-.rmw-i18n-busy{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--atlas)}
-.rmw-i18n-spin{width:14px;height:14px;border:2px solid var(--n-200);border-top-color:var(--atlas);border-radius:50%;animation:rmw-spin .8s linear infinite}
-.rmw-i18n-wrap{overflow:auto;border:1px solid var(--n-200);border-radius:13px;background:var(--surface)}
-table.rmw-i18n{width:100%;border-collapse:collapse;min-width:760px;font-size:12.5px}
-table.rmw-i18n th{position:sticky;top:0;z-index:1;padding:10px 12px;text-align:start;font:700 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--n-500);background:var(--paper-soft);border-bottom:1px solid var(--n-200)}
-table.rmw-i18n td{padding:4px 8px;border-bottom:1px solid var(--n-200);vertical-align:middle}
-table.rmw-i18n tr:last-child td{border-bottom:0}
-table.rmw-i18n .rmw-i18n-section td{padding:10px 12px 6px;font:700 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--atlas);background:color-mix(in srgb,var(--atlas) 5%,var(--surface))}
-table.rmw-i18n .rmw-i18n-src{min-width:180px;max-width:300px;padding-inline-start:12px;color:var(--ink);font-weight:550}
-.rmw-i18n-kind{display:inline-block;margin-inline-end:7px;color:var(--n-500);font-weight:500}
-table.rmw-i18n input{width:100%;min-width:170px;height:34px;padding:0 10px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--ink);font:500 12.5px var(--sans)}
-table.rmw-i18n input:hover{border-color:var(--n-200)}
-table.rmw-i18n input:focus{outline:0;border-color:var(--atlas);background:var(--paper-soft)}
-table.rmw-i18n td.st-missing input{background:color-mix(in srgb,#b94b38 6%,transparent)}
-table.rmw-i18n td.st-stale input{background:color-mix(in srgb,#a77617 8%,transparent)}
-table.rmw-i18n td.st-manual input{border-inline-start:3px solid var(--atlas)}
-@media(max-width:700px){.rmw-lang-trigger{width:100%}.rmw-lang-popover{padding:10px}.rmw-lang-popover-head{align-items:center}.rmw-lang-popover-head span{display:none}.rmw-lang-grid{grid-template-columns:1fr 1fr}.rmw-lang-grid>button{grid-template-columns:30px 1fr 22px;min-height:52px;padding:6px}.rmw-lang-code{font-size:11px}}
-@media(max-width:430px){.rmw-lang-grid{grid-template-columns:1fr}}
+.kpg .rmw-i18n-wrap{overflow-x:auto}
+.kpg .rmw-lang .st-acts{flex:1 1 auto}
+.kpg .rmw-lang-pick{margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--n-100)}
+.kpg .rmw-i18n-busy{margin-bottom:12px}
+.kpg .rmw-i18n-spin{width:16px;height:16px;border:2px solid var(--n-200);border-top-color:var(--atlas);border-radius:50%;animation:rmw-spin .8s linear infinite}
+.kpg .rmw-i18n td{vertical-align:top}
+.kpg .rmw-i18n td:first-child{min-width:180px;max-width:260px;font-weight:500;overflow-wrap:anywhere}
+.kpg .rmw-i18n td:not(:first-child){min-width:190px}
+.kpg .rmw-i18n .rmw-i18n-kind{display:inline;margin:0 6px 0 0}
+.kpg .rmw-i18n tr.rmw-i18n-section td{padding-top:20px;font-weight:600;color:var(--ink)}
+.kpg .rmw-i18n input{box-sizing:border-box;width:100%;height:36px;padding:0 10px;border:1px solid var(--n-200);border-radius:10px;background:var(--surface);font:400 14px var(--sans);color:var(--ink)}
+.kpg .rmw-i18n input:focus{outline:0;border-color:var(--atlas);box-shadow:0 0 0 3px color-mix(in srgb,var(--atlas) 14%,transparent)}
+.kpg .rmw-i18n :is(.st-unreviewed,.st-stale) input{border-color:color-mix(in srgb,var(--warning) 55%,var(--n-200))}
+.kpg .rmw-i18n td>span{display:block;margin:6px 0;font-size:12px;color:var(--warn-ink,#8A5A12)}
+.kpg .rmw-i18n td .kb{height:auto;min-height:36px;padding-block:6px;min-width:0;white-space:normal;line-height:1.3;text-align:start}
+@media(max-width:640px){
+.kpg .rmw-i18n,.kpg .rmw-i18n tbody,.kpg .rmw-i18n tr,.kpg .rmw-i18n td{display:block;width:auto}
+.kpg .rmw-i18n thead{display:none}
+.kpg .rmw-i18n tr{padding:12px 0;border-bottom:1px solid var(--n-100)}
+.kpg .rmw-i18n td:not(.x){min-width:0;max-width:none;padding:0;border:0}
+.kpg .rmw-i18n td[data-l]{margin-top:8px}
+.kpg .rmw-i18n td[data-l]::before{content:attr(data-l);display:block;margin-bottom:4px;font-size:12px;color:var(--n-500)}
+.kpg .rmw-i18n tr.rmw-i18n-section{padding:20px 0 8px}
+.kpg .rmw-i18n input{height:44px}
+}
 `;document.head.appendChild(s);}
   function wire(){
     const H=window.Kiwi?.handlers;if(!H)return false;
     H['rmw-section-actions']=()=>openSectionActions();
-    H['rmw-tab']=e=>{const k=e.dataset.tab;if(ANALYSIS_TABS[k]&&openAnalysis(k))return;if(ANALYSIS_TABS[k])return;setTab(k);render();};
     H['rmw-tab-pick']=()=>openTabPicker();
+    H['rmw-tab']=e=>{const k=e.dataset.tab;if(ANALYSIS_TABS[k]&&openAnalysis(k))return;if(ANALYSIS_TABS[k])return;if(typeof CustomEvent==='function')document.dispatchEvent?.(new CustomEvent('kiwi:menu-tab'));setTab(k);render();};
     H['rmw-sales-period']=e=>{const k=e.dataset.period;if(!SALES_PRESETS.includes(k))return;salesPeriod=k;try{localStorage.setItem('kiwiMenuSalesPeriod',k);}catch(_){}if(analysisActive())window.KiwiFinance.render();};
     H['rmw-hours-period']=e=>{hoursPeriod=e.dataset.period;if(analysisActive())window.KiwiFinance.render();else render();};
     H['rmw-cat-filter']=e=>{filter=e.dataset.cat;subFilter=null;render();};
@@ -1244,6 +1235,8 @@ table.rmw-i18n td.st-manual input{border-inline-start:3px solid var(--atlas)}
     H['rmw-group-edit']=(_e,id)=>openGroup(group(id));
     H['rmw-group-move']=(_e,arg)=>{const k=String(arg).lastIndexOf(':');S().moveOptGroup(String(arg).slice(0,k),+String(arg).slice(k+1));render();};
     H['rmw-group-delete']=(_e,id)=>{const g=group(id);if(g)confirm(ui('deleteGroupConfirm', { name: g.name }),()=>S().deleteOptGroup(id));};
+    H['rmw-promo-new']=()=>window.KiwiMenuPromosPanel?.create?.();
+    H['rmw-caisse-save']=()=>window.KiwiFoodTradeSettings?.save?.();
     H['rmw-station-add']=()=>ask(ui('addStationTitle'),ui('stationNameLabel'),'',v=>S().addStation(v));
     H['rmw-station-edit']=(_e,id)=>ask(ui('renameStationTitle'),ui('stationNameLabel'),station(id)?.name,v=>S().renameStation(id,v));
     H['rmw-station-delete']=(_e,id)=>confirm(ui('deleteStationConfirm', { name: station(id)?.name||ui('stationDefault') }),()=>S().deleteStation(id));
@@ -1268,7 +1261,7 @@ table.rmw-i18n td.st-manual input{border-inline-start:3px solid var(--atlas)}
      le focus est detruit, la saisie s'arretait donc apres une seule lettre.
      On rend le focus au nouveau champ en replacant le curseur ou il etait. */
 const pos=e.target.selectionStart;const html=menuPanel();if(window.KiwiCatalogUI)window.KiwiCatalogUI.replace(p,html);else p.innerHTML=html;const next=$('[data-rmw-search]',p);if(next){next.focus();try{next.setSelectionRange(pos,pos);}catch(_){}}}});document.addEventListener('change',e=>{if(e.target.matches('[data-rmw-route]')){S().setCategoryStation(e.target.dataset.rmwRoute,e.target.value);render();}else if(e.target.matches('[data-rmw-i18n]')){onI18nEdit(e.target);}});window.addEventListener('click',e=>{const control=e.target.closest?.('[data-action^="rmw-"]');if(control){wire();let handler=window.Kiwi?.handlers?.[control.dataset.action];if(control.dataset.action==='rmw-formula-duplicate'&&typeof handler!=='function')handler=(_el,id)=>{const before=new Set(D().items.map(it=>it.id));S().duplicateItem(id);const copy=D().items.find(it=>!before.has(it.id));if(copy)openItem(copy);};if(typeof handler==='function'){e.preventDefault();e.stopImmediatePropagation();handler(control,control.dataset.arg);return;}}const a=e.target.closest?.('[data-nav="menu"]');if(a){e.preventDefault();show(true);}},true);}
-  const {style, nutritionStyle, shellStyle, searchStyle, recipeStyle, itemStyle, performanceStyle, hoursStyle} = window.KiwiMenuWorkspaceParts.styles({$});
+  const {style, nutritionStyle, shellStyle, recipeStyle, itemStyle, performanceStyle} = window.KiwiMenuWorkspaceParts.styles({$});
   /* Feuilles d'actions de la carte (9 nov. 2026) : une tête qui dit sur quoi on agit, des groupes au lieu d'une pile de cadres, un chevron sur ce qui ouvre une autre fenêtre, la suppression posée à part. */
   const mico=(n)=>`<span class="rmw-ico" style="--i:url(assets/icons/material/${n}.svg)" aria-hidden="true"></span>`;
   function catalogSheet(title, groups, head){
@@ -1354,7 +1347,7 @@ const pos=e.target.selectionStart;const html=menuPanel();if(window.KiwiCatalogUI
   let booted=false,storeBound=false,uiBound=false;
   function boot(){
     if(!window.Kiwi?.handlers){setTimeout(boot,50);return;}
-    if(!booted){booted=true;style();nutritionStyle();performanceStyle();hoursStyle();bind();}
+    if(!booted){booted=true;style();nutritionStyle();bind();}
     /* Wire navigation before waiting for MenuStore. This closes the startup
      * window in which venues.js could still send the first click to its old UI. */
     wire();
@@ -1366,9 +1359,11 @@ const pos=e.target.selectionStart;const html=menuPanel();if(window.KiwiCatalogUI
        n'est écrit avant son bouton Enregistrer. */
     const recipeFromSheet=(id,seed,from)=>{const x=item(id);if(!x||!seed||!window.KiwiRestaurantRecipes)return false;openRecipe(x,seed,from||{});return true;};
     window.KiwiRestaurantMenuWorkspace={show,render,isRestaurant,recipeFromSheet,analysis:{
-      performance(){style();performanceStyle();hoursStyle();return `<div class="rmw-analysis-panel">${performancePanel()}</div>`;},
-      hours(){style();performanceStyle();hoursStyle();return `<div class="rmw-analysis-panel">${hoursPanel()}</div>`;},
-      sales(){style();performanceStyle();hoursStyle();salesStyle();return `<div class="rmw-analysis-panel">${salesPanel()}</div>`;},
+      performance(){performanceStyle();return performancePanel();},
+      hours(){return hoursPanel();},
+      sales(){return salesPanel();},
+      /* Les dates lues par un onglet, pour la ligne de faits de l'en-tête. */
+      range(tab){return tab==='sales'?salesRangeLabel(salesWindow(salesPeriod)):rangeLabel(analysisWindow(30)).split(' · ')[0];},
       /* Le registre et le coût par plat que lit la Performance : la vue
          d'ensemble d'« Analyse du menu » les lit aussi, pour ne jamais
          afficher une autre marge que celle de l'onglet d'à côté. */

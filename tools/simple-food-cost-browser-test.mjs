@@ -73,6 +73,20 @@ async function click(page, selector) {
   await page.$eval(selector, el => el.scrollIntoView({ block: 'center', inline: 'center' }));
   await page.click(selector);
 }
+/* A header action: on its own when the header has room, else in the page's own « Plus d'actions ». */
+async function headAction(page, selector) {
+  await page.waitForSelector(selector, { timeout: 15000 });
+  if (await page.$eval(selector, el => el.getClientRects().length > 0)) return click(page, selector);
+  const label = await page.$eval(selector, el => el.textContent.trim());
+  await click(page, '[data-sfc-root] [data-action="page-more"]');
+  await page.waitForSelector('[role="menuitem"]', { visible: true, timeout: 15000 });
+  const items = await page.$$('[role="menuitem"]');
+  for (const item of items) if ((await item.evaluate(el => el.textContent.trim())) === label) {
+    await item.click();
+    return page.waitForFunction(() => !document.querySelector('[role="menuitem"]'), { timeout: 15000 });
+  }
+  throw new Error(`« ${label} » missing from the page menu`);
+}
 async function fill(page, field, value) {
   const selector = `[data-sfc-field="${field}"]`;
   await page.locator(selector).fill(value);
@@ -182,7 +196,7 @@ try {
       assert.equal(row.version, 2); assert.equal(JSON.parse(row.data).lines[0].useQty, 500);
 
       t.step('history lists both versions and version 1 reads back as it was (5 MAD a portion, not 10)');
-      await click(page, '[data-sfc="history"]');
+      await headAction(page, '[data-sfc="history"]');
       await page.waitForSelector('[data-sfc-history] [data-sfc="view-version"][data-v="1"]', { visible: true, timeout: 15000 });
       const versions = await page.$$eval('[data-sfc-history] [data-sfc="view-version"]', els => els.map(el => el.dataset.v));
       assert.deepEqual(versions, ['2', '1']);
@@ -191,7 +205,7 @@ try {
       assert.match(await page.$eval('[data-sfc-snapshot="1"]', el => el.textContent), /10[,.]00[\s\u202f]*MAD[\s\S]*5[,.]00[\s\u202f]*MAD/, 'version 1 frozen: 10 MAD batch, 5 MAD a portion');
 
       t.step('export the sheet: the CSV carries 10,00 MAD per portion (500 g × 40 MAD/kg ÷ 2)');
-      await click(page, '[data-sfc="export-sheet"]');
+      await headAction(page, '[data-sfc="export-sheet"]');
       await page.waitForFunction(() => window.__sfcCsv.length > 0, { timeout: 10000 });
       const csv = await page.evaluate(() => window.__sfcCsv[0]);
       assert.match(csv, /TEST KIWI soupe/);

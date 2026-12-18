@@ -1,7 +1,7 @@
 /* Stock overview. Reads only the listed bridge dependencies and declared browser services. */
 window.KiwiStockInternal.install('overview', (S) => {
   'use strict';
-  const { esc, fmtDateShort, fmtMad, fmtPct, foodCostMonth, getInv, getSup, isFusion, isRetailStock, monthlyRevenue, overviewAlertRows, renderAlertCard, retailProcurementDoc, setupNotices, stShowReal, statusOf, stockBusinessDateDate, stockCalendarDates, svg, t, totalValue, weeklyRevenue } = S;
+  const { esc, fmtDateShort, fmtMad, fmtPct, fmtUnit, foodCostMonth, getInv, getSup, isFusion, isRetailStock, kit, monthlyRevenue, overviewAlertRows, renderAlertCard, retailProcurementDoc, setupNotices, setupList, stShowReal, statusOf, stockBusinessDateDate, stockCalendarDates, t, totalValue, weeklyRevenue } = S;
 
   function renderOverview() {
     const items = getInv();
@@ -12,16 +12,13 @@ window.KiwiStockInternal.install('overview', (S) => {
       const spend = (d.receipts || []).filter((r) => (+r.receivedAt || +r.createdAt || 0) >= since)
         .reduce((sum, r) => sum + (r.lines || []).reduce((s, line) => s + (+line.qty || 0) * (+line.unitCost || 0), 0), 0);
       const activeOrders = (d.orders || []).filter((o) => !['received', 'cancelled'].includes(o.status)).length;
-      return `
-        <div class="st-kpis">
-          <div class="st-kpi"><div class="st-kpi-l">${esc(t('kpiValueL'))}<span class="st-kpi-ico">${svg('wallet', 14)}</span></div><div class="st-kpi-v">${esc(fmtMad(totalValue(items)))}</div><div class="st-kpi-sub">${esc(t('kpiValueSub', items.length))}</div></div>
-          <div class="st-kpi"><div class="st-kpi-l">${esc(t('kpiAlertL'))}<span class="st-kpi-ico ${totalAlertCount ? 'warn' : 'ok'}">${svg('alertTriangle', 14)}</span></div><div class="st-kpi-v ${totalAlertCount ? 'warn' : 'ok'}">${totalAlertCount}</div><div class="st-kpi-sub">${esc(totalAlertCount ? t('kpiAlertSub', out.length, low.length + tierLow.length) : t('kpiAlertOk'))}</div></div>
-          <div class="st-kpi"><div class="st-kpi-l">ACHATS · 30 JOURS<span class="st-kpi-ico">${svg('receipt', 14)}</span></div><div class="st-kpi-v">${esc(fmtMad(spend))}</div><div class="st-kpi-sub">${(d.receipts || []).length} réception(s) enregistrée(s)</div></div>
-          <div class="st-kpi"><div class="st-kpi-l">COMMANDES EN COURS<span class="st-kpi-ico">${svg('truck', 14)}</span></div><div class="st-kpi-v">${activeOrders}</div><div class="st-kpi-sub">${getSup().length} fournisseur(s) actif(s)</div></div>
-        </div>
-        <div class="st-section"><div class="st-section-head"><h3>${esc(t('alertsT'))}</h3>${totalAlertCount ? `<span class="st-count-badge warn">${totalAlertCount}</span>` : ''}</div><div class="st-alerts">${alerts.length ? alerts.map(renderAlertCard).join('') : `<div style="padding:28px 16px;text-align:center;color:var(--n-500);font-size:13px;background:var(--paper-soft);border-radius:12px;border:1px solid var(--n-200);">${esc(t('alertsEmpty'))}</div>`}</div></div>`;
+      return kit().figures([
+        [t('kpiValueL'), kit().amount(fmtMad(totalValue(items))), esc(t('kpiValueSub', items.length))],
+        [t('kpiAlertL'), String(totalAlertCount), esc(totalAlertCount ? t('kpiAlertSub', out.length, low.length + tierLow.length) : t('kpiAlertOk')), { warn: totalAlertCount > 0 }],
+        [t('buyL'), kit().amount(fmtMad(spend)), esc(t('buySub', (d.receipts || []).length))],
+        [t('ordStatActive'), String(activeOrders), esc(t('supSub', getSup().length))],
+      ]) + `<div data-zone="content">${alertsCard(items, alerts)}</div>`;
     }
-    const ok  = items.filter(it => statusOf(it) === 'ok');
     const totalVal = totalValue(items);
     const costMonth = foodCostMonth(items);
     /* Chez un vrai commerçant, un coût nul n'est pas un coût bas : c'est
@@ -38,135 +35,49 @@ window.KiwiStockInternal.install('overview', (S) => {
     const ratio = !costKnown ? null
       : stShowReal() ? (wRev > 0 ? (costWeek / wRev) * 100 : null)
       : (mRev > 0 ? (costMonth / mRev) * 100 : null);
-    const ratioClass = ratio == null ? '' : ratio < 30 ? 'ok' : ratio < 35 ? '' : 'warn';
-
-    // Next delivery — pick the supplier with the soonest scheduled day
     const nextDelivery = computeNextDelivery();
 
-    // Demo only: no stock-value history is recorded, so a real store draws no trend.
-    const trendBars = stShowReal() ? '' : [62, 70, 66, 74].map(h => `<i style="height:${h}%;"></i>`).join('');
-
-    // Alerts sorted: out first, then low (by daysOfStock asc), then tierLow
     return `
       ${setupNotices()}
-      ${renderKpiCards({ totalVal, items, out, low, tierLow, costWeek, ratio, ratioClass, nextDelivery, trendBars })}
-
-      ${(function() {
-        const expiringLots = (window.KiwiInventoryConsumption?.expiring && window.KiwiInventoryConsumption.expiring({ horizonDays: 7 })) || [];
-        if (!expiringLots.length) return '';
-        return `
-          <div class="st-section" style="margin-bottom:20px;">
-            <div class="st-section-head">
-              <div style="display:flex;align-items:center;gap:8px;">
-                <div style="width:24px;height:24px;border-radius:6px;background:rgba(239,68,68,0.12);color:#dc2626;display:grid;place-items:center;">
-                  ${svg('alertTriangle', 14)}
-                </div>
-                <h3 style="color:#b91c1c;">Alertes péremptions (DLC / DDM)</h3>
-              </div>
-              <span class="st-count-badge warn">${expiringLots.length}</span>
-            </div>
-            <div class="st-alerts" style="display:grid;gap:8px;">
-              ${expiringLots.map(l => {
-                const isExp = l.status === 'expired';
-                const badgeStyle = isExp ? 'background:#fef2f2;color:#b91c1c;border:1px solid rgba(185,28,28,0.25);' : 'background:#fffbeb;color:#b45309;border:1px solid rgba(180,83,9,0.25);';
-                const dateStr = new Date(l.expiresAt).toLocaleDateString('fr-FR');
-                const statusLabel = isExp ? `Périmé (${dateStr})` : (l.daysLeft === 0 ? `Périme aujourd'hui` : `Expire dans ${l.daysLeft} j (${dateStr})`);
-                return `
-                  <div class="st-alert-card" style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--paper-soft);border:1px solid var(--n-200);border-radius:10px;">
-                    <div style="display:flex;align-items:center;gap:10px;">
-                      <span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;${badgeStyle}">${statusLabel}</span>
-                      <div>
-                        <b style="font-size:13.5px;color:var(--ink);">${esc(l.name)}</b>
-                        <div style="font-size:11.5px;color:var(--n-500);">${l.remainingQty} ${esc(l.unit)} restant${l.supplierName ? ` · Fournisseur : ${esc(l.supplierName)}` : ''}${l.totalCostMAD ? ` · Valeur : ${fmtMad(l.totalCostMAD)}` : ''}</div>
-                      </div>
-                    </div>
-                    <button class="st-btn small" type="button" data-action="stock-declare-waste-prefill" data-item-id="${esc(l.itemId)}" data-qty="${l.remainingQty}" data-reason="perime" style="color:#b91c1c;border-color:rgba(185,28,28,0.3);white-space:nowrap;">
-                      ${svg('trash2', 12)}<span style="margin-left:4px;">Déclarer en perte</span>
-                    </button>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        `;
-      })()}
-
-      <div class="st-section">
-        <div class="st-section-head">
-          <h3>${esc(t('alertsT'))}</h3>
-          ${totalAlertCount > 0 ? `<span class="st-count-badge warn">${totalAlertCount}</span>` : ''}
-        </div>
-        <div class="st-alerts">
-          ${alerts.length === 0 ? `<div style="padding:28px 16px; text-align:center; color:var(--n-500); font-size:13px; background:var(--paper-soft); border-radius:12px; border:1px solid var(--n-200); display:flex; align-items:center; justify-content:center; gap:10px;">
-            <div style="width:28px; height:28px; border-radius:8px; background:rgba(11,110,79,0.10); color:var(--atlas); display:grid; place-items:center;">
-              <svg width="16" height="16" viewBox="0 -960 960 960" fill="currentColor"><path d="M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z"/></svg>
-            </div>
-            <span style="font-weight:500; color:var(--ink);">${esc(t(items.length ? 'alertsEmpty' : 'alertsNone'))}</span>
-          </div>` :
-            alerts.map(renderAlertCard).join('')}
-        </div>
-      </div>
-
-      ${stShowReal() ? '' : `<div class="st-section">
-        <div class="st-section-head">
-          <h3>${t(isFusion() ? 'aiSectionPortfolio' : 'aiSectionKitchen')}</h3>
-        </div>
-        ${renderAiCard(t('aiVarianceT'), t('aiVarianceB'), t('aiVarianceA'))}
-        ${renderAiCard(t('aiPriceT'), t('aiPriceB'), t('aiPriceA'))}
-      </div>`}
-
-      <div class="st-section">
-        <div class="st-section-head">
-          <h3>${esc(t('calT'))}</h3>
-        </div>
-        ${renderDeliveryStrip()}
-      </div>
-    `;
+      ${renderKpiCards({ totalVal, items, out, low, tierLow, costWeek, ratio })}
+      <div data-zone="content">
+        ${expiringCard()}
+        ${alertsCard(items, alerts)}
+        ${setupList()}
+        ${kit().card(t('calT'), `<span>${esc(nextDelivery.cost == null ? `${nextDelivery.when}. ${nextDelivery.supplier}` : `${t('kpiDelivL')} : ${nextDelivery.when} · ${nextDelivery.supplier} · ${fmtMad(nextDelivery.cost)}`)}</span>`, renderDeliveryStrip())}
+        ${stShowReal() ? '' : kit().card(t('aiT'), '', renderAiCard(t('aiVarianceT'), t('aiVarianceB'), t('aiVarianceA')) + renderAiCard(t('aiPriceT'), t('aiPriceB'), t('aiPriceA')))}
+      </div>`;
   }
 
-  function renderKpiCards({ totalVal, items, out, low, tierLow = [], costWeek, ratio, ratioClass, nextDelivery, trendBars }) {
+  /* À traiter maintenant : une carte, une ligne par article. */
+  function alertsCard(items, alerts) {
+    return kit().card(t('alertsT'), '', alerts.length ? alerts.map(renderAlertCard).join('')
+      : `<p class="st-calm">${kit().ic('check')}<span>${esc(t(items.length ? 'alertsEmpty' : 'alertsNone'))}</span></p>`);
+  }
+
+  function expiringCard() {
+    const lots = (window.KiwiInventoryConsumption?.expiring && window.KiwiInventoryConsumption.expiring({ horizonDays: 7 })) || [];
+    if (!lots.length) return '';
+    return kit().card(t('expT'), '', lots.map(l => {
+      const day = fmtDateShort(l.expiresAt);
+      const label = l.status === 'expired' ? t('expDone', day) : l.daysLeft === 0 ? t('expToday') : t('expIn', l.daysLeft, day);
+      return `<div class="st-line"><div><b>${esc(l.name)} ${kit().badge(l.status === 'expired' ? 'bad' : 'warn', label)}</b>
+          <small>${esc([t('expLeft', fmtUnit(l.remainingQty, l.unit)), l.supplierName ? `${t('supplier')} : ${l.supplierName}` : '', l.totalCostMAD ? `${t('expValue')} : ${fmtMad(l.totalCostMAD)}` : ''].filter(Boolean).join(' · '))}</small></div>
+        <div class="st-acts"><button class="kb sm" type="button" data-action="stock-declare-waste-prefill" data-item-id="${esc(l.itemId)}" data-qty="${l.remainingQty}" data-reason="perime">${esc(t('expWaste'))}</button></div></div>`;
+    }).join(''));
+  }
+
+  function renderKpiCards({ totalVal, items, out, low, tierLow = [], costWeek, ratio }) {
     const alertCount = out.length + low.length + tierLow.length;
-    const alertColor = alertCount > 0 ? 'warn' : 'ok';
-    return `
-      <div class="st-kpis">
-        <div class="st-kpi">
-          <div class="st-kpi-l">${esc(t('kpiValueL'))}<span class="st-kpi-ico">${svg('wallet', 14)}</span></div>
-          <div class="st-kpi-v">${esc(fmtMad(totalVal))}</div>
-          <div class="st-kpi-sub">${esc(t('kpiValueSub', items.length))}</div>
-          ${trendBars ? `<div class="st-kpi-trend" aria-hidden="true">${trendBars}</div>` : ''}
-        </div>
-        <div class="st-kpi">
-          <div class="st-kpi-l">${esc(t('kpiAlertL'))}<span class="st-kpi-ico ${alertColor}">${svg('alertTriangle', 14)}</span></div>
-          <div class="st-kpi-v ${alertColor}">${alertCount}</div>
-          <div class="st-kpi-sub">${esc(alertCount === 0 ? t(items.length ? 'kpiAlertOk' : 'kpiAlertNone') : t('kpiAlertSub', out.length, low.length + tierLow.length))}</div>
-        </div>
-        <div class="st-kpi">
-          <div class="st-kpi-l">${esc(t('kpiCostL'))}<span class="st-kpi-ico">${svg('receipt', 14)}</span></div>
-          <div class="st-kpi-v" data-stock-live-foodcost>${costWeek == null ? '·' : esc(fmtMad(costWeek))}</div>
-          <div class="st-kpi-sub st-kpi-tip">
-            <span class="${ratioClass === 'ok' ? '' : ratioClass === 'warn' ? '' : ''}" style="color: var(--${ratioClass === 'ok' ? 'success' : ratioClass === 'warn' ? 'warning' : 'n-600'}); font-weight: 600;">${ratio == null ? (costWeek == null ? esc(t('kpiCostNone')) : '') : esc(t('kpiCostSub', fmtPct(ratio, 1).replace('+', '')))}</span>
-            ${svg('info', 11)}
-            <div class="st-tt">${esc(t('kpiCostTip'))}</div>
-          </div>
-        </div>
-        <div class="st-kpi">
-          <div class="st-kpi-l">${esc(t('kpiDelivL'))}<span class="st-kpi-ico">${svg('truck', 14)}</span></div>
-          <div class="st-kpi-v" style="font-size:22px;">${esc(nextDelivery.when)}</div>
-          <div class="st-kpi-sub">${esc(nextDelivery.supplier)}${nextDelivery.cost == null ? '' : ' · ' + esc(fmtMad(nextDelivery.cost))}</div>
-        </div>
-      </div>
-    `;
+    return kit().figures([
+      [t('kpiValueL'), kit().amount(fmtMad(totalVal)), esc(t('kpiValueSub', items.length))],
+      [t('kpiAlertL'), String(alertCount), esc(alertCount === 0 ? t(items.length ? 'kpiAlertOk' : 'kpiAlertNone') : t('kpiAlertSub', out.length, low.length + tierLow.length)), { warn: alertCount > 0 }],
+      [t('kpiCostL'), costWeek == null ? '·' : kit().amount(fmtMad(costWeek)), `<span title="${esc(t('kpiCostTip'))}">${esc(ratio == null ? (costWeek == null ? t('kpiCostNone') : '') : t('kpiCostSub', fmtPct(ratio, 1).replace('+', '')))}</span>`, { attrs: 'data-stock-live-foodcost' }],
+    ]);
   }
 
   function renderAiCard(title, body, action) {
-    return `
-      <div class="st-ai">
-        <div class="st-ai-eyebrow">KIWI AI</div>
-        <div class="st-ai-t">${esc(title)}</div>
-        <div class="st-ai-b">${esc(body)}</div>
-        <div class="st-ai-a">${esc(action)}</div>
-      </div>
-    `;
+    return `<div class="st-advice"><b>${esc(title)}</b><p>${esc(body)}</p><p>${esc(String(action).replace(/^→\s*/, ''))}</p></div>`;
   }
 
   function renderDeliveryStrip() {
@@ -179,17 +90,12 @@ window.KiwiStockInternal.install('overview', (S) => {
       const monthLabel = fmtDateShort(d.toISOString().slice(0, 10));
       const isToday = i === 0;
       const sups = computeDeliveriesForDay(dow);
-      items.push(`
-        <div class="st-cal-day ${isToday ? 'today' : ''}" data-action="stock-day-detail" data-day="${dow}" data-day-name="${esc(dayNames[dow])}">
-          <div class="st-cal-day-d">${esc(isToday ? t('today') : dayNames[dow])}</div>
-          <div class="st-cal-day-date">${esc(monthLabel)}</div>
-          ${sups.length === 0
-            ? `<div class="st-cal-day-empty">${esc(t('calEmpty'))}</div>`
-            : sups.map(s => `<div class="st-cal-day-item"><b>${esc(s.name)}</b><span class="h">${esc(s.time)} · ${esc(fmtMad(s.cost))}</span></div>`).join('')}
-        </div>
-      `);
+      items.push(`<button type="button" class="st-day${isToday ? ' on' : ''}" data-action="stock-day-detail" data-day="${dow}" data-day-name="${esc(dayNames[dow])}">
+          <b>${esc(isToday ? t('today') : dayNames[dow])}</b><small>${esc(monthLabel)}</small>
+          ${sups.length === 0 ? `<span><small>${esc(t('calEmpty'))}</small></span>` : sups.map(s => `<span>${esc(s.name)}<small>${esc(s.time)} · ${esc(fmtMad(s.cost))}</small></span>`).join('')}
+        </button>`);
     }
-    return `<div class="st-cal-strip">${items.join('')}</div>`;
+    return `<div class="st-days">${items.join('')}</div>`;
   }
 
   function computeDeliveriesForDay(dow) {

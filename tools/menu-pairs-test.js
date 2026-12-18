@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 const menuWorkspaceSource = require('./menu-workspace-test-source.cjs');
+const catalogKit = require('./catalog-kit.cjs');
 /* « Souvent pris ensemble » (Analyse du menu, assets/restaurant-menu-workspace.js).
  *
  * Les comptes sont refaits ici, ticket par ticket, sans le code testé :
@@ -75,7 +76,8 @@ const document = {
 const data = { cats: [{ id: 'plats', name: 'Plats' }, { id: 'boissons', name: 'Boissons' }], items, stations: [], opts: [] };
 let current = sales.concat(noise);
 const window = {
-  Kiwi: { handlers: {}, pageShell() {}, setActivePage() {} },
+  KiwiCatalogUI: catalogKit({}, { bare: true }),
+  Kiwi: { pageHead: (o) => o.title + o.subtitle + o.actions, pageMore: (b) => b, handlers: {}, pageShell() {}, setActivePage() {} },
   KiwiI18n: { getLang: () => L },
   KiwiVenue: { getCurrentVenueData: () => ({ id: 'resto', name: 'Restaurant test', type: 'restaurant' }), getVenueType: () => 'restaurant', subscribe() {} },
   KiwiMenuStore: { data: () => data, items: () => data.items, subscribe() {}, kitchenId: () => '' },
@@ -120,7 +122,7 @@ console.log('\n■ Souvent pris ensemble');
 
   root.innerHTML = A.performance();
   const html = root.innerHTML;
-  ok(/<h3>Souvent pris ensemble<\/h3>/.test(html), 'the section shows in Performance');
+  ok(/<section class="kpg-card" data-pairs><div class="kpg-card-head"><h2>Souvent pris ensemble<\/h2>/.test(html), 'the section shows in Performance');
   ok(html.includes('75 % des tickets avec <bdi>Msemen</bdi> prennent aussi <bdi>Thé à la menthe</bdi>'), 'it reads as a sentence: 75 % of tickets with Msemen also have Thé, each name isolated for right-to-left');
   ok(/ensemble sur 15 tickets · 4,[01]× le hasard/.test(html), 'with how many tickets and how far above chance');
   ok(!/[—]/.test(html.slice(html.indexOf('data-pairs'))), 'no em dash in the section');

@@ -170,8 +170,8 @@ export function dashboardWalker(h) {
         a.click();
       }, nav);
       await page.waitForFunction((id) => window.Kiwi && window.Kiwi.activePage === id, { timeout: 15000 }, nav);
-      // On a phone the floor plan gives way to the table-assignment drawer.
-      const region = nav === 'tables' && viewport === 'phone' ? '.kiwi-drawer[role="dialog"]' : REGION[nav] || '#kw-main';
+      // On a phone the floor plan gives way to the table-assignment page, in the same host.
+      const region = REGION[nav] || '#kw-main';
       await page.waitForSelector(region, { visible: true, timeout: 20000 });
       await sleep(900);
       return { page, region };

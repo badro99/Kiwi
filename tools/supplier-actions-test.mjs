@@ -147,7 +147,7 @@ check('Reception modal attaches defaultPrice on item options', poModalBody.inclu
 
 // 4. Rating checks in source
 check('4.5 default rating removed from supplier creation', !stockSource.includes('const rating = isNaN(ratingRaw) ? 4.5 :'));
-check('Supplier row renders dash when rating is null', stockSource.includes('st-sup-rate') && stockSource.includes('—'));
+check('Supplier row keeps an empty cell, never a rating, when rating is null', /const rateVal = \(s\.rating != null/.test(stockSource) && /\$\{rateVal == null \? '' : /.test(stockSource));
 
 // 5. Backup supplier pre-declaration checks
 check('renderRealItemHistory contains Fournisseurs section', stockSource.includes("mItSuppliersT"));

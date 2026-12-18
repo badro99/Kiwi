@@ -1,6 +1,7 @@
 /* Stock forecast (assets/stock/forecast.js): the 7-day forecast a real store
  * sees is computed from its own movement journal, weekday by weekday, with an
  * honest empty state when there is nothing to compute from. */
+import catalogKit from './catalog-kit.cjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -18,7 +19,7 @@ function load(over = {}) {
   const S = {
     esc: (s) => String(s), fmtMad: (n) => Math.round(n) + ' MAD', fmtUnit: (q, u) => `${q} ${u}`,
     getInv: () => [], getSup: () => [], currentStockFor: (it) => it.currentStock, itemHistory: () => [],
-    stockBusinessDate: keyOf, svg: () => '', theoreticalUsageFor: () => 0, lang: () => 'fr', ...over,
+    stockBusinessDate: keyOf, svg: () => '', theoreticalUsageFor: () => 0, lang: () => 'fr', kit: () => catalogKit(), ...over,
   };
   return factory(S);
 }

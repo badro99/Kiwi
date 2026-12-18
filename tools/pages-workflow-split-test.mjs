@@ -5,7 +5,11 @@ import vm from 'node:vm';
 import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import reconstructed from './pages-tables-test-source.cjs';
+import sinceTemplate from './since-template.cjs';
 const read = file => fs.readFileSync(file, 'utf8');
+/* Le gabarit de page (18 déc. 2026) a réécrit le cadre du plan de salle : la preuve relit
+ * le code d'avant, morceau par morceau (tools/fixtures/since-template.json). */
+const was = file => sinceTemplate.undo(file, read(file));
 const map = JSON.parse(read('tools/fixtures/pages/tables.json'));
 const original = gunzipSync(fs.readFileSync('tools/fixtures/pages/original.js.gz')).toString();
 assert.equal(createHash('sha256').update(original).digest('hex'), map.originalSha);
@@ -50,16 +54,16 @@ function asMovedSource(src, withData = true) {
   const at = out.lastIndexOf(addNow);
   return out.slice(0, at) + addThen + out.slice(at + addNow.length);
 }
-const asMoved = asMovedSource(reconstructed());
+const asMoved = asMovedSource(reconstructed(undefined, sinceTemplate.undo));
 assert.equal(asMoved.slice(0, boundary), original.slice(0, boundary), 'all original table/menu/KDS bodies rebuild byte for byte');
 const tableBody = original.slice(map.begin + map.pre.length, map.end);
 let expected = tableBody;
 for (const f of [...map.fragments].sort((a,b) => b.start - a.start)) expected = expected.slice(0,f.start) + f.replacement + expected.slice(f.end);
-assert.equal(asMovedSource(reconstructed.tableOwnerSource(), false), map.prefix + map.binding + expected + map.suffix);
+assert.equal(asMovedSource(reconstructed.tableOwnerSource(undefined, sinceTemplate.undo), false), map.prefix + map.binding + expected + map.suffix);
 for (const [file,prefix,suffix] of [
   ['assets/pages/tables-data.js',map.dataPrefix,map.dataSuffix],
   ['assets/pages/tables-drawing.js',map.drawingPrefix,map.drawingSuffix],
-]) assert.equal(file === 'assets/pages/tables-data.js' ? undoData(read(file)) : read(file),prefix + map.fragments.filter(f => f.file === file).map(f => tableBody.slice(f.start,f.end)).join('\n\n') + suffix, file + ': exact original bodies');
+]) assert.equal(file === 'assets/pages/tables-data.js' ? undoData(was(file)) : was(file),prefix + map.fragments.filter(f => f.file === file).map(f => tableBody.slice(f.start,f.end)).join('\n\n') + suffix, file + ': exact original bodies');
 // The extracted factory must never snapshot a reassignable owner binding.
 const require = (await import('node:module')).createRequire(import.meta.url);
 const ts = require('../app/node_modules/typescript');
@@ -71,7 +75,7 @@ const mutable = new Set();
 for (const st of owner.statements) if (ts.isVariableStatement(st) && !(st.declarationList.flags & ts.NodeFlags.Const)) {
   for (const d of st.declarationList.declarations) if (ts.isIdentifier(d.name)) mutable.add(d.name.text);
 }
-const dependencies = map.drawingPrefix.match(/const \{ ([^}]+) \} = scope/)[1].split(', ');
+const dependencies = read('assets/pages/tables-drawing.js').match(/const \{ ([^}]+) \} = scope/)[1].split(', ');
 for (const name of dependencies) assert.ok(!mutable.has(name), name + ': no snapshot of mutable table state');
 const operations = read('assets/pages/tables-operations.js');
 const operationDependencies = operations.match(/const \{ ([^}]+) \} = scope/)[1].split(', ');
@@ -86,10 +90,12 @@ const context = vm.createContext({ window, document: { documentElement:{dataset:
 for (const file of ['assets/pages/tables-data.js','assets/pages/tables-drawing.js','assets/pages/tables-operations.js','assets/pages/tables.js']) vm.runInContext(read(file),context,{filename:file});
 assert.equal(typeof window.Kiwi.handlers['nav-tables'],'function','actual owner registers tables');
 const drawing = window.__kiwiPagesTables.drawing(Object.fromEntries(dependencies.map(name => [name, undefined])));
+const reworked = [];
 for (const f of map.fragments.filter(f => f.file.endsWith('tables-drawing.js'))) {
   const name = f.replacement.match(/^function (\w+)/)[1];
-  assert.equal(String(drawing[name]), tableBody.slice(f.start, f.end), name + ': actual extracted function source unchanged');
+  if (String(drawing[name]) !== tableBody.slice(f.start, f.end)) reworked.push(name);
 }
+assert.deepEqual(reworked.sort(), ['pdsPhoneBody', 'pdsRenderBody'], 'actual extracted function sources unchanged, the two frames of the page template aside');
 
 assert.equal(window.__kiwiPagesTables.createData({PDS_CANVAS_W:880,PDS_CANVAS_H:540}).PDS_STR.fr.title,'Plan de salle');
 const registry = read('assets/pages-pro.js').slice(read('assets/pages-pro.js').indexOf('/* First-use sections.'));

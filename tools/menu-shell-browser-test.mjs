@@ -106,11 +106,10 @@ async function tap(page, sel) {
 }
 const noSideScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
 const state = (page) => page.evaluate(() => ({
-  tab: (document.querySelector('[data-menu-root] .mi-filters .mi-pill.on') || {}).dataset?.tab || null,
-  pick: ((document.querySelector('.rmw-tabpick-label') || {}).textContent || '').trim(),
-  stations: !!document.querySelector('[data-menu-root] [data-rmw-panel] [data-action="rmw-station-add"]'),
+  tab: (document.querySelector('[data-menu-root] .kpg-tabs .on') || {}).dataset?.tab || null,
+  stations: !!document.querySelector('[data-menu-root] .genpage-head [data-action="rmw-station-add"]') && !!document.querySelector('[data-menu-root] [data-rmw-panel] [data-action="rmw-station-edit"]'),
   cat: (document.querySelector('.rmw-cats .mi-pill.on') || {}).dataset?.cat || null,
-  head: ((document.querySelector('.rmw-list-head h3') || {}).textContent || '').trim(),
+  head: ((document.querySelector('.rmw-list-head h2') || {}).textContent || '').trim(),
 }));
 const tick = (page) => page.evaluate(() => { window.KiwiSales.add(null, { amount: 0, label: 'TEST KIWI tick' }); window.KiwiRestaurantMenuWorkspace.render(); });
 const closeSheet = async (page) => { const b = await page.$('.kiwi-backdrop .kiwi-modal-close'); if (b) { await b.click(); await page.waitForSelector('.kiwi-backdrop', { hidden: true }); await sleep(300); } };
@@ -172,21 +171,23 @@ for (const width of [390, 1280]) {
 
     t.step('the tab stays put after an edit and a tick');
     if (phone) {
-      await tap(page, '.rmw-tabpick');
-      await tap(page, '.rmw-tabpick-row[data-pick="stations"]');
+      /* 18 Dec 2026 · a phone shows the same tab strip, and « Toutes les vues » under Plus d'actions lists every view. */
+      const named = async (sel, re) => { await page.waitForFunction((q, r) => [...document.querySelectorAll(q)].some((b) => new RegExp(r, 'i').test(b.textContent)), { timeout: 5000 }, sel, re); await page.$$eval(sel, (bs, r) => bs.find((b) => new RegExp(r, 'i').test(b.textContent)).setAttribute('data-test-pick', r), re); await tap(page, `${sel}[data-test-pick="${re}"]`); };
+      await tap(page, '[data-menu-root] [data-action="page-more"]');
+      await named('[role="menuitem"]', 'toutes les vues');
+      await named('.rmw-views [data-pick]', 'postes');
     } else {
-      await tap(page, '[data-menu-root] .mi-filters [data-action="rmw-tab"][data-tab="stations"]');
+      await tap(page, '[data-menu-root] .kpg-tabs [data-action="rmw-tab"][data-tab="stations"]');
     }
     await sleep(300);
     s = await state(page);
-    check(s.stations && (phone ? /poste/i.test(s.pick) : s.tab === 'stations'), `${width}: the Kitchen stations tab opens`);
+    check(s.stations && s.tab === 'stations', `${width}: the Kitchen stations tab opens`);
     await page.evaluate((id) => KiwiMenuStore.updateItem(id, { price: 98 }), target);
     await tick(page); await sleep(300);
     s = await state(page);
-    check(s.stations && (phone ? /poste/i.test(s.pick) : s.tab === 'stations'), `${width}: the tab stays put after a menu edit, a re-render and a poller tick`);
+    check(s.stations && s.tab === 'stations', `${width}: the tab stays put after a menu edit, a re-render and a poller tick`);
     check(await noSideScroll(page), `${width}: no horizontal scroll on the stations tab`);
-    if (phone) { await tap(page, '.rmw-tabpick'); await tap(page, '.rmw-tabpick-row[data-pick="menu"]'); }
-    else await tap(page, '[data-menu-root] .mi-filters [data-action="rmw-tab"][data-tab="menu"]');
+    await tap(page, '[data-menu-root] .kpg-tabs [data-action="rmw-tab"][data-tab="menu"]');
     await page.waitForSelector('.rmw-shell .rmw-row', { visible: true });
 
     t.step('add a dish at 14,50, switch it off, find it');

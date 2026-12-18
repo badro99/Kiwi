@@ -701,7 +701,7 @@ body.design-vexel :is(
      a skin repaint here would erase the dividers. */
   .kw-st-card, .kx-pane, .kx-sku-row, .gp-starter,
   .s-kpi, .s-detail-hero, .s-cal-shell, .s-heat-shell,
-  .pds-rail-card, .pds-inspector, .pds-wiz-card, .pds-strat-card
+  .pds-wiz-card, .pds-strat-card
 ) {
   background: var(--surface);
   border: 1px solid var(--n-200);
@@ -740,7 +740,7 @@ body.design-vexel :is(
 body.design-vexel :is(
   .kiwi-drawer-head, .kiwi-drawer-foot, .kiwi-modal-head, .kiwi-modal-foot,
   .sh-section-head, .p-toolbar, .kx-tree-bar, .kw-menu-toolbar,
-  .kds-toolbar, .pds-canvas-bar
+  .kds-toolbar
 ) {
   border-color: var(--n-200);
 }
@@ -774,13 +774,13 @@ body.design-vexel :is(
  * pill (Dépenses, 22 Nov 2026). The input stays bare; the pill takes the focus
  * ring the bare input no longer shows. tools/search-pill-test.mjs keeps this
  * list in step with every `.x-search input { background: transparent }`. */
-body.design-vexel :is(.p-search, .kpg-search, .bqcv-search, .bpd-search, .km-search, .cf-doc-search, .hx-room-search, .mx-formula-picker-search, .rx-search, .bq-search, .ep-carnet-search, .ep-search-in, .gy-pick-search, .gy-search, .kcnt-search, .lb-search, .mz-casse-search, .mz-search, .ph-search, .kx-rp-search, .sp-search, .tr-search, .px-catalog-search, .px-search, .rmw-formula-picker-search, .rmw-menu-search, .search-field, .jr-search, .rf-search, .kiwi-select-search, .kw-menu-search, .cq-search) input {
+body.design-vexel :is(.p-search, .kpg-search, .bqcv-search, .bpd-search, .km-search, .cf-doc-search, .hx-room-search, .mx-formula-picker-search, .rx-search, .bq-search, .ep-carnet-search, .ep-search-in, .gy-pick-search, .gy-search, .kcnt-search, .lb-search, .mz-casse-search, .mz-search, .ph-search, .kx-rp-search, .sp-search, .tr-search, .px-catalog-search, .px-search, .rmw-formula-picker-search, .search-field, .jr-search, .rf-search, .kiwi-select-search, .kw-menu-search, .cq-search) input {
   background: transparent;
   border-color: transparent;
   box-shadow: none;
   outline: 0;
 }
-body.design-vexel :is(.p-search, .kpg-search, .bqcv-search, .bpd-search, .km-search, .cf-doc-search, .hx-room-search, .mx-formula-picker-search, .rx-search, .bq-search, .ep-carnet-search, .ep-search-in, .gy-pick-search, .gy-search, .kcnt-search, .lb-search, .mz-casse-search, .mz-search, .ph-search, .kx-rp-search, .sp-search, .tr-search, .px-catalog-search, .px-search, .rmw-formula-picker-search, .rmw-menu-search, .search-field, .jr-search, .rf-search, .kiwi-select-search, .kw-menu-search, .cq-search):focus-within {
+body.design-vexel :is(.p-search, .kpg-search, .bqcv-search, .bpd-search, .km-search, .cf-doc-search, .hx-room-search, .mx-formula-picker-search, .rx-search, .bq-search, .ep-carnet-search, .ep-search-in, .gy-pick-search, .gy-search, .kcnt-search, .lb-search, .mz-casse-search, .mz-search, .ph-search, .kx-rp-search, .sp-search, .tr-search, .px-catalog-search, .px-search, .rmw-formula-picker-search, .search-field, .jr-search, .rf-search, .kiwi-select-search, .kw-menu-search, .cq-search):focus-within {
   border-color: var(--atlas);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--atlas) 16%, transparent);
 }
@@ -798,13 +798,13 @@ body.design-vexel .search-big .k {
   color: var(--vx-key-ink);
 }
 
-body.design-vexel :is(.kb.ghost, .kw-menu-action, .pds-tool, .pds-mode, .pds-zone) {
+body.design-vexel :is(.kb.ghost, .kw-menu-action) {
   background: var(--paper-muted);
   border-color: var(--n-200);
   color: var(--n-600);
 }
 
-body.design-vexel :is(.kb.ghost, .kw-menu-action, .pds-tool, .pds-mode, .pds-zone):hover {
+body.design-vexel :is(.kb.ghost, .kw-menu-action):hover {
   background: var(--vx-hover-bg);
   border-color: var(--vx-control-border-hover);
   color: var(--ink);
@@ -819,8 +819,8 @@ body.design-vexel :is(.kb.atlas, .kb.primary, .kdx-export, .inv-btn.primary) {
 
 /* The liquid lens owns selected fills for all registered internal groups. */
 body.design-vexel :is(
-  .dr-pills, .resv-tabs, .kds-pills, .p-tabs, .pds-modes,
-  .pds-zone-tabs, .sc-pills, .kw-menu-tabs, .kx-tabs
+  .dr-pills, .resv-tabs, .kds-pills, .p-tabs,
+  .sc-pills, .kw-menu-tabs, .kx-tabs
 ) .kw-lens {
   background: var(--mint-soft);
   border-color: var(--vx-accent-22);
@@ -828,7 +828,7 @@ body.design-vexel :is(
 
 body.design-vexel :is(
   .dr-pill.on, .resv-tab.on, .kds-pill.on, .p-tab.on,
-  .pds-mode.active, .pds-zone.active, .sc-pill.on, .kw-menu-tab.on, .kx-tab.on
+  .sc-pill.on, .kw-menu-tab.on, .kx-tab.on
 ) {
   color: var(--ink);
 }
@@ -907,7 +907,7 @@ body.design-vexel .sh-lvs-foot label:nth-child(2) i { background: var(--vx-chart
 
 /* The floor-plan drawing is semantic artwork. Its cream room, furniture and
  * table-status colours stay intact; only the surrounding editor chrome moves. */
-body.design-vexel :is(.pds-rail-card, .pds-canvas-bar, .pds-inspector, .pds-wiz) {
+body.design-vexel .pds-wiz {
   background: var(--surface);
   border-color: var(--n-200);
   color: var(--ink);

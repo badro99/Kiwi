@@ -96,11 +96,17 @@ const clickText = async (page, sel, re) => {
   await h.asElement().click();
 };
 
+/* Les outils du stock sont sous « Plus d'actions » depuis le gabarit de page. */
+const stockTools = async (page) => {
+  await page.click('[data-stock-root] [data-action="page-more"]');
+  await clickText(page, '.kiwi-menu-item', /Outils du stock/);
+};
+
 await S.run('stock: a list pasted from Excel becomes items with cost, unit and quantity', async (t) => {
   const page = await dashboard(t);
   await page.evaluate(() => window.Kiwi.handlers['nav-stock']());
-  await page.waitForSelector('[data-action="stock-workspace-actions"]', { visible: true });
-  await page.click('[data-action="stock-workspace-actions"]');
+  await page.waitForSelector('[data-stock-root] [data-action="page-more"]', { visible: true });
+  await stockTools(page);
   await clickText(page, '[data-catalog-stock]', /Importer une liste/);
   await page.waitForSelector('[data-sti-paste]', { visible: true, timeout: 15000 });
   await page.type('[data-sti-paste]', 'Article;Unité;Catégorie;Coût;Stock\nTortilla JB;unité;Consommables;1,875;240\nSauce Biggy JB;g;Sauces;0,054;\n');
@@ -120,7 +126,7 @@ await S.run('stock: a list pasted from Excel becomes items with cost, unit and q
   ]);
   /* Same list again: updated, never duplicated. The first window fades out first. */
   await page.waitForFunction(() => !document.querySelector('[data-sti-body]'));
-  await page.click('[data-action="stock-workspace-actions"]');
+  await stockTools(page);
   await clickText(page, '[data-catalog-stock]', /Importer une liste/);
   await page.waitForSelector('[data-sti-paste]', { visible: true });
   await page.type('[data-sti-paste]', 'article;stock\nTortilla JB;200\n');

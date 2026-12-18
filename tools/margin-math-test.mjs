@@ -19,6 +19,7 @@
  *
  *   node tools/margin-math-test.mjs */
 import fs from 'node:fs';
+import catalogKit from './catalog-kit.cjs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
@@ -94,6 +95,7 @@ function renderMarges(o) {
   loadCost(fctx, { costs: o.costs });
   if (o.charges) win.KiwiStore.define('charges', { blank: () => ({}) }).set(o.charges);
   vm.runInContext(src('assets/charges.js'), fctx, { filename: 'charges.js' });
+  catalogKit.page(fctx.window);
   vm.runInContext(src('assets/finance.js'), fctx, { filename: 'finance.js' });
   win.KiwiFinance.render();
   return { html: root.innerHTML, win, iso };
@@ -108,7 +110,7 @@ const money = (s) => {
 /* Les lignes du compte de résultat, dans l'ordre : [libellé, montant]. */
 const pnlRows = (html) => {
   const out = [];
-  const re = /<div class="fin-pnl-row[^"]*"><span class="fin-pnl-l">([\s\S]*?)<\/span><span class="fin-pnl-v">([\s\S]*?)<\/span>/g;
+  const re = /<tr class="fin-line[^"]*"><td>([\s\S]*?)<\/td><td class="n s">[^<]*<\/td><td class="n k"[^>]*>([\s\S]*?)<\/td>/g;
   let m;
   while ((m = re.exec(html))) out.push([m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(), money(m[2]), m[2]]);
   return out;
