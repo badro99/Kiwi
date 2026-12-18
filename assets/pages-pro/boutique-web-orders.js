@@ -88,7 +88,7 @@
 .ws-recent button:hover b{color:var(--atlas,#0B6E4F)}
 .ws-recent small{grid-column:1/-1;color:var(--ink-3,#667);font-size:12px}
 .ws-recent em{font-style:normal;font-weight:600;font-variant-numeric:tabular-nums}
-.ws-form{display:grid;gap:14px}
+.ws-form{display:block}
 @media(min-width:1100px){.ws-set{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}.ws-side{position:sticky;top:84px}}
 .ws-sec{display:grid;gap:12px}
 .ws-row{display:grid;gap:12px}
@@ -381,24 +381,21 @@
     const style = document.createElement('style');
     style.id = 'wo-css';
     style.textContent = `
-.wo-page{display:grid;gap:18px}
+.wo-page{display:grid;gap:16px}
 .wo-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .wo-seg{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--surface-2,rgba(10,15,13,.05))}
 .wo-seg button{border:0;background:transparent;font:inherit;font-weight:600;font-size:13px;padding:8px 14px;border-radius:999px;color:var(--ink-2,#3a4440);cursor:pointer;min-height:36px}
 .wo-seg button.on{background:var(--paper,#F7F5F0);color:var(--ink,#0A0F0D);box-shadow:0 1px 2px rgba(10,15,13,.12)}
 .wo-list{display:grid;gap:12px}
 .wo-card{display:grid;gap:10px}
-.wo-head{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;justify-content:space-between}
-.wo-num{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
+.wo-head{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.wo-head .wo-meta{margin-inline-start:auto}
+.wo-num{font-weight:600;font-size:16px;font-variant-numeric:tabular-nums}
 .wo-meta{color:var(--ink-3,#667);font-size:12px}
-.wo-pill{font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--surface-2,rgba(10,15,13,.06));color:var(--ink-2,#3a4440)}
-.wo-pill.pending{background:rgba(183,121,31,.14);color:#8a5a12}
-.wo-pill.confirmed{background:rgba(11,110,79,.12);color:var(--atlas,#0B6E4F)}
 .wo-who{display:grid;gap:2px;font-size:13px;line-height:1.45}
 .wo-who b{font-size:14px}
 .wo-lines{display:grid;gap:4px;font-size:13px;border-top:1px dashed var(--line,rgba(10,15,13,.14));padding-top:10px}
 .wo-line{display:flex;justify-content:space-between;gap:12px}
-.wo-tot{display:flex;justify-content:space-between;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.wo-tot{display:flex;justify-content:space-between;font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}
 .wo-acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .wo-note{font-size:13px;color:var(--ink-2,#3a4440);line-height:1.5;max-width:68ch}
 .wo-prod{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line,rgba(10,15,13,.08))}
@@ -589,11 +586,11 @@
     const open = o.status === 'pending';
     const why = o.status === 'declined' && o.reason ? `<div class="wo-meta">${esc(L('Motif', 'Reason', 'السبب'))} : ${esc(o.reason)}</div>` : '';
     return `<article class="kpg-card wo-card" data-wo-id="${esc(o.id)}">
-      <div class="wo-head"><span class="wo-num">${esc(o.number)}</span><span class="wo-pill ${esc(o.status)}">${esc((STATUS[o.status] || STATUS.pending)())}</span><span class="wo-meta">${esc(when(o.createdTs))}</span></div>
+      <div class="wo-head"><span class="wo-num">${esc(o.number)}</span><span class="kpg-badge ${o.status === 'confirmed' ? 'good' : o.status === 'declined' ? 'bad' : o.status === 'pending' ? 'warn' : 'neutral'}">${esc((STATUS[o.status] || STATUS.pending)())}</span><span class="wo-meta">${esc(when(o.createdTs))}</span></div>
       <div class="wo-who"><b>${esc(c.name)}</b><span>${esc(c.phone)} · ${esc(c.city)}</span><span>${esc(c.address)}</span>${c.note ? `<span class="wo-meta">${esc(c.note)}</span>` : ''}</div>
       <div class="wo-lines">${lines}${extra}<div class="wo-tot"><span>${esc(L('À encaisser à la livraison', 'To collect on delivery', 'المبلغ عند التسليم'))}</span><span>${esc(mad(o.totalCents))}</span></div></div>
       ${why}
-      ${open ? `<div class="wo-acts"><button class="kb ghost" data-action="wo-decline" data-arg="${esc(o.id)}">${esc(L('Refuser', 'Decline', 'رفض'))}</button><button data-activation=write class="kb atlas" data-action="wo-confirm" data-arg="${esc(o.id)}">${esc(L('Confirmer la livraison', 'Confirm delivery', 'تأكيد التوصيل'))}</button></div>` : ''}
+      ${open ? `<div class="wo-acts"><button class="kb sm" data-action="wo-decline" data-arg="${esc(o.id)}">${esc(L('Refuser', 'Decline', 'رفض'))}</button><button data-activation=write class="kb sm" data-action="wo-confirm" data-arg="${esc(o.id)}">${esc(L('Confirmer la livraison', 'Confirm delivery', 'تأكيد التوصيل'))}</button></div>` : ''}
     </article>`;
   }
 
