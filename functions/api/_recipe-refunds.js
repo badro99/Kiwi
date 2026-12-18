@@ -13,6 +13,12 @@ export async function enrichRecipeRefunds(env, merchant, rows, legacy = merchant
       try {
         const audit = impacts.get(row.id);
         const impact = JSON.parse(audit.impact);
+        /* Articles choisis au comptoir (sale/refund.js › refundedLines) : ceux-là
+           sont revenus, entiers, et rien d'autre. */
+        if (Array.isArray(impact.refundedLines) && impact.refundedLines.length) {
+          row.lines = impact.refundedLines.map(line => ({ itemId: line.i || '', name: line.n || '', qty: Math.max(0, Number(line.q) || 0) }));
+          return;
+        }
         const original = Number(impact.originalAmountCents);
         const returned = (impact.allocations || []).reduce((sum, part) => sum + Math.max(0, Number(part.amountCents) || 0), 0);
         if (!(original > 0) || !(returned > 0)) return;

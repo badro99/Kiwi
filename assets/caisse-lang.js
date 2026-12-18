@@ -1552,7 +1552,7 @@
       'Rapport indisponible': ['Report unavailable', 'التقرير غير متاح'],
       'Impression…': ['Printing…', 'جارٍ الطباعة…'],
       'Module mouvements de caisse désactivé dans la console God Mode': ['Cash movements are turned off for this account', 'حركات الصندوق معطّلة لهذا الحساب'],
-      'Saisis un montant': ['Enter an amount', 'أدخل مبلغًا'],
+      'Saisis un montant': ['Enter an amount', 'أدخل مبلغًا'], 'Articles à rembourser': ['Items to refund', 'الأصناف المراد ردها'], 'Sans choix, tout le ticket est remboursé.': ['With nothing selected, the whole ticket is refunded.', 'بدون اختيار، يُرد مبلغ التذكرة كاملة.'], 'Déjà remboursé': ['Already refunded', 'تم رد مبلغه'],
       'Ouverture manuelle du tiroir désactivée dans la console God Mode': ['Opening the drawer by hand is turned off for this account', 'فتح الدرج يدويًا معطّل لهذا الحساب'],
       'Tiroir injoignable': ['Drawer unreachable', 'تعذّر الوصول إلى الدرج'],
       "vérifiez l'imprimante du comptoir": ['check the counter printer', 'تحقق من طابعة الكاونتر'],

@@ -44,8 +44,8 @@ ok(!/data-offer-uid/.test(ctx.offerPrice({ uid: 'p', kind: 'formula-part', qty: 
 /* ── caisse restaurant : les chips, encaisser 0 MAD et le bouton « Offrir », exécutés ── */
 ok(vm.runInContext(declaration(DISC, 'REMISE_PCTS') + ' REMISE_PCTS.join()', ctx) === '5,10,15,20,50,100', 'the restaurant remise offers 50 % and 100 % by default');
 const PAY = read('assets/caisse/payment.js');
-const payCtx = vm.createContext({ tenderInFlight: false, mode: 'vrap', selectedId: '', globalThis: {}, calls: [] });
-for (const name of ['billFullyOffered', 'billZeroPriced', 'settleComplimentary', 'settleOfferedBill', 'zeroPricedDiscount']) vm.runInContext(declaration(PAY, name), payCtx);
+const payCtx = vm.createContext({ tenderInFlight: false, mode: 'vrap', selectedId: '', globalThis: {}, calls: [], carteState: { formulaItems: [] }, itemOptGroups: (m) => m.groups || [] });
+for (const name of ['billFullyOffered', 'billZeroPriced', 'billFreeByMenu', 'settleComplimentary', 'settleOfferedBill', 'zeroPricedDiscount']) vm.runInContext(declaration(PAY, name), payCtx);
 const payRun = async (total, d) => {
   const calls = [];
   Object.assign(payCtx, { tenderInFlight: false, currentTotal: () => total, currentSaleLines: () => [], activeSaleDiscount: () => d,
@@ -79,6 +79,16 @@ ok((await payRun(10, { grossAmountCents: 4500, discountAmountCents: 4500 })).cal
   ok(yes.seen === 'mem-manager-1' && yes.after === '', 'the approving manager is carried into the sale, then forgotten');
   const no = await run(staff, false);
   ok(no.res === false && no.calls === 'mgr:Repas à 0 MAD · offert', 'no manager code, no sale');
+  /* Jon's Burgers, 18 déc. 2026 : un plat que la carte vend à 0 part sans code.
+     Un plat à 0 dont les options se paient, un plat offert, un montant libre : code. */
+  payCtx.carteState.formulaItems = [{ id: 'staff', price: 0, groups: [{ choices: [{ price: 0 }] }], formula: { slots: [{ choices: [{ itemId: 'taco', extra: 0 }] }] } },
+    { id: 'nuggets', price: 0, groups: [{ choices: [{ price: 30 }] }] }, { id: 'cola', price: 10 }];
+  const meal = { name: 'Repas Staff', itemId: 'staff', qty: 1, price: 0, total: 0, kind: 'formula' };
+  const free = await run([meal, staff[1]], false);
+  ok(free.res === true && free.calls === 'tender:complimentary|toast:Addition offerte enregistrée|print' && free.seen === 'cashier-1', 'a dish the menu prices at 0 settles without any code, under the cashier name');
+  for (const [line, why] of [[{ ...meal, itemId: 'nuggets' }, 'a 0 MAD dish with paid options'], [{ ...meal, itemId: 'cola', offered: 10 }, 'an offered dish'], [{ ...meal, itemId: undefined }, 'a free amount']]) {
+    ok((await run([meal, line], false)).calls === 'mgr:Repas à 0 MAD · offert', why + ' still needs the manager code');
+  }
   ok((await run([], true)).calls === 'toast:Addition vide', 'an empty basket still says « Addition vide », no code asked');
   ok((await run([{ name: 'Tacos Normal', qty: 1, price: 0, total: 0, kind: 'formula-part' }], true)).calls === 'toast:Addition vide', 'a lone formula part is not a meal');
 }

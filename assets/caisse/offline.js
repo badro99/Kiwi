@@ -410,6 +410,7 @@
       if (e.kind)            entry.kind     = e.kind;      // 'refund'
       if (e.refundOf)        entry.refundOf = e.refundOf;
       if (e.refundOfId)      entry.refundOfId = e.refundOfId;
+      if (Array.isArray(e.refundItems)) entry.refundItems = e.refundItems;   // articles rendus (returns.js)
       if (e.refunded)        entry.refunded = true;
       if (e.refundedAmount != null) entry.refundedAmount = money(e.refundedAmount);
       if (e.reason)          entry.reason   = e.reason;

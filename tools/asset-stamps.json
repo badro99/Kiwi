@@ -92,8 +92,8 @@
     "sha": "da61dee9b68d5559"
   },
   "assets/admin/console-kit.js": {
-    "v": "2",
-    "sha": "df47d7d6690defb5"
+    "v": "3",
+    "sha": "b8e7284ffae60a11"
   },
   "assets/admin/console.css": {
     "v": "1",
@@ -320,8 +320,8 @@
     "sha": "821a7562c1d6893f"
   },
   "assets/caisse-lang.js": {
-    "v": "256",
-    "sha": "1d279788d94ac6f7"
+    "v": "257",
+    "sha": "917434a9941ffb27"
   },
   "assets/caisse-link.js": {
     "v": "29",
@@ -444,8 +444,8 @@
     "sha": "266cbefa6d93521c"
   },
   "assets/caisse/counter-flow.js": {
-    "v": "9",
-    "sha": "0a0b6fb8341e1d50"
+    "v": "10",
+    "sha": "7e673247c24dc5b1"
   },
   "assets/caisse/courses.js": {
     "v": "4",
@@ -460,8 +460,8 @@
     "sha": "e378e83b1b2b7c46"
   },
   "assets/caisse/discounts.js": {
-    "v": "11",
-    "sha": "7d750bade4bdc6b1"
+    "v": "12",
+    "sha": "eabe482af11efe8e"
   },
   "assets/caisse/dish-words.js": {
     "v": "1",
@@ -488,8 +488,8 @@
     "sha": "eade5b78c93b95a9"
   },
   "assets/caisse/offline.js": {
-    "v": "15",
-    "sha": "4e369d90160fe555"
+    "v": "16",
+    "sha": "7932bd7b84c0e53c"
   },
   "assets/caisse/orders.js": {
     "v": "2",
@@ -500,16 +500,16 @@
     "sha": "7fb34ead239f0edd"
   },
   "assets/caisse/payment.js": {
-    "v": "19",
-    "sha": "9425b94c5d6f4b87"
+    "v": "20",
+    "sha": "0a8c97bf4973f38e"
   },
   "assets/caisse/receipts.js": {
     "v": "12",
     "sha": "ab9e5ed6a9f3a3ed"
   },
   "assets/caisse/returns.js": {
-    "v": "6",
-    "sha": "b2b82b582d89c6a6"
+    "v": "7",
+    "sha": "6aaa065885704ab5"
   },
   "assets/caisse/settings.js": {
     "v": "6",
@@ -1680,8 +1680,8 @@
     "sha": "8ab9b0cbb39f99cb"
   },
   "assets/live-link.js": {
-    "v": "153",
-    "sha": "aac303a44634388e"
+    "v": "154",
+    "sha": "c56ee2e23c526e58"
   },
   "assets/live-link/queue-store.js": {
     "v": "37",
@@ -3176,8 +3176,8 @@
     "sha": "0f3cb818b1aa615f"
   },
   "assets/staff-perms-till.js": {
-    "v": "16",
-    "sha": "55155a9de371370e"
+    "v": "17",
+    "sha": "e51f038bbcf0ea45"
   },
   "assets/staff-roles.js": {
     "v": "7",

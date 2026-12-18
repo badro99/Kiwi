@@ -225,6 +225,105 @@
       const txt = f ? f.value.replace(/\s+/g, ' ').trim().slice(0, 70) : '';
       return txt ? 'Autre · ' + txt : '';
     }
+    /* ── REMBOURSER DES ARTICLES, PAS TOUT LE TICKET (Jon's Burgers, 18 déc. 2026) ──
+     * Le ticket liste ses articles : la caisse touche ceux qui reviennent, le
+     * montant se calcule tout seul. Une remise sur l'addition s'applique à chaque
+     * article au prorata : on rend ce que le client a payé, jamais le prix plein.
+     * Rien de touché : le ticket entier, comme avant. Un montant tapé à la main
+     * reste possible et efface le choix des articles.
+     * Les articles déjà rendus se lisent dans les remboursements du journal
+     * (`refundItems`), donc un remboursement refusé les libère tout seul. */
+    function refundTicketItems(orig) {
+      const lines = Array.isArray(orig && orig.lines) ? orig.lines : [];
+      const cents = (l) => Math.round((+l.total || 0) * 100);
+      const gross = lines.reduce((s, l) => s + Math.max(0, cents(l)), 0);
+      if (!(gross > 0)) return [];
+      const ratio = Math.min(1, Math.round((+orig.amount || 0) * 100) / gross);
+      const back = {};
+      journal.forEach((e) => {
+        if (!e || e.kind !== 'refund' || e.voided || String(e.refundOfId || '') !== String(orig.id) || !Array.isArray(e.refundItems)) return;
+        if (e.refundSyncStatus === 'rejected' && !refundHasCashException(e)) return;
+        e.refundItems.forEach((r) => { back[r.line] = (back[r.line] || 0) + (+r.qty || 0); });
+      });
+      return lines.map((l, i) => {
+        const qty = +l.qty || 1, left = Math.max(0, Math.round((qty - (back[i] || 0)) * 1000) / 1000);
+        return { i, line: l, name: l.name || l.baseName || '', qty, left, step: Number.isInteger(left) ? 1 : left, unitCents: cents(l) * ratio / qty };
+      }).filter((x) => x.unitCents > 0);
+    }
+    function refundPicks() { return refundState.items || {}; }
+    /* Le montant des articles choisis. Tout ce qui reste du ticket est choisi :
+       on rend exactement le reste, sans centime perdu par les arrondis. */
+    function refundPickedAmount(orig) {
+      const items = refundTicketItems(orig), picks = refundPicks(), left = refundableLeft(orig);
+      const raw = money(items.reduce((s, x) => s + x.unitCents * (picks[x.i] || 0), 0) / 100);
+      const all = items.length > 0 && items.every((x) => (picks[x.i] || 0) >= x.left);
+      return all && Math.abs(raw - left) <= items.length / 100 ? left : Math.min(raw, left);
+    }
+    /* Le panier de ce remboursement : { items, lines }. Les lignes portent ce qui
+       est rendu, au centime : le reçu tombe juste sur le montant. */
+    function refundBasket(orig, amount) {
+      const picks = refundPicks();
+      const chosen = refundTicketItems(orig).filter((x) => picks[x.i] > 0);
+      if (!chosen.length) return { items: null, lines: (amount === orig.amount && Array.isArray(orig.lines)) ? orig.lines : null };
+      let rest = Math.round(amount * 100);
+      const lines = chosen.map((x, k) => {
+        const q = picks[x.i], cents = k === chosen.length - 1 ? rest : Math.min(rest, Math.round(x.unitCents * q));
+        rest -= cents;
+        const total = cents / 100, part = q / x.qty, full = +x.line.total || 0;
+        const out = Object.assign({}, x.line, { qty: q, total, unit: money(total / q), price: money(total / q) });
+        if (Array.isArray(x.line.formulaChoices)) out.formulaChoices = x.line.formulaChoices.map((c) => Object.assign({}, c, {
+          qty: Math.round((+c.qty || 1) * part * 1000) / 1000, total: full > 0 ? money((+c.total || 0) * total / full) : 0 }));
+        return out;
+      });
+      /* line et qty : cette caisse, sur ce ticket. i, n, q : ce que le serveur garde
+         pour les rapports (une part d'addition ne porte qu'une fraction du plat). */
+      return { lines, items: chosen.map((x) => ({ line: x.i, qty: picks[x.i], i: String(x.line.itemId || '').slice(0, 80),
+        n: String(x.name).slice(0, 60), q: Math.round(picks[x.i] / (+x.line.shareDen || 1) * 1000) / 1000 })) };
+    }
+    function renderRefundItems() {
+      const orig = refundState.orig, anchor = $('#rf-picked');
+      if (!orig || !anchor) return;
+      const tr = (s) => (globalThis.window?.KiwiCaisseLang || { tr: (x) => x }).tr(s);
+      let host = $('#rf-items');
+      if (!host) {
+        host = document.createElement('div');
+        host.id = 'rf-items';
+        host.style.cssText = 'margin:0 0 14px';
+        anchor.insertAdjacentElement('afterend', host);
+        host.addEventListener('click', (e) => {
+          const b = e.target.closest && e.target.closest('[data-rf-item]');
+          if (!b || b.disabled || !refundState.orig) return;
+          const item = refundTicketItems(refundState.orig).find((x) => x.i === Number(b.dataset.rfItem));
+          if (!item) return;
+          const picks = refundState.items = Object.assign({}, refundPicks());
+          picks[item.i] = Math.max(0, Math.min(item.left, (picks[item.i] || 0) + (b.dataset.rfStep === '-' ? -item.step : item.step)));
+          if (!picks[item.i]) delete picks[item.i];
+          refundState.amount = Object.keys(picks).length ? refundPickedAmount(refundState.orig) : refundableLeft(refundState.orig);
+          $('#rf-amount').value = String(refundState.amount);
+          renderRefundItems();
+          renderRefundPreview();
+        });
+        /* Un montant tapé à la main n'est plus la somme d'articles choisis. */
+        $('#rf-amount').addEventListener('input', () => { if (Object.keys(refundPicks()).length) { refundState.items = {}; renderRefundItems(); } });
+      }
+      const items = refundTicketItems(orig), picks = refundPicks();
+      host.hidden = !items.length;
+      const btn = 'width:44px;height:44px;border-radius:12px;background:var(--paper-mute);color:var(--ink);font-size:20px;line-height:1;flex:0 0 44px';
+      host.innerHTML = !items.length ? '' : `<div class="rm-section-label">${escTeam(tr('Articles à rembourser'))}</div>`
+        + `<div style="font-size:12px;color:var(--ink-4);margin:2px 0 6px">${escTeam(tr('Sans choix, tout le ticket est remboursé.'))}</div>`
+        + `<div style="max-height:236px;overflow-y:auto">` + items.map((x) => {
+          const n = picks[x.i] || 0, gone = !(x.left > 0), id = `data-rf-item="${x.i}"`, name = escTeam(x.name);
+          const off = (cond) => (cond ? ' disabled style="' + btn + ';opacity:.35"' : ' style="' + btn + '"');
+          return `<div class="rf-item" data-rf-row="${x.i}" style="display:flex;align-items:center;gap:8px;padding:4px 0;${gone ? 'opacity:.5' : ''}">`
+            + `<button type="button" ${id} data-rf-step="+" ${gone || n >= x.left ? 'disabled' : ''} style="flex:1;min-width:0;min-height:44px;text-align:start;color:var(--ink)">`
+            +   `<span style="display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis" dir="auto">${name}</span>`
+            +   `<span style="font-size:12px;color:var(--ink-4)">${gone ? escTeam(tr('Déjà remboursé')) : '<bdi dir="ltr">' + fmtMADcents(money(x.unitCents / 100)) + '</bdi>'}</span></button>`
+            + (gone ? '' : `<button type="button" ${id} data-rf-step="-" aria-label="${escTeam(tr('Retirer'))} · ${name}"${off(!n)}>−</button>`
+              + `<span class="mono" data-rf-count style="min-width:44px;line-height:44px;text-align:center;font-weight:700;color:${n ? 'var(--danger-mute)' : 'var(--ink-4)'}"><bdi dir="ltr">${n} / ${x.left}</bdi></span>`
+              + `<button type="button" ${id} data-rf-step="+" aria-label="${escTeam(tr('Ajouter'))} · ${name}"${off(n >= x.left)}>+</button>`)
+            + `</div>`;
+        }).join('') + `</div>`;
+    }
     function showRefundStep(step) {
       $('#rf-step-pick').hidden    = step !== 'pick';
       $('#rf-step-confirm').hidden = step !== 'confirm';
@@ -232,6 +331,7 @@
     function openRefundConfirm(orig) {
       refundState.orig   = orig;
       refundState.amount = refundableLeft(orig);  // default · remaining refundable amount
+      refundState.items  = {};
       refundState.reason = 'Erreur de saisie';
       const hh = String(orig.time.getHours()).padStart(2, '0');
       const mm = String(orig.time.getMinutes()).padStart(2, '0');
@@ -251,6 +351,7 @@
         b.classList.toggle('is-active', b.dataset.rfReason === 'Erreur de saisie'));
       const other = refundOtherField();
       if (other) { other.value = ''; other.hidden = true; refundOtherLabel(other); }
+      renderRefundItems();
       renderRefundPreview();
       showRefundStep('confirm');
       if (window.lucide) lucide.createIcons();
@@ -297,6 +398,7 @@
       clampRefundAmount();
       const amount = refundState.amount;
       if (amount <= 0) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Saisis un montant')); return; }
+      const basket = refundBasket(orig, amount);
       const refundLocalId = 'refund-' + Date.now() + '-' + journal.length;
       const originalSaleId = String(orig.serverSaleId || window.KiwiLive?.moneyId?.(orig) || '');
       const refundServerId = String(window.KiwiLive?.moneyId?.({ id: refundLocalId }) || '');
@@ -330,11 +432,12 @@
             role: String(manager.role || '').slice(0, 80),
             approval: String(manager.approval || '').slice(0, 1400),
           },
-          /* Le panier remboursé, quand le ticket d'origine le portait · un
-             remboursement partiel n'en reprend pas les lignes (le montant seul
-             est vrai), un remboursement total les reprend toutes. */
-          lines: (amount === orig.amount && Array.isArray(orig.lines)) ? orig.lines : null,
+          /* Le panier remboursé : les articles choisis, tout le ticket pour un
+             remboursement total, rien pour un montant libre (le montant seul est
+             vrai). */
+          lines: basket.lines,
         };
+        if (basket.items) entry.refundItems = basket.items;
         /* Un remboursement est un reçu comme un autre : le client repart avec.
            Il porte son propre numéro, la référence du ticket d'origine, et il
            se fige au même titre. */

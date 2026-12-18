@@ -310,9 +310,9 @@
        n'ajoutent rien (10 déc. 2026). Il n'y a rien à remiser, donc pas de
        remise de 100 % possible, et Encaisser disait « Addition vide » : le repas
        ne partait pas en cuisine et le stock ne sortait pas. Il se règle
-       maintenant « Offert », après un code responsable, comme une remise
-       totale (record-sale.js porte l'approbation, le serveur vérifie que chaque
-       ligne vaut bien 0). */
+       maintenant « Offert » (record-sale.js porte l'auteur, le serveur vérifie
+       que chaque ligne vaut bien 0) ; sans code quand la carte vend elle-même
+       ces plats à 0 (billFreeByMenu), sinon après un code responsable. */
     let zeroPricedApprover = '';
     /* La remise que record-sale.js inscrit pour ce repas : brut = remise = 0, l'auteur est le responsable. */
     function zeroPricedDiscount(amount, method) {
@@ -326,6 +326,21 @@
       const gross = lines.reduce((s, l) => s + (Number(l && (l.total != null ? l.total : (l.price || 0) * (l.qty || 0))) || 0), 0)
         + (typeof offeredValue === 'function' ? offeredValue(lines) : 0);
       return !(gross > 0);
+    }
+    /* La carte elle-même vend CES plats à 0 (« Repas Staff ») : le patron a déjà
+       décidé, la caisse encaisse sans appeler un responsable (Jon's Burgers,
+       18 déc. 2026). Un plat à 0 qui a des options payantes garde le code : des
+       nuggets sans leur portion choisie ne sont pas un plat gratuit. Un montant
+       libre, une ligne offerte ou un plat absent de la carte aussi. */
+    function billFreeByMenu() {
+      const lines = currentSaleLines().filter((l) => l && l.kind !== 'formula-part' && +l.qty > 0);
+      const paying = (c) => +((c && (c.price != null ? c.price : c.extra)) || 0) > 0;
+      return lines.length > 0 && lines.every((l) => {
+        const dish = (carteState.formulaItems || []).find((m) => m && String(m.id) === String(l.itemId || ''));
+        if (!dish || +dish.price > 0 || +l.offered > 0) return false;
+        return !itemOptGroups(dish).some((g) => (g.choices || []).some(paying))
+          && !((dish.formula && dish.formula.slots) || []).some((s) => (s.choices || []).some(paying));
+      });
     }
     async function settleComplimentary(tr) {
       tenderInFlight = true;
@@ -344,6 +359,10 @@
       if (tenderInFlight) return false;
       if (billFullyOffered()) return settleComplimentary(tr);
       if (!billZeroPriced()) { toast(tr('Addition vide')); return false; }
+      if (billFreeByMenu()) {
+        zeroPricedApprover = String(currentCashier?.id || 'cashier').replace(/[^A-Za-z0-9:_-]/g, '').slice(0, 96) || 'cashier';
+        return settleComplimentary(tr);
+      }
       return new Promise((resolve) => {
         requireManager(tr('Repas à 0 MAD · offert'), (who) => {
           if (tenderInFlight || !billZeroPriced()) { resolve(false); return; }

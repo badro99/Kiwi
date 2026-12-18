@@ -38,6 +38,34 @@ function cleanLines(raw) {
   } catch (_) { return []; }
 }
 
+/* Les articles que la caisse dit rendus, gardés seulement s'ils sont bien sur le
+ * ticket et pas déjà rendus : même article (identifiant, sinon nom), jamais plus
+ * que la quantité vendue. Ils ne fixent AUCUN montant, l'accord du responsable
+ * porte sur la somme ; ils disent aux rapports quels plats sont revenus. Un seul
+ * article qui ne correspond pas, et la liste entière est ignorée : les rapports
+ * reprennent alors le prorata du ticket. */
+export function refundedLines(asked, originalLines, previous) {
+  if (!Array.isArray(asked) || !asked.length || asked.length > 40) return null;
+  let sold;
+  try { sold = typeof originalLines === 'string' ? JSON.parse(originalLines) : originalLines; } catch (_) { return null; }
+  if (!Array.isArray(sold)) return null;
+  const qtyOf = (l) => Math.max(0, Number(l && (l.q ?? l.qty)) || 0);
+  const rows = sold.map((l) => ({ i: String((l && (l.i ?? l.itemId)) || ''), n: String((l && (l.n ?? l.name)) || '').slice(0, 60), left: qtyOf(l) }));
+  const take = (line) => {
+    let need = qtyOf(line);
+    const id = String((line && line.i) || ''), name = String((line && line.n) || '').slice(0, 60);
+    /* Le même article vendu sur deux lignes : d'abord celle du même nom (ses options). */
+    const same = rows.filter((r) => (id && r.i ? r.i === id : r.n === name)).sort((a, b) => Number(b.n === name) - Number(a.n === name));
+    for (const r of same) { const q = Math.min(r.left, need); r.left -= q; need -= q; if (need <= 0.0005) break; }
+    return qtyOf(line) > 0 && need <= 0.0005;
+  };
+  for (const row of previous || []) {
+    try { (JSON.parse(row.impact).refundedLines || []).forEach(take); } catch (_) {}
+  }
+  const out = asked.map((l) => ({ i: String((l && l.i) || '').slice(0, 80), n: String((l && l.n) || 'Article').slice(0, 60), q: Math.round(qtyOf(l) * 1000) / 1000 }));
+  return out.every(take) ? out : null;
+}
+
 async function liveOriginalId(env, merchant, id) {
   const live = "merchant = ? AND void_ts IS NULL AND COALESCE(amount_cents, amount * 100) >= 0";
   try {
@@ -222,7 +250,9 @@ export async function onRequestPost({ request, env, quarantineSettlement = '' })
     if (closed) return json({ error: closed }, 403);
   }
   const label = ('Remboursement · ' + String(original.label || original.ref || 'Vente')).slice(0, 80);
+  const itemised = refundedLines(body && body.items, original.lines, previous);
   const impact = JSON.stringify({
+    ...(itemised ? { refundedLines: itemised } : {}),
     refundId, refundRef, originalSaleId, originalRef: String(original.ref || '').slice(0, 40),
     allocations: actual, originalAmountCents: originalCents, lines: cleanLines(original.lines),
   });
