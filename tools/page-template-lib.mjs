@@ -7,6 +7,7 @@
  *
  * STORES: the three demo stores, the hotel demo, and one locally seeded store
  * per exact trade (empty books: what a new merchant sees). */
+import fs from 'node:fs';
 import { demoPage, sleep, SIZES } from './surface-matrix-lib.mjs';
 
 Object.assign(SIZES, {
@@ -27,12 +28,12 @@ export const STORES = {
 /* The home page and the pages that are the same code in every trade. */
 export const SHARED = ['transactions', 'rapport', 'reports', 'expenses', 'cheques', 'equipe', 'payroll', 'reservations'];
 
-export async function openStore(h, name, { locale = 'fr', size = 'wide', theme = 'light' } = {}) {
+export async function openStore(h, name, { locale = 'fr', size = 'wide', theme = 'light', data = null } = {}) {
   const s = STORES[name];
   if (!s) throw new Error('unknown store ' + name + ' · ' + Object.keys(STORES).join(', '));
   const extra = { kiwiDashTheme: theme, kiwiTheme: theme };
   if (s.seed) Object.assign(extra, { kiwiCustomVenues: JSON.stringify([s.seed]), kiwiVenue: s.seed.id, kiwiLiveMerchant: s.seed.slug, kiwiOnboarded: '1' });
-  const { ctx, page } = await demoPage(h, locale, size, extra);
+  const { ctx, page } = await demoPage(h, locale, size, { ...extra, ...(data?.storage || {}) }, data?.routes || {});
   await page.goto(h.base + '/dashboard.html' + (s.seed ? '' : '?demo=1'), { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForFunction(() => window.KiwiVenue && window.Kiwi && window.Kiwi.handlers && document.querySelector('.sidebar [data-nav="transactions"]'), { timeout: 30000 });
   await sleep(1200);
@@ -42,6 +43,13 @@ export async function openStore(h, name, { locale = 'fr', size = 'wide', theme =
   if (s.type) await page.evaluate((t) => window.KiwiVenue.applyServerType(t), s.type);
   await sleep(900);
   return { ctx, page };
+}
+
+/* Pages the server fills: tools/page-template-data/<nav>.mjs holds invented answers. */
+export async function dataPages() {
+  const dir = new URL('./page-template-data/', import.meta.url), out = {};
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.mjs')).sort()) out[f.slice(0, -4)] = (await import(new URL(f, dir).href)).default;
+  return out;
 }
 
 /* Dépenses has no demo books: without rows only its empty screen is measured. */
