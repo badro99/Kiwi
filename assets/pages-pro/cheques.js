@@ -104,7 +104,8 @@
     }[st] || st);
   }
   const chipClass = (st) => ({ received: 'hand', deposited: 'bank', collected: 'ok', debited: 'ok', rejected: 'bad', in_litigation: 'bad', replaced: 'muted', cancelled: 'muted', issued: 'bank' }[st] || 'muted');
-  const chip = (c) => `<span class="cq-chip ${chipClass(c.status)}">${esc(statusLabel(c.status, c.direction))}</span>`;
+  const BADGE = { hand: 'good', bank: 'neutral', ok: 'good', bad: 'bad', muted: 'neutral' };
+  const chip = (c) => `<span class="kpg-badge ${BADGE[chipClass(c.status)] || 'neutral'}">${esc(statusLabel(c.status, c.direction))}</span>`;
   function actionLabel(c, to) {
     if (to === 'deposited') return c.status === 'received' ? L('Remettre à la banque', 'Deposit at the bank', 'دفعو للبنكة') : L('Représenter à la banque', 'Present again', 'عاود دفعو للبنكة');
     return ({
@@ -197,23 +198,23 @@
 .cq-kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr))}
 .cq-kpi{border:1px solid var(--n-200,rgba(10,15,13,.12));border-radius:var(--r-xl,18px);background:var(--paper-elev,var(--paper,#F7F5F0));padding:14px 16px;text-align:start;font:inherit;color:inherit;cursor:pointer;display:grid;gap:4px}
 .cq-kpi:hover{border-color:var(--atlas,#0B6E4F)}
-.cq-kpi .k{font-size:12px;color:var(--n-500,#667);letter-spacing:.02em;display:flex;align-items:center;gap:6px}
-.cq-kpi .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.cq-kpi .s{font-size:12.5px;color:var(--n-600,#3a4440)}
+.cq-kpi .k{font-size:12px;color:var(--n-500,#667);display:flex;align-items:center;gap:6px}
+.cq-kpi .v{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cq-kpi .s{font-size:13px;color:var(--n-600,#3a4440)}
 .cq-kpi .v.bad{color:var(--danger,#C94A3A)}.cq-kpi .v.ok{color:var(--atlas,#0B6E4F)}.cq-kpi .s.late{color:var(--danger,#C94A3A)}
 .cq-age{display:grid;gap:18px}
 @media(min-width:900px){.cq-age{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}}
 .cq-h3{margin:0 0 10px;font-size:14px;font-weight:600;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
-.cq-h3 small{font-weight:400;color:var(--n-500,#667);font-size:12.5px}
+.cq-h3 small{font-weight:400;color:var(--n-500,#667);font-size:13px}
 .cq-bar4{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--n-100,rgba(10,15,13,.06));gap:2px}
 .cq-bar4 i{display:block;height:100%}
 .cq-a0{background:var(--warning,#D99A2B)}.cq-a1{background:color-mix(in srgb,var(--warning,#D99A2B) 55%,var(--danger,#C94A3A))}.cq-a2{background:color-mix(in srgb,var(--warning,#D99A2B) 25%,var(--danger,#C94A3A))}.cq-a3{background:var(--danger,#C94A3A)}
-.cq-legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr));gap:8px 14px;margin-top:10px;font-size:12.5px;color:var(--n-600,#3a4440)}
+.cq-legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr));gap:8px 14px;margin-top:10px;font-size:13px;color:var(--n-600,#3a4440)}
 .cq-legend span{display:grid;grid-template-columns:auto 1fr;gap:2px 6px;align-items:center;font-variant-numeric:tabular-nums}
 .cq-legend b{width:10px;height:10px;border-radius:3px;display:inline-block;font-weight:400}
 .cq-legend em{grid-column:2;font-style:normal;color:var(--ink,#0A0F0D);font-weight:500}
 .cq-months{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;height:118px}
-.cq-month{display:grid;grid-template-rows:auto 1fr auto;gap:4px;height:100%;text-align:center;font-size:11.5px;color:var(--n-600,#3a4440);min-width:0}
+.cq-month{display:grid;grid-template-rows:auto 1fr auto;gap:4px;height:100%;text-align:center;font-size:12px;color:var(--n-600,#3a4440);min-width:0}
 .cq-month .col{align-self:end;background:color-mix(in srgb,var(--atlas,#0B6E4F) 75%,transparent);border-radius:6px 6px 2px 2px;min-height:2px}
 .cq-month .col.zero{background:var(--n-100,rgba(10,15,13,.08))}
 .cq-month .amt{font-variant-numeric:tabular-nums;color:var(--ink,#0A0F0D);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -228,23 +229,29 @@
 .cq-pills{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--n-100,rgba(10,15,13,.06));overflow-x:auto;max-width:100%}
 .cq-pills button{border:0;background:transparent;font:inherit;font-size:13px;padding:6px 12px;border-radius:9px;color:var(--n-600,#3a4440);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
 .cq-pills button.on{color:var(--ink,#0A0F0D);font-weight:500}
-.cq-pills .n{font-size:11px;min-width:18px;padding:0 5px;border-radius:999px;background:var(--n-200,rgba(10,15,13,.1));font-variant-numeric:tabular-nums}
+.cq-pills .n{font-size:12px;min-width:18px;padding:0 5px;border-radius:999px;background:var(--n-200,rgba(10,15,13,.1));font-variant-numeric:tabular-nums}
 .cq-pills:not([data-kw-lens]) button.on,.cq-seg:not([data-kw-lens]) button.on{background:var(--surface,#FDFCF9);box-shadow:0 1px 2px rgba(10,15,13,.08)}
-.cq-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px;color:var(--n-600,#3a4440);min-width:0}
+.cq-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--n-600,#3a4440);min-width:0}
 .cq-filters label{display:inline-flex;gap:6px;align-items:center;min-width:0}
 .cq-filters select,.cq-filters input{font:inherit;font-size:13px;padding:7px 10px;border-radius:10px;border:1px solid var(--n-200,rgba(10,15,13,.14));background:var(--surface,#FDFCF9);color:var(--ink,#0A0F0D);max-width:220px}
 .cq-btn{display:inline-flex;align-items:center;gap:6px}
 .cq-row{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:12px 4px;border-top:1px solid var(--n-100,rgba(10,15,13,.08));cursor:pointer}
 .cq-row:first-child{border-top:0}
 .cq-row:hover{background:var(--n-50,rgba(10,15,13,.03))}
+.kpg button.kx-kpi{text-align:start;font:inherit;color:inherit;cursor:pointer;border:0;display:block;width:100%}
+.kpg button.kx-kpi:hover{background:var(--n-50,rgba(10,15,13,.03))}
+.kpg .cq-parties{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.kpg .cq-date{display:inline-flex;align-items:center;gap:6px;font-size:13px}.kpg .cq-date input{width:112px;font-size:13px}
+@media(max-width:640px){.kpg button.kx-kpi .v{font-size:20px}.kpg button.kx-kpi .v .u{font-size:12px}}
+.kpg [data-kpg-lens] button small{font-size:12px;margin-inline-start:6px;color:var(--n-500,#667);font-variant-numeric:tabular-nums}
 .cq-due b{display:block;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
-.cq-due small{display:block;font-size:11.5px;color:var(--n-500,#667)}
+.cq-due small{display:block;font-size:12px;color:var(--n-500,#667)}
 .cq-due small.late{color:var(--danger,#C94A3A)}.cq-due small.soon{color:var(--warn-ink,#8A6210)}
-.cq-mid .n{font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cq-mid .m{font-size:12.5px;color:var(--n-500,#667);display:flex;gap:4px 10px;flex-wrap:wrap}
+.cq-mid .n{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cq-mid .m{font-size:13px;color:var(--n-500,#667);display:flex;gap:4px 10px;flex-wrap:wrap}
 .cq-r{display:grid;justify-items:end;gap:4px}
 .cq-r .amt{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.cq-kind{display:inline-flex;padding:0 7px;border-radius:6px;background:var(--n-100,rgba(10,15,13,.07));color:var(--n-600,#3a4440);font-size:11.5px}
+.cq-kind{display:inline-flex;padding:0 7px;border-radius:6px;background:var(--n-100,rgba(10,15,13,.07));color:var(--n-600,#3a4440);font-size:12px}
 .cq-kind.bad{background:color-mix(in srgb,var(--danger,#C94A3A) 10%,transparent);color:color-mix(in srgb,var(--danger,#C94A3A) 85%,var(--ink,#0A0F0D))}
 .cq-note .cq-acts{margin-top:8px}
 .cq-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:12px;white-space:nowrap}
@@ -256,12 +263,12 @@
 .cq-chip.muted{background:var(--n-100,rgba(10,15,13,.06));color:var(--n-600,#3a4440)}
 .cq-empty{text-align:center;padding:34px 12px;color:var(--n-600,#3a4440)}
 .cq-empty .cq-i{width:36px;height:36px;color:var(--atlas,#0B6E4F);display:block;margin:0 auto 6px}
-.cq-hint{font-size:12.5px;color:var(--n-500,#667);margin:0}
+.cq-hint{font-size:13px;color:var(--n-500,#667);margin:0}
 .cq-sheet{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 .cq-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
 .cq-big{font-size:28px;font-weight:600;font-variant-numeric:tabular-nums}
 .cq-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;font-size:13px}
-.cq-grid .k{font-size:11.5px;color:var(--n-500,#667)}
+.cq-grid .k{font-size:12px;color:var(--n-500,#667)}
 .cq-grid .v{overflow-wrap:anywhere}
 .cq-note{padding:10px 12px;border-radius:12px;font-size:13px}
 .cq-note.bad{background:color-mix(in srgb,var(--danger,#C94A3A) 9%,transparent);color:var(--danger,#C94A3A)}
@@ -274,12 +281,12 @@
 .cq-tl small{display:block;color:var(--n-500,#667);font-size:12px}
 .cq-form{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 .cq-form input,.cq-form select{width:100%;box-sizing:border-box}
-.cq-form label{display:grid;gap:6px;font-size:12.5px;color:var(--n-600,#3a4440)}
-.cq-form label.cq-check{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--ink,#0A0F0D);min-height:44px}
+.cq-form label{display:grid;gap:6px;font-size:13px;color:var(--n-600,#3a4440)}
+.cq-form label.cq-check{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink,#0A0F0D);min-height:44px}
 .cq-form label.cq-check input{width:20px;height:20px;accent-color:var(--atlas,#0B6E4F);flex:none}
 .cq-form input,.cq-form textarea,.cq-form select{font:inherit;font-size:14px;padding:10px 12px;border-radius:10px;border:1px solid var(--n-200,rgba(10,15,13,.14));background:var(--surface,#FDFCF9);color:var(--ink,#0A0F0D);min-width:0}
 .cq-form .two{display:grid;gap:12px;grid-template-columns:1fr 1fr}
-.cq-form input.cq-amt{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.cq-form input.cq-amt{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
 .cq-seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:12px;background:var(--n-100,rgba(10,15,13,.06))}
 .cq-seg button{border:0;background:transparent;color:var(--n-600,#3a4440);font:inherit;font-size:13px;padding:7px 12px;border-radius:9px;cursor:pointer}
 .cq-seg button.on{color:var(--ink,#0A0F0D);font-weight:500}
@@ -289,7 +296,7 @@
 .cq-pick label:first-child{border-top:0}
 .cq-pick small{display:block;color:var(--n-500,#667);font-size:12px}
 .cq-pick .amt{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.cq-total{display:flex;justify-content:space-between;gap:10px;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.cq-total{display:flex;justify-content:space-between;gap:10px;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
 .cq-link{border:0;background:transparent;color:var(--atlas,#0B6E4F);cursor:pointer;font:inherit;display:inline-flex;align-items:center;gap:6px;padding:0}
 @media(max-width:640px){.cq-search{flex-basis:100%}.cq-tools .cq-btn{flex:1 1 auto;justify-content:center}.cq-filters select{max-width:100%;flex:1 1 100%}.cq-age{gap:14px}.cq-row{grid-template-columns:64px minmax(0,1fr);}.cq-r{grid-column:2;justify-items:start;grid-auto-flow:column;justify-content:start;align-items:center;gap:8px}.cq-grid{grid-template-columns:1fr}.cq-form .two{grid-template-columns:1fr}.cq-big{font-size:24px}.cq-months{height:100px}}
 `;
@@ -458,23 +465,23 @@
     const due = c.dueDate || c.depositDate || c.receptionDate;
     const meta = [`<span class="cq-kind">${esc(kindLabel(c.kind))}</span>`, c.saleVoided && c.status === 'received' ? `<span class="cq-kind bad">${esc(L('ticket annulé', 'ticket voided', 'التيكي تلغى'))}</span>` : '', c.number ? `<span dir="ltr">${esc(L('N°', 'No.', 'رقم'))} ${esc(c.number)}</span>` : '', c.drawerBank || c.bank ? `<span>${esc(c.drawerBank || c.bank)}</span>` : '',
       c.direction === 'issued' ? `<span>${esc(L('émis à', 'issued to', 'عطيناه ل'))} ${esc(c.partyName)}</span>` : (c.partyName && c.drawerName && c.partyName !== c.drawerName ? `<span>${esc(L('tireur', 'drawer', 'الساحب'))} ${esc(c.drawerName)}</span>` : '')].filter(Boolean).join('');
-    return `<div class="cq-row" data-action="chq-open" data-arg="${esc(c.id)}" role="button" tabindex="0">
+    return `<div class="cq-row kpg-row" data-action="chq-open" data-arg="${esc(c.id)}" role="button" tabindex="0">
       <div class="cq-due"><b>${esc(shortDate(due))}</b>${dueHint(c)}</div>
       <div class="cq-mid"><div class="n">${esc(who(c))}</div><div class="m">${meta}</div></div>
       <div class="cq-r"><div class="amt">${esc(mad(c.amountCents))}</div>${chip(c)}</div></div>`;
   }
 
   function kpisHtml(s) {
-    const k = (key, label, v, sub, cls, filter) => `<button type="button" class="cq-kpi" data-action="${key === 'week' ? 'chq-slip' : 'chq-filter'}" data-arg="${key === 'week' ? 'week' : filter}"><span class="k">${esc(label)}</span><span class="v ${cls || ''}">${esc(mad(v.cents))}</span><span class="s ${sub && sub.cls ? sub.cls : ''}">${esc(sub ? sub.t : countTxt(v.count))}</span></button>`;
+    const k = (key, label, v, sub, cls, filter) => `<button type="button" class="kx-kpi${cls ? ' ' + cls : ''}" data-action="${key === 'week' ? 'chq-slip' : 'chq-filter'}" data-arg="${key === 'week' ? 'week' : filter}"><span class="l" style="display:block">${esc(label)}</span><span class="v" style="display:block">${esc(mad(v.cents).replace(/\s?MAD$/, ''))}<span class="u">MAD</span></span><span class="d" style="display:block">${esc(sub ? sub.t : countTxt(v.count))}</span></button>`;
     const w = s.thisWeek;
     const weekSub = w.lateCount ? { t: countTxt(w.count) + ' · ' + L(`dont ${w.lateCount} en retard`, `${w.lateCount} late`, `منهم ${w.lateCount} متأخرين`), cls: 'late' } : { t: countTxt(w.count) };
     const bad = { count: s.rejected.count + s.litigation.count, cents: s.rejected.cents + s.litigation.cents };
     const badSub = s.debtOpen.cents ? { t: L(`${mad(s.debtOpen.cents)} à récupérer`, `${mad(s.debtOpen.cents)} to recover`, `${mad(s.debtOpen.cents)} خاصها ترجع`), cls: 'late' } : null;
-    return `<div class="cq-kpis">
+    return `<div class="kx-kpi-strip" data-zone="figures">
       ${k('hand', L('En portefeuille', 'In hand', 'فاليد'), s.inHand, null, '', 'hand')}
-      ${k('week', L('À remettre cette semaine', 'To deposit this week', 'خاصهم يتدفعو هاد السيمانة'), w, weekSub, w.lateCount ? 'bad' : '', 'hand')}
+      ${k('week', L('À remettre cette semaine', 'To deposit this week', 'خاصهم يتدفعو هاد السيمانة'), w, weekSub, '', 'hand')}
       ${k('bank', L('Remis à la banque', 'At the bank', 'فالبنكة'), s.deposited, null, '', 'bank')}
-      ${k('bad', L('Impayés et contentieux', 'Bounced and disputed', 'اللي رجعو والنزاع'), bad, badSub, bad.cents ? 'bad' : 'ok', 'bad')}
+      ${k('bad', L('Impayés et contentieux', 'Bounced and disputed', 'اللي رجعو والنزاع'), bad, badSub, bad.cents ? 'warn' : '', 'bad')}
       ${isOwner() ? k('issued', L('Émis, pas encore débités', 'Issued, not yet debited', 'عطيناهم، مازال ما تقطعو'), s.issued, null, '', 'issued') : ''}
     </div>`;
   }
@@ -484,65 +491,67 @@
     const total = a.overdueCents || 0;
     const bar = total ? a.overdue.map((b, i) => b.cents ? `<i class="cq-a${i}" style="width:${(b.cents / total) * 100}%"></i>` : '').join('') : '';
     const max = Math.max(1, ...a.upcoming.map((m) => m.cents));
-    return `<div class="cq-card cq-age">
-      <div><h3 class="cq-h3"><span>${esc(L('En main, échéance passée', 'In hand, past due', 'فاليد، فات الأجل ديالهم'))}</span><small>${esc(total ? mad(total) + ' · ' + countTxt(a.overdueCount) : L('aucun', 'none', 'والو'))}</small></h3>
-        <div class="cq-bar4" role="img" aria-label="${esc(L('Retard des chèques en main', 'Lateness of cheques in hand', 'تأخير الشيكات اللي فاليد'))}">${bar}</div>
+    return `<div class="kpg-card cq-age">
+      <div><div class="kpg-card-head"><h2>${esc(L('En main, échéance passée', 'In hand, past due', 'فاليد، فات الأجل ديالهم'))}</h2><span>${esc(total ? mad(total) + ' · ' + countTxt(a.overdueCount) : L('aucun', 'none', 'والو'))}</span></div>
+        <div class="cq-bar4" data-kpg-exempt role="img" aria-label="${esc(L('Retard des chèques en main', 'Lateness of cheques in hand', 'تأخير الشيكات اللي فاليد'))}">${bar}</div>
         <div class="cq-legend">${a.overdue.map((b, i) => `<span><b class="cq-a${i}"></b>${esc(labels[i])}<em>${esc(mad(b.cents))}${b.count ? ' · ' + esc(String(b.count)) : ''}</em></span>`).join('')}</div>
-        <p class="cq-hint" style="margin-top:10px">${esc(total ? L('À remettre à la banque sans attendre : un chèque se présente jusqu\'à un an après sa date.', 'Deposit them without waiting: a cheque can be presented up to a year after its date.', 'دفعهم للبنكة دابا: الشيك كيتقدّم حتى لعام من التاريخ ديالو.') : L('Aucun chèque en main n\'a dépassé son échéance.', 'No cheque in hand is past its due date.', 'حتى شيك فاليد ما فاتو الأجل.'))}</p></div>
-      <div><h3 class="cq-h3"><span>${esc(L('À venir, par mois', 'Coming up, by month', 'الجايين، شهر بشهر'))}</span><small>${esc(L('six mois', 'six months', 'ستة شهور'))}</small></h3>
-        <div class="cq-months">${a.upcoming.map((m, i) => `<div class="cq-month" title="${esc(countTxt(m.count))}"><span class="amt">${m.cents ? esc(num(m.cents / 100).replace(/[.,]00$/, '')) : '·'}</span><span class="col${m.cents ? '' : ' zero'}" style="height:${m.cents ? Math.max(6, Math.round((m.cents / max) * 100)) : 2}%"></span><span>${esc(i === a.upcoming.length - 1 ? L(`${monthName(m.month)} et après`, `${monthName(m.month)} and later`, `${monthName(m.month)} وما بعد`) : monthName(m.month))}</span></div>`).join('')}</div></div>
+        <p class="cq-hint">${esc(total ? L('À remettre à la banque sans attendre : un chèque se présente jusqu\'à un an après sa date.', 'Deposit them without waiting: a cheque can be presented up to a year after its date.', 'دفعهم للبنكة دابا: الشيك كيتقدّم حتى لعام من التاريخ ديالو.') : L('Aucun chèque en main n\'a dépassé son échéance.', 'No cheque in hand is past its due date.', 'حتى شيك فاليد ما فاتو الأجل.'))}</p></div>
+      <div><div class="kpg-card-head"><h2>${esc(L('À venir, par mois', 'Coming up, by month', 'الجايين، شهر بشهر'))}</h2><span>${esc(L('six mois', 'six months', 'ستة شهور'))}</span></div>
+        <div class="cq-months" data-kpg-exempt>${a.upcoming.map((m, i) => `<div class="cq-month" title="${esc(countTxt(m.count))}"><span class="amt">${m.cents ? esc(num(m.cents / 100).replace(/[.,]00$/, '')) : '·'}</span><span class="col${m.cents ? '' : ' zero'}" style="height:${m.cents ? Math.max(6, Math.round((m.cents / max) * 100)) : 2}%"></span><span>${esc(i === a.upcoming.length - 1 ? L(`${monthName(m.month)} et après`, `${monthName(m.month)} and later`, `${monthName(m.month)} وما بعد`) : monthName(m.month))}</span></div>`).join('')}</div></div>
     </div>`;
   }
 
+  /* Les clients ayant des chèques en main : un raccourci du filtre « client », dans la carte de la liste. */
   function partiesHtml(list) {
     if (!list || !list.length) return '';
-    return `<div><h3 class="cq-h3"><span>${esc(L('Clients avec des chèques en main', 'Customers with cheques in hand', 'الكليان اللي عندك ليهم شيكات فاليد'))}</span></h3>
-      <div class="cq-parties">${list.slice(0, 12).map((p) => `<button type="button" class="cq-party${S.party === p.partyType + '|' + p.partyId ? ' on' : ''}" data-action="chq-party" data-arg="${esc(p.partyType + '|' + p.partyId)}">${esc(p.name || L('Sans nom', 'No name', 'بلا اسم'))} <span class="c">${esc(countTxt(p.count))} · ${esc(mad(p.cents))}</span></button>`).join('')}</div></div>`;
+    return `<div class="kpg-chips cq-parties" role="group" aria-label="${esc(L('Clients avec des chèques en main', 'Customers with cheques in hand', 'الكليان اللي عندك ليهم شيكات فاليد'))}">${list.slice(0, 12).map((p) => { const on = S.party === p.partyType + '|' + p.partyId; return `<button type="button" class="kb sm${on ? ' on' : ''}" aria-pressed="${on}" data-action="chq-party" data-arg="${esc(p.partyType + '|' + p.partyId)}">${esc(p.name || L('Sans nom', 'No name', 'بلا اسم'))} <span class="c">${esc(countTxt(p.count))}</span></button>`; }).join('')}</div>`;
   }
+
+  /* Un champ de date écrit « jj/mm/aaaa » : le champ natif affichait « mm/dd/yyyy » selon le navigateur. */
+  const dateField = (attr, ymd, label) => `<label class="cq-date">${esc(label)} <input type="text" inputmode="numeric" autocomplete="off" ${attr} value="${esc(dmy(ymd))}" placeholder="${esc(L('jj/mm/aaaa', 'dd/mm/yyyy', 'يوم/شهر/سنة'))}" maxlength="10" dir="ltr"></label>`;
+  const parseDmy = (v) => { const m = /^\s*(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})\s*$/.exec(String(v || '')); if (!m) return ''; const d = +m[1], mo = +m[2], y = +m[3]; const t = new Date(Date.UTC(y, mo - 1, d)); return t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d ? `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}` : ''; };
 
   function toolsHtml() {
     const d = S.data || {};
     const parties = new Map();
     (d.cheques || []).forEach((c) => { if (c.partyId) parties.set(c.partyType + '|' + c.partyId, who(c)); });
-    const pill = ([k, label]) => { const n = countFor(k); return `<button type="button" class="${S.filter === k ? 'on' : ''}" data-lens-item data-action="chq-filter" data-arg="${k}" aria-pressed="${S.filter === k}">${esc(label)}${n ? ` <span class="n">${esc(String(n))}</span>` : ''}</button>`; };
-    return `<div class="cq-tools">
-        <label class="cq-search">${icon('search')}<input type="search" data-cq-q value="${esc(S.q)}" placeholder="${esc(L('N°, tireur, client, banque', 'Number, drawer, customer, bank', 'الرقم، الساحب، الكليان، البنكة'))}" aria-label="${esc(L('Chercher', 'Search', 'قلّب'))}"></label>
-        <button type="button" class="kb ghost cq-btn" data-action="chq-slip">${icon('account_balance')}${esc(L('Bordereau de remise', 'Deposit slip', 'ورقة الدفع للبنكة'))}</button>
-        <button type="button" class="kb ghost cq-btn" data-action="chq-csv">${icon('download')}${esc(L('CSV', 'CSV', 'CSV'))}</button>
-        <button type="button" class="kb atlas cq-btn" data-action="chq-new">${icon('add')}${esc(L('Nouveau chèque', 'New cheque', 'شيك جديد'))}</button>
-      </div>
-      <div class="cq-pills" data-lens-demo role="group" aria-label="${esc(L('Statut', 'Status', 'الحالة'))}">${FILTERS().map(pill).join('')}</div>
-      <div class="cq-filters" data-cq-filters>
+    const pill = ([k, label]) => { const n = countFor(k); return `<button type="button" role="tab" class="${S.filter === k ? 'on' : ''}" data-kpg-item data-action="chq-filter" data-arg="${k}" aria-selected="${S.filter === k}" aria-pressed="${S.filter === k}">${esc(label)}${n ? ` <small>${esc(String(n))}</small>` : ''}</button>`; };
+    return `<div class="kpg-toolbar cq-filters" data-cq-filters>
+        ${dateField('data-cq-from', S.from, L('du', 'from', 'من'))}
+        ${dateField('data-cq-to', S.to, L('au', 'to', 'إلى'))}
         <select data-cq-party aria-label="${esc(L('Client', 'Customer', 'الكليان'))}"><option value="">${esc(L('Tous les clients', 'All customers', 'جميع الكليان'))}</option>${[...parties].sort((a, b) => a[1].localeCompare(b[1])).map(([k, n]) => `<option value="${esc(k)}"${S.party === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
-        <label>${esc(L('du', 'from', 'من'))} <input type="date" data-cq-from value="${esc(S.from)}"></label>
-        <label>${esc(L('au', 'to', 'إلى'))} <input type="date" data-cq-to value="${esc(S.to)}"></label>
-        ${S.party || S.from || S.to || S.q ? `<button type="button" class="cq-link" data-action="chq-filter" data-arg="clear">${esc(L('Effacer les filtres', 'Clear filters', 'مسح الفلاتر'))}</button>` : ''}
+        <div data-kpg-lens role="tablist" aria-label="${esc(L('Statut', 'Status', 'الحالة'))}">${FILTERS().map(pill).join('')}</div>
+        <label class="kpg-search">${icon('search')}<input type="search" data-cq-q value="${esc(S.q)}" placeholder="${esc(L('N°, tireur, client, banque', 'Number, drawer, customer, bank', 'الرقم، الساحب، الكليان، البنكة'))}" aria-label="${esc(L('Chercher', 'Search', 'قلّب'))}"></label>
+        ${S.party || S.from || S.to || S.q ? `<button type="button" class="kb sm" data-action="chq-filter" data-arg="clear">${esc(L('Effacer les filtres', 'Clear filters', 'مسح الفلاتر'))}</button>` : ''}
       </div>`;
   }
 
   function listHtml() {
     const rows = filtered();
-    if (rows.length) return `<div class="cq-card" data-cq-list>${rows.map(rowHtml).join('')}</div>`;
+    if (rows.length) return `<div class="cq-list" data-cq-list>${rows.map(rowHtml).join('')}</div>`;
     const none = !(S.data && S.data.cheques && S.data.cheques.length);
-    return `<div class="cq-card cq-empty" data-cq-list>${icon('receipt_long')}<p>${esc(none
-      ? L('Aucun chèque pour le moment. Ceux pris à la caisse arrivent ici tout seuls, avec leur échéance ; ajoutez les autres avec « Nouveau chèque ».', 'No cheques yet. Those taken at the till land here with their due date; add others with "New cheque".', 'حتى شيك دابا. اللي كتاخد فالكاسة كيوصلو هنا بوحدهم مع الأجل ديالهم؛ زيد الآخرين ب«شيك جديد».')
-      : L('Aucun chèque ne correspond à ces filtres.', 'No cheque matches these filters.', 'حتى شيك ما كيطابق هاد الفلاتر.'))}</p></div>`;
+    return `<div class="kx-empty" data-cq-list><div class="ico">${icon('receipt_long')}</div><h3>${esc(none ? L('Aucun chèque pour le moment', 'No cheques yet', 'حتى شيك دابا') : L('Aucun chèque ne correspond à ces filtres.', 'No cheque matches these filters.', 'حتى شيك ما كيطابق هاد الفلاتر.'))}</h3>${none ? `<p>${esc(L('Ceux pris à la caisse arrivent ici tout seuls, avec leur échéance ; ajoutez les autres avec « Nouveau chèque ».', 'Those taken at the till land here with their due date; add others with "New cheque".', 'اللي كتاخد فالكاسة كيوصلو هنا بوحدهم مع الأجل ديالهم؛ زيد الباقي بـ «شيك جديد».'))}</p><button type="button" class="kb atlas" data-action="chq-new">${icon('add')}${esc(L('Nouveau chèque', 'New cheque', 'شيك جديد'))}</button>` : ''}</div>`;
   }
 
   function bodyHtml() {
-    if (!canOpen()) return `<div class="cq-card cq-empty">${icon('lock')}<p><b style="font-weight:600">${esc(L('Chèques et effets : réservé au propriétaire et au gérant', 'Cheques: owner and manager only', 'الشيكات: خاص بمول المحل والمسيّر'))}</b></p><p class="cq-hint">${esc(L('À la caisse, un chèque s\'enregistre au moment de l\'encaissement.', 'At the till, a cheque is recorded when it is taken.', 'فالكاسة، الشيك كيتسجّل ملي كتخلّص بيه.'))}</p></div>`;
+    const note = (ic, title, txt, extra) => `<div class="kx-empty" data-zone="content"><div class="ico">${icon(ic)}</div><h3>${esc(title)}</h3>${txt ? `<p>${esc(txt)}</p>` : ''}${extra || ''}</div>`;
+    if (!canOpen()) return note('lock', L('Chèques et effets : réservé au propriétaire et au gérant', 'Cheques: owner and manager only', 'الشيكات: خاص بمول المحل والمسيّر'), L('À la caisse, un chèque s\'enregistre au moment de l\'encaissement.', 'At the till, a cheque is recorded when it is taken.', 'فالكاسة، الشيك كيتسجّل ملي كتخلّص بيه.'));
     const d = S.data;
-    if (!d) return `<div class="cq-card cq-empty">${esc(L('Chargement des chèques…', 'Loading cheques…', 'كنجيبو الشيكات…'))}</div>`;
-    if (d.migrated === false) return `<div class="cq-card cq-empty">${icon('refresh')}<p><b style="font-weight:600">${esc(L('Mise à jour en cours', 'Update in progress', 'التحديث جاري'))}</b></p><p class="cq-hint">${esc(L('Le portefeuille de chèques arrive sur ce compte. Les ventes par chèque continuent de s\'enregistrer à la caisse comme avant.', 'The cheque portfolio is coming to this account. Cheque sales keep being recorded at the till as before.', 'محفظة الشيكات غادي توصل لهاد الحساب قريب. البيع بالشيك كيتسجّل فالكاسة بحال ديما.'))}</p></div>`;
-    if (d.failed) return `<div class="cq-card cq-empty">${icon('warning')}<p>${esc(tr(d.failed))}</p><button type="button" class="kb ghost cq-btn" data-action="nav-cheques">${icon('refresh')}${esc(L('Réessayer', 'Try again', 'عاود'))}</button></div>`;
-    return `<div class="cq-wrap">${kpisHtml(d.summary)}${ageHtml(d.ageing)}${partiesHtml(d.summary.byParty)}${toolsHtml()}${listHtml()}</div>`;
+    if (!d) return note('refresh', L('Chargement des chèques…', 'Loading cheques…', 'كنجيبو الشيكات…'));
+    if (d.migrated === false) return note('refresh', L('Mise à jour en cours', 'Update in progress', 'التحديث جاري'), L('Le portefeuille de chèques arrive sur ce compte. Les ventes par chèque continuent de s\'enregistrer à la caisse comme avant.', 'The cheque portfolio is coming to this account. Cheque sales keep being recorded at the till as before.', 'محفظة الشيكات غادي توصل لهاد الحساب قريب. البيع بالشيك كيتسجّل فالكاسة بحال ديما.'));
+    if (d.failed) return note('warning', tr(d.failed), '', `<button type="button" class="kb" data-action="nav-cheques">${icon('refresh')}${esc(L('Réessayer', 'Try again', 'عاود'))}</button>`);
+    const list = `<section class="kpg-card" data-zone="content"><div class="kpg-card-head"><h2>${esc(L('Chèques et effets', 'Cheques and bills', 'الشيكات والكمبيالات'))}</h2><span>${esc(countTxt(filtered().length))}</span></div>${toolsHtml()}${partiesHtml(d.summary.byParty)}${listHtml()}</section>`;
+    return `<div class="cq-wrap">${kpisHtml(d.summary)}${list}${ageHtml(d.ageing)}</div>`;
   }
 
   function paint() {
     css();
-    let sub = L('Ce que vous avez en main, ce qui est à la banque, ce qui est revenu impayé', 'What you hold, what is at the bank, what came back unpaid', 'شنو عندك فاليد، شنو فالبنكة، وشنو رجع بلا رصيد');
-    if (!isReal()) sub += ' · ' + L('démo', 'demo', 'تجريبي');
-    const r = K.appPage('cheques', { title: L('Chèques et effets', 'Cheques and bills', 'الشيكات والكمبيالات'), subtitle: sub, body: bodyHtml() });
+    const venue = (() => { try { return window.KiwiVenue?.getCurrentVenueData?.()?.name || ''; } catch (_) { return ''; } })();
+    const hand = S.data && S.data.summary && S.data.summary.inHand;
+    const sub = [venue, hand ? countTxt(hand.count) + ' ' + L('en main', 'in hand', 'فاليد') : '', isReal() ? '' : L('démo', 'demo', 'تجريبي')].filter(Boolean).join(' · ');
+    const ready = canOpen() && S.data && !S.data.failed && S.data.migrated !== false;
+    const actions = ready ? `<button type="button" class="kb" data-action="chq-slip">${icon('account_balance')}<span>${esc(L('Bordereau de remise', 'Deposit slip', 'ورقة الدفع للبنكة'))}</span></button><button type="button" class="kb" data-action="chq-csv">${icon('download')}<span>${esc(L('CSV', 'CSV', 'CSV'))}</span></button><button type="button" class="kb atlas" data-action="chq-new">${icon('add')}<span>${esc(L('Nouveau chèque', 'New cheque', 'شيك جديد'))}</span></button>` : '';
+    const r = K.appPage('cheques', { title: L('Chèques et effets', 'Cheques and bills', 'الشيكات والكمبيالات'), subtitle: sub, actions, body: bodyHtml() });
     const root = r && r.el;
     if (!root || !root.querySelector) return;
     const q = root.querySelector('[data-cq-q]');
@@ -550,8 +559,8 @@
     const party = root.querySelector('[data-cq-party]');
     if (party) party.addEventListener('change', () => { S.party = party.value; paint(); });
     const fromInput = root.querySelector('[data-cq-from]'), toInput = root.querySelector('[data-cq-to]');
-    if (fromInput) fromInput.addEventListener('change', () => { S.from = fromInput.value; paint(); });
-    if (toInput) toInput.addEventListener('change', () => { S.to = toInput.value; paint(); });
+    if (fromInput) fromInput.addEventListener('change', () => { S.from = parseDmy(fromInput.value); paint(); });
+    if (toInput) toInput.addEventListener('change', () => { S.to = parseDmy(toInput.value); paint(); });
   }
   function refreshList(root) {
     const host = (root || document).querySelector('[data-cq-list]');
