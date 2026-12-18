@@ -14,16 +14,16 @@ const field = () => document.querySelector('#retPolicy input[type="number"]');
 export async function mount() {
   const host = document.querySelector('[data-ret-policy-real]'), P = policies();
   if (!host || !P) return;
-  host.innerHTML = `<div class="p-grid-2" style="margin-top: 18px;"><div class="p-card" style="margin-bottom: 0;">
-    <div class="head"><h4>${L('Politique de retour', 'Return policy', 'سياسة الإرجاع')}</h4><span class="meta">${L('MODIFIABLE', 'EDITABLE', 'قابلة للتعديل')}</span></div>
-    <div style="font-size: 12.5px; color: var(--n-500); margin-bottom: 12px; line-height: 1.45;">${L('Appliquée à toutes les caisses de cet établissement : au comptoir, un retour hors fenêtre demande l\u2019accord d\u2019un responsable, et le serveur le vérifie au remboursement.', 'Applies to every till of this venue: at the counter a return outside the window needs a manager\u2019s approval, and the server checks it again at refund time.', 'تُطبَّق على كل صناديق هذه المؤسسة: عند الصندوق يتطلب الإرجاع خارج المهلة موافقة مسؤول، ويتحقق الخادم منه عند الاسترداد.')}</div>
-    <div class="b-ret-policy" id="retPolicy"><div class="field">
-      <label class="lbl" for="ret-window-days">${L('FENÊTRE DE RETOUR', 'RETURN WINDOW', 'مهلة الإرجاع')}</label>
+  host.innerHTML = `<div class="rx-grid"><section class="kpg-card">
+    <header class="kpg-card-head"><h2>${L('Politique de retour', 'Return policy', 'سياسة الإرجاع')}</h2><span>${L('Modifiable', 'Editable', 'قابلة للتعديل')}</span></header>
+    <p class="rx-note">${L('Appliquée à toutes les caisses de cet établissement : au comptoir, un retour hors fenêtre demande l\u2019accord d\u2019un responsable, et le serveur le vérifie au remboursement.', 'Applies to every till of this venue: at the counter a return outside the window needs a manager\u2019s approval, and the server checks it again at refund time.', 'تُطبَّق على كل صناديق هذه المؤسسة: عند الصندوق يتطلب الإرجاع خارج المهلة موافقة مسؤول، ويتحقق الخادم منه عند الاسترداد.')}</p>
+    <div class="rx-fields" id="retPolicy"><div>
+      <label for="ret-window-days">${L('Fenêtre de retour', 'Return window', 'مهلة الإرجاع')}</label>
       <input id="ret-window-days" type="number" min="0" max="${P.MAX_RETURN_DAYS}" step="1" inputmode="numeric" value="${P.returnWindowDays()}"/>
-      <div style="font-size: 11px; color: var(--n-500); margin-top: 4px;">${L('jours après l\u2019achat · 0 : aucun retour sans accord d\u2019un responsable', 'days after purchase · 0: no returns without a manager\u2019s approval', 'أيام بعد الشراء · 0: لا إرجاع دون موافقة مسؤول')}</div>
+      <small>${L('jours après l\u2019achat · 0 : aucun retour sans accord d\u2019un responsable', 'days after purchase · 0: no returns without a manager\u2019s approval', 'أيام بعد الشراء · 0: لا إرجاع دون موافقة مسؤول')}</small>
     </div></div>
-    <button data-activation=write class="kb atlas" style="width: 100%; justify-content: center; margin-top: 12px;" data-action="ret-policy-save">${L('Enregistrer la politique', 'Save policy', 'حفظ السياسة')}</button>
-  </div></div>`;
+    <button data-activation=write class="kb sm" data-action="ret-policy-save">${L('Enregistrer la politique', 'Save policy', 'حفظ السياسة')}</button>
+  </section></div>`;
   try { await P.refresh(true); } catch (_) { /* le réglage local reste affiché */ }
   const input = field();
   if (input && document.activeElement !== input) input.value = String(P.returnWindowDays());
