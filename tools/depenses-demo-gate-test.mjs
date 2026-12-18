@@ -113,8 +113,8 @@ function main() {
   {
     const page = runDepensesScenario({ isReal: false, isCustom: false, venue: 'fusion' });
     const body = page?.config?.body || '';
-    assert('Fusion demo displays portfolio badge', body.includes('EXCLUSIF ULTRA'));
-    assert('Fusion demo displays consolidated net', body.includes('NET CONSOLIDÉ'));
+    assert('Fusion demo displays portfolio badge', body.includes('Exclusif Ultra'));
+    assert('Fusion demo displays consolidated net', body.includes('Net consolidé'));
   }
 
   // 4. Local Demo Session on Café Atlas (KiwiEnv.isReal = false, venue = cafeAtlas) -> Single-site demo
