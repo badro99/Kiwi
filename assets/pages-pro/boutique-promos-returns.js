@@ -93,6 +93,7 @@
       .kpg .rx-rules li { display: flex; gap: 9px; padding: 4px 0; }
       .kpg .rx-rules li > span:first-child { flex: none; margin-top: 2px; color: var(--atlas); }
       .kpg .rx-fraud { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--n-100); }
+      .kpg .kb.rx-danger { color: color-mix(in srgb, var(--danger) 65%, var(--ink)); }
       .kpg .rx-fraud .ico { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
       .kpg .rx-fraud .tx { flex: 1; min-width: 0; font-size: 13px; color: var(--n-500); line-height: 1.45; }
       .kpg .rx-fraud .tx b { display: block; font-size: 14px; font-weight: 500; color: var(--ink); }
@@ -383,7 +384,7 @@
         <td data-l="${_rL('Émis par', 'Issued by', 'صادرة عن')}">${esc(issued.actor || credit.issuedBy || _rL('Caisse', 'Till', 'الصندوق'))}<small>${_rL('expire le', 'expires', 'تنتهي في')} ${creditLastDay(credit.expiresAt).toLocaleDateString(_rL('fr-FR', 'en-GB', 'ar-MA-u-nu-latn'))}</small></td>
         <td class="rx-state">${tag}
           ${credit.status !== 'cancelled' ? `<button data-activation=write class="kb sm" data-action="credit-adjust" data-code="${esc(credit.code)}">${_rL('Corriger', 'Correct', 'تصحيح')}</button>` : ''}
-          ${credit.status === 'active' ? `<button data-activation=write class="kb sm danger" data-action="credit-cancel" data-code="${esc(credit.code)}">${_rL('Annuler', 'Cancel', 'إلغاء')}</button>` : ''}</td>
+          ${credit.status === 'active' ? `<button data-activation=write class="kb sm rx-danger" data-action="credit-cancel" data-code="${esc(credit.code)}">${_rL('Annuler', 'Cancel', 'إلغاء')}</button>` : ''}</td>
       </tr>`;
     };
 

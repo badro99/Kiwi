@@ -36,6 +36,7 @@
 
   /* Material Symbols, Outlined 400 (assets/icons/material/). */
   const P = {
+    expand: 'M480-345 240-585l56-56 184 184 184-184 56 56-240 240Z',
     link: 'M440-280H280q-83 0-141.5-58.5T80-480q0-83 58.5-141.5T280-680h160v80H280q-50 0-85 35t-35 85q0 50 35 85t85 35h160v80ZM320-440v-80h320v80H320Zm200 160v-80h160q50 0 85-35t35-85q0-50-35-85t-85-35H520v-80h160q83 0 141.5 58.5T880-480q0 83-58.5 141.5T680-280H520Z',
     search: 'M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z',
     scan: 'M40-120v-200h80v120h120v80H40Zm680 0v-80h120v-120h80v200H720ZM160-240v-480h80v480h-80Zm120 0v-480h40v480h-40Zm120 0v-480h80v480h-80Zm120 0v-480h120v480H520Zm160 0v-480h40v480h-40Zm80 0v-480h40v480h-40ZM40-640v-200h200v80H120v120H40Zm800 0v-120H720v-80h200v200h-80Z',
@@ -208,8 +209,6 @@
 .wl-nav{display:flex;gap:8px;align-items:center;justify-content:space-between}
 .wl-nav .kb{display:inline-flex;align-items:center;gap:6px}
 .wl-cat{display:grid;gap:10px}
-.wl-cat label.wl-q{display:flex;align-items:center;gap:8px;border:1px solid var(--line,rgba(10,15,13,.16));border-radius:10px;background:#FDFCF9;padding:0 10px}
-.wl-cat label.wl-q input{border:0;background:transparent;flex:1;min-width:0;padding:0}
 .wl-list{display:grid;gap:6px;max-height:420px;overflow:auto}
 .wl-row{display:flex;gap:10px;align-items:center;width:100%;text-align:start;border:1px solid transparent;border-radius:12px;background:transparent;padding:8px;font:inherit;color:inherit;cursor:pointer;min-height:56px}
 .wl-row:hover{background:var(--surface-2,rgba(10,15,13,.04))}
@@ -230,6 +229,7 @@
 .wl-done img{width:52px;height:52px;border-radius:8px;object-fit:cover}
 .wl-done div{flex:1;font-size:14px}
 .wl-done small{display:block;color:var(--ink-3,#667);font-size:12px}
+.wl-sum{display:flex;align-items:center;gap:6px;cursor:pointer;list-style:none;margin-bottom:8px}.wl-sum::-webkit-details-marker{display:none}.wl-sum .wl-i{transition:transform .2s}details[open]>.wl-sum .wl-i{transform:rotate(180deg)}
 .wl-note{font-size:13px;color:var(--ink-2,#3a4440);line-height:1.5;max-width:72ch;margin:0}
 .wl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
 .wl-grid button{border:1px solid var(--line,rgba(10,15,13,.1));border-radius:10px;background:var(--n-100,#EFEBE3);padding:6px;cursor:pointer;display:grid;gap:4px;font:inherit;font-size:12px;color:var(--ink-2,#3a4440);text-align:center}
@@ -315,12 +315,12 @@
       <div class="kpg-toolbar" data-zone="toolbar"><div class="kpg-tabs" data-kpg-lens role="group" aria-label="${esc(L('Pièces', 'Pieces', 'القطع'))}">${seg('todo', L('À relier', 'To link', 'للربط'), c.todo)}${seg('done', L('Reliées', 'Linked', 'مربوطة'), c.done)}${seg('skip', L('Pas en caisse', 'Not in the till', 'غير موجودة'), c.skip)}</div><select data-wl-col aria-label="${esc(L('Collection', 'Collection', 'المجموعة'))}"><option value="all">${esc(L('Toutes les collections', 'All collections', 'كل المجموعات'))}</option>${cols.map(([id, name]) => `<option value="${esc(id)}"${st.col === id ? ' selected' : ''}>${esc(name)}</option>`).join('')}</select><label class="kpg-search">${ic('search')}<input type="search" data-wl-q value="${esc(st.q)}" placeholder="${esc(L('Chercher une pièce du site', 'Search a site piece', 'ابحث عن قطعة في الموقع'))}" aria-label="${esc(L('Chercher une pièce du site', 'Search a site piece', 'ابحث عن قطعة في الموقع'))}"></label></div>
       ${piece ? workspace(piece, at, list.length) : `<div class="kx-empty"><p>${esc(st.filter === 'todo' ? L('Toutes les pièces de cette vue sont traitées.', 'Every piece in this view is done.', 'تمت معالجة كل القطع في هذا العرض.') : L('Aucune pièce ici.', 'No piece here.', 'لا توجد قطع هنا.'))}</p></div>`}
       ${list.length > 1 ? `<div class="wl-grid" role="list">${list.slice(0, 120).map((p) => `<button type="button" role="listitem" class="${p.slug === st.cur ? 'on' : ''}" data-action="wl-go" data-arg="${esc(p.slug)}"><img src="${esc(imgOf(p, true))}" alt="" loading="lazy"><span>${esc(p.name)}</span></button>`).join('')}</div>${list.length > 120 ? `<p class="wl-note">${esc(L('Les 120 premières sont affichées : filtrez par collection ou cherchez.', 'The first 120 are shown: filter by collection or search.', 'تُعرض أول 120: صفِّ حسب المجموعة أو ابحث.'))}</p>` : ''}` : ''}
-      <details><summary class="wl-note">${esc(L('Adresse du site', 'Site address', 'عنوان الموقع'))} · ${esc(st.site)}</summary>${siteForm()}</details>
+      <details><summary class="wl-note wl-sum">${esc(L('Adresse du site', 'Site address', 'عنوان الموقع'))} · ${esc(st.site)}${ic('expand')}</summary>${siteForm()}</details>
     </div>`;
   }
 
   function intro() {
-    return `<p class="wl-note">${esc(L('Chaque pièce du site, reliée à son article de caisse : le site prend alors son prix et son stock, ses commandes sortent du bon article, et la photo du site arrive en caisse. Seules les pièces reliées, photographiées et en stock sont en vente en ligne.', 'Each site piece, linked to its till item: the site then takes its price and stock, its orders come out of the right item, and the site photo reaches the till. Only linked, photographed pieces in stock are sold online.', 'كل قطعة في الموقع مربوطة بمنتجها في الصندوق: يأخذ الموقع سعرها ومخزونها، وتخرج طلباتها من المنتج الصحيح، وتصل صورة الموقع إلى الصندوق. لا تُباع عبر الإنترنت إلا القطع المربوطة والمصوّرة والمتوفرة.'))}</p>`;
+    return `<p class=\"wl-note\">${esc(L('Reliez chaque pièce du site à son article de caisse : le site prend alors son prix et son stock.', 'Link each site piece to its till item: the site then takes its price and stock.', 'اربط كل قطعة من الموقع بسلعتها في الصندوق: يأخذ الموقع ثمنها ومخزونها.'))}</p>`;
   }
 
   function workspace(piece, at, n) {
@@ -342,7 +342,7 @@
     } else {
       right = `<section class="kpg-card wl-card wl-cat" aria-label="${esc(L('Article de la caisse', 'Till item', 'منتج الصندوق'))}">
         ${l && l.x ? `<p class="wl-note">${esc(L('Marquée « pas en caisse ». Reliez-la si l’article arrive.', 'Marked “not in the till”. Link it if the item arrives.', 'معلّمة «غير موجودة في الصندوق». اربطها إذا وصل المنتج.'))}</p>` : ''}
-        <label class="wl-q">${ic('scan')}<input type="search" data-wl-cq value="${esc(st.cq)}" enterkeyhint="search" autocomplete="off" placeholder="${esc(L('Nom, code ou code-barres · ou scannez l’étiquette', 'Name, code or barcode · or scan the label', 'الاسم أو الرمز أو الباركود · أو امسح الملصق'))}" aria-label="${esc(L('Chercher un article de la caisse', 'Search a till item', 'ابحث عن منتج في الصندوق'))}"></label>
+        <label class="kpg-search wl-q">${ic('scan')}<input type="search" data-wl-cq value="${esc(st.cq)}" enterkeyhint="search" autocomplete="off" placeholder="${esc(L('Nom, code ou code-barres · ou scannez l’étiquette', 'Name, code or barcode · or scan the label', 'الاسم أو الرمز أو الباركود · أو امسح الملصق'))}" aria-label="${esc(L('Chercher un article de la caisse', 'Search a till item', 'ابحث عن منتج في الصندوق'))}"></label>
         <div data-wl-results>${results(piece)}</div>
         <div class="wl-acts">
           ${l && l.x ? '' : `<button type="button" class="kb sm" data-action="wl-skip">${ic('block')}${esc(L('Pas en caisse', 'Not in the till', 'غير موجودة'))}</button>`}

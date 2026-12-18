@@ -117,7 +117,7 @@
 .ws-cp-row input[data-ws-code]{text-transform:uppercase;font-family:var(--mono-code,'JetBrains Mono',monospace);font-size:13px;letter-spacing:.02em}
 .ws-cp-row .kb{min-height:44px;padding:0;display:grid;place-items:center}
 .ws-addcp{justify-self:start;display:inline-flex;align-items:center;gap:6px}
-.ws-prev{display:grid;gap:12px}
+.ws-prev .kpg-card{display:grid;gap:12px}.kpg .ws-hero>.kpg-card+.kpg-card,.kpg .ws-grid2>.kpg-card+.kpg-card{margin-top:0}.ws-hero,.ws-grid2{gap:16px}
 .ws-pv{border-radius:14px;overflow:hidden;background:#efefec;border:1px solid var(--line,rgba(10,15,13,.1))}
 .ws-pv-ann{background:#000;color:#f8f8f6;font-size:10.5px;text-align:center;padding:6px 10px;line-height:1.35}
 .ws-pv-body{padding:14px;display:grid;gap:10px}
@@ -275,8 +275,8 @@
         </section>
       </div>
       <aside class="ws-side ws-prev" aria-label="${esc(L('Aperçu', 'Preview', 'معاينة'))}">
-        <div class="kpg-card"><h3>${esc(L('Aperçu', 'Preview', 'معاينة'))}</h3><p class="ws-sub">${esc(L('Ce que verra le client.', 'What the customer will see.', 'ما سيراه العميل.'))}</p></div>
-        <div class="ws-pv" data-kpg-exempt data-ws-preview></div>
+        <section class="kpg-card"><h3>${esc(L('Aperçu', 'Preview', 'معاينة'))}</h3><p class="ws-sub">${esc(L('Ce que verra le client.', 'What the customer will see.', 'ما سيراه العميل.'))}</p>
+        <div class="ws-pv" data-kpg-exempt data-ws-preview></div></section>
       </aside>
       <div class="ws-save" data-zone="foot" data-ws-save><p data-ws-save-msg>${esc(L('Modifications non enregistrées', 'Unsaved changes', 'تغييرات غير محفوظة'))}</p><div style="display:flex;gap:8px"><button type="button" class="kb ghost" data-action="wo-settings-reset">${esc(L('Annuler', 'Discard', 'إلغاء'))}</button><button type="button" class="kb atlas" data-action="wo-settings-save" data-activation="write">${esc(L('Enregistrer', 'Save', 'حفظ'))}</button></div></div>
     </form>`;
@@ -344,6 +344,11 @@
  * there is registered below, no more, no less. */
 (() => {
   'use strict';
+  const IP = {
+    search: 'M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z',
+    refresh: 'M480-160q-134 0-227-93t-93-227q0-134 93-227t227-93q69 0 132 28.5T720-690v-110h80v280H520v-80h168q-32-56-87.5-88T480-720q-100 0-170 70t-70 170q0 100 70 170t170 70q77 0 139-44t87-116h84q-28 106-114 173t-196 67Z',
+  };
+  const ic = (k) => `<svg class="wo-i" viewBox="0 -960 960 960" aria-hidden="true" fill="currentColor"><path d="${IP[k]}"/></svg>`;
   if (!window.Kiwi) return;
   const { toast, modal, handlers } = window.Kiwi;
   const L = (fr, en, ar) => { const l = window.KiwiI18n?.getLang?.(); return l === 'en' ? en : l === 'ar' ? ar : fr; };
@@ -381,12 +386,13 @@
     const style = document.createElement('style');
     style.id = 'wo-css';
     style.textContent = `
+.wo-i{width:18px;height:18px;flex:none}
 .wo-page{display:grid;gap:16px}
 .wo-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .wo-seg{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--surface-2,rgba(10,15,13,.05))}
 .wo-seg button{border:0;background:transparent;font:inherit;font-weight:600;font-size:13px;padding:8px 14px;border-radius:999px;color:var(--ink-2,#3a4440);cursor:pointer;min-height:36px}
 .wo-seg button.on{background:var(--paper,#F7F5F0);color:var(--ink,#0A0F0D);box-shadow:0 1px 2px rgba(10,15,13,.12)}
-.wo-list{display:grid;gap:12px}
+.wo-list{display:grid;gap:16px}.wo-list>.kpg-card,.wo-page>.kpg-card+.kpg-card{margin-top:0}
 .wo-card{display:grid;gap:10px}
 .wo-head{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.wo-head .wo-meta{margin-inline-start:auto}
 .wo-num{font-weight:600;font-size:16px;font-variant-numeric:tabular-nums}
@@ -394,11 +400,13 @@
 .wo-who{display:grid;gap:2px;font-size:13px;line-height:1.45}
 .wo-who b{font-size:14px}
 .wo-lines{display:grid;gap:4px;font-size:13px;border-top:1px dashed var(--line,rgba(10,15,13,.14));padding-top:10px}
-.wo-line{display:flex;justify-content:space-between;gap:12px}
+.wo-line{display:flex;justify-content:space-between;gap:12px}.wo-line>span:first-child{min-width:0;overflow-wrap:anywhere}.wo-line>span:last-child,.wo-tot>span:last-child{white-space:nowrap}
 .wo-tot{display:flex;justify-content:space-between;font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}
 .wo-acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .wo-note{font-size:13px;color:var(--ink-2,#3a4440);line-height:1.5;max-width:68ch}
 .wo-prod{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line,rgba(10,15,13,.08))}
+.wo-prod{flex-wrap:wrap}.wo-prod .wo-pn{flex:1 1 140px}
+@media(max-width:640px){.wo-prod .wo-pn{flex-basis:calc(100% - 60px)}.wo-prod .wo-txt,.wo-prod .wo-switch{margin-inline-start:56px}}
 .wo-prod img,.wo-prod .wo-thumb{width:44px;height:56px;border-radius:8px;object-fit:cover;background:var(--surface-2,rgba(10,15,13,.06));flex:0 0 auto}
 .wo-prod .wo-pn{flex:1;min-width:0;font-size:14px}
 .wo-prod .wo-pn small{display:block;color:var(--ink-3,#667);font-size:12px}
@@ -661,8 +669,8 @@
       </div>`;
     }).join('');
     return `<p class="wo-note">${esc(L('Décochez une pièce pour la retirer de la boutique en ligne. Elle reste en vente au comptoir. Une photo ajoutée à la fiche article apparaît aussi sur la boutique.', 'Untick a piece to take it off the online shop. It stays on sale at the counter. A photo added to the product sheet also shows on the shop.', 'ألغِ تحديد قطعة لإزالتها من المتجر الإلكتروني. تبقى معروضة للبيع في المحل. تظهر الصورة المضافة إلى بطاقة المنتج في المتجر أيضًا.'))}</p>
-      <div class="wo-bar"><input class="wo-search" type="search" data-wo-search value="${esc(state.query)}" placeholder="${esc(L('Chercher une pièce', 'Search a piece', 'ابحث عن قطعة'))}" aria-label="${esc(L('Chercher une pièce', 'Search a piece', 'ابحث عن قطعة'))}"><span class="wo-meta">${esc(on)} / ${esc(list.length)} ${esc(L('en ligne', 'online', 'متاحة'))}</span></div>
-      <div>${rows || `<div class="kx-empty"><p>${esc(L('Aucune pièce ne correspond.', 'No piece matches.', 'لا توجد قطعة مطابقة.'))}</p></div>`}</div>
+      <div class="kpg-toolbar" data-zone="toolbar"><label class="kpg-search">${ic('search')}<input type="search" data-wo-search value="${esc(state.query)}" placeholder="${esc(L('Chercher une pièce', 'Search a piece', 'ابحث عن قطعة'))}" aria-label="${esc(L('Chercher une pièce', 'Search a piece', 'ابحث عن قطعة'))}"></label><span class="wo-meta">${esc(on)} / ${esc(list.length)} ${esc(L('en ligne', 'online', 'متاحة'))}</span></div>
+      <section class="kpg-card">${rows || `<div class="kx-empty"><h3>${esc(L('Aucune pièce ne correspond.', 'No piece matches.', 'لا توجد قطعة مطابقة.'))}</h3></div>`}</section>
       <div class="kpg-card wo-card"><b>${esc(L('Relier la boutique en ligne', 'Connect the online shop', 'ربط المتجر الإلكتروني'))}</b>
         <p class="wo-note">${esc(L('La boutique en ligne a besoin d’une clé pour déposer ses commandes ici. Créez-la une fois et transmettez-la à l’équipe Kiwi.', 'The online shop needs a key to send its orders here. Create it once and pass it to the Kiwi team.', 'يحتاج المتجر الإلكتروني إلى مفتاح لإرسال طلباته هنا. أنشئه مرة واحدة وسلّمه لفريق Kiwi.'))}</p>
         ${state.token ? `<div class="wo-token" data-wo-token>${esc(state.token)}</div><p class="wo-meta">${esc(L('Cette clé ne sera plus affichée. Copiez-la maintenant.', 'This key will not be shown again. Copy it now.', 'لن يظهر هذا المفتاح مرة أخرى. انسخه الآن.'))}</p>`
@@ -690,7 +698,7 @@
     } else if (state.tab === 'settings') {
       main = W && state.draft ? W.settings({ draft: state.draft, shopName: shopName() }) : `<p class="wo-note">${esc(L('Chargement des réglages…', 'Loading settings…', 'جارٍ تحميل الإعدادات…'))}</p>`;
     } else if (state.tab === 'orders') {
-      main = `<div class="wo-bar"><div class="wo-seg" data-kpg-lens>${seg('pending', L('À confirmer', 'To confirm', 'بانتظار التأكيد'), c.pending)}${seg('confirmed', L('Confirmées', 'Confirmed', 'مؤكَّدة'), c.confirmed)}${seg('declined', L('Refusées', 'Declined', 'مرفوضة'), c.declined)}</div><button class="kb ghost" data-action="wo-refresh">${esc(L('Actualiser', 'Refresh', 'تحديث'))}</button></div>${ordersBody()}`;
+      main = `<div class="wo-bar"><div class="wo-seg" data-kpg-lens>${seg('pending', L('À confirmer', 'To confirm', 'بانتظار التأكيد'), c.pending)}${seg('confirmed', L('Confirmées', 'Confirmed', 'مؤكَّدة'), c.confirmed)}${seg('declined', L('Refusées', 'Declined', 'مرفوضة'), c.declined)}</div></div>${ordersBody()}`;
     } else if (state.tab === 'link') {
       /* Relier : les pièces d'un site sur mesure, une à une, à leur article de
          caisse (assets/pages-pro/boutique-web-link.js). */
@@ -701,6 +709,7 @@
       main = productsBody();
     }
     window.Kiwi.appPage('weborders', {
+      actions: `<button type="button" class="kb" data-action="wo-refresh">${ic('refresh')}${esc(L('Actualiser', 'Refresh', 'تحديث'))}</button>`,
       title: L('Boutique en ligne', 'Online shop', 'المتجر الإلكتروني'),
       subtitle: [shopFull(), L('Paiement à la livraison', 'Cash on delivery', 'الدفع عند الاستلام')].filter(Boolean).join(' · '),
       body: `<div class="kpg-tabs" data-zone="tabs" data-kpg-lens role="group" aria-label="${esc(L('Sections de la boutique en ligne', 'Online shop sections', 'أقسام المتجر الإلكتروني'))}">${tab('overview', L('Aperçu', 'Overview', 'نظرة عامة'))}${tab('orders', L('Commandes', 'Orders', 'الطلبات') + (c.pending ? ' (' + c.pending + ')' : ''))}${tab('products', L('Articles', 'Pieces', 'القطع'))}${tab('link', L('Relier', 'Link', 'ربط'))}${tab('settings', L('Réglages', 'Settings', 'الإعدادات'))}</div>

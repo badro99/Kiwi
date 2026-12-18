@@ -227,6 +227,7 @@ html body:not(#kno) .st-card-top { gap:2px!important; }
 .mzs-pend { font-size:11px; color:#D99A2B; }
 .mzs-hist { margin-top:14px; }
 .mzs-hist h4 { font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--n-500,#77807b); margin:0 0 6px; }
+@media (min-width: 861px) and (max-width: 1100px) { .kpg .mzs-table td:first-child { min-width: 140px; } .kpg .mzs-table td.mzs-sub { font-size: 12px; } }
 @media (max-width: 860px) { .mzs-hist .mzs-table td, .mzs-hist .mzs-table th { padding:8px 7px; } .mzs-hist .mzs-hide-s { display:none; } }
 /* Menu · the empty option-groups state (.kx-empty, genpage.css) spans the whole options grid (UX pass, 6 Dec 2026). */
 html body:not(#kno) .mi-groups-grid > .kx-empty { grid-column: 1 / -1; }

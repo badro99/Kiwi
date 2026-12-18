@@ -233,7 +233,7 @@ function _bqxCss() {
     .bqx-cats { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
     .bqx-cats::-webkit-scrollbar { display: none; }
     .bqx-cats .ct { font-size: 12px; font-weight: 400; color: var(--n-500); }
-    .bqx-view { flex: none; margin-inline-start: auto; }
+    .bqx-view { flex: none; margin-inline-start: auto; } @media (max-width: 1100px) { .kpg .bqx-inv .kx-kpi .v { font-size: 20px; } }
     .bqx-tools label.kpg-search { flex: 1 1 260px; min-width: 0; max-width: 360px; }
 
     /* ── Cartes ─────────────────────────────────────────────────────────── */

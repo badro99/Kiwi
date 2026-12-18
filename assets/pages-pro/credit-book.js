@@ -93,11 +93,12 @@
 .cb-age{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--surface-2,rgba(10,15,13,.06))}
 .cb-age span{display:block;height:100%}
 .cb-b-notDue{background:var(--atlas,#0B6E4F)}.cb-b-d1_30{background:var(--warning,#D99A2B);opacity:.6}.cb-b-d31_60{background:var(--warning,#D99A2B)}.cb-b-d61_90{background:var(--danger,#C94A3A);opacity:.7}.cb-b-d90p{background:var(--danger,#C94A3A)}
-.cb-legend{display:grid;gap:6px 16px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-top:12px;font-size:13px}
+.cb-note+.cb-limit{margin-top:12px}
+.cb-legend{display:grid;gap:12px 24px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-top:12px;font-size:13px}
 @media(max-width:520px){.cb-legend{grid-template-columns:1fr}}
-.cb-legend div{display:flex;align-items:center;gap:8px;min-width:0}
+.cb-legend div{display:grid;grid-template-columns:10px minmax(0,1fr);align-items:center;gap:2px 8px;min-width:0}.cb-legend div>span{min-width:0}
 .cb-legend i{width:10px;height:10px;border-radius:3px;flex:none}
-.cb-legend b{margin-inline-start:auto;font-weight:600;font-variant-numeric:tabular-nums}
+.cb-legend b{grid-column:2;font-weight:600;font-variant-numeric:tabular-nums}
 .cb-late{color:var(--danger,#C94A3A)}
 .cb-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 .cb-wa{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--atlas,#0B6E4F);background:var(--atlas,#0B6E4F);color:var(--paper,#F7F5F0);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
@@ -127,13 +128,18 @@
 .kpg .cb-name{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;min-height:36px;padding:0 10px;margin-inline-start:-10px;border-radius:10px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:500;line-height:1.2;color:var(--ink,#0A0F0D)}.kpg .cb-name:hover{background:var(--n-100)}
 .kpg .cb-name:focus-visible{outline:2px solid var(--atlas,#0B6E4F);outline-offset:2px}
 .kpg .cb-lang,.kpg .cb-sort{max-width:100%}
+.kpg .cb-table .cb-lang [data-kpg-item]{padding-inline:7px}
 .kpg .cb-table small{display:block;font-size:13px;font-weight:400;color:var(--n-500)}
 @media(min-width:641px){
 .kpg .cb-table{width:100%;border-collapse:collapse}
-.kpg .cb-table th{padding:0 10px 10px;font-size:13px;font-weight:500;text-align:start;color:var(--n-500);border-bottom:1px solid var(--n-200)}
-.kpg .cb-table td{padding:12px 10px;font-size:14px;vertical-align:middle;border-bottom:1px solid var(--n-100)}
+.kpg .cb-table th{padding:0 8px 10px;font-size:13px;font-weight:500;text-align:start;color:var(--n-500);border-bottom:1px solid var(--n-200)}
+.kpg .cb-table td{padding:12px 8px;font-size:14px;vertical-align:middle;border-bottom:1px solid var(--n-100)}
 .kpg .cb-table tr:last-child td{border-bottom:0}
 .kpg .cb-table td.k,.kpg .cb-table th.k{text-align:end;white-space:nowrap}
+.kpg .cb-table td.cb-n{white-space:nowrap}
+.kpg .cb-table td.cb-act .kb{padding-inline:10px}
+.cb-actcol{display:grid;gap:8px;justify-items:end}
+@media(max-width:640px){.cb-actcol{justify-items:stretch}}
 .kpg .cb-table td .kpg-badge{margin-inline-end:6px}
 .kpg .cb-table th:first-child,.kpg .cb-table td:first-child{padding-inline-start:0}
 .kpg .cb-table th:last-child,.kpg .cb-table td:last-child{padding-inline-end:0}
@@ -283,8 +289,7 @@
       <td data-l="${esc(k.cust)}"><button type="button" class="cb-name" data-action="credit-open" data-arg="${esc(idOf(c))}">${esc(c.name || L('Client', 'Customer', 'زبون'))}</button></td>
       <td data-l="${esc(k.state)}">${lateLabel(c)}${unapprovedPill(c)}${again ? `<span class="kpg-badge good">${ic('check')}${esc(L('Relancé à', 'Reminded at', 'تم التذكير على'))} ${esc(fmtTime(c.remindedTs))}</span>` : ''}</td>
       <td class="k" data-l="${esc(k.due)}">${esc(mad(c.dueCents))}<small>${esc(L('sur', 'of', 'من أصل'))} ${esc(mad(c.owedCents))}</small></td>
-      <td data-l="${esc(k.lang)}">${langSeg(c)}</td>
-      <td class="cb-act"><button type="button" class="kb sm${again ? ' again' : ''}" data-action="credit-wa" data-arg="${esc(idOf(c))}"${phone ? '' : ' disabled'} title="${esc(phone ? '' : L('Aucun numéro sur la fiche', 'No number on file', 'لا يوجد رقم'))}">${ic('chat')}${esc(again ? L('Relancer encore', 'Remind again', 'تذكير مرة أخرى') : L('Rappel WhatsApp', 'WhatsApp reminder', 'تذكير واتساب'))}</button></td>
+      <td class="cb-act"><div class="cb-actcol">${langSeg(c)}<button type="button" class="kb sm${again ? ' again' : ''}" data-action="credit-wa" data-arg="${esc(idOf(c))}"${phone ? '' : ' disabled'} title="${esc(phone ? '' : L('Aucun numéro sur la fiche', 'No number on file', 'لا يوجد رقم'))}">${ic('chat')}${esc(again ? L('Relancer encore', 'Remind again', 'تذكير مرة أخرى') : L('Rappel WhatsApp', 'WhatsApp reminder', 'تذكير واتساب'))}</button></div></td>
     </tr>`;
   }
   function listRow(c) {
@@ -294,7 +299,7 @@
     return `<tr>
       <td data-l="${esc(k.cust)}"><button type="button" class="cb-name" data-action="credit-open" data-arg="${esc(idOf(c))}">${esc(c.name || L('Client', 'Customer', 'زبون'))}</button></td>
       <td data-l="${esc(k.state)}"${badges ? '' : ' class="z"'}>${badges}</td>
-      <td data-l="${esc(k.limit)}"${c.limitCents != null ? '' : ' class="z"'}>${c.limitCents != null ? esc(mad(c.limitCents)) : ''}</td>
+      <td data-l="${esc(k.limit)}" class="cb-n${c.limitCents != null ? '' : ' z'}">${c.limitCents != null ? esc(mad(c.limitCents)) : ''}</td>
       <td class="k" data-l="${esc(k.owed)}">${esc(mad(c.owedCents))}</td>
     </tr>`;
   }
@@ -302,7 +307,7 @@
     const total = Object.values(s.buckets).reduce((n, v) => n + v, 0) || 1;
     return `<section class="kpg-card"><header class="kpg-card-head"><h2>${esc(L('Ancienneté des créances', 'Ageing', 'أعمار الديون'))}</h2></header>
       <div class="cb-age" role="img" aria-label="${esc(BUCKETS.map(([k, t]) => t() + ' ' + mad(s.buckets[k])).join(', '))}">${BUCKETS.map(([k]) => s.buckets[k] > 0 ? `<span class="cb-b-${k}" style="width:${(s.buckets[k] / total * 100).toFixed(2)}%"></span>` : '').join('')}</div>
-      <div class="cb-legend">${BUCKETS.map(([k, t]) => `<div><i class="cb-b-${k}"></i>${esc(t())}<b>${esc(mad(s.buckets[k]))}</b></div>`).join('')}</div></section>`;
+      <div class="cb-legend">${BUCKETS.map(([k, t]) => `<div><i class="cb-b-${k}"></i><span>${esc(t())}</span><b>${esc(mad(s.buckets[k]))}</b></div>`).join('')}</div></section>`;
   }
   /* Un vrai pluriel, dans les trois langues (l'arabe accorde le nom au nombre). */
   function unapprovedLine(n) {
@@ -337,7 +342,7 @@
       if (state.tab === 'due') {
         const due = b.customers.filter((c) => c.dueCents > 0).sort((x, y) => (Number(remindedToday(x)) - Number(remindedToday(y))) || y.daysLate - x.daysLate || y.dueCents - x.dueCents);
         main = due.length ? `<section class="kpg-card"><header class="kpg-card-head"><h2>${esc(L('À relancer', 'To remind', 'للتذكير'))}</h2><span>${esc(L('Le message s’ouvre dans WhatsApp, prêt à envoyer : rien ne part sans vous.', 'The message opens in WhatsApp, ready to send: nothing goes out without you.', 'تُفتح الرسالة في واتساب جاهزة للإرسال: لا شيء يُرسل بدونك.'))}</span></header>
-            <table class="kpg-rows cb-table"><thead><tr>${TH(k.cust)}${TH(k.state)}${TH(k.due, 1)}${TH(k.lang)}<th></th></tr></thead><tbody>${due.map(dueCard).join('')}</tbody></table></section>`
+            <table class="kpg-rows cb-table"><thead><tr>${TH(k.cust)}${TH(k.state)}${TH(k.due, 1)}<th>${esc(L('Rappel', 'Reminder', 'التذكير'))}</th></tr></thead><tbody>${due.map(dueCard).join('')}</tbody></table></section>`
           : `<div class="kx-empty"><h3>${esc(L('Personne à relancer aujourd’hui.', 'Nobody to remind today.', 'لا أحد للتذكير اليوم.'))}</h3></div>`;
       } else {
         const q = state.query.trim().toLowerCase();
