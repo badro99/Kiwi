@@ -64,6 +64,7 @@
   /* Material Symbols, Outlined 400 (assets/icons/material/). */
   const P = {
     chat: 'M240-400h320v-80H240v80Zm0-120h480v-80H240v80Zm0-120h480v-80H240v80ZM80-80v-720q0-33 23.5-56.5T160-880h640q33 0 56.5 23.5T880-800v480q0 33-23.5 56.5T800-240H240L80-80Zm126-240h594v-480H160v525l46-45Zm-46 0v-480 480Z',
+    search: 'M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z',
     check: 'M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z',
     add: 'M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z',
     del: 'M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360ZM280-720v520-520Z',
@@ -83,48 +84,20 @@
     style.textContent = `
 .cb-page{display:grid;gap:16px}
 .cb-i{width:18px;height:18px;flex:none}
-.cb-kpis{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
-@media(min-width:900px){.cb-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.cb-kpi{border:1px solid var(--line,rgba(10,15,13,.12));border-radius:16px;background:var(--paper,#F7F5F0);padding:14px 16px;min-width:0}
-.cb-kpi small{display:block;font-size:12.5px;color:var(--ink-3,#667)}
-.cb-kpi b{display:block;margin-top:4px;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink,#0A0F0D)}
-.cb-kpi.alert b{color:var(--danger,#C94A3A)}
-.cb-card{border:1px solid var(--line,rgba(10,15,13,.12));border-radius:18px;background:var(--paper,#F7F5F0);padding:16px;min-width:0}
-.cb-card h3{margin:0 0 10px;font-size:15px;font-weight:600}
 .cb-age{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--surface-2,rgba(10,15,13,.06))}
 .cb-age span{display:block;height:100%}
 .cb-b-notDue{background:var(--atlas,#0B6E4F)}.cb-b-d1_30{background:var(--warning,#D99A2B);opacity:.6}.cb-b-d31_60{background:var(--warning,#D99A2B)}.cb-b-d61_90{background:var(--danger,#C94A3A);opacity:.7}.cb-b-d90p{background:var(--danger,#C94A3A)}
 .cb-legend{display:grid;gap:6px 16px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-top:12px;font-size:13px}
+@media(max-width:520px){.cb-legend{grid-template-columns:1fr}}
 .cb-legend div{display:flex;align-items:center;gap:8px;min-width:0}
 .cb-legend i{width:10px;height:10px;border-radius:3px;flex:none}
 .cb-legend b{margin-inline-start:auto;font-weight:600;font-variant-numeric:tabular-nums}
-.cb-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
-.cb-seg{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:var(--surface-2,rgba(10,15,13,.06))}
-.cb-seg button{min-height:40px;padding:0 14px;border:0;border-radius:9px;background:transparent;font:inherit;font-size:14px;color:var(--ink-2,#3a4440);cursor:pointer}
-.cb-seg button.on{background:var(--paper,#F7F5F0);color:var(--ink,#0A0F0D);box-shadow:0 1px 2px rgba(10,15,13,.08)}
-.cb-seg.sm button{min-height:32px;padding:0 10px;font-size:12.5px}
-.cb-search{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line,rgba(10,15,13,.16));font:inherit;background:var(--paper,#F7F5F0);color:inherit;min-width:0;flex:1 1 200px;max-width:320px}
-.cb-list{display:grid;gap:10px}
-.cb-row{display:grid;gap:10px;border:1px solid var(--line,rgba(10,15,13,.12));border-radius:16px;background:var(--paper,#F7F5F0);padding:14px 16px}
-.cb-row-top{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
-.cb-who{min-width:0}
-.cb-who button{all:unset;cursor:pointer;font-weight:600;font-size:15px;color:var(--ink,#0A0F0D)}
-.cb-who button:focus-visible{outline:2px solid var(--atlas,#0B6E4F);outline-offset:3px;border-radius:4px}
-.cb-meta{font-size:12.5px;color:var(--ink-3,#667);margin-top:2px;display:flex;flex-wrap:wrap;gap:4px 10px}
-.cb-amt{text-align:end;font-variant-numeric:tabular-nums}
-.cb-amt b{display:block;font-size:17px;font-weight:600;white-space:nowrap}
-.cb-amt small{white-space:nowrap}
-.cb-amt small{font-size:12px;color:var(--ink-3,#667)}
 .cb-late{color:var(--danger,#C94A3A)}
-.cb-pill{display:inline-flex;align-items:center;gap:4px;min-height:22px;padding:0 8px;border-radius:999px;font-size:12px;background:var(--surface-2,rgba(10,15,13,.06));color:var(--ink-2,#3a4440)}
-.cb-pill.warn{background:var(--warn-soft,#FFF4DD);color:var(--warn-ink,#8A6210)}
-.cb-pill.ok{background:rgba(11,110,79,.1);color:var(--atlas,#0B6E4F)}
 .cb-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 .cb-wa{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--atlas,#0B6E4F);background:var(--atlas,#0B6E4F);color:var(--paper,#F7F5F0);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .cb-wa.again{background:transparent;color:var(--atlas,#0B6E4F)}
 .cb-wa[disabled]{opacity:.45;cursor:not-allowed}
 @media(max-width:560px){.cb-acts .cb-wa{flex:1 1 100%}}
-.cb-empty{padding:28px 16px;text-align:center;color:var(--ink-3,#667);font-size:14px}
 .cb-note{margin:0;font-size:13px;color:var(--ink-3,#667);line-height:1.5}
 .cb-sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
 .cb-sum div{padding:10px 12px;border-radius:12px;background:var(--surface-2,rgba(10,15,13,.05))}
@@ -145,6 +118,23 @@
 .cb-btn.go{background:var(--atlas,#0B6E4F);border-color:var(--atlas,#0B6E4F);color:var(--paper,#F7F5F0)}
 .cb-limit{display:flex;gap:8px;align-items:center}
 .cb-limit input{min-height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--line,rgba(10,15,13,.16));font:inherit;width:140px;background:var(--paper,#F7F5F0);color:inherit}
+.kpg .cb-name{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;min-height:36px;padding:0 10px;margin-inline-start:-10px;border-radius:10px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:500;line-height:1.2;color:var(--ink,#0A0F0D)}.kpg .cb-name:hover{background:var(--n-100)}
+.kpg .cb-name:focus-visible{outline:2px solid var(--atlas,#0B6E4F);outline-offset:2px}
+.kpg .cb-say{margin:0;padding:14px 18px;font-size:14px}
+.kpg .cb-lang,.kpg .cb-sort{max-width:100%}
+.kpg .cb-table small{display:block;font-size:13px;font-weight:400;color:var(--n-500)}
+@media(min-width:641px){
+.kpg .cb-table{width:100%;border-collapse:collapse}
+.kpg .cb-table th{padding:0 10px 10px;font-size:13px;font-weight:500;text-align:start;color:var(--n-500);border-bottom:1px solid var(--n-200)}
+.kpg .cb-table td{padding:12px 10px;font-size:14px;vertical-align:middle;border-bottom:1px solid var(--n-100)}
+.kpg .cb-table tr:last-child td{border-bottom:0}
+.kpg .cb-table td.k,.kpg .cb-table th.k{text-align:end;white-space:nowrap}
+.kpg .cb-table td .kpg-badge{margin-inline-end:6px}
+.kpg .cb-table th:first-child,.kpg .cb-table td:first-child{padding-inline-start:0}
+.kpg .cb-table th:last-child,.kpg .cb-table td:last-child{padding-inline-end:0}
+.kpg .cb-table td.cb-act{text-align:end;white-space:nowrap}
+}
+@media(max-width:640px){.kpg .cb-table td.cb-act{flex:1 1 100%;order:5}.kpg .cb-table td.cb-act .kb{width:100%}}
 `;
     document.head.appendChild(style);
   }
@@ -267,41 +257,45 @@
 
   /* ── l'affichage ── */
   function lateLabel(c) {
-    if (c.dueDate && c.dueDate === state.book.today) return `<span class="cb-pill warn">${esc(L('Dû aujourd’hui', 'Due today', 'مستحق اليوم'))}</span>`;
-    if (c.daysLate > 0) return `<span class="cb-pill warn cb-late">${esc(L(`${c.daysLate} j de retard`, `${c.daysLate} d late`, `تأخير ${arDays(c.daysLate, true)}`))}</span>`;
-    if (c.nextDue) return `<span class="cb-pill">${esc(L('Prochaine échéance', 'Next due', 'الموعد القادم'))} · ${esc(fmtShort(c.nextDue))}</span>`;
+    if (c.dueDate && c.dueDate === state.book.today) return `<span class="kpg-badge warn">${esc(L('Dû aujourd’hui', 'Due today', 'مستحق اليوم'))}</span>`;
+    if (c.daysLate > 0) return `<span class="kpg-badge bad">${esc(L(`${c.daysLate} j de retard`, `${c.daysLate} d late`, `تأخير ${arDays(c.daysLate, true)}`))}</span>`;
+    if (c.nextDue) return `<span class="kpg-badge neutral">${esc(L('Prochaine échéance', 'Next due', 'الموعد القادم'))} · ${esc(fmtShort(c.nextDue))}</span>`;
     return '';
   }
   function langSeg(c) {
     const l = langOf(c);
-    const b = (k, t) => `<button type="button" data-lens-item class="${l === k ? 'on' : ''}" aria-pressed="${l === k}" data-action="credit-lang" data-arg="${esc(idOf(c) + '|' + k)}">${esc(t)}</button>`;
-    return `<div class="cb-seg sm" data-lens-demo role="group" aria-label="${esc(L('Langue du rappel', 'Reminder language', 'لغة التذكير'))}">${b('fr', 'FR')}${b('ar', 'عربي')}${b('darija', 'Darija')}</div>`;
+    const b = (k, t) => `<button type="button" data-kpg-item class="${l === k ? 'on' : ''}" aria-pressed="${l === k}" data-action="credit-lang" data-arg="${esc(idOf(c) + '|' + k)}">${esc(t)}</button>`;
+    return `<div class="cb-lang" data-kpg-lens role="group" aria-label="${esc(L('Langue du rappel', 'Reminder language', 'لغة التذكير'))}">${b('fr', 'FR')}${b('ar', 'عربي')}${b('darija', 'Darija')}</div>`;
   }
-  const unapprovedPill = (c) => (c.unapproved > 0 ? `<span class="cb-pill warn">${esc(L('Plafond dépassé sans accord', 'Limit passed without approval', 'تجاوز السقف دون موافقة'))}</span>` : '');
+  const unapprovedPill = (c) => (c.unapproved > 0 ? `<span class="kpg-badge warn">${esc(L('Plafond dépassé sans accord', 'Limit passed without approval', 'تجاوز السقف دون موافقة'))}</span>` : '');
+  const TH = (t, k) => `<th${k ? ' class="k"' : ''}>${esc(t)}</th>`;
+  const cl = () => ({ cust: L('Client', 'Customer', 'زبون'), state: L('État', 'Status', 'الحالة'), due: L('À relancer', 'To remind', 'للتذكير'), lang: L('Langue', 'Language', 'اللغة'), owed: L('Total dû', 'Total owed', 'مجموع الديون'), limit: L('Plafond', 'Limit', 'السقف') });
   function dueCard(c) {
     const again = remindedToday(c);
     const phone = waNumber(c.phone);
-    return `<article class="cb-row">
-      <div class="cb-row-top">
-        <div class="cb-who"><button type="button" data-action="credit-open" data-arg="${esc(idOf(c))}">${esc(c.name || L('Client', 'Customer', 'زبون'))}</button>
-          <div class="cb-meta">${lateLabel(c)}${unapprovedPill(c)}${again ? `<span class="cb-pill ok">${ic('check')}${esc(L('Relancé à', 'Reminded at', 'تم التذكير على'))} ${esc(fmtTime(c.remindedTs))}</span>` : ''}</div></div>
-        <div class="cb-amt"><b>${esc(mad(c.dueCents))}</b><small>${esc(L('sur', 'of', 'من أصل'))} ${esc(mad(c.owedCents))}</small></div>
-      </div>
-      <div class="cb-acts">${langSeg(c)}
-        <button type="button" class="cb-wa${again ? ' again' : ''}" data-action="credit-wa" data-arg="${esc(idOf(c))}"${phone ? '' : ' disabled'} title="${esc(phone ? '' : L('Aucun numéro sur la fiche', 'No number on file', 'لا يوجد رقم'))}">${ic('chat')}${esc(again ? L('Relancer encore', 'Remind again', 'تذكير مرة أخرى') : L('Rappel WhatsApp', 'WhatsApp reminder', 'تذكير واتساب'))}</button></div>
-    </article>`;
+    const k = cl();
+    return `<tr>
+      <td data-l="${esc(k.cust)}"><button type="button" class="cb-name" data-action="credit-open" data-arg="${esc(idOf(c))}">${esc(c.name || L('Client', 'Customer', 'زبون'))}</button></td>
+      <td data-l="${esc(k.state)}">${lateLabel(c)}${unapprovedPill(c)}${again ? `<span class="kpg-badge good">${ic('check')}${esc(L('Relancé à', 'Reminded at', 'تم التذكير على'))} ${esc(fmtTime(c.remindedTs))}</span>` : ''}</td>
+      <td class="k" data-l="${esc(k.due)}">${esc(mad(c.dueCents))}<small>${esc(L('sur', 'of', 'من أصل'))} ${esc(mad(c.owedCents))}</small></td>
+      <td data-l="${esc(k.lang)}">${langSeg(c)}</td>
+      <td class="cb-act"><button type="button" class="kb sm${again ? ' again' : ''}" data-action="credit-wa" data-arg="${esc(idOf(c))}"${phone ? '' : ' disabled'} title="${esc(phone ? '' : L('Aucun numéro sur la fiche', 'No number on file', 'لا يوجد رقم'))}">${ic('chat')}${esc(again ? L('Relancer encore', 'Remind again', 'تذكير مرة أخرى') : L('Rappel WhatsApp', 'WhatsApp reminder', 'تذكير واتساب'))}</button></td>
+    </tr>`;
   }
   function listRow(c) {
     const over = c.limitCents != null && c.owedCents > c.limitCents;
-    return `<article class="cb-row"><div class="cb-row-top">
-      <div class="cb-who"><button type="button" data-action="credit-open" data-arg="${esc(idOf(c))}">${esc(c.name || L('Client', 'Customer', 'زبون'))}</button>
-        <div class="cb-meta">${lateLabel(c)}${c.unscheduledCents > 0 && c.hasSchedule ? `<span class="cb-pill">${esc(mad(c.unscheduledCents))} ${esc(L('sans date', 'without a date', 'بدون تاريخ'))}</span>` : ''}${over ? `<span class="cb-pill warn">${esc(L('Au-dessus du plafond', 'Over the limit', 'فوق السقف'))}</span>` : ''}${unapprovedPill(c)}${c.source === 'client' ? `<span class="cb-pill">${esc(L('Compte client', 'Customer account', 'حساب الزبون'))}</span>` : ''}</div></div>
-      <div class="cb-amt"><b>${esc(mad(c.owedCents))}</b>${c.limitCents != null ? `<small>${esc(L('plafond', 'limit', 'السقف'))} ${esc(mad(c.limitCents))}</small>` : ''}</div>
-    </div></article>`;
+    const k = cl();
+    const badges = `${lateLabel(c)}${c.unscheduledCents > 0 && c.hasSchedule ? `<span class="kpg-badge neutral">${esc(mad(c.unscheduledCents))} ${esc(L('sans date', 'without a date', 'بدون تاريخ'))}</span>` : ''}${over ? `<span class="kpg-badge warn">${esc(L('Au-dessus du plafond', 'Over the limit', 'فوق السقف'))}</span>` : ''}${unapprovedPill(c)}${c.source === 'client' ? `<span class="kpg-badge neutral">${esc(L('Compte client', 'Customer account', 'حساب الزبون'))}</span>` : ''}`;
+    return `<tr>
+      <td data-l="${esc(k.cust)}"><button type="button" class="cb-name" data-action="credit-open" data-arg="${esc(idOf(c))}">${esc(c.name || L('Client', 'Customer', 'زبون'))}</button></td>
+      <td data-l="${esc(k.state)}"${badges ? '' : ' class="z"'}>${badges}</td>
+      <td data-l="${esc(k.limit)}"${c.limitCents != null ? '' : ' class="z"'}>${c.limitCents != null ? esc(mad(c.limitCents)) : ''}</td>
+      <td class="k" data-l="${esc(k.owed)}">${esc(mad(c.owedCents))}</td>
+    </tr>`;
   }
   function ageingCard(s) {
     const total = Object.values(s.buckets).reduce((n, v) => n + v, 0) || 1;
-    return `<section class="cb-card"><h3>${esc(L('Ancienneté des créances', 'Ageing', 'أعمار الديون'))}</h3>
+    return `<section class="kpg-card"><header class="kpg-card-head"><h2>${esc(L('Ancienneté des créances', 'Ageing', 'أعمار الديون'))}</h2></header>
       <div class="cb-age" role="img" aria-label="${esc(BUCKETS.map(([k, t]) => t() + ' ' + mad(s.buckets[k])).join(', '))}">${BUCKETS.map(([k]) => s.buckets[k] > 0 ? `<span class="cb-b-${k}" style="width:${(s.buckets[k] / total * 100).toFixed(2)}%"></span>` : '').join('')}</div>
       <div class="cb-legend">${BUCKETS.map(([k, t]) => `<div><i class="cb-b-${k}"></i>${esc(t())}<b>${esc(mad(s.buckets[k]))}</b></div>`).join('')}</div></section>`;
   }
@@ -316,54 +310,56 @@
   }
   function termCard(b) {
     const ledger = (() => { try { return !!window.KiwiTradeWorkspaces?.config?.('credit'); } catch (_) { return false; } })();
-    return `<section class="cb-card"><h3>${esc(L('Dette sans échéance', 'Debt without a date', 'دين بلا موعد'))}</h3>
+    return `<section class="kpg-card"><header class="kpg-card-head"><h2>${esc(L('Dette sans échéance', 'Debt without a date', 'دين بلا موعد'))}</h2></header>
       <p class="cb-note">${esc(L('Sans date convenue, une dette devient due ce nombre de jours après l’achat, puis entre dans « À relancer ».', 'Without an agreed date, a debt falls due this many days after the purchase, then joins “To remind”.', 'دون موعد متفق عليه، يصبح الدين مستحقًا بعد هذا العدد من الأيام من الشراء، ثم يدخل قائمة «للتذكير».'))}</p>
       <div class="cb-limit"><input inputmode="numeric" data-cb-term value="${esc(b.termDays == null ? 30 : b.termDays)}" aria-label="${esc(L('Délai en jours', 'Term in days', 'المهلة بالأيام'))}"><span>${esc(L('jours', 'days', 'يومًا'))}</span>
-        <button type="button" class="cb-btn" data-action="credit-term-save">${esc(L('Enregistrer', 'Save', 'حفظ'))}</button></div>
-      ${ledger ? `<p class="cb-note"><button type="button" class="cb-btn" data-action="credit-ledger">${esc(L('Ardoises et avances', 'Tabs and advances', 'الديون والتسبيقات'))}</button></p>` : ''}</section>`;
+        <button type="button" class="kb sm" data-action="credit-term-save">${esc(L('Enregistrer', 'Save', 'حفظ'))}</button></div>
+      ${ledger ? `<p class="cb-note"><button type="button" class="kb sm" data-action="credit-ledger">${esc(L('Ardoises et avances', 'Tabs and advances', 'الديون والتسبيقات'))}</button></p>` : ''}</section>`;
   }
   function render() {
     css();
     const b = state.book;
     let body;
     if (!state.loaded) body = `<p class="cb-note">${esc(L('Chargement du carnet…', 'Loading the credit book…', 'جارٍ تحميل دفتر الديون…'))}</p>`;
-    else if (!b) body = `<div class="cb-card cb-empty">${esc(state.error === 'forbidden' ? L('Le carnet de crédit s’ouvre avec le code du patron ou d’un gérant.', 'The credit book opens with the owner or a manager code.', 'يُفتح دفتر الديون برمز صاحب المحل أو المسيّر.') : L('Carnet indisponible pour le moment. Réessayez dans un instant.', 'Credit book unavailable right now. Try again in a moment.', 'دفتر الديون غير متاح حاليًا. حاول بعد قليل.'))}</div>`;
+    else if (!b) body = `<div class="kx-empty" data-zone="content"><h3>${esc(state.error === 'forbidden' ? L('Le carnet de crédit s’ouvre avec le code du patron ou d’un gérant.', 'The credit book opens with the owner or a manager code.', 'يُفتح دفتر الديون برمز صاحب المحل أو المسيّر.') : L('Carnet indisponible pour le moment. Réessayez dans un instant.', 'Credit book unavailable right now. Try again in a moment.', 'دفتر الديون غير متاح حاليًا. حاول بعد قليل.'))}</h3></div>`;
     else {
       const s = b.summary;
       const late = s.buckets.d1_30 + s.buckets.d31_60 + s.buckets.d61_90 + s.buckets.d90p;
-      const tab = (k, t) => `<button type="button" data-lens-item class="${state.tab === k ? 'on' : ''}" aria-pressed="${state.tab === k}" data-action="credit-tab" data-arg="${k}">${esc(t)}</button>`;
-      const sortB = (k, t) => `<button type="button" data-lens-item class="${state.sort === k ? 'on' : ''}" aria-pressed="${state.sort === k}" data-action="credit-sort" data-arg="${k}">${esc(t)}</button>`;
-      let main;
+      const tab = (k, t) => `<button type="button" data-kpg-item class="${state.tab === k ? 'on' : ''}" aria-pressed="${state.tab === k}" data-action="credit-tab" data-arg="${k}">${esc(t)}</button>`;
+      const sortB = (k, t) => `<button type="button" data-kpg-item class="${state.sort === k ? 'on' : ''}" aria-pressed="${state.sort === k}" data-action="credit-sort" data-arg="${k}">${esc(t)}</button>`;
+      const k = cl();
+      let main, tools = '';
       if (state.tab === 'due') {
         const due = b.customers.filter((c) => c.dueCents > 0).sort((x, y) => (Number(remindedToday(x)) - Number(remindedToday(y))) || y.daysLate - x.daysLate || y.dueCents - x.dueCents);
-        main = due.length ? `<div class="cb-list">${due.map(dueCard).join('')}</div>`
-          : `<div class="cb-card cb-empty">${esc(L('Personne à relancer aujourd’hui.', 'Nobody to remind today.', 'لا أحد للتذكير اليوم.'))}</div>`;
-        main += `<p class="cb-note">${esc(L('Le message s’ouvre dans WhatsApp, prêt à envoyer : rien ne part sans vous.', 'The message opens in WhatsApp, ready to send: nothing goes out without you.', 'تُفتح الرسالة في واتساب جاهزة للإرسال: لا شيء يُرسل بدونك.'))}</p>`;
+        main = due.length ? `<section class="kpg-card"><header class="kpg-card-head"><h2>${esc(L('À relancer', 'To remind', 'للتذكير'))}</h2><span>${esc(L('Le message s’ouvre dans WhatsApp, prêt à envoyer : rien ne part sans vous.', 'The message opens in WhatsApp, ready to send: nothing goes out without you.', 'تُفتح الرسالة في واتساب جاهزة للإرسال: لا شيء يُرسل بدونك.'))}</span></header>
+            <table class="kpg-rows cb-table"><thead><tr>${TH(k.cust)}${TH(k.state)}${TH(k.due, 1)}${TH(k.lang)}<th></th></tr></thead><tbody>${due.map(dueCard).join('')}</tbody></table></section>`
+          : `<div class="kx-empty"><h3>${esc(L('Personne à relancer aujourd’hui.', 'Nobody to remind today.', 'لا أحد للتذكير اليوم.'))}</h3></div>`;
       } else {
         const q = state.query.trim().toLowerCase();
         const rows = b.customers.filter((c) => c.owedCents > 0 || c.limitCents != null).filter((c) => !q || c.name.toLowerCase().includes(q) || String(c.phone).includes(q))
           .sort(state.sort === 'amount' ? (x, y) => y.owedCents - x.owedCents : (x, y) => y.daysLate - x.daysLate || y.owedCents - x.owedCents);
-        main = `<div class="cb-bar"><input class="cb-search" type="search" data-cb-search value="${esc(state.query)}" placeholder="${esc(L('Chercher un client', 'Search a customer', 'ابحث عن زبون'))}" aria-label="${esc(L('Chercher un client', 'Search a customer', 'ابحث عن زبون'))}">
-          <div class="cb-seg" data-lens-demo role="group" aria-label="${esc(L('Trier', 'Sort', 'ترتيب'))}">${sortB('late', L('Par retard', 'By lateness', 'حسب التأخر'))}${sortB('amount', L('Par montant', 'By amount', 'حسب المبلغ'))}</div></div>
-          ${rows.length ? `<div class="cb-list">${rows.map(listRow).join('')}</div>` : `<div class="cb-card cb-empty">${esc(L('Aucun client ne vous doit d’argent.', 'No customer owes you money.', 'لا يوجد زبون مدين لك.'))}</div>`}`;
+        tools = `<div class="kpg-toolbar" data-zone="toolbar"><label class="kpg-search"><svg class="cb-i" viewBox="0 -960 960 960" aria-hidden="true" fill="currentColor"><path d="${P.search}"/></svg><input type="search" data-cb-search value="${esc(state.query)}" placeholder="${esc(L('Chercher un client', 'Search a customer', 'ابحث عن زبون'))}" aria-label="${esc(L('Chercher un client', 'Search a customer', 'ابحث عن زبون'))}"></label>
+          <div class="cb-sort" data-kpg-lens role="group" aria-label="${esc(L('Trier', 'Sort', 'ترتيب'))}">${sortB('late', L('Par retard', 'By lateness', 'حسب التأخر'))}${sortB('amount', L('Par montant', 'By amount', 'حسب المبلغ'))}</div></div>`;
+        main = rows.length ? `<section class="kpg-card"><header class="kpg-card-head"><h2>${esc(L('Tous les débiteurs', 'All debtors', 'كل المدينين'))}</h2></header>
+            <table class="kpg-rows cb-table"><thead><tr>${TH(k.cust)}${TH(k.state)}${TH(k.limit)}${TH(k.owed, 1)}</tr></thead><tbody>${rows.map(listRow).join('')}</tbody></table></section>`
+          : `<div class="kx-empty"><h3>${esc(L('Aucun client ne vous doit d’argent.', 'No customer owes you money.', 'لا يوجد زبون مدين لك.'))}</h3></div>`;
       }
-      body = `${state.demo ? `<p class="cb-note">${esc(L('Exemple : votre vrai carnet apparaît ici dès la première vente à crédit.', 'Example: your real book shows here from the first credit sale.', 'مثال: يظهر دفترك الحقيقي هنا منذ أول بيع بالكريدي.'))}</p>` : ''}
-        <div class="cb-kpis">
-          <div class="cb-kpi"><small>${esc(L('Total dû', 'Total owed', 'مجموع الديون'))}</small><b>${esc(mad(s.owedCents))}</b></div>
-          <div class="cb-kpi"><small>${esc(L('Débiteurs', 'Debtors', 'المدينون'))}</small><b>${esc(num(s.debtors, 0))}</b></div>
-          <div class="cb-kpi${late ? ' alert' : ''}"><small>${esc(L('En retard', 'Overdue', 'متأخر'))}</small><b>${esc(mad(late))}</b></div>
-          <div class="cb-kpi"><small>${esc(L('À relancer aujourd’hui', 'To remind today', 'للتذكير اليوم'))}</small><b>${esc(num(s.dueToday, 0))}</b></div>
+      body = `<div class="kpg-tabs" data-zone="tabs" data-kpg-lens role="group" aria-label="${esc(L('Sections du carnet', 'Credit book sections', 'أقسام الدفتر'))}">${tab('due', L('À relancer', 'To remind', 'للتذكير') + (s.dueToday ? ' (' + s.dueToday + ')' : ''))}${tab('all', L('Tous les débiteurs', 'All debtors', 'كل المدينين'))}</div>
+        ${tools}
+        ${state.demo ? `<p class="cb-say kpg-card" data-zone="notice">${esc(L('Exemple : votre vrai carnet apparaît ici dès la première vente à crédit.', 'Example: your real book shows here from the first credit sale.', 'مثال: يظهر دفترك الحقيقي هنا منذ أول بيع بالكريدي.'))}</p>` : ''}
+        ${s.unapproved ? `<p class="cb-say kpg-card cb-late" data-zone="notice">${esc(unapprovedLine(s.unapproved))}</p>` : ''}
+        <div class="kx-kpi-strip" data-zone="figures">
+          <div class="kx-kpi"><div class="l">${esc(L('Total dû', 'Total owed', 'مجموع الديون'))}</div><div class="v">${esc(mad(s.owedCents))}</div></div>
+          <div class="kx-kpi"><div class="l">${esc(L('Débiteurs', 'Debtors', 'المدينون'))}</div><div class="v">${esc(num(s.debtors, 0))}</div></div>
+          <div class="kx-kpi${late ? ' bad' : ''}"><div class="l">${esc(L('En retard', 'Overdue', 'متأخر'))}</div><div class="v">${esc(mad(late))}</div></div>
+          <div class="kx-kpi"><div class="l">${esc(L('À relancer aujourd’hui', 'To remind today', 'للتذكير اليوم'))}</div><div class="v">${esc(num(s.dueToday, 0))}</div></div>
         </div>
-        <div class="cb-bar"><div class="cb-seg" data-lens-demo role="group" aria-label="${esc(L('Sections du carnet', 'Credit book sections', 'أقسام الدفتر'))}">${tab('due', L('À relancer', 'To remind', 'للتذكير') + (s.dueToday ? ' (' + s.dueToday + ')' : ''))}${tab('all', L('Tous les débiteurs', 'All debtors', 'كل المدينين'))}</div>
-          <button type="button" class="cb-btn" data-action="credit-refresh">${esc(L('Actualiser', 'Refresh', 'تحديث'))}</button></div>
-        ${s.unapproved ? `<div class="cb-card"><p class="cb-note cb-late">${esc(unapprovedLine(s.unapproved))}</p></div>` : ''}
-        ${main}
-        ${ageingCard(s)}
-        ${termCard(b)}`;
+        <div data-zone="content">${main}${ageingCard(s)}${termCard(b)}</div>`;
     }
     window.Kiwi.appPage('credit', {
       title: L('Carnet de crédit', 'Credit book', 'دفتر الديون'),
       subtitle: L('Qui vous doit, pour quand, et le rappel en un geste', 'Who owes you, by when, and the reminder in one tap', 'من يدين لك، ومتى، والتذكير بلمسة واحدة'),
+      actions: state.book ? `<button type="button" class="kb" data-action="credit-refresh">${esc(L('Actualiser', 'Refresh', 'تحديث'))}</button>` : '',
       body: `<div class="cb-page" data-cb-page>${body}</div>`,
     });
     const search = document.querySelector('[data-cb-search]');
