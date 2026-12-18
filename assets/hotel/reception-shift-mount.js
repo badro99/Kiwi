@@ -3,7 +3,7 @@
  *
  * La page est dessinée par assets/hotel/views.js (cuReceptionBody), dont la
  * découpe est prouvée octet par octet (tools/hotel-split-test.mjs) : on ne
- * l'édite pas. On regarde la page arriver, comme kpi-fold.js, et on glisse la
+ * l'édite pas. On regarde la page arriver et on glisse la
  * carte dans .hx-page, devant .hx-audit (le bloc propre à la réception). La
  * page se redessine : la carte est remontée, le module garde son état. */
 (() => {
