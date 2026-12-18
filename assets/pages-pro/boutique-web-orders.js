@@ -17,6 +17,7 @@
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = (n, d) => window.KiwiNumber?.format(n, { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }) ?? String(Math.round(n));
   const mad = (cents) => num((Number(cents) || 0) / 100) + ' MAD';
+  const madU = (cents) => esc(num((Number(cents) || 0) / 100)) + '<span class="u">MAD</span>';
   const DAY = 86400000;
 
   /* Material Symbols, Outlined 400 (assets/icons/material/). */
@@ -48,8 +49,8 @@
 .ws-i{width:18px;height:18px;flex:none}
 .ws-hero{display:grid;gap:14px}
 @media(min-width:1100px){.ws-hero{grid-template-columns:minmax(0,1fr) 300px}}
-.ws-card{border:1px solid var(--line,rgba(10,15,13,.12));border-radius:18px;background:var(--paper,#F7F5F0);padding:18px;min-width:0}
-.ws-card h3{margin:0 0 4px;font-size:16px;font-weight:600}
+.ws-hero>*,.ws-grid2>*{min-width:0}
+.kpg .kpg-card h3{margin:0 0 4px;font-size:16px;font-weight:600}
 .ws-sub{margin:0;color:var(--ink-3,#667);font-size:13px;line-height:1.5}
 .ws-stage{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:end;padding:14px;border-radius:14px;background:linear-gradient(160deg,rgba(11,110,79,.08),rgba(10,15,13,.04));overflow:hidden}
 .ws-browser{border-radius:10px;overflow:hidden;background:#FDFCF9;box-shadow:0 1px 0 rgba(10,15,13,.06),0 18px 40px -18px rgba(5,59,44,.35);min-width:0}
@@ -64,8 +65,6 @@
 @media(min-width:760px){.ws-phone{display:block}}
 .ws-open{position:absolute;inset:0;z-index:1;border-radius:14px}
 .ws-open:focus-visible{outline:2px solid var(--atlas,#0B6E4F);outline-offset:-2px}
-.ws-nourl{display:grid;place-items:center;gap:8px;text-align:center;padding:48px 18px;color:var(--ink-2,#3a4440)}
-.ws-nourl .ws-i{width:36px;height:36px;color:var(--atlas,#0B6E4F)}
 .ws-share{display:grid;gap:12px;align-content:start}
 .ws-qr{display:grid;place-items:center;padding:12px;border-radius:14px;background:#FDFCF9;border:1px solid var(--line,rgba(10,15,13,.1))}
 .ws-qr svg{width:100%;max-width:168px;height:auto}
@@ -75,7 +74,7 @@
 .ws-acts .kb{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .ws-acts .kb:first-child{grid-column:1/-1}
 .ws-grid2{display:grid;gap:14px}
-@media(min-width:1000px){.ws-grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(min-width:1000px){.ws-grid2:has(> :nth-child(2)){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .ws-steps{list-style:none;margin:12px 0 0;padding:0;display:grid}
 .ws-steps li{display:grid;grid-template-columns:22px 1fr auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line,rgba(10,15,13,.08));font-size:14px}
 .ws-steps li .ws-i{width:22px;height:22px;color:var(--ink-3,#99a)}
@@ -179,11 +178,17 @@
             <div class="ws-view" data-ws-view="1280"><iframe src="${esc(url)}" title="${esc(L('Aperçu de la boutique', 'Shop preview', 'معاينة المتجر'))}" loading="lazy" tabindex="-1" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div></div>
           <div class="ws-phone"><div class="ws-view" data-ws-view="390"><iframe src="${esc(url)}" title="${esc(L('Aperçu sur téléphone', 'Phone preview', 'معاينة على الهاتف'))}" loading="lazy" tabindex="-1" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div></div>
         </div>`
-      : `<div class="ws-nourl">${ic('store')}<b>${esc(L('Votre boutique n’a pas encore d’adresse', 'Your shop has no address yet', 'ليس لمتجرك عنوان بعد'))}</b><p class="ws-sub">${esc(L('L’équipe Kiwi la crée avec vous. Vous pouvez aussi la saisir dans Réglages.', 'The Kiwi team sets it up with you. You can also enter it in Settings.', 'يُنشئه فريق Kiwi معك. يمكنك أيضًا إدخاله في الإعدادات.'))}</p><button type="button" class="kb ghost" data-action="wo-tab" data-arg="settings">${esc(L('Ouvrir les réglages', 'Open settings', 'افتح الإعدادات'))}</button></div>`;
+      : `<div class="kx-empty"><h3>${esc(L('Votre boutique n’a pas encore d’adresse', 'Your shop has no address yet', 'ليس لمتجرك عنوان بعد'))}</h3><p>${esc(L('L’équipe Kiwi la crée avec vous. Vous pouvez aussi la saisir dans Réglages.', 'The Kiwi team sets it up with you. You can also enter it in Settings.', 'يُنشئه فريق Kiwi معك. يمكنك أيضًا إدخاله في الإعدادات.'))}</p><button type="button" class="kb" data-action="wo-tab" data-arg="settings">${esc(L('Ouvrir les réglages', 'Open settings', 'افتح الإعدادات'))}</button></div>`;
     const recent = st.pending.slice(0, 4).map((o) => `<button type="button" data-action="wo-tab" data-arg="orders"><b>${esc(o.customer?.name || o.number)}</b><em>${esc(mad(o.totalCents))}</em><small>${esc(o.number)} · ${esc(o.customer?.city || '')} · ${esc((o.lines || []).reduce((n, l) => n + (Number(l.quantity) || 0), 0))} ${esc(L('pièce(s)', 'piece(s)', 'قطعة'))}</small></button>`).join('');
-    return `<div class="ws-hero">
-        <section class="ws-card" aria-label="${esc(L('Votre boutique', 'Your shop', 'متجرك'))}">${frame}</section>
-        <section class="ws-card ws-share" aria-labelledby="ws-share-t">
+    const figs = `<div class="kx-kpi-strip ws-kpis" data-zone="figures">
+        <div class="kx-kpi"><div class="l">${esc(L('À confirmer', 'To confirm', 'بانتظار التأكيد'))}</div><div class="v">${esc(num(st.pending.length))}</div><div class="d">${esc(mad(st.pending.reduce((s, o) => s + (Number(o.totalCents) || 0), 0)))}</div></div>
+        <div class="kx-kpi"><div class="l">${esc(L('Commandes, 30 jours', 'Orders, 30 days', 'الطلبات، 30 يومًا'))}</div><div class="v">${esc(num(st.count))}</div><div class="d">${esc(st.rate == null ? L('Pas encore de décision', 'No decision yet', 'لا قرار بعد') : L('Confirmées à', 'Confirmed at', 'مؤكدة بنسبة') + ' ' + st.rate + ' %')}</div></div>
+        <div class="kx-kpi"><div class="l">${esc(L('Ventes confirmées, 30 jours', 'Confirmed sales, 30 days', 'المبيعات المؤكدة، 30 يومًا'))}</div><div class="v">${madU(st.cash)}</div><div class="d">${esc(L('Encaissées à la livraison', 'Collected on delivery', 'تُحصَّل عند التسليم'))}</div></div>
+        <div class="kx-kpi"><div class="l">${esc(L('Panier moyen', 'Average basket', 'متوسط السلة'))}</div><div class="v">${madU(st.basket || 0)}</div><div class="d">${esc(L('Commandes confirmées', 'Confirmed orders', 'الطلبات المؤكدة'))}</div></div>
+      </div>`;
+    const heroHtml = !url ? frame : `<div class="ws-hero">
+        <section class="kpg-card" aria-label="${esc(L('Votre boutique', 'Your shop', 'متجرك'))}">${frame}</section>
+        <section class="kpg-card ws-share" aria-labelledby="ws-share-t">
           <div><h3 id="ws-share-t">${esc(L('Partager la boutique', 'Share the shop', 'شارك المتجر'))}</h3><p class="ws-sub">${esc(L('Dans votre bio Instagram, en statut WhatsApp, et en caisse avec le QR code.', 'In your Instagram bio, as a WhatsApp status, and at the till with the QR code.', 'في سيرة إنستغرام، كحالة واتساب، وعند الصندوق برمز QR.'))}</p></div>
           ${url ? `<div class="ws-qr" data-ws-qr>${qr}</div>
           <div class="ws-link"><span>${esc(host(url))}</span><button type="button" class="kb ghost sm" data-action="wo-copy-link" aria-label="${esc(L('Copier le lien', 'Copy the link', 'نسخ الرابط'))}">${ic('copy')}</button></div>
@@ -193,24 +198,18 @@
             <button type="button" class="kb ghost" data-action="wo-qr-download">${ic('download')}${esc(L('QR code', 'QR code', 'رمز QR'))}</button>
           </div>` : `<p class="ws-sub">${esc(L('Le lien et le QR code apparaîtront ici.', 'The link and QR code will show here.', 'سيظهر الرابط ورمز QR هنا.'))}</p>`}
         </section>
-      </div>
-      <div class="kx-kpi-strip ws-kpis">
-        <div class="kx-kpi"><div class="l">${esc(L('À confirmer', 'To confirm', 'بانتظار التأكيد'))}</div><div class="v">${esc(num(st.pending.length))}</div><div class="d">${esc(mad(st.pending.reduce((s, o) => s + (Number(o.totalCents) || 0), 0)))}</div></div>
-        <div class="kx-kpi"><div class="l">${esc(L('Commandes, 30 jours', 'Orders, 30 days', 'الطلبات، 30 يومًا'))}</div><div class="v">${esc(num(st.count))}</div><div class="d">${esc(st.rate == null ? L('Pas encore de décision', 'No decision yet', 'لا قرار بعد') : L('Confirmées à', 'Confirmed at', 'مؤكدة بنسبة') + ' ' + st.rate + ' %')}</div></div>
-        <div class="kx-kpi"><div class="l">${esc(L('Ventes confirmées, 30 jours', 'Confirmed sales, 30 days', 'المبيعات المؤكدة، 30 يومًا'))}</div><div class="v">${esc(mad(st.cash))}</div><div class="d">${esc(L('Encaissées à la livraison', 'Collected on delivery', 'تُحصَّل عند التسليم'))}</div></div>
-        <div class="kx-kpi"><div class="l">${esc(L('Panier moyen', 'Average basket', 'متوسط السلة'))}</div><div class="v">${esc(st.basket ? mad(st.basket) : '0 MAD')}</div><div class="d">${esc(L('Commandes confirmées', 'Confirmed orders', 'الطلبات المؤكدة'))}</div></div>
-      </div>
-      <div class="ws-grid2">
-        <section class="ws-card" aria-labelledby="ws-steps-t"><h3 id="ws-steps-t">${esc(L('Pour bien vendre en ligne', 'To sell well online', 'للبيع الجيد عبر الإنترنت'))}</h3>
+      </div>`;
+    const grid = `<div class="ws-grid2">
+        <section class="kpg-card" aria-labelledby="ws-steps-t"><h3 id="ws-steps-t">${esc(L('Pour bien vendre en ligne', 'To sell well online', 'للبيع الجيد عبر الإنترنت'))}</h3>
           <p class="ws-sub">${esc(num(done))} / ${esc(num(steps.length))} ${esc(L('étapes faites', 'steps done', 'خطوات منجزة'))}</p>
           <div class="ws-meter" role="progressbar" aria-valuemin="0" aria-valuemax="${steps.length}" aria-valuenow="${done}"><i style="width:${Math.round(100 * done / steps.length)}%"></i></div>
           <ul class="ws-steps">${steps.map((x) => `<li class="${x.ok ? 'ok' : ''}">${ic(x.ok ? 'done' : 'todo')}<div><b>${esc(x.t)}</b>${x.d ? `<small>${esc(x.d)}</small>` : ''}</div>${x.go ? `<button type="button" class="kb ghost sm" data-action="wo-tab" data-arg="${esc(x.go)}">${esc(L('Faire', 'Do it', 'نفّذ'))}</button>` : '<span></span>'}</li>`).join('')}</ul>
         </section>
-        <section class="ws-card" aria-labelledby="ws-recent-t"><h3 id="ws-recent-t">${esc(L('À confirmer maintenant', 'To confirm now', 'للتأكيد الآن'))}</h3>
-          ${recent ? `<p class="ws-sub">${esc(L('Appelez le client, puis confirmez : la commande passe en livraison.', 'Call the customer, then confirm: the order moves to deliveries.', 'اتصل بالعميل ثم أكّد: ينتقل الطلب إلى التوصيلات.'))}</p><div class="ws-recent">${recent}</div>`
-            : `<p class="ws-sub">${esc(L('Aucune commande en attente. Les nouvelles commandes arrivent ici et dans les notifications.', 'No orders waiting. New orders show up here and in notifications.', 'لا طلبات في الانتظار. تظهر الطلبات الجديدة هنا وفي الإشعارات.'))}</p>`}
-        </section>
+        ${recent ? `<section class="kpg-card" aria-labelledby="ws-recent-t"><h3 id="ws-recent-t">${esc(L('À confirmer maintenant', 'To confirm now', 'للتأكيد الآن'))}</h3>
+          <p class="ws-sub">${esc(L('Appelez le client, puis confirmez : la commande passe en livraison.', 'Call the customer, then confirm: the order moves to deliveries.', 'اتصل بالعميل ثم أكّد: ينتقل الطلب إلى التوصيلات.'))}</p><div class="ws-recent">${recent}</div>
+        </section>` : ''}
       </div>`;
+    return { figs, content: heroHtml + grid };
   }
 
   /* ── Réglages ───────────────────────────────────────────────────── */
@@ -232,7 +231,7 @@
     const unit = (key, val, u, min, max) => `<div class="ws-unit"><input data-ws="${key}" type="number" inputmode="numeric" min="${min}" max="${max}" step="1" value="${esc(val == null ? '' : val)}"><em>${esc(u)}</em></div>`;
     return `<form class="ws-set" data-ws-form novalidate>
       <div class="ws-form">
-        <section class="ws-card ws-sec" aria-labelledby="ws-s1"><h3 id="ws-s1">${esc(L('Votre boutique', 'Your shop', 'متجرك'))}</h3>
+        <section class="kpg-card ws-sec" aria-labelledby="ws-s1"><h3 id="ws-s1">${esc(L('Votre boutique', 'Your shop', 'متجرك'))}</h3>
           <div class="ws-row two">
             ${f('name', L('Nom affiché', 'Display name', 'الاسم المعروض'), txt('name', 60, ctx.shopName || ''), L('facultatif', 'optional', 'اختياري'))}
             ${f('url', L('Adresse de la boutique', 'Shop address', 'عنوان المتجر'), txt('url', 120, 'votre-boutique.kiwi-os.com', host(s.url)), L('fournie par Kiwi', 'provided by Kiwi', 'يوفّره Kiwi'))}
@@ -245,7 +244,7 @@
               <label class="ws-pick"><input type="radio" name="ws-accent" value="custom" ${custom ? 'checked' : ''} class="kx-sr"><input type="color" data-ws-color value="${esc(custom ? s.accent : '#0B6E4F')}" aria-label="${esc(L('Autre couleur', 'Other colour', 'لون آخر'))}">${esc(L('Autre', 'Other', 'آخر'))}</label>
             </div></div>
         </section>
-        <section class="ws-card ws-sec" aria-labelledby="ws-s2"><h3 id="ws-s2">${esc(L('Livraison', 'Delivery', 'التوصيل'))}</h3>
+        <section class="kpg-card ws-sec" aria-labelledby="ws-s2"><h3 id="ws-s2">${esc(L('Livraison', 'Delivery', 'التوصيل'))}</h3>
           <p class="ws-sub">${esc(L('Payée par le client, ajoutée au total à encaisser. Ozon Express livre partout au Maroc.', 'Paid by the customer, added to the total to collect. Ozon Express delivers all over Morocco.', 'يدفعها العميل وتضاف إلى المبلغ المحصَّل. أوزون إكسبريس يوصل إلى كل المغرب.'))}</p>
           <div class="ws-row two">
             ${f('fee', L('Frais de livraison', 'Delivery fee', 'رسوم التوصيل'), unit('fee', ship.feeMAD, 'MAD', 0, 500))}
@@ -257,7 +256,7 @@
             ${f('localcities', L('Villes à ce tarif', 'Cities at this rate', 'المدن بهذا السعر'), txt('localcities', 200, L('Ex. Tanger', 'E.g. Tangier', 'مثال: طنجة'), (ship.localCities || []).join(', ')), L('séparées par des virgules', 'comma separated', 'مفصولة بفواصل'))}
           </div>
         </section>
-        <section class="ws-card ws-sec" aria-labelledby="ws-s3"><h3 id="ws-s3">${esc(L('Offres', 'Offers', 'العروض'))}</h3>
+        <section class="kpg-card ws-sec" aria-labelledby="ws-s3"><h3 id="ws-s3">${esc(L('Offres', 'Offers', 'العروض'))}</h3>
           <p class="ws-sub">${esc(L('Une remise quand le client prend la même pièce en 2 ou 3 exemplaires. 0 : pas d’offre.', 'A discount when the customer takes the same piece 2 or 3 times. 0: no offer.', 'خصم عندما يأخذ العميل نفس القطعة مرتين أو 3 مرات. 0: لا عرض.'))}</p>
           <div class="ws-row two">
             ${f('b2', L('2 pièces', '2 pieces', 'قطعتان'), unit('b2', b[2] ?? 0, '%', 0, 50))}
@@ -268,7 +267,7 @@
             ${coupons.length < 20 ? `<button type="button" class="kb ghost sm ws-addcp" data-action="wo-coupon-add">${ic('add')}${esc(L('Ajouter un code', 'Add a code', 'أضف رمزًا'))}</button>` : ''}
           </div>
         </section>
-        <section class="ws-card ws-sec" aria-labelledby="ws-s4"><h3 id="ws-s4">${esc(L('Contact', 'Contact', 'التواصل'))}</h3>
+        <section class="kpg-card ws-sec" aria-labelledby="ws-s4"><h3 id="ws-s4">${esc(L('Contact', 'Contact', 'التواصل'))}</h3>
           <div class="ws-row two">
             ${f('whatsapp', 'WhatsApp', txt('whatsapp', 16, '212612345678'), L('avec l’indicatif 212', 'with the 212 prefix', 'مع الرمز 212'))}
             ${f('instagram', 'Instagram', txt('instagram', 31, 'votreboutique'), L('sans le @', 'without the @', 'بدون @'))}
@@ -276,7 +275,7 @@
         </section>
       </div>
       <aside class="ws-side ws-prev" aria-label="${esc(L('Aperçu', 'Preview', 'معاينة'))}">
-        <div class="ws-card"><h3>${esc(L('Aperçu', 'Preview', 'معاينة'))}</h3><p class="ws-sub">${esc(L('Ce que verra le client.', 'What the customer will see.', 'ما سيراه العميل.'))}</p></div>
+        <div class="kpg-card"><h3>${esc(L('Aperçu', 'Preview', 'معاينة'))}</h3><p class="ws-sub">${esc(L('Ce que verra le client.', 'What the customer will see.', 'ما سيراه العميل.'))}</p></div>
         <div class="ws-pv" data-kpg-exempt data-ws-preview></div>
       </aside>
       <div class="ws-save" data-zone="foot" data-ws-save><p data-ws-save-msg>${esc(L('Modifications non enregistrées', 'Unsaved changes', 'تغييرات غير محفوظة'))}</p><div style="display:flex;gap:8px"><button type="button" class="kb ghost" data-action="wo-settings-reset">${esc(L('Annuler', 'Discard', 'إلغاء'))}</button><button type="button" class="kb atlas" data-action="wo-settings-save" data-activation="write">${esc(L('Enregistrer', 'Save', 'حفظ'))}</button></div></div>
@@ -351,6 +350,8 @@
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const mad = (cents) => (window.KiwiNumber?.format((Number(cents) || 0) / 100, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
     ?? ((Number(cents) || 0) / 100).toFixed(2)) + ' MAD';
+  const madU = (cents) => esc((window.KiwiNumber?.format((Number(cents) || 0) / 100, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    ?? ((Number(cents) || 0) / 100).toFixed(2))) + '<span class="u">MAD</span>';
   const when = (ts) => {
     try { return new Date(ts).toLocaleString(document.documentElement.lang || 'fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); }
     catch (_) { return ''; }
@@ -386,7 +387,7 @@
 .wo-seg button{border:0;background:transparent;font:inherit;font-weight:600;font-size:13px;padding:8px 14px;border-radius:999px;color:var(--ink-2,#3a4440);cursor:pointer;min-height:36px}
 .wo-seg button.on{background:var(--paper,#F7F5F0);color:var(--ink,#0A0F0D);box-shadow:0 1px 2px rgba(10,15,13,.12)}
 .wo-list{display:grid;gap:12px}
-.wo-card{border:1px solid var(--line,rgba(10,15,13,.12));border-radius:18px;padding:16px 18px;background:var(--paper,#F7F5F0);display:grid;gap:10px}
+.wo-card{display:grid;gap:10px}
 .wo-head{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;justify-content:space-between}
 .wo-num{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
 .wo-meta{color:var(--ink-3,#667);font-size:12px}
@@ -404,7 +405,7 @@
 .wo-prod img,.wo-prod .wo-thumb{width:44px;height:56px;border-radius:8px;object-fit:cover;background:var(--surface-2,rgba(10,15,13,.06));flex:0 0 auto}
 .wo-prod .wo-pn{flex:1;min-width:0;font-size:14px}
 .wo-prod .wo-pn small{display:block;color:var(--ink-3,#667);font-size:12px}
-@media (max-width:640px){.wo-page .ws-kpis{display:grid;grid-template-columns:1fr 1fr}.wo-page .ws-kpis .kx-kpi{border:0;padding:14px}.wo-page .ws-kpis .kx-kpi .v{font-size:28px}.kpg-tabs[data-zone=tabs]{flex-wrap:wrap;height:auto}.kpg-tabs[data-zone=tabs]>button{flex:1 1 auto}}
+@media (max-width:640px){.wo-page .ws-kpis{display:grid;grid-template-columns:1fr 1fr}.wo-page .ws-kpis .kx-kpi{border:0;padding:14px}.wo-page .ws-kpis .kx-kpi .v{font-size:28px}}
 .wo-prod .wo-pn small.wo-clash{color:#8A5A00;margin-top:2px;line-height:1.35}
 .wo-prod .wo-txt{flex:0 0 auto;min-height:36px;padding:0 12px;font-size:13px}
 .ws-piece{display:grid;gap:12px}
@@ -492,18 +493,18 @@
     if (!A) return '';
     const month = (() => { try { return new Date().toLocaleDateString(window.KiwiI18n?.getLang?.() === 'ar' ? 'ar-MA' : (window.KiwiI18n?.getLang?.() || 'fr'), { month: 'long' }); } catch (_) { return ''; } })();
     const head = `<h3 id="wo-dlv-t">${esc(L('Livraisons', 'Deliveries', 'التوصيلات'))}</h3><p class="ws-sub">${esc(L('Rabat et Casablanca ensemble. Cet argent ne compte ni dans Ventes ni dans le Rapport journalier.', 'Rabat and Casablanca together. This money is not counted in Sales or the Daily report.', 'الرباط والدار البيضاء معًا. هذا المال لا يُحتسب في المبيعات ولا في التقرير اليومي.'))}</p>`;
-    if (!d) return `<section class="ws-card wo-dlv" aria-labelledby="wo-dlv-t">${head}<p class="ws-sub">${esc(L('Chargement…', 'Loading…', 'جارٍ التحميل…'))}</p></section>`;
-    if (d.error) return `<section class="ws-card wo-dlv" aria-labelledby="wo-dlv-t">${head}<p class="ws-sub">${esc(L('Les livraisons ne se chargent pas pour l’instant.', 'Deliveries are not loading right now.', 'تعذر تحميل التوصيلات حاليًا.'))}</p></section>`;
+    if (!d) return `<section class="kpg-card wo-dlv" aria-labelledby="wo-dlv-t">${head}<p class="ws-sub">${esc(L('Chargement…', 'Loading…', 'جارٍ التحميل…'))}</p></section>`;
+    if (d.error) return `<section class="kpg-card wo-dlv" aria-labelledby="wo-dlv-t">${head}<p class="ws-sub">${esc(L('Les livraisons ne se chargent pas pour l’instant.', 'Deliveries are not loading right now.', 'تعذر تحميل التوصيلات حاليًا.'))}</p></section>`;
     const t = d.total;
     const num = (v) => window.KiwiNumber?.format(v, { maximumFractionDigits: 0 }) ?? String(v);
     const n = (v, one, many) => num(v) + ' ' + (v === 1 ? one : many);
-    const tile = (l, v, sub) => `<div class="kx-kpi"><div class="l">${esc(l)}</div><div class="v">${esc(v)}</div><div class="d">${esc(sub)}</div></div>`;
+    const tile = (l, v, sub) => `<div class="kx-kpi"><div class="l">${esc(l)}</div><div class="v">${v}</div><div class="d">${esc(sub)}</div></div>`;
     const split = d.per.length > 1 ? `<div class="wo-dlv-split">${d.per.map((x) => `<span><b>${esc(A.city(x.m) || x.m)}</b> ${esc(L('encaissé', 'collected', 'محصّل'))} ${esc(mad(x.s.collectedCents))} · ${esc(L('à recevoir', 'to collect', 'للتحصيل'))} ${esc(mad(x.s.dueCents))}</span>`).join('')}</div>` : '';
-    return `<section class="ws-card wo-dlv" aria-labelledby="wo-dlv-t">${head}
+    return `<section class="kpg-card wo-dlv" aria-labelledby="wo-dlv-t">${head}
       <div class="kx-kpi-strip cols-3 ws-kpis">
-        ${tile(L('Encaissé', 'Collected', 'محصّل') + (month ? ' · ' + month : ''), mad(t.collectedCents), n(t.collectedCount, L('livraison payée', 'delivery paid', 'توصيل مدفوع'), L('livraisons payées', 'deliveries paid', 'توصيلات مدفوعة')))}
-        ${tile(L('À recevoir', 'To collect', 'للتحصيل'), mad(t.dueCents), n(t.dueCount, L('commande en cours', 'order on the way', 'طلب جارٍ'), L('commandes en cours', 'orders on the way', 'طلبات جارية')) + (t.toConfirmCount ? ' · ' + num(t.toConfirmCount) + ' ' + L('à confirmer', 'to confirm', 'للتأكيد') : ''))}
-        ${tile(L('Retournées', 'Returned', 'مرتجعة') + (month ? ' · ' + month : ''), mad(t.returnedCents), n(t.returnedCount, L('commande revenue', 'order back', 'طلب مرتجع'), L('commandes revenues', 'orders back', 'طلبات مرتجعة')))}
+        ${tile(L('Encaissé', 'Collected', 'محصّل') + (month ? ' · ' + month : ''), madU(t.collectedCents), n(t.collectedCount, L('livraison payée', 'delivery paid', 'توصيل مدفوع'), L('livraisons payées', 'deliveries paid', 'توصيلات مدفوعة')))}
+        ${tile(L('À recevoir', 'To collect', 'للتحصيل'), madU(t.dueCents), n(t.dueCount, L('commande en cours', 'order on the way', 'طلب جارٍ'), L('commandes en cours', 'orders on the way', 'طلبات جارية')) + (t.toConfirmCount ? ' · ' + num(t.toConfirmCount) + ' ' + L('à confirmer', 'to confirm', 'للتأكيد') : ''))}
+        ${tile(L('Retournées', 'Returned', 'مرتجعة') + (month ? ' · ' + month : ''), madU(t.returnedCents), n(t.returnedCount, L('commande revenue', 'order back', 'طلب مرتجع'), L('commandes revenues', 'orders back', 'طلبات مرتجعة')))}
       </div>${split}
       <p class="ws-sub">${esc(L('Une livraison compte une fois que le client a payé. Un retour remet les articles en stock et ne rapporte rien.', 'A delivery counts once the customer has paid. A return puts the items back in stock and brings in nothing.', 'يُحتسب التوصيل بعد أن يدفع العميل. الإرجاع يعيد المواد إلى المخزون ولا يُدخل شيئًا.'))}</p>
     </section>`;
@@ -533,6 +534,9 @@
   }
   function shopName() {
     try { return window.KiwiVenues?.current?.()?.name || ''; } catch (_) { return ''; }
+  }
+  function shopFull() {
+    try { return (window.KiwiVenue?.getCurrentVenueData?.() || {}).fullDisplay || shopName(); } catch (_) { return shopName(); }
   }
   function paintPreview() {
     const W = WS(), root = document.querySelector('[data-ws-form]');
@@ -584,7 +588,7 @@
     ].join('');
     const open = o.status === 'pending';
     const why = o.status === 'declined' && o.reason ? `<div class="wo-meta">${esc(L('Motif', 'Reason', 'السبب'))} : ${esc(o.reason)}</div>` : '';
-    return `<article class="wo-card" data-wo-id="${esc(o.id)}">
+    return `<article class="kpg-card wo-card" data-wo-id="${esc(o.id)}">
       <div class="wo-head"><span class="wo-num">${esc(o.number)}</span><span class="wo-pill ${esc(o.status)}">${esc((STATUS[o.status] || STATUS.pending)())}</span><span class="wo-meta">${esc(when(o.createdTs))}</span></div>
       <div class="wo-who"><b>${esc(c.name)}</b><span>${esc(c.phone)} · ${esc(c.city)}</span><span>${esc(c.address)}</span>${c.note ? `<span class="wo-meta">${esc(c.note)}</span>` : ''}</div>
       <div class="wo-lines">${lines}${extra}<div class="wo-tot"><span>${esc(L('À encaisser à la livraison', 'To collect on delivery', 'المبلغ عند التسليم'))}</span><span>${esc(mad(o.totalCents))}</span></div></div>
@@ -595,7 +599,7 @@
 
   function ordersBody() {
     if (state.error) {
-      return `<p class="wo-note">${esc(L('Les commandes n’ont pas pu être lues. Vérifiez la connexion puis actualisez.', 'Orders could not be read. Check the connection, then refresh.', 'تعذّر قراءة الطلبات. تحقّق من الاتصال ثم حدّث.'))}</p>`;
+      return `<div class="kx-empty"><h3>${esc(L('Les commandes n’ont pas pu être lues.', 'Orders could not be read.', 'تعذّر قراءة الطلبات.'))}</h3><p>${esc(L('Vérifiez la connexion puis réessayez.', 'Check the connection, then try again.', 'تحقّق من الاتصال ثم أعد المحاولة.'))}</p><button type="button" class="kb" data-action="wo-refresh">${esc(L('Réessayer', 'Try again', 'إعادة المحاولة'))}</button></div>`;
     }
     const pick = state.orders.filter((o) => state.filter === 'pending' ? (o.status === 'pending' || o.status === 'confirming') : o.status === state.filter);
     if (!pick.length) {
@@ -662,7 +666,7 @@
     return `<p class="wo-note">${esc(L('Décochez une pièce pour la retirer de la boutique en ligne. Elle reste en vente au comptoir. Une photo ajoutée à la fiche article apparaît aussi sur la boutique.', 'Untick a piece to take it off the online shop. It stays on sale at the counter. A photo added to the product sheet also shows on the shop.', 'ألغِ تحديد قطعة لإزالتها من المتجر الإلكتروني. تبقى معروضة للبيع في المحل. تظهر الصورة المضافة إلى بطاقة المنتج في المتجر أيضًا.'))}</p>
       <div class="wo-bar"><input class="wo-search" type="search" data-wo-search value="${esc(state.query)}" placeholder="${esc(L('Chercher une pièce', 'Search a piece', 'ابحث عن قطعة'))}" aria-label="${esc(L('Chercher une pièce', 'Search a piece', 'ابحث عن قطعة'))}"><span class="wo-meta">${esc(on)} / ${esc(list.length)} ${esc(L('en ligne', 'online', 'متاحة'))}</span></div>
       <div>${rows || `<div class="kx-empty"><p>${esc(L('Aucune pièce ne correspond.', 'No piece matches.', 'لا توجد قطعة مطابقة.'))}</p></div>`}</div>
-      <div class="wo-card"><b>${esc(L('Relier la boutique en ligne', 'Connect the online shop', 'ربط المتجر الإلكتروني'))}</b>
+      <div class="kpg-card wo-card"><b>${esc(L('Relier la boutique en ligne', 'Connect the online shop', 'ربط المتجر الإلكتروني'))}</b>
         <p class="wo-note">${esc(L('La boutique en ligne a besoin d’une clé pour déposer ses commandes ici. Créez-la une fois et transmettez-la à l’équipe Kiwi.', 'The online shop needs a key to send its orders here. Create it once and pass it to the Kiwi team.', 'يحتاج المتجر الإلكتروني إلى مفتاح لإرسال طلباته هنا. أنشئه مرة واحدة وسلّمه لفريق Kiwi.'))}</p>
         ${state.token ? `<div class="wo-token" data-wo-token>${esc(state.token)}</div><p class="wo-meta">${esc(L('Cette clé ne sera plus affichée. Copiez-la maintenant.', 'This key will not be shown again. Copy it now.', 'لن يظهر هذا المفتاح مرة أخرى. انسخه الآن.'))}</p>`
           : `<div class="wo-acts" style="justify-content:flex-start"><button class="kb ghost" data-action="wo-connect">${esc(L('Créer la clé', 'Create the key', 'إنشاء المفتاح'))}</button></div>`}
@@ -678,12 +682,14 @@
       ? `<p class="wo-note">${esc(L('La boutique en ligne n’est pas activée pour ce magasin. Elle n’accepte aucune commande tant que Kiwi ne l’a pas activée.', 'The online shop is not switched on for this store. It accepts no orders until Kiwi switches it on.', 'المتجر الإلكتروني غير مفعّل لهذا المحل. لا يقبل أي طلب حتى تقوم Kiwi بتفعيله.'))}</p>` : '';
     const W = WS();
     if (W) W.css();
-    let main = '';
+    let main = '', figs = '';
     if (state.tab === 'overview') {
       const list = productsList(), C = CAT(), texts = (state.settings && state.settings.pieces) || {};
       const live = list.filter((p) => p.online !== false);
-      main = deliveriesBlock() + (W ? W.overview({ orders: state.orders, enabled: state.enabled, settings: state.settings || {}, products: list,
-        withText: live.filter((p) => hasText(texts[p.id])).length, clashes: live.filter((p) => colourClash(p, C)).length }) : '');
+      const ov = W ? W.overview({ orders: state.orders, enabled: state.enabled, settings: state.settings || {}, products: list,
+        withText: live.filter((p) => hasText(texts[p.id])).length, clashes: live.filter((p) => colourClash(p, C)).length }) : { figs: '', content: '' };
+      figs = ov.figs;
+      main = deliveriesBlock() + ov.content;
     } else if (state.tab === 'settings') {
       main = W && state.draft ? W.settings({ draft: state.draft, shopName: shopName() }) : `<p class="wo-note">${esc(L('Chargement des réglages…', 'Loading settings…', 'جارٍ تحميل الإعدادات…'))}</p>`;
     } else if (state.tab === 'orders') {
@@ -699,8 +705,9 @@
     }
     window.Kiwi.appPage('weborders', {
       title: L('Boutique en ligne', 'Online shop', 'المتجر الإلكتروني'),
-      subtitle: L('Commandes à livrer, paiement à la livraison', 'Orders to deliver, cash on delivery', 'طلبات للتوصيل، الدفع عند الاستلام'),
+      subtitle: [shopFull(), L('Paiement à la livraison', 'Cash on delivery', 'الدفع عند الاستلام')].filter(Boolean).join(' · '),
       body: `<div class="kpg-tabs" data-zone="tabs" data-kpg-lens role="group" aria-label="${esc(L('Sections de la boutique en ligne', 'Online shop sections', 'أقسام المتجر الإلكتروني'))}">${tab('overview', L('Aperçu', 'Overview', 'نظرة عامة'))}${tab('orders', L('Commandes', 'Orders', 'الطلبات') + (c.pending ? ' (' + c.pending + ')' : ''))}${tab('products', L('Articles', 'Pieces', 'القطع'))}${tab('link', L('Relier', 'Link', 'ربط'))}${tab('settings', L('Réglages', 'Settings', 'الإعدادات'))}</div>
+      ${figs}
       <div class="wo-page" data-zone="content" data-wo-page>
         ${off}
         ${main}
