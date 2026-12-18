@@ -2499,8 +2499,7 @@
        * after refresh (or the next poll) and can be charged twice. */
       if (o.channel === 'caisse' && o.mode === 'table' && known?.relayLines?.length) {
         const tableId = caisseTableId(o.table);
-        const localBill = tableId && tableOrders[tableId];
-        const visit = tableId && phoneSessionOf(tableId);   // un bon d'une visite d'avant ne corrige pas l'addition de celle-ci, même si un numéro de ligne se répète (Browse, 18 déc. 2026)
+        const localBill = tableId && tableOrders[tableId], visit = tableId && phoneSessionOf(tableId);   // un bon d'une visite d'avant ne corrige pas l'addition de celle-ci, même si un numéro de ligne se répète (Browse, 18 déc. 2026)
         if (localBill && !(visit && o.session && String(o.session) !== String(visit))) {
           const owned = new Set(known.relayLines.map(line => String(line.uid || '')).filter(Boolean));
           const current = new Map((o.lines || []).filter(line => line?.uid)
@@ -2533,8 +2532,7 @@
          the KDS ticket is already known: after the one-time browser cleanup,
          the current session must be able to rebuild its legitimate bill from
          the canonical queue without manufacturing another KDS ticket. */
-      if (typeof healStrippedBill === 'function') healStrippedBill(o);
-      if (o.channel !== 'caisse' || canRecoverCaisseTable(o)) {
+      if (typeof healStrippedBill === 'function') healStrippedBill(o);   if (o.channel !== 'caisse' || canRecoverCaisseTable(o)) {
         attachOrderProTable(o);
       } else if (o.channel === 'caisse' && o.mode === 'table') {
         const id = caisseTableId(o.table);
