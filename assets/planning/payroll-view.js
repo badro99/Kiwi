@@ -10,7 +10,7 @@ export function createPayrollView({ AVATAR_COLORS, IC, Kiwi, buildPeriod, correc
      ouverture ; il vivait sous Paie & planning, il est passé dans Équipe. */
   const commissionsOn = () => window.KiwiConfig?.features?.sellerCommissions === true
     && document.documentElement.getAttribute('data-skin-2027') === 'dashboard' && payrollAccess() === 'full';
-  const commissionsWait = { pane: () => '<div class="eq-section kt-com-state" data-kt-commissions="loading"></div>', forget() {},
+  const commissionsWait = { pane: () => '<section class="kpg-card kt-com-state" data-kt-commissions="loading"></section>', forget() {},
     tabLabel: () => ({ fr: 'Commissions', en: 'Commissions', ar: 'العمولات' })[trLang()] || 'Commissions' };
   let commissions = null;
   function commissionsView() {
@@ -26,7 +26,7 @@ export function createPayrollView({ AVATAR_COLORS, IC, Kiwi, buildPeriod, correc
      fmtPay (équipe, centimes entiers), comme la grille de planning : une
      semaine, un seul total. */
 
-  function renderHoursPane(T, venue, venueType, members) {
+  function renderHoursPane(T, venue, venueType, members, options = {}) {
     const root = window.__kiwiTeamV2;
     const periodKind = root.periodKind || 'week';
     const period = buildPeriod(periodKind);
@@ -58,7 +58,8 @@ export function createPayrollView({ AVATAR_COLORS, IC, Kiwi, buildPeriod, correc
         const v = +(row[d] || 0);
         total += v;
         const isToday = (d === today);
-        return `<td class="kt-day-cell${isToday ? ' today' : ''}${locked ? ' locked' : ''}">
+        const lbl = new Date(d + 'T12:00:00Z').toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', timeZone: 'UTC' });
+        return `<td class="kt-day-cell${isToday ? ' today' : ''}${locked ? ' locked' : ''}" data-l="${esc(lbl)}">
           <input type="text" inputmode="decimal" aria-label="${esc(T.tabHours + ' · ' + memberFullName(m) + ' · ' + d)}" value="${esc(fmtHours(v))}" data-hours-value="${v}" data-kt-hour data-mid="${esc(m.id)}" data-day="${esc(d)}" ${locked ? 'disabled' : ''} />${deferredMark(venueType, m.id, d)}
         </td>`;
       }).join('');
@@ -73,47 +74,47 @@ export function createPayrollView({ AVATAR_COLORS, IC, Kiwi, buildPeriod, correc
       return `
         <tr>
           <td class="kt-h-member">
-            <span class="eq-av sm" style="background:${AVATAR_COLORS[tone] || AVATAR_COLORS.a}">${esc(initials(m.firstName, m.lastName))}</span>
+            <span class="kt-av" style="background:${AVATAR_COLORS[tone] || AVATAR_COLORS.a}">${esc(initials(m.firstName, m.lastName))}</span>
             <div>
               <div class="n">${esc(memberFullName(m))}</div>
               <div class="r">${esc(jobName(m.function))}</div>
             </div>
           </td>
           ${cells}
-          <td class="kt-h-total mono"><b>${fmtHours(total)}</b></td>
-          <td class="kt-h-pay mono">${rated ? `<b>${fmtPay(pay)}</b><span>MAD</span>` : `<b title="${esc(T.noRate)}">·</b>`}</td>
+          <td class="kt-h-total mono k" data-l="${esc(T.hTotal)}"><b>${fmtHours(total)}</b></td>
+          <td class="kt-h-pay mono" data-l="${esc(T.hPay)}">${rated ? `<b>${fmtPay(pay)}</b><span>MAD</span>` : `<b title="${esc(T.noRate)}">·</b>`}</td>
         </tr>
       `;
     }).join('');
 
     const excluded = members.filter(m => !(+m.hourlyRate > 0)).map(memberFullName);
     const partial = ({ fr: 'Total partiel, taux manquant : ', en: 'Partial total, missing rate: ', ar: 'مجموع جزئي، أجر الساعة غير محدد: ' })[trLang()] || 'Total partiel, taux manquant : ';
-    const periodPills = periodPillsHtml(T);
+    const ic = (name) => `<i data-icon="${name}" aria-hidden="true"></i>`;
+    /* Saisie rapide, import, export et validation : sur Paie & planning ils sont dans l'en-tête (payrollHead,
+       la validation y est l'unique bouton plein) ; sur Équipe, dont l'en-tête a déjà son bouton plein, ils sont au-dessus de la grille. */
+    const actions = options.head ? '' : `<div class="kpg-toolbar">
+          <button class="kb sm" type="button" data-action="kt-quick-entry">${ic('add')}<span>${esc(T.hQuickEntry)}</span></button>
+          <button data-activation=money class="kb sm" type="button" data-action="kt-export-csv">${ic('download')}<span>${esc(T.hExport)}</span></button>
+          <button data-activation=write class="kb sm" type="button" data-action="kt-import-csv">${ic('upload')}<span>${esc(T.hImport)}</span></button>
+          <button data-activation=write class="kb sm" type="button" data-action="${locked ? 'kt-unlock-period' : 'kt-validate-period'}">
+            ${locked ? ic('lock_open') : ic('check')}<span>${esc(locked ? T.hUnlock : T.hValidate)}</span>
+          </button>
+        </div>`;
 
     return `
+      <div class="kpg-toolbar" data-zone="toolbar">${periodPillsHtml(T)}${periodNavigatorHtml(T, period)}</div>
+      ${options.figures || ''}
+      <div data-zone="content">
       ${correctionsHtml(venueType)}
-      <div class="eq-section">
-        <div class="eq-section-head">
-          <h3>${esc(T.tabHours)}</h3>
-          <span class="eq-count-badge">${esc(T.hPeriodLabel(period.startFr, period.endFr))}${locked ? ' · ' + esc(T.hLocked) : ''}</span>
+      <section class="kpg-card">
+        <div class="kpg-card-head">
+          <h2>${esc(T.tabHours)}</h2>
+          ${locked ? `<span class="kpg-badge good">${esc(T.hLocked)}</span>` : ''}
         </div>
-
-        <div class="kt-hbar">
-          <div class="eq-pill-row">${periodPills}</div>
-          <div class="kt-hbar-right">
-            <button class="btn-slim" type="button" data-action="kt-quick-entry">${svgIcon(IC.plus, 13)}<span>${esc(T.hQuickEntry)}</span></button>
-            <button data-activation=money class="btn-slim" type="button" data-action="kt-export-csv">${svgIcon(IC.download, 13)}<span>${esc(T.hExport)}</span></button>
-            <button data-activation=write class="btn-slim" type="button" data-action="kt-import-csv">${svgIcon(IC.upload, 13)}<span>${esc(T.hImport)}</span></button>
-            <button data-activation=write class="btn-slim ${locked ? '' : 'primary'}" type="button" data-action="${locked ? 'kt-unlock-period' : 'kt-validate-period'}">
-              ${locked ? svgIcon(IC.unlock, 13) : svgIcon(IC.check, 13)}<span>${esc(locked ? T.hUnlock : T.hValidate)}</span>
-            </button>
-          </div>
-        </div>
-        ${periodNavigatorHtml(T, period)}
-
+        ${actions}
         <p class="kt-plan-hint">${esc(T.precisionHint)}</p>
-        <div class="kt-h-tablewrap" tabindex="0" role="region" aria-label="${esc(T.tabHours)}">
-          <table class="kt-h-table">
+        <div class="kt-table-wrap" tabindex="0" role="region" aria-label="${esc(T.tabHours)}">
+          <table class="kt-table kt-h-table kpg-rows">
             <thead>
               <tr>
                 <th class="kt-h-memberhead">${esc(T.hMember)}</th>
@@ -133,6 +134,7 @@ export function createPayrollView({ AVATAR_COLORS, IC, Kiwi, buildPeriod, correc
             </tfoot>
           </table>
         </div>
+      </section>
       </div>
     `;
   }
@@ -221,7 +223,7 @@ export function createPayrollView({ AVATAR_COLORS, IC, Kiwi, buildPeriod, correc
     // same markup, two hosts. Looking only for [data-equipe-root] meant editing an
     // hour on Paie updated the store and refreshed nothing.
     const root = (live.pageMode === 'payroll'
-      ? document.querySelector('.dash-genpage .dash-equipe')
+      ? document.querySelector('.dash-genpage')
       : null) || document.querySelector('[data-equipe-root]');
     if (!root) return;
     const venue = window.KiwiVenue?.getCurrentVenueData?.() || { type: 'restaurant' };
@@ -255,8 +257,8 @@ export function createPayrollView({ AVATAR_COLORS, IC, Kiwi, buildPeriod, correc
     // rather than making them leave the page and come back to see the new total.
     if (live.pageMode === 'payroll') {
       const pt = payTiles(t(), payrollFigures(members, vt, period), period, members.length, members);
-      const vals = root.querySelectorAll('.eq-stats .eq-stat-v');
-      const subs = root.querySelectorAll('.eq-stats .eq-stat-sub');
+      const vals = root.querySelectorAll('.kx-kpi-strip .kx-kpi .v');
+      const subs = root.querySelectorAll('.kx-kpi-strip .kx-kpi .d');
       pt.forEach((x, i) => { if (vals[i]) vals[i].textContent = x.v; if (subs[i]) subs[i].textContent = x.sub; });
     }
   }
@@ -312,57 +314,61 @@ export function createPayrollView({ AVATAR_COLORS, IC, Kiwi, buildPeriod, correc
     return role === 'staff' ? 'none' : role === 'manager' || !payrollEnabled ? 'planning' : 'full';
   }
 
-  function renderPayrollBody(T, venue, venueType, members, access = payrollAccess()) {
-    const period = buildPeriod(window.__kiwiTeamV2.periodKind || 'week');
-    if (!members.length) {
-      return `
-        <div class="dash-equipe">
-          <div class="eq-section" style="text-align:center; padding:44px 18px; display:flex; flex-direction:column; align-items:center;">
-            <div style="width:48px;height:48px;border-radius:14px;background:rgba(11,110,79,0.10);border:1px solid rgba(11,110,79,0.18);color:var(--atlas);display:grid;place-items:center;margin-bottom:16px;">
-              <svg width="24" height="24" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M200-80q-33 0-56.5-23.5T120-160v-451q-18-11-29-28.5T80-680v-120q0-33 23.5-56.5T160-880h640q33 0 56.5 23.5T880-800v120q0 23-11 40.5T840-611v451q0 33-23.5 56.5T760-80H200Zm0-520v440h560v-440H200Zm-40-80h640v-120H160v120Zm200 280h240v-80H360v80Zm120 20Z"/></svg>
-            </div>
-            <h3 style="margin:0 0 6px; font-family:var(--sans); font-size:18px; font-weight:600; letter-spacing:-0.015em; color:var(--ink);">${esc(T.payEmptyH)}</h3>
-            <p style="margin:0 auto 18px; max-width:44ch; color:var(--n-500); line-height:1.55; font-size:13px;">${esc(T.payEmptyP)}</p>
-            <button data-activation=write class="kb atlas" type="button" data-action="nav-equipe">${svgIcon(IC.plus, 13)}${esc(T.addMember)}</button>
-          </div>
-        </div>`;
-    }
-    if (access === 'planning') {
-      return `<div class="dash-equipe">${renderPlanningPane(T, venue, venueType, members, { showCosts: false })}</div>`;
-    }
-    const f = payrollFigures(members, venueType, period);
-    const tile = (label, value, sub) => `
-      <div class="eq-stat">
-        <div class="eq-stat-l"><span>${esc(label)}</span></div>
-        <div class="eq-stat-v">${value}</div>
-        <div class="eq-stat-sub">${esc(sub)}</div>
-      </div>`;
-    return `
-      <div class="dash-equipe">
-        <div class="eq-stats">
-          ${(() => { const pt = payTiles(T, f, period, members.length, members); return [T.payStatDue, T.payStatHours, T.payStatVar, T.payStatBase].map((l, i) => tile(l, pt[i].v, pt[i].sub)).join(''); })()}
-        </div>
-        <div class="eq-filters">
-          <div class="eq-pay-docs">
-            <button class="btn-slim" type="button" data-action="payslip-pdf">${esc(({ fr:'Relevé de paie PDF', en:'Pay statement PDF', ar:'كشف الأجر PDF' })[trLang()])}</button>
-            <button class="btn-slim" type="button" data-action="generate-payslips">${esc(({ fr:'Relevés de toute l’équipe', en:'Statements for all employees', ar:'كشوف جميع الموظفين' })[trLang()])}</button>
-          </div>
-          <div class="eq-pill-row">
-            <button class="eq-pill${payTab === 'planning' ? ' on' : ''}" type="button" data-action="kt-paytab" data-arg="planning">${esc(T.tabPlanning)}</button>
-            <button class="eq-pill${payTab === 'hours' ? ' on' : ''}" type="button" data-action="kt-paytab" data-arg="hours">${esc(T.tabRealised)}</button>
-          </div>
-        </div>
-        ${payTab === 'planning'
-            ? renderPlanningPane(T, venue, venueType, members, { showCosts: true })
-            : renderHoursPane(T, venue, venueType, members)}
-      </div>`;
+  const docsLabels = () => ({ pdf: ({ fr:'Relevé de paie PDF', en:'Pay statement PDF', ar:'كشف الأجر PDF' })[trLang()], all: ({ fr:'Relevés de toute l’équipe', en:'Statements for all employees', ar:'كشوف جميع الموظفين' })[trLang()] });
+  /* L'en-tête de Paie & planning : une action pleine, la dernière (Publier le planning, ou Valider la période
+     sur l'onglet des heures) ; les relevés, la saisie rapide et l'import sous « Plus d'actions ». Sans personne, rien. */
+  function payrollHead(T, access = payrollAccess(), count = 1) {
+    if (!count) return '';
+    const ic = (name) => `<i data-icon="${name}" aria-hidden="true"></i>`;
+    const publish = `<button data-activation=write class="kb atlas" type="button" data-action="kt-plan-publish">${ic('send')}<span>${esc(({ fr:'Publier le planning', en:'Publish schedule', ar:'نشر الجدول' })[trLang()])}</span></button>`;
+    if (access === 'planning') return publish;
+    const d = docsLabels();
+    const docs = `<button class="kb" type="button" data-action="payslip-pdf">${ic('picture_as_pdf')}<span>${esc(d.pdf)}</span></button><button class="kb" type="button" data-action="generate-payslips">${ic('description')}<span>${esc(d.all)}</span></button>`;
+    if (payTab === 'planning') return Kiwi.pageMore(docs) + publish;
+    const locked = window.__kiwiTeamV2.periodLocked;
+    const more = docs + `<button class="kb" type="button" data-action="kt-quick-entry">${ic('add')}<span>${esc(T.hQuickEntry)}</span></button><button data-activation=write class="kb" type="button" data-action="kt-import-csv">${ic('upload')}<span>${esc(T.hImport)}</span></button>`;
+    return Kiwi.pageMore(more) + `<button data-activation=money class="kb" type="button" data-action="kt-export-csv">${ic('download')}<span>${esc(T.hExport)}</span></button>`
+      + `<button data-activation=write class="kb atlas" type="button" data-action="${locked ? 'kt-unlock-period' : 'kt-validate-period'}">${locked ? ic('lock_open') : ic('check')}<span>${esc(locked ? T.hUnlock : T.hValidate)}</span></button>`;
   }
 
-  /* Équipe › Commissions : la période (les mêmes pastilles que Paie), puis le classement. */
+  function renderPayrollBody(T, venue, venueType, members, access = payrollAccess()) {
+    return `<div class="dash-equipe">${payrollBody(T, venue, venueType, members, access)}</div>`;
+  }
+
+  function payrollBody(T, venue, venueType, members, access) {
+    const period = buildPeriod(window.__kiwiTeamV2.periodKind || 'week');
+    const ic = (name) => `<i data-icon="${name}" aria-hidden="true"></i>`;
+    if (!members.length) {
+      return `
+        <section class="kx-empty" data-zone="content">
+          <span class="ico">${ic('group')}</span>
+          <h3>${esc(T.payEmptyH)}</h3>
+          <p>${esc(T.payEmptyP)}</p>
+          <button data-activation=write class="kb atlas" type="button" data-action="nav-equipe">${ic('add')}<span>${esc(T.addMember)}</span></button>
+        </section>`;
+    }
+    if (access === 'planning') {
+      return renderPlanningPane(T, venue, venueType, members, { showCosts: false });
+    }
+    const f = payrollFigures(members, venueType, period);
+    const tile = (label, value, sub) => `<div class="kx-kpi"><div class="l">${esc(label)}</div><div class="v">${value}</div><div class="d">${esc(sub)}</div></div>`;
+    const pt = payTiles(T, f, period, members.length, members);
+    const figures = `<div class="kx-kpi-strip" data-zone="figures">${[T.payStatDue, T.payStatHours, T.payStatVar, T.payStatBase].map((l, i) => tile(l, pt[i].v, pt[i].sub)).join('')}</div>`;
+    const tab = (kind, label) => `<button data-kpg-item class="${payTab === kind ? 'on' : ''}" type="button" aria-pressed="${payTab === kind}" data-action="kt-paytab" data-arg="${kind}">${esc(label)}</button>`;
+    return `
+      <div class="kpg-tabs" data-kpg-lens data-zone="tabs">${tab('planning', T.tabPlanning)}${tab('hours', T.tabRealised)}</div>
+      ${payTab === 'planning'
+          ? renderPlanningPane(T, venue, venueType, members, { showCosts: true })
+          : renderHoursPane(T, venue, venueType, members, { head: true, figures })}`;
+  }
+
+  renderPayrollBody.head = payrollHead;   /* l'en-tête de la page, lu par team.js (l'interface du module ne bouge pas) */
+
+  /* Équipe › Commissions : la période (même barre d'outils que Paie), puis le classement. */
   function renderCommissionsPane(T) {
     const period = buildPeriod(window.__kiwiTeamV2.periodKind || 'week');
-    return `<div class="dash-equipe"><div class="eq-filters"><div class="eq-pill-row">${periodPillsHtml(T)}</div></div>
-      ${periodNavigatorHtml(T, period)}${commissionsView().pane(period)}</div>`;
+    return `<div class="kpg-toolbar" data-zone="toolbar">${periodPillsHtml(T)}${periodNavigatorHtml(T, period)}</div>
+      <div data-zone="content">${commissionsView().pane(period)}</div>`;
   }
 
   function commissionsLabel() { return commissionsView().tabLabel(); }

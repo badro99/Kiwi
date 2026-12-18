@@ -692,7 +692,7 @@ import { createShiftEditor } from './planning/shift-editor.js?v=5';
       return `
         <tr>
           <td class="kt-h-member">
-            <span class="eq-av sm" style="background:${AVATAR_COLORS[tone] || AVATAR_COLORS.a}">${esc(initials(m.firstName, m.lastName))}</span>
+            <span class="kt-av" style="background:${AVATAR_COLORS[tone] || AVATAR_COLORS.a}">${esc(initials(m.firstName, m.lastName))}</span>
             <div>
               <div class="n">${esc(memberFullName(m))}</div>
               <div class="r">${esc(jobName(m.function))}</div>
@@ -705,13 +705,14 @@ import { createShiftEditor } from './planning/shift-editor.js?v=5';
     }).join('');
 
     const cols = `<colgroup><col class="kt-plan-col-mem">${view.map(() => '<col>').join('')}<col class="kt-plan-col-tot">${showCosts ? '<col class="kt-plan-col-tot">' : ''}</colgroup>`;
+    const ic = (name) => `<i data-icon="${name}" aria-hidden="true"></i>`;
     const stepper = multiWeek ? `
-      <div class="kt-plan-step">
-        <button class="kt-plan-arrow" type="button" data-action="kt-plan-week" data-arg="prev"
-          aria-label="${esc(T.plPrevWeek)}" ${planWeekIdx === 0 ? 'disabled' : ''}>‹</button>
-        <span class="kt-plan-steplbl mono">${esc(T.plWeekOf(fmtFr(fromISO(view[0])), fmtFr(fromISO(view[view.length - 1]))))}</span>
-        <button class="kt-plan-arrow" type="button" data-action="kt-plan-week" data-arg="next"
-          aria-label="${esc(T.plNextWeek)}" ${planWeekIdx >= chunks.length - 1 ? 'disabled' : ''}>›</button>
+      <div class="kpg-step">
+        <button class="kb-icon sm" type="button" data-action="kt-plan-week" data-arg="prev"
+          aria-label="${esc(T.plPrevWeek)}" ${planWeekIdx === 0 ? 'disabled' : ''}>${ic('chevron_left')}</button>
+        <b>${esc(T.plWeekOf(fmtFr(fromISO(view[0])), fmtFr(fromISO(view[view.length - 1]))))}</b>
+        <button class="kb-icon sm" type="button" data-action="kt-plan-week" data-arg="next"
+          aria-label="${esc(T.plNextWeek)}" ${planWeekIdx >= chunks.length - 1 ? 'disabled' : ''}>${ic('chevron_right')}</button>
       </div>` : '';
 
     const stateText = lifecycle.state === 'published' ? copy.published : lifecycle.state === 'changed' ? copy.changed : copy.draft;
@@ -723,52 +724,53 @@ import { createShiftEditor } from './planning/shift-editor.js?v=5';
       : trLang()==='ar'
         ? {title:'تقويم المؤسسة',ready:'تظهر ساعات الفتح والاستثناءات والعطل الرسمية في الجدول.',missing:'حدد أيام وساعات العمل قبل إعداد جدول الفريق.',edit:'تعديل الساعات',holiday:'عطلة رسمية',review:'راجع سياسة التعويض'}
         : {title:'Calendrier de l’établissement',ready:'Horaires, fermetures exceptionnelles et jours fériés sont intégrés au planning.',missing:'Renseignez les jours d’ouverture avant de composer le planning.',edit:'Modifier les horaires',holiday:'Jour férié',review:'Vérifier la compensation'};
-    const calendarBridge=`<div class="kt-calendar-bridge ${hoursConfigured?'is-ready':'is-missing'}"><i></i><div><strong>${esc(calendarCopy.title)}</strong><span>${esc(hoursConfigured?calendarCopy.ready:calendarCopy.missing)}</span>${specialDays.length?`<small>${specialDays.slice(0,3).map((meta)=>`${esc(fromISO(meta.day).toLocaleDateString(dateLocale(),{weekday:'short',day:'numeric',month:'short'}))} · ${esc(meta.exception?.label||meta.holiday?.label||calendarCopy.holiday)}${meta.holiday&&!meta.exception?' · '+esc(calendarCopy.review):''}`).join('<br>')}</small>`:''}</div><button class="btn-slim" type="button" data-action="kt-plan-hours">${esc(calendarCopy.edit)}</button></div>`;
-    const planningCommand = `
-      ${calendarBridge}
-      <div class="kt-planning-command">
-        <div class="kt-planning-health">
-          <span class="kt-plan-state ${esc(lifecycle.state)}"><i></i>${esc(stateText)}</span>
-          <div><strong>${esc(qualityText)}</strong><p>${esc(copy.pending(pending.length+opportunityClaims))}</p></div>
-        </div>
-        <div class="kt-planning-actions">
-          <div class="kt-plan-primary-row">
-            <button class="btn-slim kt-plan-fair-action" type="button" data-action="kt-plan-fair">${esc(fairCopy.action)}</button>
-            <div class="kt-plan-action-group is-publish">
-              ${pending.length+opportunityClaims ? `<button class="btn-slim" type="button" data-action="kt-plan-requests">${esc(copy.requests)} · ${pending.length+opportunityClaims}</button>` : ''}
-              <button data-activation=write class="btn-slim primary" type="button" data-action="kt-plan-publish">${esc(copy.publish)}</button>
-            </div>
-          </div>
-          <details class="kt-plan-tools">
-            <summary><span>${esc(fairCopy.tools)}</span><small>${esc(fairCopy.toolsHint)}</small></summary>
+    const stateTone = lifecycle.state === 'published' ? 'good' : lifecycle.state === 'changed' ? 'warn' : 'neutral';
+    const specials = specialDays.length ? `<br>${specialDays.slice(0,3).map((meta)=>`${esc(fromISO(meta.day).toLocaleDateString(dateLocale(),{weekday:'short',day:'numeric',month:'short'}))} · ${esc(meta.exception?.label||meta.holiday?.label||calendarCopy.holiday)}${meta.holiday&&!meta.exception?' · '+esc(calendarCopy.review):''}`).join('<br>')}` : '';
+    /* Calendrier de l'établissement : tant qu'aucun jour d'ouverture n'est renseigné, c'est l'avis de la page ; ensuite, un outil comme les autres. */
+    const calendarNotice = hoursConfigured ? '' : `<div class="kt-notice" data-zone="notice"><p><b>${esc(calendarCopy.title)}</b> ${esc(calendarCopy.missing)}</p><button class="kb sm" type="button" data-action="kt-plan-hours">${esc(calendarCopy.edit)}</button></div>`;
+    const calendarTool = hoursConfigured ? `<section><div><strong>${esc(calendarCopy.title)}</strong><p>${esc(calendarCopy.ready)}${specials}</p></div><div class="kt-plan-action-group"><button class="kb sm" type="button" data-action="kt-plan-hours">${esc(calendarCopy.edit)}</button></div></section>` : '';
+    const kpi = (label, value, sub, tone) => `<div class="kx-kpi${tone ? ' ' + tone : ''}"><div class="l">${esc(label)}</div><div class="v">${value}</div><div class="d">${esc(sub)}</div></div>`;
+    const figures = `<div class="kx-kpi-strip" data-zone="figures">
+      ${kpi(copy.planned, fmtHours(grandH), copy.worked + ' · ' + fmtHours(workedH))}
+      ${kpi(copy.gaps, String(coverageGaps), copy.rules(coverageRuleCount))}
+      ${kpi(copy.opportunities, String(openOpportunities), copy.claims(opportunityClaims))}
+      ${kpi(copy.warnings, String(issues.length-(emptyPlan?1:0)), emptyPlan?copy.emptyPlan:copy.blocked(conflictCount), conflictCount > 0 ? 'warn' : '')}
+    </div>`;
+    const issueList = shownIssues.length || hiddenIssues ? `<div class="kt-plan-issues">${shownIssues.map((issue)=>`<div class="kt-plan-issue ${issue.severity==='blocker'?'is-blocker':'is-warning'}"><span class="kpg-badge ${issue.severity==='blocker'?'bad':'neutral'}">${issue.severity==='blocker'?'!':'i'}</span><span>${esc(issueLabel(issue))}</span></div>`).join('')}${hiddenIssues?`<div class="kt-plan-issue is-more"><span class="kpg-badge neutral">+</span><span>${esc(copy.more(hiddenIssues))}</span></div>`:''}</div>` : '';
+    const tools = `<details class="kt-plan-tools">
+            <summary class="kb sm">${ic('tune')}<span>${esc(fairCopy.tools)}</span></summary>
             <div class="kt-plan-tools-panel">
-              <section><div><strong>${esc(fairCopy.coverageGroup)}</strong><p>${esc(fairCopy.coverageDesc)}</p></div><div class="kt-plan-action-group"><button class="btn-slim" type="button" data-action="kt-plan-coverage">${esc(copy.coverage)}</button><button class="btn-slim" type="button" data-action="kt-plan-optimize">${esc(fairCopy.fromRules)}</button></div></section>
-              <section><div><strong>${esc(fairCopy.openGroup)}</strong><p>${esc(fairCopy.openDesc)}</p></div><div class="kt-plan-action-group"><button class="btn-slim" type="button" data-action="kt-plan-open">${esc(copy.openShift)}</button></div></section>
-              <section><div><strong>${esc(fairCopy.templateGroup)}</strong><p>${esc(fairCopy.templateDesc)}</p></div><div class="kt-plan-action-group"><button data-activation=write class="btn-slim" type="button" data-action="kt-plan-template-save">${esc(copy.save)}</button><select class="kt-plan-select" data-kt-template-select aria-label="${esc(copy.apply)}"><option value="">${esc(copy.noTemplate)}</option>${templates.map((template)=>`<option value="${esc(template.id)}">${esc(template.name)}</option>`).join('')}</select><button class="btn-slim" type="button" data-action="kt-plan-template-apply">${esc(copy.apply)}</button></div></section>
-              <section><div><strong>${esc(fairCopy.maintenance)}</strong><p>${esc(fairCopy.maintenanceDesc)}</p></div><div class="kt-plan-action-group"><button class="btn-slim" type="button" data-action="kt-plan-clear" ${locked?'disabled':''}>${esc(T.plClear)}</button><button class="btn-slim" type="button" data-action="kt-plan-apply" ${locked?'disabled':''}>${svgIcon(IC.check,13)}<span>${esc(T.plApply)}</span></button></div></section>
+              <p class="kt-plan-tools-hint">${esc(fairCopy.toolsHint)}</p>
+              ${calendarTool}
+              <section><div><strong>${esc(fairCopy.coverageGroup)}</strong><p>${esc(fairCopy.coverageDesc)}</p></div><div class="kt-plan-action-group"><button class="kb sm" type="button" data-action="kt-plan-coverage">${esc(copy.coverage)}</button><button class="kb sm" type="button" data-action="kt-plan-optimize">${esc(fairCopy.fromRules)}</button></div></section>
+              <section><div><strong>${esc(fairCopy.openGroup)}</strong><p>${esc(fairCopy.openDesc)}</p></div><div class="kt-plan-action-group"><button class="kb sm" type="button" data-action="kt-plan-open">${esc(copy.openShift)}</button></div></section>
+              <section><div><strong>${esc(fairCopy.templateGroup)}</strong><p>${esc(fairCopy.templateDesc)}</p></div><div class="kt-plan-action-group"><button data-activation=write class="kb sm" type="button" data-action="kt-plan-template-save">${esc(copy.save)}</button><select class="kt-plan-select" data-kt-template-select aria-label="${esc(copy.apply)}"><option value="">${esc(copy.noTemplate)}</option>${templates.map((template)=>`<option value="${esc(template.id)}">${esc(template.name)}</option>`).join('')}</select><button class="kb sm" type="button" data-action="kt-plan-template-apply">${esc(copy.apply)}</button></div></section>
+              <section><div><strong>${esc(fairCopy.maintenance)}</strong><p>${esc(fairCopy.maintenanceDesc)}</p></div><div class="kt-plan-action-group"><button class="kb sm" type="button" data-action="kt-plan-clear" ${locked?'disabled':''}>${esc(T.plClear)}</button><button class="kb sm" type="button" data-action="kt-plan-apply" ${locked?'disabled':''}>${ic('check')}<span>${esc(T.plApply)}</span></button></div></section>
             </div>
-          </details>
-        </div>
-      </div>
-      <div class="kt-plan-intelligence"><div><b>${esc(copy.planned)}</b><strong>${fmtHours(grandH)}</strong><span>${esc(copy.worked)} · ${fmtHours(workedH)}</span></div><div><b>${esc(copy.gaps)}</b><strong>${coverageGaps}</strong><span>${esc(copy.rules(coverageRuleCount))}</span></div><div><b>${esc(copy.opportunities)}</b><strong>${openOpportunities}</strong><span>${esc(copy.claims(opportunityClaims))}</span></div><div><b>${esc(copy.warnings)}</b><strong>${issues.length-(emptyPlan?1:0)}</strong><span>${esc(emptyPlan?copy.emptyPlan:copy.blocked(conflictCount))}</span></div></div>
-      ${shownIssues.map((issue)=>`<div class="kt-plan-issue ${issue.severity==='blocker'?'is-blocker':'is-warning'}"><b>${issue.severity==='blocker'?'!':'i'}</b><span>${esc(issueLabel(issue))}</span></div>`).join('')}
-      ${hiddenIssues?`<div class="kt-plan-issue is-more"><b>+</b><span>${esc(copy.more(hiddenIssues))}</span></div>`:''}`;
+          </details>`;
 
+    /* Gabarit de page : la période (barre d'outils de toute la page), l'avis du calendrier, les chiffres, puis la carte du planning.
+     * « Publier le planning », l'unique bouton plein, est dans l'en-tête (payrollHead) ; la grille de la semaine est seule exemptée. */
     return `
-      <div class="eq-section">
-        <div class="eq-section-head">
-          <h3>${esc(T.tabPlanning)}</h3>
-          <span class="eq-count-badge">${esc(T.hPeriodLabel(period.startFr, period.endFr))}${locked ? ' · ' + esc(T.hLocked) : ''}</span>
+      <div class="kpg-toolbar" data-zone="toolbar">${periodPillsHtml(T)}${periodNavigatorHtml(T, period)}</div>
+      ${calendarNotice}
+      ${figures}
+      <section class="kpg-card" data-zone="content">
+        <div class="kpg-card-head">
+          <h2>${esc(T.tabPlanning)}</h2>
+          <span class="kpg-chips"><span class="kpg-badge ${stateTone}">${esc(stateText)}</span>${locked ? `<span class="kpg-badge good">${esc(T.hLocked)}</span>` : ''}</span>
         </div>
-        <div class="kt-hbar">
-          <div class="eq-pill-row">${periodPillsHtml(T)}</div>
+        <p class="kt-plan-status"><b>${esc(qualityText)}</b> · ${esc(copy.pending(pending.length+opportunityClaims))}</p>
+        <div class="kpg-toolbar">
+          <button class="kb sm" type="button" data-action="kt-plan-fair">${ic('auto_awesome')}<span>${esc(fairCopy.action)}</span></button>
+          ${pending.length+opportunityClaims ? `<button class="kb sm" type="button" data-action="kt-plan-requests">${esc(copy.requests)} · ${pending.length+opportunityClaims}</button>` : ''}
+          ${tools}
+          ${stepper}
         </div>
-        ${periodNavigatorHtml(T, period)}
         <p class="kt-plan-hint">${esc(T.plHint)}</p>
-        ${planningCommand}
-        ${stepper}
+        ${issueList}
         ${planDaysHtml(T, members, shifts, view, locked, calendarMeta)}
-        <div class="kt-plan-wrap" tabindex="0" role="region" aria-label="${esc(T.tabPlanning)}">
+        <div class="kt-plan-wrap" data-kpg-exempt tabindex="0" role="region" aria-label="${esc(T.tabPlanning)}">
           <table class="kt-h-table kt-plan-table">
             ${cols}
             <thead>
@@ -791,14 +793,15 @@ import { createShiftEditor } from './planning/shift-editor.js?v=5';
           </table>
         </div>
         <p class="kt-plan-legend${anyNextDay ? '' : ' is-off'}"><i class="kt-sh-next">+1</i> ${esc(T.plNextDayLegend)}</p>
-      </div>`;
+      </section>`;
   }
 
   /* planning-part:payroll-view:4 */
 
   /* ═══════════════ CE QUE team.js APPELLE ═══════════════ */
+  const pageHead = (...args) => payrollView.renderPayrollBody.head(...args);
   Object.assign(core.hours, {
-    renderHoursPane, closeShiftPop, payrollAccess, renderPayrollBody,
+    renderHoursPane, closeShiftPop, payrollAccess, payrollHead: pageHead, renderPayrollBody,
     renderCommissionsPane, commissionsOn, commissionsLabel, forgetCommissions,   // Équipe › Commissions
     isShiftPopOpen: () => shiftEditor.isShiftPopOpen(),
   });

@@ -102,7 +102,7 @@ ok(copied === 430 / 60, 'a planned 7 h 10 is copied exactly, not rounded up to 7
 const T = new Proxy({}, { get: () => Object.assign(() => '', { toString: () => '' }) });
 const html = view.renderHoursPane(T, {}, 'v', [member]);
 const pay = Math.round((430 / 60) * 17.29 * 100) / 100; // 123.91
-const cell = html.match(/kt-h-pay mono"><b>([^<]+)<\/b>/);
+const cell = html.match(/kt-h-pay mono"[^>]*><b>([^<]+)<\/b>/);
 ok(cell && cell[1].replace(/\s/g, ' ') === pay.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\s/g, ' '),
   'the hours grid shows the pay to the centime (' + (cell && cell[1]) + ')');
 ok(/kt-h-foot-tot mono">[\s\S]*?<b>[^<]*,91<\/b><span>MAD/.test(html), 'and so does the period total');
