@@ -101,39 +101,48 @@ function touch(id, patch) { const s = state.stops.find((x) => x.id === id); if (
 function css() {
   if (document.getElementById('kiwi-pressing-rounds-css')) return;
   const s = document.createElement('style'); s.id = 'kiwi-pressing-rounds-css';
-  s.textContent = '.prd{display:grid;gap:16px}.prd-form{display:grid;gap:10px}.prd-form label{display:grid;gap:4px;font-size:13px;color:var(--n-500,#5b625f)}'
-    + '.prd-form input,.prd-form textarea,.prd-form select{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line,rgba(10,15,13,.14));background:var(--paper,#F7F5F0);color:var(--ink,#0A0F0D);font:inherit;font-size:14px;box-sizing:border-box;width:100%}'
-    + '.prd-form textarea{min-height:64px;resize:vertical}.prd-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media (max-width:520px){.prd-two{grid-template-columns:1fr}}'
-    + '.prd-seg{display:flex;gap:6px;flex-wrap:wrap}.prd-seg button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line,rgba(10,15,13,.14));background:var(--paper,#F7F5F0);color:var(--ink,#0A0F0D);font:inherit;font-size:14px;cursor:pointer}'
-    + '.prd-seg button[aria-pressed="true"]{border-color:var(--atlas,#0B6E4F);box-shadow:inset 0 0 0 1px var(--atlas,#0B6E4F);color:var(--atlas,#0B6E4F);font-weight:600}'
-    + '.prd-round{display:grid;gap:8px;padding:14px;border-radius:14px;border:1px solid var(--line,rgba(10,15,13,.12))}.prd-round.is-late{border-color:var(--warn,#B4561C)}'
-    + '.prd-round-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}.prd-round-head b{font-size:15px}.prd-round-head small{color:var(--n-500,#5b625f)}'
-    + '.prd-send{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.prd-send input{min-height:44px;width:170px;padding:8px 10px;border-radius:10px;border:1px solid var(--line,rgba(10,15,13,.14));background:var(--paper,#F7F5F0);font:inherit;font-size:14px;direction:ltr}'
-    + '.prd-stop{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;padding:10px 0;border-top:1px solid var(--line,rgba(10,15,13,.08))}.prd-stop.is-done{opacity:.55}'
-    + '.prd-n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--atlas,#0B6E4F);color:var(--paper,#F7F5F0);font-size:12px;font-weight:600}'
-    + '.prd-stop p{margin:2px 0 0;font-size:13px;line-height:1.45;color:var(--n-500,#5b625f);overflow-wrap:anywhere}.prd-stop a{color:var(--atlas,#0B6E4F)}'
-    + '.prd-kind{display:inline-block;margin-inline-end:6px;padding:2px 8px;border-radius:999px;font-size:12px;background:rgba(11,110,79,.10);color:var(--atlas,#0B6E4F)}'
-    + '.prd-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.prd-acts button{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line,rgba(10,15,13,.14));background:var(--paper,#F7F5F0);font:inherit;font-size:13px;cursor:pointer}'
-    + '.prd-empty{margin:0;font-size:14px;color:var(--n-500,#5b625f)}'
+  /* Boutons, cartes, onglets et pastilles viennent du gabarit de page : ici seulement la grille des champs et les arrêts. */
+  s.textContent = '.prd{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}.prd>.kpg-card{margin-top:0!important}@media (max-width:1320px){.prd{grid-template-columns:minmax(0,1fr)}}'
+    + '.prd-form{display:grid;gap:12px}.prd-form label{display:grid;gap:6px;font-size:13px;font-weight:500;color:var(--n-500)}'
+    + '.prd-form input,.prd-form textarea,.prd-form select{min-height:42px;padding:8px 12px;border-radius:10px;border:1px solid var(--n-300);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;box-sizing:border-box;width:100%}'
+    + '.prd-form textarea{min-height:64px;resize:vertical}.prd-form .kb{justify-self:start}.prd-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media (max-width:520px){.prd-two{grid-template-columns:1fr}}'
+    + '.prd-round{display:grid;gap:8px;padding:16px;border-radius:12px;border:1px solid var(--n-200)}.prd-round+.prd-round{margin-top:12px}.prd-round.is-late{border-color:color-mix(in srgb,var(--warning) 45%,var(--n-200))}'
+    + '.prd-round-head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}.prd-round-head>div{flex:1 1 200px;min-width:0}.prd-round-head b{font-size:14px;font-weight:600}.prd-round-head small{display:block;margin-top:2px;font-size:13px;color:var(--n-500)}'
+    + '.prd-send{display:flex;gap:8px;flex-wrap:wrap;align-items:center}'
+    + '.prd-driver{display:grid;gap:6px;font-size:13px;font-weight:500;color:var(--n-500);margin-bottom:16px}'
+    + '.prd-driver input{min-height:42px;width:100%;max-width:240px;padding:8px 12px;border-radius:10px;border:1px solid var(--n-300);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;direction:ltr;box-sizing:border-box}'
+    + '.prd-stop{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;padding:12px 0;border-top:1px solid var(--n-100)}.prd-stop.is-done{opacity:.55}'
+    + '.prd-n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--atlas);color:var(--paper,#F7F5F0);font-size:12px;font-weight:600}'
+    + '.prd-stop p{margin:4px 0 0;font-size:13px;line-height:1.45;color:var(--n-500);overflow-wrap:anywhere}.prd-stop a:not(.kb){color:var(--atlas)}'
+    + '.prd-stop .kpg-badge{margin-inline-end:8px}'
+    + '.prd-acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}'
+    + '.prd-empty{margin:0;font-size:14px;color:var(--n-500)}'
     + '@media (max-width:520px){.prd-stop{grid-template-columns:auto 1fr}.prd-acts{grid-column:2;justify-content:flex-start}}';
   document.head.appendChild(s);
+}
+/* Les quinze prochains jours : un menu dans la langue de la page, jamais un « mm/jj/aaaa » du navigateur. */
+function dayOptions(current) {
+  const out = [], base = new Date(); base.setHours(12, 0, 0, 0);
+  for (let i = 0; i < 15; i++) { const d = new Date(base.getTime() + i * 86400000); out.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')); }
+  if (DAY.test(current) && !out.includes(current)) out.unshift(current);
+  return out.map((d) => '<option value="' + d + '"' + (d === current ? ' selected' : '') + '>' + esc(dayLabel(d)) + '</option>').join('');
 }
 function blankDraft() { return { kind: 'collecte', orderId: '', name: '', phone: '', address: '', day: today(), slot: 'matin', note: '' }; }
 
 function formHTML() {
   const d = draft, ready = (ctx && ctx.readyOrders && ctx.readyOrders()) || [];
-  const seg = (name, items, cur) => '<div class="prd-seg" data-lens-demo role="group">' + items.map((x) => '<button type="button" data-prd-' + name + '="' + x[0] + '" aria-pressed="' + (x[0] === cur) + '">' + esc(x[1]) + '</button>').join('') + '</div>';
-  return '<section class="pxd-page-card"><h3>' + esc(L('Ajouter un passage', 'Add a stop', 'إضافة محطة')) + '</h3><div class="prd-form">'
+  const seg = (name, items, cur) => '<div data-kpg-lens role="group">' + items.map((x) => '<button type="button" data-kpg-item class="' + (x[0] === cur ? 'on' : '') + '" data-prd-' + name + '="' + x[0] + '" aria-pressed="' + (x[0] === cur) + '">' + esc(x[1]) + '</button>').join('') + '</div>';
+  return '<section class="kpg-card"><div class="kpg-card-head"><h2>' + esc(L('Ajouter un passage', 'Add a stop', 'إضافة محطة')) + '</h2></div><div class="prd-form">'
     + seg('kind', [['collecte', L('Collecte chez le client', 'Collect at the customer', 'جمع عند الزبون')], ['livraison', L('Livraison d’une commande', 'Deliver an order', 'توصيل طلب')]], d.kind)
     + (d.kind === 'livraison' ? '<label>' + esc(L('Commande prête', 'Ready order', 'طلب جاهز')) + '<select data-prd-field="orderId"><option value="">' + esc(ready.length ? L('Choisir une commande prête (facultatif)', 'Pick a ready order (optional)', 'اختر طلبًا جاهزًا (اختياري)') : L('Aucune commande prête', 'No ready order', 'لا طلبات جاهزة')) + '</option>'
       + ready.map((o) => '<option value="' + esc(o.id) + '"' + (o.id === d.orderId ? ' selected' : '') + '>' + esc((o.ref ? o.ref + ' · ' : '') + (o.name || '')) + '</option>').join('') + '</select></label>' : '')
     + '<div class="prd-two"><label>' + esc(L('Client', 'Customer', 'الزبون')) + '<input data-prd-field="name" autocomplete="off" value="' + esc(d.name) + '"></label>'
     + '<label>' + esc(L('Téléphone', 'Phone', 'الهاتف')) + '<input data-prd-field="phone" type="tel" inputmode="tel" dir="ltr" value="' + esc(d.phone) + '"></label></div>'
     + '<label>' + esc(L('Adresse', 'Address', 'العنوان')) + '<textarea data-prd-field="address" rows="2">' + esc(d.address) + '</textarea></label>'
-    + '<div class="prd-two"><label>' + esc(L('Jour', 'Day', 'اليوم')) + '<input data-prd-field="day" type="date" value="' + esc(d.day) + '"></label>'
+    + '<div class="prd-two"><label>' + esc(L('Jour', 'Day', 'اليوم')) + '<select data-prd-field="day">' + dayOptions(d.day) + '</select></label>'
     + '<label>' + esc(L('Note pour le livreur', 'Note for the driver', 'ملاحظة للسائق')) + '<input data-prd-field="note" value="' + esc(d.note) + '"></label></div>'
     + seg('slot', SLOTS.map((s) => [s, slotLabel(s)]), d.slot)
-    + '<button type="button" class="pxd-btn primary" data-prd-add>' + esc(L('Ajouter à la tournée', 'Add to the round', 'أضف إلى الجولة')) + '</button>'
+    + '<button type="button" class="kb sm" data-prd-add>' + esc(L('Ajouter à la tournée', 'Add to the round', 'أضف إلى الجولة')) + '</button>'
     + '<p class="prd-empty" data-prd-msg role="status"></p></div></section>';
 }
 function roundsHTML() {
@@ -142,22 +151,23 @@ function roundsHTML() {
     const wa = waNumber(state.settings.driverPhone);
     const href = 'https://wa.me/' + wa + '?text=' + encodeURIComponent(roundMessage(r));
     return '<div class="prd-round' + (r.late ? ' is-late' : '') + '" data-prd-round="' + esc(r.key) + '"><div class="prd-round-head"><div><b>' + esc(dayLabel(r.day) + ' · ' + slotLabel(r.slot)) + '</b><br><small>'
-      + esc(r.open + ' ' + L(r.open > 1 ? 'passages à faire' : 'passage à faire', r.open === 1 ? 'stop to do' : 'stops to do', 'محطات متبقية') + (r.late ? ' · ' + L('en retard', 'late', 'متأخرة') : '')) + '</small></div>'
-      + (r.open ? '<div class="prd-send"><a class="pxd-btn primary" target="_blank" rel="noopener" data-prd-wa href="' + esc(href) + '">' + esc(L('Envoyer au livreur', 'Send to the driver', 'أرسل إلى السائق')) + '</a></div>' : '') + '</div>'
-      + r.stops.map((s, i) => '<div class="prd-stop' + (s.done ? ' is-done' : '') + '" data-prd-stop="' + esc(s.id) + '"><span class="prd-n">' + (i + 1) + '</span><div><span class="prd-kind">' + esc(kindLabel(s.kind)) + '</span><b>' + esc(s.name || '-') + '</b>'
+      + esc(r.open + ' ' + L(r.open > 1 ? 'passages à faire' : 'passage à faire', r.open === 1 ? 'stop to do' : 'stops to do', 'محطات متبقية')) + '</small></div>'
+      + (r.late ? '<span class="kpg-badge bad">' + esc(L('En retard', 'Late', 'متأخرة')) + '</span>' : '')
+      + (r.open ? '<div class="prd-send"><a class="kb sm" target="_blank" rel="noopener" data-prd-wa href="' + esc(href) + '">' + esc(L('Envoyer au livreur', 'Send to the driver', 'أرسل إلى السائق')) + '</a></div>' : '') + '</div>'
+      + r.stops.map((s, i) => '<div class="prd-stop' + (s.done ? ' is-done' : '') + '" data-prd-stop="' + esc(s.id) + '"><span class="prd-n">' + (i + 1) + '</span><div><span class="kpg-badge neutral">' + esc(kindLabel(s.kind)) + '</span><b>' + esc(s.name || '-') + '</b>'
         + (s.phone ? ' · <a href="tel:' + esc(s.phone.replace(/[^\d+]/g, '')) + '" dir="ltr">' + esc(s.phone) + '</a>' : '')
         + '<p>' + esc(s.address) + ' · <a target="_blank" rel="noopener" href="' + esc(mapLink(s.address)) + '">' + esc(L('Carte', 'Map', 'الخريطة')) + '</a>' + (s.orderId ? ' · ' + esc(L('commande', 'order', 'طلب')) + ' ' + esc(s.orderId) : '') + (s.note ? '<br>' + esc(s.note) : '') + '</p></div>'
-        + '<div class="prd-acts"><button type="button" data-prd-done="' + esc(s.id) + '">' + esc(s.done ? L('Rouvrir', 'Reopen', 'إعادة فتح') : L('Fait', 'Done', 'تم')) + '</button><button type="button" data-prd-del="' + esc(s.id) + '">' + esc(L('Retirer', 'Remove', 'إزالة')) + '</button></div></div>').join('')
+        + '<div class="prd-acts"><button type="button" class="kb sm" data-prd-done="' + esc(s.id) + '">' + esc(s.done ? L('Rouvrir', 'Reopen', 'إعادة فتح') : L('Fait', 'Done', 'تم')) + '</button><button type="button" class="kb sm" data-prd-del="' + esc(s.id) + '">' + esc(L('Retirer', 'Remove', 'إزالة')) + '</button></div></div>').join('')
       + '</div>';
   }).join('') : '<p class="prd-empty">' + esc(L('Aucun passage prévu. Ajoutez une collecte ou une livraison : elle rejoint la tournée de son jour et de son créneau.', 'No stop planned. Add a collection or a delivery: it joins the round of its day and slot.', 'لا محطات مبرمجة. أضف جمعًا أو توصيلًا: ينضم إلى جولة يومه وفترته.')) + '</p>';
-  return '<section class="pxd-page-card"><h3>' + esc(L('Tournées', 'Rounds', 'الجولات')) + '</h3>'
-    + '<div class="prd-send" style="margin-bottom:8px"><label style="display:grid;gap:4px;font-size:13px;color:var(--n-500,#5b625f)">' + esc(L('WhatsApp du livreur', 'Driver’s WhatsApp', 'واتساب السائق')) + '<input data-prd-driver type="tel" inputmode="tel" placeholder="06 00 00 00 00" value="' + esc(state.settings.driverPhone) + '"></label></div>'
+  return '<section class="kpg-card"><div class="kpg-card-head"><h2>' + esc(L('Tournées', 'Rounds', 'الجولات')) + '</h2></div>'
+    + '<label class="prd-driver">' + esc(L('WhatsApp du livreur', 'Driver’s WhatsApp', 'واتساب السائق')) + '<input data-prd-driver type="tel" inputmode="tel" placeholder="06 00 00 00 00" value="' + esc(state.settings.driverPhone) + '"></label>'
     + body + '</section>';
 }
 function paint() {
   if (!host || !host.isConnected) return;
   if (host.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;   // never repaint under the cashier's fingers
-  host.innerHTML = '<div class="prd pxd-page-grid two">' + formHTML() + roundsHTML() + '</div>';
+  host.innerHTML = '<div class="prd">' + formHTML() + roundsHTML() + '</div>';
 }
 function onInput(e) {
   const f = e.target.getAttribute && e.target.getAttribute('data-prd-field');

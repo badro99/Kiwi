@@ -31,19 +31,14 @@
 
   function pageMeta(nav) {
     var m = {
-      'pressing-orders': [L('Dépôts & commandes', 'Drop-offs & orders', 'الإيداعات والطلبات'),
-        L('Tous les bons, vêtements et échéances au même endroit', 'Every ticket, garment and due date in one place', 'كل الطلبات والقطع والمواعيد في مكان واحد')],
-      'pressing-workshop': [L('Atelier & flux', 'Workshop & workflow', 'الورشة وسير العمل'),
-        L('Suivez chaque commande de la réception à la remise', 'Follow every order from drop-off to hand-over', 'تابع كل طلب من الاستلام إلى التسليم')],
-      'pressing-pickup': [L('Retraits & rack', 'Pick-up & rack', 'الاستلام والتعليق'),
-        L('Les commandes prêtes, leur cintre et leur solde', 'Ready orders, their hanger and their balance', 'الطلبات الجاهزة وشماعتها ورصيدها')],
-      'pressing-services': [L('Services & tarifs', 'Services & pricing', 'الخدمات والأسعار'),
-        L('Les articles, traitements et prix du comptoir', 'The counter’s items, treatments and prices', 'القطع والمعالجات وأسعار الصندوق')],
-      'pressing-quality': [L('Qualité & vigilances', 'Quality & care notes', 'الجودة والملاحظات'),
-        L('Taches et instructions saisies au comptoir', 'Stains and instructions entered at the counter', 'البقع والتعليمات المسجلة عند الإيداع')],
-      'pressing-delivery': [L('Collecte & livraison', 'Collection & delivery', 'الجمع والتوصيل'),
-        L('Passages chez le client, groupés en tournées et envoyés au livreur', 'Stops at the customer’s, grouped into rounds and sent to the driver', 'محطات عند الزبون، مجمعة في جولات ومرسلة إلى السائق')]
+      'pressing-orders': [L('Dépôts & commandes', 'Drop-offs & orders', 'الإيداعات والطلبات')],
+      'pressing-workshop': [L('Atelier & flux', 'Workshop & workflow', 'الورشة وسير العمل')],
+      'pressing-pickup': [L('Retraits & rack', 'Pick-up & rack', 'الاستلام والتعليق')],
+      'pressing-services': [L('Services & tarifs', 'Services & pricing', 'الخدمات والأسعار')],
+      'pressing-quality': [L('Qualité & vigilances', 'Quality & care notes', 'الجودة والملاحظات')],
+      'pressing-delivery': [L('Collecte & livraison', 'Collection & delivery', 'الجمع والتوصيل')]
     };
+
     return m[nav];
   }
   var PAGE_IDS = ['pressing-orders', 'pressing-workshop', 'pressing-pickup', 'pressing-services', 'pressing-quality', 'pressing-delivery'];
@@ -169,28 +164,7 @@
         '</div></div>';
     }).join('') + '</div>';
   }
-  /* Les annulations restent consultables, avec qui les a faites : une commande
-     qui disparaît sans trace est un litige qu'on ne peut plus trancher. */
   var cancelledShown = 20;
-  function cancelledRows(rows) {
-    var more = rows.length - cancelledShown;
-    return '<div class="pxd-order-list">' + rows.slice(0, cancelledShown).map(function (o) {
-      var who = o.cancelledBy && (o.cancelledBy.name || o.cancelledBy.role);
-      /* Une annulation sans auteur n'a jamais été enregistrée par le serveur : c'est
-         celle de l'ancien bouton, qui n'écrivait que dans ce navigateur. La caisse
-         voit toujours cette commande vivante. On le dit, et on propose de la refaire
-         pour de bon, plutôt que de l'annuler ou de la ressusciter à l'insu du patron. */
-      var local = !who && !(o.cancelledBy && o.cancelledBy.id);
-      var n = (o.pieces || []).length;
-      return '<div class="pxd-order" data-pxd-order="' + esc(o.id) + '">' +
-        '<div><span class="pxd-order-id">' + esc(o.id) + '</span><span class="pxd-order-time">' + esc(when(o.cancelledAt)) + '</span></div>' +
-        garmentPreview(o.pieces) +
-        '<div class="pxd-order-main"><b>' + esc((o.customer && o.customer.name) || L('Client de passage', 'Walk-in customer', 'زبون عابر')) + '</b><span>' + num(n) + ' ' + pieces(n) + (who ? ' · ' + L('annulée par ', 'cancelled by ', 'ألغاها ') + esc(who) : '') + (local ? ' · ' + L('annulation non enregistrée : la caisse la voit encore active', 'cancellation not saved: the till still sees it as active', 'الإلغاء غير مسجل: الصندوق لا يزال يراه نشطًا') : '') + (o.refundDue > 0 ? ' · ' + mad(o.refundDue) + ' ' + L('à rembourser, à traiter par le responsable', 'refund due, manager action required', 'مبلغ واجب الرد، يتطلب تدخل المسؤول') : '') + (o.paid > 0 ? ' · ' + mad(o.paid) + ' ' + L('encaissés', 'collected', 'محصّل') : '') + '</span></div>' +
-        '<div class="pxd-order-right"><span class="pxd-status late">' + (local ? L('À confirmer', 'To confirm', 'للتأكيد') : L('Annulée', 'Cancelled', 'ملغاة')) + '</span>' +
-        (local ? '<button class="pxd-cancel-btn" type="button" data-pxd-cancel="' + esc(o.id) + '">' + L('Réessayer', 'Retry', 'إعادة المحاولة') + '</button>' : '') + '</div></div>';
-    }).join('') + (more > 0 ? '<div class="pxd-page-action"><button class="pxd-btn" type="button" data-pxd-more-cancelled>' +
-      L('Afficher plus (', 'Show more (', 'عرض المزيد (') + num(more) + L(' restantes)', ' left)', ' متبقية)') + '</button></div>' : '') + '</div>';
-  }
   function empty(ic, title, body, cta, view) {
     return '<div class="pxd-empty"><div><span class="pxd-empty-icon">' + icon(ic) + '</span><b>' + esc(title) + '</b><p>' + esc(body) + '</p>' +
       (cta ? '<button class="pxd-btn" type="button" data-pxd-open="' + esc(view || 'comptoir') + '">' + esc(cta) + '</button>' : '') + '</div></div>';
@@ -283,41 +257,217 @@
     return '<button class="pxd-action" type="button" data-pxd-open="' + esc(view) + '">' + icon(ic) + '<b>' + esc(title) + '</b><span>' + esc(sub) + '</span></button>';
   }
 
-  function pageBody(nav) {
-    var s = summary();
-    var active = sortedActive(s);
-    var band = kpisBand(s);
-    var content = '';
-    var cancelled = s.orders.filter(isCancelled);
-    if (nav === 'pressing-orders') content = '<div class="pxd-page-grid"><section class="pxd-card">' + cardHead('list', L('Commandes actives', 'Active orders', 'الطلبات النشطة'), L('Triées par urgence et date de retrait', 'Sorted by urgency and pick-up date', 'مرتبة حسب الاستعجال وتاريخ الاستلام'), '', '') + orderRows(active) + '</section><section class="pxd-card">' + cardHead('check', L('Commandes remises', 'Handed-over orders', 'الطلبات المسلّمة'), L('Historique conservé pour le suivi client', 'History kept for customer follow-up', 'السجل محفوظ لمتابعة الزبائن'), '', '') + orderRows(s.orders.filter(function(o){return !isCancelled(o);}).filter(function(o){return effStatus(o)==='livre';}),20, L('Aucune commande remise pour l’instant', 'No order handed over yet', 'لا طلبات مسلّمة بعد'), L('Les commandes remises au client apparaîtront ici.', 'Orders handed over to the customer will appear here.', 'ستظهر هنا الطلبات المسلّمة للزبون.')) + '</section>' +
-      (cancelled.length ? '<section class="pxd-card">' + cardHead('alert', L('Commandes annulées', 'Cancelled orders', 'الطلبات الملغاة'), L('Avec la personne qui les a annulées', 'With the person who cancelled them', 'مع من ألغاها'), '', '') + cancelledRows(cancelled) + '</section>' : '') + '</div>';
-    else if (nav === 'pressing-workshop') content = '<div class="pxd-page-grid"><section class="pxd-card">' + cardHead('workflow', L('Vue atelier', 'Workshop view', 'نظرة على الورشة'), L('Une commande avance selon l’état de ses pièces', 'An order moves with the state of its garments', 'يتقدم الطلب بحسب حالة قطعه'), '', '') + flow(s) + '</section><section class="pxd-card">' + cardHead('clock', L('File de production', 'Production queue', 'قائمة الإنتاج'), L('Promesses échues en premier, puis échéances les plus proches', 'Passed promises first, then nearest due dates', 'المواعيد المتجاوزة أولًا ثم الأقرب'), '', '') + orderRows(active) + '</section></div>';
-    else if (nav === 'pressing-pickup') content = '<div class="pxd-page-grid two"><section class="pxd-card">' + cardHead('rack', L('Prêtes au retrait', 'Ready for pick-up', 'جاهزة للاستلام'), L('Cintre, notification et solde sur le même écran', 'Hanger, notification and balance on one screen', 'الشماعة والإبلاغ والرصيد في شاشة واحدة'), '', '') + rackBody(s) + '</section><section class="pxd-page-card"><h3>' + L('Retrait en trois gestes', 'Pick-up in three steps', 'الاستلام في ثلاث خطوات') + '</h3><p>' + L('À la caisse : recherchez le téléphone, encaissez le solde, remettez les pièces.', 'On the till: search the phone number, collect the balance, hand over the garments.', 'في الصندوق: ابحث بالهاتف، حصّل الرصيد، سلّم القطع.') + '</p><div class="pxd-checks"><div class="pxd-check"><span>' + L('1 · Identifier le client', '1 · Find the customer', '1 · تحديد الزبون') + '</span><small>' + L('Téléphone ou scan', 'Phone or scan', 'الهاتف أو المسح') + '</small></div><div class="pxd-check"><span>' + L('2 · Vérifier les pièces', '2 · Check the garments', '2 · التحقق من القطع') + '</span><small>' + L('Bon détaillé', 'Detailed ticket', 'الطلب المفصّل') + '</small></div><div class="pxd-check"><span>' + L('3 · Libérer le cintre', '3 · Free the hanger', '3 · تحرير الشماعة') + '</span><small>' + L('Après la remise', 'After hand-over', 'بعد التسليم') + '</small></div></div><button class="pxd-btn primary" style="margin-top:14px" data-pxd-open="retrait">' + L('Ouvrir le retrait express', 'Open quick pick-up', 'فتح الاستلام السريع') + '</button></section></div>';
-    else if (nav === 'pressing-services') {
+  /* ── Gabarit de page (docs/specs/page-template.md) ─────────────────────────
+     Les six pages du pressing suivent le gabarit commun : en-tête de
+     Kiwi.appPage, chiffres .kx-kpi-strip, cartes .kpg-card, tableaux
+     table.kpg-rows, états .kpg-badge. L'Accueil (renderHome) garde ses
+     propres classes pxd-* plus haut : on n'y touche pas. */
+  var PG = {
+    add: 'M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z',
+    scan: 'M80-720v-200h200v80H160v120H80Zm720 0v-120H680v-80h200v200h-80ZM80-40v-200h80v120h120v80H80Zm600 0v-80h120v-120h80v200H680ZM280-240h400v-480H280v480Zm0 80q-33 0-56.5-23.5T200-240v-480q0-33 23.5-56.5T280-800h400q33 0 56.5 23.5T760-720v480q0 33-23.5 56.5T680-160H280Zm80-400h240v-80H360v80Zm0 120h240v-80H360v80Zm0 120h240v-80H360v80Zm-80 80v-480 480Z',
+    bell: 'M160-200v-80h80v-280q0-83 50-147.5T420-792v-28q0-25 17.5-42.5T480-880q25 0 42.5 17.5T540-820v28q80 20 130 84.5T720-560v280h80v80H160Zm320-300Zm0 420q-33 0-56.5-23.5T400-160h160q0 33-23.5 56.5T480-80ZM320-280h320v-280q0-66-47-113t-113-47q-66 0-113 47t-47 113v280Z',
+    shirt: 'M120-160q-17 0-28.5-11.5T80-200q0-10 4-18.5T96-232l344-258v-70q0-17 12-28.5t29-11.5q25 0 42-18t17-43q0-25-17.5-42T480-720q-25 0-42.5 17.5T420-660h-80q0-58 41-99t99-41q58 0 99 40.5t41 98.5q0 47-27.5 84T520-526v36l344 258q8 5 12 13.5t4 18.5q0 17-11.5 28.5T840-160H120Zm120-80h480L480-420 240-240Z',
+    rack: 'M200-80q-33 0-56.5-23.5T120-160v-451q-18-11-29-28.5T80-680v-120q0-33 23.5-56.5T160-880h640q33 0 56.5 23.5T880-800v120q0 23-11 40.5T840-611v451q0 33-23.5 56.5T760-80H200Zm0-520v440h560v-440H200Zm-40-80h640v-120H160v120Zm200 280h240v-80H360v80Zm120 20Z',
+    ok: 'm424-296 282-282-56-56-226 226-114-114-56 56 170 170Zm56 216q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z',
+    warn: 'm40-120 440-760 440 760H40Zm138-80h604L480-720 178-200Zm330.5-51.5Q520-263 520-280t-11.5-28.5Q497-320 480-320t-28.5 11.5Q440-297 440-280t11.5 28.5Q463-240 480-240t28.5-11.5ZM440-360h80v-200h-80v200Zm40-100Z'
+  };
+  function mi(name) { return '<svg viewBox="0 -960 960 960" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="' + PG[name] + '"/></svg>'; }
+  /* Un montant sans l'unité, pour .v : l'unité va dans .u. */
+  function amt(n) {
+    n = Number(n) || 0;
+    var whole = Math.abs(n - Math.round(n)) < 0.005;
+    try { if (window.KiwiNumber && KiwiNumber.number) return KiwiNumber.number(n, whole ? 0 : 2); } catch (_) {}
+    return whole ? String(Math.round(n)) : n.toFixed(2).replace('.', ',');
+  }
+  function fig(label, value, hint, unit, warn) {
+    return '<div class="kx-kpi' + (warn ? ' warn' : '') + '"><div class="l">' + esc(label) + '</div><div class="v">' + esc(value) + (unit ? '<span class="u">' + esc(unit) + '</span>' : '') + '</div><div class="d">' + esc(hint) + '</div></div>';
+  }
+  function pageFigures(s) {
+    return '<div class="kx-kpi-strip" data-zone="figures" aria-label="' + esc(L('État de l’atelier', 'Workshop status', 'حالة الورشة')) + '">' +
+      fig(L('Pièces dans l’atelier', 'Garments in the workshop', 'القطع في الورشة'), num(s.pieces), L('Toutes les pièces non remises', 'Every garment not yet handed over', 'كل القطع التي لم تُسلَّم')) +
+      fig(L('Commandes en traitement', 'Orders in progress', 'طلبات قيد المعالجة'), num(s.treating), L('Au moins une pièce en cours', 'At least one garment in progress', 'قطعة واحدة على الأقل قيد المعالجة')) +
+      fig(L('Prêtes au retrait', 'Ready for pick-up', 'جاهزة للاستلام'), num(s.ready), num(s.racks) + ' ' + plural(s.racks, ['cintre occupé', 'cintres occupés'], ['hanger in use', 'hangers in use'], ['شماعة مستعملة', 'شماعات مستعملة', 'شماعتان مستعملتان'])) +
+      fig(L('En attente de retrait', 'Awaiting pick-up', 'بانتظار الاستلام'), num(s.late), L('Promesse dépassée, non remise', 'Promise date passed, not handed over', 'تجاوزت الموعد ولم تُسلَّم'), '', s.late > 0) +
+      fig(L('Solde à encaisser', 'Balance to collect', 'الرصيد المطلوب تحصيله'), amt(s.due), L('Encaissé aujourd’hui · ', 'Collected today · ', 'المحصّل اليوم · ') + mad(todayRevenue()), 'MAD') +
+    '</div>';
+  }
+  /* L'en-tête : le commerce, puis un fait qui n'est pas déjà un chiffre de la page. */
+  function pageSub(s) {
+    var v = venue() || {};
+    var name = String(v.fullDisplay || v.name || L('Pressing', 'Dry cleaner', 'المصبنة')).split(' · ').join(' ');
+    return name + ' · ' + num(s.active) + ' ' + plural(s.active, ['commande active', 'commandes actives'], ['active order', 'active orders'], ['طلب نشط', 'طلبات نشطة', 'طلبان نشطان']);
+  }
+  function open(view, label, icon, kind) {
+    return '<button type="button" class="kb' + (kind === 'primary' ? ' atlas' : '') + '" data-pxd-open="' + esc(view) + '"' + (kind === 'primary' ? ' data-activation=write' : '') + '>' + (icon ? mi(icon) : '') + esc(label) + '</button>';
+  }
+  var HEAD_PICKUP = function () { return open('retrait', L('Retrait express', 'Quick pick-up', 'استلام سريع'), 'scan'); };
+  function cardT(title, hint, extra) {
+    return '<div class="kpg-card-head"><h2>' + esc(title) + '</h2>' + (hint ? '<span>' + esc(hint) + '</span>' : '') + (extra || '') + '</div>';
+  }
+  function emptyBlock(ic, title, body, cta, view) {
+    return '<div class="kx-empty"><div class="ico">' + mi(ic) + '</div><h3>' + esc(title) + '</h3><p>' + esc(body) + '</p>' +
+      (cta ? '<button type="button" class="kb" data-pxd-open="' + esc(view || 'comptoir') + '">' + esc(cta) + '</button>' : '') + '</div>';
+  }
+  function badge(o) {
+    var st = effStatus(o);
+    if (st === 'pret') return [L('Prêt', 'Ready', 'جاهز'), 'good'];
+    if (st === 'trait') return [L('En traitement', 'In progress', 'قيد المعالجة'), 'warn'];
+    if (st === 'livre') return [L('Remis', 'Handed over', 'تم التسليم'), 'neutral'];
+    var late = o.readyAt && new Date(o.readyAt).getTime() < opsNow();
+    return late ? [L('En attente de retrait', 'Awaiting pick-up', 'بانتظار الاستلام'), 'bad'] : [L('Reçu', 'Received', 'مستلم'), 'neutral'];
+  }
+  var TH = {
+    client: function () { return L('Client', 'Customer', 'الزبون'); }, bon: function () { return L('Bon', 'Ticket', 'الطلب'); },
+    pieces: function () { return L('Pièces', 'Garments', 'القطع'); }, rack: function () { return L('Cintre', 'Hanger', 'الشماعة'); },
+    due: function () { return L('Solde', 'Balance', 'الرصيد'); }, status: function () { return L('Statut', 'Status', 'الحالة'); },
+    actions: function () { return L('Actions', 'Actions', 'إجراءات'); }
+  };
+  function th(k) { return '<th scope="col">' + esc(TH[k]()) + '</th>'; }
+  function thActions() { return '<th scope="col"><span class="pxd-sr">' + esc(TH.actions()) + '</span></th>'; }
+  function who(o) { return esc((o.customer && o.customer.name) || L('Client de passage', 'Walk-in customer', 'زبون عابر')); }
+  function bonCell(o, instant) { return '<td data-l="' + esc(TH.bon()) + '">' + esc(o.id) + '<small>' + esc(when(instant)) + '</small></td>'; }
+  function piecesCell(o) {
+    var n = (o.pieces || []).length;
+    return '<td data-l="' + esc(TH.pieces()) + '"><div class="pxd-pc">' + garmentPreview(o.pieces) + '<span>' + num(n) + ' ' + pieces(n) + '</span></div></td>';
+  }
+  function cancelBtn(id, label, title) {
+    return '<button class="kb sm" type="button" data-pxd-cancel="' + esc(id) + '"' + (title ? ' title="' + esc(title) + '"' : '') + '>' + esc(label) + '</button>';
+  }
+  /* Les commandes en cours : file de travail, atelier, vigilances. */
+  function orderTable(rows, emptyTitle, emptyBody) {
+    if (!rows.length) return emptyBlock('shirt', emptyTitle || L('Aucune commande à afficher', 'No orders to show', 'لا طلبات للعرض'),
+      emptyBody || L('Les nouveaux dépôts apparaîtront ici dès qu’ils seront enregistrés sur la caisse.', 'New drop-offs will appear here as soon as they are saved on the till.', 'ستظهر الإيداعات الجديدة هنا فور تسجيلها في الصندوق.'),
+      emptyTitle ? '' : L('Nouveau dépôt', 'New drop-off', 'إيداع جديد'), 'comptoir');
+    return '<table class="kpg-rows"><thead><tr>' + th('client') + th('bon') + th('pieces') + th('rack') + th('due') + th('status') + thActions() + '</tr></thead><tbody>' +
+      rows.map(function (o) {
+        var b = badge(o), canCancel = effStatus(o) !== 'livre';
+        return '<tr data-pxd-order="' + esc(o.id) + '"><td data-l="' + esc(TH.client()) + '">' + who(o) + '</td>' + bonCell(o, o.readyAt) + piecesCell(o) +
+          '<td' + (o.rack ? ' data-l="' + esc(TH.rack()) + '"' : ' class="z"') + '>' + esc(o.rack || '') + '</td>' +
+          '<td' + (o.due ? ' class="k" data-l="' + esc(TH.due()) + '"' : ' class="z"') + '>' + (o.due ? esc(mad(o.due)) : '') + '</td>' +
+          '<td data-l="' + esc(TH.status()) + '"><span class="kpg-badge ' + b[1] + '">' + esc(b[0]) + '</span></td>' +
+          '<td' + (canCancel ? '' : ' class="z"') + '>' + (canCancel ? cancelBtn(o.id, L('Annuler', 'Cancel', 'إلغاء'), L('Annuler la commande', 'Cancel the order', 'إلغاء الطلب')) : '') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+  function deliveredTable(rows) {
+    if (!rows.length) return emptyBlock('ok', L('Aucune commande remise pour l’instant', 'No order handed over yet', 'لا طلبات مسلّمة بعد'), L('Les commandes remises au client apparaîtront ici.', 'Orders handed over to the customer will appear here.', 'ستظهر هنا الطلبات المسلّمة للزبون.'));
+    return '<table class="kpg-rows"><thead><tr>' + th('client') + th('bon') + th('pieces') + th('status') + '</tr></thead><tbody>' +
+      rows.slice(0, 20).map(function (o) {
+        var b = badge(o);
+        return '<tr data-pxd-order="' + esc(o.id) + '"><td data-l="' + esc(TH.client()) + '">' + who(o) + '</td>' + bonCell(o, o.collectedAt || o.readyAt) + piecesCell(o) +
+          '<td data-l="' + esc(TH.status()) + '"><span class="kpg-badge ' + b[1] + '">' + esc(b[0]) + '</span></td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+  /* Les annulations restent consultables, avec qui les a faites : une commande
+     qui disparaît sans trace est un litige qu'on ne peut plus trancher. */
+  function cancelledTable(rows) {
+    var more = rows.length - cancelledShown;
+    return '<table class="kpg-rows"><thead><tr>' + th('client') + th('bon') + th('pieces') + '<th scope="col">' + esc(L('Détails', 'Details', 'التفاصيل')) + '</th>' + th('status') + thActions() + '</tr></thead><tbody>' +
+      rows.slice(0, cancelledShown).map(function (o) {
+        var by = o.cancelledBy && (o.cancelledBy.name || o.cancelledBy.role);
+        /* Une annulation sans auteur n'a jamais été enregistrée par le serveur : c'est
+           celle de l'ancien bouton, qui n'écrivait que dans ce navigateur. La caisse
+           voit toujours cette commande vivante. On le dit, et on propose de la refaire
+           pour de bon, plutôt que de l'annuler ou de la ressusciter à l'insu du patron. */
+        var local = !by && !(o.cancelledBy && o.cancelledBy.id);
+        var facts = [];
+        if (by) facts.push(L('annulée par ', 'cancelled by ', 'ألغاها ') + esc(by));
+        if (local) facts.push(L('annulation non enregistrée : la caisse la voit encore active', 'cancellation not saved: the till still sees it as active', 'الإلغاء غير مسجل: الصندوق لا يزال يراه نشطًا'));
+        if (o.refundDue > 0) facts.push(mad(o.refundDue) + ' ' + L('à rembourser, à traiter par le responsable', 'refund due, manager action required', 'مبلغ واجب الرد، يتطلب تدخل المسؤول'));
+        if (o.paid > 0) facts.push(mad(o.paid) + ' ' + L('encaissés', 'collected', 'محصّل'));
+        return '<tr data-pxd-order="' + esc(o.id) + '"><td data-l="' + esc(TH.client()) + '">' + who(o) + '</td>' + bonCell(o, o.cancelledAt) + piecesCell(o) +
+          '<td' + (facts.length ? ' data-l="' + esc(L('Détails', 'Details', 'التفاصيل')) + '"' : ' class="z"') + '>' + facts.join(' · ') + '</td>' +
+          '<td data-l="' + esc(TH.status()) + '"><span class="kpg-badge ' + (local ? 'warn' : 'bad') + '">' + esc(local ? L('À confirmer', 'To confirm', 'للتأكيد') : L('Annulée', 'Cancelled', 'ملغاة')) + '</span></td>' +
+          '<td' + (local ? '' : ' class="z"') + '>' + (local ? cancelBtn(o.id, L('Réessayer', 'Retry', 'إعادة المحاولة')) : '') + '</td></tr>';
+      }).join('') + '</tbody></table>' +
+      (more > 0 ? '<div class="pxd-more"><button class="kb sm" type="button" data-pxd-more-cancelled>' + esc(L('Afficher plus (', 'Show more (', 'عرض المزيد (') + num(more) + L(' restantes)', ' left)', ' متبقية)')) + '</button></div>' : '');
+  }
+  /* Le flux : une ligne par étape, son volume et sa barre. */
+  function flowTable(s) {
+    var stages = [
+      [L('Reçues', 'Received', 'مستلمة'), s.received, L('À trier et contrôler', 'To sort and check', 'للفرز والمراجعة')],
+      [L('En traitement', 'In progress', 'قيد المعالجة'), s.treating, L('Au moins une pièce en cours', 'At least one garment in progress', 'قطعة واحدة على الأقل قيد المعالجة')],
+      [L('Prêtes', 'Ready', 'جاهزة'), s.ready, L('À ranger ou remettre', 'To rack or hand over', 'للتعليق أو التسليم')],
+      [L('Remises', 'Handed over', 'مسلّمة'), s.delivered, L('Déjà rendues au client', 'Already returned to the customer', 'أُعيدت للزبون')]
+    ];
+    var mx = Math.max.apply(Math, stages.map(function (x) { return x[1]; }).concat([1]));
+    return '<table class="kpg-rows"><thead><tr><th scope="col">' + esc(L('Étape', 'Stage', 'المرحلة')) + '</th><th scope="col">' + esc(L('Commandes', 'Orders', 'الطلبات')) + '</th><th scope="col">' + esc(L('Part', 'Share', 'النسبة')) + '</th></tr></thead><tbody>' +
+      stages.map(function (x) {
+        return '<tr><td data-l="' + esc(L('Étape', 'Stage', 'المرحلة')) + '">' + esc(x[0]) + '<small>' + esc(x[2]) + '</small></td><td class="k" data-l="' + esc(L('Commandes', 'Orders', 'الطلبات')) + '">' + num(x[1]) + '</td>' +
+          '<td class="z"><div class="pxd-bar" aria-hidden="true"><i style="width:' + Math.max(3, Math.round(x[1] / mx * 100)) + '%"></i></div></td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+  /* Les commandes prêtes : cintre, prévenu ou non, solde. */
+  function rackTable(s) {
+    var ready = s.orders.filter(function (o) { return !isCancelled(o); }).filter(function (o) { return effStatus(o) === 'pret'; }).sort(function (a,b) { return new Date(a.readyAt || 0) - new Date(b.readyAt || 0); });
+    if (!ready.length) return emptyBlock('rack', L('Rien de prêt pour le moment', 'Nothing ready yet', 'لا شيء جاهز حاليًا'), L('Les commandes prêtes et leur emplacement apparaîtront ici.', 'Ready orders and their location will appear here.', 'ستظهر هنا الطلبات الجاهزة ومكانها.'), L('Ouvrir le rangement', 'Open the rack', 'فتح التعليق'), 'rangement');
+    return '<table class="kpg-rows"><thead><tr>' + th('client') + th('bon') + th('rack') + '<th scope="col">' + esc(L('Prévenu', 'Notified', 'الإبلاغ')) + '</th>' + th('due') + '</tr></thead><tbody>' +
+      ready.map(function (o) {
+        return '<tr data-pxd-order="' + esc(o.id) + '"><td data-l="' + esc(TH.client()) + '">' + who(o) + '</td><td data-l="' + esc(TH.bon()) + '">' + esc(o.id) + '</td>' +
+          '<td data-l="' + esc(TH.rack()) + '">' + esc(o.rack || L('À ranger', 'To rack', 'للتعليق')) + '</td>' +
+          '<td data-l="' + esc(L('Prévenu', 'Notified', 'الإبلاغ')) + '">' + (o.notified ? esc(notifiedLine(o)) : '<span class="kpg-badge warn">' + esc(L('À prévenir', 'To notify', 'للإبلاغ')) + '</span>') + '</td>' +
+          '<td' + (o.due ? ' class="k" data-l="' + esc(TH.due()) + '"' : ' class="z"') + '>' + (o.due ? esc(mad(o.due)) : '') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+  function notice(s) {
+    if (!s.unnotified) return '';
+    return '<div class="kpg-notice warn" data-zone="notice">' + mi('bell') + '<div><b>' + num(s.unnotified) + ' ' + plural(s.unnotified, ['client à prévenir', 'clients à prévenir'], ['customer to notify', 'customers to notify'], ['زبون للإبلاغ', 'زبائن للإبلاغ', 'زبونان للإبلاغ']) + '</b><p>' +
+      esc(L('Depuis la fiche de la commande sur la caisse, ouvrez WhatsApp pour envoyer le message « c’est prêt ». Kiwi ne l’envoie pas tout seul.', 'From the order sheet on the till, open WhatsApp to send the “it’s ready” message. Kiwi does not send it by itself.', 'من بطاقة الطلب في الصندوق افتح واتساب لإرسال رسالة «جاهز». لا يرسلها Kiwi تلقائيًا.')) + '</p></div></div>';
+  }
+  /* Quelques lignes « libellé · valeur » : deux colonnes, pas de repli à gérer. */
+  function factRows(rows) {
+    return '<table class="pxd-facts"><tbody>' + rows.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>'; }).join('') + '</tbody></table>';
+  }
+
+  /* Chaque page : { actions, notice, content }. Le titre est celui de pageMeta. */
+  function pageParts(nav, s, active) {
+    var cancelled = s.orders.filter(isCancelled), part = { actions: '', notice: '', content: '' };
+    if (nav === 'pressing-orders') {
+      var handed = s.orders.filter(function (o) { return !isCancelled(o); }).filter(function (o) { return effStatus(o) === 'livre'; });
+      part.actions = HEAD_PICKUP() + open('comptoir', L('Nouveau dépôt', 'New drop-off', 'إيداع جديد'), 'add', 'primary');
+      part.content = '<section class="kpg-card">' + cardT(L('Commandes actives', 'Active orders', 'الطلبات النشطة'), L('Triées par urgence et date de retrait', 'Sorted by urgency and pick-up date', 'مرتبة حسب الاستعجال وتاريخ الاستلام')) + orderTable(active) + '</section>' +
+        '<section class="kpg-card">' + cardT(L('Commandes remises', 'Handed-over orders', 'الطلبات المسلّمة'), L('Historique conservé pour le suivi client', 'History kept for customer follow-up', 'السجل محفوظ لمتابعة الزبائن')) + deliveredTable(handed) + '</section>' +
+        (cancelled.length ? '<section class="kpg-card">' + cardT(L('Commandes annulées', 'Cancelled orders', 'الطلبات الملغاة'), L('Avec la personne qui les a annulées', 'With the person who cancelled them', 'مع من ألغاها')) + cancelledTable(cancelled) + '</section>' : '');
+    } else if (nav === 'pressing-workshop') {
+      part.actions = open('comptoir', L('Nouveau dépôt', 'New drop-off', 'إيداع جديد'), 'add', 'primary');
+      part.content = '<section class="kpg-card">' + cardT(L('Vue atelier', 'Workshop view', 'نظرة على الورشة'), L('Une commande avance selon l’état de ses pièces', 'An order moves with the state of its garments', 'يتقدم الطلب بحسب حالة قطعه')) + flowTable(s) + '</section>' +
+        '<section class="kpg-card">' + cardT(L('File de production', 'Production queue', 'قائمة الإنتاج'), L('Promesses échues en premier, puis échéances les plus proches', 'Passed promises first, then nearest due dates', 'المواعيد المتجاوزة أولًا ثم الأقرب')) + orderTable(active) + '</section>';
+    } else if (nav === 'pressing-pickup') {
+      part.actions = open('retrait', L('Retrait express', 'Quick pick-up', 'استلام سريع'), 'scan', 'primary');
+      part.notice = notice(s);
+      part.content = '<section class="kpg-card">' + cardT(L('Prêtes au retrait', 'Ready for pick-up', 'جاهزة للاستلام'), L('Cintre, notification et solde sur le même écran', 'Hanger, notification and balance on one screen', 'الشماعة والإبلاغ والرصيد في شاشة واحدة')) + rackTable(s) + '</section>' +
+        '<section class="kpg-card">' + cardT(L('Retrait en trois gestes', 'Pick-up in three steps', 'الاستلام في ثلاث خطوات'), L('À la caisse : recherchez le téléphone, encaissez le solde, remettez les pièces.', 'On the till: search the phone number, collect the balance, hand over the garments.', 'في الصندوق: ابحث بالهاتف، حصّل الرصيد، سلّم القطع.')) +
+          factRows([[L('1 · Identifier le client', '1 · Find the customer', '1 · تحديد الزبون'), L('Téléphone ou scan', 'Phone or scan', 'الهاتف أو المسح')], [L('2 · Vérifier les pièces', '2 · Check the garments', '2 · التحقق من القطع'), L('Bon détaillé', 'Detailed ticket', 'الطلب المفصّل')], [L('3 · Libérer le cintre', '3 · Free the hanger', '3 · تحرير الشماعة'), L('Après la remise', 'After hand-over', 'بعد التسليم')]]) + '</section>';
+    } else if (nav === 'pressing-services') {
       /* Les compteurs suivent les services de la caisse : un compteur à zéro
          s'écrit « 0 pièce » (singulier), jamais « 0 pièces actives ». */
       var serviceLabels = { lavage: L('Lavage', 'Washing', 'الغسيل'), repassage: L('Repassage', 'Ironing', 'الكي'), detachage: L('Détachage', 'Stain removal', 'إزالة البقع'), retouche: L('Retouche', 'Alterations', 'التعديل') };
-      var serviceRows = Object.keys(serviceLabels).map(function (id) {
+      var load = Object.keys(serviceLabels).map(function (id) {
         var count = Number((s.services || {})[id] || 0);
-        return '<div class="pxd-check"><span>' + serviceLabels[id] + '</span><small>' + num(count) + ' ' + pieces(count) + ' ' + plural(count, ['active', 'actives'], ['in progress', 'in progress'], ['نشطة', 'نشطة', 'نشطتان']) + '</small></div>';
-      }).join('');
-      content = '<div class="pxd-page-grid"><div data-pce-host></div><div class="pxd-page-grid two"><section class="pxd-page-card"><h3>' + L('Charge par traitement', 'Load by treatment', 'الحمل حسب المعالجة') + '</h3><p>' + L('Pièces des commandes encore présentes dans l’atelier.', 'Garments of the orders still in the workshop.', 'قطع الطلبات التي لا تزال في الورشة.') + '</p><div class="pxd-checks">' + serviceRows + '</div></section><section class="pxd-page-card"><h3>' + L('Application des tarifs', 'How prices apply', 'تطبيق الأسعار') + '</h3><p>' + L('Une modification s’applique aux prochains dépôts. Les anciens tickets gardent le nom et le prix convenus avec le client.', 'A change applies to the next drop-offs. Past tickets keep the name and price agreed with the customer.', 'يسري التعديل على الإيداعات القادمة. تحتفظ التذاكر السابقة بالاسم والسعر المتفق عليهما مع الزبون.') + '</p><div class="pxd-checks"><div class="pxd-check"><span>' + L('Caisse appairée', 'Paired till', 'صندوق مقترن') + '</span><small>' + L('Synchronisée par établissement', 'Synced per business', 'متزامن لكل منشأة') + '</small></div><div class="pxd-check"><span>' + L('Article masqué', 'Hidden item', 'قطعة مخفية') + '</span><small>' + L('Conservé dans l’historique', 'Kept in the history', 'محفوظ في السجل') + '</small></div><div class="pxd-check"><span>' + L('Prix vide', 'Empty price', 'سعر فارغ') + '</span><small>' + L('Service non proposé', 'Service not offered', 'الخدمة غير متوفرة') + '</small></div></div><button class="pxd-btn primary" style="margin-top:14px" data-pxd-open="tarifs">' + L('Ouvrir la caisse', 'Open the till', 'فتح الصندوق') + '</button></section></div></div>';
-    }
-    else if (nav === 'pressing-quality') {
+        return [serviceLabels[id], num(count) + ' ' + pieces(count) + ' ' + plural(count, ['active', 'actives'], ['in progress', 'in progress'], ['نشطة', 'نشطة', 'نشطتان'])];
+      });
+      part.actions = open('tarifs', L('Ouvrir la caisse', 'Open the till', 'فتح الصندوق')) + '<button type="button" class="kb atlas" data-activation=write data-pxd-new-item>' + mi('add') + esc(L('Nouvel article', 'New item', 'قطعة جديدة')) + '</button>';
+      part.content = '<section class="kpg-card pxd-pce" data-pce-card><div data-pce-host></div></section>' +
+        '<div class="pxd-two"><section class="kpg-card">' + cardT(L('Charge par traitement', 'Load by treatment', 'الحمل حسب المعالجة'), L('Pièces des commandes encore présentes dans l’atelier.', 'Garments of the orders still in the workshop.', 'قطع الطلبات التي لا تزال في الورشة.')) + factRows(load) + '</section>' +
+        '<section class="kpg-card">' + cardT(L('Application des tarifs', 'How prices apply', 'تطبيق الأسعار'), L('Une modification s’applique aux prochains dépôts. Les anciens tickets gardent le nom et le prix convenus avec le client.', 'A change applies to the next drop-offs. Past tickets keep the name and price agreed with the customer.', 'يسري التعديل على الإيداعات القادمة. تحتفظ التذاكر السابقة بالاسم والسعر المتفق عليهما مع الزبون.')) +
+          factRows([[L('Caisse appairée', 'Paired till', 'صندوق مقترن'), L('Synchronisée par établissement', 'Synced per business', 'متزامن لكل منشأة')], [L('Article masqué', 'Hidden item', 'قطعة مخفية'), L('Conservé dans l’historique', 'Kept in the history', 'محفوظ في السجل')], [L('Prix vide', 'Empty price', 'سعر فارغ'), L('Service non proposé', 'Service not offered', 'الخدمة غير متوفرة')]]) + '</section></div>';
+    } else if (nav === 'pressing-quality') {
       var attention = active.filter(function (o) { return (o.pieces || []).some(function (p) { return p.notes; }); });
-      content = '<div class="pxd-page-grid"><section class="pxd-card">' + cardHead('alert', L('Vigilances actives', 'Active care notes', 'الملاحظات النشطة'), L('Taches et instructions particulières', 'Stains and special instructions', 'البقع والتعليمات الخاصة'), '', '') + (attention.length ? orderRows(attention) + '<div class="pxd-page-action"><button class="pxd-btn primary" data-pxd-open="commandes">' + L('Ouvrir la file de travail', 'Open the work queue', 'فتح قائمة العمل') + '</button></div>' : empty('check', L('Aucune vigilance ouverte', 'No open care note', 'لا ملاحظات مفتوحة'), L('Une tache ou une instruction saisie au comptoir apparaîtra ici.', 'A stain or instruction entered at the counter will appear here.', 'ستظهر هنا أي بقعة أو تعليمة تُسجَّل في الصندوق.'), L('Nouveau dépôt', 'New drop-off', 'إيداع جديد'), 'comptoir')) + '</section><section class="pxd-page-card"><h3>' + L('Avant la remise', 'Before hand-over', 'قبل التسليم') + '</h3><p>' + L('Kiwi ne contrôle pas la qualité à votre place : une commande est « prête » quand vous la marquez prête, ou quand l’heure promise au client est atteinte.', 'Kiwi does not check quality for you: an order is “ready” when you mark it ready, or when the time promised to the customer is reached.', 'لا يراقب Kiwi الجودة نيابةً عنك: يصبح الطلب «جاهزًا» عندما تحدده جاهزًا أو عند بلوغ الوقت الموعود للزبون.') + '</p><div class="pxd-checks"><div class="pxd-check"><span>' + L('Commandes prêtes', 'Ready orders', 'طلبات جاهزة') + '</span><small>' + num(s.ready) + '</small></div><div class="pxd-check"><span>' + L('Pièces documentées', 'Documented garments', 'قطع موثّقة') + '</span><small>' + num(s.attention) + '</small></div><div class="pxd-check"><span>' + L('Clients encore à prévenir', 'Customers still to notify', 'زبائن لم يُبلَّغوا بعد') + '</span><small>' + num(s.unnotified) + '</small></div></div></section></div>';
+      part.actions = open('commandes', L('Ouvrir la file de travail', 'Open the work queue', 'فتح قائمة العمل'));
+      part.content = '<section class="kpg-card">' + cardT(L('Vigilances actives', 'Active care notes', 'الملاحظات النشطة'), L('Taches et instructions particulières', 'Stains and special instructions', 'البقع والتعليمات الخاصة')) +
+        (attention.length ? orderTable(attention) : emptyBlock('ok', L('Aucune vigilance ouverte', 'No open care note', 'لا ملاحظات مفتوحة'), L('Une tache ou une instruction saisie au comptoir apparaîtra ici.', 'A stain or instruction entered at the counter will appear here.', 'ستظهر هنا أي بقعة أو تعليمة تُسجَّل في الصندوق.'), L('Nouveau dépôt', 'New drop-off', 'إيداع جديد'), 'comptoir')) + '</section>' +
+        '<section class="kpg-card">' + cardT(L('Avant la remise', 'Before hand-over', 'قبل التسليم'), L('Kiwi ne contrôle pas la qualité à votre place : une commande est « prête » quand vous la marquez prête, ou quand l’heure promise au client est atteinte.', 'Kiwi does not check quality for you: an order is “ready” when you mark it ready, or when the time promised to the customer is reached.', 'لا يراقب Kiwi الجودة نيابةً عنك: يصبح الطلب «جاهزًا» عندما تحدده جاهزًا أو عند بلوغ الوقت الموعود للزبون.')) +
+          factRows([[L('Commandes prêtes', 'Ready orders', 'طلبات جاهزة'), num(s.ready)], [L('Pièces documentées', 'Documented garments', 'قطع موثّقة'), num(s.attention)], [L('Clients encore à prévenir', 'Customers still to notify', 'زبائن لم يُبلَّغوا بعد'), num(s.unnotified)]]) + '</section>';
+    } else {
+      part.content = '<div data-prd-host></div>';   /* collectes et livraisons : assets/pressing-rounds.js (scorecard 917) */
     }
-    else {
-      content = '<div data-prd-host></div>';   /* collectes et livraisons : assets/pressing-rounds.js (scorecard 917) */
-    }
-    return band + content;
+    return part;
   }
 
   function showPage(nav) {
     if (!current || PAGE_IDS.indexOf(nav) < 0 || !window.Kiwi || !Kiwi.appPage) return;
-    var meta = pageMeta(nav);
+    var meta = pageMeta(nav), s = summary(), part = pageParts(nav, s, sortedActive(s));
     currentPage = nav;
-    Kiwi.appPage(nav, { title: meta[0], subtitle: meta[1], body: pageBody(nav) });
+    Kiwi.appPage(nav, { title: meta[0], subtitle: pageSub(s), actions: part.actions, body: part.notice + pageFigures(s) + '<div class="pxd-pg" data-zone="content">' + part.content + '</div>' });
     if (nav === 'pressing-services') requestAnimationFrame(function () {
       var editor = document.querySelector('[data-pce-host]');
       if (editor && window.KiwiPressingCatalog) KiwiPressingCatalog.mountEditor(editor);
@@ -335,8 +485,8 @@
     if (!currentPage) return;
     if (currentPage === 'pressing-services' || currentPage === 'pressing-delivery') {   /* les tournées se repeignent elles-mêmes, jamais sous les doigts */
       if (document.querySelector('[data-pce-host] input:focus, [data-pce-host] select:focus')) return;
-      var band = document.querySelector('.pxd-kpis');
-      if (band) band.outerHTML = kpisBand(summary());
+      var band = document.querySelector('.pxd-pg') && document.querySelector('.kx-kpi-strip[data-zone="figures"]');
+      if (band) band.outerHTML = pageFigures(summary());
       return;
     }
     showPage(currentPage);
@@ -396,6 +546,13 @@
   window.addEventListener('click', function (e) {
     var open = e.target.closest && e.target.closest('[data-pxd-open]');
     if (open) { e.preventDefault(); openTill(open.dataset.pxdOpen); return; }
+    var newItem = e.target.closest && e.target.closest('[data-pxd-new-item]');
+    if (newItem) {
+      e.preventDefault();
+      var catalogHost = document.querySelector('[data-pce-host]');
+      if (catalogHost && window.KiwiPressingCatalog && KiwiPressingCatalog.toggleNew) KiwiPressingCatalog.toggleNew(catalogHost);
+      return;
+    }
     var moreCancelled = e.target.closest && e.target.closest('[data-pxd-more-cancelled]');
     if (moreCancelled) { e.preventDefault(); cancelledShown += 20; if (currentPage) showPage(currentPage); return; }
     var cancel = e.target.closest && e.target.closest('[data-pxd-cancel]');

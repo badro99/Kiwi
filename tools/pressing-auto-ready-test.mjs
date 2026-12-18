@@ -230,7 +230,7 @@ if (effSrc) {
 check('dashboard active list derives status', dashCode.includes("return effStatus(o) !== 'livre'; }).sort("));
 check('dashboard cancel guard derives status', dashCode.includes("var canCancel = effStatus(o) !== 'livre';"));
 check('dashboard rack ready list derives status', dashCode.includes("return effStatus(o) === 'pret'; }).sort("));
-check('dashboard delivered history derives status', dashCode.includes("return effStatus(o)==='livre';"));
+check('dashboard delivered history derives status', /effStatus\(o\)\s*===\s*'livre'; \}\);/.test(dashCode));
 check('dashboard status label derives status', dashCode.includes('var st = effStatus(o);'));
 check('no dashboard consumer still reads the frozen o.status field',
   (dashCode.match(/o\.status/g) || []).length === 1); // the fallback inside effStatus itself

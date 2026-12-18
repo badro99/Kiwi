@@ -12,17 +12,17 @@ export async function mount(editor) {
   const P = policies();
   if (!editor || !P || editor.parentElement?.querySelector('[data-pxd-b2b]')) return;
   const card = document.createElement('section');
-  card.className = 'pxd-page-card';
+  card.className = 'kpg-card';
   card.setAttribute('data-pxd-b2b', '');
-  card.innerHTML = `<h3>${L('Remise B2B', 'B2B discount', 'تخفيض المهنيين')}</h3>
-    <p>${L('Appliquée aux clients B2B à chaque nouveau dépôt, sur le total, arrondie au dirham. Une commande déjà ouverte garde son taux ; une fiche client peut avoir son propre taux.', 'Applied to B2B customers on every new drop-off, on the total, rounded to the dirham. An open order keeps its rate; a customer card can carry its own rate.', 'يُطبَّق على عملاء المهنيين عند كل إيداع جديد، على المجموع، مقرَّبًا إلى الدرهم. يحتفظ الطلب المفتوح بنسبته، ويمكن لبطاقة العميل أن تحمل نسبتها.')}</p>
-    <div style="display:flex; gap:10px; align-items:end; flex-wrap:wrap; margin-top:10px;">
-      <label style="display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--n-500);"><span>${L('Taux (0 à 50 %)', 'Rate (0 to 50%)', 'النسبة (0 إلى 50 %)')}</span>
-        <input type="number" min="0" max="${P.MAX_B2B_PERCENT}" step="0.5" inputmode="decimal" data-pxd-b2b-rate value="${P.pressingB2bPercent()}" style="width:110px;"/></label>
-      <button type="button" class="kb atlas" data-pxd-b2b-save>${L('Enregistrer', 'Save', 'حفظ')}</button>
-      <span role="status" aria-live="polite" data-pxd-b2b-note style="font-size:12px; color:var(--n-500);"></span>
+  card.innerHTML = `<div class="kpg-card-head"><h2>${L('Remise B2B', 'B2B discount', 'تخفيض المهنيين')}</h2><span>${L('Appliquée aux clients B2B à chaque nouveau dépôt, sur le total, arrondie au dirham. Une commande déjà ouverte garde son taux ; une fiche client peut avoir son propre taux.', 'Applied to B2B customers on every new drop-off, on the total, rounded to the dirham. An open order keeps its rate; a customer card can carry its own rate.', 'يُطبَّق على عملاء المهنيين عند كل إيداع جديد، على المجموع، مقرَّبًا إلى الدرهم. يحتفظ الطلب المفتوح بنسبته، ويمكن لبطاقة العميل أن تحمل نسبتها.')}</span></div>
+    <div class="pxd-b2b-form">
+      <label><span>${L('Taux (0 à 50 %)', 'Rate (0 to 50%)', 'النسبة (0 إلى 50 %)')}</span>
+        <input type="number" min="0" max="${P.MAX_B2B_PERCENT}" step="0.5" inputmode="decimal" data-pxd-b2b-rate value="${P.pressingB2bPercent()}"/></label>
+      <button type="button" class="kb sm" data-pxd-b2b-save>${L('Enregistrer', 'Save', 'حفظ')}</button>
+      <span role="status" aria-live="polite" data-pxd-b2b-note></span>
     </div>`;
-  editor.parentElement.insertBefore(card, editor);
+  const anchor = editor.closest && editor.closest('.kpg-card');
+  (anchor || editor).parentElement.insertBefore(card, anchor ? anchor.nextSibling : editor);
   const input = card.querySelector('[data-pxd-b2b-rate]'), note = card.querySelector('[data-pxd-b2b-note]');
   card.querySelector('[data-pxd-b2b-save]').onclick = async () => {
     const raw = String(input.value).trim().replace(',', '.');

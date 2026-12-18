@@ -147,3 +147,46 @@ html[data-theme="dark"] .pxd-check {
 @media (prefers-reduced-motion: reduce) {
   .pxd-btn, .pxd-action { transition: none; }
 }
+
+/* Les six pages du pressing (gabarit de page) : seuls les éléments propres au métier. */
+.pxd-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pxd-pg .kpg-rows { width: 100%; border-collapse: collapse; }
+.pxd-pg .kpg-rows th { padding: 0 12px 10px; text-align: start; font-size: 13px; font-weight: 500; color: var(--n-500); white-space: nowrap; }
+.pxd-pg .kpg-rows td { padding: 12px; border-top: 1px solid var(--n-100); font-size: 14px; vertical-align: middle; }
+.pxd-pg .kpg-rows :is(th, td):first-child { padding-inline-start: 0; }
+.pxd-pg .kpg-rows :is(th, td):last-child { padding-inline-end: 0; }
+.pxd-pg .kpg-rows td:first-child { font-weight: 500; }
+.pxd-pg .kpg-rows td.k { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pxd-pg .kpg-rows td small { display: block; margin-top: 2px; font-size: 12px; color: var(--n-500); }
+.pxd-pc { display: flex; align-items: center; gap: 10px; }
+.pxd-pc > span { white-space: nowrap; }
+.pxd-pg .pxd-garment-more { font-size: 12px; font-weight: 600; }
+.pxd-bar { height: 6px; min-width: 120px; border-radius: 6px; background: var(--n-200); overflow: hidden; }
+.pxd-bar i { display: block; height: 100%; min-width: 3px; border-radius: inherit; background: var(--atlas); }
+.pxd-facts { width: 100%; border-collapse: collapse; }
+.pxd-facts td { padding: 10px 0; border-top: 1px solid var(--n-100); font-size: 14px; }
+.pxd-facts tr:first-child td { border-top: 0; padding-top: 0; }
+.pxd-facts td:last-child { text-align: end; color: var(--n-500); font-variant-numeric: tabular-nums; }
+.pxd-more { margin-top: 12px; display: flex; justify-content: center; }
+.pxd-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+.pxd-pg .pxd-two > .kpg-card.kpg-card { margin-top: 0; }
+@media (max-width: 900px) { .pxd-two { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  .pxd-pc > span { white-space: normal; }
+  .pxd-pg .kpg-rows td small { display: inline; font-size: 13px; }
+  .pxd-pg .kpg-rows td:last-child { margin-inline-start: auto; }
+}
+.pxd-b2b-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.pxd-b2b-form label { display: grid; gap: 6px; color: var(--n-500); font-size: 13px; font-weight: 500; }
+.pxd-b2b-form input { width: 120px; min-height: 42px; padding: 0 12px; border: 1px solid var(--n-300); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
+.pxd-b2b-form [role="status"] { font-size: 13px; color: var(--n-500); }
+.pxd-pc .pxd-garments { min-width: 0; }
+.pxd-b2b-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.pxd-b2b-form label { display: grid; gap: 6px; color: var(--n-500); font-size: 13px; font-weight: 500; }
+.pxd-b2b-form input { width: 120px; min-height: 42px; padding: 0 12px; border: 1px solid var(--n-300); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
+.pxd-b2b-form [role="status"] { font-size: 13px; color: var(--n-500); }
+.pxd-pc .pxd-garments { min-width: 0; }
+.pxd-pg .kpg-rows td:nth-child(2) { white-space: nowrap; }
+.pxd-pg .kpg-rows td:nth-child(2) small { white-space: nowrap; }
+.pxd-pg .kpg-rows td:last-child .kb { white-space: nowrap; }
+@media (min-width: 641px) and (max-width: 1280px) { .pxd-pc .pxd-garments { display: none; } .pxd-pg .kpg-rows :is(th, td) { padding-inline: 8px; } }
