@@ -246,7 +246,7 @@
     if (!choices.length) return empty(L('Créez d’abord un tarif (par exemple « Gros ») pour y attacher des clients.', 'Create a price list first (for example “Wholesale”) to attach customers to it.', 'أنشئ أولاً تسعيرة (مثلاً «الجملة») لتربط بها الزبناء.'));
     const rows = state.clients.map((r) => {
       const c = byId.get(r.clientId) || {};
-      return `<tr><td data-l="${esc(L('Client', 'Customer', 'الزبون'))}">${esc(c.name || L('Client supprimé', 'Deleted customer', 'زبون محذوف'))}</td><td class="${c.phone ? '' : 'z'}" data-l="${esc(L('Téléphone', 'Phone', 'الهاتف'))}">${esc(c.phone || '')}</td><td data-l="${esc(lbl.list())}">${esc(listName(r.listId))}</td><td class="pl-end"><button class="kb sm" data-action="pl-client-del" data-arg="${esc(r.clientId)}">${esc(L('Retirer', 'Remove', 'إزالة'))}</button></td></tr>`;
+      return `<tr><td data-l="${esc(L('Client', 'Customer', 'الزبون'))}">${esc(c.name || L('Client supprimé', 'Deleted customer', 'زبون محذوف'))}</td><td class="${c.phone ? '' : 'z'}" data-l="${esc(L('Téléphone', 'Phone', 'الهاتف'))}"><bdi dir="ltr">${esc(c.phone || '')}</bdi></td><td data-l="${esc(lbl.list())}">${esc(listName(r.listId))}</td><td class="pl-end"><button class="kb sm" data-action="pl-client-del" data-arg="${esc(r.clientId)}">${esc(L('Retirer', 'Remove', 'إزالة'))}</button></td></tr>`;
     }).join('');
     const q = state.clientQuery.trim().toLowerCase();
     const assigned = new Set(state.clients.map((r) => r.clientId));

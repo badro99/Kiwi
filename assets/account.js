@@ -745,7 +745,7 @@
        * ne s'imprime pas du tout — un tiret imprimé à la place d'un ICE
        * ressemble à un ICE illisible.) */
       const todo = pick({ fr: 'à compléter', en: 'to complete', ar: 'ينقص' });
-      const lg = (k, v, required) => `<div><div class="k">${esc(k)}</div><div class="v">${v ? esc(v) : (required ? `<span style="font-size:11.5px; color:var(--n-500);">${esc(todo)}</span>` : '·')}</div></div>`;
+      const lg = (k, v, required) => `<div><div class="k">${esc(k)}</div><div class="v">${v ? `<bdi>${esc(v)}</bdi>` : (required ? `<span style="font-size:11.5px; color:var(--n-500);">${esc(todo)}</span>` : '·')}</div></div>`;
       return `
         <div class="acc-site">
           <div class="acc-biz-head">
@@ -819,7 +819,7 @@
             ${isReal() && window.KiwiMe && window.KiwiMe.emailVerified === false
               ? row(T.email, '', `<span class="acc-mail"><b>${esc(ownerEmail())}</b><small>${esc(pick({ fr: 'Non confirmée', en: 'Not confirmed', ar: 'غير مؤكَّد' }))} · <a data-action="account-verify-email">${esc(pick({ fr: 'Renvoyer le lien', en: 'Resend the link', ar: 'إعادة إرسال الرابط' }))}</a></small></span>`)
               : row(T.email, esc(ownerEmail()))}
-            ${row(T.phone, esc(ownerPhone() || '·'))}
+            ${row(T.phone, '<bdi dir="ltr">' + esc(ownerPhone() || '·') + '</bdi>')}
             ${row(T.language, esc(ownerLang()))}
           </section>
           <section class="kpg-card">
