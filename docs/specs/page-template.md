@@ -154,3 +154,11 @@ Start from the parts above. If the template truly has no answer, add the part
 to the shared files with its rule here and its check in the checker, in the
 same commit. One page never gets its own answer: that is how 304 pages out of
 304 ended up different.
+
+## Pages the server fills
+
+The demo has no server, so a page that reads `/api/` shows only its
+"unavailable" screen there. That is not the page merchants see. Every such page
+has a file in `tools/page-template-data/` with invented answers and the clicks
+to its inner views (one list, one order, one customer); the checker visits both.
+A page is converted when its filled version and its inner views pass too.
