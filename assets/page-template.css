@@ -76,6 +76,9 @@
 .kpg [data-zone="tabs"] { margin-bottom: 16px; }
 .kpg .kpg-tabs[data-zone="tabs"] { display: flex; width: fit-content; max-width: 100%; }
 
+/* tokens.css gives every <section> the landing page's 96 px; not here. */
+:where(.kpg) section { padding: 0; }
+
 /* One notice, one look: div.kpg-notice > (icon) + div (b + p) + (one .kb.sm).
  * .warn for a deadline or something to repair. Never a coloured band. */
 .kpg .kpg-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 16px; padding: 14px 20px; border: 1px solid var(--n-200); border-radius: 18px; background: var(--surface); font-size: 14px; }
@@ -177,6 +180,7 @@
   .kpg .kx-kpi-strip > :last-child:is(:nth-child(5), :nth-child(7)) { grid-column: span 2; }
 }
 @media (min-width: 1181px) {
+  .kpg .kx-kpi-strip:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .kpg .kx-kpi-strip:has(> :nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .kpg .kx-kpi-strip > :nth-child(5):last-child { grid-column: auto; }
 }
@@ -198,6 +202,18 @@
   .kpg .kx-kpi-strip > .kx-kpi:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
   .kpg label.kpg-search { min-width: 0; width: 100%; }
   .kpg .kpg-actions { grid-column: 1 / -1; grid-row: auto; justify-content: flex-start; margin-top: 14px; }
+}
+
+/* One line of tabs or filters, whatever the width: the row scrolls, it never breaks in two. */
+.kpg [data-kpg-lens] { max-width: 100%; box-sizing: border-box; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.kpg [data-kpg-lens]::-webkit-scrollbar { display: none; }
+.kpg [data-kpg-lens] > [data-kpg-item] { flex: none; }
+
+/* An amount is never cut. With a currency on a phone the whole strip steps down
+ * to 20 px, so the figures of one strip keep one size. */
+.kpg .kx-kpi .v { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: normal; }
+@media (max-width: 640px) {
+  .kpg .kx-kpi-strip:has(.v .u) .kx-kpi .v { font-size: 20px; line-height: 1.25; }
 }
 
 /* A finger needs 44 px: filters, tabs and days grow on a phone, the track hugs them. */
