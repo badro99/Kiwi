@@ -24,6 +24,9 @@
   const lang = () => { const l = window.KiwiI18n?.getLang?.(); return l === 'en' || l === 'ar' ? l : 'fr'; };
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const C = () => window.KiwiPermCatalog;
+  const SEARCH_D = 'M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z';
+  const searchIcon = '<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="' + SEARCH_D + '"/></svg>';
+  const toReview = (n) => L(n === 1 ? '1 personne à revoir' : `${n} personnes à revoir`, n === 1 ? '1 person to review' : `${n} people to review`, n === 1 ? 'شخص واحد خاصو مراجعة' : `${n} ديال الناس خاصهم مراجعة`);
   const slug = () => { try { return window.KiwiCloudDoc?.currentSlug?.() || ''; } catch (_) { return ''; } };
   const fold = (s) => { let t = String(s || '').toLowerCase(); try { t = t.normalize('NFD').replace(/[̀-ͯ]/g, ''); } catch (_) {} return t; };
   /* A job title is stored in French (« Serveur »); the team page's translation shows it in the reader's language (Fable, 30 Nov 2026). */
@@ -47,19 +50,19 @@
 .pm-tabs button{border:0;background:transparent;padding:7px 14px;border-radius:9px;font:inherit;font-size:13px;color:var(--n-600,#4B4944);cursor:pointer}
 .pm-tabs button.on{background:var(--surface,#FFFDFA);color:var(--ink,#0A0F0D)}
 .pm-count{margin-inline-start:4px;color:var(--warn-ink,#8A6210);font-size:13px}
-.pm-search{min-width:0;flex:1 1 220px;max-width:360px;padding:8px 12px;border-radius:10px;border:1px solid var(--n-200,#E8E6E0);background:var(--surface,#FFFDFA);font:inherit;font-size:13px;color:inherit}
+.pm-search{min-width:0;flex:1 1 220px;max-width:360px}.pm-search input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:14px;color:inherit;outline:none}
 .pm-note{margin:0;padding:10px 14px;border-radius:12px;background:var(--n-100,#F2F0EA);font-size:13px;line-height:1.5;color:var(--n-600,#4B4944)}
 .pm-note.warn{background:var(--warn-soft,#FFF4DD);color:var(--warn-ink,#8A6210)}
 .pm-muted{display:block;font-size:12px;color:var(--n-500,#6F6C65);margin-top:2px;line-height:1.4}
-.pm-scroll{overflow-x:auto;border:1px solid var(--n-200,#E8E6E0);border-radius:18px;background:var(--surface,#FFFDFA)}
+.pm-scroll{overflow-x:auto;border:1px solid var(--n-200,#E8E6E0);border-radius:18px;background:linear-gradient(to left,var(--surface,#FFFDFA) 30%,transparent) local,linear-gradient(to left,rgba(10,15,13,.12),transparent) scroll;background-repeat:no-repeat;background-size:40px 100%,14px 100%;background-position:right center,right center;background-color:var(--surface,#FFFDFA)}[dir=rtl] .pm-scroll{background-position:left center,left center;background-image:linear-gradient(to right,var(--surface,#FFFDFA) 30%,transparent),linear-gradient(to right,rgba(10,15,13,.12),transparent)}
 .pm-grid{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
-.pm-grid th,.pm-grid td{padding:9px 10px;border-bottom:1px solid var(--n-200,#E8E6E0);text-align:start;vertical-align:middle;white-space:nowrap}
+.pm-grid th,.pm-grid td{padding:9px 6px;border-bottom:1px solid var(--n-200,#E8E6E0);text-align:start;vertical-align:middle}.pm-grid td:not(.pm-who){white-space:nowrap}.pm-grid thead th{white-space:normal;line-height:1.25;max-width:96px}.pm-grid .pm-sel{min-width:0;width:100%;max-width:150px}
 .pm-grid thead th{font-weight:500;font-size:12px;color:var(--n-500,#6F6C65);background:var(--n-50,#FAFAF8)}
 .pm-grid .pm-who{position:sticky;inset-inline-start:0;background:var(--surface,#FFFDFA);z-index:1;min-width:170px;white-space:normal}
 .pm-grid thead .pm-who{background:var(--n-50,#FAFAF8)}
 .pm-grid tr.on td{background:var(--n-50,#FAFAF8)}
 .pm-name{border:0;background:none;padding:0;font:inherit;font-size:14px;font-weight:500;color:var(--ink,#0A0F0D);cursor:pointer;text-align:start}
-.pm-colbtn{border:0;background:none;font:inherit;font-size:12px;color:inherit;cursor:pointer;padding:2px 4px;border-radius:6px}
+.pm-colbtn{border:0;background:none;font:inherit;font-size:12px;color:inherit;cursor:pointer;padding:0;text-align:start;box-shadow:none;min-height:0}
 .pm-colbtn[aria-expanded="true"]{color:var(--atlas,#0B6E4F)}
 .pm-sub{font-size:12px;max-width:120px;white-space:normal;line-height:1.3}
 .pm-cell{min-width:46px;border:1px solid var(--n-200,#E8E6E0);background:transparent;border-radius:999px;padding:3px 9px;font:inherit;font-size:12px;cursor:pointer;color:var(--n-500,#6F6C65)}
@@ -100,11 +103,14 @@
 .pm-page .kiwi-select{min-width:190px}
 .pm-groups,.pm-list{gap:16px}
 .kpg .pm-groups>.pm-card.kpg-card,.kpg .pm-list>.pm-card.kpg-card,.kpg .pm-cards>.pm-card.kpg-card{margin:0}
-.pm-cards{gap:16px}
+.pm-cards{gap:0}
+.pm-cards .pm-sum,.pm-clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pm-cards .pm-sum{margin-bottom:6px}
+.kpg .pm-cards>.pm-card.kpg-card{border:0;border-top:1px solid var(--n-200,#E8E6E0);border-radius:0;padding:14px 0;background:none;box-shadow:none}.kpg .pm-cards>.pm-card.kpg-card:first-child{border-top:0;padding-top:0}
 .pm-gone{text-decoration:line-through;color:var(--n-500,#6F6C65)}
 @media(max-width:640px){
   .pm-scroll,.pm-desk{display:none}
-  .pm-cards{display:grid;gap:16px}
+  .pm-cards{display:grid;gap:0}
   .pm-groups{grid-template-columns:1fr}
   .pm-search{max-width:none}
   .pm-sel{width:100%}
@@ -117,7 +123,6 @@
 .pm-page{display:block}
 .pm-bar{margin-bottom:0}
 .pm-sel{min-height:36px;font-size:14px}
-.pm-search{min-height:36px;font-size:14px}
 `;
     document.head.appendChild(sheetStyle);
   }
@@ -293,7 +298,7 @@
     const rows = d.staff.filter((s) => !q || fold(s.name + ' ' + (s.role || '') + ' ' + roleText(s.role) + ' ' + presetLabel(s.preset)).includes(q));
     const head = Cat.GROUPS.map((g) => {
       const open = state.expanded === g.id;
-      const b = `<button type="button" class="pm-colbtn kb sm" data-action="pm-expand" data-arg="${g.id}" aria-expanded="${open}">${esc(g[lang()])}</button>`;
+      const b = `<button type="button" class="pm-colbtn kpg-link" data-action="pm-expand" data-arg="${g.id}" aria-expanded="${open}">${esc(g[lang()])}</button>`;
       return open ? `<th colspan="${g.perms.length}">${b}</th>` : `<th>${b}</th>`;
     }).join('');
     const sub = state.expanded ? `<tr><th class="pm-who"></th><th></th>${Cat.GROUPS.map((g) => g.id === state.expanded
@@ -322,7 +327,7 @@
     const openOne = state.open && person(state.open);
     const panel = openOne ? `<section class="kpg-card pm-card pm-desk" data-pm-panel><div class="pm-head"><h3>${esc(openOne.name)}</h3><span class="pm-acts">${saveActs(openOne)}${btn('pm-open', openOne.key, L('Fermer', 'Close', 'سدّ'), true)}</span></div>
       <p class="pm-sum">${esc(Cat.summary(draftOf(openOne).perms, openOne.name, lang()))}</p>${personDetail(openOne)}</section>` : '';
-    return `${legacyView()}${reviewView()}<div class="pm-bar"><input class="pm-search" type="search" data-pm-search value="${esc(state.q)}" placeholder="${esc(L('Chercher une personne ou un rôle', 'Search a person or a role', 'قلّب على شي واحد ولا شي دور'))}" aria-label="${esc(L('Chercher', 'Search', 'قلّب'))}">
+    return `${legacyView()}${reviewView()}<div class="pm-bar"><label class="kpg-search pm-search">${searchIcon}<input type="search" data-pm-search value="${esc(state.q)}" placeholder="${esc(L('Chercher une personne ou un rôle', 'Search a person or a role', 'قلّب على شي واحد ولا شي دور'))}" aria-label="${esc(L('Chercher', 'Search', 'قلّب'))}"></label>
       <span class="pm-muted">${esc(L('Touchez un nom pour voir ses droits un par un.', 'Tap a name to see the permissions one by one.', 'ضغط على سمية باش تشوف الحقوق وحدة بوحدة.'))}</span></div>${table}${cards}${panel}`;
   }
   /* Au patron : les codes morts à refaire, et les codes propriétaire en trop
@@ -348,10 +353,9 @@
   function reviewView() {
     const held = (state.data.staff || []).filter((s) => s.held);
     if (!held.length || ro()) return '';
-    const head = `<div class="pm-head"><h3>${esc(L(`${held.length} personne(s) à revoir`, `${held.length} person(s) to review`, `${held.length} ديال الناس خاصهم مراجعة`))}<span class="pm-count">${held.length}</span></h3></div>`;
+    const head = `<div class="pm-head"><h3>${esc(toReview(held.length))}</h3></div>`;
     if (!state.reviewOpen) {
-      return `<div class="kpg-card pm-card pm-alert">${head}<p class="pm-sum">${esc(L('Ajoutées, retitrées ou recodées par quelqu’un d’autre que vous : elles n’ont aucun droit en attendant.', 'Added, retitled or recoded by someone other than you: they have no permissions meanwhile.', 'زادهم، بدّل ليهم السمية ولا الكود شي واحد آخر من غيرك: ما عندهم حتى حق دابا.'))}</p>
-        <div class="pm-line">${btn('pm-review-open', null, L('Revoir', 'Review', 'راجع'))}</div></div>`;
+      return `<div class="kpg-notice warn" data-zone="notice"><i data-icon="warning" aria-hidden="true"></i><div><b>${esc(toReview(held.length))}</b><p>${esc(L('Ajoutées, retitrées ou recodées par quelqu’un d’autre que vous : elles n’ont aucun droit en attendant.', 'Added, retitled or recoded by someone other than you: they have no permissions meanwhile.', 'زادهم، بدّل ليهم السمية ولا الكود شي واحد آخر: ما عندهم حتى حق حتى تراجعهم.'))}</p></div>${btn('pm-review-open', null, L('Revoir', 'Review', 'راجع'))}</div>`;
     }
     const rows = held.map((s) => {
       /* Une ligne : le rôle, puis ce qui diffère de ce rôle (+ ajouts, − retraits). */
@@ -382,12 +386,12 @@
       const list = state.presetDrafts[id] || presets[id] || [];
       const custom = (d.customPresets || []).includes(id);
       const acts = `<span class="pm-acts">${state.presetDrafts[id] ? btn('pm-preset-save', id, L('Enregistrer', 'Save', 'سجّل')) : ''}${custom ? btn('pm-preset-reset', id, L('Revenir au rôle d’origine', 'Back to the original role', 'رجّع الدور الأصلي'), true) : ''}</span>`;
-      return `<section class="kpg-card pm-card"><div class="pm-head"><h3>${esc(presetLabel(id))}</h3>${acts}</div><p class="pm-sum">${esc(Cat.summary(list, presetLabel(id), lang()))}</p>${groupsOf(list, 'pm-ptoggle', id, ro())}</section>`;
+      return `<section class="kpg-card pm-card"><div class="pm-head"><h3>${esc(presetLabel(id))}</h3>${acts}</div><p class="pm-sum pm-clamp">${esc(Cat.summary(list, presetLabel(id), lang()))}</p>${groupsOf(list, 'pm-ptoggle', id, ro())}</section>`;
     }).join('');
     const off = ro() ? '' : `<div class="kpg-card pm-card"><h3>${esc(L('Désactiver les droits', 'Switch permissions off', 'طفّي الحقوق'))}</h3>
       <p class="pm-sum">${esc(L('Chaque geste reprend sa règle d’avant. Les réglages restent enregistrés pour une prochaine activation.', 'Every action goes back to its previous rule. Settings stay saved for a later switch-on.', 'كل حركة كترجع للقاعدة القديمة. الإعدادات كيبقاو محفوظين للمرة الجاية.'))}</p>
       <div class="pm-line">${btn('pm-deactivate', null, state.confirmOff ? L('Confirmer : désactiver', 'Confirm: switch off', 'أكّد: طفّي') : L('Désactiver', 'Switch off', 'طفّي'), !state.confirmOff)}</div></div>`;
-    return `<div class="pm-list">${limit}<p class="pm-note">${esc(L('Un rôle modifié s’applique à toutes les personnes qui l’ont, sauf leurs propres ajouts et retraits.', 'A changed role applies to everyone who has it, except their own additions and removals.', 'الدور اللي تبدّل كيمشي على كاع اللي عندهم، من غير الزيادات والنقصان ديال كل واحد.'))}</p>${cards}${off}</div>`;
+    return `<div class="pm-list">${limit}<div class="kpg-notice" data-zone="notice"><i data-icon="info" aria-hidden="true"></i><div><p>${esc(L('Un rôle modifié s’applique à toutes les personnes qui l’ont, sauf leurs propres ajouts et retraits.', 'A changed role applies to everyone who has it, except their own additions and removals.', 'الدور اللي تبدّل كيمشي على كاع اللي عندهم، من غير الزيادات والنقصان ديال كل واحد.'))}</p></div></div>${cards}${off}</div>`;
   }
 
   /* ── Journal ─────────────────────────────────────────────────────────── */
@@ -464,8 +468,8 @@
       const d = state.data;
       const tab = (k, label) => `<button type="button" data-kpg-item class="${state.tab === k ? 'on' : ''}" data-action="pm-tab" data-arg="${k}" aria-pressed="${state.tab === k}">${label}</button>`;
       const flagged = !ro() && d.unauthorizedWeek ? ` <span class="pm-count">${esc(d.unauthorizedWeek)}</span>` : '';
-      const toReview = !ro() && d.heldCount ? ` <span class="pm-count">${esc(d.heldCount)}</span>` : '';
-      pre = `<div class="kpg-tabs" data-zone="tabs" data-kpg-lens>${tab('team', esc(L('Équipe', 'Team', 'الفريق')) + toReview)}${tab('roles', esc(L('Rôles par défaut', 'Default roles', 'الأدوار')))}${tab('journal', esc(L('Journal', 'Log', 'الجورنال')) + flagged)}</div>`
+      const toReviewTag = "";
+      pre = `<div class="kpg-tabs" data-zone="tabs" data-kpg-lens>${tab('team', esc(L('Équipe', 'Team', 'الفريق')) + toReviewTag)}${tab('roles', esc(L('Rôles par défaut', 'Default roles', 'الأدوار')))}${tab('journal', esc(L('Journal', 'Log', 'الجورنال')) + flagged)}</div>`
         + (ro() ? notice(L('Lecture seule : seul le propriétaire change les droits.', 'Read only: only the owner changes permissions.', 'غير للقراءة: غير مول المحل اللي يبدّل الحقوق.')) : '');
       main = codesView() + (state.tab === 'roles' ? rolesTab() : state.tab === 'journal' ? journalTab() : teamTab());
     }

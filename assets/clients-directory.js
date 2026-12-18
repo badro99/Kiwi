@@ -163,7 +163,7 @@
     '.cd-nm{font-weight:500;min-width:0;}.cd-sub{display:block;font-size:13px;color:var(--n-500);font-weight:400;margin-top:2px;}.cd-muted{color:var(--n-500);}',
     '.cd-ok{color:var(--atlas);font-weight:600;}.cd-no{color:var(--n-500);}',
     '@media (min-width:641px){.cd-rows{width:100%;border-collapse:collapse;}.cd-rows th{padding:0 12px 10px;text-align:start;font-size:13px;font-weight:500;color:var(--n-500);white-space:nowrap;}.cd-rows td{padding:12px;border-top:1px solid var(--n-100);font-size:14px;vertical-align:middle;}.cd-rows :is(th,td):first-child{padding-inline-start:0;}.cd-rows :is(th,td):last-child{padding-inline-end:0;}.cd-rows tbody tr{cursor:pointer;}.cd-rows tbody tr:hover td{background:color-mix(in srgb,var(--atlas) 5%,transparent);}}',
-    '.cd-rows td.k{white-space:nowrap;}.cd-rows td:empty{display:none;}@media (min-width:641px){.cd-rows td:empty{display:table-cell;}.cd-rows td:empty::before{content:\'\\00b7\';color:var(--n-400);}}.cd-rows tr.cd-picked td{background:color-mix(in srgb,var(--atlas) 9%,transparent);}',
+    '.cd-rows td.k{white-space:nowrap;}@media (max-width:640px){.cd-rows td:not(:first-child) .cd-sub{display:inline;margin:0;}.cd-rows td:not(:first-child) .cd-sub::before{content:\' · \';}}.cd-rows td:empty{display:none;}@media (min-width:641px){.cd-rows td:empty{display:table-cell;}.cd-rows td:empty::before{content:\'\\00b7\';color:var(--n-400);}}.cd-rows tr.cd-picked td{background:color-mix(in srgb,var(--atlas) 9%,transparent);}',
     '.cd-exp{display:inline-flex;align-items:center;gap:7px;height:42px;box-sizing:border-box;padding:0 16px;border:1px solid var(--n-200);border-radius:999px;background:var(--surface);color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap;}.cd-exp svg{width:18px;height:18px;flex:none;}.cd-exp.cd-new{background:var(--atlas);color:#fff;border-color:var(--atlas);}',
     '.cd-drow{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-top:1px solid var(--n-200);font-size:13.5px;}',
     '.cd-drow a{color:var(--atlas);text-decoration:none;font-weight:600;}',
@@ -298,7 +298,7 @@
         var identity = [h.documentType, h.documentNumber].filter(Boolean).join(' · ');
         return trOpen(c) +
           whoCell(c, [h.preferredLanguage, (c.visits || 0) + ' ' + H.stays.toLowerCase()].filter(Boolean).join(' · ')) +
-          td(T.th.phone, '', esc(c.phone || '')) +
+          td(T.th.phone, '', c.phone ? '<span class="kpg-ltr">' + esc(c.phone) + '</span>' : '') +
           td(H.nationality, '', (h.nationality || identity) ? esc(h.nationality || '') + (identity ? '<span class="cd-sub">' + esc(identity) + '</span>' : '') : '') +
           td(H.room, '', esc(h.roomPreferences || '') + (h.allergies ? '<span class="cd-sub">' + esc(H.allergies) + ' : ' + esc(h.allergies) + '</span>' : '')) +
           td(T.th.spend, 'k', fmt(c.spend) + ' ' + T.currency) +
@@ -306,7 +306,7 @@
       }
       return trOpen(c) +
         whoCell(c, c.city) +
-        td(T.th.contact, '', esc(c.phone || T.none) + (c.email ? '<span class="cd-sub">' + esc(c.email) + '</span>' : '')) +
+        td(T.th.contact, '', '<span class="kpg-ltr">' + esc(c.phone || T.none) + '</span>' + (c.email ? '<span class="cd-sub"><span class="kpg-ltr">' + esc(c.email) + '</span></span>' : '')) +
         td(T.th.visits, '', String(c.visits || 0) + '<span class="cd-sub">' + esc(T.th.points) + ' ' + fmt(c.points) + '</span>') +
         td(T.th.spend, 'k', fmt(c.spend) + ' ' + T.currency) +
         td(T.th.seg, '', '<span class="cd-tag kpg-badge ' + (TAG[c.seg] || 'neutral') + '">' + SEG_LBL(T, c.seg) + '</span>' + moneyTags(c)) +
@@ -373,7 +373,7 @@
     var headActions =
       headBtn('cd-exp', '', 'download', T.export, T.export, ' data-activation=money') +
       headBtn('cd-loyalty', 'loyalty', 'redeem', T.loyalty, T.program) +
-      (data.real && window.KiwiClients && KiwiClients.bookId ? headBtn('cd-same', '', 'merge', T.same, T.same) : '') +
+      (data.real && window.KiwiClients && KiwiClients.bookId && Kiwi.pageMore ? Kiwi.pageMore(headBtn('cd-same', '', 'merge', T.same, T.same)) : data.real && window.KiwiClients && KiwiClients.bookId ? headBtn('cd-same', '', 'merge', T.same, T.same) : '') +
       '<button type="button" class="kb atlas" id="cd-new">' + ico('personAdd') + '<span>' + esc(T.newShort) + '</span></button>';
 
     // Render IN-FLOW like every other sidebar destination (Terminaux, Équipe…) —

@@ -736,7 +736,7 @@ handlers['nav-terminaux'] = () => {
         const statusTxt = t.state === 'on' ? `${T.onlineStatus} · ${netName(t.net)}` : off ? `${T.offlineStatus} · 09:18` : T.disabledStatus;
         const life = lifeChip[t.life] === 'ok' ? 'good' : lifeChip[t.life] === 'pend' ? 'warn' : 'neutral';
         return `<tr>
-          <td data-l="${esc(X.term)}"><span class="tm-id"><img src="${t.img}" alt="" loading="lazy"><span><b>${esc(t.model)} · ${esc(locName(t.loc))}</b><small>S/N ${esc(t.id)} · firmware ${esc(t.fw)}</small></span></span></td>
+          <td data-l="${esc(X.term)}"><span class="tm-id"><img src="${t.img}" alt="" loading="lazy"><span><b>${esc(t.model)} · ${esc(locName(t.loc))}</b><small class="kpg-ltr">S/N ${esc(t.id)} · firmware ${esc(t.fw)}</small></span></span></td>
           <td data-l="${esc(X.state)}"><span class="kpg-badge ${tone}">${statusTxt}</span>${t.fwUpdate ? ` <span class="kpg-badge warn">${T.updateAvailable}</span>` : ''}<small class="tm-sub">${esc(X.batt)} ${termPct(t.batt, 0)} · ${t.txDay} ${T.txToday}</small></td>
           <td data-l="${esc(X.contract)}"><span class="kpg-badge ${life}">${lifeText[t.life] || ''}</span></td>
           <td class="tm-act"><button type="button" class="kb sm" data-action="term-test" data-arg="${t.id}">${T.testTx}</button><button type="button" class="kb sm" data-action="term-manage" data-arg="${t.id}">${T.manage}</button></td>
