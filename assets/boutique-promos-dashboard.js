@@ -324,7 +324,7 @@
     var listHtml = shown.length
       ? '<table class="kpg-rows bpd-table"><thead><tr>' + H(tr("promos.copy77")) + H(tr("promos.copy76")) + H(tr("promos.copy78")) + H(tr("promos.copy79")) + H(tr("promos.copy80")) + '<th></th></tr></thead><tbody>' + shown.map(function (p) { return row(ctx, p, now); }).join('') + '</tbody></table>'
       : '<div class="kx-empty"><span class="ico"><i data-bpd-icon="inbox"></i></span><h3>' + tr("promos.copy81") + '</h3><p>' + tr("promos.copy82") + '</p></div>';
-    K.appPage('promos', { title: tr("promos.copy84"), subtitle: sub,
+    K.appPage('promos', { title: tr("promos.copy84"), subtitle: (function () { var v = {}; try { v = (window.KiwiVenue && window.KiwiVenue.getCurrentVenueData && window.KiwiVenue.getCurrentVenueData()) || {}; } catch (e) {} var shop = v.fullDisplay || v.name || ''; return shop ? shop + ' · ' + sub : sub; })(),
       actions: '<button data-activation=write class="kb atlas" data-action="bpd-new"><i data-bpd-icon="plus"></i>' + tr("promos.copy90") + '</button>', body:
       (all.length
         ? '<div class="kx-kpi-strip cols-3" data-zone="figures"><div class="kx-kpi' + (groups.active.length ? ' good' : '') + '"><div class="l">' + lActive + '</div><div class="v">' + groups.active.length + '</div></div>' +

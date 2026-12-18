@@ -91,3 +91,4 @@
 .bpd-points{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 .kpg .bpd-points .bpd-point{display:flex;gap:12px;align-items:flex-start;padding:0;border:0}
 .bpd-point b{display:block;font-size:14px;font-weight:500}.bpd-point small{font-size:13px;color:var(--n-500)}
+.kpg .bpd-point .bpd-material-icon{width:20px;height:20px;margin-top:2px}
