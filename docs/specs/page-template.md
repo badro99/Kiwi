@@ -44,6 +44,10 @@ stylesheets that load last, after every skin) and the end of `assets/ux.js`.
 Each block says which zone it is with `data-zone`: `tabs`, `toolbar`, `notice`,
 `figures`, `content`, `foot` (`head` is automatic). `content` is compulsory.
 
+Between two zones: 16 px, always (the checker measures it). A notice is
+`div.kpg-notice` (icon, `div` with `b` and `p`, one `.kb.sm` at most), `.warn`
+for a deadline or something to repair; never a coloured band.
+
 ## Fixed order, top to bottom
 
 1. **Header** (automatic): title, one context line under it made of facts

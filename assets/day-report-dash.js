@@ -742,8 +742,8 @@
     if (r && r.historical) {
       var notice = historyNotice();
       var historicalPage = window.Kiwi.appPage(NAV, { title: T(L.title), subtitle: dayLabel(current), actions: acts,
-        body: nav + strip + '<div class="kx-empty" data-zone="content" role="status"><div class="ico">' + ico('history') + '</div><h3>' + esc(notice) + '</h3>' +
-          (r.partial ? '' : '<p>' + esc(T(L.net)) + ': ' + money(r.net) + ' · ' + esc(T(L.gross)) + ': ' + money(r.gross) + '</p>') + '</div>' });
+        body: nav + '<div data-zone="content">' + strip + '<div class="kx-empty" role="status"><div class="ico">' + ico('history') + '</div><h3>' + esc(notice) + '</h3>' +
+          (r.partial ? '' : '<p>' + esc(T(L.net)) + ': ' + money(r.net) + ' · ' + esc(T(L.gross)) + ': ' + money(r.gross) + '</p>') + '</div></div>' });
       bind(historicalPage, r);
       kitPublish({ day: current, dayLabel: dayLabel(current), empty: notice,
         emptyHint: r.partial ? '' : T(L.net) + ': ' + money(r.net) + ' · ' + T(L.gross) + ': ' + money(r.gross) });
@@ -765,10 +765,10 @@
         title: T(L.title),
         subtitle: (st.name || '') + (st.name ? ' · ' : '') + dayLabel(current),
         actions: acts,
-        body: nav + strip + '<div class="kx-empty" data-zone="content"><div class="ico">' + ico('receipt_long') + '</div>'
+        body: nav + '<div data-zone="content">' + strip + '<div class="kx-empty"><div class="ico">' + ico('receipt_long') + '</div>'
           + '<h3>' + esc(T(L.empty)) + '</h3>'
           + '<p>' + esc(T(L.emptyHint)) + '</p>'
-          + cta + '</div>',
+          + cta + '</div></div>',
       });
       bind(pageE, r);
       kitPublish({

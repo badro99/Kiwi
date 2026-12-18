@@ -72,6 +72,20 @@
  * wrapping line, always in that order (docs/specs/page-template.md). */
 .kpg [data-zone="toolbar"], .kpg .kpg-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
 
+/* Tabs keep the same 16 px as every zone, on the track itself or on its wrapper. */
+.kpg [data-zone="tabs"] { margin-bottom: 16px; }
+.kpg .kpg-tabs[data-zone="tabs"] { display: flex; width: fit-content; max-width: 100%; }
+
+/* One notice, one look: div.kpg-notice > (icon) + div (b + p) + (one .kb.sm).
+ * .warn for a deadline or something to repair. Never a coloured band. */
+.kpg .kpg-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 16px; padding: 14px 20px; border: 1px solid var(--n-200); border-radius: 18px; background: var(--surface); font-size: 14px; }
+.kpg .kpg-notice > svg { width: 20px; height: 20px; flex: none; fill: var(--n-500); }
+.kpg .kpg-notice > div { flex: 1 1 220px; min-width: 0; }
+.kpg .kpg-notice b { font-weight: 600; }
+.kpg .kpg-notice p { margin: 2px 0 0; font-size: 13px; color: var(--n-500); }
+.kpg .kpg-notice.warn { border-color: color-mix(in srgb, var(--warning) 45%, var(--n-200)); background: color-mix(in srgb, var(--warning) 7%, var(--surface)); }
+.kpg .kpg-notice.warn > svg { fill: var(--warning); }
+
 /* A lens track styled as a filter/date row or a section-tab row. */
 .kpg [data-kpg-lens] { display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; border: 1px solid var(--n-200); background: transparent; }
 .kpg [data-kpg-lens] > [data-kpg-item] { height: 34px; padding-inline: 14px; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--n-600); border: 0; background: transparent; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
@@ -108,7 +122,7 @@
 
 /* Content card: flat, hairline border, one radius everywhere. */
 .kpg .kpg-card { border: 1px solid var(--n-200); border-radius: 18px; background: var(--surface); padding: 20px; box-shadow: none; }
-.kpg .kpg-card + .kpg-card { margin-top: 16px; }
+.kpg .kpg-card + :is(.kpg-card, .kx-empty), .kpg .kx-empty + .kpg-card { margin-top: 16px; }
 .kpg .kpg-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .kpg .kpg-card-head h2, .kpg .kpg-card-head h3 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
 .kpg .kpg-card-head > span:not([class]) { font-size: 13px; color: var(--n-500); }
