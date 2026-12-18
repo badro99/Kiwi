@@ -91,10 +91,9 @@ export function createPayrollView({ AVATAR_COLORS, IC, Kiwi, buildPeriod, correc
     const partial = ({ fr: 'Total partiel, taux manquant : ', en: 'Partial total, missing rate: ', ar: 'مجموع جزئي، أجر الساعة غير محدد: ' })[trLang()] || 'Total partiel, taux manquant : ';
     const ic = (name) => `<i data-icon="${name}" aria-hidden="true"></i>`;
     /* Saisie rapide, import, export et validation : sur Paie & planning ils sont dans l'en-tête (payrollHead,
-       la validation y est l'unique bouton plein) ; sur Équipe, dont l'en-tête a déjà son bouton plein, ils sont au-dessus de la grille. */
+       la validation y est l'unique bouton plein) ; sur Équipe, dont l'en-tête a déjà son bouton plein et son export, les trois autres sont au-dessus de la grille. */
     const actions = options.head ? '' : `<div class="kpg-toolbar">
           <button class="kb sm" type="button" data-action="kt-quick-entry">${ic('add')}<span>${esc(T.hQuickEntry)}</span></button>
-          <button data-activation=money class="kb sm" type="button" data-action="kt-export-csv">${ic('download')}<span>${esc(T.hExport)}</span></button>
           <button data-activation=write class="kb sm" type="button" data-action="kt-import-csv">${ic('upload')}<span>${esc(T.hImport)}</span></button>
           <button data-activation=write class="kb sm" type="button" data-action="${locked ? 'kt-unlock-period' : 'kt-validate-period'}">
             ${locked ? ic('lock_open') : ic('check')}<span>${esc(locked ? T.hUnlock : T.hValidate)}</span>

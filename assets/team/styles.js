@@ -201,6 +201,8 @@
     .kt-h-table .kt-h-total span, .kt-h-table .kt-h-pay span { color: var(--n-500); font-size: 12px; margin-inline-start: 3px; font-weight: 400; }
     .kt-h-table tfoot td { padding: 12px; background: transparent; border-top: 1px solid var(--n-200); font-size: 14px; }
     .kt-h-table .kt-h-foot-label { font-size: 12px; font-weight: 500; color: var(--n-500); padding-inline-start: 16px; }
+    .kt-h-table tfoot td.kt-h-foot-tot { text-align: end; padding-inline-end: 14px; }
+    .kt-plan-table tfoot td.kt-h-foot-tot { padding-inline-end: 10px; }
     .kt-h-table .kt-h-foot-tot b { font-size: 14px; color: var(--ink); }
     .kt-h-table .kt-h-foot-tot span { color: var(--n-500); font-size: 12px; margin-inline-start: 3px; font-weight: 400; }
     /* Téléphone, heures : quatre colonnes égales, le jour au-dessus, l'heure dessous, au moins 44 px. */
