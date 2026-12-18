@@ -266,11 +266,11 @@
       '<button data-activation=write type="button" class="pce-summary" data-pce-toggle aria-expanded="' + (open ? 'true' : 'false') + '">' +
         '<span class="pce-item-photo">' + garmentPhoto(item) + '</span><span class="pce-summary-copy"><b>' + labelHTML(item) + '</b><small>' + labelHTML(category) + '</small></span>' +
         '<span class="pce-summary-price"><b>' + (min ? 'dès ' + esc(fmtMoney(min)) + ' MAD' : 'Sans prix') + '</b><small>' + itemServiceCount(item) + ' traitement' + (itemServiceCount(item) < 2 ? '' : 's') + '</small></span>' +
-        '<span class="pce-status ' + (sellable ? 'is-live' : '') + '">' + (!item.active ? 'Masqué' : sellable ? 'À la caisse' : 'Absent de la caisse') + '</span>' + mi('more','pce-chevron') + '</button>' +
+        '<span class="kpg-badge ' + (!item.active ? 'neutral' : sellable ? 'good' : 'warn') + '">' + (!item.active ? 'Masqué' : sellable ? 'À la caisse' : 'Absent de la caisse') + '</span>' + mi('more','pce-chevron') + '</button>' +
       (open ? '<div class="pce-item-body"><div class="pce-item-main"><label><span>Nom affiché</span><input class="pce-name" maxlength="100" value="' + esc(item.label) + '" data-pce-name></label>' +
       '<label><span>Catégorie</span><select data-pce-cat>' + categoryOptions + '</select></label>' +
       '<label class="pce-visible"><input type="checkbox" data-pce-active' + (item.active ? ' checked' : '') + '><span>Visible à la caisse</span></label></div>' + prices +
-      '<div class="pce-item-foot"><span>' + (item.variants ? item.variants.length + ' déclinaisons' : 'Prix vide = service indisponible') + '</span><button type="button" class="pxd-btn pce-close" data-pce-toggle>Fermer</button><button data-activation=write type="button" class="pxd-btn primary pce-save" data-pce-save>Enregistrer</button></div></div>' : '') + '</article>';
+      '<div class="pce-item-foot"><span>' + (item.variants ? item.variants.length + ' déclinaisons' : 'Prix vide = service indisponible') + '</span><button type="button" class="kb sm pce-close" data-pce-toggle>Fermer</button><button data-activation=write type="button" class="kb sm pce-save" data-pce-save>Enregistrer</button></div></div>' : '') + '</article>';
   }
   function renderEditor(host, opts) {
     if (!host) return;
@@ -279,6 +279,7 @@
     var editorDoc = Object.assign({}, doc, { services: doc.services.filter(function (s) { return !HIDDEN_SERVICE_IDS[s.id]; }) });
     var state = editorStates.get(host);
     if (!state) { state = { q:'', cat:'all', page:0, expanded:null, newOpen:false }; editorStates.set(host,state); }
+    state.opts = opts;
     var q = cleanText(state.q,100).toLocaleLowerCase('fr');
     var filtered = doc.items.filter(function (item) { return (state.cat === 'all' || item.cat === state.cat) && (!q || item.label.toLocaleLowerCase('fr').indexOf(q) >= 0); });
     var pageSize = 8;
@@ -288,16 +289,14 @@
     var visible = filtered.slice(first,first+pageSize);
     var countFor = function (cat) { return doc.items.filter(function (i) { return cat === 'all' || i.cat === cat; }).length; };
     host.innerHTML = '<div class="pce-editor' + (opts.compact ? ' is-compact' : '') + '">' +
-      '<div class="pce-toolbar"><div><h3>Catalogue du comptoir</h3><p>Les changements s’appliquent aux prochains dépôts sur toutes les caisses de cet établissement.</p></div><button data-activation=write type="button" class="pxd-btn primary" data-pce-new>+ Nouvel article</button></div>' +
-      '<div class="pce-navigator"><label class="pce-search">' + mi('search') + '<input type="search" value="' + esc(state.q) + '" placeholder="Rechercher un article…" aria-label="Rechercher un article" data-pce-search></label><div class="pce-filters" role="group" aria-label="Filtrer par catégorie"><button type="button" class="pce-filter' + (state.cat === 'all' ? ' on' : '') + '" data-pce-filter="all">Tous <b>' + countFor('all') + '</b></button>' + doc.categories.map(function(c){return '<button type="button" class="pce-filter' + (state.cat === c.id ? ' on' : '') + '" data-pce-filter="' + esc(c.id) + '">' + esc(c.label) + ' <b>' + countFor(c.id) + '</b></button>';}).join('') + '</div></div>' +
+      '<div class="kpg-card-head"><h2>Catalogue du comptoir</h2><span>Les changements s’appliquent aux prochains dépôts sur toutes les caisses de cet établissement.</span></div>' +
+      '<div class="kpg-toolbar pce-navigator"><label class="kpg-search">' + mi('search') + '<input type="search" value="' + esc(state.q) + '" placeholder="Rechercher un article…" aria-label="Rechercher un article" data-pce-search></label><div class="pce-filters" data-kpg-lens role="group" aria-label="Filtrer par catégorie"><button type="button" data-kpg-item class="pce-filter' + (state.cat === 'all' ? ' on' : '') + '" aria-pressed="' + (state.cat === 'all') + '" data-pce-filter="all">Tous ' + countFor('all') + '</button>' + doc.categories.map(function(c){return '<button type="button" data-kpg-item class="pce-filter' + (state.cat === c.id ? ' on' : '') + '" aria-pressed="' + (state.cat === c.id) + '" data-pce-filter="' + esc(c.id) + '">' + esc(c.label) + ' ' + countFor(c.id) + '</button>';}).join('') + '</div></div>' +
       '<div class="pce-new" data-pce-new-form' + (state.newOpen ? '' : ' hidden') + '><label><span>Nom</span><input maxlength="100" data-pce-new-name placeholder="Ex. Gilet"></label><label><span>Catégorie</span><select data-pce-new-cat>' + doc.categories.map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.label)+'</option>';}).join('') + '</select></label>' +
-      '<div class="pce-prices">' + editorDoc.services.map(function(s){return '<label class="pce-price"><span>'+esc(s.short)+'</span><span class="pce-money"><input type="number" min="0" max="100000" step="0.01" inputmode="decimal" data-pce-new-price="'+esc(s.id)+'" placeholder="·"><b>MAD</b></span></label>';}).join('') + '</div><div class="pce-new-actions"><span data-pce-note>Renseignez au moins un prix.</span><button type="button" class="pxd-btn" data-pce-cancel>Annuler</button><button data-activation=write type="button" class="pxd-btn primary" data-pce-create>Ajouter</button></div></div>' +
-      '<div class="pce-resultbar"><span>' + (filtered.length ? (first+1) + '–' + Math.min(first+pageSize,filtered.length) + ' sur ' + filtered.length : 'Aucun article') + '</span><div class="pce-pages"><button type="button" data-pce-prev aria-label="Page précédente"' + (state.page ? '' : ' disabled') + '>' + mi('left') + '</button><b>Page ' + (state.page+1) + ' / ' + pageCount + '</b><button type="button" data-pce-next aria-label="Page suivante"' + (state.page < pageCount-1 ? '' : ' disabled') + '>' + mi('right') + '</button></div></div>' +
+      '<div class="pce-prices">' + editorDoc.services.map(function(s){return '<label class="pce-price"><span>'+esc(s.short)+'</span><span class="pce-money"><input type="number" min="0" max="100000" step="0.01" inputmode="decimal" data-pce-new-price="'+esc(s.id)+'" placeholder="·"><b>MAD</b></span></label>';}).join('') + '</div><div class="pce-new-actions"><span data-pce-note>Renseignez au moins un prix.</span><button type="button" class="kb sm" data-pce-cancel>Annuler</button><button data-activation=write type="button" class="kb sm" data-pce-create>Ajouter</button></div></div>' +
+      '<div class="pce-resultbar"><span>' + (filtered.length ? (first+1) + '–' + Math.min(first+pageSize,filtered.length) + ' sur ' + filtered.length : 'Aucun article') + '</span><div class="pce-pages"><button type="button" class="kb kb-icon sm" data-pce-prev aria-label="Page précédente"' + (state.page ? '' : ' disabled') + '>' + mi('left') + '</button><b>Page ' + (state.page+1) + ' / ' + pageCount + '</b><button type="button" class="kb kb-icon sm" data-pce-next aria-label="Page suivante"' + (state.page < pageCount-1 ? '' : ' disabled') + '>' + mi('right') + '</button></div></div>' +
       '<div class="pce-list">' + (visible.length ? visible.map(function(item){return itemRow(item,editorDoc,state);}).join('') : '<div class="pce-empty">Aucun article ne correspond à cette recherche.</div>') + '</div></div>';
 
-    var newButton = host.querySelector('[data-pce-new]');
     var newForm = host.querySelector('[data-pce-new-form]');
-    newButton.onclick = function () { state.newOpen = !state.newOpen; renderEditor(host,opts); if(state.newOpen) host.querySelector('[data-pce-new-name]').focus(); };
     host.querySelector('[data-pce-cancel]').onclick = function () { state.newOpen = false; renderEditor(host,opts); };
     var searchInput=host.querySelector('[data-pce-search]');
     var updateSearch=function (e) {
@@ -347,9 +346,17 @@
     });
   }
 
+  /* « Nouvel article » vit dans l'en-tête de la page (gabarit) : il ouvre ou ferme le formulaire. */
+  function toggleNew(host) {
+    var state = editorStates.get(host);
+    if (!state) return;
+    state.newOpen = !state.newOpen;
+    renderEditor(host, state.opts);
+    if (state.newOpen) { var name = host.querySelector('[data-pce-new-name]'); if (name) name.focus(); }
+  }
   window.addEventListener('storage', function (e) { if (e.key === key()) emit(read()); });
   window.KiwiPressingCatalog = {
     read: read, bind: bind, subscribe: subscribe, updateItem: updateItem, addItem: addItem,
-    mountEditor: renderEditor, labelHTML: labelHTML, scope: scope, _merge: merge, _defaults: function () { return clone(DEFAULTS); }
+    mountEditor: renderEditor, toggleNew: toggleNew, labelHTML: labelHTML, scope: scope, _merge: merge, _defaults: function () { return clone(DEFAULTS); }
   };
 })();

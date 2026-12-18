@@ -68,14 +68,14 @@ const legacy = raw('3002', { notified: true });
 /* 1 · le tableau de bord : qui, quand (heure du magasin), canal, jamais l'ISO brut */
 for (const [lang, marked, channel] of [['fr', 'Marqué prévenu', 'Par WhatsApp'], ['en', 'Marked notified', 'By WhatsApp'], ['ar', 'تم الإبلاغ', 'عبر واتساب']]) {
   const body = pickupBody(lang, [notified, legacy]);
-  const row = (body.match(/<div class="pxd-rack-row">.*?3001.*?<\/span><\/div>/) || [''])[0];
+  const row = (body.match(/<tr data-pxd-order="3001">.*?<\/tr>/) || [''])[0];
   ok(body.length > 0 && row.includes(marked) && row.includes('Salma') && row.includes(channel), `${lang}: le rack du tableau de bord nomme l'auteur et le canal`);
   ok(/14:05/.test(row), `${lang}: l'heure est celle du magasin (14:05, pas 13:05Z)`);
   ok(!/2026-10-11T13:05/.test(body) && !/T13:05:00/.test(body), `${lang}: aucun instant ISO brut dans la page`);
 }
 {
   const body = pickupBody('fr', [legacy]);
-  const row = (body.match(/<div class="pxd-rack-row">.*?3002.*?<\/span><\/div>/) || [''])[0];
+  const row = (body.match(/<tr data-pxd-order="3002">.*?<\/tr>/) || [''])[0];
   ok(/Marqué prévenu/.test(row) && !/undefined|null/.test(row), 'un ancien drapeau sans auteur dit seulement « marqué prévenu »');
 }
 

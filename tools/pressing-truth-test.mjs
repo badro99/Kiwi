@@ -180,7 +180,7 @@ const load = (w, orders) => w.sb.KiwiPressingOps.replace(orders, { customer: (o)
   const page = w.pages.find((p) => p.nav === 'pressing-orders');
   ok(!!page, 'the Dépôts & commandes page renders');
   const body = page ? page.body : '';
-  ok(!/pxd-card-ic|pxd-link-btn/.test(body) && /pxd-card-title/.test(body) && /pxd-card-mark/.test(body), 'card headers use the classes the stylesheet defines (no giant unsized icon)');
+  ok(!/pxd-card-ic|pxd-link-btn/.test(body) && /kpg-card-head/.test(body) && /<h2>/.test(body), 'card headers use the page template head (no giant unsized icon)');
   const activeSection = body.split('Commandes remises')[0];
   ok(/data-pxd-order="2001"/.test(activeSection) && !/data-pxd-order="2002"/.test(activeSection), 'a cancelled order is not listed as active');
   ok(/data-pxd-cancel="2001"/.test(body) && !/data-pxd-cancel="2002"/.test(body), 'a cancelled order has no Annuler button');
@@ -213,7 +213,7 @@ const load = (w, orders) => w.sb.KiwiPressingOps.replace(orders, { customer: (o)
   D.showPage('pressing-delivery');
   const del = w.pages.find((p) => p.nav === 'pressing-delivery');
   /* 2 Dec 2026: the rounds exist now (assets/pressing-rounds.js, pressing-rounds-test.mjs), so the page says what it does. */
-  ok(/groupés en tournées et envoyés au livreur/.test(del.subtitle) && /data-prd-host/.test(del.body) && !/Pas encore de tournées/.test(del.subtitle + del.body), 'delivery now offers the rounds it really has');
+  ok(/data-prd-host/.test(del.body) && !/Pas encore de tournées/.test(del.subtitle + del.body), 'delivery now offers the rounds it really has');
   D.showPage('pressing-services');
   ok(!/suppléments et délais/.test(w.pages.find((p) => p.nav === 'pressing-services').subtitle), 'services does not promise supplements and turnaround times');
   D.showPage('pressing-workshop');
@@ -343,7 +343,7 @@ console.log(`pressing truth: ${pass} checks`);
   load(w, many);
   const D = w.sb.KiwiPressingDashboard;
   D.showPage('pressing-orders');
-  const count = (html) => (html.match(/class="pxd-order" data-pxd-order="70\d\d"/g) || []).length;
+  const count = (html) => (html.match(/<tr data-pxd-order="70\d\d"/g) || []).length;
   let html = w.pages[w.pages.length - 1].body;
   ok(count(html) === 20 && /data-pxd-more-cancelled/.test(html), 'the first twenty cancellations show, with a way to see the rest');
   const click = w.listeners.find((l) => l.type === 'click');

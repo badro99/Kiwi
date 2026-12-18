@@ -38,3 +38,23 @@ html[data-theme="dark"] .kh-diag {
 .kh-ticket b{font:600 12px var(--mono);letter-spacing:.04em;color:var(--ink)}.kh-ticket span{color:var(--kh-muted)}.kh-ticket small{color:var(--n-500);font-size:11.5px}
 html[data-theme="dark"] .kh-ticket{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.08)}
 @media(max-width:760px){.kh-ticket{grid-template-columns:1fr auto}.kh-ticket span{grid-column:1/-1;order:3}}
+/* Page du centre d'aide sur le gabarit de page : cartes, recherche et onglets viennent du gabarit. */
+.kh{max-width:none}
+.kh>[data-zone="content"]{display:grid;gap:16px}
+.kh .kh-results{gap:10px;margin-top:0}
+.kh .kh-article{border-radius:12px;box-shadow:none;padding:14px 16px;display:grid;gap:6px}
+.kh .kh-article:hover{box-shadow:none}
+.kh .kh-article small{font:500 12px/1.3 var(--sans);letter-spacing:0;text-transform:none;margin:0}
+.kh .kh-article b{font-size:14px;font-weight:500;line-height:1.4}
+.kh .kx-empty{margin:0}
+.kh-reader .kh-prose{font-size:14px;line-height:1.7;max-width:70ch}.kh-reader .kh-prose strong{font-weight:600}
+.kh-reader .kh-feedback{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:24px;padding-top:16px;border-top:1px solid var(--kh-line);font-size:14px}
+.kh-reader .kh-foot{margin-top:16px}
+@media (min-width:641px){
+.kh .kpg-rows{width:100%;border-collapse:collapse}
+.kh .kpg-rows th{padding:0 12px 10px;text-align:start;font-size:13px;font-weight:500;color:var(--n-500);white-space:nowrap}
+.kh .kpg-rows td{padding:12px;border-top:1px solid var(--n-100);font-size:14px;vertical-align:middle}
+.kh .kpg-rows :is(th,td):first-child{padding-inline-start:0;font-weight:500}.kh .kpg-rows :is(th,td):last-child{padding-inline-end:0}
+}
+
+.kh-reader .kh-feedback>span{flex:1 0 100%}.kh-reader .kh-feedback>.kb{flex:0 0 auto}
