@@ -2638,6 +2638,16 @@ section('Accessibility, axe-core (tools/a11y-browser-test.mjs)');
   }
 }
 
+section('A booking keeps the phone typed on it (tools/reservation-phone-save-browser-test.mjs)');
+{
+  const { spawnSync } = require('child_process');
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'reservation-phone-save-browser-test.mjs')], { encoding: 'utf8', timeout: 180000 });
+  const out = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0 && out.includes('○ skip')) warn('reservation phone save skipped, browser assertions not executed');
+  else if (r.status === 0) ok(out.trim().split('\n').pop().replace(/^✓ /, ''));
+  else fail(`reservation-phone-save-browser-test.mjs exited ${r.status}: ${out.trim()}`);
+}
+
 section('One page template, every subpage, every trade (tools/page-template-browser-test.mjs)');
 {
   const { spawnSync } = require('child_process');
