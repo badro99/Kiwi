@@ -10,7 +10,7 @@
        par écran (voir weekChunks). Un tableau qui glisse sous la souris n'a
        jamais l'air fini, et une colonne de paie à moitié coupée encore moins. */
     .kt-plan-hint { margin: 0 0 12px; font-size: 13px; color: var(--n-500); }
-    .kt-plan-wrap { border: 1px solid var(--n-200); border-radius: 12px; overflow: hidden; background: var(--surface); }
+    .kt-weekgrid { border: 1px solid var(--n-200); border-radius: 12px; overflow: hidden; background: var(--surface); box-shadow: none; }
     .kt-plan-table { table-layout: fixed; width: 100%; }
     .kt-plan-table .kt-plan-col-mem { width: 21%; }
     .kt-plan-table .kt-plan-col-tot { width: 10%; }
@@ -128,24 +128,41 @@
     .kt-table-wrap [data-kpg-lens] { max-width: 100%; overflow-x: auto; }
     .kpg-card .kpg-toolbar { flex-wrap: wrap; }
     .kpg-card .kpg-toolbar [data-kpg-lens] { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+    /* Téléphone : ligne 1 avatar, nom, statut · ligne 2 poste, service, contrat · puis langues, et les trois boutons au bout. */
     @media (max-width: 640px) {
-      .kt-c-act { flex: 0 0 100%; }
-      .kt-c-act .kt-actions { justify-content: flex-start; }
-      .kt-member { flex: 1 1 60%; }
+      .kt-table.kpg-rows tr { gap: 8px 10px; align-items: center; }
+      .kt-table.kpg-rows tr::after { display: none; }
+      .kpg-card > .kpg-toolbar > :is(.kb, .kt-plan-tools) { flex: 1 1 auto; }
+      .kt-plan-tools > summary { display: flex; justify-content: center; width: 100%; box-sizing: border-box; }
+      .kt-table.kpg-rows td.kt-c-fn, .kt-table.kpg-rows td.kt-c-dept, .kt-table.kpg-rows td.kt-c-contract { flex: none; }
+      .kt-table.kpg-rows td.kt-c-fn { order: 2; }
+      .kt-table.kpg-rows td.kt-c-dept { order: 3; }
+      .kt-table.kpg-rows td.kt-c-contract { order: 4; }
+      .kt-table.kpg-rows td.kt-c-lang { order: 5; flex: 0 1 auto; }
+      .kt-table.kpg-rows td.kt-c-act { order: 6; flex: none; margin-inline-start: auto; }
+      .kt-table.kpg-rows :is(td.kt-c-dept, td.kt-c-contract, td.kt-c-lang)::before { content: none; }
+      .kt-table.kpg-rows td:first-child { flex: 1 1 100%; }
+      .kt-member { flex-wrap: nowrap; }
+      .kt-member > div { flex: 1 1 0; }
+      .kt-member-name { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+      .kt-member-live { flex: none; }
+      .kt-c-act .kt-actions { justify-content: flex-end; }
     }
     .kt-actions { display: flex; gap: 4px; justify-content: flex-end; position: relative; z-index: 1; }
     .kt-chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .kt-cell-empty { color: var(--n-400); }
     .kt-cell-strong { font-weight: 600; color: var(--ink); }
-    .kt-notice { display: flex; align-items: center; gap: 12px; justify-content: space-between; padding: 12px 16px; border-radius: 12px; background: var(--paper-soft); font-size: 14px; }
-    .kt-notice p { margin: 0; flex: 1; }
-    .kt-notice b { display: block; font-weight: 600; }
     .kt-plan-status { margin: 0 0 12px; font-size: 14px; color: var(--n-600); }
     .kt-plan-status b { font-weight: 600; color: var(--ink); }
     .kt-plan-issues { display: grid; gap: 6px; margin: 0 0 12px; }
     .kt-plan-issue { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+    .kt-plan-issue [data-icon], .kt-plan-issue svg { width: 20px; height: 20px; flex: none; display: inline-grid; fill: currentColor; }
+    .kt-plan-issue.is-blocker { color: var(--danger); }
+    .kt-plan-issue.is-blocker > span { color: var(--ink); }
     .kt-plan-tools { position: relative; }
-    @media (max-width: 640px) { .kt-plan-tools { flex: 1 1 100%; } .dash-equipe .kx-kpi .v { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; } }
+    .kt-plan-tools[open] { flex: 1 1 100%; }
+    .kt-plan-tools:not([open]) > .kt-plan-tools-panel { display: none; }
+    @media (max-width: 640px) { .dash-equipe .kx-kpi .v { font-size: 20px; } .dash-equipe .kx-kpi .v .u { font-size: 12px; margin-inline-start: 4px; } }
     .kt-plan-tools > summary { list-style: none; cursor: pointer; }
     .kt-plan-tools > summary::-webkit-details-marker { display: none; }
     .kt-plan-tools-panel { display: grid; gap: 12px; margin-top: 12px; padding: 16px; border: 1px solid var(--n-200); border-radius: 12px; background: var(--surface); }
@@ -186,9 +203,21 @@
     .kt-h-table .kt-h-foot-label { font-size: 12px; font-weight: 500; color: var(--n-500); padding-inline-start: 16px; }
     .kt-h-table .kt-h-foot-tot b { font-size: 14px; color: var(--ink); }
     .kt-h-table .kt-h-foot-tot span { color: var(--n-500); font-size: 12px; margin-inline-start: 3px; font-weight: 400; }
+    /* Téléphone, heures : quatre colonnes égales, le jour au-dessus, l'heure dessous, au moins 44 px. */
+    @media (max-width: 640px) {
+      .kt-h-table.kpg-rows tbody tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+      .kt-h-table.kpg-rows tbody tr::after { display: none; }
+      .kt-h-table.kpg-rows td.kt-h-member { grid-column: 1 / 4; order: 1; min-width: 0; align-self: center; }
+      .kt-h-table.kpg-rows td.kt-h-total { grid-column: 4; order: 2; justify-self: end; align-self: center; min-width: 0; padding: 0; }
+      .kt-h-table.kpg-rows td.kt-day-cell { order: 3; display: flex; flex-direction: column; gap: 4px; align-items: stretch; justify-content: flex-start; padding: 6px; border-radius: 10px; min-height: 44px; text-align: center; }
+      .kt-h-table.kpg-rows td.kt-day-cell::before { font-size: 12px; line-height: 1.2; color: var(--n-500); text-align: center; }
+      .kt-h-table.kpg-rows td.kt-day-cell input { width: 100%; min-height: 44px; box-sizing: border-box; text-align: center; }
+      .kt-h-table.kpg-rows td.kt-day-cell.today { background: color-mix(in srgb, var(--atlas) 12%, var(--surface)); }
+      .kt-h-table.kpg-rows td.kt-h-pay { grid-column: 1 / -1; order: 5; justify-content: flex-start; text-align: start; padding: 0; min-width: 0; }
+    }
 
     /* Fusion-mode overrides for the bits we added */
-    body.fusion-mode .kt-plan-wrap,
+    body.fusion-mode .kt-weekgrid,
     body.fusion-mode .kt-sh,
     body.fusion-mode .kt-shpop,
     body.fusion-mode .kt-shpop-times input,
@@ -213,7 +242,7 @@
     .kt-pd { display: none; }
     @media (max-width: 900px) {
       .kt-pd { display: block; }
-      .kt-plan-wrap { display: none; }
+      .kt-weekgrid { display: none; }
       .kt-pd-days {
         display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px;
         /* La rangée déborde un peu sur la marge de la carte : à 390 px, sept

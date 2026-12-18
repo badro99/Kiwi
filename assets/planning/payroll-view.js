@@ -259,7 +259,7 @@ export function createPayrollView({ AVATAR_COLORS, IC, Kiwi, buildPeriod, correc
       const pt = payTiles(t(), payrollFigures(members, vt, period), period, members.length, members);
       const vals = root.querySelectorAll('.kx-kpi-strip .kx-kpi .v');
       const subs = root.querySelectorAll('.kx-kpi-strip .kx-kpi .d');
-      pt.forEach((x, i) => { if (vals[i]) vals[i].textContent = x.v; if (subs[i]) subs[i].textContent = x.sub; });
+      pt.forEach((x, i) => { if (vals[i]) vals[i].innerHTML = unitHtml(x.v); if (subs[i]) subs[i].textContent = x.sub; });
     }
   }
 
@@ -290,6 +290,9 @@ export function createPayrollView({ AVATAR_COLORS, IC, Kiwi, buildPeriod, correc
     for (const [id, c] of Object.entries(entry.byId)) if (ids.has(String(id)) && Number.isSafeInteger(c) && c > 0) cents += c;
     return { state: 'ok', cents };
   }
+
+  /* « 10 836,39 MAD » : le nombre, puis l'unité en petit, comme sur toutes les pages. */
+  const unitHtml = (v) => /\sMAD$/.test(v) ? esc(v.replace(/\sMAD$/, '')) + '<span class="u">MAD</span>' : esc(v);
 
   function payTiles(T, f, period, count, members) {
     const whole = f.share >= 0.999;
@@ -353,7 +356,7 @@ export function createPayrollView({ AVATAR_COLORS, IC, Kiwi, buildPeriod, correc
     const f = payrollFigures(members, venueType, period);
     const tile = (label, value, sub) => `<div class="kx-kpi"><div class="l">${esc(label)}</div><div class="v">${value}</div><div class="d">${esc(sub)}</div></div>`;
     const pt = payTiles(T, f, period, members.length, members);
-    const figures = `<div class="kx-kpi-strip" data-zone="figures">${[T.payStatDue, T.payStatHours, T.payStatVar, T.payStatBase].map((l, i) => tile(l, pt[i].v, pt[i].sub)).join('')}</div>`;
+    const figures = `<div class="kx-kpi-strip" data-zone="figures">${[T.payStatDue, T.payStatHours, T.payStatVar, T.payStatBase].map((l, i) => tile(l, unitHtml(pt[i].v), pt[i].sub)).join('')}</div>`;
     const tab = (kind, label) => `<button data-kpg-item class="${payTab === kind ? 'on' : ''}" type="button" aria-pressed="${payTab === kind}" data-action="kt-paytab" data-arg="${kind}">${esc(label)}</button>`;
     return `
       <div class="kpg-tabs" data-kpg-lens data-zone="tabs">${tab('planning', T.tabPlanning)}${tab('hours', T.tabRealised)}</div>

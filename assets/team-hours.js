@@ -727,7 +727,7 @@ import { createShiftEditor } from './planning/shift-editor.js?v=5';
     const stateTone = lifecycle.state === 'published' ? 'good' : lifecycle.state === 'changed' ? 'warn' : 'neutral';
     const specials = specialDays.length ? `<br>${specialDays.slice(0,3).map((meta)=>`${esc(fromISO(meta.day).toLocaleDateString(dateLocale(),{weekday:'short',day:'numeric',month:'short'}))} · ${esc(meta.exception?.label||meta.holiday?.label||calendarCopy.holiday)}${meta.holiday&&!meta.exception?' · '+esc(calendarCopy.review):''}`).join('<br>')}` : '';
     /* Calendrier de l'établissement : tant qu'aucun jour d'ouverture n'est renseigné, c'est l'avis de la page ; ensuite, un outil comme les autres. */
-    const calendarNotice = hoursConfigured ? '' : `<div class="kt-notice" data-zone="notice"><p><b>${esc(calendarCopy.title)}</b> ${esc(calendarCopy.missing)}</p><button class="kb sm" type="button" data-action="kt-plan-hours">${esc(calendarCopy.edit)}</button></div>`;
+    const calendarNotice = hoursConfigured ? '' : `<div class="kpg-notice" data-zone="notice"><i data-icon="calendar_month" aria-hidden="true"></i><div><b>${esc(calendarCopy.title)}</b><p>${esc(calendarCopy.missing)}</p></div><button class="kb sm" type="button" data-action="kt-plan-hours">${esc(calendarCopy.edit)}</button></div>`;
     const calendarTool = hoursConfigured ? `<section><div><strong>${esc(calendarCopy.title)}</strong><p>${esc(calendarCopy.ready)}${specials}</p></div><div class="kt-plan-action-group"><button class="kb sm" type="button" data-action="kt-plan-hours">${esc(calendarCopy.edit)}</button></div></section>` : '';
     const kpi = (label, value, sub, tone) => `<div class="kx-kpi${tone ? ' ' + tone : ''}"><div class="l">${esc(label)}</div><div class="v">${value}</div><div class="d">${esc(sub)}</div></div>`;
     const figures = `<div class="kx-kpi-strip" data-zone="figures">
@@ -736,7 +736,7 @@ import { createShiftEditor } from './planning/shift-editor.js?v=5';
       ${kpi(copy.opportunities, String(openOpportunities), copy.claims(opportunityClaims))}
       ${kpi(copy.warnings, String(issues.length-(emptyPlan?1:0)), emptyPlan?copy.emptyPlan:copy.blocked(conflictCount), conflictCount > 0 ? 'warn' : '')}
     </div>`;
-    const issueList = shownIssues.length || hiddenIssues ? `<div class="kt-plan-issues">${shownIssues.map((issue)=>`<div class="kt-plan-issue ${issue.severity==='blocker'?'is-blocker':'is-warning'}"><span class="kpg-badge ${issue.severity==='blocker'?'bad':'neutral'}">${issue.severity==='blocker'?'!':'i'}</span><span>${esc(issueLabel(issue))}</span></div>`).join('')}${hiddenIssues?`<div class="kt-plan-issue is-more"><span class="kpg-badge neutral">+</span><span>${esc(copy.more(hiddenIssues))}</span></div>`:''}</div>` : '';
+    const issueList = shownIssues.length || hiddenIssues ? `<div class="kt-plan-issues">${shownIssues.map((issue)=>`<div class="kt-plan-issue ${issue.severity==='blocker'?'is-blocker':'is-warning'}"><i data-icon="${issue.severity==='blocker'?'error':'info'}" aria-hidden="true"></i><span>${esc(issueLabel(issue))}</span></div>`).join('')}${hiddenIssues?`<div class="kt-plan-issue is-more"><i data-icon="info" aria-hidden="true"></i><span>${esc(copy.more(hiddenIssues))}</span></div>`:''}</div>` : '';
     const tools = `<details class="kt-plan-tools">
             <summary class="kb sm">${ic('tune')}<span>${esc(fairCopy.tools)}</span></summary>
             <div class="kt-plan-tools-panel">
@@ -770,7 +770,7 @@ import { createShiftEditor } from './planning/shift-editor.js?v=5';
         <p class="kt-plan-hint">${esc(T.plHint)}</p>
         ${issueList}
         ${planDaysHtml(T, members, shifts, view, locked, calendarMeta)}
-        <div class="kt-plan-wrap" data-kpg-exempt tabindex="0" role="region" aria-label="${esc(T.tabPlanning)}">
+        <div class="kt-weekgrid" data-kpg-exempt tabindex="0" role="region" aria-label="${esc(T.tabPlanning)}">
           <table class="kt-h-table kt-plan-table">
             ${cols}
             <thead>
