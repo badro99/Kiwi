@@ -357,10 +357,11 @@ ok('every landing page loads trades.js, the sheet script and its stylesheet', ()
 
 const pp = pagesProSource();
 const cw = read('assets/catalog-workspace.css');
-ok('#0169 inventory toolbar wraps on a phone, new product first', () => {
-  assert.match(pp, /class="p-toolbar bqx-toolbar"/);
-  assert.match(cw, /\.p-toolbar\.bqx-toolbar \{ display:flex!important;flex-wrap:wrap!important;/);
-  assert.match(cw, /\.bqx-toolbar>\.kb\.primary \{ flex-basis:100%!important;order:-1; \}/);
+ok('#0169 inventory: its tools wrap in the template row, new product is the header primary (page template, 2026-12)', () => {
+  assert.match(pp, /class="kpg-toolbar bqx-tools"/);
+  assert.match(read('assets/page-template.css'), /\.kpg \[data-zone="toolbar"\], \.kpg \.kpg-toolbar \{ display: flex; flex-wrap: wrap;/);
+  assert.match(pp, /const actions = bare \? [^;]*<button class="kb atlas" data-action="bqx-new">/s);
+  assert.ok(!/p-toolbar bqx-toolbar/.test(pp) && !/bqx-toolbar/.test(cw), 'the private toolbar and its phone overrides are gone');
 });
 ok('#0170 product sheet shows purchase cost, stock value and sold-out variants', () => {
   assert.match(pp, /function _bqxSummaryHtml\(p, data\)/);

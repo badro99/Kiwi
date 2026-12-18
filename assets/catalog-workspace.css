@@ -194,11 +194,6 @@ html body:not(#kno) .st-card-top { gap:2px!important; }
 }
 @media(max-width:700px){ html body:not(#kno) .st-md-stat .v { font-size:clamp(18px,5.4vw,22px)!important;overflow-wrap:anywhere; } }
 @media(max-width:700px){
- /* #0169 · Inventory toolbar wraps instead of pushing actions off-screen. */
- html body:not(#kno) .p-toolbar.bqx-toolbar { display:flex!important;flex-wrap:wrap!important;overflow:visible!important;gap:8px!important; }
- html body:not(#kno) .bqx-toolbar>.p-search { flex:1 1 100%!important;min-width:0!important;order:-2; }
- html body:not(#kno) .bqx-toolbar>.kb { flex:1 1 calc(50% - 4px)!important;min-width:0!important;min-height:44px;justify-content:center;white-space:nowrap; }
- html body:not(#kno) .bqx-toolbar>.kb.primary { flex-basis:100%!important;order:-1; }
  /* #0170 · Product sheet on a phone: the variant stepper in reach, the
     edit button first in the foot. Each variant is already a card. */
  html body:not(#kno) .kiwi-drawer .kx-stat-3 { grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important; }
@@ -215,15 +210,6 @@ html body:not(#kno) .st-card-top { gap:2px!important; }
  html body:not(#kno) .kiwi-drawer-foot [data-action="bqx-prod-edit"] { grid-column:1/-1;order:-1;justify-content:center; }
  html body:not(#kno) .kiwi-drawer-foot:has([data-action="bqx-prod-edit"]) .kb { justify-content:center;min-height:44px; }
 }
-@media(max-width:700px){
- /* #0169 · Inventory figures two by two so the toolbar is in reach. */
- html body:not(#kno) .kx-kpi-strip:has(+ .bqx-toolbar) { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
- html body:not(#kno) .kx-kpi-strip:has(+ .bqx-toolbar)>.kx-kpi { padding:14px!important;min-width:0; }
- html body:not(#kno) .kx-kpi-strip:has(+ .bqx-toolbar) .v { font-size:clamp(20px,6vw,26px)!important;overflow-wrap:anywhere; }
- html body:not(#kno) .kx-kpi-strip:has(+ .bqx-toolbar) .l { font-size:11px!important; }
- html body:not(#kno) .kx-kpi-strip:has(+ .bqx-toolbar) .d { font-size:11px!important; }
-}
-
 /* Mouvements de stock de la maison (tableau de bord, pages-pro-boutique.js) :
    la feuille vivait dans une chaîne JS injectée au premier rendu. */
 .mzs-table { width:100%; border-collapse:collapse; font-size:13px; }
