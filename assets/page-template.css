@@ -15,7 +15,7 @@
  * not given its own rule: that is how ten different button heights happened.
  * ─────────────────────────────────────────────────────────────────────────── */
 .kpg :is(.kb, .btn-slim, .st-btn, .kr-btn, .xp-btn, .sfc-btn, .ks-btn, .hx-btn, .px-btn, .cq-btn, .kdr-btn):not(.kb-icon):not(.kpg-btn-raw) {
-  height: 44px;
+  height: auto; /* large text (Dynamic Type) may wrap: grow, never cut */
   min-height: 44px;
   padding-block: 0;
   padding-inline: 16px;
@@ -36,7 +36,7 @@
 .kpg .kb[hidden] { display: none; }
 /* Inside a card, a list or a row: shorter, with a 44 px touch area around it. */
 .kpg :is(.kb, .btn-slim, .st-btn, .kr-btn, .xp-btn, .sfc-btn, .ks-btn, .hx-btn, .px-btn, .cq-btn, .kdr-btn).sm:not(.kb-icon):not(.kpg-btn-raw) {
-  height: 36px; min-height: 36px; padding-inline: 12px; font-size: 13px; border-radius: 10px; position: relative;
+  min-height: 36px; padding-inline: 12px; font-size: 13px; border-radius: 10px; position: relative;
 }
 .kpg :is(.sm, .kb-icon.sm)::after { content: ''; position: absolute; inset: -4px 0; }
 :where(.kpg) .kb-icon:not([hidden]) { display: inline-grid; }
@@ -74,6 +74,11 @@
 .kpg [data-kpg-lens] { display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; border: 1px solid var(--n-200); background: transparent; }
 .kpg [data-kpg-lens] > [data-kpg-item] { height: 34px; padding-inline: 14px; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--n-600); border: 0; background: transparent; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
 .kpg [data-kpg-lens] > [data-kpg-item]:is(.on, [aria-selected="true"], [aria-pressed="true"]) { color: var(--ink); }
+/* The shared day selector (assets/daterange/date-picker.js) is the same track. */
+.kpg .dr-day-control .dr-pills { display: inline-flex; gap: 2px; padding: 4px; max-width: 100%; box-sizing: border-box; border: 1px solid var(--n-200); border-radius: 999px; background: transparent; box-shadow: none; -webkit-mask: none; mask: none; }
+.kpg .dr-day-control .dr-pill { height: 34px; min-height: 34px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 500; white-space: nowrap; color: var(--n-600); background: transparent; box-shadow: none; }
+.kpg .dr-day-control .dr-pill[aria-pressed="true"] { color: var(--ink); font-weight: 500; }
+.kpg .dr-day-control .dr-pills .kw-lens { background: color-mix(in srgb, var(--atlas) 10%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--atlas) 24%, transparent); }
 .kpg [data-kpg-lens].kpg-tabs { border-radius: 14px; background: color-mix(in srgb, var(--ink) 4%, transparent); border: 0; }
 .kpg [data-kpg-lens].kpg-tabs > [data-kpg-item] { border-radius: 10px; }
 
@@ -105,6 +110,13 @@
 .kpg .kpg-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .kpg .kpg-card-head h2, .kpg .kpg-card-head h3 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
 .kpg .kpg-card-head > span:not([class]) { font-size: 13px; color: var(--n-500); }
+
+/* A card heading and its hint share a line only while both fit whole. */
+.kpg .kpg-card-head { flex-wrap: wrap; gap: 4px 12px; }
+.kpg .kpg-card-head > :is(h2, h3) { flex: 0 1 auto; max-width: 100%; }
+.kpg .kpg-card-head > span:not([class]) { flex: 0 1 auto; max-width: 100%; text-wrap: pretty; }
+/* A button is never narrower than its words. */
+.kpg .kb:not(.kb-icon) { flex-shrink: 0; min-width: max-content; }
 
 /* A table that folds by itself: table.kpg-rows, each td with data-l (its column
  * name) and .k on the one that matters (the amount). On a phone every row is
@@ -154,7 +166,7 @@
 .kpg .kx-empty { border-style: solid; background: var(--surface); }
 .kpg .kx-empty h3 { font-size: 16px; }
 .kpg .kx-empty p { font-size: 14px; max-width: 52ch; }
-.kpg .kx-empty > p + :is(div, button, a) { margin-top: 18px; }
+.kpg .kx-empty > :is(h3, p) + :is(div, button, a) { margin-top: 18px; }
 
 @media (max-width: 834px) {
   .kpg .genpage-head h1 { font-size: 32px; }
