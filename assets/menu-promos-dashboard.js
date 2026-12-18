@@ -155,27 +155,31 @@
     return P_ ? P_.badge(p) : String(p.value);
   }
 
+  /* The shared page parts (assets/catalog-workspace.js), handed over by the Menu page. */
+  let parts = null;
+  const UI = () => parts;
+  const TONE = { active: 'good', scheduled: 'neutral', waiting: 'warn', paused: 'warn', ended: 'neutral' };
   function card(p) {
     const st = P() ? P().status(p, Date.now()) : 'active';
-    const pill = st === 'active' ? 'mode' : (st === 'ended' ? 'req' : 'opt');
-    return `<div class="mi-group-card mp-card" data-mp-id="${esc(p.id)}">
-      <div class="mi-group-card-head"><span class="mi-group-card-name">${esc(p.name)}</span><span class="mi-group-card-pill mode">${esc(valueLabel(p))}</span>${p.code ? `<span class="mi-group-card-pill opt mono" data-mp-code>${esc(tr('codeTag', { c: p.code }))}</span>` : ''}<span class="mi-group-card-pill ${pill}" data-mp-status="${st}">${esc(tr(st))}</span></div>
-      <div class="mi-group-card-scope">${esc(scopeLabel(p))}<br>${esc(windowLabel(p))}</div>
-      <div class="mi-group-card-acts"><button data-activation=write type="button" class="btn-slim" data-mp-act="edit">${esc(tr('edit'))}</button><button type="button" class="btn-slim" data-mp-act="pause">${esc(tr(p.paused ? 'resume' : 'pause'))}</button><button data-activation=write type="button" class="btn-slim danger" data-mp-act="delete">${esc(tr('del'))}</button></div>
+    return `<div class="st-line mp-card" data-mp-id="${esc(p.id)}">
+      <div><div class="rmw-line-t"><b>${esc(p.name)}</b>${UI().badge('neutral', valueLabel(p))}${p.code ? `<span class="kpg-badge neutral" data-mp-code>${esc(tr('codeTag', { c: p.code }))}</span>` : ''}<span class="kpg-badge ${TONE[st] || 'neutral'}" data-mp-status="${st}">${esc(tr(st))}</span></div>
+      <small>${esc(scopeLabel(p))} · ${esc(windowLabel(p))}</small></div>
+      <div class="st-acts"><button data-activation=write type="button" class="kb sm" data-mp-act="edit">${UI().ic('edit')}${esc(tr('edit'))}</button><button type="button" class="kb sm" data-mp-act="pause">${UI().ic(p.paused ? 'play_arrow' : 'pause')}${esc(tr(p.paused ? 'resume' : 'pause'))}</button><button data-activation=write type="button" class="kb kb-icon sm" data-mp-act="delete" aria-label="${esc(tr('del'))}">${UI().ic('delete')}</button></div>
     </div>`;
   }
+  /* L'écran vide porte la seule action ; dès qu'il y a une promotion, elle
+     monte dans l'en-tête de la page (assets/restaurant-menu-workspace.js). */
+  const emptyHtml = (title, desc) => UI().empty('percent', title, desc, `<button type="button" class="kb atlas" data-activation=write data-mp-act="new">${UI().ic('add')}${esc(tr('add'))}</button>`);
 
   /* The studio (assets/menu-promos-studio.js) takes the tab over when it is
      loaded: a gallery of every kind, drawn as the guest sees it. This file
      keeps the reduction editor, opened from there. */
   let studio = null;
-  function html() {
+  function html(ui) {
+    if (ui) parts = ui;
     if (studio) return studio.html();
     const promos = list();
-    const body = promos.length
-      ? `<div class="mi-groups-grid">${promos.map(card).join('')}</div>`
-      : `<div class="rmw-empty"><h3>${esc(tr('empty'))}</h3><p>${esc(tr('emptyDesc'))}</p></div>`;
-    return `<section class="mi-section mp-panel"><div class="mi-section-head"><div><div class="mi-title">${esc(tr('title'))}</div><div class="mi-sub">${esc(tr('sub'))}</div></div><button type="button" class="btn-slim primary" data-mp-act="new">${esc(tr('add'))}</button></div>${body}</section>`;
+    return `<div data-zone="content">${promos.length ? UI().card(tr('title'), '', `<p class="st-hint">${esc(tr('sub'))}</p>${promos.map(card).join('')}`) : emptyHtml(tr('empty'), tr('emptyDesc'))}</div>`;
   }
 
   let host = null;
@@ -313,7 +317,6 @@
     const st = document.createElement('style');
     st.id = 'mp-css';
     st.textContent = `
-      .mp-panel .mi-section-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
       .mp-form { display: flex; flex-direction: column; gap: 6px; }
       .mp-form .kf-label { margin-top: 8px; }
       .mp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -331,8 +334,9 @@
   /* Mounted by the workspace into its panel; repaints when the menu changes
      (another device publishes, a category is renamed or deleted). */
   let subscribed = false;
-  function mount(el) {
+  function mount(el, ui) {
     if (!el) return;
+    if (ui) parts = ui;
     injectCss();
     host = el;
     if (!el.dataset.mpBound) { el.dataset.mpBound = '1'; el.addEventListener('click', onClick); }
@@ -340,6 +344,6 @@
     paint();
   }
 
-  window.KiwiMenuPromosPanel = { mount, html, enabled: () => !!(P() && S() && S().savePromo),
+  window.KiwiMenuPromosPanel = { mount, html, emptyHtml, tone: (st) => TONE[st] || 'neutral', count: () => (studio ? studio.count() : list().length), addLabel: () => tr('add'), create: () => (studio ? studio.create() : editor(null)), enabled: () => !!(P() && S() && S().savePromo),
     edit: editor, windowLabel, scopeLabel, tr, useStudio: (api) => { studio = api; } };
 })();

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 const menuWorkspaceSource = require('./menu-workspace-test-source.cjs');
+const catalogKit = require('./catalog-kit.cjs');
 'use strict';
 /* Onglet Nutrition de l'atelier carte : une ligne par plat avec son état
    (complète / à compléter / masquée), les valeurs par portion, les allergènes,
@@ -37,7 +38,8 @@ const document = {
 };
 const data = { cats: [{ id: 'plats', name: 'Plats' }], items, stations: [], opts: [] };
 const window = {
-  Kiwi: { handlers: {}, pageShell() {}, setActivePage() {}, toast() {} },
+  KiwiCatalogUI: catalogKit({}, { bare: true }),
+  Kiwi: { pageHead: (o) => o.title + o.subtitle + o.actions, pageMore: (b) => b, handlers: {}, pageShell() {}, setActivePage() {}, toast() {} },
   KiwiVenue: { getCurrentVenueData: () => ({ id: 'resto', name: 'Restaurant test', type: 'restaurant' }), getVenueType: () => 'restaurant', subscribe() {} },
   KiwiMenuStore: { data: () => data, subscribe() {}, kitchenId: () => '', updateItem: (id, patch) => { updates.push([id, patch]); Object.assign(items.find((x) => x.id === id), patch); } },
   KiwiSales: { list: () => [] },
@@ -61,12 +63,12 @@ let html = root.innerHTML;
 assert.match(html, /Nutrition et allergènes/, 'titre de l’onglet');
 assert.match(html, /1 \/ 4 fiches complètes/, 'progression : une fiche complète visible sur quatre (la masquée ne compte pas comme complète)');
 assert.match(html, /512 kcal/, 'valeurs par portion du plat complet');
-assert.match(html, />Gluten<\/span><span>Lait<\/span>/, 'allergènes en libellés FR');
+assert.match(html, /Allergènes : Gluten, Lait<\/small>/, 'allergènes en libellés FR');
 assert.match(html, /Incomplet : 2 ingrédient\(s\) à compléter dans Stock/, 'manques dédoublonnés (Amandes compte une fois)');
 assert.match(html, /Pas de recette · Ajoutez la recette pour calculer\./, 'plat sans recette');
-assert.match(html, /aria-checked="false"[^>]*data-arg="hidden"[^>]*>Masquée</, 'commutateur Masquée sur le plat masqué');
-assert.match(html, /aria-checked="true"[^>]*data-arg="done"[^>]*>Visible</, 'commutateur Visible sur le plat complet');
-assert.ok(!/rmw-nutri-notice/.test(html), 'pas de bandeau quand la nutrition est allumée');
+assert.match(html, /Soupe masquée[\s\S]*?>Nutrition masquée<\/span>[\s\S]*?aria-checked="false"[^>]*data-arg="hidden"/, 'commutateur Masquée sur le plat masqué');
+assert.match(html, /Tajine complet[\s\S]*?aria-checked="true"[^>]*data-arg="done"[^>]*aria-label="[^"]+: Tajine complet"/, 'commutateur Visible sur le plat complet');
+assert.ok(!/kpg-notice/.test(html), 'pas de bandeau quand la nutrition est allumée');
 assert.ok(html.indexOf('data-tab="nutrition"') > 0 && html.indexOf('data-tab="recipes"') < html.indexOf('data-tab="nutrition"'), 'onglet Nutrition juste après Recettes');
 
 H['rmw-nutrition-filter']({}, 'todo');
@@ -83,6 +85,6 @@ assert.strictEqual(JSON.stringify(updates.at(-1)), '["done",{"hideNutrition":fal
 
 window.KiwiConfig.features.menuNutrition = false;
 H['rmw-nutrition-filter']({}, 'all');
-assert.match(root.innerHTML, /rmw-nutri-notice/, 'bandeau opérateur quand la nutrition est coupée, la liste reste');
+assert.match(root.innerHTML, /class="kpg-notice"/, 'bandeau opérateur quand la nutrition est coupée, la liste reste');
 
 console.log('restaurant-menu-nutrition-tab-test: 16 controls passed');

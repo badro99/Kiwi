@@ -445,7 +445,7 @@ ok('éditeur : n\'est proposé qu\'au réel, pour pizzeria / traiteur / boulange
 ok('tableau de bord : l\'onglet « Caisse » du Menu monte l\'éditeur, le script est chargé', () => {
   assert.match(DASH, /assets\/food-trade-settings\.js\?v=\d+/);
   assert.match(MW, /KiwiFoodTradeSettings/);
-  assert.match(MW, /TAB_ICONS\s*=\s*\{[^}]*caisse:\s*'point_of_sale'/);
+  assert.match(MW, /caisseOn\(\)\?\[\['caisse',ui\('tabCaisse'\)\]\][\s\S]*if\(tab==='caisse'\)window\.KiwiFoodTradeSettings\?\.mount/);
 });
 
 /* ═══════════════ 7 · accueil : « réguliers » sans source ═══════════════ */

@@ -91,19 +91,17 @@ function css() {
   if (document.getElementById('kfb-css')) return;
   const s = document.createElement('style');
   s.id = 'kfb-css';
-  /* Le même dessin que la recherche de la carte (.rmw-menu-search), en plus discret. */
-  s.textContent = '.kfb{position:relative;display:flex;align-items:center;gap:4px;min-height:48px;max-width:460px;padding:5px 4px 5px 5px;border:1px solid var(--n-200,#e5e2da);border-radius:14px;background:color-mix(in srgb,var(--surface,#fff) 92%,var(--paper-soft,var(--paper,#F7F5F0)));cursor:text;transition:border-color .16s ease,background .16s ease,box-shadow .16s ease}'
-    + '.kfb:hover{border-color:color-mix(in srgb,var(--atlas,#0B6E4F) 30%,var(--n-200,#e5e2da));background:var(--surface,#fff)}'
-    + '.kfb:focus-within{border-color:color-mix(in srgb,var(--atlas,#0B6E4F) 72%,var(--n-200,#e5e2da));background:var(--surface,#fff);box-shadow:0 0 0 3px color-mix(in srgb,var(--atlas,#0B6E4F) 13%,transparent)}'
-    + '.kfb-c{flex:0 0 auto;display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:color-mix(in srgb,var(--atlas,#0B6E4F) 10%,transparent);color:var(--atlas,#0B6E4F);transition:background .16s ease,transform .16s ease}'
-    + '.kfb:focus-within .kfb-c{background:color-mix(in srgb,var(--atlas,#0B6E4F) 16%,transparent);transform:scale(1.03)}.kfb-c svg{width:18px;height:18px}'
-    + '.kfb-in{flex:1;min-width:0;height:36px;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;padding:0 8px;font:550 14px var(--sans,inherit);letter-spacing:-.005em;color:var(--ink,#0A0F0D);-webkit-appearance:none;appearance:none}'
-    + '.kfb-in::placeholder{color:var(--n-500,#8a857a);opacity:.8;font-weight:500}.kfb-in::-webkit-search-cancel-button{display:none}'
+  /* Le champ de recherche du gabarit de page (label.kpg-search), avec son compteur et sa croix. */
+  s.textContent = '.kfb{position:relative;display:flex;align-items:center;gap:4px;box-sizing:border-box;width:100%;height:44px;max-width:460px;padding:0 4px 0 14px;border:1px solid var(--n-200,#e5e2da);border-radius:12px;background:var(--surface,#fff);cursor:text;transition:border-color .16s ease,box-shadow .16s ease}[dir="rtl"] .kfb{padding:0 14px 0 4px}'
+    + '.kfb:focus-within{border-color:var(--atlas,#0B6E4F);box-shadow:0 0 0 3px color-mix(in srgb,var(--atlas,#0B6E4F) 14%,transparent)}'
+    + '.kfb-c{flex:0 0 auto;display:grid;place-items:center;color:var(--n-500,#8a857a)}.kfb-c svg{width:18px;height:18px}'
+    + '.kfb-in{flex:1;min-width:0;height:36px;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;padding:0 4px;font:400 14px var(--sans,inherit);color:var(--ink,#0A0F0D);-webkit-appearance:none;appearance:none}'
+    + '.kfb-in::placeholder{color:var(--n-500,#8a857a)}.kfb-in::-webkit-search-cancel-button{display:none}'
     + '.kfb-n{flex:0 0 auto;font-size:12px;font-variant-numeric:tabular-nums;color:var(--n-500,#8a857a);white-space:nowrap}'
     + '.kfb-x{flex:0 0 auto;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:10px;background:none;color:var(--n-500,#8a857a);cursor:pointer;transition:color .16s ease,background .16s ease}'
     + '.kfb-x:hover{color:var(--ink,#0A0F0D);background:color-mix(in srgb,var(--ink,#0A0F0D) 6%,transparent)}.kfb-x:focus-visible{outline:2px solid var(--atlas,#0B6E4F);outline-offset:-2px}.kfb-x svg{width:17px;height:17px}'
     + '.kfb[data-empty] .kfb-x,.kfb[data-empty] .kfb-n{display:none}'
-    + '.kfb-none{margin:14px 2px 4px;font-size:13.5px;color:var(--n-500,#8a857a)}'
+    + '.kfb-none{flex:1 1 100%;margin:0;font-size:14px;color:var(--n-500,#8a857a)}'
     + '.kfb-hide{display:none!important}'
     + '@media (max-width:640px){.kfb{max-width:none}}';
   document.head.appendChild(s);

@@ -2,42 +2,28 @@
  * dashboard tokens only (assets/tokens.css). The guest card (.ps-g-*) mirrors
  * the OrderPro card so the owner sees what the guest will see. */
 
-.ps { display: flex; flex-direction: column; gap: 24px; padding: 0; margin: 0; }
-.ps-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.ps-title { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; color: var(--ink); }
-.ps-sub { margin: 6px 0 0; max-width: 560px; font-size: 13.5px; line-height: 1.5; color: var(--n-500); }
 .ps-ic { display: inline-block; width: 18px; height: 18px; flex: none; background: currentColor; -webkit-mask-position: center; mask-position: center; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
-.ps-new { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--atlas); color: var(--paper); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: transform 160ms ease, box-shadow 160ms ease; }
-.ps-new:hover { box-shadow: 0 6px 20px color-mix(in srgb, var(--atlas) 30%, transparent); }
-.ps-new:active { transform: scale(0.98); }
+.ps-seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--paper-soft); border: 1px solid var(--n-200); align-self: flex-start; position: relative; }
+.ps-segb { white-space: nowrap; flex: none; position: relative; z-index: 1; height: 34px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--n-600); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+.ps-segb.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(10, 15, 13, 0.08); }
 
-.ps-filters { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
-.ps-filters, .ps-seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--paper-soft); border: 1px solid var(--n-200); align-self: flex-start; position: relative; }
-.ps-filter, .ps-segb { white-space: nowrap; flex: none; position: relative; z-index: 1; height: 34px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--n-600); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
-.ps-filter.on, .ps-segb.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(10, 15, 13, 0.08); }
-
-.ps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
-.ps-card { display: flex; flex-direction: column; border: 1px solid var(--n-200); border-radius: 20px; background: var(--surface); overflow: hidden; transition: border-color 160ms ease, box-shadow 160ms ease; }
-.ps-card:hover { border-color: var(--n-300); box-shadow: 0 8px 28px rgba(10, 15, 13, 0.06); }
-.ps-card .ps-g-card { border: 0; border-radius: 0; box-shadow: none; }
-.ps-meta { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px 18px; border-top: 1px solid var(--n-100); }
+/* the gallery: one template card per promotion, the guest preview on top */
+.ps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 16px; }
+.kpg .ps-card { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 16px; }
+.ps-card .ps-g-media { border-radius: 12px; }
+.ps-card .ps-g-card { border: 0; border-radius: 0; background: none; }
+.ps-card .ps-g-body { padding: 12px 0 0; }
+.ps-card :is(.ps-g-badge, .ps-g-price s, .ps-g-note) { font-size: 13px; }
+.ps-card .ps-g-name, .ps-card .ps-name { font-size: 14px; }
+.ps-card .ps-g-now { font-size: 16px; }
+.ps-card .ps-g-initial { font-size: 28px; }
+.ps-meta { display: flex; flex-direction: column; flex: 1; gap: 8px; padding-top: 12px; border-top: 1px solid var(--n-100); }
 .ps-meta-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.ps-status { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--paper-soft); color: var(--n-600); }
-.ps-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.ps-st-active { background: color-mix(in srgb, var(--atlas) 12%, transparent); color: var(--atlas); }
-.ps-st-paused, .ps-st-ended { color: var(--n-500); }
-.ps-kind { font-size: 12px; color: var(--n-500); }
-.ps-chip { font-size: 11.5px; padding: 2px 8px; border-radius: 6px; background: var(--paper-soft); color: var(--n-600); }
-.ps-name { font-size: 15px; font-weight: 600; color: var(--ink); }
-.ps-when { font-size: 12.5px; line-height: 1.5; color: var(--n-500); font-variant-numeric: tabular-nums; }
-.ps-acts { display: flex; gap: 6px; margin-top: 4px; }
-.ps-acts .ps-btn { white-space: nowrap; }
-.ps-btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 1px solid var(--n-200); border-radius: 10px; background: transparent; color: var(--n-700); font: inherit; font-size: 12.5px; cursor: pointer; }
-.ps-btn .ps-ic { width: 16px; height: 16px; }
-.ps-btn:hover { background: var(--paper-soft); }
-.ps-danger { color: var(--danger); }
-.ps-acts .ps-danger { margin-inline-start: auto; }
-.ps-acts .ps-danger span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.ps-kind, .ps-when, .ps-res { font-size: 13px; line-height: 1.5; color: var(--n-500); }
+.ps-name { font-weight: 600; color: var(--ink); }
+.ps-when, .ps-res { font-variant-numeric: tabular-nums; }
+.ps-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 4px; }
+.ps-acts .kb-icon { margin-inline-start: auto; }
 
 /* the guest card */
 .ps-g-card { display: flex; flex-direction: column; border-radius: 18px; overflow: hidden; background: var(--surface); border: 1px solid var(--n-200); }
@@ -55,9 +41,6 @@
 .ps-g-until .ps-ic { width: 14px; height: 14px; }
 
 /* empty state and kind tiles */
-.ps-empty { padding: 40px 32px; border: 1px dashed var(--n-300); border-radius: 24px; text-align: center; }
-.ps-empty h3 { margin: 0; font-size: 18px; font-weight: 600; color: var(--ink); }
-.ps-empty p { margin: 8px auto 24px; max-width: 460px; font-size: 13.5px; line-height: 1.5; color: var(--n-500); }
 .ps-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; text-align: start; }
 .ps-kind-tile { display: flex; flex-direction: column; gap: 8px; padding: 22px 20px; border: 1px solid var(--n-200); border-radius: 18px; background: var(--surface); color: var(--ink); font: inherit; text-align: start; cursor: pointer; transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease; }
 .ps-kind-tile:hover { border-color: var(--atlas); box-shadow: 0 8px 24px color-mix(in srgb, var(--atlas) 14%, transparent); }

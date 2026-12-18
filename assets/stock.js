@@ -1002,7 +1002,7 @@
     const base = foodCostMonth(getInv()) / 4;
     // Very subtle ±0.5% jitter to convey life
     const jitter = (Math.sin(Date.now() / 23000) * 0.005);
-    el.textContent = fmtMad(base * (1 + jitter));
+    el.innerHTML = kit().amount(fmtMad(base * (1 + jitter)));
   }
 
   /* ═══════════════════════════════════════════════════════════════════════

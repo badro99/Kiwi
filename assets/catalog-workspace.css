@@ -1,12 +1,10 @@
 /* Ticket #0151. One catalog rhythm, scoped above all three dashboard skins. */
 html body:not(#kno) :is([data-menu-root],[data-stock-root]) { min-width:0; color:var(--ink); }
-html body:not(#kno) .mi-head { gap:16px; margin-block-end:24px; align-items:flex-end; }
 html body:not(#kno) .mi-title { font:650 clamp(24px,3vw,32px)/1.15 var(--sans); letter-spacing:-.025em; }
 html body:not(#kno) .mi-sub { font-size:13px;line-height:1.5; margin-block-start:8px; }
 html body:not(#kno) .mi-section { padding:20px!important; border:1px solid var(--n-200)!important; border-radius:20px!important; box-shadow:none!important; margin-block-end:16px; }
-html body:not(#kno) :is([data-menu-root],.catalog-sheet) :is(button,summary,a.catalog-contact) { min-height:44px; min-width:44px; box-sizing:border-box; font-family:var(--sans); cursor:pointer; }
+html body:not(#kno) .catalog-sheet :is(button,summary,a.catalog-contact) { min-height:44px; min-width:44px; box-sizing:border-box; font-family:var(--sans); cursor:pointer; }
 html body:not(#kno) :is([data-menu-root],[data-stock-root],.catalog-sheet) :is(button,summary,a):focus-visible { outline:2px solid var(--atlas)!important;outline-offset:3px; }
-html body:not(#kno) [data-menu-root] button::after { content:none!important; }
 html body:not(#kno) .catalog-rail { display:flex!important; flex-wrap:nowrap!important; gap:4px!important; width:100%!important; max-width:100%; min-width:0; overflow-x:auto!important; overscroll-behavior-x:contain; scroll-snap-type:x proximity; scroll-padding-inline:8px; padding:4px!important; border-radius:16px!important; scrollbar-width:none; box-sizing:border-box; }
 html body:not(#kno) .catalog-rail::-webkit-scrollbar { display:none; }
 html body:not(#kno) .catalog-rail>button { flex:0 0 auto!important;white-space:nowrap!important;scroll-snap-align:start;padding:10px 14px!important;min-height:44px!important;border-radius:12px!important;font-size:13px; }
@@ -19,8 +17,6 @@ html body:not(#kno) .catalog-icon { width:20px;height:20px;object-fit:contain; }
 html body:not(#kno) .catalog-more { width:44px;height:44px;padding:10px;border:1px solid var(--n-200);background:var(--paper-soft);border-radius:12px;color:var(--ink); }
 html body:not(#kno) .catalog-more .catalog-icon { filter:none; }
 html[data-theme="dark"] body:not(#kno) .catalog-icon { filter:brightness(0) invert(1); }
-html body:not(#kno) .mi-subchips { margin-block:12px 16px; }
-html body:not(#kno) .rmw-menu-search { width:100%;min-height:48px;box-shadow:none; }
 html body:not(#kno) .catalog-sheet { display:grid;gap:8px; }
 html body:not(#kno) .catalog-sheet>button { width:100%;display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--n-200);border-radius:12px;background:var(--paper-soft);color:var(--ink);text-align:start; }
 html body:not(#kno) .catalog-sheet>button.danger { color:var(--danger); }
@@ -39,7 +35,6 @@ html body:not(#kno) .st-md-list-row>div:first-child { overflow-wrap:anywhere; }
 html body:not(#kno) .st-md-list-row>div:last-child { grid-column:1/-1; }
 html[dir="rtl"] body:not(#kno) :is([data-menu-root],[data-stock-root],.catalog-sheet) * { letter-spacing:0!important; }
 @media(max-width:700px) {
- html body:not(#kno) .mi-head { flex-direction:column; }
  html body:not(#kno) .mi-section { padding:12px!important;border-radius:18px!important; }
  html body:not(#kno) .st-md-stats { grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important; }
 }
@@ -49,38 +44,6 @@ html body:not(#kno) .catalog-supplier-actions button { min-height:44px;flex:1; }
 /* #0151 · Menu cards: the dish first. A photo only when there is one, the
    name and description, then price and one actions button on a shared
    baseline. Two columns on a phone, rows aligned by the grid. */
-html body:not(#kno) .rmw-card-body { display:flex;flex-direction:column;gap:4px;padding:14px 14px 0;min-width:0; }
-html body:not(#kno) .rmw-card-desc { display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:400 12px/1.45 var(--sans);color:var(--n-500); }
-html body:not(#kno) .catalog-item-meta { display:block;font:500 11px/1.45 var(--sans);color:var(--n-500);overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
-html body:not(#kno) .rmw-card-flag { position:absolute;inset-block-start:10px;inset-inline-end:10px;display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:999px;background:var(--surface);border:1px solid var(--n-200);font:600 10.5px/1.2 var(--sans);color:var(--danger);pointer-events:none; }
-html body:not(#kno) .rmw-card-flag .catalog-icon { width:12px;height:12px; }
-html body:not(#kno) .mi-card:not(.has-media) .rmw-card-flag { position:static;align-self:flex-start;margin:8px 12px 0; }
-html body:not(#kno) .rmw-sec+.rmw-sec { margin-block-start:20px; }
-html body:not(#kno) .rmw-sec-head { display:flex;align-items:center;gap:8px;width:100%;margin:0 0 6px;padding:0;min-height:44px!important;border:0;background:transparent;color:var(--ink);text-align:start;font:inherit; }
-html body:not(#kno) .rmw-sec-head span { font:650 15px/1.3 var(--sans);letter-spacing:-.01em;overflow-wrap:anywhere; }
-html body:not(#kno) .rmw-sec-head small { font:500 12px/1.3 var(--sans);color:var(--n-500);white-space:nowrap; }
-html body:not(#kno) .rmw-sec-head .catalog-icon { width:18px;height:18px;margin-inline-start:auto;opacity:.5; }
-html[dir="rtl"] body:not(#kno) .rmw-sec-head .catalog-icon { transform:scaleX(-1); }
-html body:not(#kno) .rmw-sec-head.muted span { color:var(--n-500); }
-html body:not(#kno) .rmw-sec-sub .rmw-sec-head span { font-size:14px; }
-@media(max-width:700px){
- html body:not(#kno) .rmw-card-body { padding:12px 12px 0; }
-}
-/* #0149 · Phone tab picker: one button for the open tab, a list for the rest. */
-html body:not(#kno) .rmw-tabpick { display:none; }
-html body:not(#kno) .rmw-tabpick-list { display:grid;gap:6px; }
-html body:not(#kno) .rmw-tabpick-row { display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:12px 14px;border:1px solid var(--n-200);border-radius:14px;background:var(--paper-soft);color:var(--ink);font:550 14px/1.3 var(--sans);text-align:start;cursor:pointer; }
-html body:not(#kno) .rmw-tabpick-row span:not(.mi-tab-badge) { flex:1;min-width:0; }
-html body:not(#kno) .rmw-tabpick-row.on { border-color:var(--atlas);font-weight:650; }
-html body:not(#kno) .rmw-tabpick-row .catalog-icon { width:20px;height:20px; }
-@media(max-width:700px){
- html body:not(#kno) [data-menu-root] .mi-filters>.mi-pill-row { display:none!important; }
- html body:not(#kno) [data-menu-root] .mi-filters { padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important; }
- html body:not(#kno) .rmw-tabpick { display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:12px 14px;border:1px solid var(--n-200);border-radius:16px;background:var(--surface);color:var(--ink);font:600 15px/1.3 var(--sans);text-align:start;cursor:pointer; }
- html body:not(#kno) .rmw-tabpick-label { flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
- html body:not(#kno) .rmw-tabpick .catalog-icon { width:20px;height:20px; }
- html body:not(#kno) .rmw-tabpick .catalog-icon:last-child { opacity:.6; }
-}
 /* #0150 · Peak hours numbers sit two by two on a phone; the top dish takes
    the full row because its name is the longest value. */
 @media(max-width:800px){
@@ -171,4 +134,3 @@ html[data-theme="dark"] body:not(#kno) .rmw-perf-margin.lo { background:rgba(201
 .mzs-hist h4 { font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--n-500,#77807b); margin:0 0 6px; }
 @media (max-width: 860px) { .mzs-table td, .mzs-table th { padding:8px 7px; } .mzs-hide-s { display:none; } }
 /* Menu · the empty option-groups state (.kx-empty, genpage.css) spans the whole options grid (UX pass, 6 Dec 2026). */
-html body:not(#kno) .mi-groups-grid > .kx-empty { grid-column: 1 / -1; }

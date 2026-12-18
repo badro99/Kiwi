@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 const menuWorkspaceSource = require('./menu-workspace-test-source.cjs');
+const catalogKit = require('./catalog-kit.cjs');
 /* Performance et Heures de pointe vivent dans « Analyse du menu » : la page les rend par KiwiRestaurantMenuWorkspace.analysis, les mêmes panneaux qu'avant. */
 'use strict';
 
@@ -28,7 +29,8 @@ const week = {};
 const toMin = (value) => { const [h, m] = value.split(':').map(Number); return h * 60 + m; };
 const span = (p) => { const from = toMin(p.from), to = toMin(p.to); return to > from ? to - from : to + 1440 - from; };
 const window = {
-  Kiwi: { handlers: {}, pageShell() {}, setActivePage() {} },
+  KiwiCatalogUI: catalogKit({}, { bare: true }),
+  Kiwi: { pageHead: (o) => o.title + o.subtitle + o.actions, pageMore: (b) => b, handlers: {}, pageShell() {}, setActivePage() {} },
   KiwiVenue: { getCurrentVenueData: () => ({ id: 'resto', name: 'Restaurant de nuit', type: 'restaurant' }), getVenueType: () => 'restaurant', subscribe() {} },
   KiwiMenuStore: { data: () => data, items: () => data.items, subscribe() {}, kitchenId: () => '' },
   KiwiHours: { DAYS: Object.keys(week), get: () => ({ week }), isConfigured: () => true, toMin, span, subscribe() {} },

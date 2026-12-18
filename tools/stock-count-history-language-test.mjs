@@ -55,8 +55,8 @@ const asyncFn = (name) => block(`  async function ${name}(`);
 
 /* Les rangées d'options lisent « catalog.* » du dictionnaire du tableau de bord (assets/i18n.js), tel que livré. */
 const CATALOG = (() => {
-  const text = readFileSync(path.join(ROOT, 'assets/i18n.js'), 'utf8'), out = { en: {}, ar: {} };
-  for (const m of text.matchAll(/'(catalog\.\w+)': "([^"]*)"/g)) (out.en[m[1]] === undefined ? out.en : out.ar)[m[1]] = m[2];
+  const dict = readFileSync(path.join(ROOT, 'assets/i18n.js'), 'utf8'), out = { en: {}, ar: {} };
+  for (const m of dict.matchAll(/'(catalog\.\w+)': "([^"]*)"/g)) (out.en[m[1]] === undefined ? out.en : out.ar)[m[1]] = m[2];
   return out;
 })();
 

@@ -153,7 +153,7 @@
   .kpg .st-table th[data-st-sort] { cursor: pointer; }
   @media (hover: hover) and (min-width: 641px) { .kpg .st-table tbody tr:hover td { background: var(--n-100); } }
   .kpg .st-table .st-acts { flex-wrap: nowrap; }
-  .kpg .st-table td.st-acts { display: table-cell; }
+  .kpg .st-table td.st-acts { display: table-cell; text-align: end; }
   .kpg .st-table td.st-acts > * + * { margin-inline-start: 4px; }
   .kpg .st-items :is(th, td) { padding-inline: 8px; }
   .kpg .st-items td:first-child { min-width: 108px; }
@@ -199,6 +199,7 @@
   .kpg .st-tile-t b { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
   .kpg .st-tile small { display: block; margin-top: 2px; font-size: 13px; color: var(--n-500); }
   .kpg .st-tile-v { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin-top: 12px; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .kpg .st-tile-v .u { margin-inline-start: 4px; font-size: 13px; color: var(--n-500); }
   .kpg .st-tile-v i { font-size: 13px; font-weight: 400; color: var(--n-500); }
   .kpg .st-tile-m { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--n-500); }
 

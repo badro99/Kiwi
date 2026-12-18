@@ -572,6 +572,7 @@
 
   /* Le classement à côté du solde : score, place, verdict, à réassortir
      (assets/stock/suppliers.js, mêmes ids de fiche). Absent : rien ne s'affiche. */
+  const rankButton = (id, label) => btn('sup-rank-open', id, label, 'truck');
   async function fillRank(root) {
     const host = root && root.querySelector && root.querySelector('[data-sp-rank]');
     const id = S.id;
@@ -581,12 +582,13 @@
     if (!b || S.id !== id || !host.isConnected) return;
     const place = L(`${b.rank === 1 ? '1er' : b.rank + 'e'} sur ${b.of}`, `#${b.rank} of ${b.of}`, `${b.rank} من ${b.of}`);
     const tone = { good: 'good', watch: 'warn', bad: 'bad' }[b.tone] || 'neutral';
+    const label = b.reorder > 0
+      ? L(pl(b.reorder, 'Préparer la commande · 1 pièce', `Préparer la commande · ${b.reorder} pièces`), pl(b.reorder, 'Prepare the order · 1 piece', `Prepare the order · ${b.reorder} pieces`), arPl(b.reorder, 'حضّر الطلبية · قطعة وحدة', 'حضّر الطلبية · جوج قطع', `حضّر الطلبية · ${b.reorder} قطع`, `حضّر الطلبية · ${b.reorder} قطعة`))
+      : L('Voir le détail du score', 'See the score detail', 'شوف تفاصيل التنقيط');
     host.innerHTML = `<div class="kpg-card-head"><h2>${esc(L('Classement', 'Ranking', 'الترتيب'))}</h2></div>
       <div class="sp-rank"><div class="sp-ring" style="--p:${Math.max(0, Math.min(100, b.score))}"><b>${esc(String(b.score))}</b></div>
         <div><div>${esc(place)} <span class="kpg-badge ${tone}">${esc(b.label)}</span></div><p class="sp-hint">${esc(b.say)}</p></div></div>
-      ${btn('sup-rank-open', id, b.reorder > 0
-        ? L(pl(b.reorder, 'Préparer la commande · 1 pièce', `Préparer la commande · ${b.reorder} pièces`), pl(b.reorder, 'Prepare the order · 1 piece', `Prepare the order · ${b.reorder} pieces`), arPl(b.reorder, 'حضّر الطلبية · قطعة وحدة', 'حضّر الطلبية · جوج قطع', `حضّر الطلبية · ${b.reorder} قطع`, `حضّر الطلبية · ${b.reorder} قطعة`))
-        : L('Voir le détail du score', 'See the score detail', 'شوف تفاصيل التنقيط'), 'truck')}`;
+      ${rankButton(id, label)}`;
     host.hidden = false;
   }
 

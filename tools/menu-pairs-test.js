@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 const menuWorkspaceSource = require('./menu-workspace-test-source.cjs');
+const catalogKit = require('./catalog-kit.cjs');
 /* « Souvent pris ensemble » (Analyse du menu, assets/restaurant-menu-workspace.js).
  *
  * Les comptes sont refaits ici, ticket par ticket, sans le code testé :
@@ -75,7 +76,8 @@ const document = {
 const data = { cats: [{ id: 'plats', name: 'Plats' }, { id: 'boissons', name: 'Boissons' }], items, stations: [], opts: [] };
 let current = sales.concat(noise);
 const window = {
-  Kiwi: { handlers: {}, pageShell() {}, setActivePage() {} },
+  KiwiCatalogUI: catalogKit({}, { bare: true }),
+  Kiwi: { pageHead: (o) => o.title + o.subtitle + o.actions, pageMore: (b) => b, handlers: {}, pageShell() {}, setActivePage() {} },
   KiwiI18n: { getLang: () => L },
   KiwiVenue: { getCurrentVenueData: () => ({ id: 'resto', name: 'Restaurant test', type: 'restaurant' }), getVenueType: () => 'restaurant', subscribe() {} },
   KiwiMenuStore: { data: () => data, items: () => data.items, subscribe() {}, kitchenId: () => '' },

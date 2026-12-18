@@ -143,9 +143,9 @@ try {
     await page.waitForSelector('[data-action="rmw-tab"][data-tab="recipes"]', { visible: true, timeout: 15000 });
     await page.click('[data-action="rmw-tab"][data-tab="recipes"]');
     await page.waitForSelector('[data-find="recipes"] .kfb-in', { visible: true, timeout: 15000 });
-    const before = await visibleRows(page, '.rmw-recipe-list');
+    const before = await visibleRows(page, '[data-rmw-panel] .kpg-rows tbody');
     await page.type('[data-find="recipes"] .kfb-in', target.split(/\s+/).slice(-1)[0]);
-    const after = await visibleRows(page, '.rmw-recipe-list');
+    const after = await visibleRows(page, '[data-rmw-panel] .kpg-rows tbody');
     check(after.length >= 1 && after.length < before.length && after.some((t) => t.startsWith(target)), `the recipe list narrows to « ${target} » (${after.length}/${before.length})`);
     await shot(page, 'recipes-search', '.mi-section[data-find-scope]');
     check(errors.length === 0, 'no script error on the dashboard', errors.join(' | '));

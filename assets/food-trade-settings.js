@@ -112,22 +112,22 @@
     var st = document.createElement('style');
     st.id = 'fts-css';
     st.textContent =
-      '.fts{max-width:760px}.fts-sec{margin:0 0 22px}.fts-h{font:600 15px/1.3 var(--sans,Inter Tight,sans-serif);margin:0 0 4px;color:var(--ink,#0A0F0D)}' +
-      '.fts-hint{font:400 12.5px/1.45 var(--sans,Inter Tight,sans-serif);color:rgba(10,15,13,.62);margin:0 0 10px}' +
-      '.fts-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;align-items:end;margin:0 0 8px;padding:10px;border:1px solid rgba(10,15,13,.12);border-radius:12px;background:var(--paper,#F7F5F0)}' +
-      '.fts-f{display:flex;flex-direction:column;gap:4px;min-width:0}.fts-f label{font:600 11px/1.2 var(--sans,Inter Tight,sans-serif);letter-spacing:.02em;color:rgba(10,15,13,.62)}' +
-      '.fts-f input,.fts-f select,.fts-f textarea{padding:9px 10px;border:1px solid rgba(10,15,13,.2);border-radius:9px;font:500 14px/1.2 var(--sans,Inter Tight,sans-serif);background:#fff;color:var(--ink,#0A0F0D);min-width:0}' +
-      '.fts-f textarea{min-height:92px;line-height:1.4;resize:vertical}' +
-      '.fts-f.bad input,.fts-f.bad select,.fts-f.bad textarea{border-color:#c24a2e;background:rgba(194,74,46,.06)}' +
-      '.fts-x{align-self:end;padding:9px 12px;border:1px solid rgba(10,15,13,.2);border-radius:9px;background:transparent;color:var(--ink,#0A0F0D);font:600 12.5px/1 var(--sans,Inter Tight,sans-serif);cursor:pointer}' +
-      '.fts-add{padding:9px 14px;border:1px dashed rgba(11,110,79,.5);border-radius:10px;background:transparent;color:var(--atlas,#0B6E4F);font:600 13px/1 var(--sans,Inter Tight,sans-serif);cursor:pointer}' +
-      '.fts-none{font:400 13px/1.4 var(--sans,Inter Tight,sans-serif);color:rgba(10,15,13,.55);margin:0 0 8px}' +
-      '.fts-bar{display:flex;gap:10px;align-items:center;margin-top:6px}.fts-save{padding:12px 22px;border:0;border-radius:11px;background:var(--atlas,#0B6E4F);color:#fff;font:600 14px/1 var(--sans,Inter Tight,sans-serif);cursor:pointer}' +
-      '.fts-msg{font:600 12.5px/1.3 var(--sans,Inter Tight,sans-serif);color:var(--atlas,#0B6E4F)}.fts-msg.err{color:#9a2f16}' +
-      '.fts-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}';
+      '.kpg .fts-hint{margin:0 0 12px;font-size:13px;line-height:1.5;color:var(--n-500)}.kpg .fts-f .fts-hint{margin:4px 0 0}' +
+      '.kpg .fts-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr)) 36px;gap:8px 12px;align-items:end;padding:12px 0;border-bottom:1px solid var(--n-100)}' +
+      '.kpg .fts-f{display:flex;flex-direction:column;gap:4px;min-width:0}.kpg .fts-f label{font-size:13px;font-weight:500;color:var(--n-500)}' +
+      '.kpg .fts-f input,.kpg .fts-f select,.kpg .fts-f textarea{box-sizing:border-box;width:100%;min-height:44px;padding:0 12px;border:1px solid var(--n-200);border-radius:12px;font:400 14px var(--sans);background:var(--surface);color:var(--ink);min-width:0}' +
+      '.kpg .fts-f textarea{min-height:112px;padding:10px 12px;line-height:1.45;resize:vertical}' +
+      '.kpg .fts-f :is(input,select,textarea):focus{outline:0;border-color:var(--atlas);box-shadow:0 0 0 3px color-mix(in srgb,var(--atlas) 14%,transparent)}' +
+      '.kpg .fts-f.bad :is(input,select,textarea){border-color:var(--danger);background:color-mix(in srgb,var(--danger) 6%,var(--surface))}' +
+      '.kpg .fts-x{align-self:end;margin-bottom:4px}.kpg .fts-add{margin-top:12px}' +
+      '.kpg .fts-none{margin:0;font-size:14px;color:var(--n-500)}' +
+      '.kpg .fts-msg:empty{display:none}.kpg .fts-msg{margin:0;font-size:13px;color:var(--atlas)}.kpg .fts-msg.err{color:var(--danger)}' +
+      '.kpg .fts-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:16px}' +
+      '@media(max-width:640px){.kpg .fts-row{grid-template-columns:repeat(2,minmax(0,1fr)) 36px}.kpg .fts-row>.fts-f:first-child{grid-column:1/-1}}';
     document.head.appendChild(st);
   }
 
+  function ic(n) { return '<i data-icon="' + n + '" aria-hidden="true"></i>'; }
   /* ── un champ ── */
   function field(label, html, cls) { return '<div class="fts-f ' + (cls || '') + '"><label>' + esc(label) + '</label>' + html + '</div>'; }
   function inp(attrs, val) { return '<input ' + attrs + ' value="' + esc(val == null ? '' : val) + '">'; }
@@ -135,13 +135,13 @@
   /* ── pizzeria ── */
   function pizzeriaHtml(st) {
     var zones = Array.isArray(st.zones) ? st.zones : [];
-    return '<div class="fts-sec"><h3 class="fts-h">' + esc(t('pzZones')) + '</h3><p class="fts-hint">' + esc(t('pzZonesHint')) + '</p>' +
+    return '<section class="kpg-card"><div class="kpg-card-head"><h2>' + esc(t('pzZones')) + '</h2></div><p class="fts-hint">' + esc(t('pzZonesHint')) + '</p>' +
       '<div data-fts-list="zones">' + (zones.length ? zones.map(zoneRow).join('') : '<p class="fts-none">' + esc(t('none')) + '</p>') + '</div>' +
-      '<button data-activation=write type="button" class="fts-add" data-fts-add="zones">+ ' + esc(t('add')) + '</button></div>' +
-      '<div class="fts-sec fts-two">' +
-      field(t('pzHalf'), inp('type="number" min="0" step="0.5" inputmode="decimal" data-fts="halfFee"', st.halfFee == null ? '' : st.halfFee) + '<span class="fts-hint" style="margin:4px 0 0">' + esc(t('pzHalfHint')) + '</span>') +
-      field(t('pzBake'), inp('type="number" min="1" max="60" step="1" inputmode="numeric" data-fts="bakeMin"', st.bakeMin == null ? '' : st.bakeMin) + '<span class="fts-hint" style="margin:4px 0 0">' + esc(t('pzBakeHint')) + '</span>') +
-      '</div>';
+      '<button data-activation=write type="button" class="kb sm fts-add" data-fts-add="zones">' + ic('add') + esc(t('add')) + '</button></section>' +
+      '<section class="kpg-card fts-two">' +
+      field(t('pzHalf'), inp('type="number" min="0" step="0.5" inputmode="decimal" data-fts="halfFee"', st.halfFee == null ? '' : st.halfFee) + '<span class="fts-hint">' + esc(t('pzHalfHint')) + '</span>') +
+      field(t('pzBake'), inp('type="number" min="1" max="60" step="1" inputmode="numeric" data-fts="bakeMin"', st.bakeMin == null ? '' : st.bakeMin) + '<span class="fts-hint">' + esc(t('pzBakeHint')) + '</span>') +
+      '</section>';
   }
   function zoneRow(z) {
     z = z || {};
@@ -149,7 +149,7 @@
       field(t('zoneName'), inp('type="text" maxlength="40" data-k="label"', z.label)) +
       field(t('zoneFee'), inp('type="number" min="0" step="0.5" inputmode="decimal" data-k="fee"', z.fee)) +
       field(t('zoneEta'), inp('type="text" maxlength="24" data-k="eta"', z.eta)) +
-      '<button type="button" class="fts-x" data-fts-del>' + esc(t('remove')) + '</button></div>';
+      '<button type="button" class="kb kb-icon sm fts-x" data-fts-del aria-label="' + esc(t('remove')) + '">' + ic('delete') + '</button></div>';
   }
   function pizzeriaRead(host) {
     var ok = true, zones = [];
@@ -173,15 +173,15 @@
   /* ── traiteur ── */
   function traiteurHtml(st) {
     var tm = st.terms || {}, ex = Array.isArray(st.extras) ? st.extras : [];
-    return '<div class="fts-sec"><h3 class="fts-h">' + esc(t('trTerms')) + '</h3><p class="fts-hint">' + esc(t('trTermsHint')) + '</p><div class="fts-two">' +
+    return '<section class="kpg-card"><div class="kpg-card-head"><h2>' + esc(t('trTerms')) + '</h2></div><p class="fts-hint">' + esc(t('trTermsHint')) + '</p><div class="fts-two">' +
       field(t('trC'), inp('type="number" min="1" max="98" step="1" inputmode="numeric" data-fts="tc"', tm.c == null ? 30 : tm.c)) +
       field(t('trJ'), inp('type="number" min="1" max="98" step="1" inputmode="numeric" data-fts="tj"', tm.j7 == null ? 50 : tm.j7)) +
       field(t('trOff'), inp('type="number" min="1" max="90" step="1" inputmode="numeric" data-fts="to"', tm.off == null ? 7 : tm.off)) +
       field(t('trValid'), inp('type="number" min="1" max="90" step="1" inputmode="numeric" data-fts="tv"', tm.valid == null ? 7 : tm.valid)) +
-      '</div></div>' +
-      '<div class="fts-sec"><h3 class="fts-h">' + esc(t('trExtras')) + '</h3><p class="fts-hint">' + esc(t('trExtrasHint')) + '</p>' +
+      '</div></section>' +
+      '<section class="kpg-card"><div class="kpg-card-head"><h2>' + esc(t('trExtras')) + '</h2></div><p class="fts-hint">' + esc(t('trExtrasHint')) + '</p>' +
       '<div data-fts-list="extras">' + (ex.length ? ex.map(extraRow).join('') : '<p class="fts-none">' + esc(t('none')) + '</p>') + '</div>' +
-      '<button data-activation=write type="button" class="fts-add" data-fts-add="extras">+ ' + esc(t('add')) + '</button></div>';
+      '<button data-activation=write type="button" class="kb sm fts-add" data-fts-add="extras">' + ic('add') + esc(t('add')) + '</button></section>';
   }
   function extraRow(x) {
     x = x || {};
@@ -193,7 +193,7 @@
       field(t('exEach'), inp('type="number" min="0" step="0.5" inputmode="decimal" data-k="each"', x.each)) +
       field(t('exPer'), inp('type="number" min="1" step="1" inputmode="numeric" data-k="per"', x.per)) +
       field(t('exUnit'), inp('type="text" maxlength="16" data-k="unit"', x.unit)) +
-      '<button type="button" class="fts-x" data-fts-del>' + esc(t('remove')) + '</button></div>';
+      '<button type="button" class="kb kb-icon sm fts-x" data-fts-del aria-label="' + esc(t('remove')) + '">' + ic('delete') + '</button></div>';
   }
   function traiteurRead(host) {
     var ok = true;
@@ -218,13 +218,13 @@
   /* ── boulangerie ── */
   function boulangerieHtml(st) {
     var parts = Array.isArray(st.cakeParts) ? st.cakeParts : [], parf = Array.isArray(st.parfums) ? st.parfums : [];
-    return '<div class="fts-sec"><h3 class="fts-h">' + esc(t('blParts')) + '</h3><p class="fts-hint">' + esc(t('blPartsHint')) + '</p>' +
+    return '<section class="kpg-card"><div class="kpg-card-head"><h2>' + esc(t('blParts')) + '</h2></div><p class="fts-hint">' + esc(t('blPartsHint')) + '</p>' +
       '<div data-fts-list="parts">' + (parts.length ? parts.map(partRow).join('') : '<p class="fts-none">' + esc(t('none')) + '</p>') + '</div>' +
-      '<button data-activation=write type="button" class="fts-add" data-fts-add="parts">+ ' + esc(t('add')) + '</button></div>' +
-      '<div class="fts-sec fts-two">' +
-      field(t('blParfums'), '<textarea data-fts="parfums" maxlength="600">' + esc(parf.join('\n')) + '</textarea><span class="fts-hint" style="margin:4px 0 0">' + esc(t('blParfumsHint')) + '</span>') +
-      field(t('blLh'), inp('type="number" min="1" max="90" step="1" inputmode="numeric" data-fts="lh"', st.lastHourPct == null ? 50 : st.lastHourPct) + '<span class="fts-hint" style="margin:4px 0 0">' + esc(t('blLhHint')) + '</span>') +
-      '</div>';
+      '<button data-activation=write type="button" class="kb sm fts-add" data-fts-add="parts">' + ic('add') + esc(t('add')) + '</button></section>' +
+      '<section class="kpg-card fts-two">' +
+      field(t('blParfums'), '<textarea data-fts="parfums" maxlength="600">' + esc(parf.join('\n')) + '</textarea><span class="fts-hint">' + esc(t('blParfumsHint')) + '</span>') +
+      field(t('blLh'), inp('type="number" min="1" max="90" step="1" inputmode="numeric" data-fts="lh"', st.lastHourPct == null ? 50 : st.lastHourPct) + '<span class="fts-hint">' + esc(t('blLhHint')) + '</span>') +
+      '</section>';
   }
   function partRow(p) {
     p = p || {};
@@ -232,7 +232,7 @@
       field(t('partName'), inp('type="text" maxlength="30" data-k="label"', p.label)) +
       field(t('partSub'), inp('type="text" maxlength="30" data-k="sub"', p.sub)) +
       field(t('partPrice'), inp('type="number" min="1" step="1" inputmode="decimal" data-k="price"', p.price)) +
-      '<button type="button" class="fts-x" data-fts-del>' + esc(t('remove')) + '</button></div>';
+      '<button type="button" class="kb kb-icon sm fts-x" data-fts-del aria-label="' + esc(t('remove')) + '">' + ic('delete') + '</button></div>';
   }
   function boulangerieRead(host) {
     var ok = true, parts = [];
@@ -258,6 +258,7 @@
     boulangerie: { html: boulangerieHtml, read: boulangerieRead, rows: { parts: partRow } },
   };
 
+  var save = null;
   /* Monte le panneau dans `host`. Renvoie false si le métier n'a pas de réglage. */
   function mount(host) {
     var trade = tradeOf();
@@ -265,9 +266,15 @@
     css();
     var spec = TRADES[trade];
     var st = window.KiwiVerticalSettings.get(trade) || {};
-    host.innerHTML = '<div class="fts" dir="' + (lang() === 'ar' ? 'rtl' : 'ltr') + '">' + spec.html(st) +
-      '<div class="fts-bar"><button data-activation=write type="button" class="fts-save" data-fts-save>' + esc(t('save')) + '</button><span class="fts-msg" data-fts-msg role="status"></span></div></div>';
-    var msg = host.querySelector('[data-fts-msg]');
+    host.innerHTML = '<div class="fts" dir="' + (lang() === 'ar' ? 'rtl' : 'ltr') + '"><p class="fts-msg" data-fts-msg role="status"></p>' + spec.html(st) +
+      '</div>';
+    /* « Enregistrer » vit dans l'en-tête de la page (assets/restaurant-menu-workspace.js). */
+    save = function () {
+      var msg = host.querySelector('[data-fts-msg]'), patch = spec.read(host), ok = !!patch;
+      if (patch) { try { window.KiwiVerticalSettings.set(trade, patch); } catch (_) { ok = false; } }
+      msg.textContent = t(ok ? 'saved' : 'invalid'); msg.className = 'fts-msg' + (ok ? '' : ' err');
+      msg.scrollIntoView({ block: 'center' });
+    };
     host.addEventListener('click', function (e) {
       var add = e.target.closest && e.target.closest('[data-fts-add]');
       if (add) {
@@ -279,16 +286,9 @@
       }
       var del = e.target.closest && e.target.closest('[data-fts-del]');
       if (del) { del.closest('[data-fts-row]').remove(); return; }
-      var save = e.target.closest && e.target.closest('[data-fts-save]');
-      if (save) {
-        var patch = spec.read(host);
-        if (!patch) { msg.textContent = t('invalid'); msg.className = 'fts-msg err'; return; }
-        try { window.KiwiVerticalSettings.set(trade, patch); msg.textContent = t('saved'); msg.className = 'fts-msg'; }
-        catch (_) { msg.textContent = t('invalid'); msg.className = 'fts-msg err'; }
-      }
     });
     return true;
   }
 
-  window.KiwiFoodTradeSettings = { mount: mount, enabled: enabledFor, tradeOf: tradeOf, title: function () { return t('title'); }, sub: function () { return t('sub'); }, _t: t };
+  window.KiwiFoodTradeSettings = { mount: mount, save: function () { if (save) save(); }, saveLabel: function () { return t('save'); }, enabled: enabledFor, tradeOf: tradeOf, title: function () { return t('title'); }, sub: function () { return t('sub'); }, _t: t };
 })();

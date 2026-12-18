@@ -47,9 +47,9 @@
   /* Same head as every genpage (genpage.css): title on the same line, the
      hairline and the short atlas tick under it. Équipe, Menu, Stock and
      Analyse du menu sat 38px lower with no rule (UX pass, 6 Dec 2026). */
-  :is(.mi-head, .fin-head) { position: relative; padding-bottom: 20px; border-bottom: 1px solid var(--n-200); }
-  :is(.mi-head, .fin-head)::after { content: ''; position: absolute; inset-inline-start: 0; bottom: -1px; width: 48px; height: 2px; border-radius: 2px; background: var(--atlas); }
-  html body:not(#kno) :is(.mi-head, .fin-head) > div > :is(.mi-title, .fin-title) { font: 600 clamp(30px, 3.2vw, 42px)/1.04 var(--sans); letter-spacing: -0.032em; }
+  .fin-head { position: relative; padding-bottom: 20px; border-bottom: 1px solid var(--n-200); }
+  .fin-head::after { content: ''; position: absolute; inset-inline-start: 0; bottom: -1px; width: 48px; height: 2px; border-radius: 2px; background: var(--atlas); }
+  html body:not(#kno)  .fin-head > div > :is(.mi-title, .fin-title) { font: 600 clamp(30px, 3.2vw, 42px)/1.04 var(--sans); letter-spacing: -0.032em; }
 
   /* ── Filter pill rows ─────────────────────────────────────────────────── */
 
@@ -109,13 +109,10 @@
   }
 
   /* ── Header ───────────────────────────────────────────────────────────── */
-  .mi-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 4px 0 24px; }
   .mi-title { font-size: 34px; font-weight: 600; letter-spacing: -0.03em; color: var(--ink); line-height: 1.1; }
   .mi-sub { font-size: 13.5px; color: var(--n-500); margin-top: 6px; }
-  .mi-head-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
   /* ── Filter + tab pills ───────────────────────────────────────────────── */
-  .mi-filters { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
   .mi-pill-row { display: inline-flex; gap: 5px; background: var(--paper-soft); padding: 4px; border-radius: 999px; border: 1px solid var(--n-200); flex-wrap: wrap; width: -moz-fit-content; width: fit-content; max-width: 100%; }
   .mi-pill { padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 500; color: var(--n-500); background: transparent; cursor: pointer; border: 0; font-family: var(--sans); white-space: nowrap; letter-spacing: -0.005em; transition: background 150ms, color 150ms, box-shadow 150ms; display: inline-flex; align-items: center; gap: 6px; }
   .mi-pill:hover:not(.on) { background: var(--n-100); color: var(--ink); }
@@ -134,9 +131,6 @@
   }
   html[data-theme="dark"] .mi-pill.on svg { filter: drop-shadow(0 1px 0 rgba(255,255,255,0.3)); }
   .mi-pill svg { width: 14px; height: 14px; }
-  .mi-tab-badge { background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 1px 5px; font-family: var(--mono); }
-  .mi-pill.on .mi-tab-badge { background: rgba(255,255,255,0.28); color: #fff; }
-  .mi-panel { animation: fade-in 170ms ease-out; }
 
   /* ── Section card (shared) ────────────────────────────────────────────── */
   .mi-section { background: var(--surface); border: 1px solid var(--n-200); border-radius: 14px; padding: 22px 24px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(10,15,13,0.04), 0 18px 38px -26px rgba(10,15,13,0.5); }
@@ -152,22 +146,7 @@
   .mi-subchip.add { border-style: dashed; display: inline-flex; align-items: center; gap: 5px; }
 
   /* ── Tab 1 · item cards (still drawn by other surfaces) ─────────────── */
-  .mi-card { background: var(--surface); border: 1px solid var(--n-200); border-radius: 12px; padding: 14px 15px; cursor: pointer; transition: border-color 140ms, transform 140ms, box-shadow 140ms, opacity 280ms; display: flex; flex-direction: column; }
-  .mi-card:hover { border-color: var(--n-400); transform: translateY(-2px); box-shadow: 0 12px 26px -18px rgba(10,15,13,0.28); }
-  .mi-card.removing { opacity: 0; transform: scale(0.93); }
-  .mi-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-  .mi-card-cat { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--n-500); font-weight: 600; font-family: var(--mono); }
-  .mi-tag { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; padding: 2px 6px; border-radius: 999px; white-space: nowrap; }
-  .mi-tag.signature { background: var(--mint-soft); color: var(--riad); }
-  .mi-tag.top       { background: var(--atlas); color: var(--mint); }
-  .mi-tag.premium   { background: var(--riad); color: var(--paper); }
-  .mi-tag.vegan     { background: var(--success); color: var(--paper); }
-  .mi-tag.veg       { background: var(--paper-muted); color: var(--n-600); }
   /* Dark mode: --riad/--paper text on these chips stays dark and goes invisible · relight it. */
-  html[data-theme="dark"] .mi-tag.signature { color: var(--mint); }
-  html[data-theme="dark"] .mi-tag.premium   { color: #EAF3EE; }
-  .mi-card-foot { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--n-200); }
-  .mi-card-acts { display: flex; gap: 3px; margin-left: auto; }
 
   /* ── Tab 1 · list view ────────────────────────────────────────────────── */
   .mi-list-wrap { overflow-x: auto; }
@@ -183,45 +162,14 @@
   .mi-list tbody tr.removing { opacity: 0; }
 
   /* MENU MODIFIERS · groups */
-  .mi-groups-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; margin-top: 4px; }
-  .mi-group-card { background: var(--paper-soft); border: 1px solid var(--n-200); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; transition: border-color 140ms, transform 140ms; }
-  .mi-group-card:hover { border-color: var(--n-400); }
-  .mi-group-card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
-  .mi-group-card-name { font-size: 14px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; margin-inline-end: 2px; min-width: 0; overflow-wrap: anywhere; }
-  .mi-group-card-pill { font-size: 11px; padding: 3px 8px; border-radius: 999px; font-weight: 500; line-height: 1.2; }
-  .mi-group-card-pill.req { background: rgba(201,74,58,0.12); color: var(--danger); }
-  .mi-group-card-pill.opt { background: var(--n-100); color: var(--n-600); }
-  .mi-group-card-pill.mode { background: var(--mint-soft); color: var(--atlas); font-family: var(--mono); }
-  .mi-group-card-opts { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
   /* Un choix au nom long (« Extra-large portion of hand-cut rosemary potatoes… »)
      passe à la ligne dans sa pastille au lieu de sortir de la carte ; le prix
      reste d'un bloc, du côté où le texte finit (arabe compris). */
-  .mi-group-opt-pill { font-size: 11.5px; padding: 4px 9px; border-radius: 999px; background: var(--surface); border: 1px solid var(--n-200); color: var(--n-600); max-width: 100%; overflow-wrap: anywhere; }
-  .mi-group-opt-pill .price { color: var(--atlas); font-weight: 500; margin-inline-start: 4px; font-family: var(--mono); white-space: nowrap; }
-  .mi-group-card-scope { font-size: 11.5px; color: var(--n-500); margin: 0 0 10px; line-height: 1.4; }
-  .mi-group-card-acts { display: flex; gap: 6px; margin-top: auto; padding-top: 4px; border-top: 1px solid var(--n-200); }
-  .mi-group-card-acts .btn-slim { font-size: 11px; padding: 5px 9px; }
-  .mi-group-card-acts .btn-slim.danger { color: var(--danger); border-color: var(--n-200); }
-  .mi-group-card-acts .btn-slim.danger:hover { background: rgba(201,74,58,0.06); border-color: var(--danger); }
 
   /* Group editor · option rows and scope toggle */
-  .mi-stations { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 8px; }
-  .mi-station { position: relative; background: var(--paper-soft); border: 1px solid var(--n-200); border-radius: 10px; padding: 11px 12px; cursor: pointer; transition: border-color 140ms, transform 140ms; }
-  .mi-station:hover { border-color: var(--n-400); transform: translateY(-1px); }
   /* No hover on a touch screen: the remove control must be visible to exist. */
-  .mi-station-top { display: flex; align-items: center; gap: 7px; }
-  .mi-st-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-  .mi-st-dot.on      { background: var(--success); }
-  .mi-st-dot.busy    { background: var(--danger); }
-  .mi-st-dot.pending { background: var(--warning); }
-  .mi-st-dot.off     { background: var(--n-400); }
-  .mi-station-name { font-size: 11.5px; font-weight: 600; font-family: var(--mono); color: var(--ink); }
   /* Rich station card (Stations cuisine tab) · bigger, with routed sample
      and "cliquer pour éditer" affordance. */
-  .mi-stations { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
-  .mi-station-card { padding: 14px 16px; min-height: 120px; }
-  .mi-station-card .mi-station-name { font-size: 13px; }
-  .mi-station-routed { font-size: 11.5px; color: var(--n-600); margin-top: 10px; line-height: 1.45; }
 
   /* ── Tab 2 · profitability matrix · dimensional ───────────────────────── */
   @keyframes mi-dot-in { from { transform: translate(-50%, 50%) scale(0); opacity: 0; } }
@@ -233,14 +181,9 @@
   .mi-recettes-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 18px; flex-wrap: wrap; }
   .mi-recettes-head .mi-title { font-size: 22px; letter-spacing: -0.02em; font-weight: 600; color: var(--ink); }
   .mi-recettes-head .mi-sub { font-size: 12.5px; color: var(--n-500); margin-top: 4px; line-height: 1.5; max-width: 540px; }
-  .mi-recettes-progress { min-width: 220px; text-align: right; }
-  .mi-recettes-progress-l { font-size: 11px; font-family: var(--mono); letter-spacing: 0.06em; color: var(--n-500); text-transform: uppercase; font-weight: 600; margin-bottom: 6px; }
-  .mi-recettes-progress-bar { height: 5px; background: var(--paper-soft); border: 1px solid var(--n-200); border-radius: 99px; overflow: hidden; }
-  .mi-recettes-progress-bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--atlas), var(--mint)); border-radius: 99px; transition: width 600ms cubic-bezier(0.32,0.72,0,1); }
 
   /* ── Fusion-mode surface overrides (mirrors .block / .eq-section) ──────── */
-  body.fusion-mode .mi-section,
-  body.fusion-mode .mi-card { background: #0F0F0F !important; border-color: rgba(125,242,176,0.12) !important; }
+  body.fusion-mode .mi-section { background: #0F0F0F !important; border-color: rgba(125,242,176,0.12) !important; }
   body.fusion-mode .mi-list tbody tr:nth-child(even) { background: rgba(255,255,255,0.03) !important; }
   body.fusion-mode .mi-list tbody tr:hover { background: rgba(125,242,176,0.07) !important; }
 

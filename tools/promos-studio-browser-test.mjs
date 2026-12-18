@@ -89,8 +89,12 @@ try {
     await page.waitForSelector('[data-action="rmw-tab"][data-tab="promos"]', { visible: true, timeout: 20000 });
     await page.click('[data-action="rmw-tab"][data-tab="promos"]');
     await page.waitForSelector('[data-ps-root]', { visible: true });
-    check(await page.$$eval('.ps-empty [data-promo-kind]', (b) => b.map((x) => x.dataset.promoKind).join()) === 'reduction,deal,combo', 'the empty tab offers the three kinds');
     await shoot(page, '01-empty');
+    await newPromo(page);
+    await page.waitForSelector('.ps-modal [data-promo-kind]', { visible: true });
+    check(await page.$$eval('.ps-modal [data-promo-kind]', (b) => b.map((x) => x.dataset.promoKind).join()) === 'reduction,deal,combo', 'the empty tab leads to the three kinds');
+    await page.click('.kiwi-modal-close');
+    await page.waitForFunction(() => !document.querySelector('.ps-modal'));
 
     tr.step('2 pour 1 on the Msemen miel');
     await newPromo(page);

@@ -34,8 +34,7 @@ body.design-vexel[data-vexel-mode] :is(
   .ord-feed, .ord-keep,
   .gft-stat, .gft-tbl,
   .kt-plan-wrap, .kt-h-tablewrap,
-  .pr-card, .sc-bday-panel,
-  .mi-card, .mi-section, .mi-group-card,
+  .pr-card, .sc-bday-panel, .mi-section,
   .fin-card
 ) {
   box-sizing: border-box;
@@ -116,7 +115,7 @@ body.design-vexel[data-vexel-mode] :is(
   .gft-stat, .gft-tbl,
   .kt-plan-wrap, .kt-h-tablewrap,
   .pr-card, .sc-bday-panel,
-  .mi-card, .mi-section, .mi-group-card,
+  .mi-section,
   .st-kpi, .st-section, .st-ai,
   .fin-card,
   .kds-ticket, .resv-card, .re-tile,
@@ -148,8 +147,7 @@ body.design-vexel[data-vexel-mode] :is(
   .ord-feed, .ord-keep,
   .gft-stat, .gft-tbl,
   .kt-plan-wrap, .kt-h-tablewrap,
-  .pr-card, .sc-bday-panel,
-  .mi-card, .mi-section, .mi-group-card,
+  .pr-card, .sc-bday-panel, .mi-section,
   .fin-card
 ):hover {
   background: var(--vx-sub-hover-bg) !important;
@@ -310,8 +308,7 @@ body.design-vexel[data-vexel-mode] .kit-order:hover {
     .ord-feed, .ord-keep,
     .gft-stat, .gft-tbl,
     .kt-plan-wrap, .kt-h-tablewrap,
-    .pr-card, .sc-bday-panel,
-    .mi-card, .mi-section, .mi-group-card,
+    .pr-card, .sc-bday-panel, .mi-section,
     .fin-card,
     .kds-ticket, .resv-card, .re-tile,
     .dep-phase, .dep-appr, .gft-amt, .ord-ch, .fin-price-card

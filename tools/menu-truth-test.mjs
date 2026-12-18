@@ -104,19 +104,18 @@ ok('« 1 ticket », « 0 remboursement », « 2 tickets »; en anglais « 0 tick
   assert.equal(fr('plain', { n: 1 }), '1 x', 'no singular key: unchanged');
 });
 ok('« Tous · 1 article », « 1 article vendu », compteur de recherche au singulier', () => {
-  assert.ok(RMW.includes("${esc(countLabel(list.length))}</small>"), 'the list head counts through countLabel');
-  assert.ok(RMW.includes("catalogLabel(searching?'result':'item',searching?'résultat':'article')"));
+  assert.ok(RMW.includes(":esc(countLabel(list.length))}</span>"), 'the list head counts through countLabel');
+  assert.ok(RMW.includes("catalogLabel(list.length>1?'results':'result',list.length>1?'résultats':'résultat')"));
   assert.ok(RMW.includes("?'itemSold':'itemsSold'"));
   assert.ok(/itemSold: 'article vendu'/.test(RMW));
   for (const k of ["'catalog.item'", "'catalog.result'"]) assert.equal((I18N.match(new RegExp(k, 'g')) || []).length, 2, k + ' in EN and AR');
 });
 ok('une section existe : la carte vide propose d’ajouter un article', () => {
-  assert.ok(RMW.includes("ui((d.cats||[]).length?'emptyItemsDesc':'emptyMenuDesc')"));
-  assert.ok(RMW.includes('data-action="rmw-item-add">${esc(ui(\'addFirstItemBtn\'))}'));
+  assert.ok(RMW.includes("ui('emptyMenuTitle'),ui('emptyItemsDesc'),'rmw-item-add',ui('addFirstItemBtn')") && RMW.includes("ui('emptyMenuTitle'),ui('emptyMenuDesc'),'rmw-cat-add',ui('createSectionBtn')"));
   assert.ok(/emptyItemsDesc: 'Vos sections sont prêtes\./.test(RMW));
 });
 ok('le bouton de l’éditeur de groupe dit « Modifier les choix »', () => {
-  assert.ok(RMW.includes('data-action="rmw-group-edit" data-arg="${esc(g.id)}">${ic(\'edit\')} ${esc(ui(\'editGroup\'))}'));
+  assert.ok(RMW.includes("sb('rmw-group-edit','edit',ui('editGroup'),g.id)"));
   assert.ok(/editGroup: 'Modifier les choix'/.test(RMW) && /editGroup: 'Edit choices'/.test(RMW));
 });
 

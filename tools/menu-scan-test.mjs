@@ -116,7 +116,7 @@ ok(!/\.addItem\(|\.updateItem\(|\.addCategory\(/.test(scanSrc), 'menu-scan.js n\
 ok(/files.length > MAX_FILES/.test(scanSrc), 'au plus ' + (scanSrc.match(/MAX_FILES = (\d+)/) || [])[1] + ' fichiers par scan');
 
 // ── 8. Câblage : bouton, handler, coquille ───────────────────────────────────
-ok(/data-action="rmw-menu-scan"/.test(wsSrc) && /H\['rmw-menu-scan'\]/.test(wsSrc), 'bouton « Scanner un menu » + handler dans l\'espace restaurant');
+ok(/hb\('rmw-menu-scan'/.test(wsSrc) && /H\['rmw-menu-scan'\]/.test(wsSrc), 'bouton « Scanner un menu » + handler dans l\'espace restaurant');
 const tagOf = (src, name) => (src.match(new RegExp(name.replace('.', '\\.') + '\\?v=(\\d+)')) || [])[1];
 ok(tagOf(html, 'assets/menu-scan.js') != null && tagOf(html, 'assets/menu-scan.js') === tagOf(sw, 'assets/menu-scan.js'), 'menu-scan.js : estampille identique entre dashboard.html et kiwi-sw.js');
 ok(tagOf(html, 'assets/catalog-import.js') != null && tagOf(html, 'assets/catalog-import.js') === tagOf(sw, 'assets/catalog-import.js'), 'catalog-import.js : estampille identique entre dashboard.html et kiwi-sw.js');

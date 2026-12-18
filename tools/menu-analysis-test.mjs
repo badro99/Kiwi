@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import catalogKit from './catalog-kit.cjs';
 import adminConsoleSource from './admin-console-test-source.cjs'; // kiwi-admin.html with its assets/admin/ code back in place
 import menuWorkspaceSource from './menu-workspace-test-source.cjs';
 import coreTestSource from './core-test-source.cjs';
@@ -43,7 +44,8 @@ function bootWorkspace({ finance } = {}) {
   };
   const data = { cats: [{ id: 'plats', name: 'Plats' }], items: [{ id: 'a', name: 'Tajine', price: 80, catId: 'plats', avail: true }], stations: [], opts: [] };
   const window = {
-    Kiwi: { handlers: {}, pageShell() {}, setActivePage() {} },
+    KiwiCatalogUI: catalogKit({}, { bare: true }),
+    Kiwi: { pageHead: (o) => o.title + o.subtitle + o.actions, pageMore: (b) => b, handlers: {}, pageShell() {}, setActivePage() {} },
     KiwiVenue: { getCurrentVenueData: () => ({ id: 'resto', name: 'Restaurant test', type: 'restaurant' }), getVenueType: () => 'restaurant', subscribe() {} },
     KiwiMenuStore: { data: () => data, subscribe() {}, kitchenId: () => '' },
     KiwiSales: { list: () => [] },

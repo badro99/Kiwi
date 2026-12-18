@@ -989,6 +989,7 @@ if (!rmwCardMatch) {
     const catalogIcon = () => '';
     const catalogText = (_key, fallback) => fallback;
     const ui = (k,p) => k==='formula'?'FORMULE':k==='stepCount'? (p?.n||0)+' étape(s)':k==='optGroupCount'? (p?.n||0)+' groupe(s) d’options':k;
+    const K = () => ({ ic: () => '', badge: (tone, label) => '<span class="kpg-badge ' + tone + '">' + label + '</span>' });
     const nutritionCardPill = () => '';
     const msvg = () => '';
     let openItemMenu = '';

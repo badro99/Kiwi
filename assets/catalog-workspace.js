@@ -87,7 +87,7 @@
   /* « 18 450 MAD » : le nombre, puis sa devise en petit. */
   const amount = value => {
     const m = /^([\s\S]*?)\s*(MAD|درهم|%)$/.exec(String(value ?? ''));
-    return m && m[1] ? `${esc(m[1])}<span class="u">${esc(m[2])}</span>` : esc(value);
+    return m && m[1] ? `${esc(m[1])}<wbr><span class="u">${esc(m[2])}</span>` : esc(value);
   };
   const badge = (tone, label) => `<span class="kpg-badge ${tone}">${esc(label)}</span>`;
   /* Une rangée d'options : items = [[valeur, libellé, html après le libellé]], data = nom du data-* lu par l'action. */

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import catalogKit from './catalog-kit.cjs';
 import orderProSplit from './orderpro-split-source.cjs';
 // Icons: Material Symbols Outlined from assets/icons/material/, and nothing else.
 // Guards the five things that slipped before 2026-10-12 (see
@@ -174,12 +175,10 @@ ok(!wrongTag.length, wrongTag.length ? `data-icon outside an <i> placeholder (th
   ctx.window = ctx;
   vm.runInNewContext(read(RUNTIME), ctx);
   const menu = read('assets/restaurant-menu-workspace.js');
-  vm.runInNewContext(menu.split('\n').filter(l => /^  const (icons=|ic=)/.test(l)).join('\n') +
-    ';globalThis.menuIcons = Object.keys(icons).concat("unknown").map(ic);', ctx);
-  for (const markup of ctx.menuIcons) {
-    ok(!/data-lucide/.test(markup) && /data-(icon|material-symbol)=/.test(markup), 'menu ic() emits Material markup');
-    ok(/(?:width="14"|width:14px)/.test(markup), 'menu ic() retains its 14px size');
-  }
+  // 18 Dec 2026 · the Menu page draws its icons with the shared kit (assets/catalog-workspace.js ic()).
+  const kit = catalogKit(), used = /^  const icons=/m.test(menu) ? [] : [...new Set([...menu.matchAll(/\.ic\('([a-z_]+)'\)/g)].map((m) => m[1]))];
+  ok(new Set(used.map((name) => kit.ic(name))).size > 5, 'the Menu page names Material icons, it keeps no icon table of its own');
+  for (const name of used) ok(existsSync(path.join(ROOT, 'assets/icons/material/' + name + '.svg')) && !/data-lucide/.test(kit.ic(name)) && kit.ic(name).includes(name), 'menu icon ' + name + ' is a vendored Material glyph');
   let renders = 0, legacyCalls = 0;
   const render = ctx.KiwiIcon.render;
   ctx.KiwiIcon = { render(root) { renders++; render(root); } };

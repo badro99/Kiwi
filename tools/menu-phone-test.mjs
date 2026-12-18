@@ -97,7 +97,7 @@ async function open(t, lang, width) {
   const gid = await page.evaluate((L) => {
     if (!KiwiMenuStore.items().length) KiwiMenuStore.loadExample();
     KiwiMenuStore.addOptGroup(L.group);
-    const g = KiwiMenuStore.optionGroups().find((x) => x.name === L.group);
+    const g = KiwiMenuStore.optionGroups().at(-1); // the store keeps the first 60 characters of a name
     L.choices.forEach(([n, p]) => KiwiMenuStore.addOptChoice(g.id, n, p, ''));
     KiwiMenuStore.updateOptGroup(g.id, { kind: 'many', required: true });
     const items = KiwiMenuStore.items();
@@ -191,19 +191,19 @@ for (const lang of forLocales(['en', 'ar'])) {
 
       t.step('the tab bar');
       const bar = await page.evaluate(() => {
-        const pick = document.querySelector('[data-menu-root] .rmw-tabpick');
-        const strip = document.querySelector('[data-menu-root] .mi-filters .mi-pill-row');
-        const vis = (e) => !!(e && e.offsetWidth && getComputedStyle(e).visibility !== 'hidden');
-        return { pick: vis(pick), strip: vis(strip) };
+        const strip = document.querySelector('[data-menu-root] .kpg-tabs');
+        return { strip: !!(strip && strip.offsetWidth && getComputedStyle(strip).visibility !== 'hidden') };
       });
-      if (bar.strip && !bar.pick) {
+      /* 18 Dec 2026 · the page template shows one tab strip at every width; it scrolls inside itself. */
+      check(bar.strip, `${tag}: the tab strip is on screen`);
+      {
         /* #0149 · the last tab, tapped: it stays in view, inside its strip, after
            the re-render it causes and after another one. */
-        const last = await page.$$eval('[data-menu-root] .mi-filters [data-action="rmw-tab"]', (bs) => bs[bs.length - 1].dataset.tab);
-        await page.$eval(`[data-menu-root] .mi-filters [data-tab="${last}"]`, (e) => e.click());
+        const last = await page.$$eval('[data-menu-root] .kpg-tabs [data-action="rmw-tab"]', (bs) => bs[bs.length - 1].dataset.tab);
+        await page.$eval(`[data-menu-root] .kpg-tabs [data-tab="${last}"]`, (e) => e.click());
         await sleep(500);
         const inView = () => page.evaluate((id) => {
-          const row = document.querySelector('[data-menu-root] .mi-filters .mi-pill-row'), on = row && row.querySelector('.mi-pill.on');
+          const row = document.querySelector('[data-menu-root] .kpg-tabs'), on = row && row.querySelector('.on');
           if (!on) return { ok: false, why: 'no open tab' };
           const R = row.getBoundingClientRect(), P = on.getBoundingClientRect();
           const lens = row.querySelector('.kw-lens');
@@ -217,10 +217,7 @@ for (const lang of forLocales(['en', 'ar'])) {
         await sleep(400);
         v = await inView();
         check(v.ok && Math.abs(v.scroll - before) <= 1, `${tag}: after a re-render the strip keeps its scroll (${before} → ${v.scroll}) and the open tab`);
-        await page.$eval('[data-menu-root] .mi-filters [data-tab="menu"]', (e) => e.click());
-      } else {
-        check(bar.pick, `${tag}: a phone gets the tab picker, not a strip`);
-        check((await spill(page, 'viewport', { root: '[data-menu-root] .mi-filters' })).length === 0, `${tag}: the tab picker sits on screen`);
+        await page.$eval('[data-menu-root] .kpg-tabs [data-tab="menu"]', (e) => e.click());
       }
       await page.waitForSelector('.rmw-shell .rmw-row', { visible: true });
       await sleep(300);
@@ -233,11 +230,11 @@ for (const lang of forLocales(['en', 'ar'])) {
       check(cats.lensed && cats.inside, `${tag}: the sections row is lensed and stays on screen, scrolling inside itself`);
 
       t.step('the long modifier group card');
-      await page.$eval(`.mi-group-card [data-action="rmw-group-edit"][data-arg="${gid}"]`, (e) => e.closest('.mi-group-card').setAttribute('data-test-card', ''));
+      await page.$eval(`[data-rmw-group="${gid}"]`, (e) => e.setAttribute('data-test-card', ''));
       await page.$eval('[data-test-card]', (e) => e.scrollIntoView({ block: 'center' }));
-      const card = await spill(page, '[data-test-card]', { text: '.mi-group-card-name, .mi-group-opt-pill, .mi-group-card-pill, .btn-slim' });
+      const card = await spill(page, '[data-test-card]', { text: '.rmw-line-t b, .kpg-badge, small, .kb' });
       check(card.length === 0, `${tag}: the long modifier card holds its name and choices, nothing cut or past its edge${said(card)}`);
-      const cardOnScreen = await spill(page, 'viewport', { root: '.mi-groups-grid' });
+      const cardOnScreen = await spill(page, 'viewport', { root: '.kpg-card:has(> [data-rmw-group]), .kpg-card:has([data-rmw-group])' });
       check(cardOnScreen.length === 0, `${tag}: the modifier cards stay on screen${said(cardOnScreen)}`);
       check(await noSideScroll(page), `${tag}: no horizontal scroll with the long modifiers`);
 
@@ -247,7 +244,7 @@ for (const lang of forLocales(['en', 'ar'])) {
       await sleep(500);
       const ogScreen = await spill(page, 'viewport', { root: '.kiwi-backdrop' });
       check(ogScreen.length === 0, `${tag}: the option group editor stays on screen${said(ogScreen)}`);
-      const og = await spill(page, '.kiwi-modal', { text: '.rmw-og-segi span, .rmw-og-cols span, label > span, .kb, button' });
+      const og = await spill(page, '.kiwi-modal', { text: '.rmw-og-segi span, .rmw-og-cols span, label > span, .kb, button:not(.kiwi-modal-close)' /* the cross carries a wider invisible tap area (mobile.css) */ });
       check(og.length === 0, `${tag}: inside the option group editor nothing runs past the sheet or is cut${said(og)}`);
       const rows = await page.$$eval('.kiwi-modal .rmw-og-row', (rs) => rs.map((r) => { const R = r.getBoundingClientRect(), n = r.querySelector('[data-choice-name]').getBoundingClientRect(); return { inRow: n.left >= R.left - 1 && n.right <= R.right + 1, w: Math.round(n.width) }; }));
       check(rows.length >= 3 && rows.every((r) => r.inRow && r.w >= 120), `${tag}: each long choice keeps a name field of at least 120 px inside its row (${rows.map((r) => r.w).join(', ')})`);

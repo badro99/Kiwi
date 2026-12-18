@@ -159,7 +159,7 @@
   function resultHead() {
     if (!stats) return '';
     const t = stats.totals;
-    return `<p class="ps-res-head" data-ps-res-head>${esc(t.uses ? tr('resHead', { m: cash((t.given || 0) / 100), n: t.uses }) : tr('resHeadNone'))}</p>`;
+    return `<p class="st-hint" data-ps-res-head>${esc(t.uses ? tr('resHead', { m: cash((t.given || 0) / 100), n: t.uses }) : tr('resHeadNone'))}</p>`;
   }
 
   /* ── the guest card, the same markup and look as assets/orderpro (Task 4) ── */
@@ -227,32 +227,30 @@
     const act = isPromo ? 'data-mp-act' : 'data-ps-act';
     const paused = e.st === 'paused';
     const scope = isPromo && Panel()?.scopeLabel ? Panel().scopeLabel(e.rule) : '';
-    const code = isPromo && e.rule.code ? `<span class="ps-chip mono" data-mp-code>${esc(Panel()?.tr ? Panel().tr('codeTag', { c: e.rule.code }) : e.rule.code)}</span>` : '';
-    return `<article class="ps-card${isPromo ? ' mp-card' : ''}" data-promo-card data-promo-of="${e.kind}" ${isPromo ? `data-mp-id="${esc(e.id)}"` : `data-ps-id="${esc(e.id)}"`}>
+    const code = isPromo && e.rule.code ? `<span class="kpg-badge neutral" data-mp-code>${esc(Panel()?.tr ? Panel().tr('codeTag', { c: e.rule.code }) : e.rule.code)}</span>` : '';
+    return `<article class="kpg-card ps-card${isPromo ? ' mp-card' : ''}" data-promo-card data-promo-of="${e.kind}" ${isPromo ? `data-mp-id="${esc(e.id)}"` : `data-ps-id="${esc(e.id)}"`}>
       ${cardHTML(e.item, e.view)}
       <div class="ps-meta">
-        <div class="ps-meta-top"><span class="ps-status ps-st-${e.st}" data-promo-status="${e.st}" ${isPromo ? `data-mp-status="${e.st}"` : ''}>${esc(tr(e.st))}</span><span class="ps-kind">${esc(tr(e.kind))}</span>${code}</div>
+        <div class="ps-meta-top"><span class="kpg-badge ${Panel()?.tone?.(e.st) || 'neutral'}" data-promo-status="${e.st}" ${isPromo ? `data-mp-status="${e.st}"` : ''}>${esc(tr(e.st))}</span><span class="ps-kind">${esc(tr(e.kind))}</span>${code}</div>
         ${e.item && e.name === e.item.name ? '' : `<div class="ps-name">${esc(e.name)}</div>`}
         <div class="ps-when">${scope ? esc(scope) + '<br>' : ''}${esc(whenLabel(e.when))}</div>${resultHTML(e.id)}
         <div class="ps-acts">
-          <button type="button" class="ps-btn" ${act}="edit" data-activation=write>${icon('edit')}<span>${esc(tr('edit'))}</span></button>
-          <button type="button" class="ps-btn" ${act}="pause">${icon(paused ? 'play_arrow' : 'pause')}<span>${esc(tr(paused ? 'resume' : 'pause'))}</span></button>
-          <button type="button" class="ps-btn ps-danger" ${act}="delete" data-activation=write aria-label="${esc(tr('del'))}">${icon('delete')}<span>${esc(tr('del'))}</span></button>
+          <button type="button" class="kb sm" ${act}="edit" data-activation=write>${UI().ic('edit')}${esc(tr('edit'))}</button>
+          <button type="button" class="kb sm" ${act}="pause">${UI().ic(paused ? 'play_arrow' : 'pause')}${esc(tr(paused ? 'resume' : 'pause'))}</button>
+          <button type="button" class="kb kb-icon sm" ${act}="delete" data-activation=write aria-label="${esc(tr('del'))}">${UI().ic('delete')}</button>
         </div>
       </div>
     </article>`;
   }
+  const UI = () => window.KiwiCatalogUI;
   const KINDS = [['reduction', 'percent'], ['deal', 'redeem'], ['combo', 'lunch_dining']];
   const kindTiles = () => KINDS.map(([k, ic]) => `<button type="button" class="ps-kind-tile" data-promo-kind="${k}">${icon(ic, 'ps-kind-ic')}<span class="ps-kind-t">${esc(tr(k))}</span><span class="ps-kind-ex">${esc(tr(k + 'Ex'))}</span></button>`).join('');
   function html() {
     const all = entries();
     const shown = all.filter((e) => filter === 'all' || e.st === filter || (filter === 'scheduled' && e.st === 'waiting'));
-    const filters = ['all', 'active', 'scheduled', 'paused'].map((f) => `<button type="button" class="ps-filter${filter === f ? ' on' : ''}" data-lens-item data-ps-filter="${f}">${esc(tr(f))}</button>`).join('');
-    const body = all.length
-      ? `<div class="ps-filters" data-lens-demo role="tablist">${filters}</div><div class="ps-grid">${shown.map(galleryCard).join('')}</div>`
-      : `<div class="ps-empty"><h3>${esc(tr('emptyTitle'))}</h3><p>${esc(tr('emptyDesc'))}</p><div class="ps-kinds">${kindTiles()}</div></div>`;
-    return `<section class="ps" data-ps-root><header class="ps-head"><div><h2 class="ps-title">${esc(tr('title'))}</h2><p class="ps-sub">${esc(tr('sub'))}</p>${all.length ? resultHead() : ''}</div>
-      <button type="button" class="ps-new" data-mp-act="new">${icon('add')}<span>${esc(tr('add'))}</span></button></header>${body}</section>`;
+    if (!all.length) return `<div data-ps-root data-zone="content">${Panel().emptyHtml(tr('emptyTitle'), tr('emptyDesc'))}</div>`;
+    const filters = ['all', 'active', 'scheduled', 'paused'].map((f) => `<button type="button" data-kpg-item role="tab" aria-selected="${filter === f}"${filter === f ? ' class="on"' : ''} data-ps-filter="${f}">${esc(tr(f))}</button>`).join('');
+    return `<section data-ps-root><div class="kpg-toolbar" data-zone="toolbar"><div data-kpg-lens role="tablist" aria-label="${esc(tr('title'))}">${filters}</div></div><div data-zone="content">${resultHead()}${shown.length ? `<div class="ps-grid">${shown.map(galleryCard).join('')}</div>` : `<p class="st-hint">${esc(tr('emptyTitle'))}</p>`}</div></section>`;
   }
 
   /* ── the creator ── */
@@ -491,7 +489,7 @@
   function onClick(e) {
     const f = e.target.closest('[data-ps-filter]');
     if (f) { filter = f.dataset.psFilter; return paint(); }
-    const k = e.target.closest('.ps-empty [data-promo-kind]');
+    const k = e.target.closest('[data-ps-root] [data-promo-kind]');
     if (k) return pick(k.dataset.promoKind);
     const b = e.target.closest('[data-ps-act]'); if (!b) return;
     const id = b.closest('[data-ps-id]')?.dataset.psId;
@@ -528,6 +526,6 @@
     loadStats();
   }
 
-  const api = { html, mount, paint, create, pick, cardHTML, sheet };
+  const api = { html, count: () => entries().length, mount, paint, create, pick, cardHTML, sheet };
   window.KiwiMenuPromosPanel?.useStudio?.(api);
 })();
