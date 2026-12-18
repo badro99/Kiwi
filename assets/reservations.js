@@ -577,18 +577,29 @@
       } catch (_) {}
     }
     var onlineText = doc.settings.published ? (cloudPending() ? t('onlinePending') : hoursMissing ? t('onlineNoHours') : t('onlineOn')) : t('onlineOff');
-    var body = '<section class="kr-shell" data-kr-root>' +
-      '<header class="kr-command"><div class="kr-command-main"><span class="kr-kicker">KIWI RESERVATIONS</span><h2>' + esc(t('title')) + '</h2><p>' + esc(t('subtitle')) + '</p></div>' +
-      /* L'état « en ligne » est une pastille dans l'en-tête (plus une barre pleine largeur) ; les actions dessous, à droite. */
-      '<div class="kr-command-side"><div class="kr-live' + (doc.settings.published && !hoursMissing ? ' is-on' : '') + '"><span class="kr-live-dot"></span><span>' + esc(onlineText) + '</span><strong>' + esc(venue().name || '') + '</strong></div>' +
-      '<div class="kr-command-actions"><button type="button" class="kr-btn ghost" data-kr-share>' + icon('link') + esc(t('share')) + '</button><button type="button" class="kr-btn ghost" data-kr-setup>' + icon('settings') + esc(t('settings')) + '</button><button data-activation=write type="button" class="kr-btn primary" data-kr-new>' + icon('add') + esc(t('add')) + '</button></div></div></header>' +
-      '<div class="kr-stats"><article><span>' + esc(hotel ? t('arrivalsToday') : t('today')) + '</span><strong>' + todayRows.length + '</strong><small>' + esc(hotel ? (todayRows.length ? '' : t('noArrivalToday')) : (todayRows.length ? dateLabel(todayRows[0].startAt, false) : t('todayEmpty'))) + '</small></article><article><span>' + esc(t('upcoming')) + '</span><strong>' + upcoming.length + '</strong>' + (upcoming.length ? '<small>' + esc(dateLabel(upcoming[0].startAt, true)) + '</small>' : '') + '</article><article><span>' + esc(t('needs')) + '</span><strong>' + requested.length + '</strong>' + (requested.length ? '<small>' + esc(requested[0].customer.name) + '</small>' : '') + '</article>' + (hotel ? '<article><span>' + esc(t('occupancyTonight')) + '</span><strong>' + (occupancy == null ? '·' : occupancy + '%') + '</strong><small>' + esc(occupancy == null ? (tonight && tonight.total ? t('readingStays') : t('noRooms')) : tonight.sold + ' / ' + tonight.total + ' ' + (lang()==='ar'?'غرف':lang()==='en'?(tonight.total === 1 ? 'room' : 'rooms'):(tonight.total === 1 ? 'chambre' : 'chambres'))) + '</small></article>' : '<article><span>' + esc(t('guestsToday')) + '</span><strong>' + guestsToday + '</strong><small>' + esc(capacity ? capacity + ' ' + t('placesAtOnce') : '') + '</small></article>') + '</div>' +
-      (!configured ? '<div class="kr-empty"><div class="kr-empty-mark">' + icon('calendar') + '</div><div><h3>' + esc(t('emptyTitle')) + '</h3><p>' + esc(t('emptyBody')) + '</p>' + setupSteps(doc) + '</div><button type="button" class="kr-btn primary" data-kr-setup>' + esc(t('setup')) + '</button></div>' : agenda(doc, todayRows, upcoming)) + '</section>';
-    var host = window.Kiwi.appPage('reservations', { title: t('title'), subtitle: (venue().name || '') + ' · ' + onlineText, body: body });
+    /* La page est le gabarit commun : en-tête, une bande de chiffres, des cartes. Les gestes de l'en-tête (lien, réglages,
+       seuil d'acompte) restent dans « Plus », la nouvelle réservation est la seule action pleine. */
+    var kpi = function (label, value, fact) { return '<div class="kx-kpi"><div class="l">' + esc(label) + '</div><div class="v">' + value + '</div>' + (fact ? '<div class="d">' + esc(fact) + '</div>' : '') + '</div>'; };
+    var fourth = hotel
+      ? kpi(t('occupancyTonight'), occupancy == null ? '·' : occupancy + '<span class="u">%</span>', occupancy == null ? (tonight && tonight.total ? t('readingStays') : t('noRooms')) : tonight.sold + ' / ' + tonight.total + ' ' + (lang()==='ar'?'غرف':lang()==='en'?(tonight.total === 1 ? 'room' : 'rooms'):(tonight.total === 1 ? 'chambre' : 'chambres')))
+      : kpi(t('guestsToday'), guestsToday, capacity ? capacity + ' ' + t('placesAtOnce') : '');
+    var figures = '<div class="kx-kpi-strip" data-zone="figures">' + kpi(hotel ? t('arrivalsToday') : t('today'), todayRows.length, hotel ? (todayRows.length ? '' : t('noArrivalToday')) : (todayRows.length ? dateLabel(todayRows[0].startAt, false) : t('todayEmpty')))
+      + kpi(t('upcoming'), upcoming.length, upcoming.length ? dateLabel(upcoming[0].startAt, true) : '')
+      + '<div class="kx-kpi' + (requested.length ? ' warn' : '') + '"><div class="l">' + esc(t('needs')) + '</div><div class="v">' + requested.length + '</div>' + (requested.length ? '<div class="d">' + esc(requested[0].customer.name) + '</div>' : '') + '</div>' + fourth + '</div>';
+    var content = !configured
+      ? '<div class="kx-empty" data-zone="content"><span class="ico">' + planIcon() + '</span><h3>' + esc(t('emptyTitle')) + '</h3><p>' + esc(t('emptyBody')) + '</p>' + setupSteps(doc) + '<button type="button" class="kb atlas" data-kr-setup>' + esc(t('setup')) + '</button></div>'
+      : agenda(doc, todayRows, upcoming);
+    var body = '<div data-kr-root>' + (configured ? figures : '') + content + '</div>';
+    /* Lien, réglages et seuil d'acompte vont dans « Plus » : une seule action pleine, la nouvelle réservation. */
+    var actions = configured ? window.Kiwi.pageMore('<button type="button" class="kb" data-kr-share>' + esc(t('share')) + '</button><button type="button" class="kb" data-kr-setup>' + esc(t('settings')) + '</button>') + '<button data-activation=write type="button" class="kb atlas" data-kr-new>' + addIcon() + esc(t('add')) + '</button>' : '';
+    var host = window.Kiwi.appPage('reservations', { title: t('title'), subtitle: (venue().name || '') + ' · ' + onlineText, actions: actions, body: body });
     if (host && host.el) host.el.classList.add('kr-page');
     wire(host && host.el);
   }
-  /* Les trois étapes de mise en route, lues dans le document — jamais décoratives :
+  /* Pictogrammes : Material Symbols (assets/icons/material/), en ligne pour suivre la couleur du texte. */
+  function planIcon() { return '<svg viewBox="0 -960 960 960" aria-hidden="true" fill="currentColor"><path d="M289-329q-29-29-29-71t29-71q29-29 71-29t71 29q29 29 29 71t-29 71q-29 29-71 29t-71-29ZM200-80q-33 0-56.5-23.5T120-160v-560q0-33 23.5-56.5T200-800h40v-80h80v80h320v-80h80v80h40q33 0 56.5 23.5T840-720v560q0 33-23.5 56.5T760-80H200Zm0-80h560v-400H200v400Zm0-480h560v-80H200v80Zm0 0v-80 80Z"/></svg>'; }
+  function addIcon() { return '<svg viewBox="0 -960 960 960" aria-hidden="true" fill="currentColor"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></svg>'; }
+  /* Les trois étapes de mise en route, lues dans le document, jamais décoratives :
    * un service actif, une ressource active, la réservation en ligne ouverte. */
   function setupSteps(doc) {
     var steps = [
@@ -597,13 +608,36 @@
       { k: 'stepOnline', ok: !!doc.settings.published }
     ];
     return '<div class="kr-steps">' + steps.map(function (st, i) {
-      return '<span class="kr-step' + (st.ok ? ' done' : '') + '"><i>' + (i + 1) + '</i>' + esc(t(st.k)) + '</span>';
+      return '<span class="kpg-badge ' + (st.ok ? 'good' : 'neutral') + '">' + (i + 1) + ' · ' + esc(t(st.k)) + '</span>';
     }).join('') + '</div>';
   }
+  /* L'agenda : deux cartes de lignes, aujourd'hui puis à venir, avec les mêmes colonnes. */
   function agenda(doc, todayRows, upcoming) {
     var services = byId(doc.services), resources = byId(doc.resources);
-    function card(b) { var svc = services[b.serviceId] || {}, res = resources[b.resourceId] || {}, label=b.hotel?(b.hotel.roomTypeName+' · '+b.hotel.nights+' '+(lang()==='en'?(b.hotel.nights===1?'night':'nights'):lang()==='ar'?'ليالٍ':(b.hotel.nights===1?'nuit':'nuits'))+' · '+money(b.hotel.total)):(svc.name || '')+' · '+(res.name || ''); return '<article class="kr-booking status-' + esc(b.status) + '" data-kr-booking="' + esc(b.id) + '"><div class="kr-time"><strong>' + esc(dateLabel(b.startAt, false)) + '</strong><span>' + esc(b.hotel?(b.hotel.checkIn+' → '+b.hotel.checkOut):((svc.duration || '')+' min')) + '</span></div><div class="kr-booking-main"><div class="kr-booking-title"><h3>' + esc(b.customer.name) + '</h3><span class="kr-status">' + esc(statusLabel(b.status)) + '</span></div><p>' + esc(label) + (b.partySize > 1 ? ' · ' + esc(b.partySize) : '') + '</p><small>' + esc((b.customer.phone || b.customer.email || '') + (b.source ? ' · ' + t('source' + b.source.charAt(0).toUpperCase() + b.source.slice(1)) : '')) + '</small></div><button data-activation=write type="button" class="kr-more" data-kr-edit="' + esc(b.id) + '" aria-label="' + esc(t('edit')) + '">•••</button></article>'; }
-    return '<div class="kr-agenda"><section class="kr-day"><div class="kr-section-head"><div><span>' + esc((function(){var o={weekday:'long',day:'numeric',month:'long'},l=lang()==='ar'?'ar-MA':lang();try{return new Date().toLocaleDateString(l,Object.assign({timeZone:(globalThis.KiwiZoneLaw?.effectiveZone(VENUE_TZ, Date.now()) || VENUE_TZ)},o));}catch(_){return new Date().toLocaleDateString(l,o);}})()) + '</span><h3>' + esc(t('today')) + '</h3></div><span class="kr-count">' + todayRows.length + '</span></div><div class="kr-list">' + (todayRows.length ? todayRows.map(card).join('') : '<div class="kr-list-empty">' + esc(t('todayEmpty')) + '</div>') + '</div></section><aside class="kr-next"><div class="kr-section-head"><div><span>' + esc(t('overview')) + '</span><h3>' + esc(t('upcoming')) + '</h3></div><span class="kr-count">' + upcoming.length + '</span></div><div class="kr-list compact">' + (upcoming.length ? upcoming.slice(0,12).map(function(b){ var svc=services[b.serviceId]||{}; return '<button data-activation=write type="button" class="kr-mini" data-kr-edit="'+esc(b.id)+'"><span>'+esc(dateLabel(b.startAt,true))+'</span><strong>'+esc(b.customer.name)+'</strong><small>'+esc(svc.name||'')+'</small></button>'; }).join('') : '<div class="kr-list-empty">·</div>') + '</div></aside></div>';
+    var tone = { requested: 'warn', confirmed: 'good', checked_in: 'good' };
+    function row(b, withDate) {
+      var svc = services[b.serviceId] || {}, res = resources[b.resourceId] || {};
+      var label = b.hotel ? b.hotel.roomTypeName + ' · ' + b.hotel.nights + ' ' + (lang()==='en'?(b.hotel.nights===1?'night':'nights'):lang()==='ar'?'ليالٍ':(b.hotel.nights===1?'nuit':'nuits')) + ' · ' + money(b.hotel.total) : [svc.name, res.name].filter(Boolean).join(' · ');
+      var when = b.hotel ? b.hotel.checkIn + ' → ' + b.hotel.checkOut : dateLabel(b.startAt, withDate);
+      var fact = b.hotel ? '' : (svc.duration || '') ? svc.duration + (lang() === 'ar' ? ' د' : ' min') : '';
+      var src = b.source ? '<span class="kpg-badge neutral">' + esc(t('source' + b.source.charAt(0).toUpperCase() + b.source.slice(1))) + '</span>' : '';
+      var guests = b.partySize > 1 ? ' · ' + b.partySize : '';
+      return '<tr data-kr-booking="' + esc(b.id) + '"><td class="kr-booking-main" data-l="' + esc(t('client')) + '">' + esc(b.customer.name) + '</td>'
+        + '<td class="k" data-l="' + esc(t('start')) + '">' + esc(when) + '</td>'
+        + '<td data-l="' + esc(t('service')) + '">' + esc(label + guests) + (fact ? '<small>' + esc(fact) + '</small>' : '') + '</td>'
+        + '<td data-l="' + esc(t('phone')) + '"' + ((b.customer.phone || b.customer.email) ? '' : ' class="z"') + '>' + esc(b.customer.phone || b.customer.email || '') + '</td>'
+        + '<td><span class="kpg-badge ' + (tone[b.status] || 'neutral') + '">' + esc(statusLabel(b.status)) + '</span>' + src + '</td>'
+        + '<td class="kr-act"><button data-activation=write type="button" class="kb sm" data-kr-edit="' + esc(b.id) + '">' + esc(t('edit')) + '</button></td></tr>';
+    }
+    function table(rows, withDate) {
+      return '<table class="kpg-rows kr-rows"><thead><tr><th>' + esc(t('client')) + '</th><th class="k">' + esc(t('start')) + '</th><th>' + esc(t('service')) + '</th><th>' + esc(t('phone')) + '</th><th>' + esc(t('status')) + '</th><th><span class="kr-sr">' + esc(t('edit')) + '</span></th></tr></thead><tbody>' + rows.map(function (b) { return row(b, withDate); }).join('') + '</tbody></table>';
+    }
+    var day = (function () { var o = { weekday: 'long', day: 'numeric', month: 'long' }, l = lang() === 'ar' ? 'ar-MA' : lang(); try { return new Date().toLocaleDateString(l, Object.assign({ timeZone: (globalThis.KiwiZoneLaw?.effectiveZone(VENUE_TZ, Date.now()) || VENUE_TZ) }, o)); } catch (_) { return new Date().toLocaleDateString(l, o); } })();
+    var first = todayRows.length
+      ? '<section class="kpg-card" data-zone="content"><header class="kpg-card-head"><h2>' + esc(t('today')) + '</h2><span>' + esc(day) + '</span></header>' + table(todayRows) + '</section>'
+      : '<div class="kx-empty" data-zone="content"><span class="ico">' + planIcon() + '</span><h3>' + esc(t('todayEmpty')) + '</h3></div>';
+    var next = upcoming.length ? '<section class="kpg-card"><header class="kpg-card-head"><h2>' + esc(t('upcoming')) + '</h2></header>' + table(upcoming.slice(0, 12), true) + '</section>' : '';
+    return first + next;
   }
   function formField(label, control, full) { return '<label class="kr-field' + (full ? ' full' : '') + '"><span>' + esc(label) + '</span>' + control + '</label>'; }
   function reviewBeforeSave(form, base, current) {
