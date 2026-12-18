@@ -31,11 +31,15 @@
 
   /* Title and subtitle may be functions: a language switch re-reads them
    * (see the kiwi:langchange listener in register). */
-  function page(pageKey, title, subtitle, bodyFn) {
+  /* The header's actions (docs/specs/page-template.md): one string or a
+   * function, read again on every repaint so a count or a disabled state
+   * follows the page. The last one is the page's single filled button. */
+  function page(pageKey, title, subtitle, bodyFn, actions) {
     const titleFn = typeof title === 'function' ? title : () => title;
     const subFn = typeof subtitle === 'function' ? subtitle : () => subtitle;
-    const p = K().appPage(pageKey, { title: titleFn(), subtitle: subFn(), body: bodyFn() });
-    openDrawer = { el: p.el, page: pageKey, bodyFn, titleFn, subFn, close: p.close };
+    const actionsFn = typeof actions === 'function' ? actions : () => actions || '';
+    const p = K().appPage(pageKey, { title: titleFn(), subtitle: subFn(), actions: actionsFn(), body: bodyFn() });
+    openDrawer = { el: p.el, page: pageKey, bodyFn, titleFn, subFn, actionsFn, actionsHtml: () => K().pageActions(actionsFn()), close: p.close };
     return p;
   }
   function rerender() { return hotelSection('editors').rerender.apply(this, arguments); }
@@ -77,6 +81,7 @@
   function receptionBody() { return hotelSection('views').receptionBody.apply(this, arguments); }
 
   /* ═══════════════ PAGE · PLAN DES CHAMBRES ═══════════════ */
+  function pdvDemoBody() { return hotelSection('views').pdvDemoBody.apply(this, arguments); }
   function rackBody() { return hotelSection('views').rackBody.apply(this, arguments); }
   function cuConnectingAvail() { return hotelSection('views').cuConnectingAvail.apply(this, arguments); }
   function roomModal() { return hotelSection('editors').roomModal.apply(this, arguments); }

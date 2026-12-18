@@ -45,11 +45,11 @@ export function centsOf(text) {
 }
 export const previousMonth = (now) => { const d = new Date(now); d.setDate(1); d.setMonth(d.getMonth() - 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
 
-const CSS = '.hx-tax{display:grid;gap:10px}.hx-tax-title{margin:0;font-size:18px;font-weight:600;line-height:1.3}'
+const CSS = '.hx-tax{display:grid;gap:10px}.hx-tax-title{margin:0;font-size:20px;font-weight:600;line-height:1.3}'
   + '.hx-tax-sub{font-size:13px;line-height:1.5;color:var(--ink-2,#3d4541)}.hx-tax-sub b{font-weight:600;color:var(--ink,#0A0F0D)}'
   + '.hx-tax-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}'
   + '.hx-tax-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hx-tax-row input[type=month]{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line,rgba(10,15,13,.14));background:transparent;color:inherit}'
-  + '.hx-tax>.hx-btn{justify-self:start}';
+  + '.hx-tax>.kb{justify-self:start}';
 function styleOnce() {
   if (typeof document === 'undefined' || document.getElementById('hx-tax-css')) return;
   const st = document.createElement('style'); st.id = 'hx-tax-css'; st.textContent = CSS; document.head.appendChild(st);
@@ -78,7 +78,7 @@ export function mount(host, deps = {}) {
     if (!d) { host.innerHTML = ''; return; }
     const rates = d.rates || { defaultCents: 0, byType: {} };
     const sum = memo.summary;
-    host.innerHTML = `<div class="block hx-tax" data-hxt>
+    host.innerHTML = `<div class="kpg-card hx-tax" data-hxt>
       <span class="hx-kicker">${esc(tr('Taxe de séjour'))}</span>
       <h3 class="hx-tax-title" data-hxt-title>${rates.defaultCents > 0 || Object.keys(rates.byType).length ? esc(tr('{amount} par personne et par nuit', { amount: money(rates.defaultCents) })) : esc(tr('Aucun taux enregistré : la caisse et les factures ne comptent pas de taxe.'))}</h3>
       <div class="hx-tax-sub">${esc(tr('Un seul réglage pour la caisse, les factures du séjour et le relevé. Les exonérés se notent sur la réservation.'))}</div>
@@ -86,11 +86,11 @@ export function mount(host, deps = {}) {
         <label><span>${esc(tr('Taux de l’hôtel (MAD)'))}</span><input data-hxt-default inputmode="decimal" dir="ltr" autocomplete="off" value="${esc(typed('default', asText(rates.defaultCents)))}"></label>
         ${(d.types || []).map((t) => `<label><span>${esc(tr('{type} (MAD, vide = taux de l’hôtel)', { type: t.name }))}</span><input data-hxt-type="${esc(t.id)}" inputmode="decimal" dir="ltr" autocomplete="off" value="${esc(typed('type:' + t.id, asText(rates.byType[t.id])))}"></label>`).join('')}
       </div>
-      <button type="button" class="hx-btn atlas" data-hxt-save${busy ? ' disabled' : ''}>${esc(tr('Enregistrer le taux'))}</button>
+      <button type="button" class="kb atlas" data-hxt-save${busy ? ' disabled' : ''}>${esc(tr('Enregistrer le taux'))}</button>
       <span class="hx-kicker">${esc(tr('Relevé du mois'))}</span>
       <div class="hx-tax-row">
         <input type="month" data-hxt-month value="${esc(month())}" aria-label="${esc(tr('Relevé du mois'))}">
-        <a class="hx-btn ghost" data-hxt-csv href="${esc(base + '&month=' + month() + '&format=csv')}" download>${esc(tr('Télécharger le relevé (CSV)'))}</a>
+        <a class="kb" data-hxt-csv href="${esc(base + '&month=' + month() + '&format=csv')}" download>${esc(tr('Télécharger le relevé (CSV)'))}</a>
       </div>
       <div class="hx-tax-sub" data-hxt-sum>${sum ? (sum.error ? esc(tr('Relevé indisponible pour le moment.')) : `<b>${esc(tr('{n} nuitées taxées · {amount}', { n: sum.personNights, amount: money(sum.cents) }))}</b>`) : ''}</div>
       <div class="hx-tax-sub">${esc(tr('Relevé interne de Kiwi pour préparer la déclaration à la commune. Il ne remplace pas son formulaire.'))}</div>

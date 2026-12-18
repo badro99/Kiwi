@@ -82,7 +82,7 @@ const html = `<!doctype html><html><head><meta charset="utf-8">
   <link rel="stylesheet" href="/assets/simple.css"><link rel="stylesheet" href="/assets/ux.css">
   <link rel="stylesheet" href="/assets/pages-pro.css"><link rel="stylesheet" href="/assets/pages-pro-menu.css"><link rel="stylesheet" href="/assets/pages-pro-spa.css"><link rel="stylesheet" href="/assets/polish-dashboard.css">
   <link rel="stylesheet" href="/assets/hotel.css"><link rel="stylesheet" href="/assets/genpage.css">
-</head><body><button data-action="nav-chambres" type="button">Open room plan</button><main class="container"></main>${bootstrap}<script src="/assets/interactive/helpers.js"></script><script src="/assets/interactive/handlers.js"></script><script src="/assets/interactive.js"></script><script src="/assets/hotel-language.js"></script><script src="/assets/hotel-rates.js"></script><script src="/assets/hotel-housekeeping.js"></script><script src="/assets/hotel-folio.js"></script><script src="/assets/hotel-channels.js"></script><script src="/assets/hotel/model.js"></script><script src="/assets/hotel/arrivals.js"></script><script src="/assets/hotel/room-board.js"></script><script src="/assets/hotel/folio-actions.js"></script><script src="/assets/hotel/rate-actions.js"></script><script src="/assets/hotel/views.js"></script><script src="/assets/hotel/groups.js"></script><script src="/assets/hotel/editors.js"></script><script src="/assets/hotel.js"></script></body></html>`;
+</head><body><button data-action="nav-chambres" type="button">Open room plan</button><main class="container"></main>${bootstrap}<script src="/assets/interactive/helpers.js"></script><script src="/assets/interactive/handlers.js"></script><script src="/assets/interactive.js"></script><script src="/assets/ux.js"></script><script src="/assets/hotel-language.js"></script><script src="/assets/hotel-rates.js"></script><script src="/assets/hotel-housekeeping.js"></script><script src="/assets/hotel-folio.js"></script><script src="/assets/hotel-channels.js"></script><script src="/assets/hotel/model.js"></script><script src="/assets/hotel/arrivals.js"></script><script src="/assets/hotel/room-board.js"></script><script src="/assets/hotel/folio-actions.js"></script><script src="/assets/hotel/rate-actions.js"></script><script src="/assets/hotel/views.js"></script><script src="/assets/hotel/groups.js"></script><script src="/assets/hotel/editors.js"></script><script src="/assets/hotel.js"></script></body></html>`;
 const server = http.createServer((req, res) => {
   if (req.url === '/' || req.url === '/index.html') { res.writeHead(200, { 'content-type': 'text/html' }); res.end(html); return; }
   if (req.url === '/favicon.ico') { res.writeHead(204); res.end(); return; }
@@ -98,7 +98,7 @@ const server = http.createServer((req, res) => {
     }); return;
   }
   const rel = req.url.replace(/^\//, '').split('?')[0];
-  if (rel.startsWith('assets/interactive/') || rel.startsWith('assets/hotel/') || rel === 'assets/hotel-rates.js' || rel === 'assets/hotel-housekeeping.js' || rel === 'assets/hotel-folio.js' || rel === 'assets/hotel-channels.js' || rel === 'assets/hotel-language.js' || rel === 'assets/hotel.js' || rel === 'assets/interactive.js' || rel.endsWith('.css')) {
+  if (rel.startsWith('assets/interactive/') || rel.startsWith('assets/hotel/') || rel === 'assets/hotel-rates.js' || rel === 'assets/hotel-housekeeping.js' || rel === 'assets/hotel-folio.js' || rel === 'assets/hotel-channels.js' || rel === 'assets/hotel-language.js' || rel === 'assets/hotel.js' || rel === 'assets/interactive.js' || rel === 'assets/ux.js' || rel.endsWith('.css')) {
     res.writeHead(200, { 'content-type': rel.endsWith('.css') ? 'text/css' : 'text/javascript' }); res.end(fs.readFileSync(path.join(ROOT, rel))); return;
   }
   res.writeHead(404); res.end('not found');
@@ -228,7 +228,8 @@ try {
   await page.waitForFunction(() => !document.querySelector('.kiwi-backdrop'));
   const toastClose = await page.$('.kiwi-toast .tx');
   if (toastClose) await toastClose.click();
-  await page.click('[data-action="hx-views-manage-open"]');
+  /* Dans le menu « Plus » de l'en-tête (gabarit de page) : le menu appelle b.click() sur le bouton, comme ici. */
+  await page.$eval('[data-action="hx-views-manage-open"]', (b) => b.click());
   await page.waitForSelector('.kiwi-modal.hx-attributes-modal');
   await waitForModalAnimation(page);
   check(await page.$$eval('.hx-attributes-modal .hx-attribute-panel', (nodes) => nodes.length) === 2, 'views and amenities render as two focused configuration panels');

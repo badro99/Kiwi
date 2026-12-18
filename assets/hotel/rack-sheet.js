@@ -42,20 +42,20 @@
 .hx-rk { display:grid; gap:12px; margin-top:4px; }
 .hx-rk-legend { display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; font:500 12px var(--sans); color:var(--n-600); }
 .hx-rk-legend span { display:inline-flex; align-items:center; gap:7px; }
-.hx-rk-legend i { width:14px; height:14px; border-radius:4px; border:1px solid var(--n-200); background:var(--surface,#fff); font:700 9px var(--sans); font-style:normal; display:inline-grid; place-items:center; }
+.hx-rk-legend i { width:16px; height:16px; border-radius:4px; border:1px solid var(--n-200); background:var(--surface,#fff); font:600 12px var(--sans); font-style:normal; display:inline-grid; place-items:center; }
 .hx-rk-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:12px; align-items:start; }
-.hx-rk-col { padding:0; margin:0; border:1px solid var(--n-200); border-radius:14px; background:var(--surface,#fff); overflow:hidden; min-width:0; }
+.hx-rk-col { padding:0; margin:0; border:1px solid var(--n-200); border-radius:16px; background:var(--surface,#fff); overflow:hidden; min-width:0; }
 .hx-rk-head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; padding:10px 12px; border-bottom:1px solid var(--n-200); background:var(--n-50,var(--paper)); }
-.hx-rk-head b { font:650 13px var(--sans); color:var(--ink); }
-.hx-rk-head small { font:600 11px var(--mono); color:var(--n-500); }
+.hx-rk-head b { font:600 13px var(--sans); color:var(--ink); }
+.hx-rk-head small { font:600 12px var(--mono); color:var(--n-500); }
 .hx-rk-row { display:grid; grid-template-columns:auto 22px minmax(0,1fr); align-items:center; gap:8px; min-height:34px; padding:0 12px; border-bottom:1px solid var(--n-100); cursor:pointer; font:500 13px var(--sans); color:var(--ink); background:var(--surface,#fff); }
 .hx-rk-row:last-child { border-bottom:0; }
 .hx-rk-row:hover { filter:brightness(.97); }
 .hx-rk-row:focus-visible { outline:2px solid var(--atlas); outline-offset:-2px; }
-.hx-rk-row .no { font:650 13px var(--mono); min-width:36px; }
-.hx-rk-row .lt { width:20px; height:20px; border-radius:6px; display:inline-grid; place-items:center; font:700 11px var(--sans); }
+.hx-rk-row .no { font:600 13px var(--mono); min-width:36px; }
+.hx-rk-row .lt { width:20px; height:20px; border-radius:6px; display:inline-grid; place-items:center; font:600 12px var(--sans); }
 .hx-rk-row .gu { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.hx-rk-row .ex { color:var(--warn-ink); font-weight:700; margin-inline-start:4px; }
+.hx-rk-row .ex { color:var(--warn-ink); font-weight:600; margin-inline-start:4px; }
 .hx-rk-row.st-occ, .hx-rk-legend i.st-occ { background:color-mix(in srgb, var(--atlas) 13%, var(--surface,#fff)); }
 .hx-rk-row.st-occ .no { color:var(--atlas); }
 .hx-rk-row.st-occ .lt, .hx-rk-legend i.lt-stay { background:var(--atlas); color:var(--paper); border-color:var(--atlas); }
@@ -102,7 +102,7 @@
       + `<span><i class="st-hs"></i>${esc(S.hs)}</span>`
       + `<span><i></i>${esc(S.free)}</span></div>`;
     const grid = cols.map((c) => `<div class="hx-rk-col" data-hx-rack-col><div class="hx-rk-head"><b data-hx-rack-floor>${esc(c.label)}</b><small>${c.rows.length}</small></div>${c.rows.join('')}</div>`).join('');
-    return `<div class="hx-rk" data-hx-rack-sheet>${legend}<div class="hx-rk-grid">${grid}</div></div>`;
+    return `<div class="hx-rk" data-hx-rack-sheet>${legend}<div class="hx-rk-grid" data-kpg-exempt>${grid}</div></div>`;
   }
 
   function apply(ws) {
@@ -115,6 +115,7 @@
       pill = document.createElement('button');
       pill.type = 'button';
       pill.setAttribute('data-hx-rack-pill', '');
+      pill.setAttribute('data-kpg-item', '');
       tabs.insertBefore(pill, tabs.firstChild);
     }
     const total = ws.querySelectorAll('[data-hx-room-card]').length;
@@ -140,7 +141,11 @@
     const sheet = host.firstChild;
     sheet.__hxRackHtml = html;
     if (old) old.replaceWith(sheet);
-    else tabs.parentNode.insertBefore(sheet, tabs.nextSibling);
+    else {
+      /* Le rack est le contenu de la page, pas une pièce de la barre d'outils : il va dans la zone « content ». */
+      const content = ws.querySelector('[data-zone="content"]');
+      if (content) content.insertBefore(sheet, content.firstChild); else tabs.parentNode.insertBefore(sheet, tabs.nextSibling);
+    }
   }
 
   function applyAll() {

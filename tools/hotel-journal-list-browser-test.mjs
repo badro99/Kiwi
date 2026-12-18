@@ -50,7 +50,7 @@ const bootstrap = `<script>
   window.Kiwi = { handlers: {}, toast: () => {} };
 </script>`;
 const CSS = ['tokens', 'platform-ops', 'theme', 'polish', 'simple', 'ux', 'pages-pro', 'polish-dashboard', 'hotel', 'genpage'].map((f) => `<link rel="stylesheet" href="/assets/${f}.css">`).join('');
-const JS = ['interactive/helpers', 'interactive/handlers', 'interactive', 'hotel-language', 'hotel-rates', 'hotel-housekeeping', 'hotel-folio', 'hotel-channels',
+const JS = ['interactive/helpers', 'interactive/handlers', 'interactive', 'ux', 'hotel-language', 'hotel-rates', 'hotel-housekeeping', 'hotel-folio', 'hotel-channels',
   'hotel/model', 'hotel/arrivals', 'hotel/room-board', 'hotel/folio-actions', 'hotel/rate-actions', 'hotel/views', 'hotel/groups', 'hotel/editors', 'hotel/journal-list', 'hotel']
   .map((f) => `<script src="/assets/${f}.js"></script>`).join('');
 const page = () => `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${CSS}</head>
@@ -88,11 +88,11 @@ const shown = (p, sel) => p.$$eval(sel, (els) => els.filter((el) => el.getClient
 await T.run('default · la liste d’abord : une ligne par dossier, en colonnes, les gestes secondaires rangés', async (t) => {
   const p = await open(t);
   await p.waitForSelector('.hx-daily[data-hx-list]');
-  const seg = await p.$$eval('[data-hx-journal-mode] button', (bs) => bs.map((b) => ({ t: b.textContent.trim(), on: b.classList.contains('on'), lens: b.hasAttribute('data-lens-item') })));
+  const seg = await p.$$eval('[data-hx-journal-mode] button', (bs) => bs.map((b) => ({ t: b.textContent.trim(), on: b.classList.contains('on'), lens: b.hasAttribute('data-kpg-item') })));
   assert.deepEqual(seg.map((x) => x.t), ['Liste', 'Détail']);
   assert.equal(seg[0].on, true); assert.equal(seg[1].on, false);
   assert.ok(seg.every((x) => x.lens), 'the toggle rides the liquid lens');
-  assert.equal(await p.$eval('[data-hx-journal-mode]', (el) => el.hasAttribute('data-lens-demo')), true);
+  assert.equal(await p.$eval('[data-hx-journal-mode]', (el) => el.hasAttribute('data-kpg-lens')), true);
   assert.deepEqual(await p.$$eval('[data-hx-list-head] > span', (s) => s.map((x) => x.textContent.trim())), ['Ch.', 'Client', 'Dossier · compte', 'Séjour', 'Statut', '']);
   const h = await p.$$eval('.hx-daily-row', (r) => r.map((x) => x.getBoundingClientRect().height));
   assert.ok(h.every((x) => x <= 52), 'one line per dossier: ' + h.join(','));
