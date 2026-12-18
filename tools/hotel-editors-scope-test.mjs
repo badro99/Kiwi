@@ -97,6 +97,7 @@ function load({ fetch }) {
   const scope = new Proxy(target, { get: (t, k) => (k in t ? Reflect.get(t, k) : () => '') });
   const window = {};
   const ctx = vm.createContext({ window, fetch, setTimeout, clearTimeout, AbortController, URLSearchParams, console });
+  for (const mod of ['assets/hotel/head-actions.js', 'assets/hotel/rack-toolbar.js']) vm.runInContext(read(mod), ctx, { filename: mod });
   vm.runInContext(source, ctx, { filename: editorsFile });
   const api = window.__kiwiHotelSections.editors(scope);
   return { api, state, production, modals, switchHotel: (slug) => { activeHotel = slug; } };
