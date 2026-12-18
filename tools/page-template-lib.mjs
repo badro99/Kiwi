@@ -111,6 +111,9 @@ export function audit(page) {
     zones.map((z) => ({ i: ORDER.indexOf(z.dataset.zone), z, top: z.getBoundingClientRect().top })).sort((a, b) => a.top - b.top)
       .forEach((z, i, l) => { if (z.i < 0) add('order', z.z.dataset.zone, 'unknown zone'); if (i && z.i < l[i - 1].i) add('order', z.z.dataset.zone, 'sits below ' + l[i - 1].z.dataset.zone); });
 
+    /* 2b · the same 16 px between every two zones */
+    zones.filter((z) => z.dataset.zone !== 'head' && !zones.some((o) => o !== z && o.contains(z))).map((z) => ({ z, r: z.getBoundingClientRect() })).sort((a, b) => a.r.top - b.r.top)
+      .forEach((x, i, l) => { if (!i || x.r.top < l[i - 1].r.top + 2) return; const g = Math.round(x.r.top - l[i - 1].r.bottom); if (g < 13 || g > 20) add('gap', l[i - 1].z.dataset.zone + ' to ' + x.z.dataset.zone, g + ' px, expected 16'); });
     if (!zones.some((z) => z.dataset.zone === 'content')) add('order', 'page', 'no content zone');
     const stray = zones.filter((z) => z.dataset.zone === 'toolbar').flatMap((z) => [...z.querySelectorAll('.kb, .btn-slim')]).filter((e) => vis(e) && !e.closest('[data-kw-lens]')); stray.forEach((e) => add('actions', name(e), 'action in the toolbar: ' + e.textContent.trim().slice(0, 30)));
 
@@ -174,6 +177,8 @@ export function audit(page) {
     /* 8 · figures */
     const figs = all.filter((e) => e.matches('.kx-kpi')); if (figs.length > 8) add('figures', 'page', figs.length + ' figures, max 8');
     const hot = figs.filter((e) => e.matches('.warn, .good, .hot')); if (hot.length > 1) add('figures', 'page', hot.length + ' highlighted figures, max 1');
+    host.querySelectorAll('.kx-kpi .v').forEach((e) => { if (!vis(e)) return; if (e.scrollWidth > e.clientWidth + 1) add('figures', name(e), 'amount cut: ' + e.textContent.trim().slice(0, 20)); const own = [...e.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()); if (own.some((n) => /\d.*(MAD|DH|درهم)/.test(n.textContent))) add('figures', name(e), 'currency not in .u: ' + e.textContent.trim().slice(0, 20)); });
+    host.querySelectorAll('[data-kpg-lens]').forEach((e) => { if (!vis(e)) return; const t = new Set([...e.querySelectorAll('[data-kpg-item]')].filter(vis).map((i) => Math.round(i.getBoundingClientRect().top))); if (t.size > 1) add('layout', name(e), 'filters on ' + t.size + ' lines'); });
     /* 9 · layout */
     const over = document.documentElement.scrollWidth - innerWidth; if (over > 1) add('layout', 'page', 'scrolls sideways by ' + over);
     all.forEach((e) => { const r = e.getBoundingClientRect(); const hr = host.getBoundingClientRect(); if (r.width > 40 && (r.right > hr.right + 2 || r.left < hr.left - 2)) { let p = e.parentElement, ok = false; while (p && p !== host) { if (/auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowX)) { ok = true; break; } p = p.parentElement; } if (!ok) add('layout', name(e), 'sticks out of the page'); } });

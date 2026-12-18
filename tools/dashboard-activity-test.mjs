@@ -177,7 +177,7 @@ const render = () => vm.runInContext("renderRealTransactions('transactions', {})
 const drain = async () => { for (let i = 0; i < 10; i++) await new Promise(r => setImmediate(r)); };
 render(); await drain();
 check('actual view distinguishes net38MAD, one refund and informational cancellation value', () => {
-  assert.equal(title, 'Ventes & activité'); assert.ok(html.includes('38 <small>MAD'));
+  assert.equal(title, 'Ventes & activité'); assert.ok(html.includes('38<span class="u">MAD'));
   assert.equal((html.match(/Détails du remboursement/g) || []).length, 1);
   assert.ok(html.includes('Ticket 4')); assert.ok(html.includes('101 MAD'));
   assert.ok(html.includes('Identité non enregistrée')); assert.ok(html.includes('Sans mouvement d’argent'));
@@ -185,12 +185,12 @@ check('actual view distinguishes net38MAD, one refund and informational cancella
 const visualFixture = html;
 vm.runInContext("salesKindByMerchant[auditMerchant()]='cancel'", ctx); render();
 check('cancellation-only filter leaves cash summary intact and hides financial rows', () => {
-  assert.ok(html.includes('38 <small>MAD')); assert.ok(!html.includes('Détails du remboursement'));
+  assert.ok(html.includes('38<span class="u">MAD')); assert.ok(!html.includes('Détails du remboursement'));
   assert.ok(html.includes('Table fermée / remise à zéro'));
 });
 vm.runInContext("salesMethodsByMerchant[auditMerchant()]=['card']", ctx); render();
 check('method filter excludes unrecorded payment methods and recomputes summary', () => {
-  assert.ok(html.includes('0 <small>MAD')); assert.ok(!html.includes('Table fermée / remise à zéro'));
+  assert.ok(html.includes('0<span class="u">MAD')); assert.ok(!html.includes('Table fermée / remise à zéro'));
 });
 /* Santos, 30 octobre : 2 virements n'apparaissaient sous aucun filtre (20 ventes, 18 en espèces) et la livraison montrait 0. */
 sales = [{ id: 's1', amount: 400, ts: now, method: 'cash', lines: [] }, { id: 's2', amount: 750, ts: now, method: 'transfer', lines: [] },
@@ -199,13 +199,13 @@ refunds = []; vm.runInContext("salesMethodsByMerchant[auditMerchant()]=[]; sales
 check('every method of the day gets its filter, deliveries are counted and shown as receivable', () => {
   assert.ok(html.includes('data-arg="transfer"')); assert.ok(html.includes('>Virement</button>')); assert.ok(html.includes('>VIREMENT<') || html.includes('rtx-m">Virement'));
   assert.ok(!html.includes('data-arg="cheque"')); assert.ok(html.includes('3 ventes'));
-  assert.ok(html.includes('Livraisons · à recevoir')); assert.ok(html.includes('850 <small>MAD'));
+  assert.ok(html.includes('Livraisons · à recevoir')); assert.ok(html.includes('850<span class="u">MAD'));
 });
 vm.runInContext("salesMethodsByMerchant[auditMerchant()]=['transfer']", ctx); render();
-check('transfer filter isolates the transfer sales', () => { assert.ok(html.includes('1 vente')); assert.ok(html.includes('750 <small>MAD')); });
+check('transfer filter isolates the transfer sales', () => { assert.ok(html.includes('1 vente')); assert.ok(html.includes('750<span class="u">MAD')); });
 vm.runInContext("salesMethodsByMerchant[auditMerchant()]=['delivery']", ctx); render();
 check('delivery filter counts its sales and keeps collected at zero', () => {
-  assert.ok(html.includes('1 vente')); assert.ok(html.includes('Encaissements</span><strong>0 <small>MAD')); assert.ok(html.includes('850 <small>MAD'));
+  assert.ok(html.includes('1 vente')); assert.ok(html.includes('Encaissements</div><div class="v">0<span class="u">MAD')); assert.ok(html.includes('850<span class="u">MAD'));
 });
 /* Jon's Burgers, 27 novembre : au restaurant, « Livraison » ne trouvait rien (une vente Glovo est réglée « platform », la
    livraison maison en espèces). Un filtre par canal allumé, aucun quand rien ne l'est ; assets/delivery.js répond à l'événement. */
@@ -229,9 +229,9 @@ check('one filter per delivery channel turned on, named, and no raw « platform 
   assert.ok(!html.includes('data-arg="platform"')); assert.ok(!html.includes('data-arg="delivery"'));
 });
 vm.runInContext("salesMethodsByMerchant[auditMerchant()]=['ch-glovo']", ctx); render();
-check('the Glovo filter shows the Glovo sale only', () => { assert.ok(html.includes('1 vente')); assert.ok(html.includes('66 <small>MAD')); });
+check('the Glovo filter shows the Glovo sale only', () => { assert.ok(html.includes('1 vente')); assert.ok(html.includes('66<span class="u">MAD')); });
 vm.runInContext("salesMethodsByMerchant[auditMerchant()]=['ch-livraison']", ctx); render();
-check('the in-house delivery filter shows its own sale, paid in cash', () => { assert.ok(html.includes('1 vente')); assert.ok(html.includes('85 <small>MAD')); });
+check('the in-house delivery filter shows its own sale, paid in cash', () => { assert.ok(html.includes('1 vente')); assert.ok(html.includes('85<span class="u">MAD')); });
 /* Jon's Burgers, 11 décembre : le ticket Yassir 350 était remboursé (sale_audit le lie à la vente) mais, sous le
    filtre Yassir, la ligne de remboursement (canal « refund ») disparaissait et la vente ne disait rien : l'équipe
    remboursait encore. Le remboursement suit le canal de sa vente, la vente dit « Remboursé », et une vente

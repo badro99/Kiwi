@@ -118,12 +118,12 @@ try {
       const s1 = await spills(page);
       check(s1.docW <= s1.W + 1, `${lang}: the page does not scroll sideways (${s1.docW} px for ${s1.W})`);
       check(!s1.out.length, `${lang}: nothing of the portfolio crosses an edge${s1.out.length ? ' · ' + s1.out.slice(0, 6).join(' | ') : ''}`);
-      for (const [sel, what] of [['.cq-kpi', 'every card'], ['.cq-tools .cq-btn', '« Nouveau chèque », CSV and the slip button'], ['.cq-search', 'the search'], ['.cq-row', 'every cheque row'], ['.cq-filters select, .cq-filters input', 'the filters'], ['.cq-month', 'the six months']]) {
+      for (const [sel, what] of [['.kx-kpi', 'every card'], ['.kpg-actions .kb', '« Nouveau chèque », CSV and the slip button'], ['.kpg-search', 'the search'], ['.cq-row', 'every cheque row'], ['.cq-filters select, .cq-filters input', 'the filters'], ['.cq-month', 'the six months']]) {
         const list = await whole(page, sel);
         const bad = list.filter((x) => !x.ok);
         check(list.length && !bad.length, `${lang}: ${what} whole on screen (${list.length})${bad.length ? ' · ' + JSON.stringify(bad.slice(0, 3)) : ''}`);
       }
-      const strips = await page.evaluate(() => [...document.querySelectorAll('.cq-parties, .cq-pills')].map((e) => { const b = e.getBoundingClientRect(); return { l: Math.round(b.left), r: Math.round(b.right) }; }));
+      const strips = await page.evaluate(() => [...document.querySelectorAll('.cq-parties, [data-kpg-lens]')].map((e) => { const b = e.getBoundingClientRect(); return { l: Math.round(b.left), r: Math.round(b.right) }; }));
       check(strips.every((b) => b.l >= -1 && b.r <= 391), `${lang}: the customer chips and the status pills scroll inside the screen, not the page`);
 
       tr.step('new cheque sheet');
@@ -136,7 +136,7 @@ try {
       await closeModals(page);
 
       tr.step('detail of a bounced cheque');
-      const bounced = await page.evaluate(() => { const r = [...document.querySelectorAll('.cq-row')].find((x) => x.querySelector('.cq-chip.bad')); return r ? r.getAttribute('data-arg') : ''; });
+      const bounced = await page.evaluate(() => { const r = [...document.querySelectorAll('.cq-row')].find((x) => x.querySelector('.kpg-badge.bad')); return r ? r.getAttribute('data-arg') : ''; });
       check(!!bounced, `${lang}: the demo shows a bounced cheque`);
       await act(page, 'chq-open', bounced);
       await page.waitForSelector('.cq-sheet', { timeout: 8000 });

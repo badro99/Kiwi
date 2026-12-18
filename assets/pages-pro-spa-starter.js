@@ -825,39 +825,32 @@
     const s = document.createElement('style');
     s.id = 'kiwi-rtx-style';
     s.textContent =
-      '.rtx-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--n-200)}' +
-      '.rtx-count{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--n-500)}' +
-      '.rtx-total{font-size:14px;color:var(--ink)}.rtx-total b{font-family:var(--mono)}' +
-      '.rtx-day-host{padding:0 0 16px}' +
-      '.rtx-methods{display:flex;gap:7px;flex-wrap:wrap;padding:0 0 16px}' +
-      '.rtx-method{border:1px solid var(--n-200);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 12px;font:600 11px var(--sans);cursor:pointer}' +
-      '.rtx-method.on{background:var(--atlas);border-color:var(--atlas);color:#fff}' +
       '.rtx-list{display:flex;flex-direction:column}' +
+      '.rtx-notice{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px;padding:12px 16px;border-radius:18px;border:1px solid var(--n-200);background:var(--warn-soft);color:var(--ink);font-size:13px}' +
       '.rtx-row{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:14px 2px;border-bottom:1px solid var(--n-100)}' +
       '.rtx-row.is-refund .rtx-a{color:var(--danger)}.rtx-row.is-refund .rtx-m,.rtx-row.is-refunded .rtx-m{background:color-mix(in srgb,var(--danger) 10%,transparent);color:var(--danger)}' +
       '.rtx-row.is-new{animation:rtx-in .45s cubic-bezier(.32,.72,0,1)}' +
       '@keyframes rtx-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}' +
-      '.rtx-t{font-family:var(--mono);font-size:12.5px;color:var(--n-500)}' +
-      '.rtx-m{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--atlas) 12%,transparent);color:var(--atlas);white-space:nowrap}' +
+      '.rtx-t{font-size:13px;color:var(--n-500);font-variant-numeric:tabular-nums}' +
+      '.rtx-m{font-size:12px;font-weight:500;padding:3px 10px;border-radius:999px;background:var(--n-100);color:var(--n-600);white-space:nowrap}' +
       '.rtx-products{display:flex;flex-direction:column;gap:5px;min-width:0}.rtx-product{display:flex;justify-content:space-between;gap:14px;font-size:14px;color:var(--ink)}' +
-      '.rtx-identity{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:2px}.rtx-ref{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--ink)}.rtx-source{font-size:11px;color:var(--n-500)}' +
-      '.rtx-product-name{overflow:hidden;text-overflow:ellipsis}.rtx-product-amount{font-family:var(--mono);font-size:12px;white-space:nowrap;color:var(--n-500)}' +
+      '.rtx-identity{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:2px}.rtx-ref{font-size:12px;font-weight:600;color:var(--ink)}.rtx-source{font-size:12px;color:var(--n-500)}' +
+      '.rtx-product-name{overflow:hidden;text-overflow:ellipsis}.rtx-product-amount{font-size:12px;white-space:nowrap;color:var(--n-500)}' +
       '.rtx-products-missing{font-size:13px;color:var(--n-500)}' +
-      '.rtx-a{font-family:var(--mono);font-size:14.5px;font-weight:600;color:var(--ink);white-space:nowrap}' +
-      '.rtx-cur{font-size:11px;color:var(--n-500)}' +
+      '.rtx-a{font-variant-numeric:tabular-nums;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap}' +
+      '.rtx-cur{font-size:12px;color:var(--n-500)}' +
       '.rtx-actions{display:flex;align-items:center;gap:6px;margin-inline-start:4px}' +
       '.rtx-act-btn{border:1px solid var(--n-200);background:var(--surface);color:var(--n-600);border-radius:6px;padding:5px 7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:all .15s}' +
       '.rtx-act-btn:hover{background:var(--n-100);color:var(--ink);border-color:var(--n-300)}' +
       '.rtx-act-btn:disabled{opacity:.35;cursor:not-allowed}' +
-      '.rtx-inv-badge{font-family:var(--mono);font-size:11px;font-weight:700;padding:2px 6px;border-radius:4px;background:var(--ok-bg,#ecfdf5);color:var(--ok-fg,#047857);margin-right:2px}' +
+      '.rtx-inv-badge{font-size:12px;font-weight:600;padding:2px 6px;border-radius:4px;background:var(--ok-bg,#ecfdf5);color:var(--ok-fg,#047857);margin-right:2px}' +
       '.rtx-voids{margin-top:26px;padding-top:18px;border-top:1px solid var(--n-200)}' +
-      '.rtx-void-title{font-size:14px;font-weight:650;margin-bottom:4px}.rtx-void-sub{font-size:12px;color:var(--n-500);margin-bottom:10px}' +
+      '.rtx-void-title{font-size:16px;font-weight:600;margin:0 0 4px}.rtx-void-sub{font-size:12px;color:var(--n-500);margin-bottom:10px}' +
       '.rtx-void-row{display:grid;grid-template-columns:auto minmax(120px,1fr) minmax(150px,2fr) auto;gap:12px;align-items:center;padding:11px 2px;border-bottom:1px solid var(--n-100)}' +
       '.rtx-void-who{font-size:13px;font-weight:600}.rtx-void-lines{font-size:12px;color:var(--n-500);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
-      '.rtx-void-amount{font-family:var(--mono);font-size:13px;font-weight:650;color:#b44338;white-space:nowrap}' +
-      '.rtx-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 24px}.rtx-summary.has4{grid-template-columns:repeat(4,minmax(0,1fr))}.rtx-summary .is-due strong{color:#81501a}.rtx-summary>div{padding:18px;border:1px solid var(--n-200);border-radius:16px;background:var(--surface)}.rtx-summary span{display:block;font-size:12px;color:var(--n-500)}.rtx-summary strong{display:block;font-size:26px;color:var(--g-700,#087454);margin-top:7px}.rtx-summary small{font-size:12px;font-weight:500}.rtx-summary .is-refund strong{color:#b44338}html[data-theme="dark"] .rtx-summary strong{color:var(--mint)}html[data-theme="dark"] .rtx-summary .is-refund strong{color:#FCA597}' +
-      '.rtx-activity-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;padding:18px 0;border-bottom:1px solid var(--n-100);align-items:start}.rtx-activity-tag{font-size:11px;font-weight:650;color:#81501a;background:#fcf0da;padding:5px 9px;border-radius:7px}.rtx-activity-value{text-align:end;font-weight:650;font-size:15px}.rtx-activity-value small{display:block;font-size:11px;font-weight:400;color:var(--n-500);margin-top:5px;max-width:200px}.rtx-detail{font-size:12px;color:var(--n-500);overflow-wrap:anywhere}.rtx-detail summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:3px}.rtx-detail p{margin:6px 0}.rtx-notice{padding:12px 16px;border-radius:12px;background:#fcf0da;color:#81501a;font-size:13px}.rtx-notice .rtx-method{background:#fffdfa;color:#81501a;border-color:#e6c99a}.rtx-method{min-height:44px}.rtx button:focus-visible,.rtx summary:focus-visible{outline:2px solid var(--g-700,#087454);outline-offset:3px}' +
-      '@media(max-width:600px){.rtx-summary{gap:6px}.rtx-summary.has4{grid-template-columns:repeat(2,minmax(0,1fr))}.rtx-summary>div{padding:12px 8px}.rtx-summary strong{font-size:19px}.rtx-summary span{font-size:11px}.rtx-activity-row{grid-template-columns:auto minmax(0,1fr);gap:10px}.rtx-activity-value{grid-column:2;text-align:start}.rtx-activity-value small{max-width:none}.rtx-identity{flex-wrap:wrap}.rtx-row{grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:18px 0}.rtx-row>.rtx-t{grid-column:1;grid-row:1}.rtx-row>.rtx-m{grid-column:2;grid-row:1;justify-self:start}.rtx-row>.rtx-a{grid-column:3;grid-row:1}.rtx-row>.rtx-products{grid-column:1/-1;grid-row:2;width:100%}.rtx-row>.rtx-actions{grid-column:3;grid-row:3}.rtx-product-name{white-space:normal}.rtx-product{gap:12px}}';
+      '.rtx-void-amount{font-size:13px;font-weight:600;color:#b44338;white-space:nowrap}' +
+      '.rtx-activity-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;padding:18px 0;border-bottom:1px solid var(--n-100);align-items:start}.rtx-activity-tag{font-size:12px;font-weight:500;color:var(--n-600);background:var(--n-100);padding:3px 10px;border-radius:999px}.rtx-activity-value{text-align:end;font-weight:600;font-size:14px}.rtx-activity-value small{display:block;font-size:12px;font-weight:400;color:var(--n-500);margin-top:5px;max-width:200px}.rtx-detail{font-size:12px;color:var(--n-500);overflow-wrap:anywhere}.rtx-detail summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:3px}.rtx-detail p{margin:6px 0}.rtx button:focus-visible,.rtx summary:focus-visible{outline:2px solid var(--g-700,#087454);outline-offset:3px}' +
+      '@media(max-width:600px){.rtx-activity-row{grid-template-columns:auto minmax(0,1fr);gap:10px}.rtx-activity-value{grid-column:2;text-align:start}.rtx-activity-value small{max-width:none}.rtx-identity{flex-wrap:wrap}.rtx-row{grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:18px 0}.rtx-row>.rtx-t{grid-column:1;grid-row:1}.rtx-row>.rtx-m{grid-column:2;grid-row:1;justify-self:start}.rtx-row>.rtx-a{grid-column:3;grid-row:1}.rtx-row>.rtx-products{grid-column:1/-1;grid-row:2;width:100%}.rtx-row>.rtx-actions{grid-column:3;grid-row:3}.rtx-product-name{white-space:normal}.rtx-product{gap:12px}}';
     document.head.appendChild(s);
   }
 
@@ -988,7 +981,7 @@
     const SUM = { fr: { n: 'ventes', one: 'vente', total: 'Total' }, en: { n: 'sales', one: 'sale', total: 'Total' }, ar: { n: 'مبيعات', one: 'بيع', total: 'المجموع' } }[lang] || { n: 'ventes', one: 'vente', total: 'Total' };
     /* Au centime, deux chiffres dès qu'il y a des centimes : 34,90 et non 34,9
        (la caisse et le reçu écrivent 34,90). Un montant rond reste « 120 ». */
-    const fmt = n => { const v = Math.round((Number(n) || 0) * 100) / 100; const d = Number.isInteger(v) ? 0 : 2; try { return v.toLocaleString(lang === 'ar' ? 'ar-MA' : 'fr-FR', { minimumFractionDigits: d, maximumFractionDigits: 2 }); } catch (_) { return String(v); } };
+    const fmt = n => { const v = Math.round((Number(n) || 0) * 100) / 100; const d = Number.isInteger(v) ? 0 : 2; try { const o = { minimumFractionDigits: d, maximumFractionDigits: 2 }; return window.KiwiNumber?.format ? window.KiwiNumber.format(v, o) : v.toLocaleString(lang === 'ar' ? 'ar-MA' : 'fr-FR', o); } catch (_) { return String(v); } };
     /* ── La MÊME fenêtre que le tableau de bord ────────────────────────────
      * Cette page additionnait tout l'historique du navigateur et imprimait le
      * résultat en gros, sous un tableau de bord qui, lui, affichait la période
@@ -1083,7 +1076,7 @@
       ['refund', T({ fr: 'Remboursements', en: 'Refunds', ar: 'المبالغ المستردة' })],
       ['cancel', T({ fr: 'Annulations', en: 'Cancellations', ar: 'الإلغاءات' })],
       ['handover', T({ fr: 'Remises au client', en: 'Handovers', ar: 'التسليمات' })],
-    ].map(([kind, label]) => `<button class="rtx-method${selectedKind === kind ? ' on' : ''}" type="button" data-action="sales-kind" data-arg="${kind}" aria-pressed="${selectedKind === kind}">${escS(label)}</button>`).join('');
+    ].map(([kind, label]) => `<button type="button" role="tab" data-kpg-item class="${selectedKind === kind ? 'on' : ''}" data-action="sales-kind" data-arg="${kind}" aria-pressed="${selectedKind === kind}">${escS(label)}</button>`).join('');
     const dayLabel = dayOffset === 0 ? T({ fr: "aujourd'hui", en: 'today', ar: 'اليوم' })
       : dayOffset === 1 ? T({ fr: 'hier', en: 'yesterday', ar: 'أمس' })
       : new (globalThis.KiwiZoneLaw?.DateTimeFormat || Intl.DateTimeFormat)(lang === 'ar' ? 'ar-MA' : lang, { timeZone: zone, weekday: 'long', day: 'numeric', month: 'short' }).format(selectedDay);
@@ -1097,7 +1090,7 @@
     const seenMethods = daySales.filter((s) => s.kind !== 'refund').flatMap(salesMethodKeys).filter(salesMethodOk).filter((m) => !(resto && m === 'platform'));   /* Santos, 30/10 : 2 virements invisibles sous tous les filtres ; « platform » se lit par canal */
     const methodButtons = ['all', ...new Set(['cash', 'card', 'transfer', 'cheque', 'delivery', ...seenMethods, ...selectedMethods.filter((m) => !m.startsWith('ch-'))].filter((m) => (apart || resto ? ['cash', 'card'] : ['cash', 'card', 'delivery']).includes(m) || seenMethods.includes(m) || selectedMethods.includes(m))), ...chans.keys()].map((method) => {
       const active = method === 'all' ? selectedMethods.length === 0 : selectedMethods.includes(method);
-      return `<button data-activation=write class="rtx-method${active ? ' on' : ''}" type="button" data-action="sales-method" data-arg="${escS(method)}" aria-pressed="${active}">${escS(methodLabels[method] || L[method] || method)}</button>`;
+      return `<button data-activation=write role="tab" data-kpg-item class="${active ? 'on' : ''}" type="button" data-action="sales-method" data-arg="${escS(method)}" aria-pressed="${active}">${escS(methodLabels[method] || L[method] || method)}</button>`;
     }).join('');
     const collected = financialWindow.reduce((a, s) => a + Math.max(0, Math.round(salesAmountFor(s, selectedMethods) * 100)), 0) / 100;
     const returned = financialWindow.reduce((a, s) => a + Math.max(0, -Math.round(salesAmountFor(s, selectedMethods) * 100)), 0) / 100;
@@ -1196,33 +1189,35 @@
     }).join('');
     const voidRows = renderActivityRows(voids.filter(v => v.kind !== 'takeout-handover'));
     const handoverRows = renderActivityRows(voids.filter(v => v.kind === 'takeout-handover'));
-    const startingUp = T({ fr: 'Historique des opérations', en: 'Operations history', ar: 'سجل العمليات' });
+    const lensBtn = (action, arg, on, label) => `<button type="button" role="tab" data-kpg-item data-activation=write class="${on ? 'on' : ''}" data-action="${action}" data-arg="${escS(arg)}" aria-pressed="${on}">${escS(label)}</button>`;
+    const cancelCount = voids.filter(v => v.kind !== 'restore' && v.kind !== 'takeout-handover').length;
+    const emptyList = rows || cancelAuditLoading || cancelAuditError ? rows : `<div class="kx-empty"><div class="ico"><i data-icon="receipt_long" aria-hidden="true"></i></div><h3>${escS(T({ fr: 'Aucune activité pour ces filtres.', en: 'No activity for these filters.', ar: 'لا يوجد نشاط لهذه الفلاتر.' }))}</h3></div>`;
+    const figs = [
+      [T({ fr: 'Encaissements', en: 'Collected', ar: 'المقبوضات' }), collected, '', ''],
+      [T({ fr: 'Remboursements', en: 'Refunded', ar: 'المبالغ المستردة' }), -returned, returned ? ' warn' : '', ''],
+      [T({ fr: 'Net encaissé', en: 'Net collected', ar: 'صافي المقبوضات' }), total, '', `${count} ${count === 1 ? SUM.one : SUM.n} · ${dayLabel}`],
+      ...(receivable > 0 ? [[T({ fr: 'Livraisons · à recevoir', en: 'Deliveries · to collect', ar: 'التوصيلات · قيد التحصيل' }), receivable, '', '']] : []),
+    ];
     const page = window.Kiwi.appPage('transactions', {
       title: T({ fr: 'Ventes & activité', en: 'Sales & activity', ar: 'المبيعات والنشاط' }),
-      subtitle: `${vd.name || T({ fr: 'Votre établissement', en: 'Your business', ar: 'منشأتك' })} · ${startingUp}`,
+      subtitle: `${vd.name || T({ fr: 'Votre établissement', en: 'Your business', ar: 'منشأتك' })} · ${dayLabel}`,
+      actions: window.KiwiEnv?.isReal?.() ? `<button type="button" class="kb" data-action="past-sales-open"><i data-icon="history" aria-hidden="true"></i><span>${escS(T({ fr: 'Ventes antérieures', en: 'Past sales', ar: 'المبيعات السابقة' }))}</span></button>` : '',
       body: `
         <div data-real-tx class="rtx">
-          <div class="rtx-head">
-            <div class="rtx-count">${count} ${escS(count === 1 ? SUM.one : SUM.n)} · ${escS(dayLabel)}</div>
-            <div class="rtx-total">${voids.filter(v => v.kind !== 'restore' && v.kind !== 'takeout-handover').length} ${escS(T({ fr: 'annulations / fermetures', en: 'cancellations / closures', ar: 'إلغاءات / إغلاقات' }))}</div>
-          </div>
-          <div class="rtx-summary${receivable > 0 ? ' has4' : ''}">${[
-            [T({ fr: 'Encaissements', en: 'Collected', ar: 'المقبوضات' }), collected, ''],
-            [T({ fr: 'Remboursements', en: 'Refunded', ar: 'المبالغ المستردة' }), -returned, returned ? 'is-refund' : ''], // red only when something was refunded
-            [T({ fr: 'Net encaissé', en: 'Net collected', ar: 'صافي المقبوضات' }), total, ''], ...(receivable > 0 ? [[T({ fr: 'Livraisons · à recevoir', en: 'Deliveries · to collect', ar: 'التوصيلات · قيد التحصيل' }), receivable, 'is-due']] : []),
-          ].map(([label, value, cls]) => `<div class="${cls}"><span>${escS(label)}</span><strong>${fmt(value)} <small>MAD</small></strong></div>`).join('')}</div>
-          <div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;"><div class="rtx-day-host" data-rtx-day-selector></div>${window.KiwiEnv?.isReal?.() ? `<button class="rtx-method" type="button" data-action="past-sales-open">${escS(T({ fr: 'Ventes antérieures', en: 'Past sales', ar: 'المبيعات السابقة' }))}</button>` : ''}</div>
-          <div class="rtx-methods" role="group" aria-label="${escS(T({ fr: 'Activité', en: 'Activity', ar: 'النشاط' }))}">${kindButtons}</div>
-          <div class="rtx-methods" role="group" aria-label="${escS(T({ fr: 'Type de vente', en: 'Sale type', ar: 'نوع البيع' }))}">${methodButtons}</div>
-          ${cancelAuditLoading ? `<p class="rtx-notice" role="status">${escS(T({ fr: 'Chargement du journal…', en: 'Loading activity…', ar: 'جارٍ تحميل السجل…' }))}</p>` : ''}
-          ${cancelAuditError ? `<p class="rtx-notice" role="alert">${escS(T({ fr: 'Journal indisponible. Les remboursements et annulations peuvent être incomplets.', en: 'Activity unavailable. Refunds and cancellations may be incomplete.', ar: 'السجل غير متاح. قد تكون المبالغ المستردة والإلغاءات غير مكتملة.' }))} <button data-activation=write type="button" class="rtx-method" data-action="sales-activity-retry">${escS(T({ fr: 'Réessayer', en: 'Retry', ar: 'إعادة المحاولة' }))}</button></p>` : ''}
-          <div class="rtx-list">${rows || (voids.length && ['all', 'cancel', 'handover'].includes(selectedKind)) || cancelAuditLoading || cancelAuditError ? rows : `<div class="rtx-row"><span class="rtx-products-missing">${escS(T({
-            fr: 'Aucune activité pour ces filtres.',
-            en: 'No activity for these filters.',
-            ar: 'لا يوجد نشاط لهذه الفلاتر.',
-          }))}</span></div>`}</div>
-          ${voids.some(v => v.kind !== 'takeout-handover') && ['all', 'cancel'].includes(selectedKind) ? `<section class="rtx-voids"><h3 class="rtx-void-title">${escS(T({ fr:'Annulations & fermetures', en:'Cancellations & closures', ar:'الإلغاءات والإغلاقات' }))}</h3><p class="rtx-void-sub">${escS(T({ fr:'Valeurs des commandes à titre informatif. Ces actions ne sont pas déduites une seconde fois du net encaissé.', en:'Order values are informational. These actions are not deducted again from net collected.', ar:'قيم الطلبات للمعلومات فقط. لا تُخصم هذه الإجراءات مرة أخرى من صافي المقبوضات.' }))}</p>${voidRows}</section>` : ''}
-          ${handoverRows && ['all', 'handover'].includes(selectedKind) ? `<section class="rtx-voids"><h3 class="rtx-void-title">${escS(T({ fr:'Remises au client', en:'Customer handovers', ar:'تسليمات العملاء' }))}</h3>${handoverRows}</section>` : ''}
+          <div class="kpg-toolbar" data-zone="toolbar"><div class="rtx-day-host" data-rtx-day-selector></div></div>
+          ${cancelAuditLoading ? `<p class="rtx-notice" data-zone="notice" role="status">${escS(T({ fr: 'Chargement du journal…', en: 'Loading activity…', ar: 'جارٍ تحميل السجل…' }))}</p>` : ''}
+          ${cancelAuditError ? `<p class="rtx-notice" data-zone="notice" role="alert">${escS(T({ fr: 'Journal indisponible. Les remboursements et annulations peuvent être incomplets.', en: 'Activity unavailable. Refunds and cancellations may be incomplete.', ar: 'السجل غير متاح. قد تكون المبالغ المستردة والإلغاءات غير مكتملة.' }))} <button data-activation=write type="button" class="kb sm" data-action="sales-activity-retry">${escS(T({ fr: 'Réessayer', en: 'Retry', ar: 'إعادة المحاولة' }))}</button></p>` : ''}
+          <div class="kx-kpi-strip cols-${figs.length === 4 ? 4 : 3}" data-zone="figures">${figs.map(([label, value, cls, d]) => `<div class="kx-kpi${cls}"><div class="l">${escS(label)}</div><div class="v">${fmt(value)}<span class="u">${lang === 'ar' ? 'درهم' : 'MAD'}</span></div>${d ? `<div class="d">${escS(d)}</div>` : ''}</div>`).join('')}</div>
+          <section class="kpg-card" data-zone="content">
+            <div class="kpg-card-head"><h2>${escS(T({ fr: 'Activité', en: 'Activity', ar: 'النشاط' }))}</h2><span>${cancelCount} ${escS(T({ fr: 'annulations / fermetures', en: 'cancellations / closures', ar: 'إلغاءات / إغلاقات' }))}</span></div>
+            <div class="kpg-toolbar">
+              <div data-kpg-lens role="tablist" aria-label="${escS(T({ fr: 'Activité', en: 'Activity', ar: 'النشاط' }))}">${kindButtons}</div>
+              <div data-kpg-lens role="tablist" aria-label="${escS(T({ fr: 'Type de vente', en: 'Sale type', ar: 'نوع البيع' }))}">${methodButtons}</div>
+            </div>
+            <div class="rtx-list">${emptyList}</div>
+          </section>
+          ${voids.some(v => v.kind !== 'takeout-handover') && ['all', 'cancel'].includes(selectedKind) ? `<section class="kpg-card"><div class="kpg-card-head"><h2>${escS(T({ fr:'Annulations & fermetures', en:'Cancellations & closures', ar:'الإلغاءات والإغلاقات' }))}</h2></div><p class="rtx-void-sub">${escS(T({ fr:'Valeurs des commandes à titre informatif. Ces actions ne sont pas déduites une seconde fois du net encaissé.', en:'Order values are informational. These actions are not deducted again from net collected.', ar:'قيم الطلبات للمعلومات فقط. لا تُخصم هذه الإجراءات مرة أخرى من صافي المقبوضات.' }))}</p>${voidRows}</section>` : ''}
+          ${handoverRows && ['all', 'handover'].includes(selectedKind) ? `<section class="kpg-card"><div class="kpg-card-head"><h2>${escS(T({ fr:'Remises au client', en:'Customer handovers', ar:'تسليمات العملاء' }))}</h2></div>${handoverRows}</section>` : ''}
         </div>
       `,
     });

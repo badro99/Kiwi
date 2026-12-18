@@ -22,12 +22,12 @@ function ok(label, fn) {
   catch (e) { failed++; console.log(`  ✗ ${label}\n      ${String(e.message).split('\n')[0]}`); }
 }
 
-ok('report nav children can shrink (flex blowout guard)', () => {
-  assert.ok(/\.kdr-nav\s*>\s*\*\s*\{[^}]*min-width\s*:\s*0/.test(src), '.kdr-nav > * needs min-width:0');
+ok('report toolbar is the shared one (it wraps by itself, no private nav to blow out)', () => {
+  assert.ok(/class="kpg-toolbar" data-zone="toolbar"/.test(src) && !/\.kdr-nav/.test(src), 'report toolbar must be .kpg-toolbar');
 });
 
-ok('long day label breaks instead of pushing the page', () => {
-  assert.ok(/\.kdr-day\s*\{[^}]*overflow-wrap\s*:\s*anywhere/.test(src), '.kdr-day needs overflow-wrap:anywhere');
+ok('the day label lives in the header context line, which wraps', () => {
+  assert.ok(/subtitle: \(st\.name \|\| ''\) \+ \(st\.name \? ' · ' : ''\) \+ dayLabel\(current\)/.test(src), 'day label belongs to the context line');
 });
 
 ok('report column confined to the viewport', () => {
