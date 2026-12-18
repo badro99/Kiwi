@@ -232,12 +232,13 @@
   /* ═══════════════════════════ les mots ═══════════════════════════ */
   const STR = {
     fr: {
-      title: 'Marge réelle', sub: 'Ce qui reste vraiment de vos ventes', ownerOnly: 'Accès propriétaire uniquement',
+      title: 'Marge réelle', ownerOnly: 'Accès propriétaire uniquement',
       periodAria: 'Période',
       periods: { aujourdhui: 'Aujourd’hui', hier: 'Hier', septJours: '7 jours', trenteJours: '30 jours', moisDernier: 'Mois dernier', trimestre: 'Trimestre', annee: 'Année', personnalise: 'Période choisie' },
       demoH: 'La marge réelle se calcule sur vos vraies ventes',
       demoP: 'Cette page lit les ventes, les recettes, le stock, l’équipe et les charges de votre établissement. En démonstration, elle n’affiche aucun chiffre.',
       noEngine: 'Le calcul de la marge n’est pas disponible pour le moment. Rechargez la page.',
+      reload: 'Recharger la page',
       noSales: 'Aucune vente sur la période.',
       cover: 'Coût connu sur {p} des ventes',
       coverAll: 'Coût connu sur toutes les ventes',
@@ -296,12 +297,13 @@
       none: 'Rien sur la période.',
     },
     en: {
-      title: 'Real margin', sub: 'What your sales really leave you', ownerOnly: 'Owner access only',
+      title: 'Real margin', ownerOnly: 'Owner access only',
       periodAria: 'Period',
       periods: { aujourdhui: 'Today', hier: 'Yesterday', septJours: '7 days', trenteJours: '30 days', moisDernier: 'Last month', trimestre: 'Quarter', annee: 'Year', personnalise: 'Chosen period' },
       demoH: 'Your real margin is computed on your real sales',
       demoP: 'This page reads your venue’s sales, recipes, stock, team and costs. In the demo, it shows no figures.',
       noEngine: 'The margin calculation is not available right now. Reload the page.',
+      reload: 'Reload the page',
       noSales: 'No sales in this period.',
       cover: 'Cost known on {p} of sales',
       coverAll: 'Cost known on every sale',
@@ -360,12 +362,13 @@
       none: 'Nothing in this period.',
     },
     ar: {
-      title: 'الهامش الحقيقي', sub: 'ما يتبقى فعلاً من مبيعاتك', ownerOnly: 'الوصول للمالك فقط',
+      title: 'الهامش الحقيقي', ownerOnly: 'الوصول للمالك فقط',
       periodAria: 'الفترة',
       periods: { aujourdhui: 'اليوم', hier: 'أمس', septJours: '7 أيام', trenteJours: '30 يومًا', moisDernier: 'الشهر الماضي', trimestre: 'الربع', annee: 'السنة', personnalise: 'الفترة المختارة' },
       demoH: 'يُحسب الهامش الحقيقي على مبيعاتك الفعلية',
       demoP: 'تقرأ هذه الصفحة مبيعات مؤسستك ووصفاتها ومخزونها وفريقها ومصاريفها. في العرض التوضيحي لا تعرض أي رقم.',
       noEngine: 'حساب الهامش غير متاح حاليًا. أعد تحميل الصفحة.',
+      reload: 'إعادة تحميل الصفحة',
       noSales: 'لا مبيعات في هذه الفترة.',
       cover: 'التكلفة معروفة على {p} من المبيعات',
       coverAll: 'التكلفة معروفة على كل المبيعات',
@@ -441,7 +444,7 @@
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   /* Une phrase traduite, déjà échappée, dont chaque valeur insérée (montant,
    * nom de plat) est isolée : en arabe « 20 000 MAD » ne se retourne pas. */
-  const th = (k, o) => esc(t(k)).replace(/\{(\w+)\}/g, (_, x) => (o && o[x] != null ? `<bdi>${esc(o[x])}</bdi>` : ''));
+  const th = (k, o) => esc(t(k)).replace(/\{(\w+)\}/g, (_, x) => (o && o[x] != null ? `<bdi>${esc(String(o[x]).replace(/ (MAD|%)$/, '\u00a0$1'))}</bdi>` : ''));
   /* Les nombres du tableau de bord : 1 376 et 68,8 en français et en arabe,
    * 1,376 et 68.8 en anglais ; isolés de gauche à droite dans une phrase
    * arabe, le signe moins reste devant le montant (U+2212). */
@@ -549,44 +552,19 @@
   }
 
   /* ─────────────────────────── le dessin ─────────────────────────── */
-  const CSS = '.mr{display:grid;gap:16px;min-width:0;container-type:inline-size}'
-    + '.mr-seg{display:inline-flex;gap:2px;padding:4px;border-radius:999px;background:var(--n-100);border:1px solid var(--n-200);max-width:100%;overflow-x:auto;scrollbar-width:none}'
-    + '.mr-seg button{border:0;background:transparent;color:var(--n-600);font:inherit;font-size:13px;font-weight:500;padding:7px 14px;border-radius:999px;cursor:pointer;white-space:nowrap;min-height:36px}'
-    + '.mr-seg button.on{color:var(--ink)}body:not(.design-vexel) .mr-seg[data-kw-lens] button.on{color:var(--inverse-ink)}'
-    + '.mr-seg:not([data-kw-lens]) button.on{background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.08)}'
-    + '.mr button:focus-visible{outline:2px solid var(--atlas);outline-offset:2px}'
-    + '.mr-card{background:var(--surface);border:1px solid var(--n-200);border-radius:16px;padding:18px;min-width:0}'
-    + '.mr-h{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;align-items:baseline;margin-bottom:12px}'
-    + '.mr-h b{font-size:15px;font-weight:600;color:var(--ink)}.mr-h span{font-size:12.5px;color:var(--n-500)}'
-    + '.mr-cover{font-size:13px;color:var(--n-600);line-height:1.5;padding:12px 14px;border-radius:12px;background:var(--n-100);border:1px solid var(--n-200)}'
-    + '.mr-cover.is-few{background:var(--warn-soft);color:var(--warn-ink);border-color:transparent}'
-    + '.mr-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}'
-    + '.mr-kpi{background:var(--surface);border:1px solid var(--n-200);border-radius:14px;padding:12px 14px;display:grid;gap:4px;align-content:start;min-width:0}'
-    + '.mr-kpi span{font-size:12px;color:var(--n-500)}.mr-kpi b{font-size:20px;font-weight:600;letter-spacing:-.01em;color:var(--ink);font-variant-numeric:tabular-nums}'
-    + '.mr-kpi small{font-size:11.5px;color:var(--n-500)}.mr-kpi b.is-na{font-size:14px;font-weight:500;color:var(--n-500)}'
-    + '.mr-track{height:6px;border-radius:999px;background:var(--n-100);overflow:hidden;margin-top:4px}.mr-track i{display:block;height:100%;background:var(--atlas);border-radius:inherit}'
-    + '.mr-wf{display:grid}'
-    + '.mr-row{display:grid;grid-template-columns:minmax(0,1fr) auto 64px;gap:2px 12px;align-items:center;width:100%;border:0;border-top:1px solid var(--n-200);background:transparent;padding:11px 2px;font:inherit;text-align:start;color:var(--ink);cursor:pointer;min-height:44px}'
-    + '.mr-row:first-child{border-top:0}.mr-row .l{font-size:14px;min-width:0}.mr-row .l small{display:block;font-size:11.5px;color:var(--n-500)}'
-    + '.mr-row .v{font-size:14px;font-variant-numeric:tabular-nums;text-align:end;white-space:nowrap}.mr-row .p{font-size:12.5px;color:var(--n-500);text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}'
-    + '.mr-row .v.is-na{color:var(--n-500);font-size:13px}'
-    + '.mr-row .bar{grid-column:1/-1;height:4px;border-radius:999px;background:var(--n-100);overflow:hidden}.mr-row .bar i{display:block;height:100%;border-radius:inherit;background:var(--n-300)}'
-    + '.mr-row.is-total .l,.mr-row.is-total .v{font-weight:600}.mr-row.is-total .bar i{background:var(--atlas)}.mr-row.is-neg .bar i{background:var(--danger)}'
-    + '.mr-row.is-start .bar i{background:var(--n-400)}'
-    + '.mr-why{padding:0 2px 12px;font-size:12.5px;line-height:1.5;color:var(--n-600);display:grid;gap:8px;justify-items:start}.mr-why[hidden]{display:none}'
-    + '.mr-why p{margin:0}.mr-fix{border:1px solid var(--n-200);background:transparent;color:var(--atlas);font:inherit;font-size:13px;font-weight:500;padding:8px 14px;border-radius:999px;cursor:pointer;min-height:40px}'
-    + '.mr-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}'
-    + '@media (max-width:980px){.mr-grid{grid-template-columns:minmax(0,1fr)}}@container (max-width:900px){.mr-grid{grid-template-columns:minmax(0,1fr)}}'
-    + '.mr-tw{overflow-x:auto;-webkit-overflow-scrolling:touch}'
-    + '.mr-tbl{width:100%;border-collapse:collapse;font-size:13px}'
-    + '.mr-tbl th{font-weight:500;color:var(--n-500);text-align:end;padding:8px 10px;border-bottom:1px solid var(--n-200);white-space:nowrap;vertical-align:bottom}'
-    + '.mr-tbl th small{display:block;font-size:11px;font-weight:400}'
-    + '.mr-tbl td{padding:9px 10px;border-bottom:1px solid var(--n-200);text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}'
-    + '.mr-tbl tr:last-child td{border-bottom:0}.mr-tbl th:first-child,.mr-tbl td:first-child{text-align:start;position:sticky;inset-inline-start:0;background:var(--surface)}'
-    + '.mr-tbl tr.is-total td{font-weight:600}.mr-tbl td.is-na{color:var(--n-500)}.mr-tbl td small{display:block;color:var(--n-500);font-size:11px;font-weight:400}'
-    + '.mr-tag{display:inline-block;margin-inline-start:6px;font-size:11px;color:var(--atlas);font-weight:500}.mr-tag.is-low{color:var(--n-500)}'
-    + '.mr-note{font-size:12.5px;color:var(--n-500);line-height:1.5;margin:10px 0 0}'
-    + '@media (max-width:600px){.mr-card{padding:14px}.mr-row{grid-template-columns:minmax(0,1fr) auto;}.mr-row .p{grid-column:2;grid-row:2}.mr-kpi b{font-size:18px}}';
+  /* Le seul dessin que le gabarit n'a pas : la cascade, une ligne qui s'ouvre sur son
+   * calcul. En-tête, période, chiffres, cartes, tableaux et états vides sont partagés. */
+  const CSS = '.mr-row{display:grid;grid-template-columns:minmax(0,1fr) auto 64px 20px;gap:6px 12px;align-items:center;width:100%;min-height:57px;border:0;border-top:1px solid var(--n-100);background:transparent;padding:10px 0;font:inherit;font-size:14px;text-align:start;color:var(--ink);cursor:pointer}'
+    + '.mr-row:first-child{border-top:0;padding-top:0}.mr-row:focus-visible{outline:2px solid var(--atlas);outline-offset:2px}'
+    + '.mr-row .l{min-width:0}.mr-row .l small{display:block;margin-top:2px;font-size:13px;font-weight:400;color:var(--n-500)}'
+    + '.mr-row .v{font-weight:500;font-variant-numeric:tabular-nums;text-align:end;white-space:nowrap}.mr-row .v.is-na{font-weight:400;color:var(--n-500)}'
+    + '.mr-row .p{font-size:13px;color:var(--n-500);text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}'
+    + '.mr-row svg{width:20px;height:20px;fill:var(--n-500);transition:transform .18s}.mr-row[aria-expanded="true"] svg{transform:rotate(180deg)}'
+    + '.mr-row .st-bar{grid-column:1/4;margin:0}.mr-row .st-bar i{background:var(--n-300)}'
+    + '.mr-row.is-total .l,.mr-row.is-total .v{font-weight:600}.mr-row.is-total .st-bar i{background:var(--atlas)}.mr-row.is-neg .st-bar i{background:var(--danger)}'
+    + '.mr-why{padding:0 0 14px;max-width:92ch;font-size:13px;line-height:1.5;color:var(--n-600);display:grid;gap:8px;justify-items:start}.mr-why[hidden]{display:none}.mr-why p{margin:0}'
+    + '.mr-best{margin-inline-start:8px}'
+    + '@media (max-width:640px){.mr-row{grid-template-columns:minmax(0,1fr) auto 20px}.mr-row .p{grid-column:2;grid-row:2}.mr-row svg{grid-column:3;grid-row:1}.mr-row .st-bar{grid-column:1/-1}.mr-row .p:empty{display:none}}';
   function style() {
     if (document.getElementById('mr-css')) return;
     const st = document.createElement('style');
@@ -598,16 +576,16 @@
   function seg() {
     const list = PERIODS.slice();
     if (State.range === 'personnalise') list.push('personnalise');
-    return `<div class="mr-seg" data-lens-demo role="group" aria-label="${esc(t('periodAria'))}">`
-      + list.map((p) => `<button type="button" data-lens-item data-mr-period="${p}" class="${p === State.range ? 'on' : ''}" aria-pressed="${p === State.range}">${esc(t('periods.' + p))}</button>`).join('')
-      + `</div>`;
+    return `<div class="kpg-toolbar" data-zone="toolbar"><div data-kpg-lens role="group" aria-label="${esc(t('periodAria'))}">`
+      + list.map((p) => `<button type="button" data-kpg-item data-mr-period="${p}" class="${p === State.range ? 'on' : ''}" aria-pressed="${p === State.range}">${esc(t('periods.' + p))}</button>`).join('')
+      + `</div></div>`;
   }
   const groupLabel = (k) => {
     if (k.indexOf('p:') === 0) { const c = k.slice(2); try { return window.KiwiCharges.channelLabel(c); } catch (_) { return c; } }
     return t('groups.' + k);
   };
   const ticketsTxt = (n) => (n === 1 ? t('ticket1', { n: nf(1) }) : t('tickets', { n: nf(n) }));
-  const fixBtn = (action, label) => `<button type="button" class="mr-fix" data-action="${action}">${esc(t('fix.' + label))}</button>`;
+  const fixBtn = (action, label) => `<button type="button" class="kb sm" data-action="${action}">${esc(t('fix.' + label))}</button>`;
 
   /* Où chaque montant se règle : le lien reste là même quand rien ne manque. */
   const FIX = { goods: ['nav-menu', 'recipes'], losses: ['nav-stock', 'count'], com: ['charges-open', 'charges'], pack: ['margin-charges', 'pack'], labour: ['nav-payroll', 'team'], fixed: ['nav-expenses', 'expenses'] };
@@ -666,10 +644,13 @@
     if (r.state === 'missing') return { txt: t('missing'), na: true };
     return { txt: t('unmeasured'), na: true };
   }
+  const cardHead = (title, side) => `<div class="kpg-card-head"><h2>${esc(title)}</h2>${side ? `<span>${esc(side)}</span>` : ''}</div>`;
+  /* Material Symbols « expand_more ». */
+  const CHEVRON = '<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M480-345 240-585l56-56 184 184 184-184 56 56-240 240Z"/></svg>';
   function waterfallHtml(d) {
     const w = d.wf;
     const top = Math.max(1, ...w.rows.map((r) => Math.abs(num(r.value))));
-    return `<section class="mr-card"><div class="mr-h"><b>${esc(t('wfTitle'))}</b><span>${esc(t('wfSub'))}</span></div><div class="mr-wf">`
+    return `<section class="kpg-card">${cardHead(t('wfTitle'), t('wfSub'))}<div class="mr-wf">`
       + w.rows.map((r) => {
         const v = valueTxt(r);
         const open = State.open.has(r.key);
@@ -682,79 +663,90 @@
           + `<span class="l">${esc(pre + t('rows.' + r.key))}${sub ? `<small>${esc(sub)}</small>` : ''}</span>`
           + `<span class="v${v.na ? ' is-na' : ''}">${v.na ? esc(v.txt) : bdi(v.txt)}</span>`
           + `<span class="p">${r.pct == null ? '' : bdi(pctTxt(r.pct))}</span>`
-          + `<span class="bar" aria-hidden="true"><i style="width:${width.toFixed(1)}%"></i></span></button>`
+          + CHEVRON + `<span class="st-bar" aria-hidden="true"><i style="width:${width.toFixed(1)}%"></i></span></button>`
           + `<div class="mr-why" data-mr-why="${r.key}"${open ? '' : ' hidden'}>${w2.text.map((x) => `<p>${x}</p>`).join('')}${w2.fix || ''}</div>`;
       }).join('')
       + `</div></section>`;
   }
   function kpiHtml(d) {
     const k = d.kp;
-    const tile = (label, value, sub, na) => `<div class="mr-kpi"><span>${esc(label)}</span><b${na ? ' class="is-na"' : ''}>${na ? esc(value) : bdi(value)}</b>${sub || ''}</div>`;
+    /* Un chiffre est un nombre : quand il manque, le point reste et la raison passe dessous. */
+    const unit = (v) => { const m = /^(.*\d) (MAD|%)$/.exec(v); return m ? `<bdi dir="ltr">${esc(m[1])}<wbr><span class="u">${esc(m[2])}</span></bdi>` : bdi(v); };
+    const tile = (label, value, sub, na) => { const d = (na ? `${esc(value)}${sub && value !== '·' ? ' · ' : ''}` : '') + (sub || '');
+      return `<div class="kx-kpi"><div class="l">${esc(label)}</div><div class="v">${na ? '·' : unit(value)}</div>${d && d !== '·' ? `<div class="d">${d}</div>` : ''}</div>`; };
     const naOf = (state) => t(state === 'toofew' ? 'tooFew' : state === 'missing' ? 'missing' : state === 'loading' ? 'loading' : state === 'unavailable' ? 'unavailable' : 'unmeasured');
     const out = [];
-    out.push(k.foodTheo == null ? tile(t('kpi.foodTheo'), t('tooFew'), '', true) : tile(t('kpi.foodTheo'), pctTxt(k.foodTheo), `<small>${esc(t('ofHT'))}</small>`));
+    out.push(k.foodTheo == null ? tile(t('kpi.foodTheo'), t('tooFew'), '', true) : tile(t('kpi.foodTheo'), pctTxt(k.foodTheo), esc(t('ofHT'))));
     out.push(k.foodReal == null ? tile(t('kpi.foodReal'), naOf(k.foodRealState), '', true)
-      : tile(t('kpi.foodReal'), pctTxt(k.foodReal), `<small>${esc(k.foodRealState === 'declared' ? t('declaredOnly') : t('ofHT'))}</small>`));
-    out.push(k.prime == null ? tile(t('kpi.prime'), naOf(k.primeState), `<small>${esc(t('kpi.primeSub'))}</small>`, true)
-      : tile(t('kpi.prime'), pctTxt(k.prime), `<small>${esc(k.primeBasis === 'theo' ? t('kpi.primeTheo') : t('kpi.primeSub'))}</small>`));
-    out.push(k.basket == null ? tile(t('kpi.basket'), '·', '', true) : tile(t('kpi.basket'), madTxt(k.basket), `<small>${esc(ticketsTxt(k.tickets))}</small>`));
+      : tile(t('kpi.foodReal'), pctTxt(k.foodReal), esc(k.foodRealState === 'declared' ? t('declaredOnly') : t('ofHT'))));
+    out.push(k.prime == null ? tile(t('kpi.prime'), naOf(k.primeState), esc(t('kpi.primeSub')), true)
+      : tile(t('kpi.prime'), pctTxt(k.prime), esc(k.primeBasis === 'theo' ? t('kpi.primeTheo') : t('kpi.primeSub'))));
+    out.push(k.basket == null ? tile(t('kpi.basket'), '·', '', true) : tile(t('kpi.basket'), madTxt(k.basket), esc(ticketsTxt(k.tickets))));
     const be = k.breakEven;
     if (!be || be.need == null) {
       const reason = !be ? 'beNoCosts' : be.reason === 'too-few' ? 'beTooFew' : be.reason === 'no-sales' ? 'beNoSales' : be.reason === 'negative' ? 'beNegative' : 'beNoCosts';
       out.push(tile(t('kpi.be'), t('kpi.' + reason), '', true));
     } else {
-      out.push(tile(t('kpi.be'), pctTxt(be.progress), `<small>${th('kpi.beOf', { a: madTxt(be.sold), b: madTxt(be.need) })}</small><div class="mr-track" aria-hidden="true"><i style="width:${num(be.progress).toFixed(1)}%"></i></div>`));
+      out.push(tile(t('kpi.be'), pctTxt(be.progress), `${th('kpi.beOf', { a: madTxt(be.sold), b: madTxt(be.need) })}<span class="st-bar" aria-hidden="true"><i style="width:${num(be.progress).toFixed(1)}%"></i></span>`));
     }
-    return `<div class="mr-kpis">${out.join('')}</div>`;
+    return `<div class="kx-kpi-strip" data-zone="figures">${out.join('')}</div>`;
   }
+  /* Une ligne par canal : ses montants dans l'ordre de la cascade, sa contribution en fort. */
   function channelsHtml(d) {
     const g = d.groups;
-    const head = `<div class="mr-h"><b>${esc(t('chTitle'))}</b></div>`;
-    if (!g.length) return `<section class="mr-card">${head}<p class="mr-note">${esc(t('chNone'))}</p></section>`;
-    const cell = (v, kind) => {
-      if (v == null) return `<td class="is-na">${esc(t('tooFew'))}</td>`;
-      return `<td>${bdi(kind === 'pct' ? pctTxt(v) : (kind === 'minus' && Math.abs(num(v)) >= 0.005 ? '− ' : '') + madTxt(v))}</td>`;
-    };
+    if (!g.length) return `<section class="kpg-card">${cardHead(t('chTitle'))}<p class="st-hint">${esc(t('chNone'))}</p></section>`;
     const rows = [['ht', 'salesHT', ''], ['goods', 'goods', 'minus'], ['com', 'commissions', 'minus'], ['pack', 'packaging', 'minus'], ['contribution', 'contribution', 'total'], ['pct', 'pct', 'pct']];
-    return `<section class="mr-card">${head}<div class="mr-tw" tabindex="0" role="region" aria-label="${esc(t('chTitle'))}"><table class="mr-tbl"><thead><tr><th></th>`
-      + g.map((x) => `<th>${esc(groupLabel(x.key))}<small>${esc(ticketsTxt(x.n))}</small></th>`).join('') + `</tr></thead><tbody>`
-      + rows.map(([k, f, kind]) => `<tr${kind === 'total' ? ' class="is-total"' : ''}><td>${esc(t('chRows.' + k))}</td>${g.map((x) => (kind === 'pct' && x.pct == null && x.contribution != null ? '<td class="is-na">·</td>' : cell(x[f], kind))).join('')}</tr>`).join('')
-      + `</tbody></table></div><p class="mr-note">${esc(t('chSub'))}</p></section>`;
+    const cell = (x, [k, f, kind]) => {
+      const v = x[f], open = `<td class="n${kind === 'total' ? ' k' : ''}${v == null ? ' s' : ''}" data-l="${esc(t('chRows.' + (kind === 'pct' ? 'contribution' : k)))}">`;
+      if (v == null) return `${open}${esc(kind === 'pct' && x.contribution != null ? '·' : t('tooFew'))}</td>`;
+      return `${open}${bdi(kind === 'pct' ? pctTxt(v) : (kind === 'minus' && Math.abs(num(v)) >= 0.005 ? '− ' : '') + madTxt(v))}</td>`;
+    };
+    return `<section class="kpg-card">${cardHead(t('chTitle'))}<div class="st-clip" tabindex="0" role="region" aria-label="${esc(t('chTitle'))}"><table class="st-table kpg-rows"><thead><tr><th><span class="kpg-sr">${esc(t('chTitle'))}</span></th>`
+      + rows.map(([k]) => `<th class="n">${esc(t('chRows.' + k))}</th>`).join('') + `</tr></thead><tbody>`
+      + g.map((x) => `<tr><td>${esc(groupLabel(x.key))}<small>${esc(ticketsTxt(x.n))}</small></td>${rows.map((r) => cell(x, r)).join('')}</tr>`).join('')
+      + `</tbody></table></div><p class="st-foot">${esc(t('chSub'))}</p></section>`;
   }
   function slicesHtml(d, kind) {
     const list = kind === 'hours' ? d.hours : d.sellers;
     const title = t(kind === 'hours' ? 'hoursTitle' : 'sellersTitle');
-    const head = `<div class="mr-h"><b>${esc(title)}</b></div>`;
-    if (!list.length) return `<section class="mr-card">${head}<p class="mr-note">${esc(t('none'))}</p></section>`;
+    if (!list.length) return `<section class="kpg-card">${cardHead(title)}<p class="st-hint">${esc(t('none'))}</p></section>`;
     const ranked = list.filter((x) => x.pct != null);
     let best = ranked.length > 1 ? ranked.reduce((a, b) => (b.pct > a.pct ? b : a)) : null;
     let worst = ranked.length > 1 ? ranked.reduce((a, b) => (b.pct < a.pct ? b : a)) : null;
     if (best && worst && Math.abs(best.pct - worst.pct) < 0.05) best = worst = null;   /* tous égaux : personne n'est « meilleur » */
     const name = (x) => (kind === 'hours' ? t('hourLbl', { h: String(x.key).padStart(2, '0') }) : (x.key || t('unassigned')));
+    const tag = (x) => (x === best ? `<span class="kpg-badge good mr-best">${esc(t('best'))}</span>` : x === worst ? `<span class="kpg-badge neutral mr-best">${esc(t('worst'))}</span>` : '');
     const cols = t('sliceCols');
-    return `<section class="mr-card">${head}<div class="mr-tw" tabindex="0" role="region" aria-label="${esc(title)}"><table class="mr-tbl"><thead><tr><th>${esc(t(kind === 'hours' ? 'hourCol' : 'sellerCol'))}</th>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>`
-      + list.map((x) => `<tr><td>${esc(name(x))}${x === best ? `<span class="mr-tag">${esc(t('best'))}</span>` : x === worst ? `<span class="mr-tag is-low">${esc(t('worst'))}</span>` : ''}<small>${esc(ticketsTxt(x.n))}</small></td>`
-        + `<td>${bdi(madTxt(x.salesHT))}</td>`
-        + (x.contribution == null ? `<td class="is-na">${esc(t('tooFew'))}</td><td class="is-na">·</td>` : `<td>${bdi(madTxt(x.contribution))}</td><td>${bdi(pctTxt(x.pct))}</td>`) + `</tr>`).join('')
-      + `</tbody></table></div><p class="mr-note">${esc(t('slicesSub'))}</p></section>`;
+    const td = (i, v, na) => `<td class="n${i === 1 ? ' k' : ''}${na ? ' s' : ''}" data-l="${esc(cols[i === 2 ? 1 : i])}">${na ? esc(v) : bdi(v)}</td>`;
+    return `<section class="kpg-card">${cardHead(title)}<table class="st-table kpg-rows"><thead><tr><th>${esc(t(kind === 'hours' ? 'hourCol' : 'sellerCol'))}</th>${cols.map((c) => `<th class="n">${esc(c)}</th>`).join('')}</tr></thead><tbody>`
+      + list.map((x) => `<tr><td>${esc(name(x))}${tag(x)}<small>${esc(ticketsTxt(x.n))}</small></td>${td(0, madTxt(x.salesHT))}`
+        + (x.contribution == null ? td(1, t('tooFew'), true) + td(2, '·', true) : td(1, madTxt(x.contribution)) + td(2, pctTxt(x.pct))) + `</tr>`).join('')
+      + `</tbody></table><p class="st-foot">${esc(t('slicesSub'))}</p></section>`;
   }
+  /* Ce que la page couvre : un fait de la ligne de contexte quand tout va bien, un avis quand un chiffre manque. */
   function coverHtml(d) {
     const s = d.steps;
-    if (!(s.salesTTC > 0 || s.refundsTTC > 0)) return `<div class="mr-cover">${esc(t('noSales'))}</div>`;
-    if (d.wf.tooFew) return `<div class="mr-cover is-few">${esc(t('coverFew', { p: pctTxt(s.costedPct || 0) }))}</div>`;
-    return `<div class="mr-cover">${esc(s.estimated ? t('cover', { p: pctTxt(s.costedPct) }) : t('coverAll'))}</div>`;
+    if (!(s.salesTTC > 0 || s.refundsTTC > 0)) return `<div class="kpg-notice" data-zone="notice"><div><p>${esc(t('noSales'))}</p></div></div>`;
+    if (d.wf.tooFew) return `<div class="kpg-notice warn" data-zone="notice"><div><p>${esc(t('coverFew', { p: pctTxt(s.costedPct || 0) }))}</p></div></div>`;
+    return '';
+  }
+  function facts(d) {
+    let shop = '';
+    try { shop = String((window.KiwiVenue.getCurrentVenueData() || {}).name || ''); } catch (_) { shop = ''; }
+    const s = d && d.engine && !d.wf.tooFew && d.steps.salesTTC > 0 ? d.steps : null;
+    return [shop, d ? t('periods.' + State.range) : '', s ? (s.estimated ? t('cover', { p: pctTxt(s.costedPct) }) : t('coverAll')) : ''].filter(Boolean).join(' · ');
   }
   /* The shared empty state (.kx-empty, assets/genpage.css): icon, one heading,
      one sentence (UX pass, 6 Dec 2026). Material Symbols « monitoring ». */
   const EMPTY_ICON = '<div class="ico" aria-hidden="true"><svg viewBox="0 -960 960 960" fill="currentColor"><path d="M120-120v-80l80-80v160h-80Zm160 0v-240l80-80v320h-80Zm160 0v-320l80 81v239h-80Zm160 0v-239l80-80v319h-80Zm160 0v-400l80-80v480h-80ZM120-327v-113l280-280 160 160 280-280v113L560-447 400-607 120-327Z"/></svg></div>';
-  function emptyCard(head, body) {
-    return `<section class="kx-empty">${EMPTY_ICON}<h3>${esc(head)}</h3>${body ? `<p>${esc(body)}</p>` : ''}</section>`;
+  function emptyCard(head, body, action) {
+    return `<div data-zone="content"><section class="kx-empty">${EMPTY_ICON}<h3>${esc(head)}</h3>${body ? `<p>${esc(body)}</p>` : ''}${action || ''}</section></div>`;
   }
   /* La page entière, en chaîne : rendue telle quelle par le test. */
   function html(access, d) {
-    if (access === 'demo') return `<div class="mr" data-mr-root>${emptyCard(t('demoH'), t('demoP'))}</div>`;
-    if (!d || !d.engine) return `<div class="mr" data-mr-root>${seg()}${emptyCard(t('noEngine'), '')}</div>`;
-    return `<div class="mr" data-mr-root>${seg()}${coverHtml(d)}${kpiHtml(d)}${waterfallHtml(d)}${channelsHtml(d)}<div class="mr-grid">${slicesHtml(d, 'hours')}${slicesHtml(d, 'sellers')}</div></div>`;
+    if (access === 'demo') return `<div data-mr-root>${emptyCard(t('demoH'), t('demoP'), `<button type="button" class="kb" data-action="nav-expenses">${esc(t('fix.expenses'))}</button>`)}</div>`;
+    if (!d || !d.engine) return `<div data-mr-root>${seg()}${emptyCard(t('noEngine'), '', `<button type="button" class="kb" data-mr-reload>${esc(t('reload'))}</button>`)}</div>`;
+    return `<div data-mr-root>${seg()}${coverHtml(d)}${kpiHtml(d)}<div data-zone="content">${waterfallHtml(d)}${channelsHtml(d)}<div class="st-pair">${slicesHtml(d, 'hours')}${slicesHtml(d, 'sellers')}</div></div></div>`;
   }
 
   function render() {
@@ -767,12 +759,13 @@
       State.range = PERIODS.indexOf(r) >= 0 || r === 'personnalise' ? r : 'septJours';
     }
     const d = a === 'real' ? collect(State.range) : null;
-    const page = window.Kiwi.appPage('marge', { title: t('title'), subtitle: t('sub') + (a === 'real' ? ' · ' + t('periods.' + State.range) : ''), body: html(a, d) });
+    const page = window.Kiwi.appPage('marge', { title: t('title'), subtitle: facts(d), body: html(a, d) });
     if (page && page.el) bind(page.el);
     return page;
   }
   function bind(host) {
     host.addEventListener('click', (e) => {
+      if (e.target.closest && e.target.closest('[data-mr-reload]')) { window.location.reload(); return; }
       const p = e.target.closest && e.target.closest('[data-mr-period]');
       if (p) {
         const r = p.getAttribute('data-mr-period');

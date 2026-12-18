@@ -269,7 +269,7 @@ const text = (h) => h.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g
     await x.win.Kiwi.handlers['nav-marge']();
     const body = x.calls.pages[x.calls.pages.length - 1].opts.body;
     ok(!/<img/.test(body) && /<bdi>&lt;img src=x onerror=alert\(1\)&gt;<\/bdi>/.test(body), 'un nom de plat saisi reste du texte, isolé dans <bdi>');
-    ok(/<small><bdi>[^<]*MAD<\/bdi> sur <bdi>[^<]*MAD<\/bdi> ce mois-ci<\/small>/.test(body), 'seuil : chaque montant isolé dans la phrase'); }
+    ok(/<div class="d"><bdi>[^<]*MAD<\/bdi> sur <bdi>[^<]*MAD<\/bdi> ce mois-ci</.test(body), 'seuil : chaque montant isolé dans la phrase'); }
   ok(/25,0 %/.test(h) && /10 000 MAD sur 40 000 MAD ce mois-ci/.test(h.replace(/ /g, ' ')), 'seuil de rentabilité du mois');
   ok(!/bénéfice/i.test(h), 'jamais « bénéfice »');
   ok(/12 h 2 tickets 150 MAD 75 MAD 50,0 %/.test(h.replace(/\u202f/g, ' ')) && /20 h 1 ticket 200 MAD 100 MAD/.test(h.replace(/\u202f/g, ' ')), 'par heure : une tranche par heure de vente');
@@ -303,7 +303,7 @@ const text = (h) => h.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g
   ok(!/bénéfice|profit\b/i.test(copy), 'jamais « bénéfice » pour une marge');
   ok(!/font-style\s*:\s*italic/.test(SRC), 'aucune italique');
   ok(SRC.includes('.mr-why[hidden]{display:none}'), 'une explication fermée reste cachée (display:grid ne bat pas [hidden])');
-  ok(/body:not\(\.design-vexel\) \.mr-seg\[data-kw-lens\] button\.on\{color:var\(--inverse-ink\)\}/.test(SRC) && !/[^)] \.mr-seg\[data-kw-lens\] button\.on\{color:var\(--inverse-ink\)/.test(SRC.replace('body:not(.design-vexel) .mr-seg', 'X')), 'texte inverse seulement hors peau Vexel (la lentille y est menthe pâle)');
+  ok(/data-kpg-lens/.test(SRC) && /data-kpg-item data-mr-period/.test(SRC) && !/\.mr-(?:seg|card|kpi|tbl)/.test(SRC), 'la période, les chiffres, les cartes et les tableaux sont les pièces partagées du gabarit, sans copie privée');
   ok(!/background\s*:\s*var\(--ink\)/.test(SRC) && !/#fff\b/i.test(SRC), 'ni fond --ink, ni blanc pur');
 }
 
