@@ -52,10 +52,10 @@ ${L} .hx-daily-guest > .hx-daily-note { display:none; }
 ${L} .hx-dl-status, ${L} .hx-daily-status { flex:0 0 96px; text-align:center; }
 ${L} .hx-daily-status { padding:3px 8px; font-size:11.5px; }
 ${L} .hx-dl-act { flex:0 0 112px; }
-${L} .hx-daily-row > .hx-btn { display:none; }
-${L} .hx-daily-row > .hx-btn.atlas { display:inline-flex; align-items:center; justify-content:center; flex:0 0 112px; min-height:34px; padding:4px 10px; font-size:12px; }
+${L} .hx-daily-row > .kb { display:none; }
+${L} .hx-daily-row > .kb.hx-row-act { display:inline-flex; align-items:center; justify-content:center; flex:0 0 112px; min-height:34px; padding:4px 10px; font-size:12px; }
 ${L} .hx-daily-row::after { content:''; flex:0 0 112px; }
-${L} .hx-daily-row:has(> .hx-btn.atlas)::after { display:none; }
+${L} .hx-daily-row:has(> .hx-row-act)::after { display:none; }
 @media (max-width:640px) {
   ${L} .hx-dl-head { display:none; }
   ${L} .hx-daily-row { flex-wrap:wrap; gap:4px 10px; padding-block:10px; }
@@ -63,7 +63,7 @@ ${L} .hx-daily-row:has(> .hx-btn.atlas)::after { display:none; }
   ${L} .hx-daily-guest b { flex:1 1 0; }
   ${L} .hx-daily-status { flex:0 0 auto; }
   ${L} .hx-daily-guest > span:nth-of-type(1), ${L} .hx-daily-guest > span:nth-of-type(2) { flex:1 1 100%; white-space:normal; }
-  ${L} .hx-daily-row > .hx-btn.atlas { flex:1 1 100%; min-height:44px; }
+  ${L} .hx-daily-row > .kb.hx-row-act { flex:1 1 100%; min-height:44px; }
   ${L} .hx-daily-row::after { display:none; }
 }
 `;

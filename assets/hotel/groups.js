@@ -304,7 +304,7 @@ async function cuGroupReservationModal(options = {}) {
                 <div style="margin-top:8px;">
                   <textarea class="hx-group-paste-area" data-hx-group-paste placeholder="${tx('Collez les voyageurs (un voyageur par ligne : “Nom, Prénom”, Nationalité, Document)…')}"></textarea>
                   <div style="margin-top:6px;display:flex;gap:8px;align-items:center;">
-                    <button data-activation=write type="button" class="hx-btn ghost" data-action="hx-preview-paste">${tx('Prévisualiser l’import')}</button>
+                    <button data-activation=write type="button" class="kb" data-action="hx-preview-paste">${tx('Prévisualiser l’import')}</button>
                   </div>
                   <div data-hx-import-preview-area style="margin-top:8px;"></div>
                 </div>
@@ -314,7 +314,7 @@ async function cuGroupReservationModal(options = {}) {
             <div class="hx-group-travelers-sec" style="margin-top:10px;">
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <span style="font-size:12px;font-weight:600;color:var(--ink);" data-hx-travelers-count>${tx('{n} voyageur(s)', { n: travelers.length, c: txn(travelers.length, 'voyageur') })}</span>
-                <button data-activation=write type="button" class="hx-btn ghost" data-action="hx-add-group-traveler">+ ${tx('Ajouter un voyageur')}</button>
+                <button data-activation=write type="button" class="kb" data-action="hx-add-group-traveler">+ ${tx('Ajouter un voyageur')}</button>
               </div>
               <div data-hx-group-travelers-container></div>
               <div data-hx-capacity-alerts style="margin-top:8px;"></div>
@@ -336,8 +336,8 @@ async function cuGroupReservationModal(options = {}) {
           <p class="hx-stay-error" data-hx-group-error role="status" style="margin:4px 0;"></p>
 
           <div class="hx-room-form-actions">
-            <button type="button" class="hx-btn ghost" data-action="hx-group-cancel">${tx('Fermer')}</button>
-            <button data-activation=write type="submit" class="hx-btn atlas" data-hx-group-submit>${hasSavedRooms ? tx('Reprendre la confirmation ({n} enregistrée(s))', { n: Object.keys(savedRooms).length }) : tx('Confirmer la réservation du groupe')}</button>
+            <button type="button" class="kb" data-action="hx-group-cancel">${tx('Fermer')}</button>
+            <button data-activation=write type="submit" class="kb atlas" data-hx-group-submit>${hasSavedRooms ? tx('Reprendre la confirmation ({n} enregistrée(s))', { n: Object.keys(savedRooms).length }) : tx('Confirmer la réservation du groupe')}</button>
           </div>
         </form>
       `
@@ -681,7 +681,7 @@ async function cuGroupReservationModal(options = {}) {
             ${allQuoted ? renderQuoteBreakdownHtml() : `<span style="color:var(--n-500);">${tx('Devis non encore simulé ou incomplet.')}</span>`}
           </div>
           <div style="display:flex;gap:8px;align-items:center;margin-top:6px;">
-            <button type="button" class="hx-btn ghost" data-action="hx-simulate-group-quote" style="font-size:11.5px;padding:4px 10px;">${tx('Simuler / Actualiser le devis')}</button>
+            <button type="button" class="kb" data-action="hx-simulate-group-quote" style="font-size:11.5px;padding:4px 10px;">${tx('Simuler / Actualiser le devis')}</button>
           </div>
           <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--n-100);">
             ${acceptCheckboxHtml}
@@ -1065,8 +1065,8 @@ async function cuGroupReservationModal(options = {}) {
             </table>
           </div>
           <div style="display:flex;gap:8px;margin-top:6px;">
-            <button data-activation=write type="button" class="hx-btn atlas" data-action="hx-confirm-import" style="font-size:11.5px;padding:4px 10px;">${tx('Confirmer l’import ({n} voyageurs)', { n: parsed.length, c: txn(parsed.length, 'voyageur') })}</button>
-            <button data-activation=write type="button" class="hx-btn ghost" data-action="hx-cancel-import" style="font-size:11.5px;padding:4px 10px;">${tx('Annuler')}</button>
+            <button data-activation=write type="button" class="kb atlas" data-action="hx-confirm-import" style="font-size:11.5px;padding:4px 10px;">${tx('Confirmer l’import ({n} voyageurs)', { n: parsed.length, c: txn(parsed.length, 'voyageur') })}</button>
+            <button data-activation=write type="button" class="kb" data-action="hx-cancel-import" style="font-size:11.5px;padding:4px 10px;">${tx('Annuler')}</button>
           </div>
         `;
       } else if (e.target.closest('[data-action="hx-confirm-import"]')) {

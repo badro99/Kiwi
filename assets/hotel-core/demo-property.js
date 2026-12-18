@@ -273,7 +273,7 @@
   ];
 
   /* ═══════════════ RENDER HELPERS ═══════════════ */
-  const srcPill = (s) => `<span class="hx-src ${s}">${SRC[s] ? (s === 'direct' ? tx('Direct') : SRC[s].label.split(' ')[0]) : s}</span>`;
+  const srcPill = (s) => `<span class="kpg-badge ${s === 'direct' ? 'good' : 'neutral'}">${SRC[s] ? (s === 'direct' ? tx('Direct') : SRC[s].label.split(' ')[0]) : s}</span>`;
   const SRC_LBL = {
     get room() { return tx('Chambre'); }, get resto() { return tx('Restaurant · POS'); }, get spa() { return tx('Hammam & spa'); },
     get taxe() { return tx('Taxe de séjour'); }, get fee() { return tx('Frais'); },

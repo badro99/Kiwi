@@ -543,7 +543,7 @@
   ];
 
   /* ═══════════════ RENDER HELPERS ═══════════════ */
-  const srcPill = (s) => `<span class="hx-src ${s}">${SRC[s] ? (s === 'direct' ? tx('Direct') : SRC[s].label.split(' ')[0]) : s}</span>`;
+  const srcPill = (s) => `<span class="kpg-badge ${s === 'direct' ? 'good' : 'neutral'}">${SRC[s] ? (s === 'direct' ? tx('Direct') : SRC[s].label.split(' ')[0]) : s}</span>`;
   const SRC_LBL = {
     get room() { return tx('Chambre'); }, get resto() { return tx('Restaurant · POS'); }, get spa() { return tx('Hammam & spa'); },
     get taxe() { return tx('Taxe de séjour'); }, get fee() { return tx('Frais'); },
@@ -779,11 +779,15 @@
 
   /* Title and subtitle may be functions: a language switch re-reads them
    * (see the kiwi:langchange listener in register). */
-  function page(pageKey, title, subtitle, bodyFn) {
+  /* The header's actions (docs/specs/page-template.md): one string or a
+   * function, read again on every repaint so a count or a disabled state
+   * follows the page. The last one is the page's single filled button. */
+  function page(pageKey, title, subtitle, bodyFn, actions) {
     const titleFn = typeof title === 'function' ? title : () => title;
     const subFn = typeof subtitle === 'function' ? subtitle : () => subtitle;
-    const p = K().appPage(pageKey, { title: titleFn(), subtitle: subFn(), body: bodyFn() });
-    openDrawer = { el: p.el, page: pageKey, bodyFn, titleFn, subFn, close: p.close };
+    const actionsFn = typeof actions === 'function' ? actions : () => actions || '';
+    const p = K().appPage(pageKey, { title: titleFn(), subtitle: subFn(), actions: actionsFn(), body: bodyFn() });
+    openDrawer = { el: p.el, page: pageKey, bodyFn, titleFn, subFn, actionsFn, close: p.close };
     return p;
   }
   function rerender() { return hotelSection('editors').rerender.apply(this, arguments); }
@@ -1119,8 +1123,8 @@
     const days = cuDispoMonthDays(cuDispoMonth);
     return `<div class="hx-page">
       ${cuStrip()}
-      <div class="hx-cu-tape block hx-cu-availability-page">
-        <div class="hx-cu-tape-head"><div><span class="hx-kicker">${tx('PLANNING PRÉVISIONNEL')}</span><h3>${tx('Disponibilités par jour')}</h3><p>${tx('Occupées et libres pour chaque date, avec le détail par catégorie de chambre.')}</p></div><div class="hx-cu-tape-actions"><button type="button" class="hx-btn ghost" data-action="hx-dispo-back">${tx('← Planning par chambre')}</button><button type="button" class="hx-btn atlas" data-action="hx-stay-new">+ ${tx('Réservation')}</button></div></div>
+      <div class="hx-cu-tape kpg-card hx-cu-availability-page">
+        <div class="hx-cu-tape-head"><div><span class="hx-kicker">${tx('PLANNING PRÉVISIONNEL')}</span><h3>${tx('Disponibilités par jour')}</h3><p>${tx('Occupées et libres pour chaque date, avec le détail par catégorie de chambre.')}</p></div><div class="hx-cu-tape-actions"><button type="button" class="kb" data-action="hx-dispo-back">${tx('← Planning par chambre')}</button><button type="button" class="kb atlas" data-action="hx-stay-new">+ ${tx('Réservation')}</button></div></div>
         <div data-hx-dispo-page-body>${cuDispoBody(cuDispoMonth, days)}</div>
       </div>
     </div>`;
@@ -1524,8 +1528,8 @@
   async function cuLoadProduction() { return hotelSection('editors').cuLoadProduction.apply(this, arguments); }
   function cuProductionBody() {
     const st = cuProductionState(), r = st.report;
-    return `<div class="hx-page hx-commercial hx-production"><div class="hx-commercial-head"><div><span class="hx-kicker">${tx('PRODUCTION MENSUELLE')}</span><h3>${tx('Qui remplit<br>vos chambres.')}</h3><p>${tx('Chambres-nuits réservées par compte ou canal. Séjours confirmés, en maison et terminés ; annulations, no-shows et demandes exclus.')}</p></div><button class="hx-btn ghost" data-action="hx-commercial">${tx('Retour aux comptes')}</button></div>
-      <form data-hx-production-filter class="hx-commercial-filter"><label>${tx('Mois du séjour')}<input type="month" dir="ltr" name="month" value="${esc(st.month)}" required min="0001-01" max="9998-12"></label><button type="submit" class="hx-btn atlas">${tx('Afficher le mois')}</button></form>
+    return `<div class="hx-page hx-commercial hx-production"><div class="hx-commercial-head"><div><span class="hx-kicker">${tx('PRODUCTION MENSUELLE')}</span><h3>${tx('Qui remplit<br>vos chambres.')}</h3><p>${tx('Chambres-nuits réservées par compte ou canal. Séjours confirmés, en maison et terminés ; annulations, no-shows et demandes exclus.')}</p></div><button class="kb" data-action="hx-commercial">${tx('Retour aux comptes')}</button></div>
+      <form data-hx-production-filter class="hx-commercial-filter"><label>${tx('Mois du séjour')}<input type="month" dir="ltr" name="month" value="${esc(st.month)}" required min="0001-01" max="9998-12"></label><button type="submit" class="kb atlas">${tx('Afficher le mois')}</button></form>
       <p class="hx-commercial-feedback" role="status">${esc(tx(st.error) || (st.loading ? tx('Lecture du registre des réservations…') : tx('Une chambre-nuit correspond à une chambre réservée pour une nuit. Ce ne sont ni des encaissements ni un relevé de présence.')))}</p>
       ${r ? `<div class="hx-commercial-summary"><div><span>${tx('Chambres-nuits')}</span><strong>${r.nights}</strong><small>${tx('sur le mois sélectionné')}</small></div><div><span>${tx('Réservations')}</span><strong>${r.reservations}</strong><small>${tx('croisant la période')}</small></div><div><span>${tx('Comptes & canaux')}</span><strong>${r.groups.length}</strong><small>${tx('avec une production')}</small></div><div><span>${tx('Sans chambre attribuée')}</span><strong>${r.unassigned}</strong><small>${tx('réservations incluses')}</small></div></div>
       <div class="hx-production-scroll" tabindex="0" role="region" aria-label="${tx('Tableau mensuel défilant horizontalement')}"><table class="hx-production-table"><caption>${tx('Chambres-nuits')} · ${ltr(esc(r.month))} · ${tx('faites défiler pour consulter tous les jours')}</caption><thead><tr><th scope="col">${tx('Compte / canal')}</th><th scope="col">${tx('Total')}</th>${r.totals.map((_, i) => `<th scope="col"><abbr title="${esc(r.month + '-' + String(i + 1).padStart(2, '0'))}">${i + 1}</abbr></th>`).join('')}</tr></thead><tbody>${r.groups.map(g => `<tr><th scope="row"><b>${esc(g.name)}</b><small>${esc(cuKinds[g.kind] || tx('Canal de réservation'))}</small></th><td><strong>${g.nights}</strong></td>${g.days.map(n => `<td${n ? ' class="has-nights"' : ''}>${n || '·'}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr><th scope="row">${tx('Total chambres-nuits')}</th><td>${r.nights}</td>${r.totals.map(n => `<td>${n}</td>`).join('')}</tr></tfoot></table></div>${!r.groups.length ? `<p class="hx-commercial-empty">${tx('Aucune réservation confirmée sur ce mois.')}</p>` : ''}
@@ -1541,13 +1545,13 @@
       const b = await res.json();
       if (scope !== cuStayScope()) { m.close(); return; }
       if (!res.ok || !Array.isArray(b.stays)) throw new Error('unavailable');
-      host.innerHTML = `<p>${tx('{n} dossier(s)', { n: b.stays.length, c: txn(b.stays.length, 'dossier') })}${b.capped ? ' · ' + tx('limite de lecture atteinte, liste incomplète') : ''}${b.coverage === 'document' ? ' · ' + tx('document actif seulement, historique non vérifié') : ''}</p><div class="hx-commercial-grid">${b.stays.map(s => `<article class="block hx-commercial-card"><div><span class="hx-kicker">${ltr(esc(s.code))} · ${esc(({ confirmed: tx('Confirmé'), requested: tx('Demandé'), checked_in: tx('En maison'), completed: tx('Terminé'), cancelled: tx('Annulé'), no_show: tx('No-show') })[s.status] || s.status)}</span><h3>${esc(s.customer?.name || '')}</h3><p>${esc(cuDay(s.hotel?.checkIn))}${hxTo()}${esc(cuDay(s.hotel?.checkOut))} · ${esc(cuBoards[s.commercial?.board] || tx('Logement seul'))}</p><p>${tx('{amount} MAD réservés', { amount: ltr(Number(s.hotel?.total || 0).toFixed(2)) })}</p><small>${esc(s.commercial?.voucher || tx('Sans voucher / bon de commande'))}</small></div></article>`).join('') || `<p>${tx('Aucun séjour rattaché. Sélectionnez ce compte dans le dossier de réservation.')}</p>`}</div>`;
+      host.innerHTML = `<p>${tx('{n} dossier(s)', { n: b.stays.length, c: txn(b.stays.length, 'dossier') })}${b.capped ? ' · ' + tx('limite de lecture atteinte, liste incomplète') : ''}${b.coverage === 'document' ? ' · ' + tx('document actif seulement, historique non vérifié') : ''}</p><div class="hx-commercial-grid">${b.stays.map(s => `<article class="kpg-card hx-commercial-card"><div><span class="hx-kicker">${ltr(esc(s.code))} · ${esc(({ confirmed: tx('Confirmé'), requested: tx('Demandé'), checked_in: tx('En maison'), completed: tx('Terminé'), cancelled: tx('Annulé'), no_show: tx('No-show') })[s.status] || s.status)}</span><h3>${esc(s.customer?.name || '')}</h3><p>${esc(cuDay(s.hotel?.checkIn))}${hxTo()}${esc(cuDay(s.hotel?.checkOut))} · ${esc(cuBoards[s.commercial?.board] || tx('Logement seul'))}</p><p>${tx('{amount} MAD réservés', { amount: ltr(Number(s.hotel?.total || 0).toFixed(2)) })}</p><small>${esc(s.commercial?.voucher || tx('Sans voucher / bon de commande'))}</small></div></article>`).join('') || `<p>${tx('Aucun séjour rattaché. Sélectionnez ce compte dans le dossier de réservation.')}</p>`}</div>`;
     } catch (_) { host.textContent = tx('Historique indisponible. Aucun dossier n’a été modifié.'); }
   }
   async function cuCommercialEditor() { return hotelSection('views').cuCommercialEditor.apply(this, arguments); }
   function cuHotesBody() {
     return `<div class="hx-page">
-      <div class="block" style="padding:8px 14px;">
+      <div class="kpg-card" style="padding:8px 14px;">
         ${cuStarter(
           tx('Vos fiches clients se créent toutes seules.'),
           tx('Dès le premier séjour, chaque client a sa fiche : préférences, allergies, dépenses par poste, valeur vie, et la reconnaissance des fidèles au check-in.'),
@@ -1571,7 +1575,7 @@
         <label><span>${tx('Chambre Kiwi')}</span><select data-hx-channel-room>${rooms.map((r)=>`<option value="${esc(r.id)}">${tx('Chambre {n}', { n: r.n })} · ${esc(r.typeName || '')}</option>`).join('')}</select></label>
         <label class="hx-room-form-wide"><span>${tx('Lien calendrier iCal (.ics)')}</span><input data-hx-channel-url dir="ltr" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…/calendar.ics"></label>
         <p class="hx-room-form-wide" data-hx-channel-status>${tx('Une connexion par chambre. Ajoutez les autres chambres ensuite.')}</p>
-      </div><div class="hx-room-form-actions"><button class="hx-btn ghost" data-action="hx-channel-close">${tx('Annuler')}</button><button data-activation=write class="hx-btn atlas" data-action="hx-channel-save" data-arg="${provider}">${tx('Connecter et vérifier')}</button></div>` });
+      </div><div class="hx-room-form-actions"><button class="kb" data-action="hx-channel-close">${tx('Annuler')}</button><button data-activation=write class="kb atlas" data-action="hx-channel-save" data-arg="${provider}">${tx('Connecter et vérifier')}</button></div>` });
     m.el.querySelector('.kiwi-modal')?.classList.add('hx-hotel-modal'); openModal={el:m.el,close:m.close};
   }
   /* Ticket #0009 · where each extranet hides its iCal export. Generic on
@@ -1867,9 +1871,13 @@
      * even before its venue type has caught up (KiwiEnv.isReal). Its seed
      * data stays French; every surface a real hotel sees reads tx(). */
     const cu = () => isCustomHotel() || !!window.KiwiEnv?.isReal?.();
+    /* Réception: the header carries what the desk does all day, the one filled
+     * button creates a reservation (docs/specs/page-template.md). */
+    const cuReceptionActions = () => `<button type="button" class="kb" data-action="hx-commercial">${tx('Clients, agences & sociétés')}</button>${cuHasGroupRecovery() ? `<button type="button" class="kb" data-action="hx-group-resume">${tx('Reprendre le dossier groupe')}</button>` : ''}<button type="button" class="kb" data-action="hx-group-new">+ ${tx('Réservation de groupe')}</button><button type="button" class="kb atlas" data-action="hx-stay-new">+ ${tx('Réservation')}</button>`;
+    const demoReceptionActions = '<button type="button" class="kb" data-action="hx-demo-folio">Démo · thé + hammam → folio Ch. 7</button><button type="button" class="kb atlas" data-action="hx-walkin">+ Walk-in · vendre une chambre</button>';
     handlers['nav-reception'] = (el, arg) => cu()
-      ? ((['attention', 'departures'].includes(arg) && Object.assign(cuReceptionSelection(), { view: arg, date: '' })), page('reception', () => tx('Réception'), () => vName() + ' · ' + tx('arrivées, départs et dossiers en maison'), cuReceptionBody), cuRefreshReception())
-      : page('reception', () => tx('Réception'), 'Riad Yasmina · Médina, Marrakech · arrivées, départs, walk-ins, en un geste', receptionBody);
+      ? ((['attention', 'departures'].includes(arg) && Object.assign(cuReceptionSelection(), { view: arg, date: '' })), page('reception', () => tx('Réception'), () => vName() + ' · ' + roomCountLabel(), cuReceptionBody, cuReceptionActions), cuRefreshReception())
+      : page('reception', () => tx('Réception'), () => 'Riad Yasmina · ' + ARRIVALS.length + ' arrivées · ' + DEPARTURES.length + ' départs', receptionBody, demoReceptionActions);
     handlers['nav-chambres'] = () => cu()
       ? page('chambres', () => tx('Plan des chambres'), () => roomCountLabel() + ' · ' + tx('toucher une chambre libre la vend en walk-in'), cuRackBody)
       : page('chambres', () => tx('Plan des chambres'), '24 chambres · 3 niveaux · toucher une chambre ouvre le client et son folio', rackBody);
@@ -1938,7 +1946,7 @@
       host.__hxShown = Math.min(all.length, (host.__hxShown || 0) + add);
       const more = all.length - host.__hxShown;
       host.innerHTML = `<div class="hx-outlet-menu">${all.slice(0, host.__hxShown).map((p) => `<div><span>${esc(p.name)}</span><b>${MAD(Number(p.priceMAD) || 0)}</b></div>`).join('')}</div><small>${tx('{c} au catalogue de l’établissement.', { c: txn(all.length, 'article') })}</small>`
-        + (more > 0 ? `<button type="button" class="hx-btn ghost" data-hx-outlet-more>${({ fr: 'Afficher plus', en: 'Show more', ar: 'عرض المزيد' })[hxLang()] || 'Afficher plus'} · ${more}</button>` : '') + (host.__hxFoot || '');
+        + (more > 0 ? `<button type="button" class="kb" data-hx-outlet-more>${({ fr: 'Afficher plus', en: 'Show more', ar: 'عرض المزيد' })[hxLang()] || 'Afficher plus'} · ${more}</button>` : '') + (host.__hxFoot || '');
     };
     handlers['hx-outlet-menu'] = async (el, arg) => {
       if (!isCustomHotel()) return;
@@ -1952,7 +1960,7 @@
       if (host) host.addEventListener('click', (e) => { if (e.target.closest?.('[data-hx-outlet-more]')) paintOutletMenu(host, 100); });
       // One catalogue for the whole hotel: editing a price here changes what
       // every till sells. Linked, never duplicated.
-      const foot = `<p class="hx-outlet-shared">${tx('Prix partagés par tout l’hôtel : le catalogue est commun à tous les points de vente. Modifier un prix change ce que toutes les caisses vendent.')}</p><button data-activation=write type="button" class="hx-btn ghost" data-action="hx-outlet-edit-menu">${tx('Modifier dans le catalogue')}</button>`;
+      const foot = `<p class="hx-outlet-shared">${tx('Prix partagés par tout l’hôtel : le catalogue est commun à tous les points de vente. Modifier un prix change ce que toutes les caisses vendent.')}</p><button data-activation=write type="button" class="kb" data-action="hx-outlet-edit-menu">${tx('Modifier dans le catalogue')}</button>`;
       try {
         const res = await fetch('/api/catalog?merchant=' + encodeURIComponent(cuMerchantSlug()), { credentials: 'same-origin' });
         const body = await res.json().catch(() => ({}));
@@ -2159,13 +2167,13 @@
             </div>`;
           } else {
             actionBlock = `<div class="hx-close-actions">
-              <button data-activation=write class="hx-btn atlas hx-close-finalize">${tx('Valider le contrôle du mois (Réservé Direction)')}</button>
+              <button data-activation=write class="kb atlas hx-close-finalize">${tx('Valider le contrôle du mois (Réservé Direction)')}</button>
             </div>`;
           }
         } else {
           actionBlock = `<div class="hx-close-actions between">
             <span class="hx-close-note">${tx('Contrôle interne scellé. Toute correction se fait par révision motivée.')}</span>
-            <button class="hx-btn warn hx-close-rectify">${tx('Déposer une révision corrective…')}</button>
+            <button class="kb hx-close-rectify">${tx('Déposer une révision corrective…')}</button>
           </div>`;
         }
 
@@ -2379,7 +2387,7 @@
 
       openModal?.close?.();
       const m = K().modal({ tag: tx('ANNULATION'), title: tx('Libérer cette chambre ?'), desc: esc(booking.customer.name) + ' · ' + esc(cuDay(booking.hotel.checkIn) + hxTo() + cuDay(booking.hotel.checkOut)), width: 460,
-        body: `<p style="font-size:13px;line-height:1.6;color:var(--n-600);">${tx('Le séjour restera dans l’historique avec le statut annulé. La chambre redeviendra immédiatement réservable en direct et sur la saisie OTA.')}</p><div class="hx-room-form-actions"><button class="hx-btn ghost" data-action="hx-stay-cancel-close">${tx('Garder le séjour')}</button><button class="hx-btn warn" data-action="hx-stay-cancel-confirm" data-arg="${esc(booking.id)}">${tx('Annuler et libérer')}</button></div>` });
+        body: `<p style="font-size:13px;line-height:1.6;color:var(--n-600);">${tx('Le séjour restera dans l’historique avec le statut annulé. La chambre redeviendra immédiatement réservable en direct et sur la saisie OTA.')}</p><div class="hx-room-form-actions"><button class="kb" data-action="hx-stay-cancel-close">${tx('Garder le séjour')}</button><button class="kb" data-action="hx-stay-cancel-confirm" data-arg="${esc(booking.id)}">${tx('Annuler et libérer')}</button></div>` });
       openModal = { el: m.el, close: m.close };
     };
     handlers['hx-stay-cancel-close'] = () => { openModal?.close?.(); openModal = null; };
@@ -3093,7 +3101,7 @@
         tag: tx('SUPPRIMER UNE CHAMBRE'), title: tx('Supprimer la chambre {n} ?', { n }),
         desc: tx('Elle disparaîtra du plan, des disponibilités et du ménage.'), width: 440,
         body: `<p style="font-size:13px;line-height:1.55;color:var(--n-600);margin:0;">${tx('Cette action supprime {room}. Les ventes historiques restent intactes.', { room: `<b>${tx('Ch. {n}', { n })} · ${esc(room.typeName)}</b>` })}</p>
-          <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px;"><button data-activation=write class="hx-btn warn" data-action="hx-room-delete" data-arg="${n}">${tx('Confirmer la suppression')}</button></div>`,
+          <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px;"><button data-activation=write class="kb" data-action="hx-room-delete" data-arg="${n}">${tx('Confirmer la suppression')}</button></div>`,
       });
       openModal = { el: m.el, close: m.close };
     };
@@ -3289,8 +3297,8 @@
         body.innerHTML = `<div style="font-size:13px;color:var(--n-500);margin-bottom:10px;">${tx('Ch. {n} · {type} · 1 nuit', { n, type: esc(roomTypeOf(n).name) })}</div>
           <div style="font-weight:600;font-size:14px;margin-bottom:12px;">${tx('Comment le client règle-t-il ?')}</div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
-            <button class="hx-btn atlas" data-action="hx-walkin-room" data-arg="${n}|cash">${tx('Espèces · {amount}', { amount })}</button>
-            <button class="hx-btn atlas" data-action="hx-walkin-room" data-arg="${n}|card">${tx('Carte · {amount}', { amount })}</button>
+            <button class="kb atlas" data-action="hx-walkin-room" data-arg="${n}|cash">${tx('Espèces · {amount}', { amount })}</button>
+            <button class="kb atlas" data-action="hx-walkin-room" data-arg="${n}|card">${tx('Carte · {amount}', { amount })}</button>
           </div>`;
         return;
       }
@@ -3327,7 +3335,7 @@
         body: HK_STAFF.filter((s) => s.id !== 'khadija').map((s) => `<div class="hx-hk" style="cursor:pointer;" data-action="hx-hk-assign-to" data-arg="${room}|${s.name.split(' ')[0]} ${s.name.split(' ')[1][0]}.">
             <span class="hx-av ${s.cls}">${s.av}</span>
             <div><div style="font-weight:600;font-size:13px;">${s.name}</div><div style="font-size:11.5px;color:var(--n-500);">${s.today}</div></div>
-            <span class="hx-pill neutral">ASSIGNER</span>
+            <span class="kpg-badge neutral">ASSIGNER</span>
           </div>`).join(''),
       });
       openModal = { el: m.el, close: m.close };
@@ -3387,12 +3395,12 @@
       const m = K().modal({
         tag: 'TARIF', title: TYPES[ty].name + ' · ' + RATE_DAYS[+di], desc: 'Le tarif s\'applique aux nouvelles réservations.', width: 400,
         body: `<div style="display:flex;align-items:center;justify-content:center;gap:18px;padding:8px 0 4px;">
-            <button class="hx-btn ghost" data-action="hx-rate-step" data-arg="${ty}|${di}|-50">−50</button>
+            <button class="kb" data-action="hx-rate-step" data-arg="${ty}|${di}|-50">−50</button>
             <div style="font-family:var(--mono);font-size:28px;font-weight:600;" data-hx-rate>${fmt(r.base[+di])}</div>
-            <button class="hx-btn ghost" data-action="hx-rate-step" data-arg="${ty}|${di}|50">+50</button>
+            <button class="kb" data-action="hx-rate-step" data-arg="${ty}|${di}|50">+50</button>
           </div>
           <div style="text-align:center;font-size:11.5px;color:var(--n-500);">${r.ai[+di] ? 'Suggestion IA : ' + fmt(r.ai[+di]) + ' MAD' : 'Pas de suggestion IA ce jour'}</div>
-          <div style="display:flex;justify-content:flex-end;margin-top:16px;"><button data-activation=write class="hx-btn atlas" data-action="hx-rate-save" data-arg="${ty}|${di}">Enregistrer</button></div>`,
+          <div style="display:flex;justify-content:flex-end;margin-top:16px;"><button data-activation=write class="kb atlas" data-action="hx-rate-save" data-arg="${ty}|${di}">Enregistrer</button></div>`,
       });
       openModal = { el: m.el, close: m.close };
     };

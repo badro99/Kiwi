@@ -120,10 +120,10 @@
   }
 
   function pill(row, T) {
-    if (row.qty == null) return '<span class="hx-pill pend hx-eco-state">' + esc(T.syncFail) + '</span>';
-    if (row.qty <= 0) return '<span class="hx-pill late hx-eco-state">' + esc(T.out) + '</span>';
-    if (row.low) return '<span class="hx-pill pend hx-eco-state">' + esc(T.lowState) + '</span>';
-    return '<span class="hx-pill ok hx-eco-state">' + esc(T.healthy) + '</span>';
+    if (row.qty == null) return '<span class="kpg-badge hx-eco-state warn">' + esc(T.syncFail) + '</span>';
+    if (row.qty <= 0) return '<span class="kpg-badge hx-eco-state bad">' + esc(T.out) + '</span>';
+    if (row.low) return '<span class="kpg-badge hx-eco-state warn">' + esc(T.lowState) + '</span>';
+    return '<span class="kpg-badge hx-eco-state good">' + esc(T.healthy) + '</span>';
   }
 
   function stockListHtml(s, T) {
@@ -131,7 +131,7 @@
     var hidden = s.found.length - s.shown.length;
     return '<div class="hx-eco-table">' + s.shown.map(function (row) {
       return '<div class="hx-eco-row"><div class="hx-eco-item"><b>' + esc(row.name) + '</b><small>' + esc(row.id) + (row.unit ? ' · ' + esc(row.unit) : '') + (row.location ? ' · ' + esc(row.location) : '') + (row.threshold == null && row.qty > 0 ? ' · ' + esc(T.noThreshold) : '') + '</small></div><div class="hx-eco-qty">' + fmt(row.qty) + '</div>' + pill(row, T) + '</div>';
-    }).join('') + '</div>' + (hidden > 0 ? '<p class="hx-eco-more" role="note">' + esc(T.hidden.replace('{n}', fmt(hidden))) + '</p><button type="button" class="hx-btn ghost" data-action="eco-show-more">' + esc(T.showMore) + '</button>' : '');
+    }).join('') + '</div>' + (hidden > 0 ? '<p class="hx-eco-more" role="note">' + esc(T.hidden.replace('{n}', fmt(hidden))) + '</p><button type="button" class="kb" data-action="eco-show-more">' + esc(T.showMore) + '</button>' : '');
   }
 
   function stockHtml(s, T) {
@@ -159,9 +159,9 @@
       title:T.title,
       subtitle:esc(v.name || T.eyebrow) + (s.location ? ' · ' + esc(T.location) + ' ' + esc(s.location) : ''),
       body:'<div class="hx-page hx-eco">' +
-        '<section class="hx-eco-hero"><div><div class="eyebrow">' + esc(T.eyebrow) + '</div><h2>' + esc(T.title) + '</h2><p>' + esc(T.intro) + '</p></div><div class="hx-eco-actions"><button class="hx-btn ghost" data-action="nav-points-vente">' + esc(T.outlets) + '</button><button class="hx-btn ghost" data-action="eco-sync"' + (busy ? ' disabled aria-busy="true"' : '') + '>' + esc(T.sync) + '</button><button class="hx-btn atlas" data-action="eco-receive">' + esc(T.receive) + '</button></div></section>' +
-        '<div class="hx-strip" tabindex="0" role="region" aria-label="' + esc(T.title) + '"><div class="hx-kpi"><div class="l">' + esc(T.products) + '</div><div class="v">' + s.rows.length + '</div><div class="d">' + esc(T.stock) + '</div></div><div class="hx-kpi"><div class="l">' + esc(T.low) + '</div><div class="v">' + s.low + '</div><div class="d ' + (s.low ? 'warn' : s.noThreshold ? '' : 'up') + '">' + esc(s.low ? T.lowState : s.noThreshold ? T.noThresholdN.replace('{n}', fmt(s.noThreshold)) : T.healthy) + '</div></div><div class="hx-kpi"><div class="l">' + esc(T.queued) + '</div><div class="v">' + s.queued + '</div><div class="d">' + esc(T.sync) + '</div></div><div class="hx-kpi"><div class="l">' + esc(T.orders) + '</div><div class="v">' + s.openOrders + '</div><div class="d">' + esc(T.activity) + '</div></div></div>' +
-        '<div class="hx-eco-grid"><section class="hx-eco-card"><div class="hx-eco-card-head"><div><b>' + esc(T.stock) + '</b><span>' + esc(T.stockSub) + '</span></div><span class="hx-pill ' + (s.queued ? 'pend' : 'ok') + '">' + esc(s.queued ? T.pending : T.healthy) + '</span></div>' + stockHtml(s,T) + '</section><aside class="hx-eco-side"><section class="hx-eco-card"><div class="hx-eco-card-head"><div><b>' + esc(T.activity) + '</b><span>' + esc(T.activitySub) + '</span></div></div>' + activityHtml(s,T) + '</section></aside></div>' +
+        '<section class="hx-eco-hero"><div><div class="eyebrow">' + esc(T.eyebrow) + '</div><h2>' + esc(T.title) + '</h2><p>' + esc(T.intro) + '</p></div><div class="hx-eco-actions"><button class="kb" data-action="nav-points-vente">' + esc(T.outlets) + '</button><button class="kb" data-action="eco-sync"' + (busy ? ' disabled aria-busy="true"' : '') + '>' + esc(T.sync) + '</button><button class="kb atlas" data-action="eco-receive">' + esc(T.receive) + '</button></div></section>' +
+        '<div class="kx-kpi-strip" tabindex="0" role="region" aria-label="' + esc(T.title) + '"><div class="kx-kpi"><div class="l">' + esc(T.products) + '</div><div class="v">' + s.rows.length + '</div><div class="d">' + esc(T.stock) + '</div></div><div class="kx-kpi"><div class="l">' + esc(T.low) + '</div><div class="v">' + s.low + '</div><div class="d ' + (s.low ? 'warn' : s.noThreshold ? '' : 'up') + '">' + esc(s.low ? T.lowState : s.noThreshold ? T.noThresholdN.replace('{n}', fmt(s.noThreshold)) : T.healthy) + '</div></div><div class="kx-kpi"><div class="l">' + esc(T.queued) + '</div><div class="v">' + s.queued + '</div><div class="d">' + esc(T.sync) + '</div></div><div class="kx-kpi"><div class="l">' + esc(T.orders) + '</div><div class="v">' + s.openOrders + '</div><div class="d">' + esc(T.activity) + '</div></div></div>' +
+        '<div class="hx-eco-grid"><section class="hx-eco-card"><div class="hx-eco-card-head"><div><b>' + esc(T.stock) + '</b><span>' + esc(T.stockSub) + '</span></div><span class="kpg-badge ' + (s.queued ? 'pend' : 'ok') + '">' + esc(s.queued ? T.pending : T.healthy) + '</span></div>' + stockHtml(s,T) + '</section><aside class="hx-eco-side"><section class="hx-eco-card"><div class="hx-eco-card-head"><div><b>' + esc(T.activity) + '</b><span>' + esc(T.activitySub) + '</span></div></div>' + activityHtml(s,T) + '</section></aside></div>' +
         '<div data-eco-requests-host></div>' +
       '</div>'
     });
@@ -198,7 +198,7 @@
       if (live && Kiwi.activePage === 'economat' && window.KiwiEconomatRequests) window.KiwiEconomatRequests.mount(live);
     }).catch(function () {
       if (document.querySelector('[data-eco-requests-host]') !== host || Kiwi.activePage !== 'economat') return;
-      host.innerHTML = '<p role="alert">' + esc(text().requestsFail) + '</p><button type="button" class="hx-btn" data-action="eco-requests-retry">' + esc(text().retry) + '</button>';
+      host.innerHTML = '<p role="alert">' + esc(text().requestsFail) + '</p><button type="button" class="kb" data-action="eco-requests-retry">' + esc(text().retry) + '</button>';
     });
   }
   handlers['eco-requests-retry'] = function () { mountRequests(); };
@@ -209,7 +209,7 @@
    * qu'on tape, celles qui correspondent parmi TOUS les articles. Afficher plus
    * ajoute une page sans perdre la recherche ni les champs du formulaire. */
   function itemMoreHtml(count, T) {
-    return '<button type="button" class="hx-btn ghost wide" id="eco-items-more" data-action="eco-items-more"' + (count <= receiveLimit ? ' hidden' : '') + '>' + esc(T.showMore) + '</button>';
+    return '<button type="button" class="kb wide" id="eco-items-more" data-action="eco-items-more"' + (count <= receiveLimit ? ' hidden' : '') + '>' + esc(T.showMore) + '</button>';
   }
   function itemOptions(rows, q) {
     return matching(rows, q).slice(0, receiveLimit).map(function (row) { return '<option value="' + esc(row.id) + '">' + esc(row.name) + '</option>'; }).join('');

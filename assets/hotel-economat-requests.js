@@ -101,7 +101,7 @@
   function outboxHtml() {
     if (outboxMerchant !== merchant()) return '';
     var text = { fr:{ pending:'En attente de connexion', sent:'Envoyée', refused:'Refusée', discard:'Retirer', unreadable:'Les demandes gardées sur cet appareil n’ont pas pu être lues' }, en:{ pending:'Pending connection', sent:'Sent', refused:'Refused', discard:'Remove', unreadable:'Requests kept on this device could not be read' }, ar:{ pending:'في انتظار الاتصال', sent:'مُرسل', refused:'مرفوض', discard:'إزالة', unreadable:'تعذّرت قراءة الطلبات المحفوظة على هذا الجهاز' } }[lang()];
-    return (outboxFailed ? '<div role="alert" data-eco-outbox-unreadable>' + esc(text.unreadable) + ' <button type="button" class="hx-btn ghost" data-action="eco-req-refresh">' + esc(T().retry) + '</button></div>' : '') + '<div role="status">' + outbox.map(function (row) { return '<p>' + esc(shortRef(row.body.id)) + ' · ' + esc(text[row.state]) + (row.state === 'refused' ? ' · ' + esc(errorText({ message:row.error })) + ' <button type="button" class="hx-btn ghost" data-action="eco-req-discard" data-key="' + esc(row.body.idempotencyKey) + '">' + esc(text.discard) + '</button>' : '') + '</p>'; }).join('') + '</div>';
+    return (outboxFailed ? '<div role="alert" data-eco-outbox-unreadable>' + esc(text.unreadable) + ' <button type="button" class="kb" data-action="eco-req-refresh">' + esc(T().retry) + '</button></div>' : '') + '<div role="status">' + outbox.map(function (row) { return '<p>' + esc(shortRef(row.body.id)) + ' · ' + esc(text[row.state]) + (row.state === 'refused' ? ' · ' + esc(errorText({ message:row.error })) + ' <button type="button" class="kb" data-action="eco-req-discard" data-key="' + esc(row.body.idempotencyKey) + '">' + esc(text.discard) + '</button>' : '') + '</p>'; }).join('') + '</div>';
   }
 
   function lang() { var l = window.KiwiI18n && window.KiwiI18n.getLang ? window.KiwiI18n.getLang() : 'fr'; return STR[l] ? l : 'fr'; }
@@ -213,7 +213,7 @@
 
   /* ─── Liste ─── */
   var PILL = { draft:'neutral', submitted:'pend', 'under-review':'pend', 'changes-proposed':'pend', approved:'ok', preparing:'pend', ready:'ok', 'out-for-delivery':'pend', 'partially-received':'pend', received:'dark', rejected:'late', cancelled:'neutral', disputed:'late' };
-  function pill(label) { var t = T(); return '<span class="hx-pill ' + (PILL[label] || 'neutral') + '">' + esc(t.label[label] || label) + '</span>'; }
+  function pill(label) { var t = T(); return '<span class="kpg-badge ' + (PILL[label] || 'neutral') + '">' + esc(t.label[label] || label) + '</span>'; }
 
   /* Une lecture servie par le cache hors ligne dit son âge : jamais présentée comme à jour. */
   function staleNote(at) {
@@ -228,7 +228,7 @@
   function listHtml() {
     var t = T();
     if (S.loading && !S.loaded) return '<div class="hx-eco-empty" aria-busy="true"><p>' + esc(t.loading) + '</p></div>';
-    if (S.error) return '<div class="hx-eco-empty"><b>' + esc(t.offline) + '</b><button class="hx-btn ghost" type="button" data-action="eco-req-refresh">' + esc(t.retry) + '</button></div>';
+    if (S.error) return '<div class="hx-eco-empty"><b>' + esc(t.offline) + '</b><button class="kb" type="button" data-action="eco-req-refresh">' + esc(t.retry) + '</button></div>';
     if (!S.requests.length) {
       if (!departments().length) return '<div class="hx-eco-empty"><b>' + esc(t.noUnits) + '</b><p>' + esc(t.noUnitsD) + '</p></div>';
       return '<div class="hx-eco-empty"><b>' + esc(t.empty) + '</b><p>' + esc(t.emptyD) + '</p></div>';
@@ -247,8 +247,8 @@
     var t = T(), canCreate = departments().length > 0;
     return '<section class="hx-eco-card hx-req" data-eco-requests aria-labelledby="hx-req-title">' +
       '<div class="hx-eco-card-head"><div><b id="hx-req-title">' + esc(t.title) + '</b><span>' + esc(t.sub) + '</span></div>' +
-      '<div class="hx-req-actions"><button class="hx-btn ghost" type="button" data-action="eco-req-refresh"' + (S.loading ? ' disabled aria-busy="true"' : '') + '>' + esc(t.refresh) + '</button>' +
-      '<button data-activation=write class="hx-btn atlas" type="button" data-action="eco-req-new"' + (canCreate ? '' : ' disabled') + '>' + esc(t.create) + '</button></div></div>' +
+      '<div class="hx-req-actions"><button class="kb" type="button" data-action="eco-req-refresh"' + (S.loading ? ' disabled aria-busy="true"' : '') + '>' + esc(t.refresh) + '</button>' +
+      '<button data-activation=write class="kb atlas" type="button" data-action="eco-req-new"' + (canCreate ? '' : ' disabled') + '>' + esc(t.create) + '</button></div></div>' +
       '<div data-eco-req-list>' + outboxHtml() + staleNote(S.stale) + listHtml() + '</div></section>';
   }
 
@@ -306,7 +306,7 @@
             [['approved', t.resApproved], ['reduced', t.resReduced], ['refused', t.resRefused], ['substituted', t.resSubstituted]].map(function (o) { return '<option value="' + o[0] + '"' + ((l.resolution === o[0] || (l.resolution === 'pending' && o[0] === 'approved')) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') +
           '</select></label>' +
           '<label>' + esc(t.qty) + '<input data-rv-qty type="number" min="0" step="any" inputmode="decimal" value="' + esc(l.resolution === 'pending' ? l.qtyRequested : l.qtyApproved) + '" aria-label="' + esc(t.qty + ' · ' + itemName(l.itemId)) + '"></label>' +
-          (stock && stock.error ? '<p class="hx-req-stock" role="status">' + esc(t.offline) + '</p><button type="button" class="hx-btn ghost" data-action="eco-req-refresh">' + esc(t.retry) + '</button>' : stock != null ? '<p class="hx-req-stock">' + esc(t.available) + ' · ' + num(stock) + '</p>' : '') +
+          (stock && stock.error ? '<p class="hx-req-stock" role="status">' + esc(t.offline) + '</p><button type="button" class="kb" data-action="eco-req-refresh">' + esc(t.retry) + '</button>' : stock != null ? '<p class="hx-req-stock">' + esc(t.available) + ' · ' + num(stock) + '</p>' : '') +
           '<div class="hx-req-subst" data-rv-subst' + (l.resolution === 'substituted' ? '' : ' hidden') + '>' +
             '<label>' + esc(t.substitute) + '<select data-rv-item>' + others.map(function (it) { return '<option value="' + esc(it.itemId) + '"' + (it.itemId === l.substituteFor ? ' selected' : '') + '>' + esc(it.name) + '</option>'; }).join('') + '</select></label>' +
             '<label>' + esc(t.substituteUnit) + '<select data-rv-unit>' + subUnits.map(function (u) { return '<option value="' + esc(u) + '"' + (u === l.substituteUnit ? ' selected' : '') + '>' + esc(unitName(u)) + '</option>'; }).join('') + '</select></label>' +
@@ -493,7 +493,7 @@
   }
   function pickHtml() {
     var t = T();
-    if (draftCatalogue === null) return '<div class="hx-eco-empty" role="status"><b>' + esc(t.offline) + '</b><button type="button" class="hx-btn ghost" data-action="eco-req-catalogue-retry">' + esc(t.retry) + '</button></div>';
+    if (draftCatalogue === null) return '<div class="hx-eco-empty" role="status"><b>' + esc(t.offline) + '</b><button type="button" class="kb" data-action="eco-req-catalogue-retry">' + esc(t.retry) + '</button></div>';
     if (!draftCatalogue.length) return '<div class="hx-eco-empty"><b>' + esc(t.noCatalogue) + '</b><p>' + esc(t.noCatalogueD) + '</p></div>';
     return staleNote(draftStale) + draftCatalogue.map(function (entry, i) {
       var it = item(entry.itemId), units = unitsOf(it), def = entry.countingUnit && units.indexOf(entry.countingUnit) >= 0 ? entry.countingUnit : units[0];

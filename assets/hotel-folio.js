@@ -45,7 +45,7 @@ window.__kiwiHotelInternal.define('folio', (scope) => {
     const when = (ts) => { try { return new Date(ts).toLocaleString(hxLocale() || 'fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Casablanca' }); } catch (_) { return ''; } };
     const tillLine = (x, label) => `<div class="hx-fol-line"><span><span class="tm">${esc(when(x.occurredTs))}</span>${esc(label)}</span><span class="qt"></span><span class="am">${money(x.amountCents / 100)}</span></div>`;
     const tillHtml = !till ? '' : `<div class="hx-fol-grp" data-hx-till="${esc(f.stayId)}">
-        <div class="gh">${tx('Caisse de l’hôtel')}${owned && restCents <= 0 ? `<span class="hx-pill ok" style="margin-inline-start:8px;">${tx('Prêt à facturer à la réception')}</span>` : ''}</div>
+        <div class="gh">${tx('Caisse de l’hôtel')}${owned && restCents <= 0 ? `<span class="kpg-badge good" style="margin-inline-start:8px;">${tx('Prêt à facturer à la réception')}</span>` : ''}</div>
         ${reading ? `<div class="hx-fol-meta"><span>${tx('Lecture de la caisse…')}</span></div>` : ''}
         ${till.failed ? `<div class="hx-fol-meta warn"><span>${tx('Caisse injoignable : seuls les montants de la réception sont comptés')}</span></div>` : ''}
         ${tillData ? (tillData.charges || []).map((c) => tillLine(c, c.label || tx('Posté à la caisse'))).join('') + (tillData.payments || []).map((p) => tillLine(p, tillMethod(p.method))).join('') : ''}
@@ -58,7 +58,7 @@ window.__kiwiHotelInternal.define('folio', (scope) => {
       return `<div class="hx-fol-grp">
         <div class="gh"><span class="hx-srcdot ${SRC_DOT[g]}"></span>${SRC_LBL[g]}<span style="margin-left:auto;font-weight:600;color:var(--ink);">${money(folioBySrc(f, g))}</span></div>
         ${lines.map((l) => `<div class="hx-fol-line${l.isNew && highlightNew ? ' new' : ''}">
-          <span><span class="tm">${esc(l.t)}</span>${esc(l.label)}${l.paid ? ` <span class="hx-pill ok" style="margin-inline-start:6px;">${tx('RÉGLÉ')}</span>` : ''}</span>
+          <span><span class="tm">${esc(l.t)}</span>${esc(l.label)}${l.paid ? ` <span class="kpg-badge good" style="margin-inline-start:6px;">${tx('RÉGLÉ')}</span>` : ''}</span>
           <span class="qt">${esc(l.qty || '')}</span>
           <span class="am">${money(l.amt)}</span>
         </div>`).join('')}
@@ -66,7 +66,7 @@ window.__kiwiHotelInternal.define('folio', (scope) => {
     }).join('');
     const commission = SRC[f.src].fee > 0
       ? `<div class="hx-fol-meta warn"><span>${isCustomHotel() ? tx('Commission {src} ({p} %) · facturée par la plateforme', { src: SRC[f.src].label, p: Math.round(SRC[f.src].fee * 100) }) : `Commission ${SRC[f.src].label} (${Math.round(SRC[f.src].fee * 100)} %) · facturée au riad en fin de mois`}</span><span style="font-family:var(--mono);">${ltr('−' + MAD(folioBySrc(f, 'room') * SRC[f.src].fee))}</span></div>`
-      : `<div class="hx-fol-meta"><span>${tx('Réservation directe, aucune commission OTA')}</span><span class="hx-pill ok">${MAD(0)}</span></div>`;
+      : `<div class="hx-fol-meta"><span>${tx('Réservation directe, aucune commission OTA')}</span><span class="kpg-badge good">${MAD(0)}</span></div>`;
     return `
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px;">
         ${srcPill(String(f.src || '').replace(/[^\w-]/g, ''))}
@@ -78,15 +78,15 @@ window.__kiwiHotelInternal.define('folio', (scope) => {
       ${paid > 0 ? `<div class="hx-fol-meta"><span>${tx('Dont déjà réglé')}</span><span style="font-family:var(--mono);">${money(paid)}</span></div>` : ''}
       ${commission}
       <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap;">
-        <button data-activation=write class="hx-btn ghost" data-action="hx-add-charge" data-arg="${room}">${tx('+ Ajouter une charge')}</button>
+        <button data-activation=write class="kb" data-action="hx-add-charge" data-arg="${room}">${tx('+ Ajouter une charge')}</button>
         ${!isCustomHotel()
-          ? `<button data-activation=money class="hx-btn atlas" data-action="hx-checkout-pay" data-arg="${room}">${tx('Encaisser au check-out · {amount}', { amount: MAD(total - paid) })}</button>`
+          ? `<button data-activation=money class="kb atlas" data-action="hx-checkout-pay" data-arg="${room}">${tx('Encaisser au check-out · {amount}', { amount: MAD(total - paid) })}</button>`
           : owned
             ? `<p class="hx-fol-meta" style="flex:1 1 100%;margin:0;"><span>${restCents > 0 ? tx('Reste {amount} à encaisser à la caisse de l’hôtel', { amount: money(restCents / 100) }) : tx('Le départ se fait à la caisse de l’hôtel')}</span></p>`
           : dueCents > 0
-            ? `<button class="hx-btn atlas" data-action="hx-checkout-pay" data-arg="${room}|cash|pay"${off}>${tx('Espèces · {amount}', { amount: money(dueCents / 100) })}</button>
-             <button class="hx-btn atlas" data-action="hx-checkout-pay" data-arg="${room}|card|pay"${off}>${tx('Carte · {amount}', { amount: money(dueCents / 100) })}</button>`
-            : `<button data-activation=write class="hx-btn atlas${highlightNew === false ? ' hx-arm' : ''}" data-action="hx-checkout-pay" data-arg="${room}">${tx('Départ')}</button>`}
+            ? `<button class="kb atlas" data-action="hx-checkout-pay" data-arg="${room}|cash|pay"${off}>${tx('Espèces · {amount}', { amount: money(dueCents / 100) })}</button>
+             <button class="kb atlas" data-action="hx-checkout-pay" data-arg="${room}|card|pay"${off}>${tx('Carte · {amount}', { amount: money(dueCents / 100) })}</button>`
+            : `<button data-activation=write class="kb atlas${highlightNew === false ? ' hx-arm' : ''}" data-action="hx-checkout-pay" data-arg="${room}">${tx('Départ')}</button>`}
       </div>`;
   }
 
@@ -106,7 +106,7 @@ window.__kiwiHotelInternal.define('folio', (scope) => {
           <input data-hx-fc="amt" type="number" required inputmode="decimal" min="0.01" step="0.01" style="${field}" /></label>
         <label style="font-size:12px;color:var(--n-500);">${tx('Catégorie')}
           <select data-hx-fc="src" style="${field}"><option value="resto">${SRC_LBL.resto}</option><option value="spa">${SRC_LBL.spa}</option><option value="fee" selected>${SRC_LBL.fee}</option></select></label>
-        <button type="button" class="hx-btn atlas" data-action="hx-post-free-charge" data-arg="${room}">${tx('Poster sur la note')}</button>
+        <button type="button" class="kb atlas" data-action="hx-post-free-charge" data-arg="${room}">${tx('Poster sur la note')}</button>
       </form>`;
     const handlers = isCustomHotel() && K() && K().handlers;
     if (handlers && !handlers['hx-post-free-charge']) handlers['hx-post-free-charge'] = (el, arg) => {
@@ -135,7 +135,7 @@ window.__kiwiHotelInternal.define('folio', (scope) => {
         <span class="am">${MAD(q.amt)}</span>
       </div>`).join('')}
       <div style="display:flex;justify-content:flex-end;margin-top:16px;">
-        <button class="hx-btn ghost" data-action="hx-folio-back" data-arg="${room}">${hxLang() === 'ar' ? '→' : '←'} ${tx('Retour au folio')}</button>
+        <button class="kb" data-action="hx-folio-back" data-arg="${room}">${hxLang() === 'ar' ? '→' : '←'} ${tx('Retour au folio')}</button>
       </div>`;
   }
 
@@ -162,7 +162,7 @@ window.__kiwiHotelInternal.define('folio', (scope) => {
       const resto = folioBySrc(f, 'resto'), spa = folioBySrc(f, 'spa');
       return `<div class="hx-folio-row" data-action="hx-folio" data-arg="${esc(f.room)}">
         <div>
-          <div style="font-weight:600;color:var(--ink);font-size:13.5px;">Ch. ${esc(f.room)} · ${esc(f.guest)} ${r.status === 'depart' ? '<span class="hx-pill late">DÉPART EN RETARD</span>' : ''}</div>
+          <div style="font-weight:600;color:var(--ink);font-size:13.5px;">Ch. ${esc(f.room)} · ${esc(f.guest)} ${r.status === 'depart' ? '<span class="kpg-badge bad">DÉPART EN RETARD</span>' : ''}</div>
           <div style="font-size:11.5px;color:var(--n-500);margin-top:3px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             ${srcPill(String(f.src || '').replace(/[^\w-]/g, ''))} ${esc(f.nights)} nuit${f.nights > 1 ? 's' : ''} · ${esc(f.pax)} pers
             ${resto ? `<span><span class="hx-srcdot resto"></span> resto ${MAD(resto)}</span>` : ''}
@@ -174,17 +174,17 @@ window.__kiwiHotelInternal.define('folio', (scope) => {
       </div>`;
     }).join('');
     return `<div class="hx-page">
-      <div class="hx-strip">
-        <div class="hx-kpi"><div class="l">Folios ouverts</div><div class="v">${open.length}</div><div class="d">chambres + resto + hammam unifiés</div></div>
-        <div class="hx-kpi"><div class="l">En-cours total</div><div class="v">${fmt(totalOpen)} <small>MAD</small></div><div class="d up">encaissé au check-out · T+1</div></div>
-        <div class="hx-kpi"><div class="l">Taxe de séjour · juin</div><div class="v">14 350 <small>MAD</small></div><div class="d">25 MAD / adulte / nuit</div></div>
-        <div class="hx-kpi"><div class="l">Déclaration</div><div class="v" style="font-size:15px;">avant le 10 juil.</div><div class="d up">mai : 24 600 MAD déclarés ✓</div></div>
+      <div class="kx-kpi-strip" data-zone="figures">
+        <div class="kx-kpi"><div class="l">Folios ouverts</div><div class="v">${open.length}</div><div class="d">chambres + resto + hammam unifiés</div></div>
+        <div class="kx-kpi"><div class="l">En-cours total</div><div class="v">${fmt(totalOpen)} <span class="u">MAD</span></div><div class="d">encaissé au check-out · T+1</div></div>
+        <div class="kx-kpi"><div class="l">Taxe de séjour · juin</div><div class="v">14 350 <span class="u">MAD</span></div><div class="d">25 MAD / adulte / nuit</div></div>
+        <div class="kx-kpi"><div class="l">Déclaration</div><div class="v" style="font-size:15px;">avant le 10 juil.</div><div class="d">mai : 24 600 MAD déclarés ✓</div></div>
       </div>
       <div class="hx-h"><span class="t">Notes clients en cours</span><span class="s">un séjour = une note · le restaurant et le hammam postent dessus en direct</span>
-        <button data-activation=money class="hx-btn ghost" data-action="hx-taxe-export">Exporter le registre taxe (CSV)</button>
+        <button data-activation=money class="kb" data-action="hx-taxe-export">Exporter le registre taxe (CSV)</button>
       </div>
-      <div class="block" style="padding:6px 14px;">${rows}</div>
-      <div class="block" style="padding:16px;background:var(--mint-soft);border-color:var(--atlas);">
+      <div class="kpg-card" style="padding:6px 14px;">${rows}</div>
+      <div class="kpg-card" style="padding:16px;background:var(--mint-soft);border-color:var(--atlas);">
         <div style="font-size:13px;color:var(--riad);line-height:1.65;">
           <b>C'est ça, le pitch Kiwi.</b> Un thé commandé en terrasse, un hammam réservé à l'accueil, trois nuits en Suite Yasmina,
           tout atterrit sur la même note, taxe de séjour calculée, encaissée en un geste au départ. Aucun PMS étranger ne fait
@@ -199,11 +199,11 @@ window.__kiwiHotelInternal.define('folio', (scope) => {
   function cuBillingLine(l, payers) {
     const parts=l.parts || [{payer:l.payer,amountCents:l.amountCents}];
     const options = selected => payers.map(p=>`<option value="${esc(p.id)}" ${p.id===selected?'selected':''}>${esc(p.name)}</option>`).join('');
-    return `<article class="hx-billing-line" data-hx-billing-line="${esc(l.id)}" data-amount="${l.amountCents}"><header><div><b>${esc(l.label)}</b><span>${esc(l.date)} · ${esc(cuDraftRoom(l.roomId))} · ${tx('{n} unité(s)', { n: l.quantity })}${l.board ? ' · '+esc(cuBoards[l.board] || l.board) : ''}</span></div><strong>${ltr(cuDraftMoney(l.amountCents) + ' MAD')}</strong></header><div class="hx-room-form hx-type-form"><label><span>${tx('Payeur principal')}</span><select data-hx-payer>${options(parts[0]?.payer || l.payer)}</select></label><label><span>${tx('Part du second payeur · MAD')}</span><input data-hx-part inputmode="decimal" dir="ltr" value="${((parts[1]?.amountCents || 0)/100).toFixed(2)}"></label><label><span>${tx('Second payeur · si partage')}</span><select data-hx-second><option value="">${tx('Aucun')}</option>${options(parts[1]?.payer)}</select></label></div>${l.kind==='extra'?`<button class="hx-btn ghost" type="button" data-hx-remove-extra>${tx('Retirer ce supplément proposé')}</button>`:''}</article>`;
+    return `<article class="hx-billing-line" data-hx-billing-line="${esc(l.id)}" data-amount="${l.amountCents}"><header><div><b>${esc(l.label)}</b><span>${esc(l.date)} · ${esc(cuDraftRoom(l.roomId))} · ${tx('{n} unité(s)', { n: l.quantity })}${l.board ? ' · '+esc(cuBoards[l.board] || l.board) : ''}</span></div><strong>${ltr(cuDraftMoney(l.amountCents) + ' MAD')}</strong></header><div class="hx-room-form hx-type-form"><label><span>${tx('Payeur principal')}</span><select data-hx-payer>${options(parts[0]?.payer || l.payer)}</select></label><label><span>${tx('Part du second payeur · MAD')}</span><input data-hx-part inputmode="decimal" dir="ltr" value="${((parts[1]?.amountCents || 0)/100).toFixed(2)}"></label><label><span>${tx('Second payeur · si partage')}</span><select data-hx-second><option value="">${tx('Aucun')}</option>${options(parts[1]?.payer)}</select></label></div>${l.kind==='extra'?`<button class="kb" type="button" data-hx-remove-extra>${tx('Retirer ce supplément proposé')}</button>`:''}</article>`;
   }
 
   function cuDossierRooms(data) {
-    return `<div class="hx-dossier-rooms">${(data.source.rooms || []).map(r=>`<article><b>${esc(r.name || tx('Séjour'))}</b><span>${esc(cuDraftRoom(r.roomId))} · ${esc(r.code)} · ${esc(cuDraftStatus(r.status))}</span><span>${esc(cuDay(r.checkIn))}${hxTo()}${esc(cuDay(r.checkOut))}${r.dayUse?' · '+tx('Day-use')+' '+esc(r.arrivalTime)+'–'+esc(r.departureTime):''}</span><button data-activation=write type="button" class="hx-btn ghost" data-hx-open-stay="${esc(r.id)}">${tx('Modifier cette chambre')}</button></article>`).join('')}</div>`;
+    return `<div class="hx-dossier-rooms">${(data.source.rooms || []).map(r=>`<article><b>${esc(r.name || tx('Séjour'))}</b><span>${esc(cuDraftRoom(r.roomId))} · ${esc(r.code)} · ${esc(cuDraftStatus(r.status))}</span><span>${esc(cuDay(r.checkIn))}${hxTo()}${esc(cuDay(r.checkOut))}${r.dayUse?' · '+tx('Day-use')+' '+esc(r.arrivalTime)+'–'+esc(r.departureTime):''}</span><button data-activation=write type="button" class="kb" data-hx-open-stay="${esc(r.id)}">${tx('Modifier cette chambre')}</button></article>`).join('')}</div>`;
   }
 
   function cuBillingBlocked(code) {
@@ -229,13 +229,13 @@ window.__kiwiHotelInternal.define('folio', (scope) => {
     return `<section class="hx-billing"><header class="hx-commercial-hero"><div><span class="hx-commercial-eyebrow">${tx('DOSSIER HÔTEL · PRÉFACTURATION')}</span><h2>${tx('Un séjour, plusieurs chambres.')}</h2><p>${tx('Répartissez les prestations entre voyageurs, agence et société.')}</p></div><div><small>${tx('Total proposé')}</small><strong data-hx-draft-total dir="ltr">${cuDraftMoney(draft.totalCents)} MAD</strong></div></header>
       <p class="hx-billing-notice">${tx('Préfacture non fiscale. Taxes non validées et encaissements non rapprochés. Les suppléments saisis ici ne sont pas envoyés à la caisse. Aucune facture définitive ni paiement n’est créé.')}</p>
       ${roomsHtml}
-      ${data.stale?`<div class="hx-billing-notice" role="alert"><b>${tx('Le dossier a changé depuis la dernière préfacture.')}</b><p>${tx('Le nouveau prix est affiché. Les suppléments et répartitions des chambres toujours au dossier sont repris ; ceux d’une chambre retirée sont écartés ({n}). Vérifiez puis enregistrez.', { n: data.carried?.dropped || 0 })}</p><button type="button" class="hx-btn ghost" data-hx-reset-draft>${tx('Vérifier et enregistrer ce brouillon')}</button></div>`:''}
+      ${data.stale?`<div class="hx-billing-notice" role="alert"><b>${tx('Le dossier a changé depuis la dernière préfacture.')}</b><p>${tx('Le nouveau prix est affiché. Les suppléments et répartitions des chambres toujours au dossier sont repris ; ceux d’une chambre retirée sont écartés ({n}). Vérifiez puis enregistrez.', { n: data.carried?.dropped || 0 })}</p><button type="button" class="kb" data-hx-reset-draft>${tx('Vérifier et enregistrer ce brouillon')}</button></div>`:''}
       ${savedWarn}
       <form data-hx-billing-form><fieldset ${data.stale?'disabled':''}><legend>${tx('Prestations et répartition')}</legend><div data-hx-billing-lines>${draft.lines.map(l=>cuBillingLine(l,data.source.payers)).join('')}</div>
-        <details class="hx-commercial-stay"><summary>${tx('Ajouter un supplément proposé')}</summary><div class="hx-room-form hx-type-form"><label><span>${tx('Date de prestation')}</span><input type="date" name="extraDate" value="${esc(data.source.rooms[0]?.checkIn || '')}"></label><label><span>${tx('Libellé')}</span><input name="extraLabel" maxlength="160" placeholder="${tx('Repas, parking, service…')}"></label><label><span>${tx('Quantité')}</span><input name="extraQuantity" type="number" min="1" max="10000" value="1"></label><label><span>${tx('Prix unitaire proposé · MAD')}</span><input name="extraPrice" inputmode="decimal" dir="ltr" placeholder="0,00"></label></div><button data-activation=write class="hx-btn ghost" type="button" data-hx-add-extra>${tx('Ajouter au brouillon')}</button></details>
+        <details class="hx-commercial-stay"><summary>${tx('Ajouter un supplément proposé')}</summary><div class="hx-room-form hx-type-form"><label><span>${tx('Date de prestation')}</span><input type="date" name="extraDate" value="${esc(data.source.rooms[0]?.checkIn || '')}"></label><label><span>${tx('Libellé')}</span><input name="extraLabel" maxlength="160" placeholder="${tx('Repas, parking, service…')}"></label><label><span>${tx('Quantité')}</span><input name="extraQuantity" type="number" min="1" max="10000" value="1"></label><label><span>${tx('Prix unitaire proposé · MAD')}</span><input name="extraPrice" inputmode="decimal" dir="ltr" placeholder="0,00"></label></div><button data-activation=write class="kb" type="button" data-hx-add-extra>${tx('Ajouter au brouillon')}</button></details>
         <label class="hx-billing-note"><span>${tx('Observations de préfacturation')}</span><textarea name="billingNote" maxlength="1000" rows="2">${esc(draft.note || '')}</textarea></label>
         <div class="hx-billing-summary" data-hx-billing-summary>${draft.payers.map(p=>`<span>${esc(p.name)} <b>${ltr(cuDraftMoney(p.amountCents) + ' MAD')}</b></span>`).join('')}</div>
-        <p role="status" data-hx-billing-error></p><div class="hx-room-form-actions"><button data-activation=write type="button" class="hx-btn ghost" data-hx-print-draft ${!saved || data.stale?'disabled':''}>${tx('Imprimer la version enregistrée')}</button><button data-activation=write type="submit" class="hx-btn atlas">${tx('Enregistrer la préfacture')}</button></div></fieldset></form></section>`;
+        <p role="status" data-hx-billing-error></p><div class="hx-room-form-actions"><button data-activation=write type="button" class="kb" data-hx-print-draft ${!saved || data.stale?'disabled':''}>${tx('Imprimer la version enregistrée')}</button><button data-activation=write type="submit" class="kb atlas">${tx('Enregistrer la préfacture')}</button></div></fieldset></form></section>`;
   }
 
   function cuDraftInput(form, extras) {

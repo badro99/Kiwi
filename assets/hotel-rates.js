@@ -16,11 +16,11 @@ window.__kiwiHotelInternal.define('rates', (scope) => {
     const head = `<div class="hx-h"><span class="t">${tx('Performance réelle')}</span><span class="s">${tx('calculée sur vos séjours')}</span></div>`;
     if (!p || !a) {
       return `${head}
-        <div class="block" style="padding:16px 18px;"><p style="margin:0;font-size:13px;color:var(--n-500);">${st.error ? tx('Calcul indisponible pour le moment. Aucun chiffre n’est estimé : le registre des séjours est nécessaire.') : tx('Lecture des séjours…')}</p></div>`;
+        <div class="kpg-card" style="padding:16px 18px;"><p style="margin:0;font-size:13px;color:var(--n-500);">${st.error ? tx('Calcul indisponible pour le moment. Aucun chiffre n’est estimé : le registre des séjours est nécessaire.') : tx('Lecture des séjours…')}</p></div>`;
     }
     if (!p.rooms || !p.rooms.total) {
       return `${head}
-        <div class="block" style="padding:16px 18px;"><p style="margin:0;font-size:13px;color:var(--n-500);">${tx('Déclarez vos chambres dans le plan : l’occupation se calcule sur le nombre de chambres que vous vendez.')}</p></div>`;
+        <div class="kpg-card" style="padding:16px 18px;"><p style="margin:0;font-size:13px;color:var(--n-500);">${tx('Déclarez vos chambres dans le plan : l’occupation se calcule sur le nombre de chambres que vous vendez.')}</p></div>`;
     }
     const maxNights = Math.max(p.rooms.total, ...a.perDay.map((d) => d.nights));
     const bars = a.perDay.map((d) => {
@@ -33,14 +33,14 @@ window.__kiwiHotelInternal.define('rates', (scope) => {
     const unpriced = p.unpricedNights + a.unpricedNights;
     const oos = p.rooms.outOfService;
     return `<div class="hx-h"><span class="t">${tx('Performance réelle')}</span><span class="s">${tx('30 dernières nuits · séjours confirmés, en maison et terminés · TTC')}</span></div>
-      <div class="hx-strip">
-        <div class="hx-kpi"><div class="l">${tx('Occupation')}</div><div class="v">${pct(p.occupancyPct)}</div><div class="d">${tx(p.nights === 1 ? '{n} nuitée vendue sur {total}' : '{n} nuitées vendues sur {total}', { n: p.nights, total: fmt(p.availableNights) })}</div></div>
-        <div class="hx-kpi"><div class="l">${tx('ADR · prix moyen / nuit')}</div><div class="v">${money(p.adr)}</div><div class="d">${p.adr == null ? tx('aucune nuit chiffrée') : tx('revenu ÷ nuitées vendues')}</div></div>
-        <div class="hx-kpi"><div class="l">RevPAR</div><div class="v">${money(p.revpar)}</div><div class="d">${tx('revenu ÷ nuitées disponibles')}</div></div>
-        <div class="hx-kpi"><div class="l">${tx('Revenu hébergement')}</div><div class="v">${money(p.revenue)}</div><div class="d">${tx('logement + formule repas')}</div></div>
+      <div class="kx-kpi-strip" data-zone="figures">
+        <div class="kx-kpi"><div class="l">${tx('Occupation')}</div><div class="v">${pct(p.occupancyPct)}</div><div class="d">${tx(p.nights === 1 ? '{n} nuitée vendue sur {total}' : '{n} nuitées vendues sur {total}', { n: p.nights, total: fmt(p.availableNights) })}</div></div>
+        <div class="kx-kpi"><div class="l">${tx('ADR · prix moyen / nuit')}</div><div class="v">${money(p.adr)}</div><div class="d">${p.adr == null ? tx('aucune nuit chiffrée') : tx('revenu ÷ nuitées vendues')}</div></div>
+        <div class="kx-kpi"><div class="l">RevPAR</div><div class="v">${money(p.revpar)}</div><div class="d">${tx('revenu ÷ nuitées disponibles')}</div></div>
+        <div class="kx-kpi"><div class="l">${tx('Revenu hébergement')}</div><div class="v">${money(p.revenue)}</div><div class="d">${tx('logement + formule repas')}</div></div>
       </div>
       <div class="hx-h" style="margin-top:18px;"><span class="t">${tx('Occupation à venir')}</span><span class="s">${tx('30 prochaines nuits · {pct} réservées sur {rooms}', { pct: pct(a.occupancyPct), rooms: txn(p.rooms.total, 'chambre') })}</span></div>
-      <div class="block" style="padding:14px 16px 10px;">
+      <div class="kpg-card" style="padding:14px 16px 10px;">
         <div style="display:flex;gap:3px;align-items:flex-end;height:84px;">${bars}</div>
         <p style="margin:10px 0 0;font-size:11.5px;color:var(--n-500);line-height:1.5;">${tx('Une barre = les chambres déjà vendues cette nuit-là, jour d’arrivée compris, jour de départ exclu. Ce n’est pas une prévision : ce sont vos réservations.')}${oos ? ' ' + tx(oos === 1 ? '{n} chambre hors-service reste dans l’inventaire.' : '{n} chambres hors-service restent dans l’inventaire.', { n: oos, c: txn(oos, 'chambre') }) : ''}${unpriced ? ' ' + tx(unpriced === 1 ? '{n} nuitée sans prix est exclue de l’ADR et du revenu.' : '{n} nuitées sans prix sont exclues de l’ADR et du revenu.', { n: unpriced }) : ''}</p>
       </div>`;
@@ -59,13 +59,13 @@ window.__kiwiHotelInternal.define('rates', (scope) => {
     }).join('');
     return `<div class="hx-page">
       ${cuStrip()}
-      <div class="hx-h"><span class="t">${tx('Tarif général')}</span><span class="s">${tx('utilisé uniquement par les types sans tarif propre')}</span><button class="hx-btn ghost" data-action="hx-commercial">${tx('Contrats agences & sociétés')}</button></div>
-      <div class="block" style="padding:22px 14px;display:flex;align-items:center;justify-content:center;gap:20px;" dir="ltr">
-        <button class="hx-btn ghost" data-action="hx-cb-rate-step" data-arg="-50">−50</button>
+      <div class="hx-h"><span class="t">${tx('Tarif général')}</span><span class="s">${tx('utilisé uniquement par les types sans tarif propre')}</span><button class="kb" data-action="hx-commercial">${tx('Contrats agences & sociétés')}</button></div>
+      <div class="kpg-card" style="padding:22px 14px;display:flex;align-items:center;justify-content:center;gap:20px;" dir="ltr">
+        <button class="kb" data-action="hx-cb-rate-step" data-arg="-50">−50</button>
         <div style="font-family:var(--mono);font-size:30px;font-weight:600;">${st.baseRate == null ? '·' : fmt(st.baseRate)} <span style="font-size:13px;color:var(--n-500);">${tx('MAD / nuit')}</span></div>
-        <button class="hx-btn ghost" data-action="hx-cb-rate-step" data-arg="50">+50</button>
+        <button class="kb" data-action="hx-cb-rate-step" data-arg="50">+50</button>
       </div>
-      <div class="hx-h" style="margin-top:18px;"><span class="t">${tx('Tarifs par type')}</span><span class="s">${tx('un changement met à jour toutes les chambres concernées')}</span><button data-activation=write class="hx-btn atlas" data-action="hx-room-type-new">+ ${tx('Nouveau type')}</button></div>
+      <div class="hx-h" style="margin-top:18px;"><span class="t">${tx('Tarifs par type')}</span><span class="s">${tx('un changement met à jour toutes les chambres concernées')}</span><button data-activation=write class="kb atlas" data-action="hx-room-type-new">+ ${tx('Nouveau type')}</button></div>
       <div class="hx-type-list">${typeCards}</div>
       <div style="margin-top:18px;">${cuPerformanceBlock()}</div>
     </div>`;
@@ -93,7 +93,7 @@ window.__kiwiHotelInternal.define('rates', (scope) => {
     if (state === 'ready' || !state) { host.innerHTML = ''; return; }
     if (state === 'pending') { host.innerHTML = `<p class="hx-tariff-pending">${HX_TARIFF_SYNC_COPY.pending}</p>`; return; }
     const text = state === 'offline' ? HX_TARIFF_SYNC_COPY.offline : HX_TARIFF_SYNC_COPY.failed;
-    host.innerHTML = `<div class="hx-tariff-sync-fail"><p class="hx-warn-note" style="color:var(--warn-ink);background:var(--warn-soft);padding:8px 12px;border-radius:8px;font-size:12px;">${text}</p><button type="button" class="hx-btn ghost" data-action="hx-tariff-retry">${HX_TARIFF_SYNC_COPY.retry}</button></div>`;
+    host.innerHTML = `<div class="hx-tariff-sync-fail"><p class="hx-warn-note" style="color:var(--warn-ink);background:var(--warn-soft);padding:8px 12px;border-radius:8px;font-size:12px;">${text}</p><button type="button" class="kb" data-action="hx-tariff-retry">${HX_TARIFF_SYNC_COPY.retry}</button></div>`;
   }
 
   async function cuTariffSyncCycle(form, pendingDelayMs) {
@@ -187,7 +187,7 @@ window.__kiwiHotelInternal.define('rates', (scope) => {
     const c = { ...(booking?.commercial || {}) };
     if (!c.board && booking?.pricing?.board) c.board = booking.pricing.board;
     const hasAccount = !!c.accountId;
-    box.innerHTML = `<legend>${tx('Compte & formule de réservation')}</legend><div class="hx-room-form hx-type-form"><label><span>${tx('Compte à facturer')}</span><select name="accountId"><option value="">${tx('Voyageur · sans compte commercial')}</option>${st.accounts.filter(a => !a.archived || a.id === c.accountId).map(a => `<option value="${esc(a.id)}" ${a.id === c.accountId ? 'selected' : ''}>${esc(cuKinds[a.kind] + ' · ' + a.name)}${a.archived ? ' ' + tx('(archivé)') : ''}</option>`).join('')}</select></label><label><span>${tx('Mode tarifaire')}</span><select name="priceMode"><option value="catalogue" ${c.quoted ? 'disabled' : ''}>${tx('Tarif maison · sans compte')}</option><option value="contract" ${c.quoted ? 'selected' : ''} ${!hasAccount ? 'disabled' : ''}>${tx('Contrat du compte')}</option></select></label><label><span>${tx('Réservant / interlocuteur')}</span><input name="booker" maxlength="160" value="${esc(c.booker || '')}"></label><label><span>${tx('Voucher / bon de commande')}</span><input name="voucher" dir="ltr" maxlength="100" value="${esc(c.voucher || '')}"></label><label><span>${tx('Formule')}</span><select name="board">${Object.entries(cuBoards).map(([v,l]) => `<option value="${v}" ${v === c.board ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div><p data-hx-commercial-help></p><button type="button" class="hx-btn ghost" data-hx-quote>${tx('Simuler le contrat')}</button><div data-hx-quote-result role="status">${c.quote ? `<p>${tx('Tarif précédemment accepté et conservé :')}</p>` + cuQuoteRows(c.quote) : ''}</div>
+    box.innerHTML = `<legend>${tx('Compte & formule de réservation')}</legend><div class="hx-room-form hx-type-form"><label><span>${tx('Compte à facturer')}</span><select name="accountId"><option value="">${tx('Voyageur · sans compte commercial')}</option>${st.accounts.filter(a => !a.archived || a.id === c.accountId).map(a => `<option value="${esc(a.id)}" ${a.id === c.accountId ? 'selected' : ''}>${esc(cuKinds[a.kind] + ' · ' + a.name)}${a.archived ? ' ' + tx('(archivé)') : ''}</option>`).join('')}</select></label><label><span>${tx('Mode tarifaire')}</span><select name="priceMode"><option value="catalogue" ${c.quoted ? 'disabled' : ''}>${tx('Tarif maison · sans compte')}</option><option value="contract" ${c.quoted ? 'selected' : ''} ${!hasAccount ? 'disabled' : ''}>${tx('Contrat du compte')}</option></select></label><label><span>${tx('Réservant / interlocuteur')}</span><input name="booker" maxlength="160" value="${esc(c.booker || '')}"></label><label><span>${tx('Voucher / bon de commande')}</span><input name="voucher" dir="ltr" maxlength="100" value="${esc(c.voucher || '')}"></label><label><span>${tx('Formule')}</span><select name="board">${Object.entries(cuBoards).map(([v,l]) => `<option value="${v}" ${v === c.board ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div><p data-hx-commercial-help></p><button type="button" class="kb" data-hx-quote>${tx('Simuler le contrat')}</button><div data-hx-quote-result role="status">${c.quote ? `<p>${tx('Tarif précédemment accepté et conservé :')}</p>` + cuQuoteRows(c.quote) : ''}</div>
     <div data-hx-direct-panel hidden><div data-hx-direct-breakdown role="status"></div>
       <div data-hx-agreed-box hidden style="margin-top:8px;padding:10px;border:1px dashed var(--n-200);border-radius:8px;">
         <b style="font-size:12px;">${tx('Prix convenu avec le client')}</b>
