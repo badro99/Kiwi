@@ -80,6 +80,8 @@
   const hxColon = () => (hxLang() === 'fr' ? ' : ' : ': ');
   const HX_T = {
     /* hx-i18n:begin */
+    "Afficher les compteurs en détail": { en: "Show counters in detail", ar: "عرض العدادات بالتفصيل" },
+    "Replier les compteurs": { en: "Fold the counters", ar: "طي العدادات" },
     "un seul registre partagé": { en: "one shared register", ar: "سجل واحد مشترك" },
     "Départ avec solde impayé": { en: "Checkout with unpaid balance", ar: "مغادرة مع رصيد غير مدفوع" },
     "Chambre déjà occupée sur ces dates par un autre séjour. Choisissez-en une autre.": { en: "Room already taken on these dates by another stay. Choose another one.", ar: "الغرفة محجوزة في هذه التواريخ لإقامة أخرى. اختر غرفة أخرى." },

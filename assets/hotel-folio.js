@@ -163,11 +163,13 @@ window.__kiwiHotelInternal.define('folio', (scope) => {
       return `<div class="hx-folio-row" data-action="hx-folio" data-arg="${esc(f.room)}">
         <div>
           <div style="font-weight:600;color:var(--ink);font-size:14px;">Ch. ${esc(f.room)} · ${esc(f.guest)} ${r.status === 'depart' ? '<span class="kpg-badge bad">Départ en retard</span>' : ''}</div>
-          <div style="font-size:12px;color:var(--n-500);margin-top:3px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            ${srcPill(String(f.src || '').replace(/[^\w-]/g, ''))} ${esc(f.nights)} nuit${f.nights > 1 ? 's' : ''} · ${esc(f.pax)} pers
+          <div class="hx-folio-metas">
+          <div class="hx-folio-meta">${srcPill(String(f.src || '').replace(/[^\w-]/g, ''))} ${esc(f.nights)} nuit${f.nights > 1 ? 's' : ''} · ${esc(f.pax)} pers</div>
+          <div class="hx-folio-meta">
             ${resto ? `<span><span class="hx-srcdot resto"></span> resto ${MAD(resto)}</span>` : ''}
             ${spa ? `<span><span class="hx-srcdot spa"></span> hammam ${MAD(spa)}</span>` : ''}
             <span><span class="hx-srcdot taxe"></span> taxe incluse</span>
+          </div>
           </div>
         </div>
         <div class="amt">${MAD(folioTotal(f))}</div>
@@ -176,9 +178,9 @@ window.__kiwiHotelInternal.define('folio', (scope) => {
     return `<div class="hx-page">
       <div class="kx-kpi-strip" data-zone="figures">
         <div class="kx-kpi"><div class="l">Folios ouverts</div><div class="v">${open.length}</div><div class="d">chambres, resto, hammam</div></div>
-        <div class="kx-kpi"><div class="l">En-cours total</div><div class="v">${fmt(totalOpen)} <span class="u">MAD</span></div><div class="d">encaissé au check-out · T+1</div></div>
-        <div class="kx-kpi"><div class="l">Taxe de séjour · juin</div><div class="v">14 350 <span class="u">MAD</span></div><div class="d">25 MAD / adulte / nuit</div></div>
-        <div class="kx-kpi"><div class="l">Déclaration avant le</div><div class="v">10 <span class="u">juil.</span></div><div class="d">mai : 24 600 MAD déclarés ✓</div></div>
+        <div class="kx-kpi"><div class="l">En-cours total</div><div class="v">${fmt(totalOpen)}<span class="u">MAD</span></div><div class="d">encaissé au check-out · T+1</div></div>
+        <div class="kx-kpi"><div class="l">Taxe de séjour · juin</div><div class="v">14 350<span class="u">MAD</span></div><div class="d">25 MAD / adulte / nuit</div></div>
+        <div class="kx-kpi"><div class="l">Déclaration avant le</div><div class="v">10<span class="u">juil.</span></div><div class="d">mai : 24 600 MAD déclarés ✓</div></div>
       </div>
       <div class="hx-content" data-zone="content">
       <section class="kpg-card"><div class="kpg-card-head"><h2>Notes clients en cours</h2></div>${rows}</section>

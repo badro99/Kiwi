@@ -1,7 +1,7 @@
 {
-  "sha256": "ecb4a7cb813d9d0c38c20127e81a5c7fd9acdaf77b25275dbf57f1ff4f9cde07",
+  "sha256": "507031edbd301d9dac0caa2e5de58dd87a2813de4fe499e671ce81facb02fccc",
   "start": 2304,
-  "end": 171631,
+  "end": 171812,
   "prefix": "/* Hotel · localisation isolée, sans initialisation avant le cœur.\n * Contrat privé : une seule propriété globale, forme figée. La fabrique\n * conserve les dictionnaires et fonctions dans leur propre fermeture. */\n(() => {\n  'use strict';\n  const factories = Object.seal({ rates: null, housekeeping: null, folio: null, channels: null });\n  let shared = null;\n  let instances = Object.create(null);\n  const define = (name, factory) => {\n    if (!Object.prototype.hasOwnProperty.call(factories, name)) throw new Error('Unknown hotel part: ' + name);\n    factories[name] = factory;\n  };\n  const bind = (scope) => { shared = scope; instances = Object.create(null); };\n  const part = (name) => {\n    if (!instances[name]) instances[name] = factories[name](shared);\n    return instances[name];\n  };\n  window.__kiwiHotelInternal = Object.freeze({\n    define, bind, part,\n    language: function () {\n",
   "suffix": "      return { hxLang, hxLocale, tx, txk, HX_N, txn, ltr, hxTo, hxColon, HX_T };\n    },\n  });\n})();\n",
   "replacement": "  const { hxLang, hxLocale, tx, txk, HX_N, txn, ltr, hxTo, hxColon, HX_T } = window.__kiwiHotelInternal.language();\n\n"

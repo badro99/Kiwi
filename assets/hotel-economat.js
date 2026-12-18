@@ -134,7 +134,7 @@
   }
 
   function stockListHtml(s, T) {
-    if (!s.found.length) return '<div class="hx-eco-empty"><p>' + esc(T.noMatch) + '</p></div>';
+    if (!s.found.length) return '<div class="kx-empty" role="status"><div class="ico"><i data-icon="inventory_2" aria-hidden="true"></i></div><p>' + esc(T.noMatch) + '</p></div>';
     var hidden = s.found.length - s.shown.length;
     return '<div class="hx-eco-table">' + s.shown.map(function (row) {
       return '<div class="hx-eco-row"><div class="hx-eco-item"><b>' + esc(row.name) + '</b><small>' + esc(row.id) + (row.unit ? ' · ' + esc(row.unit) : '') + (row.location ? ' · ' + esc(row.location) : '') + (row.threshold == null && row.qty > 0 ? ' · ' + esc(T.noThreshold) : '') + '</small></div><div class="hx-eco-qty">' + fmt(row.qty) + '</div>' + pill(row, T) + '</div>';
@@ -142,7 +142,7 @@
   }
 
   function stockHtml(s, T) {
-    if (!s.rows.length) return '<div class="hx-eco-empty"><b>' + esc(T.noStock) + '</b><p>' + esc(T.noStockD) + '</p></div>';
+    if (!s.rows.length) return '<div class="kx-empty" role="status"><div class="ico"><i data-icon="inventory_2" aria-hidden="true"></i></div><h3>' + esc(T.noStock) + '</h3><p>' + esc(T.noStockD) + '</p></div>';
     return '<label class="hx-eco-search"><input type="search" data-eco-search value="' + esc(query) + '" placeholder="' + esc(T.search) + '" aria-label="' + esc(T.search) + '" autocomplete="off"></label><div data-eco-stock>' + stockListHtml(s, T) + '</div>';
   }
 
@@ -156,7 +156,7 @@
     var rows = s.orders.filter(Boolean).map(function (order) { return { at:when(order.updatedAt) || when(order.sentAt) || when(order.createdAt), id:order.number || order.id || 'Commande', sub:order.expectedDate || order.status || T.pending, status:order.status || 'pending', value:order.status === 'received' ? T.received : T.pending }; });
     s.receipts.filter(Boolean).forEach(function (receipt) { rows.push({ at:when(receipt.receivedAt) || when(receipt.updatedAt) || when(receipt.createdAt), id:receipt.number || receipt.externalRef || receipt.id || T.received, sub:receipt.externalRef || T.received, status:'received', value:T.received }); });
     rows = rows.map(function (row, i) { row.i = i; return row; }).sort(function (a, b) { return (b.at - a.at) || (a.i - b.i); }).slice(0, 6);
-    if (!rows.length) return '<div class="hx-eco-empty"><b>' + esc(T.noActivity) + '</b><p>' + esc(T.noActivityD) + '</p></div>';
+    if (!rows.length) return '<div class="kx-empty" role="status"><div class="ico"><i data-icon="inventory_2" aria-hidden="true"></i></div><h3>' + esc(T.noActivity) + '</h3><p>' + esc(T.noActivityD) + '</p></div>';
     return '<div class="hx-eco-activity">' + rows.map(function (row) { return '<div class="hx-eco-event ' + (row.status === 'received' ? '' : 'pending') + '"><i></i><div><b>' + esc(row.id) + '</b><small>' + esc(row.sub) + '</small></div><span>' + esc(row.value) + '</span></div>'; }).join('') + '</div>';
   }
 

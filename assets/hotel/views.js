@@ -50,10 +50,10 @@ function receptionBody() {
     return `<div class="hx-page">
       <div class="kx-kpi-strip" data-zone="figures">
         <div class="kx-kpi"><div class="l">Occupation ce soir</div><div class="v">${c.occToNight} / 24</div><div class="d">${(window.KiwiNumber?.number((c.occToNight / 24 * 100), 1) ?? new Intl.NumberFormat(document.documentElement?.lang === 'en' ? 'en-GB' : 'fr-FR', {minimumFractionDigits:1,maximumFractionDigits:1}).format((c.occToNight / 24 * 100)))} % · +2,4 pts vs hier</div></div>
-        <div class="kx-kpi"><div class="l">Arrivées</div><div class="v">${ARRIVALS.length} <span class="u">· ${c.arrDone} faites</span></div><div class="d">premier ETA 15h30</div></div>
-        <div class="kx-kpi"><div class="l">Départs</div><div class="v">5 <span class="u">· ${5 - c.depPending} soldés</span></div><div class="d">${c.depPending ? '1 en retard · Ch. 9' : 'tous soldés ✓'}</div></div>
-        <div class="kx-kpi"><div class="l">À nettoyer</div><div class="v">${c.toClean} <span class="u">/ 24</span></div><div class="d">ménage en cours · Ch. 12</div></div>
-        <div class="kx-kpi"><div class="l">ADR ce soir</div><div class="v">985 <span class="u">MAD</span></div><div class="d">RevPAR 862 MAD</div></div>
+        <div class="kx-kpi"><div class="l">Arrivées</div><div class="v">${ARRIVALS.length}<span class="u">· ${c.arrDone} faites</span></div><div class="d">premier ETA 15h30</div></div>
+        <div class="kx-kpi"><div class="l">Départs</div><div class="v">5<span class="u">· ${5 - c.depPending} soldés</span></div><div class="d">${c.depPending ? '1 en retard · Ch. 9' : 'tous soldés ✓'}</div></div>
+        <div class="kx-kpi"><div class="l">À nettoyer</div><div class="v">${c.toClean}<span class="u">/ 24</span></div><div class="d">ménage en cours · Ch. 12</div></div>
+        <div class="kx-kpi"><div class="l">ADR ce soir</div><div class="v">985<span class="u">MAD</span></div><div class="d">RevPAR 862 MAD</div></div>
       </div>
       <div class="hx-content" data-zone="content">
         <section class="kpg-card"><div class="kpg-card-head"><h2>Arrivées du jour</h2></div><div class="hx-list">${arr}</div></section>
@@ -88,7 +88,7 @@ function rackBody() {
         <span><span class="sw" style="background:var(--surface,#fff);"></span>Libre · propre</span>
         <span><span class="sw" style="background:var(--warn-soft);border-color:var(--warning);"></span>Libre · sale</span>
         <span><span class="sw" style="background:repeating-linear-gradient(45deg,var(--n-100),var(--n-100) 4px,transparent 4px,transparent 8px);"></span>Hors-service</span>
-        <span style="margin-left:auto;">Toucher une chambre → client + folio</span>
+        <span class="hx-legend-hint">Toucher une chambre → client + folio</span>
       </div>
       <div class="hx-floors" data-kpg-exempt>${floors}</div>
     </div></div>`;
@@ -144,7 +144,7 @@ function tapeBody() {
         <span><span class="sw" style="background:var(--warning);"></span>Airbnb</span>
         <span><span class="sw" style="background:var(--n-400);"></span>Expedia</span>
         <span><span class="sw" style="background:var(--mint-soft);border-color:var(--atlas);"></span>Walk-in</span>
-        <span style="margin-left:auto;">Samedi 13 · 96 %, pensez aux tarifs weekend (Tarifs & occupation)</span>
+        <span class="hx-legend-hint">Samedi 13 · 96 %, pensez aux tarifs weekend (Tarifs & occupation)</span>
       </div>
       <div class="kpg-card hx-tape-wrap"><div data-kpg-exempt>${head}</div></div>
       </div>
@@ -170,7 +170,7 @@ function hotesBody() {
       <div class="kx-kpi-strip" data-zone="figures">
         <div class="kx-kpi"><div class="l">Profils clients</div><div class="v">612</div><div class="d">+38 ce mois</div></div>
         <div class="kx-kpi"><div class="l">Clients fidèles ≥2 séjours</div><div class="v">134</div><div class="d">22 % du fichier</div></div>
-        <div class="kx-kpi"><div class="l">Valeur vie moyenne</div><div class="v">6 840 <span class="u">MAD</span></div><div class="d">chambres + resto + hammam</div></div>
+        <div class="kx-kpi"><div class="l">Valeur vie moyenne</div><div class="v">6 840<span class="u">MAD</span></div><div class="d">chambres + resto + hammam</div></div>
         <div class="kx-kpi"><div class="l">Fidèles revenus via OTA</div><div class="v">22</div><div class="d">~28 200 MAD de commission évitable</div></div>
       </div>
       <div class="hx-content" data-zone="content">
@@ -193,7 +193,7 @@ function hotesBody() {
   }
 
 function forecastSvg() {
-    const W = 720, Hh = 200, pad = 28;
+    const W = 720, Hh = 210, pad = 30;
     const pts = FORECAST.occ.map((v, i) => {
       const x = pad + i * ((W - pad * 2) / (FORECAST.occ.length - 1));
       const y = Hh - pad - (v / 100) * (Hh - pad * 2);
@@ -201,17 +201,16 @@ function forecastSvg() {
     });
     const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
     const area = line + ` L ${pts[pts.length - 1][0].toFixed(1)} ${Hh - pad} L ${pad} ${Hh - pad} Z`;
-    const labels = FORECAST.months.map((m, i) => `<text x="${pts[i][0]}" y="${Hh - 8}" text-anchor="middle" font-size="9.5" font-family="var(--mono)" fill="var(--n-400)">${m}</text>`).join('');
+    const labels = FORECAST.months.map((m, i) => `<text x="${pts[i][0]}" y="${Hh - 8}" text-anchor="middle" font-size="12" font-family="var(--mono)" fill="var(--n-500)">${m}</text>`).join('');
     const marks = Object.keys(FORECAST.notes).map((idx) => {
       const i = +idx;
-      return `<circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="4.5" fill="${i === 7 ? 'var(--warning)' : 'var(--mint)'}" stroke="var(--riad)" stroke-width="1.5"/>
-        <text x="${pts[i][0]}" y="${pts[i][1] - 11}" text-anchor="middle" font-size="9" font-family="var(--mono)" fill="var(--n-500)">${FORECAST.notes[i].toUpperCase()}</text>`;
+      return `<circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="4.5" fill="${i === 7 ? 'var(--warning)' : 'var(--mint)'}" stroke="var(--riad)" stroke-width="1.5"/>`;
     }).join('');
     const grid = [25, 50, 75, 100].map((g) => {
       const y = Hh - pad - (g / 100) * (Hh - pad * 2);
-      return `<line x1="${pad}" y1="${y}" x2="${W - pad}" y2="${y}" stroke="var(--n-100)" stroke-width="1"/><text x="${pad - 6}" y="${y + 3}" text-anchor="end" font-size="9" font-family="var(--mono)" fill="var(--n-400)">${g}</text>`;
+      return `<line x1="${pad}" y1="${y}" x2="${W - pad}" y2="${y}" stroke="var(--n-100)" stroke-width="1"/><text x="${pad - 6}" y="${y + 3}" text-anchor="end" font-size="12" font-family="var(--mono)" fill="var(--n-500)">${g}</text>`;
     }).join('');
-    const vals = FORECAST.occ.map((v, i) => `<text x="${pts[i][0]}" y="${pts[i][1] - (Object.keys(FORECAST.notes).includes(String(i)) ? 22 : 9)}" text-anchor="middle" font-size="9.5" font-weight="600" font-family="var(--mono)" fill="var(--atlas)">${v}</text>`).join('');
+    const vals = FORECAST.occ.map((v, i) => `<text x="${pts[i][0]}" y="${pts[i][1] - (Object.keys(FORECAST.notes).includes(String(i)) ? 12 : 9)}" text-anchor="middle" font-size="12" font-weight="600" font-family="var(--mono)" fill="var(--atlas)">${v}</text>`).join('');
     return `<svg class="hx-fc-svg" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Prévision d'occupation 12 mois">
       ${grid}
       <path d="${area}" fill="rgba(11,110,79,0.09)"/>
@@ -232,7 +231,7 @@ function intelBody() {
       <div class="hx-content" data-zone="content">
       <section class="kpg-card">
         <div class="kpg-card-head"><h2>Prévision d'occupation · 12 mois</h2></div>
-        ${forecastSvg()}
+        <div class="hx-fc-wrap">${forecastSvg()}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
           <span class="hx-ev peak">Haute saison · oct. → déc.</span>
           <span class="hx-ev dip">Ramadan · 8 fév. → 9 mars 2027 · −20 pts</span>

@@ -3,7 +3,7 @@
   "bundles": [
     {
       "file": "assets/hotel.js",
-      "sha256AtSplit": "78168966918ca6a6b51b245dce12de4ef5ca722a733ebc65e54833d721d57c83",
+      "sha256AtSplit": "aaf0bfb2add5271ea77e837228c48bea4ab63cf2f6b4c2260b30e1f8ad3a2897",
       "parts": [
         {
           "file": "assets/hotel-core/bridge.js",

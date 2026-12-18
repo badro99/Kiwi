@@ -2801,6 +2801,10 @@
       cuRackFilter.floors.clear();
       rerender();
     };
+    handlers['hx-kpi-toggle'] = () => {
+      try { localStorage.setItem('kiwiHotelKpis', localStorage.getItem('kiwiHotelKpis') === 'open' ? 'closed' : 'open'); } catch (_) {}
+      rerender();
+    };
     handlers['hx-room-status'] = (el, arg) => {
       cuRackFilter.status = String(arg || 'all');
       rerender();

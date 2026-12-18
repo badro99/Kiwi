@@ -7,12 +7,12 @@ window.__kiwiHotelInternal.define('housekeeping', (scope) => {
     const q = HK_QUEUE.map((it) => `
       <div class="hx-q">
         <i class="dot" style="background:${it.prio ? 'var(--danger)' : 'var(--warning)'};"></i>
-        <div><div class="nm">Ch. ${it.room} · ${TYPES[ROOMS[it.room].type].name}</div><div class="nt">${it.note}</div></div>
+        <div><div class="nm">Ch. ${it.room} · ${TYPES[ROOMS[it.room].type].name}</div><div class="nt">${it.note}${it.st !== 'encours' && it.who ? ' · ' + it.who : ''}</div></div>
         ${stPill[it.st] || ''}
         ${it.st === 'encours'
           ? `<button class="kb sm" data-action="hx-hk-done" data-arg="${it.room}">Terminer → inspection</button>`
           : it.who
-            ? `<span style="font-size:12px;font-family:var(--mono);color:var(--n-500);">${it.who}</span>`
+            ? ''
             : `<button class="kb sm" data-action="hx-hk-assign" data-arg="${it.room}">Assigner</button>`}
       </div>`).join('');
     const done = HK_DONE.map((d) => `
@@ -31,7 +31,7 @@ window.__kiwiHotelInternal.define('housekeeping', (scope) => {
       <div class="kx-kpi-strip" data-zone="figures">
         <div class="kx-kpi"><div class="l">En file</div><div class="v">${HK_QUEUE.length}</div><div class="d">dont 1 prioritaire · arrivée 17h00</div></div>
         <div class="kx-kpi"><div class="l">Remises aujourd'hui</div><div class="v">${HK_DONE.length}</div><div class="d">relouées ce soir</div></div>
-        <div class="kx-kpi"><div class="l">Tourné moyen</div><div class="v">42 <span class="u">min</span></div><div class="d">cible 35 min · −7 à gagner</div><div class="hx-turn-bar"><i style="width:${Math.round(35 / 42 * 100)}%;"></i></div></div>
+        <div class="kx-kpi"><div class="l">Tourné moyen</div><div class="v">42<span class="u">min</span></div><div class="d">cible 35 min · −7 à gagner</div><div class="hx-turn-bar"><i style="width:${Math.round(35 / 42 * 100)}%;"></i></div></div>
         <div class="kx-kpi"><div class="l">Inspections</div><div class="v">2 / 2</div><div class="d">Khadija · gouvernante</div></div>
       </div>
       <div class="hx-content" data-zone="content">

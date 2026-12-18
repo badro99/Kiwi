@@ -140,10 +140,10 @@ function tarifsBody() {
     </div>`;
     return `<div class="hx-page">
       <div class="kx-kpi-strip" data-zone="figures">
-        <div class="kx-kpi"><div class="l">ADR · 30 jours</div><div class="v">894 <span class="u">MAD</span></div><div class="d">+3,2 % vs mois dernier</div></div>
-        <div class="kx-kpi"><div class="l">RevPAR · 30 jours</div><div class="v">681 <span class="u">MAD</span></div><div class="d">+5,8 %</div></div>
-        <div class="kx-kpi"><div class="l">Occupation · 30 j</div><div class="v">76,2 <span class="u">%</span></div><div class="d">riads médina : 70 % méd.</div></div>
-        <div class="kx-kpi"><div class="l">Weekend 13-14</div><div class="v">96 <span class="u">%</span></div><div class="d">demande forte · montez les prix</div></div>
+        <div class="kx-kpi"><div class="l">ADR · 30 jours</div><div class="v">894<span class="u">MAD</span></div><div class="d">+3,2 % vs mois dernier</div></div>
+        <div class="kx-kpi"><div class="l">RevPAR · 30 jours</div><div class="v">681<span class="u">MAD</span></div><div class="d">+5,8 %</div></div>
+        <div class="kx-kpi"><div class="l">Occupation · 30 j</div><div class="v">76,2<span class="u">%</span></div><div class="d">riads médina : 70 % méd.</div></div>
+        <div class="kx-kpi"><div class="l">Weekend 13-14</div><div class="v">96<span class="u">%</span></div><div class="d">demande forte · montez les prix</div></div>
       </div>
       <div class="hx-content" data-zone="content">
       <section class="kpg-card">
@@ -220,7 +220,7 @@ function cuStrip() {
       <div class="kx-kpi"><div class="l">${tx('Occupation ce soir')}</div><div class="v">${ltr(occ)}</div><div class="d">${occNote}</div></div>
       <div class="kx-kpi"><div class="l">${tx('Libres · propres')}</div><div class="v">${free}</div><div class="d">${tx('prêtes à vendre')}</div></div>
       <div class="kx-kpi"><div class="l">${tx('À remettre à blanc')}</div><div class="v">${c.toClean}</div><div class="d">${c.toClean ? tx('voir Ménage') : tx('tout est propre ✓')}</div></div>
-      <div class="kx-kpi"><div class="l">${tx('Tarif de base')}</div><div class="v">${cuState().baseRate == null ? tx('À définir') : ltr(fmt(cuState().baseRate) + ' <span class="u">MAD</span>')}</div><div class="d">${tx('réglable dans Tarifs')}</div></div>
+      <div class="kx-kpi"><div class="l">${tx('Tarif de base')}</div><div class="v">${cuState().baseRate == null ? tx('À définir') : ltr(fmt(cuState().baseRate) + '<span class="u">MAD</span>')}</div><div class="d">${tx('réglable dans Tarifs')}</div></div>
     </div>`;
   }
 
@@ -615,6 +615,10 @@ function cuRackBody() {
 
     const IC = (name) => `<i data-icon="${name}" aria-hidden="true"></i>`;
     const statusLens = `<div class="hx-room-statuses" data-kpg-lens role="group" aria-label="${tx('État')}">${kpis.map(([key, cls, label]) => `<button type="button" data-kpg-item class="${cuRackFilter.status === key ? 'on' : ''}" aria-pressed="${cuRackFilter.status === key}" data-action="hx-room-status" data-arg="${key}">${label} <b>${counts[key]}</b></button>`).join('')}</div>`;
+    const kpiOpen = (() => { try { return localStorage.getItem('kiwiHotelKpis') === 'open'; } catch (_) { return false; } })();
+    const kpiLabel = tx(kpiOpen ? 'Replier les compteurs' : 'Afficher les compteurs en détail');
+    const kpiToggle = `<button type="button" class="kb sm kb-icon hx-kpi-toggle" data-hx-kpis-more data-action="hx-kpi-toggle" aria-expanded="${kpiOpen}" aria-label="${kpiLabel}" title="${kpiLabel}">${IC(kpiOpen ? 'remove' : 'add')}</button>`;
+    const kpiStrip = kpiOpen ? `<div class="kx-kpi-strip hx-room-kpi-strip" data-open data-zone="figures">${kpis.map(([key, cls, label, note]) => `<button type="button" class="kx-kpi ${cuRackFilter.status === key ? 'on' : ''}" aria-pressed="${cuRackFilter.status === key}" data-action="hx-room-status" data-arg="${key}"><div class="l">${label}</div><div class="v">${counts[key]}</div><div class="d">${note}</div></button>`).join('')}</div>` : '';
     const floorLens = floorRows.length > 1 ? `<div class="hx-floor-tabs" data-kpg-lens>${floorTabs.replace(/<button class="(on)?"/g, (m, on) => `<button data-kpg-item class="${on ? 'on' : ''}"`)}</div>` : '';
     const searchField = compactProperty ? '' : `<label class="kpg-search hx-room-search">${IC('search')}<input data-hx-room-search value="${esc(cuRackFilter.q)}" placeholder="${tx('Rechercher une chambre, un client, vue…')}"><button type="button" class="kb-icon sm" data-action="hx-room-search" aria-label="${tx('Rechercher')}">${IC('arrow_forward')}</button></label>`;
     const filterBtn = `<button type="button" class="kb-icon" data-action="hx-room-filters-open" aria-label="${tx('Filtres')}${filterCount ? ' (' + filterCount + ')' : ''}" title="${tx('Filtres')}">${IC('filter_list')}${filterCount ? `<b class="hx-filter-count">${filterCount}</b>` : ''}</button>`;
@@ -624,7 +628,8 @@ function cuRackBody() {
         <button data-kpg-item role="tab" aria-selected="false" data-action="nav-menage">${tx('Ménage')} <span class="hx-tab-n">${tx('{n} à nettoyer', { n: counts.sale })}</span></button>
         <button data-kpg-item role="tab" aria-selected="false" data-action="nav-tarifs">${tx('Tarifs')} <span class="hx-tab-n">${tx('par catégorie')}</span></button>
       </div>
-      <div class="kpg-toolbar hx-room-toolbar" data-zone="toolbar">${statusLens}${floorLens}${searchField}${filterBtn}</div>
+      <div class="kpg-toolbar hx-room-toolbar" data-zone="toolbar">${statusLens}${kpiToggle}${floorLens}${searchField}${filterBtn}</div>
+      ${kpiStrip}
       ${chipsHtml ? `<div class="kpg-chips" data-zone="toolbar">${chipsHtml}</div>` : ''}
       ${pendingBulk ? `<div class="hx-room-pending" role="status" data-zone="notice"><span>${trL({fr:'Une modification groupée attend une confirmation.',en:'A bulk change is awaiting confirmation.',ar:'تعديل جماعي بانتظار التأكيد.'})}</span> <button class="kb sm" data-action="hx-bulk-resume">${trL({fr:'Vérifier / reprendre',en:'Check / resume',ar:'تحقق / استئناف'})}</button></div>` : ''}
       <div class="hx-content" data-zone="content">
@@ -1564,7 +1569,7 @@ function cuIntelBody() {
         <div class="kx-kpi"><div class="l">${tx('Occupation ce soir')}</div><div class="v">${occupancy == null ? '·' : ltr(occupancy + ' %')}</div><div class="d">${total === 0 ? tx('aucune chambre déclarée') : (known ? tx(occupied === 1 ? '{n} vendue sur {t}' : '{n} vendues sur {t}', { n: occupied, t: total }) + (unavailable ? ' · ' + tx('{n} hors-service', { n: unavailable }) : '') : tx('lecture des séjours…'))}</div></div>
         <div class="kx-kpi"><div class="l">${tx('Arrivées du jour')}</div><div class="v">${tonight.known ? arrivals : '·'}</div><div class="d">${tx('selon les réservations')}</div></div>
         <div class="kx-kpi"><div class="l">${tx('Folios ouverts')}</div><div class="v">${folios.length}</div><div class="d">${tx('{amount} à suivre', { amount: MAD(openBalance) })}</div></div>
-        <div class="kx-kpi"><div class="l">${tx('Tarif moyen configuré')}</div><div class="v">${averageRate == null ? '·' : ltr(new Intl.NumberFormat(hxLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(averageRate) + ' <span class="u">MAD</span>')}</div><div class="d">${tx('moyenne des tarifs de vos types')}</div></div>
+        <div class="kx-kpi"><div class="l">${tx('Tarif moyen configuré')}</div><div class="v">${averageRate == null ? '·' : ltr(new Intl.NumberFormat(hxLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(averageRate) + '<span class="u">MAD</span>')}</div><div class="d">${tx('moyenne des tarifs de vos types')}</div></div>
       </div>
       <div class="hx-content" data-zone="content">
       ${typeof scope === 'object' && window.__kiwiHotelSections.forecast ? window.__kiwiHotelSections.forecast(scope) : ''}

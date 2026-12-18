@@ -51,8 +51,8 @@
 .hx-room.st-occ        { background: var(--atlas); border-color: var(--atlas); color: var(--paper); }
 .hx-room.st-occ .ty    { color: var(--mint-soft); }
 .hx-room.st-depart     { background: var(--atlas); border-color: var(--atlas); color: var(--paper); }
-.hx-room.st-depart::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--warning); border-radius: 13px 13px 0 0; }
-.hx-room.st-depart .bdg { background: var(--warn-soft); color: var(--warn-ink); }
+.hx-room.st-depart { box-shadow: inset 0 4px 0 var(--warning); }
+.hx-room.st-depart .bdg { background: #F7F5F0; color: #053B2C; }
 .hx-room.st-arrivee    { background: var(--mint-soft); border: 1.5px dashed var(--atlas); color: var(--riad); }
 .hx-room.st-arrivee .bdg { background: var(--atlas); color: var(--paper); }
 .hx-room.st-libre      { background: var(--surface, #fff); color: var(--ink); }
@@ -81,19 +81,19 @@
 /* ── Adaptive room workspace · 5-room riad → 100+ room hotel ─────────── */
 .hx-room-workspace { gap:18px; }
 .hx-room-kpis { display:grid; grid-template-columns:repeat(var(--hx-kpi-count,6),minmax(104px,1fr)); gap:9px; }
-.hx-room-kpis > button { min-width:0; text-align:left; padding:13px 14px; border:1px solid var(--n-200); border-radius:14px; background:var(--surface,#fff); color:var(--ink); cursor:pointer; transition:border-color 140ms,transform 140ms,box-shadow 140ms; }
-.hx-room-kpis > button:hover { transform:translateY(-1px); border-color:var(--atlas); box-shadow:0 8px 24px -18px rgba(5,57,43,.45); }
-.hx-room-kpis > button.on { border-color:var(--atlas); background:var(--atlas); color:#fff; box-shadow:0 0 0 2px rgba(11,110,79,.10); }
-.hx-room-kpis > button.on span,.hx-room-kpis > button.on small { color:rgba(255,255,255,.72); }
-.hx-room-kpis > button.on b { color:#fff; }
-.hx-room-kpis > button span,.hx-room-kpis > button small { display:block; color:var(--n-500); font-size:12px; }
-.hx-room-kpis > button b { display:block; margin:3px 0 1px; font-family:var(--mono); font-size:20px;  }
-.hx-room-kpis > button.ready b { color:var(--atlas); }
-.hx-room-kpis > button.occupied b { color:var(--atlas); }
-.hx-room-kpis > button.occupied.on b { color:#fff; }
-.hx-room-kpis > button.arrival b { color:#2563a6; }
-.hx-room-kpis > button.dirty b { color:var(--warning); }
-.hx-room-kpis > button.offline b { color:var(--n-500); }
+.hx-room-kpi-strip > button { min-width:0; text-align:left; padding:13px 14px; border:1px solid var(--n-200); border-radius:14px; background:var(--surface,#fff); color:var(--ink); cursor:pointer; transition:border-color 140ms,transform 140ms,box-shadow 140ms; }
+.hx-room-kpi-strip > button:hover { transform:translateY(-1px); border-color:var(--atlas); box-shadow:0 8px 24px -18px rgba(5,57,43,.45); }
+.hx-room-kpi-strip > button.on { border-color:var(--atlas); background:var(--atlas); color:#fff; box-shadow:0 0 0 2px rgba(11,110,79,.10); }
+.hx-room-kpi-strip > button.on span,.hx-room-kpi-strip > button.on small { color:rgba(255,255,255,.72); }
+.hx-room-kpi-strip > button.on b { color:#fff; }
+.hx-room-kpi-strip > button span,.hx-room-kpi-strip > button small { display:block; color:var(--n-500); font-size:12px; }
+.hx-room-kpi-strip > button b { display:block; margin:3px 0 1px; font-family:var(--mono); font-size:20px;  }
+.hx-room-kpi-strip > button.ready b { color:var(--atlas); }
+.hx-room-kpi-strip > button.occupied b { color:var(--atlas); }
+.hx-room-kpi-strip > button.occupied.on b { color:#fff; }
+.hx-room-kpi-strip > button.arrival b { color:#2563a6; }
+.hx-room-kpi-strip > button.dirty b { color:var(--warning); }
+.hx-room-kpi-strip > button.offline b { color:var(--n-500); }
 .hx-room-toolbar { display:flex; align-items:center; gap:12px; justify-content:space-between; }
 .hx-room-search { flex:1; max-width:430px; display:flex; align-items:center; min-height:44px; border:1px solid var(--n-200); border-radius:12px; background:var(--surface,#fff); overflow:hidden; transition:border-color 140ms,box-shadow 140ms; }
 .hx-room-search:focus-within { border-color:var(--atlas); box-shadow:0 0 0 3px rgba(11,110,79,.08); }
@@ -194,7 +194,7 @@
   .hx-room-toolbar-actions { justify-content:flex-start; }}
 @media (max-width:720px) {
   .hx-room-kpis { display:flex; overflow:auto; padding-bottom:4px; }
-  .hx-room-kpis > button { min-width:112px; }
+  .hx-room-kpi-strip > button { min-width:112px; }
   .hx-room-empty { grid-template-columns:1fr; gap:16px; padding:25px; }
   .hx-room-empty-art { min-height:140px; }
   .kiwi-modal .hx-room-form { grid-template-columns:1fr; }
@@ -260,7 +260,7 @@
   grid-template-columns:repeat(var(--hx-kpi-count,6),minmax(112px,1fr));
   gap:10px;
 }
-.hx-room-workspace .hx-room-kpis > button {
+.hx-room-workspace .hx-room-kpi-strip > button {
   appearance:none;
   min-width:0;
   min-height:96px;
@@ -276,7 +276,7 @@
   color:var(--ink);
   text-align:left;
 }
-.hx-room-workspace .hx-room-kpis > button span {
+.hx-room-workspace .hx-room-kpi-strip > button span {
   min-width:0;
   overflow:hidden;
   white-space:nowrap;
@@ -285,7 +285,7 @@
   font-size:12px;
   font-weight:600;
 }
-.hx-room-workspace .hx-room-kpis > button b {
+.hx-room-workspace .hx-room-kpi-strip > button b {
   grid-column:2;
   grid-row:1 / span 2;
   align-self:center;
@@ -294,22 +294,22 @@
   font:600 28px/1 var(--mono);
   
 }
-.hx-room-workspace .hx-room-kpis > button small {
+.hx-room-workspace .hx-room-kpi-strip > button small {
   align-self:end;
   display:block;
   color:var(--n-500);
   font-size:12px;
   line-height:1.25;
 }
-.hx-room-workspace .hx-room-kpis > button.on {
+.hx-room-workspace .hx-room-kpi-strip > button.on {
   border-color:var(--atlas);
   background:var(--atlas);
   color:#fff;
   box-shadow:0 14px 30px -22px rgba(5,57,43,.75);
 }
-.hx-room-workspace .hx-room-kpis > button.on span,
-.hx-room-workspace .hx-room-kpis > button.on small { color:rgba(255,255,255,.72); }
-.hx-room-workspace .hx-room-kpis > button.on b { color:#fff; }
+.hx-room-workspace .hx-room-kpi-strip > button.on span,
+.hx-room-workspace .hx-room-kpi-strip > button.on small { color:rgba(255,255,255,.72); }
+.hx-room-workspace .hx-room-kpi-strip > button.on b { color:#fff; }
 
 .hx-room-workspace .hx-room-toolbar {
   min-height:56px;
@@ -430,7 +430,7 @@
   .hx-room-section-tabs { width:100%; box-sizing:border-box; }
   .hx-room-section-tabs > button { min-width:108px; flex:1; padding:9px 11px; }
   .hx-room-workspace .hx-room-kpis { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); overflow:visible; }
-  .hx-room-workspace .hx-room-kpis > button { min-width:0; min-height:86px; }
+  .hx-room-workspace .hx-room-kpi-strip > button { min-width:0; min-height:86px; }
   .hx-room-workspace .hx-room-toolbar-actions { display:grid; grid-template-columns:1fr 1fr; }
   .hx-hotel-modal .kiwi-modal-head { padding:24px 22px 16px; }
   .hx-hotel-modal .kiwi-modal-body { padding:0 22px 24px; }
@@ -665,12 +665,13 @@
 
 /* Lists become scannable rows with a clear hover and focus destination. */
 .hx-arr,.hx-q,.hx-hk,.hx-folio-row,.hx-guest {
-  padding-inline:10px;
+  padding-inline:0;
   border-radius:11px;
   transition:background 140ms,border-color 140ms,transform 140ms;
 }
 .hx-arr:hover,.hx-q:hover,.hx-hk:hover,.hx-folio-row:hover,.hx-guest:hover {
   background:color-mix(in srgb,var(--mint-soft) 42%,transparent);
+  box-shadow:-10px 0 0 color-mix(in srgb,var(--mint-soft) 42%,transparent),10px 0 0 color-mix(in srgb,var(--mint-soft) 42%,transparent);
 }
 .hx-folio-row:focus-visible,.hx-guest:focus-visible { transform:translateX(2px); }
 
@@ -1306,7 +1307,7 @@
 
 /* ── Gabarit de page · ce que les pages de l'hôtel gardent en propre ────── */
 .hx-content { display: flex; flex-direction: column; gap: 16px; }
-.hx-content > .kpg-card + .kpg-card { margin-top: 0; }
+.kpg .hx-content > .kpg-card + .kpg-card, .kpg .hx-content > .kpg-card + .kx-empty, .kpg .hx-content > .kx-empty + .kpg-card { margin-top: 0; }
 .hx-inhouse { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; color: var(--n-500); }
 .hx-inhouse b { color: var(--ink); font-weight: 600; }
 .hx-iban { font-size: 12px; color: var(--n-500); }
@@ -1364,3 +1365,24 @@
 .kpg .hx-eco-side > .kpg-card, .kpg .hx-eco-side > .kpg-card + .kpg-card { margin: 0; }
 /* Hors d'une page du gabarit (tiroirs, modales), un bouton garde la hauteur tactile de 44 px. */
 .hx-page .kb:not(.sm):not(.kb-icon) { min-height: 44px; }
+/* Compteurs repliés par défaut (Hôtel Yassine) : le + sort de la lentille et ouvre les six compteurs. */
+.hx-kpi-toggle { flex: none; }
+.kpg .hx-room-kpi-strip > button.kx-kpi { text-align: start; font: inherit; color: inherit; cursor: pointer; }
+.kpg .hx-room-kpi-strip > button.kx-kpi.on { outline: 2px solid var(--atlas); outline-offset: -2px; }
+/* Prévision : sur téléphone le graphique garde sa taille (étiquettes de 12 px) et défile dans sa carte. */
+.hx-fc-wrap { overflow-x: auto; }
+.hx-fc-svg { min-width: 720px; }
+/* Une note de folio : nom, puis canal · nuits · personnes, puis restaurant · hammam · taxe. */
+.hx-folio-metas { display: flex; flex-wrap: wrap; gap: 0 16px; }
+@media (max-width: 720px) { .hx-folio-metas { display: block; } }
+.hx-folio-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 3px; font-size: 12px; color: var(--n-500); }
+/* Légendes : l'aide est à la fin sur grand écran ; sur téléphone elle passe à la ligne, alignée au début. */
+.hx-legend-hint { margin-inline-start: auto; }
+.hx-legend .sw { margin-right: 0; margin-inline-end: 5px; }
+@media (max-width: 720px) {
+  .hx-legend { gap: 8px 14px; }
+  .hx-legend > span { min-width: 0; }
+  .hx-legend-hint { flex: 1 1 100%; margin-inline-start: 0; text-align: start; }
+}
+/* Noms d'étages : texte normal, 14 px, graisse 600, sans espacement de lettres. */
+.kpg .hx-floor-lbl, .kpg .hx-floor-head b { font: 600 14px/1.3 inherit; font-family: inherit; letter-spacing: 0; color: var(--ink); }

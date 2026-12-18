@@ -227,11 +227,11 @@
 
   function listHtml() {
     var t = T();
-    if (S.loading && !S.loaded) return '<div class="hx-eco-empty" aria-busy="true"><p>' + esc(t.loading) + '</p></div>';
-    if (S.error) return '<div class="hx-eco-empty"><b>' + esc(t.offline) + '</b><button class="kb" type="button" data-action="eco-req-refresh">' + esc(t.retry) + '</button></div>';
+    if (S.loading && !S.loaded) return '<div class="kx-empty" aria-busy="true"><div class="ico"><i data-icon="inventory_2" aria-hidden="true"></i></div><p>' + esc(t.loading) + '</p></div>';
+    if (S.error) return '<div class="kx-empty" role="status"><div class="ico"><i data-icon="cloud_off" aria-hidden="true"></i></div><h3>' + esc(t.offline) + '</h3><button class="kb" type="button" data-action="eco-req-refresh">' + esc(t.retry) + '</button></div>';
     if (!S.requests.length) {
-      if (!departments().length) return '<div class="hx-eco-empty"><b>' + esc(t.noUnits) + '</b><p>' + esc(t.noUnitsD) + '</p></div>';
-      return '<div class="hx-eco-empty"><b>' + esc(t.empty) + '</b><p>' + esc(t.emptyD) + '</p></div>';
+      if (!departments().length) return '<div class="kx-empty" role="status"><div class="ico"><i data-icon="inventory_2" aria-hidden="true"></i></div><h3>' + esc(t.noUnits) + '</h3><p>' + esc(t.noUnitsD) + '</p></div>';
+      return '<div class="kx-empty" role="status"><div class="ico"><i data-icon="inventory_2" aria-hidden="true"></i></div><h3>' + esc(t.empty) + '</h3><p>' + esc(t.emptyD) + '</p></div>';
     }
     return '<ul class="hx-req-list" role="list">' + S.requests.map(function (r) {
       var u = unitById(r.request.unitId);
@@ -493,8 +493,8 @@
   }
   function pickHtml() {
     var t = T();
-    if (draftCatalogue === null) return '<div class="hx-eco-empty" role="status"><b>' + esc(t.offline) + '</b><button type="button" class="kb" data-action="eco-req-catalogue-retry">' + esc(t.retry) + '</button></div>';
-    if (!draftCatalogue.length) return '<div class="hx-eco-empty"><b>' + esc(t.noCatalogue) + '</b><p>' + esc(t.noCatalogueD) + '</p></div>';
+    if (draftCatalogue === null) return '<div class="kx-empty" role="status"><div class="ico"><i data-icon="cloud_off" aria-hidden="true"></i></div><h3>' + esc(t.offline) + '</h3><button type="button" class="kb" data-action="eco-req-catalogue-retry">' + esc(t.retry) + '</button></div>';
+    if (!draftCatalogue.length) return '<div class="kx-empty" role="status"><div class="ico"><i data-icon="inventory_2" aria-hidden="true"></i></div><h3>' + esc(t.noCatalogue) + '</h3><p>' + esc(t.noCatalogueD) + '</p></div>';
     return staleNote(draftStale) + draftCatalogue.map(function (entry, i) {
       var it = item(entry.itemId), units = unitsOf(it), def = entry.countingUnit && units.indexOf(entry.countingUnit) >= 0 ? entry.countingUnit : units[0];
       return '<div class="hx-req-pick-row" data-pick="' + i + '"><span class="hx-req-pick-name"><b>' + esc(it ? it.name : entry.itemId) + '</b><small>' + esc(entry.itemId) + '</small></span>' +
