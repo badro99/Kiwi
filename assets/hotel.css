@@ -1340,3 +1340,9 @@
 .hx-bleed-row .nt { font-size: 12px; color: var(--n-500); margin-top: 2px; }
 .hx-bleed-row .am.up { color: var(--atlas); }
 .hx-bleed-row .am.dim { color: var(--n-500); }
+@media (max-width: 640px) { .kpg-tabs .hx-tab-n { display: none; } }
+@media (max-width: 720px) {
+  .hx-arr > .kb { grid-column: 1 / -1; width: 100%; min-height: 44px; }
+  .hx-arr > .hx-iban { grid-column: 2 / -1; }
+  .hx-sec-head, .kpg-card-head { flex-wrap: wrap; }
+}
