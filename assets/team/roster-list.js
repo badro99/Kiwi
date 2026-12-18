@@ -24,6 +24,8 @@
     addDays,
     fromISO,
     payrollFigures,
+    pageHead,
+    pageMore,
     renderMembersTable,
     esc,
     trLang,
@@ -80,8 +82,8 @@
     const app = showEmployeeApp ? '<button class="kb" type="button" data-action="kt-employee-app">' + ic('smartphone') + '<span>' + esc(employeeAppLabel) + '</span></button>' : '';
     const exportCsv = '<button data-activation=money class="kb" type="button" data-action="kt-export-csv">' + ic('download') + '<span>' + esc(T.exportCsv) + '</span></button>';
     const add = members.length ? '<button data-activation=write class="kb atlas" type="button" data-action="kt-add-member">' + ic('add') + '<span>' + esc(T.addMember) + '</span></button>' : '';
-    const quiet = app ? window.Kiwi.pageMore(rights + app) + exportCsv : rights + exportCsv;
-    return window.Kiwi.pageHead({
+    const quiet = app ? pageMore(rights + app) + exportCsv : rights + exportCsv;
+    return pageHead({
       title: T.title,
       subtitle: [venue && venue.name, T.subDate(todayLongLabel())].filter(Boolean).join(' · '),
       actions: quiet + add,
