@@ -507,7 +507,7 @@
   /* Les clients ayant des chèques en main : un raccourci du filtre « client », dans la carte de la liste. */
   function partiesHtml(list) {
     if (!list || !list.length) return '';
-    return `<div class="kpg-chips cq-parties" role="group" aria-label="${esc(L('Clients avec des chèques en main', 'Customers with cheques in hand', 'الكليان اللي عندك ليهم شيكات فاليد'))}">${list.slice(0, 12).map((p) => { const on = S.party === p.partyType + '|' + p.partyId; return `<button type="button" class="kb sm${on ? ' on' : ''}" aria-pressed="${on}" data-action="chq-party" data-arg="${esc(p.partyType + '|' + p.partyId)}">${esc(p.name || L('Sans nom', 'No name', 'بلا اسم'))} <span class="c">${esc(countTxt(p.count))}</span></button>`; }).join('')}</div>`;
+    return `<div class="kpg-chips cq-parties" role="group" aria-label="${esc(L('Clients avec des chèques en main', 'Customers with cheques in hand', 'الكليان اللي عندك ليهم شيكات فاليد'))}">${list.slice(0, 12).map((p) => { const on = S.party === p.partyType + '|' + p.partyId; return `<button type="button" class="kb sm${on ? ' on' : ''}" aria-pressed="${on}" data-action="chq-party" data-arg="${esc(p.partyType + '|' + p.partyId)}">${esc(p.name || L('Sans nom', 'No name', 'بلا اسم'))} <span class="c">${esc(countTxt(p.count))} · ${esc(mad(p.cents))}</span></button>`; }).join('')}</div>`;
   }
 
   /* Un champ de date écrit « jj/mm/aaaa » : le champ natif affichait « mm/dd/yyyy » selon le navigateur. */
