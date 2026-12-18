@@ -158,7 +158,7 @@
 }
 
 /* Status badge: four tones, sentence case, always with text. */
-.kpg .kpg-badge { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 500; }
+.kpg .kpg-badge { display: inline-flex; flex: none; white-space: nowrap; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 500; }
 .kpg .kpg-badge.neutral { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--n-600); }
 .kpg .kpg-badge.good { background: color-mix(in srgb, var(--atlas) 10%, transparent); color: var(--atlas); }
 .kpg .kpg-badge.warn { background: var(--warn-soft, color-mix(in srgb, #D99A2B 16%, transparent)); color: var(--warn-ink, #8A5A12); }
@@ -175,12 +175,12 @@
 /* Any number of figures fills its rows: 5 on one line, 6 in two of three, 7 with
  * a wide last one. A strip never ends on an empty cell. */
 @media (min-width: 641px) {
+  .kpg .kx-kpi-strip:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .kpg .kx-kpi-strip:is(:has(> :nth-child(5):last-child), :has(> :nth-child(6):last-child)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .kpg .kx-kpi-strip:has(> :nth-child(7):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .kpg .kx-kpi-strip > :last-child:is(:nth-child(5), :nth-child(7)) { grid-column: span 2; }
 }
 @media (min-width: 1181px) {
-  .kpg .kx-kpi-strip:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .kpg .kx-kpi-strip:has(> :nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .kpg .kx-kpi-strip > :nth-child(5):last-child { grid-column: auto; }
 }
@@ -209,10 +209,10 @@
 .kpg [data-kpg-lens]::-webkit-scrollbar { display: none; }
 .kpg [data-kpg-lens] > [data-kpg-item] { flex: none; }
 
-/* An amount is never cut. With a currency on a phone the whole strip steps down
- * to 20 px, so the figures of one strip keep one size. */
+/* An amount is never cut. With a currency on a phone or an upright tablet the whole
+ * strip steps down to 20 px, so the figures of one strip keep one size. */
 .kpg .kx-kpi .v { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: normal; }
-@media (max-width: 640px) {
+@media (max-width: 900px) {
   .kpg .kx-kpi-strip:has(.v .u) .kx-kpi .v { font-size: 20px; line-height: 1.25; }
 }
 
