@@ -166,7 +166,7 @@ check('the Team rate field exists only when the option is on, and saving with it
   && /data\.commissionRate == null\s*\?[^:]*prev && prev\.commissionRate/.test(rules));
 const payroll = read('assets/planning/payroll-view.js'), teamCore = read('assets/team.js');
 check('the Commissions tab lives in Équipe, behind the same two gates', /const commissionsOn = \(\) => window\.KiwiConfig\?\.features\?\.sellerCommissions === true\s*&& document\.documentElement\.getAttribute\('data-skin-2027'\) === 'dashboard'/.test(payroll)
-  && /teamHours\.commissionsOn\?\.\(\) \? `<button[^`]*data-arg="commissions"/.test(teamCore) && /activeTab === 'commissions' && teamHours\.commissionsOn\?\.\(\) \? teamHours\.renderCommissionsPane\(T\)/.test(teamCore)
+  && /teamHours\.commissionsOn\?\.\(\) \? tab\('commissions'/.test(teamCore) && /activeTab === 'commissions' && teamHours\.commissionsOn\?\.\(\) \? teamHours\.renderCommissionsPane\(T\)/.test(teamCore)
   && /kind === 'commissions' && teamHours\.commissionsOn\?\.\(\)/.test(teamCore)
   && /=== 'dashboard' && payrollAccess\(\) === 'full';/.test(payroll)   // le propriétaire : un gérant (accès planning) ne le voit pas
   && !/data-arg="commissions"/.test(payroll) && !/payTab === 'commissions'/.test(payroll));   // Paie & planning ne le porte plus

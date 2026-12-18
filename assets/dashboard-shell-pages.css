@@ -47,26 +47,14 @@
   /* Same head as every genpage (genpage.css): title on the same line, the
      hairline and the short atlas tick under it. Équipe, Menu, Stock and
      Analyse du menu sat 38px lower with no rule (UX pass, 6 Dec 2026). */
-  .eq-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 4px 0 24px; }
-  :is(.eq-head, .mi-head, .fin-head, .st-head) { position: relative; padding-bottom: 20px; border-bottom: 1px solid var(--n-200); }
-  :is(.eq-head, .mi-head, .fin-head, .st-head)::after { content: ''; position: absolute; inset-inline-start: 0; bottom: -1px; width: 48px; height: 2px; border-radius: 2px; background: var(--atlas); }
-  html body:not(#kno) :is(.eq-head, .mi-head, .fin-head, .st-head) > div > :is(.eq-title, .mi-title, .fin-title, .st-title) { font: 600 clamp(30px, 3.2vw, 42px)/1.04 var(--sans); letter-spacing: -0.032em; }
-  .eq-title { font-size: 34px; font-weight: 600; letter-spacing: -0.03em; color: var(--ink); line-height: 1.1; }
-  .eq-date { font-size: 13.5px; color: var(--n-500); margin-top: 6px; font-family: var(--mono); letter-spacing: 0.01em; }
-  .eq-head-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  :is(.mi-head, .fin-head, .st-head) { position: relative; padding-bottom: 20px; border-bottom: 1px solid var(--n-200); }
+  :is(.mi-head, .fin-head, .st-head)::after { content: ''; position: absolute; inset-inline-start: 0; bottom: -1px; width: 48px; height: 2px; border-radius: 2px; background: var(--atlas); }
+  html body:not(#kno) :is(.mi-head, .fin-head, .st-head) > div > :is(.mi-title, .fin-title, .st-title) { font: 600 clamp(30px, 3.2vw, 42px)/1.04 var(--sans); letter-spacing: -0.032em; }
 
   /* ── Filter pill rows ─────────────────────────────────────────────────── */
-  .eq-filters { display: flex; flex-direction: column; gap: 9px; margin-bottom: 18px; }
-  .eq-pill-row { display: inline-flex; gap: 5px; background: var(--paper-soft); padding: 4px; border-radius: 999px; border: 1px solid var(--n-200); flex-wrap: wrap; width: -moz-fit-content; width: fit-content; max-width: 100%; }
-  .eq-pill { padding: 8px 15px; border-radius: 999px; font-size: 12.5px; font-weight: 500; color: var(--n-500); background: transparent; cursor: pointer; transition: background 150ms, color 150ms, box-shadow 150ms; white-space: nowrap; border: 0; font-family: var(--sans); letter-spacing: -0.005em; }
-  .eq-pill:hover:not(.on) { background: var(--n-100); color: var(--ink); }
-  .eq-pill.on { background: linear-gradient(135deg, var(--atlas) 0%, var(--riad) 100%); color: var(--paper); box-shadow: 0 4px 14px -4px rgba(11,110,79,0.45), 0 1px 2px rgba(0,0,0,0.04); }
 
   /* ── Section card ─────────────────────────────────────────────────────── */
   .eq-section { background: var(--surface); border: 1px solid var(--n-200); border-radius: 14px; padding: 22px 24px; margin-bottom: 14px; }
-  .eq-section-head { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
-  .eq-section-head h3 { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; margin: 0; color: var(--ink); }
-  .eq-count-badge { font-size: 11px; font-weight: 600; font-family: var(--mono); background: var(--paper-soft); color: var(--n-600); padding: 3px 9px; border-radius: 999px; }
   @keyframes eq-pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
 
   /* ── Avatars ──────────────────────────────────────────────────────────── */
@@ -77,51 +65,17 @@
   body.fusion-mode .eq-av { color: #fff; }
 
   /* ── Stat tiles (Service en cours) ────────────────────────────────────── */
-  .eq-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
-  @media (max-width: 1080px) { .eq-stats { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 560px)  { .eq-stats { grid-template-columns: 1fr; } }
-  .eq-stat { background: var(--paper-soft); border: 1px solid var(--n-200); border-radius: 12px; padding: 15px 17px; animation: eq-rise 380ms cubic-bezier(0.32,0.72,0,1) backwards; }
-  .eq-stat:nth-child(1) { animation-delay: 40ms; }
-  .eq-stat:nth-child(2) { animation-delay: 100ms; }
-  .eq-stat:nth-child(3) { animation-delay: 160ms; }
-  .eq-stat:nth-child(4) { animation-delay: 220ms; }
   /* Rest is visible: the rise only fills backwards. With `opacity:0` at rest
      and `forwards`, a stat stayed invisible wherever the animation did not
      run (reduced motion, a repaint mid-flight). */
   @keyframes eq-rise { from { opacity: 0; transform: translateY(8px); } }
-  .eq-stat-l { font-size: 11px; color: var(--n-500); letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .eq-stat-v { font-size: 30px; font-weight: 600; letter-spacing: -0.035em; margin-top: 11px; font-feature-settings: "tnum" 1; line-height: 1; color: var(--ink); }
-  .eq-stat-v.warn { color: var(--warning); }
-  .eq-stat-v.ok   { color: var(--success); }
-  .eq-stat-sub { font-size: 11.5px; color: var(--n-500); margin-top: 8px; line-height: 1.4; }
 
   /* ── Staff table ──────────────────────────────────────────────────────── */
-  .eq-table-wrap { overflow-x: auto; }
-  .eq-table { width: 100%; border-collapse: collapse; min-width: 720px; }
-  .eq-table th { text-align: start; font-size: 11px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--n-500); padding: 0 11px 11px; font-family: var(--mono); white-space: nowrap; }
-  .eq-table th.eq-num, .eq-table td.eq-num { text-align: center; }
-  .eq-table td { padding: 12px 11px; border-bottom: 1px solid var(--n-200); font-size: 13px; vertical-align: middle; color: var(--ink); }
-  .eq-table tbody tr { transition: background 130ms; cursor: default; }
-  .eq-table tbody tr:nth-child(even) { background: var(--n-50); }
-  .eq-table tbody tr { transition: background 140ms cubic-bezier(0.32, 0.72, 0, 1); }
-  .eq-table tbody tr:hover { background: color-mix(in srgb, var(--atlas) 5%, var(--surface)); }
-  .eq-table tbody td:first-child { border-start-start-radius: 10px; border-end-start-radius: 10px; }
-  .eq-table tbody td:last-child { border-start-end-radius: 10px; border-end-end-radius: 10px; }
-  .eq-table tbody tr.eq-row-in { animation: eq-fade 200ms ease-out; }
   @keyframes eq-fade { from { opacity: 0; } to { opacity: 1; } }
   @keyframes eq-fadeout { to { opacity: 0; transform: translateX(-6px); } }
 
-  .eq-member { display: flex; align-items: center; gap: 10px; }
-  .eq-member-name { font-size: 13px; font-weight: 600; letter-spacing: -0.005em; color: var(--ink); }
-  .eq-member-role { font-size: 11px; color: var(--n-500); margin-top: 1px; }
-  .eq-member-phone-role,.eq-member-phone-meta,.eq-member-open { display: none; }
-  .eq-venue-badge { display: inline-block; font-size: 11px; background: var(--paper-soft); color: var(--n-600); border: 1px solid var(--n-200); padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
 
-  .eq-cell-empty { color: var(--n-300); text-align: center; font-size: 14px; }
 
-  .eq-actions { display: flex; gap: 4px; }
-  .eq-icon-btn { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--n-200); background: var(--surface); color: var(--n-500); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background 140ms, color 140ms, border-color 140ms; }
-  .eq-icon-btn:hover { color: var(--ink); border-color: var(--n-400); background: var(--paper-soft); }
 
   /* ── Payroll section ──────────────────────────────────────────────────── */
   .eq-cta-gradient { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 10px; font-size: 13.5px; font-weight: 600; font-family: var(--sans); color: var(--paper); background: linear-gradient(135deg, var(--atlas) 0%, var(--riad) 100%); border: 0; cursor: pointer; transition: transform 140ms, box-shadow 140ms; box-shadow: 0 4px 14px -4px rgba(11,110,79,0.45); letter-spacing: -0.005em; }
@@ -129,12 +83,7 @@
   .eq-cta-gradient:disabled { opacity: 0.75; cursor: default; transform: none; box-shadow: none; }
 
   /* ── Fusion-mode surface overrides (mirrors the .block / .kpi-m pattern) ─ */
-  body.fusion-mode .eq-section,
-  body.fusion-mode .eq-icon-btn,
-  body.fusion-mode .eq-table tbody tr:nth-child(even) { background: rgba(255,255,255,0.03) !important; }
-  body.fusion-mode .eq-table tbody tr:hover,
-  body.fusion-mode .eq-table tbody tr:nth-child(even):hover { background: rgba(125,242,176,0.07) !important; }
-  body.fusion-mode .eq-cell-empty { color: var(--n-500); }
+  body.fusion-mode .eq-section { background: rgba(255,255,255,0.03) !important; }
 
   /* ═══════════════════════════════════════════════════════════════════════
    * MENU INTELLIGENCE · 5-tab menu page (body.page-menu)

@@ -55,7 +55,7 @@ for (const lang of ['fr', 'en', 'ar']) {
   assert.equal((statementHtml(core, r.venue, period, rows.slice(0,1)).match(/<article>/g) || []).length, 1, 'single document contains only chosen employee');
   assert.ok(html.includes(`dir="${lang === 'ar' ? 'rtl' : 'ltr'}"`));
   assert.equal(statementRows(core, r.venue, period, [{id:'unrated'}])[0].rated, 0);
-  const markup = core.hours.renderPayrollBody(core.t(), r.venue, vt, [member]);
+  const markup = core.hours.renderPayrollBody(core.t(), r.venue, vt, [member]) + core.hours.payrollHead(core.t(), 'owner', 1); // page template: the document flows sit in the page header
   assert.ok(markup.includes('data-action="payslip-pdf"') && markup.includes('data-action="generate-payslips"'), 'real payroll UI exposes both document flows');
   let appended, printed = 0, form, clickHandler;
   const controls = {

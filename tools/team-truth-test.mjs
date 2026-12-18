@@ -113,7 +113,7 @@ ok('real roster keeps salaries out of the list and honest attendance provenance 
     assert.ok(html.includes(T.statPresentSub), locale + ': actual live attendance is labelled live');
     members[0].baseSalary = 3100;
     html = api.renderProfilesPane(T, { name: 'Shop' }, 'restaurant', members);
-    assert.equal(html.split('3100 MAD').length - 1, 1, locale + ': the salary shows once, in the payroll total, never on the row');
+    assert.equal(html.split('3100<span class="u">MAD</span>').length - 1, 1, locale + ': the salary shows once, in the payroll total, never on the row');
     assert.ok(!html.includes(T.salaryUnset) && !html.includes(T.statPayrollNone));
   }
 });
@@ -164,7 +164,7 @@ ok('real roster keeps salaries out of the list and honest attendance provenance 
 }
 ok('« Salaire calculé » sans taux horaire : « · », pas « 0 MAD »', () => {
   assert.ok(/const rated = \(\+m\.hourlyRate \|\| 0\) > 0;/.test(SRC));
-  assert.ok(/kt-h-pay mono">\$\{rated \?/.test(SRC));
+  assert.ok(/kt-h-pay mono"[^>]*>\$\{rated \?/.test(SRC));
   assert.ok(/kt-h-foot-tot mono">\$\{anyRated \?/.test(SRC));
 });
 

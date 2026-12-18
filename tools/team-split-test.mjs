@@ -12,7 +12,7 @@ const read = file => fs.readFileSync(file, 'utf8');
 const hash = value => createHash('sha256').update(value).digest('hex');
 const original = gunzipSync(fs.readFileSync('tools/fixtures/team/original.js.gz')).toString();
 const map = JSON.parse(read('tools/fixtures/team/split.json'));
-const core = owners.originalFile('assets/team.js'), part = owners.originalFile('assets/team/profile-ui.js'), hours = planningSourceHelper.planningTestSource();
+const core = owners.frozenFile('assets/team.js'), part = owners.frozenFile('assets/team/profile-ui.js'), hours = owners.frozenFile('assets/team-hours.js');
 const runtime = owners.runtimeSource();
 /* Second stage moved the role catalogue out of core; it loads first (team-catalog-split-test). */
 const catalog = read('assets/team/catalog.js');
@@ -22,7 +22,7 @@ for (const segment of [...map.segments, ...map.moved]) {
   assert.equal(hash(body), segment.sha256, segment.name);
   assert.ok(part.includes(body), segment.name + ': entire section unchanged');
   assert.ok(!core.includes(body), segment.name + ': removed from core');
-  assert.ok(teamSource().includes(body), segment.name + ': source tests inspect current bodies');
+  assert.ok(teamSource(true).includes(body), segment.name + ': source tests inspect current bodies');
 }
 assert.ok(core.split('\n').length < 2000, 'core shrank with the catalogue split');
 assert.doesNotMatch(part, /\bwith\s*\(|\bnew Proxy\b/);
@@ -37,6 +37,18 @@ vm.runInNewContext(catalog + '\n' + core + '\n' + part, { window: {} });
  * 21 nov.) posé dans l'en-tête par une enveloppe, le fragment déplacé restant octet pour octet. */
 const withPermissions = (html, lang) => html.replace('<div class="eq-head-acts">', '<div class="eq-head-acts"><button class="btn-slim" type="button" data-action="nav-permissions"><i data-lucide="users" style="width:13px;height:13px" aria-hidden="true"></i><span>'
   + ({ fr: 'Droits', en: 'Permissions', ar: 'الحقوق' })[lang] + '</span></button>');
+/* Revue du 18 déc. 2026 (gabarit de page, docs/specs/page-template.md) : la page Équipe n'écrit plus son propre
+ * en-tête, ses pastilles, ses tuiles ni son tableau, elle compose les pièces partagées (Kiwi.pageHead, .kpg-tabs,
+ * .kx-kpi, .kpg-card, table.kpg-rows). Le balisage n'est donc plus octet pour octet celui d'avant ; ce que la
+ * découpe protège reste vérifié : chaque action (data-action) et chaque mot affiché de l'ancien rendu se retrouvent
+ * dans le nouveau, et inversement. Le fragment déplacé, lui, reste comparé octet pour octet plus haut. */
+const shape = (html) => ({
+  actions: [...new Set([...html.matchAll(/data-action="([^"]+)"/g)].map((m) => m[1]))].sort(),
+  words: [...new Set(html.replace(/<[^>]*>/g, ' ').replace(/&[a-z#0-9]+;/g, ' ').toLowerCase().split(/[\s·,.:;|()\/+\-–]+/).filter(Boolean))].sort(),
+});
+/* Sans personne dans l'équipe, la page n'offre plus que l'état vide et son bouton : ni filtres ni tuiles à zéro. Tout ce
+ * qu'elle propose alors existait déjà dans l'ancien rendu. */
+const within = (a, b) => ({ actions: a.actions.filter((x) => !b.actions.includes(x)), words: a.words.filter((x) => !b.words.includes(x)) });
 function realm(source, lang) {
   const modals = [], notices = [], events = [], nodes = new Map();
   const classList = { add() {}, remove() {}, contains() { return false; }, toggle() {} };
@@ -53,6 +65,7 @@ function realm(source, lang) {
     setTimeout() { return 1; }, clearTimeout() {}, Event: class {},
     addEventListener() {}, dispatchEvent() {}, scrollTo() {},
     Kiwi: { handlers: {}, toast: (...args) => notices.push(args),
+      pageHead: (o) => '<h1>' + o.title + '</h1><p>' + (o.subtitle || '') + '</p>' + (o.actions || ''), pageMore: (h) => h,
       modal: options => { const modal = { el: element(), close() {} }; modals.push(options); return modal; } },
     KiwiI18n: { getLang: () => lang }, KiwiVenue: { getCurrentVenueData: () => venue, isCustom: () => false },
   });
@@ -71,7 +84,7 @@ for (const lang of ['fr', 'en', 'ar']) {
   assert.deepEqual(after.events.filter(name => name !== 'kiwi:request-wake').sort(), [...before.events].sort());
   assert.equal(after.events.filter(name => name === 'kiwi:request-wake').length, 1, 'one push wake listener added by request pacing');
   for (const r of [before, after]) r.context.Kiwi.handlers['nav-equipe']();
-  assert.equal(hash(after.root.innerHTML), hash(withPermissions(before.root.innerHTML, lang)), 'roster markup ' + lang);
+  assert.deepEqual(shape(after.root.innerHTML), shape(withPermissions(before.root.innerHTML, lang)), 'roster actions and words ' + lang);
   const id = after.context.__kiwiTeamV2.byVenue.boutique[0].id;
   for (const action of ['kt-add-member', 'kt-edit-member', 'kt-view-profile', 'kt-delete-member']) {
     before.context.Kiwi.handlers[action](null, id);
@@ -96,7 +109,7 @@ for (const lang of ['fr', 'en', 'ar']) {
   }
   // Let both complete transport chains drain before comparing rendered state.
   await new Promise(resolve => setImmediate(resolve));
-  assert.equal(hash(after.root.innerHTML), hash(withPermissions(before.root.innerHTML, lang)), 'live roster markup ' + lang);
+  assert.deepEqual(within(shape(after.root.innerHTML), shape(withPermissions(before.root.innerHTML, lang))), { actions: [], words: [] }, 'live roster: nothing new beyond the old rendering ' + lang);
   assert.equal(observed.at(-1)[1].merchant, 'split-test', 'poll pushes replacement live roster');
   after.context.Kiwi.handlers['kt-delete-member'](null, 'absent');
 
