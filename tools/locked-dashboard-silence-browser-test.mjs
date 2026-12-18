@@ -46,7 +46,6 @@ try {
   await S.run('verrouillé puis déverrouillé, sans aucune saisie : ni écriture refusée, ni message', async (tr) => {
     const ctx = await browser.createBrowserContext();
     tr.defer(() => ctx.close());
-    // coverage: surface=dashboard locale=fr viewport=desktop
     const page = tr.watch(await ctx.newPage());
     await page.setViewport({ width: 1280, height: 900 });
     await page.setRequestInterception(true);
@@ -79,6 +78,7 @@ try {
         new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { const t = n.nodeType === 1 ? n.textContent : ''; if (/refus|non enregistr/i.test(t) && t.length < 400) window.__toasts.push(t.trim().slice(0, 160)); }))).observe(document, { childList: true, subtree: true });
       } catch (_) {}
     }, VENUE, RECIPES, TEAM);
+    // coverage: surface=dashboard locale=fr viewport=desktop
     await page.goto(`${base}/dashboard.html`, { waitUntil: 'load', timeout: 60000 });
     await page.waitForFunction(() => window.KiwiCloudDoc && window.KiwiRecipes && window.KiwiDashboardBoot, { timeout: 30000 });
     assert.equal(await page.evaluate(() => window.KiwiDashboardBoot.isUnlocked()), false, 'le scénario part bien d’un écran verrouillé');
