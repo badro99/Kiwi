@@ -793,7 +793,10 @@ export async function onRequestGet(context) {
     }
     if (feature === 'briefing') data = ownBriefingDays(data, merchant);
     const safe = (redact && !editor) ? redact(data) : data;
-    return json({ feature, merchant, data: safe, rev: row.rev || 0, updated_ts: row.updated_ts || 0 }, 200, cacheHeaders);
+    /* `redacted` : ce qui suit est une vue, pas le document, et cette session ne peut pas le
+     * réécrire (REDACT). Sans ce mot, le navigateur prenait des fiches techniques cachées pour
+     * des fiches perdues et renvoyait les siennes à chaque ouverture (18 déc. 2026). */
+    return json({ feature, merchant, data: safe, rev: row.rev || 0, updated_ts: row.updated_ts || 0, ...(REDACT[feature] && !editor ? { redacted: true } : {}) }, 200, cacheHeaders);
   } catch (_) {
     // Table absente (migration pas encore passée) → neutre, surtout pas une
     // erreur : le client doit continuer à fonctionner en local.

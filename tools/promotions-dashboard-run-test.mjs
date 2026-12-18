@@ -45,7 +45,7 @@ function world({ lang = 'fr', trade = 'boutique' } = {}) {
   const document = { querySelectorAll: () => [], addEventListener() {}, querySelector: () => null, getElementById: () => null, documentElement: { lang }, head: { appendChild() {} }, createElement: () => stubNode() };
   const window = {
     Kiwi: { handlers, toast: (t, o) => toasts.push({ title: t, ...(o || {}) }),
-      appPage: (name, o) => pages.push({ name, ...o }),
+      shopLine: (facts) => facts, appPage: (name, o) => pages.push({ name, ...o }),
       modal: (o) => { const m = { opts: o, el: stubNode(), close() { m.closed = true; } }; modals.push(m); return m; } },
     KiwiI18n: { getLang: () => lang, T: { fr:{}, en:{}, ar:{} } }, KiwiBoutiqueCatalog: catalog, KiwiStoreTemplates: { currentTrade: () => trade },
     KiwiBarcode: { isValidEan13: () => true, printLabels: (labels, o) => printed.push({ labels, o }) },

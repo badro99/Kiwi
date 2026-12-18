@@ -30,10 +30,10 @@ function page(search) {
   localStorage.setItem('kiwiPaired', '1');
   localStorage.setItem('kiwiLiveMerchant', 'santos-store');
   sessionStorage.setItem('kiwiPairedVenue', 'session-copy');
-  const window = { localStorage, sessionStorage, addEventListener() {},
+  const window = { localStorage, sessionStorage, addEventListener() {}, dispatchEvent() {},
     KiwiVenue: { getCurrentVenueData: () => ({ id: 'own' }) } };
-  const document = { readyState: 'complete', body: {}, querySelector: () => null, addEventListener() {} };
-  const c = vm.createContext({ window, document, location: { search }, URLSearchParams, Storage, localStorage, sessionStorage, getComputedStyle: () => ({}), setTimeout, clearTimeout });
+  const document = { readyState: 'complete', body: {}, documentElement: { setAttribute() {}, removeAttribute() {} }, querySelector: () => null, addEventListener() {} };
+  const c = vm.createContext({ window, document, Event, location: { search }, URLSearchParams, Storage, localStorage, sessionStorage, getComputedStyle: () => ({}), setTimeout, clearTimeout });
   window.window = window;
   vm.runInContext(gate, c);
   vm.runInContext(kernel, c);
