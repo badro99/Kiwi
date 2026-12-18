@@ -98,7 +98,7 @@
 .pl-i{width:18px;height:18px;flex:none}
 .pl-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .pl-seg{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--surface-2,rgba(10,15,13,.05))}
-.pl-seg button{border:0;background:transparent;border-radius:999px;padding:7px 14px;font:500 13.5px/1 inherit;color:var(--ink-2,#3a4440);cursor:pointer}
+.pl-seg button{border:0;background:transparent;border-radius:999px;padding:7px 14px;font:500 13px/1 inherit;color:var(--ink-2,#3a4440);cursor:pointer}
 .pl-seg button.on{color:var(--ink,#0A0F0D)}
 .pl-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 .pl-card{border:1px solid var(--line,rgba(10,15,13,.12));border-radius:18px;background:var(--paper,#F7F5F0);padding:16px;display:grid;gap:10px;min-width:0}
@@ -291,15 +291,14 @@
 
   function render() {
     css();
-    const tab = (key, label) => `<button type="button" data-lens-item class="${state.tab === key ? 'on' : ''}" data-action="pl-tab" data-arg="${key}" aria-pressed="${state.tab === key}">${esc(label)}</button>`;
+    const tab = (key, label) => `<button type="button" data-kpg-item class="${state.tab === key ? 'on' : ''}" data-action="pl-tab" data-arg="${key}" aria-pressed="${state.tab === key}">${esc(label)}</button>`;
     const main = state.tab === 'items' ? itemsBody() : state.tab === 'clients' ? clientsBody() : state.tab === 'sales' ? salesBody() : (state.open ? detailBody() : listsBody());
     window.Kiwi.appPage('pricelists', {
       title: L('Tarifs', 'Price lists', 'التسعيرات'),
       subtitle: L('Détail, gros, en ligne, factures : un prix par canal et par client', 'Retail, wholesale, online, invoices: one price per channel and per customer', 'التقسيط، الجملة، المتجر، الفواتير: ثمن لكل قناة ولكل زبون'),
-      body: `<div class="pl-page" data-pl-page>
-        <div class="pl-bar"><div class="pl-seg" data-lens-demo>${tab('lists', L('Tarifs', 'Lists', 'التسعيرات'))}${tab('items', L('Par article', 'By item', 'حسب السلعة'))}${tab('clients', L('Clients', 'Customers', 'الزبناء'))}${tab('sales', L('Ventes', 'Sales', 'المبيعات'))}</div>
-        ${state.tab === 'lists' && !state.open ? `<button class="kb atlas" data-action="pl-new">${ic('add')}${esc(L('Nouveau tarif', 'New price list', 'تسعيرة جديدة'))}</button>` : ''}</div>
-        ${main}</div>`,
+      actions: state.tab === 'lists' && !state.open ? `<button class="kb atlas" data-action="pl-new">${ic('add')}${esc(L('Nouveau tarif', 'New price list', 'تسعيرة جديدة'))}</button>` : '',
+      body: `<div class="kpg-tabs" data-zone="tabs" data-kpg-lens>${tab('lists', L('Tarifs', 'Lists', 'التسعيرات'))}${tab('items', L('Par article', 'By item', 'حسب السلعة'))}${tab('clients', L('Clients', 'Customers', 'الزبناء'))}${tab('sales', L('Ventes', 'Sales', 'المبيعات'))}</div>
+        <div class="pl-page" data-zone="content" data-pl-page>${main}</div>`,
     });
     wire();
   }
