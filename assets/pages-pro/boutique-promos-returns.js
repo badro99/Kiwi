@@ -81,7 +81,7 @@
       .kpg .rx-table tr[data-action] { cursor: pointer; }
       .kpg .rx-table tr[data-action]:hover td { background: color-mix(in srgb, var(--atlas) 4%, transparent); }
       .kpg .rx-note { margin: 0 0 12px; font-size: 13px; line-height: 1.5; color: var(--n-500); }
-      .kpg .rx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; align-items: start; }
+      .kpg .rx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
       .kpg .rx-grid > .kpg-card { margin: 0; }
       .kpg .rx-grid { margin-top: 16px; }
       .kpg .rx-grid + .kpg-card { margin-top: 16px; }
@@ -109,13 +109,13 @@
         .kpg .rx-table td.rx-state { text-align: end; white-space: nowrap; }
         .kpg .rx-table td.rx-state > * { vertical-align: middle; margin-inline-start: 6px; }
         .kpg .rx-table td.k { font-weight: 600; white-space: nowrap; text-align: end; }
-        .kpg .rx-table th.k { text-align: end; }
+        .kpg .rx-table th.k, .kpg .rx-table th.rx-state { text-align: end; }
         .kpg .rx-table td:first-child b, .kpg .rx-table td b { display: block; font-weight: 500; }
         .kpg .rx-table td small { display: block; margin-top: 2px; }
         .kpg .rx-table th:first-child, .kpg .rx-table td:first-child { padding-inline-start: 0; }
         .kpg .rx-table th:last-child, .kpg .rx-table td:last-child { padding-inline-end: 0; }
       }
-      @media (max-width: 640px) { .kpg .rx-fields { grid-template-columns: 1fr; } .kpg .rx-table td.rx-state { gap: 6px; } }
+      @media (max-width: 640px) { .kpg table.rx-table td.rx-name { order: 1; flex: 1 1 50%; flex-direction: column; align-items: flex-start; font-size: 14px; font-weight: 500; color: var(--ink); } .kpg table.rx-table td.rx-date { order: 4; font-size: 13px; font-weight: 400; color: var(--n-500); } .kpg table.rx-table td.rx-date b { display: inline; font-weight: 400; } .kpg .rx-fields { grid-template-columns: 1fr; } .kpg .rx-table td.rx-state { gap: 6px; } }
     `;
     document.head.appendChild(st);
   }
@@ -360,10 +360,10 @@
     const fmtAmt = (n) => fmtMAD(n, Math.round(Number(n || 0) * 100) % 100 === 0 ? 0 : 2);
     const retRow = (r) => `
       <tr class="rx-row" data-ret-row data-ret-search="${esc([real ? r.ticket : r.id, r.name, r.reason, r.client, r.actor].join(' ').toLowerCase())}" ${real ? '' : `data-action="ret-detail" data-arg="${esc(r.id)}"`}>
-        <td data-l="${_rL('Article', 'Item', 'المنتج')}"><b>${esc(r.name)}</b><small>${esc(r.reason)}</small></td>
+        <td class="rx-date"><b>${esc(r.d)}</b><small${real ? '' : ` title="${esc(r.id)}"`}>${esc(real ? r.ticket : r.id)}</small></td>
+        <td class="rx-name"><b>${esc(r.name)}</b><small>${esc(r.reason)}</small></td>
+        <td>${esc(r.client)}${real ? `<small>${esc(r.actor)}</small>` : ''}</td>
         <td class="k" data-l="${_rL('Montant', 'Amount', 'المبلغ')}">${fmtAmt(r.amt)} MAD</td>
-        <td data-l="${_rL('Date', 'Date', 'التاريخ')}"><b>${esc(r.d)}</b><small${real ? '' : ` title="${esc(r.id)}"`}>${esc(real ? r.ticket : r.id)}</small></td>
-        <td data-l="${_rL('Client', 'Customer', 'الزبون')}">${esc(r.client)}${real ? `<small>${esc(r.actor)}</small>` : ''}</td>
         <td class="rx-state">${statusChip(r)}${r.status === 'pend' ? `
           <button class="kb-icon sm" data-action="ret-approve" data-arg="${esc(r.id)}" data-bubble="stop" title="${_rL('Approuver', 'Approve', 'موافقة')}" aria-label="${_rL('Approuver', 'Approve', 'موافقة')}">${SVG.check}</button>
           <button class="kb-icon sm" data-action="ret-refuse" data-arg="${esc(r.id)}" data-bubble="stop" title="${_rL('Refuser', 'Refuse', 'رفض')}" aria-label="${_rL('Refuser', 'Refuse', 'رفض')}">${SVG.x}</button>
@@ -409,7 +409,7 @@
           ${pending.length ? '<div class="kpg-toolbar">' + '<label class="kpg-search">' + SVG.search + '<input id="ret-search" placeholder="' + _rL('Article, client, motif…', 'Item, customer, reason…', 'المنتج أو الزبون أو السبب…') + '" aria-label="' + _rL('Rechercher un retour', 'Search returns', 'البحث في المرتجعات') + '" /></label></div>' : ''}
 ${real && returnsState === 'ready' && liveReturns.truncated ? `<p role="status" class="rx-note" data-returns-truncated>${_rL('Seuls les 5 000 retours les plus récents sont affichés. Choisissez une période plus courte pour voir les plus anciens.', 'Only the 5,000 most recent returns are shown. Pick a shorter period to see older ones.', 'تظهر هنا أحدث 5 000 مرتجع فقط. اختر فترة أقصر لترى المرتجعات الأقدم.')}</p>` : ''}
           ${real && returnsState !== 'ready' ? `<p role="status" class="rx-note">${returnsState === 'failed' ? _rL('Historique serveur indisponible. Cache local uniquement, historique incomplet.', 'Server history unavailable. Local cache only, history is incomplete.', 'سجل الخادم غير متاح. ذاكرة محلية فقط، السجل غير مكتمل.') : _rL('Chargement de l’historique serveur…', 'Loading server history…', 'جارٍ تحميل سجل الخادم…')}</p>` : ''}
-          ${pending.length ? `<table class="kpg-rows rx-table"><thead><tr><th>${_rL('Article', 'Item', 'المنتج')}</th><th class="k">${_rL('Montant', 'Amount', 'المبلغ')}</th><th>${_rL('Date', 'Date', 'التاريخ')}</th><th>${_rL('Client', 'Customer', 'الزبون')}</th><th>${_rL('Statut', 'Status', 'الحالة')}</th></tr></thead><tbody>
+          ${pending.length ? `<table class="kpg-rows rx-table"><thead><tr><th>${_rL('Date', 'Date', 'التاريخ')}</th><th>${_rL('Article', 'Item', 'المنتج')}</th><th>${_rL('Client', 'Customer', 'الزبون')}</th><th class="k">${_rL('Montant', 'Amount', 'المبلغ')}</th><th class="rx-state">${_rL('Statut', 'Status', 'الحالة')}</th></tr></thead><tbody>
             ${pending.map(retRow).join('')}
           </tbody></table>` : `<div class="rx-note">${_rL('Aucun retour enregistré pour cette boutique. Les retours faits à la caisse apparaissent ici.', 'No returns recorded for this shop. Returns made at the till appear here.', 'لا توجد مرتجعات مسجّلة لهذا المتجر. تظهر هنا المرتجعات التي تتم في الصندوق.')}</div>`}
         </div>
@@ -421,7 +421,7 @@ ${real && returnsState === 'ready' && liveReturns.truncated ? `<p role="status" 
           ${creditRows.length ? '<div class="kpg-toolbar"><label class="kpg-search">' + SVG.search + '<input id="ret-credit-search" placeholder="' + _rL('Code, cliente ou vente d’origine…', 'Code, customer or original sale…', 'الرمز أو الزبون أو عملية البيع الأصلية…') + '" aria-label="' + _rL('Rechercher un avoir', 'Search store credits', 'البحث في أرصدة المتجر') + '" /></label></div>' : ''}
 
           <div id="ret-credit-rows">
-            ${creditRows.length ? `<table class="kpg-rows rx-table"><thead><tr><th>${_rL('Client', 'Customer', 'الزبون')}</th><th class="k">${_rL('Solde', 'Balance', 'الرصيد')}</th><th>${_rL('Bon', 'Voucher', 'القسيمة')}</th><th>${_rL('Émis par', 'Issued by', 'صادرة عن')}</th><th>${_rL('Statut', 'Status', 'الحالة')}</th></tr></thead><tbody>${creditRows.map(creditRow).join('')}</tbody></table>`
+            ${creditRows.length ? `<table class="kpg-rows rx-table"><thead><tr><th>${_rL('Client', 'Customer', 'الزبون')}</th><th class="k">${_rL('Solde', 'Balance', 'الرصيد')}</th><th>${_rL('Bon', 'Voucher', 'القسيمة')}</th><th>${_rL('Émis par', 'Issued by', 'صادرة عن')}</th><th class="rx-state">${_rL('Statut', 'Status', 'الحالة')}</th></tr></thead><tbody>${creditRows.map(creditRow).join('')}</tbody></table>`
               : `<div class="rx-note">${liveCreditsLoading ? _rL('Chargement du registre…', 'Loading the register…', 'جارٍ تحميل السجل…') : _rL('Aucun avoir émis pour cette boutique.', 'No store credit issued for this shop.', 'لم يُصدر أي رصيد متجر لهذا المتجر.')}</div>`}
           </div>
         </section>` : ''}
