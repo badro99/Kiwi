@@ -344,8 +344,8 @@ export function createShiftEditor({ AVATAR_COLORS, HHMM_RE, addDays, applyLiveTe
         const cur = (shifts[m.id] || {})[d];
         const s = normShift(cur);
         return `<li data-kt-cell="${esc(m.id)}|${esc(d)}">
-          <button data-activation=write class="kt-pd-row${s && !s.off ? ' on' : ''}${s && s.off ? ' off' : ''}" type="button" data-action="kt-shift-edit" data-mid="${esc(m.id)}" data-day="${esc(d)}" ${locked ? 'disabled' : ''}>
-            <span class="eq-av sm" style="background:${AVATAR_COLORS[m.avatarTone] || AVATAR_COLORS.a}">${esc(initials(m.firstName, m.lastName))}</span>
+          <button data-activation=write class="kt-pd-row kpg-row${s && !s.off ? ' on' : ''}${s && s.off ? ' off' : ''}" type="button" data-action="kt-shift-edit" data-mid="${esc(m.id)}" data-day="${esc(d)}" ${locked ? 'disabled' : ''}>
+            <span class="kt-av" style="background:${AVATAR_COLORS[m.avatarTone] || AVATAR_COLORS.a}">${esc(initials(m.firstName, m.lastName))}</span>
             <span class="kt-pd-who"><b>${esc(memberFullName(m))}</b><small>${esc(jobName(m.function))}</small></span>
             <span class="kt-pd-when">${planDayRowInner(T, cur)}</span>
           </button>

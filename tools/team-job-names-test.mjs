@@ -62,7 +62,7 @@ check(read('ar', 'Chef pâtissier maison') === 'Chef pâtissier maison' && read(
 /* Points d'affichage : le texte se lit, la valeur reste la clé. */
 check(/<option value="\$\{esc\(v\)\}"\$\{current === v \? ' selected' : ''\}>\$\{esc\(jobName\(v, kind\)\)\}<\/option>/.test(src), 'editor selects keep the French key as the value and show the read name');
 check(/optsWithCurrent\(JL \? JL\.shopTitles\(cat\.departments, getMembers\(venueType\), 'department'\) : cat\.departments, m\.department, 'dept'\)/.test(src), 'the department select reads departments, the shop\'s own included');
-check(/data-arg="\$\{esc\(d\)\}">\$\{esc\(jobName\(d, 'dept'\)\)\}<\/button>/.test(src), 'the department filter keeps its French argument and shows the read name');
+check(/opt\('kt-filter-dept', d, activeFilters\.dept === d, jobName\(d, 'dept'\)\)/.test(src) && /const opt = \(action, arg, on, label\) => [^\n]*data-arg="' \+ esc\(arg\) \+ '">' \+ esc\(label\) \+/.test(src), 'the department filter keeps its French argument and shows the read name');
 check(!/\$\{esc\(m\.function\)\}/.test(src) && !/\$\{esc\(m\.department\)\}/.test(src), 'no member card, row or select prints a raw function or department');
 check(/const rolePreview = \(T, fn, dept\) => \[jobName\(fn\), jobName\(dept, 'dept'\)\]/.test(src), 'the role preview reads');
 check(/role: m\.function \? jobName\(m\.function\) : jobName\(m\.department \|\| '', 'dept'\),\n\s*avatar:/.test(src), 'the home « who is in today » roster reads');

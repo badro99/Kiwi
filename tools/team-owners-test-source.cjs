@@ -5,6 +5,13 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const map = JSON.parse(read('tools/fixtures/team-owners/split.json'));
+/* 18 Dec 2026 (page template): [now, then] pairs for the hunks the template conversion changed, undone first. */
+function undoTemplate(file, source) {
+  const pairs = JSON.parse(read('tools/fixtures/team-owners/since-template.json'))[file] || [];
+  return pairs.reduce((acc, [now, then]) => { if (acc.split(now).length !== 2) throw new Error(file + ': one template change'); return acc.replace(now, () => then); }, source);
+}
+/* originalFile reads the code as it is today; frozenFile puts the template hunks back, for the byte-for-byte proofs only. */
+function frozenFile(file) { return undoTemplate(file, originalFile(file)); }
 function originalFile(file) {
   if (file === 'assets/team-hours.js') return require('./planning-test-source.cjs').planningTestSource();
   let source = read(file);
@@ -41,4 +48,4 @@ function stripImports(source) {
   return source;
 }
 function runtimeSource(includeHours = true) { return [read('assets/team/styles.js'), read('assets/team/access-rules.js'), ...map.parts.map(p => read(p.file))].concat(stripImports(read('assets/team.js')), read('assets/team/profile-ui.js'), includeHours ? require('./planning-test-source.cjs').planningRuntimeSource() : '').join('\n'); }
-module.exports = { runtimeSource, originalFile, files: [...map.parts.map(p => p.file), ...map.files], map };
+module.exports = { runtimeSource, originalFile, frozenFile, undoTemplate, files: [...map.parts.map(p => p.file), ...map.files], map };

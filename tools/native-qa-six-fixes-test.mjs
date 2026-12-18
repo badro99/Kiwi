@@ -85,7 +85,7 @@ try {
     check(await page.evaluate(()=>!document.querySelector('#cdn-consent').checked&&!document.querySelector('#cdn-consent-email').checked),lang+': reopening resets both choices');
     await page.click('.kiwi-modal [data-close]');await page.waitForSelector('#cdn-name',{hidden:true});await sleep(400);
     await go('equipe');
-    const team=await page.evaluate(()=>({roster:KiwiTeam.roster(),shown:Number(document.querySelectorAll('.eq-stat-v')[1]?.textContent),rows:[...document.querySelectorAll('.eq-member-phone-status')].map(e=>e.textContent)}));
+    const team=await page.evaluate(()=>({roster:KiwiTeam.roster(),shown:Number(document.querySelectorAll('.kx-kpi-strip .kx-kpi .v')[1]?.textContent),rows:[...document.querySelectorAll('.kt-member-live')].map(e=>e.textContent)}));
     check(team.shown===team.roster.filter(m=>m.status==='on-duty').length,lang+': Team summary agrees with roster');
     const duty={en:'On duty',fr:'En service',ar:'في الخدمة'}[lang];
     check(team.rows.filter(t=>t===duty).length===team.shown,lang+': visible member statuses agree with summary');

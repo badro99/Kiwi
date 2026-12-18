@@ -157,7 +157,7 @@ const state = (page) => page.evaluate(() => {
   return {
     vw: window.innerWidth,
     sw: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
-    table: shown(host.querySelector('.kt-plan-wrap')),
+    table: shown(host.querySelector('.kt-weekgrid')),
     dayView: shown(host.querySelector('.kt-pd')),
     lens: host.querySelector('.kt-pd-days')?.getAttribute('data-kw-lens') || '',
     pills: [...host.querySelectorAll('.kt-pd-pill')].map((b) => ({ day: b.getAttribute('data-arg'), on: b.classList.contains('on'), sel: b.getAttribute('aria-selected'), ...r(b) })),
@@ -303,7 +303,7 @@ try {
     const d = await page.evaluate(() => {
       const shown = (el) => !!el && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0;
       const host = document.querySelector('.dash-genpage .dash-equipe');
-      const wrap = host.querySelector('.kt-plan-wrap');
+      const wrap = host.querySelector('.kt-weekgrid');
       const table = host.querySelector('.kt-plan-table');
       const wb = wrap.getBoundingClientRect(), tb = table.getBoundingClientRect();
       const cells = [...table.querySelectorAll('tbody .kt-plan-cell .kt-sh')];

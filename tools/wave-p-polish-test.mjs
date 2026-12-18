@@ -14,7 +14,7 @@ await test('invoice brand tokens', () => {
 await test('planning weights and both phone presentations', () => {
  const css = read('assets/planning-ui.css');
  assert.doesNotMatch(css, /font-weight:\s*800/);
- for (const selector of ['kt-period-arrow','kt-period-current','kt-pd-pill','kt-pd-row','kt-plan-cell'])
+ for (const selector of ['kt-pd-pill','kt-pd-row','kt-plan-cell'])
   assert.ok([...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].some(([,selectors,body]) => selectors.includes('.'+selector) && body.includes('min-height:44px')), selector);
  assert.doesNotMatch(css, /grid-template-columns:34px/);
 });

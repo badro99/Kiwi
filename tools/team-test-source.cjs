@@ -3,9 +3,11 @@
 const fs = require('fs');
 const path = require('path');
 const root = path.resolve(__dirname, '..');
-const { originalFile } = require('./team-owners-test-source.cjs');
+const owners = require('./team-owners-test-source.cjs');
 const FILES = ['assets/team.js', 'assets/team/profile-ui.js', 'assets/team-hours.js', 'assets/team/catalog.js'];
-module.exports = function teamSource() {
+/* frozen = the code before the 18 Dec 2026 template conversion (byte-for-byte proofs); default = the code as it is. */
+module.exports = function teamSource(frozen) {
+  const originalFile = frozen ? owners.frozenFile : owners.originalFile;
   let source = originalFile(FILES[0]);
   const part = originalFile(FILES[1]);
   const map = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/team/split.json'), 'utf8'));
@@ -24,6 +26,6 @@ module.exports = function teamSource() {
     const body = file.slice(file.indexOf(start) + start.length, file.indexOf(end));
     source = source.replace(segment.relay, () => body);
   }
-  return source + '\n' + require('./planning-test-source.cjs').planningTestSource();
+  return source + '\n' + (frozen ? owners.undoTemplate('assets/team-hours.js', require('./planning-test-source.cjs').planningTestSource()) : require('./planning-test-source.cjs').planningTestSource());
 };
 module.exports.FILES = FILES;

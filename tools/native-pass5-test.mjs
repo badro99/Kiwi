@@ -67,7 +67,7 @@ ok(/\.kiwi-backdrop:not\(\.kiwi-native-order-sheet\) \.kiwi-modal\{[^}]*backdrop
 
 // #0115 · the roster retains desktop detail but becomes a phone-first person list.
 ok(/\.eq-table td\{display:none!important\}/.test(css) && /\.eq-table td:first-child\{display:block!important/.test(css), 'team roster hides desktop columns on a phone');
-ok(/eq-member-phone-role/.test(team) && /eq-member-phone-meta/.test(team) && /eq-member-open/.test(team), 'phone roster shows role, department and status with a profile action');
+ok(/kt-member-role/.test(team) && /kt-c-dept/.test(team) && /kt-member-live/.test(team) && /kt-member-open/.test(team), 'phone roster shows role, department and status with a profile action');
 ok(/liveOffDuty: 'Off duty'/.test(team) && /liveOffDuty: 'خارج الخدمة'/.test(team), 'team duty status follows the selected language');
 
 // #0116 · all owner drawers share the opaque phone surface.

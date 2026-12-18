@@ -26,7 +26,7 @@ assert.match(team, /handlers\['kt-plan-clear'\][\s\S]{0,1400}duration: 10000, ac
 assert.match(fs.readFileSync(new URL('../assets/planning/clear-undo.js', import.meta.url), 'utf8'), /if \(row\[d\] === undefined\) \{ row\[d\] = v;/, 'undo never overwrites a shift typed since (tools/planning-clear-undo-test.mjs runs it)');
 assert.match(team, /KiwiHours\.periodsOn|KH\.periodsOn/, 'fair scheduler reads shared venue opening hours');
 assert.match(team, /KiwiMoroccoCalendar/, 'planning reads the shared Morocco holiday calendar');
-assert.match(team, /kt-calendar-bridge/, 'planning exposes opening hours and special days in one compact bridge');
+assert.match(team, /kt-notice[\s\S]{0,400}calendarCopy\.missing|calendarTool/, 'planning exposes opening hours and special days in one notice, then one tool');
 assert.match(team, /data-action="kt-period-nav" data-arg="prev"/, 'every planning period exposes previous navigation');
 assert.match(team, /data-action="kt-period-nav" data-arg="next"/, 'every planning period exposes next navigation');
 assert.match(team, /handlers\['kt-period-nav'\]/, 'period navigation changes the actual planning range');
@@ -37,7 +37,7 @@ assert.match(team, /periodOffsets\[kind\] = 0/, 'switching view returns to the c
 assert.match(team, /handlers\['kt-validate-period'\][\s\S]{0,600}setPeriodLock\(root, [^)]*true\)/, 'validating a period persists its lock');
 assert.match(team, /handlers\['kt-period-nav'\][\s\S]{0,400}restorePeriodLock\(root, kind, period\)/, 'moving between periods preserves each period lock independently');
 assert.match(team, /locks: cleanLocks\(src\.locks\)/, 'period locks travel in the synced team document');
-assert.match(css, /\.kt-period-nav\{[^}]*display:flex/, 'period navigation is a compact, visible control');
+assert.match(team, /class="kpg-step"[\s\S]{0,420}data-action="kt-period-nav" data-arg="prev"/, 'period navigation is the shared compact stepper');
 assert.match(team, /suggestedShifts=Math\.max\(1,Math\.min\(2,suggested\)\)/, 'fair scheduling never starts with more shifts than available people');
 assert.match(team, /coverageSummary\?\.\(\{planning,shifts,days:period\.days,members,periodsByDay:hoursConfigured\?periodsByDay:null\}\)/, 'coverage intelligence ignores closed hours and days');
 assert.match(team, /'public-holiday'/, 'public-holiday shifts raise a compensation review warning');
@@ -62,10 +62,10 @@ assert.match(team, /isShiftPopOpen: \(\) => !!shiftPop,/, 'team-hours.js answers
 assert.match(team, /function applyLiveTeam\(\)\s*\{\s*if \(teamIsBeingEdited\(\)\) \{ liveTeamPendingRender = true; return; \}/, 'a live update lands only once the merchant has stopped typing');
 assert.match(team, /if \(live\.liveTeamPendingRender\) applyLiveTeam\(\);/,'the deferred repaint is flushed when the editor closes');
 assert.match(team, /if \(touched\) persistTeams\(\);/, 'unchanged pointed hours do not write to localStorage every second');
-assert.match(css, /\.kt-planning-command\{[^}]*container-type:inline-size/, 'toolbar reacts to its actual content width');
-assert.match(css, /@container\(max-width:1050px\)/, 'advanced tools respond to the card width');
-assert.match(css, /@media\(max-width:680px\)[\s\S]*\.kt-plan-primary-row[^}]*flex-direction:column/, 'phone primary actions stack cleanly');
-assert.match(css, /@media\(max-width:420px\)[^{]*\{[^}]*kt-plan-intelligence/, 'narrow phone breakpoint exists');
+assert.match(team, /<div class="kpg-toolbar" data-zone="toolbar">\$\{periodPillsHtml\(T\)\}\$\{periodNavigatorHtml\(T, period\)\}<\/div>/, 'the period controls sit in the one page toolbar, which wraps by itself');
+assert.match(team, /<details class="kt-plan-tools">/, 'advanced tools stay folded under one summary');
+assert.match(team, /<div class="kx-kpi-strip" data-zone="figures">/, 'the planning figures are the shared strip, which folds by itself on a phone');
+assert.match(team, /data-kpg-exempt tabindex="0" role="region"/, 'only the week grid is exempt from the template, as a labelled scroll region');
 /* Ce contrôle porte sur la cohérence, pas sur un numéro. Épingler `?v=8`
  * faisait échouer le test à chaque incrément légitime — c'est-à-dire à
  * chaque fois qu'on livrait le fichier qu'il est censé protéger. Le vrai

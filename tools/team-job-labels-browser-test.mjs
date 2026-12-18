@@ -62,22 +62,22 @@ async function open(t, locale, viewport, roster = ROSTER) {
   await page.waitForFunction(() => !!window.__kiwiTeamV2 && !!window.Kiwi?.handlers?.['nav-equipe'], { timeout: 30000 });
   await page.evaluate(() => window.Kiwi.handlers['nav-equipe']());
   await page.waitForSelector('[data-action="kt-add-member"]', { timeout: 20000 });
-  await page.waitForFunction(() => document.querySelectorAll('.eq-member-open[data-arg]').length >= 3, { timeout: 20000 });
+  await page.waitForFunction(() => document.querySelectorAll('.kt-member-open[data-arg]').length >= 3, { timeout: 20000 });
   await sleep(400);
   return page;
 }
 
 /* Ce que chaque membre affiche : la liste du téléphone (l'app iPhone,
    native-runtime.css) et la ligne du tableau (le web), poste et service. */
-const cards = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.eq-member-open[data-arg]')].map((b) => {
+const cards = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.kt-member-open[data-arg]')].map((b) => {
   const row = b.closest('tr');
   const txt = (el) => (el ? el.textContent.trim() : '');
   const seen = (el) => !!(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
   const cellRole = row.querySelector('td .kt-cell-strong');
-  const cellDept = row.querySelector('td > .eq-venue-badge');
+  const cellDept = row.querySelector('td.kt-c-dept .kpg-badge');
   return [b.getAttribute('data-arg'), {
-    role: txt(row.querySelector('.eq-member-phone-role')), dept: txt(row.querySelector('.eq-member-phone-meta .eq-venue-badge')),
-    cellRole: txt(cellRole), cellDept: txt(cellDept), shown: seen(cellRole) || seen(row.querySelector('.eq-member-phone-role')),
+    role: txt(row.querySelector('.kt-member-role')), dept: txt(row.querySelector('td.kt-c-dept .kpg-badge')),
+    cellRole: txt(cellRole), cellDept: txt(cellDept), shown: seen(cellRole) || seen(row.querySelector('.kt-member-role')),
     dir: cellRole ? getComputedStyle(cellRole).direction : '',
   }];
 })));
