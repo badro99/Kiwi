@@ -473,3 +473,9 @@ Each closed line gets its evidence here: commit, test, query, or screenshot.
   at once, keep the existing rating. Submitted 16:50 local: "Waiting for Review". Not in this build: the
   zoom while typing that Blue Tacos still reports. App Store Connect also asks for updated age rating
   answers (location sharing, dating) by 15 January 2027.
+- **Build 86 submitted for review, version 1.0.14** (`17ced42c8`, 18 Dec 2026). Adds the Kitchen report
+  (Rapports > Cuisine) asked for by Jon's Burgers · Blue Tacos. 1.0.14 was still "Waiting for Review" with
+  build 85, so it was removed from review, build 86 attached, the Kitchen report added to What's New in
+  French, English and Arabic, and the version resubmitted at 18:01 local: "Waiting for Review". No full gate
+  (owner rule): the affected checks ran, browsers included; `promo-window-browser-test` was red and fails the
+  same way on the untouched base (time field typing on this Mac).
