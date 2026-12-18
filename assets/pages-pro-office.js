@@ -352,13 +352,13 @@ handlers['nav-transactions'] = () => {
   };
   handlers['tx-daterange'] = (el, k) => {
     if (!el) return;
+    const lang = trLang();
+    const T = TX_STR[lang] || TX_STR.fr;
     if (k) {
       if (!RANGE_LABEL_STR.fr[k] || k === activeRange) return;
       activeRange = k; activeFilter = T.all; expanded = false; render();
       return;
     }
-    const lang = trLang();
-    const T = TX_STR[lang] || TX_STR.fr;
     const RANGE_LABEL = RANGE_LABEL_STR[lang] || RANGE_LABEL_STR.fr;
     menu(el, [
       { label: RANGE_LABEL.aujourdhui,       active: activeRange === 'aujourdhui', onClick: () => { activeRange = 'aujourdhui'; activeFilter = T.all; expanded = false; render(); } },
