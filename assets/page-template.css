@@ -37,8 +37,9 @@
 /* Inside a card, a list or a row: shorter, with a 44 px touch area around it. */
 .kpg :is(.kb, .btn-slim, .st-btn, .kr-btn, .xp-btn, .sfc-btn, .ks-btn, .hx-btn, .px-btn, .cq-btn, .kdr-btn).sm:not(.kb-icon):not(.kpg-btn-raw) {
   min-height: 36px; padding-inline: 12px; font-size: 13px; border-radius: 10px; position: relative;
-  overflow: visible; /* a skin clips it, and with it the touch area below */
+  overflow: visible; /* ux.css clips it, and with it the touch area below */
 }
+.kpg .sm:has(> .ripple) { overflow: hidden; } /* only while the press ripple plays */
 .kpg :is(.sm, .kb-icon.sm)::after { content: ''; position: absolute; inset: -4px 0; }
 :where(.kpg) .kb-icon:not([hidden]) { display: inline-grid; }
 .kpg .kb-icon { width: 44px; height: 44px; padding: 0; place-items: center; border-radius: 12px; border: 1px solid var(--n-200); background: var(--surface); color: var(--ink); }
@@ -124,7 +125,7 @@
  * the name and the amount, then the small facts under them, named. */
 @media (max-width: 640px) {
   .kpg table.kpg-rows, .kpg .kpg-rows tbody { display: block; width: 100%; }
-  .kpg .kpg-rows thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .kpg .kpg-rows thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); opacity: 0; }
   .kpg .kpg-rows tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--n-100); }
   .kpg .kpg-rows tr:first-child { padding-top: 0; }
   .kpg .kpg-rows tr::after { content: ''; order: 3; flex: 0 0 100%; height: 0; margin-top: -4px; }
