@@ -336,11 +336,11 @@ import {} from './team/roster-list.js?v=9';
    * période : elles doivent toujours parler de la même semaine. */
   function periodPillsHtml(T) {
     const kind = memberState.current().periodKind || 'week';
-    return [
+    return '<div data-kpg-lens>' + [
       ['week',      T.hPeriodWeek],
       ['fortnight', T.hPeriodFort],
       ['month',     T.hPeriodMonth],
-    ].map(([k, label]) => `<button class="eq-pill${kind === k ? ' on' : ''}" type="button" data-action="kt-period" data-arg="${k}">${esc(label)}</button>`).join('');
+    ].map(([k, label]) => `<button data-kpg-item class="${kind === k ? 'on' : ''}" type="button" aria-pressed="${kind === k}" data-action="kt-period" data-arg="${k}">${esc(label)}</button>`).join('') + '</div>';
   }
 
   /* A team is stored per venue. DEMO venues keep their type-keyed, in-memory
@@ -457,15 +457,17 @@ import {} from './team/roster-list.js?v=9';
     return { start: toISO(start), end: toISO(end), startFr: fmtFr(start), endFr: fmtFr(end), days };
   }
 
+  /* La barre d'outils d'une page par période : la période (semaine, quinzaine, mois), puis le pas
+   * « ‹ 14/12 au 20/12 › ». Elle agit sur toute la page, elle est donc sous les onglets et avant les chiffres. */
   function periodNavigatorHtml(T, period) {
     const kind = memberState.current().periodKind || 'week';
     const shifted = (periodOffsets[kind] || 0) !== 0;
-    return `<nav class="kt-period-nav" aria-label="${esc(T.hPeriodLabel(period.startFr, period.endFr))}">
-      <button class="kt-period-arrow" type="button" data-action="kt-period-nav" data-arg="prev" aria-label="${esc(T.plPrevPeriod)}" title="${esc(T.plPrevPeriod)}">‹</button>
-      <strong>${esc(T.hPeriodLabel(period.startFr, period.endFr))}</strong>
-      <button class="kt-period-arrow" type="button" data-action="kt-period-nav" data-arg="next" aria-label="${esc(T.plNextPeriod)}" title="${esc(T.plNextPeriod)}">›</button>
-      ${shifted ? `<button class="kt-period-current" type="button" data-action="kt-period-nav" data-arg="current">${esc(T.plCurrentPeriod)}</button>` : ''}
-    </nav>`;
+    const chev = (name) => '<i data-icon="' + name + '" aria-hidden="true"></i>';
+    return `<div class="kpg-step" role="group" aria-label="${esc(T.hPeriodLabel(period.startFr, period.endFr))}">
+      <button class="kb-icon sm" type="button" data-action="kt-period-nav" data-arg="prev" aria-label="${esc(T.plPrevPeriod)}" title="${esc(T.plPrevPeriod)}">${chev('chevron_left')}</button>
+      <b>${esc(T.hPeriodLabel(period.startFr, period.endFr))}</b>
+      <button class="kb-icon sm" type="button" data-action="kt-period-nav" data-arg="next" aria-label="${esc(T.plNextPeriod)}" title="${esc(T.plNextPeriod)}">${chev('chevron_right')}</button>
+    </div>${shifted ? `<button class="kb sm" type="button" data-action="kt-period-nav" data-arg="current">${esc(T.plCurrentPeriod)}</button>` : ''}`;
   }
 
   /* The lock bucket of the venue on screen. A demo venue keeps its bucket in
@@ -796,13 +798,12 @@ import {} from './team/roster-list.js?v=9';
 
   /* ═══════════════ TABS ═══════════════ */
   function renderTabs(T) {
+    const tab = (kind, label, write) => `<button${write ? ' data-activation=write' : ''} data-kpg-item class="${activeTab === kind ? 'on' : ''}" type="button" aria-pressed="${activeTab === kind}" data-action="kt-tab" data-arg="${kind}">${esc(label)}</button>`;
     return `
-      <div class="eq-filters">
-        <div class="eq-pill-row">
-          <button data-activation=write class="eq-pill${activeTab === 'profiles' ? ' on' : ''}" type="button" data-action="kt-tab" data-arg="profiles">${esc(T.tabProfiles)}</button>
-          <button data-activation=write class="eq-pill${activeTab === 'hours'    ? ' on' : ''}" type="button" data-action="kt-tab" data-arg="hours">${esc(T.tabHours)}</button>
-          ${teamHours.commissionsOn?.() ? `<button class="eq-pill${activeTab === 'commissions' ? ' on' : ''}" type="button" data-action="kt-tab" data-arg="commissions">${esc(teamHours.commissionsLabel())}</button>` : ''}
-        </div>
+      <div class="kpg-tabs" data-kpg-lens data-zone="tabs">
+        ${tab('profiles', T.tabProfiles, true)}
+        ${tab('hours', T.tabHours, true)}
+        ${teamHours.commissionsOn?.() ? tab('commissions', teamHours.commissionsLabel(), false) : ''}
       </div>
     `;
   }
@@ -947,7 +948,8 @@ import {} from './team/roster-list.js?v=9';
         : { title: 'Planning', sub: 'services, disponibilités et couverture' };
     window.Kiwi.appPage('payroll', {
       title: access === 'planning' ? managerCopy.title : T.payTitle,
-      subtitle: `${venue.name || 'Votre établissement'} · ${access === 'planning' ? managerCopy.sub : T.paySub}`,
+      subtitle: (() => { const pd = buildPeriod(memberState.current().periodKind || 'week'); return `${venue.name || 'Votre établissement'} · ${T.hPeriodLabel(pd.startFr, pd.endFr)}`; })(),
+      actions: teamHours.payrollHead(T, access, members.length),
       body: renderPayrollBody(T, venue, venueType, members, access),
     });
     /* La lentille ne rattrape que les nœuds ajoutés d'un seul lot : la page vient

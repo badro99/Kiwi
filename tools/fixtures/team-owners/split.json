@@ -617,6 +617,7 @@
         }
       ],
       "globals": [
+        "Kiwi",
         "KiwiRoles",
         "KiwiVenue",
         "__kiwiTeamV2"
@@ -633,6 +634,9 @@
         "setActiveTab"
       ],
       "windowPaths": [
+        "window.Kiwi",
+        "window.Kiwi.pageHead",
+        "window.Kiwi.pageMore",
         "window.KiwiRoles",
         "window.KiwiRoles.isService",
         "window.KiwiTeamParts",

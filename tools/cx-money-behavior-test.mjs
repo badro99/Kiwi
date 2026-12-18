@@ -78,9 +78,9 @@ await test('profile payroll tile shows exact centimes, the roster row no salary'
     const T=new Proxy({statTotalSub:()=>'',secAllMembersBadge:()=>''},{get:(obj,k)=>obj[k]||''});
     const code=['renderMembersTable','renderProfilesPane'].map(n=>declaration(read('assets/team/profile-ui.js'),n)).join('\n');
     const render=vm.runInNewContext(code+';renderProfilesPane',ctx);
-    const html=render(T,{name:'Venue'},'own',[member]),expected=f(3000.5);
+    const html=render(T,{name:'Venue'},'own',[member]),expected=f(3000.5).replace(/ MAD$/,'')+'<span class="u">MAD</span>'; // page template: the figure is the number, the unit a span
     assert.equal(html.split(expected).length-1,1); // payroll total only; the salary stays off the row (ad90ca5b7)
-    assert.ok(html.includes(new Intl.NumberFormat(lang==='en'?'en-GB':'fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(3000.5)+' MAD'));
+    assert.ok(html.includes(new Intl.NumberFormat(lang==='en'?'en-GB':'fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(3000.5)+'<span class="u">MAD</span>'));
   }
 });
 await test('hour editor rejects malformed, empty and out-of-range text before any mutation', async()=>{

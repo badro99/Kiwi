@@ -67,19 +67,19 @@
       noMembersYet: "Aucun membre pour l'instant",
       noMembersHint: "Ajoutez chaque personne une fois : son code ouvre la caisse et l'app employé.",
       // Stats
-      statTotal: 'TOTAL MEMBRES',
+      statTotal: 'Total membres',
       statTotalSub: (n, name) => `${n} actifs · ${name}`,
-      statPresent: 'EN SERVICE AUJOURD\'HUI',
+      statPresent: 'En service aujourd\'hui',
       statPresentSub: 'pointés en ce moment',
       statPresentHoursSub: 'avec des heures saisies aujourd’hui',
       statPresentDemoSub: 'selon les heures de démo du jour',
-      statPayroll: 'MASSE SALARIALE · MOIS',
+      statPayroll: 'Masse salariale · mois',
       statPayrollSub: 'salaires de base cumulés',
       statPayrollNone: 'aucun salaire renseigné',
       statPayrollPartial: (k, n) => `${k} salaire${k > 1 ? 's' : ''} renseigné${k > 1 ? 's' : ''} sur ${n}`,
       salaryUnset: 'Non renseigné',
       noRate: 'Aucun taux horaire renseigné',
-      statHours: 'HEURES PÉRIODE EN COURS',
+      statHours: 'Heures période en cours',
       statHoursSub: 'heures saisies sur la période',
       // Members table
       secAllMembers: 'Tous les membres',
@@ -269,19 +269,19 @@
       noMatch: 'No member matches the filters.',
       noMembersYet: 'No team members yet',
       noMembersHint: 'Add each person once: their code opens the till and the employee app.',
-      statTotal: 'TOTAL MEMBERS',
+      statTotal: 'Total members',
       statTotalSub: (n, name) => `${n} active · ${name}`,
-      statPresent: 'ON SHIFT TODAY',
+      statPresent: 'On shift today',
       statPresentSub: 'clocked in right now',
       statPresentHoursSub: 'with hours logged today',
       statPresentDemoSub: 'from today’s demo hours',
-      statPayroll: 'PAYROLL · MONTH',
+      statPayroll: 'Payroll · month',
       statPayrollSub: 'cumulative base salaries',
       statPayrollNone: 'no salary entered',
       statPayrollPartial: (k, n) => `${k} of ${n} salaries entered`,
       salaryUnset: 'Not entered',
       noRate: 'No hourly rate entered',
-      statHours: 'HOURS · CURRENT PERIOD',
+      statHours: 'Hours · current period',
       statHoursSub: 'hours logged for the period',
       secAllMembers: 'All members',
       secAllMembersBadge: (n) => `${n} shown`,
@@ -697,102 +697,94 @@
       const row = hours[m.id] || {};
       period.days.forEach(d => totalHours += (+row[d] || 0));
     });
-    const tile = (label, value, sub, vClass) => `
-      <div class="eq-stat">
-        <div class="eq-stat-l"><span>${esc(label)}</span></div>
-        <div class="eq-stat-v ${vClass || ''}">${value}</div>
-        <div class="eq-stat-sub">${esc(sub)}</div>
-      </div>`;
+    const ic = (name) => '<i data-icon="' + name + '" aria-hidden="true"></i>';
+    /* Sans personne dans l'équipe : ni chiffres à zéro ni filtres, l'état vide du gabarit, avec l'unique bouton plein. */
+    if (!members.length) {
+      return `<section class="kx-empty" data-zone="content">
+        <span class="ico">${ic('group')}</span>
+        <h3>${esc(T.noMembersYet)}</h3>
+        <p>${esc(T.noMembersHint)}</p>
+        <button data-activation=write class="kb atlas" type="button" data-action="kt-add-member">${ic('add')}<span>${esc(T.addMember)}</span></button>
+      </section>`;
+    }
+    const tile = (label, value, sub) => `<div class="kx-kpi"><div class="l">${esc(label)}</div><div class="v">${value}</div><div class="d">${esc(sub)}</div></div>`;
     const stats = `
-      <div class="eq-stats">
+      <div class="kx-kpi-strip" data-zone="figures">
         ${tile(T.statTotal,   String(totalMembers),                   T.statTotalSub(totalMembers, venue.name))}
         ${tile(T.statPresent, String(present),                        !isCustomVenue() ? T.statPresentDemoSub : (presentLive ? T.statPresentSub : T.statPresentHoursSub))}
-        ${tile(T.statPayroll, salaried ? fmtMad(monthlyPayroll) : '·', payrollSub)}
+        ${tile(T.statPayroll, salaried ? esc(fmtMad(monthlyPayroll).replace(/ MAD$/, '')) + '<span class="u">MAD</span>' : '·', payrollSub)}
         ${tile(T.statHours,   fmtHours(totalHours), T.statHoursSub)}
       </div>
     `;
 
-    /* Filter pill rows */
-    const deptList = ['<button data-activation=write class="eq-pill' + (!activeFilters.dept ? ' on' : '') + '" type="button" data-action="kt-filter-dept" data-arg="">' + esc(T.filterAllDept) + '</button>',
-      ...cat.departments.map(d => `<button data-activation=write class="eq-pill${activeFilters.dept === d ? ' on' : ''}" type="button" data-action="kt-filter-dept" data-arg="${esc(d)}">${esc(jobName(d, 'dept'))}</button>`)].join('');
-    const ctList = ['<button data-activation=write class="eq-pill' + (!activeFilters.contract ? ' on' : '') + '" type="button" data-action="kt-filter-contract" data-arg="">' + esc(T.filterAllContract) + '</button>',
-      ...CONTRACT_TYPES.map(c => `<button data-activation=write class="eq-pill${activeFilters.contract === c ? ' on' : ''}" type="button" data-action="kt-filter-contract" data-arg="${esc(c)}">${esc(contractLabel(T, c))}</button>`)].join('');
+    /* Filtres de la liste : au-dessus d'elle, dans sa carte, une rangée de la lentille par critère. */
+    const opt = (action, arg, on, label) => '<button data-activation=write data-kpg-item class="' + (on ? 'on' : '') + '" type="button" aria-pressed="' + (on ? 'true' : 'false') + '" data-action="' + action + '" data-arg="' + esc(arg) + '">' + esc(label) + '</button>';
+    const deptList = [opt('kt-filter-dept', '', !activeFilters.dept, T.filterAllDept),
+      ...cat.departments.map(d => opt('kt-filter-dept', d, activeFilters.dept === d, jobName(d, 'dept')))].join('');
+    const ctList = [opt('kt-filter-contract', '', !activeFilters.contract, T.filterAllContract),
+      ...CONTRACT_TYPES.map(c => opt('kt-filter-contract', c, activeFilters.contract === c, contractLabel(T, c)))].join('');
 
     const visible = members.filter(memberMatchesFilters);
 
     return `
       ${stats}
 
-      <div class="eq-section">
-        <div class="eq-section-head">
-          <h3>${esc(T.secAllMembers)}</h3>
-          <span class="eq-count-badge" data-kt-count-badge>${esc(T.secAllMembersBadge(visible.length))}</span>
+      <section class="kpg-card" data-zone="content">
+        <div class="kpg-card-head">
+          <h2>${esc(T.secAllMembers)}</h2>
+          <span data-kt-count-badge>${esc(T.secAllMembersBadge(visible.length))}</span>
         </div>
 
-        <div class="kt-searchbar">
-          <span class="kt-searchbar-ic">${svgIcon(IC.search, 14)}</span>
-          <input type="text" placeholder="${esc(T.searchPh)}" value="${esc(activeFilters.search)}" data-kt-search />
+        <div class="kpg-toolbar">
+          <label class="kpg-search">${ic('search')}<input type="search" placeholder="${esc(T.searchPh)}" aria-label="${esc(T.searchPh)}" value="${esc(activeFilters.search)}" data-kt-search /></label>
+          <div data-kpg-lens>${deptList}</div>
+          <div data-kpg-lens>${ctList}</div>
         </div>
 
-        <div class="eq-filters" style="margin-top:14px;">
-          <div class="eq-pill-row">${deptList}</div>
-          <div class="eq-pill-row">${ctList}</div>
-        </div>
-
-        <div data-kt-grid-host style="margin-top:14px;">
+        <div data-kt-grid-host>
           ${visible.length === 0
-            ? `<div style="padding:44px 20px;text-align:center;color:var(--n-500);font-size:13px;background:var(--paper-soft);border:1px dashed var(--n-300);border-radius:14px;display:flex;flex-direction:column;align-items:center;">
-                <div style="width:44px;height:44px;border-radius:12px;background:rgba(11,110,79,0.10);border:1px solid rgba(11,110,79,0.18);color:var(--atlas);display:grid;place-items:center;margin-bottom:12px;">
-                  <svg width="22" height="22" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M200-80q-33 0-56.5-23.5T120-160v-451q-18-11-29-28.5T80-680v-120q0-33 23.5-56.5T160-880h640q33 0 56.5 23.5T880-800v120q0 23-11 40.5T840-611v451q0 33-23.5 56.5T760-80H200Zm0-520v440h560v-440H200Zm-40-80h640v-120H160v120Zm200 280h240v-80H360v80Zm120 20Z"/></svg>
-                </div>
-                <div style="font-weight:600;font-size:14.5px;color:var(--ink);margin-bottom:4px;">${esc(members.length ? T.noMatch : T.noMembersYet)}</div>
-                ${members.length ? '' : `<div style="max-width:44ch;line-height:1.45;">${esc(T.noMembersHint)}</div>`}
-                <button data-activation=write class="kb atlas" type="button" data-action="kt-add-member" style="margin-top:12px;">${svgIcon(IC.plus, 13)}${esc(T.addMember)}</button>
-              </div>`
+            ? `<div class="kx-empty"><h3>${esc(T.noMatch)}</h3></div>`
             : renderMembersTable(T, visible, venueType)}
         </div>
-      </div>
+      </section>
     `;
   }
 
   function renderMembersTable(T, list, venueType) {
     const hours = getHours(venueType), todayKey = toISO(new Date());
+    const ic = (name) => '<i data-icon="' + name + '" aria-hidden="true"></i>';
     const rows = list.map(m => {
       const ini = initials(m.firstName, m.lastName);
       const tone = m.avatarTone || 'a';
-      const contractTone = m.contract === 'CDI' ? 'ok' : (m.contract === 'CDD' || m.contract === 'Stage') ? 'pend' : 'neutral';
-      const contractCls = contractTone === 'ok' ? 'kt-tag kt-tag-ok'
-        : contractTone === 'pend' ? 'kt-tag kt-tag-pend'
-        : 'kt-tag kt-tag-neutral';
-      const langChips = (m.languages || []).slice(0, 3).map(l => `<span class="kt-langchip">${esc(langLabel(T, l))}</span>`).join('') + ((m.languages || []).length > 3 ? `<span class="kt-langchip">+${(m.languages || []).length - 3}</span>` : '');
+      const contractTone = m.contract === 'CDI' ? 'good' : (m.contract === 'CDD' || m.contract === 'Stage') ? 'warn' : 'neutral';
+      const langChips = (m.languages || []).slice(0, 3).map(l => `<span class="kpg-badge neutral">${esc(langLabel(T, l))}</span>`).join('') + ((m.languages || []).length > 3 ? `<span class="kpg-badge neutral">+${(m.languages || []).length - 3}</span>` : '');
       const status = memberDutyStatus(m, hours, todayKey);
       const liveText = status === 'on-pause' ? T.livePaused
         : status === 'on-duty' ? T.liveOnDuty : T.liveOffDuty;
-      const liveColor = status === 'on-pause' ? '#B26B0F'
-        : status === 'on-duty' ? 'var(--atlas)' : 'var(--n-500)';
+      const liveTone = status === 'on-pause' ? 'warn' : status === 'on-duty' ? 'good' : 'neutral';
       return `
-        <tr class="eq-row-in">
+        <tr class="kt-row">
           <td>
-            <div class="eq-member">
-              <span class="eq-av md" style="background:${AVATAR_COLORS[tone] || AVATAR_COLORS.a}">${esc(ini)}</span>
+            <div class="kt-member">
+              <span class="kt-av" style="background:${AVATAR_COLORS[tone] || AVATAR_COLORS.a}">${esc(ini)}</span>
               <div>
-                <div class="eq-member-name">${esc(memberFullName(m))}</div>
-                <div class="eq-member-role">${m.email ? esc(m.email) + ' · ' : ''}<span style="color:${liveColor};font-weight:600;">${esc(liveText)}</span></div>
-                <div class="eq-member-phone-role">${esc(jobName(m.function))}</div>
-                <div class="eq-member-phone-meta">${m.department ? `<span class="eq-venue-badge">${esc(jobName(m.department, 'dept'))}</span>` : ''}<span class="eq-member-phone-status" style="color:${liveColor}">${esc(liveText)}</span></div>
+                <div class="kt-member-name">${esc(memberFullName(m))}</div>
+                <div class="kt-member-sub">${m.email ? esc(m.email) : ''}</div>
+                <div class="kt-member-role">${esc(jobName(m.function))}</div>
               </div>
+              <span class="kpg-badge ${liveTone} kt-member-live">${esc(liveText)}</span>
             </div>
-            <button class="eq-member-open" type="button" data-action="kt-view-profile" data-arg="${esc(m.id)}" aria-label="${esc(T.viewProfile)}: ${esc(memberFullName(m))}"></button>
+            <button class="kt-member-open" type="button" data-action="kt-view-profile" data-arg="${esc(m.id)}" aria-label="${esc(T.viewProfile)}: ${esc(memberFullName(m))}" tabindex="-1"></button>
           </td>
-          <td><div class="kt-cell-strong">${esc(jobName(m.function))}</div></td>
-          <td>${m.department ? `<span class="eq-venue-badge">${esc(jobName(m.department, 'dept'))}</span>` : '<span class="eq-cell-empty">·</span>'}</td>
-          <td><span class="${contractCls}">${esc(m.contract ? contractLabel(T, m.contract) : '·')}</span></td>
-          <td><div class="kt-chips">${langChips || '<span class="eq-cell-empty">·</span>'}</div></td>
-          <td>
-            <div class="eq-actions">
-              <button class="eq-icon-btn" type="button" data-action="kt-view-profile" data-arg="${esc(m.id)}" aria-label="${esc(T.viewProfile)}" title="${esc(T.viewProfile)}">${svgIcon(IC.eye, 14)}</button>
-              <button data-activation=write class="eq-icon-btn" type="button" data-action="kt-edit-member"  data-arg="${esc(m.id)}" aria-label="${esc(T.editBtn)}" title="${esc(T.editBtn)}">${svgIcon(IC.edit, 14)}</button>
-              <button data-activation=write class="eq-icon-btn" type="button" data-action="kt-delete-member" data-arg="${esc(m.id)}" aria-label="${esc(T.deleteBtn)}" title="${esc(T.deleteBtn)}" style="color:var(--n-500);">${svgIcon(IC.trash, 14)}</button>
+          <td class="kt-c-fn k" data-l="${esc(T.colFunction)}"><div class="kt-cell-strong">${esc(jobName(m.function))}</div></td>
+          <td class="kt-c-dept" data-l="${esc(T.colDepartment)}">${m.department ? `<span class="kpg-badge neutral">${esc(jobName(m.department, 'dept'))}</span>` : '<span class="kt-cell-empty">·</span>'}</td>
+          <td class="kt-c-contract" data-l="${esc(T.colContract)}">${m.contract ? `<span class="kpg-badge ${contractTone}">${esc(contractLabel(T, m.contract))}</span>` : '<span class="kt-cell-empty">·</span>'}</td>
+          <td class="kt-c-lang" data-l="${esc(T.colLanguages)}"><div class="kt-chips">${langChips || '<span class="kt-cell-empty">·</span>'}</div></td>
+          <td class="kt-c-act">
+            <div class="kt-actions">
+              <button class="kb-icon sm" type="button" data-action="kt-view-profile" data-arg="${esc(m.id)}" aria-label="${esc(T.viewProfile)}" title="${esc(T.viewProfile)}">${ic('visibility')}</button>
+              <button data-activation=write class="kb-icon sm" type="button" data-action="kt-edit-member"  data-arg="${esc(m.id)}" aria-label="${esc(T.editBtn)}" title="${esc(T.editBtn)}">${ic('edit')}</button>
+              <button data-activation=write class="kb-icon sm" type="button" data-action="kt-delete-member" data-arg="${esc(m.id)}" aria-label="${esc(T.deleteBtn)}" title="${esc(T.deleteBtn)}">${ic('delete')}</button>
             </div>
           </td>
         </tr>
@@ -800,16 +792,16 @@
     }).join('');
     /* Pas de colonne salaire : la liste se voit par-dessus l'épaule, le salaire reste dans la fiche de l'employé. */
     return `
-      <div class="eq-table-wrap">
-        <table class="eq-table">
+      <div class="kt-table-wrap">
+        <table class="kt-table kpg-rows">
           <thead>
             <tr>
               <th>${esc(T.colMember)}</th>
-              <th>${esc(T.colFunction)}</th>
-              <th>${esc(T.colDepartment)}</th>
-              <th>${esc(T.colContract)}</th>
-              <th>${esc(T.colLanguages)}</th>
-              <th class="eq-num">${esc(T.colActions)}</th>
+              <th class="kt-c-fn">${esc(T.colFunction)}</th>
+              <th class="kt-c-dept">${esc(T.colDepartment)}</th>
+              <th class="kt-c-contract">${esc(T.colContract)}</th>
+              <th class="kt-c-lang">${esc(T.colLanguages)}</th>
+              <th class="kt-c-act">${esc(T.colActions)}</th>
             </tr>
           </thead>
           <tbody>${rows}</tbody>

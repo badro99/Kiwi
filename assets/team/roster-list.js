@@ -59,29 +59,33 @@
     if (!target) return;
     const visible = members.filter(memberMatchesFilters);
     target.innerHTML = visible.length === 0
-      ? `<div class="eq-section" style="text-align:center; color:var(--n-500); padding:36px 14px;">${esc(members.length ? T.noMatch : T.noMembersYet)}</div>`
+      ? `<div class="kx-empty"><h3>${esc(members.length ? T.noMatch : T.noMembersYet)}</h3></div>`
       : renderMembersTable(T, visible, venueType);
     /* Also keep the badge count fresh */
     const badge = root.querySelector('[data-kt-count-badge]');
     if (badge) badge.textContent = T.secAllMembersBadge(visible.length);
   }
 
+  /* En-tête du gabarit de page (docs/specs/page-template.md) : Kiwi.pageHead pose le titre, la ligne de
+   * contexte et les actions. « Ajouter un membre » est l'unique bouton plein, le dernier ; avec plus de
+   * deux secondaires, « Droits » et « App employés » passent sous « Plus d'actions ». Sans personne
+   * dans l'équipe, il quitte l'en-tête et vit une fois, dans l'état vide. */
   function renderHeader(T, venue, members) {
-    const employeeAppLabel = trLang() === 'ar' ? 'تطبيق الموظفين' : trLang() === 'en' ? 'Employee app' : 'App employés';
+    const lang = trLang();
+    const ic = (name) => '<i data-icon="' + name + '" aria-hidden="true"></i>';
+    const employeeAppLabel = lang === 'ar' ? 'تطبيق الموظفين' : lang === 'en' ? 'Employee app' : 'App employés';
+    const rightsLabel = lang === 'ar' ? 'الحقوق' : lang === 'en' ? 'Permissions' : 'Droits';
     const showEmployeeApp = venue && venue.custom && (tradeKey(venue) === 'restaurant' || tradeKey(venue) === 'cafe');
-    return `
-      <div class="eq-head">
-        <div>
-          <div class="eq-title">${esc(T.title)}</div>
-          <div class="eq-date">${esc(T.subDate(todayLongLabel()))}</div>
-        </div>
-        <div class="eq-head-acts">
-          ${showEmployeeApp ? `<button class="btn-slim" type="button" data-action="kt-employee-app">${svgIcon(IC.users, 13)}<span>${esc(employeeAppLabel)}</span></button>` : ''}
-          <button data-activation=money class="btn-slim" type="button" data-action="kt-export-csv">${svgIcon(IC.download, 13)}<span>${esc(T.exportCsv)}</span></button>
-          <button data-activation=write class="btn-slim primary" type="button" data-action="kt-add-member">${svgIcon(IC.plus, 13)}<span>${esc(T.addMember)}</span></button>
-        </div>
-      </div>
-    `;
+    const rights = '<button class="kb" type="button" data-action="nav-permissions">' + ic('group') + '<span>' + esc(rightsLabel) + '</span></button>';
+    const app = showEmployeeApp ? '<button class="kb" type="button" data-action="kt-employee-app">' + ic('smartphone') + '<span>' + esc(employeeAppLabel) + '</span></button>' : '';
+    const exportCsv = '<button data-activation=money class="kb" type="button" data-action="kt-export-csv">' + ic('download') + '<span>' + esc(T.exportCsv) + '</span></button>';
+    const add = members.length ? '<button data-activation=write class="kb atlas" type="button" data-action="kt-add-member">' + ic('add') + '<span>' + esc(T.addMember) + '</span></button>' : '';
+    const quiet = app ? window.Kiwi.pageMore(rights + app) + exportCsv : rights + exportCsv;
+    return window.Kiwi.pageHead({
+      title: T.title,
+      subtitle: [venue && venue.name, T.subDate(todayLongLabel())].filter(Boolean).join(' · '),
+      actions: quiet + add,
+    });
   }
 
   function roster() {
@@ -188,7 +192,6 @@
       salaried: f.salaried, rated: f.rated, members: members.length, totalHours: f.totalHours };
   }
 
-  /* Droits de l'équipe (assets/pages-pro/staff-permissions.js) : un bouton de plus dans l'en-tête, posé ici pour que le fragment déplacé reste octet pour octet. */
-  return Object.freeze({ memberMatchesFilters, rerenderProfilesGrid, renderHeader: (...args) => String(renderHeader(...args)).replace('<div class="eq-head-acts">', '<div class="eq-head-acts"><button class="btn-slim" type="button" data-action="nav-permissions">' + svgIcon(IC.users, 13) + '<span>' + esc(trLang() === 'ar' ? 'الحقوق' : trLang() === 'en' ? 'Permissions' : 'Droits') + '</span></button>'), roster, daySnapshot, planningDay, bookingCoverage, labour, setActiveTab(value) { activeTab = value; } });
+  return Object.freeze({ memberMatchesFilters, rerenderProfilesGrid, renderHeader, roster, daySnapshot, planningDay, bookingCoverage, labour, setActiveTab(value) { activeTab = value; } });
   } });
 })();
