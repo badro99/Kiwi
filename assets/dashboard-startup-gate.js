@@ -5,6 +5,12 @@
   let released = false;
   let fallbackTimer = null;
 
+  /* « Cette page n'a pas encore le droit d'écrire. » Posé sur <html> dès l'arrivée, retiré au
+   * déverrouillage, suivi de l'événement `kiwi:writes-open`. cloud-doc.js et merchant-config.js
+   * le lisent : /api/store et /api/config ne sont pas retenus par le 423 ci-dessous. */
+  const page = document.documentElement;
+  page.setAttribute('data-kiwi-locked', '');
+
   function introFinished() {
     const lock = document.querySelector('[data-kiwi-lock]');
     const greet = document.querySelector('[data-kiwi-greet]');
@@ -16,7 +22,9 @@
   function drain() {
     if (released) return;
     released = true;
+    page.removeAttribute('data-kiwi-locked');
     if (fallbackTimer) clearTimeout(fallbackTimer);
+    window.dispatchEvent(new Event('kiwi:writes-open'));
 
     const next = () => {
       const callback = waiting.shift();
@@ -39,7 +47,7 @@
   function arm() {
     if (released) return;
     check();
-    if (!released && !fallbackTimer) fallbackTimer = setTimeout(check, 10000);
+    if (!released && !fallbackTimer) fallbackTimer = setTimeout(() => { fallbackTimer = null; arm(); }, 10000);
   }
 
   function whenUnlocked(callback) {
