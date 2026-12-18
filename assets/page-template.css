@@ -205,7 +205,7 @@
 }
 
 /* One line of tabs or filters, whatever the width: the row scrolls, it never breaks in two. */
-.kpg [data-kpg-lens] { max-width: 100%; box-sizing: border-box; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.kpg [data-kpg-lens] { min-height: min-content; max-width: 100%; box-sizing: border-box; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 .kpg [data-kpg-lens]::-webkit-scrollbar { display: none; }
 .kpg [data-kpg-lens] > [data-kpg-item] { flex: none; }
 

@@ -557,7 +557,11 @@
           "offset": 1173,
           "length": 554,
           "replacement": "  function memberMatchesFilters(...args) { return rosterList.memberMatchesFilters(...args); }\n",
-          "sha256": "d72181b3ad3e6db9ae3c456e22ad8c4fcc9f286e8037086692335536ed24a676"
+          "sha256": "d72181b3ad3e6db9ae3c456e22ad8c4fcc9f286e8037086692335536ed24a676",
+          "live": [
+            1201,
+            554
+          ]
         },
         {
           "start": 66403,
@@ -565,7 +569,11 @@
           "offset": 1728,
           "length": 960,
           "replacement": "  function rerenderProfilesGrid(...args) { return rosterList.rerenderProfilesGrid(...args); }\n",
-          "sha256": "c59257951f423732d947f4b742687e701a0196110175a63a0b86d2df9bd8f970"
+          "sha256": "c59257951f423732d947f4b742687e701a0196110175a63a0b86d2df9bd8f970",
+          "live": [
+            1756,
+            1290
+          ]
         },
         {
           "start": 67411,
@@ -573,7 +581,11 @@
           "offset": 2689,
           "length": 1074,
           "replacement": "  function renderHeader(...args) { return rosterList.renderHeader(...args); }\n",
-          "sha256": "93795f265b4c6908b37ae2c0de7344984469e9efcbebf24ae50fce11b84fa977"
+          "sha256": "93795f265b4c6908b37ae2c0de7344984469e9efcbebf24ae50fce11b84fa977",
+          "live": [
+            3047,
+            1441
+          ]
         },
         {
           "start": 89844,
@@ -581,7 +593,11 @@
           "offset": 3764,
           "length": 892,
           "replacement": "  function roster(...args) { return rosterList.roster(...args); }\n",
-          "sha256": "3002fc2fd3b75eec03b3e6959820b9fc33597d2c0069612123e5583457869e2d"
+          "sha256": "3002fc2fd3b75eec03b3e6959820b9fc33597d2c0069612123e5583457869e2d",
+          "live": [
+            4489,
+            892
+          ]
         },
         {
           "start": 91137,
@@ -589,7 +605,11 @@
           "offset": 4657,
           "length": 1188,
           "replacement": "  function daySnapshot(...args) { return rosterList.daySnapshot(...args); }\n",
-          "sha256": "075576c0691e02bff94e07de818934512521758447fccb55306144b9062b93d7"
+          "sha256": "075576c0691e02bff94e07de818934512521758447fccb55306144b9062b93d7",
+          "live": [
+            5382,
+            1188
+          ]
         },
         {
           "start": 92637,
@@ -597,7 +617,11 @@
           "offset": 5846,
           "length": 1324,
           "replacement": "  function planningDay(...args) { return rosterList.planningDay(...args); }\n",
-          "sha256": "303f5f571b4cdd91548146425a2fabe5d73456a704dec562064152b2ede24081"
+          "sha256": "303f5f571b4cdd91548146425a2fabe5d73456a704dec562064152b2ede24081",
+          "live": [
+            6571,
+            1324
+          ]
         },
         {
           "start": 94310,
@@ -605,7 +629,11 @@
           "offset": 7171,
           "length": 1589,
           "replacement": "  function bookingCoverage(...args) { return rosterList.bookingCoverage(...args); }\n",
-          "sha256": "8b19f706b76bc08cd8a3280a05229b692ed5dac6f497e0cb000d5b1c49362b82"
+          "sha256": "8b19f706b76bc08cd8a3280a05229b692ed5dac6f497e0cb000d5b1c49362b82",
+          "live": [
+            7896,
+            1589
+          ]
         },
         {
           "start": 96336,
@@ -613,11 +641,14 @@
           "offset": 8761,
           "length": 586,
           "replacement": "  function labour(...args) { return rosterList.labour(...args); }\n",
-          "sha256": "14ca803bb4e9386c89a4805fd12ab6b1e3a09520ba52449bf428c00ee72e4637"
+          "sha256": "14ca803bb4e9386c89a4805fd12ab6b1e3a09520ba52449bf428c00ee72e4637",
+          "live": [
+            9486,
+            585
+          ]
         }
       ],
       "globals": [
-        "Kiwi",
         "KiwiRoles",
         "KiwiVenue",
         "__kiwiTeamV2"
@@ -634,9 +665,6 @@
         "setActiveTab"
       ],
       "windowPaths": [
-        "window.Kiwi",
-        "window.Kiwi.pageHead",
-        "window.Kiwi.pageMore",
         "window.KiwiRoles",
         "window.KiwiRoles.isService",
         "window.KiwiTeamParts",
@@ -888,7 +916,7 @@
     {
       "file": "assets/team.js",
       "original": "  /* ═══════════════ PAGE SHOW / HIDE ═══════════════ */\n",
-      "replacement": "  /* ═══════════════ PAGE SHOW / HIDE ═══════════════ */\n  const rosterList = window.KiwiTeamParts.rosterList.create({\n    memberFullName: (...args) => memberFullName(...args),\n    jobName: (...args) => jobName(...args),\n    t: (...args) => t(...args),\n    teamKey: (...args) => teamKey(...args),\n    getMembers: (...args) => getMembers(...args),\n    getHours: (...args) => getHours(...args),\n    getShifts: (...args) => getShifts(...args),\n    toISO: (...args) => toISO(...args),\n    memberDutyStatus: (...args) => memberDutyStatus(...args),\n    liveMember: (...args) => liveMember(...args),\n    normShift: (...args) => normShift(...args),\n    hhmmToMin: (...args) => hhmmToMin(...args),\n    addDays: (...args) => addDays(...args),\n    fromISO: (...args) => fromISO(...args),\n    payrollFigures: (...args) => payrollFigures(...args),\n    renderMembersTable: (...args) => renderMembersTable(...args),\n    esc: (...args) => esc(...args),\n    trLang: (...args) => trLang(...args),\n    tradeKey: (...args) => tradeKey(...args),\n    todayLongLabel: (...args) => todayLongLabel(...args),\n    svgIcon: (...args) => svgIcon(...args),\n    activeFilters,\n    IC,\n  });\n"
+      "replacement": "  /* ═══════════════ PAGE SHOW / HIDE ═══════════════ */\n  const rosterList = window.KiwiTeamParts.rosterList.create({\n    memberFullName: (...args) => memberFullName(...args),\n    jobName: (...args) => jobName(...args),\n    t: (...args) => t(...args),\n    teamKey: (...args) => teamKey(...args),\n    getMembers: (...args) => getMembers(...args),\n    getHours: (...args) => getHours(...args),\n    getShifts: (...args) => getShifts(...args),\n    toISO: (...args) => toISO(...args),\n    memberDutyStatus: (...args) => memberDutyStatus(...args),\n    liveMember: (...args) => liveMember(...args),\n    normShift: (...args) => normShift(...args),\n    hhmmToMin: (...args) => hhmmToMin(...args),\n    addDays: (...args) => addDays(...args),\n    fromISO: (...args) => fromISO(...args),\n    payrollFigures: (...args) => payrollFigures(...args),\n    pageHead: (...args) => window.Kiwi.pageHead(...args),\n    pageMore: (...args) => window.Kiwi.pageMore(...args),\n    renderMembersTable: (...args) => renderMembersTable(...args),\n    esc: (...args) => esc(...args),\n    trLang: (...args) => trLang(...args),\n    tradeKey: (...args) => tradeKey(...args),\n    todayLongLabel: (...args) => todayLongLabel(...args),\n    svgIcon: (...args) => svgIcon(...args),\n    activeFilters,\n    IC,\n  });\n"
     },
     {
       "file": "assets/team.js",

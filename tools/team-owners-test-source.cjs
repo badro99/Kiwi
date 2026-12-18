@@ -11,8 +11,8 @@ function undoTemplate(file, source) {
   return pairs.reduce((acc, [now, then]) => { if (acc.split(now).length !== 2) throw new Error(file + ': one template change'); return acc.replace(now, () => then); }, source);
 }
 /* originalFile reads the code as it is today; frozenFile puts the template hunks back, for the byte-for-byte proofs only. */
-function frozenFile(file) { return undoTemplate(file, originalFile(file)); }
-function originalFile(file) {
+function frozenFile(file) { return undoTemplate(file, originalFile(file, true)); }
+function originalFile(file, frozen = false) {
   if (file === 'assets/team-hours.js') return require('./planning-test-source.cjs').planningTestSource();
   let source = read(file);
   if (file === 'assets/team.js') source = stripImports(source).replace('    accessRules: window.KiwiTeamParts.accessRules,\n', '');
@@ -28,7 +28,9 @@ function originalFile(file) {
     const part = map.parts.find(part => part.fragments.some(f => f.replacement === edit.replacement));
     if (part) {
       const fragment = part.fragments.find(f => f.replacement === edit.replacement);
-      original = read(part.file).slice(fragment.offset, fragment.offset + fragment.length);
+      /* A moved body the template has since changed sits elsewhere in the live file (fragment.live); the proof reads it undone. */
+      const [at, length] = !frozen && fragment.live || [fragment.offset, fragment.length];
+      original = (frozen ? undoTemplate(part.file, read(part.file)) : read(part.file)).slice(at, at + length);
     }
     if (!source.includes(edit.replacement)) throw new Error('Team interface relay changed: ' + file);
     if (!edit.replacement) throw new Error('Empty team relay');
