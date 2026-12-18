@@ -724,8 +724,7 @@ import { createShiftEditor } from './planning/shift-editor.js?v=5';
       : trLang()==='ar'
         ? {title:'تقويم المؤسسة',ready:'تظهر ساعات الفتح والاستثناءات والعطل الرسمية في الجدول.',missing:'حدد أيام وساعات العمل قبل إعداد جدول الفريق.',edit:'تعديل الساعات',holiday:'عطلة رسمية',review:'راجع سياسة التعويض'}
         : {title:'Calendrier de l’établissement',ready:'Horaires, fermetures exceptionnelles et jours fériés sont intégrés au planning.',missing:'Renseignez les jours d’ouverture avant de composer le planning.',edit:'Modifier les horaires',holiday:'Jour férié',review:'Vérifier la compensation'};
-    const stateTone = lifecycle.state === 'published' ? 'good' : lifecycle.state === 'changed' ? 'warn' : 'neutral';
-    const specials = specialDays.length ? `<br>${specialDays.slice(0,3).map((meta)=>`${esc(fromISO(meta.day).toLocaleDateString(dateLocale(),{weekday:'short',day:'numeric',month:'short'}))} · ${esc(meta.exception?.label||meta.holiday?.label||calendarCopy.holiday)}${meta.holiday&&!meta.exception?' · '+esc(calendarCopy.review):''}`).join('<br>')}` : '';
+    const stateTone = lifecycle.state === 'published' ? 'good' : lifecycle.state === 'changed' ? 'warn' : 'neutral', specials = specialDays.length ? `<br>${specialDays.slice(0,3).map((meta)=>`${esc(fromISO(meta.day).toLocaleDateString(dateLocale(),{weekday:'short',day:'numeric',month:'short'}))} · ${esc(meta.exception?.label||meta.holiday?.label||calendarCopy.holiday)}${meta.holiday&&!meta.exception?' · '+esc(calendarCopy.review):''}`).join('<br>')}` : '';
     /* Calendrier de l'établissement : tant qu'aucun jour d'ouverture n'est renseigné, c'est l'avis de la page ; ensuite, un outil comme les autres. */
     const calendarNotice = hoursConfigured ? '' : `<div class="kpg-notice" data-zone="notice"><i data-icon="calendar_month" aria-hidden="true"></i><div><b>${esc(calendarCopy.title)}</b><p>${esc(calendarCopy.missing)}</p></div><button class="kb sm" type="button" data-action="kt-plan-hours">${esc(calendarCopy.edit)}</button></div>`;
     const calendarTool = hoursConfigured ? `<section><div><strong>${esc(calendarCopy.title)}</strong><p>${esc(calendarCopy.ready)}${specials}</p></div><div class="kt-plan-action-group"><button class="kb sm" type="button" data-action="kt-plan-hours">${esc(calendarCopy.edit)}</button></div></section>` : '';
@@ -749,8 +748,7 @@ import { createShiftEditor } from './planning/shift-editor.js?v=5';
             </div>
           </details>`;
 
-    /* Gabarit de page : la période (barre d'outils de toute la page), l'avis du calendrier, les chiffres, puis la carte du planning.
-     * « Publier le planning », l'unique bouton plein, est dans l'en-tête (payrollHead) ; la grille de la semaine est seule exemptée. */
+    /* Gabarit de page : la période (barre d'outils de toute la page), l'avis du calendrier, les chiffres, puis la carte du planning. « Publier le planning », l'unique bouton plein, est dans l'en-tête (payrollHead) ; la grille de la semaine est seule exemptée. */
     return `
       <div class="kpg-toolbar" data-zone="toolbar">${periodPillsHtml(T)}${periodNavigatorHtml(T, period)}</div>
       ${calendarNotice}
