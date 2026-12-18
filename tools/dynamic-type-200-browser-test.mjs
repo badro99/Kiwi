@@ -244,10 +244,11 @@ await S.run('100 %: the layout is the one it always was', async (t) => {
   check(base.actions === 4 && base.kpi === 2, `home keeps four quick actions and two KPI columns (${base.actions}, ${base.kpi})`);
   check(base.aiLabel === 'block|"Kiwi AI"', `the Kiwi AI pill keeps its label (${base.aiLabel})`);
   await go(page, 'transactions');
-  const orders = await page.evaluate(() => { const r = document.querySelector('table.p-table tbody tr'); return r ? getComputedStyle(r).gridTemplateColumns.split(' ').length : 0; });
+  /* Les commandes se replient en deux lignes (table.kpg-rows) : le montant et le mode sur la première, le reste sur la seconde. */
+  const orders = await page.evaluate(() => { const r = document.querySelector('table.tx-tbl tbody tr'); if (!r) return 0; const tops = new Set([...r.children].filter((c) => c.getClientRects().length).map((c) => Math.round(c.getBoundingClientRect().top / 4))); return tops.size; });
   await go(page, 'clients');
   const clients = await page.evaluate(() => { const r = document.querySelector('table.cd-tbl tbody tr'); const k = document.querySelector('.cd-kpis'); return { row: r ? getComputedStyle(r).gridTemplateColumns.split(' ').length : 0, kpis: k ? getComputedStyle(k).gridTemplateColumns.split(' ').length : 0 }; });
-  check(orders === 3 && clients.row === 3 && clients.kpis === 4, `order and customer rows keep three columns, customer figures four (${orders}, ${clients.row}, ${clients.kpis})`);
+  check(orders === 2 && clients.row === 3 && clients.kpis === 4, `order rows keep two lines, customer rows three columns, customer figures four (${orders}, ${clients.row}, ${clients.kpis})`);
 });
 
 /* ── 135 %: the previous ceiling, same layout ─────────────────────────── */

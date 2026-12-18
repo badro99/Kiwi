@@ -255,7 +255,7 @@
       '.kdr-cat-f{display:flex;justify-content:space-between;gap:12px;padding:9px 0 0;font-size:13px;color:var(--n-500)}',
       '.kdr-cat-f b{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600}',
       '.kdr-note{font-size:13px;line-height:1.55;color:var(--n-500);margin-top:10px}',
-      '@media (max-width:820px){.kdr-two{grid-template-columns:1fr;gap:0}}',
+      '@media (max-width:820px){.kdr-two{grid-template-columns:1fr}}','.kdr-idl{margin:0 0 12px}','.kdr-two > .kpg-card:last-child:nth-child(odd){grid-column:1/-1}',
       '@media (max-width:640px){.kdr-sd-t{height:40px}.kdr-hrs{height:76px}.kpg .kdr-fig .kx-kpi .v{font-size:20px}}',
     ].join('');
     document.head.appendChild(s);
@@ -607,7 +607,7 @@
       + '<div class="kdr-bars" data-kpg-exempt>' + bars + '</div></div>';
   }
 
-  function hourlyHtml(r) {
+  function hourlyHtml(r, idLine) {
     var rawHours = (r.hours || []).filter(function (h) { return h && (h.net > 0 || h.txns > 0); });
     if (!rawHours.length) {
       return '<div class="kdr-sec"><div class="kdr-h"><span>' + esc(T(L.hourly)) + '</span></div>'
@@ -670,6 +670,7 @@
       ? '<em>' + esc(T(L.peak).replace('{h}', hourLabel(peak.h))) + ' · ' + esc(money(peak.net)) + ' ' + CUR() + '</em>'
       : '';
     return '<div class="kdr-sec"><div class="kdr-h"><span>' + esc(T(L.hourly)) + '</span>' + head + '</div>'
+      + (idLine ? '<p class="kdr-note kdr-idl">' + esc(idLine) + '</p>' : '')
       + '<div data-kpg-exempt><div class="kdr-hrs">' + cols + '</div><div class="kdr-hrx">' + labels + '</div></div></div>';
   }
 
@@ -897,10 +898,10 @@
       var sold = r.items != null ? r.items : r.categories.reduce(function (n, c) { return n + (+c.qty || 0); }, 0);
       var itemRows = row(T({fr:'Articles vendus',en:'Items sold',ar:'المنتجات المباعة'}), qty(Math.round(sold * 100) / 100), 'total')
         + (r.itemsReturned ? row(T({fr:'Articles rendus',en:'Items returned',ar:'المنتجات المرتجعة'}), '− ' + qty(r.itemsReturned)) : '');
-      catBlock = '<div class="kdr-sec"><div class="kdr-h"><span>' + esc(V.cats) + '</span><em>'
+      catBlock = '<div class="kdr-sec"><div class="kdr-h"><span>' + esc(V.cats.charAt(0).toUpperCase() + V.cats.slice(1)) + '</span><em>'
         + esc(String(r.categories.length)) + '</em></div>' + cats + cover + itemRows + '</div>';
     } else {
-      catBlock = '<div class="kdr-sec"><div class="kdr-h"><span>' + esc(V.cats) + '</span></div>'
+      catBlock = '<div class="kdr-sec"><div class="kdr-h"><span>' + esc(V.cats.charAt(0).toUpperCase() + V.cats.slice(1)) + '</span></div>'
         + '<div class="kdr-note">' + esc(T(L.noDetail)) + '</div></div>';
     }
 
@@ -943,18 +944,20 @@
     /* Deux colonnes sur large écran : sur 1080 px de large, empiler « moyens de
        paiement » (quatre lignes) sous « tiroir » (six) laissait la moitié droite
        de la page vide sur toute sa hauteur. */
+    /* Deux cartes côte à côte ; une seule prend toute la largeur, jamais une case vide. */
+    var two = function (a, b) { return a && b ? '<div class="kdr-two">' + a + b + '</div>' : (a || b || ''); };
     var page = window.Kiwi.appPage(NAV, {
       title: T(L.title),
-      subtitle: (st.name || '') + (st.name ? ' · ' : '') + dayLabel(current) + (idLine ? ' · ' + idLine : ''),
+      subtitle: (st.name || '') + (st.name ? ' · ' : '') + dayLabel(current),
       actions: acts,
       body: nav + kpis + '<div class="kdr-body" data-zone="content">' + asCards(
         strip +
-        hourlyHtml(r)
-        + '<div class="kdr-two">' + payBlock + cashBlock + '</div>' + acompteBlock
+        hourlyHtml(r, idLine)
+        + two(payBlock, cashBlock) + acompteBlock
         + (r.deliverySplit && !apartHere() ? deliveryHtml(r.deliverySplit) : '')
         + topHtml(r, V)
         + catBlock
-        + '<div class="kdr-two">' + adj + cshBlock + '</div>'
+        + two(adj, cshBlock)
         + revBlock) + '</div>',
     });
     bind(page, r);

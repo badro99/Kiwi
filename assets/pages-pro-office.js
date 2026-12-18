@@ -309,8 +309,8 @@ handlers['nav-transactions'] = () => {
               ${display.map(r => `
                 <tr tabindex="0" role="button" data-action="tx-detail" data-arg="${r.id}" data-payment-kind="${r.sale?.method === 'wallet' ? 'wallet' : r.cat === T.cash ? 'cash' : r.mask === 'QR' ? 'qr' : r.cat === T.cards || r.cat === T.mobile ? 'card' : 'other'}">
                   <td class="tx-m" data-l="${sent(T.method)}">${r.sale?.method === 'wallet' ? ico('account_balance_wallet') : ''}${r.n}${r.mask ? ` <span class="tx-soft">${r.mask}</span>` : ''}</td>
-                  <td class="tx-t mono" data-l="${sent(T.hour)}">${r.t}</td>
-                  <td class="tx-c tx-soft" data-l="${sent(T.client)}">${r.c}</td>
+                  <td class="tx-t mono">${r.t}</td>
+                  <td class="tx-c tx-soft">${r.c}</td>
                   <td class="tx-a k mono right${r.amt < 0 ? ' tx-neg' : ''}" data-l="${sent(T.amount)}">${r.amt < 0 ? '−' : ''}${fmt2(r.amt)} ${CUR}</td>
                   <td class="tx-p mono right tx-soft" data-l="${sent(T.tip)}">${r.tip > 0 ? '+' + fmt2(r.tip) : ''}</td>
                   <td class="tx-s" data-l=""><span class="kpg-badge ${r.status === 'ok' ? 'good' : 'neutral'}">${r.status === 'ok' ? T.paid : r.status === 'ref' ? T.refunded : T.pending}</span></td>

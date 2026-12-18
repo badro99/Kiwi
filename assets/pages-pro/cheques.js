@@ -34,7 +34,7 @@
   const arPl = (n, one, two, few, many) => (n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? few : many);
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   /* Un seul format pour toute la page (cartes, fiche, bandeau, bordereau) : « 1 500,00 ». */
-  const num = (n) => { try { return new Intl.NumberFormat(locale(lang()), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n); } catch (_) { return (Math.round(n * 100) / 100).toFixed(2); } };
+  const num = (n) => { try { if (window.KiwiNumber && window.KiwiNumber.format) return window.KiwiNumber.format(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return new Intl.NumberFormat(locale(lang()), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n); } catch (_) { return (Math.round(n * 100) / 100).toFixed(2); } };
   const madX = (lg, cents) => num((Number(cents) || 0) / 100) + ' ' + LX(lg, 'MAD', 'MAD', 'درهم');
   const mad = (cents) => madX(lang(), cents);
   const pad = (v) => String(v).padStart(2, '0');
@@ -202,14 +202,14 @@
 .cq-kpi .v{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cq-kpi .s{font-size:13px;color:var(--n-600,#3a4440)}
 .cq-kpi .v.bad{color:var(--danger,#C94A3A)}.cq-kpi .v.ok{color:var(--atlas,#0B6E4F)}.cq-kpi .s.late{color:var(--danger,#C94A3A)}
-.cq-age{display:grid;gap:18px}
-@media(min-width:900px){.cq-age{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}}
+.cq-age{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){.cq-age{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .cq-h3{margin:0 0 10px;font-size:14px;font-weight:600;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
 .cq-h3 small{font-weight:400;color:var(--n-500,#667);font-size:13px}
 .cq-bar4{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--n-100,rgba(10,15,13,.06));gap:2px}
 .cq-bar4 i{display:block;height:100%}
 .cq-a0{background:var(--warning,#D99A2B)}.cq-a1{background:color-mix(in srgb,var(--warning,#D99A2B) 55%,var(--danger,#C94A3A))}.cq-a2{background:color-mix(in srgb,var(--warning,#D99A2B) 25%,var(--danger,#C94A3A))}.cq-a3{background:var(--danger,#C94A3A)}
-.cq-legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr));gap:8px 14px;margin-top:10px;font-size:13px;color:var(--n-600,#3a4440)}
+.cq-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;margin-top:10px;font-size:13px;color:var(--n-600,#3a4440)}
 .cq-legend span{display:grid;grid-template-columns:auto 1fr;gap:2px 6px;align-items:center;font-variant-numeric:tabular-nums}
 .cq-legend b{width:10px;height:10px;border-radius:3px;display:inline-block;font-weight:400}
 .cq-legend em{grid-column:2;font-style:normal;color:var(--ink,#0A0F0D);font-weight:500}
@@ -238,9 +238,12 @@
 .cq-row{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:12px 4px;border-top:1px solid var(--n-100,rgba(10,15,13,.08));cursor:pointer}
 .cq-row:first-child{border-top:0}
 .cq-row:hover{background:var(--n-50,rgba(10,15,13,.03))}
-.kpg button.kx-kpi{text-align:start;font:inherit;color:inherit;cursor:pointer;border:0;display:block;width:100%}
+.kpg button.kx-kpi{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;text-align:start;font:inherit;color:inherit;cursor:pointer;border:0;width:100%}
 .kpg button.kx-kpi:hover{background:var(--n-50,rgba(10,15,13,.03))}
-.kpg .cq-parties{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.kpg .cq-parties{display:flex;flex-wrap:nowrap;gap:8px;margin:12px 0;overflow-x:auto;scrollbar-width:none}.kpg .cq-parties .kb{flex:none}.kpg .cq-parties::-webkit-scrollbar{display:none}
+.kpg .cq-wrap{gap:0}.kpg .cq-wrap>.kx-kpi-strip{margin-bottom:16px}.kpg .cq-wrap>.kpg-card{margin-bottom:16px}
+.kpg .cq-age .kpg-card{margin:0}
+.kpg .cq-filters label.cq-date input[type=text]{background:var(--surface,#FDFCF9);border:1px solid var(--n-200,rgba(10,15,13,.14));border-radius:10px;padding:7px 10px}
 .kpg .cq-date{display:inline-flex;align-items:center;gap:6px;font-size:13px}.kpg .cq-date input{width:112px;font-size:13px}
 @media(max-width:640px){.kpg button.kx-kpi .v{font-size:20px}.kpg button.kx-kpi .v .u{font-size:12px}}
 .kpg [data-kpg-lens] button small{font-size:12px;margin-inline-start:6px;color:var(--n-500,#667);font-variant-numeric:tabular-nums}
@@ -472,7 +475,7 @@
   }
 
   function kpisHtml(s) {
-    const k = (key, label, v, sub, cls, filter) => `<button type="button" class="kx-kpi${cls ? ' ' + cls : ''}" data-action="${key === 'week' ? 'chq-slip' : 'chq-filter'}" data-arg="${key === 'week' ? 'week' : filter}"><span class="l" style="display:block">${esc(label)}</span><span class="v" style="display:block">${esc(mad(v.cents).replace(/\s?MAD$/, ''))}<span class="u">MAD</span></span><span class="d" style="display:block">${esc(sub ? sub.t : countTxt(v.count))}</span></button>`;
+    const k = (key, label, v, sub, cls, filter) => `<button type="button" class="kx-kpi${cls ? ' ' + cls : ''}" data-action="${key === 'week' ? 'chq-slip' : 'chq-filter'}" data-arg="${key === 'week' ? 'week' : filter}"><span class="l" style="display:block">${esc(label)}</span><span class="v" style="display:block">${esc(num((Number(v.cents) || 0) / 100))}<span class="u">${esc(LX(lang(), 'MAD', 'MAD', 'درهم'))}</span></span><span class="d" style="display:block">${esc(sub ? sub.t : countTxt(v.count))}</span></button>`;
     const w = s.thisWeek;
     const weekSub = w.lateCount ? { t: countTxt(w.count) + ' · ' + L(`dont ${w.lateCount} en retard`, `${w.lateCount} late`, `منهم ${w.lateCount} متأخرين`), cls: 'late' } : { t: countTxt(w.count) };
     const bad = { count: s.rejected.count + s.litigation.count, cents: s.rejected.cents + s.litigation.cents };
@@ -491,13 +494,13 @@
     const total = a.overdueCents || 0;
     const bar = total ? a.overdue.map((b, i) => b.cents ? `<i class="cq-a${i}" style="width:${(b.cents / total) * 100}%"></i>` : '').join('') : '';
     const max = Math.max(1, ...a.upcoming.map((m) => m.cents));
-    return `<div class="kpg-card cq-age">
-      <div><div class="kpg-card-head"><h2>${esc(L('En main, échéance passée', 'In hand, past due', 'فاليد، فات الأجل ديالهم'))}</h2><span>${esc(total ? mad(total) + ' · ' + countTxt(a.overdueCount) : L('aucun', 'none', 'والو'))}</span></div>
+    return `<div class="cq-age">
+      <section class="kpg-card"><div class="kpg-card-head"><h2>${esc(L('En main, échéance passée', 'In hand, past due', 'فاليد، فات الأجل ديالهم'))}</h2><span>${esc(total ? mad(total) + ' · ' + countTxt(a.overdueCount) : L('aucun', 'none', 'والو'))}</span></div>
         <div class="cq-bar4" data-kpg-exempt role="img" aria-label="${esc(L('Retard des chèques en main', 'Lateness of cheques in hand', 'تأخير الشيكات اللي فاليد'))}">${bar}</div>
         <div class="cq-legend">${a.overdue.map((b, i) => `<span><b class="cq-a${i}"></b>${esc(labels[i])}<em>${esc(mad(b.cents))}${b.count ? ' · ' + esc(String(b.count)) : ''}</em></span>`).join('')}</div>
-        <p class="cq-hint">${esc(total ? L('À remettre à la banque sans attendre : un chèque se présente jusqu\'à un an après sa date.', 'Deposit them without waiting: a cheque can be presented up to a year after its date.', 'دفعهم للبنكة دابا: الشيك كيتقدّم حتى لعام من التاريخ ديالو.') : L('Aucun chèque en main n\'a dépassé son échéance.', 'No cheque in hand is past its due date.', 'حتى شيك فاليد ما فاتو الأجل.'))}</p></div>
-      <div><div class="kpg-card-head"><h2>${esc(L('À venir, par mois', 'Coming up, by month', 'الجايين، شهر بشهر'))}</h2><span>${esc(L('six mois', 'six months', 'ستة شهور'))}</span></div>
-        <div class="cq-months" data-kpg-exempt>${a.upcoming.map((m, i) => `<div class="cq-month" title="${esc(countTxt(m.count))}"><span class="amt">${m.cents ? esc(num(m.cents / 100).replace(/[.,]00$/, '')) : '·'}</span><span class="col${m.cents ? '' : ' zero'}" style="height:${m.cents ? Math.max(6, Math.round((m.cents / max) * 100)) : 2}%"></span><span>${esc(i === a.upcoming.length - 1 ? L(`${monthName(m.month)} et après`, `${monthName(m.month)} and later`, `${monthName(m.month)} وما بعد`) : monthName(m.month))}</span></div>`).join('')}</div></div>
+        <p class="cq-hint">${esc(total ? L('À remettre à la banque sans attendre : un chèque se présente jusqu\'à un an après sa date.', 'Deposit them without waiting: a cheque can be presented up to a year after its date.', 'دفعهم للبنكة دابا: الشيك كيتقدّم حتى لعام من التاريخ ديالو.') : L('Aucun chèque en main n\'a dépassé son échéance.', 'No cheque in hand is past its due date.', 'حتى شيك فاليد ما فاتو الأجل.'))}</p></section>
+      <section class="kpg-card"><div class="kpg-card-head"><h2>${esc(L('À venir, par mois', 'Coming up, by month', 'الجايين، شهر بشهر'))}</h2><span>${esc(L('six mois', 'six months', 'ستة شهور'))}</span></div>
+        <div class="cq-months" data-kpg-exempt>${a.upcoming.map((m, i) => `<div class="cq-month" title="${esc(countTxt(m.count))}"><span class="amt">${m.cents ? esc(num(m.cents / 100).replace(/[.,]00$/, '')) : '·'}</span><span class="col${m.cents ? '' : ' zero'}" style="height:${m.cents ? Math.max(6, Math.round((m.cents / max) * 100)) : 2}%"></span><span>${esc(i === a.upcoming.length - 1 ? L(`${monthName(m.month)} et après`, `${monthName(m.month)} and later`, `${monthName(m.month)} وما بعد`) : monthName(m.month))}</span></div>`).join('')}</div></section>
     </div>`;
   }
 
@@ -548,7 +551,7 @@
     css();
     const venue = (() => { try { return window.KiwiVenue?.getCurrentVenueData?.()?.name || ''; } catch (_) { return ''; } })();
     const hand = S.data && S.data.summary && S.data.summary.inHand;
-    const sub = [venue, hand ? countTxt(hand.count) + ' ' + L('en main', 'in hand', 'فاليد') : '', isReal() ? '' : L('démo', 'demo', 'تجريبي')].filter(Boolean).join(' · ');
+    const sub = [venue, hand ? countTxt(hand.count) + ' ' + L('en main', 'in hand', 'فاليد') : ''].filter(Boolean).join(' · ');
     const ready = canOpen() && S.data && !S.data.failed && S.data.migrated !== false;
     const actions = ready ? `<button type="button" class="kb" data-action="chq-slip">${icon('account_balance')}<span>${esc(L('Bordereau de remise', 'Deposit slip', 'ورقة الدفع للبنكة'))}</span></button><button type="button" class="kb" data-action="chq-csv">${icon('download')}<span>${esc(L('CSV', 'CSV', 'CSV'))}</span></button><button type="button" class="kb atlas" data-action="chq-new">${icon('add')}<span>${esc(L('Nouveau chèque', 'New cheque', 'شيك جديد'))}</span></button>` : '';
     const r = K.appPage('cheques', { title: L('Chèques et effets', 'Cheques and bills', 'الشيكات والكمبيالات'), subtitle: sub, actions, body: bodyHtml() });

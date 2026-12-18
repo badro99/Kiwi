@@ -981,7 +981,7 @@
     const SUM = { fr: { n: 'ventes', one: 'vente', total: 'Total' }, en: { n: 'sales', one: 'sale', total: 'Total' }, ar: { n: 'مبيعات', one: 'بيع', total: 'المجموع' } }[lang] || { n: 'ventes', one: 'vente', total: 'Total' };
     /* Au centime, deux chiffres dès qu'il y a des centimes : 34,90 et non 34,9
        (la caisse et le reçu écrivent 34,90). Un montant rond reste « 120 ». */
-    const fmt = n => { const v = Math.round((Number(n) || 0) * 100) / 100; const d = Number.isInteger(v) ? 0 : 2; try { return v.toLocaleString(lang === 'ar' ? 'ar-MA' : 'fr-FR', { minimumFractionDigits: d, maximumFractionDigits: 2 }); } catch (_) { return String(v); } };
+    const fmt = n => { const v = Math.round((Number(n) || 0) * 100) / 100; const d = Number.isInteger(v) ? 0 : 2; try { const o = { minimumFractionDigits: d, maximumFractionDigits: 2 }; return window.KiwiNumber?.format ? window.KiwiNumber.format(v, o) : v.toLocaleString(lang === 'ar' ? 'ar-MA' : 'fr-FR', o); } catch (_) { return String(v); } };
     /* ── La MÊME fenêtre que le tableau de bord ────────────────────────────
      * Cette page additionnait tout l'historique du navigateur et imprimait le
      * résultat en gros, sous un tableau de bord qui, lui, affichait la période
@@ -1189,10 +1189,9 @@
     }).join('');
     const voidRows = renderActivityRows(voids.filter(v => v.kind !== 'takeout-handover'));
     const handoverRows = renderActivityRows(voids.filter(v => v.kind === 'takeout-handover'));
-    const startingUp = T({ fr: 'Historique des opérations', en: 'Operations history', ar: 'سجل العمليات' });
     const lensBtn = (action, arg, on, label) => `<button type="button" role="tab" data-kpg-item data-activation=write class="${on ? 'on' : ''}" data-action="${action}" data-arg="${escS(arg)}" aria-pressed="${on}">${escS(label)}</button>`;
     const cancelCount = voids.filter(v => v.kind !== 'restore' && v.kind !== 'takeout-handover').length;
-    const emptyList = rows || (voids.length && ['all', 'cancel', 'handover'].includes(selectedKind)) || cancelAuditLoading || cancelAuditError ? rows : `<div class="kx-empty"><div class="ico"><i data-icon="receipt_long" aria-hidden="true"></i></div><h3>${escS(T({ fr: 'Aucune activité pour ces filtres.', en: 'No activity for these filters.', ar: 'لا يوجد نشاط لهذه الفلاتر.' }))}</h3></div>`;
+    const emptyList = rows || cancelAuditLoading || cancelAuditError ? rows : `<div class="kx-empty"><div class="ico"><i data-icon="receipt_long" aria-hidden="true"></i></div><h3>${escS(T({ fr: 'Aucune activité pour ces filtres.', en: 'No activity for these filters.', ar: 'لا يوجد نشاط لهذه الفلاتر.' }))}</h3></div>`;
     const figs = [
       [T({ fr: 'Encaissements', en: 'Collected', ar: 'المقبوضات' }), collected, '', ''],
       [T({ fr: 'Remboursements', en: 'Refunded', ar: 'المبالغ المستردة' }), -returned, returned ? ' warn' : '', ''],
@@ -1201,14 +1200,14 @@
     ];
     const page = window.Kiwi.appPage('transactions', {
       title: T({ fr: 'Ventes & activité', en: 'Sales & activity', ar: 'المبيعات والنشاط' }),
-      subtitle: `${vd.name || T({ fr: 'Votre établissement', en: 'Your business', ar: 'منشأتك' })} · ${startingUp}`,
+      subtitle: `${vd.name || T({ fr: 'Votre établissement', en: 'Your business', ar: 'منشأتك' })} · ${dayLabel}`,
       actions: window.KiwiEnv?.isReal?.() ? `<button type="button" class="kb" data-action="past-sales-open"><i data-icon="history" aria-hidden="true"></i><span>${escS(T({ fr: 'Ventes antérieures', en: 'Past sales', ar: 'المبيعات السابقة' }))}</span></button>` : '',
       body: `
         <div data-real-tx class="rtx">
           <div class="kpg-toolbar" data-zone="toolbar"><div class="rtx-day-host" data-rtx-day-selector></div></div>
           ${cancelAuditLoading ? `<p class="rtx-notice" data-zone="notice" role="status">${escS(T({ fr: 'Chargement du journal…', en: 'Loading activity…', ar: 'جارٍ تحميل السجل…' }))}</p>` : ''}
           ${cancelAuditError ? `<p class="rtx-notice" data-zone="notice" role="alert">${escS(T({ fr: 'Journal indisponible. Les remboursements et annulations peuvent être incomplets.', en: 'Activity unavailable. Refunds and cancellations may be incomplete.', ar: 'السجل غير متاح. قد تكون المبالغ المستردة والإلغاءات غير مكتملة.' }))} <button data-activation=write type="button" class="kb sm" data-action="sales-activity-retry">${escS(T({ fr: 'Réessayer', en: 'Retry', ar: 'إعادة المحاولة' }))}</button></p>` : ''}
-          <div class="kx-kpi-strip cols-${figs.length === 4 ? 4 : 3}" data-zone="figures">${figs.map(([label, value, cls, d]) => `<div class="kx-kpi${cls}"><div class="l">${escS(label)}</div><div class="v">${fmt(value)}<span class="u">MAD</span></div>${d ? `<div class="d">${escS(d)}</div>` : ''}</div>`).join('')}</div>
+          <div class="kx-kpi-strip cols-${figs.length === 4 ? 4 : 3}" data-zone="figures">${figs.map(([label, value, cls, d]) => `<div class="kx-kpi${cls}"><div class="l">${escS(label)}</div><div class="v">${fmt(value)}<span class="u">${lang === 'ar' ? 'درهم' : 'MAD'}</span></div>${d ? `<div class="d">${escS(d)}</div>` : ''}</div>`).join('')}</div>
           <section class="kpg-card" data-zone="content">
             <div class="kpg-card-head"><h2>${escS(T({ fr: 'Activité', en: 'Activity', ar: 'النشاط' }))}</h2><span>${cancelCount} ${escS(T({ fr: 'annulations / fermetures', en: 'cancellations / closures', ar: 'إلغاءات / إغلاقات' }))}</span></div>
             <div class="kpg-toolbar">
