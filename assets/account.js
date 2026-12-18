@@ -209,6 +209,7 @@
       html[data-theme="dark"] .acc-search { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.16); color: #fff; }
       /* Les pages Mon profil et Mon Kiwi suivent le gabarit de page : le titre, la carte, le tableau et le bouton viennent de lui. */
       .acc-pg { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
+      .kpg .acc-pg > :is(.kpg-card, .kx-empty) { margin-top:0; }
       .acc-pg td .kpg-badge { display:inline-block; max-width:100%; height:auto; padding-block:3px; white-space:normal; overflow-wrap:anywhere; }
       .acc-pg .kpg-card { margin-top:0; }
       .acc-pg > .acc-grid { gap:16px; grid-template-columns:repeat(2,minmax(0,1fr)); } @media (max-width:820px){ .acc-pg > .acc-grid { grid-template-columns:minmax(0,1fr); } } .acc-pg .acc-grid > .kpg-card { margin-top:0; }
@@ -1201,9 +1202,9 @@
       kpiProducts: pick({ fr: "Articles à la carte", en: "Menu items", ar: "عناصر القائمة" }),
       kpiProductsSub: pick({ fr: "Carte du commerce actif", en: "Active venue's menu", ar: "قائمة المتجر النشط" }),
       kpiTickets: pick({ fr: "Ventes enregistrées", en: "Recorded sales", ar: "المبيعات المسجلة" }),
-      kpiTicketsSub: pick({ fr: "Grand livre · depuis l'ouverture", en: "Ledger · since day one", ar: "دفتر الأستاذ · منذ البداية" }),
+      kpiTicketsSub: pick({ fr: "Depuis l'ouverture", en: "Since day one", ar: "منذ البداية" }),
       kpiVolume: pick({ fr: "Volume encaissé", en: "Processed volume", ar: "الحجم المحصّل" }),
-      kpiVolumeSub: pick({ fr: "Total du grand livre · MAD", en: "Ledger total · MAD", ar: "إجمالي الدفتر · درهم" }),
+      kpiVolumeSub: pick({ fr: "Depuis l'ouverture", en: "Since day one", ar: "منذ البداية" }),
 
       secUsage: pick({
         fr: "Fonctionnalités les plus utilisées",
@@ -1276,7 +1277,7 @@
        tenu par le tableau de bord (le garde-fou de check.js les connaît). */
     const FEATURES = [
       { icon: MI.receipt_long, name: pick({ fr: 'Caisse & Encaissement', en: 'Register & Checkout', ar: 'الصندوق ونقطة البيع' }),
-        n: realSalesCount, unit: pick({ fr: ['vente au grand livre', 'ventes au grand livre'], en: ['sale in the ledger', 'sales in the ledger'], ar: ['عملية بيع في الدفتر', 'مبيعات في الدفتر'] }),
+        n: realSalesCount, unit: pick({ fr: ['vente enregistrée', 'ventes enregistrées'], en: ['sale recorded', 'sales recorded'], ar: ['عملية بيع مسجلة', 'مبيعات مسجلة'] }),
         extra: daysSinceSale == null ? '' : (daysSinceSale === 0 ? pick({ fr: '· dernière vente aujourd\u2019hui', en: '· last sale today', ar: '· آخر بيع اليوم' }) : '· ' + daysSinceSale + ' ' + pick({ fr: 'j depuis la dernière vente', en: 'd since the last sale', ar: 'يوم منذ آخر بيع' })),
         pitch: pick({ fr: 'Encaissez et chaque vente nourrit vos chiffres en direct.', en: 'Ring up sales and your numbers update live.', ar: 'سجّل مبيعاتك وتتحدّث أرقامك مباشرة.' }), cta: null },
       { icon: MI.menu_book, name: pick({ fr: 'Carte & Catalogue', en: 'Menu & Catalog', ar: 'القائمة والكتالوج' }),

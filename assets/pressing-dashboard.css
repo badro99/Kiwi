@@ -176,7 +176,9 @@ html[data-theme="dark"] .pxd-check {
   .pxd-pg .kpg-rows td small { display: inline; font-size: 13px; }
   .pxd-pg .kpg-rows td.pxd-pcell::before { content: none; }
   .pxd-pc { flex-wrap: nowrap; gap: 8px; }
-  .pxd-pg .kpg-rows td.pxd-cx { order: 9; flex: 0 0 100%; justify-content: flex-end; margin-inline-start: 0; }
+  .pxd-pg .kpg-rows tr::before { content: ''; order: 5; flex: 0 0 100%; height: 0; margin-top: -4px; }
+  .pxd-pg .kpg-rows td.pxd-pcell { order: 6; align-items: center; align-self: center; }
+  .pxd-pg .kpg-rows td.pxd-cx { order: 9; flex: 0 0 auto; margin-inline-start: auto; align-self: center; }
 }
 .pxd-b2b-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
 .pxd-b2b-form label { display: grid; gap: 6px; color: var(--n-500); font-size: 13px; font-weight: 500; }

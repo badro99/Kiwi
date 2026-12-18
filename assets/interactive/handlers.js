@@ -346,7 +346,7 @@
                 ${(window.KiwiDesignIOS27 && window.KiwiDesignIOS27.isOn()) ? settingsRow('layers', tr({ fr: 'Réduire la transparence', en: 'Reduce transparency', ar: 'تقليل الشفافية' }), window.KiwiDesignIOS27.getGlass() === 'opaque' ? tr({ fr: 'Activé', en: 'On', ar: 'مفعّل' }) : tr({ fr: 'Désactivé', en: 'Off', ar: 'غير مفعّل' }), { action: 'glass-level' }) : ''}
                 ${(document.documentElement.getAttribute('data-theme') === 'dark')
                   ? settingsRow('dark_mode', tr({ fr: 'Mode sombre', en: 'Dark mode', ar: 'الوضع الداكن' }), tr({ fr: 'Activé · Kiwi Ultra', en: 'On · Kiwi Ultra', ar: 'مفعّل · Kiwi Ultra' }), { badge: '✓' })
-                  : settingsRow('dark_mode', tr({ fr: 'Mode sombre', en: 'Dark mode', ar: 'الوضع الداكن' }), tr({ fr: 'Interface nuit · confort du soir', en: 'Night interface · easy on the eyes', ar: 'واجهة ليلية · مريحة للعين' }), { action: 'settings-dark-ultra', badge: 'ULTRA' })}
+                  : settingsRow('dark_mode', tr({ fr: 'Mode sombre', en: 'Dark mode', ar: 'الوضع الداكن' }), tr({ fr: 'Interface nuit · confort du soir', en: 'Night interface · easy on the eyes', ar: 'واجهة ليلية · مريحة للعين' }), { action: 'settings-dark-ultra', badge: 'Ultra' })}
                 ${settingsRow('notifications', tr({ fr: 'Le point du matin', en: 'Morning briefing', ar: 'ملخص الصباح' }), tr({ fr: 'Le total d\'hier à l\'ouverture · cet appareil', en: 'Yesterday\'s total at opening · this device', ar: 'مجموع الأمس عند الافتتاح · هذا الجهاز' }), { toggle: true, on: morningPush.isOn(), action: 'settings-morning' })}
               </div>
             </section>

@@ -40,7 +40,7 @@ html[data-theme="dark"] .kh-ticket{background:rgba(255,255,255,.04);border-color
 @media(max-width:760px){.kh-ticket{grid-template-columns:1fr auto}.kh-ticket span{grid-column:1/-1;order:3}}
 /* Page du centre d'aide sur le gabarit de page : cartes, recherche et onglets viennent du gabarit. */
 .kh{max-width:none}
-.kh>[data-zone="content"]{display:grid;gap:16px}
+.kh>[data-zone="content"]{display:grid;gap:16px}.kh>[data-zone="content"]>.kpg-card{margin-top:0}
 .kh .kh-results{gap:10px;margin-top:0}
 .kh .kh-article{border-radius:12px;box-shadow:none;padding:14px 16px;display:grid;gap:6px}
 .kh .kh-article:hover{box-shadow:none}

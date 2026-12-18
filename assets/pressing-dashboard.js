@@ -288,7 +288,7 @@
       fig(L('Commandes en traitement', 'Orders in progress', 'طلبات قيد المعالجة'), num(s.treating), L('Au moins une pièce en cours', 'At least one garment in progress', 'قطعة واحدة على الأقل قيد المعالجة')) +
       fig(L('Prêtes au retrait', 'Ready for pick-up', 'جاهزة للاستلام'), num(s.ready), num(s.racks) + ' ' + plural(s.racks, ['cintre occupé', 'cintres occupés'], ['hanger in use', 'hangers in use'], ['شماعة مستعملة', 'شماعات مستعملة', 'شماعتان مستعملتان'])) +
       fig(L('En attente de retrait', 'Awaiting pick-up', 'بانتظار الاستلام'), num(s.late), L('Promesse dépassée, non remise', 'Promise date passed, not handed over', 'تجاوزت الموعد ولم تُسلَّم'), '', s.late > 0) +
-      fig(L('Solde à encaisser', 'Balance to collect', 'الرصيد المطلوب تحصيله'), amt(s.due), L('Encaissé aujourd’hui · ', 'Collected today · ', 'المحصّل اليوم · ') + mad(todayRevenue()), 'MAD') +
+      fig(L('Solde à encaisser', 'Balance to collect', 'الرصيد المطلوب تحصيله'), amt(s.due), L('Encaissé aujourd’hui · ', 'Collected today · ', 'المحصّل اليوم · ') + mad(todayRevenue()).replace(' MAD', '\u00a0MAD'), 'MAD') +
     '</div>';
   }
   /* L'en-tête : le commerce, puis un fait qui n'est pas déjà un chiffre de la page. */
