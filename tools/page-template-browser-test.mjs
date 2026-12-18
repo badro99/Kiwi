@@ -8,11 +8,13 @@
  *          --theme light|dark --shots <dir> --json <file> --all (print every issue) */
 import fs from 'node:fs';
 import path from 'node:path';
-import { harness, root } from './surface-matrix-lib.mjs';
+import { harness, root, SIZES } from './surface-matrix-lib.mjs';
 import { STORES, SHARED, openStore, navsOf, openNav, audit, seedExpenses, dataPages } from './page-template-lib.mjs';
 
 const arg = (k, d = '') => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : (process.argv[i + 1] || '').startsWith('--') || process.argv[i + 1] === undefined ? '1' : process.argv[i + 1]; };
 const hand = process.argv.length > 2;
+/* A misspelt size used to fall back in silence and prove nothing. */
+for (const [k, d, ok] of [['size', 'wide', Object.keys(SIZES)], ['lang', 'fr', ['fr', 'en', 'ar']], ['theme', 'light', ['light', 'dark']]]) if (!ok.includes(arg(k, d))) { console.error(`✗ unknown --${k} "${arg(k, d)}", expected ${ok.join(', ')}`); process.exit(2); }
 const file = path.join(root, 'tools/page-template-baseline.json');
 const base = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : { issues: {}, actions: {} };
 const h = await harness('page-template');

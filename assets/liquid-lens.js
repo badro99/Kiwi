@@ -176,8 +176,24 @@
      scripts run in document order). */
   var KIT = !!(window.KiwiLens && typeof window.KiwiLens.attach === 'function' && typeof window.KiwiLens.scanner === 'function');
 
+  /* A page's row of tabs or filters scrolls on a phone: the selected one is
+   * always brought into view. Never scrollIntoView, which moves the page too. */
+  function keepInView(container, cfg) {
+    var show = function () {
+      if (container.scrollWidth <= container.clientWidth + 1) return;
+      var act = Array.prototype.filter.call(container.querySelectorAll(cfg.item), cfg.active)[0];
+      if (!act) return;
+      var c = container.getBoundingClientRect(), a = act.getBoundingClientRect();
+      if (a.left < c.left) container.scrollLeft -= c.left - a.left + 24;
+      else if (a.right > c.right) container.scrollLeft += a.right - c.right + 24;
+    };
+    requestAnimationFrame(show);
+    new MutationObserver(show).observe(container, { childList: true, attributes: true, subtree: true, attributeFilter: ['class', 'aria-selected', 'aria-pressed'] });
+  }
+
   function attach(container, cfg) {
     if (container.__kwLens) return;
+    if (cfg.skin === 'page') keepInView(container, cfg);
     if (KIT) {
       container.__kwLens = { place: function () {} };
       container.setAttribute('data-kw-lens', cfg.skin);

@@ -200,7 +200,7 @@
   }
 
   /* « 6 373 MAD » : le nombre en grand, la devise en petit à côté. */
-  const unit = (t) => { const m = /^(.*\d)[\s\u00a0\u202f]*(MAD)$/.exec(t); return m ? `${esc(m[1])}<span class="u">${m[2]}</span>` : esc(t); };
+  const unit = (t) => { const m = /^(.*\d)[\s\u00a0\u202f]*(MAD|درهم)$/.exec(t); return m ? `${esc(m[1])}<span class="u">${m[2]}</span>` : esc(t); };
   const strip = (tiles, cols) => `<div class="kx-kpi-strip${cols ? ' cols-' + cols : ''}" data-zone="figures">${tiles}</div>`;
 
   function kpiTile(label, cur, prev, money, opts) {
