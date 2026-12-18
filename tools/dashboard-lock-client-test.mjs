@@ -107,6 +107,21 @@ function page({ href = 'https://kiwi-os.com/dashboard.html', native = false, ses
   ok('aucun rechargement pendant l\'écran de code', p.reloads() === 0);
 }
 
+/* ── A bis · la même carte, relancée trois fois, ne part qu'une fois ; deux ventes restent deux ventes ─ */
+{
+  const p = page();
+  const all = ['{"rev":1}', '{"rev":1}', '{"rev":1}', '{"rev":2}'].map((body) => p.fetch('/api/menu', { method: 'POST', body }))
+    .concat([1, 2].map(() => p.fetch('/api/catalog/batch', { method: 'POST', body: '{"n":1}' })));
+  await settle();
+  const before = p.calls.length;
+  await p.fetch('/api/pin/verify', { method: 'POST', body: JSON.stringify({ pin: '4821' }) });
+  const got = await Promise.all(all);
+  const sent = p.calls.slice(before + 1);
+  ok('la carte identique n\'est publiée qu\'une fois, la suivante aussi', sent.filter((x) => x.path === '/api/menu').length === 2, JSON.stringify(sent));
+  ok('deux autres écritures au même corps partent toutes les deux', sent.filter((x) => x.path === '/api/catalog/batch').length === 2, JSON.stringify(sent));
+  ok('chaque appelant reçoit sa réponse', got.length === 6 && got.every((r) => r.status === 200));
+}
+
 /* ── B · reverrouillé ailleurs pendant que le tableau de bord est ouvert ─ */
 {
   const p = page();

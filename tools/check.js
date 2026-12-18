@@ -721,6 +721,8 @@ for (const test of [
   'team-code-guard-test.mjs',
   /* Un refus du serveur sur les codes (409, 429, 403…) se dit à l'écran, sans code ; une panne réseau reste muette (Mabs, 7 déc. 2026). */
   'team-code-refusal-toast-test.mjs',
+  /* Le tableau de bord verrouillé n'écrit rien ; un refus ne se dit qu'à qui vient de modifier (18 déc. 2026). */
+  'locked-dashboard-silence-test.mjs',
   'team-access-rules-test.mjs',
   /* Vague 14 : la connexion employé ne lit que les magasins qui portent l'adresse. */
   'employee-credential-scope-test.mjs', 'account-slug-takeover-test.mjs', 'employee-login-burst-test.mjs', 'money-void-credit-test.mjs', 'stock-sale-key-test.mjs', 'delivery-double-count-test.mjs', 'dashboard-cutoff-venue-test.mjs', 'queue-served-midnight-test.mjs', 'table-move-visit-test.mjs', 'menu-dish-name-test.mjs', 'till-ingest-delta-test.mjs', 'printer-subnet-test.mjs', 'menu-translate-loop-test.mjs', 'z-after-cutoff-test.mjs',
@@ -2188,7 +2190,7 @@ section('Whole-project regressions');
     /* Face ID sur le verrou natif : confirmation en ligne, refus qui retire
        l'enregistrement, repli hors ligne sur sept jours, révocation par le coffre. */
     'native-face-entry-test.mjs',
-    'team-codes-browser-test.mjs', 'team-planning-sync-browser-test.mjs',
+    'team-codes-browser-test.mjs', 'locked-dashboard-silence-browser-test.mjs', 'team-planning-sync-browser-test.mjs',
     /* Le banc des suites navigateur (tools/browser-trace.mjs) : trace.md à
        l'échec, exit 3 quand c'est la machine, secrets jamais imprimés,
        captures comparées à leur référence. */
