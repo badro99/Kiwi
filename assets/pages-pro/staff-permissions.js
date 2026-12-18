@@ -46,66 +46,78 @@
 .pm-tabs{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:var(--n-100,#F2F0EA)}
 .pm-tabs button{border:0;background:transparent;padding:7px 14px;border-radius:9px;font:inherit;font-size:13px;color:var(--n-600,#4B4944);cursor:pointer}
 .pm-tabs button.on{background:var(--surface,#FFFDFA);color:var(--ink,#0A0F0D)}
-.pm-count{display:inline-block;margin-inline-start:6px;padding:0 7px;border-radius:999px;background:var(--warn-soft,#FFF4DD);color:var(--warn-ink,#8A6210);font-size:11.5px}
+.pm-count{margin-inline-start:4px;color:var(--warn-ink,#8A6210);font-size:13px}
 .pm-search{min-width:0;flex:1 1 220px;max-width:360px;padding:8px 12px;border-radius:10px;border:1px solid var(--n-200,#E8E6E0);background:var(--surface,#FFFDFA);font:inherit;font-size:13px;color:inherit}
 .pm-note{margin:0;padding:10px 14px;border-radius:12px;background:var(--n-100,#F2F0EA);font-size:13px;line-height:1.5;color:var(--n-600,#4B4944)}
 .pm-note.warn{background:var(--warn-soft,#FFF4DD);color:var(--warn-ink,#8A6210)}
-.pm-muted{display:block;font-size:11.5px;color:var(--n-500,#6F6C65);margin-top:2px;line-height:1.4}
-.pm-scroll{overflow-x:auto;border:1px solid var(--n-200,#E8E6E0);border-radius:16px;background:var(--surface,#FFFDFA)}
+.pm-muted{display:block;font-size:12px;color:var(--n-500,#6F6C65);margin-top:2px;line-height:1.4}
+.pm-scroll{overflow-x:auto;border:1px solid var(--n-200,#E8E6E0);border-radius:18px;background:var(--surface,#FFFDFA)}
 .pm-grid{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
 .pm-grid th,.pm-grid td{padding:9px 10px;border-bottom:1px solid var(--n-200,#E8E6E0);text-align:start;vertical-align:middle;white-space:nowrap}
 .pm-grid thead th{font-weight:500;font-size:12px;color:var(--n-500,#6F6C65);background:var(--n-50,#FAFAF8)}
 .pm-grid .pm-who{position:sticky;inset-inline-start:0;background:var(--surface,#FFFDFA);z-index:1;min-width:170px;white-space:normal}
 .pm-grid thead .pm-who{background:var(--n-50,#FAFAF8)}
 .pm-grid tr.on td{background:var(--n-50,#FAFAF8)}
-.pm-name{border:0;background:none;padding:0;font:inherit;font-weight:500;color:var(--ink,#0A0F0D);cursor:pointer;text-align:start}
+.pm-name{border:0;background:none;padding:0;font:inherit;font-size:14px;font-weight:500;color:var(--ink,#0A0F0D);cursor:pointer;text-align:start}
 .pm-colbtn{border:0;background:none;font:inherit;font-size:12px;color:inherit;cursor:pointer;padding:2px 4px;border-radius:6px}
 .pm-colbtn[aria-expanded="true"]{color:var(--atlas,#0B6E4F)}
-.pm-sub{font-size:11px;max-width:120px;white-space:normal;line-height:1.3}
+.pm-sub{font-size:12px;max-width:120px;white-space:normal;line-height:1.3}
 .pm-cell{min-width:46px;border:1px solid var(--n-200,#E8E6E0);background:transparent;border-radius:999px;padding:3px 9px;font:inherit;font-size:12px;cursor:pointer;color:var(--n-500,#6F6C65)}
-.pm-cell.full{background:var(--atlas,#0B6E4F);border-color:var(--atlas,#0B6E4F);color:var(--paper,#F7F5F0)}
+.pm-cell.full{x:0;}
 .pm-cell.part{border-color:var(--atlas,#0B6E4F);color:var(--atlas,#0B6E4F)}
 .pm-tog{flex:none;width:30px;height:18px;border-radius:999px;border:1px solid var(--n-300,#D4D1C8);background:var(--n-100,#F2F0EA);position:relative;cursor:pointer;padding:0}
 .pm-tog::after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:12px;height:12px;border-radius:50%;background:var(--n-400,#A8A49A);transition:inset-inline-start .18s ease,background .18s ease}
-.pm-tog[aria-pressed="true"]{background:var(--atlas,#0B6E4F);border-color:var(--atlas,#0B6E4F)}
-.pm-tog[aria-pressed="true"]::after{inset-inline-start:14px;background:var(--paper,#F7F5F0)}
+.pm-tog[aria-checked="true"]{background:var(--atlas,#0B6E4F);border-color:var(--atlas,#0B6E4F)}
+.pm-tog[aria-checked="true"]::after{inset-inline-start:14px;background:var(--paper,#F7F5F0)}
 .pm-tog:disabled{opacity:.45;cursor:not-allowed}
 .pm-pick{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--n-600,#4B4944)}
 .pm-pick .pm-sel{min-height:36px}
-.pm-sel{min-width:132px;max-width:100%;padding:6px 8px;border-radius:8px;border:1px solid var(--n-200,#E8E6E0);background:var(--surface,#FFFDFA);font:inherit;font-size:12.5px;color:inherit}
+.pm-sel{min-width:132px;max-width:100%;padding:6px 8px;border-radius:8px;border:1px solid var(--n-200,#E8E6E0);background:var(--surface,#FFFDFA);font:inherit;font-size:13px;color:inherit}
 .pm-num{width:72px;min-width:0}
 .pm-dirty td{background:rgba(11,110,79,.05)}
 .pm-acts{display:inline-flex;flex-wrap:wrap;gap:6px}
-.pm-card{border:1px solid var(--n-200,#E8E6E0);border-radius:14px;padding:12px 14px;background:var(--surface,#FFFDFA);min-width:0}
-.pm-card h3{margin:0;font-size:15px;font-weight:600}
+.pm-card{border:1px solid var(--n-200,#E8E6E0);border-radius:18px;padding:12px 14px;background:var(--surface,#FFFDFA);min-width:0}
+.pm-card h3{margin:0;font-size:16px;font-weight:600}
 .pm-card h4{margin:0 0 8px;font-size:13px;font-weight:600}
-.pm-sum{margin:6px 0 10px;font-size:13.5px;line-height:1.55;color:var(--ink,#0A0F0D)}
+.pm-sum{margin:6px 0 10px;font-size:14px;line-height:1.55;color:var(--ink,#0A0F0D)}
 .pm-groups{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
-.pm-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;font-size:12.5px}
+.pm-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;font-size:13px}
 .pm-row>span{min-width:0}
-.pm-chk{display:block;font-size:11px;color:var(--n-500,#6F6C65)}
+.pm-chk{display:block;font-size:12px;color:var(--n-500,#6F6C65)}
 .pm-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
-.pm-line{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0;font-size:12.5px}
+.pm-line{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0;font-size:13px}
 .pm-list{display:grid;gap:10px}
 .pm-plus{color:var(--atlas,#0B6E4F)}
 .pm-minus{color:var(--n-600,#4B4944)}
 .pm-cards{display:none}
-.pm-log{display:grid;border:1px solid var(--n-200,#E8E6E0);border-radius:16px;background:var(--surface,#FFFDFA)}
-.pm-entry{display:grid;grid-template-columns:110px 1fr auto;gap:14px;align-items:start;padding:11px 16px;border-top:1px solid var(--n-200,#E8E6E0);font-size:13px;line-height:1.5}
+.pm-log{display:grid;border:1px solid var(--n-200,#E8E6E0);border-radius:18px;background:var(--surface,#FFFDFA)}
+.pm-entry{display:grid;grid-template-columns:110px 1fr auto;gap:14px;align-items:start;padding:12px 16px;border-top:1px solid var(--n-200,#E8E6E0);font-size:13px;line-height:1.5}
 .pm-entry:first-child{border-top:0}
-.pm-entry time{font-family:var(--mono,'JetBrains Mono',monospace);font-size:11.5px;color:var(--n-500,#6F6C65)}
+.pm-entry time{font-size:12px;color:var(--n-500,#6F6C65)}
 .pm-flag{padding:1px 8px;border-radius:6px;background:var(--warn-soft,#FFF4DD);color:var(--warn-ink,#8A6210)}
-.pm-alert{border-inline-start:3px solid var(--warn-ink,#8A6210)}
+.pm-alert{border-color:color-mix(in srgb,var(--warning,#B7791F) 45%,var(--n-200,#E8E6E0))}
+.pm-card .pm-card{border-radius:12px;padding:12px 14px}
+.pm-page .kiwi-select{min-width:190px}
+.pm-groups,.pm-list{gap:16px}
+.kpg .pm-groups>.pm-card.kpg-card,.kpg .pm-list>.pm-card.kpg-card,.kpg .pm-cards>.pm-card.kpg-card{margin:0}
+.pm-cards{gap:16px}
 .pm-gone{text-decoration:line-through;color:var(--n-500,#6F6C65)}
 @media(max-width:640px){
   .pm-scroll,.pm-desk{display:none}
-  .pm-cards{display:grid;gap:10px}
+  .pm-cards{display:grid;gap:16px}
   .pm-groups{grid-template-columns:1fr}
   .pm-search{max-width:none}
   .pm-sel{width:100%}
   .pm-sel.pm-num{width:72px}
   .pm-entry{grid-template-columns:1fr;gap:4px}
 }
+
+.pm-page>.pm-card,.pm-page>.pm-scroll,.pm-page>.pm-log,.pm-page>.pm-list>.pm-card{padding:20px}
+.pm-page>*+*{margin-top:16px}
+.pm-page{display:block}
+.pm-bar{margin-bottom:0}
+.pm-sel{min-height:36px;font-size:14px}
+.pm-search{min-height:36px;font-size:14px}
 `;
     document.head.appendChild(sheetStyle);
   }
@@ -172,7 +184,7 @@
   const names = (ids) => (ids || []).map(permLabel).join(', ');
   const presetsOf = () => (state.data && state.data.presets) || C().DEFAULT_PRESETS;
   const ro = () => !!(state.data && state.data.readOnly);
-  const btn = (action, argv, text, ghost, extra) => `<button type="button" class="kb${ghost ? ' ghost' : ' primary'}" data-action="${action}"${argv != null ? ` data-arg="${esc(argv)}"` : ''}${extra || ''}>${esc(text)}</button>`;
+  const btn = (action, argv, text, ghost, extra) => `<button type="button" class="kb sm" data-action="${action}"${argv != null ? ` data-arg="${esc(argv)}"` : ''}${extra || ''}>${esc(text)}</button>`;
   const changes = (added, removed) => [
     added && added.length ? `<span class="pm-plus">+ ${esc(names(added))}</span>` : '',
     removed && removed.length ? `<span class="pm-minus">− ${esc(names(removed))}</span>` : '',
@@ -212,9 +224,9 @@
 
   /* Un droit, sa bascule et l'endroit où il est tenu. */
   function permRow(p, on, action, argv, disabled) {
-    return `<div class="pm-row"><span>${esc(p[lang()])}<span class="pm-chk">${esc(C().checkLabel(p.id, lang()))}</span></span><button type="button" class="pm-tog" data-action="${action}" data-arg="${esc(argv)}|${p.id}" aria-pressed="${on}" aria-label="${esc(p[lang()])}" ${disabled ? 'disabled' : ''}></button></div>`;
+    return `<div class="pm-row"><span>${esc(p[lang()])}<span class="pm-chk">${esc(C().checkLabel(p.id, lang()))}</span></span><button type="button" class="pm-tog" data-action="${action}" data-arg="${esc(argv)}|${p.id}" role="switch" aria-checked="${on}" aria-label="${esc(p[lang()])}" ${disabled ? 'disabled' : ''}></button></div>`;
   }
-  const groupsOf = (list, action, argv, disabled) => `<div class="pm-groups">${C().GROUPS.map((g) => `<div class="pm-card"><h4>${esc(g[lang()])}</h4>${g.perms.map((p) => permRow(p, list.includes(p.id), action, argv, disabled)).join('')}</div>`).join('')}</div>`;
+  const groupsOf = (list, action, argv, disabled) => `<div class="pm-groups">${C().GROUPS.map((g) => `<div class="kpg-card pm-card"><h4>${esc(g[lang()])}</h4>${g.perms.map((p) => permRow(p, list.includes(p.id), action, argv, disabled)).join('')}</div>`).join('')}</div>`;
   const presetSelect = (s, dr) => `<select class="pm-sel" data-pm-preset="${esc(s.key)}" aria-label="${esc(L('Rôle de', 'Role of', 'الدور ديال') + ' ' + s.name)}" ${ro() ? 'disabled' : ''}>${C().PRESET_IDS.map((id) => `<option value="${id}" ${dr.preset === id ? 'selected' : ''}>${esc(presetLabel(id))}</option>`).join('')}</select>`;
   const saveActs = (s) => dirty(s) ? `<span class="pm-acts">${btn('pm-save', s.key, L('Enregistrer', 'Save', 'سجّل'))}${btn('pm-revert', s.key, L('Annuler', 'Cancel', 'خلّيها'), true)}</span>` : '';
 
@@ -238,7 +250,7 @@
       const delta = dd.added.length || dd.removed.length
         ? `<span class="pm-muted">${esc(L('Avec le rôle proposé : ', 'With the proposed role: ', 'بالدور المقترح: '))}${changes(dd.added, dd.removed)}</span>`
         : `<span class="pm-muted">${esc(L('Le rôle proposé ne change rien pour cette personne.', 'The proposed role changes nothing for this person.', 'الدور المقترح ما كيبدّل والو لهاد الشخص.'))}</span>`;
-      if (s.ownerAccess) return `<div class="pm-card"><div class="pm-head"><div><strong>${esc(s.name)}</strong><span class="pm-muted">${esc(roleText(s.role))}</span></div>${ownerBadge()}</div><p class="pm-note">${esc(ownerAccessNote())}</p></div>`;
+      if (s.ownerAccess) return `<div class="kpg-card pm-card"><div class="pm-head"><div><strong>${esc(s.name)}</strong><span class="pm-muted">${esc(roleText(s.role))}</span></div>${ownerBadge()}</div><p class="pm-note">${esc(ownerAccessNote())}</p></div>`;
       const plain = dd.added.length || dd.removed.length ? `<p class="pm-sum">${esc([
         L(`Avec le rôle ${presetLabel(s.defaultPreset)}, ${s.name}`, `With the ${presetLabel(s.defaultPreset)} role, ${s.name}`, `بالدور ${presetLabel(s.defaultPreset)}، ${s.name}`),
         dd.added.length ? L(` pourrait en plus ${cans(dd.added)}`, ` could also ${cans(dd.added)}`, ` يقدر حتى ${cans(dd.added)}`) : '',
@@ -246,12 +258,12 @@
         dd.removed.length ? L(` ne pourrait plus ${cans(dd.removed)}`, ` could no longer ${cans(dd.removed)}`, ` ما بقاش يقدر ${cans(dd.removed)}`) : '',
         L('. Garder ses droits d’aujourd’hui ne change rien.', '. Keeping today’s permissions changes nothing.', '. إلا خلّيتي الحقوق ديال اليوم، والو ما كيتبدّل.'),
       ].join(''))}</p>` : '';
-      return `<div class="pm-card"><div class="pm-head"><div><strong>${esc(s.name)}</strong><span class="pm-muted">${esc(roleText(s.role))}</span>${redoTag(s)}</div></div>
+      return `<div class="kpg-card pm-card"><div class="pm-head"><div><strong>${esc(s.name)}</strong><span class="pm-muted">${esc(roleText(s.role))}</span>${redoTag(s)}</div></div>
         <p class="pm-sum">${esc(Cat.summary(today, s.name, lang()))}</p>${partial}${plain}${delta}
         <div class="pm-line"><select class="pm-sel" data-pm-choice="${esc(s.key)}" aria-label="${esc(s.name)}">${opts}</select></div></div>`;
     }).join('');
     const pct = state.pct == null ? d.freeDiscountPct : state.pct;
-    return `<div class="pm-card"><h3>${esc(L('Activer les droits de l’équipe', 'Switch on team permissions', 'شعّل الحقوق ديال الفريق'))}</h3>
+    return `<div class="kpg-card pm-card"><h3>${esc(L('Activer les droits de l’équipe', 'Switch on team permissions', 'شعّل الحقوق ديال الفريق'))}</h3>
       <p class="pm-sum">${esc(L('Aujourd’hui, chaque geste garde sa règle d’avant (le code d’un responsable pour rembourser, annuler, corriger le stock). Choisissez pour chaque personne. Par défaut, chacun garde exactement ses droits d’aujourd’hui. Rien ne change avant « Activer ».',
         'Today, every action keeps its previous rule (a manager code to refund, cancel or adjust stock). Choose for each person. By default, everyone keeps exactly today’s permissions. Nothing changes before “Switch on”.',
         'دابا، كل حركة باقة بالقاعدة القديمة (كود المسؤول باش يرجّع، يلغي ولا يصحّح السلعة). ختار لكل واحد. من الأول، كل واحد كيبقى بنفس الحقوق ديال اليوم. والو ما كيتبدّل قبل ما تضغط «شعّل».'))}</p>
@@ -268,7 +280,7 @@
     if (!lg) return '';
     const people = lg.people.map((p) => `<label class="pm-row"><span><strong>${esc(p.name)}</strong><span class="pm-muted">${changes(p.added, p.removed)}</span></span><input type="checkbox" data-pm-legacy="${esc(p.key)}" ${state.legacyAccept[p.key] ? 'checked' : ''}></label>`).join('');
     const ignored = lg.ignored.length ? `<p class="pm-muted">${esc(L('Non repris (règle trop large ou inconnue) : ', 'Not carried over (rule too broad or unknown): ', 'ما تنقلش (قاعدة واسعة بزاف ولا ما معروفاش): ') + lg.ignored.map((r) => r.text).join(' · '))}</p>` : '';
-    return `<div class="pm-card"><h3>${esc(L('Anciens réglages de cet appareil', 'Old settings on this device', 'إعدادات قدام فهاد الجهاز'))}</h3>
+    return `<div class="kpg-card pm-card"><h3>${esc(L('Anciens réglages de cet appareil', 'Old settings on this device', 'إعدادات قدام فهاد الجهاز'))}</h3>
       <p class="pm-sum">${esc(L('Ce navigateur gardait des droits à part. Cochez ceux à reprendre ; rien ne part sans vous.', 'This browser kept its own permissions. Tick the ones to carry over; nothing is sent without you.', 'هاد البراوزر كان حافظ شي حقوق بوحدو. علّم على اللي بغيتي تنقل؛ والو ما كيمشي بلا بيك.'))}</p>
       ${people ? `<div class="pm-list">${people}</div>` : ''}${ignored}
       <div class="pm-line">${people ? btn('pm-legacy-import', null, L('Reprendre la sélection', 'Carry over the selection', 'نقل اللي علّمتي')) : ''}${btn('pm-legacy-dismiss', null, L('Tout écarter', 'Drop all', 'خلّيهم كاملين'), true)}</div></div>`;
@@ -281,7 +293,7 @@
     const rows = d.staff.filter((s) => !q || fold(s.name + ' ' + (s.role || '') + ' ' + roleText(s.role) + ' ' + presetLabel(s.preset)).includes(q));
     const head = Cat.GROUPS.map((g) => {
       const open = state.expanded === g.id;
-      const b = `<button type="button" class="pm-colbtn" data-action="pm-expand" data-arg="${g.id}" aria-expanded="${open}">${esc(g[lang()])}</button>`;
+      const b = `<button type="button" class="pm-colbtn kb sm" data-action="pm-expand" data-arg="${g.id}" aria-expanded="${open}">${esc(g[lang()])}</button>`;
       return open ? `<th colspan="${g.perms.length}">${b}</th>` : `<th>${b}</th>`;
     }).join('');
     const sub = state.expanded ? `<tr><th class="pm-who"></th><th></th>${Cat.GROUPS.map((g) => g.id === state.expanded
@@ -290,25 +302,25 @@
     const body = rows.map((s) => {
       const dr = draftOf(s);
       const cells = Cat.GROUPS.map((g) => {
-        if (state.expanded === g.id) return g.perms.map((p) => `<td><button type="button" class="pm-tog" data-action="pm-toggle" data-arg="${esc(s.key)}|${p.id}" aria-pressed="${dr.perms.includes(p.id)}" aria-label="${esc(p[lang()])}" ${ro() || s.ownerAccess ? 'disabled' : ''}></button></td>`).join('');
+        if (state.expanded === g.id) return g.perms.map((p) => `<td><button type="button" class="pm-tog" data-action="pm-toggle" data-arg="${esc(s.key)}|${p.id}" role="switch" aria-checked="${dr.perms.includes(p.id)}" aria-label="${esc(p[lang()])}" ${ro() || s.ownerAccess ? 'disabled' : ''}></button></td>`).join('');
         const n = g.perms.filter((p) => dr.perms.includes(p.id)).length;
-        return `<td><button type="button" class="pm-cell ${n === g.perms.length ? 'full' : n ? 'part' : ''}" data-action="pm-expand" data-arg="${g.id}" title="${esc(g[lang()])}">${n}/${g.perms.length}</button></td>`;
+        return `<td><span class="kpg-badge ${n === g.perms.length ? 'good' : n ? 'warn' : 'neutral'}" title="${esc(g[lang()])}">${n}/${g.perms.length}</span></td>`;
       }).join('');
-      return `<tr class="${dirty(s) ? 'pm-dirty' : ''}${state.open === s.key ? ' on' : ''}"><td class="pm-who"><button type="button" class="pm-name" data-action="pm-open" data-arg="${esc(s.key)}" aria-expanded="${state.open === s.key}">${esc(s.name)}</button><span class="pm-muted">${esc(roleText(s.role))}</span>${s.held ? `<span class="pm-chk">${esc(L('À revoir', 'To review', 'خاصو مراجعة'))}</span>` : ''}${redoTag(s)}</td><td>${s.ownerAccess ? ownerBadge() : presetSelect(s, dr)}</td>${cells}<td>${saveActs(s)}</td></tr>`;
+      return `<tr class="${dirty(s) ? 'pm-dirty' : ''}${state.open === s.key ? ' on' : ''}"><td class="pm-who"><button type="button" class="pm-name kpg-link" data-action="pm-open" data-arg="${esc(s.key)}" aria-expanded="${state.open === s.key}">${esc(s.name)}</button><span class="pm-muted">${esc(roleText(s.role))}</span>${s.held ? `<span class="pm-chk">${esc(L('À revoir', 'To review', 'خاصو مراجعة'))}</span>` : ''}${redoTag(s)}</td><td>${s.ownerAccess ? ownerBadge() : presetSelect(s, dr)}</td>${cells}<td>${saveActs(s)}</td></tr>`;
     }).join('');
     const none = esc(L('Personne ne correspond.', 'Nobody matches.', 'حتى واحد ما كيطابق.'));
     const table = `<div class="pm-scroll"><table class="pm-grid"><thead><tr><th class="pm-who">${esc(L('Personne', 'Person', 'الشخص'))}</th><th>${esc(L('Rôle', 'Role', 'الدور'))}</th>${head}<th></th></tr>${sub}</thead>
       <tbody>${body || `<tr><td colspan="${cols}">${none}</td></tr>`}</tbody></table></div>`;
     /* Téléphone : une carte par personne, la phrase en clair d'abord. */
-    const cards = `<div class="pm-cards">${rows.map((s) => {
+    const cards = `<div class="kpg-card pm-cards">${rows.map((s) => {
       const dr = draftOf(s);
-      return `<div class="pm-card"><div class="pm-head"><div><strong>${esc(s.name)}</strong><span class="pm-muted">${esc(roleText(s.role))}</span>${redoTag(s)}</div></div>
+      return `<div class="kpg-card pm-card"><div class="pm-head"><div><strong>${esc(s.name)}</strong><span class="pm-muted">${esc(roleText(s.role))}</span>${redoTag(s)}</div></div>
         <p class="pm-sum">${esc(Cat.summary(dr.perms, s.name, lang()))}</p>${state.open === s.key ? '' : personNote(s)}<div class="pm-line">${s.ownerAccess ? ownerBadge() : presetSelect(s, dr)}</div>
         <div class="pm-line">${btn('pm-open', s.key, state.open === s.key ? L('Fermer le détail', 'Hide details', 'سدّ التفاصيل') : L('Droit par droit', 'Permission by permission', 'حق بحق'), true, ` aria-expanded="${state.open === s.key}"`)}${saveActs(s)}</div>
         ${state.open === s.key ? personDetail(s) : ''}</div>`;
     }).join('') || `<p class="pm-note">${none}</p>`}</div>`;
     const openOne = state.open && person(state.open);
-    const panel = openOne ? `<section class="pm-card pm-desk" data-pm-panel><div class="pm-head"><h3>${esc(openOne.name)}</h3><span class="pm-acts">${saveActs(openOne)}${btn('pm-open', openOne.key, L('Fermer', 'Close', 'سدّ'), true)}</span></div>
+    const panel = openOne ? `<section class="kpg-card pm-card pm-desk" data-pm-panel><div class="pm-head"><h3>${esc(openOne.name)}</h3><span class="pm-acts">${saveActs(openOne)}${btn('pm-open', openOne.key, L('Fermer', 'Close', 'سدّ'), true)}</span></div>
       <p class="pm-sum">${esc(Cat.summary(draftOf(openOne).perms, openOne.name, lang()))}</p>${personDetail(openOne)}</section>` : '';
     return `${legacyView()}${reviewView()}<div class="pm-bar"><input class="pm-search" type="search" data-pm-search value="${esc(state.q)}" placeholder="${esc(L('Chercher une personne ou un rôle', 'Search a person or a role', 'قلّب على شي واحد ولا شي دور'))}" aria-label="${esc(L('Chercher', 'Search', 'قلّب'))}">
       <span class="pm-muted">${esc(L('Touchez un nom pour voir ses droits un par un.', 'Tap a name to see the permissions one by one.', 'ضغط على سمية باش تشوف الحقوق وحدة بوحدة.'))}</span></div>${table}${cards}${panel}`;
@@ -322,13 +334,13 @@
     const owners = Array.isArray(d.ownerCodes) ? d.ownerCodes : [];
     let out = '';
     if (redo.length) {
-      out += `<div class="pm-card pm-alert"><div class="pm-head"><h3>${esc(L('Code à refaire', 'Code to redo', 'الكود خاصو يتعاود'))}<span class="pm-count">${redo.length}</span></h3></div>${redo.map((s) => `<p class="pm-sum">${esc(redoNote(s))}</p>`).join('')}</div>`;
+      out += `<div class="kpg-card pm-card pm-alert"><div class="pm-head"><h3>${esc(L('Code à refaire', 'Code to redo', 'الكود خاصو يتعاود'))}<span class="pm-count">${redo.length}</span></h3></div>${redo.map((s) => `<p class="pm-sum">${esc(redoNote(s))}</p>`).join('')}</div>`;
     }
     if (owners.length > 1) {
       const line = (o) => `<div class="pm-line"><span><strong>${esc(o.name)}</strong> <span class="pm-muted">${esc(roleText(o.role))}</span></span>${o.self
         ? `<span class="pm-muted">${esc(L('Ce code a ouvert cette session.', 'This code opened this session.', 'هاد الكود هو اللي حلّ هاد الجلسة.'))}</span>`
         : btn('pm-owner-remove', o.id, state.confirmOwner === o.id ? L('Confirmer : retirer ce code', 'Confirm: remove this code', 'أكّد: حيّد هاد الكود') : L('Retirer ce code', 'Remove this code', 'حيّد هاد الكود'), state.confirmOwner !== o.id)}</div>`;
-      out += `<div class="pm-card"><div class="pm-head"><h3>${esc(L('Codes propriétaire', 'Owner codes', 'الكودات ديال مول المحل'))}</h3></div><p class="pm-sum">${esc(L('Plusieurs codes ouvrent la caisse comme propriétaire. Retirez celui qui ne sert plus : un ancien nom, un code qui a circulé.', 'Several codes open the till as owner. Remove the one no longer in use: an old name, a code that got around.', 'بزاف ديال الكودات كيحلّو الكاشة بحال مول المحل. حيّد اللي ما بقاش خدام: سمية قديمة ولا كود اللي ولّا معروف.'))}</p>${owners.map(line).join('')}</div>`;
+      out += `<div class="kpg-card pm-card"><div class="pm-head"><h3>${esc(L('Codes propriétaire', 'Owner codes', 'الكودات ديال مول المحل'))}</h3></div><p class="pm-sum">${esc(L('Plusieurs codes ouvrent la caisse comme propriétaire. Retirez celui qui ne sert plus : un ancien nom, un code qui a circulé.', 'Several codes open the till as owner. Remove the one no longer in use: an old name, a code that got around.', 'بزاف ديال الكودات كيحلّو الكاشة بحال مول المحل. حيّد اللي ما بقاش خدام: سمية قديمة ولا كود اللي ولّا معروف.'))}</p>${owners.map(line).join('')}</div>`;
     }
     return out;
   }
@@ -338,7 +350,7 @@
     if (!held.length || ro()) return '';
     const head = `<div class="pm-head"><h3>${esc(L(`${held.length} personne(s) à revoir`, `${held.length} person(s) to review`, `${held.length} ديال الناس خاصهم مراجعة`))}<span class="pm-count">${held.length}</span></h3></div>`;
     if (!state.reviewOpen) {
-      return `<div class="pm-card pm-alert">${head}<p class="pm-sum">${esc(L('Ajoutées, retitrées ou recodées par quelqu’un d’autre que vous : elles n’ont aucun droit en attendant.', 'Added, retitled or recoded by someone other than you: they have no permissions meanwhile.', 'زادهم، بدّل ليهم السمية ولا الكود شي واحد آخر من غيرك: ما عندهم حتى حق دابا.'))}</p>
+      return `<div class="kpg-card pm-card pm-alert">${head}<p class="pm-sum">${esc(L('Ajoutées, retitrées ou recodées par quelqu’un d’autre que vous : elles n’ont aucun droit en attendant.', 'Added, retitled or recoded by someone other than you: they have no permissions meanwhile.', 'زادهم، بدّل ليهم السمية ولا الكود شي واحد آخر من غيرك: ما عندهم حتى حق دابا.'))}</p>
         <div class="pm-line">${btn('pm-review-open', null, L('Revoir', 'Review', 'راجع'))}</div></div>`;
     }
     const rows = held.map((s) => {
@@ -348,7 +360,7 @@
       const line = `${esc(L('Rôle', 'Role', 'الدور') + ' ' + presetLabel(s.preset))}${d.added.length || d.removed.length ? ' · ' + changes(d.added, d.removed) : ' · ' + esc(L('sans écart', 'no difference', 'بلا فرق'))}`;
       return `<div class="pm-row"><span><strong>${esc(s.name)}</strong><span class="pm-muted">${esc(roleText(s.role) + ' · ' + heldWhy(s))}</span><span class="pm-muted">${line}</span><span class="pm-muted">${esc(C().summary(got, s.name, lang()))}</span></span></div>`;
     }).join('');
-    return `<div class="pm-card pm-alert">${head}<p class="pm-sum">${esc(L('Chacune retrouve les droits ci-dessous. Pour en changer, fermez et réglez la personne.', 'Each person gets the permissions below. To change them, close and set the person.', 'كل واحد كيرجع ليه الحقوق اللي لتحت. باش تبدّلها، سدّ وعدّل الشخص.'))}</p>
+    return `<div class="kpg-card pm-card pm-alert">${head}<p class="pm-sum">${esc(L('Chacune retrouve les droits ci-dessous. Pour en changer, fermez et réglez la personne.', 'Each person gets the permissions below. To change them, close and set the person.', 'كل واحد كيرجع ليه الحقوق اللي لتحت. باش تبدّلها، سدّ وعدّل الشخص.'))}</p>
       <div class="pm-list">${rows}</div><div class="pm-line">${btn('pm-review', null, L('Confirmer la revue', 'Confirm the review', 'أكّد المراجعة'))}${btn('pm-review-open', 'close', L('Fermer', 'Close', 'سدّ'), true)}</div></div>`;
   }
   function personDetail(s) {
@@ -362,7 +374,7 @@
   /* ── Rôles ───────────────────────────────────────────────────────────── */
   function rolesTab() {
     const d = state.data, Cat = C(), presets = presetsOf();
-    const limit = `<div class="pm-card"><h3>${esc(L('Remise libre', 'Free discount', 'التخفيض الحر'))}</h3>
+    const limit = `<div class="kpg-card pm-card"><h3>${esc(L('Remise libre', 'Free discount', 'التخفيض الحر'))}</h3>
       <p class="pm-sum">${esc(L('Jusqu’à ce pourcentage, toute l’équipe peut faire une remise. Au-delà, il faut le droit « Remise au-delà du seuil libre » ou le code d’un responsable ; sinon la remise est notée au journal.', 'Up to this percentage, anyone can give a discount. Above it, the person needs the “Discount above the free limit” permission or a manager code; otherwise the discount is logged.', 'حتى لهاد النسبة، أي واحد فالفريق يقدر يدير تخفيض. فوقها، خاصو الحق ديال «تخفيض فوق الحد» ولا الكود ديال المسؤول؛ ولا كتبان فالجورنال.'))}</p>
       <div class="pm-line"><input class="pm-sel pm-num" type="number" min="0" max="100" step="1" data-pm-limit value="${esc(d.freeDiscountPct)}" ${ro() ? 'disabled' : ''} aria-label="%"> %
       ${btn('pm-limit-save', null, L('Enregistrer', 'Save', 'سجّل'), true, ro() ? ' disabled' : '')}</div></div>`;
@@ -370,9 +382,9 @@
       const list = state.presetDrafts[id] || presets[id] || [];
       const custom = (d.customPresets || []).includes(id);
       const acts = `<span class="pm-acts">${state.presetDrafts[id] ? btn('pm-preset-save', id, L('Enregistrer', 'Save', 'سجّل')) : ''}${custom ? btn('pm-preset-reset', id, L('Revenir au rôle d’origine', 'Back to the original role', 'رجّع الدور الأصلي'), true) : ''}</span>`;
-      return `<section class="pm-card"><div class="pm-head"><h3>${esc(presetLabel(id))}</h3>${acts}</div><p class="pm-sum">${esc(Cat.summary(list, presetLabel(id), lang()))}</p>${groupsOf(list, 'pm-ptoggle', id, ro())}</section>`;
+      return `<section class="kpg-card pm-card"><div class="pm-head"><h3>${esc(presetLabel(id))}</h3>${acts}</div><p class="pm-sum">${esc(Cat.summary(list, presetLabel(id), lang()))}</p>${groupsOf(list, 'pm-ptoggle', id, ro())}</section>`;
     }).join('');
-    const off = ro() ? '' : `<div class="pm-card"><h3>${esc(L('Désactiver les droits', 'Switch permissions off', 'طفّي الحقوق'))}</h3>
+    const off = ro() ? '' : `<div class="kpg-card pm-card"><h3>${esc(L('Désactiver les droits', 'Switch permissions off', 'طفّي الحقوق'))}</h3>
       <p class="pm-sum">${esc(L('Chaque geste reprend sa règle d’avant. Les réglages restent enregistrés pour une prochaine activation.', 'Every action goes back to its previous rule. Settings stay saved for a later switch-on.', 'كل حركة كترجع للقاعدة القديمة. الإعدادات كيبقاو محفوظين للمرة الجاية.'))}</p>
       <div class="pm-line">${btn('pm-deactivate', null, state.confirmOff ? L('Confirmer : désactiver', 'Confirm: switch off', 'أكّد: طفّي') : L('Désactiver', 'Switch off', 'طفّي'), !state.confirmOff)}</div></div>`;
     return `<div class="pm-list">${limit}<p class="pm-note">${esc(L('Un rôle modifié s’applique à toutes les personnes qui l’ont, sauf leurs propres ajouts et retraits.', 'A changed role applies to everyone who has it, except their own additions and removals.', 'الدور اللي تبدّل كيمشي على كاع اللي عندهم، من غير الزيادات والنقصان ديال كل واحد.'))}</p>${cards}${off}</div>`;
@@ -392,8 +404,8 @@
     const list = state.filter === 'unauthorized' ? mine.filter((a) => a.change && a.change.kind === 'unauthorized') : mine;
     const named = state.person ? people.get(state.person) : '';
     const pick = people.size > 1 ? `<label class="pm-pick"><span>${esc(L('Personne', 'Person', 'الشخص'))}</span><select class="pm-sel" data-pm-person><option value="">${esc(L('Toute l’équipe', 'The whole team', 'الفريق كامل'))}</option>${[...people].sort((x, y) => x[1].localeCompare(y[1], lang())).map(([k, n]) => `<option value="${esc(k)}" ${state.person === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : '';
-    const filt = (k, text) => `<button type="button" data-lens-item class="${state.filter === k ? 'on' : ''}" data-action="pm-filter" data-arg="${k}" aria-pressed="${state.filter === k}">${text}</button>`;
-    const bar = `<div class="pm-bar"><div class="pm-tabs" data-lens-demo>${filt('all', esc(L('Tout', 'All', 'كلشي')))}${filt('unauthorized', esc(L('Fait sans le droit', 'Done without the right', 'تدار بلا الحق')) + (d.unauthorizedWeek ? `<span class="pm-count">${esc(d.unauthorizedWeek)} ${esc(L('cette semaine', 'this week', 'هاد السيمانة'))}</span>` : ''))}</div>${pick}</div>`;
+    const filt = (k, text) => `<button type="button" data-kpg-item class="${state.filter === k ? 'on' : ''}" data-action="pm-filter" data-arg="${k}" aria-pressed="${state.filter === k}">${text}</button>`;
+    const bar = `<div class="pm-bar"><div data-kpg-lens>${filt('all', esc(L('Tout', 'All', 'كلشي')))}${filt('unauthorized', esc(L('Fait sans le droit', 'Done without the right', 'تدار بلا الحق')) + (d.unauthorizedWeek ? `<span class="pm-count">${esc(d.unauthorizedWeek)} ${esc(L('cette semaine', 'this week', 'هاد السيمانة'))}</span>` : ''))}</div>${pick}</div>`;
     if (!list.length) return bar + `<p class="pm-note">${esc(state.filter === 'unauthorized'
       ? (named ? L(`Rien n’a été fait sans le droit par ${named}.`, `Nothing was done without the right by ${named}.`, `والو ما دار ${named} بلا الحق.`) : L('Rien n’a été fait sans le droit.', 'Nothing was done without the right.', 'والو ما تدار بلا الحق.'))
       : (named ? L(`Aucun changement pour ${named}.`, `No change for ${named}.`, `حتى تبديل لـ${named}.`) : L('Aucun changement pour l’instant.', 'No change yet.', 'حتى تبديل مازال.')))}</p>`;
@@ -435,27 +447,34 @@
 
   function render() {
     css();
-    let main;
-    if (!state.loaded) main = `<p class="pm-note">${esc(L('Chargement des droits…', 'Loading permissions…', 'كنجيبو الحقوق…'))}</p>`;
+    let main, pre = '';
+    const empty = (t, m, retry) => `<div class="kx-empty"><h3>${esc(t)}</h3>${m ? `<p>${esc(m)}</p>` : ''}${retry ? `<button type="button" class="kb atlas" data-action="pm-refresh">${esc(L('Réessayer', 'Retry', 'عاود'))}</button>` : ''}</div>`;
+    const notice = (m, warn) => `<div class="kpg-notice${warn ? ' warn' : ''}" data-zone="notice"><i data-icon="${warn ? 'warning' : 'lock'}" aria-hidden="true"></i><div><p>${esc(m)}</p></div></div>`;
+    if (!state.loaded) main = empty(L('Chargement des droits', 'Loading permissions', 'كنجيبو الحقوق'));
     else if (state.error || !state.data || !C()) {
-      main = `<p class="pm-note">${esc(state.error === 'forbidden-merchant' ? L('Cet écran est réservé au propriétaire de la boutique.', 'This screen is for the store owner.', 'هاد الصفحة غير لمول المحل.')
-        : L('Les droits n’ont pas pu être chargés. Vérifiez la connexion puis réessayez.', 'Permissions could not be loaded. Check the connection and try again.', 'ما قدرناش نجيبو الحقوق. شوف الكونيكسيون وعاود.'))}</p>${btn('pm-refresh', null, L('Réessayer', 'Retry', 'عاود'), true)}`;
+      main = state.error === 'forbidden-merchant'
+        ? empty(L('Écran réservé au propriétaire', 'Owner only', 'غير لمول المحل'), L('Cet écran est réservé au propriétaire de la boutique.', 'This screen is for the store owner.', 'هاد الصفحة غير لمول المحل.'))
+        : empty(L('Droits indisponibles', 'Permissions unavailable', 'الحقوق ماشي متاحين'), L('Les droits n’ont pas pu être chargés. Vérifiez la connexion puis réessayez.', 'Permissions could not be loaded. Check the connection and try again.', 'ما قدرناش نجيبو الحقوق. شوف الكونيكسيون وعاود.'), true);
     } else if (state.data.missingTables) {
-      main = `<p class="pm-note warn">${esc(L('Les droits ne sont pas encore installés sur le serveur. En attendant, rien ne change : chaque geste garde sa règle d’avant.', 'Permissions are not installed on the server yet. Meanwhile nothing changes: every action keeps its previous rule.', 'الحقوق مازال ما تزادو فالسيرفور. حتى لداك الساعة والو ما كيتبدّل: كل حركة باقة بالقاعدة القديمة.'))}</p>`;
+      pre = notice(L('Les droits ne sont pas encore installés sur le serveur. En attendant, rien ne change : chaque geste garde sa règle d’avant.', 'Permissions are not installed on the server yet. Meanwhile nothing changes: every action keeps its previous rule.', 'الحقوق مازال ما تزادو فالسيرفور. حتى لداك الساعة والو ما كيتبدّل: كل حركة باقة بالقاعدة القديمة.'), true);
+      main = '';
     } else if (!state.data.configured) {
       main = codesView() + activationView();
     } else {
       const d = state.data;
-      const tab = (k, label) => `<button type="button" data-lens-item class="${state.tab === k ? 'on' : ''}" data-action="pm-tab" data-arg="${k}" aria-pressed="${state.tab === k}">${label}</button>`;
-      const flagged = !ro() && d.unauthorizedWeek ? `<span class="pm-count">${esc(d.unauthorizedWeek)}</span>` : '';
-      const note = ro() ? `<p class="pm-note">${esc(L('Lecture seule : seul le propriétaire change les droits.', 'Read only: only the owner changes permissions.', 'غير للقراءة: غير مول المحل اللي يبدّل الحقوق.'))}</p>` : '';
-      const toReview = !ro() && d.heldCount ? `<span class="pm-count">${esc(d.heldCount)}</span>` : '';
-      main = `<div class="pm-bar"><div class="pm-tabs" data-lens-demo>${tab('team', esc(L('Équipe', 'Team', 'الفريق')) + toReview)}${tab('roles', esc(L('Rôles par défaut', 'Default roles', 'الأدوار')))}${tab('journal', esc(L('Journal', 'Log', 'الجورنال')) + flagged)}</div></div>${note}${codesView()}${state.tab === 'roles' ? rolesTab() : state.tab === 'journal' ? journalTab() : teamTab()}`;
+      const tab = (k, label) => `<button type="button" data-kpg-item class="${state.tab === k ? 'on' : ''}" data-action="pm-tab" data-arg="${k}" aria-pressed="${state.tab === k}">${label}</button>`;
+      const flagged = !ro() && d.unauthorizedWeek ? ` <span class="pm-count">${esc(d.unauthorizedWeek)}</span>` : '';
+      const toReview = !ro() && d.heldCount ? ` <span class="pm-count">${esc(d.heldCount)}</span>` : '';
+      pre = `<div class="kpg-tabs" data-zone="tabs" data-kpg-lens>${tab('team', esc(L('Équipe', 'Team', 'الفريق')) + toReview)}${tab('roles', esc(L('Rôles par défaut', 'Default roles', 'الأدوار')))}${tab('journal', esc(L('Journal', 'Log', 'الجورنال')) + flagged)}</div>`
+        + (ro() ? notice(L('Lecture seule : seul le propriétaire change les droits.', 'Read only: only the owner changes permissions.', 'غير للقراءة: غير مول المحل اللي يبدّل الحقوق.')) : '');
+      main = codesView() + (state.tab === 'roles' ? rolesTab() : state.tab === 'journal' ? journalTab() : teamTab());
     }
+    const n = (state.data && state.data.staff || []).length;
+    const facts = n ? L(`${n} personne${n > 1 ? 's' : ''}`, `${n} ${n > 1 ? 'people' : 'person'}`, `${n} ديال الناس`) : '';
     window.Kiwi.appPage('permissions', {
       title: L('Droits de l’équipe', 'Team permissions', 'الحقوق ديال الفريق'),
-      subtitle: L('Qui peut rembourser, annuler, toucher au stock et à l’argent. Chaque droit dit où il est tenu.', 'Who can refund, cancel, touch stock and money. Each permission says where it is enforced.', 'شكون يقدر يرجّع، يلغي، يقيس السلعة والفلوس. كل حق كيقول فين كيتراقب.'),
-      body: `<div class="pm-page" data-pm-page>${main}</div>`,
+      subtitle: window.Kiwi.shopLine ? window.Kiwi.shopLine(facts) : facts,
+      body: `${pre}<div class="pm-page" data-zone="content" data-pm-page>${main}</div>`,
     });
     wire();
   }
