@@ -218,7 +218,7 @@
 .wl-row .wl-n small.wl-warn{color:#8A5A00;white-space:normal}
 .wl-row .wl-p{font-weight:600;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .wl-sub{font-size:12px;font-weight:600;color:var(--ink-3,#667);text-transform:uppercase;letter-spacing:.04em;margin:4px 0 0}
-.wl-pick{border-top:1px solid var(--line,rgba(10,15,13,.12));padding-top:12px;display:grid;gap:10px;font-size:13.5px}
+.wl-pick{border-top:1px solid var(--line,rgba(10,15,13,.12));padding-top:12px;display:grid;gap:10px;font-size:13px}
 .wl-pick .wl-f{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 .wl-pick select,.wl-pick input[type=number]{min-height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--line,rgba(10,15,13,.16));font:inherit;background:#FDFCF9}
 .wl-pick input[type=number]{width:80px}

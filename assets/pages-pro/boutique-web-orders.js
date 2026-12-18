@@ -49,7 +49,7 @@
 .ws-hero{display:grid;gap:14px}
 @media(min-width:1100px){.ws-hero{grid-template-columns:minmax(0,1fr) 300px}}
 .ws-card{border:1px solid var(--line,rgba(10,15,13,.12));border-radius:18px;background:var(--paper,#F7F5F0);padding:18px;min-width:0}
-.ws-card h3{margin:0 0 4px;font-size:15px;font-weight:600}
+.ws-card h3{margin:0 0 4px;font-size:16px;font-weight:600}
 .ws-sub{margin:0;color:var(--ink-3,#667);font-size:13px;line-height:1.5}
 .ws-stage{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:end;padding:14px;border-radius:14px;background:linear-gradient(160deg,rgba(11,110,79,.08),rgba(10,15,13,.04));overflow:hidden}
 .ws-browser{border-radius:10px;overflow:hidden;background:#FDFCF9;box-shadow:0 1px 0 rgba(10,15,13,.06),0 18px 40px -18px rgba(5,59,44,.35);min-width:0}
@@ -96,7 +96,7 @@
 @media(min-width:640px){.ws-row.two{grid-template-columns:1fr 1fr}}
 .ws-f{display:grid;gap:6px;font-size:13px}
 .ws-f>span{font-weight:600}
-.ws-f small{color:var(--ink-3,#667);font-weight:400}
+.ws-f small{color:var(--ink-3,#667);font-weight:400;font-size:12px}
 .ws-f input,.ws-f textarea{min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--line,rgba(10,15,13,.18));background:#FDFCF9;font:inherit;font-size:14px;color:inherit;width:100%}
 .ws-f textarea{min-height:64px;resize:vertical}
 .ws-f input:focus,.ws-f textarea:focus{outline:2px solid var(--atlas,#0B6E4F);outline-offset:1px;border-color:transparent}
@@ -131,7 +131,7 @@
 .ws-pv-tot div{display:flex;justify-content:space-between}
 .ws-save{position:sticky;bottom:12px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 10px 10px 16px;border-radius:14px;background:var(--riad,#053B2C);color:#F7F5F0;box-shadow:0 14px 34px -14px rgba(5,59,44,.6);transform:translateY(8px);opacity:0;pointer-events:none;transition:opacity .25s,transform .31s cubic-bezier(.34,1.45,.5,1)}
 .ws-save.on{opacity:1;transform:none;pointer-events:auto}
-.ws-save p{margin:0;font-size:13.5px}
+.ws-save p{margin:0;font-size:13px}
 .wo-page .ws-save button.kb.ghost{color:#F7F5F0;background:transparent;border:1px solid rgba(247,245,240,.4)}.wo-page .ws-save button.kb.ghost:hover{background:rgba(247,245,240,.1)}
 .ws-err{color:#a3271b;font-size:12.5px}
 `;
@@ -277,9 +277,9 @@
       </div>
       <aside class="ws-side ws-prev" aria-label="${esc(L('Aperçu', 'Preview', 'معاينة'))}">
         <div class="ws-card"><h3>${esc(L('Aperçu', 'Preview', 'معاينة'))}</h3><p class="ws-sub">${esc(L('Ce que verra le client.', 'What the customer will see.', 'ما سيراه العميل.'))}</p></div>
-        <div class="ws-pv" data-ws-preview></div>
+        <div class="ws-pv" data-kpg-exempt data-ws-preview></div>
       </aside>
-      <div class="ws-save" data-ws-save><p data-ws-save-msg>${esc(L('Modifications non enregistrées', 'Unsaved changes', 'تغييرات غير محفوظة'))}</p><div style="display:flex;gap:8px"><button type="button" class="kb ghost" data-action="wo-settings-reset">${esc(L('Annuler', 'Discard', 'إلغاء'))}</button><button type="button" class="kb atlas" data-action="wo-settings-save" data-activation="write">${esc(L('Enregistrer', 'Save', 'حفظ'))}</button></div></div>
+      <div class="ws-save" data-zone="foot" data-ws-save><p data-ws-save-msg>${esc(L('Modifications non enregistrées', 'Unsaved changes', 'تغييرات غير محفوظة'))}</p><div style="display:flex;gap:8px"><button type="button" class="kb ghost" data-action="wo-settings-reset">${esc(L('Annuler', 'Discard', 'إلغاء'))}</button><button type="button" class="kb atlas" data-action="wo-settings-save" data-activation="write">${esc(L('Enregistrer', 'Save', 'حفظ'))}</button></div></div>
     </form>`;
   }
 
@@ -386,7 +386,7 @@
 .wo-seg button{border:0;background:transparent;font:inherit;font-weight:600;font-size:13px;padding:8px 14px;border-radius:999px;color:var(--ink-2,#3a4440);cursor:pointer;min-height:36px}
 .wo-seg button.on{background:var(--paper,#F7F5F0);color:var(--ink,#0A0F0D);box-shadow:0 1px 2px rgba(10,15,13,.12)}
 .wo-list{display:grid;gap:12px}
-.wo-card{border:1px solid var(--line,rgba(10,15,13,.12));border-radius:16px;padding:16px 18px;background:var(--paper,#F7F5F0);display:grid;gap:10px}
+.wo-card{border:1px solid var(--line,rgba(10,15,13,.12));border-radius:18px;padding:16px 18px;background:var(--paper,#F7F5F0);display:grid;gap:10px}
 .wo-head{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;justify-content:space-between}
 .wo-num{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
 .wo-meta{color:var(--ink-3,#667);font-size:12px}
@@ -404,18 +404,18 @@
 .wo-prod img,.wo-prod .wo-thumb{width:44px;height:56px;border-radius:8px;object-fit:cover;background:var(--surface-2,rgba(10,15,13,.06));flex:0 0 auto}
 .wo-prod .wo-pn{flex:1;min-width:0;font-size:14px}
 .wo-prod .wo-pn small{display:block;color:var(--ink-3,#667);font-size:12px}
-@media (max-width:640px){.wo-page .ws-kpis{display:grid;grid-template-columns:1fr 1fr}.wo-page .ws-kpis .kx-kpi{border:0;padding:14px}.wo-page .ws-kpis .kx-kpi .v{font-size:24px}}
+@media (max-width:640px){.wo-page .ws-kpis{display:grid;grid-template-columns:1fr 1fr}.wo-page .ws-kpis .kx-kpi{border:0;padding:14px}.wo-page .ws-kpis .kx-kpi .v{font-size:28px}.kpg-tabs[data-zone=tabs]{flex-wrap:wrap;height:auto}.kpg-tabs[data-zone=tabs]>button{flex:1 1 auto}}
 .wo-prod .wo-pn small.wo-clash{color:#8A5A00;margin-top:2px;line-height:1.35}
 .wo-prod .wo-txt{flex:0 0 auto;min-height:36px;padding:0 12px;font-size:13px}
 .ws-piece{display:grid;gap:12px}
-.ws-piece label{display:grid;gap:2px;font-size:13.5px;font-weight:600}
+.ws-piece label{display:grid;gap:2px;font-size:13px;font-weight:600}
 .ws-piece label small{font-weight:400;font-size:12px;color:var(--ink-3,#667)}
 .ws-piece textarea,.ws-piece input{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--line,rgba(10,15,13,.18));background:#FDFCF9;font:inherit;font-size:14px;color:inherit}
 .ws-piece textarea{min-height:132px;resize:vertical;line-height:1.5}
 .ws-piece .ws-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .ws-piece .ws-2>div{display:grid;gap:6px}
 .ws-look{display:grid;gap:10px;padding-top:14px;border-top:1px solid var(--line,rgba(10,15,13,.12))}
-.ws-look-lb{display:grid;gap:2px;font-size:13.5px;font-weight:600}
+.ws-look-lb{display:grid;gap:2px;font-size:13px;font-weight:600}
 .ws-look-lb small{font-weight:400;font-size:12px;color:var(--ink-3,#667)}
 .ws-look-row{display:flex;gap:14px;align-items:flex-start}
 .ws-look-img{flex:0 0 96px;width:96px;aspect-ratio:3/4;margin:0;border-radius:8px;overflow:hidden;background:rgba(10,15,13,.06);display:grid;place-items:center;color:var(--ink-3,#667)}
@@ -672,8 +672,8 @@
   function render() {
     css();
     const c = counts();
-    const seg = (key, label, n) => `<button type="button" data-lens-item class="${state.filter === key ? 'on' : ''}" data-action="wo-filter" data-arg="${key}" aria-pressed="${state.filter === key}">${esc(label)}${n != null ? ' (' + esc(n) + ')' : ''}</button>`;
-    const tab = (key, label) => `<button type="button" data-lens-item class="${state.tab === key ? 'on' : ''}" data-action="wo-tab" data-arg="${key}" aria-pressed="${state.tab === key}">${esc(label)}</button>`;
+    const seg = (key, label, n) => `<button type="button" data-kpg-item class="${state.filter === key ? 'on' : ''}" data-action="wo-filter" data-arg="${key}" aria-pressed="${state.filter === key}">${esc(label)}${n != null ? ' (' + esc(n) + ')' : ''}</button>`;
+    const tab = (key, label) => `<button type="button" data-kpg-item class="${state.tab === key ? 'on' : ''}" data-action="wo-tab" data-arg="${key}" aria-pressed="${state.tab === key}">${esc(label)}</button>`;
     const off = state.loaded && !state.enabled
       ? `<p class="wo-note">${esc(L('La boutique en ligne n’est pas activée pour ce magasin. Elle n’accepte aucune commande tant que Kiwi ne l’a pas activée.', 'The online shop is not switched on for this store. It accepts no orders until Kiwi switches it on.', 'المتجر الإلكتروني غير مفعّل لهذا المحل. لا يقبل أي طلب حتى تقوم Kiwi بتفعيله.'))}</p>` : '';
     const W = WS();
@@ -687,7 +687,7 @@
     } else if (state.tab === 'settings') {
       main = W && state.draft ? W.settings({ draft: state.draft, shopName: shopName() }) : `<p class="wo-note">${esc(L('Chargement des réglages…', 'Loading settings…', 'جارٍ تحميل الإعدادات…'))}</p>`;
     } else if (state.tab === 'orders') {
-      main = `<div class="wo-bar"><div class="wo-seg" data-lens-demo>${seg('pending', L('À confirmer', 'To confirm', 'بانتظار التأكيد'), c.pending)}${seg('confirmed', L('Confirmées', 'Confirmed', 'مؤكَّدة'), c.confirmed)}${seg('declined', L('Refusées', 'Declined', 'مرفوضة'), c.declined)}</div><button class="kb ghost" data-action="wo-refresh">${esc(L('Actualiser', 'Refresh', 'تحديث'))}</button></div>${ordersBody()}`;
+      main = `<div class="wo-bar"><div class="wo-seg" data-kpg-lens>${seg('pending', L('À confirmer', 'To confirm', 'بانتظار التأكيد'), c.pending)}${seg('confirmed', L('Confirmées', 'Confirmed', 'مؤكَّدة'), c.confirmed)}${seg('declined', L('Refusées', 'Declined', 'مرفوضة'), c.declined)}</div><button class="kb ghost" data-action="wo-refresh">${esc(L('Actualiser', 'Refresh', 'تحديث'))}</button></div>${ordersBody()}`;
     } else if (state.tab === 'link') {
       /* Relier : les pièces d'un site sur mesure, une à une, à leur article de
          caisse (assets/pages-pro/boutique-web-link.js). */
@@ -700,9 +700,9 @@
     window.Kiwi.appPage('weborders', {
       title: L('Boutique en ligne', 'Online shop', 'المتجر الإلكتروني'),
       subtitle: L('Commandes à livrer, paiement à la livraison', 'Orders to deliver, cash on delivery', 'طلبات للتوصيل، الدفع عند الاستلام'),
-      body: `<div class="wo-page" data-wo-page>
+      body: `<div class="kpg-tabs" data-zone="tabs" data-kpg-lens role="group" aria-label="${esc(L('Sections de la boutique en ligne', 'Online shop sections', 'أقسام المتجر الإلكتروني'))}">${tab('overview', L('Aperçu', 'Overview', 'نظرة عامة'))}${tab('orders', L('Commandes', 'Orders', 'الطلبات') + (c.pending ? ' (' + c.pending + ')' : ''))}${tab('products', L('Articles', 'Pieces', 'القطع'))}${tab('link', L('Relier', 'Link', 'ربط'))}${tab('settings', L('Réglages', 'Settings', 'الإعدادات'))}</div>
+      <div class="wo-page" data-zone="content" data-wo-page>
         ${off}
-        <div class="wo-bar"><div class="wo-seg" data-lens-demo role="group" aria-label="${esc(L('Sections de la boutique en ligne', 'Online shop sections', 'أقسام المتجر الإلكتروني'))}">${tab('overview', L('Aperçu', 'Overview', 'نظرة عامة'))}${tab('orders', L('Commandes', 'Orders', 'الطلبات') + (c.pending ? ' (' + c.pending + ')' : ''))}${tab('products', L('Articles', 'Pieces', 'القطع'))}${tab('link', L('Relier', 'Link', 'ربط'))}${tab('settings', L('Réglages', 'Settings', 'الإعدادات'))}</div></div>
         ${main}
       </div>`,
     });
