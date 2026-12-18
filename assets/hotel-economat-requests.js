@@ -245,8 +245,8 @@
 
   function sectionHtml() {
     var t = T(), canCreate = departments().length > 0;
-    return '<section class="hx-eco-card hx-req" data-eco-requests aria-labelledby="hx-req-title">' +
-      '<div class="hx-eco-card-head"><div><b id="hx-req-title">' + esc(t.title) + '</b><span>' + esc(t.sub) + '</span></div>' +
+    return '<section class="kpg-card hx-eco-card hx-req" data-eco-requests aria-labelledby="hx-req-title">' +
+      '<div class="kpg-card-head"><h2 id="hx-req-title">' + esc(t.title) + '</h2>' +
       '<div class="hx-req-actions"><button class="kb" type="button" data-action="eco-req-refresh"' + (S.loading ? ' disabled aria-busy="true"' : '') + '>' + esc(t.refresh) + '</button>' +
       '<button data-activation=write class="kb sm" type="button" data-action="eco-req-new"' + (canCreate ? '' : ' disabled') + '>' + esc(t.create) + '</button></div></div>' +
       '<div data-eco-req-list>' + outboxHtml() + staleNote(S.stale) + listHtml() + '</div></section>';

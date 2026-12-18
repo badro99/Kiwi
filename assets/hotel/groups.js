@@ -314,7 +314,7 @@ async function cuGroupReservationModal(options = {}) {
             <div class="hx-group-travelers-sec" style="margin-top:10px;">
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <span style="font-size:12px;font-weight:600;color:var(--ink);" data-hx-travelers-count>${tx('{n} voyageur(s)', { n: travelers.length, c: txn(travelers.length, 'voyageur') })}</span>
-                <button data-activation=write type="button" class="kb" data-action="hx-add-group-traveler">+ ${tx('Ajouter un voyageur')}</button>
+                <button data-activation=write type="button" class="kb" data-action="hx-add-group-traveler"><i data-icon="add" aria-hidden="true"></i>${tx('Ajouter un voyageur')}</button>
               </div>
               <div data-hx-group-travelers-container></div>
               <div data-hx-capacity-alerts style="margin-top:8px;"></div>

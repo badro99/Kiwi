@@ -18,10 +18,10 @@ window.__kiwiHotelInternal.define('channels', (scope) => {
     return `<div class="hx-page">
       <div class="hx-content" data-zone="content">
       <div class="hx-row r-21">
-        <div class="kpg-card" style="padding:16px;">
+        <div class="kpg-card">
           <div class="kpg-card-head hx-sec-head"><h2>Mix canaux · nuitées 30 jours</h2><span>547 nuitées vendues</span></div>
           <div class="hx-donut-wrap">
-            <div class="hx-donut" style="${donutCss(donutParts)}"><div class="ctr"><b>54 %</b><span>BOOKING</span></div></div>
+            <div class="hx-donut" style="${donutCss(donutParts)}"><div class="ctr"><b>54 %</b><span>Booking</span></div></div>
             <div class="hx-dlg">${rows}
               <div class="r" style="border-top:1px solid var(--n-200);padding-top:8px;margin-top:2px;">
                 <span></span><span style="font-weight:600;color:var(--ink);">Commissions payées · 30 j</span><span></span>
@@ -42,11 +42,11 @@ window.__kiwiHotelInternal.define('channels', (scope) => {
         </section>
       </div>
       <div class="hx-row r-2">
-        <div class="kpg-card" style="padding:16px;">
-          <div class="kpg-card-head hx-sec-head"><h2>Part du direct · 6 mois</h2><span>18 % → 25 % depuis la relance Kiwi</span></div>
+        <div class="kpg-card">
+          <div class="kpg-card-head hx-sec-head"><h2>Part du direct · 6 mois</h2><span>18 % → 25 %</span></div>
           <div style="display:flex;align-items:flex-end;gap:8px;height:80px;">${trend}</div>
         </div>
-        <div class="kpg-card" style="padding:16px;">
+        <div class="kpg-card">
           <div class="kpg-card-head hx-sec-head"><h2>Règles par canal</h2></div>
           <div style="font-size:13px;color:var(--n-500);line-height:1.9;">
             <div style="display:flex;justify-content:space-between;"><span>Booking.com, annulation flexible</span><b style="color:var(--ink);">no-show : 1ʳᵉ nuit retenue</b></div>
@@ -96,23 +96,23 @@ window.__kiwiHotelInternal.define('channels', (scope) => {
     const lang = hxLang();
     const text = (fr, en, ar) => lang === 'ar' ? ar : lang === 'en' ? en : fr;
     const connected = cuChannelState.rows.map((c) => `<div class="hx-arr">
-      <span class="tm ${c.lastError ? 'red' : ''}">${({ airbnb: 'AIRBNB', expedia: 'EXPEDIA', agoda: 'AGODA' })[c.channel] || 'BOOKING'}</span>
+      <span class="tm ${c.lastError ? 'red' : ''}">${({ airbnb: 'AIRBNB', expedia: 'EXPEDIA', agoda: 'AGODA' })[c.channel] || 'Booking'}</span>
       <div class="who"><b>${esc(c.label)}</b><div class="sub">${esc(cuChannelRoomLabel(c.roomId))} · ${c.lastError ? tx('erreur : {reason}', { reason: esc(c.lastError) }) : c.lastSyncAt ? tx('actualisé {when}', { when: new Date(c.lastSyncAt).toLocaleString(hxLocale()) }) : tx('première synchronisation en attente')}</div>${c.exportUrl ? `<div style="margin-top:8px"><b>${text('Exporter le calendrier Kiwi','Export the Kiwi calendar','تصدير تقويم Kiwi')}</b><div class="sub">${text('Collez ce lien dans Booking.com › Calendrier › Synchroniser','Paste this link into Booking.com › Calendar › Sync','الصق هذا الرابط في Booking.com › التقويم › المزامنة')}</div><input readonly dir="ltr" value="${esc(c.exportUrl)}" aria-label="${text('Lien du calendrier','Calendar link','رابط التقويم')}" style="max-width:100%;width:400px"><button class="kb" data-hx-channel-copy>${text('Copier','Copy','نسخ')}</button></div>` : ''}</div>
       <button data-activation=write class="kb" data-action="hx-channel-status" data-arg="${esc(c.id)}:${c.status === 'paused' ? 'active' : 'paused'}">${c.status === 'paused' ? tx('Réactiver') : tx('Pause')}</button>
       <button data-activation=write class="kb" data-action="hx-channel-delete" data-arg="${esc(c.id)}">${tx('Retirer')}</button>
     </div>`).join('');
-    const choices = [{id:'booking',name:'Booking.com'},{id:'airbnb',name:'Airbnb'},{id:'expedia',name:'Expedia'},{id:'agoda',name:'Agoda'}].map((c)=>`<div class="hx-arr"><span class="tm">ICAL</span><div class="who"><b>${c.name}</b><div class="sub">${tx('Import des dates bloquées, chambre par chambre, si le fournisseur propose un lien iCal')}</div></div><button data-activation=write class="kb" data-action="hx-cb-connect" data-arg="${c.id}">${tx('Importer un calendrier')}</button></div>`).join('');
+    const choices = [{id:'booking',name:'Booking.com'},{id:'airbnb',name:'Airbnb'},{id:'expedia',name:'Expedia'},{id:'agoda',name:'Agoda'}].map((c)=>`<div class="hx-arr"><span class="tm">iCal</span><div class="who"><b>${c.name}</b><div class="sub">${tx('Import des dates bloquées, chambre par chambre, si le fournisseur propose un lien iCal')}</div></div><button data-activation=write class="kb" data-action="hx-cb-connect" data-arg="${c.id}">${tx('Importer un calendrier')}</button></div>`).join('');
     return `<div class="hx-page">
       <div class="kx-kpi-strip" data-zone="figures">
         <div class="kx-kpi"><div class="l">${tx('Réservation directe')}</div><div class="v">${cuDirectOpen() ? tx('En ligne') : '·'}</div><div class="d">${cuDirectOpen() ? tx('lien de réservation ouvert · les arrivées apparaissent dans la Réception') : tx('lien de réservation fermé · à ouvrir dans Réservations &amp; RDV')}</div></div>
         <div class="kx-kpi"><div class="l">${tx('Canaux connectés')}</div><div class="v">${cuChannelState.loaded ? cuChannelState.rows.filter((x)=>x.status==='active').length : '·'}</div><div class="d">${tx('calendriers actifs')}</div></div>
       </div>
       <div class="hx-content" data-zone="content">
-      <div class="kpg-card-head hx-sec-head"><h2>${tx('Calendriers connectés')}</h2><span>${tx('les liens privés ne sont jamais renvoyés au navigateur')}</span><button class="kb sm" data-action="hx-channel-sync" ${cuChannelState.loading?'disabled':''}>${cuChannelState.loading ? tx('Actualisation…') : tx('Actualiser maintenant')}</button></div>
-      <div class="kpg-card" style="padding:8px 14px;"><div class="hx-list">${cuChannelState.error?`<div class="hx-empty">${esc(tx(cuChannelState.error))}</div>`:connected||`<div class="hx-empty">${tx('Aucun calendrier connecté.')}</div>`}</div></div>
+      <div class="kpg-card-head hx-sec-head"><h2>${tx('Calendriers connectés')}</h2><button class="kb sm" data-action="hx-channel-sync" ${cuChannelState.loading?'disabled':''}>${cuChannelState.loading ? tx('Actualisation…') : tx('Actualiser maintenant')}</button></div>
+      <div class="kpg-card"><div class="hx-list">${cuChannelState.error?`<div class="hx-empty">${esc(tx(cuChannelState.error))}</div>`:connected||`<div class="hx-empty">${tx('Aucun calendrier connecté.')}</div>`}</div></div>
       <div class="kpg-card-head hx-sec-head"><h2>${tx('Connecter un canal')}</h2><span>${tx('Kiwi bloque les dates OTA dans la disponibilité directe')}</span><button class="kb sm" data-action="hx-channel-guide">${tx('Où trouver le lien ?')}</button></div>
-      <div class="kpg-card" style="padding:8px 14px;"><div class="hx-list">${choices}</div></div>
-      <div class="kpg-card" style="padding:8px 14px;margin-top:14px;">
+      <div class="kpg-card"><div class="hx-list">${choices}</div></div>
+      <div class="kpg-card">
         ${cuStarter(
           text('Import et export iCal par chambre.', 'iCal import and export per room.', 'استيراد وتصدير iCal لكل غرفة.'),
           text('Ajoutez le lien d’export sur chaque plateforme. Les prix ne sont pas synchronisés et la mise à jour dépend de la plateforme.', 'Add the export link on each platform. Prices are not synced and updates depend on the platform.', 'أضف رابط التصدير في كل منصة. لا تتم مزامنة الأسعار ويعتمد التحديث على المنصة.'),

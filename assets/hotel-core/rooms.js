@@ -254,7 +254,7 @@
     return `<div class="hx-page">
       ${cuStrip()}
       <div class="hx-cu-tape kpg-card hx-cu-availability-page">
-        <div class="hx-cu-tape-head"><div><span class="hx-kicker">${tx('PLANNING PRÉVISIONNEL')}</span><h3>${tx('Disponibilités par jour')}</h3><p>${tx('Occupées et libres pour chaque date, avec le détail par catégorie de chambre.')}</p></div><div class="hx-cu-tape-actions"><button type="button" class="kb" data-action="hx-dispo-back">${tx('← Planning par chambre')}</button><button type="button" class="kb atlas" data-action="hx-stay-new">+ ${tx('Réservation')}</button></div></div>
+        <div class="hx-cu-tape-head"><div><span class="hx-kicker">${tx('PLANNING PRÉVISIONNEL')}</span><h3>${tx('Disponibilités par jour')}</h3><p>${tx('Occupées et libres pour chaque date, avec le détail par catégorie de chambre.')}</p></div><div class="hx-cu-tape-actions"><button type="button" class="kb" data-action="hx-dispo-back">${tx('← Planning par chambre')}</button><button type="button" class="kb atlas" data-action="hx-stay-new"><i data-icon="add" aria-hidden="true"></i>${tx('Réservation')}</button></div></div>
         <div data-hx-dispo-page-body>${cuDispoBody(cuDispoMonth, days)}</div>
       </div>
     </div>`;

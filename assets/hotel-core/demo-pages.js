@@ -39,7 +39,7 @@
     const subFn = typeof subtitle === 'function' ? subtitle : () => subtitle;
     const actionsFn = typeof actions === 'function' ? actions : () => actions || '';
     const p = K().appPage(pageKey, { title: titleFn(), subtitle: subFn(), actions: actionsFn(), body: bodyFn() });
-    openDrawer = { el: p.el, page: pageKey, bodyFn, titleFn, subFn, actionsFn, close: p.close };
+    openDrawer = { el: p.el, page: pageKey, bodyFn, titleFn, subFn, actionsFn, actionsHtml: () => K().pageActions(actionsFn()), close: p.close };
     return p;
   }
   function rerender() { return hotelSection('editors').rerender.apply(this, arguments); }

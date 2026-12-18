@@ -58,23 +58,23 @@
     const cu = () => isCustomHotel() || !!window.KiwiEnv?.isReal?.();
     /* Réception: the header carries what the desk does all day, the one filled
      * button creates a reservation (docs/specs/page-template.md). */
-    const cuReceptionActions = () => `<button type="button" class="kb" data-action="hx-commercial">${tx('Clients, agences & sociétés')}</button>${cuHasGroupRecovery() ? `<button type="button" class="kb" data-action="hx-group-resume">${tx('Reprendre le dossier groupe')}</button>` : ''}<button type="button" class="kb" data-action="hx-group-new">+ ${tx('Réservation de groupe')}</button><button type="button" class="kb atlas" data-action="hx-stay-new">+ ${tx('Réservation')}</button>`;
-    const demoReceptionActions = '<button type="button" class="kb" data-action="hx-demo-folio">Démo · thé + hammam → folio Ch. 7</button><button type="button" class="kb atlas" data-action="hx-walkin">+ Walk-in · vendre une chambre</button>';
+    const cuReceptionActions = () => `<button type="button" class="kb" data-action="hx-commercial">${tx('Clients, agences & sociétés')}</button>${cuHasGroupRecovery() ? `<button type="button" class="kb" data-action="hx-group-resume">${tx('Reprendre le dossier groupe')}</button>` : ''}<button type="button" class="kb" data-action="hx-group-new"><i data-icon="add" aria-hidden="true"></i>${tx('Réservation de groupe')}</button><button type="button" class="kb atlas" data-action="hx-stay-new"><i data-icon="add" aria-hidden="true"></i>${tx('Réservation')}</button>`;
+    const demoReceptionActions = () => window.Kiwi.pageMore('<button type="button" class="kb" data-action="hx-demo-folio">Démo · thé + hammam → folio Ch. 7</button>') + '<button type="button" class="kb atlas" data-action="hx-walkin"><i data-icon="add" aria-hidden="true"></i>Walk-in · vendre une chambre</button>';
     handlers['nav-reception'] = (el, arg) => cu()
       ? ((['attention', 'departures'].includes(arg) && Object.assign(cuReceptionSelection(), { view: arg, date: '' })), page('reception', () => tx('Réception'), () => vName() + ' · ' + roomCountLabel(), cuReceptionBody, cuReceptionActions), cuRefreshReception())
       : page('reception', () => tx('Réception'), () => 'Riad Yasmina · 24 chambres · 3 niveaux', receptionBody, demoReceptionActions);
-    const cuRackActions = () => `<button type="button" class="kb" data-action="hx-room-select-toggle">${cuSelectionMode ? tx('Quitter la sélection') : tx('Sélectionner')}</button><button type="button" class="kb" data-action="hx-floors">${tx('Gérer les sections')}</button><button type="button" class="kb" data-action="hx-room-types">${tx('Gérer les catégories')}</button><button type="button" data-activation="write" class="kb atlas" data-action="hx-room-add">+ ${tx('Ajouter des chambres')}</button>`;
+    const cuRackActions = () => `<button type="button" class="kb" data-action="hx-room-select-toggle">${cuSelectionMode ? tx('Quitter la sélection') : tx('Sélectionner')}</button><button type="button" class="kb" data-action="hx-floors">${tx('Gérer les sections')}</button>${window.Kiwi.pageMore('<button type="button" class="kb" data-action="hx-room-types">' + tx('Gérer les catégories') + '</button><button type="button" class="kb" data-action="hx-views-manage-open">' + tx('Gérer les vues & caractéristiques') + '</button>')}<button type="button" data-activation="write" class="kb atlas" data-action="hx-room-add"><i data-icon="add" aria-hidden="true"></i>${tx('Ajouter des chambres')}</button>`;
     handlers['nav-chambres'] = () => cu()
       ? page('chambres', () => tx('Plan des chambres'), () => vName() + ' · ' + roomCountLabel(), cuRackBody, cuRackActions)
       : page('chambres', () => tx('Plan des chambres'), () => 'Riad Yasmina · 24 chambres', rackBody);
-    const cuSejoursActions = () => `<button type="button" class="kb" data-action="hx-dispo">${tx('Disponibilités')}</button>${cuHasGroupRecovery() ? `<button type="button" class="kb" data-action="hx-group-resume">${tx('Reprendre le dossier groupe')}</button>` : ''}<button type="button" class="kb" data-action="hx-group-new">+ ${tx('Réservation de groupe')}</button><button type="button" class="kb atlas" data-action="hx-stay-new">+ ${tx('Réservation')}</button>`;
+    const cuSejoursActions = () => `<button type="button" class="kb" data-action="hx-dispo">${tx('Disponibilités')}</button>${cuHasGroupRecovery() ? `<button type="button" class="kb" data-action="hx-group-resume">${tx('Reprendre le dossier groupe')}</button>` : ''}<button type="button" class="kb" data-action="hx-group-new"><i data-icon="add" aria-hidden="true"></i>${tx('Réservation de groupe')}</button><button type="button" class="kb atlas" data-action="hx-stay-new"><i data-icon="add" aria-hidden="true"></i>${tx('Réservation')}</button>`;
     handlers['nav-sejours'] = () => cu()
       ? page('sejours', () => tx('Réservations & séjours'), () => vName() + ' · ' + roomCountLabel(), cuSejoursBody, cuSejoursActions)
-      : page('sejours', () => tx('Réservations & séjours'), () => 'Riad Yasmina · 24 chambres', tapeBody, () => '<button type="button" class="kb atlas" data-action="hx-walkin">+ Walk-in · vendre une chambre</button>');
+      : page('sejours', () => tx('Réservations & séjours'), () => 'Riad Yasmina · 24 chambres', tapeBody, () => '<button type="button" class="kb atlas" data-action="hx-walkin"><i data-icon="add" aria-hidden="true"></i>Walk-in · vendre une chambre</button>');
     handlers['nav-menage'] = () => cu()
       ? page('menage', () => tx('Ménage'), () => vName() + ' · ' + roomCountLabel(), cuMenageBody)
       : page('menage', () => tx('Ménage'), () => 'Riad Yasmina · 24 chambres', menageBody);
-    const cuTarifsActions = () => `<button type="button" class="kb" data-action="hx-commercial">${tx('Contrats agences & sociétés')}</button><button type="button" data-activation="write" class="kb atlas" data-action="hx-room-type-new">+ ${tx('Nouveau type')}</button>`;
+    const cuTarifsActions = () => `<button type="button" class="kb" data-action="hx-commercial">${tx('Contrats agences & sociétés')}</button><button type="button" data-activation="write" class="kb atlas" data-action="hx-room-type-new"><i data-icon="add" aria-hidden="true"></i>${tx('Nouveau type')}</button>`;
     handlers['nav-tarifs'] = () => cu()
       ? page('tarifs', () => tx('Tarifs & occupation'), () => vName() + ' · ' + roomCountLabel(), cuTarifsBody, cuTarifsActions)
       : page('tarifs', () => tx('Tarifs & occupation'), () => 'Riad Yasmina · 24 chambres', tarifsBody, () => aiApplied ? '' : '<button type="button" class="kb atlas" data-action="hx-apply-ai">Appliquer les suggestions IA</button>');
@@ -108,14 +108,14 @@
     handlers['hx-contract-new'] = () => cuCommercialEditor('contract');
     handlers['hx-contract-edit'] = (el, id) => cuCommercialEditor('contract', id);
     handlers['nav-folios'] = () => cu()
-      ? page('folios', () => tx('Notes clients · folios'), () => tx('Une note par séjour : nuits, formule repas et consommations de la chambre'), cuFoliosBody)
-      : page('folios', () => tx('Notes clients · folios'), 'Chambres + restaurant + hammam + taxe de séjour, une seule note par séjour', foliosBody);
+      ? page('folios', () => tx('Notes clients · folios'), () => vName() + ' · ' + roomCountLabel(), cuFoliosBody)
+      : page('folios', () => tx('Notes clients · folios'), () => 'Riad Yasmina · 24 chambres', foliosBody, '<button type="button" data-activation="money" class="kb" data-action="hx-taxe-export">Exporter le registre taxe (CSV)</button>');
     handlers['nav-canaux'] = () => cu()
       ? (page('canaux', () => tx('Canaux & OTA'), () => tx('Calendriers importés et limites de synchronisation'), cuCanauxBody), setTimeout(()=>cuLoadChannels(false),0))
       : page('canaux', () => tx('Canaux & OTA'), () => 'Riad Yasmina · 4 canaux', canauxBody, '<button type="button" data-activation="write" class="kb atlas" data-action="hx-direct-push">Activer la relance directe WhatsApp</button>');
     handlers['nav-hotelintel'] = () => cu()
-      ? (page('hotelintel', () => tx('Intelligence hôtel'), () => tx('Prévisions, Économat et contrôle opérationnel'), cuIntelBody), setTimeout(() => cuLoadEconomat(false), 0))
-      : page('hotelintel', () => tx('Intelligence hôtel'), 'Prévision d\'occupation · tarification · no-shows · où part l\'argent', intelBody);
+      ? (page('hotelintel', () => tx('Intelligence hôtel'), () => vName() + ' · ' + roomCountLabel(), cuIntelBody), setTimeout(() => cuLoadEconomat(false), 0))
+      : page('hotelintel', () => tx('Intelligence hôtel'), () => 'Riad Yasmina · 24 chambres', intelBody);
     /* Points de vente: the clear entry for outlet configuration. Same shared
      * draft and registry as the Économat section — naming and till mapping
      * here is naming and till mapping there. nav-economat stays owned by
@@ -124,7 +124,7 @@
     const cuPdvActions = () => `<button type="button" class="kb" data-action="nav-economat">${tx('Économat · stock central')}</button><button type="button" class="kb" data-action="hx-econ-refresh">${tx('Actualiser')}</button>`;
     handlers['nav-points-vente'] = () => cu()
       ? (page('points-vente', () => tx('Points de vente'), () => vName() + ' · ' + tx('un seul registre partagé'), cuPdvBody, cuPdvActions), setTimeout(() => cuLoadEconomat(false), 0))
-      : page('points-vente', () => tx('Points de vente'), () => 'Riad Yasmina · 3 points de vente', pdvDemoBody);
+      : page('points-vente', () => tx('Points de vente'), () => 'Riad Yasmina · Marrakech', pdvDemoBody);
     /* Per-outlet menu: what this outlet's tills actually sell, read-only.
      * Prices come from the merchant catalogue — the same document every
      * till sells from — so there is nothing outlet-specific to drift. */
@@ -141,7 +141,7 @@
       if (!isCustomHotel()) return;
       const unit = (cuEconomatState.draft?.units || cuEconomatState.registry.units || []).find((u) => u && u.id === String(arg));
       const name = unit?.name || tx('Point de vente');
-      const m = K().modal({ tag: tx('POINT DE VENTE'), title: tx('Menu · {name}', { name }), desc: tx('Articles et prix de vente pratiqués par les caisses de ce point de vente.'), width: 620,
+      const m = K().modal({ tag: tx('Point de vente'), title: tx('Menu · {name}', { name }), desc: tx('Articles et prix de vente pratiqués par les caisses de ce point de vente.'), width: 620,
         body: `<div data-hx-outlet-menu role="status">${tx('Chargement du catalogue…')}</div>` });
       m.el.querySelector('.kiwi-modal')?.classList.add('hx-hotel-modal');
       m.el.__hxClose = m.close;
@@ -1520,7 +1520,7 @@
     handlers['hx-hk-assign'] = (el, arg) => {
       const room = parseInt(arg, 10);
       const m = K().modal({
-        tag: 'MÉNAGE', title: 'Assigner la chambre ' + room, desc: 'La remise passe « en file » pour la personne choisie.', width: 440,
+        tag: 'Ménage', title: 'Assigner la chambre ' + room, desc: 'La remise passe « en file » pour la personne choisie.', width: 440,
         body: HK_STAFF.filter((s) => s.id !== 'khadija').map((s) => `<div class="hx-hk" style="cursor:pointer;" data-action="hx-hk-assign-to" data-arg="${room}|${s.name.split(' ')[0]} ${s.name.split(' ')[1][0]}.">
             <span class="hx-av ${s.cls}">${s.av}</span>
             <div><div style="font-weight:600;font-size:13px;">${s.name}</div><div style="font-size:12px;color:var(--n-500);">${s.today}</div></div>

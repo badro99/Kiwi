@@ -58,7 +58,7 @@ window.__kiwiHotelInternal.define('folio', (scope) => {
       return `<div class="hx-fol-grp">
         <div class="gh"><span class="hx-srcdot ${SRC_DOT[g]}"></span>${SRC_LBL[g]}<span style="margin-left:auto;font-weight:600;color:var(--ink);">${money(folioBySrc(f, g))}</span></div>
         ${lines.map((l) => `<div class="hx-fol-line${l.isNew && highlightNew ? ' new' : ''}">
-          <span><span class="tm">${esc(l.t)}</span>${esc(l.label)}${l.paid ? ` <span class="kpg-badge good" style="margin-inline-start:6px;">${tx('RÉGLÉ')}</span>` : ''}</span>
+          <span><span class="tm">${esc(l.t)}</span>${esc(l.label)}${l.paid ? ` <span class="kpg-badge good" style="margin-inline-start:6px;">${tx('Réglé')}</span>` : ''}</span>
           <span class="qt">${esc(l.qty || '')}</span>
           <span class="am">${money(l.amt)}</span>
         </div>`).join('')}
@@ -162,7 +162,7 @@ window.__kiwiHotelInternal.define('folio', (scope) => {
       const resto = folioBySrc(f, 'resto'), spa = folioBySrc(f, 'spa');
       return `<div class="hx-folio-row" data-action="hx-folio" data-arg="${esc(f.room)}">
         <div>
-          <div style="font-weight:600;color:var(--ink);font-size:14px;">Ch. ${esc(f.room)} · ${esc(f.guest)} ${r.status === 'depart' ? '<span class="kpg-badge bad">DÉPART EN RETARD</span>' : ''}</div>
+          <div style="font-weight:600;color:var(--ink);font-size:14px;">Ch. ${esc(f.room)} · ${esc(f.guest)} ${r.status === 'depart' ? '<span class="kpg-badge bad">Départ en retard</span>' : ''}</div>
           <div style="font-size:12px;color:var(--n-500);margin-top:3px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             ${srcPill(String(f.src || '').replace(/[^\w-]/g, ''))} ${esc(f.nights)} nuit${f.nights > 1 ? 's' : ''} · ${esc(f.pax)} pers
             ${resto ? `<span><span class="hx-srcdot resto"></span> resto ${MAD(resto)}</span>` : ''}
@@ -175,21 +175,13 @@ window.__kiwiHotelInternal.define('folio', (scope) => {
     }).join('');
     return `<div class="hx-page">
       <div class="kx-kpi-strip" data-zone="figures">
-        <div class="kx-kpi"><div class="l">Folios ouverts</div><div class="v">${open.length}</div><div class="d">chambres + resto + hammam unifiés</div></div>
+        <div class="kx-kpi"><div class="l">Folios ouverts</div><div class="v">${open.length}</div><div class="d">chambres, resto, hammam</div></div>
         <div class="kx-kpi"><div class="l">En-cours total</div><div class="v">${fmt(totalOpen)} <span class="u">MAD</span></div><div class="d">encaissé au check-out · T+1</div></div>
         <div class="kx-kpi"><div class="l">Taxe de séjour · juin</div><div class="v">14 350 <span class="u">MAD</span></div><div class="d">25 MAD / adulte / nuit</div></div>
-        <div class="kx-kpi"><div class="l">Déclaration</div><div class="v" style="font-size:14px;">avant le 10 juil.</div><div class="d">mai : 24 600 MAD déclarés ✓</div></div>
+        <div class="kx-kpi"><div class="l">Déclaration avant le</div><div class="v">10 <span class="u">juil.</span></div><div class="d">mai : 24 600 MAD déclarés ✓</div></div>
       </div>
       <div class="hx-content" data-zone="content">
-      <div class="kpg-card-head hx-sec-head"><h2>Notes clients en cours</h2><span>un séjour = une note · le restaurant et le hammam postent dessus en direct</span><button data-activation=money class="kb sm" data-action="hx-taxe-export">Exporter le registre taxe (CSV)</button></div>
-      <div class="kpg-card" style="padding:6px 14px;">${rows}</div>
-      <div class="kpg-card" style="padding:16px;background:var(--mint-soft);border-color:var(--atlas);">
-        <div style="font-size:13px;color:var(--riad);line-height:1.65;">
-          <b>C'est ça, le pitch Kiwi.</b> Un thé commandé en terrasse, un hammam réservé à l'accueil, trois nuits en Suite Yasmina,
-          tout atterrit sur la même note, taxe de séjour calculée, encaissée en un geste au départ. Aucun PMS étranger ne fait
-          caisse + spa + chambres nativement pour un riad marocain.
-        </div>
-      </div>
+      <section class="kpg-card"><div class="kpg-card-head"><h2>Notes clients en cours</h2></div>${rows}</section>
       </div>
     </div>`;
   }

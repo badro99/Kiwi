@@ -179,7 +179,8 @@ ok(largeDoc.floors.some((f) => f.id === thirdFloor.id && f.deletedAt) && largeDo
   'deleting a section safely moves its rooms and writes a sync tombstone');
 ok(source.includes("const compactProperty = all.length <= 20") && source.includes('data-hx-room-search') && source.includes('hx-room-floor'),
   'the room plan progressively adds dense search and floor navigation only for larger properties');
-ok(source.includes('hx-room-section-tabs') && styles.includes('.hx-room-section-tabs') && styles.includes('.hx-floor-section { display:flex; flex-direction:column; gap:10px; padding:0; }'),
+/* Les onglets Plan / Ménage sont ceux du gabarit de page (kpg-tabs, une lentille), plus une pastille privée. */
+ok(source.includes('kpg-tabs') && source.includes('data-kpg-lens') && styles.includes('.hx-floor-section { display:flex; flex-direction:column; gap:10px; padding:0; }'),
   'room plan and housekeeping use styled Kiwi tabs without inheriting generic section spacing');
 const hotelCssStamp = dashboard.match(/assets\/hotel\.css\?v=(\d+)/)?.[1];
 ok(!!hotelCssStamp && serviceWorker.includes("'/assets/hotel.css?v=" + hotelCssStamp + "'"),

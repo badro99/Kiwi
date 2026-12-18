@@ -145,6 +145,8 @@
       "hotelCloud",
       "hotelCloud.flush",
       "openDrawer",
+      "openDrawer.actionsFn",
+      "openDrawer.actionsHtml",
       "openDrawer.bodyFn",
       "openDrawer.el",
       "openDrawer.el.querySelector",

@@ -70,7 +70,7 @@
   async function cuCommercialEditor() { return hotelSection('views').cuCommercialEditor.apply(this, arguments); }
   function cuHotesBody() {
     return `<div class="hx-page">
-      <div class="kpg-card" style="padding:8px 14px;">
+      <div class="kpg-card">
         ${cuStarter(
           tx('Vos fiches clients se créent toutes seules.'),
           tx('Dès le premier séjour, chaque client a sa fiche : préférences, allergies, dépenses par poste, valeur vie, et la reconnaissance des fidèles au check-in.'),

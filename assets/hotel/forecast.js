@@ -4,15 +4,15 @@
   const t = (fr, en, ar) => trL({ fr, en, ar });
   const state = cuPerfState(), forecast = state.ahead?.forecast;
   const title = t('Occupation sur 14 nuits', 'Occupancy for 14 nights', 'الإشغال خلال 14 ليلة');
-  if (state.error) return `<div class="kpg-card" style="padding:16px">${title}: ${t('Données indisponibles.', 'Data unavailable.', 'البيانات غير متاحة.')}</div>`;
-  if (!forecast) return `<div class="kpg-card" style="padding:16px">${title}: ${t('Chargement…', 'Loading…', 'جارٍ التحميل…')}</div>`;
-  if (!forecast.rooms || !forecast.rooms.total) return `<div class="kpg-card" style="padding:16px">${title}: ${t('Ajoutez des chambres pour afficher l’occupation.', 'Add rooms to display occupancy.', 'أضف غرفاً لعرض الإشغال.')}</div>`;
+  if (state.error) return `<div class="kpg-card">${title}: ${t('Données indisponibles.', 'Data unavailable.', 'البيانات غير متاحة.')}</div>`;
+  if (!forecast) return `<div class="kpg-card">${title}: ${t('Chargement…', 'Loading…', 'جارٍ التحميل…')}</div>`;
+  if (!forecast.rooms || !forecast.rooms.total) return `<div class="kpg-card">${title}: ${t('Ajoutez des chambres pour afficher l’occupation.', 'Add rooms to display occupancy.', 'أضف غرفاً لعرض الإشغال.')}</div>`;
   const date = d => new Intl.DateTimeFormat(hxLocale(), { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC' }).format(new Date(d + 'T12:00:00Z'));
   const label = t('Réservées', 'On the books', 'محجوزة');
   const reference = t('Moyenne du même jour sur 4 semaines', 'Same weekday average over 4 weeks', 'متوسط اليوم نفسه خلال ٤ أسابيع');
   const cols = forecast.nights.map(n => `<div style="min-width:40px;text-align:center;font-size:12px"><div dir="ltr">${n.occupancyPct}%</div><div style="height:100px;position:relative;background:color-mix(in srgb, currentColor 8%, transparent);border-radius:4px;overflow:hidden;margin:5px 4px"><div style="position:absolute;bottom:0;width:100%;height:${Math.min(100, n.occupancyPct)}%;background:var(--atlas)"></div><div style="position:absolute;bottom:${Math.min(100, n.referencePct)}%;width:100%;border-top:2px solid var(--riad)" title="${esc(reference)}: ${n.referencePct}%"></div></div><div>${esc(date(n.date))}</div></div>`).join('');
   const low = forecast.nights.filter(n => n.sellable > 0 && n.occupancyPct < 50);
-  return `<div class="kpg-card" style="padding:16px;margin:14px 0"><div class="kpg-card-head hx-sec-head"><h2>${title}</h2></div>
+  return `<div class="kpg-card"><div class="kpg-card-head hx-sec-head"><h2>${title}</h2></div>
     <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px"><span>■ ${label}</span><span>━ ${reference}</span></div>
     <div style="overflow-x:auto"><div style="display:grid;grid-template-columns:repeat(14,minmax(40px,1fr));gap:3px;min-width:600px;margin:12px 0" dir="ltr">${cols}</div></div>
     <p style="font-size:12px">${t('Réservations confirmées, en cours et demandées. Les chambres hors-service sont retirées. La moyenne utilise la capacité vendable actuelle ; les changements passés de capacité ne sont pas connus.', 'Confirmed, checked-in and requested stays. Out-of-service rooms are excluded. The reference uses current sellable capacity; past capacity changes are not known.', 'تشمل الحجوزات المؤكدة والنزلاء الحاليين والطلبات. تُستبعد الغرف خارج الخدمة. يستخدم المتوسط السعة المتاحة الحالية، ولا تتوفر تغييرات السعة السابقة.')}</p>

@@ -3,7 +3,7 @@
   "bundles": [
     {
       "file": "assets/hotel.js",
-      "sha256AtSplit": "3f22521d53e7ae6ae6bd90864db57410f9bb71df174985e8815369384caafa0c",
+      "sha256AtSplit": "78168966918ca6a6b51b245dce12de4ef5ca722a733ebc65e54833d721d57c83",
       "parts": [
         {
           "file": "assets/hotel-core/bridge.js",
@@ -167,6 +167,7 @@
             "postCharge",
             "counts",
             "receptionBody",
+            "pdvDemoBody",
             "rackBody",
             "cuConnectingAvail",
             "roomModal",

@@ -454,7 +454,7 @@
 .hx-tape .stay.src-expedia { background: var(--n-400); color: #fff; }
 .hx-tape .stay.src-walkin  { background: var(--mint-soft); color: var(--riad); border: 1px solid var(--atlas); }
 .hx-tape .occ-cell { text-align: center; font-family: var(--mono); font-size: 11px; padding: 7px 2px; color: var(--riad); border-left: 1px dashed var(--n-100); }
-.hx-tape .occ-lbl { font-family: var(--mono); font-size: 11px; letter-spacing: 0.05em; color: var(--n-500); padding: 7px 8px; text-transform: uppercase; }
+.hx-tape .occ-lbl { font-family: var(--mono); font-size: 11px; letter-spacing: 0.05em; color: var(--n-500); padding: 7px 8px; }
 
 /* ── Housekeeping queue ───────────────────────────────────────────────── */
 .hx-q { display: grid; grid-template-columns: 10px 1fr auto auto; gap: 12px; align-items: center; padding: 11px 4px; border-bottom: 1px solid var(--n-100); font-size: 13px; }
@@ -560,7 +560,7 @@
 .hx-cu-room span { display:block; font-size:11px; color:var(--n-500); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
 .hx-cu-date-days,.hx-cu-days,.hx-cu-occupancy>div:last-child { display:grid; grid-template-columns:repeat(14,minmax(60px,1fr)); position:relative; }
 .hx-cu-date-days>div,.hx-cu-occupancy>div:last-child>div { text-align:center; padding:7px 2px; border-right:1px solid var(--n-100); border-bottom:1px solid var(--n-100); }
-.hx-cu-date-days b { display:block; font:600 9.5px var(--mono); text-transform:uppercase; color:var(--n-500); }
+.hx-cu-date-days b { display:block; font:600 9.5px var(--mono); color:var(--n-500); }
 .hx-cu-date-days span { display:block; font:600 12px var(--mono); color:var(--ink); margin-top:2px; }
 .hx-cu-date-days .today,.hx-cu-days .today,.hx-cu-occupancy .today { background:var(--mint-soft); }
 .hx-cu-days { min-height:45px; }
@@ -780,11 +780,6 @@
 /* ── Économat · central hotel stock workspace ───────────────────────── */
 .hx-eco { gap:16px; }
 .hx-eco-grid { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(300px,.75fr); gap:14px; }
-.hx-eco-card { min-width:0; padding:18px; border:1px solid var(--n-200); border-radius:18px; background:var(--surface,var(--paper));  }
-.hx-eco-card-head { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; padding-bottom:13px; border-bottom:1px solid var(--n-100); }
-.hx-eco-card-head b,.hx-eco-card-head span { display:block; }
-.hx-eco-card-head b { color:var(--ink); font-size:14px; }
-.hx-eco-card-head span { margin-top:3px; color:var(--n-500); font-size:12px; }
 .hx-eco-search { display:block; margin-top:12px; }
 .hx-eco-search input { min-height:40px; box-sizing:border-box; width:100%; border:1px solid var(--n-200); border-radius:11px; background:var(--surface,var(--paper)); color:var(--ink); padding:0 12px; font:500 13px var(--sans); }
 .hx-eco-search input:focus { border-color:var(--atlas); outline:0; box-shadow:0 0 0 3px color-mix(in srgb,var(--mint) 30%,transparent); }
@@ -807,7 +802,7 @@
 .hx-eco-event b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink); font-size:12px; }
 .hx-eco-event small { display:block; margin-top:2px; color:var(--n-500); font-size:12px; }
 .hx-eco-event>span { color:var(--n-500); font:10px var(--mono); }
-.hx-eco-empty { min-height:190px; display:grid; place-items:center; align-content:center; gap:7px; padding:24px; text-align:center; color:var(--n-500); }
+.hx-eco-empty { display:grid; place-items:center; align-content:center; gap:7px; padding:8px 0; text-align:center; color:var(--n-500); }
 .hx-eco-empty b { color:var(--ink); font-size:13px; }
 .hx-eco-empty p { max-width:380px; margin:0; font-size:12px; line-height:1.5; }
 .hx-eco-form { display:grid; grid-template-columns:1fr 1fr; gap:13px; }
@@ -824,7 +819,6 @@
   .hx-eco-state { grid-column:1/-1; justify-self:start; margin-bottom:9px; }
   .hx-eco-form { grid-template-columns:1fr; }
   .hx-eco-form label.wide { grid-column:auto; }}
-[data-theme="dark"] .hx-eco-card { background:linear-gradient(145deg,var(--n-100),color-mix(in srgb,var(--atlas) 7%,var(--n-100))); border-color:color-mix(in srgb,var(--atlas) 22%,var(--n-200)); }
 
 /* Hotel Economat cockpit */
 .hx-econ-shell { margin-top:16px; display:grid; gap:14px; }
@@ -1346,3 +1340,27 @@
   .hx-arr > .hx-iban { grid-column: 2 / -1; }
   .hx-sec-head, .kpg-card-head { flex-wrap: wrap; }
 }
+
+/* Points de vente : une ligne normale, nom et une ligne de description, type en fin de ligne */
+.hx-pdv-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--n-100); }
+.hx-pdv-row:last-child { border-bottom: 0; }
+.hx-pdv-row .who { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hx-pdv-row .who b { font-size: 14px; font-weight: 600; color: var(--ink); }
+.hx-pdv-row .who .sub { font-size: 13px; color: var(--n-500); }
+.hx-pdv-row .kpg-badge { flex: none; width: auto; }
+
+@media (max-width: 720px) {
+  .hx-q > .kb { grid-column: 1 / -1; width: 100%; min-height: 44px; }
+  .hx-q > span:empty { display: none; }
+}
+/* Deux cartes voisines : même haut, même hauteur, 16 px entre elles. */
+.hx-row { align-items: stretch; gap: 16px; }
+.kpg .hx-row > .kpg-card, .kpg .hx-row > .kpg-card + .kpg-card { margin: 0; }
+.hx-eco-grid { gap: 16px; }
+.kpg .hx-eco-grid > .hx-eco-card, .kpg .hx-eco-grid > .hx-eco-card + .hx-eco-card { margin: 0; }
+/* Le chiffre et la carte suivante sont à 16 px : l'écart de la page porte déjà ces 16 px. */
+.kpg .hx-page > .kx-kpi-strip { margin-block: 0; }
+.hx-eco-side { gap: 16px; }
+.kpg .hx-eco-side > .kpg-card, .kpg .hx-eco-side > .kpg-card + .kpg-card { margin: 0; }
+/* Hors d'une page du gabarit (tiroirs, modales), un bouton garde la hauteur tactile de 44 px. */
+.hx-page .kb:not(.sm):not(.kb-icon) { min-height: 44px; }
