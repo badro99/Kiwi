@@ -468,6 +468,145 @@
   function shell(a, owner, loading) {
     return '<div class="ksold"><div class="ksold-head"><div>'+(owner?'':'<h1>'+L('Vendus','Sold','المباع')+'</h1>')+'<div class="ksold-sub">'+(owner?L('Période analysée','Period analysed','الفترة المحلَّلة'):L('Stock vendu, catégories et détail des tickets','Stock sold, categories and receipt details','المخزون المباع والفئات وتفاصيل الإيصالات'))+(loading?L(' · synchronisation…',' · syncing…',' · جارٍ المزامنة…'):'')+'</div></div><div class="ksold-days">'+dayControls(a.days,!owner,a.custom)+'</div></div>'+pickerMarkup(!owner)+(a.sales.length?moneyBand(a):'')+'<div class="kx-kpi-strip ksold-kpi3"><div class="kx-kpi"><div class="l">'+L('Pièces vendues','Items sold','القطع المباعة')+'</div><div class="v">'+a.units+'</div></div><div class="kx-kpi"><div class="l">'+L('Produits actifs','Active products','المنتجات النشطة')+'</div><div class="v">'+a.products.length+'</div></div><div class="kx-kpi"><div class="l">'+L('Tickets analysés','Receipts analysed','الإيصالات المحلَّلة')+'</div><div class="v">'+a.tickets+'</div></div></div><div class="ksold-grid">'+body(a,owner)+'</div></div>';
   }
+
+  /* ── Page du tableau de bord : les pièces du gabarit (kpg-*). La caisse garde
+   * son habillage ksold-* plus haut, elle ne charge pas le gabarit. ── */
+  function dashStyle() {
+    if (document.getElementById('kiwi-sold-page-style')) return;
+    var s = document.createElement('style'); s.id = 'kiwi-sold-page-style';
+    s.textContent = '.kpg .ksp-lens{max-width:100%}.kpg .ksp-lens>button{white-space:nowrap}'
+      + '.kpg .ksp-note{margin:-6px 0 12px;font-size:13px;color:var(--n-500)}'
+      + '.kpg .ksp-pick{margin-block-end:16px}.kpg .ksp-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.kpg .ksp-fields.one{grid-template-columns:1fr}'
+      + '.kpg .ksp-fields label{display:block;font-size:13px;color:var(--n-500)}'
+      + '.kpg .ksp-fields input{display:block;width:100%;height:36px;margin-top:6px;padding:0 10px;border:1px solid var(--n-200);border-radius:10px;background:var(--surface);color:var(--ink);font:400 14px var(--sans)}'
+      + '.kpg .ksp-acts{display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:12px;flex-wrap:wrap}.kpg .ksp-err{margin-inline-end:auto;font-size:13px;color:var(--danger,#a13d2d)}'
+      + '.kpg .ksp-money{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}'
+      + '.kpg .ksp-blk{display:flex;gap:12px;align-items:flex-start;padding:16px;border:1px solid var(--n-200);border-radius:18px;min-width:0}'
+      + '.kpg .ksp-blk.is-till{border-color:var(--atlas);background:color-mix(in srgb,var(--atlas) 6%,transparent)}.kpg .ksp-blk.is-courier{border-style:dashed}'
+      + '.kpg .ksp-blk svg{flex:none;width:28px;height:28px;fill:currentColor;color:var(--atlas)}.kpg .ksp-blk .k{font-size:14px;font-weight:500}.kpg .ksp-blk .v{font-size:28px;font-weight:600;line-height:1.1;margin-top:4px;font-variant-numeric:tabular-nums}.kpg .ksp-blk .v small,.kpg .ksp-sum small{font-size:13px;font-weight:400;color:var(--n-500);margin-inline-start:4px}.kpg .ksp-blk .s{font-size:13px;color:var(--n-500);margin-top:4px}'
+      + '.kpg .ksp-sum{font-size:14px;color:var(--n-500);font-variant-numeric:tabular-nums}.kpg .ksp-sum b{font-size:20px;font-weight:600;color:var(--ink)}'
+      + '.kpg .ksp-recs{display:grid;gap:12px}.kpg .ksp-recs b{display:block;font-size:14px;font-weight:600}.kpg .ksp-recs p{margin:4px 0 0;font-size:14px;color:var(--n-500)}'
+      + '.kpg .ksp-table small{display:block;font-size:13px;color:var(--n-500)}.kpg .ksp-table td.k{font-weight:600;white-space:nowrap}.kpg .ksp-more{margin:12px 0 0;font-size:13px;color:var(--n-500)}'
+      + '@media(min-width:641px){.kpg .ksp-table{width:100%;border-collapse:collapse}.kpg .ksp-table th{padding:0 10px 10px;font-size:13px;font-weight:500;text-align:start;color:var(--n-500);border-bottom:1px solid var(--n-200)}.kpg .ksp-table td{padding:12px 10px;font-size:14px;vertical-align:top;border-bottom:1px solid var(--n-100)}.kpg .ksp-table tr:last-child td{border-bottom:0}.kpg .ksp-table th:first-child,.kpg .ksp-table td:first-child{padding-inline-start:0}.kpg .ksp-table th:last-child,.kpg .ksp-table td:last-child{padding-inline-end:0}.kpg .ksp-table td.k,.kpg .ksp-table th.k{text-align:end}}';
+    document.head.appendChild(s);
+  }
+  function dashDays(a) {
+    var quick = [1, 7, 30, 90].map(function (d) {
+      var label = d === 1 ? L("Aujourd'hui", 'Today', 'اليوم') : L(d + ' jours', enDays(d), arDays(d));
+      var on = !a.custom && a.days === d;
+      return '<button type="button" class="' + (on ? 'on' : '') + '" data-kpg-item aria-pressed="' + on + '" data-ksold-days="' + d + '">' + label + '</button>';
+    }).join('');
+    return quick + '<button type="button" class="' + (a.custom ? 'on' : '') + '" data-kpg-item aria-pressed="' + (!!a.custom) + '" data-ksold-custom="1">' + esc(rangeLabel(a.custom)) + '</button>';
+  }
+  function dashPicker() {
+    var p = dashboardPicker; if (!p.open) return '';
+    var max = businessToday();
+    var fields = p.mode === 'day'
+      ? '<div class="ksp-fields one"><label>' + L('Jour exact', 'Exact day', 'يوم محدد') + '<input type="date" max="' + max + '" value="' + esc(p.day) + '" data-ksold-day></label></div>'
+      : '<div class="ksp-fields"><label>' + L('Du', 'From', 'من') + '<input type="date" max="' + max + '" value="' + esc(p.from) + '" data-ksold-from></label><label>' + L('Au', 'To', 'إلى') + '<input type="date" max="' + max + '" value="' + esc(p.to) + '" data-ksold-to></label></div>';
+    var mode = function (k, lbl) { return '<button type="button" class="' + (p.mode === k ? 'on' : '') + '" data-kpg-item aria-pressed="' + (p.mode === k) + '" data-ksold-mode="' + k + '">' + lbl + '</button>'; };
+    return '<section class="kpg-card ksp-pick"><div class="ksp-lens" data-kpg-lens role="group">' + mode('day', L('Jour exact', 'Exact day', 'يوم محدد')) + mode('range', L('Période', 'Period', 'الفترة')) + '</div>'
+      + '<div style="height:12px"></div>' + fields
+      + '<div class="ksp-acts"><span class="ksp-err">' + esc(p.error || '') + '</span><button type="button" class="kb sm" data-ksold-cancel>' + L('Annuler', 'Cancel', 'إلغاء') + '</button><button type="button" class="kb sm" data-ksold-apply>' + L('Appliquer', 'Apply', 'تطبيق') + '</button></div></section>';
+  }
+  function dashMoney(a) {
+    var m = a.money; if (!m) return '';
+    var total = m.till + m.courier; if (total <= 0) return '';
+    var mad = function (c) { return fmt(c / 100); };
+    var n = m.counter, d = m.pending;
+    var tillNote = n ? L(n + ' vente' + (n > 1 ? 's' : '') + ' payée' + (n > 1 ? 's' : '') + ' au comptoir', n + (n > 1 ? ' sales' : ' sale') + ' paid at the counter', 'عدد البيوع المدفوعة في المحل: ' + n) : '';
+    var courierNote = d
+      ? L(d + ' livraison' + (d > 1 ? 's' : '') + ' pas encore payée' + (d > 1 ? 's' : ''), d + (d > 1 ? ' deliveries' : ' delivery') + ' not paid yet', 'طلبات توصيل لم تُدفع بعد: ' + d)
+      : L('Toutes les livraisons sont payées.', 'All deliveries are paid.', 'كل طلبات التوصيل مدفوعة.');
+    var block = function (cls, icon, title, cents, notes) {
+      return '<div class="ksp-blk ' + cls + '">' + icon + '<div><div class="k">' + esc(title) + '</div><div class="v">' + mad(cents) + '<small>MAD</small></div>'
+        + notes.filter(Boolean).map(function (x) { return '<div class="s">' + x + '</div>'; }).join('') + '</div></div>';
+    };
+    var today = !a.custom && a.days === 1;
+    var aria = L(mad(m.till) + ' MAD dans la caisse, ' + mad(m.courier) + ' MAD chez le livreur', mad(m.till) + ' MAD in the till, ' + mad(m.courier) + ' MAD with the courier', mad(m.till) + ' درهم في الصندوق، ' + mad(m.courier) + ' درهم عند عامل التوصيل');
+    return '<section class="kpg-card"><header class="kpg-card-head"><h2>' + (today ? L('L’argent du jour', 'Today’s money', 'أموال اليوم') : L('L’argent de la période', 'Money for the period', 'أموال الفترة')) + '</h2><span class="ksp-sum"><b>' + mad(total) + '</b><small>MAD</small></span></header>'
+      + '<div class="ksp-money" role="group" aria-label="' + esc(aria) + '">'
+      + block('is-till', ICON_TILL, L('Dans la caisse', 'In the till', 'في الصندوق'), m.till, [esc(tillNote), m.brought ? esc(L('Rapporté par le livreur', 'Brought back by the courier', 'أعاده عامل التوصيل')) + ' ' + mad(m.brought) + ' MAD' : ''])
+      + (m.deliveries ? block('is-courier', ICON_RIDE, L('Chez le livreur', 'With the courier', 'عند عامل التوصيل'), m.courier, [esc(courierNote), d ? esc(L('Le livreur vous donne cet argent plus tard.', 'The courier gives you this money later.', 'يسلّمك عامل التوصيل هذا المال لاحقًا.')) : '']) : '')
+      + '</div></section>';
+  }
+  function dashHistory(a) {
+    var m = a.money, list = (m && m.list) || [];
+    if (!list.length) return '';
+    var mad = function (c) { return fmt(c / 100); };
+    var oneDay = !a.custom && a.days === 1;
+    var when = function (ts) { try { return new Date(ts).toLocaleString(locale(), oneDay ? { hour:'2-digit', minute:'2-digit' } : { weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }); } catch (_) { return ''; } };
+    var th = function (t, k) { return '<th' + (k ? ' class="k"' : '') + '>' + t + '</th>'; };
+    var row = function (r) {
+      var goods = r.lines.length ? r.lines.map(function (l) { return '<bdi>' + l.qty + '× ' + esc(l.name) + '</bdi>'; }).join(' · ') : esc(L('Articles non détaillés', 'Items not itemised', 'أصناف غير مفصّلة'));
+      var note = '', badge = '';
+      if (r.kind === 'brought') badge = '<span class="kpg-badge good">' + esc(L('Rapporté par le livreur', 'Brought back by the courier', 'أعاده عامل التوصيل')) + '</span>';
+      if (r.kind === 'till' && r.mixed) note = L('le reste est chez le livreur', 'the rest is with the courier', 'الباقي عند عامل التوصيل');
+      if (r.kind === 'courier') note = r.owed > r.cents ? L('reste ' + mad(r.cents) + ' sur ' + mad(r.owed), mad(r.cents) + ' left of ' + mad(r.owed), 'الباقي ' + mad(r.cents) + ' من ' + mad(r.owed)) : L('à recevoir', 'to collect', 'للتحصيل');
+      if (r.kind === 'credit') note = L('payé avec un avoir', 'paid with store credit', 'مدفوع برصيد دائن');
+      return '<tr><td data-l="' + esc(L('Ticket', 'Receipt', 'الإيصال')) + '">' + goods + '<small>' + esc(L('Ticket ', 'Receipt ', 'الإيصال ') + r.ref) + '</small></td>'
+        + '<td>' + esc(when(r.ts)) + '</td>'
+        + '<td data-l="' + esc(L('Détail', 'Detail', 'التفاصيل')) + '"' + (note || badge ? '' : ' class="z"') + '>' + badge + (note ? esc(note) : '') + '</td>'
+        + '<td class="k" data-l="' + esc(L('Montant', 'Amount', 'المبلغ')) + '">' + mad(r.cents) + ' MAD</td></tr>';
+    };
+    var group = function (title, count, total, items) {
+      var more = items.length - HIST_MAX;
+      return '<section class="kpg-card"><header class="kpg-card-head"><h2>' + esc(title) + '</h2><span>' + esc(count) + ' · ' + mad(total) + ' MAD</span></header>'
+        + '<table class="kpg-rows ksp-table"><thead><tr>' + th(L('Ticket', 'Receipt', 'الإيصال')) + th(L('Date', 'Date', 'التاريخ')) + th(L('Détail', 'Detail', 'التفاصيل')) + th(L('Montant', 'Amount', 'المبلغ'), 1) + '</tr></thead><tbody>' + items.slice(0, HIST_MAX).map(row).join('') + '</tbody></table>'
+        + (more > 0 ? '<p class="ksp-more">' + esc(L('+ ' + more + ' autre' + (more > 1 ? 's' : '') + ' ticket' + (more > 1 ? 's' : ''), '+ ' + more + ' more receipt' + (more > 1 ? 's' : ''), 'إيصالات أخرى: ' + more)) + '</p>' : '') + '</section>';
+    };
+    var cnt = function (n) { return L(n + ' ticket' + (n > 1 ? 's' : ''), n + (n > 1 ? ' receipts' : ' receipt'), 'الإيصالات: ' + n); };
+    var tillItems = list.filter(function (r) { return r.kind === 'till' || r.kind === 'brought'; });
+    var courierItems = list.filter(function (r) { return r.kind === 'courier'; });
+    var creditItems = list.filter(function (r) { return r.kind === 'credit'; });
+    return (tillItems.length ? group(L('Dans la caisse', 'In the till', 'في الصندوق'), cnt(tillItems.length), m.till, tillItems) : '')
+      + (m.deliveries && courierItems.length ? group(L('Chez le livreur', 'With the courier', 'عند عامل التوصيل'), L(courierItems.length + ' livraison' + (courierItems.length > 1 ? 's' : '') + ' pas encore payée' + (courierItems.length > 1 ? 's' : ''), courierItems.length + (courierItems.length > 1 ? ' deliveries' : ' delivery') + ' not paid yet', 'طلبات توصيل لم تُدفع بعد: ' + courierItems.length), m.courier, courierItems) : '')
+      + (creditItems.length ? group(L('Payé avec un avoir', 'Paid with store credit', 'مدفوع برصيد دائن'), cnt(creditItems.length), creditItems.reduce(function (t, r) { return t + r.cents; }, 0), creditItems) : '');
+  }
+  function dashBody(a) {
+    var dateFmt = function (ts, o) { return new Date(ts).toLocaleDateString(locale(), o); };
+    var th = function (t, k) { return '<th' + (k ? ' class="k"' : '') + '>' + t + '</th>'; };
+    var lb = { pr: L('Produit', 'Product', 'المنتج'), cat: L('Catégorie', 'Category', 'الفئة'), qty: L('Quantité', 'Quantity', 'الكمية'), rev: L('Chiffre', 'Revenue', 'الإيراد'), last: L('Dernière vente', 'Last sale', 'آخر بيع'), st: L('En stock', 'In stock', 'في المخزون'), pcs: L('Pièces', 'Items', 'القطع'), ass: L('Association', 'Pairing', 'الارتباط'), tm: L('Fois', 'Times', 'المرات') };
+    var qtyTxt = function (q) { return L(q + ' pce' + (q > 1 ? 's' : ''), enItems(q), arItems(q, true)); };
+    var products = '<section class="kpg-card"><header class="kpg-card-head"><h2>' + L('Produits', 'Products', 'المنتجات') + '</h2><span>' + L('Quantité, chiffre et dernière vente', 'Quantity, revenue and last sale', 'الكمية والإيراد وآخر بيع') + '</span></header>'
+      + '<table class="kpg-rows ksp-table"><thead><tr>' + th(lb.pr) + th(lb.cat) + th(lb.qty) + th(lb.last) + th(lb.st) + th(lb.rev, 1) + '</tr></thead><tbody>'
+      + a.products.slice(0, 20).map(function (p) {
+        var hasStock = Number.isFinite(p.stock);
+        return '<tr><td data-l="' + esc(lb.pr) + '">' + esc(p.name) + '</td><td data-l="' + esc(lb.cat) + '">' + esc(p.category) + '</td><td data-l="' + esc(lb.qty) + '">' + qtyTxt(p.qty) + '</td>'
+          + '<td data-l="' + esc(lb.last) + '">' + esc(dateFmt(p.last, { day: 'numeric', month: 'short' })) + '</td><td data-l="' + esc(lb.st) + '"' + (hasStock ? '' : ' class="z"') + '>' + (hasStock ? p.stock : '') + '</td>'
+          + '<td class="k" data-l="' + esc(lb.rev) + '">' + fmt(p.revenue) + ' MAD</td></tr>';
+      }).join('') + '</tbody></table></section>';
+    var recs = '<section class="kpg-card"><header class="kpg-card-head"><h2>Kiwi AI</h2><span>' + L('Basé sur vos ventes', 'Based on your sales', 'مبني على مبيعاتك') + '</span></header><div class="ksp-recs">'
+      + recommendations(a).map(function (r) { return '<div><b>' + esc(r.title) + '</b><p>' + esc(r.text) + '</p></div>'; }).join('') + '</div></section>';
+    var cats = '<section class="kpg-card"><header class="kpg-card-head"><h2>' + L('Catégories', 'Categories', 'الفئات') + '</h2><span>' + L('Contribution par rayon', 'Contribution by department', 'المساهمة حسب القسم') + '</span></header>'
+      + '<table class="kpg-rows ksp-table"><thead><tr>' + th(lb.cat) + th(lb.pcs) + th(lb.rev, 1) + '</tr></thead><tbody>'
+      + a.categories.map(function (c) { return '<tr><td data-l="' + esc(lb.cat) + '">' + esc(c.name) + '</td><td data-l="' + esc(lb.pcs) + '">' + qtyTxt(c.qty) + '</td><td class="k" data-l="' + esc(lb.rev) + '">' + fmt(c.revenue) + ' MAD</td></tr>'; }).join('') + '</tbody></table></section>';
+    var pairs = '<section class="kpg-card"><header class="kpg-card-head"><h2>' + L('Produits vendus ensemble', 'Products sold together', 'منتجات بيعت معًا') + '</h2><span>' + L('Paniers réellement observés', 'Baskets actually observed', 'السلال المرصودة فعليًا') + '</span></header>'
+      + (a.pairs.length
+        ? '<table class="kpg-rows ksp-table"><thead><tr>' + th(lb.ass) + th(lb.tm, 1) + '</tr></thead><tbody>'
+          + a.pairs.slice(0, 8).map(function (p) { return '<tr><td data-l="' + esc(lb.ass) + '">' + esc(p.a) + ' + ' + esc(p.b) + '</td><td class="k" data-l="' + esc(lb.tm) + '">' + p.count + '×</td></tr>'; }).join('') + '</tbody></table>'
+        : '<p class="ksp-note">' + L('Aucune association répétée pour l’instant.', 'No repeated pairings yet.', 'لا توجد ارتباطات متكررة حتى الآن.') + '</p>')
+      + '</section>';
+    var hist = dashHistory(a);
+    if (!hist) {
+      hist = '<section class="kpg-card"><header class="kpg-card-head"><h2>' + L('Historique détaillé', 'Detailed history', 'السجل التفصيلي') + '</h2><span>' + L('Quand et dans quel panier chaque produit a été vendu', 'When and in which basket each product was sold', 'متى وفي أي سلة بيع كل منتج') + '</span></header>'
+        + '<table class="kpg-rows ksp-table"><thead><tr>' + th(L('Ticket', 'Receipt', 'الإيصال')) + th(L('Produits', 'Products', 'المنتجات')) + th(L('Date', 'Date', 'التاريخ')) + th(lb.rev, 1) + '</tr></thead><tbody>'
+        + a.sales.slice(0, 20).map(function (s) {
+          return '<tr><td data-l="' + esc(L('Ticket', 'Receipt', 'الإيصال')) + '">' + esc(s.ref || L('Ticket', 'Receipt', 'إيصال')) + '</td><td data-l="' + esc(L('Produits', 'Products', 'المنتجات')) + '">' + s.lines.map(function (l) { return l.qty + '× ' + esc(l.name); }).join(' · ') + '</td>'
+            + '<td>' + esc(new Date(s.ts).toLocaleString(locale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + '</td>'
+            + '<td class="k" data-l="' + esc(lb.rev) + '">' + fmt(s.lines.reduce(function (n, l) { return n + l.total; }, 0)) + ' MAD</td></tr>';
+        }).join('') + '</tbody></table></section>';
+    }
+    return products + recs + cats + pairs + hist;
+  }
+  function dashShell(a, loading) {
+    var figs = '<div class="kx-kpi-strip cols-3" data-zone="figures"><div class="kx-kpi"><div class="l">' + L('Pièces vendues', 'Items sold', 'القطع المباعة') + '</div><div class="v">' + a.units + '</div></div>'
+      + '<div class="kx-kpi"><div class="l">' + L('Produits actifs', 'Active products', 'المنتجات النشطة') + '</div><div class="v">' + a.products.length + '</div></div>'
+      + '<div class="kx-kpi"><div class="l">' + L('Tickets analysés', 'Receipts analysed', 'الإيصالات المحلَّلة') + '</div><div class="v">' + a.tickets + '</div></div></div>';
+    var tools = '<div class="kpg-toolbar" data-zone="toolbar"><div class="ksp-lens ksp-toolbar-lens" data-kpg-lens role="group" aria-label="' + esc(L('Période analysée', 'Period analysed', 'الفترة المحلَّلة')) + '">' + dashDays(a) + '</div></div>' + dashPicker();
+    var content = a.sales.length ? dashMoney(a) + dashBody(a) : emptyState(a);
+    return tools + figs + '<div data-zone="content">' + content + '</div>';
+  }
   function localTill() {
     try {
       if (typeof window.KiwiBoutiqueDemoDay === 'function') return window.KiwiBoutiqueDemoDay() || [];
@@ -499,9 +638,9 @@
   function renderTillNoFetch(panel){ if(!panel)return;panel.innerHTML=shell(analyze(localTill().concat(tillSales),tillRange || tillDays),false,tillLoading);wire(panel,true); }
   function dashboardSales() { try { return (window.KiwiSales && KiwiSales.list && KiwiSales.list()) || []; } catch (_) { return []; } }
   function renderDashboard() {
-    ensureStyle(); var a = analyze(dashboardSales(), (!dashboardPicked && sharedPeriod()) || dashboardRange || dashboardDays);
+    dashStyle(); var a = analyze(dashboardSales(), (!dashboardPicked && sharedPeriod()) || dashboardRange || dashboardDays);
     if (!window.Kiwi || !Kiwi.appPage) return;
-    Kiwi.appPage('sold',{title:L('Vendus','Sold','المباع'),subtitle:L('Analyse de vos produits vendus · ventes brutes, les retours ne sont pas déduits','Analysis of your products sold · gross sales, returns are not deducted','تحليل منتجاتك المباعة · مبيعات إجمالية، لا تُخصم المرتجعات'),body:shell(a,true,false)});
+    Kiwi.appPage('sold',{title:L('Vendus','Sold','المباع'),subtitle:(function(){var v={};try{v=(window.KiwiVenue&&window.KiwiVenue.getCurrentVenueData&&window.KiwiVenue.getCurrentVenueData())||{};}catch(e){}var shop=v.fullDisplay||v.name||'';var f=L('ventes brutes, les retours ne sont pas déduits','gross sales, returns are not deducted','مبيعات إجمالية، لا تُخصم المرتجعات');return shop?shop+' · '+f:f;})(),body:dashShell(a,false)});
     wire(document, false);
   }
   function wire(root, till) {
@@ -529,7 +668,7 @@
   if (document.addEventListener) document.addEventListener('kiwi:langchange', function () {
     try {
       if (tillPanel && document.contains(tillPanel) && tillPanel.querySelector('.ksold')) renderTillNoFetch(tillPanel);
-      else if (document.querySelector('.ksold') && !document.querySelector('[data-bq-panel="vendus"].is-on')) renderDashboard();
+      else if (document.querySelector('.ksold, .ksp-lens') && !document.querySelector('[data-bq-panel="vendus"].is-on')) renderDashboard();
     } catch (_) {}
   });
   /* La caisse change de langue sans événement : elle réécrit <html lang>. On
@@ -540,5 +679,5 @@
     }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   } catch (_) {}
   window.KiwiSoldInsights = { analyze: analyze, renderTill: renderTill, renderDashboard: renderDashboard };
-  window.addEventListener('load',function(){ installDashboard(); if(window.KiwiVenue&&KiwiVenue.subscribe)KiwiVenue.subscribe(installDashboard); if(window.KiwiSales&&KiwiSales.subscribe)KiwiSales.subscribe(function(){if(document.querySelector('.ksold')&&!document.querySelector('[data-bq-panel="vendus"].is-on'))renderDashboard();}); });
+  window.addEventListener('load',function(){ installDashboard(); if(window.KiwiVenue&&KiwiVenue.subscribe)KiwiVenue.subscribe(installDashboard); if(window.KiwiSales&&KiwiSales.subscribe)KiwiSales.subscribe(function(){if(document.querySelector('.ksold, .ksp-lens')&&!document.querySelector('[data-bq-panel="vendus"].is-on'))renderDashboard();}); });
 })();

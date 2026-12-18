@@ -223,14 +223,16 @@
     var tToggle = p.paused ? tr("promos.copy50") : tr("promos.copy51");
     var tEdit = tr("promos.copy52");
     var tDel = tr("promos.copy53");
-    return '<div class="bpd-row ' + tone + '"><span><span class="bpd-off">' + esc(PRM().badgeOf(p)) + '</span></span>' +
-      '<span class="bpd-rname"><b>' + esc(p.name) + '</b><span class="bpd-state ' + tone + '"><i class="bpd-dot ' + (tone === 'active' ? 'live pulse' : tone === 'wait' ? 'live' : tone) + '"></i>' + label + '</span></span>' +
-      '<span class="bpd-rtxt">' + esc(scopeText(ctx, p)) + '</span><span class="bpd-rtxt bpd-when"><span>' + esc(when[0]) + '</span>' + (when[1] ? '<small>' + esc(when[1]) + '</small>' : '') + '</span>' +
-      '<span class="bpd-rnum">' + nItems(n) + '<i class="bpd-meter" aria-hidden="true"><i style="width:' + Math.round(100 * n / Math.max(1, items(ctx).length)) + '%"></i></i></span><span class="bpd-actions">' +
-      (status !== 'ended' ? '<button class="bpd-switch' + (p.paused ? '' : ' on') + '" role="switch" aria-checked="' + !p.paused + '" data-action="bpd-toggle" data-arg="' + esc(p.id) + '" title="' + tToggle + '" aria-label="' + tToggle + '"><i></i></button>' : '') +
-      (n ? '<button data-activation=write class="bpd-icon" data-action="bpd-print" data-arg="' + esc(p.id) + '" title="' + tPrint + '" aria-label="' + tPrint + '"><i data-bpd-icon="printer"></i></button>' : '') +
-      '<button data-activation=write class="bpd-icon" data-action="bpd-edit" data-arg="' + esc(p.id) + '" title="' + tEdit + '" aria-label="' + tEdit + '"><i data-bpd-icon="pencil"></i></button>' +
-      '<button data-activation=write class="bpd-icon danger" data-action="bpd-delete" data-arg="' + esc(p.id) + '" title="' + tDel + '" aria-label="' + tDel + '"><i data-bpd-icon="trash-2"></i></button></span></div>';
+    var badge = tone === 'active' ? 'good' : tone === 'ended' ? 'neutral' : tone === 'wait' ? 'neutral' : tone === 'paused' ? 'neutral' : 'warn';
+    var L = { name: tr("promos.copy77"), off: tr("promos.copy76"), scope: tr("promos.copy78"), when: tr("promos.copy79"), n: tr("promos.copy80") };
+    var ib = function (act, ic, title, extra) { return '<button data-activation=write class="kb-icon sm' + (extra || '') + '" data-action="' + act + '" data-arg="' + esc(p.id) + '" title="' + title + '" aria-label="' + title + '"><i data-bpd-icon="' + ic + '"></i></button>'; };
+    return '<tr class="bpd-tr' + (tone === 'ended' ? ' ended' : '') + '"><td data-l="' + esc(L.name) + '"><b>' + esc(p.name) + '</b> <span class="kpg-badge ' + badge + '">' + label + '</span></td>' +
+      '<td class="k" data-l="' + esc(L.off) + '">' + esc(PRM().badgeOf(p)) + '</td>' +
+      '<td data-l="' + esc(L.scope) + '">' + esc(scopeText(ctx, p)) + '</td>' +
+      '<td data-l="' + esc(L.when) + '">' + esc(when[0]) + (when[1] ? ' <small>' + esc(when[1]) + '</small>' : '') + '</td>' +
+      '<td data-l="' + esc(L.n) + '">' + nItems(n) + '</td><td class="bpd-acts">' +
+      (status !== 'ended' ? '<button class="kb-icon sm" data-action="bpd-toggle" data-arg="' + esc(p.id) + '" title="' + tToggle + '" aria-label="' + tToggle + '"><i data-bpd-icon="' + (p.paused ? 'play' : 'pause') + '"></i></button>' : '') +
+      (n ? ib('bpd-print', 'printer', tPrint) : '') + ib('bpd-edit', 'pencil', tEdit) + ib('bpd-delete', 'trash-2', tDel, ' bpd-del') + '</td></tr>';
   }
 
   /* ── LA SEMAINE ─────────────────────────────────────────────────────────
@@ -271,7 +273,7 @@
       }
       return '<div class="bpd-wk-name" style="grid-row:' + line + ';grid-column:1"><i class="bpd-dot ' + tone + (st === 'active' ? ' pulse' : '') + '"></i><span>' + esc(p.name) + '</span></div>' + (bars || '<div class="bpd-wk-none" style="grid-row:' + line + ';grid-column:2/9">' + esc(tr("promos.copy205")) + '</div>');
     }).join('');
-    return '<section class="bpd-panel bpd-week"><header class="bpd-phead"><div><h3>' + tr("promos.copy203") + '</h3><p class="bpd-sync-note">' + tr("promos.copy204") + '</p></div>' +
+    return '<section class="kpg-card bpd-week"><header class="kpg-card-head"><h2>' + tr("promos.copy203") + '</h2>' +
       '<div class="bpd-wk-legend"><span><i class="bpd-dot live"></i>' + tr("promos.copy44") + '</span><span><i class="bpd-dot soon"></i>' + tr("promos.copy46") + '</span><span><i class="bpd-dot paused"></i>' + tr("promos.copy47") + '</span></div></header>' +
       '<div class="bpd-wk-scroll"><div class="bpd-wk" style="grid-template-rows:auto repeat(' + live.length + ',44px)">' +
       '<div class="bpd-wk-col" style="grid-column:2;grid-row:1/' + (live.length + 2) + '"><i class="bpd-wk-nowline" style="inset-inline-start:' + (frac * 100).toFixed(2) + '%"></i></div>' +
@@ -282,19 +284,15 @@
     var ok = allowedPercents();
     var all = starters();
     var badge = function (s) { var v = s.value; if (ok && s.kind === 'percent') v = fitPolicy({ kind: 'percent', value: s.value }).value; return pct(v); };
-    return '<section class="bpd-template-block"><div class="bpd-section-head"><div><h3>' + title + '</h3></div><p>' + tr("promos.copy54") + '</p></div>' +
-      '<div class="bpd-starters">' + Object.keys(all).map(function (key) { var s = all[key]; return '<button class="bpd-starter" data-action="bpd-starter" data-arg="' + key + '"><span class="bpd-starter-icon"><i data-bpd-icon="' + s.icon + '"></i></span><span class="bpd-starter-copy"><small>' + esc(s.kicker) + '</small><b>' + esc(s.title) + '</b><span>' + esc(s.desc) + '</span></span><strong>' + esc(badge(s)) + '</strong><i class="bpd-starter-arrow" data-bpd-icon="arrow-up-right"></i></button>'; }).join('') + '</div></section>';
+    return '<section class="bpd-template-block"><div class="kpg-card-head"><h2>' + title + '</h2><span>' + tr("promos.copy54") + '</span></div>' +
+      '<div class="bpd-starters">' + Object.keys(all).map(function (key) { var s = all[key]; return '<button class="kpg-card bpd-starter" data-action="bpd-starter" data-arg="' + key + '"><span class="bpd-starter-icon"><i data-bpd-icon="' + s.icon + '"></i></span><span class="bpd-starter-copy"><small>' + esc(s.kicker) + '</small><b>' + esc(s.title) + '</b><span>' + esc(s.desc) + '</span></span><strong>' + esc(badge(s)) + '</strong></button>'; }).join('') + '</div></section>';
   }
 
   function emptyHtml() {
-    return '<section class="bpd-intro"><div class="bpd-intro-copy"><h2>' + tr("promos.copy55") + '</h2>' +
-      '<p>' + tr("promos.copy56") + (tillApplies()
-        ? tr("promos.copy57")
-        : tr("promos.copy58")) + '</p>' +
-      '<button data-activation=write class="bpd-btn primary" data-action="bpd-new"><i data-bpd-icon="plus"></i>' + tr("promos.copy59") + '</button></div>' +
-      '<ul class="bpd-intro-sync" aria-label="' + tr("promos.copy60") + '"><li><i data-bpd-icon="scan-barcode"></i><span><b>' + tr("promos.copy61") + '</b><small>' + tr("promos.copy62") + '</small></span></li>' +
-      '<li><i data-bpd-icon="receipt-text"></i><span><b>' + tr("promos.copy63") + '</b><small>' + tr("promos.copy64") + '</small></span></li>' +
-      '<li><i data-bpd-icon="printer"></i><span><b>' + tr("promos.copy65") + '</b><small>' + tr("promos.copy66") + '</small></span></li></ul></section>' +
+    var pt = function (ic, a, b) { return '<div class="kpg-row bpd-point"><i data-bpd-icon="' + ic + '"></i><span><b>' + tr(a) + '</b><small>' + tr(b) + '</small></span></div>'; };
+    return '<div class="kx-empty"><span class="ico"><i data-bpd-icon="tag"></i></span><h3>' + tr("promos.copy55") + '</h3>' +
+      '<p>' + tr("promos.copy56") + (tillApplies() ? tr("promos.copy57") : tr("promos.copy58")) + '</p></div>' +
+      '<section class="kpg-card bpd-points" aria-label="' + tr("promos.copy60") + '">' + pt('scan-barcode', "promos.copy61", "promos.copy62") + pt('receipt-text', "promos.copy63", "promos.copy64") + pt('printer', "promos.copy65", "promos.copy66") + '</section>' +
       startersHtml(tr("promos.copy67"));
   }
 
@@ -318,31 +316,25 @@
     groups.active.forEach(function (p) { if (PRM().status(p, now) !== 'active') return; items(ctx).forEach(function (it) { if (PRM().matches(p, it, stockOf(it))) seen.add(it.id); }); });
     var na = groups.active.length, ns = seen.size;
     var sub = tr("promos.copy70", { p0: na, p1: (na > 1 ? 's' : ''), p2: (ns ? ' · ' + ns + ' article' + (ns > 1 ? 's' : '') + ' remisé' + (ns > 1 ? 's' : '') : ''), p3: na, p4: (na === 1 ? '' : 's'), p5: (ns ? ' · ' + ns + ' discounted item' + (ns === 1 ? '' : 's') : ''), p6: arN(na, ['عرض', 'عرضان', 'عروض', 'عرضًا'], 'عرض واحد'), p7: (ns ? ' · الأصناف المخفضة: ' + ns : '') });
-    var seenDesc = ns
-      ? tr("promos.copy71", { p0: ns, p1: (ns > 1 ? 's' : ''), p2: (ns > 1 ? 's' : ''), p3: ns, p4: (ns === 1 ? '' : 's'), p5: ns })
-      : tr("promos.copy72");
     var lActive = tr("promos.copy73");
     var lSoon = tr("promos.copy74");
     var lEnded = tr("promos.copy75");
-    var tab = function (key, lbl) { return '<button class="kx-tab' + (filter === key ? ' on' : '') + '" aria-pressed="' + (filter === key) + '" data-action="bpd-filter" data-arg="' + key + '">' + lbl + '<small>' + groups[key].length + '</small></button>'; };
+    var tab = function (key, lbl) { return '<button class="' + (filter === key ? 'on' : '') + '" data-kpg-item aria-pressed="' + (filter === key) + '" data-action="bpd-filter" data-arg="' + key + '">' + lbl + ' <small>' + groups[key].length + '</small></button>'; };
+    var H = function (k) { return '<th>' + k + '</th>'; };
     var listHtml = shown.length
-      ? '<div class="bpd-rows"><div class="bpd-row th" aria-hidden="true"><span>' + tr("promos.copy76") + '</span><span>' + tr("promos.copy77") + '</span><span>' + tr("promos.copy78") + '</span><span>' + tr("promos.copy79") + '</span><span class="r">' + tr("promos.copy80") + '</span><span></span></div>' + shown.map(function (p) { return row(ctx, p, now); }).join('') + '</div>'
-      : '<div class="bpd-empty bpd-section-empty"><span class="bpd-empty-icon"><i data-bpd-icon="inbox"></i></span><h2>' + tr("promos.copy81") + '</h2><p>' + tr("promos.copy82") + '</p><button data-activation=write class="bpd-btn" data-action="bpd-new"><i data-bpd-icon="plus"></i>' + tr("promos.copy83") + '</button></div>';
-    K.appPage('promos', { title: tr("promos.copy84"), subtitle: sub, body:
-      '<div class="bpd-page">' + (all.length
-        ? '<div class="kx-kpi-strip cols-3 bpd-kpis"><div class="kx-kpi' + (groups.active.length ? ' good' : '') + '"><div class="l">' + lActive + '</div><div class="v">' + groups.active.length + '</div><div class="d">' + seenDesc + '</div></div>' +
+      ? '<table class="kpg-rows bpd-table"><thead><tr>' + H(tr("promos.copy77")) + H(tr("promos.copy76")) + H(tr("promos.copy78")) + H(tr("promos.copy79")) + H(tr("promos.copy80")) + '<th></th></tr></thead><tbody>' + shown.map(function (p) { return row(ctx, p, now); }).join('') + '</tbody></table>'
+      : '<div class="kx-empty"><span class="ico"><i data-bpd-icon="inbox"></i></span><h3>' + tr("promos.copy81") + '</h3><p>' + tr("promos.copy82") + '</p></div>';
+    K.appPage('promos', { title: tr("promos.copy84"), subtitle: (function () { var v = {}; try { v = (window.KiwiVenue && window.KiwiVenue.getCurrentVenueData && window.KiwiVenue.getCurrentVenueData()) || {}; } catch (e) {} var shop = v.fullDisplay || v.name || ''; return shop ? shop + ' · ' + sub : sub; })(),
+      actions: '<button data-activation=write class="kb atlas" data-action="bpd-new"><i data-bpd-icon="plus"></i>' + tr("promos.copy90") + '</button>', body:
+      (all.length
+        ? '<div class="kx-kpi-strip cols-3" data-zone="figures"><div class="kx-kpi' + (groups.active.length ? ' good' : '') + '"><div class="l">' + lActive + '</div><div class="v">' + groups.active.length + '</div></div>' +
           '<div class="kx-kpi"><div class="l">' + lSoon + '</div><div class="v">' + groups.soon.length + '</div><div class="d">' + tr("promos.copy85") + '</div></div>' +
           '<div class="kx-kpi"><div class="l">' + lEnded + '</div><div class="v">' + groups.ended.length + '</div><div class="d">' + tr("promos.copy86") + '</div></div></div>' +
-          weekHtml(ctx, all, now) +
-          /* Un seul panneau, comme Retours & échanges : le titre et l'état de
-             synchro à gauche, les onglets et « Nouvelle promotion » à droite,
-             la liste dessous. */
-          '<section class="bpd-panel"><header class="bpd-phead"><div><h3>' + tr("promos.copy202") + '</h3>' +
-          (tillApplies() ? '<p class="bpd-sync-note"><i data-bpd-icon="refresh-cw"></i>' + tr("promos.copy88") + '</p>' : '<p class="bpd-sync-note">' + tr("promos.copy89") + '</p>') + '</div>' +
-          '<div class="bpd-tools"><div class="kx-tabs" role="group" aria-label="' + tr("promos.copy87") + '">' + tab('active', lActive) + tab('soon', lSoon) + tab('ended', lEnded) + '</div>' +
-          '<button data-activation=write class="bpd-btn primary" data-action="bpd-new"><i data-bpd-icon="plus"></i>' + tr("promos.copy90") + '</button></div></header>' +
-          listHtml + '</section>' + startersHtml(tr("promos.copy91"))
-        : emptyHtml()) + '</div>' });
+          '<div data-zone="content">' + weekHtml(ctx, all, now) +
+          '<section class="kpg-card"><header class="kpg-card-head"><h2>' + tr("promos.copy202") + '</h2><span>' + (tillApplies() ? tr("promos.copy88") : tr("promos.copy89")) + '</span></header>' +
+          '<div class="bpd-lens" data-kpg-lens role="group" aria-label="' + tr("promos.copy87") + '">' + tab('active', lActive) + tab('soon', lSoon) + tab('ended', lEnded) + '</div>' +
+          listHtml + '</section>' + startersHtml(tr("promos.copy91")) + '</div>'
+        : '<div data-zone="content">' + emptyHtml() + '</div>') });
     icons();
     if (!subscribed) {
       subscribed = true;

@@ -194,11 +194,6 @@ html body:not(#kno) .st-card-top { gap:2px!important; }
 }
 @media(max-width:700px){ html body:not(#kno) .st-md-stat .v { font-size:clamp(18px,5.4vw,22px)!important;overflow-wrap:anywhere; } }
 @media(max-width:700px){
- /* #0169 · Inventory toolbar wraps instead of pushing actions off-screen. */
- html body:not(#kno) .p-toolbar.bqx-toolbar { display:flex!important;flex-wrap:wrap!important;overflow:visible!important;gap:8px!important; }
- html body:not(#kno) .bqx-toolbar>.p-search { flex:1 1 100%!important;min-width:0!important;order:-2; }
- html body:not(#kno) .bqx-toolbar>.kb { flex:1 1 calc(50% - 4px)!important;min-width:0!important;min-height:44px;justify-content:center;white-space:nowrap; }
- html body:not(#kno) .bqx-toolbar>.kb.primary { flex-basis:100%!important;order:-1; }
  /* #0170 · Product sheet on a phone: the variant stepper in reach, the
     edit button first in the foot. Each variant is already a card. */
  html body:not(#kno) .kiwi-drawer .kx-stat-3 { grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important; }
@@ -215,34 +210,41 @@ html body:not(#kno) .st-card-top { gap:2px!important; }
  html body:not(#kno) .kiwi-drawer-foot [data-action="bqx-prod-edit"] { grid-column:1/-1;order:-1;justify-content:center; }
  html body:not(#kno) .kiwi-drawer-foot:has([data-action="bqx-prod-edit"]) .kb { justify-content:center;min-height:44px; }
 }
-@media(max-width:700px){
- /* #0169 · Inventory figures two by two so the toolbar is in reach. */
- html body:not(#kno) .kx-kpi-strip:has(+ .bqx-toolbar) { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
- html body:not(#kno) .kx-kpi-strip:has(+ .bqx-toolbar)>.kx-kpi { padding:14px!important;min-width:0; }
- html body:not(#kno) .kx-kpi-strip:has(+ .bqx-toolbar) .v { font-size:clamp(20px,6vw,26px)!important;overflow-wrap:anywhere; }
- html body:not(#kno) .kx-kpi-strip:has(+ .bqx-toolbar) .l { font-size:11px!important; }
- html body:not(#kno) .kx-kpi-strip:has(+ .bqx-toolbar) .d { font-size:11px!important; }
-}
-
 /* Mouvements de stock de la maison (tableau de bord, pages-pro-boutique.js) :
    la feuille vivait dans une chaîne JS injectée au premier rendu. */
-.mzs-table { width:100%; border-collapse:collapse; font-size:13px; }
-.mzs-table th { text-align:left; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--n-500,#77807b); padding:8px 10px; background:var(--paper-soft,#f3f1ea); position:sticky; top:0; z-index:1; }
-.mzs-table td { padding:10px; border-top:1px solid var(--line,#eee); vertical-align:middle; }
-.mzs-table tr:hover td { background:rgba(11,110,79,0.035); }
+.mzs-hist .mzs-table { width:100%; border-collapse:collapse; font-size:13px; }
+.mzs-hist .mzs-table th { text-align:left; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--n-500,#77807b); padding:8px 10px; background:var(--paper-soft,#f3f1ea); position:sticky; top:0; z-index:1; }
+.mzs-hist .mzs-table td { padding:10px; border-top:1px solid var(--line,#eee); vertical-align:middle; }
+.mzs-hist .mzs-table tr:hover td { background:rgba(11,110,79,0.035); }
 .mzs-qty { font-variant-numeric:tabular-nums; font-weight:600; white-space:nowrap; }
 .mzs-in { color:#0B6E4F; } .mzs-out { color:#9B2F22; }
 .mzs-ba { font-variant-numeric:tabular-nums; color:var(--n-500,#77807b); white-space:nowrap; }
-.mzs-chip { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; border:1px solid var(--line,#e7e3da); white-space:nowrap; }
-.mzs-chip.in { background:rgba(11,110,79,0.08); border-color:rgba(11,110,79,0.25); color:#0B6E4F; }
-.mzs-chip.out { background:rgba(155,47,34,0.07); border-color:rgba(155,47,34,0.22); color:#9B2F22; }
+.mzs-hist .mzs-chip { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; border:1px solid var(--line,#e7e3da); white-space:nowrap; }
+.mzs-hist .mzs-chip.in { background:rgba(11,110,79,0.08); border-color:rgba(11,110,79,0.25); color:#0B6E4F; }
+.mzs-hist .mzs-chip.out { background:rgba(155,47,34,0.07); border-color:rgba(155,47,34,0.22); color:#9B2F22; }
 .mzs-wrap { margin-top:10px; border:1px solid var(--line,#e7e3da); border-radius:12px; overflow:auto; max-height:62vh; }
-.mzs-filters { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:8px; }
-.mzs-filters select, .mzs-filters input { font:inherit; font-size:13px; padding:7px 9px; border:1px solid var(--line,#e7e3da); border-radius:9px; background:var(--paper,#F7F5F0); color:inherit; min-height:38px; }
 .mzs-sub { color:var(--n-500,#77807b); font-size:11px; }
 .mzs-pend { font-size:11px; color:#D99A2B; }
 .mzs-hist { margin-top:14px; }
 .mzs-hist h4 { font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--n-500,#77807b); margin:0 0 6px; }
-@media (max-width: 860px) { .mzs-table td, .mzs-table th { padding:8px 7px; } .mzs-hide-s { display:none; } }
+@media (min-width: 861px) and (max-width: 1100px) { .kpg .mzs-table td:first-child { min-width: 140px; } .kpg .mzs-table td.mzs-sub { font-size: 12px; } }
+@media (max-width: 860px) { .mzs-hist .mzs-table td, .mzs-hist .mzs-table th { padding:8px 7px; } .mzs-hist .mzs-hide-s { display:none; } }
 /* Menu · the empty option-groups state (.kx-empty, genpage.css) spans the whole options grid (UX pass, 6 Dec 2026). */
 html body:not(#kno) .mi-groups-grid > .kx-empty { grid-column: 1 / -1; }
+
+/* Page « Mouvements de stock » : pièces du gabarit (kpg-*), tableau large. */
+.kpg .mzs-card { padding: 20px; }
+.kpg .mzs-note { margin: 0; font-size: 13px; color: var(--n-500); }
+.kpg .mzs-sub { font-size: 13px; }
+.kpg .mzs-pend { font-size: 13px; color: var(--warn, #8a5a00); }
+@media (min-width: 641px) {
+  .kpg .mzs-card .mzs-table { width: 100%; border-collapse: collapse; }
+  .kpg .mzs-card .mzs-table th { padding: 0 10px 10px; font-size: 13px; font-weight: 500; text-align: start; color: var(--n-500); border-bottom: 1px solid var(--n-200); }
+  .kpg .mzs-card .mzs-table td { padding: 12px 10px; font-size: 14px; vertical-align: middle; border-bottom: 1px solid var(--n-100); }
+  .kpg .mzs-card .mzs-table tr:last-child td { border-bottom: 0; }
+  .kpg .mzs-card .mzs-table th:first-child, .kpg .mzs-card .mzs-table td:first-child { padding-inline-start: 0; }
+  .kpg .mzs-card .mzs-table th:last-child, .kpg .mzs-card .mzs-table td:last-child { padding-inline-end: 0; }
+  .kpg .mzs-card .mzs-table th.k { text-align: end; }
+}
+.kpg .mzs-card > .kx-empty { border: 0; background: none; padding-block: 24px; }
+.kpg [data-zone="foot"] .mzs-note { margin-top: 16px; }

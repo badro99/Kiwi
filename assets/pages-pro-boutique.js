@@ -32,14 +32,15 @@
 
 /* ─── shared inline SVG icons ─── */
 const _ICN = {
-  search: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>',
+  search: '<svg width="18" height="18" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z"/></svg>',
   scan:   '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 012-2h2M21 7V5a2 2 0 00-2-2h-2M3 17v2a2 2 0 002 2h2M21 17v2a2 2 0 01-2 2h-2M7 8v8M11 8v8M15 8v8M19 8v8"/></svg>',
   upload: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>',
   // Same tray as `upload`, arrow reversed — the file comes IN (import).
   download: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>',
   // Material Symbols document_scanner (assets/icons/material/), pour « Scanner ».
   docScan: '<svg width="13" height="13" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M80-720v-200h200v80H160v120H80Zm720 0v-120H680v-80h200v200h-80ZM80-40v-200h80v120h120v80H80Zm600 0v-80h120v-120h80v200H680ZM280-240h400v-480H280v480Zm0 80q-33 0-56.5-23.5T200-240v-480q0-33 23.5-56.5T280-800h400q33 0 56.5 23.5T760-720v480q0 33-23.5 56.5T680-160H280Zm80-400h240v-80H360v80Zm0 120h240v-80H360v80Zm0 120h240v-80H360v80Zm-80 80v-480 480Z"/></svg>',
-  plus:   '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>',
+  box:    '<svg width="22" height="22" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M200-80q-33 0-56.5-23.5T120-160v-451q-18-11-29-28.5T80-680v-120q0-33 23.5-56.5T160-880h640q33 0 56.5 23.5T880-800v120q0 23-11 40.5T840-611v451q0 33-23.5 56.5T760-80H200Zm0-520v440h560v-440H200Zm-40-80h640v-120H160v120Zm200 280h240v-80H360v80Zm120 20Z"/></svg>',
+  plus:   '<svg width="18" height="18" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></svg>',
   edit:   '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
   copy:   '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>',
   arch:   '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 002 2h12a2 2 0 002-2V8M10 12h4"/></svg>',
@@ -98,7 +99,6 @@ const _BQX_ARCHIVED = '__archived', _BQX_NOCAT = '__divers';   // « Divers » :
 let _bqxView = (() => { try { return localStorage.getItem('kiwiInvView') === 'grid' ? 'grid' : 'list'; } catch (_) { return 'list'; } })();
 /* « À réassortir » : ne montrer que ce qui est à 5 pièces ou moins. */
 let _bqxLowOnly = false;
-const _BQX_MORE = '<svg viewBox="0 -960 960 960" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M480-160q-33 0-56.5-23.5T400-240q0-33 23.5-56.5T480-320q33 0 56.5 23.5T560-240q0 33-23.5 56.5T480-160Zm0-240q-33 0-56.5-23.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480q0 33-23.5 56.5T480-400Zm0-240q-33 0-56.5-23.5T400-720q0-33 23.5-56.5T480-800q33 0 56.5 23.5T560-720q0 33-23.5 56.5T480-640Z"/></svg>';
 
 /* one-time styles for the variant matrix, barcode chips and category rows */
 function _bqxCss() {
@@ -116,11 +116,11 @@ function _bqxCss() {
        la colonne reste lisible même quand deux variantes affichent « Bleu ». */
     .bqx-ccell { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
     .bqx-ccell .bqx-cbtn span { white-space: nowrap; }
-    .bqx-csrc { font-style: normal; font-size: 11px; color: var(--n-500, #77807b); margin-left: 24px; white-space: nowrap; }
+    .bqx-csrc { font-style: normal; font-size: 12px; color: var(--n-500, #77807b); margin-left: 24px; white-space: nowrap; }
     .bqx-card-cols { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 2px 0 1px; min-height: 16px; }
-    .bqx-card-cols em { font-style: normal; font-size: 11px; color: var(--n-500, #77807b); }
-    .bqx-cfilter { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin: 2px 0 6px; }
-    .bqx-cfilter-l { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--n-500, #77807b); margin-right: 2px; }
+    .bqx-card-cols em { font-style: normal; font-size: 12px; color: var(--n-500, #77807b); }
+    .bqx-cfilter { align-items: center; }
+    .bqx-cfilter-l { font-size: 13px; font-weight: 500; color: var(--n-500); margin-inline-end: 2px; }
     /* Sélectionné dans le filtre = anneau + coche, jamais la couleur seule. */
     .bqx-cfilter .kc-sw.is-on { box-shadow: 0 0 0 2px var(--paper, #F7F5F0), 0 0 0 4px var(--atlas, #0B6E4F); transform: scale(1.06); }
     html[data-theme="dark"] .bqx-cfilter .kc-sw.is-on { box-shadow: 0 0 0 2px var(--paper, #0f1512), 0 0 0 4px var(--mint, #7DF2B0); }
@@ -218,53 +218,42 @@ function _bqxCss() {
     /* ── Inventaire · mise en page ───────────────────────────────────────
        La page prend la largeur de l'écran : un catalogue se parcourt, il
        ne se lit pas comme un formulaire. */
-    .bqx-kpis .kx-kpi .l { text-transform: none; letter-spacing: 0; font-family: var(--sans); font-size: 12.5px; font-weight: 500; }
-    .bqx-kpis .kx-kpi .v { font-family: var(--num, var(--sans)); }
-    .bqx-kpi-btn { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; transition: background-color 160ms; }
+    .bqx-kpi-btn { display: block; width: 100%; text-align: start; font: inherit; color: inherit; cursor: pointer; }
     .bqx-kpi-btn:disabled { cursor: default; }
-    .bqx-kpi-btn:not(:disabled):hover { background: color-mix(in srgb, #D99A2B 13%, var(--surface)); }
-    .bqx-kpi-btn.is-on { box-shadow: inset 0 0 0 2px #D99A2B; }
+    .bqx-kpi-btn:not(:disabled):hover { background: var(--warn-soft, color-mix(in srgb, #D99A2B 13%, var(--surface))); }
+    .bqx-kpi-btn.is-on { box-shadow: inset 0 0 0 1.5px var(--atlas); }
     .bqx-kpi-btn:focus-visible { outline: 2px solid var(--atlas, #0B6E4F); outline-offset: -2px; }
-    .p-toolbar.bqx-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 12px; }
-    .bqx-toolbar > .p-search { flex: 1 1 260px; min-width: 0; }
-    .bqx-view.kx-tabs { margin: 0; padding: 3px; flex: none; }
-    .bqx-view .kx-tab { flex: none; padding: 6px 13px; font-size: 13px; }
-    .bqx-more { position: relative; }
-    .bqx-more > summary { list-style: none; cursor: pointer; }
-    .bqx-more > summary::-webkit-details-marker { display: none; }
-    .bqx-more > summary svg { width: 16px; height: 16px; }
-    .bqx-more[open] > summary { border-color: var(--ink, #0A0F0D); }
-    .bqx-more-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; min-width: 220px; padding: 6px;
-      display: grid; gap: 2px; border: 1px solid var(--n-200, #e7e3da); border-radius: 14px; background: var(--surface, #fff);
-      box-shadow: 0 18px 40px -16px rgba(10, 15, 13, .28); }
-    .bqx-more-pop button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 0; border-radius: 9px;
-      background: transparent; color: var(--ink, #0A0F0D); font: 500 13.5px/1.2 var(--sans); text-align: left; cursor: pointer; }
-    .bqx-more-pop button:hover { background: var(--paper-soft, #f3f1ea); }
-    .bqx-more-pop button svg { width: 15px; height: 15px; flex: none; color: var(--n-500, #77807b); }
-    .bqx-filters { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; margin-bottom: 14px; }
-    .bqx-filters .kx-pills { flex: 0 1 auto; max-width: 100%; min-width: 0; margin: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 2px; }
-    .bqx-filters .kx-pills::-webkit-scrollbar { display: none; }
-    .bqx-filters .kx-pill { flex: none; }
-    .bqx-filters .bqx-cfilter { margin: 0; }
+    /* Les réglages de la liste (rayons, couleurs, recherche, affichage) tiennent
+       en une rangée du gabarit, juste au-dessus des produits. */
+    .bqx-empty-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    .bqx-tools { margin-bottom: 16px; }
+    .bqx-count { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+    .bqx-count-t { flex: 1; min-width: 0; }
+    .bqx-count-t div { font-size: 13px; color: var(--n-600); margin-top: 2px; }
+    .bqx-cats { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+    .bqx-cats::-webkit-scrollbar { display: none; }
+    .bqx-cats .ct { font-size: 12px; font-weight: 400; color: var(--n-500); }
+    .bqx-view { flex: none; margin-inline-start: auto; } @media (max-width: 1100px) { .kpg .bqx-inv .kx-kpi .v { font-size: 20px; } }
+    .bqx-tools label.kpg-search { flex: 1 1 260px; min-width: 0; max-width: 360px; }
 
     /* ── Cartes ─────────────────────────────────────────────────────────── */
     .bqx-grid { display: grid; gap: 12px; }
     .bqx-grid.is-media { grid-template-columns: repeat(auto-fill, minmax(214px, 1fr)); }
     .bqx-grid.is-compact { grid-template-columns: repeat(auto-fill, minmax(272px, 1fr)); }
     .bqx-card { position: relative; display: flex; flex-direction: column; min-width: 0; cursor: pointer;
-      background: var(--surface, #fff); border: 1px solid var(--n-200, #e7e3da); border-radius: 16px; overflow: hidden;
-      transition: border-color 160ms, box-shadow 160ms; }
-    html[data-theme="dark"] .bqx-card, html[data-theme="dark"] .bqx-list { background: var(--paper-soft); }
-    .bqx-card:hover { border-color: color-mix(in srgb, var(--atlas, #0B6E4F) 55%, var(--n-200, #e7e3da)); box-shadow: 0 12px 26px -20px rgba(10, 15, 13, .35); }
+      background: var(--surface, #fff); border: 1px solid var(--n-200, #e7e3da); border-radius: 18px; overflow: hidden;
+      transition: border-color 140ms; }
+    html[data-theme="dark"] .bqx-card, html[data-theme="dark"] .bqx-list { background: var(--surface); }
+    .bqx-card:hover { border-color: color-mix(in srgb, var(--atlas, #0B6E4F) 55%, var(--n-200, #e7e3da)); }
     .bqx-card:focus-visible, .bqx-row:focus-visible { outline: 2px solid var(--atlas, #0B6E4F); outline-offset: 2px; }
     .bqx-thumb { position: relative; display: grid; place-items: center; overflow: hidden; flex: none;
       background: color-mix(in srgb, var(--tint, #9AA09D) 14%, var(--surface, #fff)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint, #9AA09D) 10%, var(--n-200, #e7e3da)); }
     .bqx-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; } .bqx-thumb img.bqx-till { object-fit: contain; padding: 6%; box-sizing: border-box; }
-    .bqx-ini { font: 600 15px/1 var(--sans); letter-spacing: -.01em; color: var(--ini, color-mix(in srgb, var(--tint, #9AA09D) 78%, var(--ink, #0A0F0D))); }
+    .bqx-ini { font: 600 16px/1 var(--sans); letter-spacing: -.01em; color: var(--ini, color-mix(in srgb, var(--tint, #9AA09D) 78%, var(--ink, #0A0F0D))); }
     html[data-theme="dark"] .bqx-ini { color: color-mix(in srgb, var(--tint, #9AA09D) 55%, #F7F5F0); }
     .bqx-thumb:has(img) { box-shadow: none; }
     .bqx-grid.is-media .bqx-thumb { aspect-ratio: 4 / 3; }
-    .bqx-grid.is-media .bqx-ini { font-size: 26px; }
+    .bqx-grid.is-media .bqx-ini { font-size: 28px; }
     .bqx-grid.is-compact .bqx-card { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; padding: 14px; }
     .bqx-grid.is-compact .bqx-thumb { width: 52px; height: 52px; border-radius: 12px; }
     .bqx-cbody { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
@@ -278,18 +267,11 @@ function _bqxCss() {
     .bqx-card-cols:empty { display: none; }
     .bqx-cfoot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 4px; }
     .bqx-price { font: 600 16px/1 var(--sans); font-variant-numeric: tabular-nums; letter-spacing: -.015em; color: var(--ink, #0A0F0D); white-space: nowrap; }
-    .bqx-price small { font-size: 11px; font-weight: 500; color: var(--n-500, #77807b); margin-left: 4px; letter-spacing: 0; }
-    .bqx-stag { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 999px; white-space: nowrap;
-      font: 500 11.5px/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--n-600, #555); background: var(--paper-soft, #f3f1ea); }
-    .bqx-stag.low { color: #8A6210; background: rgba(217, 154, 43, .16); }
-    .bqx-stag.out { color: #9B2F22; background: rgba(155, 47, 34, .10); font-weight: 600; }
-    html[data-theme="dark"] .bqx-stag { background: var(--paper-muted); color: rgba(247, 245, 240, .72); }
-    html[data-theme="dark"] .bqx-stag.low { color: #E8B85C; background: rgba(217, 154, 43, .18); }
-    html[data-theme="dark"] .bqx-stag.out { color: #F0B3A4; background: rgba(240, 179, 164, .14); }
+    .bqx-price small { font-size: 12px; font-weight: 500; color: var(--n-500, #77807b); margin-left: 4px; letter-spacing: 0; }
     .bqx-card.is-arch .bqx-thumb, .bqx-row.is-arch .bqx-thumb { filter: grayscale(1); opacity: .6; }
 
     /* ── Liste ──────────────────────────────────────────────────────────── */
-    .bqx-list { border: 1px solid var(--n-200, #e7e3da); border-radius: 16px; overflow: hidden; background: var(--surface, #fff); }
+    .kpg .bqx-list.kpg-card { padding: 0; overflow: hidden; }
     .bqx-lhead, .bqx-row { display: grid; align-items: center; gap: 14px; padding: 0 16px;
       grid-template-columns: 40px minmax(180px, 2.4fr) minmax(96px, 1fr) 76px 112px 112px 112px; }
     .bqx-lhead { min-height: 38px; font-size: 12px; font-weight: 500; color: var(--n-500, #77807b); background: var(--paper-soft, #f3f1ea); }
@@ -304,10 +286,10 @@ function _bqxCss() {
     .bqx-rname b { font-weight: 600; font-size: 14px; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .bqx-rname small { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--n-500, #77807b); }
     .bqx-rcols { display: flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden; }
-    .bqx-rcols em { font-style: normal; font-size: 11px; color: var(--n-500, #77807b); }
-    .bqx-rnum { font-size: 13.5px; font-variant-numeric: tabular-nums; }
+    .bqx-rcols em { font-style: normal; font-size: 12px; color: var(--n-500, #77807b); }
+    .bqx-rnum { font-size: 14px; font-variant-numeric: tabular-nums; }
     .bqx-rprice { font-weight: 600; white-space: nowrap; }
-    .bqx-rbc { font-size: 12.5px; color: var(--n-500, #77807b); }
+    .bqx-rbc { font-size: 13px; color: var(--n-500, #77807b); }
     .bqx-rbc.miss { color: #8A6210; }
     html[data-theme="dark"] .bqx-rbc.miss { color: #E8B85C; }
     .nil { font-style: normal; color: var(--n-300, #c9c5bb); }
@@ -329,14 +311,6 @@ function _bqxCss() {
       .bqx-cfoot { flex-wrap: wrap; }
       .bqx-cmeta { flex-wrap: wrap; row-gap: 2px; }
     }
-    /* Téléphone : catalog-workspace.css (#0169) répartit les boutons de la
-       barre deux par deux ; ici « Sélectionner » partage sa rangée avec
-       l'affichage et « Plus », qui se réduit à son icône. */
-    @media (max-width: 700px) {
-      html body:not(#kno) .bqx-toolbar > .kb[data-action="bqx-sel-mode"] { flex: 1 1 0 !important; }
-      .bqx-more > summary span { display: none; }
-      .bqx-more > summary { min-height: 44px; min-width: 44px; justify-content: center; }
-    }
     /* Sous 860 px le tableau de bord pose sa propre barre d'onglets fixe en
        bas (mobile.css, .kw-tabbar) : la barre de sélection se fixe juste
        au-dessus, et la grille garde de quoi faire défiler sa dernière rangée. */
@@ -351,7 +325,7 @@ function _bqxCss() {
       .bqx-selbar { gap: 6px; padding: 8px 10px; }
       .bqx-selbar .n { flex: 1 1 60%; font-size: 13px; }
       .bqx-selbar button.ghost { order: 1; }
-      .bqx-selbar button:not(.ghost) { order: 2; flex: 1 1 0; justify-content: center; padding: 9px 6px; font-size: 12.5px; }
+      .bqx-selbar button:not(.ghost) { order: 2; flex: 1 1 0; justify-content: center; padding: 9px 6px; font-size: 13px; }
       .bqx-selbar .lg { display: none; }
       .bqx-selbar .sh { display: inline; }
     }
@@ -491,6 +465,7 @@ function _bqxTillHint(trade) {
   return code ? ` (code ${code})` : '';
 }
 function _bqxShared() { return _bqxTillReads() ? _bqxInvT().shared : ''; }
+function _bqxShop() { try { const v = (window.KiwiVenue && window.KiwiVenue.getCurrentVenueData && window.KiwiVenue.getCurrentVenueData()) || {}; return v.fullDisplay || v.name || _bqxInvT().store; } catch (_) { return _bqxInvT().store; } }
 function _kindOptions(sel, trade) {
   const copy = _bqxCopy(trade);
   const effectiveSel = sel || copy.defaultKind;
@@ -709,32 +684,33 @@ function _bqxVisibleProducts() {
   const byName = new Intl.Collator('fr', { numeric: true, sensitivity: 'base' }); return products.slice().sort((a, b) => byName.compare(String(a.name || ''), String(b.name || '')));   // ENS0002 avant ENS0010 (Santos, 26 nov.)
 }
 
+function _bqxEmpty(head, text, action) {
+  return `<div class="kx-empty"><span class="ico">${_ICN.box}</span><h3>${_esc(head)}</h3><p>${_esc(text)}</p>${action || ''}</div>`;
+}
 function _bqxGridHtml() {
   const t = _bqxInvT();
   const products = _bqxVisibleProducts();
   if (!products.length) {
-    if (_bqxFilter === _BQX_ARCHIVED) return `<div class="kx-foot-hint"><div class="lh">${_esc(t.noArchived)}</div><div class="rh">${
-      _esc(_bqxQuery ? t.noResult : (_bqxTillReads() ? t.archHintTill : t.archHint))}</div></div>`;
+    if (_bqxFilter === _BQX_ARCHIVED) return _bqxEmpty(t.noArchived, _bqxQuery ? t.noResult : (_bqxTillReads() ? t.archHintTill : t.archHint));
     /* Catalogue entièrement vide et métier pourvu de modèles : on ouvre la porte
        plutôt que de constater le vide. Un filtre ou une recherche sans résultat
        reste un simple constat — le magasin, lui, n'est pas vide. */
     const virgin = !_bqxColorFilter && !_bqxQuery && !_bqxLowOnly && _bqxFilter === 'all' && !CAT().listProducts({ includeArchived: true }).length;
-    if (virgin && _bqxTemplatesOn()) {
-      return `<div class="kx-foot-hint" style="align-items:center;">
-        <div class="lh">${_esc(t.emptyCat)}</div>
-        <div class="rh">${_esc(t.emptyTpl)}
-          <div style="margin-top:10px;"><button class="kb atlas" data-action="bqx-templates">${window.KiwiStoreTemplates.mark(14)}${_esc(t.tplPick)}</button></div>
-        </div>
-      </div>`;
+    if (virgin) {
+      /* Rien à lister : les gestes de l'en-tête vivent ici, une seule fois. */
+      const tpl = _bqxTemplatesOn();
+      return _bqxEmpty(tpl ? t.emptyCat : t.noProduct, tpl ? t.emptyTpl : (_bqxTillReads() ? _bqxPfFill(t.createTill, { hint: _bqxTillHint() }) : t.createFirst),
+        `<div class="bqx-empty-acts"><button class="kb" data-action="bqx-scan" title="${_esc(t.scanHint)}">${_ICN.docScan}${_esc(t.scan)}</button>
+          ${tpl ? `<button class="kb" data-action="bqx-new">${_ICN.plus}${_esc(t.newProduct)}</button><button class="kb atlas" data-action="bqx-templates">${window.KiwiStoreTemplates.mark(14)}${_esc(t.tplPick)}</button>`
+            : `<button class="kb atlas" data-action="bqx-new">${_ICN.plus}${_esc(t.newProduct)}</button>`}</div>`);
     }
-    return `<div class="kx-foot-hint"><div class="lh">${_esc(t.noProduct)}</div><div class="rh">${_esc(
-      _bqxLowOnly ? t.noLow
+    return _bqxEmpty(t.noProduct, _bqxLowOnly ? t.noLow
         : _bqxColorFilter ? t.noColor
         : _bqxQuery ? t.noResult
-        : (_bqxTillReads() ? _bqxPfFill(t.createTill, { hint: _bqxTillHint() }) : t.createFirst))}</div></div>`;
+        : (_bqxTillReads() ? _bqxPfFill(t.createTill, { hint: _bqxTillHint() }) : t.createFirst));
   }
   if (_bqxView === 'list') {
-    return `<div class="bqx-list">
+    return `<div class="bqx-list kpg-card">
       <div class="bqx-lhead" aria-hidden="true"><span></span><span>${_esc(t.hProduct)}</span><span>${_esc(t.hColors)}</span><span class="r">${_esc(t.hVariants)}</span><span>${_esc(t.hCodes)}</span><span class="r">${_esc(t.hPrice)}</span><span class="r">${_esc(t.hStock)}</span></div>
       ${products.map(_bqxRowHtml).join('')}
     </div>`;
@@ -779,11 +755,11 @@ function _bqxStockTag(stock, gap) {
   /* Owner, 23/11/2026 : le compte se lit signé, −1 comme l'ancienne caisse
      (stock = somme des tailles à zéro ou plus, gap = somme des tailles sous zéro). */
   const shown = (Number(stock) || 0) + gap;
-  if (shown < 0) return `<span class="bqx-stag out">${_esc(t.inStock('−' + Math.abs(shown)))}</span>`;
-  if (gap < 0) return `<span class="bqx-stag low">${_esc(t.inStock(shown))} · ${_esc(t.gap(Math.abs(gap)))}</span>`;
-  if (stock <= 0) return `<span class="bqx-stag out">${_esc(t.out)}</span>`;
-  if (stock <= 5) return `<span class="bqx-stag low">${_esc(t.left(stock))}</span>`;
-  return `<span class="bqx-stag">${_esc(t.inStock(stock))}</span>`;
+  if (shown < 0) return `<span class="kpg-badge bad bqx-stag out">${_esc(t.inStock('−' + Math.abs(shown)))}</span>`;
+  if (gap < 0) return `<span class="kpg-badge warn bqx-stag low">${_esc(t.inStock(shown))} · ${_esc(t.gap(Math.abs(gap)))}</span>`;
+  if (stock <= 0) return `<span class="kpg-badge bad bqx-stag out">${_esc(t.out)}</span>`;
+  if (stock <= 5) return `<span class="kpg-badge warn bqx-stag low">${_esc(t.left(stock))}</span>`;
+  return `<span class="kpg-badge neutral bqx-stag">${_esc(t.inStock(stock))}</span>`;
 }
 function _bqxSwatches(colors, max) {
   const kc = window.KiwiColors;
@@ -829,7 +805,7 @@ function _bqxRowHtml(p) {
   const nVar = data.variants.length;
   const nBc = data.variants.reduce((s, v) => s + ((v.barcodes && v.barcodes.length) ? 1 : 0), 0);
   const miss = nVar - nBc;
-  return `<div ${_bqxOpenAttrs(p, 'bqx-row')} style="${_bqxSwatchVars(cat, data)}">
+  return `<div ${_bqxOpenAttrs(p, 'bqx-row kpg-row')} style="${_bqxSwatchVars(cat, data)}">
       <span class="bqx-rlead">${_bqxSelecting ? '<span class="bqx-check" aria-hidden="true"></span>' : `<span class="bqx-thumb">${_bqxThumb(p)}</span>`}</span>
       <span class="bqx-rname"><b>${_esc(p.name)}${_bqxAbOn() && p.ownership === 'consignment'
         ? `<span class="bqx-ab-b" title="${_esc(t.catB)}">B</span>` : ''}</b><small><span class="bqx-dot"></span>${p.archived ? _esc(t.archived) : cat ? _esc(cat.name) : _esc(t.noCat)}</small></span>
@@ -852,7 +828,7 @@ function _bqxColorBar(cat) {
   const used = cat.colorsInUse();
   if (used.length < 2) return '';
   const t = _bqxInvT();
-  return `<div class="bqx-cfilter" role="group" aria-label="${_esc(t.colorFilter)}">
+  return `<div class="kpg-chips bqx-cfilter" role="group" aria-label="${_esc(t.colorFilter)}">
     <span class="bqx-cfilter-l">${_esc(t.color)}</span>
     ${used.map((c) => {
       const on = _bqxColorFilter === c.id;
@@ -860,7 +836,7 @@ function _bqxColorBar(cat) {
         + `style="${c.pattern ? '' : `background-color:${c.hex};`}" data-action="bqx-cfilter" data-arg="${c.id}" `
         + `role="button" aria-pressed="${on ? 'true' : 'false'}" title="${_esc(_bqxColorName(c))}" aria-label="${_esc(_bqxColorName(c))}"></button>`;
     }).join('')}
-    ${_bqxColorFilter ? `<button class="kb ghost xs" data-action="bqx-cfilter" data-arg="">${_esc(t.seeAll)}</button>` : ''}
+    ${_bqxColorFilter ? `<button class="kb sm" data-action="bqx-cfilter" data-arg="">${_esc(t.seeAll)}</button>` : ''}
   </div>`;
 }
 
@@ -1045,17 +1021,27 @@ function _renderInventory() {
   const t = _bqxInvT();
   const more = [
     `<button data-activation=write type="button" data-action="catalog-grid" data-arg="boutique">${_esc(({ en: 'Spreadsheet · Excel', ar: 'الجدول · Excel' })[window.KiwiI18n?.getLang?.()] || 'Tableur · Excel')}</button>`,
-    `<button data-activation=write type="button" data-action="bqx-import">${_ICN.download}${_esc(t.import)}</button>`,
-    `<button data-activation=money type="button" data-action="bqx-export">${_ICN.upload}${_esc(t.export)}</button>`,
-    _bqxTemplatesOn() ? `<button type="button" data-action="bqx-templates">${window.KiwiStoreTemplates.mark(14)}${_esc(t.templates)}</button>` : '',
+    `<button data-activation=write type="button" data-action="bqx-import">${_esc(t.import)}</button>`,
+    `<button data-activation=money type="button" data-action="bqx-export">${_esc(t.export)}</button>`,
+    _bqxTemplatesOn() ? `<button type="button" data-action="bqx-templates">${_esc(t.templates)}</button>` : '',
     _orderProOn() ? `<button data-activation=write type="button" data-action="orderpro-tags">${_esc(t.nfc)}</button>` : '',
     _mzReadable() ? `<button type="button" data-action="nav-stock-movements">${_esc(t.moves)}</button>` : '',
   ].join('');
+  /* Les gestes de la page, dans l'en-tête : « Nouveau produit » est le seul
+     bouton plein, toujours le dernier ; le reste de ce que la barre d'outils
+     portait (tableur, import, export, modèles, étiquettes, mouvements) est dans « Plus ». */
+  const bare = !cat.listProducts({ includeArchived: true }).length && !_bqxQuery && !_bqxColorFilter && _bqxFilter === 'all';
+  const actions = bare ? window.Kiwi.pageMore(more) : `<button class="kb" data-action="bqx-scan" title="${_esc(t.scanHint)}">${_ICN.docScan}${_esc(t.scan)}</button>
+    <button class="kb" data-action="bqx-sel-mode">${_esc(_bqxSelecting ? t.done : t.select)}</button>
+    ${window.Kiwi.pageMore(more)}
+    <button class="kb atlas" data-action="bqx-new">${_ICN.plus}${_esc(t.newProduct)}</button>`;
+  const pill = (on, arg, label, n) => `<button type="button" data-kpg-item class="${on ? 'on' : ''}" aria-pressed="${on}" data-action="bqx-filter" data-arg="${arg}">${_esc(label)} <span class="ct">${n}</span></button>`;
   window.Kiwi.appPage('inventory', {
     title: t.title,
-    subtitle: `${((window.KiwiVenue && window.KiwiVenue.getCurrentVenueData && window.KiwiVenue.getCurrentVenueData()) || {}).fullDisplay || t.store}${_bqxShared()}`,
+    subtitle: `${_bqxShop()}${_bqxShared()}`,
+    actions,
     body: `<div class="bqx-inv"><div id="bqx-counts"></div>
-      <div class="kx-kpi-strip bqx-kpis">
+      <div class="kx-kpi-strip" data-zone="figures">
         <div class="kx-kpi"><div class="l">${_esc(t.kProducts)}</div><div class="v">${st.products}</div><div class="d">${_esc(_bqxShT().variants(st.variants))}</div></div>
         <div class="kx-kpi"><div class="l">${_esc(t.kValue)}</div><div class="v">${k.shown}<span class="u">${_esc(t.cur)}</span></div><div class="d">${_esc(_bqxShT().pieces(st.totalStock) + k.note)}</div></div>
         <button type="button" class="kx-kpi bqx-kpi-btn${need ? ' warn' : ''}${_bqxLowOnly ? ' is-on' : ''}" data-action="bqx-low" aria-pressed="${_bqxLowOnly}"${need ? '' : ' disabled'}>
@@ -1064,31 +1050,24 @@ function _renderInventory() {
         <div class="kx-kpi"><div class="l">${_esc(t.kShelves)}</div><div class="v">${st.categories + (noCatN ? 1 : 0)}</div><div class="d">${_esc(t.kShelvesSub)}</div></div>
       </div>
 
-      <div class="p-toolbar bqx-toolbar">
-        <div class="p-search"><span style="display:inline-flex;align-items:center;">${_ICN.search}</span>
-          <input data-bqx-search placeholder="${_esc(t.search)}" value="${_esc(_bqxQuery)}" aria-label="${_esc(t.searchAria)}" style="border:none;background:transparent;outline:none;margin-inline-start:6px;font:inherit;color:inherit;flex:1;min-width:120px;" /></div>
-        <div class="kx-tabs bqx-view" role="group" aria-label="${_esc(t.view)}">
-          <button type="button" class="kx-tab${_bqxView === 'grid' ? ' on' : ''}" data-action="bqx-view" data-arg="grid" aria-pressed="${_bqxView === 'grid'}">${_esc(t.grid)}</button>
-          <button type="button" class="kx-tab${_bqxView === 'list' ? ' on' : ''}" data-action="bqx-view" data-arg="list" aria-pressed="${_bqxView === 'list'}">${_esc(t.list)}</button>
-        </div>
-        <button class="kb ${_bqxSelecting ? 'atlas' : 'ghost'}" data-action="bqx-sel-mode" aria-pressed="${_bqxSelecting}">${_esc(_bqxSelecting ? t.done : t.select)}</button>
-        <details class="bqx-more"><summary class="kb ghost" aria-label="${_esc(t.moreAria)}">${_BQX_MORE}<span>${_esc(t.more)}</span></summary>
-          <div class="bqx-more-pop">${more}</div></details>
-        <button class="kb ghost" data-action="bqx-scan" title="${_esc(t.scanHint)}">${_ICN.docScan}${_esc(t.scan)}</button>
-        <button class="kb primary" data-action="bqx-new">${_ICN.plus}${_esc(t.newProduct)}</button>
-      </div>
-
-      <div class="bqx-filters">
-        <div class="kx-pills" data-pill-group="bqx-cat">
-          <button class="kx-pill ${_bqxFilter === 'all' ? 'on' : ''}" data-action="bqx-filter" data-arg="all">${_esc(t.all)} <span class="ct">${st.products}</span></button>
-          ${cats.map((c) => `<button class="kx-pill ${_bqxFilter === c.id ? 'on' : ''}" data-action="bqx-filter" data-arg="${c.id}">${_esc(c.name)} <span class="ct">${cat.categoryCount(c.id)}</span></button>`).join('')}${noCatN ? `<button class="kx-pill ${_bqxFilter === _BQX_NOCAT ? 'on' : ''}" data-action="bqx-filter" data-arg="${_BQX_NOCAT}">${_esc(t.noCat)} <span class="ct">${noCatN}</span></button>` : ''}
-          ${archivedN || _bqxFilter === _BQX_ARCHIVED ? `<button class="kx-pill ${_bqxFilter === _BQX_ARCHIVED ? 'on' : ''}" data-action="bqx-filter" data-arg="${_BQX_ARCHIVED}">${_esc(t.archivedPill)} <span class="ct">${archivedN}</span></button>` : ''}
+      <div class="bqx-content" data-zone="content">
+      ${bare ? '' : `      <div class="kpg-toolbar bqx-tools">
+        <div class="bqx-cats" data-kpg-lens data-pill-group="bqx-cat" role="group" aria-label="${_esc(t.all)}">
+          ${pill(_bqxFilter === 'all', 'all', t.all, st.products)}
+          ${cats.map((c) => pill(_bqxFilter === c.id, c.id, c.name, cat.categoryCount(c.id))).join('')}${noCatN ? pill(_bqxFilter === _BQX_NOCAT, _BQX_NOCAT, t.noCat, noCatN) : ''}
+          ${archivedN || _bqxFilter === _BQX_ARCHIVED ? pill(_bqxFilter === _BQX_ARCHIVED, _BQX_ARCHIVED, t.archivedPill, archivedN) : ''}
         </div>
         ${_bqxColorBar(cat)}
-      </div>
+        <label class="kpg-search">${_ICN.search}<input data-bqx-search placeholder="${_esc(t.search)}" value="${_esc(_bqxQuery)}" aria-label="${_esc(t.searchAria)}" /></label>
+        <div class="bqx-view" data-kpg-lens role="group" aria-label="${_esc(t.view)}">
+          <button type="button" data-kpg-item class="${_bqxView === 'grid' ? 'on' : ''}" data-action="bqx-view" data-arg="grid" aria-pressed="${_bqxView === 'grid'}">${_esc(t.grid)}</button>
+          <button type="button" data-kpg-item class="${_bqxView === 'list' ? 'on' : ''}" data-action="bqx-view" data-arg="list" aria-pressed="${_bqxView === 'list'}">${_esc(t.list)}</button>
+        </div>
+      </div>`}
 
       <div id="bqx-grid">${_bqxGridHtml()}</div>
       <div class="bqx-selbar" id="bqx-selbar" role="toolbar" aria-label="${_esc(t.selBarAria)}"${_bqxSelecting ? '' : ' hidden'}>${_bqxSelecting ? _bqxSelBarHtml() : ''}</div>
+      </div>
     </div>`,
   });
   setTimeout(() => {
@@ -1102,17 +1081,6 @@ function _renderInventory() {
         const card = ev.target.closest && ev.target.closest('.bqx-card, .bqx-row');
         if (card && card === ev.target && (ev.key === ' ' || ev.key === 'Enter')) { ev.preventDefault(); card.click(); }
       });
-    }
-    // Le menu « Plus » se referme dès qu'on choisit, ou qu'on touche ailleurs.
-    const menu = document.querySelector('.dash-genpage .bqx-more');
-    if (menu && !menu.__bqxWired) {
-      menu.__bqxWired = true;
-      menu.querySelector('.bqx-more-pop').addEventListener('click', () => { menu.open = false; });
-      const away = (ev) => {
-        if (!menu.isConnected) { document.removeEventListener('pointerdown', away, true); return; }
-        if (menu.open && !menu.contains(ev.target)) menu.open = false;
-      };
-      document.addEventListener('pointerdown', away, true);
     }
     /* live search — re-render only the grid so the field keeps focus */
     const s = document.querySelector('.dash-genpage [data-bqx-search]');
@@ -1133,7 +1101,7 @@ function _renderInventory() {
 const _bqxCnt = { at: 0, rows: [] };
 const _bqxCountsPaint = () => {
   const box = document.getElementById('bqx-counts'); if (!box) return; const t = _bqxInvT();
-  box.innerHTML = _bqxCnt.rows.map((c) => `<div class="kx-card" style="display:flex;align-items:center;gap:14px;padding:14px 16px;margin-bottom:12px;border:1px solid #fde68a;background:#fffbeb;"><div style="flex:1;min-width:0;"><b>${_esc(_bqxPfFill(t.cntTitle, { who: c.employeeName || '·' }))}</b><div style="font-size:13px;color:var(--n-600);margin-top:2px;">${_esc(_bqxPfFill(t.cntSub, { n: c.totalLines || 0, d: (c.totalDiff > 0 ? '+' : '') + (c.totalDiff || 0) }))}</div></div><button type="button" class="kb primary" data-action="stock-count-detail" data-count-id="${_esc(c.id)}" data-merchant="${_esc(c.merchant || _bqxVenue())}">${_esc(t.cntOpen)}</button></div>`).join('');
+  box.innerHTML = _bqxCnt.rows.map((c) => `<div class="kpg-card bqx-count" data-zone="notice"><div class="bqx-count-t"><b>${_esc(_bqxPfFill(t.cntTitle, { who: c.employeeName || '·' }))}</b><div>${_esc(_bqxPfFill(t.cntSub, { n: c.totalLines || 0, d: (c.totalDiff > 0 ? '+' : '') + (c.totalDiff || 0) }))}</div></div><button type="button" class="kb sm" data-action="stock-count-detail" data-count-id="${_esc(c.id)}" data-merchant="${_esc(c.merchant || _bqxVenue())}">${_esc(t.cntOpen)}</button></div>`).join('');
 };
 const _bqxCountsLoad = (force) => {
   _bqxCountsPaint();
@@ -1157,7 +1125,7 @@ handlers['bqx-view'] = (el, arg) => {
   _bqxView = next;
   try { localStorage.setItem('kiwiInvView', next); } catch (_) {}
   const group = el && el.closest ? el.closest('.bqx-view') : null;
-  if (group) group.querySelectorAll('.kx-tab').forEach((b) => {
+  if (group) group.querySelectorAll('[data-kpg-item]').forEach((b) => {
     const on = b.getAttribute('data-arg') === next;
     b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
   });
@@ -1935,27 +1903,26 @@ function _mzRows() {
 function _mzTableHtml(rows, opts) {
   opts = opts || {};
   if (!rows.length) {
-    return `<div style="padding:26px;text-align:center;color:var(--n-500,#99a);">Aucun mouvement sur cette période.</div>`;
+    return `<div class="kx-empty"><h3>Aucun mouvement</h3><p>Rien sur cette période avec ces filtres.</p></div>`;
   }
+  const lb = { d: 'Date', p: opts.hideProduct ? 'Variante' : 'Produit', t: 'Type', q: 'Qté', ba: 'Avant → après', e: 'Employé', s: 'Source', r: 'Référence · note' };
   const body = rows.map((m) => `
     <tr>
+      ${opts.hideProduct ? '' : `<td data-l="${lb.p}"><strong>${_esc(m.product || '·')}</strong>${m.variant ? `<div class="mzs-sub">${_esc(m.variant)}</div>` : ''}</td>`}
+      ${opts.hideProduct ? `<td data-l="${lb.p}">${_esc(m.variant || '·')}</td>` : ''}
       <td class="mzs-ba">${_esc(_mzDate(m.at))}${m.pending ? '<div class="mzs-pend">en attente de synchro</div>' : ''}</td>
-      ${opts.hideProduct ? '' : `<td><strong>${_esc(m.product || '·')}</strong>${m.variant ? `<div class="mzs-sub">${_esc(m.variant)}</div>` : ''}</td>`}
-      ${opts.hideProduct ? `<td>${_esc(m.variant || '·')}</td>` : ''}
-      <td><span class="mzs-chip ${m.dir > 0 ? 'in' : 'out'}">${_esc(m.typeLabel)}</span></td>
-      <td class="mzs-qty ${m.dir > 0 ? 'mzs-in' : 'mzs-out'}">${m.dir > 0 ? '+' : '−'}${Math.abs(m.qty)}</td>
-      <td class="mzs-ba">${m.before == null ? '·' : `${m.before} → ${m.after}`}</td>
-      <td class="mzs-hide-s">${_esc(m.actor || '·')}</td>
+      <td><span class="kpg-badge ${m.dir > 0 ? 'good' : 'bad'}">${_esc(m.typeLabel)}</span></td>
+      <td class="mzs-qty k ${m.dir > 0 ? 'mzs-in' : 'mzs-out'}" data-l="${lb.q}">${Math.abs(m.qty) ? (m.dir > 0 ? '+' : '−') : ''}${Math.abs(m.qty)}</td>
+      <td class="mzs-ba" data-l="${lb.ba}">${m.before == null ? '·' : `${m.before} → ${m.after}`}</td>
+      <td class="mzs-hide-s${m.actor ? '' : ' z'}">${_esc(m.actor || '')}</td>
       <td class="mzs-hide-s mzs-sub">${_esc(_mzSource(m.source))}${m.supplier ? ` · ${_esc(m.supplier)}` : ''}</td>
-      <td class="mzs-hide-s mzs-sub">${_esc(m.ref || '·')}${m.note ? `<div>${_esc(m.note)}</div>` : ''}</td>
+      <td class="mzs-hide-s mzs-sub${m.ref || m.note ? '' : ' z'}" data-l="${lb.r}">${_esc(m.ref || '')}${m.note ? `<div>${_esc(m.note)}</div>` : ''}</td>
     </tr>`).join('');
   return `
-    <table class="mzs-table">
+    <table class="mzs-table kpg-rows">
       <thead><tr>
-        <th>Date</th>
-        <th>${opts.hideProduct ? 'Variante' : 'Produit'}</th>
-        <th>Type</th><th>Qté</th><th>Avant → après</th>
-        <th class="mzs-hide-s">Employé</th><th class="mzs-hide-s">Source</th><th class="mzs-hide-s">Référence · note</th>
+        <th>${lb.p}</th><th>${lb.d}</th><th>${lb.t}</th><th class="k">${lb.q}</th><th>${lb.ba}</th>
+        <th class="mzs-hide-s">${lb.e}</th><th class="mzs-hide-s">${lb.s}</th><th class="mzs-hide-s">${lb.r}</th>
       </tr></thead>
       <tbody>${body}</tbody>
     </table>`;
@@ -1971,37 +1938,28 @@ function _mzRenderPage() {
   const opt = (v, label, cur) => `<option value="${_esc(v)}"${String(cur) === String(v) ? ' selected' : ''}>${_esc(label)}</option>`;
   window.Kiwi.appPage('stock-movements', {
     title: 'Mouvements de stock',
-    subtitle: `Chaque entrée et chaque sortie, avec l'employé, la source et l'état du stock avant/après`,
+    subtitle: _bqxShop(),
+    actions: `<button data-activation=money class="kb" data-action="mz-export">${_ICN.upload}Exporter CSV</button>${_mzModule() === 'boutique' ? '' : `<button data-activation=write class="kb atlas" data-action="mz-new">${_ICN.plus}Nouveau mouvement</button>`}`,
     body: `
-      <div class="kx-kpi-strip">
-        <div class="kx-kpi"><div class="l">MOUVEMENTS</div><div class="v">${tot.count}</div><div class="d">${_mzFilter.days ? `${_mzFilter.days} derniers jours` : 'tout l’historique'}</div></div>
-        <div class="kx-kpi"><div class="l">ENTRÉES</div><div class="v">+${tot.entries}</div><div class="d">pièces reçues, retournées, corrigées</div></div>
-        <div class="kx-kpi"><div class="l">SORTIES</div><div class="v">−${tot.exits}</div><div class="d">ventes, pertes, transferts</div></div>
-        <div class="kx-kpi"><div class="l">SOLDE</div><div class="v">${tot.entries - tot.exits >= 0 ? '+' : '−'}${Math.abs(tot.entries - tot.exits)}</div><div class="d">variation nette sur la période</div></div>
-      </div>
-
-      <div class="p-toolbar" style="margin-top:4px;">
-        <div class="p-search" style="flex:1;"><span style="display:inline-flex;align-items:center;">${_ICN.search}</span>
-          <input data-mz-search placeholder="Produit, catégorie, type, référence…" value="${_esc(_mzFilter.q)}" style="border:none;background:transparent;outline:none;margin-left:6px;font:inherit;color:inherit;flex:1;min-width:120px;" /></div>
-        <button data-activation=money class="kb ghost" data-action="mz-export">${_ICN.upload}Exporter CSV</button>
-        ${_mzModule() === 'boutique' ? '' : `<button data-activation=write class="kb primary" data-action="mz-new">${_ICN.plus}Nouveau mouvement</button>`}
-      </div>
-
-      <div class="mzs-filters">
+      <div class="kpg-toolbar" data-zone="toolbar">
+        <label class="kpg-search">${_ICN.search}<input type="search" data-mz-search placeholder="Produit, catégorie, type, référence…" value="${_esc(_mzFilter.q)}" autocomplete="off" /></label>
         <select data-mz="days">${[['0', 'Tout'], ['7', '7 jours'], ['30', '30 jours'], ['90', '90 jours'], ['365', '12 mois']].map(([v, l]) => opt(v, l, _mzFilter.days)).join('')}</select>
         <select data-mz="type">${opt('', 'Tous les types', _mzFilter.type)}${M.types().filter((t) => fac.types.indexOf(t.id) >= 0 || !fac.types.length).map((t) => opt(t.id, (t.dir > 0 ? '↑ ' : '↓ ') + t.label, _mzFilter.type)).join('')}</select>
         <select data-mz="categoryId">${opt('', 'Toutes catégories', _mzFilter.categoryId)}${cats.map((c) => opt(c.id, c.name, _mzFilter.categoryId)).join('')}</select>
-        ${_mzFilter.productId ? `<button class="kb ghost xs" data-action="mz-clear-product">Produit filtré · tout voir</button>` : ''}
+        ${_mzFilter.productId ? `<button class="kb sm" data-action="mz-clear-product">Produit filtré · tout voir</button>` : ''}
       </div>
 
-      <div class="mzs-wrap" id="mz-table">${_mzTableHtml(rows)}</div>
+      <div class="kx-kpi-strip" data-zone="figures">
+        <div class="kx-kpi"><div class="l">Mouvements</div><div class="v">${tot.count}</div><div class="d">${_mzFilter.days ? `${_mzFilter.days} derniers jours` : 'tout l’historique'}</div></div>
+        <div class="kx-kpi"><div class="l">Entrées</div><div class="v">${tot.entries ? '+' : ''}${tot.entries}</div><div class="d">pièces reçues, retournées, corrigées</div></div>
+        <div class="kx-kpi"><div class="l">Sorties</div><div class="v">${tot.exits ? '−' : ''}${tot.exits}</div><div class="d">ventes, pertes, transferts</div></div>
+        <div class="kx-kpi"><div class="l">Solde</div><div class="v">${tot.entries === tot.exits ? '' : tot.entries > tot.exits ? '+' : '−'}${Math.abs(tot.entries - tot.exits)}</div><div class="d">variation nette sur la période</div></div>
+      </div>
 
-      <div class="kx-foot-hint">
-        <div class="lh">Registre</div>
-        <div class="rh">${_mzModule() === 'boutique'
+      <div data-zone="content"><section class="kpg-card mzs-card" id="mz-table">${_mzTableHtml(rows)}</section></div>
+      <div data-zone="foot"><p class="mzs-note">${_mzModule() === 'boutique'
           ? `Ces lignes viennent de la caisse : ventes, retours et échanges s'y écrivent tout seuls. Les changements de stock faits ici, au tableau de bord — un ±1 sur une fiche, un import CSV, un comptage — n'y figurent pas, et rien de cet écran ne touche au stock.`
-          : `Un stock ne peut pas bouger sans mouvement : ventes et remboursements de la caisse s'écrivent ici tout seuls, et les saisies manuelles demandent un code responsable au comptoir.`}</div>
-      </div>
+          : `Un stock ne peut pas bouger sans mouvement : ventes et remboursements de la caisse s'écrivent ici tout seuls, et les saisies manuelles demandent un code responsable au comptoir.`}</p></div>
     `,
   });
   setTimeout(() => {
@@ -3478,11 +3436,12 @@ function _renderCategories() {
   const st = cat.stats();
   window.Kiwi.appPage('categories', {
     title: _catL('Catégories', 'Categories', 'الفئات'),
-    subtitle: _catL(`${_bqxN(cats.length, 'catégorie')} · ${_bqxN(st.products, 'produit')} référencé${st.products < 2 ? '' : 's'}`, `${cats.length} categor${cats.length === 1 ? 'y' : 'ies'} · ${st.products} product${st.products === 1 ? '' : 's'} listed`, `${cats.length} ${cats.length === 1 ? 'فئة' : 'فئات'} · ${st.products} ${st.products === 1 ? 'منتج مدرج' : 'منتجات مدرجة'}`) + _bqxShared(),
-    body: _catView ? _catView.body({ kpis: `<div class="kx-kpi-strip cols-3">
-        <div class="kx-kpi"><div class="l">${_catL('CATÉGORIES', 'CATEGORIES', 'الفئات')}</div><div class="v">${cats.length}</div><div class="d">${_catL('Créez / supprimez librement', 'Create or delete freely', 'أنشئ أو احذف بحرية')}</div></div>
-        <div class="kx-kpi"><div class="l">${_catL('PRODUITS RÉFÉRENCÉS', 'PRODUCTS LISTED', 'المنتجات المدرجة')}</div><div class="v">${st.products}</div><div class="d">${cat.listProducts({ categoryId: 'all' }).filter((p) => !p.categoryId).length} ${_catL('sans catégorie', 'uncategorised', 'بدون فئة')}</div></div>
-        <div class="kx-kpi"><div class="l">${_catL('VALEUR DE STOCK', 'STOCK VALUE', 'قيمة المخزون')}</div><div class="v">${_bqxStockKPI(st).shown}<span class="u">MAD</span></div><div class="d">${_catL('Toutes catégories', 'All categories', 'جميع الفئات')}${_bqxStockKPI(st).note}</div></div>
+    subtitle: `${_bqxShop()}${_bqxShared()}`,
+    actions: cats.length ? `<button data-activation=write class="kb atlas" data-action="bqx-cat-new">${_bqxIc('add')}${_catL('Nouvelle catégorie', 'New category', 'فئة جديدة')}</button>` : '',
+    body: _catView ? _catView.body({ kpis: `<div class="kx-kpi-strip cols-3" data-zone="figures">
+        <div class="kx-kpi"><div class="l">${_catL('Catégories', 'Categories', 'الفئات')}</div><div class="v">${cats.length}</div><div class="d">${_catL('Créez / supprimez librement', 'Create or delete freely', 'أنشئ أو احذف بحرية')}</div></div>
+        <div class="kx-kpi"><div class="l">${_catL('Produits référencés', 'Products listed', 'المنتجات المدرجة')}</div><div class="v">${st.products}</div><div class="d">${cat.listProducts({ categoryId: 'all' }).filter((p) => !p.categoryId).length} ${_catL('sans catégorie', 'uncategorised', 'بدون فئة')}</div></div>
+        <div class="kx-kpi"><div class="l">${_catL('Valeur de stock', 'Stock value', 'قيمة المخزون')}</div><div class="v">${_bqxStockKPI(st).shown}<span class="u">MAD</span></div><div class="d">${_catL('Toutes catégories', 'All categories', 'جميع الفئات')}${_bqxStockKPI(st).note}</div></div>
       </div>`,
       cats: cats.map((c) => ({ id: c.id, name: c.name, color: c.color, count: cat.categoryCount(c.id) })), products: st.products, uncategorised: cat.listProducts({ categoryId: 'all' }).filter((p) => !p.categoryId).length, tags: _TAGS, tagName: _catTone,
       hint: (_bqxTillReads() ? _catL('Vos catégories deviennent les rayons de la caisse', 'Your categories become the sections on the till', 'تصبح فئاتك أقسام الصندوق') + _bqxTillHint() + '. ' : '') + _catL('Supprimer une catégorie déplace ses produits vers « Sans catégorie » ou une catégorie de votre choix.', 'Deleting a category moves its products to "Uncategorised" or to a category of your choice.', 'حذف فئة ينقل منتجاتها إلى «بدون فئة» أو إلى فئة تختارها.') })

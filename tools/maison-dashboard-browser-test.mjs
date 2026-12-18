@@ -214,11 +214,11 @@ try {
   ok(/BL-AMIRA-7|Atelier Amira|réception/i.test(orderText) && !/Boucherie|Marché Central/i.test(orderText), 'purchasing tab shows the Maison receipt instead of restaurant orders');
 
   await page.evaluate(() => window.Kiwi.handlers['nav-stock-movements']());
-  await page.waitForSelector('.dash-genpage .mzs-filters');
+  await page.waitForSelector('.dash-genpage [data-zone="toolbar"] [data-mz]');
   const movementFilters = await page.evaluate(() => ({
     selected: document.querySelector('[data-mz="days"]')?.value,
-    labels: [...document.querySelectorAll('.mzs-filters select')].map((el) => el.textContent.replace(/\s+/g, ' ').trim()),
-    keys: [...document.querySelectorAll('.mzs-filters [data-mz]')].map((el) => el.getAttribute('data-mz')),
+    labels: [...document.querySelectorAll('[data-zone="toolbar"] select[data-mz]')].map((el) => el.textContent.replace(/\s+/g, ' ').trim()),
+    keys: [...document.querySelectorAll('[data-zone="toolbar"] [data-mz]')].map((el) => el.getAttribute('data-mz')),
   }));
   ok(movementFilters.selected === '0' && movementFilters.labels[0]?.startsWith('Tout'), 'movement history opens on Tout');
   ok(!movementFilters.keys.includes('actor') && !movementFilters.keys.includes('supplier'), 'movement UI has no redundant employee or supplier filters');
