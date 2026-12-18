@@ -1902,27 +1902,26 @@ function _mzRows() {
 function _mzTableHtml(rows, opts) {
   opts = opts || {};
   if (!rows.length) {
-    return `<div style="padding:26px;text-align:center;color:var(--n-500,#99a);">Aucun mouvement sur cette période.</div>`;
+    return `<div class="kx-empty"><h3>Aucun mouvement</h3><p>Rien sur cette période avec ces filtres.</p></div>`;
   }
+  const lb = { d: 'Date', p: opts.hideProduct ? 'Variante' : 'Produit', t: 'Type', q: 'Qté', ba: 'Avant → après', e: 'Employé', s: 'Source', r: 'Référence · note' };
   const body = rows.map((m) => `
     <tr>
-      <td class="mzs-ba">${_esc(_mzDate(m.at))}${m.pending ? '<div class="mzs-pend">en attente de synchro</div>' : ''}</td>
-      ${opts.hideProduct ? '' : `<td><strong>${_esc(m.product || '·')}</strong>${m.variant ? `<div class="mzs-sub">${_esc(m.variant)}</div>` : ''}</td>`}
-      ${opts.hideProduct ? `<td>${_esc(m.variant || '·')}</td>` : ''}
-      <td><span class="mzs-chip ${m.dir > 0 ? 'in' : 'out'}">${_esc(m.typeLabel)}</span></td>
-      <td class="mzs-qty ${m.dir > 0 ? 'mzs-in' : 'mzs-out'}">${m.dir > 0 ? '+' : '−'}${Math.abs(m.qty)}</td>
-      <td class="mzs-ba">${m.before == null ? '·' : `${m.before} → ${m.after}`}</td>
-      <td class="mzs-hide-s">${_esc(m.actor || '·')}</td>
-      <td class="mzs-hide-s mzs-sub">${_esc(_mzSource(m.source))}${m.supplier ? ` · ${_esc(m.supplier)}` : ''}</td>
-      <td class="mzs-hide-s mzs-sub">${_esc(m.ref || '·')}${m.note ? `<div>${_esc(m.note)}</div>` : ''}</td>
+      ${opts.hideProduct ? '' : `<td data-l="${lb.p}"><strong>${_esc(m.product || '·')}</strong>${m.variant ? `<div class="mzs-sub">${_esc(m.variant)}</div>` : ''}</td>`}
+      ${opts.hideProduct ? `<td data-l="${lb.p}">${_esc(m.variant || '·')}</td>` : ''}
+      <td class="mzs-ba" data-l="${lb.d}">${_esc(_mzDate(m.at))}${m.pending ? '<div class="mzs-pend">en attente de synchro</div>' : ''}</td>
+      <td data-l="${lb.t}"><span class="kpg-badge ${m.dir > 0 ? 'good' : 'bad'}">${_esc(m.typeLabel)}</span></td>
+      <td class="mzs-qty k ${m.dir > 0 ? 'mzs-in' : 'mzs-out'}" data-l="${lb.q}">${m.dir > 0 ? '+' : '−'}${Math.abs(m.qty)}</td>
+      <td class="mzs-ba" data-l="${lb.ba}">${m.before == null ? '·' : `${m.before} → ${m.after}`}</td>
+      <td class="mzs-hide-s${m.actor ? '' : ' z'}" data-l="${lb.e}">${_esc(m.actor || '')}</td>
+      <td class="mzs-hide-s mzs-sub" data-l="${lb.s}">${_esc(_mzSource(m.source))}${m.supplier ? ` · ${_esc(m.supplier)}` : ''}</td>
+      <td class="mzs-hide-s mzs-sub${m.ref || m.note ? '' : ' z'}" data-l="${lb.r}">${_esc(m.ref || '')}${m.note ? `<div>${_esc(m.note)}</div>` : ''}</td>
     </tr>`).join('');
   return `
-    <table class="mzs-table">
+    <table class="mzs-table kpg-rows">
       <thead><tr>
-        <th>Date</th>
-        <th>${opts.hideProduct ? 'Variante' : 'Produit'}</th>
-        <th>Type</th><th>Qté</th><th>Avant → après</th>
-        <th class="mzs-hide-s">Employé</th><th class="mzs-hide-s">Source</th><th class="mzs-hide-s">Référence · note</th>
+        <th>${lb.p}</th><th>${lb.d}</th><th>${lb.t}</th><th class="k">${lb.q}</th><th>${lb.ba}</th>
+        <th class="mzs-hide-s">${lb.e}</th><th class="mzs-hide-s">${lb.s}</th><th class="mzs-hide-s">${lb.r}</th>
       </tr></thead>
       <tbody>${body}</tbody>
     </table>`;
@@ -1939,36 +1938,27 @@ function _mzRenderPage() {
   window.Kiwi.appPage('stock-movements', {
     title: 'Mouvements de stock',
     subtitle: `Chaque entrée et chaque sortie, avec l'employé, la source et l'état du stock avant/après`,
+    actions: `<button data-activation=money class="kb" data-action="mz-export">${_ICN.upload}Exporter CSV</button>${_mzModule() === 'boutique' ? '' : `<button data-activation=write class="kb atlas" data-action="mz-new">${_ICN.plus}Nouveau mouvement</button>`}`,
     body: `
-      <div class="kx-kpi-strip">
-        <div class="kx-kpi"><div class="l">MOUVEMENTS</div><div class="v">${tot.count}</div><div class="d">${_mzFilter.days ? `${_mzFilter.days} derniers jours` : 'tout l’historique'}</div></div>
-        <div class="kx-kpi"><div class="l">ENTRÉES</div><div class="v">+${tot.entries}</div><div class="d">pièces reçues, retournées, corrigées</div></div>
-        <div class="kx-kpi"><div class="l">SORTIES</div><div class="v">−${tot.exits}</div><div class="d">ventes, pertes, transferts</div></div>
-        <div class="kx-kpi"><div class="l">SOLDE</div><div class="v">${tot.entries - tot.exits >= 0 ? '+' : '−'}${Math.abs(tot.entries - tot.exits)}</div><div class="d">variation nette sur la période</div></div>
-      </div>
-
-      <div class="p-toolbar" style="margin-top:4px;">
-        <div class="p-search" style="flex:1;"><span style="display:inline-flex;align-items:center;">${_ICN.search}</span>
-          <input data-mz-search placeholder="Produit, catégorie, type, référence…" value="${_esc(_mzFilter.q)}" style="border:none;background:transparent;outline:none;margin-left:6px;font:inherit;color:inherit;flex:1;min-width:120px;" /></div>
-        <button data-activation=money class="kb ghost" data-action="mz-export">${_ICN.upload}Exporter CSV</button>
-        ${_mzModule() === 'boutique' ? '' : `<button data-activation=write class="kb primary" data-action="mz-new">${_ICN.plus}Nouveau mouvement</button>`}
-      </div>
-
-      <div class="mzs-filters">
+      <div class="kpg-toolbar" data-zone="toolbar">
+        <label class="kpg-search">${_ICN.search}<input type="search" data-mz-search placeholder="Produit, catégorie, type, référence…" value="${_esc(_mzFilter.q)}" autocomplete="off" /></label>
         <select data-mz="days">${[['0', 'Tout'], ['7', '7 jours'], ['30', '30 jours'], ['90', '90 jours'], ['365', '12 mois']].map(([v, l]) => opt(v, l, _mzFilter.days)).join('')}</select>
         <select data-mz="type">${opt('', 'Tous les types', _mzFilter.type)}${M.types().filter((t) => fac.types.indexOf(t.id) >= 0 || !fac.types.length).map((t) => opt(t.id, (t.dir > 0 ? '↑ ' : '↓ ') + t.label, _mzFilter.type)).join('')}</select>
         <select data-mz="categoryId">${opt('', 'Toutes catégories', _mzFilter.categoryId)}${cats.map((c) => opt(c.id, c.name, _mzFilter.categoryId)).join('')}</select>
-        ${_mzFilter.productId ? `<button class="kb ghost xs" data-action="mz-clear-product">Produit filtré · tout voir</button>` : ''}
+        ${_mzFilter.productId ? `<button class="kb sm" data-action="mz-clear-product">Produit filtré · tout voir</button>` : ''}
       </div>
 
-      <div class="mzs-wrap" id="mz-table">${_mzTableHtml(rows)}</div>
+      <div class="kx-kpi-strip" data-zone="figures">
+        <div class="kx-kpi"><div class="l">Mouvements</div><div class="v">${tot.count}</div><div class="d">${_mzFilter.days ? `${_mzFilter.days} derniers jours` : 'tout l’historique'}</div></div>
+        <div class="kx-kpi"><div class="l">Entrées</div><div class="v">+${tot.entries}</div><div class="d">pièces reçues, retournées, corrigées</div></div>
+        <div class="kx-kpi"><div class="l">Sorties</div><div class="v">−${tot.exits}</div><div class="d">ventes, pertes, transferts</div></div>
+        <div class="kx-kpi"><div class="l">Solde</div><div class="v">${tot.entries - tot.exits >= 0 ? '+' : '−'}${Math.abs(tot.entries - tot.exits)}</div><div class="d">variation nette sur la période</div></div>
+      </div>
 
-      <div class="kx-foot-hint">
-        <div class="lh">Registre</div>
-        <div class="rh">${_mzModule() === 'boutique'
+      <div data-zone="content"><section class="kpg-card mzs-card" id="mz-table">${_mzTableHtml(rows)}</section></div>
+      <div data-zone="foot"><p class="mzs-note">${_mzModule() === 'boutique'
           ? `Ces lignes viennent de la caisse : ventes, retours et échanges s'y écrivent tout seuls. Les changements de stock faits ici, au tableau de bord — un ±1 sur une fiche, un import CSV, un comptage — n'y figurent pas, et rien de cet écran ne touche au stock.`
-          : `Un stock ne peut pas bouger sans mouvement : ventes et remboursements de la caisse s'écrivent ici tout seuls, et les saisies manuelles demandent un code responsable au comptoir.`}</div>
-      </div>
+          : `Un stock ne peut pas bouger sans mouvement : ventes et remboursements de la caisse s'écrivent ici tout seuls, et les saisies manuelles demandent un code responsable au comptoir.`}</p></div>
     `,
   });
   setTimeout(() => {
