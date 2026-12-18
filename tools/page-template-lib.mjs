@@ -177,6 +177,9 @@ export function audit(page) {
     /* 9 · layout */
     const over = document.documentElement.scrollWidth - innerWidth; if (over > 1) add('layout', 'page', 'scrolls sideways by ' + over);
     all.forEach((e) => { const r = e.getBoundingClientRect(); const hr = host.getBoundingClientRect(); if (r.width > 40 && (r.right > hr.right + 2 || r.left < hr.left - 2)) { let p = e.parentElement, ok = false; while (p && p !== host) { if (/auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowX)) { ok = true; break; } p = p.parentElement; } if (!ok) add('layout', name(e), 'sticks out of the page'); } });
+    /* 9b · cells that run into each other, or a table cut off on a phone */
+    host.querySelectorAll('tr, [role="row"]').forEach((row) => { if (!vis(row)) return; const c = [...row.children].filter(vis); c.forEach((e) => { if (e.scrollWidth > e.clientWidth + 2 && !/hidden|clip|auto|scroll/.test(getComputedStyle(e).overflowX) && c.length > 1) add('layout', name(e), 'text runs into the next cell'); }); });
+    if (phone) host.querySelectorAll('table').forEach((t) => { if (!vis(t) || t.closest('[data-kpg-exempt]')) return; let p = t; while (p && p !== host) { if (p.scrollWidth > p.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(p).overflowX)) { add('layout', name(t), 'table cut off, needs two-line rows'); break; } p = p.parentElement; } });
     /* 10 · contrast, where a solid ground is known */
     const ground = (e) => { for (let p = e; p; p = p.parentElement) { const s = getComputedStyle(p); if (/gradient|url/.test(s.backgroundImage)) return null; const c = rgba(s.backgroundColor); if (c[3] > 0.95) return c; if (c[3] > 0.02) return null; } return null; };
     const lum = (c) => { const f = c.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; };

@@ -136,7 +136,7 @@
 .rp-skel{height:120px;border-radius:18px;background:linear-gradient(90deg,var(--n-100,rgba(10,15,13,.05)),var(--n-50,rgba(10,15,13,.02)),var(--n-100,rgba(10,15,13,.05)));background-size:200% 100%;animation:rp-sk 1.4s ease-in-out infinite}
 @keyframes rp-sk{to{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){.rp-skel{animation:none}}
-@media(max-width:640px){.rp-table .rp-s{display:none}.rp-chart text{font-size:22px}.rp-chart .tk{fill:none;stroke:var(--ink,#0A0F0D);stroke-width:1.5;stroke-linejoin:round;opacity:.55}
+@media(max-width:640px){.rp-table .rp-s{display:none}.kpg-rows .rp-share{min-width:0;grid-template-columns:auto}.kpg-rows .rp-share i{display:none}.rp-chart text{font-size:22px}.rp-chart .tk{fill:none;stroke:var(--ink,#0A0F0D);stroke-width:1.5;stroke-linejoin:round;opacity:.55}
 .rp-legend i.rp-tk{height:2px;border-radius:1px;vertical-align:3px;background:var(--ink,#0A0F0D);opacity:.55}
 .rp-chart .call{font-size:24px}}
 [dir=rtl] .rp-d .rp-i,[dir=rtl] .rp-pager .rp-i{transform:scaleX(-1)}
@@ -321,9 +321,18 @@
       ${reconcile(d, true)}</div>`;
   }
 
+  /* Au-delà de trois colonnes, la table se replie seule sur téléphone
+     (assets/page-template.css, kpg-rows) : chaque cellule porte le nom de sa
+     colonne, `k` marque le montant. */
   function table(head, rows, foot) {
-    return `<div class="rp-scroll"><table class="rp-table"><thead><tr>${head.map((h) => `<th${h.n || h.s ? ` class="${[h.n ? 'n' : '', h.s ? 'rp-s' : ''].join(' ').trim()}"` : ''}>${esc(h.t)}</th>`).join('')}</tr></thead>
-      <tbody>${rows.join('')}${foot || ''}</tbody></table></div>`;
+    const folds = head.length > 3 && head.some((h) => h.k);
+    const cells = (html) => {
+      let i = -1;
+      return /colspan/.test(html) ? html.replace(/<td class="n">/, '<td class="n k">') : html.replace(/<td(?: class="([^"]*)")?>/g, (m, c) => { i += 1; const h = head[i]; return h ? `<td class="${[c, h.k ? 'k' : ''].filter(Boolean).join(' ')}" data-l="${esc(h.t)}">` : m; }).replace(/<td class="([^"]*)"( data-l="[^"]*">–<)/g, '<td class="$1 z"$2');
+    };
+    const all = folds ? rows.map(cells).join('') + (foot || '').split('</tr>').map((r) => (r.trim() ? cells(r) + '</tr>' : '')).join('') : rows.join('') + (foot || '');
+    return `<div class="rp-scroll"><table class="rp-table${folds ? ' kpg-rows' : ''}"><thead><tr>${head.map((h) => `<th${h.n || h.s ? ` class="${[h.n ? 'n' : '', h.s ? 'rp-s' : ''].join(' ').trim()}"` : ''}>${esc(h.t)}</th>`).join('')}</tr></thead>
+      <tbody>${all}</tbody></table></div>`;
   }
   /* `s` : une colonne secondaire, repliée sur téléphone (la vente nette reste
      à l'écran sans défilement). */
@@ -344,7 +353,7 @@
        résumé : ce qui n'a pas de détail d'article est sur sa propre ligne. */
     const head = [{ t: kind === 'products' ? L('Produit', 'Product', 'المنتج') : L('Rayon', 'Category', 'القسم') }, { t: L('Qté', 'Qty', 'الكمية'), n: 1 },
       { t: L('Vendu', 'Sold', 'المبيع'), n: 1, s: 1 }, { t: L('Retours', 'Returns', 'المرجوعات'), n: 1, s: 1 },
-      { t: L('Ventes nettes', 'Net sales', 'المبيعات الصافية'), n: 1 }, { t: L('Part', 'Share', 'الحصة'), s: 1 }, { t: L('Évolution', 'Change', 'التطور'), n: 1 }];
+      { t: L('Ventes nettes', 'Net sales', 'المبيعات الصافية'), n: 1, k: 1 }, { t: L('Part', 'Share', 'الحصة'), s: 1 }, { t: L('Évolution', 'Change', 'التطور'), n: 1 }];
     if (d.showCost) head.push({ t: L('Marge', 'Margin', 'الهامش'), n: 1 });
     const rows = d.rows.map((r) => `<tr>${td(`${esc(r.name || L('Sans catégorie', 'No category', 'بدون قسم'))}${kind === 'products' && r.category ? `<small>${esc(r.category)}</small>` : ''}`)}${td(esc(qtyTxt(r.qty)), 1)}
       ${td(esc(mad(r.sold)), 1, 1)}${td(r.refunded ? esc(mad(r.refunded)) + (r.refundedQty ? `<small>${esc(returnedTxt(r.refundedQty))}</small>` : '') : '–', 1, 1)}
@@ -358,7 +367,7 @@
 
   function staff(d) {
     if (!d.rows.length) return empty();
-    const head = [{ t: L('Vendeur', 'Seller', 'البائع') }, { t: L('Tickets', 'Tickets', 'التذاكر'), n: 1 }, { t: L('Ventes', 'Sales', 'المبيعات'), n: 1 }, { t: L('Part', 'Share', 'الحصة') },
+    const head = [{ t: L('Vendeur', 'Seller', 'البائع') }, { t: L('Tickets', 'Tickets', 'التذاكر'), n: 1 }, { t: L('Ventes', 'Sales', 'المبيعات'), n: 1, k: 1 }, { t: L('Part', 'Share', 'الحصة') },
       { t: L('Panier moyen', 'Avg basket', 'متوسط السلة'), n: 1 }, { t: L('Remises', 'Discounts', 'التخفيضات'), n: 1 }, { t: L('Remboursements', 'Refunds', 'المرجوعات'), n: 1 },
       { t: L('Pourboires', 'Tips', 'البقشيش'), n: 1 }, { t: L('Évolution', 'Change', 'التطور'), n: 1 }];
     const best = Math.max(0, ...d.rows.filter((r) => !r.unassigned && r.tickets >= 3).map((r) => r.basket));
@@ -370,7 +379,7 @@
 
   function bars(d, labelOf, kind) {
     if (!d.rows.length) return empty();
-    const head = [{ t: kind === 'payments' ? L('Moyen', 'Method', 'الوسيلة') : L('Canal', 'Channel', 'القناة') }, { t: L('Montant', 'Amount', 'المبلغ'), n: 1 },
+    const head = [{ t: kind === 'payments' ? L('Moyen', 'Method', 'الوسيلة') : L('Canal', 'Channel', 'القناة') }, { t: L('Montant', 'Amount', 'المبلغ'), n: 1, k: 1 },
       { t: L('Nombre', 'Count', 'العدد'), n: 1 }, { t: L('Part', 'Share', 'الحصة') }, { t: L('Évolution', 'Change', 'التطور'), n: 1 }];
     if (kind === 'payments') head.push({ t: L('Remboursé', 'Refunded', 'المسترجع'), n: 1 });
     const rows = d.rows.map((r) => `<tr>${td(esc(labelOf(kind === 'payments' ? r.method : r.channel)))}${td(esc(mad(r.cents)), 1)}${td(esc(fmt(r.count)), 1)}
@@ -450,7 +459,7 @@
 
   function vat(d) {
     if (!d.rows.length) return empty();
-    const head = [{ t: L('Taux', 'Rate', 'النسبة') }, { t: L('HT', 'Excl. VAT', 'دون ضريبة'), n: 1 }, { t: L('TVA', 'VAT', 'الضريبة'), n: 1 }, { t: L('TTC', 'Incl. VAT', 'بالضريبة'), n: 1 }];
+    const head = [{ t: L('Taux', 'Rate', 'النسبة') }, { t: L('HT', 'Excl. VAT', 'دون ضريبة'), n: 1 }, { t: L('TVA', 'VAT', 'الضريبة'), n: 1 }, { t: L('TTC', 'Incl. VAT', 'بالضريبة'), n: 1, k: 1 }];
     const rows = d.rows.map((r) => `<tr>${td(r.rate == null ? esc(L('Taux inconnu', 'Unknown rate', 'نسبة غير معروفة')) + ' <span class="kpg-badge warn">!</span>' : esc(pctTxt(r.rate)))}${td(esc(mad(r.ht)), 1)}${td(esc(mad(r.vat)), 1)}${td(esc(mad(r.ttc)), 1)}</tr>`);
     const t = d.totals;
     const foot = `<tr class="tot">${td(esc(L('Total', 'Total', 'المجموع')))}${td(esc(mad(t.ht)), 1)}${td(esc(mad(t.vat)), 1)}${td(esc(mad(t.ttc)), 1)}</tr>`;
@@ -461,7 +470,7 @@
     const t = d.totals;
     const note = t.anonymousShare != null ? `<p class="rp-note">${esc(L(`${pctTxt(t.anonymousShare)} des tickets n’ont pas de client : choisir le client à l’encaissement enrichit ce rapport.`, `${pctTxt(t.anonymousShare)} of tickets have no customer: picking the customer at checkout enriches this report.`, `${pctTxt(t.anonymousShare)} من التذاكر بدون زبون: اختيار الزبون عند الأداء يُغني هذا التقرير.`))}</p>` : '';
     if (!d.rows.length) return empty() + note;
-    const head = [{ t: L('Client', 'Customer', 'الزبون') }, { t: L('Visites', 'Visits', 'الزيارات'), n: 1 }, { t: L('Dépense', 'Spend', 'الإنفاق'), n: 1 },
+    const head = [{ t: L('Client', 'Customer', 'الزبون') }, { t: L('Visites', 'Visits', 'الزيارات'), n: 1 }, { t: L('Dépense', 'Spend', 'الإنفاق'), n: 1, k: 1 },
       { t: L('Panier moyen', 'Avg basket', 'متوسط السلة'), n: 1 }, { t: L('Dernière visite', 'Last visit', 'آخر زيارة'), n: 1 }, { t: L('Évolution', 'Change', 'التطور'), n: 1 }];
     const rows = d.rows.map((r) => `<tr>${td(esc(r.name || '#' + r.id.slice(0, 6)))}${td(esc(fmt(r.tickets)), 1)}${td(esc(mad(r.spend)), 1)}${td(esc(mad(r.basket)), 1)}
       ${td(r.last ? esc(new Date(r.last).toLocaleDateString(lang() === 'en' ? 'en-GB' : lang() === 'ar' ? 'ar-MA-u-nu-latn' : 'fr-FR', { day: 'numeric', month: 'short' })) : '–', 1)}${td(delta(r.spend, r.prevSpend), 1)}</tr>`);
