@@ -190,41 +190,8 @@
     var s = document.createElement('style');
     s.id = 'kdr-style';
     s.textContent = [
-      /* ── la barre de navigation ── */
-      '.kdr-nav{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}',
-      /* #0148 · la section était rognée sur les côtés (#0119 : inset
-         horizontal). Les enfants flex refusent de rétrécir par défaut et la
-         longue date poussait la page hors du viewport : on verrouille le
-         rétrécissement et on confine la colonne du rapport. */
-      '.kdr-nav > *{min-width:0}',
-      '.kdr-day{min-width:0;overflow-wrap:anywhere}',
       '.dash-genpage [data-kdr]{min-width:0;max-width:100%}',
-      /* `kdr-day` et non `kdr-date` : le sélecteur de plage de dates
-         (assets/dashboard-extra.js, où kdr = Kiwi Date Range) possède déjà un
-         `.kdr-date`, et son `width:100%` — écrit pour un champ de formulaire —
-         tombait sur ce libellé. La date partait sur toute la largeur et
-         cassait la barre d'outils en trois lignes. Deux fonctionnalités
-         partagent ce préfixe : vérifier les deux avant d'ajouter une classe. */
-      '.kdr-day{font-size:15px;font-weight:600;color:var(--ink);margin-inline-start:4px}',
-      '.kdr-day b{font-weight:600}',
-      '.kdr-day span{color:var(--n-500);font-weight:400}',
-      /* Le sélecteur natif affichait « 07/27/2026 » — la date américaine, à côté
-         de « lundi 27 juillet 2026 » écrit juste avant. On garde le champ (c'est
-         lui qui ouvre le calendrier du système) mais on le réduit à son icône :
-         la date lisible est déjà là, deux fois c'était une de trop. */
-      '.kdr-spacer{flex:1;min-width:8px}.kdr-nav>.kmr-month-btn:last-child{margin-inline-start:auto}',
-      '.kdr-chip{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;padding:5px 11px;border-radius:999px;white-space:nowrap}',
-      '.kdr-chip.is-closed{background:color-mix(in srgb,var(--atlas) 13%,transparent);color:var(--atlas)}',
-      '.kdr-chip.is-live{background:color-mix(in srgb,var(--mint) 30%,transparent);color:var(--riad)}',
-      '.kdr-chip.is-open{background:var(--n-100);color:var(--n-500)}',
-      '.kdr-btn{border:1px solid var(--n-200);border-radius:10px;padding:8px 14px;background:transparent;color:var(--ink);font:inherit;font-size:13px;cursor:pointer;transition:background 140ms,border-color 140ms,transform 80ms var(--spring)}',
-      '.kdr-btn:active{transform:scale(0.97)}',
-      '.kdr-btn:focus-visible{outline:2px solid var(--atlas);outline-offset:2px}',
-      '.kdr-btn:hover{background:color-mix(in srgb,var(--atlas) 8%,transparent);border-color:var(--atlas)}',
-      /* ── la frise des quatorze jours ── */
-      '.kdr-strip{border:1px solid var(--n-200);border-radius:14px;padding:13px 15px 10px;margin-bottom:16px}',
-      '.kdr-strip-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--n-500);margin-bottom:11px}',
-      '.kdr-strip-h em{font-style:normal;font-family:var(--mono);color:var(--ink);text-transform:none;letter-spacing:0;font-size:12px}',
+      /* ── la frise des quatorze jours (la carte vient du gabarit) ── */
       '.kdr-bars{display:flex;align-items:flex-end;gap:0}', /* no gap: each day owns its column, a 23 pt tap instead of 19 (audit 30 nov.) */
       '.kdr-sd{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:transparent;padding:0 2px;cursor:pointer;font:inherit;border-radius:6px}',
       '.kdr-sd-t{width:100%;height:52px;display:flex;align-items:flex-end}',
@@ -232,41 +199,17 @@
       '.kdr-sd:hover .kdr-sd-b{background:color-mix(in srgb,var(--atlas) 62%,transparent)}',
       '.kdr-sd.is-void .kdr-sd-b{background:var(--n-200)}',
       '.kdr-sd.is-sel .kdr-sd-b{background:var(--riad)}',
-      '.kdr-sd-n{font-family:var(--mono);font-size:11px;color:var(--n-500);line-height:1}',
+      '.kdr-sd-n{font-variant-numeric:tabular-nums;font-size:12px;color:var(--n-500);line-height:1}',
       '.kdr-sd.is-sel .kdr-sd-n{color:var(--ink);font-weight:600}',
       '.kdr-sd:focus-visible{outline:2px solid var(--atlas);outline-offset:2px}',
-      /* ── en-tête d'identité — l'établissement et la séance ── */
-      '.kdr-id{border:1px solid var(--n-200);border-radius:14px;padding:15px 18px;margin-bottom:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 22px}',
-      '.kdr-id-cell b{display:block;font-family:var(--mono);font-size:13.5px;color:var(--ink);font-weight:600}',
-      '.kdr-id-cell span{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--n-500);margin-bottom:3px}',
-      /* ── les quatre chiffres de tête ── */
-      '.kdr-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:22px}',
-      '.kdr-kpi{border:1px solid var(--n-200);border-radius:14px;padding:15px 17px}',
-      '.kdr-kpi.is-lead{background:var(--riad);border-color:var(--riad)}',
-      '.kdr-kpi.is-lead .kdr-kpi-l{color:rgba(247,245,240,.62)}',
-      '.kdr-kpi.is-lead .kdr-kpi-v{color:#fff}',
-      '.kdr-kpi-l{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--n-500)}',
-      '.kdr-kpi-v{font-family:var(--mono);font-size:25px;font-weight:600;color:var(--ink);margin-top:7px;letter-spacing:-.02em}',
-      '.kdr-kpi-v small{font-size:13px;font-weight:400;opacity:.6;margin-inline-start:3px}',
-      '.kdr-kpi-v.is-off{color:#B4472F}',
-      '.kdr-kpi-v.is-ok{color:var(--atlas)}',
-      /* Le delta : une référence nommée, jamais un pourcentage orphelin. */
-      '.kdr-d{display:block;margin-top:7px;font-size:11.5px;line-height:1.35;color:var(--n-500)}',
-      '.kdr-d b{font-family:var(--mono);font-weight:600}',
-      '.kdr-d.up b{color:var(--atlas)}',
-      '.kdr-d.down b{color:#B4472F}',
-      '.kdr-kpi.is-lead .kdr-d{color:rgba(247,245,240,.76)}',
-      '.kdr-kpi.is-lead .kdr-d.up b{color:#7DF2B0}',
-      '.kdr-kpi.is-lead .kdr-d.down b{color:#F2A48F}',
       /* ── blocs ── */
-      '.kdr-sec{margin-bottom:22px}',
-      '.kdr-two{display:grid;grid-template-columns:1fr 1fr;gap:0 26px}',
-      '.kdr-h{font-size:12px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--n-500);padding-bottom:9px;border-bottom:1px solid var(--n-200);margin-bottom:11px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}',
-      '.kdr-h em{font-style:normal;font-family:var(--mono);color:var(--ink);text-transform:none;letter-spacing:0;font-size:13px}',
+      '.kdr-body{display:flex;flex-direction:column;gap:16px}',
+      '.kpg .kdr-body > .kpg-card,.kpg .kdr-two > .kpg-card{margin:0}',
+      '.kdr-two{display:grid;grid-template-columns:1fr 1fr;gap:16px}',
       '.kdr-r{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:8px 2px;border-bottom:1px solid var(--n-100)}',
       '.kdr-r:last-child{border-bottom:0}',
       '.kdr-r-l{font-size:14px;color:var(--ink)}',
-      '.kdr-r-v{font-family:var(--mono);font-size:14px;color:var(--ink);white-space:nowrap}',
+      '.kdr-r-v{font-variant-numeric:tabular-nums;font-size:14px;color:var(--ink);white-space:nowrap}',
       '.kdr-r.is-total{border-top:1px solid var(--n-200);border-bottom:0;margin-top:3px;padding-top:11px}',
       '.kdr-r.is-total .kdr-r-l,.kdr-r.is-total .kdr-r-v{font-weight:600}',
       '.kdr-r.is-sub .kdr-r-l{color:var(--n-500);font-size:13px;padding-inline-start:14px}',
@@ -280,7 +223,7 @@
       '.kdr-hr.is-peak .kdr-hr-b{background:var(--atlas)}',
       '.kdr-hr.is-peak:hover .kdr-hr-b{background:var(--atlas)}',
       '.kdr-hrx{display:flex;gap:4px;margin-top:8px}',
-      '.kdr-hrx span{flex:1;min-width:0;text-align:center;font-family:var(--mono);font-size:11px;color:var(--n-500);white-space:nowrap;overflow:hidden}',
+      '.kdr-hrx span{flex:1;min-width:0;text-align:center;font-variant-numeric:tabular-nums;font-size:12px;color:var(--n-500);white-space:nowrap;overflow:visible}',
       /* ── mode sombre ── */
       'html[data-theme="dark"] .kdr-hr-b{background:color-mix(in srgb,var(--mint) 50%,transparent)}',
       'html[data-theme="dark"] .kdr-hr.is-void .kdr-hr-b{background:rgba(255,255,255,0.2);opacity:0.5}',
@@ -290,42 +233,30 @@
       'html[data-theme="dark"] .kdr-sd:hover .kdr-sd-b{background:color-mix(in srgb,var(--mint) 80%,transparent)}',
       'html[data-theme="dark"] .kdr-sd.is-void .kdr-sd-b{background:rgba(255,255,255,0.15)}',
       'html[data-theme="dark"] .kdr-sd.is-sel .kdr-sd-b{background:var(--mint);box-shadow:0 0 10px rgba(63,182,122,0.4)}',
-      'html[data-theme="dark"] .kdr-kpi.is-lead{background:rgba(63,182,122,0.15);border-color:rgba(63,182,122,0.35)}',
-      'html[data-theme="dark"] .kdr-kpi.is-lead .kdr-kpi-v{color:var(--mint)}',
-      'html[data-theme="dark"] .kdr-kpi.is-lead .kdr-kpi-l{color:rgba(247,245,240,0.7)}',
-      'html[data-theme="dark"] .kdr-d.down b{color:#F2A48F}',
-      'html[data-theme="dark"] .kdr-h em{color:var(--mint)}',
-      'html[data-theme="dark"] .kdr-cat-h{background:rgba(63,182,122,0.08)}',
-      'html[data-theme="dark"] .kdr-cat-v,html[data-theme="dark"] .kdr-top-r,html[data-theme="dark"] .kdr-p-q{color:var(--mint)}',
+      'html[data-theme="dark"] .kdr-cat-v,html[data-theme="dark"] .kdr-top-r{color:var(--mint)}',
       /* ── ce qui a fait la journée ── */
-      '.kdr-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}',
-      '.kdr-top-c{border:1px solid var(--n-200);border-radius:12px;padding:12px 14px;display:flex;align-items:baseline;gap:10px}',
-      '.kdr-top-r{font-family:var(--mono);font-size:12px;color:var(--atlas);font-weight:600}',
+      '.kdr-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0 24px}',
+      '.kdr-top-i{border-bottom:1px solid var(--n-100);padding:10px 0;display:flex;align-items:baseline;gap:10px}',
+      '.kdr-top-r{font-variant-numeric:tabular-nums;font-size:13px;color:var(--atlas);font-weight:600}',
       '.kdr-top-m{flex:1;min-width:0}',
-      '.kdr-top-n{display:block;font-size:13.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-      '.kdr-top-s{display:block;font-family:var(--mono);font-size:11.5px;color:var(--n-500);margin-top:3px}',
-      /* ── le détail par catégorie — le cœur du rapport ── */
-      '.kdr-cat{border:1px solid var(--n-200);border-radius:14px;margin-bottom:10px;overflow:hidden}',
-      '.kdr-cat-h{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:12px 16px;background:color-mix(in srgb,var(--atlas) 6%,transparent)}',
-      '.kdr-cat-n{font-size:14.5px;font-weight:600;color:var(--ink)}',
-      '.kdr-cat-v{font-family:var(--mono);font-size:14px;font-weight:600;color:var(--atlas);white-space:nowrap}',
-      '.kdr-cat-b{padding:4px 16px 10px}',
+      '.kdr-top-n{display:block;font-size:14px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.kdr-top-s{display:block;font-variant-numeric:tabular-nums;font-size:12px;color:var(--n-500);margin-top:3px}',
+      '.kdr-grp{margin-bottom:16px}',
+      '.kdr-grp:last-of-type{margin-bottom:8px}',
+      '.kdr-cat-h{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:6px 0 8px;border-bottom:1px solid var(--n-200)}',
+      '.kdr-cat-n{font-size:14px;font-weight:600;color:var(--ink)}',
+      '.kdr-cat-v{font-variant-numeric:tabular-nums;font-size:14px;font-weight:600;color:var(--atlas);white-space:nowrap}',
+      '.kdr-cat-b{padding:2px 0 4px}',
       '.kdr-p{display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:12px;padding:7px 0;border-bottom:1px solid var(--n-100)}',
       '.kdr-p:last-child{border-bottom:0}',
-      '.kdr-p-q{font-family:var(--mono);font-size:13px;color:var(--atlas);font-weight:600;min-width:34px}',
-      '.kdr-p-n{font-size:13.5px;color:var(--ink)}',
-      '.kdr-p-t{font-family:var(--mono);font-size:13.5px;color:var(--ink);white-space:nowrap}',
-      '.kdr-cat-f{display:flex;justify-content:space-between;gap:12px;padding:9px 16px;border-top:1px solid var(--n-200);font-size:12.5px;color:var(--n-500)}',
-      '.kdr-cat-f b{font-family:var(--mono);color:var(--ink);font-weight:600}',
-      '.kdr-note{font-size:12.5px;line-height:1.55;color:var(--n-500);margin-top:10px}',
-      /* ── le vide ── */
-      '.kdr-empty{text-align:center;padding:40px 20px}',
-      '.kdr-empty h3{font-family:var(--sans);font-weight:600;font-size:22px;color:var(--ink);margin:0 0 8px;letter-spacing:-0.02em}',
-      '.kdr-empty p{font-size:13.5px;color:var(--n-500);margin:0 0 18px;line-height:1.6}',
-      'html[data-theme="dark"] .kdr-id,html[data-theme="dark"] .kdr-strip,html[data-theme="dark"] .kdr-cat,html[data-theme="dark"] .kdr-top-c{background:rgba(255,255,255,0.03);border-color:rgba(255,255,255,0.08)}',
-      'html[data-theme="dark"] .kdr-kpi:not(.is-lead){background:rgba(255,255,255,0.03);border-color:rgba(255,255,255,0.08)}',
-      '@media (max-width:820px){.kdr-two{grid-template-columns:1fr;gap:0}}',
-      '@media (max-width:640px){.kdr-day{font-size:13.5px}.kdr-kpi-v{font-size:21px}.kdr-sd-t{height:40px}.kdr-hrs{height:76px}.kdr-btn{min-height:44px}}',
+      '.kdr-p-q{font-variant-numeric:tabular-nums;font-size:13px;color:var(--n-600);min-width:34px}',
+      '.kdr-p-n{font-size:14px;color:var(--ink)}',
+      '.kdr-p-t{font-variant-numeric:tabular-nums;font-size:14px;color:var(--ink);white-space:nowrap}',
+      '.kdr-cat-f{display:flex;justify-content:space-between;gap:12px;padding:9px 0 0;font-size:13px;color:var(--n-500)}',
+      '.kdr-cat-f b{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600}',
+      '.kdr-note{font-size:13px;line-height:1.55;color:var(--n-500);margin-top:10px}',
+      '@media (max-width:820px){.kdr-two{grid-template-columns:1fr}}','.kdr-idl{margin:0 0 12px}','.kdr-two > .kpg-card:last-child:nth-child(odd){grid-column:1/-1}',
+      '@media (max-width:640px){.kdr-sd-t{height:40px}.kdr-hrs{height:76px}.kpg .kdr-fig .kx-kpi .v{font-size:20px}}',
     ].join('');
     document.head.appendChild(s);
   }
@@ -606,10 +537,9 @@
   /* ─────────────────────────── le rendu ─────────────────────────── */
 
   function kpi(label, value, cls, sub, delta) {
-    return '<div class="kdr-kpi' + (cls === 'lead' ? ' is-lead' : '') + '">'
-      + '<div class="kdr-kpi-l">' + esc(label) + '</div>'
-      + '<div class="kdr-kpi-v' + (cls === 'off' ? ' is-off' : cls === 'ok' ? ' is-ok' : '') + '">'
-      + esc(value) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>'
+    return '<div class="kx-kpi' + (cls === 'off' ? ' warn' : '') + '">'
+      + '<div class="l">' + esc(label) + '</div>'
+      + '<div class="v">' + esc(value) + (sub ? '<span class="u">' + esc(sub) + '</span>' : '') + '</div>'
       + (delta || '') + '</div>';
   }
   function row(label, value, mod) {
@@ -631,13 +561,12 @@
   function delta(now, base, baseDay, hasBase) {
     var name = weekdayName(baseDay);
     if (!hasBase || !base) {
-      return '<span class="kdr-d">' + esc(T(L.vsPrev).replace('{d}', name)) + ' · ' + esc(T(L.noBase)) + '</span>';
+      return '<div class="d">' + esc(T(L.vsPrev).replace('{d}', name)) + ' · ' + esc(T(L.noBase)) + '</div>';
     }
     var pct = deltaModel(now, base, baseDay, hasBase).value;
-    var cls = pct > 0 ? ' up' : pct < 0 ? ' down' : '';
     var sign = pct > 0 ? '+' : pct < 0 ? '−' : '';
-    return '<span class="kdr-d' + cls + '"><bdi dir="ltr"><b>' + sign + Math.abs(pct) + '&nbsp;%</b></bdi> '
-      + esc(T(L.vsPrev).replace('{d}', name)) + '</span>';
+    return '<div class="d"><bdi dir="ltr"><b>' + sign + Math.abs(pct) + '&nbsp;%</b></bdi> '
+      + esc(T(L.vsPrev).replace('{d}', name)) + '</div>';
   }
 
   /* La frise. Chaque barre est un bouton : c'est la navigation réelle de cette
@@ -673,13 +602,12 @@
         + '<span class="kdr-sd-n">' + (dd ? dd.getDate() : '') + '</span></button>';
     }).join('');
 
-    return '<div class="kdr-strip"><div class="kdr-strip-h">'
-      + '<span>' + esc(T(L.history).replace('{n}', STRIP_DAYS)) + '</span>'
-      + '<em>' + esc(partial ? '…' : money(sum)) + ' ' + CUR() + '</em></div>'
-      + '<div class="kdr-bars">' + bars + '</div></div>';
+    return '<div class="kpg-card kdr-days"><div class="kpg-card-head"><h2>' + esc(T(L.history).replace('{n}', STRIP_DAYS)) + '</h2>'
+      + '<span>' + esc(partial ? '…' : money(sum)) + ' ' + CUR() + '</span></div>'
+      + '<div class="kdr-bars" data-kpg-exempt>' + bars + '</div></div>';
   }
 
-  function hourlyHtml(r) {
+  function hourlyHtml(r, idLine) {
     var rawHours = (r.hours || []).filter(function (h) { return h && (h.net > 0 || h.txns > 0); });
     if (!rawHours.length) {
       return '<div class="kdr-sec"><div class="kdr-h"><span>' + esc(T(L.hourly)) + '</span></div>'
@@ -742,7 +670,8 @@
       ? '<em>' + esc(T(L.peak).replace('{h}', hourLabel(peak.h))) + ' · ' + esc(money(peak.net)) + ' ' + CUR() + '</em>'
       : '';
     return '<div class="kdr-sec"><div class="kdr-h"><span>' + esc(T(L.hourly)) + '</span>' + head + '</div>'
-      + '<div class="kdr-hrs">' + cols + '</div><div class="kdr-hrx">' + labels + '</div></div>';
+      + (idLine ? '<p class="kdr-note kdr-idl">' + esc(idLine) + '</p>' : '')
+      + '<div data-kpg-exempt><div class="kdr-hrs">' + cols + '</div><div class="kdr-hrx">' + labels + '</div></div></div>';
   }
 
   /* Les trois produits qui ont fait le chiffre, tous rayons confondus. Le
@@ -756,7 +685,7 @@
     if (all.length < 2) return '';
     all.sort(function (a, b) { return b.t - a.t; });
     var cards = all.slice(0, 3).map(function (p, i) {
-      return '<div class="kdr-top-c"><span class="kdr-top-r">' + (i + 1) + '</span>'
+      return '<div class="kdr-top-i"><span class="kdr-top-r">' + (i + 1) + '</span>'
         + '<span class="kdr-top-m"><span class="kdr-top-n">' + esc(p.n) + '</span>'
         + '<span class="kdr-top-s">' + esc(qty(p.q)) + ' ' + esc(LANG() !== 'ar' && Math.abs(+p.q || 0) === 1 ? (V.item || V.items) : V.items) + ' · ' + esc(money(p.t)) + ' ' + CUR() + '</span>'
         + '</span></div>';
@@ -796,26 +725,25 @@
     var rel = isToday ? T(L.today) : (current === last ? T(L.yesterday) : '');
     var closed = isClosed(r);
     var hasSales = !!(r && (r.txns || (r.refunds && r.refunds.count)));
-    var nav = '<div class="kdr-nav">'
-      + '<div data-kdr-day-selector></div>'
-      + '<div class="kdr-day"><b>' + esc(dayLabel(current)) + '</b>' + (rel ? ' <span>· ' + esc(rel) + '</span>' : '') + '</div>'
-      + '<div class="kdr-spacer"></div>';
+    var ico = function (n) { return '<i data-icon="' + n + '" aria-hidden="true"></i>'; };
+    var monthBtn = '<button type="button" class="kb kmr-month-btn" data-kdr="month">' + ico('calendar_month') + '<span>' + esc(T({fr:'Rapport de fin de mois',en:'End of Month Report',ar:'تقرير نهاية الشهر'})) + '</span></button>';
+    var nav = '<div class="kpg-toolbar" data-zone="toolbar"><div data-kdr-day-selector></div>';
+    var acts = monthBtn;
     if (hasSales && !r.historical) {
-      var chip = closed ? 'is-closed' : (isToday ? 'is-live' : 'is-open');
       var chipTxt = closed ? T(L.closed) : (isToday ? T(L.inProg) : T(L.notClosed));
-      nav += '<span class="kdr-chip ' + chip + '">' + esc(chipTxt) + '</span>'
-        + '<button type="button" class="kdr-btn" data-kdr="csv">' + esc(T(L.csv)) + '</button>'
-        + '<button data-activation=write type="button" class="kdr-btn" data-kdr="print">' + esc(T(L.print)) + '</button>';
+      nav += '<span class="kpg-badge ' + (closed || isToday ? 'good' : 'warn') + '">' + esc(chipTxt) + '</span>';
+      var moreBtns = '<button type="button" class="kb" data-kdr="csv">' + ico('download') + '<span>' + esc(T(L.csv)) + '</span></button>' + monthBtn;
+      acts = (window.Kiwi.pageMore ? window.Kiwi.pageMore(moreBtns) : moreBtns)
+        + '<button data-activation=write type="button" class="kb" data-kdr="print">' + ico('print') + '<span>' + esc(T(L.print)) + '</span></button>';
     }
-    nav += '<button type="button" class="kdr-btn kmr-month-btn" data-kdr="month"><img src="assets/icons/material/calendar_month.svg" alt=""><span>' + esc(T({fr:'Rapport de fin de mois',en:'End of Month Report',ar:'تقرير نهاية الشهر'})) + '</span></button>';
     nav += '</div>';
 
     var strip = stripHtml(current, todayD);
     if (r && r.historical) {
       var notice = historyNotice();
-      var historicalPage = window.Kiwi.appPage(NAV, { title: T(L.title), subtitle: dayLabel(current),
-        body: nav + strip + '<div class="kdr-empty" role="status">' + esc(notice) +
-          (r.partial ? '' : '<p>' + esc(T(L.net)) + ': ' + money(r.net) + ' · ' + esc(T(L.gross)) + ': ' + money(r.gross) + '</p>') + '</div>' });
+      var historicalPage = window.Kiwi.appPage(NAV, { title: T(L.title), subtitle: dayLabel(current), actions: acts,
+        body: nav + '<div data-zone="content">' + strip + '<div class="kx-empty" role="status"><div class="ico">' + ico('history') + '</div><h3>' + esc(notice) + '</h3>' +
+          (r.partial ? '' : '<p>' + esc(T(L.net)) + ': ' + money(r.net) + ' · ' + esc(T(L.gross)) + ': ' + money(r.gross) + '</p>') + '</div></div>' });
       bind(historicalPage, r);
       kitPublish({ day: current, dayLabel: dayLabel(current), empty: notice,
         emptyHint: r.partial ? '' : T(L.net) + ': ' + money(r.net) + ' · ' + T(L.gross) + ': ' + money(r.gross) });
@@ -830,19 +758,17 @@
       var lastGood = lastDayWithSales(current);
       if (lastGood === current) lastGood = '';
       var cta = lastGood
-        ? '<button type="button" class="kdr-btn" data-kdr="day" data-day="' + esc(lastGood) + '">'
+        ? '<button type="button" class="kb" data-kdr="day" data-day="' + esc(lastGood) + '">'
           + esc(T(L.goLast).replace('{d}', shortLabel(lastGood))) + '</button>'
         : '';
       var pageE = window.Kiwi.appPage(NAV, {
         title: T(L.title),
         subtitle: (st.name || '') + (st.name ? ' · ' : '') + dayLabel(current),
-        body: nav + strip + '<div class="kdr-empty" style="display:flex; flex-direction:column; align-items:center; padding:52px 20px 60px;">'
-          + '<div style="width:48px;height:48px;border-radius:14px;background:rgba(11,110,79,0.10);border:1px solid rgba(11,110,79,0.18);color:var(--atlas);display:grid;place-items:center;margin-bottom:16px;">'
-          + '<svg width="24" height="24" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M200-80q-33 0-56.5-23.5T120-160v-451q-18-11-29-28.5T80-680v-120q0-33 23.5-56.5T160-880h640q33 0 56.5 23.5T880-800v120q0 23-11 40.5T840-611v451q0 33-23.5 56.5T760-80H200Zm0-520v440h560v-440H200Zm-40-80h640v-120H160v120Zm200 280h240v-80H360v80Zm120 20Z"/></svg>'
-          + '</div>'
-          + '<h3 style="font-family:var(--sans);font-weight:600;font-size:18px;color:var(--ink);margin:0 0 6px;letter-spacing:-0.015em;">' + esc(T(L.empty)) + '</h3>'
-          + '<p style="font-size:13px;color:var(--n-500);margin:0 0 20px;line-height:1.55;max-width:380px;">' + esc(T(L.emptyHint)) + '</p>'
-          + cta + '</div>',
+        actions: acts,
+        body: nav + '<div data-zone="content">' + strip + '<div class="kx-empty"><div class="ico">' + ico('receipt_long') + '</div>'
+          + '<h3>' + esc(T(L.empty)) + '</h3>'
+          + '<p>' + esc(T(L.emptyHint)) + '</p>'
+          + cta + '</div></div>',
       });
       bind(pageE, r);
       kitPublish({
@@ -854,7 +780,7 @@
 
     /* ── qui, quand ── */
     var idCells = [];
-    var push = function (lab, val) { if (val) idCells.push('<div class="kdr-id-cell"><span>' + esc(lab) + '</span><b>' + esc(val) + '</b></div>'); };
+    var push = function (lab, val) { if (val) idCells.push(lab + ' ' + val); };
     /* Sans instantané de la caisse, l'heure d'ouverture n'est pas connue : on
        écrivait celle de la première vente sous « Ouverture » (11:48 pour un
        service ouvert la veille à 23:50). On nomme ce qu'on montre. */
@@ -868,7 +794,7 @@
     else if (r.lastSaleAt) push(T(L.lastSale), hm(r.lastSaleAt));
     push(T(L.openedBy), r.openedBy);
     if (r.closedAt) push(T(L.closedBy), r.closedBy);
-    var idBlock = idCells.length ? '<div class="kdr-id">' + idCells.join('') + '</div>' : '';
+    var idLine = idCells.join(' · ');
 
     /* ── les quatre chiffres, chacun avec sa référence ── */
     var baseDay = d.shiftDay(current, -7);
@@ -878,7 +804,7 @@
     var ecKnown = !!(r.cash && r.cash.counted != null);
     var ecLabel = (r.drawerSessions || []).length > 1 ? T({fr:'Écart du dernier service',en:'Latest service variance',ar:'فرق آخر وردية'}) : T(L.ecart);
     var ecText = (ec > 0 ? '+' : ec < 0 ? '−' : '') + money(Math.abs(ec));
-    var kpis = '<div class="kdr-kpis">'
+    var kpis = '<div class="kx-kpi-strip kdr-fig" data-zone="figures">'
       + kpi(T(L.net), money(r.net), 'lead', CUR(), delta(r.net, base.net, baseDay, base.has))
       + kpi(T(L.txns), String(r.txns), null, '', delta(r.txns, base.txns, baseDay, base.has))
       + kpi(T(L.basket), money(r.basket), null, CUR(), delta(r.basket, baseBasket, baseDay, base.has && base.txns > 0))
@@ -958,7 +884,7 @@
             + '<span class="kdr-p-n">' + esc(p.name) + '</span>'
             + '<span class="kdr-p-t">' + esc(money(p.total)) + ' ' + CUR() + '</span></div>';
         }).join('');
-        return '<div class="kdr-cat">'
+        return '<div class="kdr-grp">'
           + '<div class="kdr-cat-h"><span class="kdr-cat-n">' + esc(name) + '</span>'
           + '<span class="kdr-cat-v">' + esc(money(c.total)) + ' ' + CUR() + '</span></div>'
           + '<div class="kdr-cat-b">' + prods + '</div>'
@@ -972,10 +898,10 @@
       var sold = r.items != null ? r.items : r.categories.reduce(function (n, c) { return n + (+c.qty || 0); }, 0);
       var itemRows = row(T({fr:'Articles vendus',en:'Items sold',ar:'المنتجات المباعة'}), qty(Math.round(sold * 100) / 100), 'total')
         + (r.itemsReturned ? row(T({fr:'Articles rendus',en:'Items returned',ar:'المنتجات المرتجعة'}), '− ' + qty(r.itemsReturned)) : '');
-      catBlock = '<div class="kdr-sec"><div class="kdr-h"><span>' + esc(V.cats) + '</span><em>'
+      catBlock = '<div class="kdr-sec"><div class="kdr-h"><span>' + esc(V.cats.charAt(0).toUpperCase() + V.cats.slice(1)) + '</span><em>'
         + esc(String(r.categories.length)) + '</em></div>' + cats + cover + itemRows + '</div>';
     } else {
-      catBlock = '<div class="kdr-sec"><div class="kdr-h"><span>' + esc(V.cats) + '</span></div>'
+      catBlock = '<div class="kdr-sec"><div class="kdr-h"><span>' + esc(V.cats.charAt(0).toUpperCase() + V.cats.slice(1)) + '</span></div>'
         + '<div class="kdr-note">' + esc(T(L.noDetail)) + '</div></div>';
     }
 
@@ -1010,20 +936,29 @@
         + esc(T(L.reopened).replace('{n}', r.closedCount)) + '</em></div>' + revs + '</div>';
     }
 
+    /* Une section du rapport (kdr-sec, y compris celles que dessinent la TVA, les écarts de caisse et les acomptes) est une carte du gabarit. */
+    var asCards = function (html) {
+      return html.replace(/<div class="kdr-sec"/g, '<div class="kpg-card"')
+        .replace(/<div class="kdr-h"><span>([\s\S]*?)<\/span>(?:<em>([\s\S]*?)<\/em>)?<\/div>/g, function (_m, t, e) { return '<div class="kpg-card-head"><h2>' + t + '</h2>' + (e ? '<span>' + e + '</span>' : '') + '</div>'; });
+    };
     /* Deux colonnes sur large écran : sur 1080 px de large, empiler « moyens de
        paiement » (quatre lignes) sous « tiroir » (six) laissait la moitié droite
        de la page vide sur toute sa hauteur. */
+    /* Deux cartes côte à côte ; une seule prend toute la largeur, jamais une case vide. */
+    var two = function (a, b) { return a && b ? '<div class="kdr-two">' + a + b + '</div>' : (a || b || ''); };
     var page = window.Kiwi.appPage(NAV, {
       title: T(L.title),
       subtitle: (st.name || '') + (st.name ? ' · ' : '') + dayLabel(current),
-      body: nav + strip + idBlock + kpis
-        + hourlyHtml(r)
-        + '<div class="kdr-two">' + payBlock + cashBlock + '</div>' + acompteBlock
+      actions: acts,
+      body: nav + kpis + '<div class="kdr-body" data-zone="content">' + asCards(
+        strip +
+        hourlyHtml(r, idLine)
+        + two(payBlock, cashBlock) + acompteBlock
         + (r.deliverySplit && !apartHere() ? deliveryHtml(r.deliverySplit) : '')
         + topHtml(r, V)
         + catBlock
-        + '<div class="kdr-two">' + adj + cshBlock + '</div>'
-        + revBlock,
+        + two(adj, cshBlock)
+        + revBlock) + '</div>',
     });
     bind(page, r);
     kitPublish({

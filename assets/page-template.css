@@ -37,7 +37,9 @@
 /* Inside a card, a list or a row: shorter, with a 44 px touch area around it. */
 .kpg :is(.kb, .btn-slim, .st-btn, .kr-btn, .xp-btn, .sfc-btn, .ks-btn, .hx-btn, .px-btn, .cq-btn, .kdr-btn).sm:not(.kb-icon):not(.kpg-btn-raw) {
   min-height: 36px; padding-inline: 12px; font-size: 13px; border-radius: 10px; position: relative;
+  overflow: visible; /* ux.css clips it, and with it the touch area below */
 }
+.kpg .sm:has(> .ripple) { overflow: hidden; } /* only while the press ripple plays */
 .kpg :is(.sm, .kb-icon.sm)::after { content: ''; position: absolute; inset: -4px 0; }
 :where(.kpg) .kb-icon:not([hidden]) { display: inline-grid; }
 .kpg .kb-icon { width: 44px; height: 44px; padding: 0; place-items: center; border-radius: 12px; border: 1px solid var(--n-200); background: var(--surface); color: var(--ink); }
@@ -69,6 +71,23 @@
 /* The toolbar: date range, scope, filters, search, view switch, all on one
  * wrapping line, always in that order (docs/specs/page-template.md). */
 .kpg [data-zone="toolbar"], .kpg .kpg-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
+
+/* Tabs keep the same 16 px as every zone, on the track itself or on its wrapper. */
+.kpg [data-zone="tabs"] { margin-bottom: 16px; }
+.kpg .kpg-tabs[data-zone="tabs"] { display: flex; width: fit-content; max-width: 100%; }
+
+/* tokens.css gives every <section> the landing page's 96 px; not here. */
+:where(.kpg) section { padding: 0; }
+
+/* One notice, one look: div.kpg-notice > (icon) + div (b + p) + (one .kb.sm).
+ * .warn for a deadline or something to repair. Never a coloured band. */
+.kpg .kpg-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 16px; padding: 14px 20px; border: 1px solid var(--n-200); border-radius: 18px; background: var(--surface); font-size: 14px; }
+.kpg .kpg-notice > svg { width: 20px; height: 20px; flex: none; fill: var(--n-500); }
+.kpg .kpg-notice > div { flex: 1 1 220px; min-width: 0; }
+.kpg .kpg-notice b { font-weight: 600; }
+.kpg .kpg-notice p { margin: 2px 0 0; font-size: 13px; color: var(--n-500); }
+.kpg .kpg-notice.warn { border-color: color-mix(in srgb, var(--warning) 45%, var(--n-200)); background: color-mix(in srgb, var(--warning) 7%, var(--surface)); }
+.kpg .kpg-notice.warn > svg { fill: var(--warning); }
 
 /* A lens track styled as a filter/date row or a section-tab row. */
 .kpg [data-kpg-lens] { display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; border: 1px solid var(--n-200); background: transparent; }
@@ -106,7 +125,7 @@
 
 /* Content card: flat, hairline border, one radius everywhere. */
 .kpg .kpg-card { border: 1px solid var(--n-200); border-radius: 18px; background: var(--surface); padding: 20px; box-shadow: none; }
-.kpg .kpg-card + .kpg-card { margin-top: 16px; }
+.kpg .kpg-card + :is(.kpg-card, .kx-empty), .kpg .kx-empty + .kpg-card { margin-top: 16px; }
 .kpg .kpg-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .kpg .kpg-card-head h2, .kpg .kpg-card-head h3 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
 .kpg .kpg-card-head > span:not([class]) { font-size: 13px; color: var(--n-500); }
@@ -123,13 +142,14 @@
  * the name and the amount, then the small facts under them, named. */
 @media (max-width: 640px) {
   .kpg table.kpg-rows, .kpg .kpg-rows tbody { display: block; width: 100%; }
-  .kpg .kpg-rows thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .kpg .kpg-rows thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); opacity: 0; }
   .kpg .kpg-rows tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--n-100); }
   .kpg .kpg-rows tr:first-child { padding-top: 0; }
   .kpg .kpg-rows tr::after { content: ''; order: 3; flex: 0 0 100%; height: 0; margin-top: -4px; }
   .kpg .kpg-rows tr:last-child { border-bottom: 0; padding-bottom: 0; }
   .kpg .kpg-rows td { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 4px; order: 4; width: auto; min-width: 0; padding: 0; border: 0; font-size: 13px; text-align: start; white-space: normal; color: var(--n-500); }
   .kpg .kpg-rows td[data-l]::before { content: attr(data-l); }
+  .kpg .kpg-rows td > svg, .kpg .kpg-rows td > [data-icon] { align-self: center; }
   .kpg .kpg-rows :is(td:empty, td.z) { display: none; }
   .kpg .kpg-rows td:first-child { order: 1; flex: 1 1 50%; font-size: 14px; font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
   .kpg .kpg-rows td.k { order: 2; flex: none; font-size: 14px; font-weight: 600; white-space: nowrap; color: var(--ink); }
@@ -160,6 +180,7 @@
   .kpg .kx-kpi-strip > :last-child:is(:nth-child(5), :nth-child(7)) { grid-column: span 2; }
 }
 @media (min-width: 1181px) {
+  .kpg .kx-kpi-strip:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .kpg .kx-kpi-strip:has(> :nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .kpg .kx-kpi-strip > :nth-child(5):last-child { grid-column: auto; }
 }
@@ -181,4 +202,22 @@
   .kpg .kx-kpi-strip > .kx-kpi:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
   .kpg label.kpg-search { min-width: 0; width: 100%; }
   .kpg .kpg-actions { grid-column: 1 / -1; grid-row: auto; justify-content: flex-start; margin-top: 14px; }
+}
+
+/* One line of tabs or filters, whatever the width: the row scrolls, it never breaks in two. */
+.kpg [data-kpg-lens] { max-width: 100%; box-sizing: border-box; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.kpg [data-kpg-lens]::-webkit-scrollbar { display: none; }
+.kpg [data-kpg-lens] > [data-kpg-item] { flex: none; }
+
+/* An amount is never cut. With a currency on a phone the whole strip steps down
+ * to 20 px, so the figures of one strip keep one size. */
+.kpg .kx-kpi .v { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: normal; }
+@media (max-width: 640px) {
+  .kpg .kx-kpi-strip:has(.v .u) .kx-kpi .v { font-size: 20px; line-height: 1.25; }
+}
+
+/* A finger needs 44 px: filters, tabs and days grow on a phone, the track hugs them. */
+@media (max-width: 640px) {
+  .kpg [data-kpg-lens], .kpg .dr-day-control .dr-pills { padding: 2px; }
+  .kpg [data-kpg-lens] > [data-kpg-item], .kpg .dr-day-control .dr-pill { height: auto; min-height: 44px; }
 }

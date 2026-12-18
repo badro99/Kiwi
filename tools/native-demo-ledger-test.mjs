@@ -120,7 +120,7 @@ try {
   check(stats.report.net===stats.total && stats.report.txns===stats.count, 'daily report matches the same ledger');
   check(stats.old.txns>0 && stats.old.net>0 && stats.days>=13, 'yesterday and 14-day report history seeded');
   await page.evaluate(()=>window.KiwiNativeHostAction({action:"navigate",id:"transactions"})); await sleep(500);
-  const orders=await page.$eval('[data-tx-host] .p-hero',e=>e.textContent);
+  const orders=await page.$eval('[data-tx-host] [data-tx-figures]',e=>e.textContent);
   check(orders.includes(String(stats.count)), 'Orders renders ledger count');
   check(!/refresh|clock sync|horloge|ثوان/.test(orders), 'Orders never exposes a developer polling caption');
   await page.screenshot({path:path.join(work,'orders.png')});
