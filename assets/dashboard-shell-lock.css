@@ -148,6 +148,8 @@
   .kiwi-lock-caisse svg { width: 14px; height: 14px; }
   /* The phone tab bar (z 1200) must not float, live, over the lock (z 800). */
   html.kiwi-gate-up .kw-tabbar { display: none !important; }
+  /* « Publication en attente » : rien ne se publie avant le code, l'écran de code n'en parle pas. */
+  html[data-kiwi-locked] #menu-publish-pending { display: none; }
   /* Hidden input · captures keystrokes */
   .kiwi-pin-input {
     position: absolute; opacity: 0; left: -9999px;
