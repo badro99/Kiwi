@@ -31,6 +31,9 @@
   const toast = (title, desc, bad) => { try { window.Kiwi.toast(title, { desc: desc || '', type: bad ? 'error' : 'info' }); } catch (_) {} };
   const num = (n, d) => window.KiwiNumber?.format(n, { minimumFractionDigits: d || 0, maximumFractionDigits: d == null ? 2 : d }) ?? String(n);
   const mad = (cents) => num(Math.round(Number(cents) || 0) / 100) + ' MAD';
+  /* In the figures the currency sits in .u, so a long amount is never cut. */
+  const madU = (cents) => esc(num(Math.round(Number(cents) || 0) / 100)) + '<span class="u">MAD</span>';
+  const shopFull = () => { try { return (window.KiwiVenue?.getCurrentVenueData?.() || {}).fullDisplay || shopName(); } catch (_) { return ''; } };
   const slug = () => { try { return window.KiwiCloudDoc?.currentSlug?.() || ''; } catch (_) { return ''; } };
   const real = () => { try { return !!window.KiwiEnv?.isReal?.(); } catch (_) { return false; } };
   const shopName = () => { try { return String(window.KiwiVenue?.getCurrentVenueData?.()?.name || '').trim(); } catch (_) { return ''; } };
@@ -65,6 +68,9 @@
   const P = {
     chat: 'M240-400h320v-80H240v80Zm0-120h480v-80H240v80Zm0-120h480v-80H240v80ZM80-80v-720q0-33 23.5-56.5T160-880h640q33 0 56.5 23.5T880-800v480q0 33-23.5 56.5T800-240H240L80-80Zm126-240h594v-480H160v525l46-45Zm-46 0v-480 480Z',
     search: 'M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z',
+    refresh: 'M480-160q-134 0-227-93t-93-227q0-134 93-227t227-93q69 0 132 28.5T720-690v-110h80v280H520v-80h168q-32-56-87.5-88T480-720q-100 0-170 70t-70 170q0 100 70 170t170 70q77 0 139-44t87-116h84q-28 106-114 173t-196 67Z',
+    warn: 'm40-120 440-760 440 760H40Zm138-80h604L480-720 178-200Zm330.5-51.5Q520-263 520-280t-11.5-28.5Q497-320 480-320t-28.5 11.5Q440-297 440-280t11.5 28.5Q463-240 480-240t28.5-11.5ZM440-360h80v-200h-80v200Zm40-100Z',
+    info: 'M440-280h80v-240h-80v240Zm68.5-331.5Q520-623 520-640t-11.5-28.5Q497-680 480-680t-28.5 11.5Q440-657 440-640t11.5 28.5Q463-600 480-600t28.5-11.5ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z',
     check: 'M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z',
     add: 'M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z',
     del: 'M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360ZM280-720v520-520Z',
@@ -82,7 +88,7 @@
     const style = document.createElement('style');
     style.id = 'cb-css';
     style.textContent = `
-.cb-page{display:grid;gap:16px}
+.cb-page{display:block}
 .cb-i{width:18px;height:18px;flex:none}
 .cb-age{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--surface-2,rgba(10,15,13,.06))}
 .cb-age span{display:block;height:100%}
@@ -120,7 +126,6 @@
 .cb-limit input{min-height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--line,rgba(10,15,13,.16));font:inherit;width:140px;background:var(--paper,#F7F5F0);color:inherit}
 .kpg .cb-name{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;min-height:36px;padding:0 10px;margin-inline-start:-10px;border-radius:10px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:500;line-height:1.2;color:var(--ink,#0A0F0D)}.kpg .cb-name:hover{background:var(--n-100)}
 .kpg .cb-name:focus-visible{outline:2px solid var(--atlas,#0B6E4F);outline-offset:2px}
-.kpg .cb-say{margin:0;padding:14px 18px;font-size:14px}
 .kpg .cb-lang,.kpg .cb-sort{max-width:100%}
 .kpg .cb-table small{display:block;font-size:13px;font-weight:400;color:var(--n-500)}
 @media(min-width:641px){
@@ -346,20 +351,20 @@
       }
       body = `<div class="kpg-tabs" data-zone="tabs" data-kpg-lens role="group" aria-label="${esc(L('Sections du carnet', 'Credit book sections', 'أقسام الدفتر'))}">${tab('due', L('À relancer', 'To remind', 'للتذكير') + (s.dueToday ? ' (' + s.dueToday + ')' : ''))}${tab('all', L('Tous les débiteurs', 'All debtors', 'كل المدينين'))}</div>
         ${tools}
-        ${state.demo ? `<p class="cb-say kpg-card" data-zone="notice">${esc(L('Exemple : votre vrai carnet apparaît ici dès la première vente à crédit.', 'Example: your real book shows here from the first credit sale.', 'مثال: يظهر دفترك الحقيقي هنا منذ أول بيع بالكريدي.'))}</p>` : ''}
-        ${s.unapproved ? `<p class="cb-say kpg-card cb-late" data-zone="notice">${esc(unapprovedLine(s.unapproved))}</p>` : ''}
+        ${state.demo ? `<div class="kpg-notice" data-zone="notice">${ic('info')}<div><b>${esc(L('Exemple', 'Example', 'مثال'))}</b><p>${esc(L('Votre vrai carnet apparaît ici dès la première vente à crédit.', 'Your real book shows here from the first credit sale.', 'يظهر دفترك الحقيقي هنا منذ أول بيع بالكريدي.'))}</p></div></div>` : ''}
+        ${s.unapproved ? `<div class="kpg-notice warn" data-zone="notice">${ic('warn')}<div><b>${esc(L('Plafond dépassé', 'Limit exceeded', 'تجاوز السقف'))}</b><p>${esc(unapprovedLine(s.unapproved))}</p></div></div>` : ''}
         <div class="kx-kpi-strip" data-zone="figures">
-          <div class="kx-kpi"><div class="l">${esc(L('Total dû', 'Total owed', 'مجموع الديون'))}</div><div class="v">${esc(mad(s.owedCents))}</div></div>
+          <div class="kx-kpi"><div class="l">${esc(L('Total dû', 'Total owed', 'مجموع الديون'))}</div><div class="v">${madU(s.owedCents)}</div></div>
           <div class="kx-kpi"><div class="l">${esc(L('Débiteurs', 'Debtors', 'المدينون'))}</div><div class="v">${esc(num(s.debtors, 0))}</div></div>
-          <div class="kx-kpi${late ? ' bad' : ''}"><div class="l">${esc(L('En retard', 'Overdue', 'متأخر'))}</div><div class="v">${esc(mad(late))}</div></div>
+          <div class="kx-kpi${late ? ' warn' : ''}"><div class="l">${esc(L('En retard', 'Overdue', 'متأخر'))}</div><div class="v">${madU(late)}</div></div>
           <div class="kx-kpi"><div class="l">${esc(L('À relancer aujourd’hui', 'To remind today', 'للتذكير اليوم'))}</div><div class="v">${esc(num(s.dueToday, 0))}</div></div>
         </div>
         <div data-zone="content">${main}${ageingCard(s)}${termCard(b)}</div>`;
     }
     window.Kiwi.appPage('credit', {
       title: L('Carnet de crédit', 'Credit book', 'دفتر الديون'),
-      subtitle: L('Qui vous doit, pour quand, et le rappel en un geste', 'Who owes you, by when, and the reminder in one tap', 'من يدين لك، ومتى، والتذكير بلمسة واحدة'),
-      actions: state.book ? `<button type="button" class="kb" data-action="credit-refresh">${esc(L('Actualiser', 'Refresh', 'تحديث'))}</button>` : '',
+      subtitle: [shopFull(), L(`Délai ${state.book && state.book.termDays != null ? state.book.termDays : 30} jours`, `${state.book && state.book.termDays != null ? state.book.termDays : 30} day term`, `مهلة ${state.book && state.book.termDays != null ? state.book.termDays : 30} يومًا`)].filter(Boolean).join(' · '),
+      actions: state.book ? `<button type="button" class="kb" data-action="credit-refresh">${ic('refresh')}${esc(L('Actualiser', 'Refresh', 'تحديث'))}</button>` : '',
       body: `<div class="cb-page" data-cb-page>${body}</div>`,
     });
     const search = document.querySelector('[data-cb-search]');
