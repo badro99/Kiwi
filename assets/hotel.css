@@ -1464,3 +1464,22 @@
 .kpg .hx-daily:not([data-hx-list]) .hx-daily-row > .kb { flex:0 0 auto; min-height:36px; padding:4px 12px; font-size:13px; }
 .kpg .hx-daily:not([data-hx-list]) .hx-daily-row > .kb:not(.hx-row-act):first-of-type { margin-inline-start:101px; }
 .kpg .hx-daily:not([data-hx-list]) .hx-daily-row > .hx-row-act { order:2; }
+
+/* Tour 4 : Points de vente, cases, champs nommés, ajouts avec icône. */
+.kpg .hx-pdv-card b { display:block; }
+.kpg .hx-pdv-card b .kpg-badge { margin-inline-start:8px; vertical-align:middle; }
+.kpg .hx-check-row { display:inline-flex; align-items:center; gap:8px; font-size:14px; }
+.kpg .hx-econ-confirm.hx-check-row { display:flex; }
+.kpg .hx-econ-add .kb, .kpg .hx-econ-terminal-head .kb { display:inline-flex; align-items:center; gap:6px; }
+.kpg .hx-econ-field { display:flex; flex-direction:column; gap:4px; min-width:0; font-size:12px; color:var(--n-500); }
+.kpg .hx-econ-terminal { align-items:end; }
+@media (max-width:640px) {
+  .kpg .kpg-card-head.hx-sec-head > span, .kpg .kpg-card-head.hx-sec-head:has(> button) > span { margin-inline-start:0; }
+  .kpg .hx-econ-terminal { grid-template-columns:minmax(0,1fr) 36px; }
+  .kpg .hx-econ-terminal > .hx-econ-field:nth-child(2) { grid-column:1 / -1; grid-row:2; }
+  .kpg .hx-econ-terminal > button { grid-column:2; grid-row:1; }
+}
+.kpg .hx-econ-unit input:not([type="checkbox"]), .kpg .hx-econ-terminal input, .kpg .hx-econ-unit .kiwi-select-trigger, .kpg .hx-econ-terminal .kiwi-select-trigger { min-height:44px; box-sizing:border-box; }
+.kpg .hx-econ-terminal { align-items:start; }
+.kpg .hx-econ-terminal > button { margin-top:20px; }
+.kpg .hx-econ-terminal .hx-econ-field > input, .kpg .hx-econ-unit > input:not([type="checkbox"]):not([type="hidden"]) { min-height:44px; box-sizing:border-box; }
