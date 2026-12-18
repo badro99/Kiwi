@@ -264,11 +264,11 @@ for (const lang of forLocales(['en', 'ar'])) {
 
       t.step('Analyse du menu · performance');
       await page.evaluate(() => window.KiwiFinance.open('performance'));
-      await page.waitForSelector('.rmw-performance .mi-list-wrap', { visible: true, timeout: 15000 });
+      await page.waitForSelector('.st-clip:has(> .rmw-perf-table)', { visible: true, timeout: 15000 });
       await sleep(600);
       check(await noSideScroll(page), `${tag}: no horizontal scroll on the performance tab`);
       const wrap = await page.evaluate(() => {
-        const w = document.querySelector('.rmw-performance .mi-list-wrap'), R = w.getBoundingClientRect(), tb = w.querySelector('table');
+        const w = document.querySelector('.st-clip:has(> .rmw-perf-table)'), R = w.getBoundingClientRect(), tb = w.querySelector('table');
         return { inside: R.left >= -1 && R.right <= document.documentElement.clientWidth + 1, wider: tb.scrollWidth > w.clientWidth + 1, scrolls: ['auto', 'scroll'].includes(getComputedStyle(w).overflowX), sw: tb.scrollWidth, cw: w.clientWidth };
       });
       check(wrap.inside && (!wrap.wider || wrap.scrolls), `${tag}: the performance table stays in its wrapper on screen and scrolls inside it (${wrap.sw} in ${wrap.cw})`);

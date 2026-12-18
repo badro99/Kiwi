@@ -67,9 +67,9 @@ new vm.Script(menuWorkspaceSource()).runInContext(context);
 root.innerHTML = window.KiwiRestaurantMenuWorkspace.analysis.performance();
 
 const html = root.innerHTML;
-assert.match(html, /Performance des articles/);
+assert.match(html, /data-mx><div class="kpg-card-head"><h2>Matrice de la carte/);
 assert.match(html, /30 derniers jours/);
-assert.match(html, />STARS</);
+assert.match(html, /<em>STARS</);
 assert.match(html, />À OPTIMISER</);
 assert.match(html, />À DÉVELOPPER</);
 assert.match(html, />À REVOIR</);
@@ -77,9 +77,9 @@ assert.match(html, /Tajine vedette/);
 assert.match(html, /2[\s\u202f]?000 MAD/);
 assert.match(html, /Compléter la recette/);
 assert.doesNotMatch(html, /999[\s\u202f]?00 MAD/, 'sales older than 30 days must stay outside the analysis');
-assert.match(html, /données réelles de la caisse/i);
-assert.match(html, /<b>Shawarma<\/b><small>Plats<\/small><\/td><td>72<\/td>/, 'saved itemId includes options and distinguishes duplicate menu names');
-assert.match(html, /<b>Shawarma<\/b><small>Menu Enfants<\/small><\/td><td>0<\/td>/, 'no invented kids sales');
+assert.match(html, /<h2>[^<]*<\/h2><span>30 jours<\/span>/, 'the analysed period is stated on the sales card');
+assert.match(html, /<b>Shawarma<\/b><small>Plats<\/small><\/td><td class="n"[^>]*>72<\/td>/, 'saved itemId includes options and distinguishes duplicate menu names');
+assert.match(html, /<b>Shawarma<\/b><small>Menu Enfants<\/small><\/td><td class="n"[^>]*>0<\/td>/, 'no invented kids sales');
 
 /* Les seuils de Kasavana et Smith, pas des médianes. */
 const q = window.KiwiRestaurantMenuWorkspace.analysis.quadrants();

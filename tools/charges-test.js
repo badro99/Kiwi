@@ -11,6 +11,7 @@
  *
  *   node tools/charges-test.js */
 const fs = require('fs');
+const catalogKit = require('./catalog-kit.cjs');
 const path = require('path');
 const vm = require('vm');
 const { loadCost } = require('./kiwi-cost-harness');
@@ -212,6 +213,7 @@ function renderMarges(o) {
   loadCost(fctx, { costs: o.costs });
   if (o.charges) win.KiwiStore.define('charges', { blank: () => ({}) }).set(o.charges);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'assets', 'charges.js'), 'utf8'), fctx, { filename: 'charges.js' });
+  catalogKit.page(fctx.window);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'assets', 'finance.js'), 'utf8'), fctx, { filename: 'finance.js' });
   win.KiwiFinance.render();
   /* Les charges fixes et le seuil vivent dans Dépenses : le panneau que la page

@@ -110,7 +110,7 @@
     /* A switch or a row button keeps the keyboard focus across the repaint
        its own click caused. */
     const was=document.activeElement,focusKey=was&&root.contains?.(was)&&was.dataset?.rmwCommand?`[data-rmw-command="${was.dataset.rmwCommand}"][data-arg="${String(was.dataset.arg||'').replace(/["\\]/g,'\\$&')}"]`:null;
-    const pillRows = (root.querySelectorAll ? Array.from(root.querySelectorAll('.mi-pill-row,[data-kpg-lens]')) : []);
+    const pillRows = (root.querySelectorAll ? Array.from(root.querySelectorAll('[data-kpg-lens]')) : []);
     const scrolls = pillRows.map(r => r.scrollLeft || 0);
     const d=D(),v=window.KiwiVenue?.getCurrentVenueData?.()||{};
     root.hidden=false;
@@ -120,7 +120,7 @@
     if(window.KiwiCatalogUI)window.KiwiCatalogUI.replace(root,html);else root.innerHTML=html;
     /* Fresh nodes: the pre-swap rows captured above are detached by the
        replacement, so re-query after painting. */
-    (root.querySelectorAll ? Array.from(root.querySelectorAll('.mi-pill-row,[data-kpg-lens]')) : []).forEach((row, i) => {
+    (root.querySelectorAll ? Array.from(root.querySelectorAll('[data-kpg-lens]')) : []).forEach((row, i) => {
       if (scrolls[i]) row.scrollLeft = scrolls[i];
       /* The selected tab stays in view with its outline, even when it lives
          past the right edge. Only scrolls rows that actually overflow. */
@@ -457,7 +457,7 @@
     return {clusters,vx:X(p.medQty),hy:Y(p.medProfit),zero:yMin<0?Y(0):null};
   }
   function performanceMatrix(p){
-    if(p.measured.length<2)return `<section class="mi-section rmw-mx"><div class="rmw-mx-head"><div><h3>${esc(ui('mxTitle'))}</h3></div></div><div class="rmw-mx-few"><p>${esc(ui('mxTooFew'))}</p></div></section>`;
+    if(p.measured.length<2)return K().card(ui('mxTitle'),'',`<p class="st-calm">${esc(ui('mxTooFew'))}</p>`);
     const quads=perfQuads(),M=perfMatrixLayout(p),pc=(v)=>v.toFixed(2)+'%';
     const ZL={star:'matrixLabelStar',plow:'matrixLabelPlow',puzzle:'matrixLabelPuzzle',dog:'matrixLabelDog'},zone=(k,css)=>`<div class="rmw-mx-zone ${k}" style="${css}"><em>${esc(ui(ZL[k]))}</em></div>`;
     const zones=zone('puzzle',`left:0;top:0;width:${pc(M.vx)};height:${pc(100-M.hy)}`)+zone('star',`left:${pc(M.vx)};right:0;top:0;height:${pc(100-M.hy)}`)+zone('dog',`left:0;bottom:0;width:${pc(M.vx)};height:${pc(M.hy)}`)+zone('plow',`left:${pc(M.vx)};right:0;bottom:0;height:${pc(M.hy)}`);
@@ -473,14 +473,14 @@
       return dot+lab;
     }).join('');
     const med=`<i class="rmw-mx-med v" style="left:${pc(M.vx)}"><span>${esc(ui('mxMedianQty',{n:perfNum(Math.round(p.medQty*10)/10)}))}</span></i><i class="rmw-mx-med h" style="bottom:${pc(M.hy)}"><span>${esc(ui('mxMedianProfit',{amount:cash(Math.round(p.medProfit*100)/100)}))}</span></i>${M.zero!=null?`<i class="rmw-mx-zero" style="bottom:${pc(M.zero)}"><span>0 MAD</span></i>`:''}`;
-    return `<section class="mi-section rmw-mx" data-mx><div class="rmw-mx-head"><div><h3>${esc(ui('mxTitle'))}</h3><p>${esc(ui('mxSub'))}</p></div><div class="rmw-mx-key"><span><i style="width:8px;height:8px"></i><i style="width:14px;height:14px"></i>${esc(ui('mxSize'))}</span><span>${esc(ui('mxBasis',{n:p.measured.length}))}</span></div></div><div class="rmw-mx-body"><figure class="rmw-mx-chart"><figcaption class="rmw-mx-axis y">${esc(ui('mxAxisY'))}</figcaption><div class="rmw-mx-plot" dir="ltr"><div class="rmw-mx-zones">${zones}</div>${med}${dots}</div><div class="rmw-mx-axis x">${esc(ui('mxAxisX',{n:p.days}))}</div></figure>${perfQuadPanel(p,quads)}</div></section>`;
+    return K().card(ui('mxTitle'),`<span>${esc(ui('mxBasis',{n:p.measured.length}))}</span>`,`<div class="rmw-mx-body"><figure class="rmw-mx-chart" data-kpg-exempt><figcaption class="rmw-mx-axis y">${esc(ui('mxAxisY'))}</figcaption><div class="rmw-mx-plot" dir="ltr"><div class="rmw-mx-zones">${zones}</div>${med}${dots}</div><div class="rmw-mx-axis x">${esc(ui('mxAxisX',{n:p.days}))}</div></figure>${perfQuadPanel(p,quads)}</div><p class="st-foot">${esc(ui('mxSub'))} ${esc(ui('mxSize'))}.</p>`,'data-mx');
   }
   /* Les quatre quadrants, rangés comme sur la matrice : chaque plat nommé,
      cliquable vers sa recette, avec ses deux chiffres. */
   function perfQuadPanel(p,quads){
     return `<div class="rmw-mx-quads">${['puzzle','star','dog','plow'].map(k=>{
       const list=p.measured.filter(x=>x.quadrant===k).sort((a,b)=>b.profit-a.profit),total=list.reduce((n,x)=>n+x.profit,0);
-      const rows=list.slice(0,4).map(x=>`<li><button data-activation=write type="button" data-action="rmw-recipe-edit" data-arg="${esc(x.item.id)}">${esc(t(x.item.name))}</button><small>${esc(ui('mxSoldN',{n:perfNum(x.qty)}))} · ${esc(ui('mxPerUnit',{amount:cash(x.unitProfit)}))}</small></li>`).join('');
+      const rows=list.slice(0,4).map(x=>`<li><button data-activation=write data-kpg-row type="button" data-action="rmw-recipe-edit" data-arg="${esc(x.item.id)}">${esc(t(x.item.name))}</button><small>${esc(ui('mxSoldN',{n:perfNum(x.qty)}))} · ${esc(ui('mxPerUnit',{amount:cash(x.unitProfit)}))}</small></li>`).join('');
       return `<article class="rmw-mx-q ${k}" data-quad="${k}"><header><i></i><b>${esc(quads[k].title)}</b><span>${list.length}</span></header><p>${esc(quads[k].hint)}</p>${list.length?`<ul>${rows}</ul>${list.length>4?`<small class="more">${esc(ui('mxMore',{n:list.length-4}))}</small>`:''}<footer><b>${esc(quads[k].action)}</b><span>${esc(ui('mxContribution',{amount:cash(total)}))}</span></footer>`:`<p class="none">${esc(ui('mxEmptyQuad'))}</p>`}</article>`;
     }).join('')}</div>`;
   }
@@ -493,29 +493,34 @@
     const costed=p.measured.length,costedNet=p.measured.reduce((n,x)=>n+x.net,0),rate=costed&&costedNet>0?p.grossProfit/costedNet*100:null;
     const sold=p.items.reduce((n,x)=>n+x.qty,0),cov=p.totalRevenue?Math.max(0,Math.min(100,p.coverage)):0;
     const soldLabel=ui(sold===1?'itemSold':'itemsSold');
-    return `<section class="rmw-sum" data-ledger-gross="${L.gross.toFixed(2)}" data-ledger-net="${L.net.toFixed(2)}"><div class="rmw-sum-kpis"><div><span>${esc(ui('analyzedRevenue'))}</span><b>${cash(p.totalRevenue)}</b><small>${perfNum(sold)} ${esc(soldLabel)} · ${esc(ui('menuItemsOnly'))}</small></div><div><span>${esc(ui('grossProfitCalc'))}</span><b>${costed?cash(p.grossProfit):'·'}</b><small>${esc(ui('recipesSoldAndCosted',{n:costed}))}</small></div><div><span>${esc(ui('colMargin'))}</span><b>${rate==null?'·':pct1(rate)}</b><small>${esc(ui('mxRateSub'))}</small></div><div><span>${esc(ui('costCoverage'))}</span><b>${p.totalRevenue?p.coverage.toFixed(0)+' %':'·'}</b><i class="rmw-sum-bar"><i style="width:${cov.toFixed(1)}%"></i></i><small>${esc(ui('costCoverageSub'))}</small></div></div><div class="rmw-sum-recon"><span class="rmw-sum-i"><span>${esc(ui('ledgerGross'))}</span><b>${cash(L.gross)}</b><small>${esc(ui('ledgerTickets',{n:L.grossN}))}</small></span><i aria-hidden="true">·</i><span class="rmw-sum-i"><span>${esc(ui('ledgerRefunds'))}</span><b>${L.refunds?'− '+cash(L.refunds):cash(0)}</b></span><i aria-hidden="true">=</i><span class="rmw-sum-i"><span>${esc(ui('ledgerNet'))}</span><b>${cash(L.net)}</b></span><i aria-hidden="true">·</i><span class="rmw-sum-i"><span>${esc(ui('ledgerEligible'))}</span><b>${cash(L.attributed)}</b><small>${esc(share)}</small></span></div>${notes.length?`<div class="rmw-perf-notes">${notes.join('')}</div>`:''}</section>`;
+    const line=(k,v,d)=>`<div class="st-line"><div><b>${esc(ui(k))}</b>${d?`<small>${esc(d)}</small>`:''}</div><span class="st-val">${amt(v)}</span></div>`;
+    return {figures:K().figures([
+      [ui('analyzedRevenue'),money(p.totalRevenue),`${perfNum(sold)} ${esc(soldLabel)}`],
+      [ui('grossProfitCalc'),costed?money(p.grossProfit):'·',esc(ui('recipesSoldAndCosted',{n:costed}))],
+      [ui('colMargin'),rate==null?'·':pct1(rate),esc(ui('mxRateSub'))],
+      [ui('costCoverage'),p.totalRevenue?p.coverage.toFixed(0)+' %':'·',`<span class="st-bar"><i style="width:${cov.toFixed(1)}%"></i></span>${esc(ui('costCoverageSub'))}`]]),
+      warn:notes.warn,
+      card:K().card(ui('ledgerTitle'),`<span>${esc(rangeLabel(p.window))}</span>`,line('ledgerGross',L.gross,ui('ledgerTickets',{n:L.grossN}))+line('ledgerRefunds',L.refunds?-L.refunds:0)+line('ledgerNet',L.net)+line('ledgerEligible',L.attributed,share+' · '+ui('menuItemsOnly'))+notes.facts,`data-ledger-gross="${L.gross.toFixed(2)}" data-ledger-net="${L.net.toFixed(2)}"`)};
   }
   /* Les remarques du registre, communes à la Performance et aux Ventes : ce
      qui manque, ce qui est écarté, ce qui n'est pas attribué. */
   function ledgerNotes(L,loadingKey){
-    const notes=[];
-    if(L.completeness==='loading')notes.push(`<p class="warn">${esc(ui(loadingKey))}</p>`);
-    else if(L.completeness==='unknown')notes.push(`<p class="warn">${esc(ui('ledgerUnknown'))}</p>`);
-    if(L.dupN)notes.push(`<p>${esc(ui('ledgerDuplicates',{n:L.dupN,amount:cash(L.dupAmt)}))}</p>`);
-    if(L.offMenu)notes.push(`<p>${esc(ui('ledgerOffMenu',{amount:cash(L.offMenu),free:cash(L.freeAmount)}))}</p>`);
-    if(Math.abs(L.unitemised)>=0.01)notes.push(`<p>${esc(ui('ledgerUnitemised',{amount:cash(L.unitemised),n:L.unitemisedN}))}</p>`);
-    if(L.discounts>=0.01)notes.push(`<p>${esc(ui('ledgerDiscounts',{amount:cash(L.discounts)}))}</p>`);
-    if(L.basis&&L.basis.mode==='rate'&&L.basis.included)notes.push(`<p>${esc(ui('ledgerVatBasis',{rate:L.basis.rate}))}</p>`);
-    if(L.todayCostQty>0)notes.push(`<p>${esc(ui('ledgerTodayCost'))}</p>`);
-    if(L.refunds)notes.push(`<p>${esc(ui('ledgerRefundLines'))}</p>`);
-    return notes;
+    const notes=[],warn=[];
+    if(L.completeness==='loading')warn.push(ui(loadingKey));
+    else if(L.completeness==='unknown')warn.push(ui('ledgerUnknown'));
+    if(L.dupN)notes.push(`<p class="st-foot">${esc(ui('ledgerDuplicates',{n:L.dupN,amount:cash(L.dupAmt)}))}</p>`);
+    if(L.offMenu)notes.push(`<p class="st-foot">${esc(ui('ledgerOffMenu',{amount:cash(L.offMenu),free:cash(L.freeAmount)}))}</p>`);
+    if(Math.abs(L.unitemised)>=0.01)notes.push(`<p class="st-foot">${esc(ui('ledgerUnitemised',{amount:cash(L.unitemised),n:L.unitemisedN}))}</p>`);
+    if(L.discounts>=0.01)notes.push(`<p class="st-foot">${esc(ui('ledgerDiscounts',{amount:cash(L.discounts)}))}</p>`);
+    if(L.basis&&L.basis.mode==='rate'&&L.basis.included)notes.push(`<p class="st-foot">${esc(ui('ledgerVatBasis',{rate:L.basis.rate}))}</p>`);
+    if(L.todayCostQty>0)notes.push(`<p class="st-foot">${esc(ui('ledgerTodayCost'))}</p>`);
+    if(L.refunds)notes.push(`<p class="st-foot">${esc(ui('ledgerRefundLines'))}</p>`);
+    return {facts:notes.join(''),warn};
   }
-  /* #0150 · On a phone each table row becomes a card. The column names ride
-     on the table as CSS strings so every cell stays labelled once the header
-     is hidden, without touching the cells themselves. */
-  function perfLabels(){
-    return ['colItem','colSold','colRevenue','colUnitCost','colProfit','colMargin','colReadout'].map((k,i)=>`--l${i+1}:${JSON.stringify(ui(k))}`).join(';');
-  }
+  const warnings=(list)=>list.map(x=>`<div class="kpg-notice warn" data-zone="notice">${K().ic('warning')}<div><p>${esc(x)}</p></div></div>`).join('');
+  const toMenu=()=>`<button class="kb atlas" type="button" data-action="nav-menu">${esc(ui('openMenu'))}</button>`;
+  const amt=(v)=>esc(cash(v)).replace(/^-/,'− ');
+  const money=(v)=>K().amount(cash(v)).replace(/^-/,'− ');
   /* Coût simple (option) : l'estimation d'une fiche de coût liée au plat.
      Affichée À CÔTÉ du coût de la recette et du coût observé, jamais à leur
      place : elle n'entre dans aucune contribution ni aucun quadrant. */
@@ -547,9 +552,10 @@
     return out;
   }
   function insightsBlock(list){
-    const li=list.map(x=>`<li data-insight="${esc(x.key)}"><p>${esc(x.text)}</p>${x.item?`<button data-activation=write class="rmw-perf-link" data-action="rmw-recipe-edit" data-arg="${esc(x.item.id)}">${esc(ui(x.key==='uncosted'?'completeRecipeLink':'insightOpenRecipe'))}</button>`:x.sheets?`<button class="rmw-perf-link" data-fin-tab="cost">${esc(ui('insightOpenSheet'))}</button>`:''}</li>`).join('');
-    return `<section class="mi-section rmw-perf-insights"><div class="mi-section-head"><h3>${esc(ui('insightsTitle'))}</h3></div><p class="rmw-perf-insights-sub">${esc(ui('insightsSub'))}</p>${list.length?`<ul>${li}</ul>`:`<p class="rmw-perf-insights-none">${esc(ui('insightNone'))}</p>`}</section>`;
+    const li=list.map(x=>`<div class="st-line" data-insight="${esc(x.key)}"><div>${esc(x.text)}</div>${x.item?`<button data-activation=write class="kb sm" type="button" data-action="rmw-recipe-edit" data-arg="${esc(x.item.id)}">${esc(ui(x.key==='uncosted'?'completeRecipeLink':'insightOpenRecipe'))}</button>`:x.sheets?`<button class="kb sm" type="button" data-fin-tab="cost">${esc(ui('insightOpenSheet'))}</button>`:''}</div>`).join('');
+    return K().card(ui('insightsTitle'),'',`<p class="st-hint">${esc(ui('insightsSub'))}</p>${li||calm(ui('insightNone'))}`,'data-insights');
   }
+  const calm=(x,attr='')=>`<p class="st-calm"${attr}>${K().ic('check_circle')}<span>${esc(x)}</span></p>`;
   /* ═══ SOUVENT PRIS ENSEMBLE ═══════════════════════════════════════════════
      Sur les tickets de la période (le même registre KiwiCost.ledger :
      annulations, doublons et remboursements déjà écartés), les paires de plats
@@ -591,21 +597,23 @@
   }
   function pairsBlock(){
     const q=pairsData(30),num=(v,o)=>window.KiwiNumber?.format(v,o||{})??(+v).toLocaleString(lang()==='ar'?'ar-MA':lang()==='en'?'en-GB':'fr-FR',o||{});
-    const body=!q.enough?`<p class="rmw-perf-insights-none" data-pairs-few="${q.tickets}">${esc(ui('pairsFew',{n:num(q.tickets),min:num(q.min)}))}</p>`
-      :!q.pairs.length?`<p class="rmw-perf-insights-none" data-pairs-none>${esc(ui('pairsNone'))}</p>`
-      :`<ul>${q.pairs.map(x=>`<li data-pair="${esc(x.from.id)}|${esc(x.to.id)}"><p>${esc(ui('pairsLine',{pct:num(Math.round(x.share*100))+' %',a:'\u0001',b:'\u0002'})).replace('\u0001',`<bdi>${esc(t(x.from.name))}</bdi>`).replace('\u0002',`<bdi>${esc(t(x.to.name))}</bdi>`)}<small style="display:block;color:var(--n-500);margin-top:2px;">${esc(ui('pairsMeta',{n:num(x.together),lift:num(x.lift,{minimumFractionDigits:1,maximumFractionDigits:1})}))}</small></p></li>`).join('')}</ul>`;
-    return `<section class="mi-section rmw-perf-insights" data-pairs><div class="mi-section-head"><h3>${esc(ui('pairsTitle'))}</h3></div><p class="rmw-perf-insights-sub">${esc(ui('pairsSub'))}</p>${body}</section>`;
+    const body=!q.enough?`<p class="st-calm" data-pairs-few="${q.tickets}">${esc(ui('pairsFew',{n:num(q.tickets),min:num(q.min)}))}</p>`
+      :!q.pairs.length?`<p class="st-calm" data-pairs-none>${esc(ui('pairsNone'))}</p>`
+      :q.pairs.map(x=>`<div class="st-line" data-pair="${esc(x.from.id)}|${esc(x.to.id)}"><div>${esc(ui('pairsLine',{pct:num(Math.round(x.share*100))+' %',a:'\u0001',b:'\u0002'})).replace('\u0001',`<bdi>${esc(t(x.from.name))}</bdi>`).replace('\u0002',`<bdi>${esc(t(x.to.name))}</bdi>`)}<small>${esc(ui('pairsMeta',{n:num(x.together),lift:num(x.lift,{minimumFractionDigits:1,maximumFractionDigits:1})}))}</small></div></div>`).join('');
+    return K().card(ui('pairsTitle'),'',`<p class="st-hint">${esc(ui('pairsSub'))}</p>${body}`,'data-pairs');
   }
   function performancePanel(){
     const p=performanceData(30),costed=p.measured.length,est=costEstimates(),quads=perfQuads();
-    const rows=[...p.items].sort((a,b)=>b.profit-a.profit||b.revenue-a.revenue).map(r=>{const itName=t(r.item.name),catName=cat(r.item.catId)?.name?t(cat(r.item.catId).name):ui('noSection');return `<tr><td><b>${esc(itName)}</b><small>${esc(catName)}</small></td><td>${(window.KiwiNumber?.format(r.qty, {}) ?? r.qty.toLocaleString(document.documentElement?.lang === 'en' ? 'en-GB' : 'fr-FR', {}))}</td><td>${cash(r.revenue)}</td><td>${r.unitCost==null?'<button data-activation=write class="rmw-perf-link" data-action="rmw-recipe-edit" data-arg="'+esc(r.item.id)+'">'+esc(ui('completeRecipeLink'))+'</button>':`${cash(r.unitCost)}<small>${esc(r.costSource)}${r.observedCost!=null?' · '+esc(ui('costObserved',{amount:cash(r.observedCost)})):''}</small>`}${estimateNote(est,r)}</td><td>${r.profit==null?'·':cash(r.profit)}</td><td>${r.marginPct==null?'·':`<span class="rmw-perf-margin ${r.marginPct>=65?'hi':r.marginPct>=50?'mid':'lo'}">${pct1(r.marginPct)}</span>`}</td><td>${r.quadrant?quads[r.quadrant].title:(r.qty?ui('marginMissing'):ui('noSaleRecorded'))}</td></tr>`;}).join('');
-    const offRows=p.offMenu.map(o=>`<tr class="rmw-perf-off"><td><b>${esc(o.name)}</b><small>${esc(o.free?ui('freeAmountSection'):ui('offMenuSection'))}</small></td><td>${(window.KiwiNumber?.format(o.qty, {}) ?? o.qty.toLocaleString(document.documentElement?.lang === 'en' ? 'en-GB' : 'fr-FR', {}))}</td><td>${cash(o.revenue)}</td><td>·</td><td>·</td><td>·</td><td>${esc(o.free?ui('freeAmountReadout'):ui('offMenuReadout'))}</td></tr>`).join('');
-    if(!p.items.length)return `<section class="mi-section"><div class="rmw-empty"><h3>${esc(ui('noItemsToAnalyze'))}</h3><p>${esc(ui('noItemsToAnalyzeDesc'))}</p></div></section>`;
-    const emptySales=!p.items.some(x=>x.qty>0)&&!p.offMenu.length&&!p.ledger.grossN;
-    const head=`<div class="rmw-perf-head"><div><h2>${esc(ui('perfTitle'))}</h2><p>${esc(ui('perfSub'))}</p></div><div class="rmw-perf-period" title="${esc(p.window.zone||'')}">${esc(rangeLabel(p.window))}</div></div>`;
-    if(emptySales)return `<div class="rmw-performance">${head}<section class="mi-section"><div class="rmw-empty"><h3>${esc(ui('noSalesYet'))}</h3><p>${esc(ui('noSalesYetDesc'))}</p></div></section></div>`;
-    const matrix=costed?performanceMatrix(p):`<section class="mi-section rmw-mx"><div class="rmw-empty"><h3>${esc(ui('completeRecipesForProfit'))}</h3><p>${esc(ui('completeRecipesForProfitDesc'))}</p></div></section>`;
-    return `<div class="rmw-performance">${head}${perfLedger(p)}${matrix}${insightsBlock(perfInsights(p,est))}${pairsBlock()}<section class="mi-section"><div class="mi-section-head"><h3>${esc(ui('perfDetail'))}</h3></div><div class="mi-list-wrap" tabindex="0" role="region" aria-label="${esc(ui('perfDetail'))}"><table class="mi-list rmw-perf-table" style="${esc(perfLabels())}"><thead><tr><th>${esc(ui('colItem'))}</th><th>${esc(ui('colSold'))}</th><th>${esc(ui('colRevenue'))}</th><th>${esc(ui('colUnitCost'))}</th><th>${esc(ui('colProfit'))}</th><th>${esc(ui('colMargin'))}</th><th>${esc(ui('colReadout'))}</th></tr></thead><tbody>${rows}${offRows}</tbody></table></div></section></div>`;
+    const L=(k)=>` data-l="${esc(ui(k))}"`,num=(v)=>window.KiwiNumber?.format(v,{})??v.toLocaleString(lang()==='en'?'en-GB':'fr-FR');
+    const rows=[...p.items].sort((a,b)=>b.profit-a.profit||b.revenue-a.revenue).map(r=>{const itName=t(r.item.name),catName=cat(r.item.catId)?.name?t(cat(r.item.catId).name):ui('noSection'),tone=r.marginPct>=65?'good':r.marginPct>=50?'warn':'bad';
+      return `<tr><td><b>${esc(itName)}</b><small>${esc(catName)}</small></td><td class="n"${L('colSold')}>${num(r.qty)}</td><td class="n"${L('colRevenue')}>${amt(r.revenue)}</td><td class="n"${L('colUnitCost')}>${r.unitCost==null?`<button data-activation=write class="kb sm" type="button" data-action="rmw-recipe-edit" data-arg="${esc(r.item.id)}">${esc(ui('completeRecipeLink'))}</button>`:`${amt(r.unitCost)}<small>${esc(r.costSource)}${r.observedCost!=null?' · '+esc(ui('costObserved',{amount:cash(r.observedCost)})):''}</small>`}${estimateNote(est,r)}</td><td class="n k">${r.profit==null?'·':amt(r.profit)}</td><td class="n"${L('colMargin')}>${r.marginPct==null?'·':K().badge(tone,pct1(r.marginPct))}</td><td class="s">${esc(r.quadrant?quads[r.quadrant].title:(r.qty?ui('marginMissing'):ui('noSaleRecorded')))}</td></tr>`;}).join('');
+    const offRows=p.offMenu.map(o=>`<tr class="off"><td><b>${esc(o.name)}</b><small>${esc(o.free?ui('freeAmountSection'):ui('offMenuSection'))}</small></td><td class="n"${L('colSold')}>${num(o.qty)}</td><td class="n"${L('colRevenue')}>${amt(o.revenue)}</td><td class="n z">·</td><td class="n z">·</td><td class="n z">·</td><td class="s">${esc(o.free?ui('freeAmountReadout'):ui('offMenuReadout'))}</td></tr>`).join('');
+    const none=(icon,h,d,act)=>`<div data-zone="content">${K().empty(icon,ui(h),ui(d),act)}</div>`;
+    if(!p.items.length)return none('menu_book','noItemsToAnalyze','noItemsToAnalyzeDesc',toMenu());
+    if(!p.items.some(x=>x.qty>0)&&!p.offMenu.length&&!p.ledger.grossN)return none('bar_chart','noSalesYet','noSalesYetDesc');
+    const led=perfLedger(p),matrix=costed?performanceMatrix(p):K().empty('calculate',ui('completeRecipesForProfit'),ui('completeRecipesForProfitDesc'));
+    const head=['colItem','colSold','colRevenue','colUnitCost','colProfit','colMargin','colReadout'].map((k,i)=>`<th${i&&i<6?' class="n"':''}>${esc(ui(k))}</th>`).join('');
+    return `${warnings(led.warn)}${led.figures}<div data-zone="content" class="rmw-performance"><div class="st-pair">${led.card}${insightsBlock(perfInsights(p,est))}</div>${matrix}${pairsBlock()}${K().card(ui('perfDetail'),'',`<div class="st-clip" tabindex="0" role="region" aria-label="${esc(ui('perfDetail'))}"><table class="st-table kpg-rows rmw-perf-table"><thead><tr>${head}</tr></thead><tbody>${rows}${offRows}</tbody></table></div>`)}</div>`;
   }
   /* ═══ VENTES PAR CATÉGORIE ET PAR ARTICLE ═══════════════════════════════
      Le même registre que la Performance (KiwiCost.ledger) : annulations,
@@ -680,39 +688,31 @@
       unsold:items.filter(r=>!r.qty&&!r.item.archived&&r.item.avail!==false).length};
   }
   function salesPanel(){
-    const pills=SALES_PRESETS.map(k=>`<button class="mi-pill${k===salesPeriod?' on':''}" type="button" role="tab" aria-selected="${k===salesPeriod}" data-action="rmw-sales-period" data-period="${k}">${esc(ui(SALES_LABEL[k]))}</button>`).join('');
+    const pills=`<div data-zone="toolbar">${K().lens('rmw-sales-period','period',SALES_PRESETS.map(k=>[k,ui(SALES_LABEL[k])]),salesPeriod,ui('salesPeriodAria'))}</div>`;
     let p=null;try{p=salesData(salesPeriod);}catch(_){p=null;}
-    const head=`<section class="mi-section"><div class="mi-recettes-head"><div><div class="mi-title">${esc(ui('salesTitle'))}</div><div class="mi-sub">${esc(ui('salesSub'))}</div></div>${p?`<div class="rmw-perf-period" data-sales-from="${p.window.from}" data-sales-to="${p.window.to}" title="${esc(p.window.zone||'')}">${esc(salesRangeLabel(p.window))}</div>`:''}</div><div class="mi-pill-row rmw-sales-pills" role="tablist" aria-label="${esc(ui('salesPeriodAria'))}">${pills}</div></section>`;
-    if(!p)return `<div class="rmw-sales" data-sales-state="error">${head}<section class="mi-section"><div class="rmw-empty"><h3>${esc(ui('salesError'))}</h3></div></section></div>`;
-    const L=p.ledger,notes=ledgerNotes(L,'salesLoading');
+    if(!p)return `<div data-sales-state="error">${pills}<div data-zone="content">${K().empty('error',ui('salesError'))}</div></div>`;
+    const L=p.ledger,notes=ledgerNotes(L,'salesLoading'),warn=[...notes.warn];
     let offline=false;try{offline=navigator.onLine===false;}catch(_){}
-    if(offline)notes.unshift(`<p class="warn">${esc(ui('salesOffline'))}</p>`);
+    if(offline)warn.unshift(ui('salesOffline'));
     const num=(v)=>window.KiwiNumber?.format(v,{})??v.toLocaleString(lang()==='en'?'en-GB':'fr-FR');
-    const pct=(v)=>p.itemised>0?(v/p.itemised*100).toFixed(v/p.itemised*100<10?1:0)+' %':'·';
-    const strip=`<div class="rmw-perf-ledger rmw-sales-ledger" data-ledger-gross="${L.gross.toFixed(2)}" data-ledger-net="${L.net.toFixed(2)}"><div><span>${esc(ui('ledgerGross'))}</span><b>${cash(L.gross)}</b><small>${esc(ui('ledgerTickets',{n:L.grossN}))}</small></div><div><span>${esc(ui('ledgerRefunds'))}</span><b>${L.refunds?'− '+cash(L.refunds):cash(0)}</b><small>${esc(ui('ledgerRefundCount',{n:L.refundN}))}</small></div><div><span>${esc(ui('ledgerNet'))}</span><b>${cash(L.net)}</b><small>${esc(ui('ledgerNetSub'))}</small></div><div><span>${esc(ui('salesAvgTicket'))}</span><b>${L.grossN?cash(L.gross/L.grossN):'·'}</b><small>${esc(ui('salesAvgTicketSub'))}</small></div></div>${notes.length?`<div class="rmw-perf-notes">${notes.join('')}</div>`:''}`;
+    const pct=(v)=>{const x=p.itemised>0?v/p.itemised*100:null;return x==null?'·':x<10?pct1(x):`${num(Math.round(x))} %`;};
+    const strip=K().figures([
+      [ui('ledgerGross'),money(L.gross),esc(ui('ledgerTickets',{n:L.grossN}))],
+      [ui('ledgerRefunds'),money(L.refunds?-L.refunds:0),esc(ui('ledgerRefundCount',{n:L.refundN}))],
+      [ui('ledgerNet'),money(L.net),esc(ui('ledgerNetSub'))],
+      [ui('salesAvgTicket'),L.grossN?money(L.gross/L.grossN):'·',esc(ui('salesAvgTicketSub'))]]);
+    const open=(state,body)=>`<div data-sales-state="${state}" data-ledger-gross="${L.gross.toFixed(2)}" data-ledger-net="${L.net.toFixed(2)}" data-sales-from="${p.window.from}" data-sales-to="${p.window.to}">${pills}${warnings(warn)}${body}</div>`;
     if(!L.grossN&&!p.items.length&&!p.offMenu.length){
-      const empty=!D().items.length?`<h3>${esc(ui('noItemsToAnalyze'))}</h3><p>${esc(ui('noItemsToAnalyzeDesc'))}</p>`:`<h3>${esc(ui('salesNone'))}</h3><p>${esc(ui('salesNoneDesc'))}</p>`;
-      return `<div class="rmw-sales" data-sales-state="${L.completeness==='loading'?'loading':'empty'}">${head}${strip}<section class="mi-section"><div class="rmw-empty">${empty}</div></section></div>`;
+      const bare=!D().items.length;
+      return open(L.completeness==='loading'?'loading':'empty',`<div data-zone="content">${K().empty(bare?'menu_book':'bar_chart',ui(bare?'noItemsToAnalyze':'salesNone'),ui(bare?'noItemsToAnalyzeDesc':'salesNoneDesc'),bare?toMenu():'')}${notes.facts}</div>`);
     }
-    const max=Math.max(1,...p.categories.map(g=>g.revenue));
-    const catRows=p.categories.map(g=>`<tr class="${g.off?'rmw-perf-off':''}" data-sales-cat="${esc(g.key)}"><td><b>${esc(g.name)}</b><small>${esc(ui('salesItemsCount',{n:g.n}))}</small></td><td>${num(g.qty)}</td><td>${cash(g.revenue)}</td><td><div class="rmw-sales-share"><i style="width:${(Math.max(0,g.revenue)/max*100).toFixed(1)}%"></i><span>${pct(g.revenue)}</span></div></td></tr>`).join('');
-    const itemRow=(name,sub,r,off)=>{const extra=[];if(r.formulaQty)extra.push(ui('salesInFormula',{n:num(r.formulaQty)}));if(r.zeroQty)extra.push(ui('salesAtZero',{n:num(r.zeroQty)}));return `<tr class="${off?'rmw-perf-off':''}"><td><b>${esc(name)}</b><small>${esc(sub)}</small></td><td>${num(r.qty)}${extra.length?`<small>${esc(extra.join(' · '))}</small>`:''}</td><td>${cash(r.revenue)}</td><td>${pct(r.revenue)}</td><td>${r.pricedQty?cash(r.revenue/r.pricedQty):'·'}</td></tr>`;};
-    const itemRows=p.items.map(r=>itemRow(t(r.item.name),cat(r.item.catId)?.name?t(cat(r.item.catId).name):ui('noSection'),r,false)).join('')+p.offMenu.map(o=>itemRow(o.name,ui(o.free?'freeAmountSection':'offMenuSection'),{qty:o.qty,revenue:o.revenue,pricedQty:o.revenue>0?o.qty:0},true)).join('');
-    const lbl=(keys)=>keys.map((k,i)=>`--l${i+1}:${JSON.stringify(ui(k))}`).join(';');
-    return `<div class="rmw-sales" data-sales-state="ready">${head}${strip}
-      <section class="mi-section"><div class="mi-section-head"><h3>${esc(ui('salesByCategory'))}</h3></div><div class="mi-list-wrap" tabindex="0" role="region" aria-label="${esc(ui('salesByCategory'))}"><table class="mi-list rmw-sales-table" style="${esc(lbl(['salesColCategory','salesColQty','salesColRevenue','salesColShare']))}"><thead><tr><th>${esc(ui('salesColCategory'))}</th><th>${esc(ui('salesColQty'))}</th><th>${esc(ui('salesColRevenue'))}</th><th>${esc(ui('salesColShare'))}</th></tr></thead><tbody>${catRows}</tbody></table></div></section>
-      <section class="mi-section"><div class="mi-section-head"><h3>${esc(ui('salesByItem'))}</h3></div><div class="mi-list-wrap" tabindex="0" role="region" aria-label="${esc(ui('salesByItem'))}"><table class="mi-list rmw-sales-table" style="${esc(lbl(['colItem','salesColQty','salesColRevenue','salesColShare','salesColAvgPrice']))}"><thead><tr><th>${esc(ui('colItem'))}</th><th>${esc(ui('salesColQty'))}</th><th>${esc(ui('salesColRevenue'))}</th><th>${esc(ui('salesColShare'))}</th><th>${esc(ui('salesColAvgPrice'))}</th></tr></thead><tbody>${itemRows}</tbody></table></div>
-      <div class="rmw-perf-notes"><p>${esc(ui('salesShareNote',{amount:cash(p.itemised)}))}</p>${p.unsold?`<p>${esc(ui('salesUnsold',{n:p.unsold}))}</p>`:''}</div></section></div>`;
+    const max=Math.max(1,...p.categories.map(g=>g.revenue)),l=(k)=>` data-l="${esc(ui(k))}"`;
+    const catRows=p.categories.map(g=>`<tr data-sales-cat="${esc(g.key)}"><td><b>${esc(g.name)}</b><small>${esc(ui('salesItemsCount',{n:g.n}))}</small><span class="st-bar"><i style="width:${(Math.max(0,g.revenue)/max*100).toFixed(1)}%"></i></span></td><td class="n"${l('salesColQty')}>${num(g.qty)}</td><td class="n k">${amt(g.revenue)}</td><td class="n"${l('salesColShare')}>${pct(g.revenue)}</td></tr>`).join('');
+    const itemRow=(name,sub,r)=>{const extra=[];if(r.formulaQty)extra.push(ui('salesInFormula',{n:num(r.formulaQty)}));if(r.zeroQty)extra.push(ui('salesAtZero',{n:num(r.zeroQty)}));return `<tr><td><b>${esc(name)}</b><small>${esc(sub)}</small></td><td class="n"${l('salesColQty')}>${num(r.qty)}${extra.length?`<small>${esc(extra.join(' · '))}</small>`:''}</td><td class="n k">${amt(r.revenue)}</td><td class="n"${l('salesColShare')}>${pct(r.revenue)}</td><td class="n"${l('salesColAvgPrice')}>${r.pricedQty?amt(r.revenue/r.pricedQty):'·'}</td></tr>`;};
+    const itemRows=p.items.map(r=>itemRow(t(r.item.name),cat(r.item.catId)?.name?t(cat(r.item.catId).name):ui('noSection'),r)).join('')+p.offMenu.map(o=>itemRow(o.name,ui(o.free?'freeAmountSection':'offMenuSection'),{qty:o.qty,revenue:o.revenue,pricedQty:o.revenue>0?o.qty:0})).join('');
+    const table=(title,keys,rows,foot)=>K().card(ui(title),'',`<table class="st-table kpg-rows rmw-sales-table"><thead><tr>${keys.map((k,i)=>`<th${i?' class="n"':''}>${esc(ui(k))}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>${foot}`);
+    return open('ready',`${strip}<div data-zone="content">${table('salesByCategory',['salesColCategory','salesColQty','salesColRevenue','salesColShare'],catRows,`<p class="st-foot">${esc(ui('salesSub'))}</p>${notes.facts}`)}${table('salesByItem',['colItem','salesColQty','salesColRevenue','salesColShare','salesColAvgPrice'],itemRows,`<p class="st-foot">${esc(ui('salesShareNote',{amount:cash(p.itemised)}))}</p>${p.unsold?`<p class="st-foot">${esc(ui('salesUnsold',{n:p.unsold}))}</p>`:''}`)}</div>`);
   }
-  function salesStyle(){if($('#rmw-sales-css'))return;const s=document.createElement('style');s.id='rmw-sales-css';s.textContent=`
-.rmw-sales-pills{margin-top:14px}
-.rmw-sales-table td small{display:block;margin-top:3px;color:var(--n-500);font-size:11px}
-.rmw-sales-table td:not(:first-child),.rmw-sales-table th:not(:first-child){text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
-.rmw-sales-share{display:flex;align-items:center;justify-content:flex-end;gap:10px}
-.rmw-sales-share i{display:block;height:6px;min-width:2px;max-width:120px;flex:0 1 120px;border-radius:999px;background:var(--atlas)}
-.rmw-sales-share span{min-width:44px}
-@media (max-width:720px){.rmw-sales-table thead{display:none}.rmw-sales-table,.rmw-sales-table tbody{display:block}.rmw-sales-table tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--n-200)}.rmw-sales-table td{display:block;text-align:start!important;padding:0}.rmw-sales-table td:first-child{grid-column:1/-1}.rmw-sales-table td:nth-child(2)::before{content:var(--l2);display:block;font:10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--n-500)}.rmw-sales-table td:nth-child(3)::before{content:var(--l3);display:block;font:10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--n-500)}.rmw-sales-table td:nth-child(4)::before{content:var(--l4);display:block;font:10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--n-500)}.rmw-sales-table td:nth-child(5)::before{content:var(--l5);display:block;font:10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--n-500)}.rmw-sales-share{justify-content:flex-start}}
-`;document.head.appendChild(s);}
   const SERVICE_WINDOWS=[
     {id:'matin',name:'Matin',from:5*60,to:11*60},
     {id:'midi',name:'Midi',from:11*60,to:15*60},
@@ -780,16 +780,19 @@
     const configured=api?.isConfigured?.(venue());
     const L=menuLedger(analysisWindow(30)),recent=configured?[]:(L?L.lines:[]);
     const periods=configured?servicePeriods():Array.from({length:24},(_,h)=>({id:'hour-'+h,name:minuteLabel(h*60),from:h*60,to:(h+1)*60,label:`${minuteLabel(h*60)}-${minuteLabel((h+1)*60)}`})).filter(p=>recent.some(s=>minuteInService(+s.ts,p)));
-    if(!periods.length)return `<section class="mi-section"><div class="rmw-empty"><h3>${esc(ui(configured?'noServiceToAnalyze':'noSalesYet'))}</h3><p>${esc(ui(configured?'noServiceToAnalyzeDesc':'noSalesYetDesc'))}</p></div></section>`;
+    if(!periods.length)return `<div data-zone="content">${K().empty('schedule',ui(configured?'noServiceToAnalyze':'noSalesYet'),ui(configured?'noServiceToAnalyzeDesc':'noSalesYetDesc'))}</div>`;
     if(!periods.some(x=>x.id===hoursPeriod))hoursPeriod=configured?periods[0].id:periods.map(p=>({id:p.id,qty:hoursData(periods,p,30,L).totalQty})).sort((a,b)=>b.qty-a.qty)[0].id;
     const selected=periods.find(x=>x.id===hoursPeriod)||periods[0],data=hoursData(periods,selected,30,L),max=Math.max(1,...data.ranked.slice(0,10).map(x=>x.qty));
-    const pills=periods.map(p=>`<button class="mi-pill${p.id===selected.id?' on':''}" data-action="rmw-hours-period" data-period="${esc(p.id)}">${esc(p.label)}</button>`).join('');
-    const bars=data.ranked.slice(0,10).map(row=>`<div class="rmw-hours-row"><div class="rmw-hours-name" title="${esc(t(row.item.name))}">${esc(t(row.item.name))}</div><div class="rmw-hours-track"><i style="width:${(row.qty/max*100).toFixed(1)}%"></i></div><b>${(window.KiwiNumber?.format(row.qty, {}) ?? row.qty.toLocaleString(document.documentElement?.lang === 'en' ? 'en-GB' : 'fr-FR', {}))}</b></div>`).join('');
+    const num=(v)=>window.KiwiNumber?.format(v,{})??v.toLocaleString(lang()==='en'?'en-GB':'fr-FR'),of=(q)=>`${num(q)} ${ui(q!==1?'articles':'article')}`;
+    const bars=data.ranked.slice(0,10).map(row=>`<tr class="rmw-hours-row"><td><b>${esc(t(row.item.name))}</b><span class="st-bar"><i style="width:${(row.qty/max*100).toFixed(1)}%"></i></span></td><td class="n k">${num(row.qty)}</td></tr>`).join('');
     const totalForTop=data.top?Object.values(data.top.byPeriod).reduce((n,x)=>n+x,0):0,topShare=data.top&&totalForTop?data.top.qty/totalForTop*100:0;
-    const insight=data.top?`<div class="rmw-hours-insight"><span>${esc(ui('peakInsightTag', { label: selected.label }))}</span><h3>${esc(ui('peakInsightTitle', { item: t(data.top.item.name) }))}</h3><p>${esc(ui('peakInsightBody', { qty: (window.KiwiNumber?.format(data.top.qty, {}) ?? data.top.qty.toLocaleString(document.documentElement?.lang === 'en' ? 'en-GB' : 'fr-FR', {})), share: (data.top.qty/data.totalQty*100).toFixed(0), peakShare: topShare.toFixed(0), period: selected.name.toLowerCase() }))}</p></div>`:'';
-    const notable=data.notable.map(x=>`<div class="rmw-hours-notable"><i></i><div><b>${esc(t(x.row.item.name))}</b><span>${esc(ui('peakNotableBody', { share: x.share.toFixed(0), total: (window.KiwiNumber?.format(x.total, {}) ?? x.total.toLocaleString(document.documentElement?.lang === 'en' ? 'en-GB' : 'fr-FR', {})), period: x.best.name.toLowerCase(), hours: `${minuteLabel(x.best.from)}-${minuteLabel(x.best.to)}` }))}</span></div></div>`).join('');
-    const topQtyStr = data.top ? `${(window.KiwiNumber?.format(data.top.qty, {}) ?? data.top.qty.toLocaleString(document.documentElement?.lang === 'en' ? 'en-GB' : 'fr-FR', {}))} ${data.top.qty !== 1 ? ui('articles') : ui('article')}` : ui('noSaleRecorded');
-    return `<div class="rmw-hours-page"><section class="mi-section"><div class="mi-section-head"><div><h3>${esc(ui('hoursTitle'))}</h3><div class="mi-section-sub">${esc(ui('hoursSub', { n: data.days }))} · ${esc(rangeLabel(analysisWindow(data.days)))}${configured?'':` · ${esc(ui('hoursObserved'))}`}</div></div></div><div class="mi-pill-row rmw-hours-pills">${pills}</div><div class="rmw-hours-kpis"><div><span>${esc(ui('itemsSold'))}</span><b>${(window.KiwiNumber?.format(data.totalQty, {}) ?? data.totalQty.toLocaleString(document.documentElement?.lang === 'en' ? 'en-GB' : 'fr-FR', {}))}</b><small>${esc(selected.label)}</small></div><div><span>${esc(ui('generatedRevenue'))}</span><b>${cash(data.totalRevenue)}</b><small>${esc(ui('inPeriod'))}</small></div><div><span>${esc(ui('topItem'))}</span><b>${data.top?esc(t(data.top.item.name)):'·'}</b><small>${esc(topQtyStr)}</small></div></div><div class="rmw-hours-list-title">${esc(ui('top10Items', { label: selected.label }))}</div>${bars?`<div class="rmw-hours-bars">${bars}</div>`:`<div class="rmw-empty"><h3>${esc(ui('noSalesInPeriod'))}</h3><p>${esc(ui('noSalesInPeriodDesc'))}</p></div>`}</section>${insight}${notable?`<section class="mi-section"><div class="mi-section-head"><h3>${esc(ui('itemsWithPeak'))}</h3></div><div class="rmw-hours-notables">${notable}</div></section>`:''}</div>`;
+    const insight=data.top?K().card(ui('peakInsightTitle',{item:t(data.top.item.name)}),`<span>${esc(ui('peakInsightTag',{label:selected.label}))}</span>`,`<p class="st-hint">${esc(ui('peakInsightBody',{qty:num(data.top.qty),share:(data.top.qty/data.totalQty*100).toFixed(0),peakShare:topShare.toFixed(0),period:selected.name.toLowerCase()}))}</p>`):'';
+    const notable=data.notable.map(x=>`<div class="st-line"><div><b>${esc(t(x.row.item.name))}</b><small>${esc(ui('peakNotableBody',{share:x.share.toFixed(0),total:num(x.total),period:x.best.name.toLowerCase(),hours:`${minuteLabel(x.best.from)}-${minuteLabel(x.best.to)}`}))}</small></div></div>`).join('');
+    const top=K().card(ui('top10Items',{label:selected.label}),'',(bars?`<table class="st-table kpg-rows"><tbody>${bars}</tbody></table>`:calm(ui('noSalesInPeriod')))+`<p class="st-foot">${esc(rangeLabel(analysisWindow(data.days)))}${configured?'':` · ${esc(ui('hoursObserved'))}`}</p>`);
+    return `<div data-zone="toolbar">${K().lens('rmw-hours-period','period',periods.map(p=>[p.id,p.label]),selected.id,ui('hoursTitle'))}</div>${K().figures([
+      [ui('itemsSold').replace(/^./,c=>c.toUpperCase()),num(data.totalQty),esc(selected.label)],
+      [ui('generatedRevenue'),money(data.totalRevenue),esc(ui('inPeriod'))],
+      [ui('topItem'),data.top?num(data.top.qty):'·',esc(data.top?t(data.top.item.name):ui('noSaleRecorded'))]])}<div data-zone="content" class="rmw-hours-page">${top}${insight}${notable?K().card(ui('itemsWithPeak'),'',notable):''}</div>`;
   }
   function alertsPanel(){
     shellStyle();
@@ -1258,7 +1261,7 @@ html[data-theme="dark"] .rmw-emoji-pop{background:#151C18!important;border-color
      le focus est detruit, la saisie s'arretait donc apres une seule lettre.
      On rend le focus au nouveau champ en replacant le curseur ou il etait. */
 const pos=e.target.selectionStart;const html=menuPanel();if(window.KiwiCatalogUI)window.KiwiCatalogUI.replace(p,html);else p.innerHTML=html;const next=$('[data-rmw-search]',p);if(next){next.focus();try{next.setSelectionRange(pos,pos);}catch(_){}}}});document.addEventListener('change',e=>{if(e.target.matches('[data-rmw-route]')){S().setCategoryStation(e.target.dataset.rmwRoute,e.target.value);render();}else if(e.target.matches('[data-rmw-i18n]')){onI18nEdit(e.target);}});window.addEventListener('click',e=>{const control=e.target.closest?.('[data-action^="rmw-"]');if(control){wire();let handler=window.Kiwi?.handlers?.[control.dataset.action];if(control.dataset.action==='rmw-formula-duplicate'&&typeof handler!=='function')handler=(_el,id)=>{const before=new Set(D().items.map(it=>it.id));S().duplicateItem(id);const copy=D().items.find(it=>!before.has(it.id));if(copy)openItem(copy);};if(typeof handler==='function'){e.preventDefault();e.stopImmediatePropagation();handler(control,control.dataset.arg);return;}}const a=e.target.closest?.('[data-nav="menu"]');if(a){e.preventDefault();show(true);}},true);}
-  const {style, nutritionStyle, shellStyle, recipeStyle, itemStyle, performanceStyle, hoursStyle} = window.KiwiMenuWorkspaceParts.styles({$});
+  const {style, nutritionStyle, shellStyle, recipeStyle, itemStyle, performanceStyle} = window.KiwiMenuWorkspaceParts.styles({$});
   /* Feuilles d'actions de la carte (9 nov. 2026) : une tête qui dit sur quoi on agit, des groupes au lieu d'une pile de cadres, un chevron sur ce qui ouvre une autre fenêtre, la suppression posée à part. */
   const mico=(n)=>`<span class="rmw-ico" style="--i:url(assets/icons/material/${n}.svg)" aria-hidden="true"></span>`;
   function catalogSheet(title, groups, head){
@@ -1344,7 +1347,7 @@ const pos=e.target.selectionStart;const html=menuPanel();if(window.KiwiCatalogUI
   let booted=false,storeBound=false,uiBound=false;
   function boot(){
     if(!window.Kiwi?.handlers){setTimeout(boot,50);return;}
-    if(!booted){booted=true;style();nutritionStyle();performanceStyle();hoursStyle();bind();}
+    if(!booted){booted=true;style();nutritionStyle();bind();}
     /* Wire navigation before waiting for MenuStore. This closes the startup
      * window in which venues.js could still send the first click to its old UI. */
     wire();
@@ -1356,9 +1359,11 @@ const pos=e.target.selectionStart;const html=menuPanel();if(window.KiwiCatalogUI
        n'est écrit avant son bouton Enregistrer. */
     const recipeFromSheet=(id,seed,from)=>{const x=item(id);if(!x||!seed||!window.KiwiRestaurantRecipes)return false;openRecipe(x,seed,from||{});return true;};
     window.KiwiRestaurantMenuWorkspace={show,render,isRestaurant,recipeFromSheet,analysis:{
-      performance(){style();performanceStyle();hoursStyle();return `<div class="rmw-analysis-panel">${performancePanel()}</div>`;},
-      hours(){style();performanceStyle();hoursStyle();return `<div class="rmw-analysis-panel">${hoursPanel()}</div>`;},
-      sales(){style();performanceStyle();hoursStyle();salesStyle();return `<div class="rmw-analysis-panel">${salesPanel()}</div>`;},
+      performance(){performanceStyle();return performancePanel();},
+      hours(){return hoursPanel();},
+      sales(){return salesPanel();},
+      /* Les dates lues par un onglet, pour la ligne de faits de l'en-tête. */
+      range(tab){return tab==='sales'?salesRangeLabel(salesWindow(salesPeriod)):rangeLabel(analysisWindow(30)).split(' · ')[0];},
       /* Le registre et le coût par plat que lit la Performance : la vue
          d'ensemble d'« Analyse du menu » les lit aussi, pour ne jamais
          afficher une autre marge que celle de l'onglet d'à côté. */

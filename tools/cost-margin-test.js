@@ -32,6 +32,7 @@
  * ═══════════════════════════════════════════════════════════════════════════ */
 'use strict';
 const menuCatalogSource = require('./menu-catalog-test-source.cjs');
+const catalogKit = require('./catalog-kit.cjs');
 const coreTestSource = require('./core-test-source.cjs');
 
 const stockTestSource = require('./stock-test-source.cjs');
@@ -407,6 +408,7 @@ function renderFinance(real) {
     querySelector: (s) => (s === '[data-finance-root]' ? root : null), querySelectorAll: () => [] };
   const ctx = vm.createContext({ window: win, document, console, setTimeout, clearTimeout,
     localStorage: { getItem: () => null, setItem: noop } });
+  catalogKit.page(ctx.window);
   vm.runInContext(R('assets/finance.js'), ctx, { filename: 'finance.js' });
   win.KiwiFinance.render();
   return root.innerHTML;
@@ -421,10 +423,10 @@ function renderFinance(real) {
     /À chiffrer en priorité/.test(realText) && /Msemen 1 vendu · 10 MAD/.test(realText), realText.slice(0, 300));
   ok('rendu réel : la marge se dit sur la part chiffrée, et le dit',
     /dont chiffrées · 60[.,]0\s?%/.test(realText) && /Marge calculée sur 60[.,]0\s?% de vos ventes/.test(realText)
-      && /Coût matière 6 MAD/.test(realText) && /Marge brute 9 MAD/.test(realText), realText.slice(0, 400));
+      && /Coût matière 40[.,]0 % 6 MAD/.test(realText) && /Marge brute 60[.,]0 % 9 MAD/.test(realText), realText.slice(0, 400));
   ok('rendu réel : chaque produit, son coût et sa marge, ou « à chiffrer »',
     /3 produits à la carte/.test(realText) && /Pain complet 5 MAD 2 MAD saisi 3 MAD 60[.,]0\s?% 3/.test(realText)
-      && /Msemen 10 MAD · à chiffrer · · 1/.test(realText), realText.slice(-400));
+      && /Msemen 10 MAD à chiffrer · · 1/.test(realText), realText.slice(-400));
   ok('rendu réel : rien d\'inventé sur les charges', !/Budget|Cible|Seuil de rentabilité|Loyer \d/.test(realText)
     && /Avant loyer, salaires et charges : renseignez-les pour voir votre vrai résultat\./.test(realText)
     /* Depuis 72e2f67c4, les charges se renseignent dans Dépenses : le bouton y
@@ -434,7 +436,7 @@ function renderFinance(real) {
 
   const demoHtml = renderFinance(false);
   ok('rendu démo : la page de démonstration rend toujours ses panneaux',
-    /fin-pnl/.test(demoHtml) && demoHtml.length > 4000, 'len=' + demoHtml.length);
+    /fin-line tot/.test(demoHtml) && ['Résultat aujourd&#39;hui', 'Budget du mois', 'Rentabilité par service', 'Recommandations de prix'].every((h) => demoHtml.includes(`<h2>${h}`)), 'len=' + demoHtml.length);
   ok('rendu démo : la TVA fabriquée n\'y est plus non plus', !/tva|TVA/.test(demoHtml));
 }
 

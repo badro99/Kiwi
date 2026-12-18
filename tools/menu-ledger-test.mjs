@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import menuWorkspaceSource from './menu-workspace-test-source.cjs';
+import catalogKit from './catalog-kit.cjs';
 /* « Analyse du menu » · phase 0 : un seul moteur de marge.
  *
  * Avant, la vue d'ensemble (KiwiCost.coverage) et la Performance des plats
@@ -153,6 +154,7 @@ function bare(opts) {
   win.KiwiDateRange = { bounds: (p) => { const d = p === 'trenteJours' ? 30 : p === 'septJours' ? 7 : 1; return [DR.dayBounds(DR.shiftDay(DR.today(), -(d - 1))).from, Infinity]; } };
   loadCost(ctx, { vat: { mode: 'rate', rate: 10, included: true }, costs: { items: { the: { cost: 3 } }, recipes: {}, ingredients: [], charges: [], targets: {} } });
   vm.runInContext(menuWorkspaceSource(), ctx, { filename: 'restaurant-menu-workspace.js' });
+  catalogKit.page(ctx.window);
   vm.runInContext(R('assets/finance.js'), ctx, { filename: 'finance.js' });
 
   /* Aujourd'hui (journée commerciale) : dans « 7 jours » de la vue d'ensemble
@@ -178,7 +180,7 @@ function bare(opts) {
   win.KiwiFinance && win.KiwiFinance.render && win.KiwiFinance.render();
   const overview = roots.fin.innerHTML;
   const text = overview.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-  ok(/Marge brute 221(,00)? MAD/.test(text), 'vue d’ensemble (30 j) : 221 MAD de marge hors TVA', text.slice(0, 600));
+  ok(/Marge brute 63[.,]1 % 221(,00)? MAD/.test(text), 'vue d’ensemble (30 j) : 221 MAD de marge hors TVA', text.slice(0, 600));
   ok(/remises au ticket/.test(text) && /11 MAD/.test(text), 'vue d’ensemble : la remise de 11 MAD est déclarée');
   ok(/22 MAD de remboursements/.test(text), 'vue d’ensemble : le remboursement est déclaré, non réparti par plat');
   ok(/Coûts actuels appliqués aux ventes passées/.test(text), 'vue d’ensemble : coût d’aujourd’hui appliqué au passé, dit');
@@ -186,7 +188,7 @@ function bare(opts) {
   win.KiwiFinance.open('performance');
   const perf = roots.fin.innerHTML;
   const ptext = perf.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-  const kpi = (perf.match(/CONTRIBUTION CALCUL[ÉE]E[^<]*<\/span><b>([^<]+)<\/b>/i) || [])[1];
+  const kpi = ((perf.match(/Contribution calcul[ée]e<\/div><div class="v">([\s\S]*?)<\/div>/i) || [])[1] || '').replace(/<wbr>/g, ' ').replace(/<[^>]+>/g, '');
   ok(kpi && /^221(,00)? MAD$/.test(kpi.trim()), 'Performance (30 journées) : la même contribution, 221 MAD', kpi || ptext.slice(0, 500));
   ok(/data-ledger-gross="418\.00"/.test(perf) && /data-ledger-net="396\.00"/.test(perf), 'Performance : brut 418, net 396 (annulée et doublon exclus, remboursement déduit)', (perf.match(/data-ledger-[a-z]+="[^"]+"/g) || []).join(' '));
   ok(/Tajine[\s\S]{0,400}?Recette · observé 46 MAD/.test(perf), 'Performance : le coût de la fiche technique, le coût observé affiché à côté, jamais à la place');

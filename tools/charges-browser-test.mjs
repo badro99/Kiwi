@@ -96,7 +96,7 @@ async function open({ lang = 'fr', width = 1366 } = {}) {
     window.KiwiEnv.isReal = () => true;
     window.Kiwi.handlers['nav-finance']();
   });
-  await page.waitForSelector('[data-finance-root] .fin-real', { visible: true, timeout: 10000 });
+  await page.waitForSelector('[data-finance-root] .fin-lines', { visible: true, timeout: 10000 });
   return { ctx, page, problems };
 }
 /* textContent, not innerText: the eyebrows are uppercased by CSS */
@@ -114,7 +114,7 @@ async function toExpenses(page) {
 }
 async function toMarges(page) {
   await page.evaluate(() => window.Kiwi.handlers['nav-finance']());
-  await page.waitForSelector('[data-finance-root] .fin-real', { visible: true, timeout: 8000 });
+  await page.waitForSelector('[data-finance-root] .fin-lines', { visible: true, timeout: 8000 });
   await sleep(400);
 }
 async function openEditor(page, how) {

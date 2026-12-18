@@ -17,7 +17,7 @@ const a = src.indexOf("s.textContent = `") + "s.textContent = `".length;
 const css = src.slice(a, src.indexOf('`;', a));
 const lbl = Array.from({ length: 10 }, (_, i) => `--l${i + 1}:'L${i + 1}'`).join(';');
 const cells = Array.from({ length: 10 }, (_, i) => `<td><input value="v${i}"></td>`).join('');
-const html = `<!doctype html><html><head><style>:root{--n-200:#ddd;--n-500:#777;--paper-soft:#f1eee7;--ink:#111;--surface:#fff;--mono:monospace}.mi-list-wrap{overflow-x:auto}table{border-collapse:collapse}${css}</style></head><body><div class="sfc"><div class="mi-list-wrap" id="wrap"><table class="mi-list sfc-lines" id="t" style="${lbl}"><thead><tr>${Array.from({ length: 10 }, (_, i) => `<th>H${i}</th>`).join('')}</tr></thead><tbody><tr>${cells}</tr></tbody></table></div></div></body></html>`;
+const html = `<!doctype html><html><head><style>*{box-sizing:border-box}:root{--n-200:#ddd;--n-500:#777;--paper-soft:#f1eee7;--ink:#111;--surface:#fff;--mono:monospace}.st-clip{overflow-x:auto}table{border-collapse:collapse}${css}</style></head><body><div class="sfc"><div class="st-clip" id="wrap"><table class="st-table sfc-lines" id="t" style="${lbl}"><thead><tr>${Array.from({ length: 10 }, (_, i) => `<th>H${i}</th>`).join('')}</tr></thead><tbody><tr>${cells}</tr></tbody></table></div></div></body></html>`;
 const browser = await puppeteer.launch({ executablePath: bin, headless: true, args: ['--no-sandbox'] });
 const S = suite('sfc-tablet', { browser });
 async function measure(width) {
@@ -32,6 +32,6 @@ await S.run('tablet 800px: ingredient lines are cards, no horizontal travel', as
   assert.equal(m.thead, 'none'); assert.equal(m.cols, 3, 'three columns of fields per card');
 });
 await S.run('phone 600px: two columns, as before', async () => { const m = await measure(600); assert.ok(!m.scrolls); assert.equal(m.cols, 2); });
-await S.run('desktop 1100px: the ten-column table stays', async () => { const m = await measure(1100); assert.notEqual(m.thead, 'none'); assert.ok(m.table >= 1100 - 1, 'full table width kept'); });
+await S.run('desktop 1100px: the ten-column table stays', async () => { const m = await measure(1100); assert.notEqual(m.thead, 'none'); assert.ok(m.table >= m.wrap - 1 && !m.scrolls, 'full width, and the delete button is never off screen'); });
 await browser.close();
 await S.finish();

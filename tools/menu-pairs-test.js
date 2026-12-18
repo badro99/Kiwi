@@ -122,7 +122,7 @@ console.log('\n■ Souvent pris ensemble');
 
   root.innerHTML = A.performance();
   const html = root.innerHTML;
-  ok(/<h3>Souvent pris ensemble<\/h3>/.test(html), 'the section shows in Performance');
+  ok(/<section class="kpg-card" data-pairs><div class="kpg-card-head"><h2>Souvent pris ensemble<\/h2>/.test(html), 'the section shows in Performance');
   ok(html.includes('75 % des tickets avec <bdi>Msemen</bdi> prennent aussi <bdi>Thé à la menthe</bdi>'), 'it reads as a sentence: 75 % of tickets with Msemen also have Thé, each name isolated for right-to-left');
   ok(/ensemble sur 15 tickets · 4,[01]× le hasard/.test(html), 'with how many tickets and how far above chance');
   ok(!/[—]/.test(html.slice(html.indexOf('data-pairs'))), 'no em dash in the section');

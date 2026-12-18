@@ -1,4 +1,4 @@
 {
-  "description": "SHA-256 of the appPage options rendered by the Coût réel page (assets/pages-pro/cost-variance.js, handler costvar-open) on first open, before any figure is read: no merchant, default French locale. Sealed 21 November 2026 when the page was born lazy.",
-  "sha": "c88de22a8941b7f9b582f810e46ede79780ea9af83dec539ecf53dcdb0d0d599"
+  "description": "SHA-256 of the appPage options rendered by the Coût réel page (assets/pages-pro/cost-variance.js, handler costvar-open) on first open, before any figure is read: no merchant, default French locale. Sealed 21 November 2026 when the page was born lazy; resealed 18 December 2026: the context line is the shop name, the body is the content zone of the shared page template.",
+  "sha": "ddf0f8155bb7829e2be82030800a353187478a63907d4b7b77537fc5f349a8df"
 }

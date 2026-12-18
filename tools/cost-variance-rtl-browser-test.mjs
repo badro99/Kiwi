@@ -61,9 +61,9 @@ for (const width of [390, 1280]) {
     await page.setViewport({ width, height: 900 });
     t.step('open the panel in an rtl page');
     await page.goto(`${base}/cv-rtl.html`, { waitUntil: 'load' });
-    await page.waitForSelector('.cv-alert.bad bdi', { timeout: 10000 });
+    await page.waitForSelector('[data-cv-alert="bad"] bdi', { timeout: 10000 });
     const out = await page.evaluate(() => {
-      const alert = document.querySelector('.cv-alert.bad');
+      const alert = document.querySelector('[data-cv-alert="bad"]');
       const pos = (node, i) => { const r = document.createRange(); r.setStart(node, i); r.setEnd(node, i + 1); return r.getBoundingClientRect(); };
       const tokens = [...alert.querySelectorAll('bdi')].map((b) => {
         const tn = b.firstChild;

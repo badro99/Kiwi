@@ -34,9 +34,7 @@ body.design-vexel[data-vexel-mode] :is(
   .ord-feed, .ord-keep,
   .gft-stat, .gft-tbl,
   .kt-plan-wrap, .kt-h-tablewrap,
-  .pr-card, .sc-bday-panel, .mi-section,
-  .fin-card
-) {
+  .pr-card, .sc-bday-panel) {
   box-sizing: border-box;
   border: 1px solid var(--vx-card-border) !important;
   background: var(--vx-card-bg) !important;
@@ -54,8 +52,7 @@ body.design-vexel[data-vexel-mode] :is(
  * hover, but keep whatever background the component painted. */
 body.design-vexel[data-vexel-mode] :is(
   .kds-ticket, .resv-card, .re-tile,
-  .dep-phase, .dep-appr, .gft-amt, .ord-ch, .fin-price-card
-) {
+  .dep-phase, .dep-appr, .gft-amt, .ord-ch) {
   box-sizing: border-box;
   border: 1px solid var(--vx-card-border) !important;
   box-shadow: var(--vx-card-shadow) !important;
@@ -115,12 +112,9 @@ body.design-vexel[data-vexel-mode] :is(
   .gft-stat, .gft-tbl,
   .kt-plan-wrap, .kt-h-tablewrap,
   .pr-card, .sc-bday-panel,
-  .mi-section,
-  .st-kpi, .st-section, .st-ai,
-  .fin-card,
   .kds-ticket, .resv-card, .re-tile,
   .dep-phase, .dep-appr, .gft-amt, .ord-ch,
-  .st-alert, .fin-price-card
+  .st-alert
 ):hover {
   z-index: 1;
   /* !important is load-bearing: several sub-page panels enter with a
@@ -147,9 +141,7 @@ body.design-vexel[data-vexel-mode] :is(
   .ord-feed, .ord-keep,
   .gft-stat, .gft-tbl,
   .kt-plan-wrap, .kt-h-tablewrap,
-  .pr-card, .sc-bday-panel, .mi-section,
-  .fin-card
-):hover {
+  .pr-card, .sc-bday-panel):hover {
   background: var(--vx-sub-hover-bg) !important;
 }
 
@@ -308,11 +300,9 @@ body.design-vexel[data-vexel-mode] .kit-order:hover {
     .ord-feed, .ord-keep,
     .gft-stat, .gft-tbl,
     .kt-plan-wrap, .kt-h-tablewrap,
-    .pr-card, .sc-bday-panel, .mi-section,
-    .fin-card,
+    .pr-card, .sc-bday-panel,
     .kds-ticket, .resv-card, .re-tile,
-    .dep-phase, .dep-appr, .gft-amt, .ord-ch, .fin-price-card
-  ):hover {
+    .dep-phase, .dep-appr, .gft-amt, .ord-ch):hover {
     transform: none !important;
   }
 }

@@ -464,7 +464,7 @@ eq('détail : la caisse, 403', (await get(`merchant=${SHOP}&${RANGE}&item=poulet
   /* RTL : dans la phrase d'alerte arabe, le pourcentage est un vrai <bdi dir="ltr">. */
   LANG = 'ar';
   H['costvar-mount'](slot, { real: true });
-  const alertHtml = (/<div class="cv-alert bad"[^]*?<\/div>/.exec(slot.innerHTML) || [''])[0];
+  const alertHtml = (/<div[^>]*data-cv-alert="bad"[^]*?<\/div>/.exec(slot.innerHTML) || [''])[0];
   ok('alerte arabe : « 55,7 % » et « 65 % » isolés en <bdi dir="ltr">', /<bdi dir="ltr">55[,٫.]7 %<\/bdi>/.test(alertHtml) && /<bdi dir="ltr">65[,٫.]0 %<\/bdi>/.test(alertHtml), alertHtml);
   ok('aucun isolat Unicode ne reste dans le HTML posé', !/[\u2066\u2069]/.test(slot.innerHTML));
   ok('CSV : aucune cellule ne commence par un déclencheur de formule', body.every((r) => r.slice(0, 4).every((x) => !/^[=+\-@\t\r]/.test(x))), body);

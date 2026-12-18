@@ -47,9 +47,6 @@
   /* Same head as every genpage (genpage.css): title on the same line, the
      hairline and the short atlas tick under it. Équipe, Menu, Stock and
      Analyse du menu sat 38px lower with no rule (UX pass, 6 Dec 2026). */
-  .fin-head { position: relative; padding-bottom: 20px; border-bottom: 1px solid var(--n-200); }
-  .fin-head::after { content: ''; position: absolute; inset-inline-start: 0; bottom: -1px; width: 48px; height: 2px; border-radius: 2px; background: var(--atlas); }
-  html body:not(#kno)  .fin-head > div > :is(.mi-title, .fin-title) { font: 600 clamp(30px, 3.2vw, 42px)/1.04 var(--sans); letter-spacing: -0.032em; }
 
   /* ── Filter pill rows ─────────────────────────────────────────────────── */
 
@@ -109,7 +106,6 @@
   }
 
   /* ── Header ───────────────────────────────────────────────────────────── */
-  .mi-title { font-size: 34px; font-weight: 600; letter-spacing: -0.03em; color: var(--ink); line-height: 1.1; }
   .mi-sub { font-size: 13.5px; color: var(--n-500); margin-top: 6px; }
 
   /* ── Filter + tab pills ───────────────────────────────────────────────── */
@@ -133,10 +129,6 @@
   .mi-pill svg { width: 14px; height: 14px; }
 
   /* ── Section card (shared) ────────────────────────────────────────────── */
-  .mi-section { background: var(--surface); border: 1px solid var(--n-200); border-radius: 14px; padding: 22px 24px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(10,15,13,0.04), 0 18px 38px -26px rgba(10,15,13,0.5); }
-  .mi-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  .mi-section-head h3 { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; margin: 0; color: var(--ink); }
-  .mi-section-sub { font-size: 12px; color: var(--n-500); margin: 5px 0 16px; }
 
   /* ── Tab 1 · sous-catégories dans la sous-section ouverte ─────────────── */
   .mi-subchips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 13px; }
@@ -149,17 +141,6 @@
   /* Dark mode: --riad/--paper text on these chips stays dark and goes invisible · relight it. */
 
   /* ── Tab 1 · list view ────────────────────────────────────────────────── */
-  .mi-list-wrap { overflow-x: auto; }
-  .mi-list { width: 100%; border-collapse: collapse; min-width: 800px; }
-  .mi-list th { text-align: left; font-size: 11px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--n-500); font-family: var(--mono); padding: 0 10px 11px; white-space: nowrap; }
-  .mi-list td { padding: 11px 10px; border-bottom: 1px solid var(--n-200); font-size: 12.5px; color: var(--ink); vertical-align: middle; }
-  .mi-list tbody tr { transition: background 140ms cubic-bezier(0.32, 0.72, 0, 1), opacity 280ms; cursor: pointer; }
-  .mi-list tbody td:first-child { border-start-start-radius: 10px; border-end-start-radius: 10px; }
-  .mi-list tbody td:last-child { border-start-end-radius: 10px; border-end-end-radius: 10px; }
-  .mi-list tbody tr:active { background: color-mix(in srgb, var(--atlas) 9%, var(--surface)); }
-  .mi-list tbody tr:nth-child(even) { background: var(--n-50); }
-  .mi-list tbody tr:hover { background: color-mix(in srgb, var(--atlas) 5%, var(--surface)); }
-  .mi-list tbody tr.removing { opacity: 0; }
 
   /* MENU MODIFIERS · groups */
   /* Un choix au nom long (« Extra-large portion of hand-cut rosemary potatoes… »)
@@ -178,12 +159,6 @@
    * Tab · Recettes (Phase 1 · recipe cards + variance read-only display)
    * Severity tokens: ok = --success/atlas · warn = --warning · crit = --danger
    * ───────────────────────────────────────────────────────────────────── */
-  .mi-recettes-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 18px; flex-wrap: wrap; }
-  .mi-recettes-head .mi-title { font-size: 22px; letter-spacing: -0.02em; font-weight: 600; color: var(--ink); }
-  .mi-recettes-head .mi-sub { font-size: 12.5px; color: var(--n-500); margin-top: 4px; line-height: 1.5; max-width: 540px; }
 
   /* ── Fusion-mode surface overrides (mirrors .block / .eq-section) ──────── */
-  body.fusion-mode .mi-section { background: #0F0F0F !important; border-color: rgba(125,242,176,0.12) !important; }
-  body.fusion-mode .mi-list tbody tr:nth-child(even) { background: rgba(255,255,255,0.03) !important; }
-  body.fusion-mode .mi-list tbody tr:hover { background: rgba(125,242,176,0.07) !important; }
 

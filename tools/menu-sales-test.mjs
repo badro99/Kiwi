@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import menuWorkspaceSource from './menu-workspace-test-source.cjs';
+import catalogKit from './catalog-kit.cjs';
 /* « Analyse du menu » · phase 2 : les ventes par catégorie et par article.
  *
  * Ce que ce fichier tient, sur les vrais fichiers (day-report.js, cost.js,
@@ -88,6 +89,7 @@ const DR = win.KiwiDayReport;
 win.KiwiDateRange = { bounds: (p) => { const d = p === 'trenteJours' ? 30 : p === 'septJours' ? 7 : 1; return [DR.dayBounds(DR.shiftDay(DR.today(), -(d - 1))).from, Infinity]; } };
 loadCost(ctx, { vat: { mode: 'rate', rate: 10, included: true }, costs: { items: {}, recipes: {}, ingredients: [], charges: [], targets: {} } });
 vm.runInContext(menuWorkspaceSource(), ctx, { filename: 'restaurant-menu-workspace.js' });
+catalogKit.page(ctx.window);
 vm.runInContext(R('assets/finance.js'), ctx, { filename: 'finance.js' });
 const A = win.KiwiRestaurantMenuWorkspace.analysis;
 const H = win.Kiwi.handlers;
@@ -119,12 +121,12 @@ let html = open('sales');
 ok(/data-fin-tab-open="sales"/.test(html) && /data-sales-state="ready"/.test(html), 'l’onglet Ventes s’ouvre par KiwiFinance.open("sales")', html.slice(0, 300));
 const g = (h) => (h.match(/data-ledger-gross="([^"]+)"/) || [])[1], n = (h) => (h.match(/data-ledger-net="([^"]+)"/) || [])[1];
 ok(g(html) === '418.00' && n(html) === '396.00' && g(html) === g(perf) && n(html) === n(perf), 'Ventes et Performance : même brut (418) et même net (396) sur 30 journées', `${g(html)}/${n(html)} vs ${g(perf)}/${n(perf)}`);
-ok(/Ticket moyen[^<]*<\/span><b>104,5(0)? MAD/.test(html), 'ticket moyen = brut ÷ tickets (418 ÷ 4)', (text(html).match(/Ticket moyen.{0,40}/) || [])[0]);
+ok(/Ticket moyen<\/div><div class="v">104,5(0)?<wbr><span class="u">MAD/.test(html), 'ticket moyen = brut ÷ tickets (418 ÷ 4)', (text(html).match(/Ticket moyen.{0,40}/) || [])[0]);
 
 /* ── 2 · six périodes en journées commerciales ── */
 const pills = html.match(/data-action="rmw-sales-period" data-period="[a-zA-Z0-9]+"/g) || [];
 ok(pills.map((p) => p.split('"').slice(-2)[0]).join() === 'today,yesterday,d7,d30,month,lastMonth', 'six périodes : aujourd’hui, hier, 7 j, 30 j, ce mois-ci, mois dernier', pills.join(' '));
-ok(/class="mi-pill-row rmw-sales-pills" role="tablist"/.test(html) && /class="mi-pill on"[^>]*data-period="d30"/.test(html), 'les périodes passent par .mi-pill-row (lentille liquide) ; 30 jours par défaut');
+ok(/<div data-zone="toolbar"><div role="group" data-kpg-lens/.test(html) && /data-kpg-item class="on"[^>]*data-period="d30"/.test(html), 'les périodes passent par la lentille partagée (data-kpg-lens) ; 30 jours par défaut');
 const from = +(html.match(/data-sales-from="(\d+)"/) || [])[1], to = +(html.match(/data-sales-to="(\d+)"/) || [])[1];
 ok(from === DR.dayBounds(DR.shiftDay(today, -29)).from && to <= DR.dayBounds(today).to, '30 jours = 30 journées commerciales, bornes du rapport journalier', `${from} ${to}`);
 
@@ -188,18 +190,18 @@ win.KiwiCost.ledger = ledger;
 /* ── 5 · langues ── */
 lang = 'en'; document.documentElement.lang = 'en';
 html = open('sales');
-ok(/Sales by category and item/.test(html) && />Sales</.test(html) && /This month/.test(html) && /Last month/.test(html), 'EN : titre, onglet et périodes');
+ok(/By category/.test(html) && /By item/.test(html) && />Sales</.test(html) && /This month/.test(html) && /Last month/.test(html), 'EN : titre, onglet et périodes');
 lang = 'ar'; document.documentElement.lang = 'ar';
 html = open('sales');
-ok(/المبيعات حسب الفئة والمنتج/.test(html) && /الشهر الماضي/.test(html), 'AR : titre et périodes');
+ok(/<h2>حسب الفئة<\/h2>/.test(html) && /الشهر الماضي/.test(html), 'AR : titre et périodes');
 lang = 'fr'; document.documentElement.lang = 'fr';
 
 /* ── 6 · source ── */
 const src = menuWorkspaceSource();
-const keys = ['salesTitle', 'salesPresetMonth', 'salesPresetLastMonth', 'salesShareNote', 'salesOffline', 'salesError', 'salesLoading', 'salesInFormula'];
+const keys = ['salesPresetMonth', 'salesPresetLastMonth', 'salesShareNote', 'salesOffline', 'salesError', 'salesLoading', 'salesInFormula'];
 ok(keys.every((k) => (src.match(new RegExp(`\\n\\s+${k}: '`, 'g')) || []).length === 3), 'chaque libellé existe en FR, EN et AR');
-ok(/@media \(max-width:720px\)\{\.rmw-sales-table thead\{display:none\}/.test(src) && /content:var\(--l2\)/.test(src), 'téléphone : chaque ligne devient une carte, chaque chiffre garde son libellé');
-ok(!/[—]/.test((src.match(/salesTitle[\s\S]*?salesShareNote: '[^']*'/g) || []).join('')), 'aucun tiret cadratin dans les libellés');
+ok(/class="st-table kpg-rows rmw-sales-table"/.test(src) && ['salesColQty', 'salesColShare', 'salesColAvgPrice'].every((k) => src.includes("${l('" + k + "')}>")), 'téléphone : le tableau partagé (kpg-rows) replie chaque ligne, chaque chiffre garde son libellé');
+ok(!/[—]/.test((src.match(/salesPresetMonth[\s\S]*?salesShareNote: '[^']*'/g) || []).join('')), 'aucun tiret cadratin dans les libellés');
 
 console.log(`\n${fail ? '✗' : '✓'} ${pass} contrôles verts${fail ? `, ${fail} en échec` : ''}`);
 process.exit(fail ? 1 : 0);

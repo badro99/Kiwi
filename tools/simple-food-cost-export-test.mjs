@@ -60,7 +60,7 @@ lang = 'fr';
 urlMode = 'blocked';
 downloads.length = 0;
 await click({ 'data-sfc': 'export-sheet' });
-assert.match(root.innerHTML, /data-sfc-state="export-error"[^>]*>[^<]*téléchargement/, 'fiche : bannière d’échec d’export');
+assert.match(root.innerHTML, /data-sfc-state="export-error"[^>]*>(?:<[^>]+>)*[^<]*téléchargement/, 'fiche : bannière d’échec d’export');
 assert.match(root.innerHTML, /role="alert"/);
 urlMode = 'ok';
 await click({ 'data-sfc': 'export-sheet' });

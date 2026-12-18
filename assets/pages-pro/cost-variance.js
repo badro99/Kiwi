@@ -59,7 +59,7 @@
   const STR = {
     fr: {
       title: 'Coût théorique et coût réel',
-      pageTitle: 'Coût réel', pageSub: 'Coût théorique, pertes et écarts d’inventaire, sur vos vrais livres',
+      pageTitle: 'Coût réel',
       sub: (a, b) => `Du ${a} au ${b} · journées de caisse`,
       days: { 7: '7 jours', 30: '30 jours', 90: '90 jours' },
       periodAria: 'Période', scopeAria: 'Établissements',
@@ -134,7 +134,7 @@
     },
     en: {
       title: 'Theoretical vs actual cost',
-      pageTitle: 'Actual cost', pageSub: 'Theoretical cost, losses and stock-count gaps, from your real books',
+      pageTitle: 'Actual cost',
       sub: (a, b) => `${a} to ${b} · trading days`,
       days: { 7: '7 days', 30: '30 days', 90: '90 days' },
       periodAria: 'Period', scopeAria: 'Locations',
@@ -209,7 +209,7 @@
     },
     ar: {
       title: 'الكلفة النظرية والكلفة الفعلية',
-      pageTitle: 'الكلفة الفعلية', pageSub: 'الكلفة النظرية والخسائر وفروق الجرد، من سجلاتك الفعلية',
+      pageTitle: 'الكلفة الفعلية',
       sub: (a, b) => `من ${a} إلى ${b} · أيام العمل`,
       days: { 7: '7 أيام', 30: '30 يومًا', 90: '90 يومًا' },
       periodAria: 'الفترة', scopeAria: 'المحلات',
@@ -367,79 +367,31 @@
     if (document.getElementById('cv-css')) return;
     const style = document.createElement('style');
     style.id = 'cv-css';
+    /* Le panneau est fait des pièces du gabarit de page ; il reste le réglage du
+       seuil, l'attente, et les mouvements dans la fenêtre d'une matière. */
     style.textContent = `
-.cv{display:grid;gap:16px;margin-top:16px;min-width:0}
-.cv-head{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
-.cv-title{font-size:17px;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
-.cv-sub{font-size:12.5px;color:var(--n-500);margin-top:2px}
-.cv-ctrls{display:flex;flex-wrap:wrap;gap:8px;max-width:100%}
-.cv-seg{display:inline-flex;gap:2px;padding:4px;border-radius:999px;background:var(--n-100);border:1px solid var(--n-200);max-width:100%;overflow-x:auto}
-.cv-seg button{border:0;background:transparent;color:var(--n-600);font:inherit;font-size:13px;font-weight:500;padding:7px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
-.cv-seg button.on{color:var(--ink)}
-.cv-seg:not([data-kw-lens]) button.on{background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.08)}
-.cv button:focus-visible,.cv input:focus-visible{outline:2px solid var(--atlas);outline-offset:2px}
-.cv-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
-.cv-col{display:grid;gap:16px;align-content:start;min-width:0}
-@media (max-width:980px){.cv-grid{grid-template-columns:minmax(0,1fr)}}
-.cv-card{border:1px solid var(--n-200);border-radius:18px;background:var(--surface,var(--paper));padding:18px;min-width:0}
-.cv-eyebrow{font-size:11px;font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--n-500);margin-bottom:10px}
-.cv-r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-top:1px solid var(--n-200)}
-.cv-r:first-of-type{border-top:0}
-.cv-r b{font-weight:550;color:var(--ink);font-size:13.5px}
-.cv-r span{font-variant-numeric:tabular-nums;font-size:14px;color:var(--ink);text-align:end;white-space:nowrap}
-.cv-r small{grid-column:1/-1;font-size:12px;color:var(--n-500);line-height:1.45}
-.cv-r.neg span{color:var(--danger)}
-.cv-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--n-200);font-size:13px;color:var(--n-600)}
-.cv-foot b{font-weight:550;color:var(--ink);font-variant-numeric:tabular-nums}
-.cv-alert{border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.5;border:1px solid var(--n-200);background:var(--n-100);color:var(--ink)}
-.cv-alert.bad{border-color:var(--danger);color:var(--danger)}
-.cv-alert small{display:block;margin-top:4px;color:var(--n-600)}
-.cv-target{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:12px}
-.cv-target label{display:grid;gap:4px;font-size:12px;color:var(--n-600)}
-.cv-target input{width:110px;font:inherit;font-size:14px;padding:8px 10px;border-radius:10px;border:1px solid var(--n-200);background:var(--paper);color:var(--ink);font-variant-numeric:tabular-nums}
-.cv-loss{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:8px 0;font-size:13px}
-.cv-loss b{font-weight:550;color:var(--ink)}
-.cv-loss small{color:var(--n-500);font-size:11.5px;margin-inline-start:6px}
-.cv-loss span{font-variant-numeric:tabular-nums;text-align:end}
-.cv-loss .cv-by{grid-column:1/-1;margin:0;color:var(--n-600);font-size:12px}
-.cv-bar{grid-column:1/-1;height:6px;border-radius:99px;background:var(--n-100);overflow:hidden}
-.cv-bar i{display:block;height:100%;border-radius:99px;background:var(--danger)}
-.cv-bar i.pos{background:var(--atlas)}
-.cv-lhead{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;justify-content:space-between}
-.cv-acts{display:flex;flex-wrap:wrap;gap:6px}
-.cv-sum{font-size:13px;color:var(--n-600);margin:-4px 0 12px;font-variant-numeric:tabular-nums}
-.cv-tbl-wrap{overflow-x:auto;margin:0 -4px}
-.cv-tbl{width:100%;border-collapse:collapse;font-size:13px}
-.cv-tbl th{text-align:start;font-size:11px;font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--n-500);font-weight:500;padding:8px;border-bottom:1px solid var(--n-200);white-space:nowrap}
-.cv-tbl td{padding:9px 8px;border-bottom:1px solid var(--n-200);vertical-align:top}
-.cv-tbl tr:last-child td{border-bottom:0}
-.cv-tbl .num{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
-.cv-tbl small{display:block;color:var(--n-500);font-size:11.5px;margin-top:2px}
-.cv .leak{color:var(--danger)}
-.cv .surplus{color:var(--atlas)}
-.cv-link{all:unset;cursor:pointer;font-weight:550;color:var(--ink);text-decoration:underline;text-decoration-color:var(--n-200);text-underline-offset:3px}
-.cv-link:hover{text-decoration-color:currentColor}
-.cv-cards{display:none;gap:8px}
-.cv-item{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;width:100%;padding:12px 14px;border:1px solid var(--n-200);border-radius:14px;background:var(--paper);cursor:pointer}
-.cv-item b{font-weight:550;color:var(--ink);font-size:14px;overflow-wrap:anywhere}
-.cv-item strong{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.cv-item small{grid-column:1/-1;font-size:12px;color:var(--n-500);line-height:1.45}
-@media (max-width:640px){.cv-tbl-wrap{display:none}.cv-cards{display:grid}.cv-card{padding:14px}}
-.cv-pill{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:99px;background:var(--n-100);color:var(--n-600);white-space:nowrap}
-.cv-help{font-size:12px;color:var(--n-500);margin-top:10px;line-height:1.5}
-.cv-todo{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:13px;color:var(--n-700,var(--ink))}
-.cv-todo li{padding-inline-start:14px;position:relative;line-height:1.5}
-.cv-todo li::before{content:'';position:absolute;inset-inline-start:0;top:.6em;width:6px;height:6px;border-radius:50%;background:var(--warning)}
-.cv-todo small{color:var(--n-500)}
-.cv-empty{text-align:center;padding:28px 18px}
-.cv-empty b{display:block;font-size:15px;font-weight:600;color:var(--ink);margin-bottom:6px}
-.cv-empty p{margin:0 auto 14px;max-width:460px;font-size:13px;color:var(--n-600);line-height:1.55}
-.cv-note{font-size:12.5px;color:var(--n-500)}
-.cv-mv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 0;border-top:1px solid var(--n-200);font-size:13px}
-.cv-mv:first-child{border-top:0}
+@media (min-width:1100px){.cv-ratios{display:grid;grid-template-columns:1fr 1fr;column-gap:40px}.kpg .cv-ratios .st-line{padding:12px 0;border-bottom:1px solid var(--n-100)}}
+[data-costvar] bdi{white-space:nowrap}
+.cv-name{padding:0;border:0;background:none;font:500 14px/1.4 var(--sans);color:var(--ink);text-align:start;overflow-wrap:anywhere;cursor:pointer}
+.cv-name:hover{color:var(--atlas);text-decoration:underline}
+.leak,.kpg .st-table td.leak{color:var(--danger)}
+.surplus,.kpg .st-table td.surplus{color:var(--atlas)}
+.kpg .cv-target{margin-top:16px;align-items:flex-end}
+.cv-target label{display:grid;gap:6px;font-size:13px;color:var(--n-600)}
+.cv-target input{width:120px;height:34px;padding:0 12px;font:inherit;font-size:14px;border-radius:10px;border:1px solid var(--n-200);background:var(--surface);color:var(--ink);font-variant-numeric:tabular-nums}
+.cv-target input:focus-visible{outline:2px solid var(--atlas);outline-offset:2px}
+.cv-todo{margin:0;padding-inline-start:18px;display:grid;gap:8px;font-size:14px;line-height:1.5}
+.cv-todo li::marker{color:var(--warning)}
+.cv-todo small{font-size:13px;color:var(--n-500)}
+.cv-sum,.cv-note{font-size:13px;line-height:1.5;color:var(--n-600);font-variant-numeric:tabular-nums}
+.cv-h{margin:16px 0 4px;font-size:14px;font-weight:600;color:var(--ink)}
+.cv-mv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-top:1px solid var(--n-200);font-size:14px}
+.cv-h+.cv-mv{border-top:0}
+.cv-mv b{font-weight:500}
 .cv-mv span{font-variant-numeric:tabular-nums;text-align:end;white-space:nowrap}
-.cv-mv small{grid-column:1/-1;color:var(--n-500);font-size:11.5px}
-.cv-skel{height:220px;border-radius:18px;background:linear-gradient(90deg,var(--n-100),var(--n-200),var(--n-100));background-size:200% 100%;animation:cvSk 1.2s ease-in-out infinite}
+.cv-mv small{grid-column:1/-1;color:var(--n-500);font-size:13px}
+@media (max-width:640px){.kpg .st-table.cv-tbl td.cv-wide{display:none}}
+.cv-skel{height:220px;border-radius:14px;background:linear-gradient(90deg,var(--n-100),var(--n-200),var(--n-100));background-size:200% 100%;animation:cvSk 1.2s ease-in-out infinite}
 .cv-skel.sm{height:120px}
 @keyframes cvSk{0%{background-position:100% 0}100%{background-position:-100% 0}}
 @media (prefers-reduced-motion:reduce){.cv-skel{animation:none}}`;
@@ -465,47 +417,48 @@
   }
   const rangeLabels = (r) => [dayOf(r.fromDay, r.from, r.zone), dayOf(r.toDay, Math.max(r.from || 0, (r.to || 0) - 1), r.zone)];
 
+  const ic = (name) => `<i data-icon="${name}" aria-hidden="true"></i>`;
+  const card = (title, aside, html) => `<section class="kpg-card"><div class="kpg-card-head"><h2>${esc(title)}</h2>${aside || ''}</div>${html}</section>`;
+  const hint = (x) => `<p class="st-hint">${esc(x)}</p>`;
+
   function controls(data) {
     const c = t();
-    const seg = (aria, items) => `<div class="cv-seg" data-lens-demo role="group" aria-label="${esc(aria)}">${items.join('')}</div>`;
-    const period = seg(c.periodAria, [7, 30, 90].map((d) => `<button type="button" data-lens-item data-action="costvar-period" data-days="${d}" class="${S.days === d ? 'on' : ''}" aria-pressed="${S.days === d}">${esc(c.days[d])}</button>`));
+    const seg = (aria, items) => `<div data-kpg-lens role="group" aria-label="${esc(aria)}">${items.join('')}</div>`;
+    const opt = (on, attrs, label) => `<button type="button" data-kpg-item ${attrs} class="${on ? 'on' : ''}" aria-pressed="${on}">${esc(label)}</button>`;
+    const period = seg(c.periodAria, [7, 30, 90].map((d) => opt(S.days === d, `data-action="costvar-period" data-days="${d}"`, c.days[d])));
     const scope = data && data.storeCount > 1
-      ? seg(c.scopeAria, ['site', 'all'].map((k) => `<button type="button" data-lens-item data-action="costvar-scope" data-scope="${k}" class="${S.scope === k ? 'on' : ''}" aria-pressed="${S.scope === k}">${esc(c.scope[k])}</button>`))
+      ? seg(c.scopeAria, ['site', 'all'].map((k) => opt(S.scope === k, `data-action="costvar-scope" data-scope="${k}"`, c.scope[k])))
       : '';
-    return `<div class="cv-ctrls">${period}${scope}</div>`;
+    return `<div class="kpg-toolbar">${period}${scope}</div>`;
   }
 
-  function head(data) {
-    const c = t();
+  /* La première carte porte le titre, les dates lues et les deux choix : le reste du panneau les suit. */
+  function lead(data, html) {
     const r = data && data.range;
-    const sub = r ? c.sub(...rangeLabels(r)) : '';
-    return `<div class="cv-head"><div><div class="cv-title">${esc(c.title)}</div><div class="cv-sub">${esc(sub)}</div></div>${controls(data)}</div>`;
+    return card(t().title, r ? `<span>${esc(t().sub(...rangeLabels(r)))}</span>` : '', controls(data) + html);
   }
 
-  function ratiosCard(R, C) {
+  function ratiosRows(R, C) {
     const c = t();
     /* TVA comprise dans les prix : la base des pourcentages et des marges est HT (_cost-variance.js). */
     const ht = R.netSalesHtCents != null && R.netSalesHtCents !== R.netSalesCents;
-    const line = (label, value, subs, neg) => `<div class="cv-r${neg ? ' neg' : ''}"><b>${esc(label)}</b><span>${value}</span>${subs.filter(Boolean).map((x) => `<small>${esc(x)}</small>`).join('')}</div>`;
-    const transit = R.inTransitCents || R.inTransitPieces
-      ? `<span>${esc(c.transit)} · <b>${mad(R.inTransitCents)}</b>${R.inTransitPieces ? ' · ' + esc(c.pieces(R.inTransitPieces)) : ''}</span>` : '';
+    const line = (label, cents, subs, neg, sign) => `<div class="st-line"><div><b>${esc(label)}</b>${subs.filter(Boolean).map((x) => `<small>${esc(x)}</small>`).join('')}</div><span class="st-val${neg ? ' leak' : ''}">${mad(cents, sign)}</span></div>`;
     const age = C && C.atCourierOldestTs ? Math.floor((Date.now() - C.atCourierOldestTs) / 864e5) : 0;
-    const courier = R.atCourierCents ? `<span>${esc(c.courier((C && C.atCourierCount) || 0))} · <b>${mad(R.atCourierCents)}</b>${age >= 1 ? ' · ' + esc(c.courierAge(age)) : ''}</span>` : '';
-    return `<div class="cv-card"><div class="cv-eyebrow">${esc(c.ratios)}</div>
-      ${ht ? line(c.bHt, mad(R.netSalesHtCents), [c.bSub(mad(R.discountCents), mad(R.refundCents)), c.bVat(mad(R.netSalesCents), mad(R.netSalesCents - R.netSalesHtCents))])
-        : line(c.b, mad(R.netSalesCents), [c.bSub(mad(R.discountCents), mad(R.refundCents))])}
-      ${line(c.A, mad(R.cogsCents), [c.ASub(pct(R.costPct), mad(R.marginCents)),
+    return (ht ? line(c.bHt, R.netSalesHtCents, [c.bSub(mad(R.discountCents), mad(R.refundCents)), c.bVat(mad(R.netSalesCents), mad(R.netSalesCents - R.netSalesHtCents))])
+        : line(c.b, R.netSalesCents, [c.bSub(mad(R.discountCents), mad(R.refundCents))])) +
+      line(c.A, R.cogsCents, [c.ASub(pct(R.costPct), mad(R.marginCents)),
         R.returnsCostCents ? c.ABack(mad(R.soldCostCents), mad(R.returnsCostCents)) : '',
         C && C.creditSalesCostCents ? c.ACredit(mad(C.creditSalesCostCents)) : '',
-        R.refundUndetailedCents ? c.ABare(mad(R.refundUndetailedCents)) : ''])}
-      ${line(c.v, mad(R.wasteCents), [c.vSub(pct(R.wastePct), mad(R.declaredWasteCents), mad(R.countShrinkCents - R.countOverCents, true)),
-        R.giftCostCents ? c.vGift(mad(R.giftCostCents)) : ''], R.wasteCents > 0)}
-      ${line(c.Z, mad(R.consumptionCents), [c.ZSub(mad(R.marginOnConsumptionCents))], R.marginOnConsumptionCents < 0)}
-      ${line(c.L, mad(R.purchasesCents), [c.LSub(mad(R.receivedCents), mad(R.returnedCents))])}
-      ${line(c.G, mad(R.transfersCents, true), [c.GSub(mad(R.transferInCents), mad(R.transferOutCents))])}
-      ${line(c.el, mad(R.supplyCents), [c.elSub(mad(R.marginOnSupplyCents))], R.marginOnSupplyCents < 0)}
-      <div class="cv-foot"><span>${esc(c.stock)} · <b>${mad(R.stockValueCents)}</b></span><span>${esc(c.po(R.pendingPoCount || 0))} · <b>${mad(R.pendingPoCents)}</b></span>${transit}${courier}</div>
-    </div>`;
+        R.refundUndetailedCents ? c.ABare(mad(R.refundUndetailedCents)) : '']) +
+      line(c.v, R.wasteCents, [c.vSub(pct(R.wastePct), mad(R.declaredWasteCents), mad(R.countShrinkCents - R.countOverCents, true)),
+        R.giftCostCents ? c.vGift(mad(R.giftCostCents)) : ''], R.wasteCents > 0) +
+      line(c.Z, R.consumptionCents, [c.ZSub(mad(R.marginOnConsumptionCents))], R.marginOnConsumptionCents < 0) +
+      line(c.L, R.purchasesCents, [c.LSub(mad(R.receivedCents), mad(R.returnedCents))]) +
+      line(c.G, R.transfersCents, [c.GSub(mad(R.transferInCents), mad(R.transferOutCents))], false, true) +
+      line(c.el, R.supplyCents, [c.elSub(mad(R.marginOnSupplyCents))], R.marginOnSupplyCents < 0) +
+      line(c.stock, R.stockValueCents, []) + line(c.po(R.pendingPoCount || 0), R.pendingPoCents, []) +
+      (R.inTransitCents || R.inTransitPieces ? line(c.transit, R.inTransitCents, [R.inTransitPieces ? c.pieces(R.inTransitPieces) : '']) : '') +
+      (R.atCourierCents ? line(c.courier((C && C.atCourierCount) || 0), R.atCourierCents, [age >= 1 ? c.courierAge(age) : '']) : '');
   }
 
   /* Le seuil de marge : l'alerte quand la période passe dessous, et le
@@ -514,29 +467,29 @@
     const c = t();
     if (!T) return '';
     const real = pct(T.realMarginPct), min = pct(T.minMarginPct);
-    if (T.breached) return `<div class="cv-alert bad" role="status">${esc(c.targetAlert(real, min, mad(T.shortfallCents)))}${T.theoreticalBreached ? `<small>${esc(c.targetTheo)}</small>` : ''}</div>`;
-    return `<div class="cv-alert" role="status">${esc(c.targetOk(real, min, mad(T.maxConsumptionCents)))}</div>`;
+    if (T.breached) return `<div class="kpg-notice warn" role="status" data-cv-alert="bad">${ic('warning')}<div><p>${esc(c.targetAlert(real, min, mad(T.shortfallCents)))}</p>${T.theoreticalBreached ? `<p>${esc(c.targetTheo)}</p>` : ''}</div></div>`;
+    return `<p class="st-calm" role="status">${ic('check_circle')}<span>${esc(c.targetOk(real, min, mad(T.maxConsumptionCents)))}</span></p>`;
   }
   function targetCard(T, editable) {
     const c = t();
-    const form = editable ? `<div class="cv-target" data-cv-target>
+    const form = editable ? `<div class="kpg-toolbar cv-target" data-cv-target>
         <label>${esc(c.targetLabel)}<input type="number" inputmode="decimal" min="1" max="99" step="0.5" value="${T ? esc(T.minMarginPct) : ''}" data-cv-target-input></label>
-        <button class="kb atlas" type="button" data-action="costvar-target">${esc(c.targetSave)}</button>
-        ${T ? `<button class="kb" type="button" data-action="costvar-target" data-clear="1">${esc(c.targetClear)}</button>` : ''}
+        <button class="kb sm" type="button" data-action="costvar-target">${esc(c.targetSave)}</button>
+        ${T ? `<button class="kb sm" type="button" data-action="costvar-target" data-clear="1">${esc(c.targetClear)}</button>` : ''}
       </div>` : '';
     if (!T && !editable) return '';
-    return `<div class="cv-card"><div class="cv-eyebrow">${esc(c.target)}</div>${T ? alertBox(T) : `<div class="cv-note">${esc(c.targetIntro)}</div>`}${form}</div>`;
+    /* Sous le seuil, l'alerte ouvre déjà le panneau : ici, seulement le chiffre et le réglage. */
+    return card(c.target, T ? `<span>${esc(pct(T.minMarginPct))}</span>` : '', (T ? (T.breached ? hint(c.targetIntro) : alertBox(T)) : hint(c.targetIntro)) + form);
   }
 
   function lossesCard(list) {
     const c = t();
     const rows = (list || []).filter((x) => x.cents);
-    if (!rows.length) return `<div class="cv-card"><div class="cv-eyebrow">${esc(c.losses)}</div><div class="cv-note">${esc(c.lossesEmpty)}</div></div>`;
+    if (!rows.length) return card(c.losses, '', `<p class="st-calm">${ic('check_circle')}<span>${esc(c.lossesEmpty)}</span></p>`);
     const max = Math.max(...rows.map((x) => Math.abs(x.cents)));
-    return `<div class="cv-card"><div class="cv-eyebrow">${esc(c.losses)}</div>${rows.map((x) => `
-      <div class="cv-loss"><b>${esc(c.reasons[x.reason] || x.reason)}<small>${esc(c.lossSrc[x.source] || '')}</small></b><span>${mad(x.cents)}</span>
-      ${(x.by || []).length ? `<small class="cv-by">${esc(c.lossBy(x.by.map((p) => p.name + ' ' + mad(p.cents)).join(', ')))}</small>` : ''}
-      <div class="cv-bar"><i class="${x.cents < 0 ? 'pos' : ''}" style="width:${Math.max(3, Math.round(Math.abs(x.cents) / max * 100))}%"></i></div></div>`).join('')}</div>`;
+    return card(c.losses, '', rows.map((x) => `<div class="st-line"><div><b>${esc(c.reasons[x.reason] || x.reason)}</b>
+      <small>${esc([c.lossSrc[x.source], (x.by || []).length ? c.lossBy(x.by.map((p) => p.name + ' ' + mad(p.cents)).join(', ')) : ''].filter(Boolean).join(' · '))}</small>
+      <span class="st-bar"><i class="${x.cents < 0 ? '' : 'bad'}" style="width:${Math.max(3, Math.round(Math.abs(x.cents) / max * 100))}%"></i></span></div><span class="st-val">${mad(x.cents)}</span></div>`).join(''));
   }
 
   const statusOf = (r) => { const c = t(); return { 'no-count': c.noCount, 'one-count': c.oneCount, 'no-cost': c.noCost, 'window-skipped': c.skipped }[r.status] || ''; };
@@ -549,35 +502,21 @@
     const sub = w ? c.leaksSub(dayLabel(w.open, zone), dayLabel(w.close, zone)) : c.leaksSubNone;
     const cls = (r) => (r.gap > 0 ? 'leak' : r.gap < 0 ? 'surplus' : '');
     const site = (r) => (showSite && r.site ? `<small>${esc(r.site)}</small>` : '');
+    const badge = (x) => `<span class="kpg-badge neutral">${esc(x)}</span>`;
+    const cell = (i, v, cls2) => `<td class="n${cls2 ? ` ${cls2}` : ''}" data-l="${esc(c.cols[i])}">${v}</td>`;
     const tr = (r) => {
-      const name = `<button type="button" class="cv-link" ${itemAttrs(r)}>${esc(r.name)}</button>${site(r)}`;
-      if (r.actualUse == null) {
-        return `<tr><td>${name}<small>${esc(c.soldBy(qty(r.theoreticalInRange, false, r.unit)))}</small></td><td colspan="8"><span class="cv-pill">${esc(statusOf(r))}</span></td></tr>`;
-      }
+      const name = `<button type="button" data-kpg-row class="cv-name" ${itemAttrs(r)}>${esc(r.name)}</button>${site(r)}`;
+      if (r.actualUse == null) return `<tr><td>${name}<small>${esc(c.soldBy(qty(r.theoreticalInRange, false, r.unit)))}</small></td><td class="n" colspan="8">${badge(statusOf(r))}</td></tr>`;
       return `<tr><td>${name}${r.unit ? `<small>${esc(r.unit)}</small>` : ''}</td>
-        <td class="num">${qty(r.opening)}</td><td class="num">${qty(r.supply, true)}</td><td class="num">${qty(r.closing)}</td>
-        <td class="num">${qty(r.actualUse)}</td><td class="num">${qty(r.theoretical)}</td><td class="num">${qty(r.waste)}</td>
-        <td class="num ${cls(r)}">${qty(r.gap, true)}${r.gapPct != null ? `<small>${esc(pct(r.gapPct, true))}</small>` : ''}</td>
-        <td class="num ${cls(r)}">${r.gapCents == null ? `<span class="cv-pill">${esc(c.noCost)}</span>` : mad(r.gapCents, true)}</td></tr>`;
+        ${cell(1, qty(r.opening), 'cv-wide')}${cell(2, qty(r.supply, true), 'cv-wide')}${cell(3, qty(r.closing), 'cv-wide')}
+        ${cell(4, qty(r.actualUse))}${cell(5, qty(r.theoretical))}${cell(6, qty(r.waste), 'cv-wide')}
+        ${cell(7, `${qty(r.gap, true)}${r.gapPct != null ? ` <small>${esc(pct(r.gapPct, true))}</small>` : ''}`, cls(r))}
+        <td class="n k ${cls(r)}">${r.gapCents == null ? badge(c.noCost) : mad(r.gapCents, true)}</td></tr>`;
     };
-    /* Au téléphone : une carte par matière, l'écart en MAD d'abord. */
-    const card = (r) => {
-      if (r.actualUse == null) {
-        return `<button type="button" class="cv-item" ${itemAttrs(r)}><b>${esc(r.name)}</b><span class="cv-pill">${esc(statusOf(r))}</span>
-          <small>${esc(c.soldBy(qty(r.theoreticalInRange, false, r.unit)))}${showSite && r.site ? ' · ' + esc(r.site) : ''}</small></button>`;
-      }
-      const money = r.gapCents == null ? `<span class="cv-pill">${esc(c.noCost)}</span>` : `<strong class="${cls(r)}">${mad(r.gapCents, true)}</strong>`;
-      return `<button type="button" class="cv-item" ${itemAttrs(r)}><b>${esc(r.name)}</b>${money}
-        <small>${esc(c.cardLine(qty(r.actualUse, false, r.unit), qty(r.theoretical, false, r.unit), qty(r.gap, true, r.unit)))}${showSite && r.site ? ' · ' + esc(r.site) : ''}</small></button>`;
-    };
-    const sum = V.measured ? ' · ' + esc(c.leakSum(mad(V.leakCents), mad(Math.abs(V.surplusCents || 0)), mad(V.netGapCents, true))) : '';
-    return `<div class="cv-card"><div class="cv-lhead"><div class="cv-eyebrow">${esc(c.leaks)}</div>
-        <div class="cv-acts"><button class="kb" type="button" data-action="costvar-wa">${esc(c.wa)}</button><button class="kb" type="button" data-action="costvar-csv">${esc(c.csv)}</button></div></div>
-      <div class="cv-sum">${esc(sub)}${sum}</div>
-      <div class="cv-tbl-wrap"><table class="cv-tbl"><thead><tr>${c.cols.map((h, i) => `<th${i ? ' class="num"' : ''}>${esc(h)}</th>`).join('')}</tr></thead>
-      <tbody>${rows.map(tr).join('')}</tbody></table></div>
-      <div class="cv-cards">${rows.map(card).join('')}</div>
-      <div class="cv-help">${esc(c.gapHelp)}</div></div>`;
+    const sum = V.measured ? ' · ' + c.leakSum(mad(V.leakCents), mad(Math.abs(V.surplusCents || 0)), mad(V.netGapCents, true)) : '';
+    return card(c.leaks, `<div class="st-acts"><button class="kb sm" type="button" data-action="costvar-wa">${esc(c.wa)}</button><button class="kb sm" type="button" data-action="costvar-csv">${esc(c.csv)}</button></div>`,
+      `${hint(sub + sum)}<div class="st-clip" tabindex="0" role="region" aria-label="${esc(c.leaks)}"><table class="st-table kpg-rows cv-tbl"><thead><tr>${c.cols.map((h, i) => `<th${i ? ' class="n"' : ''}>${esc(h)}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map(tr).join('')}</tbody></table></div><p class="st-foot">${esc(c.gapHelp)}</p>`);
   }
 
   function todoCard(site) {
@@ -596,7 +535,7 @@
     if (C.stockNoCost > 0) items.push(esc(c.stockNoCost(C.stockNoCost)));
     if (C.ledgerNoCostRows > 0) items.push(esc(c.ledgerNoCost(C.ledgerNoCostRows)));
     if (!items.length) return '';
-    return `<div class="cv-card"><div class="cv-eyebrow">${esc(c.todo)}</div><ul class="cv-todo">${items.map((x) => `<li>${x}</li>`).join('')}</ul></div>`;
+    return card(c.todo, '', `<ul class="cv-todo">${items.map((x) => `<li>${x}</li>`).join('')}</ul>`);
   }
 
   /* L'action d'un état vide suit le métier : la carte d'un restaurant, les
@@ -607,7 +546,7 @@
     retail: { recipes: ['nav-inventory', 'bqx-open', 'nav-stock'], count: ['nav-inventory', 'nav-stock'] },
   };
   function emptyCard(h, p, go, btn) {
-    return `<div class="cv-card cv-empty"><b>${esc(h)}</b><p>${esc(p)}</p><button class="kb atlas" type="button" data-action="costvar-go" data-go="${go}">${esc(btn)}</button></div>`;
+    return `<div class="kx-empty"><div class="ico">${ic(go === 'recipes' ? 'menu_book' : 'inventory_2')}</div><h3>${esc(h)}</h3><p>${esc(p)}</p><button class="kb atlas" type="button" data-action="costvar-go" data-go="${go}">${esc(btn)}</button></div>`;
   }
 
   function body(data) {
@@ -624,12 +563,11 @@
     const costed = sites.some((s) => (s.coverage && s.coverage.costedRevenueCents) > 0);
     const hasSales = R.netSalesCents !== 0;
     const k = trade();
-    let out = '';
-    if (data.demo) out += `<div class="cv-note">${esc(c.demo)}</div>`;
-    if (T && T.breached) out += alertBox(T);
-    if (hasSales && !costed) out += emptyCard(c.emptyRecipesH, c.emptyRecipes[k], 'recipes', c.emptyRecipesBtn[k]);
     const editable = !data.demo && !all && data.canEdit;
-    out += `<div class="cv-grid">${ratiosCard(R, all ? null : own.coverage)}<div class="cv-col">${targetCard(T, editable)}${lossesCard(losses)}${all ? '' : todoCard(own)}</div></div>`;
+    let out = lead(data, (data.demo ? hint(c.demo) : '') + (T && T.breached ? alertBox(T) : '') + `<div class="cv-ratios">${ratiosRows(R, all ? null : own.coverage)}</div>`);
+    if (hasSales && !costed) out += emptyCard(c.emptyRecipesH, c.emptyRecipes[k], 'recipes', c.emptyRecipesBtn[k]);
+    const target = targetCard(T, editable), todo = all ? '' : todoCard(own), pair = (a, b) => `<div class="st-pair">${a}${b}</div>`;
+    out += todo ? target + pair(lossesCard(losses), todo) : target ? pair(target, lossesCard(losses)) : lossesCard(losses);
     if (!V.countsFound) out += emptyCard(c.emptyCountH, c.emptyCount, 'count', c.emptyCountBtn[k]);
     if ((V.rows || []).length) out += leaksCard(V, zone, all);
     return out;
@@ -664,18 +602,16 @@
     if (!slot || !slot.isConnected) return;
     css();
     const c = t();
-    if (!real) { const d = sample(); last.data = d; slot.innerHTML = bdi(`<section class="cv" data-costvar>${head(d)}${body(d)}</section>`); return; }
-    if (!entry || (!entry.data && !entry.error)) {
-      slot.innerHTML = `<section class="cv" data-costvar aria-busy="true">${head(null)}<div class="cv-skel" role="status" aria-label="${esc(c.loading)}"></div></section>`;
-      return;
-    }
+    const put = (html, attr) => { slot.innerHTML = `<section data-costvar${attr || ''}>${html}</section>`; };
+    if (!real) { const d = sample(); last.data = d; put(bdi(body(d))); return; }
+    if (!entry || (!entry.data && !entry.error)) { put(lead(null, `<div class="cv-skel" role="status" aria-label="${esc(c.loading)}"></div>`), ' aria-busy="true"'); return; }
     if (entry.error) {
       const msg = entry.error === 'forbidden' ? c.forbidden : entry.error === 'offline' ? c.offline : c.error;
-      slot.innerHTML = `<section class="cv" data-costvar>${head(null)}<div class="cv-card cv-empty"><p>${esc(msg)}</p>${entry.error === 'forbidden' ? '' : `<button class="kb" type="button" data-action="costvar-retry">${esc(c.retry)}</button>`}</div></section>`;
+      put(lead(null, '') + `<div class="kx-empty"><div class="ico">${ic(entry.error === 'forbidden' ? 'lock' : 'cloud_off')}</div><h3>${esc(msg)}</h3>${entry.error === 'forbidden' ? '' : `<button class="kb" type="button" data-action="costvar-retry">${esc(c.retry)}</button>`}</div>`);
       return;
     }
     last.data = entry.data;
-    slot.innerHTML = bdi(`<section class="cv" data-costvar>${head(entry.data)}${body(entry.data)}</section>`);
+    put(bdi(body(entry.data)) || lead(entry.data, ''));
   }
 
   function mount(slot, opts) {
@@ -710,9 +646,9 @@
       return `<div class="cv-mv"><b>${esc(why)}</b><span class="${m.qty < 0 ? 'leak' : ''}">${esc(qty(m.qty, true, item.unit))}${m.cents != null ? ' · ' + mad(m.cents, true) : ''}</span><small>${esc(sub)}</small></div>`;
     }).join('');
     const counts = (item.counts || []).map((p) => `<div class="cv-mv"><b>${esc(dayLabel(p.ts, zone, true))}</b><span>${esc(qty(p.qty, false, item.unit))}</span></div>`).join('');
-    return `${head}<div class="cv-eyebrow">${esc(c.itemMoves)}</div>${moves || `<div class="cv-note">${esc(c.itemNone)}</div>`}
+    return `${head}<h3 class="cv-h">${esc(c.itemMoves)}</h3>${moves || `<div class="cv-note">${esc(c.itemNone)}</div>`}
       ${item.truncated ? `<div class="cv-note">${esc(c.itemMore)}</div>` : ''}
-      ${counts ? `<div class="cv-eyebrow" style="margin-top:16px">${esc(c.itemCounts)}</div>${counts}` : ''}`;
+      ${counts ? `<h3 class="cv-h">${esc(c.itemCounts)}</h3>${counts}` : ''}`;
   }
   async function openItem(el) {
     const c = t();
@@ -721,8 +657,8 @@
     const data = last.data;
     const row = rowsOf(data).find((r) => r.itemId === id && (!el.dataset.site || r.siteMerchant === el.dataset.site)) || null;
     const zone = data && data.range && data.range.zone;
-    const m = window.Kiwi.modal({ title: (row && row.name) || id, tag: c.leaks, body: '<div class="cv"><div class="cv-skel sm"></div></div>', width: 560 });
-    const fill = (html) => { const b = m && m.el && m.el.querySelector('.kiwi-modal-body'); if (b) b.innerHTML = bdi(`<div class="cv">${html}</div>`); };
+    const m = window.Kiwi.modal({ title: (row && row.name) || id, tag: c.leaks, body: '<div class="cv-skel sm"></div>', width: 560 });
+    const fill = (html) => { const b = m && m.el && m.el.querySelector('.kiwi-modal-body'); if (b) b.innerHTML = bdi(html); };
     if (!last.real || (data && data.demo)) {
       fill(itemBody(row, { movements: [], counts: row && row.openTs ? [{ ts: row.closeTs, qty: row.closing }, { ts: row.openTs, qty: row.opening }] : [], unit: row && row.unit }, zone));
       return;
@@ -779,11 +715,12 @@
   handlers['costvar-mount'] = (slot, opts) => mount(slot && slot.nodeType === 1 ? slot : null, opts || {});
   /* Le panneau en page à part (lien direct, recherche) : même contenu que
      le bas de l'onglet Coût d'Analyse du menu et le bas de Marges. */
+  const shopName = () => { try { return String(window.KiwiVenue.getVenueData().name || ''); } catch (_) { return ''; } };
   handlers['costvar-open'] = () => {
     const c = t();
     if (!window.Kiwi.appPage) return;
-    window.Kiwi.appPage('cost-variance', { title: c.pageTitle, subtitle: c.pageSub,
-      body: '<div class="cv-page" data-costvar-page><div data-costvar-slot></div></div>' });
+    window.Kiwi.appPage('cost-variance', { title: c.pageTitle, subtitle: shopName(),
+      body: '<div data-costvar-page data-zone="content"><div data-costvar-slot></div></div>' });
     const slot = document.querySelector('[data-costvar-page] [data-costvar-slot]');
     if (!slot) return;
     let real = false, restaurant = false;

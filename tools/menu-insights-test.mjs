@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { deadlineVmSource, deadlineVmContext } from './deadline-vm-source.mjs';
+import catalogKit from './catalog-kit.cjs';
 import menuWorkspaceSource from './menu-workspace-test-source.cjs';
 /* « Analyse du menu » · phase 4 : contribution, estimations, « À faire ».
  *
@@ -33,7 +34,7 @@ console.log('■ Analyse du menu · contribution, « À faire », brouillon de r
 /* ── 1 · le vocabulaire ── */
 {
   const src = menuWorkspaceSource();
-  const keys = ['perfSub', 'grossProfitCalc', 'grossProfitPerItem', 'colProfit', 'colMargin', 'marginMissing', 'quadStarHint', 'quadPlowHint', 'quadPuzzleHint', 'quadDogHint', 'ledgerVatBasis', 'completeRecipesForProfit'];
+  const keys = ['grossProfitCalc', 'grossProfitPerItem', 'colProfit', 'colMargin', 'marginMissing', 'quadStarHint', 'quadPlowHint', 'quadPuzzleHint', 'quadDogHint', 'ledgerVatBasis', 'completeRecipesForProfit'];
   const vals = (k) => [...src.matchAll(new RegExp(`^\\s+${k}: '([^']*)'`, 'gm'))].map((m) => m[1]);
   const bad = [];
   keys.forEach((k) => {
@@ -103,6 +104,7 @@ async function boot({ features = { simple_food_cost: true }, sheets = null, stat
   vm.runInContext(R('assets/restaurant-units.js'), ctx, { filename: 'restaurant-units.js' });
   vm.runInContext(deadlineVmSource(R('assets/simple-food-cost.js')), ctx, { filename: 'simple-food-cost.js' });
   vm.runInContext(menuWorkspaceSource(), ctx, { filename: 'restaurant-menu-workspace.js' });
+  catalogKit.page(ctx.window);
   vm.runInContext(R('assets/finance.js'), ctx, { filename: 'finance.js' });
 
   const start = DR.dayBounds(DR.today()).from + 1000;
@@ -161,7 +163,7 @@ const sheet = (id, itemId, perPortion, priceDate, extra = {}) => ({
     'quadrants : Thé à revoir (populaire, faible contribution), Couscous à mettre en avant', JSON.stringify(ins.map((x) => x.key + ':' + x.text)));
   ok(!ins.some((x) => /Salade/.test(x.text) && x.key !== 'uncosted') && !ins.some((x) => /Pastilla/.test(x.text)),
     'un plat sans coût n’a ni écart ni quadrant ; un plat jamais vendu ne produit aucun constat');
-  ok(/<section class="mi-section rmw-perf-insights">/.test(html) && /À faire/.test(text) && /data-insight="uncosted"[\s\S]*?Compléter la recette/.test(html) && /data-insight="observed"[\s\S]*?Ouvrir la recette/.test(html) && /data-insight="stale"[\s\S]*?data-fin-tab="cost"/.test(html),
+  ok(/<section class="kpg-card" data-insights>/.test(html) && /À faire/.test(text) && /data-insight="uncosted"[\s\S]*?Compléter la recette/.test(html) && /data-insight="observed"[\s\S]*?Ouvrir la recette/.test(html) && /data-insight="stale"[\s\S]*?data-fin-tab="cost"/.test(html),
     '« À faire » est rendu, chaque constat avec son action');
 
   /* L'estimation ne remplace rien : contribution et quadrants identiques
@@ -187,7 +189,7 @@ const sheet = (id, itemId, perPortion, priceDate, extra = {}) => ({
   const B = await boot({ features: {} });
   const html = B.render();
   const text = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-  ok(!/rmw-perf-matrix|#080b09/.test(html) && /<section class="mi-section rmw-mx" data-mx>/.test(html), 'la matrice est sur la page, sans l’ancien bloc noir');
+  ok(!/rmw-perf-matrix|#080b09/.test(html) && /<section class="kpg-card" data-mx>/.test(html), 'la matrice est sur la page, sans l’ancien bloc noir');
   const dots = [...html.matchAll(/class="rmw-mx-dot ([a-z]+)[^"]*" style="left:([\d.]+)%;bottom:([\d.]+)%/g)];
   ok(dots.length === 3 && dots.every((d) => +d[2] >= 4 && +d[2] <= 96 && +d[3] >= 5 && +d[3] <= 93), 'trois plats chiffrés, aucun point collé au bord du cadre', JSON.stringify(dots.map((d) => d.slice(1))));
   ok(['Tajine', 'Couscous', 'Thé'].every((n) => new RegExp(`class="rmw-mx-lab[^"]*"[^>]*>${n}<`).test(html)), 'chaque plat est nommé à côté de son point');

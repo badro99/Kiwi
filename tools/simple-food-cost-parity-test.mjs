@@ -89,7 +89,7 @@ async function oneSheet(g) {
   if (/data-sfc="back"/.test(root.innerHTML)) await click({ 'data-sfc': 'back' });
   await click({ 'data-sfc': 'retry' });
   /* the list says the cost per portion, and exports it */
-  const listPortion = shown((root.innerHTML.match(/data-sfc-row="fc-1"><td>[\s\S]*?<\/td><td>([\s\S]*?)<\/td>/) || [])[1] || '');
+  const listPortion = shown((root.innerHTML.match(/data-sfc-row="fc-1"><td>[\s\S]*?<\/td><td class="n k">([\s\S]*?)<\/td>/) || [])[1] || '');
   exported.length = 0;
   await click({ 'data-sfc': 'export-all' });
   const allCsv = csvRows(exported[0] || '');
