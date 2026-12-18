@@ -49,6 +49,8 @@
 .kpg .kb:not(.atlas):not(.primary):not(.danger):hover { border-color: var(--n-300); background: var(--n-50, var(--n-100)); }
 
 /* Nothing on a page is heavier than 600; no weight of its own, any rule wins. */
+/* Text with no size of its own reads at 14, not at the browser shell's 15. */
+:where(.kpg) { font-size: 14px; }
 :where(.kpg) :where(b, strong, h2, h3, h4, th) { font-weight: 600; }
 
 /* Page header: title and context line on one side, actions on the other,
@@ -93,6 +95,8 @@
 .kpg :is(.kb, .kb-icon) svg { width: 18px; height: 18px; fill: currentColor; flex: none; }
 .kpg :is(.kb, .kb-icon) [data-icon] { display: inline-grid; }
 .kpg .kiwi-select-trigger { min-height: 44px; border-radius: 12px; }
+/* In a toolbar a list is as wide as its content, never a full row. */
+.kpg :is([data-zone="toolbar"], .kpg-toolbar) .kiwi-select { flex: 0 1 auto; width: auto; min-width: 160px; max-width: 280px; }
 .kpg .kiwi-select-value-label { font-size: 14px; }
 
 /* Content card: flat, hairline border, one radius everywhere. */
@@ -117,6 +121,17 @@
 .kpg .kx-kpi .v { font-size: 28px; }
 .kpg .kx-kpi .v .u { font-size: 13px; }
 .kpg .kx-kpi .d { font-size: 13px; }
+/* Any number of figures fills its rows: 5 on one line, 6 in two of three, 7 with
+ * a wide last one. A strip never ends on an empty cell. */
+@media (min-width: 641px) {
+  .kpg .kx-kpi-strip:is(:has(> :nth-child(5):last-child), :has(> :nth-child(6):last-child)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kpg .kx-kpi-strip:has(> :nth-child(7):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .kpg .kx-kpi-strip > :last-child:is(:nth-child(5), :nth-child(7)) { grid-column: span 2; }
+}
+@media (min-width: 1181px) {
+  .kpg .kx-kpi-strip:has(> :nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .kpg .kx-kpi-strip > :nth-child(5):last-child { grid-column: auto; }
+}
 .kpg .kx-empty { border-style: solid; background: var(--surface); }
 .kpg .kx-empty h3 { font-size: 16px; }
 .kpg .kx-empty p { font-size: 14px; max-width: 52ch; }

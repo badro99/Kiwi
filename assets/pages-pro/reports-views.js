@@ -66,48 +66,14 @@
   const ic = (k, cls) => `<svg class="rp-i${cls ? ' ' + cls : ''}" viewBox="0 -960 960 960" aria-hidden="true" fill="currentColor"><path d="${P[k]}"/></svg>`;
 
   const CSS = `
-.rp-page{display:grid;gap:16px;--rp-up:var(--atlas,#0B6E4F);--rp-down:var(--danger,#B3261E)}
+.rp-page{--rp-up:var(--atlas,#0B6E4F);--rp-down:var(--danger,#B3261E)}
 .rp-i{width:18px;height:18px;flex:none}
-.rp-bar{position:sticky;top:0;z-index:4;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0;background:var(--vx-page,var(--paper,#F7F5F0))}
-.rp-acts{display:inline-flex;flex-wrap:nowrap;gap:8px;margin-inline-start:auto}
-.rp-bar2{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
-.rp-bar2:empty{display:none}
-.rp-seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:12px;background:var(--n-100,rgba(10,15,13,.06))}
-.rp-seg button{border:0;background:none;font:inherit;font-size:13px;padding:7px 12px;border-radius:9px;color:var(--n-700,#3a4440);cursor:pointer;min-height:34px;white-space:nowrap}
-.rp-seg button.on{color:var(--ink,#0A0F0D);font-weight:500}
-.rp-seg button:focus-visible{outline:2px solid var(--atlas,#0B6E4F);outline-offset:1px}
-.rp-tabs{overflow-x:auto;scrollbar-width:none;max-width:100%}
-.rp-tabs::-webkit-scrollbar{display:none}
-.rp-tabs .rp-seg{flex-wrap:nowrap}
-.rp-tabs button{display:inline-flex;align-items:center;gap:6px}
-.rp-tabs .rp-i{width:16px;height:16px;opacity:.75}
-.rp-spacer{flex:1}
-.rp-site{min-height:38px;padding:6px 10px;border-radius:10px;border:1px solid var(--n-200,rgba(10,15,13,.15));background:var(--surface,#FFFDFA);font:inherit;font-size:13px;color:inherit;max-width:240px}
-.rp-act{display:inline-flex;align-items:center;gap:6px}
 .rp-custom{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
 .rp-custom input{min-height:38px;padding:6px 10px;border-radius:10px;border:1px solid var(--n-200,rgba(10,15,13,.15));background:var(--surface,#FFFDFA);font:inherit;color:inherit}
 /* La phrase d'ouverture garde ses couleurs dans les deux thèmes : le vert
    profond et le papier sont écrits en dur, pas lus dans des variables que le
    thème sombre redéfinit (le fond disparaissait). */
-.rp-lede{display:grid;gap:8px;padding:22px 24px;border-radius:20px;background:linear-gradient(135deg,#0B6E4F 0%,#053B2C 70%);color:#F7F5F0;border:1px solid rgba(125,242,176,.22)}
-.rp-lede-foot{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
-.rp-lede a{display:inline-flex;align-items:center;gap:6px;color:#F7F5F0;font-size:12.5px;font-weight:500;text-decoration:none;padding:6px 10px;border-radius:999px;border:1px solid rgba(247,245,240,.28);min-height:32px}
-.rp-lede a:hover{background:rgba(247,245,240,.1)}
-.rp-lede a:focus-visible{outline:2px solid #7DF2B0;outline-offset:2px}
-.rp-demo{display:inline-block;margin-inline-start:8px;padding:1px 8px;border-radius:999px;background:rgba(125,242,176,.18);color:#7DF2B0;font-size:11px;font-weight:600}
-.rp-lede p{margin:0;font-size:clamp(18px,2.2vw,24px);line-height:1.35;font-weight:500;letter-spacing:-.01em;max-width:62ch}
-.rp-lede small{font-size:12.5px;opacity:.72}
-.rp-lede .rp-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#7DF2B0;margin-inline-end:8px;vertical-align:middle}
-.rp-card{border:1px solid var(--n-200,rgba(10,15,13,.12));border-radius:18px;background:var(--surface,#FFFDFA);padding:18px;min-width:0}
-.rp-card h3{margin:0 0 12px;font-size:14px;font-weight:600}
-.rp-note{margin:0;color:var(--n-500,#6F6C65);font-size:12.5px;line-height:1.5}
-.rp-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}
-.rp-kpi{border:1px solid var(--n-200,rgba(10,15,13,.12));border-radius:16px;background:var(--surface,#FFFDFA);padding:14px;display:grid;gap:4px;align-content:start;min-width:0}
-.rp-kpi span{font-size:12px;color:var(--n-500,#6F6C65)}
-.rp-kpi b{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em;overflow-wrap:anywhere}
-.rp-kpi.hero{grid-column:span 2;background:var(--paper-soft,#EFECE4)}
-.rp-kpi.hero b{font-size:28px}
-.rp-kpi small{font-size:12px;color:var(--n-500,#6F6C65);font-variant-numeric:tabular-nums}
+.rp-note{margin:0;color:var(--n-500,#6F6C65);font-size:13px;line-height:1.5}
 .rp-d{display:inline-flex;align-items:center;gap:2px;font-weight:600;font-variant-numeric:tabular-nums}
 .rp-d .rp-i{width:15px;height:15px}
 .rp-d.up{color:var(--rp-up)} .rp-d.down{color:var(--rp-down)} .rp-d.flat{color:var(--n-500,#6F6C65)}
@@ -117,65 +83,70 @@
 .rp-legend i.rp-tk{height:2px;border-radius:1px;vertical-align:3px;background:var(--ink,#0A0F0D);opacity:.55}
 .rp-chart .call{fill:var(--ink,#0A0F0D);font-weight:600;font-size:12px}
 .rp-peak{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;font-size:13px;color:var(--n-500,#6F6C65)}
-.rp-peak b{font-size:18px;font-weight:600;color:var(--ink,#0A0F0D);font-variant-numeric:tabular-nums}
+.rp-peak b{font-size:20px;font-weight:600;color:var(--ink,#0A0F0D);font-variant-numeric:tabular-nums}
 .rp-chart text{fill:var(--n-500,#6F6C65);font-size:11px;font-family:inherit}
 .rp-legend{display:flex;gap:14px;font-size:12px;color:var(--n-500,#6F6C65);margin-top:8px}
 .rp-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px}
-.rp-table{width:100%;border-collapse:collapse;font-size:13.5px}
+.rp-table{width:100%;border-collapse:collapse;font-size:14px}
 .rp-table th{text-align:start;font-weight:500;font-size:12px;color:var(--n-500,#6F6C65);padding:8px 10px;border-bottom:1px solid var(--n-200,rgba(10,15,13,.12));white-space:nowrap}
 .rp-table td{padding:10px;border-bottom:1px solid var(--n-100,rgba(10,15,13,.07));vertical-align:middle}
 .rp-table td.n,.rp-table th.n{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rp-table tr.tot td{font-weight:600;border-bottom:0}
-.rp-table tr.rec td{color:var(--n-500,#6F6C65);font-size:12.5px}
+.rp-table tr.rec td{color:var(--n-500,#6F6C65);font-size:13px}
 .rp-rec{display:grid;gap:10px;justify-items:start}.rp-rec .rp-scroll{width:100%}
 .rp-table td small{display:block;color:var(--n-500,#6F6C65);font-size:12px}
 .rp-scroll{overflow-x:auto}
 .rp-share{display:grid;grid-template-columns:minmax(40px,1fr) auto;gap:8px;align-items:center;min-width:110px}
 .rp-share i{display:block;height:6px;border-radius:3px;background:var(--atlas,#0B6E4F);min-width:2px}
 .rp-share em{font-style:normal;font-size:12px;color:var(--n-500,#6F6C65);font-variant-numeric:tabular-nums}
-.rp-tag{display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:600;background:rgba(11,110,79,.1);color:var(--atlas,#0B6E4F)}
-.rp-tag.low{background:rgba(179,38,30,.08);color:var(--rp-down)}
 .rp-pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:12px;font-size:13px;color:var(--n-500,#6F6C65)}
 .rp-heat{display:grid;grid-template-columns:auto repeat(24,minmax(14px,1fr));gap:3px;align-items:center;min-width:560px}
-.rp-heat span{font-size:11px;color:var(--n-500,#6F6C65);text-align:center;font-variant-numeric:tabular-nums}
+.rp-heat span{font-size:12px;color:var(--n-500,#6F6C65);text-align:center;font-variant-numeric:tabular-nums}
 .rp-heat span.wd{text-align:start;padding-inline-end:8px;white-space:nowrap}
 .rp-heat i{display:block;aspect-ratio:1;border-radius:4px;background:var(--n-100,rgba(10,15,13,.06))}
+.rp-page>*{margin-bottom:16px;min-width:0}
+.rp-page [data-zone=content]>*+*{margin-top:16px}
+.rp-strip{overflow-x:auto;scrollbar-width:none;max-width:100%}
+.rp-strip::-webkit-scrollbar{display:none}
+.rp-strip .rp-i{width:18px;height:18px;opacity:.75}
+.rp-page .kpg-card h3{margin:0 0 16px;font-size:16px;font-weight:600;letter-spacing:-.01em}
+.rp-page .kpg-card>*+.rp-note{margin-top:12px}
+.rp-say{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+.rp-say p{margin:0;max-width:70ch;font-size:16px;line-height:1.45;font-weight:500}
+.rp-say small{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:4px;font-size:13px;color:var(--n-500,#6F6C65)}
 .rp-sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .rp-site-card{display:grid;gap:10px;align-content:start}
 .rp-site-card header{display:flex;align-items:center;gap:8px;justify-content:space-between}
-.rp-site-card h4{margin:0;font-size:15px;font-weight:600}
-.rp-site-card .big{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.rp-site-card h4{margin:0;font-size:16px;font-weight:600}
+.rp-site-card .big{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .rp-site-card dl{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:0;font-size:13px}
 .rp-site-card dt{color:var(--n-500,#6F6C65)} .rp-site-card dd{margin:0;text-align:end;font-variant-numeric:tabular-nums}
 .rp-site-card.total{background:var(--paper-soft,#EFECE4)}
-.rp-vs{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:var(--n-100,rgba(10,15,13,.05));font-size:12.5px}
+.rp-vs{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
 .rp-vs span{color:var(--n-500,#6F6C65)}
 .rp-cover{display:grid;gap:14px;padding:6px 0 18px;margin-bottom:18px;border-bottom:1px solid #E4E0D6;break-after:page}
-.rp-cover h2{margin:0;font-size:15px;font-weight:600}
-.rp-cover .rp-kpis{grid-template-columns:repeat(4,1fr)}
+.rp-cover h2{margin:0;font-size:16px;font-weight:600}
 .rp-index{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .rp-index button{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;text-align:start;border:1px solid var(--n-200,rgba(10,15,13,.12));border-radius:14px;background:var(--surface,#FFFDFA);padding:14px;font:inherit;color:inherit;cursor:pointer;min-height:44px}
 .rp-index button:hover{border-color:var(--atlas,#0B6E4F)}
 .rp-index button:focus-visible{outline:2px solid var(--atlas,#0B6E4F);outline-offset:2px}
 .rp-index .rp-i{grid-row:span 2;width:22px;height:22px;color:var(--atlas,#0B6E4F)}
 .rp-index b{font-weight:600;font-size:14px}
-.rp-index small{color:var(--n-500,#6F6C65);font-size:12.5px;line-height:1.4}
-.rp-empty{padding:28px;text-align:center;color:var(--n-500,#6F6C65)}
+.rp-index small{color:var(--n-500,#6F6C65);font-size:13px;line-height:1.4}
 .rp-skel{height:120px;border-radius:18px;background:linear-gradient(90deg,var(--n-100,rgba(10,15,13,.05)),var(--n-50,rgba(10,15,13,.02)),var(--n-100,rgba(10,15,13,.05)));background-size:200% 100%;animation:rp-sk 1.4s ease-in-out infinite}
 @keyframes rp-sk{to{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){.rp-skel{animation:none}}
 @media(max-width:640px){.rp-table .rp-s{display:none}.rp-chart text{font-size:22px}.rp-chart .tk{fill:none;stroke:var(--ink,#0A0F0D);stroke-width:1.5;stroke-linejoin:round;opacity:.55}
 .rp-legend i.rp-tk{height:2px;border-radius:1px;vertical-align:3px;background:var(--ink,#0A0F0D);opacity:.55}
-.rp-chart .call{font-size:24px}.rp-kpi.hero{grid-column:span 1}.rp-bar{position:static}.rp-lede{padding:18px}.rp-acts{margin-inline-start:0}.rp-site{max-width:100%}}
+.rp-chart .call{font-size:24px}}
 [dir=rtl] .rp-d .rp-i,[dir=rtl] .rp-pager .rp-i{transform:scaleX(-1)}
-.fx-pick{overflow-x:auto;scrollbar-width:none;max-width:100%}.fx-pick::-webkit-scrollbar{display:none}.fx-pick .rp-seg{flex-wrap:nowrap}
-.fx-pick button small{margin-inline-start:6px;color:var(--n-500,#6F6C65);font-variant-numeric:tabular-nums}
+[data-kpg-lens] button small{margin-inline-start:6px;color:var(--n-500,#6F6C65);font-variant-numeric:tabular-nums}
 .fx-card{display:grid;gap:16px}
 .fx-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 16px}
-.fx-head h3{margin:0;font-size:18px;font-weight:600;letter-spacing:-.01em}
-.fx-head h3 small{display:block;margin-top:2px;font-size:12.5px;font-weight:400;color:var(--n-500,#6F6C65)}
+.fx-head h3{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em}
+.fx-head h3 small{display:block;margin-top:2px;font-size:13px;font-weight:400;color:var(--n-500,#6F6C65)}
 .fx-stats{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--n-500,#6F6C65)}
-.fx-stats b{color:var(--ink,#0A0F0D);font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;margin-inline-end:4px}
+.fx-stats b{color:var(--ink,#0A0F0D);font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;margin-inline-end:4px}
 .fx-combo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:10px 12px;border-radius:12px;background:var(--paper-soft,#EFECE4);font-size:13px}
 .fx-combo span{color:var(--n-500,#6F6C65)}
 .fx-combo b{font-weight:600}
@@ -183,11 +154,11 @@
 .fx-combo em{font-style:normal;margin-inline-start:auto;font-weight:600;color:var(--atlas,#0B6E4F);font-variant-numeric:tabular-nums}
 .fx-slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
 .fx-slot{border:1px solid var(--n-100,rgba(10,15,13,.08));border-radius:14px;padding:14px;display:grid;gap:10px;align-content:start;min-width:0}
-.fx-slot h4{margin:0;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--n-500,#6F6C65)}
-.fx-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:baseline;font-size:13.5px}
+.fx-slot h4{margin:0;font-size:12px;font-weight:600;color:var(--n-500,#6F6C65)}
+.fx-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:baseline;font-size:14px}
 .fx-row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fx-row .v{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--n-500,#6F6C65);font-size:12.5px}
-.fx-row .v b{color:var(--ink,#0A0F0D);font-size:13.5px;font-weight:600;margin-inline-end:6px}
+.fx-row .v{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--n-500,#6F6C65);font-size:13px}
+.fx-row .v b{color:var(--ink,#0A0F0D);font-size:14px;font-weight:600;margin-inline-end:6px}
 .fx-row .bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--n-100,rgba(10,15,13,.06));overflow:hidden}
 .fx-row .bar i{display:block;height:100%;border-radius:3px;background:rgba(11,110,79,.38)}
 .fx-row.top .nm{font-weight:600}.fx-row.top .bar i{background:var(--atlas,#0B6E4F)}
@@ -207,6 +178,7 @@
      dépense (remboursement, remise, coût) qui monte n'est pas une bonne
      nouvelle : `invert` retourne la couleur, pas la flèche. */
   function delta(cur, prev, invert) {
+    if (!(prev > 0) && !cur) return `<span class="rp-d flat">=</span>`;
     if (!(prev > 0)) return `<span class="rp-d flat">${esc(L('nouveau', 'new', 'جديد'))}</span>`;
     const ch = ((cur - prev) / prev) * 100;
     if (Math.abs(ch) < 0.5) return `<span class="rp-d flat">=</span>`;
@@ -222,17 +194,21 @@
     const text = h[lang()] || h.fr || '';
     const when = rangeTxt(data.period) + ' · ' + versusLabel + ' ' + rangeTxt(data.previous);
     const draft = (opts && opts.title ? opts.title + ' · ' : '') + rangeTxt(data.period) + '\n' + text + '\nKiwi';
-    const wa = opts && opts.share === false ? '' : `<a href="https://wa.me/?text=${encodeURIComponent(draft)}" target="_blank" rel="noopener noreferrer">${ic('share')}${esc(L('Brouillon WhatsApp', 'WhatsApp draft', 'مسودة واتساب'))}</a>`;
-    return `<section class="rp-lede" aria-live="polite"><p><span class="rp-dot" aria-hidden="true"></span>${esc(text)}</p>
-      <div class="rp-lede-foot"><small>${esc(when)}${data.demo ? `<span class="rp-demo">${esc(L('Données de démonstration', 'Demo data', 'بيانات تجريبية'))}</span>` : ''}</small>${wa}</div></section>`;
+    const wa = opts && opts.share === false ? '' : `<a class="kb sm" href="https://wa.me/?text=${encodeURIComponent(draft)}" target="_blank" rel="noopener noreferrer">${ic('share')}${esc(L('Brouillon WhatsApp', 'WhatsApp draft', 'مسودة واتساب'))}</a>`;
+    return `<section class="kpg-card rp-say" data-zone="notice" aria-live="polite"><div><p>${esc(text)}</p>
+      <small>${esc(when)}${data.demo ? `<span class="kpg-badge neutral">${esc(L('Données de démonstration', 'Demo data', 'بيانات تجريبية'))}</span>` : ''}</small></div>${wa}</section>`;
   }
+
+  /* « 6 373 MAD » : le nombre en grand, la devise en petit à côté. */
+  const unit = (t) => { const m = /^(.*\d)[\s\u00a0\u202f]*(MAD)$/.exec(t); return m ? `${esc(m[1])}<span class="u">${m[2]}</span>` : esc(t); };
+  const strip = (tiles, cols) => `<div class="kx-kpi-strip${cols ? ' cols-' + cols : ''}" data-zone="figures">${tiles}</div>`;
 
   function kpiTile(label, cur, prev, money, opts) {
     const o = opts || {};
     const v = cur == null ? '–' : money ? mad0(cur) : o.pct ? pctTxt(cur) : fmt(cur, o.dec || 0);
     const before = prev == null ? '' : money ? mad0(prev) : o.pct ? pctTxt(prev) : fmt(prev, o.dec || 0);
-    return `<div class="rp-kpi${o.hero ? ' hero' : ''}"><span>${esc(label)}</span><b>${esc(v)}</b>
-      <small>${cur != null && prev != null && !o.pct ? delta(cur, prev, o.invert) + ' · ' : ''}${before ? esc(L('avant', 'before', 'قبل')) + ' ' + esc(before) : ''}${o.note ? ' · ' + esc(o.note) : ''}</small></div>`;
+    return `<div class="kx-kpi"><div class="l">${esc(label)}</div><div class="v">${unit(v)}</div>
+      <div class="d">${cur != null && prev != null && !o.pct ? delta(cur, prev, o.invert) + ' ' : ''}${before ? esc(L('avant', 'before', 'قبل')) + ' ' + esc(before) : ''}${o.note ? (before ? ' · ' : '') + esc(o.note) : ''}</div></div>`;
   }
 
   /* La série par journée : barres pleines pour la période, barres pâles
@@ -288,13 +264,13 @@
     const r = d.reconcile;
     if (!r) return '';
     const row = (label, v, cls) => `<tr${cls ? ` class="${cls}"` : ''}>${td(esc(label))}${td(esc(mad(v)), 1)}</tr>`;
-    return `<section class="rp-card rp-rec"><h3>${esc(L('Raccord avec le rapport journalier (Z)', 'Reconciling with the daily report (Z)', 'المطابقة مع التقرير اليومي (Z)'))}</h3>
+    return `<section class="kpg-card rp-rec"><h3>${esc(L('Raccord avec le rapport journalier (Z)', 'Reconciling with the daily report (Z)', 'المطابقة مع التقرير اليومي (Z)'))}</h3>
       ${table([{ t: L('Chiffre', 'Figure', 'الرقم') }, { t: L('Montant', 'Amount', 'المبلغ'), n: 1 }], [
         row(L('Rapport journalier (Z) et accueil', 'Daily report (Z) and home page', 'التقرير اليومي (Z) والصفحة الرئيسية'), r.z),
         `<tr>${td(esc(L('Retours rendus en avoir', 'Returns given as store credit', 'مرجوعات رُدّت رصيدا للزبون')) + (r.tickets && r.ticketsNote ? `<small>${esc(r.ticketsNote[lang()] || r.ticketsNote.fr)}</small>` : ''))}${td(esc(mad(-r.credit)), 1)}</tr>`],
         row(L('Ventes nettes du rapport', 'Net sales in this report', 'المبيعات الصافية في هذا التقرير'), r.net, 'tot'))}
       <p class="rp-note">${esc(r.note ? (r.note[lang()] || r.note.fr) : '')}</p>
-      ${withLink ? `<button type="button" class="kb ghost rp-act" data-action="rp-open" data-arg="z">${ic('receipt_long')}${esc(L('Ouvrir le rapport journalier (Z)', 'Open the daily report (Z)', 'فتح التقرير اليومي (Z)'))}</button>` : ''}</section>`;
+      ${withLink ? `<button type="button" class="kb sm" data-action="rp-open" data-arg="z">${ic('receipt_long')}${esc(L('Ouvrir le rapport journalier (Z)', 'Open the daily report (Z)', 'فتح التقرير اليومي (Z)'))}</button>` : ''}</section>`;
   }
 
   /* Rapports › Marge réelle : le calcul pas à pas du tiroir du tableau de
@@ -304,34 +280,45 @@
     if (!d.showCost || !d.steps || !M) return '';
     if (M.style) M.style();
     const sites = (d.perSite || []).filter((x) => x.steps);
-    const bySite = sites.length > 1 ? `<section class="rp-card"><h3>${esc(L('Par établissement', 'By location', 'حسب المؤسسة'))}</h3><table class="ms-table"><thead><tr><th>${esc(L('Établissement', 'Location', 'المؤسسة'))}</th><th>${esc(L('Ventes HT', 'Sales excl. VAT', 'المبيعات دون ضريبة'))}</th><th>${esc(L('Marge', 'Margin', 'الهامش'))}</th></tr></thead><tbody>`
+    const bySite = sites.length > 1 ? `<section class="kpg-card"><h3>${esc(L('Par établissement', 'By location', 'حسب المؤسسة'))}</h3><table class="ms-table"><thead><tr><th>${esc(L('Établissement', 'Location', 'المؤسسة'))}</th><th>${esc(L('Ventes HT', 'Sales excl. VAT', 'المبيعات دون ضريبة'))}</th><th>${esc(L('Marge', 'Margin', 'الهامش'))}</th></tr></thead><tbody>`
       + sites.map((x) => `<tr><td>${esc(x.name)}</td><td>${esc(mad0(x.steps.salesHT * 100))}</td><td>${x.steps.margin == null ? '·' : esc(mad0(x.steps.margin * 100))}<small>${x.steps.pct == null ? '' : esc(pctTxt(x.steps.pct))}</small></td></tr>`).join('') + '</tbody></table></section>' : '';
-    return `<section class="rp-card">${M.body(d.steps)}</section>${bySite}`;
+    return `<section class="kpg-card">${M.body(d.steps)}</section>${bySite}`;
+  }
+
+  function detailRow(label, cur, prev, money, opts) {
+    const o = opts || {}, show = (n) => (n == null ? '–' : money ? mad0(n) : fmt(n, o.dec || 0));
+    return `<tr>${td(esc(label) + (o.note ? `<small>${esc(o.note)}</small>` : ''))}${td(esc(show(cur)), 1)}${td(esc(show(prev)), 1, 1)}${td(cur != null && prev != null ? delta(cur, prev, o.invert) : '–', 1)}</tr>`;
   }
 
   function summary(d) {
     const c = d.totals.cur, p = d.totals.prev;
     const costNote = c.costCoverage != null && c.costCoverage < 99.5
       ? L(`sur les ${pctTxt(c.costCoverage)} des ventes au coût connu`, `on the ${pctTxt(c.costCoverage)} of sales with a known cost`, `على ${pctTxt(c.costCoverage)} من المبيعات ذات التكلفة المعروفة`) : '';
-    const tiles = [
-      kpiTile(L('Ventes nettes', 'Net sales', 'المبيعات الصافية'), c.net, p.net, true, { hero: true }),
-      kpiTile(L('Ventes brutes', 'Gross sales', 'المبيعات الإجمالية'), c.gross, p.gross, true),
-      kpiTile(L('Remises', 'Discounts', 'التخفيضات'), c.discounts, p.discounts, true, { invert: true }),
-      kpiTile(L('Remboursements', 'Refunds', 'المرجوعات'), c.refunds, p.refunds, true, { invert: true, note: c.refundCount ? String(c.refundCount) + ' ' + L('tickets', 'tickets', 'تذاكر') : '' }),
-      kpiTile(L('TVA collectée', 'VAT collected', 'الضريبة المحصّلة'), c.vat ? c.vat.vat : null, p.vat ? p.vat.vat : null, true),
-      d.showCost ? kpiTile(L('Coût d’achat des ventes (HT)', 'Cost of goods sold (excl. VAT)', 'ثمن شراء المبيعات (دون ضريبة)'), c.cogs, p.cogs, true, { invert: true }) : '',
+    /* Les quatre chiffres qu'on vient lire ; le chemin du brut au net, la TVA
+       et le reste sont dans le tableau du dessous. */
+    const figures = [
+      kpiTile(L('Ventes nettes', 'Net sales', 'المبيعات الصافية'), c.net, p.net, true),
       d.showCost ? kpiTile(L('Marge réelle', 'Real margin', 'الهامش الحقيقي'), c.margin, p.margin, true, { note: c.marginPct != null ? L(`${pctTxt(c.marginPct)} des ventes HT`, `${pctTxt(c.marginPct)} of sales excl. VAT`, `${pctTxt(c.marginPct)} من المبيعات دون ضريبة`) + (costNote ? ' ' + costNote : '') : '' }) : '',
       kpiTile(L('Tickets', 'Tickets', 'التذاكر'), c.tickets, p.tickets, false),
       kpiTile(L('Panier moyen', 'Average basket', 'متوسط السلة'), c.basket, p.basket, true),
-      kpiTile(L('Articles par ticket', 'Items per ticket', 'منتجات في كل تذكرة'), c.itemsPerTicket, p.itemsPerTicket, false, { dec: 1 }),
-      kpiTile(L('Pourboires', 'Tips', 'البقشيش'), c.tips, p.tips, true),
     ].join('');
+    const detail = [
+      detailRow(L('Ventes brutes', 'Gross sales', 'المبيعات الإجمالية'), c.gross, p.gross, true),
+      detailRow(L('Remises', 'Discounts', 'التخفيضات'), c.discounts, p.discounts, true, { invert: true }),
+      detailRow(L('Remboursements', 'Refunds', 'المرجوعات'), c.refunds, p.refunds, true, { invert: true, note: c.refundCount ? String(c.refundCount) + ' ' + L('tickets', 'tickets', 'تذاكر') : '' }),
+      detailRow(L('TVA collectée', 'VAT collected', 'الضريبة المحصّلة'), c.vat ? c.vat.vat : null, p.vat ? p.vat.vat : null, true),
+      d.showCost ? detailRow(L('Coût d’achat des ventes (HT)', 'Cost of goods sold (excl. VAT)', 'ثمن شراء المبيعات (دون ضريبة)'), c.cogs, p.cogs, true, { invert: true }) : '',
+      detailRow(L('Articles par ticket', 'Items per ticket', 'منتجات في كل تذكرة'), c.itemsPerTicket, p.itemsPerTicket, false, { dec: 1 }),
+      detailRow(L('Pourboires', 'Tips', 'البقشيش'), c.tips, p.tips, true),
+    ].filter(Boolean);
     const unknownVat = c.vat && c.vat.unknown > 0 ? `<p class="rp-note">${esc(L('Une partie des ventes n’a pas de taux de TVA connu. Réglez la TVA du ticket (Réglages › Ticket) ou les taux par rayon (Dossier du mois).', 'Some sales have no known VAT rate. Set the receipt VAT (Settings › Receipt) or rates per category (Month pack).', 'جزء من المبيعات بدون نسبة ضريبة معروفة. حدّد الضريبة في التذكرة (الإعدادات › التذكرة) أو نسبة كل قسم (ملف الشهر).'))}</p>` : '';
     const noDetail = c.tickets && c.detailed < c.tickets ? `<p class="rp-note">${esc(L(`${c.tickets - c.detailed} ticket(s) sans détail d’articles : comptés dans les totaux, absents des classements.`, `${c.tickets - c.detailed} ticket(s) without item detail: in the totals, missing from rankings.`, `${c.tickets - c.detailed} تذكرة بدون تفاصيل المنتجات: محسوبة في المجاميع وغائبة عن الترتيب.`))}</p>` : '';
-    return `<div class="rp-kpis">${tiles}</div>
-      ${d.hourly ? `<section class="rp-card"><h3>${esc(L('Ventes nettes par heure', 'Net sales by hour', 'المبيعات الصافية حسب الساعة'))}</h3>${hourlyChart(d.hourly, d.peakHour)}</section>`
-        : `<section class="rp-card"><h3>${esc(L('Ventes nettes par journée', 'Net sales by business day', 'المبيعات الصافية حسب اليوم'))}</h3>${seriesChart(d.series)}</section>`}
-      ${window.KiwiReportMoney ? window.KiwiReportMoney.render(d) : ''}${reconcile(d, true)}${unknownVat}${noDetail}`;
+    return `${strip(figures, d.showCost ? 0 : 3)}<div data-zone="content">
+      ${d.hourly ? `<section class="kpg-card"><h3>${esc(L('Ventes nettes par heure', 'Net sales by hour', 'المبيعات الصافية حسب الساعة'))}</h3>${hourlyChart(d.hourly, d.peakHour)}</section>`
+        : `<section class="kpg-card"><h3>${esc(L('Ventes nettes par journée', 'Net sales by business day', 'المبيعات الصافية حسب اليوم'))}</h3>${seriesChart(d.series)}</section>`}
+      ${window.KiwiReportMoney ? window.KiwiReportMoney.render(d) : ''}
+      <section class="kpg-card"><h3>${esc(L('Du brut au net, et le reste', 'From gross to net, and the rest', 'من الإجمالي إلى الصافي وباقي الأرقام'))}</h3>${table([{ t: L('Chiffre', 'Figure', 'الرقم') }, { t: L('Période', 'Period', 'الفترة'), n: 1 }, { t: L('Avant', 'Before', 'قبل'), n: 1, s: 1 }, { t: L('Évolution', 'Change', 'التطور'), n: 1 }], detail)}${unknownVat}${noDetail}</section>
+      ${reconcile(d, true)}</div>`;
   }
 
   function table(head, rows, foot) {
@@ -344,8 +331,8 @@
   function pager(page, action) {
     if (!page || page.total <= page.limit) return '';
     const from = page.offset + 1, to = Math.min(page.total, page.offset + page.limit);
-    const prevBtn = page.offset > 0 ? `<button type="button" class="kb ghost rp-act" data-action="${action}" data-arg="${Math.max(0, page.offset - page.limit)}" aria-label="${esc(L('Précédents', 'Previous', 'السابق'))}">${ic('chevron_left')}</button>` : '';
-    const nextBtn = to < page.total ? `<button type="button" class="kb ghost rp-act" data-action="${action}" data-arg="${page.offset + page.limit}" aria-label="${esc(L('Suivants', 'Next', 'التالي'))}">${ic('chevron_right')}</button>` : '';
+    const prevBtn = page.offset > 0 ? `<button type="button" class="kb sm" data-action="${action}" data-arg="${Math.max(0, page.offset - page.limit)}" aria-label="${esc(L('Précédents', 'Previous', 'السابق'))}">${ic('chevron_left')}</button>` : '';
+    const nextBtn = to < page.total ? `<button type="button" class="kb sm" data-action="${action}" data-arg="${page.offset + page.limit}" aria-label="${esc(L('Suivants', 'Next', 'التالي'))}">${ic('chevron_right')}</button>` : '';
     return `<div class="rp-pager">${prevBtn}<span>${esc(fmt(from))}–${esc(fmt(to))} ${esc(L('sur', 'of', 'من'))} ${esc(fmt(page.total))}</span>${nextBtn}</div>`;
   }
   const empty = () => `<div class="rp-empty">${esc(L('Rien sur cette période.', 'Nothing in this period.', 'لا شيء في هذه الفترة.'))}</div>`;
@@ -366,7 +353,7 @@
     const gap = '<td class="rp-s"></td><td class="rp-s"></td>';
     const rec = t.unattributed ? `<tr class="rec"><td colspan="2">${esc(L('Ventes sans détail d’article et retours non rattachés', 'Sales without item detail and unlinked refunds', 'مبيعات بدون تفاصيل المنتجات ومرجوعات غير مرتبطة بتذكرتها'))}</td>${gap}${td(esc(mad(t.unattributed)), 1)}<td class="rp-s"></td><td></td>${d.showCost ? '<td></td>' : ''}</tr>` : '';
     const foot = rec + `<tr class="tot"><td colspan="2">${esc(L('Ventes nettes du résumé', 'Summary net sales', 'المبيعات الصافية في الملخص'))}</td>${gap}${td(esc(mad(t.net)), 1)}<td class="rp-s"></td>${td(delta(t.net, t.prevNet), 1)}${d.showCost ? '<td></td>' : ''}</tr>`;
-    return `<section class="rp-card">${table(head, rows, foot)}${pager(d.page, 'rp-page')}</section>`;
+    return `<section class="kpg-card">${table(head, rows, foot)}${pager(d.page, 'rp-page')}</section>`;
   }
 
   function staff(d) {
@@ -375,10 +362,10 @@
       { t: L('Panier moyen', 'Avg basket', 'متوسط السلة'), n: 1 }, { t: L('Remises', 'Discounts', 'التخفيضات'), n: 1 }, { t: L('Remboursements', 'Refunds', 'المرجوعات'), n: 1 },
       { t: L('Pourboires', 'Tips', 'البقشيش'), n: 1 }, { t: L('Évolution', 'Change', 'التطور'), n: 1 }];
     const best = Math.max(0, ...d.rows.filter((r) => !r.unassigned && r.tickets >= 3).map((r) => r.basket));
-    const rows = d.rows.map((r) => `<tr>${td(esc(r.unassigned ? L('Sans vendeur', 'No seller', 'بدون بائع') : (r.name || r.id)) + (best && r.basket === best && !r.unassigned ? `<span class="rp-tag">${esc(L('meilleur panier', 'best basket', 'أفضل سلة'))}</span>` : ''))}
+    const rows = d.rows.map((r) => `<tr>${td(esc(r.unassigned ? L('Sans vendeur', 'No seller', 'بدون بائع') : (r.name || r.id)) + (best && r.basket === best && !r.unassigned ? ` <span class="kpg-badge good">${esc(L('meilleur panier', 'best basket', 'أفضل سلة'))}</span>` : ''))}
       ${td(esc(fmt(r.tickets)), 1)}${td(esc(mad(r.sales)), 1)}${td(share(r.share))}${td(esc(mad(r.basket)), 1)}${td(esc(mad(r.discounts)), 1)}
       ${td(esc(mad(r.refunds)) + (r.refundCount ? `<small>${esc(fmt(r.refundCount))}</small>` : ''), 1)}${td(esc(mad(r.tips)), 1)}${td(delta(r.sales, r.prevSales), 1)}</tr>`);
-    return `<section class="rp-card">${table(head, rows)}<p class="rp-note">${esc(L('Un remboursement revient au vendeur de la vente d’origine.', 'A refund is charged to the seller of the original sale.', 'كل استرجاع يُحسب على بائع البيعة الأصلية.'))}</p></section>`;
+    return `<section class="kpg-card">${table(head, rows)}<p class="rp-note">${esc(L('Un remboursement revient au vendeur de la vente d’origine.', 'A refund is charged to the seller of the original sale.', 'كل استرجاع يُحسب على بائع البيعة الأصلية.'))}</p></section>`;
   }
 
   function bars(d, labelOf, kind) {
@@ -388,7 +375,7 @@
     if (kind === 'payments') head.push({ t: L('Remboursé', 'Refunded', 'المسترجع'), n: 1 });
     const rows = d.rows.map((r) => `<tr>${td(esc(labelOf(kind === 'payments' ? r.method : r.channel)))}${td(esc(mad(r.cents)), 1)}${td(esc(fmt(r.count)), 1)}
       ${td(share(r.share))}${td(delta(r.cents, r.prevCents), 1)}${kind === 'payments' ? td(r.refunds ? esc(mad(r.refunds)) : '–', 1) : ''}</tr>`);
-    return `<section class="rp-card">${table(head, rows)}${kind === 'payments' ? `<p class="rp-note">${esc(L('Un ticket payé en plusieurs fois compte chaque part sur son moyen.', 'A ticket paid in several ways counts each part under its method.', 'التذكرة المؤداة بعدة وسائل تُحسب كل جزء منها على وسيلته.'))}</p>` : ''}</section>`;
+    return `<section class="kpg-card">${table(head, rows)}${kind === 'payments' ? `<p class="rp-note">${esc(L('Un ticket payé en plusieurs fois compte chaque part sur son moyen.', 'A ticket paid in several ways counts each part under its method.', 'التذكرة المؤداة بعدة وسائل تُحسب كل جزء منها على وسيلته.'))}</p>` : ''}</section>`;
   }
 
   /* Formules : une carte par formule, ses étapes côte à côte, chaque choix
@@ -413,22 +400,22 @@
   function formulas(d, pick) {
     if (!d.rows.length) return empty();
     const t = d.totals || {};
-    const chips = d.rows.length > 1 ? `<nav class="fx-pick" aria-label="${esc(L('Formule', 'Set menu', 'الفورمولة'))}"><div class="rp-seg" data-lens-demo>
-      <button type="button" data-lens-item class="${pick ? '' : 'on'}" data-action="rp-fx" data-arg="" aria-pressed="${!pick}">${esc(L('Toutes', 'All', 'الكل'))}<small>${esc(qtyTxt(t.units))}</small></button>
-      ${d.rows.filter((f) => f.units > 0).map((f) => `<button type="button" data-lens-item class="${pick === f.key ? 'on' : ''}" data-action="rp-fx" data-arg="${esc(f.key)}" aria-pressed="${pick === f.key}">${esc(f.name)}<small>${esc(qtyTxt(f.units))}</small></button>`).join('')}
+    const chips = d.rows.length > 1 ? `<nav class="rp-strip" aria-label="${esc(L('Formule', 'Set menu', 'الفورمولة'))}"><div data-kpg-lens>
+      <button type="button" data-kpg-item class="${pick ? '' : 'on'}" data-action="rp-fx" data-arg="" aria-pressed="${!pick}">${esc(L('Toutes', 'All', 'الكل'))}<small>${esc(qtyTxt(t.units))}</small></button>
+      ${d.rows.filter((f) => f.units > 0).map((f) => `<button type="button" data-kpg-item class="${pick === f.key ? 'on' : ''}" data-action="rp-fx" data-arg="${esc(f.key)}" aria-pressed="${pick === f.key}">${esc(f.name)}<small>${esc(qtyTxt(f.units))}</small></button>`).join('')}
       </div></nav>` : '';
     const one = pick ? d.rows.find((f) => f.key === pick) : null;
     const list = one ? [one] : d.rows;
     const kp = one ? { units: one.units, prevUnits: one.prevUnits, sales: one.sales, prevSales: one.prevSales, extras: one.extras, share: t.lineSales > 0 ? Math.round((one.sales / t.lineSales) * 1000) / 10 : null }
       : t;
     const tiles = [
-      kpiTile(L('Formules vendues', 'Set menus sold', 'الفورمولات المبيعة'), kp.units, kp.prevUnits, false, { hero: true }),
+      kpiTile(L('Formules vendues', 'Set menus sold', 'الفورمولات المبيعة'), kp.units, kp.prevUnits, false),
       kpiTile(L('Ventes des formules', 'Set menu sales', 'مبيعات الفورمولات'), kp.sales, kp.prevSales, true),
       kpiTile(L('Part des ventes', 'Share of sales', 'الحصة من المبيعات'), kp.share, null, false, { pct: true, note: L('des lignes vendues', 'of line sales', 'من مبيعات السطور') }),
       kpiTile(L('Suppléments encaissés', 'Extras charged', 'الإضافات المحصلة'), kp.extras, null, true, { note: L('choix payants', 'paid choices', 'اختيارات بثمن') }),
     ].join('');
     /* Toutes formules confondues, par étape du même nom. */
-    const steps = !one && d.steps && d.steps.length ? `<section class="rp-card fx-card"><div class="fx-head"><h3>${esc(L('Toutes les formules, étape par étape', 'All set menus, step by step', 'كل الفورمولات، مرحلة بمرحلة'))}
+    const steps = !one && d.steps && d.steps.length ? `<section class="kpg-card fx-card"><div class="fx-head"><h3>${esc(L('Toutes les formules, étape par étape', 'All set menus, step by step', 'كل الفورمولات، مرحلة بمرحلة'))}
       <small>${esc(L('Ce que les clients prennent le plus, quelle que soit la formule', 'What guests pick most, whatever the set menu', 'ما يختاره الزبناء أكثر، أيا كانت الفورمولة'))}</small></h3></div>
       <div class="fx-slots">${d.steps.map((s) => fxSlot({ label: s.label, skipped: s.skipped, skippedShare: s.skippedShare, choices: s.choices }, 6)).join('')}</div></section>` : '';
     const cards = list.filter((f) => f.units > 0 || one).map((f) => {
@@ -436,12 +423,12 @@
         ${f.topCombo.names.map((n) => `<b>${esc(n)}</b>`).join('<i>+</i>')}<em>${esc(qtyTxt(f.topCombo.units))} ${esc(L('sur', 'of', 'من'))} ${esc(qtyTxt(f.seen))} · ${esc(fmt(Math.round(f.topCombo.share)))} %</em></div>` : '';
       const other = f.other.length ? fxSlot({ label: L('Autres choix', 'Other choices', 'اختيارات أخرى'), choices: f.other }, one ? 0 : 5) : '';
       const bare = f.units - f.seen > 0 ? `<p class="rp-note">${esc(L(`${qtyTxt(f.units - f.seen)} vendue(s) sans le détail des choix (ancienne caisse) : comptées dans les ventes, pas dans les parts.`, `${qtyTxt(f.units - f.seen)} sold without the choices recorded (older till): in the sales, not in the shares.`, `${qtyTxt(f.units - f.seen)} مبيعة بدون تفاصيل الاختيارات: محسوبة في المبيعات وليس في الحصص.`))}</p>` : '';
-      return `<section class="rp-card fx-card"><div class="fx-head"><h3>${esc(f.name)}${f.site ? `<small>${esc(f.site)}</small>` : ''}</h3>
+      return `<section class="kpg-card fx-card"><div class="fx-head"><h3>${esc(f.name)}${f.site ? `<small>${esc(f.site)}</small>` : ''}</h3>
         <div class="fx-stats"><span><b>${esc(qtyTxt(f.units))}</b>${esc(L('vendues', 'sold', 'مبيعة'))} ${delta(f.units, f.prevUnits)}</span><span><b>${esc(mad0(f.sales))}</b></span>${f.avg != null ? `<span>${esc(L('prix moyen', 'avg price', 'متوسط الثمن'))} <b>${esc(mad0(f.avg))}</b></span>` : ''}</div></div>
         ${combo}<div class="fx-slots">${f.slots.map((s) => fxSlot(s, one ? 0 : 6)).join('')}${other}</div>${bare}</section>`;
     }).join('');
-    return `${chips}<div class="rp-kpis">${tiles}</div>${steps}${cards}
-      <p class="rp-note">${esc(L('La part d’un choix : sur 100 formules vendues, combien avec ce choix. Les étapes viennent de la carte actuelle ; un choix retiré de la carte reste compté sous « Autres choix ». Remboursements non déduits.', 'A choice’s share: out of 100 set menus sold, how many with that choice. Steps come from the current menu; a choice removed from the menu is still counted under “Other choices”. Refunds not deducted.', 'حصة الاختيار: من كل 100 فورمولة مبيعة، كم منها بهذا الاختيار. المراحل من القائمة الحالية؛ والاختيار المحذوف منها يبقى محسوبا تحت « اختيارات أخرى ». المرجوعات غير مخصومة.'))}</p>`;
+    return `${chips ? `<div data-zone="toolbar">${chips}</div>` : ''}${strip(tiles)}<div data-zone="content">${steps}${cards}
+      <p class="rp-note">${esc(L('La part d’un choix : sur 100 formules vendues, combien avec ce choix. Les étapes viennent de la carte actuelle ; un choix retiré de la carte reste compté sous « Autres choix ». Remboursements non déduits.', 'A choice’s share: out of 100 set menus sold, how many with that choice. Steps come from the current menu; a choice removed from the menu is still counted under “Other choices”. Refunds not deducted.', 'حصة الاختيار: من كل 100 فورمولة مبيعة، كم منها بهذا الاختيار. المراحل من القائمة الحالية؛ والاختيار المحذوف منها يبقى محسوبا تحت « اختيارات أخرى ». المرجوعات غير مخصومة.'))}</p></div>`;
   }
 
   const WD = () => L('lun.,mar.,mer.,jeu.,ven.,sam.,dim.', 'Mon,Tue,Wed,Thu,Fri,Sat,Sun', 'الاثنين,الثلاثاء,الأربعاء,الخميس,الجمعة,السبت,الأحد').split(',');
@@ -456,7 +443,7 @@
       return `<i title="${esc(WD()[wd])} ${h}:00 · ${esc(mad0(v))}" style="${a ? `background:rgba(11,110,79,${a.toFixed(3)})` : ''}"></i>`;
     }).join('')).join('');
     const hours = d.byHour.map((v, h) => ({ v, h })).filter((x) => x.v > 0);
-    return `<section class="rp-card"><h3>${esc(L('Ventes moyennes par jour et par heure', 'Average sales by day and hour', 'متوسط المبيعات حسب اليوم والساعة'))}</h3>
+    return `<section class="kpg-card"><h3>${esc(L('Ventes moyennes par jour et par heure', 'Average sales by day and hour', 'متوسط المبيعات حسب اليوم والساعة'))}</h3>
       <div class="rp-scroll"><div class="rp-heat">${head}${rows}</div></div>
       <p class="rp-note">${esc(L('Heure de la boutique ; une vente après minuit compte dans la journée commerciale de la veille.', 'Store time; a sale after midnight belongs to the previous business day.', 'بتوقيت المحل؛ البيعة بعد منتصف الليل تُحسب في اليوم التجاري السابق.'))}${hours.length ? ' ' + esc(L(`Ouvert en pratique de ${hours[0].h} h à ${hours[hours.length - 1].h + 1} h.`, `Trading in practice from ${hours[0].h}:00 to ${hours[hours.length - 1].h + 1}:00.`, `العمل فعليا من ${hours[0].h}:00 إلى ${hours[hours.length - 1].h + 1}:00.`)) : ''}</p></section>`;
   }
@@ -464,10 +451,10 @@
   function vat(d) {
     if (!d.rows.length) return empty();
     const head = [{ t: L('Taux', 'Rate', 'النسبة') }, { t: L('HT', 'Excl. VAT', 'دون ضريبة'), n: 1 }, { t: L('TVA', 'VAT', 'الضريبة'), n: 1 }, { t: L('TTC', 'Incl. VAT', 'بالضريبة'), n: 1 }];
-    const rows = d.rows.map((r) => `<tr>${td(r.rate == null ? esc(L('Taux inconnu', 'Unknown rate', 'نسبة غير معروفة')) + '<span class="rp-tag low">!</span>' : esc(pctTxt(r.rate)))}${td(esc(mad(r.ht)), 1)}${td(esc(mad(r.vat)), 1)}${td(esc(mad(r.ttc)), 1)}</tr>`);
+    const rows = d.rows.map((r) => `<tr>${td(r.rate == null ? esc(L('Taux inconnu', 'Unknown rate', 'نسبة غير معروفة')) + ' <span class="kpg-badge warn">!</span>' : esc(pctTxt(r.rate)))}${td(esc(mad(r.ht)), 1)}${td(esc(mad(r.vat)), 1)}${td(esc(mad(r.ttc)), 1)}</tr>`);
     const t = d.totals;
     const foot = `<tr class="tot">${td(esc(L('Total', 'Total', 'المجموع')))}${td(esc(mad(t.ht)), 1)}${td(esc(mad(t.vat)), 1)}${td(esc(mad(t.ttc)), 1)}</tr>`;
-    return `<section class="rp-card">${table(head, rows, foot)}<p class="rp-note">${esc(L('Remboursements déduits. Le taux d’une ligne : celui de son rayon à la date de la vente (Dossier du mois), sinon celui du ticket. Rien n’est deviné.', 'Refunds deducted. A line’s rate: its category’s rate on the sale date (Month pack), else the receipt rate. Nothing is guessed.', 'المرجوعات مخصومة. نسبة كل سطر: نسبة قسمه في تاريخ البيع (ملف الشهر)، وإلا نسبة التذكرة. لا شيء يُخمَّن.'))} ${esc(L('Période d’avant', 'Previous period', 'الفترة السابقة'))} : ${esc(mad(d.prevTotals.vat))}.</p></section>`;
+    return `<section class="kpg-card">${table(head, rows, foot)}<p class="rp-note">${esc(L('Remboursements déduits. Le taux d’une ligne : celui de son rayon à la date de la vente (Dossier du mois), sinon celui du ticket. Rien n’est deviné.', 'Refunds deducted. A line’s rate: its category’s rate on the sale date (Month pack), else the receipt rate. Nothing is guessed.', 'المرجوعات مخصومة. نسبة كل سطر: نسبة قسمه في تاريخ البيع (ملف الشهر)، وإلا نسبة التذكرة. لا شيء يُخمَّن.'))} ${esc(L('Période d’avant', 'Previous period', 'الفترة السابقة'))} : ${esc(mad(d.prevTotals.vat))}.</p></section>`;
   }
 
   function customers(d) {
@@ -478,12 +465,12 @@
       { t: L('Panier moyen', 'Avg basket', 'متوسط السلة'), n: 1 }, { t: L('Dernière visite', 'Last visit', 'آخر زيارة'), n: 1 }, { t: L('Évolution', 'Change', 'التطور'), n: 1 }];
     const rows = d.rows.map((r) => `<tr>${td(esc(r.name || '#' + r.id.slice(0, 6)))}${td(esc(fmt(r.tickets)), 1)}${td(esc(mad(r.spend)), 1)}${td(esc(mad(r.basket)), 1)}
       ${td(r.last ? esc(new Date(r.last).toLocaleDateString(lang() === 'en' ? 'en-GB' : lang() === 'ar' ? 'ar-MA-u-nu-latn' : 'fr-FR', { day: 'numeric', month: 'short' })) : '–', 1)}${td(delta(r.spend, r.prevSpend), 1)}</tr>`);
-    return `<section class="rp-card">${table(head, rows)}${pager(d.page, 'rp-page')}${note}</section>`;
+    return `<section class="kpg-card">${table(head, rows)}${pager(d.page, 'rp-page')}${note}</section>`;
   }
 
   function sites(d) {
     if (!d.rows.length) return empty();
-    const card = (r, extra) => `<section class="rp-card rp-site-card${extra || ''}"><header><h4>${esc(r.name)}</h4>${r.merchant === d.best && d.rows.length > 1 ? `<span class="rp-tag">${esc(L('meilleur', 'best', 'الأفضل'))}</span>` : r.merchant === d.worst ? `<span class="rp-tag low">${esc(L('à surveiller', 'watch', 'للمتابعة'))}</span>` : ''}</header>
+    const card = (r, extra) => `<section class="kpg-card rp-site-card${extra || ''}"><header><h4>${esc(r.name)}</h4>${r.merchant === d.best && d.rows.length > 1 ? ` <span class="kpg-badge good">${esc(L('meilleur', 'best', 'الأفضل'))}</span>` : r.merchant === d.worst ? `<span class="kpg-badge warn">${esc(L('à surveiller', 'watch', 'للمتابعة'))}</span>` : ''}</header>
       <div class="big">${esc(mad0(r.cur.net))}</div><div>${delta(r.cur.net, r.prev.net)} <small class="rp-note">${esc(L('avant', 'before', 'قبل'))} ${esc(mad0(r.prev.net))}</small></div>
       ${r.share != null ? share(r.share) : ''}
       ${r.vsAverage && r.vsAverage.net != null && d.average && d.rows.filter((x) => x.cur.tickets || x.cur.refundCount).length > 1 ? `<div class="rp-vs"><span>${esc(L('Face à la moyenne du groupe', 'vs group average', 'مقارنة مع متوسط المجموعة'))}</span>${delta(r.cur.net, d.average.net)}</div>` : ''}
@@ -501,13 +488,13 @@
   function cover(sum, vatData, siteName) {
     if (!sum) return '';
     const c = sum.totals.cur;
-    const tile = (label, v) => `<div class="rp-kpi"><span>${esc(label)}</span><b>${esc(v)}</b></div>`;
+    const tile = (label, v) => `<div class="kx-kpi"><div class="l">${esc(label)}</div><div class="v">${unit(v)}</div></div>`;
     const vatRows = vatData && vatData.rows ? vatData.rows.map((r) => `<tr>${td(r.rate == null ? esc(L('Taux inconnu', 'Unknown rate', 'نسبة غير معروفة')) : esc(pctTxt(r.rate)))}${td(esc(mad(r.ht)), 1)}${td(esc(mad(r.vat)), 1)}${td(esc(mad(r.ttc)), 1)}</tr>`) : [];
     const vt = vatData && vatData.totals;
     const vatTable = vatRows.length ? table([{ t: L('Taux', 'Rate', 'النسبة') }, { t: L('HT', 'Excl. VAT', 'دون ضريبة'), n: 1 }, { t: L('TVA', 'VAT', 'الضريبة'), n: 1 }, { t: L('TTC', 'Incl. VAT', 'بالضريبة'), n: 1 }],
       vatRows, `<tr class="tot">${td(esc(L('Total', 'Total', 'المجموع')))}${td(esc(mad(vt.ht)), 1)}${td(esc(mad(vt.vat)), 1)}${td(esc(mad(vt.ttc)), 1)}</tr>`) : '';
     return `<section class="rp-cover"><h2>${esc(L('Synthèse pour le comptable', 'Summary for the accountant', 'ملخص للمحاسب'))} · ${esc(siteName)}</h2>
-      <div class="rp-kpis">${tile(L('Ventes brutes', 'Gross sales', 'المبيعات الإجمالية'), mad(c.gross))}${tile(L('Remises', 'Discounts', 'التخفيضات'), mad(c.discounts))}${tile(L('Remboursements', 'Refunds', 'المرجوعات'), mad(c.refunds))}${tile(L('Ventes nettes TTC', 'Net sales incl. VAT', 'المبيعات الصافية بالضريبة'), mad(c.net))}
+      <div class="kx-kpi-strip">${tile(L('Ventes brutes', 'Gross sales', 'المبيعات الإجمالية'), mad(c.gross))}${tile(L('Remises', 'Discounts', 'التخفيضات'), mad(c.discounts))}${tile(L('Remboursements', 'Refunds', 'المرجوعات'), mad(c.refunds))}${tile(L('Ventes nettes TTC', 'Net sales incl. VAT', 'المبيعات الصافية بالضريبة'), mad(c.net))}
       ${tile(L('Tickets', 'Tickets', 'التذاكر'), fmt(c.tickets))}${tile(L('Panier moyen', 'Average basket', 'متوسط السلة'), mad(c.basket))}${tile(L('Pourboires (hors CA)', 'Tips (not revenue)', 'البقشيش (خارج رقم المعاملات)'), mad(c.tips))}${tile(L('TVA collectée', 'VAT collected', 'الضريبة المحصّلة'), mad(vt ? vt.vat : c.vat && c.vat.vat))}</div>
       ${reconcile(sum, false)}
       <h2>${esc(L('TVA par taux', 'VAT by rate', 'الضريبة حسب النسبة'))}</h2>${vatTable || `<p class="rp-note">${esc(L('Aucune vente taxable.', 'No taxable sales.', 'لا مبيعات خاضعة للضريبة.'))}</p>`}</section>`;
@@ -515,18 +502,22 @@
 
   function printable(title, siteName, body, data, extra) {
     const dir = lang() === 'ar' ? 'rtl' : 'ltr';
+    /* Le papier reprend les feuilles de style du gabarit, aux adresses déjà en
+       cache : les cartes et les chiffres sont les mêmes qu'à l'écran. */
+    const sheets = ['genpage.css', 'page-template.css'].map((f) => document.querySelector(`link[href*="${f}"]`)).filter(Boolean).map((l) => `<link rel="stylesheet" href="${esc(l.href)}">`).join('');
     return `<!doctype html><html lang="${lang()}" dir="${dir}"><head><meta charset="utf-8"><title>${esc(title)}</title>
 <link rel="stylesheet" href="${esc(new URL('assets/tokens.css', document.baseURI).href)}">
+${sheets}
 <style>${CSS}
 body{margin:0;padding:28px 32px;background:#FDFCF9;color:#0A0F0D;font-family:'Inter Tight','IBM Plex Sans Arabic',system-ui,sans-serif}
 .pr-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:2px solid #0B6E4F;padding-bottom:12px;margin-bottom:18px}
 .pr-head h1{margin:0;font-size:22px;font-weight:600}.pr-head p{margin:4px 0 0;color:#6F6C65;font-size:13px}
-.rp-lede{background:#F2F0EA;color:#0A0F0D;border-color:#E4E0D6}.rp-lede .rp-dot{background:#0B6E4F}.rp-lede a{display:none}
-.rp-card,.rp-kpi{break-inside:avoid;background:#FDFCF9}.rp-pager,.rp-rec .kb{display:none}
+.rp-say .kb,.rp-page nav,.rp-page [data-zone=toolbar]{display:none}.rp-page .kx-kpi-strip{grid-template-columns:repeat(4,1fr)}
+.kpg-card,.kx-kpi-strip{break-inside:avoid}.rp-pager,.rp-rec .kb{display:none}
 .pr-foot{margin-top:22px;color:#6F6C65;font-size:11px}
 @page{size:A4;margin:14mm}
 @media print{body{padding:0}.rp-scroll{overflow:visible}.rp-heat{min-width:0}}
-</style></head><body><div class="rp-page">
+</style></head><body><div class="rp-page kpg">
 <div class="pr-head"><div><h1>${esc(title)}</h1><p>${esc(siteName)} · ${esc(rangeTxt(data.period))}</p></div><p>Kiwi</p></div>
 ${extra && extra.summary ? cover(extra.summary, extra.vat, siteName) : ''}
 ${body}

@@ -33,7 +33,7 @@ stylesheets that load last, after every skin) and the end of `assets/ux.js`.
 | Month or day stepper | `.kpg-step` |
 | Search | `label.kpg-search` around an icon and an input |
 | Removable filters, swatches, sizes | inside `.kpg-chips` |
-| Figures | `.kx-kpi-strip` (`cols-2`, `cols-3`, default 4) of `.kx-kpi` with `.l` label, `.v` value and `.u` unit, `.d` one short fact |
+| Figures | `.kx-kpi-strip` (`cols-2`, `cols-3`, default 4) of `.kx-kpi` with `.l` label, `.v` value and `.u` unit, `.d` one short fact. Any number fills its rows by itself |
 | Card | `.kpg-card`, its title row `.kpg-card-head` with an `h2` |
 | Status | `.kpg-badge` + `neutral`, `good`, `warn` or `bad` |
 | Clickable list row | add `.kpg-row` |
@@ -132,7 +132,8 @@ node tools/page-template-browser-test.mjs --store cafe --nav expenses --all --sh
 ```
 
 `--size wide|laptop|portrait|phone`, `--lang fr|en|ar`, `--theme light|dark`.
-Stores are listed in `tools/page-template-lib.mjs`. It prints each broken rule
+Every `.kpg-tabs` option is opened and checked as a page of its own (`reports~3` is
+the fourth tab). Stores are listed in `tools/page-template-lib.mjs`. It prints each broken rule
 with its selector. Zero is the floor, not the goal: open the photo and look.
 Text cut off, a label on three lines, a lonely button, a hole in the layout or
 a word that looks like a button are faults the checker cannot see.

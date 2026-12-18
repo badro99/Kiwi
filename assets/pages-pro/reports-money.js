@@ -178,7 +178,7 @@ html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
     if (!d || !d.showCost || !m) return '';
     css();
     if (m.goodsSold == null) {
-      return `<section class="rp-card mn-card"><h3>${esc(L('Où est votre argent', 'Where your money is', 'فين مشات فلوسك'))}</h3>
+      return `<section class="kpg-card mn-card"><h3>${esc(L('Où est votre argent', 'Where your money is', 'فين مشات فلوسك'))}</h3>
         ${note(L('Renseignez le prix d’achat de vos produits (Inventaire produits) : Kiwi pourra dire combien la marchandise vous a coûté, ce qui dort dans le stock et ce qu’il vous reste.',
           'Enter your products’ purchase prices (Product inventory): Kiwi can then tell what your goods cost, what sits in stock and what you have left.',
           'دخّل ثمن الشراء ديال السلع ديالك (المخزون) : Kiwi غادي يقول ليك شحال كلفاتك السلعة، شحال ناعسة فالمخزون وشحال بقا ليك.'))}</section>`;
@@ -217,7 +217,7 @@ html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
       : L('Sur cette période, Kiwi compte que vous avez racheté ce que vous avez vendu. Pour voir l’argent placé dans le stock et la valeur de votre commerce, choisissez une période qui part de votre première vente, par exemple Année.',
         'For this period, Kiwi counts that you bought back what you sold. To see the money put into stock and the value of your shop, pick a period that starts at your first sale, for example Year.',
         'فهاد الفترة، Kiwi كيحسب بلي عاودتي شريتي داكشي اللي بعتي. باش تشوف الفلوس اللي فالمخزون وقيمة المحل، ختار فترة كتبدا من أول بيعة، بحال العام.');
-    const card1 = `<section class="rp-card mn-card">
+    const card1 = `<section class="kpg-card mn-card">
       <div class="mn-head"><h3>${esc(flowTitle)}</h3><b class="${m.cash < 0 ? 'neg' : ''}">${esc(left)} : ${esc(m.cash < 0 ? '−' + mad(-m.cash) : mad(m.cash))}</b></div>
       ${flowSvg}
       <div class="mn-facts">${fact(L('Achats de marchandise', 'Stock purchases', 'شراء السلعة'), mad(m.purchases))}${fact(L('Dépenses', 'Expenses', 'المصاريف'), mad(m.expensesTotal))}${fact(L('Ventes encaissées', 'Sales collected', 'المبيعات المقبوضة'), mad(m.sales))}</div>
@@ -247,7 +247,7 @@ html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
       '« الكريدي » : التوصيلات اللي باقي ما خلصهاش الموزع والشيكات اللي باقي ما تخلصوش.'));
     let card2;
     if (m.value == null) {
-      card2 = `<section class="rp-card mn-card"><h3>${esc(L('Valeur de votre commerce', 'Value of your shop', 'قيمة المحل ديالك'))}</h3>
+      card2 = `<section class="kpg-card mn-card"><h3>${esc(L('Valeur de votre commerce', 'Value of your shop', 'قيمة المحل ديالك'))}</h3>
         <div class="mn-facts">${stockFact}${owedFact}</div>${unpriced}
         ${note(L('La valeur se lit depuis votre première vente. Choisissez une période qui en part, par exemple Année.',
           'The value is read from your first sale. Pick a period that starts there, for example Year.',
@@ -270,7 +270,7 @@ html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
           : L('Ajoutez dans « Argent du patron » l’argent mis au départ : Kiwi pourra dire si le commerce a gagné ou perdu depuis l’ouverture.',
             'Add the money put in at the start in “Owner’s money”: Kiwi can then tell whether the business has made or lost money since it opened.',
             'زيد ف« فلوس مول المحل » الفلوس اللي بديتي بيها : Kiwi غادي يقول ليك واش المحل ربح ولا خسر من نهار تحل.'))}` : '';
-      card2 = `<section class="rp-card mn-card">
+      card2 = `<section class="kpg-card mn-card">
         <div class="mn-head"><h3>${esc(value)}</h3><b class="${m.value < 0 ? 'neg' : ''}">${esc(m.value < 0 ? '−' + mad(-m.value) : mad(m.value))}</b></div>
         ${svg}
         <div class="mn-facts">${fact(left, m.cash < 0 ? '−' + mad(-m.cash) : mad(m.cash))}${stockFact}${owedFact}</div>
