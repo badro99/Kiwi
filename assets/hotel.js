@@ -779,9 +779,6 @@
 
   /* Title and subtitle may be functions: a language switch re-reads them
    * (see the kiwi:langchange listener in register). */
-  /* The header's actions (docs/specs/page-template.md): one string or a
-   * function, read again on every repaint so a count or a disabled state
-   * follows the page. The last one is the page's single filled button. */
   function page(pageKey, title, subtitle, bodyFn, actions) {
     const titleFn = typeof title === 'function' ? title : () => title;
     const subFn = typeof subtitle === 'function' ? subtitle : () => subtitle;
@@ -829,7 +826,6 @@
   function receptionBody() { return hotelSection('views').receptionBody.apply(this, arguments); }
 
   /* ═══════════════ PAGE · PLAN DES CHAMBRES ═══════════════ */
-  function pdvDemoBody() { return hotelSection('views').pdvDemoBody.apply(this, arguments); }
   function rackBody() { return hotelSection('views').rackBody.apply(this, arguments); }
   function cuConnectingAvail() { return hotelSection('views').cuConnectingAvail.apply(this, arguments); }
   function roomModal() { return hotelSection('editors').roomModal.apply(this, arguments); }
@@ -1870,27 +1866,21 @@
      * even before its venue type has caught up (KiwiEnv.isReal). Its seed
      * data stays French; every surface a real hotel sees reads tx(). */
     const cu = () => isCustomHotel() || !!window.KiwiEnv?.isReal?.();
-    /* Réception: the header carries what the desk does all day, the one filled
-     * button creates a reservation (docs/specs/page-template.md). */
-    const cuReceptionActions = () => `<button type="button" class="kb" data-action="hx-commercial">${tx('Clients, agences & sociétés')}</button>${cuHasGroupRecovery() ? `<button type="button" class="kb" data-action="hx-group-resume">${tx('Reprendre le dossier groupe')}</button>` : ''}<button type="button" class="kb" data-action="hx-group-new"><i data-icon="add" aria-hidden="true"></i>${tx('Réservation de groupe')}</button><button type="button" class="kb atlas" data-action="hx-stay-new"><i data-icon="add" aria-hidden="true"></i>${tx('Réservation')}</button>`;
-    const demoReceptionActions = () => window.Kiwi.pageMore('<button type="button" class="kb" data-action="hx-demo-folio">Démo · thé + hammam → folio Ch. 7</button>') + '<button type="button" class="kb atlas" data-action="hx-walkin"><i data-icon="add" aria-hidden="true"></i>Walk-in · vendre une chambre</button>';
+    const act = (key) => () => typeof hotelSection === 'function' ? hotelSection('pageActions')[key]() : '';
     handlers['nav-reception'] = (el, arg) => cu()
-      ? ((['attention', 'departures'].includes(arg) && Object.assign(cuReceptionSelection(), { view: arg, date: '' })), page('reception', () => tx('Réception'), () => vName() + ' · ' + roomCountLabel(), cuReceptionBody, cuReceptionActions), cuRefreshReception())
-      : page('reception', () => tx('Réception'), () => 'Riad Yasmina · 24 chambres · 3 niveaux', receptionBody, demoReceptionActions);
-    const cuRackActions = () => `<button type="button" class="kb" data-action="hx-room-select-toggle">${cuSelectionMode ? tx('Quitter la sélection') : tx('Sélectionner')}</button><button type="button" class="kb" data-action="hx-floors">${tx('Gérer les sections')}</button>${window.Kiwi.pageMore('<button type="button" class="kb" data-action="hx-room-types">' + tx('Gérer les catégories') + '</button><button type="button" class="kb" data-action="hx-views-manage-open">' + tx('Gérer les vues & caractéristiques') + '</button>')}<button type="button" data-activation="write" class="kb atlas" data-action="hx-room-add"><i data-icon="add" aria-hidden="true"></i>${tx('Ajouter des chambres')}</button>`;
+      ? ((['attention', 'departures'].includes(arg) && Object.assign(cuReceptionSelection(), { view: arg, date: '' })), page('reception', () => tx('Réception'), () => vName() + ' · ' + roomCountLabel(), cuReceptionBody, act('reception')), cuRefreshReception())
+      : page('reception', () => tx('Réception'), () => 'Riad Yasmina · 24 chambres · 3 niveaux', receptionBody, act('demoReception'));
     handlers['nav-chambres'] = () => cu()
-      ? page('chambres', () => tx('Plan des chambres'), () => vName() + ' · ' + roomCountLabel(), cuRackBody, cuRackActions)
+      ? page('chambres', () => tx('Plan des chambres'), () => vName() + ' · ' + roomCountLabel(), cuRackBody, act('rack'))
       : page('chambres', () => tx('Plan des chambres'), () => 'Riad Yasmina · 24 chambres', rackBody);
-    const cuSejoursActions = () => `<button type="button" class="kb" data-action="hx-dispo">${tx('Disponibilités')}</button>${cuHasGroupRecovery() ? `<button type="button" class="kb" data-action="hx-group-resume">${tx('Reprendre le dossier groupe')}</button>` : ''}<button type="button" class="kb" data-action="hx-group-new"><i data-icon="add" aria-hidden="true"></i>${tx('Réservation de groupe')}</button><button type="button" class="kb atlas" data-action="hx-stay-new"><i data-icon="add" aria-hidden="true"></i>${tx('Réservation')}</button>`;
     handlers['nav-sejours'] = () => cu()
-      ? page('sejours', () => tx('Réservations & séjours'), () => vName() + ' · ' + roomCountLabel(), cuSejoursBody, cuSejoursActions)
+      ? page('sejours', () => tx('Réservations & séjours'), () => vName() + ' · ' + roomCountLabel(), cuSejoursBody, act('sejours'))
       : page('sejours', () => tx('Réservations & séjours'), () => 'Riad Yasmina · 24 chambres', tapeBody, () => '<button type="button" class="kb atlas" data-action="hx-walkin"><i data-icon="add" aria-hidden="true"></i>Walk-in · vendre une chambre</button>');
     handlers['nav-menage'] = () => cu()
       ? page('menage', () => tx('Ménage'), () => vName() + ' · ' + roomCountLabel(), cuMenageBody)
       : page('menage', () => tx('Ménage'), () => 'Riad Yasmina · 24 chambres', menageBody);
-    const cuTarifsActions = () => `<button type="button" class="kb" data-action="hx-commercial">${tx('Contrats agences & sociétés')}</button><button type="button" data-activation="write" class="kb atlas" data-action="hx-room-type-new"><i data-icon="add" aria-hidden="true"></i>${tx('Nouveau type')}</button>`;
     handlers['nav-tarifs'] = () => cu()
-      ? page('tarifs', () => tx('Tarifs & occupation'), () => vName() + ' · ' + roomCountLabel(), cuTarifsBody, cuTarifsActions)
+      ? page('tarifs', () => tx('Tarifs & occupation'), () => vName() + ' · ' + roomCountLabel(), cuTarifsBody, act('tarifs'))
       : page('tarifs', () => tx('Tarifs & occupation'), () => 'Riad Yasmina · 24 chambres', tarifsBody, () => aiApplied ? '' : '<button type="button" class="kb atlas" data-action="hx-apply-ai">Appliquer les suggestions IA</button>');
     /* Backward-compatible alias for old bookmarks only. The hotel-specific
      * guest mock was removed from the sidebar; Hospitality+ is the real shared
@@ -1935,10 +1925,9 @@
      * here is naming and till mapping there. nav-economat stays owned by
      * hotel-economat.js (stock/receiving workspace); this page links there
      * instead of duplicating it. */
-    const cuPdvActions = () => `<button type="button" class="kb" data-action="nav-economat">${tx('Économat · stock central')}</button><button type="button" class="kb" data-action="hx-econ-refresh">${tx('Actualiser')}</button>`;
     handlers['nav-points-vente'] = () => cu()
-      ? (page('points-vente', () => tx('Points de vente'), () => vName() + ' · ' + tx('un seul registre partagé'), cuPdvBody, cuPdvActions), setTimeout(() => cuLoadEconomat(false), 0))
-      : page('points-vente', () => tx('Points de vente'), () => 'Riad Yasmina · Marrakech', pdvDemoBody);
+      ? (page('points-vente', () => tx('Points de vente'), () => vName() + ' · ' + tx('un seul registre partagé'), cuPdvBody, act('pdv')), setTimeout(() => cuLoadEconomat(false), 0))
+      : page('points-vente', () => tx('Points de vente'), () => 'Riad Yasmina · Marrakech', () => hotelSection('pdvDemo')());
     /* Per-outlet menu: what this outlet's tills actually sell, read-only.
      * Prices come from the merchant catalogue — the same document every
      * till sells from — so there is nothing outlet-specific to drift. */
@@ -2799,10 +2788,6 @@
       const val = String(arg || 'all');
       cuRackFilter.floor = val;
       cuRackFilter.floors.clear();
-      rerender();
-    };
-    handlers['hx-kpi-toggle'] = () => {
-      try { localStorage.setItem('kiwiHotelKpis', localStorage.getItem('kiwiHotelKpis') === 'open' ? 'closed' : 'open'); } catch (_) {}
       rerender();
     };
     handlers['hx-room-status'] = (el, arg) => {

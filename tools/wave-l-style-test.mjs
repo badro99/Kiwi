@@ -6,14 +6,11 @@ const rule = (file, selector) => {
   return Object.fromEntries(body.split(';').filter(s => s.includes(':')).map(s => { const i = s.indexOf(':'); return [s.slice(0,i).trim(), s.slice(i+1).trim()]; }));
 };
 if (process.argv[2] !== 'pressing') {
-  const button = rule('assets/reservations.css', '.kr-more');
-  const hit = rule('assets/reservations.css', '.kr-more::after');
-  assert.equal(button.width, '36px', 'visible booking design stays unchanged');
-  assert.equal(button.height, '36px');
-  assert.equal(button.position, 'relative');
-  assert.equal(hit.position, 'absolute');
-  assert.equal(hit.inset, '-4px', '36 + 2 × 4 = 44 px in both axes, including phone');
-  assert.equal(hit.content, '\'\'');
+  /* The agenda row's « ••• » is gone: the page is the shared template and its row action is the template's own
+     small button, whose 44 px touch area belongs to page-template.css. The row must still carry the edit hook. */
+  const css = fs.readFileSync('assets/reservations.css', 'utf8'), js = fs.readFileSync('assets/reservations.js', 'utf8');
+  assert.ok(!/\.kr-more/.test(css), 'no private three-dots button left in the reservations stylesheet');
+  assert.ok(/class="kb sm" data-kr-edit="/.test(js), 'each booking row keeps one small edit button');
 }
 if (process.argv[2] !== 'booking') {
   const note = rule('assets/pressing-caisse.css', '.px-offline-note b');

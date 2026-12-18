@@ -138,7 +138,7 @@ async function arrive(page) {
 const state = (page) => page.evaluate(() => {
   const card = document.querySelector('[data-tw-client="c-atlas"]'), dialog = document.querySelector('[role=dialog]');
   return { focused: [...document.querySelectorAll('.tw-focus')].map((n) => n.dataset.twClient), current: card?.getAttribute('aria-current'),
-    alert: card?.querySelector('.tw-alert')?.textContent || '', dialog: !!dialog, available: dialog?.querySelector('[data-refund-available]')?.textContent || '',
+    alert: card?.querySelector('.kpg-badge.bad')?.textContent || '', dialog: !!dialog, available: dialog?.querySelector('[data-refund-available]')?.textContent || '',
     who: dialog?.querySelector('p')?.textContent || '', refundButton: !!card?.querySelector('[data-tw-refund]') };
 });
 

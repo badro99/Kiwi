@@ -191,6 +191,10 @@
   /* Rejouée par w.fetch : une réponse encore verrouillée se remet en attente. */
   function hold(input, init) {
     var key = methodOf(input, init) === 'GET' ? 'GET ' + urlOf(input) : '';
+    /* La carte relance sa publication (1 s, 2 s, 4 s…) tant qu'elle n'a pas de réponse : la
+       même carte n'attend qu'une fois. Elle porte sa révision, la rejouer une fois suffit.
+       Aucune autre écriture : deux encaissements au même corps sont deux encaissements. */
+    if (!key && apiPath(input) === '/api/menu' && init && typeof init.body === 'string') key = 'MENU ' + init.body;
     if (key && shared[key]) return shared[key].then(function (r) { return r.clone(); });
     var p = new Promise(function (resolve, reject) {
       waiting.push(function () { w.fetch(input, init).then(resolve, reject); });

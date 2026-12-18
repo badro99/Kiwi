@@ -1,3 +1,8 @@
+import { twData } from '../page-template-tw-data.mjs';
+/* The same nav id is the sheet kept by hand in four trades (assets/trade-workspaces.js), and the floor plan of a café. */
+const sheets = twData(['fastfood', 'bakery', 'traiteur', 'foodtruck']);
+const onPlan = (page) => page.evaluate(() => !!document.querySelector('[data-pds-body]'));
+const inCafe = (page) => page.evaluate(() => { const v = window.KiwiVenue?.getCurrentVenueData?.() || {}; return (v.subtype || v.type) === 'cafe'; });
 /* Plan de salle: the demo has no till, so it never shows the room in service. Invented:
  * eleven open tables (two bills waiting, one forgotten for five hours), bookings with
  * and without a table, today's takings per table, and two tables with the same number. */
@@ -5,8 +10,9 @@ const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const phone = (page) => page.evaluate(() => matchMedia('(max-width: 640px)').matches);
 
 export default {
-  stores: ['cafe'],
+  stores: ['cafe', ...sheets.stores],
   prepare: async (page) => {
+    if (!(await inCafe(page))) return sheets.prepare(page);
     await page.evaluate(() => {
       const L = window.KiwiFloorLive, now = Date.now(), ago = (m) => now - m * 6e4;
       const open = (status, m, covers, mad, askBill) => ({ status, since: ago(m), covers, billCents: Math.round(mad * 100), askBill: !!askBill });
@@ -31,6 +37,7 @@ export default {
   steps: [
     /* Un serveur ouvert au téléphone, une table choisie ailleurs. */
     async (page) => {
+      if (!(await onPlan(page))) return;
       if (await phone(page)) await page.click('[data-pdsp-srv]');
       else {
         await page.click('[data-pds-mode="layout"]'); await wait(400);
@@ -40,6 +47,6 @@ export default {
       await wait(500);
     },
     /* La chaleur : le chiffre de chaque table. */
-    async (page) => { if (!(await phone(page))) { await page.click('[data-pds-heat="revenue"]').catch(() => {}); await wait(400); } },
+    async (page) => { if ((await onPlan(page)) && !(await phone(page))) { await page.click('[data-pds-heat="revenue"]').catch(() => {}); await wait(400); } },
   ],
 };

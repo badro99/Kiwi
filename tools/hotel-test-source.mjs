@@ -40,7 +40,8 @@ export function hotelCoreSource() {
   return core;
 }
 export function hotelTestSource() {
-  if (process.env.KIWI_HOTEL_TEST_RUNTIME === '1') return hotelFiles.map(liveRead).join('\n');
+  /* Modules d'appoint chargés à la demande (hors chaîne de découpe) : le mode runtime les lit tels quels. */
+  if (process.env.KIWI_HOTEL_TEST_RUNTIME === '1') return [...hotelFiles.slice(0, -1), 'assets/hotel/page-actions.js', 'assets/hotel/demo-cards.js', 'assets/hotel/head-actions.js', 'assets/hotel/rack-toolbar.js', 'assets/hotel.js'].map(liveRead).join('\n');
   const map = JSON.parse(read('tools/fixtures/hotel/split.json'));
   const language = read('assets/hotel-language.js');
   if (!language.startsWith(map.prefix) || !language.endsWith(map.suffix)) throw new Error('Hotel language wrapper changed');

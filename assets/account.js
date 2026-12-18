@@ -85,8 +85,8 @@
       .acc-section-head { display:flex; align-items:center; justify-content:space-between; margin:26px 0 14px; }
       .acc-section-head h3 { font-size:15px; font-weight:600; margin:0; letter-spacing:-0.01em; }
       .acc-section-head .ct { font-size:12px; color:var(--n-500); font-family:var(--mono); }
-      .acc-biz { border:1px solid var(--n-200); border-radius:16px; background:var(--surface); padding:18px 20px; margin-bottom:14px; transition:border-color 140ms, box-shadow 140ms; }
-      .acc-biz:hover { border-color:var(--n-300); box-shadow:0 8px 26px -18px rgba(11,110,79,0.30); }
+      .acc-site { border:1px solid var(--n-200); border-radius:16px; background:var(--surface); padding:18px 20px; margin-bottom:14px; transition:border-color 140ms, box-shadow 140ms; }
+      .acc-site:hover { border-color:var(--n-300); box-shadow:0 8px 26px -18px rgba(11,110,79,0.30); }
       .acc-biz-head { display:flex; align-items:flex-start; gap:13px; }
       .acc-biz-logo { width:44px; height:44px; border-radius:13px; background:var(--mint-soft); color:var(--atlas); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:15px; flex-shrink:0; overflow:hidden; }
       .acc-biz-logo img { width:100%; height:100%; object-fit:contain; background:#fff; }
@@ -184,7 +184,7 @@
       .acc-danger:hover { background:color-mix(in srgb,var(--danger) 10%,transparent); }
       /* Dark mode explicit harmony with crisp borders */
       html[data-theme="dark"] .acc-card,
-      html[data-theme="dark"] .acc-biz,
+      html[data-theme="dark"] .acc-site,
       html[data-theme="dark"] .acc-contact-card,
       html[data-theme="dark"] .acc-topic,
       html[data-theme="dark"] .acc-hero-card,
@@ -206,7 +206,59 @@
       html[data-theme="dark"] .acc-fleet-ico { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.1); }
       html[data-theme="dark"] .acc-f,
       html[data-theme="dark"] .acc-sel,
-      html[data-theme="dark"] .acc-search { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.16); color: #fff; }`;
+      html[data-theme="dark"] .acc-search { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.16); color: #fff; }
+      /* Les pages Mon profil et Mon Kiwi suivent le gabarit de page : le titre, la carte, le tableau et le bouton viennent de lui. */
+      .acc-pg { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
+      .kpg .acc-pg > :is(.kpg-card, .kx-empty) { margin-top:0; }
+      .acc-pg td .kpg-badge { display:inline-block; max-width:100%; height:auto; padding-block:3px; white-space:normal; overflow-wrap:anywhere; }
+      .acc-pg .kpg-card { margin-top:0; }
+      .acc-pg > .acc-grid { gap:16px; grid-template-columns:repeat(2,minmax(0,1fr)); } @media (max-width:820px){ .acc-pg > .acc-grid { grid-template-columns:minmax(0,1fr); } } .acc-pg .acc-grid > .kpg-card { margin-top:0; }
+      .acc-pg .kpg-card > .acc-card { border:0; padding:0; background:none; box-shadow:none; border-radius:0; }
+      .acc-pg .acc-eyebrow { font-family:var(--sans); font-size:16px; font-weight:600; letter-spacing:0; text-transform:none; color:var(--ink); margin:0 0 12px; }
+      .acc-pg .acc-hero { background:none; color:var(--ink); padding:0; margin:0; border-radius:0; }
+      .acc-pg .acc-avatar { width:56px; height:56px; font-size:20px; font-weight:600; background:var(--paper-soft); color:var(--atlas); }
+      .acc-pg .acc-hero-name { font-size:20px; font-weight:600; letter-spacing:0; }
+      .acc-pg .acc-hero-role { font-size:13px; color:var(--n-500); }
+      .acc-pg .acc-row { font-size:14px; }
+      .acc-pg .acc-row > b { font-weight:500; }
+      .acc-pg .acc-row a, .acc-pg .acc-mail a { font-weight:500; }
+      .acc-pg .acc-mail small { font-size:13px; }
+      html[data-theme="dark"] .acc-pg .acc-site { background:none; border:0; border-top:1px solid rgba(255,255,255,0.08); box-shadow:none; }
+      html[data-theme="dark"] .acc-pg .acc-site:first-child { border-top:0; }
+      .acc-pg .acc-site { border:0; border-top:1px solid var(--n-100); border-radius:0; padding:18px 0 0; margin:18px 0 0; box-shadow:none; background:none; }
+      .acc-pg .acc-site:first-child { border-top:0; padding-top:0; margin-top:0; } .acc-pg .acc-site:hover { box-shadow:none; border-color:var(--n-100); }
+      .acc-pg .acc-bizlist > .acc-site:first-child { border-top:0; }
+      .acc-pg .acc-biz-logo { font-size:14px; font-weight:600; border-radius:12px; }
+      .acc-pg .acc-biz-name { font-size:16px; font-weight:600; letter-spacing:0; }
+      .acc-pg .acc-biz-meta { font-size:13px; }
+      .acc-pg .acc-biz-badge { font-size:12px; font-weight:500; letter-spacing:0; background:color-mix(in srgb,var(--atlas) 10%,transparent); color:var(--atlas); }
+      .acc-pg .acc-stat-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(96px,1fr)); gap:12px; }
+      .acc-pg .acc-stat { min-width:0; border:0; border-radius:0; background:none; padding:0; } .acc-pg .acc-stat .v { font-family:var(--sans); font-size:16px; font-weight:600; letter-spacing:0; }
+      .acc-pg .acc-stat .v span { font-size:12px; } .acc-pg .acc-stat .l, .acc-pg .acc-legal .k { font-family:var(--sans); font-size:12px; text-transform:none; letter-spacing:0; }
+      .acc-pg .acc-legal .v { font-size:13px; } .acc-pg .acc-legal .v span { font-size:13px !important; }
+      .acc-pg .acc-acts { margin-top:12px; padding-top:0; border-top:0; gap:0 24px; }
+      .acc-pg .acc-act { border:0; border-top:1px solid var(--n-100); border-radius:0; background:none; padding:12px 0; box-shadow:none; } .acc-pg .acc-act:hover { box-shadow:none; background:none; }
+      .acc-pg .acc-act-ico { background:color-mix(in srgb,var(--atlas) 10%,transparent); }
+      .acc-pg .acc-act-t { font-size:14px; font-weight:500; letter-spacing:0; } .acc-pg .acc-act-v { font-size:13px; } .acc-pg .acc-act-sub { font-size:12px; }
+      .acc-pg .acc-plan { background:none; color:var(--ink); padding:0; margin:0 0 16px; border-radius:0; }
+      .acc-pg .acc-plan-name { font-family:var(--sans); font-size:13px; letter-spacing:0; color:var(--n-500); }
+      .acc-pg .acc-plan-price { font-size:28px; font-weight:600; letter-spacing:0; } .acc-pg .acc-plan-price small { font-size:14px; }
+      .acc-pg .acc-plan-meta { font-size:13px; color:var(--n-500); }
+      .acc-pg .kb.acc-danger { color:var(--danger); border-color:color-mix(in srgb,var(--danger) 38%,transparent); background:transparent; }
+      body.design-2026 .acc-pg :is(.acc-hero, .acc-plan) { overflow:visible; border-radius:0 !important; box-shadow:none !important; }
+      body.design-2026 .acc-pg :is(.acc-hero, .acc-plan)::after { content:none; }
+      .acc-status-line { margin:0; font-size:14px; color:var(--n-500); }
+      .acc-plan-btns { display:flex; gap:10px; flex-wrap:wrap; }
+      body .acc-pg .kb[data-action="open-assistant"] { background:var(--surface) !important; border:1px solid var(--n-200); color:var(--ink); box-shadow:none; }
+      .acc-ft { display:inline-flex; align-items:center; gap:10px; } .acc-ft svg { width:20px; height:20px; flex-shrink:0; color:var(--atlas); }
+      .acc-bar { display:block; height:6px; min-width:120px; border-radius:6px; background:var(--n-200); overflow:hidden; } .acc-bar i { display:block; height:100%; background:var(--atlas); border-radius:inherit; }
+      @media (min-width:641px) {
+        .acc-pg .kpg-rows { width:100%; border-collapse:collapse; }
+        .acc-pg .kpg-rows th { padding:0 12px 10px; text-align:start; font-size:13px; font-weight:500; color:var(--n-500); }
+        .acc-pg .kpg-rows td { padding:12px; border-top:1px solid var(--n-100); font-size:14px; vertical-align:middle; }
+        .acc-pg .kpg-rows :is(th,td):first-child { padding-inline-start:0; font-weight:500; } .acc-pg .kpg-rows :is(th,td):last-child { padding-inline-end:0; }
+      }
+      @media (max-width:640px) { .acc-pg .acc-hero { flex-wrap:wrap; } .acc-pg .acc-bar { min-width:0; width:100%; } }`;
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   })();
 
@@ -667,13 +719,14 @@
       password: pick({ fr: 'Mot de passe', en: 'Password', ar: 'كلمة المرور' }),
       change: pick({ fr: 'Modifier', en: 'Change', ar: 'تغيير' }),
       myBiz: pick({ fr: 'Mes établissements', en: 'My businesses', ar: 'مؤسساتي' }),
-      addBiz: pick({ fr: '+ Ajouter un établissement', en: '+ Add a business', ar: '+ إضافة مؤسسة' }),
-      primary: pick({ fr: 'PRINCIPAL', en: 'PRIMARY', ar: 'الرئيسية' }),
+      addBiz: pick({ fr: 'Ajouter un établissement', en: 'Add a business', ar: 'إضافة مؤسسة' }),
+      editProfile: pick({ fr: 'Modifier le profil', en: 'Edit profile', ar: 'تعديل الملف' }),
+      primary: pick({ fr: 'Principal', en: 'Primary', ar: 'الرئيسية' }),
       caMonth: pick({ fr: 'CA ce mois', en: 'Revenue · mo', ar: 'المداخيل · الشهر' }),
       ordersL: pick({ fr: 'Commandes', en: 'Orders', ar: 'الطلبات' }),
       teamL: pick({ fr: 'Équipe', en: 'Team', ar: 'الفريق' }),
       subscription: pick({ fr: 'Abonnement', en: 'Subscription', ar: 'الاشتراك' }),
-      curPlanLabel: pick({ fr: 'FORMULE ACTUELLE', en: 'CURRENT PLAN', ar: 'الباقة الحالية' }),
+      curPlanLabel: pick({ fr: 'Formule actuelle', en: 'Current plan', ar: 'الباقة الحالية' }),
       upgrade: pick({ fr: 'Mettre à niveau', en: 'Upgrade', ar: 'ترقية' }),
       downgrade: pick({ fr: 'Rétrograder', en: 'Downgrade', ar: 'تخفيض' }),
       billing: pick({ fr: 'Voir la facturation', en: 'View billing', ar: 'عرض الفواتير' }),
@@ -694,21 +747,21 @@
       const todo = pick({ fr: 'à compléter', en: 'to complete', ar: 'ينقص' });
       const lg = (k, v, required) => `<div><div class="k">${esc(k)}</div><div class="v">${v ? esc(v) : (required ? `<span style="font-size:11.5px; color:var(--n-500);">${esc(todo)}</span>` : '·')}</div></div>`;
       return `
-        <div class="acc-biz">
+        <div class="acc-site">
           <div class="acc-biz-head">
             <div class="acc-biz-logo">${b.logo ? `<img src="${esc(b.logo)}" alt=""/>` : esc(initialsOf(b.name))}</div>
             <div style="flex:1; min-width:0;">
               <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                 <span class="acc-biz-name">${esc(b.name)}</span>
-                ${b.primary ? `<span class="acc-biz-badge">${esc(T.primary)}</span>` : ''}
+                ${b.primary ? `<span class="kpg-badge good">${esc(T.primary)}</span>` : ''}
               </div>
               <div class="acc-biz-meta">${esc(b.type)} · ${esc(b.city)}${b.address ? ' · ' + esc(b.address) : ''}</div>
               ${b.slogan ? `<div class="acc-biz-meta">${esc(b.slogan)}</div>` : ''}
             </div>
-            <button data-activation=write class="acc-cta ghost" data-action="account-edit-business" data-arg="${esc(b.id)}">${esc(T.edit)}</button>
+            <button data-activation=write class="kb sm" data-action="account-edit-business" data-arg="${esc(b.id)}">${esc(T.edit)}</button>
           </div>
           ${b.revenue != null ? `<div class="acc-stat-row">
-            <div class="acc-stat"><div class="v">${fmtMAD(b.revenue)} <span style="font-size:11px;opacity:.6;">MAD</span></div><div class="l">${esc(T.caMonth)}</div></div>
+            <div class="acc-stat"><div class="v">${fmtMAD(b.revenue)} <span style="font-size:12px;opacity:.6;">MAD</span></div><div class="l">${esc(T.caMonth)}</div></div>
             <div class="acc-stat"><div class="v">${fmtMAD(b.orders)}</div><div class="l">${esc(T.ordersL)}</div></div>
             <div class="acc-stat"><div class="v">${esc(String(b.team))}</div><div class="l">${esc(T.teamL)}</div></div>
           </div>` : ''}
@@ -727,10 +780,10 @@
     const subscriptionBlock = document.documentElement.classList.contains('kiwi-native')
       ? `<div class="acc-card span2"><div class="acc-eyebrow">${esc(planInfo(realPlan())?.name || 'Kiwi')}</div><p>${esc(pick({fr:'Votre espace de travail Kiwi.', en:'Your Kiwi workspace.', ar:'مساحة عملك في Kiwi.'}))}</p></div>`
       : isReal() && Kiwi.accountPlan
-      ? Kiwi.accountPlan.card({ lang: lang(), esc, planName: planInfo(realPlan())?.name, tierPrice: planInfo(realPlan())?.price, acts: `<button class="acc-cta ghost" data-action="upgrade-pro">${esc(pick({ fr: 'Changer de formule', en: 'Change plan', ar: 'تغيير الباقة' }))}</button><button class="acc-cta ghost" data-action="account-billing">${esc(T.billing)}</button><button class="acc-danger" data-action="account-plan-cancel">${esc(T.cancel)}</button>` })
+      ? Kiwi.accountPlan.card({ lang: lang(), esc, planName: planInfo(realPlan())?.name, tierPrice: planInfo(realPlan())?.price, acts: `<button class="kb sm" data-action="upgrade-pro">${esc(pick({ fr: 'Changer de formule', en: 'Change plan', ar: 'تغيير الباقة' }))}</button><button class="kb sm" data-action="account-billing">${esc(T.billing)}</button><button class="kb sm acc-danger" data-action="account-plan-cancel">${esc(T.cancel)}</button>` })
       : isReal()
       ? `<div class="acc-card span2"><div class="acc-eyebrow">${esc(T.subscription)}</div><div class="acc-row"><span>${esc(T.curPlanLabel)}</span><b>${esc(planInfo(realPlan())?.name || '·')}</b></div>
-          <div class="acc-plan-btns"><button class="acc-cta ghost" data-action="upgrade-pro">${esc(pick({ fr: 'Changer de formule', en: 'Change plan', ar: 'تغيير الباقة' }))}</button><button class="acc-danger" data-action="account-plan-cancel">${esc(T.cancel)}</button></div></div>`
+          <div class="acc-plan-btns"><button class="kb sm" data-action="upgrade-pro">${esc(pick({ fr: 'Changer de formule', en: 'Change plan', ar: 'تغيير الباقة' }))}</button><button class="kb sm acc-danger" data-action="account-plan-cancel">${esc(T.cancel)}</button></div></div>`
       : `<div class="acc-plan">
           <div>
             <div class="acc-plan-name">${esc(T.curPlanLabel)}</div>
@@ -738,44 +791,53 @@
             <div class="acc-plan-meta">${esc(T.planMeta)}</div>
           </div>
           <div class="acc-plan-acts">
-            <button class="acc-cta light" data-action="upgrade-pro">${esc(T.upgrade)}</button>
-            <button class="acc-cta ghost" style="color:#fff; border-color:rgba(255,255,255,0.4);" data-action="account-billing">${esc(T.billing)}</button>
+            <button class="kb sm" data-action="upgrade-pro">${esc(T.upgrade)}</button>
+            <button class="kb sm" data-action="account-billing">${esc(T.billing)}</button>
           </div>
         </div>
         <div class="acc-plan-btns">
-          ${!isBasic ? `<button class="acc-cta ghost" data-action="account-plan-downgrade">${esc(T.downgrade)}</button>` : ''}
-          <button class="acc-danger" data-action="account-plan-cancel">${esc(T.cancel)}</button>
+          ${!isBasic ? `<button class="kb sm" data-action="account-plan-downgrade">${esc(T.downgrade)}</button>` : ''}
+          <button class="kb sm acc-danger" data-action="account-plan-cancel">${esc(T.cancel)}</button>
         </div>`;
+    const plusIc = '<svg viewBox="0 -960 960 960" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></svg>';
     Kiwi.appPage('account-profile', {
-      title: T.title, subtitle: T.sub,
+      title: T.title,
+      subtitle: (isReal() ? pick({ fr: 'Propriétaire · admin', en: 'Owner · admin', ar: 'مالك · مشرف' }) : T.role.split(' · ').slice(0, 2).join(' · ')) + ' · ' + biz.length + ' ' + (biz.length === 1 ? pick({ fr: 'établissement', en: 'business', ar: 'مؤسسة' }) : pick({ fr: 'établissements', en: 'businesses', ar: 'مؤسسات' })),
+      actions: `<button type="button" class="kb" data-activation=write data-action="account-add-business">${plusIc}${esc(T.addBiz)}</button><button type="button" class="kb atlas" data-activation=write data-action="account-edit-profile">${esc(T.editProfile)}</button>`,
       body: `
-        <div class="acc-hero">
-          <div class="acc-avatar">${esc(initialsOf(ownerName()))}</div>
-          <div style="flex:1; min-width:0;"><div class="acc-hero-name">${esc(ownerName())}</div><div class="acc-hero-role">${esc(isReal() ? pick({ fr: 'Propriétaire · admin', en: 'Owner · admin', ar: 'مالك · مشرف' }) : T.role)}</div></div>
-          <button data-activation=write class="acc-cta light" data-action="account-edit-profile">${esc(T.edit)}</button>
-        </div>
+        <div data-zone="content" class="acc-pg">
+        <section class="kpg-card">
+          <div class="acc-hero">
+            <div class="acc-avatar">${esc(initialsOf(ownerName()))}</div>
+            <div style="flex:1; min-width:0;"><div class="acc-hero-name">${esc(ownerName())}</div><div class="acc-hero-role">${esc(isReal() ? pick({ fr: 'Propriétaire · admin', en: 'Owner · admin', ar: 'مالك · مشرف' }) : T.role)}</div></div>
+          </div>
+        </section>
         <div class="acc-grid">
-          <div class="acc-card">
-            <div class="acc-eyebrow" style="display:flex; justify-content:space-between; align-items:center;">${esc(T.personal)}<a data-activation=write data-action="account-edit-profile" style="color:var(--atlas); cursor:pointer; letter-spacing:0;">${esc(T.edit)}</a></div>
+          <section class="kpg-card">
+            <div class="kpg-card-head"><h2>${esc(T.personal)}</h2></div>
             ${row(T.name, esc(ownerName()))}
             ${isReal() && window.KiwiMe && window.KiwiMe.emailVerified === false
               ? row(T.email, '', `<span class="acc-mail"><b>${esc(ownerEmail())}</b><small>${esc(pick({ fr: 'Non confirmée', en: 'Not confirmed', ar: 'غير مؤكَّد' }))} · <a data-action="account-verify-email">${esc(pick({ fr: 'Renvoyer le lien', en: 'Resend the link', ar: 'إعادة إرسال الرابط' }))}</a></small></span>`)
               : row(T.email, esc(ownerEmail()))}
             ${row(T.phone, esc(ownerPhone() || '·'))}
             ${row(T.language, esc(ownerLang()))}
-          </div>
-          <div class="acc-card">
-            <div class="acc-eyebrow">${esc(T.security)}</div>
+          </section>
+          <section class="kpg-card">
+            <div class="kpg-card-head"><h2>${esc(T.security)}</h2></div>
             ${isReal() ? '' : row(T.lastLogin, esc(T.today))}
-            ${row(T.password, '', `<a data-action="account-change-pw">${esc(T.change)}</a>`)}
+            ${row(T.password, '', `<button type="button" class="kb sm" data-action="account-change-pw">${esc(T.change)}</button>`)}
             ${isReal() && window.KiwiMe && window.KiwiMe.twoStep ? row(pick({ fr: 'Vérification en deux étapes', en: 'Two-step verification', ar: 'التحقق بخطوتين' }), '', `<span class="acc-mail"><b>${esc(pick(window.KiwiMe.twoStep === 'on' ? { fr: 'Activée', en: 'On', ar: 'مفعّل' } : { fr: 'Désactivée', en: 'Off', ar: 'غير مفعّل' }))}</b><small><a data-action="account-2fa">${esc(pick({ fr: 'Gérer', en: 'Manage', ar: 'إدارة' }))}</a></small></span>`) : ''}
-          </div>
+          </section>
         </div>
-        <div class="acc-section-head"><h3>${esc(T.myBiz)}</h3><span class="ct">${biz.length}</span></div>
-        ${biz.map(bizCard).join('')}
-        <button data-activation=write class="acc-add-biz" data-action="account-add-business">${esc(T.addBiz)}</button>
-        <div class="acc-section-head"><h3>${esc(T.subscription)}</h3></div>
-        ${subscriptionBlock}`,
+        <section class="kpg-card">
+          <div class="kpg-card-head"><h2>${esc(T.myBiz)}</h2><span>${biz.length}</span></div>
+          <div class="acc-bizlist">${biz.map(bizCard).join('')}</div>
+        </section>
+        <section class="kpg-card acc-subscription">
+          ${subscriptionBlock.includes('acc-eyebrow') ? '' : `<div class="kpg-card-head"><h2>${esc(T.subscription)}</h2></div>`}
+          ${subscriptionBlock}
+        </section>
+        </div>`,
     });
     handlers['account-edit-business'] = (el, arg) => editBusinessModal(arg || (el && el.dataset.arg));
     handlers['account-hours'] = (el, arg) => {
@@ -812,7 +874,7 @@
     const wrap = (inner) => `<div${f.span ? ' style="grid-column:1/-1;"' : ''}><label class="acc-lbl" for="accf-${esc(f.k)}">${esc(label)}</label>${inner}${hint}</div>`;
     if (f.kind === 'logo') {
       const preview = val ? `<img src="${esc(val)}" alt=""/>` : esc(initialsOf((b && b.name) || 'K'));
-      return wrap(`<div class="acc-logo-picker"><div class="acc-logo-preview" data-logo-preview>${preview}</div><div class="acc-logo-actions"><button class="acc-cta ghost" type="button" data-logo-pick>${esc(pick({ fr: 'Choisir un logo', en: 'Choose a logo', ar: 'اختيار شعار' }))}</button><button class="acc-cta ghost" type="button" data-logo-remove${val ? '' : ' hidden'}>${esc(pick({ fr: 'Retirer', en: 'Remove', ar: 'إزالة' }))}</button></div><input type="file" accept="image/png,image/jpeg" data-logo-file hidden/><input type="hidden" class="acc-f" id="accf-logo" data-f="logo" value="${esc(val || '')}"/></div><p class="acc-hint">${esc(pick({ fr: 'PNG ou JPG, 250 Ko maximum.', en: 'PNG or JPG, 250 KB maximum.', ar: 'PNG أو JPG، بحد أقصى 250 كيلوبايت.' }))}</p>`);
+      return wrap(`<div class="acc-logo-picker"><div class="acc-logo-preview" data-logo-preview>${preview}</div><div class="acc-logo-actions"><button class="kb sm" type="button" data-logo-pick>${esc(pick({ fr: 'Choisir un logo', en: 'Choose a logo', ar: 'اختيار شعار' }))}</button><button class="kb sm" type="button" data-logo-remove${val ? '' : ' hidden'}>${esc(pick({ fr: 'Retirer', en: 'Remove', ar: 'إزالة' }))}</button></div><input type="file" accept="image/png,image/jpeg" data-logo-file hidden/><input type="hidden" class="acc-f" id="accf-logo" data-f="logo" value="${esc(val || '')}"/></div><p class="acc-hint">${esc(pick({ fr: 'PNG ou JPG, 250 Ko maximum.', en: 'PNG or JPG, 250 KB maximum.', ar: 'PNG أو JPG، بحد أقصى 250 كيلوبايت.' }))}</p>`);
     }
     if (f.kind === 'trade') {
       const T = KT();
@@ -1140,9 +1202,9 @@
       kpiProducts: pick({ fr: "Articles à la carte", en: "Menu items", ar: "عناصر القائمة" }),
       kpiProductsSub: pick({ fr: "Carte du commerce actif", en: "Active venue's menu", ar: "قائمة المتجر النشط" }),
       kpiTickets: pick({ fr: "Ventes enregistrées", en: "Recorded sales", ar: "المبيعات المسجلة" }),
-      kpiTicketsSub: pick({ fr: "Grand livre · depuis l'ouverture", en: "Ledger · since day one", ar: "دفتر الأستاذ · منذ البداية" }),
+      kpiTicketsSub: pick({ fr: "Depuis l'ouverture", en: "Since day one", ar: "منذ البداية" }),
       kpiVolume: pick({ fr: "Volume encaissé", en: "Processed volume", ar: "الحجم المحصّل" }),
-      kpiVolumeSub: pick({ fr: "Total du grand livre · MAD", en: "Ledger total · MAD", ar: "إجمالي الدفتر · درهم" }),
+      kpiVolumeSub: pick({ fr: "Depuis l'ouverture", en: "Since day one", ar: "منذ البداية" }),
 
       secUsage: pick({
         fr: "Fonctionnalités les plus utilisées",
@@ -1187,7 +1249,7 @@
         en: "Subscription & Billing",
         ar: "الاشتراك والفوترة",
       }),
-      current: pick({ fr: "VOTRE FORMULE", en: "YOUR PLAN", ar: "باقتك الحالية" }),
+      current: pick({ fr: "Votre formule", en: "Your plan", ar: "باقتك الحالية" }),
       nextDue: pick({
         fr: "Prochaine échéance : 1 septembre 2026 · Prélèvement automatique",
         en: "Next charge: 1 September 2026 · Automatic debit",
@@ -1215,7 +1277,7 @@
        tenu par le tableau de bord (le garde-fou de check.js les connaît). */
     const FEATURES = [
       { icon: MI.receipt_long, name: pick({ fr: 'Caisse & Encaissement', en: 'Register & Checkout', ar: 'الصندوق ونقطة البيع' }),
-        n: realSalesCount, unit: pick({ fr: ['vente au grand livre', 'ventes au grand livre'], en: ['sale in the ledger', 'sales in the ledger'], ar: ['عملية بيع في الدفتر', 'مبيعات في الدفتر'] }),
+        n: realSalesCount, unit: pick({ fr: ['vente enregistrée', 'ventes enregistrées'], en: ['sale recorded', 'sales recorded'], ar: ['عملية بيع مسجلة', 'مبيعات مسجلة'] }),
         extra: daysSinceSale == null ? '' : (daysSinceSale === 0 ? pick({ fr: '· dernière vente aujourd\u2019hui', en: '· last sale today', ar: '· آخر بيع اليوم' }) : '· ' + daysSinceSale + ' ' + pick({ fr: 'j depuis la dernière vente', en: 'd since the last sale', ar: 'يوم منذ آخر بيع' })),
         pitch: pick({ fr: 'Encaissez et chaque vente nourrit vos chiffres en direct.', en: 'Ring up sales and your numbers update live.', ar: 'سجّل مبيعاتك وتتحدّث أرقامك مباشرة.' }), cta: null },
       { icon: MI.menu_book, name: pick({ fr: 'Carte & Catalogue', en: 'Menu & Catalog', ar: 'القائمة والكتالوج' }),
@@ -1262,114 +1324,45 @@
 
 
 
+    const nativeApp = document.documentElement.classList.contains('kiwi-native');
+    const th3 = (x) => `<th scope="col">${esc(x)}</th>`;
+    const usageH = pick({ fr: ['Fonctionnalité', 'Mesure', 'Usage'], en: ['Feature', 'Measured', 'Usage'], ar: ['الميزة', 'القياس', 'الاستخدام'] });
+    const recoH = pick({ fr: ['Fonctionnalité', 'Pourquoi', 'Action'], en: ['Feature', 'Why', 'Action'], ar: ['الميزة', 'السبب', 'الإجراء'] });
+    const fleetH = pick({ fr: ['Appareil', 'Rôle', 'État'], en: ['Device', 'Role', 'Status'], ar: ['الجهاز', 'الدور', 'الحالة'] });
+    const cardH = (t, sub) => `<div class="kpg-card-head"><h2>${esc(t)}</h2>${sub ? `<span>${esc(sub)}</span>` : ''}</div>`;
+    const fig = (l, v, d, unit) => `<div class="kx-kpi"><div class="l">${esc(l)}</div><div class="v">${v}${unit ? ` <span class="u">${esc(unit)}</span>` : ''}</div><div class="d">${esc(d)}</div></div>`;
     Kiwi.appPage("account-billing", {
       title: T.title,
-      subtitle: T.sub,
+      subtitle: Kiwi.shopLine ? Kiwi.shopLine(plan ? plan.name : '') : T.sub + (plan ? ' · ' + plan.name : ''),
+      actions: nativeApp ? '' : `<button type="button" class="kb atlas" data-action="upgrade-pro">${esc(T.changePlan)}</button>`,
       body: `
-        <!-- ═══ HERO ACCOUNT STATUS CARD ═══ -->
-        <div class="acc-hero-card">
-          <div class="acc-hero-left">
-            <div class="acc-hero-avatar">${esc(initialsOf(biz))}</div>
-            <div>
-              <div class="acc-hero-biz">${esc(biz)}</div>
-              <div class="acc-hero-meta">
-                ${plan ? `<span class="acc-biz-badge">${esc(plan.name.toUpperCase())}</span>` : ""}
-                <span>${esc(T.accountStatus)}</span>
-              </div>
-            </div>
-          </div>
-          <div>
-            ${document.documentElement.classList.contains('kiwi-native') ? '' : `<button class="acc-cta ghost" data-action="upgrade-pro">${esc(T.changePlan)}</button>`}
-          </div>
+        <div class="kx-kpi-strip" data-zone="figures">
+          ${fig(T.kpiVenues, venuesCount, T.kpiVenuesSub)}
+          ${fig(T.kpiProducts, fmtMAD(menuCount), T.kpiProductsSub)}
+          ${fig(T.kpiTickets, fmtMAD(realSalesCount), T.kpiTicketsSub)}
+          ${fig(T.kpiVolume, fmtMAD(realSalesVolume), T.kpiVolumeSub, 'MAD')}
         </div>
-
-        <!-- ═══ 4-METRIC REAL OPERATIONAL KPI BAND ═══ -->
-        <div class="acc-kpi-band">
-          <div class="acc-kpi-box">
-            <div class="val" style="color:var(--atlas);">${venuesCount}</div>
-            <div class="lbl">${esc(T.kpiVenues)}</div>
-            <div class="sub">${esc(T.kpiVenuesSub)}</div>
-          </div>
-          <div class="acc-kpi-box">
-            <div class="val">${fmtMAD(menuCount)}</div>
-            <div class="lbl">${esc(T.kpiProducts)}</div>
-            <div class="sub">${esc(T.kpiProductsSub)}</div>
-          </div>
-          <div class="acc-kpi-box">
-            <div class="val">${fmtMAD(realSalesCount)}</div>
-            <div class="lbl">${esc(T.kpiTickets)}</div>
-            <div class="sub">${esc(T.kpiTicketsSub)}</div>
-          </div>
-          <div class="acc-kpi-box">
-            <div class="val" style="color:var(--success);">${fmtMAD(realSalesVolume)} <span style="font-size:12px;opacity:.6;">MAD</span></div>
-            <div class="lbl">${esc(T.kpiVolume)}</div>
-            <div class="sub">${esc(T.kpiVolumeSub)}</div>
-          </div>
-        </div>
-
+        <div data-zone="content" class="acc-pg">
+        ${plan ? `<section class="kpg-card"><div class="kpg-card-head"><h2>${esc(T.current)}</h2><span class="kpg-badge good acc-plan-badge">${esc(plan.name)}</span></div><p class="acc-status-line">${esc(T.accountStatus)}</p></section>` : ''}
         ${isReal() && Kiwi.accountPlan ? Kiwi.accountPlan.schedule({ lang: lang(), esc, tierPrice: plan && plan.price }) : ''}
-
-        <!-- ═══ REAL MODULES STATUS ═══ -->
-        <div class="acc-section-head">
-          <div>
-            <h3>${esc(T.secUsage)}</h3>
-            <div class="ct">${esc(T.secUsageSub)}</div>
-          </div>
-        </div>
-        <div class="acc-meter-grid" style="margin-bottom:24px;">
-          ${used.length ? used.map((f) => `
-            <div class="acc-meter-item">
-              <div class="acc-meter-head">
-                <div class="acc-meter-t">${f.icon} <span>${esc(f.name)}</span></div>
-                <div class="acc-meter-pct">${fmtMAD(f.n)}</div>
-              </div>
-              <div class="acc-meter-desc" style="margin-bottom:8px;">${esc(f.n + ' ' + countUnit(f.n, f.unit) + (f.extra ? ' ' + f.extra : ''))}</div>
-              <div style="height:4px;border-radius:2px;background:var(--n-200,rgba(0,0,0,.08));overflow:hidden;" aria-hidden="true">
-                <i style="display:block;height:100%;width:${Math.max(6, Math.round(100 * f.n / maxN))}%;background:var(--atlas);border-radius:2px;"></i>
-              </div>
-            </div>
-          `).join("") : `<div class="acc-meter-item"><div class="acc-meter-desc" style="margin:0;">${esc(T.usageEmpty)}</div></div>`}
-        </div>
-
-        <!-- ═══ RECOMMANDATIONS · fonctionnalités muettes sur ce compte ═══ -->
-        ${reco.length ? `
-        <div class="acc-section-head">
-          <div>
-            <h3>${esc(T.secReco)}</h3>
-            <div class="ct">${esc(T.secRecoSub)}</div>
-          </div>
-        </div>
-        <div class="acc-meter-grid" style="margin-bottom:24px;">
-          ${reco.map((f) => `
-            <div class="acc-meter-item" style="border-inline-start:3px solid var(--mint);">
-              <div class="acc-meter-head">
-                <div class="acc-meter-t">${f.icon} <span>${esc(f.name)}</span></div>
-                <div class="acc-meter-pct" style="color:var(--atlas);">${esc(T.recoBadge)}</div>
-              </div>
-              <div class="acc-meter-desc" style="margin-bottom:${f.cta ? '10px' : '0'};">${esc(f.pitch)}</div>
-              ${f.cta ? `<button class="acc-cta ghost" type="button" data-action="${f.cta}">${esc(f.ctaLbl || '')}</button>` : ''}
-            </div>
-          `).join("")}
-        </div>` : ''}
-
-        <!-- ═══ REAL DETECTED FLEET & HARDWARE ═══ -->
-        <div class="acc-section-head">
-          <div>
-            <h3>${esc(T.secFleet)}</h3>
-            <div class="ct">${esc(T.secFleetSub)}</div>
-          </div>
-        </div>
-        <div class="acc-fleet-grid" style="margin-bottom:24px;">
-          ${fleet.map((d) => `
-            <div class="acc-fleet-card">
-              <div class="acc-fleet-ico" style="color:var(--atlas);">${d.icon}</div>
-              <div class="acc-fleet-info">
-                <div class="acc-fleet-name">${esc(d.name)}</div>
-                <div class="acc-fleet-role">${esc(d.role)}</div>
-                <div class="acc-fleet-status"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${d.ok ? 'var(--atlas)' : 'var(--n-400, #9aa4a0)'};margin-inline-end:6px;" aria-hidden="true"></span>${esc(d.status)}</div>
-              </div>
-            </div>
-          `).join("")}
+        <section class="kpg-card">
+          ${cardH(T.secUsage, T.secUsageSub)}
+          ${used.length ? `<table class="kpg-rows"><thead><tr>${th3(usageH[0])}${th3(usageH[1])}${th3(usageH[2])}</tr></thead><tbody>
+            ${used.map((f) => `<tr><td data-l="${esc(usageH[0])}"><span class="acc-ft">${f.icon}${esc(f.name)}</span></td><td data-l="${esc(usageH[1])}">${esc(f.n + ' ' + countUnit(f.n, f.unit) + (f.extra ? ' ' + f.extra : ''))}</td><td class="k" data-l="${esc(usageH[2])}"><span class="acc-bar"><i style="width:${Math.max(6, Math.round(100 * f.n / maxN))}%"></i></span></td></tr>`).join('')}
+          </tbody></table>` : `<div class="kx-empty"><h3>${esc(T.usageEmpty)}</h3></div>`}
+        </section>
+        ${reco.length ? `<section class="kpg-card">
+          ${cardH(T.secReco, T.secRecoSub)}
+          <table class="kpg-rows"><thead><tr>${th3(recoH[0])}${th3(recoH[1])}${th3(recoH[2])}</tr></thead><tbody>
+            ${reco.map((f) => `<tr><td data-l="${esc(recoH[0])}"><span class="acc-ft">${f.icon}${esc(f.name)}</span></td><td data-l="${esc(recoH[1])}">${esc(f.pitch)}</td>${f.cta ? `<td data-l="${esc(recoH[2])}"><button class="kb sm" type="button" data-action="${f.cta}">${esc(f.ctaLbl || '')}</button></td>` : '<td class="z"></td>'}</tr>`).join('')}
+          </tbody></table>
+        </section>` : ''}
+        <section class="kpg-card">
+          ${cardH(T.secFleet, T.secFleetSub)}
+          <table class="kpg-rows"><thead><tr>${th3(fleetH[0])}${th3(fleetH[1])}${th3(fleetH[2])}</tr></thead><tbody>
+            ${fleet.map((d) => `<tr><td data-l="${esc(fleetH[0])}"><span class="acc-ft">${d.icon}${esc(d.name)}</span></td><td data-l="${esc(fleetH[1])}">${esc(d.role)}</td><td data-l="${esc(fleetH[2])}"><span class="kpg-badge ${d.ok ? 'good' : 'neutral'}">${esc(d.status)}</span></td></tr>`).join('')}
+          </tbody></table>
+        </section>
         </div>`,
     });
   }

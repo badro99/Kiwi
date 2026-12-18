@@ -16,16 +16,14 @@
   function language() { var l = root.KiwiI18n && root.KiwiI18n.getLang && root.KiwiI18n.getLang(); return copy[l] ? l : 'fr'; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); }
   function node(tag, text, cls) { var el = document.createElement(tag); el.textContent = text; if (cls) el.className = cls; return el; }
-  function button(text, fn, cls) { var el = node('button', text, cls || 'kr-btn ghost'); el.type = 'button'; el.setAttribute('data-activation', 'write'); el.onclick = function (e) { e.stopPropagation(); fn(el); }; return el; }
+  function button(text, fn, cls) { var el = node('button', text, cls || 'kb sm'); el.type = 'button'; el.setAttribute('data-activation', 'write'); el.onclick = function (e) { e.stopPropagation(); fn(el); }; return el; }
   function css() {
     if (document.getElementById('kr-dep-css')) return;
     var s = document.createElement('style'); s.id = 'kr-dep-css';
-    s.textContent = '.kr-dep{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}.kr-dep .kr-btn{min-height:36px;padding:0 12px;font-size:12px;border-radius:10px}'
-      + '.kr-dep-chip{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border-radius:99px;background:var(--paper-soft);border:1px solid var(--n-200);color:var(--n-600);font:600 12px/1 var(--sans)}'
-      + '.kr-dep-chip.ok{background:var(--mint-soft);border-color:color-mix(in srgb,var(--atlas) 30%,transparent);color:var(--riad)}html[data-theme="dark"] .kr-dep-chip.ok{color:var(--mint)}'
+    s.textContent = '.kr-dep{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}'
       + '.kr-dep [aria-pressed="true"]{background:var(--mint-soft);border-color:var(--atlas);color:var(--riad)}html[data-theme="dark"] .kr-dep [aria-pressed="true"]{color:var(--mint)}'
       + '.kr-dep-note{font-size:12px;color:var(--n-500)}.kr-dep-form{grid-template-columns:1fr 1fr}.kr-dep-form .kr-field.full{grid-column:1/-1}'
-      + '@media(max-width:560px){.kr-dep-form{grid-template-columns:1fr}.kr-dep .kr-btn{flex:1 1 auto}}';
+      + '@media(max-width:560px){.kr-dep-form{grid-template-columns:1fr}.kr-dep .kb{flex:1 1 auto}}';
     document.head.appendChild(s);
   }
   function update(id, patch) {
@@ -67,12 +65,17 @@
       return true;
     });
   }
+  /* Sur téléphone, les boutons d'acompte rejoignent « Modifier » sur une seule ligne qui passe à la ligne ; ailleurs ils ont leur ligne sous la réservation. */
+  var narrow = typeof matchMedia === 'function' ? matchMedia('(max-width: 640px)') : null;
+  function place(area) { var host = narrow && narrow.matches ? area.__row.querySelector('td.kr-act') : area.__cell; if (host && area.parentNode !== host) host.appendChild(area); }
+  if (narrow && narrow.addEventListener) narrow.addEventListener('change', function () { document.querySelectorAll('.kr-dep').forEach(function (a) { if (a.__row) place(a); }); });
   function enhance() {
     var api = root.KiwiReservations, shell = document.querySelector('[data-kr-root]'); if (!api || !shell) return;
     css();
     var doc = api.get(), t = copy[language()];
-    var actions = shell.querySelector('.kr-command-actions');
-    if (actions && !actions.querySelector('[data-deposit-settings]')) { var s = button(t.settings, function () { editThreshold(api.get(), t); }); s.setAttribute('data-deposit-settings', ''); actions.appendChild(s); }
+    /* Le seuil de confirmation est un réglage de plus : il se range dans « Plus » de l'en-tête, avant l'action pleine. */
+    var actions = document.querySelector('.genpage-head .kpg-more-items');
+    if (actions && !actions.querySelector('[data-deposit-settings]')) { var s = button(t.settings, function () { editThreshold(api.get(), t); }, 'kb'); s.setAttribute('data-deposit-settings', ''); actions.appendChild(s); }
     shell.querySelectorAll('[data-kr-booking], [data-kr-edit]').forEach(function (row) {
       if (row.hasAttribute('data-deposit-ready') || row.matches('button[data-kr-edit]') && row.closest('[data-kr-booking]')) return;
       var id = row.dataset.krBooking || row.dataset.krEdit, b = doc.bookings.find(function (x) { return x.id === id; }), res = b && doc.resources.find(function (x) { return x.id === b.resourceId; });
@@ -81,16 +84,18 @@
       var area = node('div', '', 'kr-dep'), svc = doc.services.find(function (x) { return x.id === b.serviceId; });
       var expected = b.depositExpectation ? b.depositExpectation.amountCents : Math.round((svc && svc.deposit || 0) * 100), amount = b.deposit ? b.deposit.amountCents : expected;
       area.addEventListener('click', function (e) { e.stopPropagation(); });
-      if (amount) area.appendChild(node('span', (b.deposit ? t.received : t.requested) + ' · ' + (amount / 100) + ' MAD' + (b.deposit ? ' · ' + t[b.deposit.method] : ''), 'kr-dep-chip' + (b.deposit ? ' ok' : '')));
+      if (amount) area.appendChild(node('span', (b.deposit ? t.received : t.requested) + ' · ' + (amount / 100) + ' MAD' + (b.deposit ? ' · ' + t[b.deposit.method] : ''), 'kpg-badge ' + (b.deposit ? 'good' : 'neutral')));
       area.appendChild(button(b.deposit ? t.undo : t.record, function () { if (b.deposit) update(id, {deposit: null}); else editDeposit(b, expected, t); }));
       if (threshold(doc.settings.largePartyThreshold, b.partySize)) {
         var digits = String(b.customer.phone || '').replace(/\D/g, ''); if (digits.charAt(0) === '0') digits = '212' + digits.slice(1);
-        if (digits) { var link = node('a', t.whatsapp, 'kr-btn ghost'); link.href = 'https://wa.me/' + digits + '?text=' + encodeURIComponent(message(language(), b)); link.target = '_blank'; link.rel = 'noopener noreferrer'; area.appendChild(link); }
+        if (digits) { var link = node('a', t.whatsapp, 'kb sm'); link.href = 'https://wa.me/' + digits + '?text=' + encodeURIComponent(message(language(), b)); link.target = '_blank'; link.rel = 'noopener noreferrer'; area.appendChild(link); }
         else area.appendChild(node('span', t.unavailable, 'kr-dep-note'));
         var ok = button(t.confirmed, function () { update(id, {confirmed: !b.confirmed}); });
         ok.setAttribute('aria-pressed', b.confirmed ? 'true' : 'false'); area.appendChild(ok);
       }
-      if (row.tagName === 'BUTTON') row.insertAdjacentElement('afterend', area); else (row.querySelector('.kr-booking-main') || row).appendChild(area);
+      if (row.tagName === 'BUTTON') row.insertAdjacentElement('afterend', area);
+      else if (row.tagName === 'TR') { var line = document.createElement('tr'), cell = document.createElement('td'); line.className = 'kr-dep-row'; cell.colSpan = row.children.length; line.appendChild(cell); row.insertAdjacentElement('afterend', line); area.__row = row; area.__cell = cell; place(area); }
+      else (row.querySelector('.kr-booking-main') || row).appendChild(area);
     });
   }
   /* one pass per frame, and only while the reservations page is on screen */

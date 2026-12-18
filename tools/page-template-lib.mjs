@@ -180,6 +180,8 @@ export function audit(page) {
       if (!boxed) return;
       const up = e.parentElement.closest('.kpg-card'); const want = up ? [12, 18] : [18];
       if (!want.includes(px(s.borderTopLeftRadius))) add('card', name(e), 'radius ' + px(s.borderTopLeftRadius));
+      const nx = e.nextElementSibling;
+      if (nx && vis(nx) && nx.matches('.kpg-card, .kx-empty') && e.matches('.kpg-card, .kx-empty')) { const d = Math.round(nx.getBoundingClientRect().top - e.getBoundingClientRect().bottom); if (d >= 0 && Math.abs(d - 16) > 1) add('gap', name(nx), d + ' px under the card above, 16 expected'); }
       const w = new Set(['Top', 'Right', 'Bottom', 'Left'].map((k) => s['border' + k + 'Width'] + s['border' + k + 'Color'])); if (w.size > 1) add('card', name(e), 'uneven border');
     });
     /* 8 · figures */
