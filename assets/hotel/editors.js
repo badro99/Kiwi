@@ -56,11 +56,7 @@ function rerender() {
       const winTop = typeof window !== 'undefined' ? window.scrollY : 0;
       const winLeft = typeof window !== 'undefined' ? window.scrollX : 0;
       body.innerHTML = scope.openDrawer.bodyFn();
-      const nextActions = scope.openDrawer.actionsFn ? scope.openDrawer.actionsHtml() : '';
-      const head = scope.openDrawer.el.querySelector('.genpage-head'), bar = head && head.querySelector('.kpg-actions');
-      if (head && nextActions && bar) { if (bar.outerHTML !== nextActions) bar.outerHTML = nextActions; }
-      else if (head && nextActions) head.insertAdjacentHTML('beforeend', nextActions);
-      else if (bar) bar.remove();
+      window.__kiwiHotelSections.headActions(scope.openDrawer);
       if (scrollEl) {
         scrollEl.scrollTop = top;
         scrollEl.scrollLeft = left;
@@ -159,15 +155,7 @@ function tarifsBody() {
             Revenu projeté si appliqué : <b style="color:var(--atlas);">+4 280 MAD sur 7 jours</b>.
           </div>
         </div>
-        <div class="kpg-card">
-          <div class="kpg-card-head hx-sec-head"><h2>Saisonnalité Marrakech</h2></div>
-          <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--n-500);">
-            <div style="display:flex;justify-content:space-between;"><span><span class="hx-ev peak">Haute saison</span></span><span>octobre → décembre · février → avril</span></div>
-            <div style="display:flex;justify-content:space-between;"><span><span class="hx-ev dip">Été</span></span><span>juillet-août · chaleur, visez les nuitées MRE</span></div>
-            <div style="display:flex;justify-content:space-between;"><span><span class="hx-ev dip">Ramadan 2027</span></span><span>≈ 8 février → 9 mars · creux puis pic Aïd</span></div>
-            <div style="display:flex;justify-content:space-between;"><span><span class="hx-ev peak">Aïd al-Fitr</span></span><span>≈ 10-13 mars 2027 · +28 % vs moyenne</span></div>
-          </div>
-        </div>
+        ${window.__kiwiHotelSections.seasonality()}
       </div>
       </div>
     </div>`;
@@ -613,15 +601,7 @@ function cuRackBody() {
       </div>`;
     }
 
-    const IC = (name) => `<i data-icon="${name}" aria-hidden="true"></i>`;
-    const statusLens = `<div class="hx-room-statuses" data-kpg-lens role="group" aria-label="${tx('État')}">${kpis.map(([key, cls, label]) => `<button type="button" data-kpg-item class="${cuRackFilter.status === key ? 'on' : ''}" aria-pressed="${cuRackFilter.status === key}" data-action="hx-room-status" data-arg="${key}">${label} <b>${counts[key]}</b></button>`).join('')}</div>`;
-    const kpiOpen = (() => { try { return localStorage.getItem('kiwiHotelKpis') === 'open'; } catch (_) { return false; } })();
-    const kpiLabel = tx(kpiOpen ? 'Replier les compteurs' : 'Afficher les compteurs en détail');
-    const kpiToggle = `<button type="button" class="kb-icon hx-kpi-toggle" data-hx-kpis-more data-action="hx-kpi-toggle" aria-expanded="${kpiOpen}" aria-label="${kpiLabel}" title="${kpiLabel}">${IC(kpiOpen ? 'remove' : 'add')}</button>`;
-    const kpiStrip = kpiOpen ? `<div class="kx-kpi-strip hx-room-kpi-strip" data-open data-zone="figures">${kpis.map(([key, cls, label, note]) => `<button type="button" class="kx-kpi ${cuRackFilter.status === key ? 'on' : ''}" aria-pressed="${cuRackFilter.status === key}" data-action="hx-room-status" data-arg="${key}"><div class="l">${label}</div><div class="v">${counts[key]}</div><div class="d">${note}</div></button>`).join('')}</div>` : '';
-    const floorLens = floorRows.length > 1 ? `<div class="hx-floor-tabs" data-kpg-lens>${floorTabs.replace(/<button class="(on)?"/g, (m, on) => `<button data-kpg-item class="${on ? 'on' : ''}"`)}</div>` : '';
-    const searchField = compactProperty ? '' : `<label class="kpg-search hx-room-search">${IC('search')}<input data-hx-room-search value="${esc(cuRackFilter.q)}" placeholder="${tx('Rechercher une chambre, un client, vue…')}"><button type="button" class="kb-icon sm" data-action="hx-room-search" aria-label="${tx('Rechercher')}">${IC('arrow_forward')}</button></label>`;
-    const filterBtn = `<button type="button" class="kb-icon" data-action="hx-room-filters-open" aria-label="${tx('Filtres')}${filterCount ? ' (' + filterCount + ')' : ''}" title="${tx('Filtres')}">${IC('filter_list')}${filterCount ? `<b class="hx-filter-count">${filterCount}</b>` : ''}</button>`;
+    const { IC, statusLens, kpiToggle, kpiStrip, floorLens, searchField, filterBtn } = window.__kiwiHotelSections.rackToolbar(scope)({ kpis, counts, floorRows, floorTabs, compactProperty, filterCount });
     return `<div class="hx-page hx-room-workspace ${compactProperty ? 'hx-room-compact-property' : ''}">
       <div class="kpg-tabs" data-kpg-lens data-zone="tabs" role="tablist" aria-label="${tx('Espaces hôtel')}">
         <button data-kpg-item class="on" role="tab" aria-selected="true" data-action="nav-chambres">${tx('Plan')} <span class="hx-tab-n">${txn(counts.all, 'chambre')}</span></button>
@@ -874,7 +854,6 @@ function cuFoliosBody() {
     const total = inHouse.length + fl.length;
     return `<div class="hx-page">
       <div class="hx-content" data-zone="content">
-      
       ${inHouse.length ? `<div class="kpg-card"><div class="kpg-card-head"><h2>${tx('Séjours en maison')} · ${inHouse.length}</h2></div><div class="hx-list">${stayRows}</div></div>` : ''}
       ${fl.length ? `<div class="kpg-card"><div class="kpg-card-head"><h2>${tx('Ventes walk-in')} · ${fl.length}</h2></div><div class="hx-list">${rows}</div></div>` : ''}
       ${total ? '' : `${cuStarter(

@@ -44,7 +44,7 @@ for(const mode of ['fetch','body']) {
   async function run(mode, sync) {
     let factory; const state = { loading: false, error: '', rows: [], loaded: false }; const toasts = [];
     const window = { __kiwiHotelInternal: { define(_n, fn) { factory = fn; } } };
-    new vm.Script(channelsSource, { filename: new URL('../assets/hotel-channels.js', import.meta.url).pathname, importModuleDynamically: vm.constants.USE_MAIN_CONTEXT_DEFAULT_LOADER }).runInNewContext({ window });
+    new vm.Script(channelsSource, { filename: new URL('../assets/hotel-channels.js', import.meta.url).pathname, importModuleDynamically: vm.constants.USE_MAIN_CONTEXT_DEFAULT_LOADER }).runInNewContext({ window, setTimeout: (fn) => globalThis.setTimeout(fn, 0), document: { querySelector: () => null, addEventListener() {} } });
     const scope = { CHANNELS: [], DIRECT_TREND: [], MAD: String, cuChannelState: state, cuMerchantSlug: () => 'riad', cuStarter: () => ({}), cuState: () => ({}), donutCss: () => '', esc: String, hxLocale: () => 'fr', rerender() {}, toast: (m) => toasts.push(m), tx: (s) => s, txk: (s) => s };
     const api = factory(scope);
     globalThis.setTimeout = (fn, ms) => realTimer(fn, Math.min(ms, 5));

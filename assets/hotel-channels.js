@@ -80,7 +80,7 @@ window.__kiwiHotelInternal.define('channels', (scope) => {
       cuChannelState.loaded = true;
       if (sync) toast(tx('Calendriers actualisés'), { type:'success', desc: tx((body.processed || 0) === 1 ? '{n} connexion vérifiée.' : '{n} connexions vérifiées.', { n: body.processed || 0 }) });
     } catch (_) { cuChannelState.error = txk('Synchronisation indisponible. Vos réservations existantes restent intactes.'); }
-    finally { cuChannelState.loading = false; rerender(); setTimeout(() => { try { const sub = document.querySelector('.genpage-head p'), n = cuChannelState.rows.filter((x) => x.status === 'active').length; if (sub && document.querySelector('[data-action="hx-channel-sync"]')) { const segs = sub.querySelectorAll('.seg'); if (segs.length) segs[segs.length - 1].textContent = tx(n === 1 ? '{n} canal connecté' : '{n} canaux connectés', { n }); } } catch (_) {} }, 0); }
+    finally { cuChannelState.loading = false; rerender(); setTimeout(() => { try { const t = tx, sub = document.querySelector('.genpage-head p'), n = cuChannelState.rows.filter((x) => x.status === 'active').length; if (sub && document.querySelector('[data-action="hx-channel-sync"]')) { const segs = sub.querySelectorAll('.seg'); if (segs.length) segs[segs.length - 1].textContent = t(n === 1 ? txk('{n} canal connecté', { n }) : txk('{n} canaux connectés', { n }), { n }); } } catch (_) {} }, 0); }
   }
 
   function cuChannelRoomLabel(id) {

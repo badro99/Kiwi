@@ -31,7 +31,7 @@ const translated = new Set(['evicted','error.uncertain-write','notStored','filte
 const removedProperty = n => n && ts.isPropertyAssignment(n) && translated.has(n.name.text);
 const evolved = new Set(['rememberManage','manageBlock','cancelBooking','openManage','empPayRefsWrite','saveFilters','addFiles','cuShrinkHotelPhoto','cuUploadTypePhotos','request','publish','submitRequest','details','hotelDetails','submit','submitHotel','loadTickets','ssGet','ssSet','ssDel','money','wireGlobal','retryRef']);
 // New helpers a reviewed fix added next to the split bodies (r20): the archive never had them.
-const added = new Set(['transportUncertain','keepGuest','restoreGuest','formErrorText','showFormError','repaintFormError','readRec','refKept','offerRef','showRef','pdvDemoBody']);
+const added = new Set(['transportUncertain','keepGuest','restoreGuest','formErrorText','showFormError','repaintFormError','readRec','refKept','offerRef','showRef']);
 function tokens(source) {
   const ast = parse(source), out = [], removedEnds = new Set();
   function walk(n) {

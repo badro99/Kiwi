@@ -1,5 +1,5 @@
 {
-  "sha256": "278fc76c784919a60650c6a4f1595aa30b17308e0c4c5738b996347793a18e68",
+  "sha256": "37cddaf4d7f09ae2e511745ed178bd0a72c0cbca2ec7be4c83276615d36a3c9e",
   "parts": [
     {
       "name": "arrivals",
@@ -16,22 +16,22 @@
       "fragments": [
         {
           "name": "cuReceptionBuckets",
-          "start": 56682,
-          "end": 58105,
+          "start": 56366,
+          "end": 57789,
           "offset": 619,
           "length": 1423
         },
         {
           "name": "cuStayStatus",
-          "start": 67491,
-          "end": 68967,
+          "start": 67175,
+          "end": 68651,
           "offset": 2044,
           "length": 1476
         },
         {
           "name": "cuStayCancel",
-          "start": 69129,
-          "end": 70005,
+          "start": 68813,
+          "end": 69689,
           "offset": 3522,
           "length": 876
         }
@@ -52,36 +52,36 @@
       "fragments": [
         {
           "name": "cuPhotoEditorMarkup",
-          "start": 59866,
-          "end": 60741,
+          "start": 59550,
+          "end": 60425,
           "offset": 567,
           "length": 875
         },
         {
           "name": "cuRenderPhotoEditor",
-          "start": 60744,
-          "end": 61062,
+          "start": 60428,
+          "end": 60746,
           "offset": 1444,
           "length": 318
         },
         {
           "name": "cuShrinkHotelPhoto",
-          "start": 61065,
-          "end": 62534,
+          "start": 60749,
+          "end": 62218,
           "offset": 1764,
           "length": 1469
         },
         {
           "name": "cuRefreshFloorSelectors",
-          "start": 63264,
-          "end": 63990,
+          "start": 62948,
+          "end": 63674,
           "offset": 3235,
           "length": 726
         },
         {
           "name": "cuLinkConnectingRooms",
-          "start": 74088,
-          "end": 74882,
+          "start": 73772,
+          "end": 74566,
           "offset": 3963,
           "length": 794
         }
@@ -117,15 +117,15 @@
       "fragments": [
         {
           "name": "occupancyByDay",
-          "start": 53184,
-          "end": 53368,
+          "start": 52868,
+          "end": 53052,
           "offset": 301,
           "length": 184
         },
         {
           "name": "donutCss",
-          "start": 53861,
-          "end": 54084,
+          "start": 53545,
+          "end": 53768,
           "offset": 487,
           "length": 223
         }
@@ -225,50 +225,50 @@
   ],
   "edits": [
     {
-      "start": 56682,
-      "end": 58105,
+      "start": 56366,
+      "end": 57789,
       "original": "function cuReceptionBuckets(stays, day, today) {\n    const buckets = { arrivals: [], departures: [], inhouse: [], attention: [] };\n    /* B22 · Past the check-out hour (11:00, as online booking states it), a guest still in\n       house on their departure day is late too. Same Casablanca clock as the caller's « today ». */\n    let lateToday = false;\n    try {\n      const parts = new (globalThis.KiwiZoneLaw?.DateTimeFormat || Intl.DateTimeFormat)('en-CA', { timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());\n      const part = (type) => parts.find((x) => x.type === type)?.value;\n      lateToday = `${part('year')}-${part('month')}-${part('day')}` === today && +part('hour') >= 11;\n    } catch (_) {}\n    stays.forEach((b) => {\n      if (!b?.hotel || ['cancelled', 'no_show'].includes(b.status)) return;\n      const h = b.hotel;\n      if (h.checkIn === day) buckets.arrivals.push(b);\n      if (h.checkOut === day) buckets.departures.push(b);\n      // This is current presence, not a forecast inferred from booking dates.\n      if (b.status === 'checked_in') buckets.inhouse.push(b);\n      if ((b.status === 'checked_in' && (h.checkOut < today || (lateToday && h.checkOut === today))) ||\n          (['requested', 'confirmed'].includes(b.status) && h.checkIn < today)) buckets.attention.push(b);\n    });\n    return buckets;\n  }",
       "replacement": "function cuReceptionBuckets() { return hotelSection('arrivals').cuReceptionBuckets.apply(this, arguments); }"
     },
     {
-      "start": 67491,
-      "end": 68967,
+      "start": 67175,
+      "end": 68651,
       "original": "async function cuStayStatus(id, status, force = false, pin = '') {\n    const slug = cuMerchantSlug();\n    if (!slug || !id) return false;\n    try {\n      const request = (await import('./request.mjs?v=1').catch(() => { throw new Error(tx('Chargement impossible. Réessayez.')); })).hotelRequest;\n      const send = (extra) => request('/api/hotel/stays', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'status', merchant: slug, id, status, force, pin, ...extra }) }, tx);\n      // B32 · B33 · the folio's Départ runs the same departure loop (late nights first, then any balance).\n      const out = status === 'completed' ? await (await import('./checkout-proof.mjs?v=1')).departure({ kit: typeof K === 'function' ? K() : scope.K(), tx, money: cuDraftMoney, send, isCurrent: () => cuMerchantSlug() === slug })\n        : await (async (r) => ({ res: r, body: await r.json().catch(() => ({})) }))(await send({}));\n      const { res, body: data } = out;\n      if (cuMerchantSlug() !== slug || out.cancelled || out.stale) return false;\n      if (!res.ok && (force || out.extra?.force)) scope.toast(tx('Code manager refusé ou vérification indisponible.'), { type: 'warn' });\n      if (res.ok && data.booking) { try { cuStayCache().set(data.booking.id, data.booking); } catch (_) {} cuStaysChanged(); return true; }\n    } catch (error) { scope.toast(error.message, { type: 'warn' }); }\n    return false;\n  }",
       "replacement": "async function cuStayStatus() { return hotelSection('arrivals').cuStayStatus.apply(this, arguments); }"
     },
     {
-      "start": 69129,
-      "end": 70005,
+      "start": 68813,
+      "end": 69689,
       "original": "async function cuStayCancel(id) {\n    const slug = cuMerchantSlug();\n    if (!slug || !id) return false;\n    await cuStayStatus(id, 'confirmed');\n    if (cuMerchantSlug() !== slug) return false;\n    try {\n      const res = await (await import('./request.mjs?v=1').catch(() => { throw new Error(tx('Chargement impossible. Réessayez.')); })).hotelRequest('/api/hotel/stays', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'cancel', merchant: slug, id }) }, tx);\n      const data = await res.json().catch(() => ({}));\n      if (cuMerchantSlug() !== slug) return false;\n      if (res.ok && data.booking) { try { cuStayCache().set(data.booking.id, data.booking); } catch (_) {} cuStaysChanged(); return true; }\n    } catch (error) { scope.toast(error.message, { type: 'warn' }); }\n    return false;\n  }",
       "replacement": "async function cuStayCancel() { return hotelSection('arrivals').cuStayCancel.apply(this, arguments); }"
     },
     {
-      "start": 59866,
-      "end": 60741,
+      "start": 59550,
+      "end": 60425,
       "original": "function cuPhotoEditorMarkup(photos) {\n    return photos.length ? photos.map((p, i) => `<div class=\"hx-type-photo\"><img src=\"${esc(p.url)}\" alt=\"${esc(p.alt || '')}\"><span>${i === 0 ? tx('PHOTO PRINCIPALE') : ltr((i + 1) + ' / ' + photos.length)}</span><div><button type=\"button\" data-action=\"hx-type-photo-move\" data-arg=\"${i}:-1\" ${i === 0 ? 'disabled' : ''} aria-label=\"${tx('Déplacer avant')}\">←</button><button type=\"button\" data-action=\"hx-type-photo-move\" data-arg=\"${i}:1\" ${i === photos.length - 1 ? 'disabled' : ''} aria-label=\"${tx('Déplacer après')}\">→</button><button type=\"button\" data-action=\"hx-type-photo-remove\" data-arg=\"${i}\" aria-label=\"${tx('Retirer la photo')}\">×</button></div></div>`).join('') : `<div class=\"hx-type-photo-empty\"><b>${tx('Aucune photo')}</b><span>${tx('Le visuel Kiwi reste affiché tant que vous n’ajoutez rien.')}</span></div>`;\n  }",
       "replacement": "function cuPhotoEditorMarkup() { return hotelSection('roomBoard').cuPhotoEditorMarkup.apply(this, arguments); }"
     },
     {
-      "start": 60744,
-      "end": 61062,
+      "start": 60428,
+      "end": 60746,
       "original": "function cuRenderPhotoEditor(root) {\n    const host = root?.querySelector('[data-hx-type-photos]');\n    if (host) host.innerHTML = cuPhotoEditorMarkup(root.__hxPhotos || []);\n    const add = root?.querySelector('[data-action=\"hx-type-photo-pick\"]');\n    if (add) add.disabled = (root.__hxPhotos || []).length >= 8;\n  }",
       "replacement": "function cuRenderPhotoEditor() { return hotelSection('roomBoard').cuRenderPhotoEditor.apply(this, arguments); }"
     },
     {
-      "start": 61065,
-      "end": 62534,
+      "start": 60749,
+      "end": 62218,
       "original": "function cuShrinkHotelPhoto(file) {\n    if (!file || !/^image\\/(jpeg|png|webp|avif)$/i.test(file.type || '') || file.size < 900 * 1024 || typeof createImageBitmap !== 'function') return Promise.resolve(file);\n    return createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => createImageBitmap(file)).then((image) => {\n      if (!(image.width > 0 && image.height > 0)) { try { image.close(); } catch (_) {} throw new Error('photo-conversion'); }\n      const scale = Math.min(1, 1800 / Math.max(image.width, image.height));\n      const canvas = document.createElement('canvas'); canvas.width = Math.max(1, Math.round(image.width * scale)); canvas.height = Math.max(1, Math.round(image.height * scale));\n      const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('photo-conversion');\n      ctx.drawImage(image, 0, 0, canvas.width, canvas.height); try { image.close(); } catch (_) {}\n      return new Promise((resolve, reject) => canvas.toBlob((blob) => {\n        if (!blob) return reject(new Error('photo-conversion'));\n        if (blob.size >= file.size) return resolve(file);\n        const name = String(file.name || 'chambre').replace(/\\.[a-z0-9]{1,6}$/i, '') + '.jpg';\n        try { resolve(new File([blob], name, { type: 'image/jpeg', lastModified: Date.now() })); } catch (_) { resolve(blob); }\n      }, 'image/jpeg', .84));\n    }).catch(() => { console.warn('[hotel] photo conversion failed'); throw new Error('photo-conversion'); });\n  }",
       "replacement": "function cuShrinkHotelPhoto() { return hotelSection('roomBoard').cuShrinkHotelPhoto.apply(this, arguments); }"
     },
     {
-      "start": 63264,
-      "end": 63990,
+      "start": 62948,
+      "end": 63674,
       "original": "function cuRefreshFloorSelectors() {\n    if (typeof document === 'undefined' || !document.querySelectorAll) return;\n    const floors = cuFloorRows();\n    document.querySelectorAll('select[data-hx-room-floor-id], select[data-hx-bulk-floor-id]').forEach((sel) => {\n      const currentVal = sel.value;\n      const isBulk = sel.hasAttribute('data-hx-bulk-floor-id');\n      const prefix = isBulk ? `<option value=\"\">${tx('Ne pas modifier')}</option>` : '';\n      sel.innerHTML = prefix + floors.map((f) => `<option value=\"${esc(f.id)}\" ${f.id === currentVal ? 'selected' : ''}>${esc(f.name)}</option>`).join('');\n      if (currentVal && floors.some((f) => f.id === currentVal)) {\n        sel.value = currentVal;\n      }\n    });\n  }",
       "replacement": "function cuRefreshFloorSelectors() { return hotelSection('roomBoard').cuRefreshFloorSelectors.apply(this, arguments); }"
     },
     {
-      "start": 74088,
-      "end": 74882,
+      "start": 73772,
+      "end": 74566,
       "original": "function cuLinkConnectingRooms(st, roomA, roomB) {\n    if (!roomA || !roomB || roomA.id === roomB.id) return;\n    const now = cuStamp();\n    if (!Array.isArray(roomA.connectingRoomIds)) roomA.connectingRoomIds = [];\n    if (!Array.isArray(roomB.connectingRoomIds)) roomB.connectingRoomIds = [];\n    if (!roomA.connectingRoomIds.includes(roomB.id)) roomA.connectingRoomIds.push(roomB.id);\n    if (!roomB.connectingRoomIds.includes(roomA.id)) roomB.connectingRoomIds.push(roomA.id);\n    roomA.connectingMeta = { ...(roomA.connectingMeta || {}) };\n    roomB.connectingMeta = { ...(roomB.connectingMeta || {}) };\n    roomA.connectingMeta[roomB.id] = { at: now, linked: true };\n    roomB.connectingMeta[roomA.id] = { at: now, linked: true };\n    roomA.updatedAt = now;\n    roomB.updatedAt = now;\n  }",
       "replacement": "function cuLinkConnectingRooms() { return hotelSection('roomBoard').cuLinkConnectingRooms.apply(this, arguments); }"
     },
@@ -279,14 +279,14 @@
       "replacement": "function recordSale() { return hotelSection('folioActions').recordSale.apply(this, arguments); }"
     },
     {
-      "start": 53184,
-      "end": 53368,
+      "start": 52868,
+      "end": 53052,
       "original": "function occupancyByDay() {\n    return TAPE_DAYS.map((_, di) => {\n      const cnt = STAYS.filter((s) => di >= s.s && di < s.s + s.n).length;\n      return Math.min(cnt, 23);\n    });\n  }",
       "replacement": "function occupancyByDay() { return hotelSection('rateActions').occupancyByDay.apply(this, arguments); }"
     },
     {
-      "start": 53861,
-      "end": 54084,
+      "start": 53545,
+      "end": 53768,
       "original": "function donutCss(parts) {\n    let acc = 0;\n    const stops = parts.map((p) => { const s = `${p.color} ${acc}% ${acc + p.pct}%`; acc += p.pct; return s; }).join(', ');\n    return `background: conic-gradient(${stops});`;\n  }",
       "replacement": "function donutCss() { return hotelSection('rateActions').donutCss.apply(this, arguments); }"
     },
@@ -405,8 +405,8 @@
       "replacement": "set hotelCloud(value) { hotelSection('receptionState').setCloud(value); }"
     },
     {
-      "start": 238352,
-      "end": 238386,
+      "start": 235142,
+      "end": 235176,
       "original": "CUSTOM_HX[stateId] = acknowledged;",
       "replacement": "hotelSection('receptionState').replaceState(stateId, acknowledged);"
     },
@@ -417,8 +417,8 @@
       "replacement": "hotelSection('receptionState').replaceState(id, cuHydrate(doc));"
     },
     {
-      "start": 270319,
-      "end": 270350,
+      "start": 267109,
+      "end": 267140,
       "original": "CUSTOM_HX[id] = cuHydrate(doc);",
       "replacement": "hotelSection('receptionState').replaceState(id, cuHydrate(doc));"
     },
@@ -429,14 +429,14 @@
       "replacement": "cuWriteLocal(hotelSection('receptionState').stateFor(id), id);"
     },
     {
-      "start": 270359,
-      "end": 270391,
+      "start": 267149,
+      "end": 267181,
       "original": "cuWriteLocal(CUSTOM_HX[id], id);",
       "replacement": "cuWriteLocal(hotelSection('receptionState').stateFor(id), id);"
     },
     {
-      "start": 270400,
-      "end": 270421,
+      "start": 267190,
+      "end": 267211,
       "original": "return CUSTOM_HX[id];",
       "replacement": "return hotelSection('receptionState').stateFor(id);"
     },
@@ -453,26 +453,26 @@
       "replacement": "    hotelSection('receptionState').setCloud(hotelCloud);\n"
     },
     {
-      "start": 237406,
-      "end": 237416,
+      "start": 234196,
+      "end": 234206,
       "original": "hotelCloud",
       "replacement": "hotelSection('receptionState').cloud()"
     },
     {
-      "start": 237440,
-      "end": 237450,
+      "start": 234230,
+      "end": 234240,
       "original": "hotelCloud",
       "replacement": "hotelSection('receptionState').cloud()"
     },
     {
-      "start": 238597,
-      "end": 238607,
+      "start": 235387,
+      "end": 235397,
       "original": "hotelCloud",
       "replacement": "hotelSection('receptionState').cloud()"
     },
     {
-      "start": 238615,
-      "end": 238625,
+      "start": 235405,
+      "end": 235415,
       "original": "hotelCloud",
       "replacement": "hotelSection('receptionState').cloud()"
     },

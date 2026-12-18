@@ -51,7 +51,7 @@ const bootstrap = `<script>
 </script>`;
 const CSS = ['tokens', 'platform-ops', 'theme', 'polish', 'simple', 'ux', 'pages-pro', 'polish-dashboard', 'hotel', 'genpage'].map((f) => `<link rel="stylesheet" href="/assets/${f}.css">`).join('');
 const JS = ['interactive/helpers', 'interactive/handlers', 'interactive', 'ux', 'hotel-language', 'hotel-rates', 'hotel-housekeeping', 'hotel-folio', 'hotel-channels',
-  'hotel/model', 'hotel/arrivals', 'hotel/room-board', 'hotel/folio-actions', 'hotel/rate-actions', 'hotel/views', 'hotel/groups', 'hotel/editors', 'hotel/journal-list', 'hotel']
+  'hotel/model', 'hotel/arrivals', 'hotel/room-board', 'hotel/folio-actions', 'hotel/rate-actions', 'hotel/views', 'hotel/groups', 'hotel/editors', 'hotel/page-actions', 'hotel/demo-cards', 'hotel/head-actions', 'hotel/rack-toolbar', 'hotel/journal-list', 'hotel']
   .map((f) => `<script src="/assets/${f}.js"></script>`).join('');
 const page = () => `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${CSS}</head>
 <body><button data-action="nav-reception" type="button">Open reception</button><main class="container"></main>${bootstrap}${JS}</body></html>`;
