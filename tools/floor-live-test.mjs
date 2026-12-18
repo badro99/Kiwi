@@ -243,9 +243,9 @@ ok(!/Lettre par zone|pdsZoneLetter/.test(PRO), 'renumber · no letter prefixes t
   };
   const at = Date.now();
   ok(/NOTILL/.test(badge({ live: true, stale: false, at, skew: 0, tillSeen: 0 })), 'badge · server answers, no till ever seen → "Aucune caisse connectée"');
-  ok(/is-live[^>]*>[\s\S]*ON/.test(badge({ live: true, stale: false, at, skew: 0, tillSeen: at - 5000 })), 'badge · till polled 5 s ago → "Caisse en direct"');
+  ok(/kpg-badge good[^>]*>[\s\S]*ON/.test(badge({ live: true, stale: false, at, skew: 0, tillSeen: at - 5000 })), 'badge · till polled 5 s ago → "Caisse en direct"');
   ok(/AWAY/.test(badge({ live: true, stale: false, at, skew: 0, tillSeen: at - 10 * min })), 'badge · till silent for 10 min → "Caisse hors ligne"');
-  ok(/is-live/.test(badge({ live: true, stale: false, at, skew: 60000, tillSeen: at + 60000 - 5000 })), 'badge · clock skew is taken from the server, not the browser');
+  ok(/kpg-badge good/.test(badge({ live: true, stale: false, at, skew: 60000, tillSeen: at + 60000 - 5000 })), 'badge · clock skew is taken from the server, not the browser');
 }
 
 if (fails.length) {

@@ -233,7 +233,7 @@ function run(opts) {
   ok('l’inspecteur plafonne les emplacements de serveur à PDS_MAX_TABLE_SERVERS',
     /Math\.min\(PDS_MAX_TABLE_SERVERS, Math\.max\(1, assigned\.length \+ spare\)\)/.test(PAGES));
   ok('une équipe sans serveur le dit au lieu d’afficher des menus vides',
-    /if \(!state\.staff\.length\) return `<p class="pds-field-hint">\$\{pdsEsc\(T\.inspectorNoStaff\)\}<\/p>`/.test(PAGES));
+    /if \(!state\.staff\.length\) return `<p class="salle-note">\$\{pdsEsc\(T\.inspectorNoStaff\)\}<\/p>`/.test(PAGES));
   ok('un serveur déjà affecté n’est pas reproposé dans un autre emplacement',
     /state\.staff\.filter\(s => s\.id === assigned\[slot\] \|\| !assigned\.includes\(s\.id\)\)/.test(PAGES));
   ok('glisser un serveur ajoute une affectation sans écraser les précédentes',

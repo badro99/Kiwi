@@ -1026,5 +1026,909 @@
 "  return {style, nutritionStyle, shellStyle, recipeStyle, itemStyle, performanceStyle};\n",
 "  return {style, nutritionStyle, shellStyle, searchStyle, recipeStyle, itemStyle, performanceStyle, hoursStyle};\n"
 ]
+],
+"assets/pages/tables.js": [
+[
+"    get PDS_STR() { return PDS_STR; },\n",
+""
+],
+[
+"    get pdsDuplicateNums() { return pdsDuplicateNums; },\n",
+""
+],
+[
+"    get pdsPhoneLive() { return pdsPhoneLive; },\n",
+"    get pdsPhoneLive() { return pdsPhoneLive; },\n    get pdsRenderActions() { return pdsRenderActions; },\n"
+],
+[
+" * du plan bascule le thème du dashboard lui-même. */\n",
+" * du plan bascule le thème du dashboard lui-même. En nuit, la page peint\n * son fond (body.pds-dark-page) pour que la salle soit posée sur du noir. */\n"
+],
+[
+"  fr: { title: 'Affectation des tables', sub: (n, u) => `${n} table${n > 1 ? 's' : ''} · ${u} sans serveur`,\n",
+"  fr: { tables: 'tables', title: 'Affectation des tables', sub: (n, u) => `${n} table${n > 1 ? 's' : ''} · ${u} sans serveur`,\n"
+],
+[
+"        full: 'Cette table a déjà 3 serveurs', unassigned: 'Sans serveur' },\n  en: { title: 'Table assignment', sub: (n, u) => `${n} table${n === 1 ? '' : 's'} · ${u} unassigned`,\n",
+"        full: 'Cette table a déjà 3 serveurs', unassigned: 'Sans serveur', close: 'Fermer' },\n  en: { tables: 'tables', title: 'Table assignment', sub: (n, u) => `${n} table${n === 1 ? '' : 's'} · ${u} unassigned`,\n"
+],
+[
+"        full: 'This table already has 3 servers', unassigned: 'Unassigned' },\n  ar: { title: 'توزيع الطاولات', sub: (n, u) => `${n} طاولة · ${u} بدون نادل`,\n",
+"        full: 'This table already has 3 servers', unassigned: 'Unassigned', close: 'Close' },\n  ar: { tables: 'طاولات', title: 'توزيع الطاولات', sub: (n, u) => `${n} طاولة · ${u} بدون نادل`,\n"
+],
+[
+"        full: 'لهذه الطاولة 3 نُدُل بالفعل', unassigned: 'بدون نادل' },\n",
+"        full: 'لهذه الطاولة 3 نُدُل بالفعل', unassigned: 'بدون نادل', close: 'إغلاق' },\n"
+],
+[
+"    if (si) meta.push(si.check ? T.checkTable : `\\u2066${si.label}\\u2069`);\n    return `<div class=\"salle-row${e.status === 'bill' ? ' urgent' : ''}\" data-kpg-row><b>${pdsEsc(pdsTableNum(t))}</b><span>${pdsEsc(meta.join(' · '))}</span>${e.billCents ? `<em>${pdsEsc(T.mad(e.billCents / 100))}</em>` : ''}</div>`;\n",
+"    if (si) meta.push(si.check ? T.checkTable : si.label);\n    return `<div class=\"pdsp-lrow is-${e.status}\"><b>${pdsEsc(pdsTableNum(t))}</b><span>${pdsEsc(meta.join(' · '))}</span>${e.billCents ? `<em>${pdsEsc(T.mad(e.billCents / 100))}</em>` : ''}</div>`;\n"
+],
+[
+"  return `<section class=\"kpg-card\" data-pdsp-live>\n    <div class=\"kpg-card-head\"><h2>${pdsEsc(T.liveTitle)}</h2>${pdsLiveBadge(T)}</div>\n    ${rows || `<p class=\"salle-note\">${pdsEsc(T.liveAllFree)}</p>`}\n  </section>`;\n",
+"  return `<div class=\"pdsp-live\" data-pdsp-live>\n    <div class=\"pdsp-lhead\"><b>${pdsEsc(T.liveTitle)}</b>${pdsLiveBadge(T)}</div>\n    ${rows || `<p class=\"pdsp-lnone\">${pdsEsc(T.liveAllFree)}</p>`}\n  </div>`;\n"
+],
+[
+"function pdsPhoneBody() { return tableDrawing().pdsPhoneBody.apply(this, arguments); }\n",
+"function pdsPhoneBody() { return tableDrawing().pdsPhoneBody.apply(this, arguments); }\nconst PDS_PHONE_CSS = `\n.pdsp :focus-visible{outline:2px solid var(--atlas);outline-offset:-2px}\n.pdsp{display:flex;flex-direction:column;gap:12px;padding-bottom:8px}\n.pdsp-live{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:16px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--n-200)}\n.pdsp-live > .pds-live-badge{align-self:flex-start}\n.pdsp-lhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px}\n.pdsp-lhead b{font-size:15px;font-weight:600}\n.pdsp-lrow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border-radius:12px;background:var(--paper)}\n.pdsp-lrow b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}\n.pdsp-lrow span{font-size:13px;color:var(--n-600);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.pdsp-lrow em{font-style:normal;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}\n.pdsp-lrow.is-bill{background:rgba(194,69,111,0.10);box-shadow:inset 3px 0 0 #C2456F}\n.pdsp-lrow.is-bill span,.pdsp-lrow.is-bill em{color:#A0335A}\n.pdsp-lrow.is-ordering{box-shadow:inset 3px 0 0 #C89235}\n.pdsp-lrow.is-occupied{box-shadow:inset 3px 0 0 #0B6E4F}\n.pdsp-lnone{margin:0;font-size:13px;color:var(--n-600)}\n.pdsp-note{margin:0;font-size:14px;line-height:1.45;color:var(--n-600)}\n.pdsp-sum{display:flex;gap:6px;align-items:baseline;font-size:14px;color:var(--n-600)}\n.pdsp-sum b{font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums}\n.pdsp-empty{padding:28px 18px;border-radius:16px;background:var(--surface);text-align:center;font-size:14px;line-height:1.45;color:var(--n-600)}\n.pdsp-list{display:flex;flex-direction:column;gap:8px}\n.pdsp-srv{min-height:0;margin:0;padding:0;border-radius:16px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--n-200);overflow:hidden}\n.pdsp-srv.open{box-shadow:inset 0 0 0 1.5px var(--c)}\n.pdsp-head{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 14px 4px;border:0;background:none;color:inherit;text-align:start;font:inherit;cursor:pointer}\n.pdsp-av{flex:0 0 auto;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--c-bg,var(--c));color:var(--c-ink,#fff);font-weight:600;font-size:13px}\n.pdsp-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}\n.pdsp-who b{font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.pdsp-who small{font-size:13px;color:var(--n-600)}\n.pdsp-chev{width:9px;height:9px;border-right:2px solid var(--n-500);border-bottom:2px solid var(--n-500);transform:rotate(45deg);transition:transform .2s}\n.pdsp-srv.open .pdsp-chev{transform:rotate(-135deg)}\n.pdsp-mini{display:flex;flex-wrap:wrap;gap:5px;padding:4px 14px 12px 64px}\n[dir=\"rtl\"] .pdsp-mini{padding:4px 64px 12px 14px}\n.pdsp-chip{padding:3px 8px;border-radius:8px;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--ink);font:600 12px/1.3 \"JetBrains Mono\",monospace}\n.pdsp-chip.more{background:var(--n-100,rgba(10,15,13,.06))}\n.pdsp-none{font-size:13px;color:var(--n-500)}\n.pdsp-pick{padding:4px 14px 16px;border-top:1px solid var(--n-200)}\n.pdsp-pick p{margin:12px 0 4px;font-size:13px;line-height:1.4;color:var(--n-600)}\n.pdsp-zone{margin:12px 0 8px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--n-500)}\n.pdsp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}\n.pdsp-t{position:relative;min-height:56px;border-radius:12px;border:1px solid var(--n-200);background:var(--paper);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:inherit;cursor:pointer;transition:transform .12s,background .15s}\n.pdsp-t:active{transform:scale(.95)}\n.pdsp-t b{font:600 16px/1.1 \"JetBrains Mono\",monospace}\n.pdsp-t small{font-size:11px;color:var(--n-500)}\n.pdsp-t i{position:absolute;top:3px;inset-inline-end:5px;font-size:11px;font-weight:600;color:var(--n-500)}\n.pdsp-t.on{background:var(--c-bg,var(--c));border-color:var(--c-bg,var(--c));color:var(--c-ink,#fff)}\n.pdsp-t.on small,.pdsp-t.on i{color:var(--c-ink,#fff)}\nhtml[data-theme=\"dark\"] .pdsp-t:not(.on){background:rgba(255,255,255,.04)}\n@media (prefers-reduced-motion: reduce){.pdsp-chev,.pdsp-t{transition:none}}\n`;\n"
+],
+[
+"  const P = PDS_PHONE_STR[trLang()] || PDS_PHONE_STR.fr;\n",
+"  const P = PDS_PHONE_STR[trLang()] || PDS_PHONE_STR.fr;\n  if (!document.getElementById('pdsp-css')) {\n    const st = document.createElement('style'); st.id = 'pdsp-css'; st.textContent = PDS_PHONE_CSS; document.head.appendChild(st);\n  }\n"
+],
+[
+"  const subtitle = () => `${v.name} · ${P.sub(state.tables.length, free())}`;\n",
+""
+],
+[
+"  let openSid = state.staff.length === 1 ? String(state.staff[0].id) : null;\n  const dr = window.Kiwi.appPage('tables', {\n",
+"  let openSid = state.staff.length === 1 ? String(state.staff[0].id) : null;\n  const dr = fullpage({\n"
+],
+[
+"    subtitle: subtitle(),\n    body: `<div data-pds-body>${pdsPhoneBody(state, P, openSid)}</div>`,\n",
+"    subtitle: `${v.name} · ${P.sub(state.tables.length, free())}`,\n    width: 640,\n    body: pdsPhoneBody(state, P, openSid),\n    foot: `<div class=\"pds-foot\"><div class=\"pds-foot-actions\"><button class=\"kb atlas\" data-dismiss>${pdsEsc(P.close)}</button></div></div>`,\n"
+],
+[
+"  });\n  if (!dr || !dr.el) return;\n  /* La salle en direct : seul le bloc du haut est remplacé, jamais la\n",
+"  });\n  wireDismiss(dr);\n  if (!dr || !dr.el) return;\n  window.Kiwi?.setActivePage?.('tables');\n  /* La salle en direct : seul le bloc du haut est remplacé, jamais la\n"
+],
+[
+"  pdsOnLeave(dr.el, () => {\n",
+"  const prevClose = dr.close;\n  dr.close = () => {\n"
+],
+[
+"    try { unwatch && unwatch(); } catch (_) {}\n    try { pdsSave(state); } catch (_) {}\n    if (pdsLive === state) pdsLive = null;\n  });\n",
+"    try { unwatch && unwatch(); } catch (_) {}\n    try { pdsSave(state); } catch (_) {}\n    if (pdsLive === state) pdsLive = null;\n    window.Kiwi?.setActivePage?.('accueil');\n    prevClose();\n  };\n"
+],
+[
+"    const y = window.scrollY;\n    dr.el.querySelector('[data-pds-body]').innerHTML = pdsPhoneBody(state, P, openSid);\n    pdsSetHead(dr.el, subtitle());\n    window.scrollTo({ top: y });\n",
+"    const body = dr.el.querySelector('.kiwi-drawer-body');\n    if (body) body.innerHTML = pdsPhoneBody(state, P, openSid);\n    const sub = dr.el.querySelector('.kiwi-drawer-head p');\n    if (sub) sub.textContent = `${v.name} · ${P.sub(state.tables.length, free())}`;\n"
+],
+[
+"    try { if (window.KiwiHaptics) window.KiwiHaptics.play('Choose', window.KiwiHaptics.gid('table-servers'), { trigger: 'tap', eventTimeStamp: e.timeStamp }); } catch (_) {}\n    try { pdsSave(state); } catch (_) {}\n",
+"    try { if (window.KiwiHaptics) window.KiwiHaptics.play('Choose', window.KiwiHaptics.gid('table-servers'), { trigger: 'tap', eventTimeStamp: e.timeStamp }); } catch (_) {}\n    try { pdsSave(state); } catch (_) {}\n    const y = dr.el.querySelector('.kiwi-drawer-body')?.scrollTop || 0;\n"
+],
+[
+"    paint();\n  });\n",
+"    paint();\n    const b = dr.el.querySelector('.kiwi-drawer-body'); if (b) b.scrollTop = y;\n  });\n"
+],
+[
+"    actions: pdsRenderActions(state, T),\n",
+""
+],
+[
+"  pdsSetHead(dr.el, pdsSubtitle(state, T, v));\n",
+"  pdsSetSubtitle(dr.el, pdsSubtitle(state, T, v));\n"
+],
+[
+"    <div class=\"kx-kpi-strip\" data-zone=\"figures\" data-pds-kpis>\n",
+"    <div class=\"kx-kpi-strip pds-kpis\" data-pds-kpis>\n"
+],
+[
+"           <div class=\"kx-kpi${asked ? ' warn' : ''}\"><div class=\"l\">${T.kpiBills}</div><div class=\"v\">${pdsEsc(T.mad(billCents / 100)).replace(/\\s(\\S+)$/, ' <span class=\"u\">$1</span>')}</div><div class=\"d\">${pdsEsc(T.kpiBillsD(asked))}</div></div>`\n",
+"           <div class=\"kx-kpi${asked ? ' warn' : ''}\"><div class=\"l\">${T.kpiBills}</div><div class=\"v\">${pdsEsc(T.mad(billCents / 100))}</div><div class=\"d\">${pdsEsc(T.kpiBillsD(asked))}</div></div>`\n"
+],
+[
+"  let tone = 'neutral', txt = pdsIsRealStore() ? T.liveNone : T.liveDemo;\n",
+"  let cls = 'is-demo', txt = pdsIsRealStore() ? T.liveNone : T.liveDemo;\n"
+],
+[
+"    if (seen && serverNow - seen < PDS_TILL_FRESH_MS) { tone = 'good'; txt = T.liveOn; }\n    else if (seen) { tone = 'warn'; txt = T.liveTillAway(pdsClock(seen - (L.skew || 0)).replace('h', ':')); }\n    else txt = T.liveNoTill;\n",
+"    if (seen && serverNow - seen < PDS_TILL_FRESH_MS) { cls = 'is-live'; txt = T.liveOn; }\n    else if (seen) { cls = 'is-stale'; txt = T.liveTillAway(pdsClock(seen - (L.skew || 0)).replace('h', ':')); }\n    else { cls = 'is-demo'; txt = T.liveNoTill; }\n"
+],
+[
+"  else if (L && L.live && L.stale) { tone = 'warn'; txt = T.liveStale(pdsClock(L.at).replace('h', ':')); }\n  else if (L && L.reason === 'offline') { tone = 'warn'; txt = T.liveOffline; }\n  return `<span class=\"kpg-badge ${tone}\" data-pds-live-badge>${pdsEsc(txt)}</span>`;\n",
+"  else if (L && L.live && L.stale) { cls = 'is-stale'; txt = T.liveStale(pdsClock(L.at).replace('h', ':')); }\n  else if (L && L.reason === 'offline') { cls = 'is-stale'; txt = T.liveOffline; }\n  return `<span class=\"pds-live-badge ${cls}\" data-pds-live-badge><i aria-hidden=\"true\"></i>${pdsEsc(txt)}</span>`;\n"
+],
+[
+"    <div class=\"salle-grid\" data-mode=\"${state.mode}\">\n      <div class=\"salle-rail\" data-pds-rail>\n",
+"    <div class=\"pds-stage-grid pds-stage-${state.mode}\">\n      <div class=\"pds-rail\" data-pds-rail>\n"
+],
+[
+"      <div class=\"salle-plan\">\n        <div class=\"kpg-toolbar salle-bar\" data-pds-bar>\n",
+"      <div class=\"pds-canvas-wrap\">\n        <div class=\"pds-canvas-bar\">\n"
+],
+[
+"          <div class=\"salle-tools\">\n            <span class=\"salle-tools\" role=\"group\" aria-label=\"Zoom\">\n              <button class=\"kb kb-icon sm\" data-pds-action=\"zoom-out\" title=\"${pdsEsc(T.zoomOut)}\" aria-label=\"${pdsEsc(T.zoomOut)}\">${pdsIcon('remove')}</button>\n              <button class=\"kb sm\" data-pds-action=\"zoom-fit\" title=\"${pdsEsc(T.zoomFitHint)}\">${PDS_ZOOM ? Math.round(PDS_ZOOM * 100) + ' %' : pdsEsc(T.zoomFit)}</button>\n              <button class=\"kb kb-icon sm\" data-pds-action=\"zoom-in\" title=\"${pdsEsc(T.zoomIn)}\" aria-label=\"${pdsEsc(T.zoomIn)}\">${pdsIcon('add')}</button>\n",
+"          <div class=\"pds-bar-tools\">\n            <span class=\"pds-zoom\" role=\"group\" aria-label=\"Zoom\">\n              <button class=\"pds-tool\" data-pds-action=\"zoom-out\" title=\"${pdsEsc(T.zoomOut)}\" aria-label=\"${pdsEsc(T.zoomOut)}\">${pdsIcon('remove')}</button>\n              <button class=\"pds-tool pds-zoom-val\" data-pds-action=\"zoom-fit\" title=\"${pdsEsc(T.zoomFitHint)}\">${PDS_ZOOM ? Math.round(PDS_ZOOM * 100) + ' %' : pdsEsc(T.zoomFit)}</button>\n              <button class=\"pds-tool\" data-pds-action=\"zoom-in\" title=\"${pdsEsc(T.zoomIn)}\" aria-label=\"${pdsEsc(T.zoomIn)}\">${pdsIcon('add')}</button>\n"
+],
+[
+"              <button class=\"kb kb-icon sm\" data-pds-action=\"undo\" title=\"${pdsEsc(T.undo)} (⌘Z)\" aria-label=\"${pdsEsc(T.undo)}\"${PDS_UNDO.stack.length ? '' : ' disabled'}>${pdsIcon('undo')}</button>\n              <button class=\"kb kb-icon sm\" data-pds-action=\"redo\" title=\"${pdsEsc(T.redo)} (⇧⌘Z)\" aria-label=\"${pdsEsc(T.redo)}\"${PDS_UNDO.redo.length ? '' : ' disabled'}>${pdsIcon('redo')}</button>` : ''}\n            <button class=\"kb kb-icon sm\" data-pds-action=\"toggle-view\"\n",
+"              <button class=\"pds-tool\" data-pds-action=\"undo\" title=\"${pdsEsc(T.undo)} (⌘Z)\" aria-label=\"${pdsEsc(T.undo)}\"${PDS_UNDO.stack.length ? '' : ' disabled'}>${pdsIcon('undo')}</button>\n              <button class=\"pds-tool\" data-pds-action=\"redo\" title=\"${pdsEsc(T.redo)} (⇧⌘Z)\" aria-label=\"${pdsEsc(T.redo)}\"${PDS_UNDO.redo.length ? '' : ' disabled'}>${pdsIcon('redo')}</button>` : ''}\n            <button class=\"pds-tool pds-tool-view\" data-pds-action=\"toggle-view\"\n"
+],
+[
+"            <label class=\"salle-switch\" title=\"${pdsEsc(T.snapHint)}\">\n",
+"            <label class=\"pds-snap\" title=\"${pdsEsc(T.snapHint)}\">\n"
+],
+[
+"        <div class=\"pds-plan-canvas${PDS_ZOOM ? ' is-zoomed' : ''}\" data-kpg-exempt data-pds-backdrop\n",
+"        <div class=\"pds-plan-canvas${PDS_ZOOM ? ' is-zoomed' : ''}\" data-pds-backdrop\n"
+],
+[
+"        <div class=\"salle-foot\" data-pds-foot>\n",
+"        <div class=\"pds-plan-footer\">\n"
+],
+[
+"          <span class=\"salle-tools\">\n            <span data-pds-floor-count>${pdsEsc(pdsFloorCount(tablesInZone, T))}</span>\n            <span title=\"${state.mode === 'layout' ? pdsEsc(T.kbdHint) : ''}\">${P.w} × ${P.h} ${T.unitCm}</span>\n",
+"          <span class=\"pds-plan-meta\">\n            <span class=\"pds-plan-floor-count\" data-pds-floor-count>${pdsEsc(pdsFloorCount(tablesInZone, T))}</span>\n            <span class=\"pds-plan-dims\" title=\"${state.mode === 'layout' ? pdsEsc(T.kbdHint) : ''}\">${P.w} × ${P.h} ${T.unitCm}</span>\n"
+],
+[
+"      <div class=\"salle-side\" data-pds-inspector>\n",
+"      <div class=\"pds-inspector\" data-pds-inspector>\n"
+],
+[
+"  close: 'm256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z',\n  groups: 'M0-240v-63q0-43 44-70t116-27q13 0 25 .5t23 2.5q-14 21-21 44t-7 48v65H0Zm240 0v-65q0-32 17.5-58.5T307-410q32-20 76.5-30t96.5-10q53 0 97.5 10t76.5 30q32 20 49 46.5t17 58.5v65H240Zm540 0v-65q0-26-6.5-49T754-397q11-2 22.5-2.5t23.5-.5q72 0 116 26.5t44 70.5v63H780Zm-455-80h311q-10-20-55.5-35T480-370q-55 0-100.5 15T325-320ZM160-440q-33 0-56.5-23.5T80-520q0-34 23.5-57t56.5-23q34 0 57 23t23 57q0 33-23 56.5T160-440Zm640 0q-33 0-56.5-23.5T720-520q0-34 23.5-57t56.5-23q34 0 57 23t23 57q0 33-23 56.5T800-440Zm-320-40q-50 0-85-35t-35-85q0-51 35-85.5t85-34.5q51 0 85.5 34.5T600-600q0 50-34.5 85T480-480Zm0-80q17 0 28.5-11.5T520-600q0-17-11.5-28.5T480-640q-17 0-28.5 11.5T440-600q0 17 11.5 28.5T480-560Zm1 240Zm-1-280Z',\n  table_restaurant: 'M173-600h614l-34-120H208l-35 120Zm307-60Zm192 140H289l-11 80h404l-10-80ZM160-160l49-360h-89q-20 0-31.5-16T82-571l57-200q4-13 14-21t24-8h606q14 0 24 8t14 21l57 200q5 19-6.5 35T840-520h-88l48 360h-80l-27-200H267l-27 200h-80Z',\n  expand_more: 'M480-345 240-585l56-56 184 184 184-184 56 56-240 240Z',\n",
+""
+],
+[
+"  return `<div class=\"kpg-chips\" data-pds-legend role=\"group\" aria-label=\"${pdsEsc(T.legendTitle)}\">\n",
+"  return `<div class=\"pds-legend\" role=\"group\" aria-label=\"${pdsEsc(T.legendTitle)}\">\n"
+],
+[
+"      <button type=\"button\" class=\"salle-chip\" data-pds-filter=\"${st}\" aria-pressed=\"${PDS_FILTER.has(st)}\">\n",
+"      <button type=\"button\" class=\"pds-legend-item${PDS_FILTER.has(st) ? ' on' : ''}\" data-pds-filter=\"${st}\" aria-pressed=\"${PDS_FILTER.has(st)}\">\n"
+],
+[
+"    ${PDS_FILTER.size ? `<button type=\"button\" class=\"salle-chip\" data-pds-filter=\"\">${pdsEsc(T.filterAll)}</button>` : ''}\n",
+"    ${PDS_FILTER.size ? `<button type=\"button\" class=\"pds-legend-clear\" data-pds-filter=\"\">${pdsEsc(T.filterAll)}</button>` : ''}\n"
+],
+[
+"  const opt = (k, l) => `<button type=\"button\" data-kpg-item class=\"${PDS_HEAT === k ? 'on' : ''}\" aria-pressed=\"${PDS_HEAT === k}\" data-pds-heat=\"${k}\"${!live && k !== 'status' ? ` disabled title=\"${pdsEsc(T.heatNeedsLive)}\"` : ''}>${pdsEsc(l)}</button>`;\n  return `<span data-kpg-lens data-pds-heats role=\"group\" aria-label=\"${pdsEsc(T.heatLabel)}\">${opt('status', T.heatStatus)}${opt('revenue', T.heatRevenue)}${opt('turns', T.heatTurns)}</span>`;\n",
+"  const opt = (k, l) => `<button type=\"button\" class=\"pds-heat-opt${PDS_HEAT === k ? ' on' : ''}\" data-pds-heat=\"${k}\"${!live && k !== 'status' ? ` disabled title=\"${pdsEsc(T.heatNeedsLive)}\"` : ''}>${pdsEsc(l)}</button>`;\n  return `<span class=\"pds-heat\" role=\"group\" aria-label=\"${pdsEsc(T.heatLabel)}\">${opt('status', T.heatStatus)}${opt('revenue', T.heatRevenue)}${opt('turns', T.heatTurns)}</span>`;\n"
+],
+[
+"  const zi = state.zones.indexOf(zone);\n",
+"  const zi = state.zones.indexOf(zone);\n  const dups = pdsDuplicateNums(state);\n"
+],
+[
+"    <section class=\"kpg-card\">\n      <div class=\"kpg-card-head\"><h2>${T.paletteTitle}</h2></div>\n      <div class=\"salle-line\">\n",
+"    ${dups.length ? `<div class=\"pds-rail-warn\" role=\"status\">\n      <span>${pdsEsc(T.dupNums(dups.join(', ')))}</span>\n      <button class=\"pds-link\" data-pds-action=\"renumber\">${pdsEsc(T.renumber)}</button>\n    </div>` : ''}\n    <section class=\"pds-rail-card\">\n      <h3 class=\"pds-rail-title\">${T.paletteTitle}</h3>\n      <div class=\"pds-pal-seats\">\n"
+],
+[
+"        <span class=\"salle-step\">\n          <button class=\"kb kb-icon sm\" data-pds-action=\"pal-seats\" data-pds-delta=\"-1\" aria-label=\"${pdsEsc(T.inspectorSeats)} −\">${pdsIcon('remove')}</button>\n          <output data-pds-pal-seats>${PDS_PAL_SEATS}</output>\n          <button class=\"kb kb-icon sm\" data-pds-action=\"pal-seats\" data-pds-delta=\"1\" aria-label=\"${pdsEsc(T.inspectorSeats)} +\">${pdsIcon('add')}</button>\n        </span>\n",
+"        <div class=\"pds-step\">\n          <button class=\"pds-step-btn\" data-pds-action=\"pal-seats\" data-pds-delta=\"-1\" aria-label=\"${pdsEsc(T.inspectorSeats)} −\">−</button>\n          <output class=\"pds-step-out\" data-pds-pal-seats>${PDS_PAL_SEATS}</output>\n          <button class=\"pds-step-btn\" data-pds-action=\"pal-seats\" data-pds-delta=\"1\" aria-label=\"${pdsEsc(T.inspectorSeats)} +\">+</button>\n        </div>\n"
+],
+[
+"      </div>\n      <div class=\"salle-tiles\">\n",
+"      </div>\n      <div class=\"pds-palette pds-palette-shapes\">\n"
+],
+[
+"            <button data-activation=write class=\"salle-tile\" data-pds-action=\"add-shape\" data-pds-shape=\"${sh}\" title=\"${pdsEsc(label)} · ${pdsPalSeats(sh)} ${pdsEsc(T.seats)}\">\n              <span class=\"salle-shape ${t.shape}\" style=\"width:${Math.min(t.w/2, 30)}px; height:${Math.min(t.h/2, 26)}px;\"></span>\n              <span>${pdsEsc(label)}</span>\n",
+"            <button data-activation=write class=\"pds-pal-item\" data-pds-action=\"add-shape\" data-pds-shape=\"${sh}\" title=\"${pdsEsc(label)} · ${pdsPalSeats(sh)} ${pdsEsc(T.seats)}\">\n              <span class=\"pds-pal-shape pds-pal-${t.shape}\" style=\"width:${Math.min(t.w/2, 30)}px; height:${Math.min(t.h/2, 26)}px;\"></span>\n              <span class=\"pds-pal-label\">${pdsEsc(label)}</span>\n"
+],
+[
+"    <section class=\"kpg-card\">\n      <div class=\"kpg-card-head\"><h2>${pdsEsc(T.furnitureTitle)}</h2></div>\n",
+"    <section class=\"pds-rail-card\">\n      <h3 class=\"pds-rail-title\">${pdsEsc(T.furnitureTitle)}</h3>\n"
+],
+[
+"        <details class=\"salle-fold\" data-pds-fold=\"${key}\"${open ? ' open' : ''}>\n          <summary><span>${pdsEsc(grpName(grp))}</span><em>${items.length}</em>${pdsIcon('expand_more')}</summary>\n          <div class=\"salle-tiles\">\n",
+"        <details class=\"pds-fold pds-fold-sub\" data-pds-fold=\"${key}\"${open ? ' open' : ''}>\n          <summary class=\"pds-rail-sub\">${pdsEsc(grpName(grp))}<em>${items.length}</em></summary>\n          <div class=\"pds-palette pds-palette-el\">\n"
+],
+[
+"              <button data-activation=write class=\"salle-tile\" data-pds-action=\"add-el\" data-pds-eltype=\"${k}\" title=\"${T['fix' + k] || k}\">\n                <span class=\"salle-mini\">${pdsFixMini(k, v)}</span>\n                <span>${T['fix' + k] || k}</span>\n",
+"              <button data-activation=write class=\"pds-pal-item pds-pal-el\" data-pds-action=\"add-el\" data-pds-eltype=\"${k}\" title=\"${T['fix' + k] || k}\">\n                <span class=\"pds-pal-mini\">${pdsFixMini(k, v)}</span>\n                <span class=\"pds-pal-label\">${T['fix' + k] || k}</span>\n"
+],
+[
+"    <section class=\"kpg-card\">\n      <div class=\"kpg-card-head salle-head\">\n        <h2>${pdsEsc(zone ? pdsZoneName(zone) : '')}</h2>\n        <span class=\"salle-tools\">\n          <button class=\"kb kb-icon sm\" data-pds-action=\"zone-move\" data-pds-delta=\"-1\" title=\"${pdsEsc(T.zoneMoveL)}\" aria-label=\"${pdsEsc(T.zoneMoveL)}\"${zi <= 0 ? ' disabled' : ''}>${pdsIcon('chevron_left')}</button>\n          <button class=\"kb kb-icon sm\" data-pds-action=\"zone-move\" data-pds-delta=\"1\" title=\"${pdsEsc(T.zoneMoveR)}\" aria-label=\"${pdsEsc(T.zoneMoveR)}\"${zi >= state.zones.length - 1 ? ' disabled' : ''}>${pdsIcon('chevron_right')}</button>\n",
+"    <section class=\"pds-rail-card\">\n      <div class=\"pds-rail-head\">\n        <h3 class=\"pds-rail-title\">${pdsEsc(zone ? pdsZoneName(zone) : '')}</h3>\n        <span class=\"pds-rail-head-tools\">\n          <button class=\"pds-tool\" data-pds-action=\"zone-move\" data-pds-delta=\"-1\" title=\"${pdsEsc(T.zoneMoveL)}\" aria-label=\"${pdsEsc(T.zoneMoveL)}\"${zi <= 0 ? ' disabled' : ''}>${pdsIcon('chevron_left')}</button>\n          <button class=\"pds-tool\" data-pds-action=\"zone-move\" data-pds-delta=\"1\" title=\"${pdsEsc(T.zoneMoveR)}\" aria-label=\"${pdsEsc(T.zoneMoveR)}\"${zi >= state.zones.length - 1 ? ' disabled' : ''}>${pdsIcon('chevron_right')}</button>\n"
+],
+[
+"      <div class=\"salle-acts\">\n        <button class=\"kb sm\" data-pds-action=\"rename-zone\">${pdsEsc(T.renameShort)}</button>\n        <button class=\"kb sm\" data-pds-action=\"zone-duplicate\">${pdsEsc(T.duplicateShort)}</button>\n        <button data-activation=write class=\"kb sm\" data-pds-action=\"add-zone\">${pdsIcon('add')}${pdsEsc(T.addZone)}</button>\n",
+"      <div class=\"pds-zone-tools\">\n        <button class=\"kb ghost\" data-pds-action=\"rename-zone\">${pdsEsc(T.renameShort)}</button>\n        <button class=\"kb ghost\" data-pds-action=\"zone-duplicate\">${pdsEsc(T.duplicateShort)}</button>\n"
+],
+[
+"      <div class=\"salle-field\">\n        <span class=\"salle-label\">${pdsEsc(T.zoneColor)}</span>\n        <div class=\"kpg-chips salle-sws\">\n          <button data-activation=write class=\"salle-sw none ${zone && zone.color ? '' : 'active'}\" data-pds-action=\"zone-color\" data-pds-val=\"\" title=\"${pdsEsc(T.backdropNone)}\" aria-label=\"${pdsEsc(T.backdropNone)}\"></button>\n          ${PDS_ZONE_COLORS.map(c => `<button data-activation=write class=\"salle-sw ${zone && zone.color === c ? 'active' : ''}\" data-pds-action=\"zone-color\" data-pds-val=\"${c}\" style=\"background:${c};\" aria-label=\"${c}\"></button>`).join('')}\n        </div>\n",
+"      <div class=\"pds-rail-sub\">${pdsEsc(T.zoneColor)}</div>\n      <div class=\"pds-sw-row\">\n        <button data-activation=write class=\"pds-sw pds-sw-none ${zone && zone.color ? '' : 'active'}\" data-pds-action=\"zone-color\" data-pds-val=\"\" title=\"${pdsEsc(T.backdropNone)}\" aria-label=\"${pdsEsc(T.backdropNone)}\"></button>\n        ${PDS_ZONE_COLORS.map(c => `<button data-activation=write class=\"pds-sw ${zone && zone.color === c ? 'active' : ''}\" data-pds-action=\"zone-color\" data-pds-val=\"${c}\" style=\"background:${c};\" aria-label=\"${c}\"></button>`).join('')}\n"
+],
+[
+"      <div class=\"salle-acts\"><button data-activation=write class=\"kb sm salle-danger\" data-pds-action=\"delete-zone\">${T.deleteZone}</button></div>\n",
+"      <button data-activation=write class=\"pds-link pds-link-danger\" data-pds-action=\"delete-zone\">${T.deleteZone}</button>\n"
+],
+[
+"    ? `<section class=\"kpg-card\">\n        <div class=\"kpg-card-head\"><h2>${T.modeAssign}</h2><span>${T.modeAssignDesc}</span></div>\n",
+"    ? `<div class=\"pds-rail-card pds-inspect-empty\">\n        <div class=\"pds-rail-title\">${T.modeAssign}</div>\n        <div class=\"pds-rail-hint\">${T.modeAssignDesc}</div>\n"
+],
+[
+"      </section>`\n    : `<section class=\"kpg-card\">\n        <div class=\"kpg-card-head\"><h2>${T.selection}</h2></div>\n        <p class=\"salle-note\">${pdsEsc(T.bulkHintNone)}</p>\n        ${state.mode === 'layout' ? `<p class=\"salle-note\">${pdsEsc(T.kbdHint)}</p>` : ''}\n      </section>`;\n",
+"      </div>`\n    : `<div class=\"pds-rail-card pds-inspect-empty pds-inspect-hint\">\n        <div class=\"pds-rail-title\">${T.selection}</div>\n        <div class=\"pds-rail-hint\">${pdsEsc(T.bulkHintNone)}</div>\n        ${state.mode === 'layout' ? `<p class=\"pds-kbd-hint\">${pdsEsc(T.kbdHint)}</p>` : ''}\n      </div>`;\n"
+],
+[
+"  const goto = (t, body) => `<button type=\"button\" class=\"salle-row\" data-kpg-row data-pds-goto=\"${pdsEsc(t.id)}\">${body}</button>`;\n  let html = `<section class=\"kpg-card\" data-pds-live-panel>\n    <div class=\"kpg-card-head\"><h2>${pdsEsc(T.liveTitle)}</h2></div>`;\n",
+"  const goto = (t, body) => `<button type=\"button\" class=\"pds-live-row\" data-pds-goto=\"${pdsEsc(t.id)}\">${body}</button>`;\n  let html = `<div class=\"pds-rail-card pds-live\" data-pds-live-panel>\n    <div class=\"pds-live-head\"><div class=\"pds-rail-title\">${pdsEsc(T.liveTitle)}</div></div>`;\n"
+],
+[
+"    html += `<div class=\"salle-sec urgent\"><h3>${pdsEsc(T.liveBills)} · ${bills.length}</h3>\n",
+"    html += `<div class=\"pds-live-sec is-urgent\"><div class=\"pds-live-sub\">${pdsEsc(T.liveBills)} · ${bills.length}</div>\n"
+],
+[
+"    html += `<div class=\"salle-sec\"><h3>${pdsEsc(T.liveCheck)} · ${check.length}</h3>\n      <p class=\"salle-note\">${pdsEsc(T.liveCheckHint)}</p>\n",
+"    html += `<div class=\"pds-live-sec is-check\"><div class=\"pds-live-sub\">${pdsEsc(T.liveCheck)} · ${check.length}</div>\n      <p class=\"pds-live-note\">${pdsEsc(T.liveCheckHint)}</p>\n"
+],
+[
+"  html += `<div class=\"salle-sec\"><h3>${pdsEsc(T.liveUpcoming)}${placed.length + unplaced.length ? ' · ' + (placed.length + unplaced.length) : ''}</h3>`;\n  if (!placed.length && !unplaced.length) html += `<p class=\"salle-note\">${pdsEsc(T.liveNoBookings)}</p>`;\n",
+"  html += `<div class=\"pds-live-sec\"><div class=\"pds-live-sub\">${pdsEsc(T.liveUpcoming)}${placed.length + unplaced.length ? ' · ' + (placed.length + unplaced.length) : ''}</div>`;\n  if (!placed.length && !unplaced.length) html += `<p class=\"pds-live-note\">${pdsEsc(T.liveNoBookings)}</p>`;\n"
+],
+[
+"  html += unplaced.slice(0, 6).map(b => `<div class=\"salle-row\" data-kpg-row>\n",
+"  html += unplaced.slice(0, 6).map(b => `<div class=\"pds-live-row is-unplaced\">\n"
+],
+[
+"      <button type=\"button\" class=\"kb sm\" data-pds-action=\"place-booking\" data-pds-booking=\"${pdsEsc(b.id)}\">${pdsEsc(T.livePlace)}</button>\n",
+"      <button type=\"button\" class=\"kb ghost pds-live-place\" data-pds-action=\"place-booking\" data-pds-booking=\"${pdsEsc(b.id)}\">${pdsEsc(T.livePlace)}</button>\n"
+],
+[
+"    html += `<div class=\"salle-sec\"><h3>${pdsEsc(T.liveToday)}</h3>`;\n",
+"    html += `<div class=\"pds-live-sec\"><div class=\"pds-live-sub\">${pdsEsc(T.liveToday)}</div>`;\n"
+],
+[
+"      ? zones.map(x => `<div class=\"salle-stat\"><b>${pdsEsc(pdsZoneName(x.z))}</b>\n",
+"      ? zones.map(x => `<div class=\"pds-live-stat\"><b>${pdsEsc(pdsZoneName(x.z))}</b>\n"
+],
+[
+"      : `<p class=\"salle-note\">${pdsEsc(T.liveNoStats)}</p>`;\n",
+"      : `<p class=\"pds-live-note\">${pdsEsc(T.liveNoStats)}</p>`;\n"
+],
+[
+"  return html + `</section>`;\n",
+"  return html + `</div>`;\n"
+],
+[
+"    html += `<div class=\"salle-field\">\n      <span class=\"salle-label\">${pdsEsc(T.tillStatus)}</span>\n      <div class=\"salle-state\">\n",
+"    html += `<div class=\"pds-form-row\">\n      <label>${pdsEsc(T.tillStatus)}</label>\n      <div class=\"pds-till-status pds-till-${eff.status}\">\n"
+],
+[
+"      <p class=\"salle-note\">${pdsEsc(T.tillStatusHint)}</p>\n",
+"      <p class=\"pds-field-hint\">${pdsEsc(T.tillStatusHint)}</p>\n"
+],
+[
+"  html += `<div class=\"salle-field wide\">\n    <span class=\"salle-label\">${pdsEsc(pdsIsRealStore() ? T.holdLabel : T.inspectorStatus)}</span>\n    <div class=\"kpg-chips\" data-pds-status-row>\n",
+"  html += `<div class=\"pds-form-row\">\n    <label>${pdsEsc(pdsIsRealStore() ? T.holdLabel : T.inspectorStatus)}</label>\n    <div class=\"pds-status-pills\" data-pds-status-row>\n"
+],
+[
+"        <button data-activation=write class=\"salle-chip\" data-pds-status=\"${st}\" aria-pressed=\"${manual === st}\">\n          <span class=\"pds-legend-swatch pds-sw-${st}\"></span>${pdsEsc(st === 'free' && pdsIsRealStore() ? T.holdNone : pdsStatusLabel(st, T))}\n",
+"        <button data-activation=write class=\"pds-status-pill pds-pill-${st} ${manual === st ? 'active' : ''}\" data-pds-status=\"${st}\" aria-pressed=\"${manual === st}\">\n          ${pdsEsc(st === 'free' && pdsIsRealStore() ? T.holdNone : pdsStatusLabel(st, T))}\n"
+],
+[
+"    html += `<p class=\"salle-note wide\">${pdsEsc(pdsClock(eff.booking.startAt))} · ${pdsEsc(eff.booking.name)}${eff.booking.partySize ? ' · ' + eff.booking.partySize + 'p' : ''}</p>`;\n",
+"    html += `<div class=\"pds-group-info\">${pdsEsc(pdsClock(eff.booking.startAt))} · ${pdsEsc(eff.booking.name)}${eff.booking.partySize ? ' · ' + eff.booking.partySize + 'p' : ''}</div>`;\n"
+],
+[
+"  if (r.strategy === 'pairs' ? !(r.pairs || []).length : state.staff.length < 2) return [];   // nothing to rotate yet\n",
+""
+],
+[
+"/* The page header's buttons: Versions and Exporter in reach, the rarer tools\n   (renuméroter, assistant, scan, réinitialiser) in « Plus d’actions ». In\n   Rotation the button that matters is the one that sets it up. */\n",
+"/* What the old footer bar carried, in the page's own toolbar: Versions and\n   Exporter in reach, the rarer tools (renuméroter, assistant, scan, réinitia-\n   liser) behind Plus. Autosave needs no button and no banner. */\n"
+],
+[
+"function pdsSetHead(root, text, actions) {\n  const box = actions && root.querySelector('.genpage-head .kpg-actions');\n  if (box && box._pdsHtml !== actions) {\n    box.insertAdjacentHTML('afterend', Kiwi.pageActions(actions));\n    box.nextElementSibling._pdsHtml = actions;\n    box.remove();\n  }\n",
+"function pdsSetSubtitle(root, text) {\n"
+],
+[
+"\n/* The header's buttons follow the mode, the versions and the duplicate\n   numbers; untouched when nothing changed, so an open menu keeps its buttons. */\n",
+""
+],
+[
+"/* Runs `fn` once when the page goes: another destination replaces the host\n   (appPage removes it) or the dashboard leaves the genpage shell. The plan is\n   saved on the way out, on the big screen as on the phone. */\nconst pdsOnLeave = (root, fn) => {\n  const mo = new MutationObserver(() => {\n    if (root.isConnected && document.body.classList.contains('page-genpage')) return;\n    mo.disconnect();\n    fn();\n  });\n  mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });\n  if (root.parentElement) mo.observe(root.parentElement, { childList: true });\n};\n\n",
+""
+],
+[
+"    pdsSetHead(root, pdsSubtitle(state, T), pdsRenderActions(state, T));\n",
+"    pdsSetSubtitle(root, pdsSubtitle(state, T));\n"
+],
+[
+"      const row = el.closest('.salle-field');\n      const label = row?.querySelector('label,.salle-label')?.textContent.trim() || el.closest('[title]')?.title;\n",
+"      const row = el.closest('.pds-form-row,.pds-room-row');\n      const label = row?.querySelector('label')?.textContent.trim() || el.closest('[title]')?.title;\n"
+],
+[
+"      if (el.type === 'color' && el.closest('.salle-sw.custom')) {\n        const sw = el.closest('.salle-sw.custom');\n",
+"      if (el.type === 'color' && el.closest('.pds-sw-custom')) {\n        const sw = el.closest('.pds-sw-custom');\n"
+],
+[
+"        const action = btn.getAttribute('data-pds-action');\n",
+"        const action = btn.getAttribute('data-pds-action');\n        btn.closest('details[data-pds-more]')?.removeAttribute('open');\n"
+],
+[
+"        if (!input.closest('[data-pds-inspect]')) return;\n",
+"        if (!input.closest('.pds-inspect')) return;\n"
+],
+[
+"    const lg = root.querySelector('[data-pds-legend]'); if (lg) lg.outerHTML = pdsRenderLegend(state, T);\n    const ht = root.querySelector('[data-pds-heats]'); if (ht) ht.outerHTML = pdsRenderHeatSwitch(T);\n",
+"    const lg = root.querySelector('.pds-legend'); if (lg) lg.outerHTML = pdsRenderLegend(state, T);\n    const ht = root.querySelector('.pds-heat'); if (ht) ht.outerHTML = pdsRenderHeatSwitch(T);\n"
+],
+[
+"    if (lp && !root.querySelector('[data-pds-inspect]')) lp.outerHTML = pdsRenderLivePanel(state, T);\n",
+"    if (lp && !root.querySelector('[data-pds-inspect-id]') && !root.querySelector('.pds-inspector .pds-inspect')) lp.outerHTML = pdsRenderLivePanel(state, T);\n"
+],
+[
+"    pdsSetHead(root, pdsSubtitle(state, T));\n",
+"    pdsSetSubtitle(root, pdsSubtitle(state, T));\n"
+],
+[
+"    setTimeout(() => Kiwi.toast(T.rotAutoDone, { type: 'success', desc: T.rotAppliedDesc }), 300);\n  }\n\n",
+"    setTimeout(() => Kiwi.toast(T.rotAutoDone, { type: 'success', desc: T.rotAppliedDesc }), 300);\n  }\n\n  /* Tear everything down when the page goes: another destination replaces\n     the host (appPage removes it) or the dashboard leaves the genpage shell.\n     The plan is saved on the way out, as the old drawer did on close. */\n"
+],
+[
+"  pdsOnLeave(root, () => {\n",
+"  const teardown = () => {\n    if (!alive) return;\n"
+],
+[
+"    document.removeEventListener('pointercancel', release, true);\n",
+"    document.removeEventListener('pointercancel', release, true);\n    document.removeEventListener('pointerdown', closeMenus, true);\n"
+],
+[
+"    if (unwatch) unwatch();\n",
+"    if (unwatch) unwatch();\n    mo.disconnect();\n"
+],
+[
+"    themeMo.disconnect();\n",
+"    themeMo.disconnect();\n    document.body.classList.remove('pds-dark-page');\n"
+],
+[
+"  });\n  /* Une image plus tard : au moment de l'événement, la barre et le pied ont\n     encore la hauteur de l'ancienne largeur, et la salle gardait leur taille. */\n  const onResize = () => requestAnimationFrame(() => { if (alive) pdsMeasureChrome(root); });\n",
+"  };\n  const gone = () => !root.isConnected || (root.classList.contains('dash-genpage') && !document.body.classList.contains('page-genpage'));\n  const mo = new MutationObserver(() => { if (gone()) teardown(); });\n  mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });\n  if (root.parentElement) mo.observe(root.parentElement, { childList: true });\n  /* The Plus menu closes on any press outside it. */\n  const closeMenus = (ev) => {\n    root.querySelectorAll('details[data-pds-more][open]').forEach(d => { if (!d.contains(ev.target)) d.removeAttribute('open'); });\n  };\n  document.addEventListener('pointerdown', closeMenus, true);\n  const onResize = () => pdsMeasureChrome(root);\n"
+],
+[
+"  window.addEventListener('resize', onResize);\n",
+"  window.addEventListener('resize', onResize);\n  document.body.classList.toggle('pds-dark-page', pdsNoir());\n"
+],
+[
+"    root.classList.toggle('pds-noir', noir);\n",
+"    root.classList.toggle('pds-noir', noir);\n    document.body.classList.toggle('pds-dark-page', noir);\n"
+],
+[
+"  const chrome = top + h('[data-pds-bar]') + h('[data-pds-foot]') + 38;\n",
+"  const chrome = top + h('.pds-canvas-bar') + h('.pds-plan-footer') + 48;\n"
+]
+],
+"assets/pages/tables-data.js": [
+[
+"    kpiTables: 'Tables',\n    kpiCovers: 'Couverts',\n    kpiZones: 'Zones',\n    kpiServers: 'Serveurs',\n",
+"    kpiTables: 'TABLES',\n    kpiCovers: 'COUVERTS',\n    kpiZones: 'ZONES',\n    kpiServers: 'SERVEURS',\n"
+],
+[
+"    rosterAdd: 'Ajouter un serveur',\n",
+"    rosterAdd: '+ Ajouter un serveur',\n"
+],
+[
+"    kpiTables: 'Tables',\n    kpiCovers: 'Covers',\n    kpiZones: 'Zones',\n    kpiServers: 'Servers',\n",
+"    kpiTables: 'TABLES',\n    kpiCovers: 'COVERS',\n    kpiZones: 'ZONES',\n    kpiServers: 'SERVERS',\n"
+],
+[
+"    rosterAdd: 'Add a server',\n",
+"    rosterAdd: '+ Add a server',\n"
+],
+[
+"    rosterAdd: 'إضافة نادل',\n",
+"    rosterAdd: '+ إضافة نادل',\n"
+],
+[
+"  kpiCoversLive: 'Couverts en salle', kpiCoversD: (cap) => `capacité ${cap}`,\n  kpiCoversPlan: 'Capacité', kpiCoversPlanD: (n) => `${n} table${n > 1 ? 's' : ''}`,\n  kpiBills: 'Additions ouvertes', kpiBillsD: (n) => n ? `${n} addition${n > 1 ? 's' : ''} demandée${n > 1 ? 's' : ''}` : 'aucune demandée',\n",
+"  kpiCoversLive: 'COUVERTS EN SALLE', kpiCoversD: (cap) => `capacité ${cap}`,\n  kpiCoversPlan: 'CAPACITÉ', kpiCoversPlanD: (n) => `${n} table${n > 1 ? 's' : ''}`,\n  kpiBills: 'ADDITIONS OUVERTES', kpiBillsD: (n) => n ? `${n} addition${n > 1 ? 's' : ''} demandée${n > 1 ? 's' : ''}` : 'aucune demandée',\n"
+],
+[
+"  mad: (v) => `${Math.round(v).toLocaleString('fr-FR')}\\u00a0MAD`,\n",
+"  mad: (v) => `${Math.round(v).toLocaleString('fr-FR')} MAD`,\n"
+],
+[
+"  kpiCoversLive: 'Covers seated', kpiCoversD: (cap) => `capacity ${cap}`,\n  kpiCoversPlan: 'Capacity', kpiCoversPlanD: (n) => `${n} table${n === 1 ? '' : 's'}`,\n  kpiBills: 'Open bills', kpiBillsD: (n) => n ? `${n} bill${n > 1 ? 's' : ''} requested` : 'none requested',\n",
+"  kpiCoversLive: 'COVERS SEATED', kpiCoversD: (cap) => `capacity ${cap}`,\n  kpiCoversPlan: 'CAPACITY', kpiCoversPlanD: (n) => `${n} table${n === 1 ? '' : 's'}`,\n  kpiBills: 'OPEN BILLS', kpiBillsD: (n) => n ? `${n} bill${n > 1 ? 's' : ''} requested` : 'none requested',\n"
+],
+[
+"  mad: (v) => `${Math.round(v).toLocaleString('en-GB')}\\u00a0MAD`,\n",
+"  mad: (v) => `${Math.round(v).toLocaleString('en-GB')} MAD`,\n"
+],
+[
+"  mad: (v) => `${Math.round(v).toLocaleString('fr-FR')}\\u00a0درهم`,\n",
+"  mad: (v) => `${Math.round(v).toLocaleString('ar-MA')} درهم`,\n"
+],
+[
+"  liveSoon: (t) => `على ${t}`,\n});\n\n",
+"  liveSoon: (t) => `على ${t}`,\n});\n\n\n\n"
+],
+[
+"  .pds-host :focus-visible { outline:2px solid var(--atlas); outline-offset:2px; }\n",
+"  .pds-host :focus-visible { outline:2px solid var(--atlas); outline-offset:2px; }\n  .pds-kpis { margin-bottom: 14px; }\n  .pds-toolbar { display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap; }\n  .pds-modes { display:flex; gap:4px; padding:3px; background:var(--paper-soft); border:1px solid var(--n-200); border-radius:11px; }\n  .pds-mode { background:transparent; border:none; padding:8px 14px; border-radius:8px; font-size:12.5px; font-weight:500; color:var(--n-600); cursor:pointer; transition:.18s letter-spacing:0.01em; }\n  .pds-mode:hover { color:var(--ink); }\n  .pds-mode.active { background:var(--inverse-surface); color:var(--inverse-ink); font-weight:600; box-shadow:0 1px 2px rgba(10,15,13,0.16); }\n  .pds-mode-desc { flex:1; font-size:12px; color:var(--n-600); padding:0 6px; min-width:240px; }\n  .pds-zone-tabs { display:flex; gap:4px; padding:3px; background:var(--paper-soft); border:1px solid var(--n-200); border-radius:10px; }\n  .pds-zone { background:transparent; border:none; padding:7px 12px; border-radius:7px; font-size:12px; font-weight:500; color:var(--n-700); cursor:pointer; display:flex; align-items:center; gap:6px; transition:.16s; }\n  .pds-zone em { font-style:normal; font-family:var(--mono); font-size:11px; color:var(--n-500); }\n  .pds-zone:hover { color:var(--ink); }\n  .pds-zone.active { background:var(--paper); color:var(--ink); box-shadow:0 1px 3px rgba(10,15,13,0.08); font-weight:600; }\n  .pds-zone.active em { color:var(--atlas); font-weight:600; }\n  .pds-zone-add { padding:7px 10px; color:var(--atlas); font-weight:700; font-size:14px; }\n  .pds-zone-add:hover { background:var(--paper); }\n"
+],
+[
+"\n  .pds-rail-hint { font-size:11.5px; color:var(--n-600); line-height:1.45; margin-bottom:10px; }\n",
+"\n  /* align-items:start est la moitié qui compte : une piste de grille s'étire\n     par défaut à la hauteur de la plus haute, et la palette fait deux mille\n     six cents pixels. Le plan partait donc hors de l'écran dès qu'on\n     descendait chercher une plante. Les deux colonnes latérales défilent\n     maintenant chez elles, et le plan ne bouge plus. */\n  .pds-stage-grid { display:grid; grid-template-columns: 220px 1fr 240px; gap:14px; align-items:start; }\n  @media (max-width: 1100px) { .pds-stage-grid { grid-template-columns: 200px 1fr; } .pds-inspector { grid-column: 1 / -1; } }\n\n  /* overscroll-behavior:contain arrête la chaîne : arrivé en bas de la\n     palette, la molette ne repart pas dans le tiroir. C'est ce report-là\n     qui donnait la sensation de défilement sans fin. */\n  .pds-rail, .pds-inspector {\n    position:sticky; top:0;\n    max-height:calc(100vh - 210px); min-height:320px;\n    overflow-y:auto; overscroll-behavior:contain;\n    padding-right:4px; scrollbar-width:thin;\n  }\n  /* Sous 1100px l'inspecteur devient une rangée pleine largeur sous le plan :\n     le coller ou le plafonner n'a plus de sens, il suit le flux. La palette,\n     elle, garde son propre défilement · c'est elle qui fait deux mille pixels,\n     à toutes les largeurs. */\n  @media (max-width: 1100px) {\n    .pds-rail { position:static; max-height:calc(100vh - 260px); }\n    .pds-inspector { position:static; max-height:none; min-height:0; overflow:visible; }\n  }\n\n  .pds-rail { display:flex; flex-direction:column; gap:10px; }\n  .pds-rail-card { background:var(--paper-soft); border:1px solid var(--n-200); border-radius:12px; padding:14px; }\n  html[data-theme=\"dark\"] .pds-rail-card { background:var(--paper-muted); }\n  .pds-rail-title { font-size:11px; font-family:var(--mono); letter-spacing:0.1em; color:var(--n-500); text-transform:uppercase; margin-bottom:6px; }\n  .pds-rail-hint { font-size:11.5px; color:var(--n-600); line-height:1.45; margin-bottom:10px; }\n"
+],
+[
+"  /* Légende jour : les mêmes cases 17 × 13 rx 4 que la nuit, à l'encre sur\n",
+"  .pds-rail-cta { width:100%; margin-bottom:6px; justify-content:center; }\n  .pds-rail-cta:last-child { margin-bottom:0; }\n  .pds-rail-danger { color:var(--danger); }\n  .pds-rail-danger:hover { border-color:var(--danger); }\n\n  .pds-palette { display:grid; grid-template-columns:1fr 1fr; gap:6px; }\n  .pds-palette-el { grid-template-columns:1fr; }\n  .pds-pal-item { background:var(--paper); border:1px solid var(--n-200); border-radius:9px; padding:8px 6px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; cursor:pointer; font-family:inherit; transition:.16s; min-height:62px; }\n  .pds-pal-item:hover { border-color:var(--atlas); transform:translateY(-1px); box-shadow:0 4px 12px -8px rgba(11,110,79,0.3); }\n  .pds-pal-shape { background:var(--n-200); border:1.5px solid var(--n-400); display:block; }\n  .pds-pal-round { border-radius:50%; }\n  .pds-pal-square { border-radius:3px; }\n  .pds-pal-rect { border-radius:3px; }\n  .pds-pal-label { font-size:11px; color:var(--n-700); font-weight:500; letter-spacing:0.01em; text-align:center; }\n  .pds-pal-icon { width:24px; height:24px; }\n  .pds-pal-el-wall { background:#2C2520; height:5px !important; margin-top:9px; width:24px; }\n  .pds-pal-el-door { background:var(--atlas); height:5px !important; margin-top:9px; width:18px; border-radius:1px; }\n  .pds-pal-el-window { background:#1A8FE3; height:4px !important; margin-top:10px; width:22px; border-radius:1px; }\n  .pds-pal-el-column { background:#2C2520; width:14px !important; height:14px !important; margin-top:5px; border-radius:50%; }\n  .pds-pal-el-plant { background:radial-gradient(circle, #0B8A7B 0 60%, transparent 65%); width:20px !important; height:20px !important; margin-top:2px; }\n\n  .pds-canvas-wrap { display:flex; flex-direction:column; gap:10px; min-width:0; }\n  .pds-canvas-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; background:var(--paper-soft); border:1px solid var(--n-200); border-radius:10px; flex-wrap:wrap; }\n  .pds-legend { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }\n  .pds-legend-title { font-size:11px; font-family:var(--mono); letter-spacing:0.1em; color:var(--n-500); text-transform:uppercase; margin-right:4px; }\n  .pds-legend-item { display:inline-flex; align-items:center; gap:6px; color:rgba(10,15,13,0.64); font:400 11px/1.2 var(--font-ui, 'Inter Tight'), system-ui; letter-spacing:-0.01em; }\n  /* Légende jour : les mêmes cases 17 × 13 rx 4 que la nuit, à l'encre sur\n"
+],
+[
+"  .pds-legend-swatch { width:17px; height:13px; border-radius:4px; display:inline-block; border:1.25px solid transparent; }\n",
+"  .pds-legend-swatch { width:17px; height:13px; border-radius:4px; display:inline-block; border:1.25px solid transparent; }\n  .pds-sw-free      { background:rgba(10,15,13,0.015); border-color:rgba(10,15,13,0.30); }\n  .pds-sw-occupied  { background:rgba(11,110,79,0.10); border-color:#0B6E4F; }\n  .pds-sw-reserved  { background:rgba(200,146,53,0.10); border-style:dashed; border-color:#C89235; }\n  .pds-sw-cleaning  { background:rgba(10,15,13,0.02); border-style:dotted; border-color:rgba(10,15,13,0.45); }\n  .pds-pill { font-size:11px; font-family:var(--mono); letter-spacing:0.06em; padding:3px 8px; border-radius:99px; text-transform:uppercase; font-weight:600; border:1px solid transparent; }\n  .pds-pill-free { background:rgba(10,15,13,0.06); color:var(--n-700); }\n  .pds-pill-occupied { background:rgba(11,110,79,0.14); color:var(--atlas); }\n  /* Les mêmes traits que le plan : tiret riad pour réservée, pointillé encre\n     pour à nettoyer · plus d'ambre ni de bleu que le plan ne peint jamais. */\n  .pds-pill-reserved { background:rgba(232,200,138,0.18); color:#7D5A1A; border:1px dashed rgba(200,146,53,0.65); }\n  .pds-pill-cleaning { background:rgba(10,15,13,0.02); color:var(--n-700); border:1px dotted rgba(10,15,13,0.45); }\n  .pds-snap { display:inline-flex; align-items:center; gap:6px; font-size:11.5px; color:var(--n-700); cursor:pointer; user-select:none; padding:4px 8px; border-radius:7px; }\n  .pds-snap input { accent-color:var(--atlas); }\n"
+],
+[
+"  .pds-plan-room.is-terrasse .pds-plan-label { color:#1F4A38; }\n",
+"  .pds-plan-room.is-terrasse .pds-plan-label { color:#1F4A38; }\n  .pds-plan-footer {\n    display:flex; justify-content:flex-end; align-items:center;\n    padding:2px 6px;\n    font-size:11px; color:#5C5447;\n    letter-spacing:0.04em;\n    font-feature-settings:\"tnum\" 1;\n    flex:0 0 auto;\n  }\n  .pds-plan-floor-count { font-family:var(--mono); }\n"
+],
+[
+"  .pds-tbl-cell:focus-visible { outline: 2px solid var(--atlas); outline-offset: 3px; border-radius: 8px; }\n\n",
+"  .pds-tbl-cell:focus-visible { outline: 2px solid var(--atlas); outline-offset: 3px; border-radius: 8px; }\n\n  .pds-tbl-chairs {\n    position:absolute;\n    display:flex; justify-content:center; gap:5px;\n    pointer-events:none;\n  }\n  .pds-tbl-chairs-top    { left:6px; right:6px; top:-9px;   height:7px; }\n  .pds-tbl-chairs-bottom { left:6px; right:6px; bottom:-9px; height:7px; }\n  .pds-chair {\n    flex:0 1 16px; min-width:8px; max-width:22px;\n    height:100%;\n    background:linear-gradient(180deg, #8C8377 0%, #5F574C 100%);\n    border-radius:3px;\n    box-shadow:\n      0 1px 0 rgba(255,255,255,0.25) inset,\n      0 1px 1.5px rgba(20,15,10,0.18);\n  }\n  .pds-tbl-chairs-ring { position:absolute; inset:-8px; pointer-events:none; }\n  .pds-chair-radial {\n    position:absolute; top:50%; left:50%;\n    width:16px; height:7px;\n    margin:-3.5px 0 0 -8px;\n    background:linear-gradient(180deg, #8C8377 0%, #5F574C 100%);\n    border-radius:3px;\n    box-shadow:\n      0 1px 0 rgba(255,255,255,0.25) inset,\n      0 1px 1.5px rgba(20,15,10,0.18);\n    transform-origin:center;\n  }\n\n"
+],
+[
+"  /* Tabletop */\n",
+"  /* Tabletop */\n  .pds-tbl {\n    position:relative;\n    width:100%; height:100%;\n    border-radius:7px;\n    padding:4px 6px;\n    display:flex; flex-direction:column; justify-content:space-between;\n    transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;\n    overflow:hidden;\n    box-shadow:\n      0 1px 0 rgba(255,255,255,0.6) inset,\n      0 2px 4px -1px rgba(20,15,10,0.14),\n      0 1px 2px rgba(20,15,10,0.06);\n  }\n  .pds-tbl-cell.pds-is-round .pds-tbl {\n    border-radius:50%;\n    padding:12% 14%;\n    display:flex; flex-direction:column;\n    align-items:center; justify-content:center;\n    text-align:center; gap:1px;\n    box-shadow:\n      0 1px 0 rgba(255,255,255,0.7) inset,\n      0 0 0 1px rgba(44,37,32,0.04) inset,\n      0 3px 6px -1px rgba(20,15,10,0.18),\n      0 1px 2px rgba(20,15,10,0.06);\n  }\n  .pds-tbl-cell.pds-is-round .pds-tbl-head {\n    text-align:center;\n    flex-direction:column;\n    align-items:center; justify-content:center;\n    gap:2px;\n  }\n  .pds-tbl-cell.pds-is-round .pds-tbl-server {\n    top:-8px; right:auto;\n    left:50%; transform:translateX(-50%);\n  }\n  .pds-tbl-cell.pds-is-round .pds-tbl-servers { top:-8px; right:50%; transform:translateX(50%); }\n  .pds-tbl-cell.pds-is-round .pds-tbl-servers .pds-tbl-server {\n    top:auto; right:auto; left:auto; transform:none;\n  }\n  .pds-tbl-cell.pds-is-square .pds-tbl { border-radius:4px; }\n  .pds-tbl-cell.pds-is-bar    .pds-tbl { border-radius:4px; }\n\n  .pds-tbl-head {\n    display:flex; flex-direction:column;\n    align-items:center; justify-content:center;\n    gap:1px; flex:1;\n    font-feature-settings:\"tnum\" 1;\n  }\n"
+],
+[
+"  .pds-tbl-covers { font-family:\"Inter Tight\", Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif; font-weight:400; font-size:12px; line-height:1; opacity:0.7; }\n\n",
+"  .pds-tbl-covers { font-family:\"Inter Tight\", Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif; font-weight:400; font-size:12px; line-height:1; opacity:0.7; }\n\n  /* Status color encodings · mirrors caisse khawya / ka-yaklo etc. */\n  .pds-tbl[data-status=\"free\"] {\n    background:var(--surface);\n    border:1.5px solid #C8C5BD;\n    color:#1A1F1C;\n  }\n  .pds-tbl[data-status=\"free\"] .pds-tbl-num    { color:#4A453E; }\n  .pds-tbl[data-status=\"free\"] .pds-tbl-covers { color:#968D7F; }\n\n  .pds-tbl[data-status=\"occupied\"] {\n    background:#EBF5F0;\n    border:1.5px solid #C5E0D3;\n    color:#1F5D3C;\n  }\n  .pds-tbl[data-status=\"occupied\"] .pds-tbl-num    { color:#1F5D3C; }\n  .pds-tbl[data-status=\"occupied\"] .pds-tbl-covers { color:#437B5C; }\n\n  .pds-tbl[data-status=\"reserved\"] {\n    background:#FFF1D6;\n    border:1.5px solid #E8C88A;\n    color:#7D5A1A;\n  }\n  .pds-tbl[data-status=\"reserved\"] .pds-tbl-num    { color:#7D5A1A; }\n  .pds-tbl[data-status=\"reserved\"] .pds-tbl-covers { color:#A88A4C; }\n\n  .pds-tbl[data-status=\"cleaning\"] {\n    background:#1F5D3C;\n    border:1.5px solid transparent;\n    color:#fff;\n  }\n  .pds-tbl[data-status=\"cleaning\"] .pds-tbl-num    { color:#fff; }\n  .pds-tbl[data-status=\"cleaning\"] .pds-tbl-covers { color:rgba(255,255,255,0.78); }\n\n"
+],
+[
+"  /* Selection · green outline ring (does not touch the table shape) */\n",
+"  /* Selection · green outline ring (does not touch the table shape) */\n  .pds-tbl-cell.is-selected .pds-tbl {\n    box-shadow:\n      0 0 0 3px rgba(11,110,79,0.28),\n      0 1px 0 rgba(255,255,255,0.6) inset,\n      0 2px 4px -1px rgba(20,15,10,0.14);\n  }\n"
+],
+[
+"  .pds-tbl-cell.is-dragging { z-index:5; cursor:grabbing; }\n",
+"  .pds-tbl-cell.is-dragging { z-index:5; cursor:grabbing; }\n  .pds-tbl-cell.is-dragging .pds-tbl { box-shadow: 0 14px 30px -10px rgba(10,15,13,0.32); }\n\n  /* Server color overlay (assign mode) · picks server color for tabletop border */\n  .pds-tbl-cell.pds-has-server .pds-tbl { border-color: var(--pds-server, currentColor); border-width:2px; }\n"
+],
+[
+"  .pds-tbl-servers .pds-tbl-server + .pds-tbl-server { margin-right:-8px; }\n",
+"  .pds-tbl-servers .pds-tbl-server + .pds-tbl-server { margin-right:-8px; }\n  .pds-server-slot + .pds-server-slot { margin-top:6px; }\n"
+],
+[
+"  .pds-el.is-dragging { cursor:grabbing; z-index:4; }\n",
+"  .pds-el.is-dragging { cursor:grabbing; z-index:4; }\n\n  .pds-inspector { display:flex; flex-direction:column; gap:10px; }\n  .pds-inspect { padding:14px; }\n  .pds-inspect-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; }\n  .pds-inspect-head .pds-rail-title { margin-bottom:0; }\n  .pds-inspect-close {\n    background:transparent; border:1px solid var(--n-200); border-radius:7px;\n    width:24px; height:24px; padding:0;\n    display:inline-flex; align-items:center; justify-content:center;\n    cursor:pointer; color:var(--n-600); transition:.16s;\n    flex-shrink:0;\n  }\n  .pds-inspect-close:hover { background:var(--paper); color:var(--ink); border-color: var(--n-400); }\n  .pds-inspect-close:active { transform:translateY(1px); }\n  .pds-inspect-close svg { display:block; }\n  .pds-form-row { margin-bottom:10px; }\n  .pds-form-row > label { display:block; font-size:11px; font-family:var(--mono); letter-spacing:0.1em; color:var(--n-500); text-transform:uppercase; margin-bottom:5px; font-weight:600; }\n"
+],
+[
+"  .pds-input { width:100%; padding:7px 9px; font-size:12.5px; }\n",
+"  .pds-input { width:100%; padding:7px 9px; font-size:12.5px; }\n  .pds-resv-fields { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(96px,.65fr); gap:7px; margin:-2px 0 10px; }\n  .pds-resv-field { min-width:0; }\n  .pds-resv-field > span { display:block; margin-bottom:5px; color:#0B6E4F; font:500 9.5px/1.2 var(--mono, 'JetBrains Mono'); letter-spacing:0.07em; text-transform:uppercase; }\n  .pds-resv-field .pds-input { min-width:0; height:32px; padding:6px 8px; background:#F7F5F0; border-color:rgba(11,110,79,0.34); color:#053B2C; font-size:11.5px; }\n  .pds-resv-field .pds-input:focus { border-color:#0B6E4F; box-shadow:0 0 0 2px rgba(11,110,79,0.12); outline:0; }\n  .pds-status-pills { display:grid; grid-template-columns:1fr 1fr; gap:4px; }\n  .pds-status-pill { padding:6px 8px; border:1.5px solid transparent; background:transparent; border-radius:7px; font-size:11px; font-weight:600; cursor:pointer; font-family:var(--mono); letter-spacing:0.04em; text-transform:uppercase; transition:.16s; }\n  .pds-status-pill.pds-pill-free { background:rgba(10,15,13,0.06); color:var(--n-700); border-color:transparent; }\n  .pds-status-pill.pds-pill-occupied { background:rgba(11,110,79,0.10); color:var(--atlas); }\n  .pds-status-pill.pds-pill-reserved { background:rgba(232,200,138,0.14); color:#7D5A1A; border-style:dashed; border-color:rgba(200,146,53,0.55); }\n  .pds-status-pill.pds-pill-cleaning { background:rgba(10,15,13,0.02); color:var(--n-700); border-style:dotted; border-color:rgba(10,15,13,0.40); }\n  .pds-status-pill:hover { transform:translateY(-1px); }\n  .pds-status-pill.active { border-color: currentColor; box-shadow:0 0 0 1px currentColor inset; }\n  .pds-inspect-actions { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; }\n  .pds-inspect-actions .kb { padding:7px 8px; font-size:11.5px; justify-content:center; }\n"
+],
+[
+"  /* Bouton « Grouper » armé : il pulse doucement le temps du choix. */\n",
+"  /* Bouton « Grouper » armé : il pulse doucement le temps du choix. */\n  .pds-inspect-actions .kb.pds-group-arming { border-color:var(--atlas); color:var(--atlas); animation:pdsGroupArm 1.2s ease-in-out infinite; }\n"
+],
+[
+"  \n",
+"  /* Ligne d'info du groupe dans l'inspecteur : un fait, pas un bouton. */\n  .pds-group-info { margin-top:8px; padding:7px 10px; border-radius:9px; border:1px dashed rgba(11,110,79,0.35); background:rgba(11,110,79,0.05); color:#0B6E4F; font:500 11px/1.4 var(--mono, 'JetBrains Mono'); letter-spacing:0.01em; }\n\n  .pds-inspect-empty .pds-rail-hint { line-height:1.55; }\n\n  .pds-roster { display:flex; flex-direction:column; gap:5px; }\n  .pds-chip { display:flex; align-items:center; gap:9px; padding:8px 10px; background:var(--paper); border:1px solid var(--n-200); border-radius:10px; cursor:grab; transition:.16s; }\n  .pds-chip:hover { transform:translateY(-1px); border-color:var(--chip); box-shadow:0 4px 12px -8px var(--chip); }\n  .pds-chip.is-dragging { cursor:grabbing; opacity:0.5; }\n"
+],
+[
+"  .pds-chip-ghost { padding:8px 10px; background:var(--paper); border:1px solid var(--chip); border-radius:10px; transform:translate(-50%, -50%) rotate(-2deg); box-shadow:0 14px 30px -10px rgba(10,15,13,0.45); }\n",
+"  .pds-chip-ghost { padding:8px 10px; background:var(--paper); border:1px solid var(--chip); border-radius:10px; transform:translate(-50%, -50%) rotate(-2deg); box-shadow:0 14px 30px -10px rgba(10,15,13,0.45); }\n  .pds-chip-dot { width:14px; height:14px; border-radius:50%; background:var(--chip); flex-shrink:0; box-shadow:inset 0 0 0 1.5px rgba(255,255,255,0.4); }\n  .pds-chip-body { display:flex; flex-direction:column; line-height:1.25; min-width:0; flex:1; }\n  .pds-chip-body b { font-size:12.5px; font-weight:600; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }\n  .pds-chip-body em { font-style:normal; font-size:11px; color:var(--n-500); font-family:var(--mono); letter-spacing:0.02em; margin-top:1px; }\n"
+],
+[
+"  .pds-chip-x:focus-visible { opacity:1; }\n",
+"  .pds-chip:hover .pds-chip-x, .pds-chip-x:focus-visible { opacity:1; }\n"
+],
+[
+"  .pds-chip-ghost .pds-chip-x { display:none; }\n",
+"  .pds-chip-ghost .pds-chip-x { display:none; }\n  .pds-roster-empty { padding:10px 2px 2px; font-size:11.5px; line-height:1.5; color:var(--n-500); }\n\n  .pds-assign-sum { display:flex; flex-direction:column; gap:4px; margin-top:6px; }\n  .pds-asum-row { display:flex; align-items:center; gap:8px; padding:6px 4px; font-size:12px; }\n  .pds-asum-dot { width:9px; height:9px; border-radius:50%; background:var(--chip); flex-shrink:0; }\n  .pds-asum-name { flex:1; color:var(--ink); }\n  .pds-asum-n { font-family:var(--mono); font-size:11.5px; color:var(--n-600); font-weight:600; }\n  .pds-asum-unassigned .pds-asum-name { color:var(--n-500); }\n\n  .pds-tpls { display:flex; flex-direction:column; gap:10px; }\n  .pds-tpl { background:var(--paper-soft); border:1px solid var(--n-200); border-radius:12px; padding:14px; }\n  .pds-tpl-h { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; }\n  .pds-tpl-h h4 { margin:0 0 4px; font-size:14.5px; font-weight:600; letter-spacing:-0.015em; }\n  .pds-tpl-h p { margin:0; font-size:12px; color:var(--n-600); line-height:1.5; }\n\n  .pds-rotate { display:flex; flex-direction:column; gap:14px; }\n  .pds-rotate-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; }\n  @media (max-width: 1100px) { .pds-rotate-grid { grid-template-columns:1fr; } }\n  .pds-rot-meta { display:flex; flex-direction:column; gap:6px; margin:6px 0 10px; }\n  .pds-rot-meta > div { display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:var(--paper); border:1px solid var(--n-200); border-radius:9px; font-size:12.5px; }\n  .pds-rot-lbl { font-size:11px; font-family:var(--mono); letter-spacing:0.08em; color:var(--n-500); text-transform:uppercase; }\n  .pds-rot-val { font-weight:600; color:var(--ink); }\n  .pds-rot-actions { display:flex; gap:6px; }\n  .pds-rot-actions .kb { flex:1; justify-content:center; }\n  .pds-rot-preview { display:flex; flex-direction:column; gap:8px; }\n  .pds-rot-step { background:var(--paper); border:1px solid var(--n-200); border-radius:10px; padding:10px; }\n  .pds-rot-step-h { font-size:11px; font-family:var(--mono); letter-spacing:0.1em; color:var(--atlas); text-transform:uppercase; font-weight:700; margin-bottom:6px; }\n  .pds-rot-line { display:grid; grid-template-columns:14px 1fr auto; gap:6px; align-items:center; font-size:11.5px; padding:2px 0; }\n  .pds-rot-line .pds-asum-dot { width:9px; height:9px; }\n  .pds-rot-line b { font-weight:600; }\n  .pds-rot-line em { font-style:normal; font-size:11px; color:var(--n-500); font-family:var(--mono); }\n\n  .pds-fair { display:flex; flex-direction:column; gap:4px; }\n  .pds-fair-row { display:grid; grid-template-columns:14px 1fr 70px 36px; gap:6px; align-items:center; font-size:11.5px; }\n  .pds-fair-name { font-weight:600; color:var(--ink); }\n  .pds-fair-bar { height:5px; background:var(--n-200); border-radius:3px; overflow:hidden; }\n  .pds-fair-bar > i { display:block; height:100%; border-radius:3px; }\n  .pds-fair-bar .pds-fair-high { background:linear-gradient(90deg, var(--atlas), var(--mint)); }\n  .pds-fair-bar .pds-fair-mid { background:linear-gradient(90deg, #D99A2B, #F2C24B); }\n  .pds-fair-bar .pds-fair-low { background:linear-gradient(90deg, #C0306E, #E45990); }\n  .pds-fair-pct { font-family:var(--mono); font-size:11px; color:var(--n-600); text-align:right; font-weight:600; }\n  .pds-fair-note { font-size:11px; color:var(--n-500); padding:0 0 4px 20px; line-height:1.4; }\n  .pds-fair-note b { color:var(--ink); }\n\n  .pds-rot-history { padding:14px; }\n  .pds-history-grid { display:flex; flex-direction:column; gap:4px; }\n  .pds-hist-h, .pds-hist-row { display:grid; grid-template-columns: 100px repeat(7, 1fr); gap:4px; align-items:center; }\n  .pds-hist-h > span { font-size:11px; font-family:var(--mono); letter-spacing:0.08em; color:var(--n-500); text-transform:uppercase; text-align:center; }\n  .pds-hist-h > span:first-child { text-align:left; }\n  .pds-hist-name { display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color:var(--ink); }\n  .pds-hist-cell { height:24px; border-radius:5px; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:var(--paper); font-family:var(--mono); }\n  .pds-hist-a { background:var(--atlas); }\n  .pds-hist-b { background:#D99A2B; color:var(--paper); }\n  .pds-hist-c { background:#1A8FE3; }\n  .pds-hist-d { background:var(--n-400); color:var(--ink); }\n"
+],
+[
+"  .pds-strat-card em { display:block; font-style:normal; font-size:11.5px; color:var(--n-600); line-height:1.4; }\n",
+"  .pds-strat-card em { display:block; font-style:normal; font-size:11.5px; color:var(--n-600); line-height:1.4; }\n\n  .pds-scene-grid { display:grid; grid-template-columns:1fr 1fr; gap:5px; }\n  .pds-scene-pill {\n    padding:8px 8px;\n    background:var(--paper); border:1px solid var(--n-200); border-radius:8px;\n    font-size:11.5px; font-weight:500; color:var(--n-700);\n    cursor:pointer; transition:.16s; font-family:inherit;\n    letter-spacing:-0.005em; text-align:left;\n  }\n  .pds-scene-pill:hover { border-color:var(--atlas); color:var(--ink); transform: translateY(-1px); }\n  .pds-scene-pill.active {\n    background:var(--inverse-surface); color:var(--inverse-ink); border-color:var(--inverse-surface);\n    font-weight:600; box-shadow:0 1px 2px rgba(10,15,13,0.16);\n  }\n\n  .pds-foot { display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%; }\n  .pds-foot-meta { font-size:11px; color:var(--n-500); letter-spacing:0.06em; }\n  .pds-foot-meta .mono { font-family:var(--mono); }\n  .pds-foot-actions { display:flex; gap:8px; }\n\n"
+],
+[
+"    background:rgba(10,15,13,0.72); color:var(--paper, #F7F5F0);\n  }\n\n",
+"    background:rgba(10,15,13,0.72); color:var(--paper, #F7F5F0);\n  }\n\n  /* ── Inspector + room controls ─────────────────────────────────────────*/\n  .pds-sw-row { display:flex; flex-wrap:wrap; gap:4px; }\n  .pds-sw {\n    width:20px; height:20px; border-radius:5px; cursor:pointer;\n    border:1.5px solid rgba(44,37,32,0.20); padding:0;\n    transition: transform 150ms cubic-bezier(0.34, 1.45, 0.5, 1), box-shadow 150ms ease;\n  }\n  .pds-sw:hover  { transform:scale(1.12); }\n  .pds-sw.active { box-shadow:0 0 0 2px var(--paper, #F7F5F0), 0 0 0 3.5px var(--atlas); }\n  .pds-mini-label {\n    display:block; margin:9px 0 4px;\n    font:600 10px/1 var(--mono, monospace);\n    letter-spacing:0.1em; text-transform:uppercase; color:var(--n-500);\n  }\n  .pds-num-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin-top:8px; }\n  .pds-num-grid.pds-num-4 { grid-template-columns:repeat(4, 1fr); margin-top:0; }\n  .pds-num-grid > label {\n    display:flex; flex-direction:column; gap:3px;\n    font:600 9.5px/1 var(--mono, monospace);\n    letter-spacing:0.08em; text-transform:uppercase; color:var(--n-500);\n  }\n  .pds-num-grid input { width:100%; padding:5px 6px; font-size:12px; text-align:center; }\n"
+],
+[
+"  .pds-unit { font:400 9.5px/1 var(--mono, monospace); color: var(--n-500); letter-spacing:0.06em; text-transform:none; }\n",
+"  .pds-unit { font:400 9.5px/1 var(--mono, monospace); color: var(--n-500); letter-spacing:0.06em; text-transform:none; }\n  .pds-step { display:flex; align-items:center; gap:5px; }\n  .pds-step-val { flex:1; text-align:center; padding:5px 4px; }\n  .pds-step-btn {\n    width:26px; height:26px; flex:none;\n    display:grid; place-items:center;\n    border:1px solid var(--n-200); border-radius:7px;\n    background:var(--surface); cursor:pointer;\n    font:600 12px/1 var(--font-ui, system-ui); color:var(--ink);\n  }\n  .pds-step-btn:hover { background:var(--paper-muted); border-color:var(--atlas); }\n  .pds-rot-row { display:flex; align-items:center; gap:8px; }\n"
+],
+[
+"  .pds-range { flex:1; accent-color:var(--atlas); }\n",
+"  .pds-range { flex:1; accent-color:var(--atlas); }\n  .pds-actions-tight { margin-top:0; }\n\n  /* ── Canvas toolbar ────────────────────────────────────────────────────*/\n  .pds-bar-tools { display:flex; align-items:center; gap:6px; }\n  .pds-tool {\n    width:26px; height:26px; flex:none;\n    display:grid; place-items:center;\n    border:1px solid var(--n-200); border-radius:7px;\n    background:var(--surface); color:var(--n-600); cursor:pointer;\n  }\n  .pds-tool:hover { background:var(--paper-muted); color:var(--atlas); border-color:var(--atlas); }\n  .pds-plan-dims { font:400 10px/1 var(--mono, monospace); color: var(--n-500); letter-spacing:0.06em; }\n  .pds-plan-footer { display:flex; align-items:center; justify-content:space-between; gap:10px; }\n\n  /* Palette thumbnails are the fixture's own drawing, so the button always\n     previews what will actually be placed. */\n  .pds-pal-mini {\n    display:grid; place-items:center;\n    width:28px; height:28px; overflow:hidden;\n  }\n  .pds-pal-mini svg { display:block; max-width:100%; max-height:100%; }\n"
+],
+[
+"  .pds-el.is-resizing .pds-dim { background:var(--atlas); }\n",
+"  .pds-el.is-resizing .pds-dim { background:var(--atlas); }\n\n  .pds-rot-num { width:56px; flex:none; text-align:center; padding:5px 4px; }\n\n  /* ── Ambiances ─────────────────────────────────────────────────────────\n     Four curated whole-room palettes. Each button previews its own four\n     surfaces, so the merchant picks from what they will get. */\n  .pds-amb-row { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:4px; }\n  .pds-amb {\n    display:flex; flex-direction:column; gap:5px; align-items:flex-start;\n    padding:7px 8px; cursor:pointer;\n    border:1px solid var(--n-200); border-radius:9px; background:var(--surface);\n    transition: border-color 150ms ease, box-shadow 150ms ease;\n  }\n  .pds-amb:hover  { border-color:var(--atlas); }\n  .pds-amb.active { border-color:var(--atlas); box-shadow:0 0 0 2px rgba(11,110,79,0.16); }\n  .pds-amb-chips { display:flex; gap:0; border-radius:4px; overflow:hidden; width:100%; height:16px; }\n  .pds-amb-chips i { flex:1; display:block; }\n  .pds-amb-name {\n    font:600 9.5px/1 var(--mono, monospace);\n    letter-spacing:0.08em; text-transform:uppercase; color:var(--n-600);\n  }\n\n  /* Free picker sits in the swatch row and reads as one more swatch. The\n     native colour input is stretched under a conic rainbow so it keeps the\n     20px square the row is built on. */\n  .pds-sw-custom {\n    position:relative; overflow:hidden; display:inline-block;\n    background:conic-gradient(#C0392B, #C9A46B, #7DF2B0, #0B6E4F, #BFD9E8, #8A6A45, #C0392B);\n  }\n  .pds-sw-custom input[type=\"color\"] {\n    position:absolute; inset:-4px; width:calc(100% + 8px); height:calc(100% + 8px);\n    padding:0; border:0; opacity:0; cursor:pointer;\n  }\n  .pds-sw-none {\n    background:\n      linear-gradient(45deg, transparent 45%, #C0392B 45% 55%, transparent 55%),\n      var(--paper, #F7F5F0);\n  }\n"
+],
+[
+"  /* Le triple .pds-noir des règles de nuit : la vue jour de la page\n     (.pds-page) est écrite plus bas et pèse deux classes. */\n",
+""
+],
+[
+"  h2, h3) { color:#EDEAE0; }\n",
+"  /* La classe est doublée dans chaque sélecteur à dessein : le skin Vexel\n     peint ce même chrome via « body.design-vexel :is(…) » · un élément plus\n     deux classes · et la vue nuit doit l'emporter par spécificité, pas par\n     ordre de source. */\n\n  /* · La coque du tiroir : le cockpit entier passe au noir · */\n  .pds-noir.pds-noir.pds-noir { background:rgba(5, 8, 6, 0.72); }\n  /* !important : le skin 2026 (empilé par défaut) pose son verre blanc sur\n     .kiwi-drawer avec !important · la spécificité seule ne suffit pas ici. */\n  .pds-noir.pds-noir.pds-noir .kiwi-drawer { background:#090D0A !important; border-color:rgba(242,239,230,0.10) !important; }\n  .pds-noir.pds-noir.pds-noir .kiwi-drawer-body { background:transparent; }\n  .pds-noir.pds-noir.pds-noir .kiwi-drawer-head { background:#0B0F0C; border-color:rgba(242,239,230,0.08); }\n  .pds-noir.pds-noir.pds-noir .kiwi-drawer-head :is(h1, h2, h3) { color:#EDEAE0; }\n  .pds-noir.pds-noir.pds-noir .kiwi-drawer-head p { color:rgba(242,239,230,0.50); }\n  .pds-noir.pds-noir.pds-noir .kiwi-drawer-close {\n    background:#141813; border-color:rgba(242,239,230,0.14); color:rgba(242,239,230,0.78);\n  }\n  .pds-noir.pds-noir.pds-noir .kiwi-drawer-close:hover { border-color:rgba(125,242,176,0.55); color:#EDEAE0; }\n  .pds-noir.pds-noir.pds-noir .kiwi-drawer-foot { background:#0B0F0C; border-color:rgba(242,239,230,0.08); }\n  .pds-noir.pds-noir.pds-noir .pds-inspector {\n    background:transparent; border:none; box-shadow:none;\n    -webkit-backdrop-filter:none; backdrop-filter:none;\n  }\n\n  /* · Chrome : panneaux, palette, inspecteur · */\n  .pds-noir.pds-noir.pds-noir .pds-rail-card,\n  .pds-noir.pds-noir.pds-noir .pds-tpl { background:#0F130F; border-color:rgba(242,239,230,0.08); }\n  .pds-noir.pds-noir.pds-noir .pds-rail-title, .pds-noir.pds-noir.pds-noir .pds-legend-title,\n  .pds-noir.pds-noir.pds-noir .pds-mini-label, .pds-noir.pds-noir.pds-noir .pds-wiz-q,\n  .pds-noir.pds-noir.pds-noir .pds-form-row > label, .pds-noir.pds-noir.pds-noir .pds-rot-lbl { color:rgba(242,239,230,0.62); }\n  .pds-noir.pds-noir.pds-noir .pds-rail-hint, .pds-noir.pds-noir.pds-noir .pds-mode-desc { color:rgba(242,239,230,0.55); }\n  .pds-noir.pds-noir.pds-noir .pds-pal-item,\n  .pds-noir.pds-noir.pds-noir .pds-tool, .pds-noir.pds-noir.pds-noir .pds-step-btn, .pds-noir.pds-noir.pds-noir .pds-inspect-close,\n  .pds-noir.pds-noir.pds-noir .pds-cfg-pill, .pds-noir.pds-noir.pds-noir .pds-scene-pill, .pds-noir.pds-noir.pds-noir .pds-wiz-opt,\n  .pds-noir.pds-noir.pds-noir .pds-amb, .pds-noir.pds-noir.pds-noir .pds-strat-card, .pds-noir.pds-noir.pds-noir .pds-chip,\n  .pds-noir.pds-noir.pds-noir .pds-wiz-card {\n    background:#141813; border-color:rgba(242,239,230,0.10); color:rgba(242,239,230,0.78);\n  }\n  .pds-noir.pds-noir.pds-noir .pds-pal-label { color:rgba(242,239,230,0.66); }\n  .pds-noir.pds-noir.pds-noir .pds-pal-shape { background:#1C221C; border-color:rgba(242,239,230,0.30); }\n  .pds-noir.pds-noir.pds-noir .pds-pal-item:hover { border-color:rgba(125,242,176,0.55); box-shadow:0 6px 16px -10px rgba(0,255,174,0.35); }\n  .pds-noir.pds-noir.pds-noir .pds-tool:hover, .pds-noir.pds-noir.pds-noir .pds-step-btn:hover,\n  .pds-noir.pds-noir.pds-noir .pds-cfg-pill:hover, .pds-noir.pds-noir.pds-noir .pds-scene-pill:hover,\n  .pds-noir.pds-noir.pds-noir .pds-wiz-opt:hover, .pds-noir.pds-noir.pds-noir .pds-amb:hover,\n  .pds-noir.pds-noir.pds-noir .pds-strat-card:hover, .pds-noir.pds-noir.pds-noir .pds-inspect-close:hover {\n    background:#1A201A; color:#EDEAE0; border-color:rgba(125,242,176,0.55);\n  }\n  .pds-noir.pds-noir.pds-noir .pds-chip-body b { color:#EDEAE0; }\n  .pds-noir.pds-noir.pds-noir .pds-roster-empty { color:rgba(242,239,230,0.62); }\n  .pds-noir.pds-noir.pds-noir .pds-chip-x { color:rgba(242,239,230,0.62); }\n  .pds-noir.pds-noir.pds-noir .pds-chip-x:hover { background:rgba(242,239,230,0.10); color:#EDEAE0; }\n  .pds-noir.pds-noir.pds-noir .pds-asum-name { color:rgba(242,239,230,0.80); }\n  .pds-noir.pds-noir.pds-noir .pds-asum-n { color:rgba(242,239,230,0.62); }\n  .pds-noir.pds-noir.pds-noir .pds-chip-body em { color:rgba(242,239,230,0.55); }\n  .pds-noir.pds-noir.pds-noir .pds-rot-meta > div, .pds-noir.pds-noir.pds-noir .pds-rot-step {\n    background:#141813; border-color:rgba(242,239,230,0.10);\n  }\n  .pds-noir.pds-noir.pds-noir .pds-rot-val, .pds-noir.pds-noir.pds-noir .pds-fair-name, .pds-noir.pds-noir.pds-noir .pds-hist-name,\n  .pds-noir.pds-noir.pds-noir .pds-strat-card b { color:#EDEAE0; }\n  .pds-noir.pds-noir.pds-noir .pds-strat-card em { color:rgba(242,239,230,0.55); }\n  .pds-noir.pds-noir.pds-noir .pds-rot-line b { color:#EDEAE0; }\n  .pds-noir.pds-noir.pds-noir .pds-rot-line em { color:rgba(242,239,230,0.55); }\n  .pds-noir.pds-noir.pds-noir .pds-rot-step-h { color:rgba(242,239,230,0.55); }\n  .pds-noir.pds-noir.pds-noir .pds-fair-bar { background:rgba(242,239,230,0.10); }\n\n  /* Champs · color-scheme:dark règle les natifs, le reste suit. */\n  .pds-noir.pds-noir.pds-noir .pds-input, .pds-noir.pds-noir.pds-noir input[type=\"number\"], .pds-noir.pds-noir.pds-noir input[type=\"text\"],\n  .pds-noir.pds-noir.pds-noir select, .pds-noir.pds-noir.pds-noir textarea {\n    background:#141813; border-color:rgba(242,239,230,0.14); color:#EDEAE0;\n  }\n  .pds-noir.pds-noir.pds-noir .pds-range, .pds-noir.pds-noir.pds-noir .pds-snap input { accent-color:#7DF2B0; }\n  .pds-noir.pds-noir.pds-noir .pds-snap { color:rgba(242,239,230,0.66); }\n  .pds-noir.pds-noir.pds-noir .pds-unit { color:rgba(242,239,230,0.58); }\n  .pds-noir.pds-noir.pds-noir .pds-num-grid > label { color:rgba(242,239,230,0.62); }\n  .pds-noir.pds-noir.pds-noir .pds-step-btn { color:#EDEAE0; }\n\n  /* Bandeau KPI */\n  .pds-noir.pds-noir.pds-noir .p-kpi { background:#0F130F; border:1px solid rgba(242,239,230,0.08); }\n  .pds-noir.pds-noir.pds-noir .p-kpi .l { color:rgba(242,239,230,0.62); }\n  .pds-noir.pds-noir.pds-noir .p-kpi .v { color:#EDEAE0; }\n  .pds-noir.pds-noir.pds-noir .p-kpi .d { color:rgba(242,239,230,0.62); }\n\n  /* Modes + zones : rail sombre, pilule active claire · le contraste inversé\n     de la vue jour, même géométrie pour que la lentille liquide suive. */\n  .pds-noir.pds-noir.pds-noir .pds-modes, .pds-noir.pds-noir.pds-noir .pds-zone-tabs {\n    background:#0D110D; border-color:rgba(242,239,230,0.10);\n  }\n  .pds-noir.pds-noir.pds-noir .pds-mode, .pds-noir.pds-noir.pds-noir .pds-zone { color:rgba(242,239,230,0.55); }\n  .pds-noir.pds-noir.pds-noir .pds-mode:hover, .pds-noir.pds-noir.pds-noir .pds-zone:hover { color:#EDEAE0; }\n  .pds-noir.pds-noir.pds-noir .pds-mode.active { background:#EDEAE0; color:#0B0F0C; }\n  .pds-noir.pds-noir.pds-noir .pds-zone.active { background:#1C221C; color:#EDEAE0; box-shadow:none; }\n  .pds-noir.pds-noir.pds-noir .pds-zone.active em { color:#7DF2B0; }\n  .pds-noir.pds-noir.pds-noir .pds-zone em { color:rgba(242,239,230,0.62); }\n  .pds-noir.pds-noir.pds-noir .pds-zone-add { color:#7DF2B0; }\n  .pds-noir.pds-noir.pds-noir .pds-zone-add:hover { background:#1C221C; }\n\n  /* Barre du plan + légende façon accueil : cases au trait, l'occupée seule\n     rayonne. */\n  .pds-noir.pds-noir.pds-noir .pds-canvas-bar { background:#0D110D; border-color:rgba(242,239,230,0.08); }\n  /* Légende : les pastilles 17 × 13 rx 4 de l'accueil, sur la même échelle\n     de blanc que les tables, la menthe pour l'occupée. Typo du mockup :\n     400 · 11 px · -0.01em, encre 0.5. */\n  .pds-noir.pds-noir.pds-noir .pds-legend-item {\n    color:rgba(255,255,255,0.5);\n    font:400 11px/1.2 var(--font-ui, 'Inter Tight'), system-ui;\n    letter-spacing:-0.01em;\n  }\n"
+],
+[
+"    background:rgba(255,255,255,0.012); box-shadow:none; border:1.25px solid rgba(255,255,255,0.19);\n  }\n",
+"    background:rgba(255,255,255,0.012); box-shadow:none; border:1.25px solid rgba(255,255,255,0.19);\n  }\n  .pds-noir.pds-noir.pds-noir .pds-sw-occupied {\n    border-color:#00FFAE; background:rgba(0,255,174,0.11);\n  }\n  .pds-noir.pds-noir.pds-noir .pds-sw-reserved { border-style:dashed; border-color:#E8C067; background:rgba(232,192,103,0.08); }\n  .pds-noir.pds-noir.pds-noir .pds-sw-cleaning { border-style:dotted; border-color:rgba(255,255,255,0.40); background:rgba(255,255,255,0.02); }\n"
+],
+[
+"  .pds-noir.pds-noir.pds-noir .pds-plan-label em { color:rgba(242,239,230,0.62); }\n",
+"  .pds-noir.pds-noir.pds-noir .pds-plan-label em { color:rgba(242,239,230,0.62); }\n  .pds-noir.pds-noir.pds-noir .pds-plan-footer { color:rgba(242,239,230,0.62); }\n  .pds-noir.pds-noir.pds-noir .pds-plan-floor-count { color:rgba(242,239,230,0.62); }\n  .pds-noir.pds-noir.pds-noir .pds-plan-dims { color:rgba(242,239,230,0.58); }\n"
+],
+[
+"    box-shadow:0 0 14px rgba(125,242,176,0.12);\n  }\n",
+"    box-shadow:0 0 14px rgba(125,242,176,0.12);\n  }\n  .pds-noir.pds-noir.pds-noir .pds-resv-field > span { color:#7DF2B0; }\n  .pds-noir.pds-noir.pds-noir .pds-resv-field .pds-input {\n    color-scheme:dark; background:#0D110E; border-color:rgba(125,242,176,0.34); color:#F7F5F0;\n  }\n  .pds-noir.pds-noir.pds-noir .pds-resv-field .pds-input:focus {\n    border-color:#7DF2B0; box-shadow:0 0 0 2px rgba(125,242,176,0.14);\n  }\n"
+],
+[
+"  .pds-noir.pds-noir.pds-noir .pds-tbl-server { border-color:#0D110E; }\n\n",
+"  .pds-noir.pds-noir.pds-noir .pds-tbl-server { border-color:#0D110E; }\n"
+],
+[
+"  .pds-noir.pds-noir.pds-noir .salle-grid[data-mode=\"layout\"] .pds-tbl-server { display:none; }\n",
+"  .pds-noir.pds-noir.pds-noir .pds-stage-layout .pds-tbl-server { display:none; }\n"
+],
+[
+"  .pds-noir.pds-noir.pds-noir .pds-blocker::before { border-color:#E4604E; }\n\n",
+"  .pds-noir.pds-noir.pds-noir .pds-blocker::before { border-color:#E4604E; }\n\n  /* · Statuts (légende de l'inspecteur) · */\n  .pds-noir.pds-noir.pds-noir .pds-pill-free { background:rgba(242,239,230,0.07); color:rgba(242,239,230,0.66); }\n  .pds-noir.pds-noir.pds-noir .pds-pill-occupied { background:rgba(0,255,174,0.10); color:#7DF2B0; }\n  .pds-noir.pds-noir.pds-noir .pds-pill-reserved { background:rgba(232,192,103,0.10); color:#E8C067; border:1px dashed rgba(232,192,103,0.55); }\n  .pds-noir.pds-noir.pds-noir .pds-pill-cleaning { background:rgba(255,255,255,0.02); color:rgba(242,239,230,0.60); border:1px dotted rgba(255,255,255,0.40); }\n\n"
+],
+[
+"  .pds-noir.pds-noir.pds-noir .pds-group-chip { background:rgba(4,26,20,0.92); border-color:rgba(0,255,174,0.55); color:#00FFAE; }\n",
+"  .pds-noir.pds-noir.pds-noir .pds-group-chip { background:rgba(4,26,20,0.92); border-color:rgba(0,255,174,0.55); color:#00FFAE; }\n  .pds-noir.pds-noir.pds-noir .pds-inspect-actions .kb.pds-group-arming { border-color:#00FFAE; color:#00FFAE; animation:pdsGroupArm 1.2s ease-in-out infinite; }\n  .pds-noir.pds-noir.pds-noir .pds-group-info { border-color:rgba(0,255,174,0.35); background:rgba(0,255,174,0.07); color:#7DF2B0; }\n\n  /* Nuancier : l'anneau de l'actif passe à la menthe sur fond noir. */\n  .pds-noir.pds-noir.pds-noir .pds-sw { border-color:rgba(242,239,230,0.18); }\n  .pds-noir.pds-noir.pds-noir .pds-sw.active { box-shadow:0 0 0 2px #0F130F, 0 0 0 3.5px #7DF2B0; }\n  .pds-noir.pds-noir.pds-noir .pds-sw-none {\n    background:\n      linear-gradient(45deg, transparent 45%, #E4604E 45% 55%, transparent 55%),\n      #141813;\n  }\n\n  /* Pied de page */\n  .pds-noir.pds-noir.pds-noir .pds-foot-meta { color:rgba(242,239,230,0.62); }\n  .pds-noir.pds-noir.pds-noir .kb.ghost { background:#141813; border-color:rgba(242,239,230,0.14); color:rgba(242,239,230,0.78); }\n  .pds-noir.pds-noir.pds-noir .kb.ghost:hover { border-color:rgba(125,242,176,0.55); color:#EDEAE0; }\n  .pds-noir.pds-noir.pds-noir .pds-rail-danger { color:#E4604E; }\n  .pds-noir.pds-noir.pds-noir .pds-rail-danger:hover { border-color:#E4604E; }\n"
+],
+[
+"     triple-class weight as the rest of the night skin. */\n",
+"     triple-class weight as the rest of the night skin. */\n\n  /* KPI strip: the shared .kx-kpi-strip, four cells. */\n  .pds-kpis { margin-bottom:14px; }\n  .pds-kpis .kx-kpi .v { font-size:26px; }\n  .pds-kpis .kx-kpi .d { margin-top:6px; font-size:11.5px; color:var(--n-600); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }\n  .pds-kpis .kx-kpi.warn .v { color:#C2456F; }\n  .pds-kpis .kx-kpi.warn .l { color:#C2456F; }\n\n  /* Live badge: a dot and three words. */\n  .pds-live-badge { display:inline-flex; align-items:center; gap:7px; height:24px; padding:0 10px; border-radius:12px;\n    font:500 11px/1 var(--font-ui, 'Inter Tight'), system-ui; letter-spacing:0.01em; white-space:nowrap;\n    background:rgba(10,15,13,0.04); color:var(--n-600); border:1px solid var(--n-200); }\n  .pds-live-badge i { width:7px; height:7px; border-radius:50%; background:var(--n-400); flex:none; }\n  .pds-live-badge.is-live { background:rgba(11,110,79,0.08); color:var(--atlas); border-color:rgba(11,110,79,0.28); }\n  .pds-live-badge.is-live i { background:var(--atlas); box-shadow:0 0 0 3px rgba(11,110,79,0.16); animation:pdsLivePulse 2.4s ease-in-out infinite; }\n  .pds-live-badge.is-stale { background:rgba(200,146,53,0.10); color:#7D5A1A; border-color:rgba(200,146,53,0.40); }\n  .pds-live-badge.is-stale i { background:#C89235; }\n  @keyframes pdsLivePulse { 0%,100% { box-shadow:0 0 0 0 rgba(11,110,79,0.30); } 50% { box-shadow:0 0 0 4px rgba(11,110,79,0); } }\n  @media (prefers-reduced-motion: reduce) { .pds-live-badge.is-live i { animation:none; } }\n\n  .pds-zone-dot { width:8px; height:8px; border-radius:50%; background:var(--zone, var(--atlas)); flex:none; }\n"
+],
+[
+"  .pds-plan-label[style*=\"--zone\"] { color:var(--zone); }\n",
+"  .pds-plan-label[style*=\"--zone\"] { color:var(--zone); }\n\n  /* Legend = filters. A button that reads like the old label until pressed. */\n  button.pds-legend-item { background:transparent; border:1px solid transparent; border-radius:8px; padding:4px 8px; cursor:pointer; font-family:inherit; }\n  button.pds-legend-item:hover { background:rgba(10,15,13,0.04); color:var(--ink); }\n  button.pds-legend-item.on { background:var(--surface); border-color:var(--atlas); color:var(--ink); }\n  .pds-legend-item b { font:600 11px/1 var(--mono, monospace); color:var(--n-500); margin-left:2px; font-variant-numeric:tabular-nums; }\n  .pds-legend-item.on b { color:var(--atlas); }\n  .pds-legend-clear { background:transparent; border:0; padding:4px 6px; font:500 11px/1 var(--font-ui, 'Inter Tight'), system-ui; color:var(--atlas); cursor:pointer; text-decoration:underline; text-underline-offset:3px; }\n\n  /* The till's own inks. Addition demandée is the loudest thing in the room. */\n  .pds-sw-ordering { background:rgba(200,146,53,0.12); border-color:#C89235; }\n  .pds-sw-bill     { background:rgba(194,69,111,0.14); border-color:#C2456F; border-width:1.75px; }\n  .pds-sw-paid     { background:rgba(10,15,13,0.02); border-style:dotted; border-color:rgba(10,15,13,0.45); }\n  .pds-sw-reserved { background:rgba(5,59,44,0.06); border-style:dashed; border-color:#053B2C; }\n  .pds-sw-out      { background:repeating-linear-gradient(135deg, rgba(10,15,13,0.08) 0 2px, transparent 2px 5px); border-style:dashed; border-color:rgba(10,15,13,0.30); }\n  .pds-pill-ordering { background:rgba(200,146,53,0.14); color:#7D5A1A; }\n  .pds-pill-bill     { background:rgba(194,69,111,0.12); color:#A0335A; }\n  .pds-pill-paid     { background:rgba(10,15,13,0.02); color:var(--n-700); border:1px dotted rgba(10,15,13,0.45); }\n  .pds-pill-out      { background:rgba(10,15,13,0.04); color:var(--n-600); border:1px dashed rgba(10,15,13,0.30); }\n  .pds-pill-reserved, .pds-status-pill.pds-pill-reserved { background:rgba(5,59,44,0.06); color:#053B2C; border:1px dashed rgba(5,59,44,0.55); }\n  .pds-status-pill.pds-pill-ordering { background:rgba(200,146,53,0.12); color:#7D5A1A; }\n  .pds-status-pill.pds-pill-bill { background:rgba(194,69,111,0.10); color:#A0335A; }\n  .pds-status-pill.pds-pill-paid { background:rgba(10,15,13,0.02); color:var(--n-700); border-style:dotted; border-color:rgba(10,15,13,0.40); }\n  .pds-status-pill.pds-pill-out { background:rgba(10,15,13,0.03); color:var(--n-600); border-style:dashed; border-color:rgba(10,15,13,0.30); }\n\n  /* Heat switch: a small segmented control. */\n  .pds-heat { display:inline-flex; padding:2px; gap:2px; border:1px solid var(--n-200); border-radius:8px; background:var(--surface); }\n  .pds-heat-opt { border:0; background:transparent; padding:4px 8px; border-radius:6px; font:500 11px/1 var(--font-ui, 'Inter Tight'), system-ui; color:var(--n-600); cursor:pointer; }\n  .pds-heat-opt:hover:not([disabled]) { color:var(--ink); }\n  .pds-heat-opt.on { background:rgba(11,110,79,0.10); color:var(--atlas); }\n  .pds-heat-opt[disabled] { opacity:0.42; cursor:not-allowed; }\n\n  .pds-zoom { display:inline-flex; align-items:center; gap:2px; }\n  .pds-tool.pds-zoom-val { width:auto; min-width:44px; padding:0 7px; font:500 11px/1 var(--mono, monospace); font-variant-numeric:tabular-nums; }\n  .pds-tool svg { width:16px; height:16px; display:block; }\n  .pds-tool[disabled] { opacity:0.38; cursor:default; pointer-events:none; }\n  .pds-bar-tools { flex-wrap:wrap; justify-content:flex-end; }\n"
+],
+[
+"  @media (prefers-reduced-motion: reduce) { .pds-tbl-cell.pds-flash { animation:none; outline:2px solid var(--atlas); } }\n\n",
+"  @media (prefers-reduced-motion: reduce) { .pds-tbl-cell.pds-flash { animation:none; outline:2px solid var(--atlas); } }\n\n  /* Footer under the canvas. */\n  .pds-plan-footer { gap:14px; padding:2px 4px; color:var(--n-500); }\n  .pds-plan-floor-count { font-size:11.5px; color:var(--n-700); font-variant-numeric:tabular-nums; }\n  .pds-kbd-hint { flex:1; text-align:center; font-size:11px; color:var(--n-500); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }\n  @media (max-width: 1100px) { .pds-kbd-hint { display:none; } }\n  .pds-foot-saved { display:inline-flex; align-items:center; gap:6px; font-size:11px; color:var(--n-500); }\n  .pds-foot-saved::before { content:\"\"; width:6px; height:6px; border-radius:50%; background:var(--atlas); }\n  .pds-count { display:inline-grid; place-items:center; min-width:18px; height:18px; padding:0 5px; margin-left:4px; border-radius:9px; background:rgba(11,110,79,0.10); color:var(--atlas); font:600 11px/1 var(--mono, monospace); }\n"
+],
+[
+"  .kb.pds-danger:hover { filter:brightness(0.94); }\n\n",
+"  .kb.pds-danger:hover { filter:brightness(0.94); }\n\n  /* Palette: seats first, then five shapes. */\n  .pds-pal-seats { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; font-size:12px; color:var(--n-700); }\n  .pds-step-out { min-width:22px; text-align:center; font:600 13px/1 var(--mono, monospace); font-variant-numeric:tabular-nums; color:var(--ink); }\n  .pds-palette-shapes { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; }\n  .pds-palette-shapes .pds-pal-item { padding:8px 2px 6px; min-width:0; }\n  .pds-palette-shapes .pds-pal-label { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }\n  .pds-rail-hint-sm { font-size:11px; margin:10px 0 0; }\n  .pds-rail-warn { margin-bottom:10px; padding:8px 10px; border-radius:8px; font-size:11.5px; line-height:1.4;\n    background:rgba(180,54,42,0.07); border:1px solid rgba(180,54,42,0.30); color:#8E2A20; }\n  .pds-field-warn { display:block; margin-top:5px; font-size:11px; color:#8E2A20; }\n  .pds-field-hint { margin:6px 0 0; font-size:11px; line-height:1.4; color:var(--n-500); }\n  .pds-zone-tools { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:10px; }\n  .pds-zone-tools .kb { flex:1; min-width:0; justify-content:center; }\n\n  /* Assign rail: who is on shift. */\n  .pds-duty { font-style:normal; font-weight:600; }\n  .pds-duty-on-duty { color:var(--atlas); }\n  .pds-duty-on-pause { color:#7D5A1A; }\n  .pds-duty-off-duty { color:var(--n-500); }\n  .pds-chip.is-off { opacity:0.62; }\n  .pds-chip.is-off:hover { opacity:1; }\n\n  /* Till status card in the inspector. */\n  .pds-till-status { display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; padding:9px 10px; border-radius:9px;\n    background:var(--paper); border:1px solid var(--n-200); font-size:12px; color:var(--n-700); }\n  .pds-till-status b { font-weight:600; color:var(--ink); }\n  .pds-till-status > span:not(.pds-legend-swatch) { font-variant-numeric:tabular-nums; }\n  .pds-till-bill { border-color:rgba(194,69,111,0.45); background:rgba(194,69,111,0.05); }\n  .pds-till-bill b { color:#A0335A; }\n\n  /* Live panel (empty inspector). */\n  .pds-live { display:flex; flex-direction:column; gap:12px; }\n  .pds-live-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }\n  .pds-live-head .pds-rail-title { margin:0; }\n  .pds-live-head .pds-live-badge { height:20px; padding:0 8px; font-size:11px; }\n  .pds-live-sec { display:flex; flex-direction:column; gap:3px; }\n  .pds-live-sub { font:500 11px/1.3 var(--font-ui, 'Inter Tight'), system-ui; letter-spacing:0.06em; text-transform:uppercase; color:var(--n-500); margin-bottom:3px; }\n  .pds-live-sec.is-urgent .pds-live-sub { color:#A0335A; }\n  .pds-live-sec.is-check .pds-live-sub { color:#7D5A1A; }\n  .pds-live-note { margin:0 0 4px; font-size:11.5px; line-height:1.45; color:var(--n-600); }\n  .pds-live-row { display:grid; grid-template-columns:auto minmax(0, 1fr) auto; align-items:center; gap:8px; width:100%;\n    padding:6px 8px; border-radius:8px; border:1px solid transparent; background:transparent; text-align:left; font:inherit; font-size:12px; color:var(--n-700); cursor:pointer; }\n  button.pds-live-row:hover { background:var(--paper); border-color:var(--n-200); }\n  .pds-live-row b { font-weight:600; color:var(--ink); font-variant-numeric:tabular-nums; }\n  .pds-live-row span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }\n  .pds-live-row em { font-style:normal; font-variant-numeric:tabular-nums; color:var(--n-600); }\n  .pds-live-sec.is-urgent .pds-live-row { background:rgba(194,69,111,0.06); }\n  .pds-live-sec.is-urgent .pds-live-row em { color:#A0335A; font-weight:600; }\n  .pds-live-row.is-unplaced { cursor:default; }\n  .pds-live-place.kb { height:24px; padding:0 8px; font-size:11px; }\n  .pds-live-stat { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:2px 8px; padding:6px 0; border-top:1px solid var(--n-200); font-size:12px; }\n  .pds-live-stat:first-of-type { border-top:0; }\n  .pds-live-stat b { font-weight:600; color:var(--ink); }\n  .pds-live-stat span { grid-column:1 / -1; color:var(--n-600); font-size:11.5px; }\n  .pds-live-stat em { grid-row:1; grid-column:2; font-style:normal; color:var(--atlas); font-variant-numeric:tabular-nums; }\n\n"
+],
+[
+"  /* Rotation. */\n",
+"  /* Rotation. */\n  .pds-rot-auto { margin:0 0 10px; font-size:11.5px; color:var(--n-600); }\n  .pds-rot-auto.on { color:var(--atlas); }\n"
+],
+[
+"  .pds-pair-row .pds-chip-x { opacity:1; }\n",
+"  .pds-pair-row .pds-chip-x { opacity:1; }\n  .pds-hist-h, .pds-hist-row { grid-template-columns:100px repeat(var(--cols, 7), minmax(0, 1fr)); }\n"
+],
+[
+"  /* ── Noir ── */\n",
+"  /* ── Noir ── */\n  .pds-noir.pds-noir.pds-noir .pds-kpis .kx-kpi { background:#0D110D; }\n  .pds-noir.pds-noir.pds-noir .pds-kpis { background:rgba(242,239,230,0.08); border-color:rgba(242,239,230,0.08); }\n  .pds-noir.pds-noir.pds-noir .pds-kpis .kx-kpi .v { color:#EDEAE0; }\n  .pds-noir.pds-noir.pds-noir .pds-kpis .kx-kpi .l, .pds-noir.pds-noir.pds-noir .pds-kpis .kx-kpi .d { color:rgba(242,239,230,0.55); }\n  .pds-noir.pds-noir.pds-noir .pds-kpis .kx-kpi.warn .v, .pds-noir.pds-noir.pds-noir .pds-kpis .kx-kpi.warn .l { color:#FF7DA9; }\n  .pds-noir.pds-noir.pds-noir .pds-live-badge { background:rgba(242,239,230,0.05); border-color:rgba(242,239,230,0.12); color:rgba(242,239,230,0.66); }\n  .pds-noir.pds-noir.pds-noir .pds-live-badge.is-live { background:rgba(0,255,174,0.08); border-color:rgba(0,255,174,0.35); color:#7DF2B0; }\n  .pds-noir.pds-noir.pds-noir .pds-live-badge.is-live i { background:#00FFAE; }\n  .pds-noir.pds-noir.pds-noir .pds-live-badge.is-stale { background:rgba(232,192,103,0.08); border-color:rgba(232,192,103,0.40); color:#E8C067; }\n  .pds-noir.pds-noir.pds-noir button.pds-legend-item:hover { background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.85); }\n  .pds-noir.pds-noir.pds-noir button.pds-legend-item.on { background:rgba(0,255,174,0.06); border-color:rgba(0,255,174,0.55); color:#EDEAE0; }\n  .pds-noir.pds-noir.pds-noir .pds-legend-item b { color:rgba(255,255,255,0.45); }\n  .pds-noir.pds-noir.pds-noir .pds-legend-clear { color:#7DF2B0; }\n  .pds-noir.pds-noir.pds-noir .pds-sw-ordering { border-color:#E8C067; background:rgba(232,192,103,0.10); }\n  .pds-noir.pds-noir.pds-noir .pds-sw-bill { border-color:#FF7DA9; background:rgba(255,125,169,0.14); }\n  .pds-noir.pds-noir.pds-noir .pds-sw-paid { border-style:dotted; border-color:rgba(255,255,255,0.40); background:rgba(255,255,255,0.02); }\n  .pds-noir.pds-noir.pds-noir .pds-sw-reserved { border-style:dashed; border-color:rgba(247,245,240,0.70); background:rgba(247,245,240,0.05); }\n  .pds-noir.pds-noir.pds-noir .pds-sw-out { border-style:dashed; border-color:rgba(255,255,255,0.22); background:repeating-linear-gradient(135deg, rgba(255,255,255,0.08) 0 2px, transparent 2px 5px); }\n  .pds-noir.pds-noir.pds-noir .pds-pill-ordering { background:rgba(232,192,103,0.10); color:#E8C067; }\n  .pds-noir.pds-noir.pds-noir .pds-pill-bill { background:rgba(255,125,169,0.12); color:#FF7DA9; }\n  .pds-noir.pds-noir.pds-noir .pds-pill-paid { background:rgba(255,255,255,0.02); color:rgba(242,239,230,0.60); border:1px dotted rgba(255,255,255,0.40); }\n  .pds-noir.pds-noir.pds-noir .pds-pill-out { background:rgba(255,255,255,0.03); color:rgba(242,239,230,0.55); border:1px dashed rgba(255,255,255,0.25); }\n  .pds-noir.pds-noir.pds-noir .pds-pill-reserved { background:rgba(247,245,240,0.05); color:#EDEAE0; border:1px dashed rgba(247,245,240,0.55); }\n  .pds-noir.pds-noir.pds-noir .pds-heat { background:#0D110D; border-color:rgba(242,239,230,0.12); }\n  .pds-noir.pds-noir.pds-noir .pds-heat-opt { color:rgba(242,239,230,0.60); }\n  .pds-noir.pds-noir.pds-noir .pds-heat-opt.on { background:rgba(0,255,174,0.10); color:#7DF2B0; }\n"
+],
+[
+"  /* ═════ La salle posée dans la page ═══════════════════════════════════════\n     The frame around the room (header, tabs, toolbar, figures, side cards)\n     is the shared page template; only the room keeps its own drawing. */\n",
+"  .pds-noir.pds-noir.pds-noir .pds-plan-floor-count { color:rgba(242,239,230,0.72); }\n  .pds-noir.pds-noir.pds-noir .pds-kbd-hint, .pds-noir.pds-noir.pds-noir .pds-foot-saved { color:rgba(242,239,230,0.50); }\n  .pds-noir.pds-noir.pds-noir .pds-foot-saved::before { background:#00FFAE; }\n  .pds-noir.pds-noir.pds-noir .pds-count { background:rgba(0,255,174,0.10); color:#7DF2B0; }\n  .pds-noir.pds-noir.pds-noir .pds-pal-seats { color:rgba(242,239,230,0.72); }\n  .pds-noir.pds-noir.pds-noir .pds-step-out { color:#EDEAE0; }\n  .pds-noir.pds-noir.pds-noir .pds-rail-warn { background:rgba(228,96,78,0.10); border-color:rgba(228,96,78,0.40); color:#F29A8C; }\n  .pds-noir.pds-noir.pds-noir .pds-field-warn { color:#F29A8C; }\n  .pds-noir.pds-noir.pds-noir .pds-field-hint { color:rgba(242,239,230,0.50); }\n  .pds-noir.pds-noir.pds-noir .pds-duty-on-duty { color:#7DF2B0; }\n  .pds-noir.pds-noir.pds-noir .pds-duty-on-pause { color:#E8C067; }\n  .pds-noir.pds-noir.pds-noir .pds-till-status { background:#0D110D; border-color:rgba(242,239,230,0.12); color:rgba(242,239,230,0.70); }\n  .pds-noir.pds-noir.pds-noir .pds-till-status b { color:#EDEAE0; }\n  .pds-noir.pds-noir.pds-noir .pds-till-bill { border-color:rgba(255,125,169,0.45); background:rgba(255,125,169,0.06); }\n  .pds-noir.pds-noir.pds-noir .pds-till-bill b { color:#FF7DA9; }\n  .pds-noir.pds-noir.pds-noir .pds-live-sub, .pds-noir.pds-noir.pds-noir .pds-live-note { color:rgba(242,239,230,0.52); }\n  .pds-noir.pds-noir.pds-noir .pds-live-sec.is-urgent .pds-live-sub { color:#FF7DA9; }\n  .pds-noir.pds-noir.pds-noir .pds-live-sec.is-check .pds-live-sub { color:#E8C067; }\n  .pds-noir.pds-noir.pds-noir .pds-live-row { color:rgba(242,239,230,0.70); }\n  .pds-noir.pds-noir.pds-noir button.pds-live-row:hover { background:#141813; border-color:rgba(242,239,230,0.12); }\n  .pds-noir.pds-noir.pds-noir .pds-live-row b, .pds-noir.pds-noir.pds-noir .pds-live-stat b { color:#EDEAE0; }\n  .pds-noir.pds-noir.pds-noir .pds-live-row em { color:rgba(242,239,230,0.60); }\n  .pds-noir.pds-noir.pds-noir .pds-live-sec.is-urgent .pds-live-row { background:rgba(255,125,169,0.07); }\n  .pds-noir.pds-noir.pds-noir .pds-live-sec.is-urgent .pds-live-row em { color:#FF7DA9; }\n  .pds-noir.pds-noir.pds-noir .pds-live-stat { border-color:rgba(242,239,230,0.08); }\n  .pds-noir.pds-noir.pds-noir .pds-live-stat span { color:rgba(242,239,230,0.55); }\n  .pds-noir.pds-noir.pds-noir .pds-live-stat em { color:#7DF2B0; }\n  .pds-noir.pds-noir.pds-noir .pds-rot-auto { color:rgba(242,239,230,0.55); }\n  .pds-noir.pds-noir.pds-noir .pds-rot-auto.on { color:#7DF2B0; }\n  /* ═════ v4 · la page dans le cadre, l'esthétique de l'accueil ═══════════\n     Plan de salle is a 3.0 page now (Kiwi.appPage): the dashboard's sidebar\n     and top bar stay, the room sits under a real h1. The night view, the\n     default, is the landing's « Le plan de salle, en un geste »: a black\n     page, hairline cards at 0.10, white type on an opacity scale, mint for\n     the one thing that needs attention. Day mirrors it in ink and atlas. */\n"
+],
+[
+"\n  .pds-page .pds-plan-canvas { background:transparent !important; border:0; padding:0; box-shadow:none; }\n",
+"\n  /* Page shell. The host paints nothing; in night view main does. */\n  .dash-genpage.pds-host { background:transparent; }\n  .pds-page { display:flex; flex-direction:column; gap:14px; }\n  body.pds-dark-page main.main,\n  body.pds-dark-page .main { background:#000 !important; }\n  body.pds-dark-page .dash-genpage .genpage-head h1 { color:#F2EFE6; }\n  body.pds-dark-page .dash-genpage .genpage-head p { color:rgba(255,255,255,0.50); }\n  body.pds-dark-page .dash-genpage .genpage-head p .seg:first-child { color:rgba(255,255,255,0.78); }\n  body.pds-dark-page .dash-genpage .genpage-head p .dot { background:rgba(255,255,255,0.28); }\n  body.pds-dark-page .dash-genpage .genpage-head::after { background:rgba(255,255,255,0.10); }\n  /* Listes déroulantes (kiwi-select) : le déclencheur peignait du blanc à\n     68 % sur le noir, et le menu est monté sur <body>, hors de .pds-noir. */\n  .pds-noir.pds-noir.pds-noir .kiwi-select-trigger {\n    background:#0b0d0c; border-color:rgba(255,255,255,0.12); color:#EDEAE0; box-shadow:none;\n  }\n  .pds-noir.pds-noir.pds-noir .kiwi-select-trigger:hover { background:#101312; border-color:rgba(255,255,255,0.22); }\n  .pds-noir.pds-noir.pds-noir .kiwi-select-value-meta,\n  .pds-noir.pds-noir.pds-noir .kiwi-select-chevron { color:rgba(255,255,255,0.45); }\n  body.pds-dark-page .kiwi-select-popover {\n    background:rgba(10,12,11,0.96); border-color:rgba(255,255,255,0.12); color:#EDEAE0;\n  }\n  body.pds-dark-page .kiwi-select-option[aria-selected=\"true\"] { background:rgba(255,255,255,0.08); color:#F2EFE6; }\n  body.pds-dark-page .kiwi-select-option:hover,\n  body.pds-dark-page .kiwi-select-option.is-active { background:rgba(255,255,255,0.06); }\n\n  /* KPI strip: the shared four cells, set like the landing's cards. */\n  .pds-page .pds-kpis { margin:0; }\n  .pds-page .pds-kpis .kx-kpi .l { text-transform:none; letter-spacing:0; font-size:12.5px; font-weight:500; }\n  .pds-noir.pds-noir.pds-noir .pds-kpis { background:rgba(255,255,255,0.10); border-color:rgba(255,255,255,0.10); box-shadow:none; border-radius:16px; }\n  .pds-noir.pds-noir.pds-noir .pds-kpis .kx-kpi { background:#050605; }\n  .pds-noir.pds-noir.pds-noir .pds-kpis .kx-kpi .v { color:#F2EFE6; }\n  .pds-noir.pds-noir.pds-noir .pds-kpis .kx-kpi .l { color:rgba(255,255,255,0.50); }\n  .pds-noir.pds-noir.pds-noir .pds-kpis .kx-kpi .d { color:rgba(255,255,255,0.38); }\n  .pds-noir.pds-noir.pds-noir .pds-kpis .kx-kpi.warn .v,\n  .pds-noir.pds-noir.pds-noir .pds-kpis .kx-kpi.warn .l { color:#00FFAE; }\n  .pds-page .pds-kpis .kx-kpi.warn .v, .pds-page .pds-kpis .kx-kpi.warn .l { color:var(--atlas); }\n\n  /* One toolbar: modes, zones, then live state and the page's actions. */\n  .pds-page .pds-toolbar { margin:0; gap:8px; }\n  .pds-toolbar-gap { flex:1 1 auto; }\n  .pds-page .pds-modes, .pds-page .pds-zone-tabs {\n    padding:3px; gap:2px; border-radius:12px; background:var(--paper-soft); border:1px solid var(--n-200);\n  }\n  .pds-page .pds-mode, .pds-page .pds-zone {\n    height:32px; padding:0 14px; border-radius:9px; font:500 13px/1 var(--sans, 'Inter Tight'), system-ui;\n    color:var(--n-600); letter-spacing:-0.005em; display:inline-flex; align-items:center; gap:7px;\n  }\n  .pds-page .pds-mode.active, .pds-page .pds-zone.active {\n    background:var(--surface); color:var(--ink); font-weight:600; box-shadow:0 1px 2px rgba(10,15,13,0.10), 0 0 0 1px var(--n-200);\n  }\n  .pds-page .pds-zone em { font:500 11.5px/1 var(--sans, 'Inter Tight'), system-ui; color:var(--n-500); font-variant-numeric:tabular-nums; }\n  .pds-page .pds-zone-add { width:32px; padding:0; justify-content:center; font-size:16px; }\n  .pds-act.kb { height:36px; }\n  .pds-act.kb.primary { padding-inline:16px; }\n  .pds-more { position:relative; }\n  .pds-more > summary { list-style:none; cursor:pointer; position:relative; }\n  .pds-more > summary::-webkit-details-marker { display:none; }\n  .pds-more-dot { position:absolute; top:6px; right:6px; width:7px; height:7px; border-radius:50%; background:var(--danger, #B4362A); }\n  .pds-more-pop {\n    position:absolute; right:0; top:calc(100% + 6px); z-index:40; min-width:240px; padding:6px;\n    display:grid; gap:2px; border:1px solid var(--n-200); border-radius:14px; background:var(--surface);\n    box-shadow:0 18px 40px -16px rgba(10,15,13,0.28);\n  }\n  .pds-more-pop button {\n    display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; padding:10px 12px;\n    border:0; border-radius:9px; background:transparent; color:var(--ink); font:500 13.5px/1.2 var(--sans, 'Inter Tight'), system-ui;\n    text-align:left; cursor:pointer;\n  }\n  .pds-more-pop button:hover { background:var(--paper-soft); }\n  .pds-more-pop button em { font-style:normal; font-size:11.5px; color:var(--danger, #B4362A); }\n  .pds-more-pop button.is-danger { color:var(--danger, #B4362A); }\n\n  /* Stage: two quiet columns around the room. */\n  .pds-page .pds-stage-grid { grid-template-columns:232px minmax(0, 1fr) 272px; gap:16px; }\n  @media (max-width: 1280px) { .pds-page .pds-stage-grid { grid-template-columns:228px minmax(0, 1fr) 260px; } }\n  @media (max-width: 1100px) { .pds-page .pds-stage-grid { grid-template-columns:220px minmax(0, 1fr); } }\n  /* Le plan d'abord (propriétaire, 25 nov. 2026, Browse : une salle de 20 m sur 610 px) : jusqu'à 1600 px, « En ce moment » et la sélection passent sous le plan, côte à côte, et le plan prend leur largeur. */\n  @media (min-width: 1101px) and (max-width: 1600px) { .pds-page .pds-stage-grid { grid-template-columns:232px minmax(0, 1fr); } .pds-page .pds-rail { grid-row:span 2; }\n    .pds-page .pds-inspector { grid-column:2; position:static; max-height:none; min-height:0; overflow:visible; padding-right:0; display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); align-items:start; } }\n  .pds-page .pds-rail, .pds-page .pds-inspector {\n    top:calc(var(--pds-top, 72px) + 12px); max-height:calc(100dvh - var(--pds-top, 72px) - 24px); gap:12px; padding-right:2px;\n  }\n  .pds-page .pds-rail-card { background:var(--surface); border:1px solid var(--n-200); border-radius:16px; padding:16px; box-shadow:none; }\n  .pds-page .pds-rail-title {\n    margin:0 0 12px; font:600 13.5px/1.3 var(--sans, 'Inter Tight'), system-ui; letter-spacing:-0.01em;\n    text-transform:none; color:var(--ink);\n  }\n  .pds-page .pds-rail-hint { font-size:12px; line-height:1.5; color:var(--n-600); }\n  .pds-rail-sub { margin:14px 0 8px; font:500 11.5px/1.2 var(--sans, 'Inter Tight'), system-ui; color:var(--n-500); }\n  .pds-rail-sub:first-of-type { margin-top:0; }\n  .pds-rail-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; }\n  .pds-rail-head .pds-rail-title { margin:0; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }\n  .pds-rail-head-tools { display:inline-flex; gap:4px; flex:none; }\n  .pds-page .pds-zone-tools { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:4px; }\n  .pds-page .pds-zone-tools .kb { height:34px; justify-content:center; font-size:12.5px; padding:0 8px; min-width:0; }\n  .pds-link { display:inline-block; margin-top:14px; padding:0; border:0; background:none; cursor:pointer;\n    font:500 12.5px/1.2 var(--sans, 'Inter Tight'), system-ui; color:var(--atlas); }\n  .pds-link:hover { text-decoration:underline; text-underline-offset:3px; }\n  .pds-link-danger { color:var(--danger, #B4362A); }\n  .pds-page .pds-rail-warn { display:flex; flex-direction:column; gap:2px; margin:0; border-radius:14px; padding:12px 14px; }\n  .pds-page .pds-rail-warn .pds-link { margin-top:6px; color:inherit; text-decoration:underline; text-underline-offset:3px; }\n  .pds-fold > summary { list-style:none; cursor:pointer; display:flex; align-items:center; justify-content:space-between; margin:0; }\n  .pds-fold > summary::-webkit-details-marker { display:none; }\n  .pds-fold > summary::after { content:\"\"; width:7px; height:7px; border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor;\n    transform:rotate(45deg) translateY(-2px); opacity:0.5; transition:transform .2s; }\n  .pds-fold[open] > summary { margin-bottom:12px; }\n  .pds-fold[open] > summary::after { transform:rotate(-135deg) translateY(-2px); }\n  .pds-page .pds-palette { gap:6px; }\n  .pds-page .pds-palette-el { grid-template-columns:repeat(3, minmax(0, 1fr)); }\n  .pds-page .pds-pal-item { border-radius:12px; border:1px solid var(--n-200); background:var(--paper-soft); padding:10px 4px 8px; transition:border-color .16s, background-color .16s; }\n  .pds-page .pds-pal-item:hover { border-color:var(--atlas); background:var(--surface); transform:none; box-shadow:none; }\n  .pds-page .pds-pal-label { font-size:11px; color:var(--n-600); }\n  .pds-fold-sub { border-top:1px solid var(--n-200); padding-top:10px; margin-top:10px; }\n  .pds-fold-sub:first-of-type { border-top:0; padding-top:0; margin-top:0; }\n  .pds-fold-sub > summary.pds-rail-sub { margin:0; }\n  .pds-fold-sub[open] > summary.pds-rail-sub { margin-bottom:10px; }\n  .pds-fold-sub > summary em { margin-left:auto; margin-right:10px; font-style:normal; font-variant-numeric:tabular-nums; opacity:0.7; }\n  .pds-noir.pds-noir.pds-noir .pds-fold-sub { border-color:rgba(255,255,255,0.08); }\n  .pds-page .pds-live-sub { text-transform:none; letter-spacing:0; font-size:12px; font-weight:500; }\n  .pds-page .pds-kbd-hint { margin:10px 0 0; text-align:left; white-space:normal; font-size:11.5px; line-height:1.5; color:var(--n-500); }\n\n  /* Canvas: tools on one quiet line, the room as the subject, the legend\n     under it like the landing's figure. */\n  .pds-page .pds-canvas-wrap { gap:10px; }\n  .pds-page .pds-canvas-bar { background:transparent; border:0; padding:0; border-radius:0; justify-content:space-between; }\n  .pds-page .pds-bar-tools { gap:6px; }\n  .pds-page .pds-tool { width:32px; height:32px; border-radius:9px; }\n  .pds-page .pds-tool.pds-zoom-val { width:auto; }\n  .pds-page .pds-heat { border-radius:10px; }\n  .pds-page .pds-heat-opt { height:26px; padding:0 10px; font-size:12px; }\n  .pds-page .pds-plan-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:2px 4px 0; }\n  .pds-page .pds-plan-footer .pds-legend { gap:4px 6px; }\n  .pds-plan-meta { display:inline-flex; align-items:center; gap:14px; }\n  .pds-page .pds-plan-canvas { background:transparent !important; border:0; padding:0; box-shadow:none; }\n"
+],
+[
+"\n  .pds-noir.pds-noir.pds-noir .pds-plan-canvas { background:transparent; border:0; padding:0; }\n",
+"\n  /* ── Night: the landing, applied to the whole page ── */\n  .pds-noir.pds-noir.pds-noir.pds-host { background:transparent; }\n  .pds-noir.pds-noir.pds-noir .pds-modes,\n  .pds-noir.pds-noir.pds-noir .pds-zone-tabs,\n  .pds-noir.pds-noir.pds-noir .pds-heat { background:rgba(255,255,255,0.04); border-color:rgba(255,255,255,0.10); }\n  .pds-noir.pds-noir.pds-noir .pds-mode, .pds-noir.pds-noir.pds-noir .pds-zone { color:rgba(255,255,255,0.55); }\n  .pds-noir.pds-noir.pds-noir .pds-mode:hover, .pds-noir.pds-noir.pds-noir .pds-zone:hover { color:rgba(255,255,255,0.85); }\n  .pds-noir.pds-noir.pds-noir .pds-mode.active,\n  .pds-noir.pds-noir.pds-noir .pds-zone.active { background:rgba(255,255,255,0.10); color:#F2EFE6; box-shadow:none; }\n  .pds-noir.pds-noir.pds-noir .pds-zone em { color:rgba(255,255,255,0.40); }\n  .pds-noir.pds-noir.pds-noir .pds-act.kb.ghost,\n  .pds-noir.pds-noir.pds-noir .pds-zone-tools .kb.ghost { background:rgba(255,255,255,0.04); border-color:rgba(255,255,255,0.12); color:rgba(255,255,255,0.85); }\n  .pds-noir.pds-noir.pds-noir .pds-act.kb.ghost:hover,\n  .pds-noir.pds-noir.pds-noir .pds-zone-tools .kb.ghost:hover { border-color:rgba(255,255,255,0.30); color:#fff; }\n  .pds-noir.pds-noir.pds-noir .pds-more-pop { background:#0B0D0C; border-color:rgba(255,255,255,0.12); box-shadow:0 18px 40px -12px rgba(0,0,0,0.8); }\n  .pds-noir.pds-noir.pds-noir .pds-more-pop button { color:rgba(255,255,255,0.85); }\n  .pds-noir.pds-noir.pds-noir .pds-more-pop button:hover { background:rgba(255,255,255,0.06); }\n  .pds-noir.pds-noir.pds-noir .pds-more-pop button.is-danger,\n  .pds-noir.pds-noir.pds-noir .pds-more-pop button em { color:#F29A8C; }\n  .pds-noir.pds-noir.pds-noir .pds-rail-card { background:rgba(255,255,255,0.025); border-color:rgba(255,255,255,0.10); }\n  .pds-noir.pds-noir.pds-noir .pds-rail-title { color:#F2EFE6; }\n  .pds-noir.pds-noir.pds-noir .pds-rail-hint,\n  .pds-noir.pds-noir.pds-noir .pds-kbd-hint { color:rgba(255,255,255,0.45); }\n  .pds-noir.pds-noir.pds-noir .pds-rail-sub { color:rgba(255,255,255,0.40); }\n  .pds-noir.pds-noir.pds-noir .pds-link { color:#7DF2B0; }\n  .pds-noir.pds-noir.pds-noir .pds-link-danger { color:#F29A8C; }\n  .pds-noir.pds-noir.pds-noir .pds-pal-item { background:rgba(255,255,255,0.03); border-color:rgba(255,255,255,0.10); }\n  .pds-noir.pds-noir.pds-noir .pds-pal-item:hover { border-color:rgba(0,255,174,0.55); background:rgba(0,255,174,0.04); }\n  .pds-noir.pds-noir.pds-noir .pds-pal-label { color:rgba(255,255,255,0.55); }\n  .pds-noir.pds-noir.pds-noir .pds-tool { background:rgba(255,255,255,0.04); border-color:rgba(255,255,255,0.10); color:rgba(255,255,255,0.70); }\n  .pds-noir.pds-noir.pds-noir .pds-tool:hover { border-color:rgba(255,255,255,0.30); color:#fff; background:rgba(255,255,255,0.06); }\n  .pds-noir.pds-noir.pds-noir .pds-canvas-bar { background:transparent; border:0; }\n  .pds-noir.pds-noir.pds-noir .pds-plan-canvas { background:transparent; border:0; padding:0; }\n"
+],
+[
+"\n  /* Legend = the landing's: 17 × 13 swatches, 11 px, white at 0.5. */\n",
+"  .pds-noir.pds-noir.pds-noir .pds-snap { color:rgba(255,255,255,0.60); }\n\n  /* Legend = the landing's: 17 × 13 swatches, 11 px, white at 0.5. */\n"
+],
+[
+"  .pds-noir.pds-noir.pds-noir .pds-sw-out      { border-color:rgba(255,255,255,0.14); background:none; border-style:dashed; }\n",
+"  .pds-noir.pds-noir.pds-noir .pds-sw-out      { border-color:rgba(255,255,255,0.14); background:none; border-style:dashed; }\n  .pds-noir.pds-noir.pds-noir .pds-pill-ordering { background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.70); border:1px solid rgba(255,255,255,0.30); }\n  .pds-noir.pds-noir.pds-noir .pds-pill-occupied { background:rgba(255,255,255,0.08); color:#F2EFE6; border:1px solid rgba(255,255,255,0.45); }\n  .pds-noir.pds-noir.pds-noir .pds-pill-bill { background:rgba(0,255,174,0.10); color:#00FFAE; border:1px solid rgba(0,255,174,0.50); }\n  .pds-noir.pds-noir.pds-noir .pds-pill-reserved { background:rgba(255,255,255,0.03); color:rgba(255,255,255,0.75); border:1px dashed rgba(255,255,255,0.45); }\n"
+],
+[
+"  .pds-noir.pds-noir.pds-noir .pds-resv-chip { background:rgba(10,10,10,0.92); border-color:rgba(255,255,255,0.30); color:rgba(255,255,255,0.80); box-shadow:none; }\n",
+"  .pds-noir.pds-noir.pds-noir .pds-resv-chip { background:rgba(10,10,10,0.92); border-color:rgba(255,255,255,0.30); color:rgba(255,255,255,0.80); box-shadow:none; }\n  .pds-noir.pds-noir.pds-noir .pds-kpis .kx-kpi.warn .d { color:rgba(0,255,174,0.70); }\n  .pds-noir.pds-noir.pds-noir .pds-live-sec.is-urgent .pds-live-sub { color:#00FFAE; }\n  .pds-noir.pds-noir.pds-noir .pds-live-sec.is-urgent .pds-live-row { background:rgba(0,255,174,0.06); }\n  .pds-noir.pds-noir.pds-noir .pds-live-sec.is-urgent .pds-live-row em { color:#00FFAE; }\n  .pds-noir.pds-noir.pds-noir .pds-live-sec.is-check .pds-live-sub { color:rgba(255,255,255,0.75); }\n  .pds-noir.pds-noir.pds-noir .pds-till-bill { border-color:rgba(0,255,174,0.45); background:rgba(0,255,174,0.05); }\n  .pds-noir.pds-noir.pds-noir .pds-till-bill b { color:#00FFAE; }\n"
+],
+[
+"  .pds-page .pds-bill-chip { border-color:rgba(10,15,13,0.18); color:rgba(10,15,13,0.72); }\n",
+"  .pds-page .pds-bill-chip { border-color:rgba(10,15,13,0.18); color:rgba(10,15,13,0.72); }\n  .pds-page .pds-live-sec.is-urgent .pds-live-sub,\n  .pds-page .pds-live-sec.is-urgent .pds-live-row em { color:var(--atlas); }\n  .pds-page .pds-live-sec.is-urgent .pds-live-row { background:rgba(11,110,79,0.06); }\n  .pds-page .pds-till-bill { border-color:rgba(11,110,79,0.40); background:rgba(11,110,79,0.05); }\n  .pds-page .pds-till-bill b { color:var(--atlas); }\n"
+],
+[
+"  .pds-page .pds-tbl-since.is-check { border-color:rgba(10,15,13,0.30); color:rgba(10,15,13,0.80); background:rgba(247,245,240,0.96); }\n",
+"  .pds-page .pds-tbl-since.is-check { border-color:rgba(10,15,13,0.30); color:rgba(10,15,13,0.80); background:rgba(247,245,240,0.96); }\n  .pds-page .pds-pill-ordering { background:rgba(10,15,13,0.05); color:var(--n-700); }\n  .pds-page .pds-pill-bill { background:rgba(11,110,79,0.12); color:var(--atlas); }\n"
+],
+[
+"  /* Three columns: what you add, the room, what you picked. Up to 1600 px the\n     last one goes under the room, side by side, and the room takes its width\n     (owner, 25 Nov 2026: a 20 m room was squeezed into 610 px). */\n  .salle-grid { display:grid; grid-template-columns:232px minmax(0, 1fr) 272px; gap:16px; align-items:start; }\n  .salle-rail, .salle-side { display:grid; grid-template-columns:minmax(0, 1fr); gap:16px; align-content:start; }\n  .kpg .salle-grid .kpg-card + .kpg-card { margin-top:0; }\n  .salle-rail .kpg-card, .salle-side .kpg-card { padding:16px; min-width:0; }\n  .salle-plan { display:flex; flex-direction:column; gap:10px; min-width:0; }\n  .salle-rail { position:sticky; top:var(--pds-top, 76px); max-height:calc(100dvh - var(--pds-top, 76px) - 16px); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }\n  @media (min-width: 1601px) {\n    .salle-side { position:sticky; top:var(--pds-top, 76px); max-height:calc(100dvh - var(--pds-top, 76px) - 16px); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }\n",
+"  @media (max-width: 760px) {\n    .pds-toolbar-gap { display:none; }\n    .pds-page .pds-toolbar { gap:6px; }\n"
+],
+[
+"  @media (max-width: 1600px) {\n    .salle-grid { grid-template-columns:232px minmax(0, 1fr); }\n    .salle-rail { grid-row:1 / span 2; }\n    .salle-side { grid-column:2; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); }\n  }\n  @media (max-width: 1100px) {\n    .salle-grid { grid-template-columns:220px minmax(0, 1fr); }\n    .salle-rail { grid-row:auto; }\n    .salle-side { grid-column:1 / -1; }\n  }\n\n  .salle-zones { display:flex; align-items:center; gap:10px; margin-bottom:16px; min-width:0; }\n  .salle-zones > [data-kpg-lens] { min-width:0; max-width:100%; overflow-x:auto; scrollbar-width:none; }\n  .salle-zones > [data-kpg-lens] > * { flex:none; }\n  .salle-zones > .kpg-badge { margin-inline-start:auto; flex:none; }\n  .salle-zones em { color:var(--n-500); font-variant-numeric:tabular-nums; }\n  .salle-dot { flex:none; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--chip, var(--n-300)); }\n\n  .kpg .salle-bar { margin:0; justify-content:space-between; }\n  .salle-bar [data-pds-heat]:disabled { opacity:.4; cursor:default; }\n  .salle-tools { display:inline-flex; align-items:center; flex-wrap:wrap; gap:6px; }\n  .salle-switch { display:inline-flex; align-items:center; gap:8px; min-height:36px; font-size:13px; color:var(--n-600); cursor:pointer; }\n  .salle-switch input { accent-color:var(--atlas); }\n  .salle-foot { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; font-size:13px; color:var(--n-500); }\n  .salle-foot .salle-tools { gap:14px; }\n\n  /* Choice pill: the room's own swatch and a word. */\n  .kpg-chips .salle-chip { display:inline-flex; align-items:center; gap:8px; min-height:34px; padding:0 12px; border:1px solid var(--n-200); border-radius:999px; background:transparent; color:var(--n-600); font:500 13px/1 var(--sans, \"Inter Tight\", system-ui); cursor:pointer; }\n  .kpg-chips .salle-chip:hover { border-color:var(--n-300); color:var(--ink); }\n  .kpg-chips .salle-chip[aria-pressed=\"true\"] { border-color:var(--atlas); background:color-mix(in srgb, var(--atlas) 10%, transparent); color:var(--ink); }\n  .salle-chip em { color:var(--n-500); font-variant-numeric:tabular-nums; }\n\n  .kpg .salle-acts .kb.pds-group-arming { border-color:var(--atlas); color:var(--atlas); animation:pdsGroupArm 1.2s ease-in-out infinite; }\n  .pdsp-live { margin-bottom:12px; }\n\n  /* Inside a side card. */\n  .kpg .salle-head { flex-wrap:nowrap; align-items:center; gap:8px; }\n  .kpg .salle-head h2 { flex:1; min-width:0; overflow-wrap:anywhere; }\n  .salle-note { margin:0; font-size:13px; line-height:1.5; color:var(--n-500); }\n  .salle-note + .salle-note, .salle-sum + .salle-note { margin-top:8px; }\n  .salle-line { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13px; color:var(--n-600); }\n  .salle-step { display:inline-flex; align-items:center; gap:6px; }\n  .salle-step output { min-width:24px; text-align:center; font-size:14px; font-weight:600; color:var(--ink); font-variant-numeric:tabular-nums; }\n  .salle-step .salle-in { flex:1; min-width:0; text-align:center; }\n  .salle-tiles { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; margin-top:12px; }\n  .salle-tile { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:8px; min-height:68px; padding:8px 4px; border:1px solid var(--n-200); border-radius:12px; background:transparent; color:var(--n-600); font:500 12px/1.2 var(--sans, \"Inter Tight\", system-ui); text-align:center; overflow-wrap:anywhere; cursor:pointer; }\n  .salle-tile:hover { border-color:var(--atlas); color:var(--ink); }\n  .salle-shape { display:block; margin-block:auto; border:1.5px solid var(--n-400); border-radius:5px; background:var(--n-100); }\n  .salle-shape.round { border-radius:50%; }\n  .salle-mini { display:grid; place-items:center; margin-block:auto; min-height:26px; }\n  .salle-mini svg { display:block; max-width:44px; max-height:28px; }\n  .salle-fold { border-top:1px solid var(--n-200); }\n  .salle-fold:first-of-type { border-top:0; }\n  .salle-fold[open] { padding-bottom:12px; }\n  .salle-fold > summary, .salle-room > summary { display:flex; align-items:center; gap:8px; list-style:none; cursor:pointer; }\n  .salle-fold > summary { min-height:44px; font-size:14px; font-weight:500; color:var(--ink); }\n  .salle-fold > summary em { color:var(--n-500); font-size:13px; font-weight:400; }\n  .salle-fold > summary::-webkit-details-marker, .salle-room > summary::-webkit-details-marker { display:none; }\n  .salle-fold > summary svg, .salle-room > summary svg { margin-inline-start:auto; width:20px; height:20px; fill:var(--n-500); transition:transform .16s; }\n  .salle-fold[open] > summary svg, .salle-room[open] > summary svg { transform:rotate(180deg); }\n  .salle-fold .salle-tiles { margin-top:0; }\n  .kpg .salle-room:not([open]) > summary { margin-bottom:0; }\n  .salle-acts { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }\n  .salle-acts .kb { flex:1 1 auto; justify-content:center; }\n  .kpg .kb.salle-danger { color:var(--danger); }\n\n  .salle-field { display:block; min-width:0; margin-top:14px; }\n  .salle-field > label, .salle-label { display:block; margin-bottom:6px; font-size:13px; font-weight:500; color:var(--n-600); }\n  .salle-fields { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:14px 16px; align-items:start; margin-bottom:14px; }\n  .salle-fields > .salle-field { margin-top:0; }\n  .salle-fields > .wide { grid-column:1 / -1; }\n  .salle-in { box-sizing:border-box; width:100%; height:44px; padding-inline:12px; border:1px solid var(--n-200); border-radius:12px; background:var(--surface); color:var(--ink); font-size:14px; }\n  .salle-field select.salle-in + select.salle-in, .salle-field .kiwi-select + .kiwi-select { margin-top:8px; }\n  .salle-warn { display:block; margin-top:6px; font-size:13px; color:var(--danger); }\n  .salle-dims { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-top:14px; }\n  .salle-dims.four { grid-template-columns:repeat(4, minmax(0, 1fr)); margin-top:0; }\n  .salle-dims label { display:flex; flex-direction:column; justify-content:flex-end; gap:6px; font-size:13px; color:var(--n-600); }\n  .salle-dims .salle-in { padding-inline:6px; text-align:center; }\n  .salle-turn { display:flex; align-items:center; gap:8px; }\n  .salle-turn input[type=\"range\"] { flex:1; min-width:0; accent-color:var(--atlas); }\n  .salle-turn .salle-in { flex:none; width:64px; padding-inline:6px; text-align:center; }\n  .salle-sws { display:flex; flex-wrap:wrap; gap:8px; }\n  .salle-sw { position:relative; flex:none; width:28px; height:28px; padding:0; border:1px solid color-mix(in srgb, var(--ink) 18%, transparent); border-radius:8px; cursor:pointer; overflow:hidden; }\n  .salle-sw.active { box-shadow:0 0 0 2px var(--surface), 0 0 0 4px var(--atlas); }\n  .salle-sw.none { background:linear-gradient(135deg, transparent calc(50% - 1px), var(--n-400) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)); }\n  .salle-sw.custom { background:conic-gradient(from 90deg, #C0392B, #C89235, #0B8A7B, #1A8FE3, #8E4B8A, #C0392B); }\n  .salle-sw.custom input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }\n  .salle-ambs { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }\n  .salle-amb { display:flex; flex-direction:column; gap:6px; padding:8px; border:1px solid var(--n-200); border-radius:12px; background:transparent; color:var(--ink); font:500 12px/1.2 var(--sans, \"Inter Tight\", system-ui); text-align:start; cursor:pointer; }\n  .salle-amb:hover { border-color:var(--n-300); }\n  .salle-amb.active { border-color:var(--atlas); background:color-mix(in srgb, var(--atlas) 8%, transparent); }\n  .salle-amb-tones { display:flex; height:18px; border-radius:5px; overflow:hidden; }\n  .salle-amb-tones > * { flex:1; }\n\n  /* Who works which table. */\n  .pds-chip { display:flex; align-items:center; gap:10px; min-height:52px; border-bottom:1px solid var(--n-200); cursor:grab; }\n  .pds-chip:last-child { border-bottom:0; }\n  .pds-chip.is-off { opacity:.6; }\n  .pds-chip-dot { flex:none; width:10px; height:10px; border-radius:50%; background:var(--chip); }\n  .pds-chip-body { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }\n  .pds-chip-body b { font-size:14px; font-weight:500; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }\n  .pds-chip-body em { font-size:13px; color:var(--n-500); }\n  .salle-sum { display:grid; gap:0; margin-top:8px; }\n  .salle-sum h3, .salle-sec h3 { margin:0 0 4px; font-size:14px; font-weight:600; color:var(--ink); }\n  .salle-sum > div { display:flex; align-items:center; gap:8px; min-height:32px; font-size:13px; color:var(--n-600); }\n  .salle-sum > div > span { min-width:0; overflow-wrap:anywhere; }\n  .salle-sum > div > b:last-child { margin-inline-start:auto; font-weight:600; color:var(--ink); font-variant-numeric:tabular-nums; }\n\n  /* The room right now. */\n  .salle-sec + .salle-sec { margin-top:16px; padding-top:16px; border-top:1px solid var(--n-200); }\n  .salle-sec.urgent h3 { color:var(--atlas); }\n  .salle-row { box-sizing:border-box; width:100%; display:grid; grid-template-columns:auto minmax(0, 1fr) auto; align-items:center; gap:10px; min-height:44px; padding:6px 0; border:0; border-bottom:1px solid var(--n-200); background:transparent; color:var(--n-600); font:400 13px/1.4 var(--sans, \"Inter Tight\", system-ui); text-align:start; }\n  .salle-row:last-child { border-bottom:0; }\n  button.salle-row { cursor:pointer; }\n  button.salle-row:hover b { color:var(--atlas); }\n  .salle-row b { font-size:14px; font-weight:600; color:var(--ink); }\n  .salle-row em { color:var(--ink); font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums; }\n  .salle-stat { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:2px 10px; padding:8px 0; border-bottom:1px solid var(--n-200); font-size:13px; color:var(--n-500); }\n  .salle-stat:last-child { border-bottom:0; }\n  .salle-stat b { font-size:14px; font-weight:500; color:var(--ink); }\n  .salle-stat span { grid-column:1 / -1; }\n  .salle-state { display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-height:32px; font-size:14px; color:var(--ink); }\n\n  /* Rotation: four cards, the two that need width on their own line. */\n  .salle-cards { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px; align-items:stretch; }\n  .kpg .salle-cards .kpg-card + .kpg-card { margin-top:0; }\n  .salle-cards > :nth-child(n+3) { grid-column:1 / -1; }\n  @media (max-width: 1100px) { .salle-cards { grid-template-columns:minmax(0, 1fr); } }\n  .salle-fair > div { display:grid; grid-template-columns:auto minmax(64px, auto) minmax(0, 1fr) 44px; align-items:center; gap:4px 10px; padding:8px 0; font-size:13px; color:var(--n-600); }\n  .salle-fair b { font-size:14px; font-weight:500; color:var(--ink); }\n  .salle-fair small { grid-column:2 / -1; font-size:13px; color:var(--n-500); }\n  .salle-gauge { display:block; height:6px; border-radius:3px; background:var(--n-100); overflow:hidden; }\n  .salle-gauge > i { display:block; height:100%; border-radius:3px; }\n  .salle-gauge > i.good { background:var(--atlas); }\n  .salle-gauge > i.warn { background:var(--warning); }\n  .salle-gauge > i.bad { background:var(--danger); }\n  .salle-steps { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:24px; }\n  @media (max-width: 900px) { .salle-steps { grid-template-columns:minmax(0, 1fr); } }\n  .salle-hist .salle-dot { margin-inline-end:8px; }\n  .salle-z { display:inline-grid; place-items:center; width:28px; height:28px; border-radius:8px; background:var(--n-100); color:var(--n-600); font-size:13px; font-weight:600; }\n  .salle-z.a { background:color-mix(in srgb, var(--atlas) 14%, transparent); color:var(--atlas); }\n  .salle-z.b { background:color-mix(in srgb, var(--warning) 16%, transparent); color:var(--ink); }\n  .salle-z.c { background:color-mix(in srgb, var(--ink) 10%, transparent); color:var(--ink); }\n  .salle-z.d { background:transparent; box-shadow:inset 0 0 0 1px var(--n-300); }\n\n  /* Phone: assign, not design. The chip ink is computed (contrast), the\n     server's colour is the disc and the edge of a tile that is theirs. */\n  .pdsp-srv + .pdsp-srv { border-top:1px solid var(--n-200); }\n  .pdsp-head { width:100%; display:flex; align-items:center; gap:12px; min-height:60px; padding:8px 0; border:0; background:transparent; color:var(--ink); font-family:inherit; text-align:start; cursor:pointer; }\n  .pdsp-head > svg { width:22px; height:22px; flex:none; fill:var(--n-500); transition:transform .18s; }\n  .pdsp-head[aria-expanded=\"true\"] > svg { transform:rotate(180deg); }\n  .pdsp-av { flex:none; width:40px; height:40px; display:grid; place-items:center; border-radius:50%; background:var(--c-bg); color:var(--c-ink); font-size:13px; font-weight:600; }\n  .pdsp-who { flex:1; min-width:0; }\n  .pdsp-who b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:16px; font-weight:600; }\n  .pdsp-who small { display:block; margin-top:2px; font-size:13px; color:var(--n-500); }\n  .pdsp-mini { display:flex; flex-wrap:wrap; gap:6px; padding:0 0 12px; padding-inline-start:52px; }\n  .pdsp-pick { padding-bottom:16px; }\n  .pdsp-pick p { margin:0 0 12px; font-size:13px; line-height:1.5; color:var(--n-500); }\n  .pdsp-pick h3 { margin:16px 0 8px; font-size:14px; font-weight:600; color:var(--ink); }\n  .kpg-chips.pdsp-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(76px, 1fr)); gap:8px; }\n  .pdsp-t { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-width:0; min-height:64px; padding:6px 4px; border:1px solid var(--n-200); border-radius:12px; background:transparent; color:var(--ink); font-family:inherit; cursor:pointer; }\n  .pdsp-t b { max-width:100%; font-size:16px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }\n  .pdsp-t small { font-size:12px; color:var(--n-500); }\n  .pdsp-t.on { border:2px solid var(--c); background:color-mix(in srgb, var(--c) 14%, var(--surface)); }\n  .pdsp-t i { position:absolute; top:4px; inset-inline-end:4px; padding:2px 4px; border-radius:6px; background:var(--n-100); color:var(--n-600); font-size:12px; font-weight:500; line-height:1; }\n",
+""
+]
+],
+"assets/pages/tables-drawing.js": [
+[
+"const { Kiwi, trLang, PDS_CANVAS_H, PDS_CANVAS_W, PDS_DEFAULT_STAFF, PDS_EL_RENAME, PDS_GRID, PDS_ICONS, PDS_INLINE_CSS, PDS_LS_KEY, PDS_MAX_TABLE_SERVERS, PDS_SCENE_MIGRATION, PDS_SEED_ZONES, PDS_SERVICE_STATUSES, PDS_STAFF_COLORS, PDS_STR, PDS_TRANSIENT_IDS, PDS_UNDO, pdsAttachDrag, pdsAttachElDrag, pdsCloud, pdsDuplicateNums, pdsEff, pdsK, pdsKpis, pdsLiveBadge, pdsPhoneLive, pdsRenderElement, pdsRenderStage, pdsRenderTable } = scope;\n",
+"const { Kiwi, trLang, PDS_CANVAS_H, PDS_CANVAS_W, PDS_DEFAULT_STAFF, PDS_EL_RENAME, PDS_GRID, PDS_ICONS, PDS_INLINE_CSS, PDS_LS_KEY, PDS_MAX_TABLE_SERVERS, PDS_SCENE_MIGRATION, PDS_SEED_ZONES, PDS_SERVICE_STATUSES, PDS_STAFF_COLORS, PDS_TRANSIENT_IDS, PDS_UNDO, pdsAttachDrag, pdsAttachElDrag, pdsCloud, pdsEff, pdsK, pdsKpis, pdsLiveBadge, pdsPhoneLive, pdsRenderActions, pdsRenderElement, pdsRenderStage, pdsRenderTable } = scope;\n"
+],
+[
+"  const T = PDS_STR[trLang()] || PDS_STR.fr;\n",
+""
+],
+[
+"  const empty = (icon, text) => `<div class=\"kx-empty\"><div class=\"ico\">${pdsIcon(icon)}</div><h3>${pdsEsc(text.split('. ')[0])}</h3><p>${pdsEsc(text.split('. ').slice(1).join('. '))}</p></div>`;\n  let html = `<div class=\"kpg-notice\" data-zone=\"notice\"><div>${pdsEsc(P.note)}</div></div>\n    <div class=\"kx-kpi-strip cols-2\" data-zone=\"figures\">\n      <div class=\"kx-kpi\"><div class=\"l\">${pdsEsc(T.kpiTables)}</div><div class=\"v\" data-pdsp-tables>${state.tables.length}</div></div>\n      <div class=\"kx-kpi\"><div class=\"l\">${pdsEsc(P.unassigned)}</div><div class=\"v\" data-pdsp-free>${free}</div></div>\n    </div>\n    <div data-zone=\"content\">${pdsPhoneLive(state)}`;\n  if (!state.tables.length) return html + empty('table_restaurant', P.noTables) + '</div>';\n  if (!state.staff.length) return html + empty('groups', P.noStaff) + '</div>';\n  html += `<section class=\"kpg-card\"><div class=\"kpg-card-head\"><h2>${pdsEsc(T.kpiServers)}</h2></div>`;\n",
+"  let html = `<div class=\"pdsp\">\n    ${pdsPhoneLive(state)}\n    <p class=\"pdsp-note\">${pdsEsc(P.note)}</p>\n    <div class=\"pdsp-sum\"><b>${state.tables.length}</b> ${pdsEsc(P.tables)}<span>·</span><b>${free}</b> ${pdsEsc(P.unassigned.toLowerCase())}</div>`;\n  if (!state.tables.length) return html + `<div class=\"pdsp-empty\">${pdsEsc(P.noTables)}</div></div>`;\n  if (!state.staff.length) return html + `<div class=\"pdsp-empty\">${pdsEsc(P.noStaff)}</div></div>`;\n  html += '<div class=\"pdsp-list\">';\n"
+],
+[
+"    const mini = mine.slice(0, 5).map(t => `<span class=\"kpg-badge neutral\">${pdsEsc(pdsTableNum(t))}</span>`).join('')\n      + (mine.length > 5 ? `<span class=\"kpg-badge neutral\">\\u200e+${mine.length - 5}</span>` : '');\n",
+"    const mini = mine.length\n      ? mine.slice(0, 5).map(t => `<span class=\"pdsp-chip\">${pdsEsc(pdsTableNum(t))}</span>`).join('') + (mine.length > 5 ? `<span class=\"pdsp-chip more\">+${mine.length - 5}</span>` : '')\n      : `<span class=\"pdsp-none\">${pdsEsc(P.none)}</span>`;\n"
+],
+[
+"    html += `<div class=\"pdsp-srv\" role=\"group\" style=\"--c:${pdsEsc(s.color)};--c-bg:${pdsEsc(paint.bg)};--c-ink:${paint.ink}\">\n      <button type=\"button\" class=\"pdsp-head\" data-kpg-row data-pdsp-srv=\"${pdsEsc(sid)}\" aria-expanded=\"${open}\">\n",
+"    html += `<div class=\"pdsp-srv${open ? ' open' : ''}\" role=\"group\" style=\"--c:${pdsEsc(s.color)};--c-bg:${pdsEsc(paint.bg)};--c-ink:${paint.ink}\">\n      <button type=\"button\" class=\"pdsp-head\" data-pdsp-srv=\"${pdsEsc(sid)}\" aria-expanded=\"${open}\">\n"
+],
+[
+"        <span class=\"pdsp-who\"><b>${pdsEsc(s.name)}</b><small>${pdsEsc(mine.length ? P.count(mine.length, covers) : P.none)}</small></span>\n        ${pdsIcon('expand_more')}\n",
+"        <span class=\"pdsp-who\"><b>${pdsEsc(s.name)}</b><small>${pdsEsc(P.count(mine.length, covers))}</small></span>\n        <span class=\"pdsp-chev\" aria-hidden=\"true\"></span>\n"
+],
+[
+"      ${mini ? `<div class=\"pdsp-mini\">${mini}</div>` : ''}`;\n",
+"      <div class=\"pdsp-mini\">${mini}</div>`;\n"
+],
+[
+"        html += `<h3>${pdsEsc(pdsZoneName(z))}</h3><div class=\"kpg-chips pdsp-grid\">`;\n",
+"        html += `<div class=\"pdsp-zone\">${pdsEsc(pdsZoneName(z))}</div><div class=\"pdsp-grid\">`;\n"
+],
+[
+"  return html + '</section></div>';\n",
+"  return html + '</div></div>';\n"
+],
+[
+"  const dups = pdsDuplicateNums(state);\n  const mode = (id, label) => `<button data-activation=write data-kpg-item class=\"${state.mode === id ? 'on' : ''}\" role=\"tab\" aria-selected=\"${state.mode === id}\" data-pds-mode=\"${id}\">${label}</button>`;\n  /* La rotation parle de toutes les zones : leur filtre n'y trierait rien. */\n  const zones = state.mode === 'rotate' ? '' : `\n    <div class=\"salle-zones\" data-zone=\"toolbar\" data-pds-zones>\n      <div role=\"group\" data-kpg-lens aria-label=\"${pdsEsc(T.kpiZones)}\">\n",
+"  return `\n    ${pdsKpis(state, T)}\n\n    <div class=\"pds-toolbar\">\n      <div class=\"pds-modes\" role=\"tablist\" data-pds-modes>\n        <button data-activation=write class=\"pds-mode ${state.mode==='layout'?'active':''}\" role=\"tab\" aria-selected=\"${state.mode==='layout'}\" data-pds-mode=\"layout\">${T.modeLayout}</button>\n        <button data-activation=write class=\"pds-mode ${state.mode==='assign'?'active':''}\" role=\"tab\" aria-selected=\"${state.mode==='assign'}\" data-pds-mode=\"assign\">${T.modeAssign}</button>\n        <button data-activation=write class=\"pds-mode ${state.mode==='rotate'?'active':''}\" role=\"tab\" aria-selected=\"${state.mode==='rotate'}\" data-pds-mode=\"rotate\">${T.modeRotate}</button>\n      </div>\n      <div class=\"pds-zone-tabs\" data-pds-zones>\n"
+],
+[
+"          <button data-activation=write data-kpg-item class=\"${z.id === state.activeZone ? 'on' : ''}\" aria-pressed=\"${z.id === state.activeZone}\" data-pds-zone=\"${pdsEsc(z.id)}\"${z.color ? ` style=\"--chip:${pdsEsc(z.color)};\"` : ''}>\n            ${z.color ? '<i class=\"salle-dot\" aria-hidden=\"true\"></i>' : ''}\n",
+"          <button data-activation=write class=\"pds-zone ${z.id===state.activeZone?'active':''}\" data-pds-zone=\"${pdsEsc(z.id)}\"${z.color ? ` style=\"--zone:${pdsEsc(z.color)};\"` : ''}>\n            ${z.color ? '<i class=\"pds-zone-dot\" aria-hidden=\"true\"></i>' : ''}\n"
+],
+[
+"        `).join('')}\n",
+"        `).join('')}\n        <button data-activation=write class=\"pds-zone pds-zone-add\" data-pds-action=\"add-zone\" title=\"${pdsEsc(T.addZone)}\" aria-label=\"${pdsEsc(T.addZone)}\">+</button>\n"
+],
+[
+"      </div>\n      ${pdsLiveBadge(T)}\n",
+"      </div>\n      <span class=\"pds-toolbar-gap\" aria-hidden=\"true\"></span>\n      ${pdsLiveBadge(T)}\n"
+],
+[
+"    </div>`;\n  return `\n    <div class=\"kpg-tabs\" data-zone=\"tabs\" data-kpg-lens role=\"tablist\" aria-label=\"${pdsEsc(T.title)}\" data-pds-modes>\n      ${mode('layout', T.modeLayout)}${mode('assign', T.modeAssign)}${mode('rotate', T.modeRotate)}\n",
+"      ${pdsRenderActions(state, T)}\n"
+],
+[
+"    ${zones}\n    ${dups.length ? `<div class=\"kpg-notice warn\" data-zone=\"notice\" role=\"status\">\n      <div>${pdsEsc(T.dupNums(dups.join(', ')))}</div>\n      <button class=\"kb sm\" data-pds-action=\"renumber\">${pdsEsc(T.renumber)}</button>\n    </div>` : ''}\n    ${pdsKpis(state, T)}\n    <div data-zone=\"content\" data-pds-stage>\n",
+"\n    <div class=\"pds-stage\" data-pds-stage>\n"
+]
+],
+"assets/pages/tables-operations.js": [
+[
+"    return `<span style=\"font-size:12px;font-weight:600;line-height:1;color:${inkAa};\">Aa</span>`;\n",
+"    return `<span style=\"font:600 9px/1 var(--font-mono,monospace);color:${inkAa};\">Aa</span>`;\n"
+],
+[
+"    <button data-activation=write class=\"salle-sw ${m.c.toLowerCase() === String(val).toLowerCase() ? 'active' : ''}\"\n",
+"    <button data-activation=write class=\"pds-sw ${m.c.toLowerCase() === String(val).toLowerCase() ? 'active' : ''}\"\n"
+],
+[
+"    <label class=\"salle-sw custom\" title=\"${T.customColor}\">\n",
+"    <label class=\"pds-sw pds-sw-custom\" title=\"${T.customColor}\">\n"
+],
+[
+"    <details class=\"kpg-card salle-room\" data-pds-fold=\"room\"${PDS_FOLD.room ? ' open' : ''}>\n      <summary class=\"kpg-card-head salle-head\"><h2>${T.roomTitle}</h2>${pdsIcon('expand_more')}</summary>\n      <p class=\"salle-note\">${noir ? T.roomHintNuit : T.roomHint}</p>\n",
+"    <details class=\"pds-rail-card pds-fold\" data-pds-fold=\"room\"${PDS_FOLD.room ? ' open' : ''}>\n      <summary class=\"pds-rail-title\">${T.roomTitle}</summary>\n      <div class=\"pds-rail-hint\">${noir ? T.roomHintNuit : T.roomHint}</div>\n"
+],
+[
+"      <div class=\"salle-field\">\n        <span class=\"salle-label\">${T.ambianceLabel}</span>\n        <div class=\"kpg-chips salle-ambs\">\n          ${Object.keys(PDS_AMBIANCE).map(k => {\n            const A = PDS_AMBIANCE[k];\n            return `<button data-activation=write class=\"salle-amb ${zone && zone.ambiance === k ? 'active' : ''}\"\n                            data-pds-action=\"ambiance\" data-pds-amb=\"${k}\" title=\"${T['amb'+k]}\">\n              <span class=\"salle-amb-tones\" aria-hidden=\"true\">\n                <i style=\"background:${A.room.floor}\"></i><i style=\"background:${A.room.wall}\"></i>\n                <i style=\"background:${A.table}\"></i><i style=\"background:${A.backdrop}\"></i>\n              </span>\n              <span>${T['amb'+k]}</span>\n            </button>`;\n          }).join('')}\n        </div>\n",
+"      <label class=\"pds-mini-label\">${T.ambianceLabel}</label>\n      <div class=\"pds-amb-row\">\n        ${Object.keys(PDS_AMBIANCE).map(k => {\n          const A = PDS_AMBIANCE[k];\n          return `<button data-activation=write class=\"pds-amb ${zone && zone.ambiance === k ? 'active' : ''}\"\n                          data-pds-action=\"ambiance\" data-pds-amb=\"${k}\" title=\"${T['amb'+k]}\">\n            <span class=\"pds-amb-chips\" aria-hidden=\"true\">\n              <i style=\"background:${A.room.floor}\"></i><i style=\"background:${A.room.wall}\"></i>\n              <i style=\"background:${A.table}\"></i><i style=\"background:${A.backdrop}\"></i>\n            </span>\n            <span class=\"pds-amb-name\">${T['amb'+k]}</span>\n          </button>`;\n        }).join('')}\n"
+],
+[
+"      <div class=\"salle-field\">\n        <span class=\"salle-label\">${T.roomFloor}</span>\n        <div class=\"kpg-chips salle-sws\">${sw(r.floor, 'floor')}${custom(r.floor, 'floor')}</div>\n      </div>\n      <div class=\"salle-field\">\n        <span class=\"salle-label\">${T.roomBackdrop}</span>\n        <div class=\"kpg-chips salle-sws\">\n          <button data-activation=write class=\"salle-sw none ${r.backdrop ? '' : 'active'}\"\n                  data-pds-room-field=\"backdrop\" data-pds-val=\"\"\n                  title=\"${T.backdropNone}\" aria-label=\"${T.backdropNone}\"></button>\n          ${sw(r.backdrop, 'backdrop')}${custom(r.backdrop || '#F7F5F0', 'backdrop')}\n        </div>\n",
+"      <label class=\"pds-mini-label\">${T.roomFloor}</label>\n      <div class=\"pds-sw-row\">${sw(r.floor, 'floor')}${custom(r.floor, 'floor')}</div>\n      <label class=\"pds-mini-label\">${T.roomBackdrop}</label>\n      <div class=\"pds-sw-row\">\n        <button data-activation=write class=\"pds-sw pds-sw-none ${r.backdrop ? '' : 'active'}\"\n                data-pds-room-field=\"backdrop\" data-pds-val=\"\"\n                title=\"${T.backdropNone}\" aria-label=\"${T.backdropNone}\"></button>\n        ${sw(r.backdrop, 'backdrop')}${custom(r.backdrop || '#F7F5F0', 'backdrop')}\n"
+],
+[
+"      <div class=\"salle-dims\">\n        <label>${T.roomW}<input class=\"kf-input salle-in\" type=\"number\" min=\"240\" max=\"2400\" step=\"20\" data-pds-room-field=\"w\" value=\"${P.w}\"/></label>\n        <label>${T.roomH}<input class=\"kf-input salle-in\" type=\"number\" min=\"200\" max=\"2000\" step=\"20\" data-pds-room-field=\"h\" value=\"${P.h}\"/></label>\n        <label>${T.roomWallW}<input class=\"kf-input salle-in\" type=\"number\" min=\"0\" max=\"14\" step=\"1\" data-pds-room-field=\"wallW\" value=\"${r.wallW}\"/></label>\n",
+"      <div class=\"pds-num-grid\">\n        <label>${T.roomW}<input class=\"kf-input pds-input\" type=\"number\" min=\"240\" max=\"2400\" step=\"20\" data-pds-room-field=\"w\" value=\"${P.w}\"/></label>\n        <label>${T.roomH}<input class=\"kf-input pds-input\" type=\"number\" min=\"200\" max=\"2000\" step=\"20\" data-pds-room-field=\"h\" value=\"${P.h}\"/></label>\n        <label>${T.roomWallW}<input class=\"kf-input pds-input\" type=\"number\" min=\"0\" max=\"14\" step=\"1\" data-pds-room-field=\"wallW\" value=\"${r.wallW}\"/></label>\n"
+],
+[
+"    <section class=\"kpg-card\">\n      <div class=\"kpg-card-head\"><h2>${T.rosterTitle}</h2><span>${pdsEsc(nOn == null ? T.rosterHint : T.rosterShiftNow(nOn))}</span></div>\n",
+"    <div class=\"pds-rail-card\">\n      <div class=\"pds-rail-title\">${T.rosterTitle}</div>\n      <div class=\"pds-rail-hint\">${pdsEsc(nOn == null ? T.rosterHint : T.rosterShiftNow(nOn))}</div>\n"
+],
+[
+"            <div data-kpg-row class=\"pds-chip${st && st !== 'on-duty' ? ' is-off' : ''}\" draggable=\"false\" data-pds-chip=\"${pdsEsc(s.id)}\" style=\"--chip:${pdsEsc(s.color)};\">\n",
+"            <div class=\"pds-chip${st && st !== 'on-duty' ? ' is-off' : ''}\" draggable=\"false\" data-pds-chip=\"${pdsEsc(s.id)}\" style=\"--chip:${pdsEsc(s.color)};\">\n"
+],
+[
+"                <em>${st ? `${pdsEsc(dutyLabel(st))} · ` : ''}${T.rosterTables(tbls.length)} · ${T.rosterCovers(seats)}</em>\n",
+"                <em>${st ? `<span class=\"pds-duty pds-duty-${st}\">${pdsEsc(dutyLabel(st))}</span> · ` : ''}${T.rosterTables(tbls.length)} · ${T.rosterCovers(seats)}</em>\n"
+],
+[
+"              ${s.from === 'team' ? '' : `<button class=\"kb kb-icon sm pds-chip-x\" type=\"button\" title=\"${T.rosterRemove}\" aria-label=\"${T.rosterRemove}\" data-pds-action=\"del-server\" data-pds-sid=\"${pdsEsc(s.id)}\">${pdsIcon('close')}</button>`}\n",
+"              ${s.from === 'team' ? '' : `<button class=\"pds-chip-x\" type=\"button\" title=\"${T.rosterRemove}\" aria-label=\"${T.rosterRemove}\" data-pds-action=\"del-server\" data-pds-sid=\"${pdsEsc(s.id)}\">×</button>`}\n"
+],
+[
+"        }).join('') : `<p class=\"salle-note\">${T.rosterEmpty}</p>`}\n",
+"        }).join('') : `<div class=\"pds-roster-empty\">${T.rosterEmpty}</div>`}\n"
+],
+[
+"      <div class=\"salle-acts\">\n        <button data-activation=write class=\"kb sm\" data-pds-action=\"add-server\">${pdsIcon('add')}${T.rosterAdd}</button>\n        <button class=\"kb sm salle-danger\" data-pds-action=\"clear-assign\">${T.clearAssign}</button>\n      </div>\n    </section>\n",
+"      <button data-activation=write class=\"kb ghost pds-rail-cta\" data-pds-action=\"add-server\">${T.rosterAdd}</button>\n    </div>\n    <div class=\"pds-rail-card\">\n      <button class=\"kb ghost pds-rail-cta pds-rail-danger\" data-pds-action=\"clear-assign\">${T.clearAssign}</button>\n    </div>\n"
+],
+[
+"  return `\n    <div class=\"salle-sum\">\n",
+"  return `\n    <div class=\"pds-assign-sum\">\n"
+],
+[
+"        return `<div style=\"--chip:${s.color};\">\n          <i class=\"salle-dot\"></i>\n          <span>${pdsEsc(s.name.split(' ')[0])}</span>\n          <b>${tbls.length}</b>\n",
+"        return `<div class=\"pds-asum-row\" style=\"--chip:${s.color};\">\n          <span class=\"pds-asum-dot\"></span>\n          <span class=\"pds-asum-name\">${pdsEsc(s.name.split(' ')[0])}</span>\n          <span class=\"pds-asum-n\">${tbls.length}</span>\n"
+],
+[
+"        <div>\n          <i class=\"salle-dot\"></i>\n          <span>${T.rosterUnassigned}</span>\n          <b>${state.tables.filter(t => !pdsServerIds(t).length).length}</b>\n",
+"        <div class=\"pds-asum-row pds-asum-unassigned\">\n          <span class=\"pds-asum-dot\" style=\"--chip:#9CA3AF;\"></span>\n          <span class=\"pds-asum-name\">${T.rosterUnassigned}</span>\n          <span class=\"pds-asum-n\">${state.tables.filter(t => !pdsServerIds(t).length).length}</span>\n"
+],
+[
+"    <button data-activation=write class=\"salle-sw ${m.c.toLowerCase() === String(c).toLowerCase() ? 'active' : ''}\"\n",
+"    <button data-activation=write class=\"pds-sw ${m.c.toLowerCase() === String(c).toLowerCase() ? 'active' : ''}\"\n"
+],
+[
+"    + `<label class=\"salle-sw custom ${obj.colorLock ? 'active' : ''}\" title=\"${T.customColor}\">\n",
+"    + `<label class=\"pds-sw pds-sw-custom ${obj.colorLock ? 'active' : ''}\" title=\"${T.customColor}\">\n"
+],
+[
+"    <section class=\"kpg-card\" data-pds-inspect data-pds-inspect-id=\"${obj.id}\">\n      <div class=\"kpg-card-head salle-head\">\n        <h2>${pdsEsc(title)}</h2>\n        <button class=\"kb kb-icon sm\" data-pds-action=\"deselect\" title=\"${T.bulkClear}\" aria-label=\"${T.bulkClear}\">${pdsIcon('close')}</button>\n",
+"    <div class=\"pds-rail-card pds-inspect\" data-pds-inspect-id=\"${obj.id}\">\n      <div class=\"pds-inspect-head\">\n        <div class=\"pds-rail-title\">${pdsEsc(title)}</div>\n        <button class=\"pds-inspect-close\" data-pds-action=\"deselect\" title=\"${T.bulkClear}\" aria-label=\"${T.bulkClear}\">\n          <svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"18\" y1=\"6\" x2=\"6\" y2=\"18\"/><line x1=\"6\" y1=\"6\" x2=\"18\" y2=\"18\"/></svg>\n        </button>\n"
+],
+[
+"      <div class=\"salle-fields\">\n",
+""
+],
+[
+"      ${isT ? `\n        <div class=\"salle-field\">\n",
+"      ${isT ? `\n        <div class=\"pds-form-row\">\n"
+],
+[
+"          <input class=\"kf-input salle-in\" data-pds-field=\"num\" value=\"${pdsEsc(obj.num)}\"/>\n",
+"          <input class=\"kf-input pds-input\" data-pds-field=\"num\" value=\"${pdsEsc(obj.num)}\"/>\n"
+],
+[
+"            ? `<span class=\"salle-warn\" role=\"status\">${pdsEsc(T.dupNumField)}</span>` : ''}\n",
+"            ? `<span class=\"pds-field-warn\" role=\"status\">${pdsEsc(T.dupNumField)}</span>` : ''}\n"
+],
+[
+"        </div>\n        <div class=\"salle-field\">\n          <label>${T.inspectorType}</label>\n",
+"        </div>\n        <div class=\"pds-form-row\">\n          <label>${T.inspectorType}</label>\n"
+],
+[
+"          <select class=\"kf-input salle-in\" data-pds-field=\"type\">\n",
+"          <select class=\"kf-input pds-input\" data-pds-field=\"type\">\n"
+],
+[
+"          </select>\n        </div>\n        <div class=\"salle-field\">\n",
+"          </select>\n        </div>\n        <div class=\"pds-form-row\">\n"
+],
+[
+"          <div class=\"salle-step\">\n            <button class=\"kb kb-icon sm\" data-pds-action=\"seats-down\" data-pds-id=\"${obj.id}\" aria-label=\"${pdsEsc(T.inspectorSeats)} −\">${pdsIcon('remove')}</button>\n            <input class=\"kf-input salle-in\" type=\"number\" min=\"0\" max=\"24\" data-pds-field=\"seats\" value=\"${g.seats}\"/>\n            <button class=\"kb kb-icon sm\" data-pds-action=\"seats-up\" data-pds-id=\"${obj.id}\" aria-label=\"${pdsEsc(T.inspectorSeats)} +\">${pdsIcon('add')}</button>\n",
+"          <div class=\"pds-step\">\n            <button class=\"pds-step-btn\" data-pds-action=\"seats-down\" data-pds-id=\"${obj.id}\" aria-label=\"${pdsEsc(T.inspectorSeats)} −\">−</button>\n            <input class=\"kf-input pds-input pds-step-val\" type=\"number\" min=\"0\" max=\"24\" data-pds-field=\"seats\" value=\"${g.seats}\"/>\n            <button class=\"pds-step-btn\" data-pds-action=\"seats-up\" data-pds-id=\"${obj.id}\" aria-label=\"${pdsEsc(T.inspectorSeats)} +\">+</button>\n"
+],
+[
+"          </div>\n        </div>\n      ` : `\n        <div class=\"salle-field\">\n",
+"          </div>\n        </div>\n      ` : `\n        <div class=\"pds-form-row\">\n"
+],
+[
+"          <input class=\"kf-input salle-in\" data-pds-field=\"label\"\n",
+"          <input class=\"kf-input pds-input\" data-pds-field=\"label\"\n"
+],
+[
+"      <div class=\"salle-field\">\n        <span class=\"salle-label\">${T.inspectorSize} (${T.unitCm})</span>\n        <div class=\"salle-dims four\">\n          <label>L<input class=\"kf-input salle-in\" type=\"number\" min=\"${K.minW||16}\" max=\"2400\" data-pds-field=\"w\" value=\"${Math.round(g.w)}\"/></label>\n          <label>H<input class=\"kf-input salle-in\" type=\"number\" min=\"${K.minH||16}\" max=\"2000\" data-pds-field=\"h\" value=\"${Math.round(g.h)}\"/></label>\n          <label>X<input class=\"kf-input salle-in\" type=\"number\" min=\"0\" max=\"2400\" data-pds-field=\"x\" value=\"${Math.round(obj.x)}\"/></label>\n          <label>Y<input class=\"kf-input salle-in\" type=\"number\" min=\"0\" max=\"2000\" data-pds-field=\"y\" value=\"${Math.round(obj.y)}\"/></label>\n",
+"      <div class=\"pds-form-row\">\n        <label>${T.inspectorSize} <span class=\"pds-unit\">${T.unitCm}</span></label>\n        <div class=\"pds-num-grid pds-num-4\">\n          <label>L<input class=\"kf-input pds-input\" type=\"number\" min=\"${K.minW||16}\" max=\"2400\" data-pds-field=\"w\" value=\"${Math.round(g.w)}\"/></label>\n          <label>H<input class=\"kf-input pds-input\" type=\"number\" min=\"${K.minH||16}\" max=\"2000\" data-pds-field=\"h\" value=\"${Math.round(g.h)}\"/></label>\n          <label>X<input class=\"kf-input pds-input\" type=\"number\" min=\"0\" max=\"2400\" data-pds-field=\"x\" value=\"${Math.round(obj.x)}\"/></label>\n          <label>Y<input class=\"kf-input pds-input\" type=\"number\" min=\"0\" max=\"2000\" data-pds-field=\"y\" value=\"${Math.round(obj.y)}\"/></label>\n"
+],
+[
+"      <div class=\"salle-field\">\n        <label>${T.inspectorRotation} <span data-pds-rotout>${Math.round(obj.rot||0)}°</span></label>\n        <div class=\"salle-turn\">\n          <input type=\"range\" min=\"0\" max=\"359\" step=\"1\" data-pds-field=\"rot\" value=\"${Math.round(obj.rot||0)}\"/>\n          <input class=\"kf-input salle-in\" type=\"number\" min=\"0\" max=\"359\" step=\"1\"\n",
+"      <div class=\"pds-form-row\">\n        <label>${T.inspectorRotation} <span class=\"pds-unit\" data-pds-rotout>${Math.round(obj.rot||0)}°</span></label>\n        <div class=\"pds-rot-row\">\n          <input class=\"pds-range\" type=\"range\" min=\"0\" max=\"359\" step=\"1\" data-pds-field=\"rot\" value=\"${Math.round(obj.rot||0)}\"/>\n          <input class=\"kf-input pds-input pds-rot-num\" type=\"number\" min=\"0\" max=\"359\" step=\"1\"\n"
+],
+[
+"          <button class=\"kb sm\" data-pds-action=\"rot-90\" data-pds-id=\"${obj.id}\" title=\"+90°\">90°</button>\n",
+"          <button class=\"pds-step-btn\" data-pds-action=\"rot-90\" data-pds-id=\"${obj.id}\" title=\"+90°\">90°</button>\n"
+],
+[
+"      <div class=\"salle-field\">\n        <span class=\"salle-label\">${T.inspectorMaterial}</span>\n        <div class=\"kpg-chips salle-sws\">${swatches}</div>\n",
+"      <div class=\"pds-form-row\">\n        <label>${T.inspectorMaterial}</label>\n        <div class=\"pds-sw-row\">${swatches}</div>\n"
+],
+[
+"          <label class=\"salle-field\">\n            <span class=\"salle-label\">${T.reservationName}</span>\n            <input class=\"kf-input salle-in\" data-pds-field=\"reservationName\"\n",
+"        <div class=\"pds-resv-fields\">\n          <label class=\"pds-resv-field\">\n            <span>${T.reservationName}</span>\n            <input class=\"kf-input pds-input\" data-pds-field=\"reservationName\"\n"
+],
+[
+"          <label class=\"salle-field\">\n            <span class=\"salle-label\">${T.reservationTime}</span>\n            <input class=\"kf-input salle-in\" type=\"time\" data-pds-field=\"reservationTime\"\n",
+"          <label class=\"pds-resv-field\">\n            <span>${T.reservationTime}</span>\n            <input class=\"kf-input pds-input\" type=\"time\" data-pds-field=\"reservationTime\"\n"
+],
+[
+"          </label>` : ''}\n        <div class=\"salle-field\">\n",
+"          </label>\n        </div>` : ''}\n        <div class=\"pds-form-row\">\n"
+],
+[
+"            if (!state.staff.length) return `<p class=\"salle-note\">${pdsEsc(T.inspectorNoStaff)}</p>`;\n",
+"            if (!state.staff.length) return `<p class=\"pds-field-hint\">${pdsEsc(T.inspectorNoStaff)}</p>`;\n"
+],
+[
+"            return Array.from({ length: shown }, (_, slot) => `<select class=\"kf-input salle-in\" data-pds-server-slot=\"${slot}\">\n",
+"            return Array.from({ length: shown }, (_, slot) => `<select class=\"kf-input pds-input pds-server-slot\" data-pds-server-slot=\"${slot}\">\n"
+],
+[
+"          })()}\n        </div>\n        <div class=\"salle-field\">\n",
+"          })()}\n        </div>\n        <div class=\"pds-form-row\">\n"
+],
+[
+"          <input class=\"kf-input salle-in\" data-pds-field=\"notes\" value=\"${pdsEsc(obj.notes || '')}\" placeholder=\"·\"/>\n",
+"          <input class=\"kf-input pds-input\" data-pds-field=\"notes\" value=\"${pdsEsc(obj.notes || '')}\" placeholder=\"·\"/>\n"
+],
+[
+"        <div class=\"salle-field\">\n          <span class=\"salle-label\">${T.inspectorDepth}</span>\n          <div class=\"salle-acts\">\n            <button class=\"kb sm\" data-pds-action=\"layer-back\" data-pds-id=\"${obj.id}\">${T.layerBack}</button>\n            <button class=\"kb sm\" data-pds-action=\"layer-front\" data-pds-id=\"${obj.id}\">${T.layerFront}</button>\n",
+"        <div class=\"pds-form-row\">\n          <label>${T.inspectorDepth}</label>\n          <div class=\"pds-inspect-actions pds-actions-tight\">\n            <button class=\"kb ghost\" data-pds-action=\"layer-back\" data-pds-id=\"${obj.id}\">${T.layerBack}</button>\n            <button class=\"kb ghost\" data-pds-action=\"layer-front\" data-pds-id=\"${obj.id}\">${T.layerFront}</button>\n"
+],
+[
+"        return `<p class=\"salle-note wide\">${pdsEsc(T.groupedWith(peers.map(p => disp(p.num)).join(' + ')))} · ${pdsEsc(T.groupCovers(seats))}</p>`;\n",
+"        return `<div class=\"pds-group-info\">${pdsEsc(T.groupedWith(peers.map(p => disp(p.num)).join(' + ')))} · ${pdsEsc(T.groupCovers(seats))}</div>`;\n"
+],
+[
+"      })() : ''}\n",
+"      })() : ''}\n\n      <div class=\"pds-inspect-actions\">\n        <button class=\"kb ghost\" data-pds-action=\"obj-lock\" data-pds-id=\"${obj.id}\">${obj.locked ? T.unlock : T.lock}</button>\n        ${isT ? `<button class=\"kb ghost ${state._groupPickFrom === obj.id ? 'pds-group-arming' : ''}\" data-pds-action=\"table-group\" data-pds-id=\"${obj.id}\">${T.groupTables}</button>` : ''}\n        ${isT && obj.group ? `<button class=\"kb ghost\" data-pds-action=\"table-ungroup\" data-pds-id=\"${obj.id}\">${T.ungroupTables}</button>` : ''}\n        <button class=\"kb ghost\" data-pds-action=\"table-duplicate\" data-pds-id=\"${obj.id}\">${T.inspectorDuplicate}</button>\n        <button data-activation=write class=\"kb ghost pds-rail-danger\" data-pds-action=\"table-delete\" data-pds-id=\"${obj.id}\">${T.inspectorDelete}</button>\n"
+],
+[
+"      <div class=\"salle-acts\">\n        <button class=\"kb sm\" data-pds-action=\"obj-lock\" data-pds-id=\"${obj.id}\">${obj.locked ? T.unlock : T.lock}</button>\n        ${isT ? `<button class=\"kb sm ${state._groupPickFrom === obj.id ? 'pds-group-arming' : ''}\" data-pds-action=\"table-group\" data-pds-id=\"${obj.id}\">${T.groupTables}</button>` : ''}\n        ${isT && obj.group ? `<button class=\"kb sm\" data-pds-action=\"table-ungroup\" data-pds-id=\"${obj.id}\">${T.ungroupTables}</button>` : ''}\n        <button class=\"kb sm\" data-pds-action=\"table-duplicate\" data-pds-id=\"${obj.id}\">${T.inspectorDuplicate}</button>\n        <button data-activation=write class=\"kb sm salle-danger\" data-pds-action=\"table-delete\" data-pds-id=\"${obj.id}\">${T.inspectorDelete}</button>\n      </div>\n    </section>\n",
+"    </div>\n"
+],
+[
+"  const act = (id, label, tone) => `<button${tone ? ' data-activation=write' : ''} class=\"kb sm${tone || ''}\" data-pds-action=\"${id}\">${label}</button>`;\n",
+""
+],
+[
+"    <section class=\"kpg-card\" data-pds-inspect>\n      <div class=\"kpg-card-head salle-head\">\n        <h2>${T.selection} · ${selectedIds.length}</h2>\n        <button class=\"kb kb-icon sm\" data-pds-action=\"deselect\" title=\"${T.bulkClear}\" aria-label=\"${T.bulkClear}\">${pdsIcon('close')}</button>\n",
+"    <div class=\"pds-rail-card pds-inspect\">\n      <div class=\"pds-inspect-head\">\n        <div class=\"pds-rail-title\">${T.selection} · ${selectedIds.length}</div>\n        <button class=\"pds-inspect-close\" data-pds-action=\"deselect\" title=\"${T.bulkClear}\" aria-label=\"${T.bulkClear}\">\n          <svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"18\" y1=\"6\" x2=\"6\" y2=\"18\"/><line x1=\"6\" y1=\"6\" x2=\"18\" y2=\"18\"/></svg>\n        </button>\n"
+],
+[
+"      <div class=\"salle-field\">\n        <span class=\"salle-label\">${T.bulkSetStatus}</span>\n        <div class=\"kpg-chips\">\n",
+"      <div class=\"pds-form-row\">\n        <label>${T.bulkSetStatus}</label>\n        <div class=\"pds-status-pills\">\n"
+],
+[
+"            <button class=\"salle-chip\" data-pds-action=\"bulk-status\" data-pds-status=\"${st}\">\n              <span class=\"pds-legend-swatch pds-sw-${st}\"></span>${pdsEsc(pdsStatusLabel(st, T))}\n",
+"            <button class=\"pds-status-pill pds-pill-${st}\" data-pds-action=\"bulk-status\" data-pds-status=\"${st}\">\n              ${pdsEsc(pdsStatusLabel(st, T))}\n"
+],
+[
+"      <div class=\"salle-acts\">\n        ${act('bulk-align-h', T.bulkAlignH)}${act('bulk-align-v', T.bulkAlignV)}${act('bulk-dist-h', T.bulkDistH)}${act('bulk-dist-v', T.bulkDistV)}\n        ${act('bulk-group', T.bulkGroup)}${act('bulk-clear', T.bulkClear)}${act('bulk-delete', T.bulkDelete, ' salle-danger')}\n",
+"      <div class=\"pds-inspect-actions\" style=\"margin-top:6px;\">\n        <button class=\"kb ghost\" data-pds-action=\"bulk-align-h\">${T.bulkAlignH}</button>\n        <button class=\"kb ghost\" data-pds-action=\"bulk-align-v\">${T.bulkAlignV}</button>\n        <button class=\"kb ghost\" data-pds-action=\"bulk-dist-h\">${T.bulkDistH}</button>\n        <button class=\"kb ghost\" data-pds-action=\"bulk-dist-v\">${T.bulkDistV}</button>\n"
+],
+[
+"      </div>\n    </section>\n  `;\n}\n\nfunction pdsSyncGroupService(state, gid, anchor) {\n",
+"      </div>\n      <div class=\"pds-inspect-actions\">\n        <button class=\"kb ghost\" data-pds-action=\"bulk-group\">${T.bulkGroup}</button>\n        <button class=\"kb ghost\" data-pds-action=\"bulk-clear\">${T.bulkClear}</button>\n        <button data-activation=write class=\"kb ghost pds-rail-danger\" data-pds-action=\"bulk-delete\" style=\"grid-column:1 / -1;\">${T.bulkDelete}</button>\n      </div>\n    </div>\n  `;\n}\n\nfunction pdsSyncGroupService(state, gid, anchor) {\n"
+],
+[
+"  const preview = pdsRotationPreview(state, 3), enough = preview.length > 0;\n",
+"  const enough = rot.strategy === 'pairs' ? (rot.pairs || []).length > 0 : state.staff.length >= 2;\n  const preview = enough ? pdsRotationPreview(state, 3) : [];\n"
+],
+[
+"  const loc = trLang() === 'ar' ? 'ar-MA' : trLang() === 'en' ? 'en-GB' : 'fr-FR';\n  const fmt = (ts) => `${new Date(ts).toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'short' })} ${pdsClock(ts)}`;\n  const zoneTag = (z) => 'abcd'.charAt(Math.max(0, state.zones.findIndex(x => x.id === z)) % 4) || 'd';\n  const first = (sv) => pdsEsc(String(sv.name).split(' ')[0]);\n  const need = pdsEsc(rot.strategy === 'pairs' ? T.rotPairsNone : T.rotNeedStaff);\n",
+"  const fmt = (ts) => { const d = new Date(ts); return `${d.toLocaleDateString(trLang() === 'ar' ? 'ar-MA' : trLang() === 'en' ? 'en-GB' : 'fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })} ${pdsClock(ts)}`; };\n  const zoneTag = (z) => 'abcdefgh'.charAt(Math.max(0, state.zones.findIndex(x => x.id === z)) % 8) || 'd';\n"
+],
+[
+"    <div class=\"salle-cards\">\n      <section class=\"kpg-card\">\n        <div class=\"kpg-card-head\"><h2>${T.modeRotate}</h2></div>\n        <div class=\"salle-sum\">\n          <div><span>${T.rotatePeriod}</span><b>${pdsEsc(pdsPeriodLabel(T, rot.period))}</b></div>\n          <div><span>${T.rotateStrategy}</span><b>${pdsEsc(strategyLabel)}</b></div>\n",
+"    <div class=\"pds-rotate\">\n      <div class=\"pds-rotate-grid\">\n        <div class=\"pds-rail-card\">\n          <div class=\"pds-rail-title\">${T.rotateTitle}</div>\n          <div class=\"pds-rail-hint\">${pdsEsc(T.rotateDesc)}</div>\n          <div class=\"pds-rot-meta\">\n            <div><span class=\"pds-rot-lbl\">${T.rotatePeriod}</span><span class=\"pds-rot-val\">${pdsEsc(pdsPeriodLabel(T, rot.period))}</span></div>\n            <div><span class=\"pds-rot-lbl\">${T.rotateStrategy}</span><span class=\"pds-rot-val\">${pdsEsc(strategyLabel)}</span></div>\n          </div>\n          <p class=\"pds-rot-auto${rot.auto ? ' on' : ''}\">${pdsEsc(autoTxt)}</p>\n          <p class=\"pds-rail-hint\">${pdsEsc(rot.lastAt ? T.rotateLast(fmt(rot.lastAt)) : T.rotateNever)}</p>\n          <div class=\"pds-rot-actions\">\n            <button class=\"kb atlas\" data-pds-action=\"rotate-configure\">${T.rotateCTA}</button>\n            <button class=\"kb ghost\" data-pds-action=\"rotate-now\"${enough ? '' : ' disabled'}>${T.rotNow}</button>\n          </div>\n          ${enough ? '' : `<p class=\"pds-rail-hint\">${pdsEsc(rot.strategy === 'pairs' ? T.rotPairsNone : T.rotNeedStaff)}</p>`}\n"
+],
+[
+"        <p class=\"salle-note\">${pdsEsc(autoTxt)}</p>\n        <p class=\"salle-note\">${pdsEsc(rot.lastAt ? T.rotateLast(fmt(rot.lastAt)) : T.rotateNever)}</p>\n      </section>\n      <section class=\"kpg-card\">\n        <div class=\"kpg-card-head\"><h2>${T.rotFairness}</h2>${fairness ? `<span>${T.rotHistoryHint}</span>` : ''}</div>\n        ${fairness ? `<div class=\"salle-fair\">\n          ${state.staff.slice(0, 8).map(sv => {\n            const f = fairness[sv.id];\n            if (!f) return '';\n            const cls = f.score >= 70 ? 'good' : f.score >= 50 ? 'warn' : 'bad';\n            return `<div style=\"--chip:${pdsEsc(sv.color)};\">\n                <i class=\"salle-dot\"></i><b>${first(sv)}</b>\n                <span class=\"salle-gauge\"><i class=\"${cls}\" style=\"width:${f.score}%;\"></i></span><span>${f.score}%</span>\n                <small>${f.hot ? `${pdsEsc(zoneName(f.hot))} · ${T.fairnessLow}` : T.fairnessHigh}</small>\n              </div>`;\n          }).join('')}\n        </div>` : `<p class=\"salle-note\">${pdsEsc(T.fairnessEmpty)}</p>`}\n      </section>\n      <section class=\"kpg-card\">\n        <div class=\"kpg-card-head\"><h2>${T.rotPreview}</h2><span>${pdsEsc(rot.strategy === 'zones' ? T.rotZonesDesc : rot.strategy === 'tables' ? T.rotTablesDesc : T.rotPairsDesc)}</span></div>\n        ${enough ? `<div class=\"salle-steps\">\n          ${preview.map((step, idx) => `\n            <div class=\"salle-sum\"><h3>\\u200e+${idx + 1}</h3>\n              ${state.staff.slice(0, 8).map(sv => `<div style=\"--chip:${pdsEsc(sv.color)};\">\n                  <i class=\"salle-dot\"></i><span>${first(sv)}</span>\n                  <b>${pdsEsc(rot.strategy === 'zones' ? zoneName(step.home[sv.id]) : (step.tablesOf[sv.id] || []).slice(0, 4).join(' · ') || '·')}</b>\n                </div>`).join('')}\n",
+"        <div class=\"pds-rail-card\">\n          <div class=\"pds-rail-title\">${T.rotPreview}</div>\n          <div class=\"pds-rail-hint\">${pdsEsc(rot.strategy === 'zones' ? T.rotZonesDesc : rot.strategy === 'tables' ? T.rotTablesDesc : T.rotPairsDesc)}</div>\n          <div class=\"pds-rot-preview\">\n            ${preview.map((step, idx) => `\n              <div class=\"pds-rot-step\">\n                <div class=\"pds-rot-step-h\">+${idx + 1}</div>\n                ${state.staff.slice(0, 8).map(sv => `<div class=\"pds-rot-line\" style=\"--chip:${pdsEsc(sv.color)};\">\n                    <span class=\"pds-asum-dot\"></span>\n                    <b>${pdsEsc(String(sv.name).split(' ')[0])}</b>\n                    <em>${pdsEsc(rot.strategy === 'zones' ? zoneName(step.home[sv.id]) : (step.tablesOf[sv.id] || []).slice(0, 4).join(' · ') || '·')}</em>\n                  </div>`).join('')}\n              </div>`).join('')}\n          </div>\n        </div>\n        <div class=\"pds-rail-card\">\n          <div class=\"pds-rail-title\">${T.rotFairness}</div>\n          ${fairness ? `\n          <div class=\"pds-rail-hint\">${T.rotHistoryHint}</div>\n          <div class=\"pds-fair\">\n            ${state.staff.slice(0, 8).map(sv => {\n              const f = fairness[sv.id];\n              if (!f) return '';\n              const cls = f.score >= 70 ? 'high' : f.score >= 50 ? 'mid' : 'low';\n              return `\n                <div class=\"pds-fair-row\" style=\"--chip:${pdsEsc(sv.color)};\">\n                  <span class=\"pds-asum-dot\"></span>\n                  <span class=\"pds-fair-name\">${pdsEsc(String(sv.name).split(' ')[0])}</span>\n                  <span class=\"pds-fair-bar\"><i class=\"pds-fair-${cls}\" style=\"width:${f.score}%;\"></i></span>\n                  <span class=\"pds-fair-pct\">${f.score}%</span>\n                </div>\n                <div class=\"pds-fair-note\">${f.hot ? `<b>${pdsEsc(zoneName(f.hot))}</b> · ${T.fairnessLow}` : T.fairnessHigh}</div>`;\n            }).join('')}\n          </div>` : `<p class=\"pds-rail-hint\">${pdsEsc(T.fairnessEmpty)}</p>`}\n        </div>\n      </div>\n      <div class=\"pds-rail-card pds-rot-history\">\n        <div class=\"pds-rail-title\">${T.rotHistoryTitle}</div>\n        ${history.length ? `\n        <div class=\"pds-history-grid\" style=\"--cols:${history.length};\">\n          <div class=\"pds-hist-h\">\n            <span></span>\n            ${history.map(h => `<span title=\"${pdsEsc(fmt(h.at))}\">${pdsEsc(new Date(h.at).toLocaleDateString(trLang() === 'ar' ? 'ar-MA' : trLang() === 'en' ? 'en-GB' : 'fr-FR', { weekday: 'short' }))}</span>`).join('')}\n          </div>\n          ${state.staff.slice(0, 8).map(sv => `\n            <div class=\"pds-hist-row\" style=\"--chip:${pdsEsc(sv.color)};\">\n              <span class=\"pds-hist-name\"><span class=\"pds-asum-dot\"></span>${pdsEsc(String(sv.name).split(' ')[0])}</span>\n              ${history.map(h => {\n                const z = h.servers && h.servers[sv.id];\n                const zname = z ? zoneName(z) : '·';\n                return `<span class=\"pds-hist-cell pds-hist-${z ? zoneTag(z) : 'd'}\" title=\"${pdsEsc(zname)}\">${pdsEsc(zname.slice(0, 1))}</span>`;\n              }).join('')}\n"
+],
+[
+"        </div>` : `<p class=\"salle-note\">${need}</p>`}\n      </section>\n      <section class=\"kpg-card\">\n        <div class=\"kpg-card-head\"><h2>${T.rotHistoryTitle}</h2></div>\n        ${history.length ? `<table class=\"kpg-rows salle-hist\">\n          <thead><tr><th>${T.kpiServers}</th>${history.map(h => `<th title=\"${pdsEsc(fmt(h.at))}\">${pdsEsc(new Date(h.at).toLocaleDateString(loc, { weekday: 'short' }))}</th>`).join('')}</tr></thead>\n          <tbody>${state.staff.slice(0, 8).map(sv => `<tr style=\"--chip:${pdsEsc(sv.color)};\">\n            <td><i class=\"salle-dot\"></i> ${first(sv)}</td>\n            ${history.map(h => {\n              const z = h.servers && h.servers[sv.id];\n              const zname = z ? zoneName(z) : '·';\n              return `<td><span class=\"salle-z ${z ? zoneTag(z) : ''}\" title=\"${pdsEsc(zname)}\">${pdsEsc(zname.slice(0, 1))}</span></td>`;\n            }).join('')}\n          </tr>`).join('')}</tbody>\n        </table>` : `<p class=\"salle-note\">${pdsEsc(T.rotHistoryEmpty)}</p>`}\n      </section>\n",
+"        </div>` : `<p class=\"pds-rail-hint\">${pdsEsc(T.rotHistoryEmpty)}</p>`}\n      </div>\n"
+],
+[
+"  const act = (id, label, cls) => `<button class=\"kb${cls || ''}\" data-pds-action=\"${id}\">${pdsEsc(label)}</button>`;\n  const versions = act('versions', nv ? `${T.versions} · ${nv}` : T.versions);\n  const rare = act('renumber', dups ? `${T.renumber} · ${T.dupShort(dups)}` : T.renumber)\n    + act('open-wizard', T.wizTitle) + act('scan-salle', T.scanSalle) + act('reset', T.reset);\n  const give = (cls) => `<button data-activation=money class=\"kb${cls}\" data-pds-action=\"export\">${pdsEsc(T.export)}</button>`;\n  if (state.mode === 'rotate') {\n    return Kiwi.pageMore(versions + give('') + rare)\n      + `<button class=\"kb\" data-pds-action=\"rotate-now\"${pdsRotationPreview(state, 1).length ? '' : ' disabled'}>${pdsEsc(T.rotNow)}</button>`\n      + act('rotate-configure', T.rotateTitle, ' atlas');\n  }\n  return Kiwi.pageMore(rare) + versions + give(' atlas');\n",
+"  return `\n    <button class=\"kb ghost pds-act\" data-pds-action=\"versions\">${pdsEsc(T.versions)}${nv ? ` <span class=\"pds-count\">${nv}</span>` : ''}</button>\n    <details class=\"pds-more\" data-pds-more>\n      <summary class=\"kb ghost pds-act\" aria-label=\"${pdsEsc(T.more)}\">${pdsEsc(T.more)}${dups ? '<i class=\"pds-more-dot\" aria-hidden=\"true\"></i>' : ''}</summary>\n      <div class=\"pds-more-pop\" role=\"menu\">\n        <button role=\"menuitem\" data-pds-action=\"renumber\">${pdsEsc(T.renumber)}${dups ? `<em>${pdsEsc(T.dupShort(dups))}</em>` : ''}</button>\n        <button role=\"menuitem\" data-pds-action=\"open-wizard\">${pdsEsc(T.wizTitle)}</button>\n        <button role=\"menuitem\" data-pds-action=\"scan-salle\">${pdsEsc(T.scanSalle)}</button>\n        <button role=\"menuitem\" class=\"is-danger\" data-pds-action=\"reset\">${pdsEsc(T.reset)}</button>\n      </div>\n    </details>\n    <button data-activation=money class=\"kb primary pds-act\" data-pds-action=\"export\">${pdsEsc(T.export)}</button>`;\n"
+]
 ]
 }

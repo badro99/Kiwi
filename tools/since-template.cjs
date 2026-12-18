@@ -1,4 +1,4 @@
-/* Page template (docs/specs/page-template.md, 18 Dec 2026): the Stock and Menu pages were rewritten on
+/* Page template (docs/specs/page-template.md, 18 Dec 2026): the Stock, Menu and floor plan pages were rewritten on
  * the shared parts after their files had been split. The split proofs compare with frozen originals, which never move:
  * tools/fixtures/since-template.json records, per file, the [now, then] hunks the conversion changed.
  *   undo(file, source)       puts those hunks back: for the byte-for-byte proofs only;

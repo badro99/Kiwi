@@ -1,7 +1,7 @@
 /* Owner: table drawing and normalization helpers. Exposes private drawing factory; needs the live table owner scope. */
 window.__kiwiPagesTables.drawing = (scope) => {
 'use strict';
-const { Kiwi, trLang, PDS_CANVAS_H, PDS_CANVAS_W, PDS_DEFAULT_STAFF, PDS_EL_RENAME, PDS_GRID, PDS_ICONS, PDS_INLINE_CSS, PDS_LS_KEY, PDS_MAX_TABLE_SERVERS, PDS_SCENE_MIGRATION, PDS_SEED_ZONES, PDS_SERVICE_STATUSES, PDS_STAFF_COLORS, PDS_TRANSIENT_IDS, PDS_UNDO, pdsAttachDrag, pdsAttachElDrag, pdsCloud, pdsEff, pdsK, pdsKpis, pdsLiveBadge, pdsPhoneLive, pdsRenderActions, pdsRenderElement, pdsRenderStage, pdsRenderTable } = scope;
+const { Kiwi, trLang, PDS_CANVAS_H, PDS_CANVAS_W, PDS_DEFAULT_STAFF, PDS_EL_RENAME, PDS_GRID, PDS_ICONS, PDS_INLINE_CSS, PDS_LS_KEY, PDS_MAX_TABLE_SERVERS, PDS_SCENE_MIGRATION, PDS_SEED_ZONES, PDS_SERVICE_STATUSES, PDS_STAFF_COLORS, PDS_STR, PDS_TRANSIENT_IDS, PDS_UNDO, pdsAttachDrag, pdsAttachElDrag, pdsCloud, pdsDuplicateNums, pdsEff, pdsK, pdsKpis, pdsLiveBadge, pdsPhoneLive, pdsRenderElement, pdsRenderStage, pdsRenderTable } = scope;
 function pdsTenant(vid) {
   if (window.KiwiVenue && typeof window.KiwiVenue.tenantOf === 'function') {
     return window.KiwiVenue.tenantOf(vid) || '';
@@ -689,38 +689,41 @@ function pdsInitials(name) {
 function pdsTableNum(t) { return /^\d$/.test(String(t.num)) ? '0' + t.num : String(t.num || '·'); }
 
 function pdsPhoneBody(state, P, openSid) {
+  const T = PDS_STR[trLang()] || PDS_STR.fr;
   const byNum = (a, b) => String(a.num).localeCompare(String(b.num), undefined, { numeric: true });
   const free = state.tables.filter(t => !pdsServerIds(t).length).length;
   const staffById = new Map(state.staff.map(s => [String(s.id), s]));
-  let html = `<div class="pdsp">
-    ${pdsPhoneLive(state)}
-    <p class="pdsp-note">${pdsEsc(P.note)}</p>
-    <div class="pdsp-sum"><b>${state.tables.length}</b> ${pdsEsc(P.tables)}<span>·</span><b>${free}</b> ${pdsEsc(P.unassigned.toLowerCase())}</div>`;
-  if (!state.tables.length) return html + `<div class="pdsp-empty">${pdsEsc(P.noTables)}</div></div>`;
-  if (!state.staff.length) return html + `<div class="pdsp-empty">${pdsEsc(P.noStaff)}</div></div>`;
-  html += '<div class="pdsp-list">';
+  const empty = (icon, text) => `<div class="kx-empty"><div class="ico">${pdsIcon(icon)}</div><h3>${pdsEsc(text.split('. ')[0])}</h3><p>${pdsEsc(text.split('. ').slice(1).join('. '))}</p></div>`;
+  let html = `<div class="kpg-notice" data-zone="notice"><div>${pdsEsc(P.note)}</div></div>
+    <div class="kx-kpi-strip cols-2" data-zone="figures">
+      <div class="kx-kpi"><div class="l">${pdsEsc(T.kpiTables)}</div><div class="v" data-pdsp-tables>${state.tables.length}</div></div>
+      <div class="kx-kpi"><div class="l">${pdsEsc(P.unassigned)}</div><div class="v" data-pdsp-free>${free}</div></div>
+    </div>
+    <div data-zone="content">${pdsPhoneLive(state)}`;
+  if (!state.tables.length) return html + empty('table_restaurant', P.noTables) + '</div>';
+  if (!state.staff.length) return html + empty('groups', P.noStaff) + '</div>';
+  html += `<section class="kpg-card"><div class="kpg-card-head"><h2>${pdsEsc(T.kpiServers)}</h2></div>`;
   state.staff.forEach(s => {
     const sid = String(s.id);
     const mine = state.tables.filter(t => pdsHasServer(t, sid)).sort(byNum);
     const covers = mine.reduce((n, t) => n + pdsGeom(t).seats, 0);
     const open = openSid === sid;
-    const mini = mine.length
-      ? mine.slice(0, 5).map(t => `<span class="pdsp-chip">${pdsEsc(pdsTableNum(t))}</span>`).join('') + (mine.length > 5 ? `<span class="pdsp-chip more">+${mine.length - 5}</span>` : '')
-      : `<span class="pdsp-none">${pdsEsc(P.none)}</span>`;
+    const mini = mine.slice(0, 5).map(t => `<span class="kpg-badge neutral">${pdsEsc(pdsTableNum(t))}</span>`).join('')
+      + (mine.length > 5 ? `<span class="kpg-badge neutral">\u200e+${mine.length - 5}</span>` : '');
     const paint = pdsBadge(s.color);
-    html += `<div class="pdsp-srv${open ? ' open' : ''}" role="group" style="--c:${pdsEsc(s.color)};--c-bg:${pdsEsc(paint.bg)};--c-ink:${paint.ink}">
-      <button type="button" class="pdsp-head" data-pdsp-srv="${pdsEsc(sid)}" aria-expanded="${open}">
+    html += `<div class="pdsp-srv" role="group" style="--c:${pdsEsc(s.color)};--c-bg:${pdsEsc(paint.bg)};--c-ink:${paint.ink}">
+      <button type="button" class="pdsp-head" data-kpg-row data-pdsp-srv="${pdsEsc(sid)}" aria-expanded="${open}">
         <span class="pdsp-av">${pdsEsc(pdsInitials(s.name))}</span>
-        <span class="pdsp-who"><b>${pdsEsc(s.name)}</b><small>${pdsEsc(P.count(mine.length, covers))}</small></span>
-        <span class="pdsp-chev" aria-hidden="true"></span>
+        <span class="pdsp-who"><b>${pdsEsc(s.name)}</b><small>${pdsEsc(mine.length ? P.count(mine.length, covers) : P.none)}</small></span>
+        ${pdsIcon('expand_more')}
       </button>
-      <div class="pdsp-mini">${mini}</div>`;
+      ${mini ? `<div class="pdsp-mini">${mini}</div>` : ''}`;
     if (open) {
       html += `<div class="pdsp-pick"><p>${pdsEsc(P.pick)}</p>`;
       state.zones.forEach(z => {
         const ts = state.tables.filter(t => t.zone === z.id).sort(byNum);
         if (!ts.length) return;
-        html += `<div class="pdsp-zone">${pdsEsc(pdsZoneName(z))}</div><div class="pdsp-grid">`;
+        html += `<h3>${pdsEsc(pdsZoneName(z))}</h3><div class="kpg-chips pdsp-grid">`;
         ts.forEach(t => {
           const ids = pdsServerIds(t);
           const on = ids.includes(sid);
@@ -734,7 +737,7 @@ function pdsPhoneBody(state, P, openSid) {
     }
     html += '</div>';
   });
-  return html + '</div></div>';
+  return html + '</section></div>';
 }
 
 function pdsSubtitle(state, T, v) {
@@ -755,31 +758,33 @@ function pdsOnShift() {
 }
 
 function pdsRenderBody(state, T) {
-  return `
-    ${pdsKpis(state, T)}
-
-    <div class="pds-toolbar">
-      <div class="pds-modes" role="tablist" data-pds-modes>
-        <button data-activation=write class="pds-mode ${state.mode==='layout'?'active':''}" role="tab" aria-selected="${state.mode==='layout'}" data-pds-mode="layout">${T.modeLayout}</button>
-        <button data-activation=write class="pds-mode ${state.mode==='assign'?'active':''}" role="tab" aria-selected="${state.mode==='assign'}" data-pds-mode="assign">${T.modeAssign}</button>
-        <button data-activation=write class="pds-mode ${state.mode==='rotate'?'active':''}" role="tab" aria-selected="${state.mode==='rotate'}" data-pds-mode="rotate">${T.modeRotate}</button>
-      </div>
-      <div class="pds-zone-tabs" data-pds-zones>
+  const dups = pdsDuplicateNums(state);
+  const mode = (id, label) => `<button data-activation=write data-kpg-item class="${state.mode === id ? 'on' : ''}" role="tab" aria-selected="${state.mode === id}" data-pds-mode="${id}">${label}</button>`;
+  /* La rotation parle de toutes les zones : leur filtre n'y trierait rien. */
+  const zones = state.mode === 'rotate' ? '' : `
+    <div class="salle-zones" data-zone="toolbar" data-pds-zones>
+      <div role="group" data-kpg-lens aria-label="${pdsEsc(T.kpiZones)}">
         ${state.zones.map(z => `
-          <button data-activation=write class="pds-zone ${z.id===state.activeZone?'active':''}" data-pds-zone="${pdsEsc(z.id)}"${z.color ? ` style="--zone:${pdsEsc(z.color)};"` : ''}>
-            ${z.color ? '<i class="pds-zone-dot" aria-hidden="true"></i>' : ''}
+          <button data-activation=write data-kpg-item class="${z.id === state.activeZone ? 'on' : ''}" aria-pressed="${z.id === state.activeZone}" data-pds-zone="${pdsEsc(z.id)}"${z.color ? ` style="--chip:${pdsEsc(z.color)};"` : ''}>
+            ${z.color ? '<i class="salle-dot" aria-hidden="true"></i>' : ''}
             <span>${pdsEsc(pdsZoneName(z))}</span>
             <em>${state.tables.filter(t => t.zone === z.id).length}</em>
           </button>
         `).join('')}
-        <button data-activation=write class="pds-zone pds-zone-add" data-pds-action="add-zone" title="${pdsEsc(T.addZone)}" aria-label="${pdsEsc(T.addZone)}">+</button>
       </div>
-      <span class="pds-toolbar-gap" aria-hidden="true"></span>
       ${pdsLiveBadge(T)}
-      ${pdsRenderActions(state, T)}
+    </div>`;
+  return `
+    <div class="kpg-tabs" data-zone="tabs" data-kpg-lens role="tablist" aria-label="${pdsEsc(T.title)}" data-pds-modes>
+      ${mode('layout', T.modeLayout)}${mode('assign', T.modeAssign)}${mode('rotate', T.modeRotate)}
     </div>
-
-    <div class="pds-stage" data-pds-stage>
+    ${zones}
+    ${dups.length ? `<div class="kpg-notice warn" data-zone="notice" role="status">
+      <div>${pdsEsc(T.dupNums(dups.join(', ')))}</div>
+      <button class="kb sm" data-pds-action="renumber">${pdsEsc(T.renumber)}</button>
+    </div>` : ''}
+    ${pdsKpis(state, T)}
+    <div data-zone="content" data-pds-stage>
       ${pdsRenderStage(state, T)}
     </div>
   `;

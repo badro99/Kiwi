@@ -52,6 +52,7 @@ function pdsAutoRotate(state) {
 }
 function pdsRotationPreview(state, count) {
   const r = state.rotation || {};
+  if (r.strategy === 'pairs' ? !(r.pairs || []).length : state.staff.length < 2) return [];   // nothing to rotate yet
   let tables = JSON.parse(JSON.stringify(state.tables));
   const steps = [];
   for (let i = 0; i < count; i++) {
@@ -73,15 +74,21 @@ function pdsPeriodLabel(T, period) {
 }
 function pdsRenderRotateStage() { return tableOperations().pdsRenderRotateStage.apply(this, arguments); }
 
-/* What the old footer bar carried, in the page's own toolbar: Versions and
-   Exporter in reach, the rarer tools (renuméroter, assistant, scan, réinitia-
-   liser) behind Plus. Autosave needs no button and no banner. */
+/* The page header's buttons: Versions and Exporter in reach, the rarer tools
+   (renuméroter, assistant, scan, réinitialiser) in « Plus d’actions ». In
+   Rotation the button that matters is the one that sets it up. */
 function pdsRenderActions() { return tableOperations().pdsRenderActions.apply(this, arguments); }
 
 /* The page head's context line, split on « · » into the same dotted spans
    appPage() draws, and only rewritten when the words change (the live room
    repaints every eight seconds). */
-function pdsSetSubtitle(root, text) {
+function pdsSetHead(root, text, actions) {
+  const box = actions && root.querySelector('.genpage-head .kpg-actions');
+  if (box && box._pdsHtml !== actions) {
+    box.insertAdjacentHTML('afterend', Kiwi.pageActions(actions));
+    box.nextElementSibling._pdsHtml = actions;
+    box.remove();
+  }
   const p = root.querySelector('.genpage-head p');
   if (!p || p.getAttribute('data-pds-sub') === text) return;
   p.setAttribute('data-pds-sub', text);
@@ -91,6 +98,9 @@ function pdsSetSubtitle(root, text) {
     const sp = document.createElement('span'); sp.className = 'seg'; sp.textContent = seg; p.appendChild(sp);
   });
 }
+
+/* The header's buttons follow the mode, the versions and the duplicate
+   numbers; untouched when nothing changed, so an open menu keeps its buttons. */
 
 /* ═══ INTERACTIVITY ═════════════════════════════════════════════════ */
 /* Keep keyboard focus on the equivalent control when a panel is repainted. */

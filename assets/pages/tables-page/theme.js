@@ -42,8 +42,7 @@ const PDS_CANVAS_H = 540;
  * l'ancienne clé kiwiPdsView2, laissait la page noire sous un dashboard
  * clair : deux interrupteurs qui se contredisent. On lit donc ce que <html>
  * affiche (data-theme, que le mode fusion peint aussi), et le bouton soleil
- * du plan bascule le thème du dashboard lui-même. En nuit, la page peint
- * son fond (body.pds-dark-page) pour que la salle soit posée sur du noir. */
+ * du plan bascule le thème du dashboard lui-même. */
 function pdsNoir() { return tableDrawing().pdsNoir.apply(this, arguments); }
 function pdsSetNoir() { return tableDrawing().pdsSetNoir.apply(this, arguments); }
 /* Une matière sur la scène nuit : rabattue vers le charbon en gardant `keep`
