@@ -94,6 +94,7 @@
 .kpg .rmw-dishes.kpg-rows td.st-acts{flex:0 0 auto;margin-inline-start:auto}
 .kpg .rmw-dishes td.n.s{display:inline-flex}
 }
+@media(min-width:641px) and (max-width:1100px){.kpg .rmw-dishes td.n.s{white-space:normal;max-width:120px}}
 @media(min-width:900px){
 .kpg .rmw-layout{grid-template-columns:clamp(184px,20%,232px) minmax(0,1fr);gap:20px;align-items:start}
 .kpg .rmw-rail{position:sticky;top:calc(var(--rmw-top,0px) + 16px);display:flex;flex-direction:column;align-items:stretch;gap:8px}

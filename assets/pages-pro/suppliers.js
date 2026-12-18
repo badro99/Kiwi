@@ -120,7 +120,7 @@
 
   /* Les pièces du gabarit (docs/specs/page-template.md) : chiffre et devise, cartes, vide, rangée d'options. */
   const UNIT = /^(.*?)\s*(MAD|درهم)$/;
-  const big = (cents) => { const m = UNIT.exec(mad(cents)); return m ? `${esc(m[1])}<span class="u">${esc(m[2])}</span>` : esc(mad(cents)); };
+  const big = (cents) => { const m = UNIT.exec(mad(cents)); return m ? `${esc(m[1].replace(/[,.]00$/, ''))}<wbr><span class="u">${esc(m[2])}</span>` : esc(mad(cents)); };
   const kpi = (label, value, fact, warn) => `<div class="kx-kpi${warn ? ' warn' : ''}"><div class="l">${esc(label)}</div><div class="v">${value}</div>${fact ? `<div class="d">${esc(fact)}</div>` : ''}</div>`;
   const strip = (cells) => `<div class="kx-kpi-strip${cells.length < 4 ? ` cols-${cells.length}` : ''}" data-zone="figures">${cells.join('')}</div>`;
   const card = (title, side, body, attrs) => `<section class="kpg-card"${attrs ? ' ' + attrs : ''}>${title ? `<div class="kpg-card-head"><h2>${esc(title)}</h2>${side || ''}</div>` : ''}${body}</section>`;

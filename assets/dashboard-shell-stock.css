@@ -141,6 +141,16 @@
   .kpg .st-pair > .kpg-card.kpg-card { margin: 0; }
   .kpg .st-pair + .kpg-card, .kpg .kpg-card + .st-pair { margin-top: 16px; }
   .kpg .kpg-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  @media (min-width: 641px) and (max-width: 1100px) {
+    .kpg .st-table:not(.st-items) :is(th, td) { padding-inline: 8px; }
+    .kpg .st-pair:has(th:nth-child(4)) { grid-template-columns: minmax(0, 1fr); }
+  }
+  /* Beside the sidebar the items table has 660 px: its four buttons stand two by two. */
+  @media (min-width: 901px) and (max-width: 1100px) {
+    .kpg .st-items td.st-acts { min-width: 92px; white-space: normal; line-height: 0; }
+    .kpg .st-items td.st-acts > * { margin: 2px 0 2px 4px; }
+    .kpg .st-items td.st-acts > * + * { margin-inline-start: 4px; }
+  }
   @media (max-width: 900px) {
     .kpg .st-days { grid-template-columns: minmax(0, 1fr); gap: 0; }
     .kpg .st-day { gap: 8px; padding: 12px 0; border: 0; border-bottom: 1px solid var(--n-100); border-radius: 0; background: none; }
