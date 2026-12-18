@@ -474,7 +474,7 @@
   function dashStyle() {
     if (document.getElementById('kiwi-sold-page-style')) return;
     var s = document.createElement('style'); s.id = 'kiwi-sold-page-style';
-    s.textContent = '.kpg .ksp-lens{max-width:100%}.kpg .ksp-lens>button{white-space:nowrap}@media(max-width:520px){.kpg .ksp-toolbar-lens{display:flex;flex-wrap:wrap;height:auto;border-radius:18px}.kpg .ksp-toolbar-lens>button{flex:1 1 auto}}'
+    s.textContent = '.kpg .ksp-lens{max-width:100%}.kpg .ksp-lens>button{white-space:nowrap}'
       + '.kpg .ksp-note{margin:-6px 0 12px;font-size:13px;color:var(--n-500)}'
       + '.kpg .ksp-pick{margin-block-end:16px}.kpg .ksp-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.kpg .ksp-fields.one{grid-template-columns:1fr}'
       + '.kpg .ksp-fields label{display:block;font-size:13px;color:var(--n-500)}'
@@ -545,7 +545,7 @@
       if (r.kind === 'courier') note = r.owed > r.cents ? L('reste ' + mad(r.cents) + ' sur ' + mad(r.owed), mad(r.cents) + ' left of ' + mad(r.owed), 'الباقي ' + mad(r.cents) + ' من ' + mad(r.owed)) : L('à recevoir', 'to collect', 'للتحصيل');
       if (r.kind === 'credit') note = L('payé avec un avoir', 'paid with store credit', 'مدفوع برصيد دائن');
       return '<tr><td data-l="' + esc(L('Ticket', 'Receipt', 'الإيصال')) + '">' + goods + '<small>' + esc(L('Ticket ', 'Receipt ', 'الإيصال ') + r.ref) + '</small></td>'
-        + '<td data-l="' + esc(L('Date', 'Date', 'التاريخ')) + '">' + esc(when(r.ts)) + '</td>'
+        + '<td>' + esc(when(r.ts)) + '</td>'
         + '<td data-l="' + esc(L('Détail', 'Detail', 'التفاصيل')) + '"' + (note || badge ? '' : ' class="z"') + '>' + badge + (note ? esc(note) : '') + '</td>'
         + '<td class="k" data-l="' + esc(L('Montant', 'Amount', 'المبلغ')) + '">' + mad(r.cents) + ' MAD</td></tr>';
     };
@@ -593,7 +593,7 @@
         + '<table class="kpg-rows ksp-table"><thead><tr>' + th(L('Ticket', 'Receipt', 'الإيصال')) + th(L('Produits', 'Products', 'المنتجات')) + th(L('Date', 'Date', 'التاريخ')) + th(lb.rev, 1) + '</tr></thead><tbody>'
         + a.sales.slice(0, 20).map(function (s) {
           return '<tr><td data-l="' + esc(L('Ticket', 'Receipt', 'الإيصال')) + '">' + esc(s.ref || L('Ticket', 'Receipt', 'إيصال')) + '</td><td data-l="' + esc(L('Produits', 'Products', 'المنتجات')) + '">' + s.lines.map(function (l) { return l.qty + '× ' + esc(l.name); }).join(' · ') + '</td>'
-            + '<td data-l="' + esc(L('Date', 'Date', 'التاريخ')) + '">' + esc(new Date(s.ts).toLocaleString(locale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + '</td>'
+            + '<td>' + esc(new Date(s.ts).toLocaleString(locale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + '</td>'
             + '<td class="k" data-l="' + esc(lb.rev) + '">' + fmt(s.lines.reduce(function (n, l) { return n + l.total; }, 0)) + ' MAD</td></tr>';
         }).join('') + '</tbody></table></section>';
     }
@@ -640,7 +640,7 @@
   function renderDashboard() {
     dashStyle(); var a = analyze(dashboardSales(), (!dashboardPicked && sharedPeriod()) || dashboardRange || dashboardDays);
     if (!window.Kiwi || !Kiwi.appPage) return;
-    Kiwi.appPage('sold',{title:L('Vendus','Sold','المباع'),subtitle:L('Analyse de vos produits vendus · ventes brutes, les retours ne sont pas déduits','Analysis of your products sold · gross sales, returns are not deducted','تحليل منتجاتك المباعة · مبيعات إجمالية، لا تُخصم المرتجعات'),body:dashShell(a,false)});
+    Kiwi.appPage('sold',{title:L('Vendus','Sold','المباع'),subtitle:(function(){var v={};try{v=(window.KiwiVenue&&window.KiwiVenue.getCurrentVenueData&&window.KiwiVenue.getCurrentVenueData())||{};}catch(e){}var shop=v.fullDisplay||v.name||'';var f=L('ventes brutes, les retours ne sont pas déduits','gross sales, returns are not deducted','مبيعات إجمالية، لا تُخصم المرتجعات');return shop?shop+' · '+f:f;})(),body:dashShell(a,false)});
     wire(document, false);
   }
   function wire(root, till) {
