@@ -392,7 +392,7 @@ const vmMod = await import('node:vm');
 const HUB_FILES = ['reports-views.js', 'reports-kitchen.js', 'reports-demo.js', 'reports-hub.js'].map((f) => fs.readFileSync(path.join(ROOT, 'assets/pages-pro', f), 'utf8'));
 function hubBox(env) {
   const handlers = {}, pages = [], styles = [];
-  const window = { Kiwi: { handlers, toast() {}, appPage: (key, o) => { pages.push(o.body); return o; } }, KiwiI18n: { getLang: () => 'fr' }, addEventListener() {} };
+  const window = { Kiwi: { handlers, toast() {}, appPage: (key, o) => { pages.push((o.actions || '') + o.body); return o; } }, KiwiI18n: { getLang: () => 'fr' }, addEventListener() {} };
   if (env) window.KiwiEnv = env;
   const document = { getElementById: () => null, querySelector: () => null, head: { appendChild() {} }, baseURI: 'https://k.invalid/dashboard.html',
     createElement: () => { const node = {}; Object.defineProperty(node, 'textContent', { set(v) { styles.push(v); } }); return node; } };
@@ -430,7 +430,7 @@ check(/^Cash accounts for 61% of payments/.test(r.body.headline.en) && /^حصة 
 console.log('\nLa démo et l’impression');
 {
   const vm = await import('node:vm');
-  const box = { window: { KiwiI18n: { getLang: () => 'fr' } }, URL, document: { baseURI: 'https://k.invalid/dashboard.html' } };
+  const box = { window: { KiwiI18n: { getLang: () => 'fr' } }, URL, document: { querySelector: () => null, baseURI: 'https://k.invalid/dashboard.html' } };
   vm.createContext(box);
   for (const f of ['reports-views.js', 'reports-kitchen.js', 'reports-demo.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/pages-pro', f), 'utf8'), box);
   const Demo = box.window.KiwiReportDemo, Views = box.window.KiwiReportViews;

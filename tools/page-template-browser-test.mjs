@@ -42,9 +42,24 @@ async function visit(c) {
         const r = await audit(page);
         if (errors.length) r.issues.push({ rule: 'error', at: 'script', got: errors[0].slice(0, 160), n: errors.length });
         results[key] = r;
-        if (shots) {
+        const shoot = async (name) => {
+          if (!shots) return;
           const size = await page.evaluate(() => ({ w: innerWidth, h: Math.min(3200, Math.max(innerHeight, document.documentElement.scrollHeight)) }));
-          await page.screenshot({ path: path.join(shots, key.replaceAll('/', '-') + '.png'), clip: { x: 0, y: 0, width: size.w, height: size.h }, captureBeyondViewport: true });
+          await page.screenshot({ path: path.join(shots, name.replaceAll('/', '-') + '.png'), clip: { x: 0, y: 0, width: size.w, height: size.h }, captureBeyondViewport: true });
+        };
+        await shoot(key);
+        /* Every tab of the page counts as a page: a hidden view drifts unseen. */
+        const views = await page.evaluate(() => [...document.querySelectorAll('#kw-main .kpg-tabs [data-kpg-item]')].filter((e) => e.offsetWidth).length);
+        for (let i = 1; i < views; i++) {
+          errors.length = 0;
+          const gone = await page.evaluate((n) => { const t = [...document.querySelectorAll('#kw-main .kpg-tabs [data-kpg-item]')].filter((e) => e.offsetWidth)[n]; if (!t || t.disabled) return true; t.click(); return false; }, i);
+          if (gone) break;
+          await new Promise((ok) => setTimeout(ok, 900));
+          const v = await audit(page);
+          if (errors.length) v.issues.push({ rule: 'error', at: 'script', got: errors[0].slice(0, 160), n: errors.length });
+          const name = key.replace('/' + nav + '/', '/' + nav + '~' + i + '/');
+          results[name] = v; r.actions = [...new Set([...r.actions, ...v.actions])].sort();
+          await shoot(name);
         }
       } catch (e) { results[key] = { issues: [{ rule: 'open', at: nav, got: e.message.slice(0, 160), n: 1 }], actions: [] }; }
     }
@@ -59,7 +74,7 @@ const keys = Object.keys(results).sort();
 if (arg('json')) fs.writeFileSync(arg('json'), JSON.stringify(results, null, 1));
 if (process.env.KIWI_UPDATE_TEMPLATE_BASELINE === '1' && !hand) {
   const issues = {}, actions = {};
-  for (const k of keys) { const c = count(results[k]); for (const r of Object.keys(c)) if (base.issues[k] && !(c[r] <= (base.issues[k][r] ?? 0)) && Object.keys(base.issues).length) { console.log(`  ✗ ${k} · ${r} rose to ${c[r]}; the baseline only goes down`); process.exitCode = 1; } if (Object.keys(c).length) issues[k] = c; if (/\/wide\/fr\/light$/.test(k)) actions[k] = [...new Set([...(base.actions[k] || []), ...results[k].actions])].sort(); }
+  for (const k of keys) { const c = count(results[k]); for (const r of Object.keys(c)) if (base.issues[k] && !(c[r] <= (base.issues[k][r] ?? 0)) && Object.keys(base.issues).length) { console.log(`  ✗ ${k} · ${r} rose to ${c[r]}; the baseline only goes down`); process.exitCode = 1; } if (Object.keys(c).length) issues[k] = c; if (/\/wide\/fr\/light$/.test(k) && !k.includes('~')) actions[k] = [...new Set([...(base.actions[k] || []), ...results[k].actions])].sort(); }
   if (!process.exitCode) { fs.writeFileSync(file, JSON.stringify({ note: 'What each page still owes the page template. Only goes down. actions: the functions a page offered, none may disappear.', issues, actions }, null, 1) + '\n'); console.log('✓ baseline written, ' + keys.length + ' pages'); }
   process.exit(process.exitCode || 0);
 }
