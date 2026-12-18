@@ -27,7 +27,8 @@ window.__kiwiHotelInternal.define('folio', (scope) => {
           next = j && j.ok ? { data: j, at: Date.now() } : { failed: true, data: prev.data || null, at: Date.now() };
         } catch (_) { next = { failed: true, data: prev.data || null, at: Date.now() }; }
         keep(next);
-        try { const host = document.querySelector(`[data-hx-till="${id.replace(/["\\]/g, '')}"]`), body = host && host.closest('.kiwi-modal-body'); if (body) body.innerHTML = folioModalHtml(room, false); } catch (_) {}
+        try { /* Toutes les fiches ouvertes : celle qui se ferme reste un instant dans la page, et prise seule elle laissait la fiche rouverte sur « Lecture de la caisse… », boutons grisés. */
+          document.querySelectorAll(`[data-hx-till="${id.replace(/["\\]/g, '')}"]`).forEach((host) => { const body = host.closest('.kiwi-modal-body'); if (body) body.innerHTML = folioModalHtml(room, false); }); } catch (_) {}
       })();
       return f.__till;
     })();

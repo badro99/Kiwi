@@ -30,7 +30,10 @@ function folio(custom, answer) {
   const fetches = [];
   const body = { innerHTML: '' };
   const host = { closest: (sel) => (sel === '.kiwi-modal-body' ? body : null) };
-  const document = { querySelector: (sel) => (/data-hx-till="s-1"/.test(sel) && /data-hx-till="s-1"/.test(body.innerHTML) ? host : null) };
+  const closing = { innerHTML: '' };   // a folio just closed stays in the page while it fades out
+  const old = { closest: (sel) => (sel === '.kiwi-modal-body' ? closing : null) };
+  const hosts = (sel) => (/data-hx-till="s-1"/.test(sel) ? [[closing, old], [body, host]].filter(([b]) => /data-hx-till="s-1"/.test(b.innerHTML)).map(([, h]) => h) : []);
+  const document = { querySelector: (sel) => hosts(sel)[0] || null, querySelectorAll: hosts };
   let factory;
   const window = { __kiwiHotelInternal: { define: (name, f) => { factory = f; } } };
   const fetch = async (url) => { fetches.push(url); const a = answer(); if (a === 'offline') throw new Error('offline'); return { ok: a.ok !== false, status: a.status || 200, json: async () => a.body }; };
@@ -47,7 +50,8 @@ function folio(custom, answer) {
   }, { get: (t, k) => (k in t ? t[k] : (() => '')) });
   const api = factory(scope);
   const open = () => { body.innerHTML = api.folioModalHtml(5, false); return body; };
-  return { api, folios, fetches, body, open };
+  const reopen = () => { closing.innerHTML = api.folioModalHtml(5, false); return open(); };
+  return { api, folios, fetches, body, open, reopen };
 }
 const paidAtTill = (payments, charges = []) => () => ({ body: { ok: true, payments, charges, paidCents: payments.reduce((s, p) => s + p.amountCents, 0), chargedCents: charges.reduce((s, p) => s + p.amountCents, 0) } });
 
@@ -66,6 +70,12 @@ check(!/data-action="hx-checkout-pay"/.test(html), 'paid at the till: no cash, c
 check(/Prêt à facturer/.test(html) && /Le départ se fait à la caisse de l’hôtel/.test(html), 'ready to invoice at reception, departure at the till');
 check(h.fetches.length === 1, 'one read per opening, not one per render');
 check(!JSON.stringify(h.folios).includes('__till') && !Object.keys({ ...h.folios[5] }).includes('__till'), 'the till read is never saved with the folio');
+
+/* 1b. Closed and reopened at once: the sheet on screen gets the answer, its buttons work. */
+h = folio(true, paidAtTill([]));
+h.reopen(); await tick(); await tick();
+html = h.body.innerHTML;
+check(!/Lecture de la caisse/.test(html) && /data-arg="5\|cash\|pay">/.test(html), 'a folio reopened while the last one closes can be paid', html.slice(-500));
 
 /* 2. Deposit only, plus an extra posted at the till. */
 h = folio(true, paidAtTill([{ amountCents: 15000, method: 'carte', occurredTs: 1 }], [{ amountCents: 2000, label: '<b>Hammam</b>', occurredTs: 2 }]));

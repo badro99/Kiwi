@@ -45,8 +45,8 @@ const h = await harness('smart-inventory');
 const { page } = await demoPage(h, 'fr', 'desktop', { 'kiwiSkin2027:till': '1' });
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e && e.message || e)));
-// coverage: surface=caisse-boutique locale=fr viewport=desktop
 await page.evaluateOnNewDocument(() => performance.setResourceTimingBufferSize(3000)); // the till loads more than Chrome's default 250 entries
+// coverage: surface=caisse-boutique locale=fr viewport=desktop
 await page.goto(h.base + '/kiwi-caisse.html', { waitUntil: 'load', timeout: 60000 });
 await page.waitForFunction(() => window.KiwiPosDispatch && window.KiwiCaisseLang, { timeout: 30000 });
 await sleep(500);

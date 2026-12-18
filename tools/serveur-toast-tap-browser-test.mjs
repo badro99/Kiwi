@@ -39,8 +39,13 @@ try {
     await h.tap(page, '.opt-pill[data-opt-val="Avoine"]');
     await h.tap(page, '#opt-confirm');
     await h.still(page, '#menu-cart-bar.is-visible');
+    /* La pile se pose juste au-dessus de la barre : on amène l'avis
+       sur « Voir la commande », le pire cas (petit écran, deux avis), pour que le
+       toucher qui suit passe toujours à travers lui. */
     const covered = await page.evaluate(() => {
       const r = document.querySelector('#menu-cart-bar').getBoundingClientRect();
+      const stack = document.querySelector('#toast-stack'), now = stack.getBoundingClientRect();
+      stack.style.marginBottom = (now.bottom - r.bottom) + 'px';
       return [...document.querySelectorAll('#toast-stack .toast')].some((toast) => {
         const q = toast.getBoundingClientRect();
         return q.bottom > r.top && q.top < r.bottom && q.right > r.left && q.left < r.right;

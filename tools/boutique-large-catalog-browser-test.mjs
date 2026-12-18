@@ -28,6 +28,7 @@ await h.S.run('4 000 déclinaisons sur un téléphone', async (t) => {
   const { ctx, page } = await demoPage(h, 'fr', 'phone', { 'kiwiSkin2027:till': '0', 'kiwiSkin2027:dashboard': '0' });
   t.defer(() => ctx.close());
   t.watch(page);
+  await page.evaluateOnNewDocument(() => performance.setResourceTimingBufferSize(3000)); // the till loads more than Chrome's default 250 entries
   // coverage: surface=caisse-boutique locale=fr viewport=phone
   await page.goto(h.base + '/kiwi-caisse.html', { waitUntil: 'load', timeout: 60000 });
   await page.waitForFunction(() => window.KiwiPosDispatch && window.KiwiCaisseLang, { timeout: 30000 });

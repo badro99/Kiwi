@@ -26,6 +26,7 @@ let n = 0, bad = 0;
 const ok = (cond, msg) => { if (cond) { n++; console.log('  ✓ ' + msg); } else { bad++; console.log('  ✗ ' + msg); } };
 
 const { ctx, page } = await demoPage(h, 'fr', 'desktop', { 'kiwiSkin2027:dashboard': '0' });
+await page.evaluateOnNewDocument(() => performance.setResourceTimingBufferSize(3000)); // the till loads more than Chrome's default 250 entries
 // coverage: surface=caisse-boutique locale=fr viewport=desktop
 await page.goto(h.base + '/kiwi-caisse.html', { waitUntil: 'load', timeout: 60000 });
 await page.waitForFunction(() => window.KiwiPosDispatch && window.KiwiCaisseLang, { timeout: 30000 });
