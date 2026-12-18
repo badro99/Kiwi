@@ -141,8 +141,8 @@
       : '<svg class="kset-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--n-400)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>';
     return `<div class="kset-row"${attrs} role="button" tabindex="0">` +
       ksetIco(icon) +
-      `<div style="flex:1; min-width:0;"><div style="font-size:13.5px; font-weight:600; letter-spacing:-0.01em;">${label}</div>` +
-      `<div class="kset-val" style="font-size:12px; color:var(--n-500); margin-top:1px;">${value}</div></div>` +
+      `<div class="kset-main"><div class="kset-t">${label}</div>` +
+      `<div class="kset-val">${value}</div></div>` +
       right + `</div>`;
   }
 
