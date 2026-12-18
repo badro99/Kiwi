@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { harness, root } from './surface-matrix-lib.mjs';
-import { STORES, SHARED, openStore, navsOf, openNav, audit, seedExpenses } from './page-template-lib.mjs';
+import { STORES, SHARED, openStore, navsOf, openNav, audit, seedExpenses, dataPages } from './page-template-lib.mjs';
 
 const arg = (k, d = '') => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : (process.argv[i + 1] || '').startsWith('--') || process.argv[i + 1] === undefined ? '1' : process.argv[i + 1]; };
 const hand = process.argv.length > 2;
@@ -26,15 +26,21 @@ else {
   for (const s of Object.keys(STORES)) cells.push({ store: s, own: s !== 'cafe', size: 'wide', locale: 'fr', theme: 'light' });
   for (const s of ['cafe', 'boutique', 'spa', 'hotel', 'pressing']) cells.push({ store: s, own: s !== 'cafe', size: 'phone', locale: 'fr', theme: 'light' });
 }
+/* Then the pages the server fills, with the invented answers of tools/page-template-data/. */
+const DATA = await dataPages();
+for (const c of cells.slice()) for (const [nav, d] of Object.entries(DATA)) {
+  if (d.stores.includes(c.store) && (!c.navs || c.navs.includes(nav))) cells.push({ ...c, own: false, navs: [nav], data: d });
+}
 const shots = arg('shots'); if (shots) fs.mkdirSync(shots, { recursive: true });
 
 async function visit(c) {
   const { ctx, page } = await openStore(h, c.store, c);
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   try {
+    if (c.data?.prepare) await c.data.prepare(page);
     const navs = c.navs || (await navsOf(page)).filter((n) => !c.own || !SHARED.includes(n));
     for (const nav of navs) {
-      const key = [c.store, nav, c.size, c.locale, c.theme].join('/');
+      const key = [c.store, nav + (c.data ? '+data' : ''), c.size, c.locale, c.theme].join('/');
       try {
         errors.length = 0;
         await openNav(page, nav);
@@ -57,9 +63,20 @@ async function visit(c) {
           await new Promise((ok) => setTimeout(ok, 900));
           const v = await audit(page);
           if (errors.length) v.issues.push({ rule: 'error', at: 'script', got: errors[0].slice(0, 160), n: errors.length });
-          const name = key.replace('/' + nav + '/', '/' + nav + '~' + i + '/');
+          const name = key.replace('/' + c.size + '/', '~' + i + '/' + c.size + '/');
           results[name] = v; r.actions = [...new Set([...r.actions, ...v.actions])].sort();
           await shoot(name);
+        }
+        /* Inner views of a filled page: one list, one order, one customer. */
+        for (const [n, sel] of (c.data?.steps || []).entries()) {
+          errors.length = 0;
+          const name = key.replace('/' + c.size + '/', '.' + (n + 1) + '/' + c.size + '/');
+          if (typeof sel === 'string') { if (n === 0 && views) await page.evaluate(() => { const t = [...document.querySelectorAll('#kw-main .kpg-tabs [data-kpg-item]')].find((e) => e.offsetWidth); if (t) t.click(); }); await new Promise((ok) => setTimeout(ok, 700)); await page.waitForSelector(sel, { timeout: 8000 }); await page.evaluate((q) => document.querySelector(q).click(), sel); }
+          else await sel(page);
+          await new Promise((ok) => setTimeout(ok, 900));
+          const v = await audit(page);
+          if (errors.length) v.issues.push({ rule: 'error', at: 'script', got: errors[0].slice(0, 160), n: errors.length });
+          results[name] = v; await shoot(name);
         }
       } catch (e) { results[key] = { issues: [{ rule: 'open', at: nav, got: e.message.slice(0, 160), n: 1 }], actions: [] }; }
     }
