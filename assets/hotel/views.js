@@ -357,13 +357,12 @@ function cuReceptionJournal(stays, today) {
     }).sort((a, b) => String(a.customer?.name || '').localeCompare(String(b.customer?.name || ''), 'fr'));
     const load = cuStayLoads.get(cuStayScope());
     return `<section class="kpg-card hx-daily" aria-label="${tx('Journal de réception')}">
-      <div class="hx-daily-head"><div><span class="hx-kicker">${tx('Journal de réception')}</span><h3>${views[filter.view] || views.arrivals} · ${rows.length}</h3><p>${tx('Dates de séjour à l’heure du Maroc. Ouvrez un dossier pour modifier ses détails.')}</p></div></div>
-      <div class="hx-daily-controls">
+      <div class="kpg-card-head hx-sec-head"><h2>${tx('Journal de réception')}</h2><span>${views[filter.view] || views.arrivals} · ${rows.length}</span><button class="kb sm" data-action="hx-daily-apply">${tx('Afficher')}</button><button class="kb sm" data-action="hx-daily-refresh" ${load?.loading ? 'disabled' : ''}>${load?.loading ? tx('Actualisation…') : tx('Actualiser')}</button></div>
+      <p class="hx-daily-note">${tx('Dates de séjour à l’heure du Maroc. Ouvrez un dossier pour modifier ses détails.')}</p>
+      <div class="kpg-toolbar hx-daily-controls">
         <label>${tx('Date des mouvements')}<input type="date" data-hx-daily-date value="${esc(day)}"></label>
         <label>${tx('Vue')}<select data-hx-daily-view>${Object.entries(views).map(([key, label]) => `<option value="${key}" ${filter.view === key ? 'selected' : ''}>${label} (${buckets[key].length})</option>`).join('')}</select></label>
         <label class="hx-daily-search">${tx('Rechercher')}<input type="search" data-hx-daily-search value="${esc(filter.q)}" placeholder="${tx('Client, chambre, référence')}"></label>
-        <button class="kb" data-action="hx-daily-apply">${tx('Afficher')}</button>
-        <button class="kb" data-action="hx-daily-refresh" ${load?.loading ? 'disabled' : ''}>${load?.loading ? tx('Actualisation…') : tx('Actualiser')}</button>
       </div>
       ${load?.error ? `<p class="hx-daily-warning" role="status">${esc(tx(load.error))}</p>` : ''}
       ${['inhouse', 'attention'].includes(filter.view) ? `<p class="hx-daily-note">${tx('Cette vue suit les statuts actuels, indépendamment de la date des mouvements choisie.')}</p>` : ''}
@@ -396,7 +395,7 @@ function cuReceptionBody() {
       const itemsHtml = exceptionsList.slice(0, 6).map(({ booking: b, errs }) => {
         const room = R()[b.resourceId] || Object.values(R()).find((r) => r.id === b.resourceId);
         const roomLabel = room ? tx('Ch. {n}', { n: room.n }) : (b.hotel.roomTypeName || tx('Chambre'));
-        const badgesHtml = errs.map((e) => `<span class="hx-exc-badge ${e.severity}" title="${esc(e.detail)}">${esc(e.label)}</span>`).join('');
+        const badgesHtml = errs.map((e) => `<span class="kpg-badge ${e.severity === 'danger' ? 'bad' : 'warn'}" title="${esc(e.detail)}">${esc(e.label)}</span>`).join('');
         return `<div class="hx-exc-row">
           <div>
             <div class="hx-exc-meta"><b>${esc(roomLabel)}</b> · ${esc(b.customer?.name || tx('Client'))} <span>(${esc(cuDay(b.hotel.checkIn))}${hxTo()}${esc(cuDay(b.hotel.checkOut))})</span></div>
@@ -407,29 +406,15 @@ function cuReceptionBody() {
       }).join('');
 
       auditCard = `<div class="kpg-card hx-audit ${criticalCount ? 'danger' : 'warn'}">
-        <div class="hx-audit-head">
-          <div>
-            <span class="hx-kicker hx-audit-kicker ${criticalCount ? 'danger' : 'warn'}">${tx('CONTRÔLE RÉCEPTION · REVUE INTERNE')}</span>
-            <h3 class="hx-audit-title">
-              ${criticalCount ? tx('{n} à régulariser avant le départ', { n: txn(criticalCount, 'dossier') }) : tx('{n} à compléter', { n: txn(warningCount, 'dossier') })}
-            </h3>
-            <p class="hx-audit-sub">${tx('Cohérence des fiches voyageurs et des départs. Contrôle interne, sans valeur déclarative.')}</p>
-          </div>
-          <button class="kb sm" data-action="hx-monthly-closing">${tx('Contrôle mensuel')}</button>
-        </div>
+        <div class="kpg-card-head hx-sec-head"><h2>${tx('Contrôle réception')}</h2><span>${criticalCount ? tx('{n} à régulariser avant le départ', { n: txn(criticalCount, 'dossier') }) : tx('{n} à compléter', { n: txn(warningCount, 'dossier') })}</span><button class="kb sm" data-action="hx-monthly-closing">${tx('Contrôle mensuel')}</button></div>
+        <p class="hx-audit-sub">${tx('Cohérence des fiches voyageurs et des départs. Contrôle interne, sans valeur déclarative.')}</p>
         <div class="hx-audit-list">
           ${itemsHtml}
         </div>
       </div>`;
     } else {
       auditCard = `<div class="kpg-card hx-audit ok">
-        <div class="hx-audit-head">
-          <div>
-            <span class="hx-kicker hx-audit-kicker ok">${tx('CONTRÔLE RÉCEPTION · REVUE INTERNE')}</span>
-            <div class="hx-audit-title">${activeStays.length > 0 ? tx('Dossiers en maison cohérents (0 anomalie bloquante)') : tx('Aucun séjour actif. Le contrôle mensuel reste disponible.')}</div>
-          </div>
-          <button class="kb sm" data-action="hx-monthly-closing">${tx('Contrôle mensuel')}</button>
-        </div>
+        <div class="kpg-card-head hx-sec-head"><h2>${tx('Contrôle réception')}</h2><span>${activeStays.length > 0 ? tx('Dossiers en maison cohérents (0 anomalie bloquante)') : tx('Aucun séjour actif. Le contrôle mensuel reste disponible.')}</span><button class="kb sm" data-action="hx-monthly-closing">${tx('Contrôle mensuel')}</button></div>
       </div>`;
     }
 
@@ -1199,7 +1184,7 @@ async function cuCommercialEditor(kind, id) {
 
 function cuEconomatBody() {
     const s = cuEconomatState;
-    if (!s.loaded && s.loading) return `<div class="hx-econ-loading"><i></i>${tx('Lecture de la configuration et des migrations…')}</div>`;
+    if (!s.loaded && s.loading) return `<div class="hx-econ-loading"><i></i>${tx('Lecture de la configuration…')}</div>`;
     const d = s.draft || cuEconomatDraft(s.registry);
     const registryReady = s.registry.units.length > 0 && cuOutletsMapped(d);
     const inventory = s.report ? `<div class="kx-kpi-strip cols-3">
@@ -1207,13 +1192,12 @@ function cuEconomatBody() {
       <div class="kx-kpi"><div class="l">${tx('Unités suivies')}</div><div class="v">${s.report.units?.length || 0}</div><div class="d">${s.report.units?.every((u) => u.reconciliation?.balanced) ? tx('réconciliées') : tx('écart à examiner')}</div></div>
       <div class="kx-kpi"><div class="l">${tx('Comptages physiques')}</div><div class="v">${s.report.physicalCounts?.observed || 0}</div><div class="d">${tx('{n} appliqués', { n: s.report.physicalCounts?.applied || 0 })}</div></div>
     </div><div class="hx-econ-unit-report">${(s.report.units || []).map((unit) => `<div><span><b dir="ltr">${esc(unit.locationId)}</b><small>${tx('{n} références', { n: unit.items?.length || 0 })}</small></span><strong>${cuQty(unit.reconciliation?.closingMilli)}</strong><i class="${unit.reconciliation?.balanced ? 'ok' : 'bad'}">${unit.reconciliation?.balanced ? tx('équilibré') : tx('à vérifier')}</i></div>`).join('')}</div>`
-      : `<div class="hx-econ-empty">${esc(tx(s.reportError) || (s.registry.units.length ? tx('Le rapport sera disponible après les migrations de production.') : tx('Configurez les unités pour ouvrir le rapport consolidé.')))}</div>`;
-    const shiftRows = s.shifts.length ? s.shifts.map((shift) => `<button data-action="hx-econ-shift" data-arg="${esc(shift.shiftId)}" class="${s.selectedShift === shift.shiftId ? 'on' : ''}"><span><b>${new Date(shift.lastTs).toLocaleString(hxLocale())}</b><small>${tx('{a} charges · {b} annulations', { a: shift.chargeCount, b: shift.reversalCount })}</small></span><strong>${cuMoney(shift.netCents)}</strong></button>`).join('') : `<div class="hx-econ-empty">${tx('Aucune charge chambre enregistrée sur les 30 derniers jours.')}</div>`;
+      : `<div class="hx-econ-empty">${s.registry.units.length ? tx('Le rapport de stock n’est pas encore disponible pour cet hôtel.') : tx('Configurez les unités pour ouvrir le rapport consolidé.')}</div>`;
+    const shiftRows = s.shifts.length ? s.shifts.map((shift) => `<button data-kpg-row data-action="hx-econ-shift" data-arg="${esc(shift.shiftId)}" class="${s.selectedShift === shift.shiftId ? 'on' : ''}"><span><b>${new Date(shift.lastTs).toLocaleString(hxLocale())}</b><small>${tx('{a} charges · {b} annulations', { a: shift.chargeCount, b: shift.reversalCount })}</small></span><strong>${cuMoney(shift.netCents)}</strong></button>`).join('') : `<div class="hx-econ-empty">${tx('Aucune charge chambre enregistrée sur les 30 derniers jours.')}</div>`;
     const cashiers = s.shiftReport ? `<div class="hx-econ-cashiers">${(s.shiftReport.cashiers || []).map((row) => `<div><span><b>${esc(row.cashierName || row.cashierId)}</b><small>${tx('{a} charges · {b} annulations', { a: row.chargeCount, b: row.reversalCount })}</small></span><strong>${cuMoney(row.netCents)}</strong></div>`).join('')}</div>` : '';
     return `<div class="hx-econ-shell" data-hx-economat>
-      ${s.error ? `<div class="hx-econ-alert bad">${esc(tx(s.error))}</div>` : ''}
-      <div class="hx-econ-readiness"><div class="${registryReady ? 'ok' : 'wait'}"><b>${registryReady ? tx('Registre prêt') : tx('Registre incomplet')}</b><span>${s.registry.units.length ? tx('{a} unités · {b} caisses', { a: s.registry.units.length, b: Object.keys(s.registry.terminalUnits || {}).length }) : tx('aucune écriture en production')}</span></div><div class="${s.report ? 'ok' : 'wait'}"><b>${s.report ? tx('Rapports disponibles') : tx('Migration à confirmer')}</b><span>${s.report ? tx('stock et comptages lisibles') : esc(tx(s.reportError) || tx('aucune donnée fabriquée'))}</span></div><div class="wait"><b>Discovery D</b><span>${tx('visite terrain requise · jamais validée par logiciel')}</span></div></div>
-      <div class="kpg-card"><div class="kpg-card-head hx-sec-head"><h2>${tx('Stock consolidé')}</h2><button type="button" class="kb sm" data-action="hx-econ-refresh">${tx('Actualiser')}</button></div>${inventory}</div>
+      ${(s.error || (s.reportError && !s.report)) ? `<div class="kpg-notice warn" data-zone="notice"><i data-icon="warning" aria-hidden="true"></i><div><b>${tx('Données non à jour')}</b><p>${s.error ? tx('Impossible de joindre le serveur. Vérifiez la connexion, puis réessayez.') : tx('Le rapport de stock n’a pas pu être lu pour le moment.')}</p></div><button type="button" class="kb sm" data-action="hx-econ-refresh">${tx('Réessayer')}</button></div>` : ''}
+      <div class="kpg-card"><div class="kpg-card-head hx-sec-head"><h2>${tx('Stock consolidé')}</h2><span>${s.registry.units.length ? tx('{a} unités · {b} caisses', { a: s.registry.units.length, b: Object.keys(s.registry.terminalUnits || {}).length }) : tx('aucune unité déclarée')}</span><button type="button" class="kb sm" data-action="hx-econ-refresh">${tx('Actualiser')}</button></div>${inventory}</div>
       <div class="kpg-card"><div class="kpg-card-head hx-sec-head"><h2>${tx('Charges chambre par poste')}</h2><span>${tx('aucun nom de client ni numéro de chambre')}</span></div><div class="hx-econ-shifts">${shiftRows}</div>${cashiers}</div>
       ${cuUnitsEditorHtml(d)}
     </div>`;
@@ -1232,7 +1216,7 @@ function cuUnitsEditorHtml(d) {
     const terminalRows = d.terminals.map((row, index) => `<div class="hx-econ-terminal" data-hx-econ-terminal-row>
       <input data-hx-econ-terminal dir="ltr" value="${esc(row.terminalId)}" maxlength="80" placeholder="term_…">
       <select data-hx-econ-terminal-unit><option value="">${tx('Choisir le point de vente')}</option>${outlets.map((unit) => `<option value="${esc(unit.id)}" ${row.unitId === unit.id ? 'selected' : ''}>${esc(unit.name)}</option>`).join('')}</select>
-      <button data-action="hx-econ-remove-terminal" data-arg="${index}" aria-label="${tx('Retirer')}">×</button>
+      <button class="kb sm kb-icon" data-action="hx-econ-remove-terminal" data-arg="${index}" aria-label="${tx('Retirer')}"><i data-icon="close" aria-hidden="true"></i></button>
     </div>`).join('');
     return `<div class="kpg-card"><div class="kpg-card-head hx-sec-head"><h2>${tx('Unités et caisses')}</h2></div><div class="hx-econ-units">${unitRows}</div><div class="hx-econ-add"><button data-activation=write class="kb" data-action="hx-econ-add-unit" data-arg="outlet">${tx('+ Point de vente')}</button><button data-activation=write class="kb" data-action="hx-econ-add-unit" data-arg="department">${tx('+ Département')}</button></div>
         <div class="hx-econ-terminal-head"><b>${tx('Assignation des caisses')}</b><span>${tx('Copiez l’identifiant depuis chaque caisse physique.')}</span><button data-activation=write class="kb" data-action="hx-econ-add-terminal">${tx('+ Caisse')}</button></div><div>${terminalRows || `<div class="hx-econ-empty">${tx('Aucune caisse assignée. Le premier registre ne peut pas être activé ainsi.')}</div>`}</div>
@@ -1270,7 +1254,7 @@ function cuPdvBody() {
       </article>`;
     }).join('') : `<div class="hx-econ-empty">${tx('Aucun point de vente. Ajoutez-en un ci-dessous : il partagera le registre de l’économat, sans doublon.')}</div>`;
     return `<div class="hx-econ-shell" data-hx-economat data-zone="content">
-      ${s.error ? `<div class="hx-econ-alert bad">${esc(tx(s.error))}</div>` : ''}
+      ${(s.error || (s.reportError && !s.report)) ? `<div class="kpg-notice warn" data-zone="notice"><i data-icon="warning" aria-hidden="true"></i><div><b>${tx('Données non à jour')}</b><p>${s.error ? tx('Impossible de joindre le serveur. Vérifiez la connexion, puis réessayez.') : tx('Le rapport de stock n’a pas pu être lu pour le moment.')}</p></div><button type="button" class="kb sm" data-action="hx-econ-refresh">${tx('Réessayer')}</button></div>` : ''}
       <div class="kpg-card"><div class="kpg-card-head hx-sec-head"><h2>${tx('Vos points de vente')}</h2><span>${tx('{a} actifs · {b} caisses assignées', { a: outlets.filter((unit) => unit.active).length, b: d.terminals.filter((row) => row.terminalId && row.unitId).length })}</span></div><div class="hx-pdv-cards">${cards}</div></div>
       ${cuUnitsEditorHtml(d)}
     </div>`;
@@ -1300,7 +1284,7 @@ async function cuLoadEconomat(force) {
         const inventoryBody = await inventoryResponse.json();
         const shiftsBody = await shiftsResponse.json();
         if (inventoryResponse.ok) cuEconomatState.report = inventoryBody.report;
-        else cuEconomatState.reportError = inventoryBody.dependency ? tx('Migration manquante : {name}', { name: inventoryBody.dependency }) : String(inventoryBody.error || txk('rapport indisponible'));
+        else cuEconomatState.reportError = txk('rapport indisponible');
         if (shiftsResponse.ok) cuEconomatState.shifts = Array.isArray(shiftsBody.shifts) ? shiftsBody.shifts : [];
         else if (!cuEconomatState.reportError) cuEconomatState.reportError = String(shiftsBody.error || txk('charges chambre indisponibles'));
       }

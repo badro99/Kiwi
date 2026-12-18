@@ -66,6 +66,15 @@ const perf = (r) => {
 export const routes = {
   'GET /api/hotel/stays': { ok: true, stays, coverage: 'ledger' },
   'GET /api/hotel/channels': { ok: true, channels },
+  /* Économat de l'hôtel : deux unités, une caisse, un rapport consolidé lisible. */
+  'GET /api/store': { ok: true, rev: 2, data: { units: [
+    { id: 'u-eco', name: 'Économat central', kind: 'economat', storeType: 'economat', locationId: 'loc-economat-central', active: true },
+    { id: 'u-resto', name: 'Restaurant du patio', kind: 'outlet', storeType: 'restaurant', locationId: 'loc-restaurant-patio', active: true },
+  ], terminalUnits: { 'term_patio_1': 'u-resto' } } },
+  'GET /api/inventory/hotel-reports': { ok: true, report: { consolidated: { closingMilli: 184000, items: [{}, {}, {}, {}, {}, {}] }, units: [
+    { locationId: 'loc-economat-central', items: [{}, {}, {}, {}], reconciliation: { balanced: true, closingMilli: 150000 } },
+    { locationId: 'loc-restaurant-patio', items: [{}, {}], reconciliation: { balanced: true, closingMilli: 34000 } } ], physicalCounts: { observed: 3, applied: 2 } } },
+  'GET /api/hotel/room-charges': { ok: true, shifts: [{ shiftId: 'sh-1', lastTs: Date.now() - 3600e3, chargeCount: 4, reversalCount: 0, netCents: 38000 }] },
   'GET /api/hotel/performance': perf,
   'GET /api/hotel/commercial': { ok: true, rev: 3, accounts: [{ id: 'acc-1', name: 'Atelier de Voyage Tanger', kind: 'agency', active: true }], contracts: [] },
 };

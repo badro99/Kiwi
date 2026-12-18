@@ -1,5 +1,5 @@
 {
-  "sha256": "85161d62498af3b4d7f826aede2c4f7ab105ce7a0dba9aedbf7da0e1c38c8fd7",
+  "sha256": "278fc76c784919a60650c6a4f1595aa30b17308e0c4c5738b996347793a18e68",
   "parts": [
     {
       "name": "arrivals",
@@ -405,8 +405,8 @@
       "replacement": "set hotelCloud(value) { hotelSection('receptionState').setCloud(value); }"
     },
     {
-      "start": 238199,
-      "end": 238233,
+      "start": 238352,
+      "end": 238386,
       "original": "CUSTOM_HX[stateId] = acknowledged;",
       "replacement": "hotelSection('receptionState').replaceState(stateId, acknowledged);"
     },
@@ -417,8 +417,8 @@
       "replacement": "hotelSection('receptionState').replaceState(id, cuHydrate(doc));"
     },
     {
-      "start": 270166,
-      "end": 270197,
+      "start": 270319,
+      "end": 270350,
       "original": "CUSTOM_HX[id] = cuHydrate(doc);",
       "replacement": "hotelSection('receptionState').replaceState(id, cuHydrate(doc));"
     },
@@ -429,14 +429,14 @@
       "replacement": "cuWriteLocal(hotelSection('receptionState').stateFor(id), id);"
     },
     {
-      "start": 270206,
-      "end": 270238,
+      "start": 270359,
+      "end": 270391,
       "original": "cuWriteLocal(CUSTOM_HX[id], id);",
       "replacement": "cuWriteLocal(hotelSection('receptionState').stateFor(id), id);"
     },
     {
-      "start": 270247,
-      "end": 270268,
+      "start": 270400,
+      "end": 270421,
       "original": "return CUSTOM_HX[id];",
       "replacement": "return hotelSection('receptionState').stateFor(id);"
     },
@@ -453,26 +453,26 @@
       "replacement": "    hotelSection('receptionState').setCloud(hotelCloud);\n"
     },
     {
-      "start": 237253,
-      "end": 237263,
+      "start": 237406,
+      "end": 237416,
       "original": "hotelCloud",
       "replacement": "hotelSection('receptionState').cloud()"
     },
     {
-      "start": 237287,
-      "end": 237297,
+      "start": 237440,
+      "end": 237450,
       "original": "hotelCloud",
       "replacement": "hotelSection('receptionState').cloud()"
     },
     {
-      "start": 238444,
-      "end": 238454,
+      "start": 238597,
+      "end": 238607,
       "original": "hotelCloud",
       "replacement": "hotelSection('receptionState').cloud()"
     },
     {
-      "start": 238462,
-      "end": 238472,
+      "start": 238615,
+      "end": 238625,
       "original": "hotelCloud",
       "replacement": "hotelSection('receptionState').cloud()"
     },

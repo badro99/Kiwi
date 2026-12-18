@@ -54,7 +54,7 @@ window.__kiwiHotelInternal.define('rates', (scope) => {
         <span class="hx-type-icon">${esc(t.name.slice(0, 1).toUpperCase())}</span>
         <span class="hx-type-copy"><b>${esc(t.name)}</b><small>${txn(roomCount, 'chambre')}</small></span>
         <span class="hx-type-rate">${t.rate == null ? (st.baseRate == null ? tx('À définir') : MAD(st.baseRate)) : MAD(t.rate)}<small>${t.rate == null ? tx('tarif général') : tx('par nuit')}</small></span>
-        <span class="hx-type-arrow">›</span>
+        <span class="hx-type-arrow"><i data-icon="chevron_right" aria-hidden="true"></i></span>
       </button>`;
     }).join('');
     return `<div class="hx-page hx-room-workspace">

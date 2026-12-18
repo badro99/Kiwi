@@ -859,7 +859,7 @@ function cuFoliosBody() {
         <span class="tm">${room ? tx('Ch. {n}', { n: esc(room.n) }) : tx('Sans chambre')}</span>
         <div class="who"><b>${esc(b.customer?.name || tx('Voyageur'))}</b><div class="sub">${esc(cuDay(b.hotel.checkIn))}${hxTo()}${esc(cuDay(b.hotel.checkOut))} · ${b.hotel.dayUse ? tx('day-use') : txn(nights, 'nuit')} · ${txn(b.partySize || 1, 'personne')}</div></div>
         <span style="font-family:var(--mono);font-weight:600;">${MAD(+b.hotel.total || 0)}</span>
-        ${(() => { const f = Object.values(F()).find((x) => x.stayId === b.id), r = !f && b.status === 'checked_in' && Object.values(R()).find((x) => x.id === b.resourceId), n = f ? f.room : r ? r.n : null; return n != null ? `<button class="kb" data-action="hx-folio" data-arg="${n}">${f ? tx('Ouvrir la note') : tx('Encaisser sur la note')}</button>` : ''; })()}<button class="kb" data-action="hx-dossier" data-arg="${esc(b.id)}">${tx('Ouvrir le dossier')}</button>
+        <div class="hx-row-acts">${(() => { const f = Object.values(F()).find((x) => x.stayId === b.id), r = !f && b.status === 'checked_in' && Object.values(R()).find((x) => x.id === b.resourceId), n = f ? f.room : r ? r.n : null; return n != null ? `<button class="kb sm" data-action="hx-folio" data-arg="${n}">${f ? tx('Ouvrir la note') : tx('Encaisser sur la note')}</button>` : ''; })()}<button class="kb sm" data-action="hx-dossier" data-arg="${esc(b.id)}">${tx('Ouvrir le dossier')}</button></div>
       </div>`;
     }).join('');
     const rows = fl.map((f) => `

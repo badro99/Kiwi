@@ -823,20 +823,13 @@
   .hx-eco-side { display:grid; grid-template-columns:1fr 1fr; }}
 @media(max-width:680px) {
   .hx-eco-side { display:flex; }
-  .hx-eco-row { grid-template-columns:minmax(0,1fr) 70px; }
-  .hx-eco-state { grid-column:1/-1; justify-self:start; margin-bottom:9px; }
+  .hx-eco-row { grid-template-columns:minmax(0,1fr) auto auto; gap:8px; }
+  .hx-eco-state { justify-self:end; margin:0; }
   .hx-eco-form { grid-template-columns:1fr; }
   .hx-eco-form label.wide { grid-column:auto; }}
 
 /* Hotel Economat cockpit */
 .hx-econ-shell { margin-top:16px; display:grid; gap:14px; }
-.hx-econ-readiness { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; }
-.hx-econ-readiness>div { padding:13px 14px; border:1px solid var(--n-200); border-radius:18px; background:var(--surface); }
-.hx-econ-readiness b,.hx-econ-readiness span { display:block; }
-.hx-econ-readiness b { font-size:12px; color:var(--ink); }
-.hx-econ-readiness span { margin-top:4px; font-size:12px; color:var(--n-500); line-height:1.4; }
-.hx-econ-readiness .ok { border-color:rgba(11,110,79,.35); box-shadow:inset 3px 0 var(--atlas); }
-.hx-econ-readiness .wait { box-shadow:inset 3px 0 var(--warning); }
 .hx-econ-unit-report,.hx-econ-cashiers { margin-top:10px; }
 .hx-econ-unit-report>div,.hx-econ-cashiers>div { display:grid; grid-template-columns:1fr auto auto; align-items:center; gap:12px; padding:9px 3px; border-bottom:1px solid var(--n-100); }
 .hx-econ-unit-report span b,.hx-econ-unit-report span small,.hx-econ-cashiers span b,.hx-econ-cashiers span small { display:block; }
@@ -869,7 +862,7 @@
 .hx-econ-alert.bad { color:var(--danger); background:rgba(201,58,58,.08); border:1px solid rgba(201,58,58,.25); }
 .hx-econ-loading { padding:28px; color:var(--n-500); text-align:center; }
 .hx-econ-loading i { display:inline-block; width:8px; height:8px; margin-right:8px; border-radius:50%; background:var(--atlas); animation:hx-pulse 1.2s infinite; }
-@media(max-width:900px) { .hx-econ-readiness { grid-template-columns:1fr; } .hx-econ-unit { grid-template-columns:1fr 1fr; padding:10px 0; border-bottom:1px solid var(--n-100); } .hx-econ-unit code { grid-column:1/-1; }}
+@media(max-width:900px) { .hx-econ-unit { grid-template-columns:1fr 1fr; padding:10px 0; border-bottom:1px solid var(--n-100); } .hx-econ-unit code { grid-column:1/-1; }}
 @media(max-width:620px) { .hx-econ-terminal { grid-template-columns:1fr 32px; } .hx-econ-terminal select { grid-column:1/2; } .hx-econ-save,.hx-econ-terminal-head { align-items:flex-start; flex-direction:column; }}
 
 /* ── Revue interne · audit réception & contrôle mensuel ─────────────── */
@@ -1399,3 +1392,75 @@
 
 /* Un nom long de catégorie passe à la ligne au lieu d'être coupé. */
 .hx-type-copy b { white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; }
+
+/* Économat, points de vente : l'écart entre zones vient du gabarit, pas d'une marge propre. */
+.hx-econ-shell { margin-top:0; }
+.kpg .hx-econ-shell code, .kpg .hx-pdv-card code, .kpg .hx-econ-unit code { font-family:var(--sans); font-size:12px; }
+.kpg .hx-econ-shell button:not(.kb), .kpg .hx-econ-shifts button { font:500 13px var(--sans); }
+.kpg .hx-pdv-card small { font-size:12px; }
+.kpg .hx-econ-terminal { grid-template-columns:1fr 1fr 36px; align-items:center; }
+.kpg .hx-econ-terminal button.kb { border:1px solid var(--n-200); background:transparent; }
+.kpg .hx-econ-shifts { gap:0; }
+.kpg .hx-econ-shifts button { border:0; border-bottom:1px solid var(--n-100); border-radius:0; background:transparent; padding:10px 0; min-height:44px; }
+.kpg .hx-econ-shifts button.on { background:var(--mint-soft); border-bottom-color:var(--n-100); }
+.kpg .hx-pdv-cards { display:block; }
+.kpg .hx-pdv-card { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto; align-items:center; gap:12px 16px; padding:12px 0; border:0; border-bottom:1px solid var(--n-100); border-radius:0; background:transparent; }
+.kpg .hx-pdv-card:last-child { border-bottom:0; }
+@media (max-width:720px) { .kpg .hx-pdv-card { grid-template-columns:1fr; } }
+
+/* Plan des chambres, écran étroit : une rangée de statuts qui défile, une rangée d'étages qui défile,
+   puis le « + » et le filtre côte à côte, alignés au début. */
+@media (max-width:1050px) {
+  .kpg .hx-room-workspace .hx-room-toolbar { flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:flex-start; gap:12px; }
+  .kpg .hx-room-toolbar .hx-room-statuses, .kpg .hx-room-toolbar .hx-floor-tabs { flex:1 1 100%; min-width:0; max-width:100%; overflow-x:auto; scrollbar-width:none; flex-wrap:nowrap; }
+  .kpg .hx-room-toolbar .hx-room-statuses { order:1; }
+  .kpg .hx-room-toolbar .hx-floor-tabs { order:2; }
+  .kpg .hx-room-toolbar .hx-kpi-toggle { order:3; }
+  .kpg .hx-room-toolbar > .kb-icon:not(.hx-kpi-toggle) { order:4; }
+  .kpg .hx-room-toolbar .hx-room-statuses > *, .kpg .hx-room-toolbar .hx-floor-tabs > * { flex:none; }
+}
+
+/* Réception : filtres du journal dans la barre d'outils du gabarit, alignés sur une même ligne de base. */
+.kpg .hx-daily { padding:20px; }
+.kpg .hx-daily-controls { display:flex; align-items:flex-end; flex-wrap:wrap; gap:16px; padding:0 0 16px; border:0; background:none; box-shadow:none; border-radius:0; }
+.kpg .hx-daily-controls label { display:grid; gap:6px; font:500 12px var(--sans); color:var(--n-600); }
+.kpg .hx-daily-controls :is(input,select) { height:44px; min-height:44px; box-sizing:border-box; padding:0 12px; border:1px solid var(--n-200); border-radius:12px; background:var(--surface,#fff); color:var(--ink); font:400 14px var(--sans); }
+.kpg .hx-audit-sub { margin:0 0 12px; color:var(--n-500); font-size:12px; }
+.kpg .hx-audit { background:var(--surface,#fff); border-color:var(--n-200); box-shadow:none; }
+.kpg .hx-audit-list { display:grid; }
+.kpg .hx-exc-row { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:12px 0; border-bottom:1px solid var(--n-100); }
+.kpg .hx-exc-row:last-child { border-bottom:0; }
+.kpg .hx-exc-badges { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+.kpg .kpg-card-head.hx-sec-head:has(> button) > span { margin-inline-start:12px; margin-inline-end:auto; }
+
+/* Deux boutons de ligne : côte à côte, moitié chacun sur téléphone. */
+.hx-row-acts { display:flex; gap:8px; align-items:center; }
+@media (max-width:640px) {
+  .kpg .hx-arr { grid-template-columns:44px minmax(0,1fr); }
+  .kpg .hx-arr > .hx-row-acts { grid-column:1 / -1; }
+  .kpg .hx-arr .hx-row-acts > .kb { flex:1 1 0; width:auto; }
+  .kpg .hx-folio-row { grid-template-columns:minmax(0,1fr); }
+}
+.kpg .hx-page > .kpg-notice { margin:0; }
+
+/* Tarifs par type : lignes partagées dans la carte, chevron Material. */
+.kpg .hx-type-card { min-height:68px; padding:12px 0; border:0; border-bottom:1px solid var(--n-100); border-radius:0; background:transparent; transform:none; }
+.kpg .hx-type-card:last-child { border-bottom:0; }
+.kpg .hx-type-card:hover { transform:none; border-color:var(--n-100); background:color-mix(in srgb,var(--mint-soft) 42%,transparent); }
+.kpg .hx-type-arrow { display:inline-flex; color:var(--n-500); }
+@media (max-width:640px) {
+  .kpg .hx-econ-unit { grid-template-columns:minmax(0,1fr); gap:8px; }
+  .kpg .hx-econ-unit .kiwi-select, .kpg .hx-econ-unit .kiwi-select-trigger, .kpg .hx-econ-terminal .kiwi-select, .kpg .hx-econ-terminal .kiwi-select-trigger { width:100%; min-width:0; }
+  .kpg .hx-econ-terminal { grid-template-columns:minmax(0,1fr) 36px; }
+  .kpg .hx-econ-terminal > :nth-child(2) { grid-column:1 / 2; grid-row:2; }
+  .kpg .hx-econ-terminal > button { grid-column:2; grid-row:1; }
+}
+@media (max-width:640px) { .kpg .hx-arr > span:not(.tm) { grid-column:2; white-space:nowrap; } }
+
+/* Journal de réception, vue « Détail » : une fiche par dossier, les gestes secondaires sous le nom. */
+.kpg .hx-daily:not([data-hx-list]) .hx-daily-row { display:flex; flex-wrap:wrap; align-items:center; gap:12px 16px; padding:16px 0; }
+.kpg .hx-daily:not([data-hx-list]) .hx-daily-room { flex:0 0 85px; }
+.kpg .hx-daily:not([data-hx-list]) .hx-daily-guest { flex:1 1 260px; }
+.kpg .hx-daily:not([data-hx-list]) .hx-daily-row > .kb { flex:0 0 auto; min-height:36px; padding:4px 12px; font-size:13px; }
+.kpg .hx-daily:not([data-hx-list]) .hx-daily-row > .kb:not(.hx-row-act):first-of-type { margin-inline-start:101px; }
+.kpg .hx-daily:not([data-hx-list]) .hx-daily-row > .hx-row-act { order:2; }

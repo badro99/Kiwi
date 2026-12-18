@@ -29,7 +29,6 @@
       'assets/hotel/editors.js?v=27',
       'assets/hotel/rack-sheet.js?v=1',
       'assets/hotel/journal-list.js?v=1',
-      'assets/hotel/kpi-fold.js?v=1',
       'assets/hotel/reception-shift-mount.js?v=3',
       'assets/hotel/tourist-tax-mount.js?v=1',
       'assets/hotel-paper.js?v=3',

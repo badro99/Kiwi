@@ -31,16 +31,15 @@
 
   const L = '.hx-daily[data-hx-list]';
   const CSS = `
-.hx-journal-mode { margin-top: 8px; }
-${L} .hx-daily-list { margin-top:14px; border:1px solid var(--n-200); border-radius:12px; overflow:hidden; background:var(--surface,#fff); }
-${L} .hx-dl-head, ${L} .hx-daily-row { display:flex; align-items:center; gap:12px; padding:0 14px; }
-${L} .hx-dl-head { min-height:34px; background:var(--n-50,var(--paper)); border-bottom:1px solid var(--n-200); font:600 12px var(--sans); color:var(--n-500); }
-${L} .hx-daily-row { min-height:44px; padding-block:4px; border-bottom:1px solid var(--n-100); cursor:pointer; }
+.hx-journal-mode { margin: 0; }
+${L} .hx-daily-list { margin-top:0; border:0; border-radius:0; background:transparent; }
+${L} .hx-dl-head, ${L} .hx-daily-row { display:flex; align-items:center; gap:16px; padding:0; }
+${L} .hx-dl-head { min-height:34px; background:transparent; border-bottom:1px solid var(--n-200); font:600 12px var(--sans); color:var(--n-500); }
+${L} .hx-daily-row { min-height:44px; padding-block:6px; border-bottom:1px solid var(--n-100); cursor:pointer; }
 ${L} .hx-daily-row:last-of-type { border-bottom:0; }
-${L} .hx-daily-row:nth-of-type(even) { background:color-mix(in srgb, var(--n-100) 45%, transparent); }
 ${L} .hx-daily-row:hover { background:color-mix(in srgb, var(--atlas) 7%, var(--surface,#fff)); }
 ${L} .hx-daily-guest { display:contents; }
-${L} .hx-dl-head > span, ${L} .hx-daily-row > *, ${L} .hx-daily-guest > * { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+${L} .hx-dl-head > span, ${L} .hx-daily-row > *, ${L} .hx-daily-guest > * { min-width:0; overflow-wrap:anywhere; white-space:normal; }
 ${L} .hx-dl-room, ${L} .hx-daily-room { flex:0 0 58px; font-size:13px; }
 ${L} .hx-daily-room { padding:0; border:0; border-radius:0; background:none; text-align:start; font-weight:600; }
 ${L} .hx-dl-guest, ${L} .hx-daily-guest b { flex:1.1 1 0; font-size:13px; }
@@ -75,7 +74,7 @@ ${L} .hx-daily-row:has(> .hx-row-act)::after { display:none; }
 
   function apply(sec) {
     const S = STR[lang()];
-    const headCopy = sec.querySelector('.hx-daily-head > div');
+    const headCopy = sec.querySelector('.hx-daily-controls');
     if (!headCopy) return;
     let seg = sec.querySelector('[data-hx-journal-mode]');
     if (!seg) {
@@ -93,7 +92,7 @@ ${L} .hx-daily-row:has(> .hx-row-act)::after { display:none; }
         b.textContent = S[m];
         seg.appendChild(b);
       });
-      headCopy.appendChild(seg);
+      headCopy.insertBefore(seg, headCopy.firstChild);
     }
     seg.querySelectorAll('button').forEach((b) => {
       const on = b.dataset.mode === mode;

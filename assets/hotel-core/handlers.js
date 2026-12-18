@@ -111,7 +111,7 @@
       ? page('folios', () => tx('Notes clients · folios'), () => vName() + ' · ' + roomCountLabel(), cuFoliosBody)
       : page('folios', () => tx('Notes clients · folios'), () => 'Riad Yasmina · 24 chambres', foliosBody, '<button type="button" data-activation="money" class="kb" data-action="hx-taxe-export">Exporter le registre taxe (CSV)</button>');
     handlers['nav-canaux'] = () => cu()
-      ? (page('canaux', () => tx('Canaux & OTA'), () => tx('Calendriers importés et limites de synchronisation'), cuCanauxBody), setTimeout(()=>cuLoadChannels(false),0))
+      ? (page('canaux', () => tx('Canaux & OTA'), () => vName() + ' · ' + (() => { const n = cuChannelState.loaded ? cuChannelState.rows.filter((x) => x.status === 'active').length : 0; return tx(n === 1 ? '{n} canal connecté' : '{n} canaux connectés', { n }); })(), cuCanauxBody), setTimeout(()=>cuLoadChannels(false),0))
       : page('canaux', () => tx('Canaux & OTA'), () => 'Riad Yasmina · 4 canaux', canauxBody, '<button type="button" data-activation="write" class="kb atlas" data-action="hx-direct-push">Activer la relance directe WhatsApp</button>');
     handlers['nav-hotelintel'] = () => cu()
       ? (page('hotelintel', () => tx('Intelligence hôtel'), () => vName() + ' · ' + roomCountLabel(), cuIntelBody), setTimeout(() => cuLoadEconomat(false), 0))
