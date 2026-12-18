@@ -465,6 +465,7 @@ function _bqxTillHint(trade) {
   return code ? ` (code ${code})` : '';
 }
 function _bqxShared() { return _bqxTillReads() ? _bqxInvT().shared : ''; }
+function _bqxShop() { try { const v = (window.KiwiVenue && window.KiwiVenue.getCurrentVenueData && window.KiwiVenue.getCurrentVenueData()) || {}; return v.fullDisplay || v.name || _bqxInvT().store; } catch (_) { return _bqxInvT().store; } }
 function _kindOptions(sel, trade) {
   const copy = _bqxCopy(trade);
   const effectiveSel = sel || copy.defaultKind;
@@ -1037,7 +1038,7 @@ function _renderInventory() {
   const pill = (on, arg, label, n) => `<button type="button" data-kpg-item class="${on ? 'on' : ''}" aria-pressed="${on}" data-action="bqx-filter" data-arg="${arg}">${_esc(label)} <span class="ct">${n}</span></button>`;
   window.Kiwi.appPage('inventory', {
     title: t.title,
-    subtitle: `${((window.KiwiVenue && window.KiwiVenue.getCurrentVenueData && window.KiwiVenue.getCurrentVenueData()) || {}).fullDisplay || t.store}${_bqxShared()}`,
+    subtitle: `${_bqxShop()}${_bqxShared()}`,
     actions,
     body: `<div class="bqx-inv"><div id="bqx-counts"></div>
       <div class="kx-kpi-strip" data-zone="figures">
@@ -1909,12 +1910,12 @@ function _mzTableHtml(rows, opts) {
     <tr>
       ${opts.hideProduct ? '' : `<td data-l="${lb.p}"><strong>${_esc(m.product || '·')}</strong>${m.variant ? `<div class="mzs-sub">${_esc(m.variant)}</div>` : ''}</td>`}
       ${opts.hideProduct ? `<td data-l="${lb.p}">${_esc(m.variant || '·')}</td>` : ''}
-      <td class="mzs-ba" data-l="${lb.d}">${_esc(_mzDate(m.at))}${m.pending ? '<div class="mzs-pend">en attente de synchro</div>' : ''}</td>
-      <td data-l="${lb.t}"><span class="kpg-badge ${m.dir > 0 ? 'good' : 'bad'}">${_esc(m.typeLabel)}</span></td>
-      <td class="mzs-qty k ${m.dir > 0 ? 'mzs-in' : 'mzs-out'}" data-l="${lb.q}">${m.dir > 0 ? '+' : '−'}${Math.abs(m.qty)}</td>
+      <td class="mzs-ba">${_esc(_mzDate(m.at))}${m.pending ? '<div class="mzs-pend">en attente de synchro</div>' : ''}</td>
+      <td><span class="kpg-badge ${m.dir > 0 ? 'good' : 'bad'}">${_esc(m.typeLabel)}</span></td>
+      <td class="mzs-qty k ${m.dir > 0 ? 'mzs-in' : 'mzs-out'}" data-l="${lb.q}">${Math.abs(m.qty) ? (m.dir > 0 ? '+' : '−') : ''}${Math.abs(m.qty)}</td>
       <td class="mzs-ba" data-l="${lb.ba}">${m.before == null ? '·' : `${m.before} → ${m.after}`}</td>
-      <td class="mzs-hide-s${m.actor ? '' : ' z'}" data-l="${lb.e}">${_esc(m.actor || '')}</td>
-      <td class="mzs-hide-s mzs-sub" data-l="${lb.s}">${_esc(_mzSource(m.source))}${m.supplier ? ` · ${_esc(m.supplier)}` : ''}</td>
+      <td class="mzs-hide-s${m.actor ? '' : ' z'}">${_esc(m.actor || '')}</td>
+      <td class="mzs-hide-s mzs-sub">${_esc(_mzSource(m.source))}${m.supplier ? ` · ${_esc(m.supplier)}` : ''}</td>
       <td class="mzs-hide-s mzs-sub${m.ref || m.note ? '' : ' z'}" data-l="${lb.r}">${_esc(m.ref || '')}${m.note ? `<div>${_esc(m.note)}</div>` : ''}</td>
     </tr>`).join('');
   return `
@@ -1937,7 +1938,7 @@ function _mzRenderPage() {
   const opt = (v, label, cur) => `<option value="${_esc(v)}"${String(cur) === String(v) ? ' selected' : ''}>${_esc(label)}</option>`;
   window.Kiwi.appPage('stock-movements', {
     title: 'Mouvements de stock',
-    subtitle: `Chaque entrée et chaque sortie, avec l'employé, la source et l'état du stock avant/après`,
+    subtitle: _bqxShop(),
     actions: `<button data-activation=money class="kb" data-action="mz-export">${_ICN.upload}Exporter CSV</button>${_mzModule() === 'boutique' ? '' : `<button data-activation=write class="kb atlas" data-action="mz-new">${_ICN.plus}Nouveau mouvement</button>`}`,
     body: `
       <div class="kpg-toolbar" data-zone="toolbar">
@@ -1950,9 +1951,9 @@ function _mzRenderPage() {
 
       <div class="kx-kpi-strip" data-zone="figures">
         <div class="kx-kpi"><div class="l">Mouvements</div><div class="v">${tot.count}</div><div class="d">${_mzFilter.days ? `${_mzFilter.days} derniers jours` : 'tout l’historique'}</div></div>
-        <div class="kx-kpi"><div class="l">Entrées</div><div class="v">+${tot.entries}</div><div class="d">pièces reçues, retournées, corrigées</div></div>
-        <div class="kx-kpi"><div class="l">Sorties</div><div class="v">−${tot.exits}</div><div class="d">ventes, pertes, transferts</div></div>
-        <div class="kx-kpi"><div class="l">Solde</div><div class="v">${tot.entries - tot.exits >= 0 ? '+' : '−'}${Math.abs(tot.entries - tot.exits)}</div><div class="d">variation nette sur la période</div></div>
+        <div class="kx-kpi"><div class="l">Entrées</div><div class="v">${tot.entries ? '+' : ''}${tot.entries}</div><div class="d">pièces reçues, retournées, corrigées</div></div>
+        <div class="kx-kpi"><div class="l">Sorties</div><div class="v">${tot.exits ? '−' : ''}${tot.exits}</div><div class="d">ventes, pertes, transferts</div></div>
+        <div class="kx-kpi"><div class="l">Solde</div><div class="v">${tot.entries === tot.exits ? '' : tot.entries > tot.exits ? '+' : '−'}${Math.abs(tot.entries - tot.exits)}</div><div class="d">variation nette sur la période</div></div>
       </div>
 
       <div data-zone="content"><section class="kpg-card mzs-card" id="mz-table">${_mzTableHtml(rows)}</section></div>
@@ -3435,7 +3436,7 @@ function _renderCategories() {
   const st = cat.stats();
   window.Kiwi.appPage('categories', {
     title: _catL('Catégories', 'Categories', 'الفئات'),
-    subtitle: _catL(`${_bqxN(cats.length, 'catégorie')} · ${_bqxN(st.products, 'produit')} référencé${st.products < 2 ? '' : 's'}`, `${cats.length} categor${cats.length === 1 ? 'y' : 'ies'} · ${st.products} product${st.products === 1 ? '' : 's'} listed`, `${cats.length} ${cats.length === 1 ? 'فئة' : 'فئات'} · ${st.products} ${st.products === 1 ? 'منتج مدرج' : 'منتجات مدرجة'}`) + _bqxShared(),
+    subtitle: `${_bqxShop()}${_bqxShared()}`,
     actions: cats.length ? `<button data-activation=write class="kb atlas" data-action="bqx-cat-new">${_bqxIc('add')}${_catL('Nouvelle catégorie', 'New category', 'فئة جديدة')}</button>` : '',
     body: _catView ? _catView.body({ kpis: `<div class="kx-kpi-strip cols-3" data-zone="figures">
         <div class="kx-kpi"><div class="l">${_catL('Catégories', 'Categories', 'الفئات')}</div><div class="v">${cats.length}</div><div class="d">${_catL('Créez / supprimez librement', 'Create or delete freely', 'أنشئ أو احذف بحرية')}</div></div>

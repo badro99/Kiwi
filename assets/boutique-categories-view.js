@@ -59,7 +59,6 @@
 .bqcv-meter { height: 4px; margin-top: 9px; border-radius: 99px; background: var(--n-100); overflow: hidden; }
 .bqcv-meter i { display: block; height: 100%; border-radius: inherit; background: var(--c, var(--atlas)); }
 .bqcv-acts { display: flex; gap: 4px; align-self: start; }
-.bqcv-acts .is-danger { color: var(--danger); }
 .bqcv-pal { position: absolute; z-index: 5; top: calc(100% - 8px); inset-inline-start: 12px; display: flex; gap: 8px; align-items: center; padding: 10px 12px; border: 1px solid var(--n-200); border-radius: 12px; background: var(--surface); }
 .bqcv-pal[hidden] { display: none; }
 .bqcv-pal span { font-size: 12px; font-weight: 500; color: var(--n-500); margin-inline-end: 2px; }
@@ -93,7 +92,7 @@
         <div class="bqcv-main"><h3>${esc(c.name)}</h3><p>${esc(t.products(+c.count || 0))}${ctx.products ? ` · ${esc(t.share(pct))}` : ''}</p><div class="bqcv-meter" aria-hidden="true" title=""><i style="width:${Math.min(100, pct)}%"></i></div></div>
         <div class="bqcv-acts">
           <button type="button" class="kb-icon sm" data-action="bqx-cat-rename" data-arg="${esc(c.id)}" title="${esc(t.rename)}" aria-label="${esc(t.rename + ' ' + c.name)}">${ic('edit')}</button>
-          <button type="button" data-activation=write class="kb-icon sm is-danger" data-action="bqx-cat-del" data-arg="${esc(c.id)}" title="${esc(t.del)}" aria-label="${esc(t.del + ' ' + c.name)}">${ic('delete')}</button>
+          <button type="button" data-activation=write class="kb-icon sm" data-action="bqx-cat-del" data-arg="${esc(c.id)}" title="${esc(t.del)}" aria-label="${esc(t.del + ' ' + c.name)}">${ic('delete')}</button>
         </div>
         <div class="bqcv-pal" data-bqcv-pal hidden><span>${esc(t.color)}</span>${pal}</div>
       </article>`;
