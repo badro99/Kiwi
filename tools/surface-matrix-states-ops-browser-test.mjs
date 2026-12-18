@@ -44,7 +44,9 @@ async function open(t, surface, locale, viewport) {
       // behind the menu on tablet and phone. Every later step is a real click,
       // through the shipped Clients drawer (the dashboard has no 2027 skin).
       await page.evaluate(() => document.querySelector('[data-action="clients-directory"]').click());
-      await click(page, '#cd-loyalty');
+      /* « Fidélité » is a header action: a phone folds it into « Plus », whose menu item clicks this button. */
+      await page.waitForSelector('#cd-loyalty', { timeout: 8000 });
+      await page.evaluate(() => document.querySelector('#cd-loyalty').click());
       await click(page, '[data-mopt="visit"]');
       await page.waitForSelector('[data-mgroup="visit"]:not([hidden]) [data-gift-add]', { visible: true, timeout: 5000 });
       return { page, region: '.kiwi-backdrop .kiwi-modal' };

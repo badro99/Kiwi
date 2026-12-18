@@ -32,7 +32,7 @@
       total: 'clients', withEmail: 'avec email', withPhone: 'avec téléphone', consented: 'contactables',
       seg: { all: 'Tous', owes: 'Doivent un solde', avoir: 'Avoir en cours', once: '1 seul achat', reg: 'Réguliers', vip: 'VIP', new: 'Nouveaux', win: 'Dormants' },
       sortBy: 'Trier', sorts: { spend: 'Plus dépensé', recent: 'Passage récent', visits: 'Plus d’achats', owes: 'Plus gros solde dû', name: 'Nom A → Z', birthday: 'Prochain anniversaire' }, owesTag: 'doit', avoirTag: 'avoir', owesRow: 'Reste à régler', avoirRow: 'Avoir en cours',
-      th: { name: 'Client', phone: 'Téléphone', email: 'Email', city: 'Ville', visits: 'Visites', spend: 'Dépensé', points: 'Points', seg: 'Segment', last: 'Dernière visite' },
+      th: { name: 'Client', contact: 'Contact', phone: 'Téléphone', email: 'Email', city: 'Ville', visits: 'Visites', spend: 'Dépensé', points: 'Points', seg: 'Segment', last: 'Dernière visite' },
       tag: { reg: 'Régulier', vip: 'VIP', new: 'Nouveau', win: 'Dormant' }, none: '·', empty: 'Aucun client · créez la première fiche avec « Nouveau client ».',
       ago: function (d) { return d == null ? '·' : d === 0 ? "aujourd'hui" : 'il y a ' + d + ' j'; }, never: 'Jamais venu à la caisse', close: 'Fermer',
       detail: 'Fiche client', call: 'Appeler', whatsapp: 'WhatsApp', mail: 'E-mail', birthday: 'Anniversaire', gender: 'Genre', address: 'Adresse', notes: 'Notes', consent: 'Consentement', consentWa: 'WhatsApp / SMS', consentEmail: 'Email', firstSeen: 'Client depuis',
@@ -45,7 +45,7 @@
       search: 'Search name, phone or email…', export: 'Export (CSV)', program: 'Loyalty program', retention: 'Retention', book: 'Book', newClient: '+ New customer', total: 'customers', withEmail: 'with email', withPhone: 'with phone', consented: 'contactable',
       seg: { all: 'All', owes: 'Owe a balance', avoir: 'Store credit', once: 'One purchase', reg: 'Regulars', vip: 'VIP', new: 'New', win: 'Dormant' },
       sortBy: 'Sort', sorts: { spend: 'Top spend', recent: 'Most recent', visits: 'Most purchases', owes: 'Largest balance due', name: 'Name A → Z', birthday: 'Next birthday' }, owesTag: 'owes', avoirTag: 'credit', owesRow: 'Balance due', avoirRow: 'Store credit',
-      th: { name: 'Customer', phone: 'Phone', email: 'Email', city: 'City', visits: 'Visits', spend: 'Spent', points: 'Points', seg: 'Segment', last: 'Last visit' },
+      th: { name: 'Customer', contact: 'Contact', phone: 'Phone', email: 'Email', city: 'City', visits: 'Visits', spend: 'Spent', points: 'Points', seg: 'Segment', last: 'Last visit' },
       tag: { reg: 'Regular', vip: 'VIP', new: 'New', win: 'Dormant' }, none: '·', empty: 'No customers yet · create the first record with “New customer”.',
       ago: function (d) { return d == null ? '·' : d === 0 ? 'today' : d + 'd ago'; }, never: 'Never seen at the till', close: 'Close',
       detail: 'Customer', call: 'Call', whatsapp: 'WhatsApp', mail: 'Email', birthday: 'Birthday', gender: 'Gender', address: 'Address', notes: 'Notes', consent: 'Consent', consentWa: 'WhatsApp / SMS', consentEmail: 'Email', firstSeen: 'Customer since',
@@ -58,7 +58,7 @@
       search: 'ابحث بالاسم أو الهاتف أو البريد…', export: 'تصدير (CSV)', program: 'برنامج الوفاء', retention: 'الاحتفاظ', book: 'الدفتر', newClient: '+ عميل جديد', total: 'عميل', withEmail: 'ببريد', withPhone: 'بهاتف', consented: 'قابلون للتواصل',
       seg: { all: 'الكل', owes: 'عليهم باقي', avoir: 'لديهم رصيد', once: 'شراء واحد', reg: 'دائمون', vip: 'كبار', new: 'جدد', win: 'خاملون' },
       sortBy: 'ترتيب', sorts: { spend: 'الأكثر إنفاقًا', recent: 'آخر زيارة', visits: 'الأكثر شراءً', owes: 'أكبر باقٍ مستحق', name: 'الاسم أ → ي', birthday: 'أقرب عيد ميلاد' }, owesTag: 'عليه', avoirTag: 'رصيد', owesRow: 'باقٍ مستحق', avoirRow: 'رصيد متاح',
-      th: { name: 'العميل', phone: 'الهاتف', email: 'البريد', city: 'المدينة', visits: 'الزيارات', spend: 'الإنفاق', points: 'النقاط', seg: 'الفئة', last: 'آخر زيارة' },
+      th: { name: 'العميل', contact: 'جهة الاتصال', phone: 'الهاتف', email: 'البريد', city: 'المدينة', visits: 'الزيارات', spend: 'الإنفاق', points: 'النقاط', seg: 'الفئة', last: 'آخر زيارة' },
       tag: { reg: 'دائم', vip: 'كبير', new: 'جديد', win: 'خامل' }, none: '·', empty: 'لا يوجد عملاء بعد · أنشئ أول بطاقة بزر «عميل جديد».',
       ago: function (d) { return d == null ? '·' : d === 0 ? 'اليوم' : 'منذ ' + d + ' ي'; }, never: 'لم يأتِ إلى الصندوق بعد', close: 'إغلاق',
       detail: 'بطاقة العميل', call: 'اتصال', whatsapp: 'واتساب', mail: 'بريد', birthday: 'الميلاد', gender: 'الجنس', address: 'العنوان', notes: 'ملاحظات', consent: 'الموافقة', consentWa: 'واتساب / SMS', consentEmail: 'بريد', firstSeen: 'عميل منذ',
@@ -150,63 +150,21 @@
   }
 
   var CSS = [
-    '.cd{display:flex;flex-direction:column;gap:16px;min-width:0;}',
-    '.cd-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;}',
-    '.cd-kpi{border:1px solid var(--n-200);border-radius:20px;background:var(--surface);padding:18px 20px;min-width:0;}',
-    '.cd-kpi .l{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--n-500);}',
-    '.cd-kpi .l i{width:6px;height:6px;border-radius:50%;background:var(--atlas);flex:none;}',
-    '.cd-kpi .v{font-size:32px;font-weight:600;line-height:1;letter-spacing:-.025em;margin-top:14px;font-variant-numeric:tabular-nums;color:var(--ink);}',
-    '.cd-kpi .h{font-size:12px;color:var(--n-500);margin-top:8px;font-variant-numeric:tabular-nums;}',
-    '.cd-kpi .h b{color:var(--atlas);font-weight:600;}',
-    '.cd-kpi[data-cd-kpi]{cursor:pointer;transition:border-color .18s ease,box-shadow .18s ease;}.cd-kpi[data-cd-kpi]:hover{border-color:var(--n-300);}.cd-kpi[data-cd-kpi]:focus-visible{outline:2px solid var(--atlas);outline-offset:2px;}body .cd .cd-kpis .cd-kpi.cd-stat.on{border-color:var(--atlas);outline:2px solid var(--atlas);outline-offset:-2px;}body .cd .cd-kpis .cd-kpi.cd-stat.on .l{color:var(--atlas);}',
-    '.cd-bar{display:flex;flex-direction:column;align-items:flex-start;gap:12px;}',
-    '.cd-segs{display:flex;gap:2px;padding:4px;border-radius:999px;background:var(--n-100);border:1px solid var(--n-200);overflow-x:auto;scrollbar-width:none;max-width:100%;}',
-    '.cd-segs::-webkit-scrollbar{display:none;}',
-    /* Puces et tri sur une seule ligne : sur téléphone, une ligne de plus poussait la première fiche sous la barre du bas. */
-    '.cd-segrow{display:flex;align-items:center;gap:10px;width:100%;min-width:0;}.cd-segrow .cd-segs{flex:1 1 auto;min-width:0;}.cd-segrow .cd-sort{flex:none;}@media (max-width:600px){.cd-sort>span{display:none;}}',
-    '.cd-seg{flex:none;border:0;background:transparent;color:var(--n-600);font:inherit;font-size:13px;font-weight:500;padding:7px 11px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:color .2s;}',
+    '.cd{display:block;min-width:0;}',
+    '.kx-kpi[data-cd-kpi]{cursor:pointer;}.kx-kpi[data-cd-kpi]:focus-visible{outline:2px solid var(--atlas);outline-offset:2px;}body .cd .cd-kpis .kx-kpi.cd-stat.on{border-color:var(--atlas);outline:2px solid var(--atlas);outline-offset:-1px;}',
+    '.cd-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;}.cd-bar .cd-field{flex:1 1 280px;max-width:420px;}.cd-bar .cd-segs{flex:0 1 auto;}.cd-bar .cd-sort{margin-inline-start:auto;}',
+    '.cd-segs{max-width:100%;overflow-x:auto;scrollbar-width:none;}.cd-segs::-webkit-scrollbar{display:none;}',
     '.cd-seg em{font-style:normal;color:var(--n-500);margin-inline-start:5px;font-variant-numeric:tabular-nums;}',
-    '.cd-sort{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--n-600);}.cd-sort select{font:inherit;font-size:13px;padding:7px 10px;border-radius:10px;border:1px solid var(--n-200);background:var(--surface);color:var(--ink);min-height:36px;}',
-    '.cd-tag.owes{background:color-mix(in srgb,#C0492F 14%,transparent);color:color-mix(in srgb,#C0492F 85%,var(--ink));}.cd-tag.avoir{background:color-mix(in srgb,var(--atlas) 14%,transparent);color:var(--atlas);}',
-    '.cd-seg.on{color:var(--ink);}',
-    '.cd-seg:not([data-kw-lens] *).on{background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.08);}',
-    '.genpage-body .cd-segs .kw-lens{background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.10),inset 0 1px 0 rgba(255,255,255,.4);}',
-    '.cd-seg:focus-visible{outline:2px solid var(--atlas);outline-offset:1px;}',
-    '.cd-actions{display:flex;align-items:center;gap:8px;width:100%;flex-wrap:wrap;}',
-    '.cd-field{position:relative;display:flex;align-items:center;flex:1;min-width:220px;}',
-    '.cd-field svg{position:absolute;inset-inline-start:13px;width:18px;height:18px;color:var(--n-500);pointer-events:none;}',
-    '.cd-search{width:100%;height:42px;box-sizing:border-box;padding:0 14px 0 40px;border:1px solid var(--n-200);border-radius:999px;font:inherit;font-size:14px;background:var(--surface);color:var(--ink);}',
-    '[dir="rtl"] .cd-search{padding:0 40px 0 14px;}',
-    '.cd-search:focus{outline:none;border-color:var(--atlas);box-shadow:0 0 0 3px color-mix(in srgb,var(--atlas) 14%,transparent);}',
-    '.cd-exp{display:inline-flex;align-items:center;gap:7px;height:42px;box-sizing:border-box;padding:0 16px;border:1px solid var(--n-200);border-radius:999px;background:var(--surface);color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap;}',
-    '.cd-exp svg{width:18px;height:18px;flex:none;}',
-    '.cd-exp:hover{border-color:var(--atlas);color:var(--atlas);}',
-    '.cd-exp:focus-visible{outline:2px solid var(--atlas);outline-offset:2px;}',
-    '.cd-exp.cd-new,.cd-exp.cd-camp{background:var(--atlas);color:#fff;border-color:var(--atlas);}',
-    '.cd-exp.cd-new:hover,.cd-exp.cd-camp:hover{filter:brightness(1.07);color:#fff;}',
-    '.cd-tblwrap{overflow-x:auto;border:1px solid var(--n-200);border-radius:20px;background:var(--surface);}',
-    '.cd-tbl{width:100%;border-collapse:collapse;min-width:860px;}',
-    '.cd-tbl th{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--n-500);text-align:start;padding:14px 16px;white-space:nowrap;border-bottom:1px solid var(--n-200);}',
-    '.cd-tbl th.num,.cd-tbl td.num{text-align:end;font-variant-numeric:tabular-nums;}',
-    '.cd-tbl td{padding:12px 16px;font-size:13.5px;border-top:1px solid var(--n-200);white-space:nowrap;color:var(--ink);}',
-    '.cd-tbl tbody tr:first-child td{border-top:0;}',
-    '.cd-tbl tbody tr{cursor:pointer;transition:background-color .12s;}',
-    '.cd-tbl tbody tr:hover td{background:color-mix(in srgb,var(--atlas) 5%,transparent);}',
-    '.cd-tbl td.mono{font-variant-numeric:tabular-nums;}',
-    '.cd-who{display:flex;align-items:center;gap:12px;}',
-    '.cd-av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:12.5px;font-weight:600;letter-spacing:.02em;background:color-mix(in srgb,var(--atlas) 12%,transparent);color:var(--atlas);}',
-    '.cd-nm{font-weight:600;}',
-    '.cd-sub{display:block;font-size:12px;color:var(--n-500);font-weight:400;margin-top:2px;}',
-    '.cd-muted{color:var(--n-500);}',
-    '.cd-tag{display:inline-block;font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:999px;}',
-    '.cd-tag.reg{background:var(--mint-soft);color:#075238;}.cd-tag.vip{background:#FBF0D6;color:#8A6210;}.cd-tag.new{background:#E4ECF8;color:#3E78C9;}.cd-tag.win{background:#FBE3DD;color:#C0492F;}',
-    '.cd-ok{color:var(--atlas);font-weight:700;}.cd-no{color: var(--n-500);}',
-    '.cd-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:56px 20px;border:1px dashed var(--n-200);border-radius:20px;background:var(--surface);}',
-    '.cd-empty-ic{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--atlas) 10%,transparent);color:var(--atlas);margin-bottom:4px;}',
-    '.cd-empty-ic svg{width:28px;height:28px;}',
-    '.cd-empty b{font-size:17px;font-weight:600;color:var(--ink);text-wrap:balance;}',
-    '.cd-empty p{margin:0;max-width:44ch;color:var(--n-500);font-size:14px;line-height:1.5;text-wrap:pretty;}',
-    '.cd-empty .cd-exp{margin-top:8px;}',
+    '.cd-sort{display:inline-flex;gap:8px;align-items:center;font-size:14px;color:var(--n-600);}.cd-sort select{font:inherit;font-size:14px;padding:7px 10px;border-radius:12px;border:1px solid var(--n-200);background:var(--surface);color:var(--ink);min-height:36px;}',
+    '@media (max-width:600px){.cd-sort>span{display:none;}.cd-bar .cd-sort{margin-inline-start:0;}}',
+    
+    '.cd-who{display:flex;align-items:center;gap:12px;min-width:0;}',
+    '.cd-av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:13px;font-weight:500;background:color-mix(in srgb,var(--atlas) 12%,transparent);color:var(--atlas);}.cd-av svg{width:18px;height:18px;}',
+    '.cd-nm{font-weight:500;min-width:0;}.cd-sub{display:block;font-size:13px;color:var(--n-500);font-weight:400;margin-top:2px;}.cd-muted{color:var(--n-500);}',
+    '.cd-ok{color:var(--atlas);font-weight:600;}.cd-no{color:var(--n-500);}',
+    '@media (min-width:641px){.cd-rows{width:100%;border-collapse:collapse;}.cd-rows th{padding:0 12px 10px;text-align:start;font-size:13px;font-weight:500;color:var(--n-500);white-space:nowrap;}.cd-rows td{padding:12px;border-top:1px solid var(--n-100);font-size:14px;vertical-align:middle;}.cd-rows :is(th,td):first-child{padding-inline-start:0;}.cd-rows :is(th,td):last-child{padding-inline-end:0;}.cd-rows tbody tr{cursor:pointer;}.cd-rows tbody tr:hover td{background:color-mix(in srgb,var(--atlas) 5%,transparent);}}',
+    '.cd-rows td.k{white-space:nowrap;}.cd-rows td:empty{display:none;}@media (min-width:641px){.cd-rows td:empty{display:table-cell;}.cd-rows td:empty::before{content:\'\\00b7\';color:var(--n-400);}}.cd-rows tr.cd-picked td{background:color-mix(in srgb,var(--atlas) 9%,transparent);}',
+    '.cd-exp{display:inline-flex;align-items:center;gap:7px;height:42px;box-sizing:border-box;padding:0 16px;border:1px solid var(--n-200);border-radius:999px;background:var(--surface);color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap;}.cd-exp svg{width:18px;height:18px;flex:none;}.cd-exp.cd-new{background:var(--atlas);color:#fff;border-color:var(--atlas);}',
     '.cd-drow{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-top:1px solid var(--n-200);font-size:13.5px;}',
     '.cd-drow a{color:var(--atlas);text-decoration:none;font-weight:600;}',
     '.cd-contact{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 14px;}',
@@ -230,29 +188,9 @@
     '.cd-history-row:first-child{border-top:0;}.cd-history-date,.cd-history-meta{color:var(--n-500);font-size:12px;}.cd-history-method{display:block;margin-top:3px;color:var(--ink);font-weight:600;}',
     '.cd-history-items{font-weight:600;line-height:1.4;overflow-wrap:anywhere;}.cd-history-meta{display:block;margin-top:4px;}.cd-history-amount{font-weight:700;white-space:nowrap;font-feature-settings:"tnum" 1;}',
     '.cd-history-empty{padding:22px 16px;text-align:center;color:var(--n-500);font-size:13px;}.cd-history-empty b{display:block;color:var(--ink);margin-bottom:4px;}',
-    '@media(max-width:760px){.cd-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}.cd-kpi{padding:14px 16px;border-radius:16px;}.cd-kpi .v{font-size:26px;margin-top:10px;}',
-    '  .cd-actions .cd-exp:not(.cd-new) span{display:none;}.cd-actions .cd-exp:not(.cd-new){width:42px;padding:0;justify-content:center;}.cd-field{flex-basis:100%;}.cd-actions .cd-new{flex:1;justify-content:center;}}',
     '@media(max-width:620px){.cd-history-row{grid-template-columns:1fr auto;}.cd-history-date{grid-column:1/-1}.cd-history-amount{grid-column:2;grid-row:2}.cd-history-items{grid-column:1;grid-row:2}.cd-f-grid{grid-template-columns:1fr;}}',
     'html[data-theme="dark"] .cd-history-list{border-color:var(--n-200);}',
-    /* Phone: the table scrolls sideways, so the name stays pinned at the start
-       instead of scrolling away from the spend it explains. Opaque: --surface
-       is a translucent lift in the Vexel skin, so it is laid over the page
-       colour or the scrolled cells show through the name. */
-    '@media(max-width:760px){.cd-tbl th:first-child,.cd-tbl td:first-child{position:sticky;inset-inline-start:0;z-index:1;background:linear-gradient(var(--surface),var(--surface)),var(--kno-bg,var(--paper));box-shadow:inset -1px 0 0 var(--n-200);}',
-    '  .cd-seg{min-height:44px;}.cd-field input,.cd-field select,.cd-f-grid input,.cd-f-grid select,.cd-f-grid textarea{font-size:16px;}}',
-    /* Phone, the client book (not the hotel register): one card per client
-       instead of a table that still scrolled sideways for the phone and the
-       spend (Fable, 30 Nov 2026; Square and Loyverse do cards). Name and spend
-       on the first line, phone and last visit under them, then the tags.
-       E-mail, visits and points stay on the client's sheet. Columns stay in
-       the DOM: a tap still opens the client, the sort still applies. */
-    '@media(max-width:760px){.cd-tbl.cd-cards,.cd-tbl.cd-cards tbody{display:block;width:100%;min-width:0;}.cd-tbl.cd-cards thead{display:none;}',
-    '  .cd-tbl.cd-cards tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--n-200);}',
-    '  .cd-tbl.cd-cards td,.cd-tbl.cd-cards td:first-child{display:block;position:static;padding:0;border:0;background:none;box-shadow:none;min-width:0;white-space:normal;}',
-    '  .cd-tbl.cd-cards td:nth-child(1){grid-area:1/1;}.cd-tbl.cd-cards td:nth-child(5){grid-area:1/2;text-align:end;font-weight:600;}',
-    '  .cd-tbl.cd-cards td:nth-child(2){grid-area:2/1;color:var(--n-600);}.cd-tbl.cd-cards td:nth-child(8){grid-area:2/2;text-align:end;}',
-    '  .cd-tbl.cd-cards td:nth-child(7){grid-column:1/-1;grid-row:3;}.cd-tbl.cd-cards td:nth-child(7):empty{display:none;}',
-    '  .cd-tbl.cd-cards td:nth-child(3),.cd-tbl.cd-cards td:nth-child(4),.cd-tbl.cd-cards td:nth-child(6){display:none;}.cd-tbl.cd-cards tr.cd-picked{background:color-mix(in srgb,var(--atlas) 9%,transparent);}.cd-tbl.cd-cards tr.cd-picked td{background:none;}}',
+    '@media(max-width:760px){.cd-field input,.cd-field select,.cd-f-grid input,.cd-f-grid select,.cd-f-grid textarea{font-size:16px;}}',
   ].join('');
   /* Carnet · Fidélisation : one Clients destination, two pages (owner, 29 Nov 2026).
      customer-retention.js paints the same switch; the style lives here, loaded at boot. */
@@ -261,10 +199,7 @@
     + '.cx-sw.on{color:var(--ink);}.cx-sw:not([data-kw-lens] *).on{background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.08);}'
     + '.genpage-body .cx-switch .kw-lens{background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.10),inset 0 1px 0 rgba(255,255,255,.4);}'
     + '.cx-sw:focus-visible{outline:2px solid var(--atlas);outline-offset:1px;}';
-  CSS += '.cd-pickbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px 10px 16px;border:1px solid color-mix(in srgb,var(--atlas) 35%,var(--n-200));border-radius:16px;background:color-mix(in srgb,var(--atlas) 6%,var(--surface));font-size:13.5px;color:var(--ink);}'
-    + '.cd-pickbar b{font-variant-numeric:tabular-nums;color:var(--atlas);}.cd-pickbtns{display:flex;gap:8px;}.cd-pickbtns button[disabled]{opacity:.45;cursor:not-allowed;}'
-    + '.cd-tbl tbody tr.cd-picked td{background:color-mix(in srgb,var(--atlas) 9%,transparent);}.cd-tbl tr.cd-picked .cd-av{background:var(--atlas);color:var(--paper);}.cd-av svg{width:18px;height:18px;}'
-    + '#cd-pickbar:empty{display:none;}';
+  CSS += '.cd-pickbtns{display:flex;gap:8px;}.cd-pickbtns button[disabled]{opacity:.45;cursor:not-allowed;}#cd-pickbar:empty{display:none;}.cd-rows tr.cd-picked .cd-av{background:var(--atlas);color:var(--paper);}';
   var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
 
   function csvExport(rows, T) {
@@ -343,7 +278,7 @@
       return esc(((parts[0] || '·').charAt(0) + (parts.length > 1 ? parts[parts.length - 1].charAt(0) : '')).toUpperCase());
     }
     function whoCell(c, sub) {
-      return '<td><div class="cd-who"><span class="cd-av" aria-hidden="true">' + (picked(c) ? ico('check') : initials(c.name || c.phone)) + '</span><span class="cd-nm">' +
+      return '<td data-l="' + esc(T.th.name) + '"><div class="cd-who"><span class="cd-av" aria-hidden="true">' + (picked(c) ? ico('check') : initials(c.name || c.phone)) + '</span><span class="cd-nm">' +
         esc(c.name || T.none) + (sub ? '<span class="cd-sub">' + esc(sub) + '</span>' : '') + '</span></div></td>';
     }
     /* « Même client » : tant que le patron choisit, la ligne se coche au lieu d'ouvrir la fiche. */
@@ -351,49 +286,45 @@
     function trOpen(c) { return '<tr data-cd-id="' + esc(c.id) + '"' + (state.pick ? ' class="' + (picked(c) ? 'cd-picked' : 'cd-pickable') + '" aria-selected="' + picked(c) + '"' : '') + '>'; }
     function pickBar() {
       if (!state.pick) return '';
-      return '<div class="cd-pickbar" role="status"><span>' + esc(T.samePick) + ' · <b>' + state.pick.length + '/2</b></span>' +
-        '<span class="cd-pickbtns"><button type="button" class="cd-exp" data-cd-pick-cancel>' + esc(T.sameCancel) + '</button>' +
-        '<button type="button" class="cd-exp cd-new" data-cd-pick-go' + (state.pick.length === 2 ? '' : ' disabled') + '>' + ico('merge') + '<span>' + esc(T.sameGo) + '</span></button></span></div>';
+      return '<div class="kpg-notice cd-pickbar" role="status" data-zone="notice"><i data-icon="merge" aria-hidden="true"></i><div><p>' + esc(T.samePick) + ' · <b>' + state.pick.length + '/2</b></p></div>' +
+        '<span class="cd-pickbtns"><button type="button" class="kb sm" data-cd-pick-cancel>' + esc(T.sameCancel) + '</button>' +
+        '<button type="button" class="kb sm" data-cd-pick-go' + (state.pick.length === 2 ? '' : ' disabled') + '>' + esc(T.sameGo) + '</button></span></div>';
     }
+    var TAG = { reg: 'good', vip: 'neutral', 'new': 'neutral', win: 'warn' };
+    function td(label, cls, inner) { return '<td' + (label ? ' data-l="' + esc(label) + '"' : '') + (cls ? ' class="' + cls + '"' : '') + '>' + inner + '</td>'; }
     function rowHtml(c) {
       if (hotel) {
         var h = c.hospitality || {};
-        var identity = [h.documentType, h.documentNumber].filter(Boolean).join(' · ') || T.none;
+        var identity = [h.documentType, h.documentNumber].filter(Boolean).join(' · ');
         return trOpen(c) +
-          whoCell(c, h.preferredLanguage) +
-          '<td class="mono">' + esc(c.phone || T.none) + '</td>' +
-          '<td>' + esc(h.nationality || T.none) + '</td>' +
-          '<td class="mono">' + esc(identity) + '</td>' +
-          '<td>' + esc(h.roomPreferences || T.none) + '</td>' +
-          '<td class="' + (h.allergies ? '' : 'cd-muted') + '">' + esc(h.allergies || T.none) + '</td>' +
-          '<td class="num">' + (c.visits || 0) + '</td>' +
-          '<td class="num">' + fmt(c.spend) + ' ' + T.currency + '</td>' +
-          '<td class="cd-muted">' + lastCell(c.last) + '</td></tr>';
+          whoCell(c, [h.preferredLanguage, (c.visits || 0) + ' ' + H.stays.toLowerCase()].filter(Boolean).join(' · ')) +
+          td(T.th.phone, '', esc(c.phone || '')) +
+          td(H.nationality, '', (h.nationality || identity) ? esc(h.nationality || '') + (identity ? '<span class="cd-sub">' + esc(identity) + '</span>' : '') : '') +
+          td(H.room, '', esc(h.roomPreferences || '') + (h.allergies ? '<span class="cd-sub">' + esc(H.allergies) + ' : ' + esc(h.allergies) + '</span>' : '')) +
+          td(T.th.spend, 'k', fmt(c.spend) + ' ' + T.currency) +
+          td(T.th.last, 'cd-muted', lastCell(c.last)) + '</tr>';
       }
       return trOpen(c) +
         whoCell(c, c.city) +
-        '<td class="mono">' + esc(c.phone || T.none) + '</td>' +
-        '<td class="' + (c.email ? '' : 'cd-muted') + '">' + esc(c.email || T.none) + '</td>' +
-        '<td class="num">' + (c.visits || 0) + '</td>' +
-        '<td class="num">' + fmt(c.spend) + ' ' + T.currency + '</td>' +
-        '<td class="num">' + fmt(c.points) + '</td>' +
-        '<td><span class="cd-tag ' + c.seg + '">' + SEG_LBL(T, c.seg) + '</span>' + moneyTags(c) + '</td>' +
-        '<td class="cd-muted">' + lastCell(c.last) + '</td></tr>';
+        td(T.th.contact, '', esc(c.phone || T.none) + (c.email ? '<span class="cd-sub">' + esc(c.email) + '</span>' : '')) +
+        td(T.th.visits, '', String(c.visits || 0) + '<span class="cd-sub">' + esc(T.th.points) + ' ' + fmt(c.points) + '</span>') +
+        td(T.th.spend, 'k', fmt(c.spend) + ' ' + T.currency) +
+        td(T.th.seg, '', '<span class="cd-tag kpg-badge ' + (TAG[c.seg] || 'neutral') + '">' + SEG_LBL(T, c.seg) + '</span>' + moneyTags(c)) +
+        td(T.th.last, 'cd-muted', lastCell(c.last)) + '</tr>';
     }
     function tableHtml() {
       var rows = sorted(filtered());
       if (!rows.length) {
-        if (!all.length) return '<div class="cd-empty"><span class="cd-empty-ic">' + ico('group') + '</span><b>' + esc(T.emptyTitle) + '</b><p>' + esc(T.emptyText) + '</p>' +
-          '<button type="button" class="cd-exp cd-new" data-cd-new>' + ico('personAdd') + '<span>' + esc(T.newShort) + '</span></button></div>';
-        return '<div class="cd-empty"><span class="cd-empty-ic">' + ico('search') + '</span><b>' + esc(T.noMatch) + '</b><p>' + esc(T.noMatchText) + '</p>' +
-          '<button type="button" class="cd-exp" data-cd-clear>' + esc(T.clear) + '</button></div>';
+        if (!all.length) return '<div class="kx-empty cd-empty"><h3>' + esc(T.emptyTitle) + '</h3><p>' + esc(T.emptyText) + '</p>' +
+          '<button type="button" class="kb atlas" data-cd-new>' + ico('personAdd') + '<span>' + esc(T.newShort) + '</span></button></div>';
+        return '<div class="kx-empty cd-empty"><h3>' + esc(T.noMatch) + '</h3><p>' + esc(T.noMatchText) + '</p>' +
+          '<button type="button" class="kb" data-cd-clear>' + esc(T.clear) + '</button></div>';
       }
-      if (hotel) return '<div class="cd-tblwrap" tabindex="0" role="region" aria-label="' + esc(T.title) + '"><table class="cd-tbl"><thead><tr>' +
-        [T.th.name, T.th.phone, H.nationality, H.identity, H.room, H.allergies, H.stays, T.th.spend, T.th.last].map(function (label, i) { return '<th' + (i === 6 || i === 7 ? ' class="num"' : '') + '>' + esc(label) + '</th>'; }).join('') +
-        '</tr></thead><tbody>' + rows.map(rowHtml).join('') + '</tbody></table></div>';
-      return '<div class="cd-tblwrap" tabindex="0" role="region" aria-label="' + esc(T.title) + '"><table class="cd-tbl cd-cards"><thead><tr>' +
-        ['name', 'phone', 'email', 'visits', 'spend', 'points', 'seg', 'last'].map(function (k) { return '<th' + (k === 'visits' || k === 'spend' || k === 'points' ? ' class="num"' : '') + '>' + T.th[k] + '</th>'; }).join('') +
-        '</tr></thead><tbody>' + rows.map(rowHtml).join('') + '</tbody></table></div>';
+      var heads = hotel ? [T.th.name, T.th.phone, H.nationality, H.room, T.th.spend, T.th.last]
+        : ['name', 'contact', 'visits', 'spend', 'seg', 'last'].map(function (k) { return T.th[k]; });
+      return '<section class="kpg-card"><table class="kpg-rows cd-rows' + (hotel ? '' : ' cd-cards') + '" aria-label="' + esc(T.title) + '"><thead><tr>' +
+        heads.map(function (label) { return '<th scope="col">' + esc(label) + '</th>'; }).join('') +
+        '</tr></thead><tbody>' + rows.map(rowHtml).join('') + '</tbody></table></section>';
     }
     var SEGS = ['all', 'owes', 'avoir', 'once', 'reg', 'vip', 'new', 'win'];
     function segCount(id) { return id === 'all' ? all.length : all.filter(function (c) { return segMatch(c, id); }).length; }
@@ -407,19 +338,19 @@
     }
     function moneyTags(c) {
       var o = moneyOf(c, 'owes'), a = moneyOf(c, 'avoir');
-      return (o ? ' <span class="cd-tag owes">' + esc(T.owesTag) + ' ' + fmt(o / 100) + ' ' + T.currency + '</span>' : '') +
-        (a ? ' <span class="cd-tag avoir">' + esc(T.avoirTag) + ' ' + fmt(a / 100) + ' ' + T.currency + '</span>' : '');
+      return (o ? ' <span class="cd-tag kpg-badge bad">' + esc(T.owesTag) + ' ' + fmt(o / 100) + ' ' + T.currency + '</span>' : '') +
+        (a ? ' <span class="cd-tag kpg-badge good">' + esc(T.avoirTag) + ' ' + fmt(a / 100) + ' ' + T.currency + '</span>' : '');
     }
     function segChips() {
       return SEGS.map(function (id) {
         var on = state.seg === id;
-        return '<button type="button" class="cd-seg' + (on ? ' on' : '') + '" data-lens-item data-cd-seg="' + id + '" aria-pressed="' + on + '">' + T.seg[id] + '<em>' + segCount(id) + '</em></button>';
+        return '<button type="button" class="cd-seg' + (on ? ' on' : '') + '" data-kpg-item data-cd-seg="' + id + '" aria-pressed="' + on + '">' + T.seg[id] + '<em>' + segCount(id) + '</em></button>';
       }).join('');
     }
     function share(n) { return all.length ? Math.round(n / all.length * 100) + ' % ' + T.ofBook : T.noneYet; }
     function kpi(id, label, value, hint) {
       var on = id === 'total' ? !state.has : state.has === id;
-      return '<div class="cd-kpi cd-stat' + (on && state.has ? ' on' : '') + '" data-cd-kpi="' + id + '" role="button" tabindex="0" aria-pressed="' + on + '"><div class="l"><i></i>' + esc(String(label).charAt(0).toUpperCase() + String(label).slice(1)) + '</div><div class="v">' + fmt(value) + '</div><div class="h">' + esc(hint) + '</div></div>';
+      return '<div class="kx-kpi cd-stat' + (on && state.has ? ' on' : '') + '" data-cd-kpi="' + id + '" role="switch" tabindex="0" aria-checked="' + on + '"><div class="l">' + esc(String(label).charAt(0).toUpperCase() + String(label).slice(1)) + '</div><div class="v">' + fmt(value) + '</div><div class="d">' + esc(hint) + '</div></div>';
     }
     function kpis() {
       return kpi('total', T.total, all.length, T.shared) + kpi('phone', T.withPhone, withPhone(), share(withPhone())) +
@@ -427,26 +358,28 @@
     }
 
     var body = '<div class="gk-reveal-root cd">' +
-      (Kiwi.handlers['customer-retention'] ? '<div class="cx-switch" data-lens-demo role="tablist" aria-label="' + esc(T.title) + '">' +
-        '<button type="button" role="tab" class="cx-sw on" data-lens-item aria-selected="true">' + esc(T.book) + '</button>' +
-        '<button type="button" role="tab" class="cx-sw" data-lens-item aria-selected="false" id="cd-retention" data-action="customer-retention" data-feature="crm">' + esc(T.retention) + '</button></div>' : '') +
-      '<div class="cd-kpis" id="cd-stats">' + kpis() + '</div>' +
-      '<div class="cd-bar">' +
-        '<div class="cd-actions">' +
-          '<label class="cd-field">' + ico('search') + '<input class="cd-search" id="cd-q" type="search" placeholder="' + esc(T.search) + '" aria-label="' + esc(T.search) + '"></label>' +
-          '<button data-activation=money type="button" class="cd-exp" id="cd-exp" title="' + esc(T.export) + '">' + ico('download') + '<span>' + T.export + '</span></button>' +
-          '<button type="button" class="cd-exp" id="cd-loyalty" data-feature="loyalty" title="' + esc(T.program) + '">' + ico('redeem') + '<span>' + T.loyalty + '</span></button>' +
-          (data.real && window.KiwiClients && KiwiClients.bookId ? '<button type="button" class="cd-exp" id="cd-same" title="' + esc(T.same) + '" aria-label="' + esc(T.same) + '">' + ico('merge') + '<span>' + esc(T.same) + '</span></button>' : '') +
-          '<button type="button" class="cd-exp cd-new" id="cd-new">' + ico('personAdd') + '<span>' + esc(T.newShort) + '</span></button>' +
-        '</div>' +
-        '<div class="cd-segrow"><div class="cd-segs" id="cd-segs" data-lens-demo role="group" aria-label="' + esc(T.th.seg) + '">' + segChips() + '</div>' + sortSelect() + '</div>' +
+      (Kiwi.handlers['customer-retention'] ? '<div class="cx-switch kpg-tabs" data-zone="tabs" data-kpg-lens role="tablist" aria-label="' + esc(T.title) + '">' +
+        '<button type="button" role="tab" class="cx-sw on" data-kpg-item aria-selected="true">' + esc(T.book) + '</button>' +
+        '<button type="button" role="tab" class="cx-sw" data-kpg-item aria-selected="false" id="cd-retention" data-action="customer-retention" data-feature="crm">' + esc(T.retention) + '</button></div>' : '') +
+      '<div class="cd-bar" data-zone="toolbar">' +
+        '<label class="kpg-search cd-field">' + ico('search') + '<input class="cd-search" id="cd-q" type="search" placeholder="' + esc(T.search) + '" aria-label="' + esc(T.search) + '"></label>' +
+        '<div class="cd-segs" id="cd-segs" data-kpg-lens role="group" aria-label="' + esc(T.th.seg) + '">' + segChips() + '</div>' + sortSelect() +
       '</div>' +
-      '<div id="cd-pickbar">' + pickBar() + '</div><div id="cd-table">' + tableHtml() + '</div></div>';
+      '<div class="kx-kpi-strip cd-kpis" id="cd-stats" data-zone="figures">' + kpis() + '</div>' +
+      '<div id="cd-pickbar">' + pickBar() + '</div><div id="cd-table" data-zone="content">' + tableHtml() + '</div></div>';
+    var headBtn = function (id, feature, icon, label, title, extra) {
+      return '<button type="button" class="kb" id="' + id + '"' + (feature ? ' data-feature="' + feature + '"' : '') + (extra || '') + ' title="' + esc(title) + '">' + ico(icon) + '<span>' + esc(label) + '</span></button>';
+    };
+    var headActions =
+      headBtn('cd-exp', '', 'download', T.export, T.export, ' data-activation=money') +
+      headBtn('cd-loyalty', 'loyalty', 'redeem', T.loyalty, T.program) +
+      (data.real && window.KiwiClients && KiwiClients.bookId ? headBtn('cd-same', '', 'merge', T.same, T.same) : '') +
+      '<button type="button" class="kb atlas" id="cd-new">' + ico('personAdd') + '<span>' + esc(T.newShort) + '</span></button>';
 
     // Render IN-FLOW like every other sidebar destination (Terminaux, Équipe…) —
     // the dashboard shell + sidebar stay visible instead of a full-viewport takeover.
     var d = (Kiwi.appPage
-      ? Kiwi.appPage('crm', { title: T.title, subtitle: T.sub, body: body })
+      ? Kiwi.appPage('crm', { title: T.title, subtitle: Kiwi.shopLine ? Kiwi.shopLine(all.length ? fmt(all.length) + ' ' + String(T.total).toLowerCase() : '') : T.sub, actions: headActions, body: body })
       : Kiwi.drawer({ title: T.title, subtitle: T.sub, fullpage: true, body: body }));
     // appPage highlights [data-nav]; the CRM link is [data-action], so mark it here.
     try {

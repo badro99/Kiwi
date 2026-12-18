@@ -42,8 +42,8 @@ ok(new Function('all', 'state', 'segMatch', 'searchMatch', 'SEG_LBL', 'T', 'hote
 ok(/state\.has = kid === 'total' \|\| state\.has === kid \? '' : kid; rerenderStats\(\); rerenderTable\(\);/.test(src), 'a tile toggles its filter; « clients » or a second tap clears it; the tiles and the table repaint');
 ok(/\[data-cd-clear\]'\)\) \{ state\.seg = 'all'; state\.q = ''; state\.has = '';/.test(src), '« effacer » clears the tile filter with the search and the segment');
 ok(/csvExport\(filtered\(\), T\)/.test(src), 'the CSV export follows the active filter');
-ok(/role="button" tabindex="0" aria-pressed="' \+ on \+ '"/.test(src) && /\(e\.key === 'Enter' \|\| e\.key === ' '\) && e\.target\.closest && e\.target\.closest\('\[data-cd-kpi\]'\)/.test(src), 'each tile is a keyboard button with aria-pressed');
-const sel = /body \.cd \.cd-kpis \.cd-kpi\.cd-stat\.on\{([^}]*)\}/.exec(src);
+ok(/role="switch" tabindex="0" aria-checked="' \+ on \+ '"/.test(src) && /\(e\.key === 'Enter' \|\| e\.key === ' '\) && e\.target\.closest && e\.target\.closest\('\[data-cd-kpi\]'\)/.test(src), 'each tile is a keyboard switch with aria-checked');
+const sel = /body \.cd \.cd-kpis \.kx-kpi\.cd-stat\.on\{([^}]*)\}/.exec(src);
 ok(sel && /outline:2px solid var\(--atlas\)/.test(sel[1]) && !/!important/.test(sel[1]), 'the chosen tile is outlined in atlas, outranking Vexel by cascade, no !important');
 ok(/function lastCell\(d\) \{ return d == null \? '<span title="' \+ esc\(T\.never\) \+ '" aria-label="' \+ esc\(T\.never\) \+ '">·<\/span>' : T\.ago\(d\); \}/.test(src) && (src.match(/lastCell\(c\.last\)/g) || []).length === 2, 'a client never seen at the till: the dot says « jamais venu » on hover and to a screen reader, in both table layouts');
 ok(/never: 'Jamais venu à la caisse'/.test(src) && /never: 'Never seen at the till'/.test(src) && /never: 'لم يأتِ إلى الصندوق بعد'/.test(src), 'FR, EN and AR words for it');
