@@ -572,7 +572,7 @@ import {} from './live-link/sale-identity.js?v=4'; import {} from './live-link/r
       actorId: String(actor.id || '').slice(0, 96), actor: String(actor.name || '').slice(0, 80),
       actorRole: String(actor.role || '').slice(0, 80),
       approval: String(actor.approval || '').slice(0, 1400),
-      ts: (entry.time && entry.time.getTime) ? entry.time.getTime() : Date.now(),
+      ts: (entry.time && entry.time.getTime) ? entry.time.getTime() : Date.now(), items: entry.refundItems || undefined,   // les articles rendus (caisse/returns.js)
     };
     return enqueueMoneyBody(body, m, { replaceExisting: !!(opts && opts.replaceExisting) });
   }

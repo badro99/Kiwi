@@ -236,18 +236,33 @@
     }
   }
   if (w.document && typeof w.MutationObserver === 'function') {
+    var MEDIA_WATCH = { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'poster'] };
+    var mediaObserver = new w.MutationObserver(function (records) {
+      for (var i = 0; i < records.length; i++) {
+        var r = records[i];
+        if (r.type === 'attributes') fixMedia(r.target);
+        else for (var j = 0; j < r.addedNodes.length; j++) fixMediaTree(r.addedNodes[j]);
+      }
+    });
     var watchMedia = function () {
       try {
         fixMediaTree(w.document.documentElement);
-        new w.MutationObserver(function (records) {
-          for (var i = 0; i < records.length; i++) {
-            var r = records[i];
-            if (r.type === 'attributes') fixMedia(r.target);
-            else for (var j = 0; j < r.addedNodes.length; j++) fixMediaTree(r.addedNodes[j]);
-          }
-        }).observe(w.document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'poster'] });
+        mediaObserver.observe(w.document.documentElement, MEDIA_WATCH);
       } catch (_) {}
     };
+    /* Les tuiles 2027 (assets/kit) dessinent leurs photos dans un shadow root,
+     * que l'observateur du document ne voit pas : dans l'app, la photo du
+     * commerçant partait vers capacitor://localhost, échouait, et la tuile
+     * retombait sur la photo de la bibliothèque Kiwi (Jon's Burgers, 18 déc.
+     * 2026). Chaque racine est observée à sa création, avant son contenu. */
+    var ElementProto = w.Element && w.Element.prototype, attachShadow = ElementProto && ElementProto.attachShadow;
+    if (typeof attachShadow === 'function') {
+      ElementProto.attachShadow = function () {
+        var shadow = attachShadow.apply(this, arguments);
+        try { mediaObserver.observe(shadow, MEDIA_WATCH); } catch (_) {}
+        return shadow;
+      };
+    }
     // api-base.js is the first script of <head>: documentElement exists, the body does not yet.
     if (w.document.documentElement) watchMedia();
     else w.document.addEventListener('DOMContentLoaded', watchMedia, { once: true });

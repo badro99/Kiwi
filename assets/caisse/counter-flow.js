@@ -33,6 +33,17 @@
 function mallOn() {
   try { const f = window.KiwiConfig && window.KiwiConfig.features; return !!f && f.mallRestaurant === true; } catch (_) { return false; }
 }
+/* Remise sans code (God mode › cashierDiscount, éteint par défaut ; Jon's
+   Burgers, 18 déc. 2026) : la personne en caisse fait la remise elle-même, sous
+   son nom. La remise seule : offrir un article, rembourser, annuler, ouvrir le
+   tiroir demandent toujours un responsable. Une personne à qui le patron a
+   retiré ce droit (staff-perms-till.js) garde le code. */
+function cashierDiscountOn() {
+  try {
+    const f = window.KiwiConfig && window.KiwiConfig.features;
+    return !!f && f.cashierDiscount === true && window.KiwiCaissePairing?.permits?.('sales.discount') !== false;
+  } catch (_) { return false; }
+}
 function counterFlow() {
   /* Through KiwiDiscountPolicy.counterFlow (discount-policy.js, the same reader as
      KiwiCounterFlow.get): the till already reads that global, so no new link. */

@@ -97,7 +97,7 @@ ok(!/gross_amount_cents INTEGER NOT NULL|discount_amount_cents INTEGER NOT NULL|
 ok(/body\.grossAmountCents/.test(live) && /body\.discountAmountCents/.test(live) && /body\.actorId/.test(live), 'durable outbox forwards all facts');
 ok(/sale\.grossAmountCents/.test(venues) && /!\/\^\\d\{4\}\$\//.test(venues), 'dashboard ledger preserves validated facts and rejects codes');
 ok(/lastManager = \{ id: String\(who\.id/.test(pairing), 'manager authorization retains verified id');
-ok(/actorId: String\(window\.KiwiCaissePairing\?\.lastManager/.test(caisse), 'caisse freezes the verified manager id on discount');
+ok(/const author = \(\) => String\(\(!own && window\.KiwiCaissePairing\?\.lastManager/.test(caisse) && /actorId: author\(\)/.test(caisse), 'caisse freezes the verified manager id on discount');
 ok(/function activeSaleDiscount[\s\S]{0,1000}?grossAmountCents: minor\(gross\)/.test(caisse), 'caisse derives gross and discount from immutable sale lines');
 ok(/ALTER TABLE sales ADD COLUMN gross_amount_cents INTEGER/.test(audit) && /l'encaissement n'attend jamais/.test(audit), 'AUDIT_AI records exact migration and fail-soft sale behavior');
 

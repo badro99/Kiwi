@@ -40,7 +40,7 @@ function ok(label, fn) {
 /* ── #0140 · media URLs in the native app ────────────────────────────────── */
 function loadApiBase({ native }) {
   const observers = [];
-  class FakeMO { constructor(cb) { this.cb = cb; observers.push(this); } observe() {} disconnect() {} }
+  class FakeMO { constructor(cb) { this.cb = cb; observers.push(this); } observe(root) { (this.roots ||= []).push(root); } disconnect() {} }
   const element = (tagName, attrs = {}, children = []) => ({
     nodeType: 1, tagName, attrs: { ...attrs }, children,
     getAttribute(n) { return n in this.attrs ? this.attrs[n] : null; },
@@ -51,6 +51,7 @@ function loadApiBase({ native }) {
   const window = {
     Capacitor: native ? { isNativePlatform: () => true } : undefined,
     MutationObserver: FakeMO,
+    Element: class { attachShadow(init) { return { init, host: this }; } },
     document: { documentElement, addEventListener() {} },
     fetch() { return Promise.resolve({}); },
     navigator: {},
@@ -91,6 +92,12 @@ function loadApiBase({ native }) {
   if (observers[0]) observers[0].cb([{ type: 'childList', addedNodes: [dom] }]);
   ok('native: an image painted later (innerHTML) is fixed by the observer',
     () => assert.match(dom.children[0].attrs.src, /^https:\/\/kiwi-os\.com\/api\/media\//));
+  /* Les tuiles 2027 de la caisse vivent dans un shadow root (Jon's Burgers, 18 déc. 2026). */
+  ok('native: a shadow root is watched from its creation, so the till tiles show the merchant photo', () => {
+    const tile = new window.Element(), shadow = tile.attachShadow({ mode: 'open' });
+    assert.equal(shadow.host, tile); assert.equal(shadow.init.mode, 'open');
+    assert.ok(observers[0].roots.includes(shadow));
+  });
 }
 {
   const { window } = loadApiBase({ native: false });

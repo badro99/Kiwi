@@ -298,6 +298,7 @@
     try {
       var P = window.KiwiCaissePairing;
       if (P && !P.permsForAct) P.permsForAct = forAct;
+      if (P && !P.permits) P.permits = can;
       if (P && !P.permsProofs) P.permsProofs = proofs;
       if (P && !P.shiftApprove) P.shiftApprove = shiftApprove;
     } catch (_) {}
