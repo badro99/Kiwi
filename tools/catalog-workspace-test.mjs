@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const source=stockTestSource();
-const body=source.slice(source.indexOf('  function supplierHistory(s){'),source.indexOf('  function renderSupplierCard'));
+const body=source.slice(source.indexOf('  function supplierHistory(s){'),source.indexOf('\n  function render', source.indexOf('  function supplierHistory(s){')));
 let receipts=[];let movements=[];
 const history=new Function('window','getInv','itemHistory',body+';return supplierHistory;')({KiwiProcurement:{doc:()=>({receipts})}},()=>[{id:'i1'}],()=>movements);
 receipts=[{id:'r-old',supplierId:'s1',receivedAt:'2026-09-01',lines:[{qty:2,unitCost:30}]},{id:'r-new',supplierId:'s1',receivedAt:'2026-10-01',lines:[{qty:3,unitCost:10}]},{id:'unrelated',supplierId:'s2',receivedAt:Date.now(),lines:[]}];

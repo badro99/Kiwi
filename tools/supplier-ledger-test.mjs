@@ -16,6 +16,7 @@
  *     lisent ni n'écrivent rien ;
  *   · import du document `procurement`, dépenses liées, livre de caisse,
  *     ancienneté 0–30 / 31–60 / 61–90 / 90+, tableau du fournisseur. */
+import catalogKit from './catalog-kit.cjs';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
@@ -629,8 +630,8 @@ const opsPost = async (cookie, id, action, payload, extra) => {
     const outs = [], H = {}, calls = [];
     const node = () => ({ innerHTML: '', dataset: {}, style: {}, classList: { toggle() {} }, querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, closest: () => null });
     vm.runInNewContext(page, {
-      window: { __kiwiRole: role, KiwiEnv: { isReal: () => true }, KiwiStore: { slugFor: () => SHOP }, KiwiI18n: { getLang: () => 'fr' },
-        Kiwi: { handlers: H, appPage: (_n, o) => { outs.push(['page', o.body]); return { el: node() }; }, modal: () => ({ el: node(), close() {} }), toast: (m) => outs.push(['toast', m]) } },
+      window: { __kiwiRole: role, KiwiCatalogUI: catalogKit(), KiwiEnv: { isReal: () => true }, KiwiStore: { slugFor: () => SHOP }, KiwiI18n: { getLang: () => 'fr' },
+        Kiwi: { handlers: H, pageHead: (o) => `<header>${o.title} · ${o.subtitle || ''}${o.actions || ''}</header>`, pageMore: (b) => b, appPage: (_n, o) => { outs.push(['page', o.body]); return { el: node() }; }, modal: () => ({ el: node(), close() {} }), toast: (m) => outs.push(['toast', m]) } },
       fetch: async (url) => { calls.push(String(url)); return { ok: answer.status === 200, status: answer.status, json: async () => answer.body }; },
       document: { body: { classList: { contains: () => false } }, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], createElement: () => node(), head: { appendChild() {} } },
       setTimeout() {}, Date, Math, JSON, Promise, encodeURIComponent,
@@ -668,7 +669,7 @@ const opsPost = async (cookie, id, action, payload, extra) => {
   for (const closed of ['reception', 'staff']) {
     const desk = await run(closed, list);
     for (const view of [desk.first, desk.owe, desk.rank]) {
-      assert.ok(view.includes('réservé au propriétaire et au gérant') && !view.includes('data-sr-board') && !view.includes('sp-tabs') && !view.includes('reste ouvert'), closed + ': one closed card, no tab row, no ranking');
+      assert.ok(view.includes('réservé au propriétaire et au gérant') && !view.includes('data-sr-board') && !view.includes('data-action="sup-tab"') && !view.includes('reste ouvert'), closed + ': one closed card, no tab row, no ranking');
     }
     assert.equal(desk.calls.length, 0, closed + ' never calls the server');
   }
@@ -699,8 +700,8 @@ const opsPost = async (cookie, id, action, payload, extra) => {
     H['st-sup-directory'] = () => '<section data-test-dir>annuaire du stock</section>';
     H['st-sup-has'] = (id) => id === 's1';
     vm.runInNewContext(page, {
-      window: { __kiwiRole: role, KiwiEnv: { isReal: () => true }, KiwiStore: { slugFor: () => SHOP }, KiwiI18n: { getLang: () => 'fr' },
-        Kiwi: { handlers: H, appPage: (_n, o) => { pages.push(o.body); return { el: node() }; }, modal: () => ({ el: node(), close() {} }), toast() {} } },
+      window: { __kiwiRole: role, KiwiCatalogUI: catalogKit(), KiwiEnv: { isReal: () => true }, KiwiStore: { slugFor: () => SHOP }, KiwiI18n: { getLang: () => 'fr' },
+        Kiwi: { handlers: H, pageHead: (o) => `<header>${o.title} · ${o.subtitle || ''}${o.actions || ''}</header>`, pageMore: (b) => b, appPage: (_n, o) => { pages.push(o.body); return { el: node() }; }, modal: () => ({ el: node(), close() {} }), toast() {} } },
       fetch: async () => ({ ok: answer.status === 200, status: answer.status, json: async () => answer.body }),
       document: { body: { classList: { contains: () => false } }, getElementById: () => null, querySelector: (sel) => (sel === '[data-sp-host]' ? host : sel === '[data-stock-root]' ? node() : null), querySelectorAll: () => [], createElement: () => node(), head: { appendChild() {} } },
       setTimeout() {}, Date, Math, JSON, Promise, encodeURIComponent,
@@ -718,7 +719,7 @@ const opsPost = async (cookie, id, action, payload, extra) => {
   assert.equal(owner.pages.length, 0, 'no standalone page is drawn any more');
   assert.deepEqual(owner.first.tabs, ['owe', 'dir', 'rank', 'inbox'], 'a shop owner: ledger, directory, ranking, approvals');
   assert.ok(owner.first.html.includes('Atelier Fès') && owner.first.html.includes('Vous devez à vos fournisseurs'), 'the owner lands on what they owe');
-  assert.ok(owner.dir.includes('data-test-dir') && owner.dir.includes('Vous devez à vos fournisseurs'), 'the directory tab is the stock directory, under the same balances');
+  assert.ok(owner.dir.includes('data-test-dir') && !owner.dir.includes('Vous devez à vos fournisseurs'), 'the directory tab is the stock directory, with its own figures; the balances are on « Ce que je dois »');
   const resto = await run('owner', false, list);
   assert.deepEqual(resto.first.tabs, ['owe', 'dir', 'inbox'], 'a restaurant has no till-sales ranking tab');
   const manager = await run('manager', true, list);
@@ -726,7 +727,7 @@ const opsPost = async (cookie, id, action, payload, extra) => {
   assert.ok(manager.first.html.includes('data-test-dir') && !manager.first.html.includes('Vous devez'), 'a manager lands on the directory, never on balances');
   for (const closed of ['staff', 'reception']) {
     const desk = await run(closed, true, list);
-    assert.ok(desk.first.html.includes('data-test-dir') && !desk.first.html.includes('sp-tabs') && !desk.first.html.includes('réservé'), closed + ': the stock directory alone, no tab row, no closed card');
+    assert.ok(desk.first.html.includes('data-test-dir') && !desk.first.html.includes('data-action="sup-tab"') && !desk.first.html.includes('réservé'), closed + ': the stock directory alone, no tab row, no closed card');
   }
   /* Un repeint du stock pose un nouveau conteneur : il est repeint depuis l'état gardé, sans nouvel appel. */
   owner.host.dataset.spReady = ''; owner.host.innerHTML = '';

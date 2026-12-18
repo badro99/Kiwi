@@ -36,7 +36,6 @@ body.design-vexel[data-vexel-mode] :is(
   .kt-plan-wrap, .kt-h-tablewrap,
   .pr-card, .sc-bday-panel,
   .mi-card, .mi-section, .mi-group-card,
-  .st-kpi, .st-section, .st-ai,
   .fin-card
 ) {
   box-sizing: border-box;
@@ -56,8 +55,7 @@ body.design-vexel[data-vexel-mode] :is(
  * hover, but keep whatever background the component painted. */
 body.design-vexel[data-vexel-mode] :is(
   .kds-ticket, .resv-card, .re-tile,
-  .dep-phase, .dep-appr, .gft-amt, .ord-ch,
-  .st-alert, .fin-price-card
+  .dep-phase, .dep-appr, .gft-amt, .ord-ch, .fin-price-card
 ) {
   box-sizing: border-box;
   border: 1px solid var(--vx-card-border) !important;
@@ -152,7 +150,6 @@ body.design-vexel[data-vexel-mode] :is(
   .kt-plan-wrap, .kt-h-tablewrap,
   .pr-card, .sc-bday-panel,
   .mi-card, .mi-section, .mi-group-card,
-  .st-kpi, .st-section, .st-ai,
   .fin-card
 ):hover {
   background: var(--vx-sub-hover-bg) !important;
@@ -315,11 +312,9 @@ body.design-vexel[data-vexel-mode] .kit-order:hover {
     .kt-plan-wrap, .kt-h-tablewrap,
     .pr-card, .sc-bday-panel,
     .mi-card, .mi-section, .mi-group-card,
-    .st-kpi, .st-section, .st-ai,
     .fin-card,
     .kds-ticket, .resv-card, .re-tile,
-    .dep-phase, .dep-appr, .gft-amt, .ord-ch,
-    .st-alert, .fin-price-card
+    .dep-phase, .dep-appr, .gft-amt, .ord-ch, .fin-price-card
   ):hover {
     transform: none !important;
   }

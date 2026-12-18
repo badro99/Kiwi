@@ -112,10 +112,21 @@
   /* Qui doit à qui, en mots. Solde > 0 : nous devons au fournisseur. */
   function owedChip(balance) {
     const b = Number(balance) || 0;
-    if (b > 0) return `<span class="sp-chip owe">${esc(L('Vous devez', 'You owe', 'باقي عليك'))} ${esc(mad(b))}</span>`;
-    if (b < 0) return `<span class="sp-chip adv">${esc(L('Il vous doit', 'Owes you', 'باقي عليه ليك'))} ${esc(mad(-b))}</span>`;
-    return `<span class="sp-chip ok">${esc(L('À jour', 'Settled', 'مخلّص'))}</span>`;
+    /* La carte s'appelle « Ce que je dois » : le montant seul le dit, l'avance et le solde nul se nomment. */
+    if (b > 0) return `<b class="st-amount">${esc(mad(b))}</b>`;
+    if (b < 0) return `<span class="kpg-badge good">${esc(L('Il vous doit', 'Owes you', 'باقي عليه ليك'))} ${esc(mad(-b))}</span>`;
+    return `<span class="kpg-badge neutral">${esc(L('À jour', 'Settled', 'مخلّص'))}</span>`;
   }
+
+  /* Les pièces du gabarit (docs/specs/page-template.md) : chiffre et devise, cartes, vide, rangée d'options. */
+  const UNIT = /^(.*?)\s*(MAD|درهم)$/;
+  const big = (cents) => { const m = UNIT.exec(mad(cents)); return m ? `${esc(m[1])}<span class="u">${esc(m[2])}</span>` : esc(mad(cents)); };
+  const kpi = (label, value, fact, warn) => `<div class="kx-kpi${warn ? ' warn' : ''}"><div class="l">${esc(label)}</div><div class="v">${value}</div>${fact ? `<div class="d">${esc(fact)}</div>` : ''}</div>`;
+  const strip = (cells) => `<div class="kx-kpi-strip${cells.length < 4 ? ` cols-${cells.length}` : ''}" data-zone="figures">${cells.join('')}</div>`;
+  const card = (title, side, body, attrs) => `<section class="kpg-card"${attrs ? ' ' + attrs : ''}>${title ? `<div class="kpg-card-head"><h2>${esc(title)}</h2>${side || ''}</div>` : ''}${body}</section>`;
+  const empty = (ico, title, body) => `<div class="kx-empty"><div class="ico">${icon(ico)}</div><h3>${esc(title)}</h3>${body ? `<p>${esc(body)}</p>` : ''}</div>`;
+  const content = (html) => `<div data-zone="content">${html}</div>`;
+  const btn = (action, arg, label, ico, cls) => `<button type="button" class="kb${cls == null ? ' sm' : cls}" data-action="${action}"${arg == null ? '' : ` data-arg="${esc(arg)}"`}>${ico ? icon(ico) : ''}<span>${esc(label)}</span></button>`;
 
   function css() {
     if (document.getElementById('sp-css')) return;
@@ -124,86 +135,20 @@
     style.textContent = `
 .sp-i{width:18px;height:18px;flex:none}
 [dir="rtl"] .sp-i.flip{transform:scaleX(-1)}
-.sp-wrap{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
-.sp-host{min-width:0}
-.sp-card{border:1px solid var(--n-200,rgba(10,15,13,.12));border-radius:var(--r-xl,18px);background:var(--paper-elev,var(--paper,#F7F5F0));padding:18px;min-width:0}
-.sp-kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
-.sp-kpi .k{font-size:12px;color:var(--n-500,#667);letter-spacing:.02em}
-.sp-kpi .v{font-size:24px;font-weight:600;margin-top:4px;font-variant-numeric:tabular-nums}
-.sp-kpi .v.owe{color:var(--danger,#B42318)}
-.sp-kpi .v.ok{color:var(--atlas,#0B6E4F)}
-.sp-kpi .v.late{color:var(--warn-ink,#8A6210)}
-.sp-age{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--n-100,rgba(10,15,13,.06));margin-top:12px;gap:2px}
+.sp-age{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--n-100,rgba(10,15,13,.06));gap:2px}
 .sp-age i{display:block;height:100%}
 .sp-age .sp-a0,.sp-legend .sp-a0{background:var(--atlas,#0B6E4F)}
 .sp-age .sp-a1,.sp-legend .sp-a1{background:var(--warning,#D99A2B)}
 .sp-age .sp-a2,.sp-legend .sp-a2{background:color-mix(in srgb,var(--warning,#D99A2B) 50%,var(--danger,#C94A3A))}
 .sp-age .sp-a3,.sp-legend .sp-a3{background:var(--danger,#C94A3A)}
-.sp-legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:10px;font-size:12.5px;color:var(--n-600,#3a4440)}
+.sp-legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:12px;font-size:13px;color:var(--n-600,#3a4440)}
 .sp-legend span{display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
 .sp-legend b{width:10px;height:10px;border-radius:3px;display:inline-block;font-weight:400}
-.sp-due{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px}
-.sp-due span{display:inline-flex;gap:6px;align-items:center}
-.sp-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.sp-search{flex:1 1 220px;display:flex;align-items:center;gap:8px;padding:0 12px;height:40px;border-radius:12px;border:1px solid var(--n-200,rgba(10,15,13,.12));background:var(--surface,#FDFCF9);color:var(--n-500,#667)}
-.sp-search input{flex:1;border:0;background:transparent;font:inherit;color:var(--ink,#0A0F0D);outline:none;min-width:0}
-.sp-pills{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:var(--n-100,rgba(10,15,13,.06));flex-wrap:wrap}
-.sp-pills button{border:0;background:transparent;font:inherit;font-size:13px;padding:6px 12px;border-radius:9px;color:var(--n-600,#3a4440);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
-.sp-pills button.on{color:var(--ink,#0A0F0D);font-weight:500}
-.sp-tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--n-100,rgba(10,15,13,.06));width:max-content;max-width:100%;overflow-x:auto}
-.sp-tabs button{border:0;background:transparent;font:inherit;font-size:14px;padding:8px 16px;border-radius:10px;color:var(--n-600,#3a4440);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
-.sp-tabs button.on{color:var(--ink,#0A0F0D);font-weight:500}
-.sp-tabs .n{font-size:11.5px;min-width:18px;padding:0 5px;border-radius:999px;background:var(--danger,#C94A3A);color:var(--paper,#F7F5F0);font-variant-numeric:tabular-nums}
-.sp-btn{display:inline-flex;align-items:center;gap:6px}
-.sp-list{display:grid}
-.sp-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:13px 4px;border-top:1px solid var(--n-100,rgba(10,15,13,.08));cursor:pointer}
-.sp-row:first-child{border-top:0}
-.sp-row:hover{background:var(--n-50,rgba(10,15,13,.03))}
-.sp-row .n{font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sp-row .m{font-size:12.5px;color:var(--n-500,#667);display:flex;gap:10px;flex-wrap:wrap}
-.sp-row .r{display:grid;justify-items:end;gap:4px}
-.sp-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.sp-chip.owe{background:color-mix(in srgb,var(--danger,#C94A3A) 10%,transparent);color:var(--danger,#C94A3A)}
-.sp-chip.adv{background:var(--mint-soft,#C9F6DC);color:var(--riad,#053B2C)}
-.sp-chip.ok{background:var(--n-100,rgba(10,15,13,.06));color:var(--n-600,#3a4440)}
-.sp-chip.late{background:var(--warn-soft,#FFF4DD);color:var(--warn-ink,#8A6210)}
-.sp-chip.paid{background:color-mix(in srgb,var(--atlas,#0B6E4F) 11%,transparent);color:var(--atlas,#0B6E4F)}
-.sp-empty{text-align:center;padding:36px 12px;color:var(--n-600,#3a4440)}
-.sp-empty .sp-i{width:36px;height:36px;color:var(--atlas,#0B6E4F);display:block;margin:0 auto 6px}
-.sp-head{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;justify-content:space-between}
-.sp-head h2{margin:0;font-size:20px;font-weight:600}
-.sp-meta{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:6px;font-size:13px;color:var(--n-600,#3a4440)}
-.sp-meta span{display:inline-flex;align-items:center;gap:5px}
-.sp-big{font-size:30px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:4px}
-.sp-big.owe{color:var(--danger,#C94A3A)}.sp-big.adv{color:var(--atlas,#0B6E4F)}
-.sp-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.sp-grid{display:grid;gap:14px}
-@media(min-width:1000px){.sp-grid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}}
 .sp-score{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.sp-score .k{font-size:12px;color:var(--n-500,#667)}
-.sp-score .v{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px}
+.sp-score .k{font-size:13px;color:var(--n-500,#667)}
+.sp-score .v{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px}
 .sp-meter{height:6px;border-radius:999px;background:var(--n-100,rgba(10,15,13,.06));margin-top:6px;overflow:hidden}
 .sp-meter i{display:block;height:100%;background:var(--atlas,#0B6E4F)}
-.sp-h3{margin:0 0 10px;font-size:14.5px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.sp-table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
-.sp-table th{text-align:start;font-weight:500;color:var(--n-500,#667);font-size:12px;padding:8px 6px;border-bottom:1px solid var(--n-200,rgba(10,15,13,.12));white-space:nowrap}
-.sp-table td{padding:9px 6px;border-bottom:1px solid var(--n-100,rgba(10,15,13,.07));vertical-align:top}
-.sp-table .num{text-align:end;white-space:nowrap}
-.sp-table .lbl{min-width:150px}
-.sp-table .lbl small,.sp-st small{display:block;color:var(--n-500,#667);font-size:11.5px;margin-top:2px}
-.sp-st{display:none}
-.sp-st-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:11px 0;border-bottom:1px solid var(--n-100,rgba(10,15,13,.07));font-size:13.5px}
-.sp-st-row .amt{text-align:end;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.sp-st-row .amt.in{color:var(--danger,#C94A3A)}.sp-st-row .amt.out{color:var(--atlas,#0B6E4F)}
-.sp-st-row .run{text-align:end;font-size:12px;color:var(--n-500,#667);font-variant-numeric:tabular-nums;white-space:nowrap}
-@media(max-width:700px){.sp-tablewrap{display:none}.sp-st{display:block}}
-.sp-void{border:0;background:transparent;color:var(--n-500,#6F6C65);cursor:pointer;font:inherit;font-size:12px;padding:2px 4px}
-.sp-void:hover{color:var(--danger,#C94A3A)}
-.sp-po{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--n-100,rgba(10,15,13,.07));font-size:13px;flex-wrap:wrap}
-.sp-po:first-of-type{border-top:0}
-.sp-po .sub{display:block;color:var(--n-500,#667);font-size:12px;margin-top:2px;font-variant-numeric:tabular-nums}
-.sp-link{border:0;background:transparent;color:var(--atlas,#0B6E4F);cursor:pointer;font:inherit;display:inline-flex;align-items:center;gap:6px;padding:0}
-.sp-link:disabled{color:var(--n-500,#6F6C65);cursor:default}
 .sp-form{display:grid;gap:12px}
 .sp-form label{display:grid;gap:6px;font-size:12.5px;color:var(--n-600,#3a4440)}
 .sp-form input,.sp-form textarea,.sp-form select{font:inherit;font-size:14px;padding:10px 12px;border-radius:10px;border:1px solid var(--n-200,rgba(10,15,13,.14));background:var(--surface,#FDFCF9);color:var(--ink,#0A0F0D)}
@@ -212,25 +157,24 @@
 .sp-seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:12px;background:var(--n-100,rgba(10,15,13,.06))}
 .sp-seg button{border:0;background:transparent;color:var(--n-600,#3a4440);font:inherit;font-size:13px;padding:7px 12px;border-radius:9px;cursor:pointer}
 .sp-seg button.on{color:var(--ink,#0A0F0D);font-weight:500}
-/* La lentille liquide peint une pastille claire sous un texte encre ; sans elle (pas encore attachée), une pastille de surface. */
-.sp-tabs:not([data-kw-lens]) button.on,.sp-pills:not([data-kw-lens]) button.on,.sp-seg:not([data-kw-lens]) button.on{background:var(--surface,#FDFCF9);box-shadow:0 1px 2px rgba(10,15,13,.08)}
-.sp-hint{font-size:12.5px;color:var(--n-500,#667);margin:0}
+.sp-hint{font-size:13px;color:var(--n-500,#667);margin:0}
 .sp-foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
-.sp-rank{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
-.sp-ring{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:18px;font-variant-numeric:tabular-nums;background:conic-gradient(var(--atlas,#0B6E4F) calc(var(--p) * 1%),var(--n-100,rgba(10,15,13,.08)) 0)}
-.sp-ring b{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--paper-elev,var(--paper,#F7F5F0));font-weight:600}
-.sp-verdict{display:inline-flex;padding:3px 10px;border-radius:999px;font-size:12.5px;margin-top:4px}
-.sp-verdict.good{color:var(--atlas,#0B6E4F);background:color-mix(in srgb,var(--atlas,#0B6E4F) 11%,transparent)}
-.sp-verdict.watch{color:var(--warn-ink,#8A6210);background:var(--warn-soft,#FFF4DD)}
-.sp-verdict.bad{color:var(--danger,#C94A3A);background:color-mix(in srgb,var(--danger,#C94A3A) 10%,transparent)}
-.sp-verdict.ok,.sp-verdict.idle{color:var(--n-600,#3a4440);background:var(--n-100,rgba(10,15,13,.06))}
-.sp-inbox-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center;padding:12px 0;border-top:1px solid var(--n-100,rgba(10,15,13,.07))}
-.sp-inbox-row:first-child{border-top:0}
-.sp-inbox-row .who{font-weight:600}
-.sp-inbox-row .sub{font-size:12.5px;color:var(--n-500,#667);margin-top:2px}
-.sp-attach{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.sp-attach select{font:inherit;font-size:13.5px;padding:8px 10px;border-radius:10px;border:1px solid var(--n-200,rgba(10,15,13,.14));background:var(--surface,#FDFCF9);color:var(--ink,#0A0F0D);max-width:240px}
-@media(max-width:560px){.sp-form .two{grid-template-columns:1fr}.sp-big{font-size:26px}.sp-inbox-row{grid-template-columns:1fr}}
+.sp-ring{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:16px;font-variant-numeric:tabular-nums;background:conic-gradient(var(--atlas,#0B6E4F) calc(var(--p) * 1%),var(--n-100,rgba(10,15,13,.08)) 0)}
+.sp-ring b{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--surface);font-weight:600}
+/* Ce que la page a en propre : la ligne d'un fournisseur ou d'un bon, la fiche en deux colonnes, le tableau du relevé. */
+.sp-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:12px 0;border-bottom:1px solid var(--n-100)}
+.sp-line:first-child,.kpg-card-head+.sp-line{padding-top:0}.sp-line:last-child{border-bottom:0;padding-bottom:0}
+.sp-line.kpg-row{cursor:pointer}
+.sp-line>:first-child{flex:1 1 220px;min-width:0}
+.sp-line b{font-size:14px;font-weight:600}
+.sp-line small{display:block;margin-top:2px;font-size:13px;color:var(--n-500)}
+.sp-side{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.sp-grid{display:flex;flex-wrap:wrap;gap:16px;margin-top:16px}
+.kpg .sp-grid>.kpg-card{flex:1 1 400px;min-width:min(100%,320px);box-sizing:border-box;margin:0}
+.kpg .sp-grid>.kpg-card[hidden]{display:none}
+.sp-rank{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;margin-bottom:16px}
+.sp-rank p{margin:6px 0 0}
+@media(max-width:560px){.sp-form .two{grid-template-columns:1fr}}
 `;
     document.head.appendChild(style);
   }
@@ -361,10 +305,10 @@
     const buckets = (ageing && ageing.buckets) || [];
     const labels = AGE();
     const bar = total ? buckets.map((b, i) => b.cents ? `<i class="sp-a${i}" style="width:${(b.cents / total) * 100}%"></i>` : '').join('') : '';
-    const due = ageing && (ageing.overdueCents || ageing.notDueCents) ? `<div class="sp-due">
-      ${ageing.overdueCents ? `<span class="sp-chip late">${esc(L('En retard', 'Overdue', 'متأخر'))} ${esc(mad(ageing.overdueCents))}</span>` : ''}
-      ${ageing.notDueCents ? `<span class="sp-chip ok">${esc(L('Pas encore échu', 'Not yet due', 'مازال ما حلّ أجلو'))} ${esc(mad(ageing.notDueCents))}</span>` : ''}
-      ${ageing.oldestOverdueDays ? `<span class="sp-hint">${esc(L('le plus ancien retard :', 'longest overdue:', 'أقدم تأخير:'))} ${esc(daysTxt(ageing.oldestOverdueDays))}</span>` : ''}</div>` : '';
+    const due = ageing && (ageing.overdueCents || ageing.notDueCents) ? `<div class="sp-legend">
+      ${ageing.overdueCents ? `<span class="kpg-badge warn">${esc(L('En retard', 'Overdue', 'متأخر'))} ${esc(mad(ageing.overdueCents))}</span>` : ''}
+      ${ageing.notDueCents ? `<span class="kpg-badge neutral">${esc(L('Pas encore échu', 'Not yet due', 'مازال ما حلّ أجلو'))} ${esc(mad(ageing.notDueCents))}</span>` : ''}
+      ${ageing.oldestOverdueDays ? `<span>${esc(L('le plus ancien retard :', 'longest overdue:', 'أقدم تأخير:'))} ${esc(daysTxt(ageing.oldestOverdueDays))}</span>` : ''}</div>` : '';
     return `<div class="sp-age" role="img" aria-label="${esc(L('Ancienneté de ce que vous devez', 'Age of what you owe', 'قِدم الديون'))}">${bar}</div>
       <div class="sp-legend">${buckets.map((b, i) => `<span><b class="sp-a${i}"></b>${esc(labels[i][1])} · ${esc(mad(b.cents))}</span>`).join('')}</div>${due}`;
   }
@@ -381,35 +325,40 @@
 
   function rowHtml(s) {
     const a = s.ageing || {};
-    const late = s.balanceCents > 0 && a.overdueCents ? `<span class="sp-chip late">${esc(L('en retard', 'overdue', 'متأخر'))} ${esc(mad(a.overdueCents))}</span>` : '';
-    const pend = s.pending ? `<span class="sp-chip late">${esc(L(pl(s.pending, '1 réception en attente', `${s.pending} réceptions en attente`), pl(s.pending, '1 receipt pending', `${s.pending} receipts pending`), arPl(s.pending, 'استلام واحد فالانتظار', 'جوج استلامات فالانتظار', `${s.pending} استلامات فالانتظار`, `${s.pending} استلام فالانتظار`)))}</span>` : '';
-    return `<div class="sp-row" data-action="sup-open" data-arg="${esc(s.id)}" role="button" tabindex="0">
-      <div><div class="n">${esc(s.name)}</div><div class="m">${s.phone ? `<span dir="ltr">${esc(s.phone)}</span>` : ''}${s.lastDate ? `<span>${esc(L('dernier mouvement', 'last entry', 'آخر حركة'))} ${esc(dmy(s.lastDate))}</span>` : `<span>${esc(L('aucun mouvement', 'no entries yet', 'ما كاين حتى حركة'))}</span>`}${s.termsDays ? `<span>${esc(L('paiement à', 'terms', 'الأجل'))} ${esc(daysTxt(s.termsDays))}</span>` : ''}</div></div>
-      <div class="r">${owedChip(s.balanceCents)}${late}${pend}</div></div>`;
+    const late = s.balanceCents > 0 && a.overdueCents ? `<span class="kpg-badge warn">${esc(L('en retard', 'overdue', 'متأخر'))} ${esc(mad(a.overdueCents))}</span>` : '';
+    const pend = s.pending ? `<span class="kpg-badge warn">${esc(L(pl(s.pending, '1 réception en attente', `${s.pending} réceptions en attente`), pl(s.pending, '1 receipt pending', `${s.pending} receipts pending`), arPl(s.pending, 'استلام واحد فالانتظار', 'جوج استلامات فالانتظار', `${s.pending} استلامات فالانتظار`, `${s.pending} استلام فالانتظار`)))}</span>` : '';
+    const facts = [s.phone ? `<span dir="ltr">${esc(s.phone)}</span>` : '', esc(s.lastDate ? L('dernier mouvement', 'last entry', 'آخر حركة') + ' ' + dmy(s.lastDate) : L('aucun mouvement', 'no entries yet', 'ما كاين حتى حركة')), s.termsDays ? esc(L('paiement à', 'terms', 'الأجل') + ' ' + daysTxt(s.termsDays)) : ''].filter(Boolean).join(' · ');
+    return `<div class="sp-line kpg-row" data-action="sup-open" data-arg="${esc(s.id)}" role="button" tabindex="0">
+      <div><b>${esc(s.name)}</b><small>${facts}</small></div>
+      <div class="sp-side">${pend}${late}${owedChip(s.balanceCents)}</div></div>`;
   }
 
   function tabsHtml() {
     const t = (S.list && S.list.totals) || {};
     const waiting = (t.pending || 0) + (t.unlinked || 0);
-    const tab = (k, label, extra) => `<button type="button" class="${S.tab === k ? 'on' : ''}" data-lens-item data-action="sup-tab" data-arg="${k}" role="tab" aria-selected="${S.tab === k}">${esc(label)}${extra || ''}</button>`;
+    const on = (k) => S.view !== 'cashbook' && S.tab === k;
     const label = { owe: L('Ce que je dois', 'What I owe', 'شنو عليا'), dir: L('Fiches et prix', 'Cards and prices', 'البطاقات والأثمنة'), rank: L('Classement', 'Ranking', 'الترتيب'), inbox: L('À approuver', 'To approve', 'للموافقة') };
-    return `<div class="sp-tabs" data-lens-demo role="tablist" aria-label="${esc(L('Fournisseurs', 'Suppliers', 'الموردون'))}">
-      ${tabKeys().map((k) => tab(k, label[k], k === 'inbox' && waiting ? ` <span class="n">${esc(String(waiting))}</span>` : '')).join('')}</div>`;
+    return `<div data-kpg-lens role="tablist" aria-label="${esc(L('Fournisseurs', 'Suppliers', 'الموردون'))}">
+      ${tabKeys().map((k) => `<button type="button" class="${on(k) ? 'on' : ''}" data-kpg-item data-action="sup-tab" data-arg="${k}" role="tab" aria-selected="${on(k)}">${esc(label[k])}${k === 'inbox' && waiting ? `<span class="kpg-badge warn">${esc(String(waiting))}</span>` : ''}</button>`).join('')}</div>`;
   }
+  /* Les sous-vues, puis les outils de la vue ouverte, sur une seule rangée. */
+  const toolbar = (tools) => `<div data-zone="toolbar">${tabsHtml()}${tools || ''}</div>`;
 
+  function sortTools() {
+    const pill = (k, label) => `<button type="button" class="${S.sort === k ? 'on' : ''}" data-kpg-item data-action="sup-sort" data-arg="${k}" aria-pressed="${S.sort === k}">${esc(label)}</button>`;
+    return `<div data-kpg-lens role="group" aria-label="${esc(L('Trier', 'Sort', 'ترتيب'))}">${pill('owe', L('Je dois le plus', 'I owe most', 'اللي عليا ليه كثر'))}${pill('late', L('En retard', 'Overdue', 'متأخر'))}${pill('recent', L('Récents', 'Recent', 'الأحدث'))}${pill('name', L('Nom', 'Name', 'الاسم'))}</div>
+      <label class="kpg-search">${icon('search')}<input type="search" data-sp-q value="${esc(S.q)}" placeholder="${esc(L('Fournisseur, téléphone ou ICE', 'Supplier, phone or ICE', 'مورد، تيليفون ولا ICE'))}" aria-label="${esc(L('Chercher un fournisseur', 'Search a supplier', 'قلّب على مورد'))}"></label>`;
+  }
+  /* La liste seule : la recherche et le tri la repeignent sans toucher à la barre. */
+  function listHtml() {
+    const all = (S.list && S.list.suppliers) || [], rows = sorted(all);
+    if (rows.length) return rows.map(rowHtml).join('');
+    return all.length ? `<p class="sp-hint">${esc(L('Aucun fournisseur ne correspond.', 'No supplier matches.', 'حتى مورد ما كيطابق.'))}</p>` : '';
+  }
   function oweTab(d) {
-    const rows = sorted(d.suppliers || []);
-    const pill = (k, label) => `<button type="button" class="${S.sort === k ? 'on' : ''}" data-lens-item data-action="sup-sort" data-arg="${k}">${esc(label)}</button>`;
-    return `<div class="sp-bar">
-        <label class="sp-search">${icon('search')}<input type="search" data-sp-q value="${esc(S.q)}" placeholder="${esc(L('Chercher un fournisseur, un téléphone, un ICE', 'Search a supplier, phone or ICE', 'قلّب على مورد، تيليفون ولا ICE'))}" aria-label="${esc(L('Chercher', 'Search', 'بحث'))}"></label>
-        <div class="sp-pills" data-lens-demo role="group" aria-label="${esc(L('Trier', 'Sort', 'ترتيب'))}">${pill('owe', L('Je dois le plus', 'I owe most', 'اللي عليا ليه كثر'))}${pill('late', L('En retard', 'Overdue', 'متأخر'))}${pill('recent', L('Récents', 'Recent', 'الأحدث'))}${pill('name', L('Nom', 'Name', 'الاسم'))}</div>
-        <button type="button" class="kb ghost sp-btn" data-action="nav-cheques">${icon('payments')}${esc(L('Chèques et effets', 'Cheques and bills', 'الشيكات والكمبيالات'))}</button>
-        <button type="button" class="kb ghost sp-btn" data-action="sup-cashbook">${icon('wallet')}${esc(L('Livre de caisse', 'Cash book', 'دفتر الصندوق'))}</button>
-        <button type="button" class="kb atlas sp-btn" data-action="sup-new">${icon('add')}${esc(L('Nouveau fournisseur', 'New supplier', 'مورد جديد'))}</button>
-      </div>
-      <div class="sp-card">${rows.length ? `<div class="sp-list">${rows.map(rowHtml).join('')}</div>` : `<div class="sp-empty">${icon('truck')}<p>${esc((d.suppliers || []).length
-        ? L('Aucun fournisseur ne correspond.', 'No supplier matches.', 'حتى مورد ما كيطابق.')
-        : L('Ajoutez votre premier fournisseur : chaque réception de bon de commande inscrira ce que vous lui devez, chaque paiement le réduira.', 'Add your first supplier: every received purchase order records what you owe, every payment reduces it.', 'زيد أول مورد: كل سلعة توصلات كتتسجل عليك، وكل أداء كينقص منها.'))}</p></div>`}</div>`;
+    if (!(d.suppliers || []).length) return content(empty('truck', L('Aucun fournisseur', 'No supplier yet', 'ما كاين حتى مورد'), L('Ajoutez votre premier fournisseur : chaque réception de bon de commande inscrira ce que vous lui devez, chaque paiement le réduira.', 'Add your first supplier: every received purchase order records what you owe, every payment reduces it.', 'زيد أول مورد: كل سلعة توصلات كتتسجل عليك، وكل أداء كينقص منها.')));
+    return content(card(L('Ce que je dois', 'What I owe', 'شنو عليا'), '', `<div class="sp-list">${listHtml()}</div>`)
+      + card(L('Depuis quand je dois', 'How old is what I owe', 'من إمتى عليا هاد الدين'), '', ageBar((d.totals || {}).ageing)));
   }
 
   function supplierOptions(selected) {
@@ -426,79 +375,110 @@
 
   function inboxTab(d) {
     const inbox = d.inbox || [], unlinked = d.unlinked || [];
-    if (!inbox.length && !unlinked.length) return `<div class="sp-card sp-empty">${icon('done')}<p>${esc(L("Rien n'attend votre accord.", 'Nothing awaits your approval.', 'حتى حاجة ما كتسنى الموافقة ديالك.'))}</p></div>`;
-    const pendHtml = inbox.length ? `<div class="sp-card"><h3 class="sp-h3"><span>${esc(L(pl(inbox.length, '1 réception saisie par l\'équipe', `${inbox.length} réceptions saisies par l'équipe`), pl(inbox.length, '1 receipt entered by your team', `${inbox.length} receipts entered by your team`), arPl(inbox.length, 'استلام واحد دخّلو الفريق', 'جوج استلامات دخّلهم الفريق', `${inbox.length} استلامات دخّلهم الفريق`, `${inbox.length} استلام دخّلو الفريق`)))}</span>
-        <button type="button" class="kb atlas sp-btn" data-action="sup-approve-all">${icon('done')}${esc(L('Tout approuver', 'Approve all', 'وافق على الكل'))}</button></h3>
-      <p class="sp-hint" style="margin-bottom:6px">${esc(L("Hors des soldes tant que vous n'approuvez pas.", 'Not in the balances until you approve.', 'ما كيدخلوش فالحسابات حتى توافق.'))}</p>
-      ${inbox.map((l) => `<div class="sp-inbox-row"><div><div class="who">${esc(l.supplierName || '')}</div>
-        <div class="sub">${esc(dmy(l.date))} · ${esc(lineLabel(l))} · <b style="font-weight:600">${esc(mad(l.amountCents))}</b>${l.createdBy ? ' · ' + esc(l.createdBy) : ''}</div></div>
-        <div style="display:inline-flex;gap:12px"><button type="button" class="sp-link" data-action="sup-approve" data-arg="${esc(l.id)}">${esc(L('Approuver', 'Approve', 'وافق'))}</button><button type="button" class="sp-void" data-action="sup-void" data-arg="${esc(l.id)}">${esc(L('Refuser', 'Reject', 'رفض'))}</button></div></div>`).join('')}</div>` : '';
-    const unlHtml = unlinked.length ? `<div class="sp-card"><h3 class="sp-h3"><span>${esc(L('Réceptions sans fiche', 'Receipts without a supplier card', 'استلامات بلا بطاقة مورد'))}</span></h3>
-      <p class="sp-hint" style="margin-bottom:6px">${esc(L("L'équipe a reçu un bon d'un fournisseur sans fiche. Choisissez la fiche : le bon y est relié et la dette entre dans son solde.", 'Your team received an order from a supplier with no card. Pick the card: the order is linked and the debt enters its balance.', 'الفريق استلم أمر من مورد بلا بطاقة. ختار البطاقة: الأمر كيترابط والدين كيدخل فالحساب ديالو.'))}</p>
-      ${unlinked.map((u) => `<div class="sp-inbox-row"><div><div class="who">${esc(u.supplierName || u.number)}</div>
-        <div class="sub">${esc(u.number)} · ${esc(dmy(u.firstDate))} · <b style="font-weight:600">${esc(mad(u.netCents))}</b>${u.by ? ' · ' + esc(u.by) : ''}</div></div>
-        <div class="sp-attach" data-sp-attach="${esc(u.number)}"><select aria-label="${esc(L('Fiche fournisseur', 'Supplier card', 'بطاقة المورد'))}"><option value="">${esc(L('Choisir une fiche', 'Pick a card', 'ختار بطاقة'))}</option>${supplierOptions(guessSupplier(u.supplierName))}<option value="__new">${esc(L('Nouvelle fiche à ce nom', 'New card with this name', 'بطاقة جديدة بهاد الاسم'))}</option></select>
-          <button type="button" class="kb atlas sp-btn" data-action="sup-attach" data-arg="${esc(u.number)}">${icon('link')}${esc(L('Rattacher', 'Attach', 'ربط'))}</button></div></div>`).join('')}</div>` : '';
-    return pendHtml + unlHtml;
+    if (!inbox.length && !unlinked.length) return content(empty('done', L("Rien n'attend votre accord", 'Nothing awaits your approval', 'حتى حاجة ما كتسنى الموافقة ديالك')));
+    const pendHtml = inbox.length ? card(L(pl(inbox.length, '1 réception saisie par l\'équipe', `${inbox.length} réceptions saisies par l'équipe`), pl(inbox.length, '1 receipt entered by your team', `${inbox.length} receipts entered by your team`), arPl(inbox.length, 'استلام واحد دخّلو الفريق', 'جوج استلامات دخّلهم الفريق', `${inbox.length} استلامات دخّلهم الفريق`, `${inbox.length} استلام دخّلو الفريق`)),
+      btn('sup-approve-all', null, L('Tout approuver', 'Approve all', 'وافق على الكل'), 'done'),
+      `<p class="sp-hint">${esc(L("Hors des soldes tant que vous n'approuvez pas.", 'Not in the balances until you approve.', 'ما كيدخلوش فالحسابات حتى توافق.'))}</p>
+      ${inbox.map((l) => `<div class="sp-line"><div><b>${esc(l.supplierName || '')}</b><small>${esc([dmy(l.date), lineLabel(l), mad(l.amountCents), l.createdBy].filter(Boolean).join(' · '))}</small></div>
+        <div class="sp-side">${btn('sup-void', l.id, L('Refuser', 'Reject', 'رفض'))}${btn('sup-approve', l.id, L('Approuver', 'Approve', 'وافق'))}</div></div>`).join('')}`) : '';
+    const unlHtml = unlinked.length ? card(L('Réceptions sans fiche', 'Receipts without a supplier card', 'استلامات بلا بطاقة مورد'), '',
+      `<p class="sp-hint">${esc(L("L'équipe a reçu un bon d'un fournisseur sans fiche. Choisissez la fiche : le bon y est relié et la dette entre dans son solde.", 'Your team received an order from a supplier with no card. Pick the card: the order is linked and the debt enters its balance.', 'الفريق استلم أمر من مورد بلا بطاقة. ختار البطاقة: الأمر كيترابط والدين كيدخل فالحساب ديالو.'))}</p>
+      ${unlinked.map((u) => `<div class="sp-line"><div><b>${esc(u.supplierName || u.number)}</b><small>${esc([u.number, dmy(u.firstDate), mad(u.netCents), u.by].filter(Boolean).join(' · '))}</small></div>
+        <div class="sp-side" data-sp-attach="${esc(u.number)}"><select aria-label="${esc(L('Fiche fournisseur', 'Supplier card', 'بطاقة المورد'))}"><option value="">${esc(L('Choisir une fiche', 'Pick a card', 'ختار بطاقة'))}</option>${supplierOptions(guessSupplier(u.supplierName))}<option value="__new">${esc(L('Nouvelle fiche à ce nom', 'New card with this name', 'بطاقة جديدة بهاد الاسم'))}</option></select>
+          ${btn('sup-attach', u.number, L('Rattacher', 'Attach', 'ربط'), 'link')}</div></div>`).join('')}`) : '';
+    return content(pendHtml + unlHtml);
   }
 
   function rankTab() {
-    return `<div class="sp-card" data-sp-rank-wait hidden><p class="sp-hint">${esc(L('Le classement se prépare avec le stock de la boutique. Ouvrez le Stock une fois, puis revenez ici.', 'The ranking loads with the shop stock. Open Stock once, then come back.', 'الترتيب كيتوجد مع ستوك المحل. حلّ الستوك مرة ورجع لهنا.'))}</p></div>
-      <div class="st-section sr-board" data-sr-board></div>`;
+    return `<p class="sp-hint" data-sp-rank-wait hidden>${esc(L('Le classement se prépare avec le stock de la boutique. Ouvrez le Stock une fois, puis revenez ici.', 'The ranking loads with the shop stock. Open Stock once, then come back.', 'الترتيب كيتوجد مع ستوك المحل. حلّ الستوك مرة ورجع لهنا.'))}</p>
+      <div class="sr-board" data-sr-board></div>`;
   }
 
   function ownerOnlyCard() {
-    return `<div class="sp-card sp-empty">${icon('lock')}<p><b style="font-weight:600">${esc(L('Réservé au propriétaire', 'Owner only', 'خاص بمول المحل'))}</b></p><p class="sp-hint">${esc(L('Ce que le commerce doit à ses fournisseurs et les réceptions à approuver ne s\'ouvrent qu\'avec le code du propriétaire. Le classement reste ouvert.', 'What the shop owes its suppliers and the receipts to approve open only with the owner\'s code. The ranking stays open.', 'شنو باقي على المحل للموردين والاستلامات اللي خاصها الموافقة كيتحلّو غير بالكود ديال مول المحل. الترتيب بقى مفتوح.'))}</p></div>`;
+    return content(empty('lock', L('Réservé au propriétaire', 'Owner only', 'خاص بمول المحل'), L('Ce que le commerce doit à ses fournisseurs et les réceptions à approuver ne s\'ouvrent qu\'avec le code du propriétaire. Le classement reste ouvert.', 'What the shop owes its suppliers and the receipts to approve open only with the owner\'s code. The ranking stays open.', 'شنو باقي على المحل للموردين والاستلامات اللي خاصها الموافقة كيتحلّو غير بالكود ديال مول المحل. الترتيب بقى مفتوح.')));
   }
 
   /* Un rôle qui n'ouvre aucun onglet : une seule carte, sans rangée d'onglets. */
   function closedCard() {
-    return `<div class="sp-card sp-empty">${icon('lock')}<p><b style="font-weight:600">${esc(L('Fournisseurs : réservé au propriétaire et au gérant', 'Suppliers: owner and manager only', 'الموردون: خاص بمول المحل والمسيّر'))}</b></p><p class="sp-hint">${esc(L('Les soldes, les réceptions à approuver et le classement des fournisseurs ne s\'ouvrent pas avec ce code.', 'Balances, receipts to approve and the supplier ranking do not open with this code.', 'الحسابات، الاستلامات اللي خاصها الموافقة وترتيب الموردين ما كيتحلّوش بهاد الكود.'))}</p></div>`;
+    return content(empty('lock', L('Fournisseurs : réservé au propriétaire et au gérant', 'Suppliers: owner and manager only', 'الموردون: خاص بمول المحل والمسيّر'), L('Les soldes, les réceptions à approuver et le classement des fournisseurs ne s\'ouvrent pas avec ce code.', 'Balances, receipts to approve and the supplier ranking do not open with this code.', 'الحسابات، الاستلامات اللي خاصها الموافقة وترتيب الموردين ما كيتحلّوش بهاد الكود.')));
   }
 
   function listBody() {
     const d = S.list, keys = tabKeys();
     if (host() && !keys.includes(S.tab)) S.tab = keys[0];
     /* Un rôle sans grand livre ni classement garde l'annuaire du stock, sans rangée d'onglets. */
-    if (host() && keys.length === 1) return `<div class="sp-wrap">${dirTab()}</div>`;
-    if (d && d.denied && !rankOk()) return `<div class="sp-wrap">${closedCard()}</div>`;
-    if (d && d.denied) return `<div class="sp-wrap">${tabsHtml()}${S.tab === 'rank' ? rankTab() : S.tab === 'dir' ? dirTab() : ownerOnlyCard()}</div>`;
-    if (!d) return `<div class="sp-card sp-empty">${esc(L('Chargement des fournisseurs…', 'Loading suppliers…', 'كنجيبو الموردين…'))}</div>`;
-    if (d.migrated === false) return `<div class="sp-wrap">${tabsHtml()}${S.tab === 'rank' ? rankTab() : S.tab === 'dir' ? dirTab() : `<div class="sp-card sp-empty">${icon('sync')}<p><b style="font-weight:600">${esc(L('Mise à jour en cours', 'Update in progress', 'التحديث جاري'))}</b></p><p class="sp-hint">${esc(L('Les soldes fournisseurs arrivent sur ce compte. Vos bons de commande et réceptions continuent de marcher comme avant.', 'Supplier balances are coming to this account. Purchase orders and receipts keep working as before.', 'حسابات الموردين غادي توصل لهاد الحساب قريب. أوامر الشراء والاستلام خدامين بحال ديما.'))}</p></div>`}</div>`;
+    if (host() && keys.length === 1) return dirTab();
+    if (d && d.denied && !rankOk()) return closedCard();
+    if (d && d.denied) return toolbar() + (S.tab === 'rank' ? rankTab() : S.tab === 'dir' ? dirTab() : ownerOnlyCard());
+    if (S.tab === 'dir') return toolbar() + dirTab();
+    if (!d) return content(empty('truck', L('Chargement des fournisseurs…', 'Loading suppliers…', 'كنجيبو الموردين…')));
+    if (d.migrated === false) return toolbar() + (S.tab === 'rank' ? rankTab() : content(empty('sync', L('Mise à jour en cours', 'Update in progress', 'التحديث جاري'), L('Les soldes fournisseurs arrivent sur ce compte. Vos bons de commande et réceptions continuent de marcher comme avant.', 'Supplier balances are coming to this account. Purchase orders and receipts keep working as before.', 'حسابات الموردين غادي توصل لهاد الحساب قريب. أوامر الشراء والاستلام خدامين بحال ديما.'))));
+    if (S.tab === 'rank') return toolbar() + rankTab();
     const t = d.totals || {};
     const a = t.ageing || {};
-    const body = S.tab === 'rank' ? rankTab() : S.tab === 'inbox' ? inboxTab(d) : S.tab === 'dir' ? dirTab() : oweTab(d);
-    return `<div class="sp-wrap">
-      <div class="sp-card"><div class="sp-kpis">
-        <div class="sp-kpi"><div class="k">${esc(L('Vous devez à vos fournisseurs', 'You owe your suppliers', 'عليك للموردين'))}</div><div class="v ${t.weOweCents ? 'owe' : 'ok'}">${esc(mad(t.weOweCents))}</div></div>
-        <div class="sp-kpi"><div class="k">${esc(L('Dont en retard', 'Of which overdue', 'منها متأخر'))}</div><div class="v ${a.overdueCents ? 'late' : 'ok'}">${esc(mad(a.overdueCents))}</div></div>
-        <div class="sp-kpi"><div class="k">${esc(L('Avances chez eux', 'Advances with them', 'تسبيقات عندهم'))}</div><div class="v">${esc(mad(t.theyOweCents))}</div></div>
-      </div>${ageBar(a)}</div>
-      ${tabsHtml()}
-      ${body}
-    </div>`;
+    return toolbar(S.tab === 'owe' && (d.suppliers || []).length ? sortTools() : '')
+      + strip([
+        kpi(L('Vous devez à vos fournisseurs', 'You owe your suppliers', 'عليك للموردين'), big(t.weOweCents)),
+        kpi(L('Dont en retard', 'Of which overdue', 'منها متأخر'), big(a.overdueCents), '', a.overdueCents > 0),
+        kpi(L('Avances chez eux', 'Advances with them', 'تسبيقات عندهم'), big(t.theyOweCents)),
+      ])
+      + (S.tab === 'inbox' ? inboxTab(d) : oweTab(d));
   }
+
+  /* L'en-tête de la vue ouverte. Dans le stock, c'est lui qui l'écrit (Kiwi.supplierHead) ; seule, la page le donne à appPage.
+     Le bouton plein : le geste qu'on vient faire ici, en dernier. */
+  function headParts() {
+    const back = btn('sup-back', null, L('Tous les fournisseurs', 'All suppliers', 'جميع الموردين'), 'back', '');
+    const act = (action, arg, label, ico, main) => btn(action, arg, label, ico, main ? ' atlas' : '');
+    if (S.view === 'supplier' && S.detail) {
+      const s = S.detail.supplier;
+      return {
+        title: s.name,
+        facts: [s.phone, s.ice ? 'ICE ' + s.ice : '', s.rib ? 'RIB ' + s.rib : '', s.termsDays ? L('Paiement à', 'Terms', 'أجل الأداء') + ' ' + daysTxt(s.termsDays) : '', s.archived ? L('Archivé', 'Archived', 'مؤرشف') : ''].filter(Boolean).join(' · ') || L('Fournisseur', 'Supplier', 'مورد'),
+        side: back,
+        more: (s.archived ? '' : act('sup-bill', s.id, L('Ajouter une facture', 'Add a bill', 'زيد فاتورة'), 'bill'))
+          + act('sup-statement', s.id, L('Relevé : imprimer, WhatsApp, CSV', 'Statement: print, WhatsApp, CSV', 'الكشف: طبع، واتساب، CSV'), 'print')
+          + act('sup-edit', s.id, L('Modifier', 'Edit', 'تعديل'), 'edit')
+          + (host() && handlers['st-sup-has'] && handlers['st-sup-has'](s.id) ? `<button type="button" class="kb" data-action="stock-supplier-detail" data-supplier-id="${esc(s.id)}">${icon('truck')}<span>${esc(L('Prix et commande rapide', 'Prices and quick order', 'الأثمنة والطلب السريع'))}</span></button>` : '')
+          + (s.archived ? '' : act('sup-archive', s.id, L('Archiver', 'Archive', 'أرشفة'), 'archive')),
+        main: s.archived ? act('sup-restore', s.id, L('Restaurer', 'Restore', 'رجّع'), 'archive', true) : act('sup-pay', s.id, L('Enregistrer un paiement', 'Record a payment', 'سجّل أداء'), 'pay', true),
+      };
+    }
+    if (S.view === 'cashbook') return { title: L('Livre de caisse', 'Cash book', 'دفتر الصندوق'), facts: L("Ce que vous notez vous-même · les ventes de la caisse n'y sont pas recopiées", 'What you note yourself · till sales are not copied here', 'اللي كتسجل بيدك · مبيعات الكاسة ما كتتنسخش هنا'),
+      side: back, more: act('sup-cash-add', 'out', L('Sortie', 'Money out', 'خروج'), 'pay'), main: act('sup-cash-add', 'in', L('Entrée', 'Money in', 'دخول'), 'add', true) };
+    if (S.view === 'supplier') return { side: back, more: '', main: '' };
+    const own = ledgerOk() && !(S.list && S.list.denied);
+    const addCard = host() ? `<button data-activation=write type="button" class="kb${!own || S.tab === 'dir' ? ' atlas' : ''}" data-action="stock-add-supplier">${icon('add')}<span>${esc(L('Ajouter un fournisseur', 'Add supplier', 'زيد مورد'))}</span></button>` : '';
+    return {
+      side: '',
+      more: own ? act('nav-cheques', null, L('Chèques et effets', 'Cheques and bills', 'الشيكات والكمبيالات'), 'payments') + act('sup-cashbook', null, L('Livre de caisse', 'Cash book', 'دفتر الصندوق'), 'wallet') + (S.tab === 'dir' ? act('sup-new', null, L('Nouveau fournisseur', 'New supplier', 'مورد جديد'), 'add') : '') : '',
+      main: !own || (host() && S.tab === 'dir') ? addCard : act('sup-new', null, L('Nouveau fournisseur', 'New supplier', 'مورد جديد'), 'add', true),
+    };
+  }
+  K.supplierHead = headParts;
 
   function paint() {
     css();
-    const title = L('Fournisseurs', 'Suppliers', 'الموردون');
-    let body = '', sub = '';
-    if (S.view === 'supplier') { body = detailBody(); sub = S.detail ? S.detail.supplier.name : ''; }
-    else if (S.view === 'cashbook') { body = cashBody(); sub = L('Livre de caisse', 'Cash book', 'دفتر الصندوق'); }
-    else if (!ledgerOk()) { body = listBody(); sub = rankOk() ? L('Qui mérite la prochaine commande', 'Who deserves the next order', 'شكون يستاهل الطلبية الجاية') : ''; }
-    else { body = listBody(); sub = L('Ce que vous devez, à qui, depuis quand, et qui mérite la prochaine commande', 'What you owe, to whom, since when, and who deserves the next order', 'شنو عليك، لمن، من إمتى، وشكون يستاهل الطلبية الجاية'); }
-    if (!isReal()) sub = (sub ? sub + ' · ' : '') + L('démo', 'demo', 'تجريبي');
+    const body = S.view === 'supplier' ? detailBody() : S.view === 'cashbook' ? cashBody() : listBody();
     const h = host();
     let root = h;
-    if (h) h.innerHTML = body;
-    else { const r = K.appPage('fournisseurs', { title, subtitle: sub, body }); root = r && r.el ? r.el : document.querySelector('.dash-genpage'); }
+    if (h) { h.innerHTML = body; if (handlers['st-head']) handlers['st-head'](); }
+    else {
+      const p = headParts();
+      const venue = (() => { try { return window.KiwiVenue.getCurrentVenueData().name || ''; } catch (_) { return ''; } })();
+      const n = ((S.list && S.list.suppliers) || []).length;
+      const r = K.appPage('fournisseurs', {
+        title: p.title || L('Fournisseurs', 'Suppliers', 'الموردون'),
+        subtitle: p.facts || [venue, n ? L(pl(n, '1 fournisseur', `${n} fournisseurs`), pl(n, '1 supplier', `${n} suppliers`), arPl(n, 'مورد واحد', 'جوج موردين', `${n} موردين`, `${n} مورد`)) : '', isReal() ? '' : L('démo', 'demo', 'تجريبي')].filter(Boolean).join(' · '),
+        actions: (p.more ? K.pageMore(p.more) : '') + p.side + p.main, body,
+      });
+      root = r && r.el ? r.el : document.querySelector('.dash-genpage');
+    }
     const q = root && root.querySelector && root.querySelector('[data-sp-q]');
     if (q) q.addEventListener('input', () => {
       S.q = q.value;
-      const host = root.querySelector('.sp-list') || root.querySelector('.sp-empty');
-      const card = host && host.closest('.sp-card');
-      const rows = sorted((S.list && S.list.suppliers) || []);
-      if (card) card.innerHTML = rows.length ? `<div class="sp-list">${rows.map(rowHtml).join('')}</div>` : `<div class="sp-empty">${icon('truck')}<p>${esc(L('Aucun fournisseur ne correspond.', 'No supplier matches.', 'حتى مورد ما كيطابق.'))}</p></div>`;
+      const list = root.querySelector('.sp-list');
+      if (list) list.innerHTML = listHtml();
     });
     /* Le classement est monté par assets/stock/suppliers.js ; s'il n'est pas chargé, on le dit. */
     if (S.view === 'list' && S.tab === 'rank' && root && root.querySelector) {
@@ -536,80 +516,58 @@
     return `<div><div class="k">${esc(label)}</div><div class="v">${p == null ? '·' : esc(num(p).replace(/[.,]00$/, '')) + ' %'}</div>${p == null ? '' : `<div class="sp-meter"><i style="width:${p}%"></i></div>`}${sub ? `<div class="k" style="margin-top:4px">${esc(sub)}</div>` : ''}</div>`;
   }
   const payStateChip = (o) => ({
-    paid: `<span class="sp-chip paid">${esc(L('Payé', 'Paid', 'مخلّص'))}</span>`,
-    partial: `<span class="sp-chip late">${esc(L('Payé en partie', 'Partly paid', 'مخلّص جزء منو'))}</span>`,
-    unpaid: `<span class="sp-chip owe">${esc(L('À payer', 'To pay', 'للأداء'))}</span>`,
-    pending: `<span class="sp-chip late">${esc(L('Réception à approuver', 'Receipt to approve', 'استلام كيتسنى الموافقة'))}</span>`,
-  }[o.payState] || `<span class="sp-chip ok">${esc(L('Pas encore reçu', 'Not received yet', 'مازال ما توصل'))}</span>`);
+    paid: `<span class="kpg-badge good">${esc(L('Payé', 'Paid', 'مخلّص'))}</span>`,
+    partial: `<span class="kpg-badge warn">${esc(L('Payé en partie', 'Partly paid', 'مخلّص جزء منو'))}</span>`,
+    unpaid: `<span class="kpg-badge bad">${esc(L('À payer', 'To pay', 'للأداء'))}</span>`,
+    pending: `<span class="kpg-badge warn">${esc(L('Réception à approuver', 'Receipt to approve', 'استلام كيتسنى الموافقة'))}</span>`,
+  }[o.payState] || `<span class="kpg-badge neutral">${esc(L('Pas encore reçu', 'Not received yet', 'مازال ما توصل'))}</span>`);
 
   function statementHtml(st, canVoid) {
     const lines = (st && st.lines) || [];
     if (!lines.length && !(st && st.openingCents)) return `<p class="sp-hint">${esc(L('Aucun mouvement. Une réception de bon de commande, une facture ou un paiement apparaîtra ici.', 'No entries yet. A received purchase order, a bill or a payment will show here.', 'ما كاين حتى حركة. السلعة اللي توصلتي بها، الفواتير والأداءات غادي يبانو هنا.'))}</p>`;
-    const voidBtn = (l) => canVoid && ['payment', 'bill', 'opening'].includes(l.kind) ? `<button type="button" class="sp-void" data-action="sup-void" data-arg="${esc(l.id)}">${esc(L('Annuler', 'Void', 'إلغاء'))}</button>` : '';
-    const sub = (l) => String(l.note || '');
-    const table = `<div class="sp-tablewrap"><table class="sp-table"><thead><tr><th>${esc(L('Date', 'Date', 'التاريخ'))}</th><th>${esc(L('Libellé', 'Description', 'البيان'))}</th>
-      <th class="num">${esc(L('Reçu de lui', 'Received', 'توصلت منو'))}</th><th class="num">${esc(L('Payé', 'Paid', 'خلّصت'))}</th><th class="num">${esc(L('Je dois', 'I owe', 'باقي عليا'))}</th><th></th></tr></thead><tbody>
-      ${st.openingCents ? `<tr><td></td><td class="lbl">${esc(L('Report', 'Brought forward', 'المرحّل'))}</td><td></td><td></td><td class="num">${esc(mad(st.openingCents))}</td><td></td></tr>` : ''}
-      ${lines.map((l) => `<tr><td>${esc(dmy(l.date))}</td><td class="lbl">${esc(lineLabel(l))}${sub(l) ? `<small>${esc(sub(l))}</small>` : ''}</td>
-        <td class="num">${l.inCents ? esc(mad(l.inCents)) : ''}</td><td class="num">${l.outCents ? esc(mad(l.outCents)) : ''}</td><td class="num">${esc(mad(l.runningCents))}</td><td>${voidBtn(l)}</td></tr>`).join('')}
-      </tbody></table></div>`;
-    /* Téléphone : des lignes empilées, rien ne glisse de côté (en arabe non plus). */
-    const stack = `<div class="sp-st">${st.openingCents ? `<div class="sp-st-row"><div>${esc(L('Report', 'Brought forward', 'المرحّل'))}</div><div class="run">${esc(mad(st.openingCents))}</div></div>` : ''}
-      ${lines.slice().reverse().map((l) => `<div class="sp-st-row"><div>${esc(lineLabel(l))}<small>${esc(dmy(l.date))}${sub(l) ? ' · ' + esc(sub(l)) : ''}</small></div>
-        <div><div class="amt ${l.direction}">${l.direction === 'in' ? '+' : '−'}${esc(mad(l.amountCents))}</div><div class="run">${esc(L('je dois', 'I owe', 'باقي عليا'))} ${esc(mad(l.runningCents))}</div>${voidBtn(l)}</div></div>`).join('')}</div>`;
-    return table + stack;
+    const voidBtn = (l) => canVoid && ['payment', 'bill', 'opening'].includes(l.kind) ? btn('sup-void', l.id, L('Annuler', 'Void', 'إلغاء')) : '';
+    const cols = [L('Libellé', 'Description', 'البيان'), L('Date', 'Date', 'التاريخ'), L('Reçu de lui', 'Received', 'توصلت منو'), L('Payé', 'Paid', 'خلّصت'), L('Je dois', 'I owe', 'باقي عليا')];
+    return ledgerTable(cols, (st.openingCents ? `<tr><td><b>${esc(L('Report', 'Brought forward', 'المرحّل'))}</b></td><td></td><td></td><td></td><td class="n k">${esc(mad(st.openingCents))}</td><td></td></tr>` : '')
+      + lines.map((l) => ledgerRow(cols, lineLabel(l), l.note, l, voidBtn(l))).join(''));
   }
+  /* Relevé d'un fournisseur et livre de caisse : le même tableau, qui se plie seul au téléphone. */
+  const ledgerTable = (cols, rows) => `<table class="st-table kpg-rows"><thead><tr>${cols.map((c, i) => `<th${i > 1 ? ' class="n"' : ''}>${esc(c)}</th>`).join('')}<th class="n"><span class="kpg-sr">${esc(L('Action', 'Action', 'إجراء'))}</span></th></tr></thead><tbody>${rows}</tbody></table>`;
+  const ledgerRow = (cols, label, note, l, act) => `<tr><td><b>${esc(label)}</b>${note ? `<small>${esc(note)}</small>` : ''}</td><td class="s">${esc(dmy(l.date))}</td>
+      <td class="n" data-l="${esc(cols[2])}">${l.inCents ? esc(mad(l.inCents)) : ''}</td><td class="n" data-l="${esc(cols[3])}">${l.outCents ? esc(mad(l.outCents)) : ''}</td><td class="n k">${esc(mad(l.runningCents))}</td><td class="n">${act}</td></tr>`;
 
   function detailBody() {
     const d = S.detail;
-    if (!d) return `<div class="sp-card sp-empty">${esc(L('Chargement du relevé…', 'Loading statement…', 'كنجيبو الكشف…'))}</div>`;
+    if (!d) return content(empty('truck', L('Chargement du relevé…', 'Loading statement…', 'كنجيبو الكشف…')));
     const s = d.supplier, b = (d.balance && d.balance.balanceCents) || 0, sc = d.scorecard || {}, a = d.ageing || {};
-    const big = b > 0 ? `<div class="k">${esc(L('Vous lui devez', 'You owe', 'باقي عليك ليه'))}</div><div class="sp-big owe">${esc(mad(b))}</div>`
-      : b < 0 ? `<div class="k">${esc(L('Il vous doit (avance)', 'Owes you (advance)', 'باقي عليه ليك (تسبيق)'))}</div><div class="sp-big adv">${esc(mad(-b))}</div>`
-        : `<div class="k">${esc(L('Solde', 'Balance', 'الرصيد'))}</div><div class="sp-big">${esc(L('À jour', 'Settled', 'مخلّص'))}</div>`;
-    const due = b > 0 && (a.overdueCents || a.notDueCents) ? `<div class="sp-due">${a.overdueCents ? `<span class="sp-chip late">${esc(L('en retard', 'overdue', 'متأخر'))} ${esc(mad(a.overdueCents))}</span>` : ''}${a.notDueCents ? `<span class="sp-chip ok">${esc(L('pas encore échu', 'not yet due', 'مازال ما حلّ'))} ${esc(mad(a.notDueCents))}</span>` : ''}</div>` : '';
-    const meta = [s.phone ? `<span>${icon('call')}<span dir="ltr">${esc(s.phone)}</span></span>` : '', s.ice ? `<span>ICE <span dir="ltr">${esc(s.ice)}</span></span>` : '', s.rib ? `<span>RIB <span dir="ltr">${esc(s.rib)}</span></span>` : '',
-      s.termsDays ? `<span>${esc(L('Paiement à', 'Terms', 'أجل الأداء'))} ${esc(daysTxt(s.termsDays))}</span>` : '', s.archived ? `<span class="sp-chip ok">${esc(L('Archivé', 'Archived', 'مؤرشف'))}</span>` : ''].join('');
+    const bons = L(pl(sc.orderCount || 0, '1 bon', `${sc.orderCount || 0} bons`), pl(sc.orderCount || 0, '1 order', `${sc.orderCount || 0} orders`), arPl(sc.orderCount || 0, 'أمر واحد', 'جوج أوامر', `${sc.orderCount || 0} أوامر`, `${sc.orderCount || 0} أمر`));
+    const figures = strip([
+      kpi(b < 0 ? L('Il vous doit (avance)', 'Owes you (advance)', 'باقي عليه ليك (تسبيق)') : L('Vous lui devez', 'You owe', 'باقي عليك ليه'), big(Math.abs(b)), b ? '' : L('À jour', 'Settled', 'مخلّص')),
+      kpi(L('En retard', 'Overdue', 'متأخر'), big(b > 0 ? a.overdueCents : 0), b > 0 && a.notDueCents ? L('pas encore échu', 'not yet due', 'مازال ما حلّ') + ' ' + mad(a.notDueCents) : '', b > 0 && a.overdueCents > 0),
+      kpi(L('Commandé', 'Ordered', 'اللي طلبتي'), big(sc.orderedCents || sc.purchasedCents), bons),
+      kpi(L('Panier moyen', 'Average order', 'متوسط الطلب'), big(sc.averageOrderCents)),
+    ]);
     const pend = d.pending || [];
-    const pendHtml = pend.length ? `<div class="sp-card"><h3 class="sp-h3"><span>${esc(L(pl(pend.length, '1 ligne attend votre accord', `${pend.length} lignes attendent votre accord`), pl(pend.length, '1 entry awaits your approval', `${pend.length} entries await your approval`), arPl(pend.length, 'سطر واحد كيتسنى الموافقة ديالك', 'جوج سطور كيتسناو الموافقة ديالك', `${pend.length} سطور كيتسناو الموافقة ديالك`, `${pend.length} سطر كيتسناو الموافقة ديالك`)))}</span>
-      ${pend.length > 1 ? `<button type="button" class="sp-link" data-action="sup-approve-all" data-arg="${esc(s.id)}">${icon('done')}${esc(L('Tout approuver', 'Approve all', 'وافق على الكل'))}</button>` : ''}</h3>
-      <p class="sp-hint" style="margin-bottom:8px">${esc(L("Saisi par l'équipe. Hors du solde tant que vous n'approuvez pas.", 'Entered by your team. Not in the balance until you approve.', 'دخّلو الفريق. ما كيدخلش فالرصيد حتى توافق.'))}</p>
-      ${pend.map((l) => `<div class="sp-po"><span>${esc(dmy(l.date))} · ${esc(lineLabel(l))} · <b style="font-weight:600">${esc(mad(l.amountCents))}</b>${l.createdBy ? `<span class="sub">${esc(l.createdBy)}</span>` : ''}</span>
-        <span style="display:inline-flex;gap:12px"><button type="button" class="sp-link" data-action="sup-approve" data-arg="${esc(l.id)}">${esc(L('Approuver', 'Approve', 'وافق'))}</button><button type="button" class="sp-void" data-action="sup-void" data-arg="${esc(l.id)}">${esc(L('Refuser', 'Reject', 'رفض'))}</button></span></div>`).join('')}</div>` : '';
+    const pendHtml = pend.length ? card(L(pl(pend.length, '1 ligne attend votre accord', `${pend.length} lignes attendent votre accord`), pl(pend.length, '1 entry awaits your approval', `${pend.length} entries await your approval`), arPl(pend.length, 'سطر واحد كيتسنى الموافقة ديالك', 'جوج سطور كيتسناو الموافقة ديالك', `${pend.length} سطور كيتسناو الموافقة ديالك`, `${pend.length} سطر كيتسناو الموافقة ديالك`)),
+      pend.length > 1 ? btn('sup-approve-all', s.id, L('Tout approuver', 'Approve all', 'وافق على الكل'), 'done') : '',
+      `<p class="sp-hint">${esc(L("Saisi par l'équipe. Hors du solde tant que vous n'approuvez pas.", 'Entered by your team. Not in the balance until you approve.', 'دخّلو الفريق. ما كيدخلش فالرصيد حتى توافق.'))}</p>
+      ${pend.map((l) => `<div class="sp-line"><div><b>${esc(lineLabel(l))}</b><small>${esc([dmy(l.date), mad(l.amountCents), l.createdBy].filter(Boolean).join(' · '))}</small></div>
+        <div class="sp-side">${btn('sup-void', l.id, L('Refuser', 'Reject', 'رفض'))}${btn('sup-approve', l.id, L('Approuver', 'Approve', 'وافق'))}</div></div>`).join('')}`) : '';
     const orders = (d.orders || []).filter((o) => o.status !== 'cancelled' && o.status !== 'draft');
-    const ordersHtml = orders.length ? `<div class="sp-card"><h3 class="sp-h3">${esc(L('Bons de commande', 'Purchase orders', 'أوامر الشراء'))}</h3>${orders.map((o) => `<div class="sp-po"><span><b style="font-weight:600">${esc(o.number)}</b> ${payStateChip(o)}
-        <span class="sub">${esc(L('reçu', 'received', 'توصل'))} ${esc(mad(o.receivedCents))} · ${esc(L('payé', 'paid', 'تخلّص'))} ${esc(mad(o.paidCents))}${o.dueCents ? ' · ' + esc(L('reste', 'due', 'الباقي')) + ' ' + esc(mad(o.dueCents)) : ''}</span></span>
-      ${o.dueCents > 0 && !s.archived ? `<button type="button" class="sp-link" data-action="sup-pay-po" data-arg="${esc(s.id + '|' + o.number + '|' + o.dueCents)}">${icon('pay')}${esc(L('Payer ce bon', 'Pay this order', 'خلّص هاد الأمر'))}</button>` : ''}</div>`).join('')}</div>` : '';
-    const acts = s.archived
-      ? `<button type="button" class="kb atlas sp-btn" data-action="sup-restore" data-arg="${esc(s.id)}">${icon('archive')}${esc(L('Restaurer', 'Restore', 'رجّع'))}</button>`
-      : `<button type="button" class="kb atlas sp-btn" data-action="sup-pay" data-arg="${esc(s.id)}">${icon('pay')}${esc(L('Enregistrer un paiement', 'Record a payment', 'سجّل أداء'))}</button>
-          <button type="button" class="kb ghost sp-btn" data-action="sup-bill" data-arg="${esc(s.id)}">${icon('bill')}${esc(L('Ajouter une facture', 'Add a bill', 'زيد فاتورة'))}</button>`;
-    return `<div class="sp-wrap">
-      <div><button type="button" class="sp-link" data-action="sup-back">${icon('back', 'flip')}${esc(L('Tous les fournisseurs', 'All suppliers', 'جميع الموردين'))}</button></div>
-      <div class="sp-card"><div class="sp-head"><div><h2>${esc(s.name)}</h2><div class="sp-meta">${meta}</div></div><div>${big}${due}</div></div>
-        <div class="sp-acts">${acts}
-          <button type="button" class="kb ghost sp-btn" data-action="sup-statement" data-arg="${esc(s.id)}">${icon('print')}${esc(L('Relevé : imprimer, WhatsApp, CSV', 'Statement: print, WhatsApp, CSV', 'الكشف: طبع، واتساب، CSV'))}</button>
-          <button type="button" class="kb ghost sp-btn" data-action="sup-edit" data-arg="${esc(s.id)}">${icon('edit')}${esc(L('Modifier', 'Edit', 'تعديل'))}</button>
-          ${host() && handlers['st-sup-has'] && handlers['st-sup-has'](s.id) ? `<button type="button" class="kb ghost sp-btn" data-action="stock-supplier-detail" data-supplier-id="${esc(s.id)}">${icon('truck')}${esc(L('Prix et commande rapide', 'Prices and quick order', 'الأثمنة والطلب السريع'))}</button>` : ''}
-          ${s.archived ? '' : `<button type="button" class="kb ghost sp-btn" data-action="sup-archive" data-arg="${esc(s.id)}">${icon('archive')}${esc(L('Archiver', 'Archive', 'أرشفة'))}</button>`}
-        </div></div>
-      ${pendHtml}
+    const ordersHtml = orders.length ? card(L('Bons de commande', 'Purchase orders', 'أوامر الشراء'), '', orders.map((o) => `<div class="sp-line"><div><b>${esc(o.number)} ${payStateChip(o)}</b>
+        <small>${esc(L('reçu', 'received', 'توصل'))} ${esc(mad(o.receivedCents))} · ${esc(L('payé', 'paid', 'تخلّص'))} ${esc(mad(o.paidCents))}${o.dueCents ? ' · ' + esc(L('reste', 'due', 'الباقي')) + ' ' + esc(mad(o.dueCents)) : ''}</small></div>
+      ${o.dueCents > 0 && !s.archived ? btn('sup-pay-po', s.id + '|' + o.number + '|' + o.dueCents, L('Payer ce bon', 'Pay this order', 'خلّص هاد الأمر'), 'pay') : ''}</div>`).join('')) : '';
+    return toolbar() + figures + content(`${pendHtml}
+      ${card(L('Relevé', 'Statement', 'كشف الحساب'), '', statementHtml(d.statement, true))}
       <div class="sp-grid">
-        <div class="sp-card"><h3 class="sp-h3">${esc(L('Relevé', 'Statement', 'كشف الحساب'))}</h3>${statementHtml(d.statement, true)}</div>
-        <div class="sp-wrap">
-          <div class="sp-card" data-sp-rank hidden></div>
-          <div class="sp-card"><h3 class="sp-h3">${esc(L('Depuis quand je dois', 'How old is what I owe', 'من إمتى عليا هاد الدين'))}</h3>${ageBar(a)}</div>
+          ${card(L('Depuis quand je dois', 'How old is what I owe', 'من إمتى عليا هاد الدين'), '', ageBar(a))}
           ${ordersHtml}
-          <div class="sp-card"><h3 class="sp-h3">${esc(L('Tableau du fournisseur', 'Supplier scorecard', 'بطاقة المورد'))}</h3><div class="sp-score">
-            <div><div class="k">${esc(L('Commandé', 'Ordered', 'اللي طلبتي'))}</div><div class="v">${esc(mad(sc.orderedCents || sc.purchasedCents))}</div><div class="k">${esc(L(pl(sc.orderCount || 0, '1 bon', `${sc.orderCount || 0} bons`), pl(sc.orderCount || 0, '1 order', `${sc.orderCount || 0} orders`), arPl(sc.orderCount || 0, 'أمر واحد', 'جوج أوامر', `${sc.orderCount || 0} أوامر`, `${sc.orderCount || 0} أمر`)))}</div></div>
-            <div><div class="k">${esc(L('Panier moyen', 'Average order', 'متوسط الطلب'))}</div><div class="v">${esc(mad(sc.averageOrderCents))}</div></div>
+          ${card(L('Tableau du fournisseur', 'Supplier scorecard', 'بطاقة المورد'), '', `<div class="sp-score">
             ${pctLine(L('Reçu', 'Received', 'توصلت'), sc.receivedPct, sc.notReceivedCents ? L('reste à recevoir', 'still to receive', 'باقي ما وصل') + ' ' + mad(sc.notReceivedCents) : '')}
             ${pctLine(L('Payé', 'Paid', 'تخلّص'), sc.paidPct, sc.unpaidCents ? L('reste dû', 'still owed', 'باقي عليك') + ' ' + mad(sc.unpaidCents) : '')}
             ${pctLine(L('Taux de retour', 'Return rate', 'نسبة الإرجاع'), sc.returnRatePct, '')}
-          </div></div>
-        </div>
-      </div>
-    </div>`;
+          </div>`)}
+          <section class="kpg-card" data-sp-rank hidden></section>
+      </div>`);
   }
 
   /* Le classement à côté du solde : score, place, verdict, à réassortir
@@ -622,12 +580,13 @@
     try { b = await handlers['sr-brief'](null, id); } catch (_) { b = null; }
     if (!b || S.id !== id || !host.isConnected) return;
     const place = L(`${b.rank === 1 ? '1er' : b.rank + 'e'} sur ${b.of}`, `#${b.rank} of ${b.of}`, `${b.rank} من ${b.of}`);
-    host.innerHTML = `<h3 class="sp-h3">${esc(L('Classement', 'Ranking', 'الترتيب'))}</h3>
+    const tone = { good: 'good', watch: 'warn', bad: 'bad' }[b.tone] || 'neutral';
+    host.innerHTML = `<div class="kpg-card-head"><h2>${esc(L('Classement', 'Ranking', 'الترتيب'))}</h2></div>
       <div class="sp-rank"><div class="sp-ring" style="--p:${Math.max(0, Math.min(100, b.score))}"><b>${esc(String(b.score))}</b></div>
-        <div><div>${esc(place)}</div><span class="sp-verdict ${esc(b.tone)}">${esc(b.label)}</span><p class="sp-hint" style="margin-top:6px">${esc(b.say)}</p></div></div>
-      <div class="sp-acts" style="margin-top:10px"><button type="button" class="kb ghost sp-btn" data-action="sup-rank-open" data-arg="${esc(id)}">${icon('truck')}${esc(b.reorder > 0
+        <div><div>${esc(place)} <span class="kpg-badge ${tone}">${esc(b.label)}</span></div><p class="sp-hint">${esc(b.say)}</p></div></div>
+      ${btn('sup-rank-open', id, b.reorder > 0
         ? L(pl(b.reorder, 'Préparer la commande · 1 pièce', `Préparer la commande · ${b.reorder} pièces`), pl(b.reorder, 'Prepare the order · 1 piece', `Prepare the order · ${b.reorder} pieces`), arPl(b.reorder, 'حضّر الطلبية · قطعة وحدة', 'حضّر الطلبية · جوج قطع', `حضّر الطلبية · ${b.reorder} قطع`, `حضّر الطلبية · ${b.reorder} قطعة`))
-        : L('Voir le détail du score', 'See the score detail', 'شوف تفاصيل التنقيط'))}</button></div>`;
+        : L('Voir le détail du score', 'See the score detail', 'شوف تفاصيل التنقيط'), 'truck')}`;
     host.hidden = false;
   }
 
@@ -929,18 +888,15 @@ ${st.openingCents ? `<tr><td></td><td>${esc(LX(lg, 'Solde reporté', 'Brought fo
   }
   function cashBody() {
     const c = S.cash;
-    if (!c) return `<div class="sp-card sp-empty">${esc(L('Chargement…', 'Loading…', 'كنجيبو…'))}</div>`;
+    if (!c) return content(empty('wallet', L('Chargement…', 'Loading…', 'كنجيبو…')));
     const lines = (c.statement && c.statement.lines) || [];
-    return `<div class="sp-wrap">
-      <div><button type="button" class="sp-link" data-action="sup-back">${icon('back', 'flip')}${esc(L('Tous les fournisseurs', 'All suppliers', 'جميع الموردين'))}</button></div>
-      <div class="sp-card"><div class="sp-head"><div><div class="k" style="font-size:12px;color:var(--n-500,#667)">${esc(L('Solde du livre de caisse', 'Cash book balance', 'رصيد دفتر الصندوق'))}</div><div class="sp-big">${esc(mad(c.balance && c.balance.balanceCents))}</div>
-        <p class="sp-hint">${esc(L("Ce que vous notez vous-même : apports, retraits, frais payés de votre poche. Les ventes de la caisse n'y sont pas recopiées.", 'What you note yourself: contributions, withdrawals, costs paid out of pocket. Till sales are not copied here.', 'اللي كتسجل بيدك: دخول وخروج الفلوس من جيبك. مبيعات الكاسة ما كتتنسخش هنا.'))}</p></div>
-        <div class="sp-acts" style="margin-top:0"><button type="button" class="kb atlas sp-btn" data-action="sup-cash-add" data-arg="in">${icon('add')}${esc(L('Entrée', 'Money in', 'دخول'))}</button><button type="button" class="kb ghost sp-btn" data-action="sup-cash-add" data-arg="out">${icon('pay')}${esc(L('Sortie', 'Money out', 'خروج'))}</button></div></div></div>
-      <div class="sp-card">${lines.length ? `<div class="sp-tablewrap"><table class="sp-table"><thead><tr><th>${esc(L('Date', 'Date', 'التاريخ'))}</th><th>${esc(L('Libellé', 'Description', 'البيان'))}</th><th class="num">${esc(L('Entrée', 'In', 'دخول'))}</th><th class="num">${esc(L('Sortie', 'Out', 'خروج'))}</th><th class="num">${esc(L('Solde', 'Balance', 'الرصيد'))}</th><th></th></tr></thead><tbody>
-        ${lines.map((l) => `<tr><td>${esc(dmy(l.date))}</td><td class="lbl">${esc(l.note || methodLabel(l.method))}<small>${esc(methodLabel(l.method))}</small></td><td class="num">${l.inCents ? esc(mad(l.inCents)) : ''}</td><td class="num">${l.outCents ? esc(mad(l.outCents)) : ''}</td><td class="num">${esc(mad(l.runningCents))}</td>
-          <td><button type="button" class="sp-void" data-action="sup-void" data-arg="${esc('cash:' + l.id)}">${esc(L('Annuler', 'Void', 'إلغاء'))}</button></td></tr>`).join('')}</tbody></table></div>
-        <div class="sp-st">${lines.slice().reverse().map((l) => `<div class="sp-st-row"><div>${esc(l.note || methodLabel(l.method))}<small>${esc(dmy(l.date))} · ${esc(methodLabel(l.method))}</small></div><div><div class="amt">${l.direction === 'in' ? '+' : '−'}${esc(mad(l.amountCents))}</div><div class="run">${esc(mad(l.runningCents))}</div></div></div>`).join('')}</div>`
-        : `<p class="sp-hint">${esc(L('Aucun mouvement pour le moment.', 'No entries yet.', 'ما كاين حتى حركة دابا.'))}</p>`}</div></div>`;
+    const sum = (k) => lines.reduce((n, l) => n + (Number(l[k]) || 0), 0);
+    const cols = [L('Libellé', 'Description', 'البيان'), L('Date', 'Date', 'التاريخ'), L('Entrée', 'In', 'دخول'), L('Sortie', 'Out', 'خروج'), L('Solde', 'Balance', 'الرصيد')];
+    const balance = (c.balance && c.balance.balanceCents) || 0;
+    return toolbar() + strip([kpi(L('Solde du livre de caisse', 'Cash book balance', 'رصيد دفتر الصندوق'), big(balance), L('Apports, retraits, frais payés de votre poche', 'Contributions, withdrawals, costs paid out of pocket', 'دخول وخروج الفلوس من جيبك'), balance < 0),
+      kpi(L('Entrées', 'Money in', 'الدخول'), big(sum('inCents'))), kpi(L('Sorties', 'Money out', 'الخروج'), big(sum('outCents')))])
+      + content(lines.length ? card(L('Mouvements', 'Entries', 'الحركات'), '', ledgerTable(cols, lines.map((l) => ledgerRow(cols, l.note || methodLabel(l.method), l.note ? methodLabel(l.method) : '', l, btn('sup-void', 'cash:' + l.id, L('Annuler', 'Void', 'إلغاء')))).join('')))
+        : empty('wallet', L('Aucun mouvement pour le moment', 'No entries yet', 'ما كاين حتى حركة دابا')));
   }
 
   /* Le grand livre est au patron : un autre rôle reçoit « réservé », pas un appel au serveur. */
@@ -977,14 +933,16 @@ ${st.openingCents ? `<tr><td></td><td>${esc(LX(lg, 'Solde reporté', 'Brought fo
   handlers['sup-back'] = () => showList();
   handlers['sup-tab'] = (_el, k) => {
     S.tab = ['owe', 'dir', 'rank', 'inbox'].includes(k) ? k : 'owe';
+    /* Depuis une fiche ou le livre de caisse, une sous-vue ramène à la liste. */
+    if (S.view !== 'list') return showList();
     paint();
   };
   handlers['sup-sort'] = (_el, k) => {
     S.sort = ['owe', 'late', 'recent', 'name'].includes(k) ? k : 'owe';
     /* Basculer .on suffit : la lentille liquide fait glisser la pastille. */
-    document.querySelectorAll('[data-action="sup-sort"]').forEach((b) => b.classList.toggle('on', b.dataset.arg === S.sort));
+    document.querySelectorAll('[data-action="sup-sort"]').forEach((b) => { const on = b.dataset.arg === S.sort; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     const card = document.querySelector('[data-sp-host] .sp-list, .dash-genpage .sp-list');
-    if (card) card.innerHTML = sorted((S.list && S.list.suppliers) || []).map(rowHtml).join('');
+    if (card) card.innerHTML = listHtml();
   };
   handlers['sup-new'] = () => denied() || supplierModal(null);
   handlers['sup-edit'] = async (_el, id) => { if (denied()) return; if (await ensureDetail(String(id || ''))) supplierModal(S.detail.supplier); };
@@ -1103,6 +1061,6 @@ ${st.openingCents ? `<tr><td></td><td>${esc(LX(lg, 'Solde reporté', 'Brought fo
   };
 
   if (typeof window.addEventListener === 'function') window.addEventListener('kiwi:langchange', () => {
-    if (document.body.classList.contains('page-genpage') && document.querySelector('.dash-genpage .sp-wrap, .dash-genpage .sp-card')) paint();
+    if (document.body.classList.contains('page-genpage') && document.querySelector('.dash-genpage [data-action^="sup-"]')) paint();
   });
 })();

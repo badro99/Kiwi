@@ -6,9 +6,13 @@ import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import stockSource from './stock-test-source.cjs';
+import template from './since-template.cjs';
 const require = createRequire(import.meta.url);
 const map = require('./fixtures/stock/split.json');
-const read = p => fs.readFileSync(p, 'utf8');
+/* Cette preuve compare la page d'avant la découpe et celle d'après : les retouches du gabarit de page
+ * (18 déc. 2026, tools/fixtures/since-template.json) sont d'abord remises en place. La page livrée démarre à part, en fin de fichier. */
+const live = p => fs.readFileSync(p, 'utf8');
+const read = p => template.undo(p, live(p));
 const original = gunzipSync(fs.readFileSync('tools/fixtures/stock/original.js.gz')).toString();
 const core = read('assets/stock.js');
 assert.equal(createHash('sha256').update(original).digest('hex'), map.sha256);
@@ -18,7 +22,7 @@ const pristine = Object.entries(map.splitFiles).every(([file, hash]) =>
   createHash('sha256').update(fs.readFileSync(file)).digest('hex') === hash);
 let identical = 0;
 if (pristine) {
-  assert.equal(stockSource(), original, 'reconstruction exacte depuis les sources de production');
+  assert.equal(stockSource(undefined, true), original, 'reconstruction exacte depuis les sources de production');
   for (const m of stockSource.functions()) {
     assert.equal(m.body, original.slice(m.start, m.end), m.name + ' : corps et qualifications réversibles');
     if (!m.edits.length) identical++;
@@ -165,5 +169,11 @@ for (const real of [false, true]) {
   vm.runInContext(read(script.src.split('?')[0]), r.context); script.onload();
   await retry;
   assert.equal(guarded, 2, 'la garde installée après reste en place');
+}
+// La page telle qu'elle est livrée : mêmes gestes et mêmes inscriptions au démarrage, plus « st-head » (l'en-tête repeint par le grand livre).
+for (const real of [false, true]) {
+  const then = realm(core, real), now = realm(live('assets/stock.js'), real);
+  assert.deepEqual(now.calls, then.calls, 'gabarit : démarrage et inscriptions inchangés');
+  assert.deepEqual(Object.keys(now.context.Kiwi.handlers).filter(k => k !== 'st-head'), Object.keys(then.context.Kiwi.handlers), 'gabarit : aucun geste perdu');
 }
 console.log(`✓ stock-split-test : 138 corps reconstruits, ${identical} identiques ; démarrage démo/réel, pont recettes, rendus, état vivant, concurrence, reprise et gardes`);

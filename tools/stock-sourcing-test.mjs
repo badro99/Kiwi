@@ -150,8 +150,7 @@ const tomates = { id: 'tom', name: 'Tomates', unit: 'kg', costPerUnit: 0, suppli
   assert.equal((html.match(/st-src-fam"/g) || []).length, 1, 'one heading for the family');
   const filtered = api.tableRows([tomates, nascarpon], row);
   assert.ok(!/st-src-fam/.test(filtered), 'a filter that leaves one quality shows a plain row');
-  const dense = api.denseRows(inv, (it) => `<button>${it.name}</button>`);
-  assert.match(dense, /st-src-fam-dense[^]*Nascarpon[^]*mascapron/);
+  assert.match(html, /st-src-fam"[^]*Nascarpon[^]*mascapron/, 'in the order of the sort, under their heading');
   ok('the stock table groups the qualities of a family under one heading with their price range per kilo');
 }
 

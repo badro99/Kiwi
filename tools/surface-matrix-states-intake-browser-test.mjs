@@ -67,6 +67,16 @@ async function check(t, cell, state, locale, viewport) {
   await verify(strict, t, cell, key, locale);
 }
 
+/* Page template: a header button folded under « More » is reached by the menu that names it. */
+async function fromMore(page, selector) {
+  await page.waitForSelector(selector, { timeout: wait.timeout });
+  const label = await page.$eval(selector, (el) => el.textContent.trim());
+  await click(page, '[data-stock-root] [data-action="page-more"]');
+  await page.waitForSelector('.kiwi-menu-item', wait);
+  const row = await page.evaluateHandle((name) => [...document.querySelectorAll('.kiwi-menu-item')].find((el) => el.textContent.trim() === name), label);
+  await row.asElement().click();
+}
+
 const intake = {
   async open(t, locale, viewport, assistant = false) {
     const { ctx, page } = await demoPage(h, locale, viewport, {}, {
@@ -122,11 +132,11 @@ const intake = {
       'first use loads the importer once and never executes eager providers again');
     if (!assistant) {
       if (viewport === 'phone') {
-        t.step('open photo/document intake from the visible Stock header button');
-        await click(page, '[data-stock-head-scan]');
+        t.step('open photo/document intake from the Stock header, under its More menu on a phone');
+        await fromMore(page, '[data-stock-head-scan]');
       } else {
         t.step('open stock tools and photo/document intake');
-        await click(page, '[data-action="stock-workspace-actions"]');
+        await fromMore(page, '[data-action="stock-workspace-actions"]');
         await click(page, '[data-catalog-stock="stock-scan-invoice"]');
       }
     }

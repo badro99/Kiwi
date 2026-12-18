@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import catalogKit from './catalog-kit.cjs';
 import split from './split-functions.cjs';
 const read = f => fs.readFileSync(f, 'utf8');
 const data = new Map([['kiwiSaleQueue', '{unsent']]);
@@ -33,9 +34,9 @@ const invRow=split.declaration(read('assets/pos-boutique/inventory.js'),'invRow'
 const row=vm.runInNewContext(invRow+';invRow',{catDB:()=>({getProduct:()=>({variants:ledger,stock:0,colors:[],sizes:['M'],category:null})}),artOf:()=>'',esc:String,fmtMAD:String,globalThis:{window:{KiwiCaisseLang:{tr:s=>s}}}})({id:'p',name:'Robe',priceMAD:100});
 assert.match(row,/class="bqi-stock rupture">−1</,'owner 23/11/2026: the till inventory row reads the signed total');
 const source=read('assets/stock.js');
-for(const name of ['renderDenseItem','renderItemRow','renderItemCard']){
- const fn=split.declaration(source,name);
- const html=vm.runInNewContext(fn+';'+name, {currentStockFor:()=>-3,statusOf:()=> 'out',t:k=>k,esc:String,fmtUnit:String,fmtNum:String,fmtMad:String,catLabel:String,variance:()=>0,daysOfStock:()=>0,theoreticalUsageFor:()=>0,svg:()=>'',fmtPct:String,actualLastDelivery:()=>null})({id:'p',name:'Product',supplier:'Supplier',unit:'u',costPerUnit:1,parLevel:10});
+for(const name of ['renderItemRow','renderItemCard']){
+ const fn=[split.declaration(source,name),...['statusBadge','levelBar'].map(n=>source.slice(source.indexOf(`  const ${n} = `),source.indexOf('\n  };',source.indexOf(`  const ${n} = `))+5))].join(';\n');
+ const html=vm.runInNewContext(fn+';'+name, {kit:()=>catalogKit(),currentStockFor:()=>-3,statusOf:()=> 'out',t:k=>k,esc:String,fmtUnit:String,fmtNum:String,fmtMad:String,catLabel:String,variance:()=>0,daysOfStock:()=>0,theoreticalUsageFor:()=>0,svg:()=>'',fmtPct:String,actualLastDelivery:()=>null})({id:'p',name:'Product',supplier:'Supplier',unit:'u',costPerUnit:1,parLevel:10});
  assert.match(html,/stockGap.*−3/,name+' shows gap');
  assert.doesNotMatch(html,/class="st-(?:cell-stock|card-stock)">-3|<b>-3<\/b>/,name+' clamps shelf quantity');
 }

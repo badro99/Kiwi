@@ -1,3 +1,4 @@
+import catalogKit from './catalog-kit.cjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -194,6 +195,7 @@ const countState = { stCountsLastFetched: 0, stCountsCache: [], stPageActive: tr
   stCountSearch: '', stCountSubTab: 'list',
   rerenderTabBody() { if (++countRenders < 4) countApi.renderCountsHistory(); } };
 const countScope = new Proxy(countState, { get(target, key) {
+  if (key === 'kit') return () => catalogKit();
   return key in target ? target[key] : (value) => String(value ?? '');
 } });
 class CountClock extends Date { static now() { return countNow; } }

@@ -1,7 +1,7 @@
 /* Stock · purchasing. Fonctions privées, installées au premier usage. */
 window.KiwiStockInternal.install('purchasing', (S) => {
   'use strict';
-  const { PICK_COPY, QO_COPY, STR, allCategories, catLabel, catalogLabel, catalogText, closeTopModal, currentStockFor, esc, fmtDateShort, fmtMad, fmtPct, fmtUnit, getInv, getSup, isRetailStock, itemHistory, lang, render, renderAiCard, rerenderTabBody, retailProcurementDoc, stConfirmedOrders, stDeletedSups, stDemoNote, stOverlayRaw, stOverlayScope, stSaveOverlay, stShowReal, stSupOverrides, svg, t, topBackdrop, wireDismiss } = S;
+  const { PICK_COPY, QO_COPY, STR, allCategories, catLabel, catalogLabel, catalogText, closeTopModal, currentStockFor, esc, fmtDateShort, fmtMad, fmtPct, fmtUnit, getInv, getSup, isRetailStock, itemHistory, kit, lang, render, renderAiCard, rerenderTabBody, retailProcurementDoc, stConfirmedOrders, stDeletedSups, stDemoNote, stOverlayRaw, stOverlayScope, stSaveOverlay, stShowReal, stSupOverrides, svg, t, topBackdrop, wireDismiss } = S;
 
   function computeRealSupplierPriceChanges() {
     if (!window.KiwiInventory || !window.KiwiInventory.history) return [];
@@ -147,52 +147,27 @@ window.KiwiStockInternal.install('purchasing', (S) => {
     const rises = priceTrend30d().articles;
     if (!rises.length) return '';
     const L = riseCopy();
-    const rows = rises.slice(0, 8).map((a) => {
+    return kit().card(L.t(rises.length), '', `<p class="st-hint">${esc(L.b)}</p>` + rises.slice(0, 8).map((a) => {
       const dishes = dishesHitBy(a.itemId, a.after - a.before);
       const dishText = dishes.length
         ? dishes.slice(0, 4).map((d) => `${esc(d.name)} +${esc(fmtMad(d.delta))}`).join(' · ') + (dishes.length > 4 ? ` ${esc(L.more(dishes.length - 4))}` : '') + ` ${esc(L.per)}`
         : esc(L.none);
-      return `<li style="display:grid;gap:4px;padding:10px 0;border-top:1px solid var(--n-200);">
-          <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;"><b>${esc(a.name)}</b><span class="st-sup-price up">${svg('trendingUp', 12)}+${esc(fmtPct(a.pct, 1))}</span></div>
-          <div style="font-size:12.5px;color:var(--n-700);">${esc([a.supplierName, `${fmtMad(a.before)} → ${fmtMad(a.after)}${a.unit ? ' / ' + a.unit : ''}`].filter(Boolean).join(' · '))}</div>
-          <div style="font-size:12.5px;color:var(--n-500);">${esc(L.dishes)} : ${dishText}</div>
-        </li>`;
-    }).join('');
-    return `<div class="st-ai warn" data-stock-price-rises style="margin-top:16px;">
-        <div class="st-ai-t" style="display:flex;align-items:center;gap:6px;">${svg('trendingUp', 14)}<span>${esc(L.t(rises.length))}</span></div>
-        <div class="st-ai-b">${esc(L.b)}</div>
-        <ul style="list-style:none;margin:8px 0 0;padding:0;">${rows}</ul>
-        ${rises.length > 8 ? `<div class="st-ai-b">${esc(L.more(rises.length - 8))}</div>` : ''}
-      </div>`;
+      return `<div class="st-line"><div><b>${esc(a.name)} ${kit().badge('warn', `+${fmtPct(a.pct, 1)}`.replace('++', '+'))}</b>
+          <small>${esc([a.supplierName, `${fmtMad(a.before)} → ${fmtMad(a.after)}${a.unit ? ' / ' + a.unit : ''}`].filter(Boolean).join(' · '))}</small>
+          <small>${esc(L.dishes)} : ${dishText}</small></div></div>`;
+    }).join('') + (rises.length > 8 ? `<p class="st-foot">${esc(L.more(rises.length - 8))}</p>` : ''), 'data-stock-price-rises');
   }
 
   function renderRealSupplierPriceChanges() {
     const changes = computeRealSupplierPriceChanges();
-    if (!changes.length) {
-      return `
-        <div class="st-ai" style="margin-top:16px;">
-          <div class="st-ai-t">${esc(t('priceEvolution'))}</div>
-          <div class="st-ai-b">${esc(t('priceStableBody'))}</div>
-        </div>
-      `;
-    }
-    return changes.map(ch => {
+    return kit().card(t('priceEvolution'), '', !changes.length ? `<p class="st-calm">${kit().ic('check')}<span>${esc(t('priceStableBody'))}</span></p>` : changes.map(ch => {
       const isUp = ch.delta > 0;
       const recipesText = ch.impactedRecipes.length > 0
         ? ` · ${esc(t('priceImpact'))} ${ch.impactedRecipes.length} (${esc(ch.impactedRecipes[0].name)} ${isUp ? '+' : ''}${esc(fmtMad(ch.impactedRecipes[0].dishCostDelta))}/${esc(t('pricePortion'))})`
         : '';
-      return `
-        <div class="st-ai ${isUp ? 'warn' : 'ok'}" style="margin-top:14px;">
-          <div class="st-ai-t" style="display:flex; align-items:center; gap:6px;">
-            ${svg(isUp ? 'trendingUp' : 'trendingDown', 14)}
-            <span>${esc(ch.supplierName)} : ${esc(t('priceVariation'))} ${esc(ch.subName)} (${ch.pct == null ? esc(t('priceUnavailable')) : (isUp ? '+' : '') + fmtPct(ch.pct, 1)})</span>
-          </div>
-          <div class="st-ai-b">
-            ${esc(t('priceFrom'))} <b>${esc(fmtMad(ch.pPrev))}</b> ${esc(t('priceTo'))} <b>${esc(fmtMad(ch.pLast))}</b> / ${esc(ch.unit)}${recipesText}.
-          </div>
-        </div>
-      `;
-    }).join('');
+      return `<div class="st-line"><div><b>${esc(ch.supplierName)} : ${esc(t('priceVariation'))} ${esc(ch.subName)} ${kit().badge(isUp ? 'warn' : 'good', ch.pct == null ? t('priceUnavailable') : (isUp ? '+' : '') + fmtPct(ch.pct, 1))}</b>
+          <small>${esc(t('priceFrom'))} ${esc(fmtMad(ch.pPrev))} ${esc(t('priceTo'))} ${esc(fmtMad(ch.pLast))} / ${esc(ch.unit)}${recipesText}</small></div></div>`;
+    }).join(''));
   }
 
   /* `bare` : l'onglet « Fiches et prix » du grand livre, sans le classement
@@ -206,44 +181,20 @@ window.KiwiStockInternal.install('purchasing', (S) => {
     const weightedPrice = !known.length ? null : knownSpend > 0
       ? known.reduce((s, x) => s + (x.priceChangeLast30d * (+x.monthlySpend || 0)), 0) / knownSpend
       : known.reduce((s, x) => s + x.priceChangeLast30d, 0) / known.length;
-    const trendCls = weightedPrice > 1 ? 'up' : weightedPrice < -1 ? 'down' : '';
-    return `${isRetailStock() && bare !== true ? '<div class="st-section sr-board" data-sr-board></div>' : ''}
-      <div class="st-section">
-        <div class="st-section-head" style="justify-content:space-between; flex-wrap:wrap; gap:10px;">
-          <div style="display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;">
-            <h3>${esc(t('supTitle'))}</h3>
-            <span class="st-section-sub">${esc(t('supSub', sup.length))}</span>
-          </div>
-          <button data-activation=write class="st-btn primary" type="button" data-action="stock-add-supplier">${svg('plus', 13)}<span>${esc(t('addSupCta'))}</span></button>
-        </div>
-        <div class="st-sup-stats">
-          <div class="st-sup-stat"><div class="l">${esc(t('supStatActive'))}</div><div class="v">${sup.length}</div></div>
-          <div class="st-sup-stat"><div class="l">${esc(t('supStatSpend'))}</div><div class="v">${esc(fmtMad(totalSpend))}</div></div>
-          <div class="st-sup-stat"><div class="l">${esc(t('supStatPriceTrend'))}</div><div class="v ${trendCls}">${weightedPrice == null ? '·' : esc(fmtPct(weightedPrice, 1))}</div></div>
-        </div>
-        <div class="st-supplier-cards">${sup.map(renderSupplierCard).join('')||`<div class="rmw-empty">${catalogLabel('noSuppliers','Aucun fournisseur enregistré.')}</div>`}</div>
-        <div class="st-tbl-wrap st-supplier-table">
-          <table class="st-sup-table">
-            <thead>
-              <tr>
-                <th>${esc(t('colSupplier'))}</th>
-                <th>${esc(t('colSupCat'))}</th>
-                <th class="r">${esc(t('colSupSpend'))}</th>
-                <th>${esc(t('colSupPrice'))}</th>
-                <th>${esc(t('colSupDeliv'))}</th>
-                <th>${esc(t('colSupRate'))}</th>
-                <th class="r">${esc(t('colActions'))}</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${sup.map(renderSupRow).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      ${stShowReal() ? renderPriceRises() + renderRealSupplierPriceChanges() : renderAiCard(t('aiPriceUpT'), t('aiPriceUpB'), t('aiPriceUpA'))}
-    `;
+    const K = kit();
+    const zone = `<div data-zone="content">
+        ${!sup.length ? K.empty('local_shipping', catalogText('noSuppliers', 'Aucun fournisseur enregistré.')) : `<section class="kpg-card"><table class="st-table kpg-rows">
+          <thead><tr><th>${esc(t('colSupplier'))}</th><th>${esc(t('colSupCat'))}</th><th class="n">${esc(t('colSupSpend'))}</th><th>${esc(t('colSupPrice'))}</th><th>${esc(t('colSupDeliv'))}</th><th>${esc(t('colSupRate'))}</th><th class="n">${esc(t('colActions'))}</th></tr></thead>
+          <tbody>${sup.map(renderSupRow).join('')}</tbody>
+        </table></section>`}
+        ${stShowReal() ? renderPriceRises() + renderRealSupplierPriceChanges() : K.card(t('aiT'), '', renderAiCard(t('aiPriceUpT'), t('aiPriceUpB'), t('aiPriceUpA')))}
+        ${isRetailStock() && bare !== true ? '<div class="sr-board" data-sr-board></div>' : ''}
+      </div>`;
+    return K.figures([
+      [t('supStatActive'), String(sup.length), ''],
+      [t('supStatSpend'), K.amount(fmtMad(totalSpend)), ''],
+      [t('supStatPriceTrend'), weightedPrice == null ? '·' : K.amount(fmtPct(weightedPrice, 1)), '', { warn: weightedPrice > 1 }],
+    ]) + zone;
   }
 
   function supplierDate(at){const n=typeof at==='string'&&/^\d+$/.test(at)?+at:at;const d=new Date(n);return Number.isFinite(d.getTime())?fmtDateShort(d.toISOString()):catalogText('notRecorded','Non enregistrée');}
@@ -262,52 +213,22 @@ window.KiwiStockInternal.install('purchasing', (S) => {
     return [...groups.values()].sort((a,b)=>stamp(b.at)-stamp(a.at));
   }
 
-  function renderSupplierCard(s){
-    const last=supplierHistory(s)[0];
-    const sub=[catLabel(s.category),s.location].filter(Boolean).map(esc).join(' · ');
-    return `<article class="st-supplier-card"><button data-activation=write class="st-supplier-open" type="button" data-action="stock-supplier-detail" data-supplier-id="${esc(s.id)}" aria-label="${esc(t('btnDetail'))} · ${esc(s.name)}">
-      <span class="st-supplier-card-head"><span class="st-sup-name">${esc(s.name)}</span><small class="st-sup-loc">${sub}</small></span>
-      <span class="st-supplier-card-meta"><span><span>${esc(t('colSupSpend'))}</span><b>${esc(fmtMad(s.monthlySpend))}</b></span><span><span>${catalogLabel('lastDelivery','Dernière livraison')}</span><b>${last?esc(supplierDate(last.at)):catalogLabel('notRecorded','Non enregistrée')}</b></span></span></button>
-      <button class="st-supplier-call" type="button" data-action="stock-call-supplier" data-supplier-id="${esc(s.id)}" data-name="${esc(s.name)}" data-phone="${esc(s.contact)}"${s.contact?'':' disabled'} aria-label="${esc(t('mSupCall'))} · ${esc(s.name)}">${svg('phone',16)}</button></article>`;
-  }
-
   function renderSupRow(s) {
     const pcl = s.priceChangeLast30d;
-    const priceCls = pcl > 1 ? 'up' : pcl < -1 ? 'down' : 'neutral';
-    const priceIco = pcl > 1 ? 'trendingUp' : pcl < -1 ? 'trendingDown' : 'minus';
-    const priceLabel = pcl == null ? '·' : pcl === 0 ? t('priceStable') : fmtPct(pcl, 1);
-    const risePill = pcl > 5 ? `<span class="st-sup-rise-pill">${esc(t('priceUp'))}</span>` : '';
     const rateVal = (s.rating != null && !isNaN(s.rating) && s.rating !== '') ? Number(s.rating) : null;
-    const rateHtml = rateVal != null
-      ? `<span class="st-sup-rate"><span class="st">${'★'.repeat(Math.round(rateVal))}</span>${esc(rateVal.toFixed(1))}</span>`
-      : `<span class="st-sup-rate muted" style="color:var(--n-500);">·</span>`;
-    return `
-      <tr>
-        <td>
-          <div class="st-sup-name">${esc(s.name)}</div>
-          <div class="st-sup-loc">${esc(s.location)}</div>
-          <div class="st-sup-phone">${esc(s.contact)}</div>
-        </td>
-        <td><span class="st-sup-cat">${esc(catLabel(s.category))}</span></td>
-        <td class="r"><span class="st-sup-spend">${esc(fmtMad(s.monthlySpend))}</span></td>
-        <td><span class="st-sup-price ${priceCls}">${svg(priceIco, 12)}${esc(priceLabel)}</span>${risePill}</td>
-        <td>
-          <div class="st-sup-deliv">${esc(s.deliverySchedule)}</div>
-          <div class="st-sup-deliv-sub">${esc(s.paymentTerms)}</div>
-        </td>
-        <td>${rateHtml}</td>
-        <td class="r">
-          <div class="st-actions">
-            <button class="st-icon-btn" type="button" data-action="stock-call-supplier" data-supplier-id="${esc(s.id)}" data-name="${esc(s.name)}" data-phone="${esc(s.contact)}" title="${esc(t('mSupCall'))}" aria-label="${esc(t('mSupCall'))}">${svg('phone', 14)}</button>
-            <button class="st-icon-btn" type="button" data-action="stock-wa-supplier" data-supplier-id="${esc(s.id)}" data-name="${esc(s.name)}" data-phone="${esc(s.contact)}" title="${esc(t('mSupWa'))}" aria-label="${esc(t('mSupWa'))}">${svg('messageCircle', 14)}</button>
-            <button class="st-icon-btn" type="button" data-action="stock-supplier-detail" data-supplier-id="${esc(s.id)}" title="${esc(t('btnDetail'))}" aria-label="${esc(t('btnDetail'))}">${svg('eye', 14)}</button>
-            <button data-activation=write class="st-icon-btn" type="button" data-action="stock-edit-supplier" data-supplier-id="${esc(s.id)}" title="${esc(t('titleEdit'))}" aria-label="${esc(t('titleEdit'))}">${svg('edit', 14)}</button>
-            <button class="st-icon-btn" type="button" data-action="stock-new-po" data-supplier-id="${esc(s.id)}" title="${esc(t('mSupOrd'))}" aria-label="${esc(t('mSupOrd'))}">${svg('plus', 14)}</button>
-            <button data-activation=write class="st-icon-btn" type="button" data-action="stock-delete-supplier" data-supplier-id="${esc(s.id)}" title="${esc(t('titleDelete'))}" aria-label="${esc(t('titleDelete'))}" style="color:#9a1f1f;">${svg('x', 14)}</button>
-          </div>
-        </td>
-      </tr>
-    `;
+    const last = supplierHistory(s)[0];
+    const deliv = [s.paymentTerms, last ? `${t('lastDeliv')} ${supplierDate(last.at)}` : ''].filter(Boolean).join(' · ');
+    const act = (action, icon, label, attrs, write) => `<button${write ? ' data-activation=write' : ''} class="kb-icon sm" type="button" data-action="${action}" data-supplier-id="${esc(s.id)}"${attrs || ''} title="${esc(label)}" aria-label="${esc(label)} · ${esc(s.name)}">${kit().ic(icon)}</button>`;
+    const who = ` data-name="${esc(s.name)}" data-phone="${esc(s.contact)}"`;
+    return `<tr>
+        <td><b>${esc(s.name)}</b><small>${esc(s.location)}</small><small dir="ltr">${esc(s.contact)}</small></td>
+        <td class="s">${esc(catLabel(s.category))}</td>
+        <td class="n k">${esc(fmtMad(s.monthlySpend))}</td>
+        <td class="st-sup-price${pcl > 1 ? ' warn' : ''}" data-l="${esc(t('colSupPrice'))}">${esc(pcl == null ? '·' : pcl === 0 ? t('priceStable') : fmtPct(pcl, 1))}${pcl > 5 ? ` ${kit().badge('warn', t('priceUp'))}` : ''}</td>
+        <td>${esc(s.deliverySchedule)}<small>${esc(deliv)}</small></td>
+        <td class="${rateVal == null ? 'z' : ''}" data-l="${esc(t('colSupRate'))}">${rateVal == null ? '' : `<span title="${esc(t('colSupRate'))}">${esc(fmtUnit(rateVal, '/ 5'))}</span>`}</td>
+        <td class="n st-acts">${act('stock-supplier-detail', 'visibility', t('btnDetail'), '', 1)}${act('stock-call-supplier', 'call', t('mSupCall'), who + (s.contact ? '' : ' disabled'))}${act('stock-wa-supplier', 'chat', t('mSupWa'), who)}${act('stock-new-po', 'add', t('mSupOrd'))}${act('stock-edit-supplier', 'edit', t('titleEdit'), '', 1)}${act('stock-delete-supplier', 'delete', t('titleDelete'), '', 1)}</td>
+      </tr>`;
   }
 
   function renderOrders() {
@@ -315,72 +236,46 @@ window.KiwiStockInternal.install('purchasing', (S) => {
       const d = retailProcurementDoc();
       const suppliers = new Map((d.suppliers || []).map((s) => [String(s.id), s]));
       const total = (row) => (row.lines || []).reduce((sum, line) => sum + (+line.qty || 0) * (+line.unitCost || 0), 0);
-      const statusLabel = (status) => ({ draft: 'Brouillon', sent: 'Envoyée', partial: 'Partielle', received: 'Reçue', cancelled: 'Annulée' }[status] || status || '·');
+      const statusLabel = (status) => ({ draft: t('ordDraft'), sent: t('ordSent'), partial: t('stPartial'), received: t('stReceived'), cancelled: t('stCancelled') }[status] || status || '·');
       const active = (d.orders || []).filter((o) => !['received', 'cancelled'].includes(o.status));
       const history = [
         ...(d.orders || []).filter((o) => ['received', 'cancelled'].includes(o.status)).map((o) => ({
-          id: o.id, at: o.updatedAt || o.createdAt, supplierId: o.supplierId, total: total(o), status: statusLabel(o.status), number: o.number,
+          id: o.id, at: o.updatedAt || o.createdAt, supplierId: o.supplierId, total: total(o), tone: o.status === 'cancelled' ? 'bad' : 'good', status: statusLabel(o.status), number: o.number,
         })),
         ...(d.receipts || []).filter((r) => !r.orderId).map((r) => ({
-          id: r.id, at: r.receivedAt || r.createdAt, supplierId: r.supplierId, total: total(r), status: 'Reçue', number: r.number,
+          id: r.id, at: r.receivedAt || r.createdAt, supplierId: r.supplierId, total: total(r), tone: 'good', status: t('stReceived'), number: r.number,
         })),
       ].sort((a, b) => (+b.at || 0) - (+a.at || 0));
-      return `
-      <div class="st-section">
-        <div class="st-section-head" style="justify-content:space-between;">
-          <div style="display:flex; align-items:center; gap:10px;">
-            <h3>${esc(t('ordTitle'))}</h3>
-          </div>
-          <button data-activation=write class="st-btn primary" type="button" data-action="${isRetailStock() ? 'stock-new-order' : 'supplier-new-po'}">${esc(t('ordNew'))}</button>
-        </div>
-        ${active.length ? `<div class="st-ord-list">${active.map((o) => `
-          <div class="st-ord-card">
-            <div class="st-ord-body">
-              <div class="st-ord-top"><span class="st-ord-id">${esc(o.number || o.id)}</span><span class="st-ord-when">${esc(o.expectedDate || '·')}</span><span class="st-ord-status ${o.status === 'partial' ? 'pending' : 'ok'}">${esc(statusLabel(o.status))}</span>${o.origin === 'caisse' ? `<span class="st-ord-status">Caisse${o.by ? ` · ${esc(o.by)}` : ''}</span>` : ''}</div>
-              <div class="st-ord-items"><b>${esc(suppliers.get(String(o.supplierId))?.name || 'Fournisseur')}</b> · ${esc((o.lines || []).map((line) => `${line.name || line.itemId} ${line.qty} ${line.packText || line.unit || ''}`).join(' · '))}</div>
-              <div class="st-ord-total">${esc(fmtMad(total(o)))}</div>
-              <div class="st-actions" style="margin-top:8px;">
-                <button class="st-btn" type="button" data-action="stock-po-wa" data-order-id="${esc(o.id)}">${svg('messageCircle', 14)} WhatsApp</button>
-                <button class="st-btn" type="button" data-action="stock-po-pdf" data-order-id="${esc(o.id)}">PDF</button>
-              </div>
-            </div>
-          </div>`).join('')}</div>` : `<div style="color:var(--n-500); font-size:13px; padding:14px 2px;">${esc(t('ordEmpty'))}</div>`}
-      </div>
-      ${history.length ? `
-      <div class="st-section">
-        <div class="st-section-head"><h3>${esc(t('ordHistory'))}</h3></div>
-        <div class="st-tbl-wrap st-order-table"><table class="st-sup-table"><thead><tr><th>DATE</th><th>${esc(t('colSupplier'))}</th><th class="r">${esc(t('mScanTotal'))}</th><th>${esc(t('colStatus'))}</th></tr></thead><tbody>
-          ${history.map((h) => `<tr><td>${esc(fmtDateShort(new Date(h.at || Date.now()).toISOString()))}</td><td><span class="st-sup-name">${esc(suppliers.get(String(h.supplierId))?.name || 'Fournisseur')}</span><div class="st-sup-deliv-sub">${esc(h.number || h.id)}</div></td><td class="r"><span class="st-sup-spend">${esc(fmtMad(h.total))}</span></td><td><span class="status-ok">${esc(h.status)}</span></td></tr>`).join('')}
-        </tbody></table></div>
-      </div>` : ''}`;
+      const nameOf = (id) => suppliers.get(String(id))?.name || t('supplier');
+      if (!active.length && !history.length) return `<div data-zone="content">${kit().empty('receipt_long', ...t('ordEmpty').split(' · '))}</div>`;
+      return `<div data-zone="content">
+        ${kit().card(t('ordTitle'), '', active.length ? active.map((o) => orderLine({
+          id: o.number || o.id, when: o.expectedDate, sup: nameOf(o.supplierId), total: total(o), tone: o.status === 'partial' ? 'warn' : o.status === 'draft' ? 'neutral' : 'good', status: statusLabel(o.status),
+          extra: o.origin === 'caisse' ? kit().badge('neutral', `${t('ordTill')}${o.by ? ` · ${o.by}` : ''}`) : '',
+          items: (o.lines || []).map((line) => `${line.name || line.itemId} ${line.qty} ${line.packText || line.unit || ''}`).join(' · '),
+          acts: `<button class="kb sm" type="button" data-action="stock-po-wa" data-order-id="${esc(o.id)}">WhatsApp</button><button class="kb sm" type="button" data-action="stock-po-pdf" data-order-id="${esc(o.id)}">PDF</button>`,
+        })).join('') : `<p class="st-calm">${kit().ic('receipt_long')}<span>${esc(t('ordEmpty'))}</span></p>`)}
+        ${history.length ? historyCard(history.map((h) => ({ date: fmtDateShort(new Date(h.at || Date.now()).toISOString()), sup: nameOf(h.supplierId), ref: h.number || h.id, total: h.total, status: h.status, tone: h.tone }))) : ''}
+      </div>`;
     }
-    return `
-      <div class="st-section">
-        <div class="st-section-head" style="justify-content:space-between;">
-          <div style="display:flex; align-items:center; gap:10px;">
-            <h3>${esc(t('ordTitle'))}</h3>
-            <span class="st-count-badge">4</span>
-          </div>
-          <button data-activation=write class="st-btn primary" type="button" data-action="stock-new-order">${esc(t('ordNew'))}</button>
-        </div>
-        <div class="st-ord-stats">
-          <div class="st-sup-stat"><div class="l">${esc(t('ordStatActive'))}</div><div class="v">4</div></div>
-          <div class="st-sup-stat"><div class="l">${esc(t('ordStatPending'))}</div><div class="v">${esc(fmtMad(12458))}</div></div>
-          <div class="st-sup-stat"><div class="l">${esc(t('ordStatMonth'))}</div><div class="v">47</div></div>
-        </div>
-        <div class="st-ord-list">
-          ${renderActiveOrders()}
-        </div>
-      </div>
-
-      <div class="st-section">
-        <div class="st-section-head"><h3>${esc(t('ordHistory'))}</h3></div>
+    return kit().figures([
+      [t('ordStatActive'), '4', ''],
+      [t('ordStatPending'), kit().amount(fmtMad(12458)), ''],
+      [t('ordStatMonth'), '47', ''],
+    ]) + `<div data-zone="content">
+        ${kit().card(t('ordTitle'), '', renderActiveOrders())}
+        ${renderSuggestedOrder()}
         ${renderHistoryTable()}
-      </div>
-
-      ${renderSuggestedOrder()}
-    `;
+      </div>`;
   }
+
+  /* Une commande en cours : qui, quand, combien, où elle en est, puis ses gestes. */
+  const orderLine = (o) => `<div class="st-line st-order">
+        <div><b>${esc(o.sup)} ${kit().badge(o.tone, o.status)}${o.extra || ''}</b><small>${esc([o.id, o.when].filter(Boolean).join(' · '))}</small><small>${esc(o.items)}</small></div>
+        <div class="st-acts"><b class="st-amount">${esc(fmtMad(o.total))}</b>${o.acts}</div></div>`;
+  const historyCard = (rows) => kit().card(t('ordHistory'), '', `<table class="st-table kpg-rows">
+        <thead><tr><th>${esc(t('colSupplier'))}</th><th>${esc(t('ordDate'))}</th><th>${esc(t('colStatus'))}</th><th class="n">${esc(t('mScanTotal'))}</th></tr></thead>
+        <tbody>${rows.map((h) => `<tr><td><b>${esc(h.sup)}</b>${h.ref ? `<small>${esc(h.ref)}</small>` : ''}</td><td class="s">${esc(h.date)}</td><td>${kit().badge(h.tone, h.status)}</td><td class="n k">${esc(fmtMad(h.total))}</td></tr>`).join('')}</tbody></table>`);
 
   function renderActiveOrders() {
     const orders = [
@@ -398,7 +293,7 @@ window.KiwiStockInternal.install('purchasing', (S) => {
         statusLabel: stConfirmedOrders.has('2844') ? t('stConfirmed') : t('stPending'),
         acts: stConfirmedOrders.has('2844')
           ? [['btnDetail', 'stock-ord-detail'], ['btnEditOrd', 'stock-ord-edit']]
-          : [['btnConfirm', 'stock-confirm-order', 'primary'], ['btnEditOrd', 'stock-ord-edit']],
+          : [['btnConfirm', 'stock-confirm-order'], ['btnEditOrd', 'stock-ord-edit']],
         urgent: false,
       },
       {
@@ -416,24 +311,9 @@ window.KiwiStockInternal.install('purchasing', (S) => {
         urgent: true,
       },
     ];
-    return orders.map(o => {
-      return `
-        <div class="st-ord-card ${o.urgent ? 'urgent' : ''}">
-          <div class="st-ord-body">
-            <div class="st-ord-top">
-              <span class="st-ord-id">${esc(t('ramOrder'))}${esc(o.id)}</span>
-              <span class="st-ord-when">${esc(o.when)}</span>
-              <span class="st-ord-status ${o.status}">${esc(o.statusLabel)}</span>
-            </div>
-            <div class="st-ord-items"><b>${esc(o.sup)}</b> · ${esc(o.items)}</div>
-            <div class="st-ord-total">${esc(fmtMad(o.total))}</div>
-          </div>
-          <div class="st-ord-acts">
-            ${o.acts.map(a => `<button data-activation=write class="st-btn${a[2] ? ' ' + a[2] : ''}" type="button" data-action="${a[1]}" data-order-id="${esc(o.id)}">${esc(t(a[0]))}</button>`).join('')}
-          </div>
-        </div>
-      `;
-    }).join('');
+    const tones = { ok: 'good', pending: 'warn', rec: 'neutral', urgent: 'bad' };
+    return orders.map(o => orderLine({ ...o, id: t('ramOrder') + o.id, tone: tones[o.status], status: o.statusLabel,
+      acts: o.acts.map(a => `<button data-activation=write class="kb sm" type="button" data-action="${a[1]}" data-order-id="${esc(o.id)}">${esc(t(a[0]))}</button>`).join('') })).join('');
   }
 
   function renderHistoryTable() {
@@ -449,25 +329,8 @@ window.KiwiStockInternal.install('purchasing', (S) => {
       { date: '2026-05-06', sup: 'Boucherie Errazi', total: 3540, status: t('stReceived'), cls: 'ok' },
       { date: '2026-05-05', sup: 'Avicole Atlas', total: 480, status: t('stCancelled'), cls: 'bad' },
     ];
-    return `
-      <div class="st-tbl-wrap st-order-table">
-        <table class="st-sup-table">
-          <thead>
-            <tr><th>DATE</th><th>${esc(t('colSupplier'))}</th><th class="r">${esc(t('mScanTotal'))}</th><th>${esc(t('colStatus'))}</th></tr>
-          </thead>
-          <tbody>
-            ${hist.map(h => `
-              <tr>
-                <td><span class="st-sup-deliv-sub">${esc(fmtDateShort(h.date))}</span></td>
-                <td><span class="st-sup-name">${esc(h.sup)}</span></td>
-                <td class="r"><span class="st-sup-spend">${esc(fmtMad(h.total))}</span></td>
-                <td><span class="status-${h.cls === 'ok' ? 'ok' : h.cls === 'warn' ? 'warn' : 'bad'}" style="font-weight:600; font-size:11.5px;">${esc(h.status)}</span></td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    `;
+    const tones = { ok: 'good', warn: 'warn', bad: 'bad' };
+    return historyCard(hist.map(h => ({ ...h, date: fmtDateShort(h.date), tone: tones[h.cls] })));
   }
 
   function renderSuggestedOrder() {
@@ -492,33 +355,12 @@ window.KiwiStockInternal.install('purchasing', (S) => {
       { n: 'Beurre', q: '6 kg', c: 468, sup: 'Centrale Danone' },
     ];
     const total = items.reduce((s, x) => s + x.c, 0);
-    return `
-      <div class="st-suggest">
-        <div class="st-suggest-eyebrow">KIWI AI · AUTO-COMMANDE</div>
-        <div class="st-suggest-t">${esc(t('autoOrderT'))}</div>
-        <div class="st-suggest-b">${esc(t('autoOrderB'))}</div>
-        <div class="st-suggest-items">
-          ${items.map(x => `
-            <div class="st-suggest-item">
-              <span class="n">${esc(x.n)} <span style="color:rgba(247,245,240,0.5); font-size:11px;">· ${esc(x.sup)}</span></span>
-              <span class="q">${esc(x.q)}</span>
-              <span class="c">${esc(fmtMad(x.c))}</span>
-            </div>
-          `).join('')}
-        </div>
-        <div class="st-suggest-foot">
-          <div class="st-suggest-total">
-            <span class="l">${esc(t('autoOrderTotal'))}</span>
-            <span class="v">${esc(fmtMad(total))}</span>
-            <span class="st-suggest-save">${esc(t('autoOrderSave'))}</span>
-          </div>
-          <div class="st-suggest-acts">
-            <button data-activation=write class="st-btn" type="button" data-action="stock-edit-suggested">${esc(t('btnEditFirst'))}</button>
-            <button data-activation=write class="st-btn primary" type="button" data-action="stock-send-suggested">${esc(t('btnSendSuggested'))}</button>
-          </div>
-        </div>
-      </div>
-    `;
+    return kit().card(t('autoOrderT'), '', `<p class="st-hint">${esc(t('autoOrderB'))}</p>
+        <table class="st-table kpg-rows"><thead><tr><th>${esc(t('colArticle'))}</th><th>${esc(t('colSupplier'))}</th><th class="n">${esc(t('ordQty'))}</th><th class="n">${esc(t('mScanTotal'))}</th></tr></thead>
+          <tbody>${items.map(x => `<tr><td><b>${esc(x.n)}</b></td><td class="s">${esc(x.sup)}</td><td class="n">${esc(x.q)}</td><td class="n k">${esc(fmtMad(x.c))}</td></tr>`).join('')}</tbody></table>
+        <div class="st-line st-sum"><div><b>${esc(t('autoOrderTotal'))} : ${esc(fmtMad(total))}</b><small>${esc(t('autoOrderSave'))}</small></div>
+          <div class="st-acts"><button data-activation=write class="kb sm" type="button" data-action="stock-edit-suggested">${esc(t('btnEditFirst'))}</button>
+            <button data-activation=write class="kb sm" type="button" data-action="stock-send-suggested">${esc(t('btnSendSuggested'))}</button></div></div>`);
   }
 
   function openQuickOrder(itemId, opts = {}) {
@@ -898,5 +740,5 @@ window.KiwiStockInternal.install('purchasing', (S) => {
     };
   }
 
-  return { priceTrend30d, renderPriceRises, computeRealSupplierPriceChanges, renderRealSupplierPriceChanges, renderSuppliers, supplierDate, supplierHistory, renderSupplierCard, renderSupRow, renderOrders, renderActiveOrders, renderHistoryTable, renderSuggestedOrder, openQuickOrder, openOrderPicker, recordQuickOrder, openSupplierProfile, renderMiniPriceChart, openAddSupplier, openEditSupplier, openSupplierForm, confirmDeleteSupplier, sendSuggestedOrder };
+  return { priceTrend30d, renderPriceRises, computeRealSupplierPriceChanges, renderRealSupplierPriceChanges, renderSuppliers, supplierDate, supplierHistory, renderSupRow, renderOrders, renderActiveOrders, renderHistoryTable, renderSuggestedOrder, openQuickOrder, openOrderPicker, recordQuickOrder, openSupplierProfile, renderMiniPriceChart, openAddSupplier, openEditSupplier, openSupplierForm, confirmDeleteSupplier, sendSuggestedOrder };
 });

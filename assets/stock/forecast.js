@@ -16,7 +16,7 @@
  * reorder level plus one week of use) after covering the lead time. */
 window.KiwiStockInternal.install('forecast', (S) => {
   'use strict';
-  const { esc, fmtMad, fmtUnit, getInv, getSup, currentStockFor, itemHistory, stockBusinessDate, svg, theoreticalUsageFor, lang } = S;
+  const { esc, fmtMad, fmtUnit, getInv, getSup, currentStockFor, itemHistory, kit, stockBusinessDate, theoreticalUsageFor, lang } = S;
 
   const OUT = new Set(['sale', 'production-input', 'loss', 'expiry', 'gift', 'staff-meal']);
   const BACK = new Set(['sale-reversal', 'return']);
@@ -194,7 +194,7 @@ window.KiwiStockInternal.install('forecast', (S) => {
     const C = L();
     const rows = plans();
     if (!rows.length) {
-      return `<div class="st-section"><div class="st-fc-empty"><div class="t">${esc(C.emptyT)}</div><div class="p">${esc(C.emptyP)}</div></div></div>`;
+      return `<div data-zone="content">${kit().empty('monitoring', C.emptyT, C.emptyP)}</div>`;
     }
     const short = rows.filter((r) => r.hit >= 0).sort((a, b) => a.hit - b.hit || b.cost - a.cost);
     const fine = rows.length - short.length;
@@ -202,13 +202,8 @@ window.KiwiStockInternal.install('forecast', (S) => {
     const shortHtml = short.map((r) => {
       const day = dayName(r.daily[r.hit].k, r.hit);
       const by = r.orderBy === 0 ? C.today : C.by(dayName(r.daily[r.orderBy].k, r.orderBy));
-      return `<div class="st-shortfall" data-forecast-item="${esc(r.id)}">
-        <div class="st-shortfall-ico">${svg('alertTriangle', 16)}</div>
-        <div class="st-shortfall-body">
-          <div class="t">${esc(r.name)} · ${esc(C.out(day))}</div>
-          <div class="s">${esc(C.order(fmtUnit(r.qty, r.unit), by))} · ${esc(C.perDay(fmtUnit(Math.round(r.perDay * 10) / 10, r.unit)))} · ${esc(method(r))}</div>
-        </div>
-      </div>`;
+      return `<div class="st-line" data-forecast-item="${esc(r.id)}"><div><b>${esc(r.name)} · ${esc(C.out(day))}</b>
+          <small>${esc(C.order(fmtUnit(r.qty, r.unit), by))} · ${esc(C.perDay(fmtUnit(Math.round(r.perDay * 10) / 10, r.unit)))} · ${esc(method(r))}</small></div></div>`;
     }).join('');
 
     const groups = new Map();
@@ -223,37 +218,16 @@ window.KiwiStockInternal.install('forecast', (S) => {
       const total = g.lines.reduce((n, r) => n + r.cost, 0);
       const phone = waPhone(g.sup && g.sup.contact);
       const text = [C.hello, ...g.lines.map((r) => `- ${r.name} : ${fmtUnit(r.qty, r.unit)}`), C.thanks, venue].filter(Boolean).join('\n');
-      return `<div class="st-fc-group">
-        <div class="st-fc-group-h"><b>${esc((g.sup && g.sup.name) || C.noSup)}</b>${total > 0 ? `<span>${esc(fmtMad(total))}</span>` : ''}</div>
-        ${g.lines.map((r) => `<div class="st-fc-line"><span>${esc(r.name)}</span><span>${esc(fmtUnit(r.qty, r.unit))}</span></div>`).join('')}
-        ${phone ? `<a class="st-btn" href="https://wa.me/${phone}?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">${esc(C.wa)}</a>` : ''}
-      </div>`;
+      return `<div class="st-line"><div><b>${esc((g.sup && g.sup.name) || C.noSup)}</b>
+          <small>${g.lines.map((r) => `${esc(r.name)} ${esc(fmtUnit(r.qty, r.unit))}`).join(' · ')}</small></div>
+        <div class="st-acts">${total > 0 ? `<b class="st-amount">${esc(fmtMad(total))}</b>` : ''}${phone ? `<a class="kb sm" href="https://wa.me/${phone}?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">${esc(C.wa)}</a>` : ''}</div></div>`;
     }).join('');
     const grand = short.reduce((n, r) => n + r.cost, 0);
 
-    return `
-      <div class="st-section">
-        <div class="st-section-head"><h3>${esc(C.shortT)}</h3><span class="st-section-sub">${esc(C.shortSub)}</span></div>
-        <div class="st-shortfalls">${shortHtml || `<div class="st-fc-none">${esc(C.none)}</div>`}</div>
-        ${fine ? `<div class="st-fc-fine">${esc(C.okN(fine))}</div>` : ''}
-      </div>
-      ${orderHtml ? `<div class="st-section">
-        <div class="st-section-head"><h3>${esc(C.orderT)}</h3><span class="st-section-sub">${esc(C.orderSub)}</span></div>
-        <div class="st-fc-groups">${orderHtml}</div>
-        ${grand > 0 ? `<div class="st-fc-total"><span>${esc(C.total)}</span><b>${esc(fmtMad(grand))}</b></div>` : ''}
-      </div>` : ''}
-      <style>
-        .st-fc-empty{padding:44px 24px;text-align:center;max-width:520px;margin:0 auto}
-        .st-fc-empty .t{font-size:16px;font-weight:600;margin-bottom:8px}
-        .st-fc-empty .p,.st-fc-none,.st-fc-fine{font-size:13.5px;color:var(--n-500);line-height:1.6}
-        .st-fc-fine{margin-top:10px}
-        .st-fc-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
-        .st-fc-group{border:1px solid var(--n-200,rgba(10,15,13,.12));border-radius:12px;padding:14px;display:grid;gap:8px;align-content:start}
-        .st-fc-group-h{display:flex;justify-content:space-between;gap:8px;font-size:14px}
-        .st-fc-line{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-variant-numeric:tabular-nums}
-        .st-fc-group .st-btn{justify-self:start;min-height:44px;display:inline-flex;align-items:center}
-        .st-fc-total{display:flex;justify-content:flex-end;gap:10px;margin-top:12px;font-size:14px;font-variant-numeric:tabular-nums}
-      </style>`;
+    return `<div data-zone="content">
+        ${kit().card(C.shortT, `<span>${esc(C.shortSub)}</span>`, (shortHtml || `<p class="st-calm">${kit().ic('check')}<span>${esc(C.none)}</span></p>`) + (fine ? `<p class="st-foot">${esc(C.okN(fine))}</p>` : ''))}
+        ${orderHtml ? kit().card(C.orderT, `<span>${esc(C.orderSub)}</span>`, orderHtml + (grand > 0 ? `<div class="st-line st-sum"><div><b>${esc(C.total)}</b></div><div class="st-acts"><b class="st-amount">${esc(fmtMad(grand))}</b></div></div>` : '')) : ''}
+      </div>`;
   }
 
   return { forecastUse, planItem, dailyUse, waPhone, plans, renderReal };

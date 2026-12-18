@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import catalogKit from './catalog-kit.cjs';
 import stockTestSource from './stock-test-source.cjs';
 import fs from 'node:fs';
 /* Historique des inventaires, revue propriétaire et journal des pertes ·
@@ -52,12 +53,22 @@ function line(start) {
 const fn = (name) => block(`  function ${name}(`);
 const asyncFn = (name) => block(`  async function ${name}(`);
 
+/* Les rangées d'options lisent « catalog.* » du dictionnaire du tableau de bord (assets/i18n.js), tel que livré. */
+const CATALOG = (() => {
+  const text = readFileSync(path.join(ROOT, 'assets/i18n.js'), 'utf8'), out = { en: {}, ar: {} };
+  for (const m of text.matchAll(/'(catalog\.\w+)': "([^"]*)"/g)) (out.en[m[1]] === undefined ? out.en : out.ar)[m[1]] = m[2];
+  return out;
+})();
+
+const STOCK_TEXT = (() => { const w = {}; vm.runInNewContext(readFileSync(path.join(ROOT, 'assets/stock/strings.js'), 'utf8'), { window: w }); return w.KiwiStockStrings; })();
+
 let SOURCE = null;
 let sourceError = null;
 try {
   SOURCE = [
     line('  const lang = () =>'),
     line('  const esc = (s) =>'),
+    line('  const kit=()=>'), line('  const catalogText='), line('  const subViews ='),
     line('  const localeFor = () =>'),
     block('  const fmtNum = (n, dec = 0) => {'),
     block('  const fmtMad = (n) => {'),
@@ -111,7 +122,7 @@ function world(lang, over = {}) {
   };
   let form = null;
   const win = {
-    KiwiI18n: { getLang: () => lang },
+    KiwiI18n: { getLang: () => lang, T: CATALOG },
     KiwiNumber: {
       locale: () => (lang === 'en' ? 'en-GB' : 'fr-FR'),
       number: (v, d = 0) => new Intl.NumberFormat(lang === 'en' ? 'en-GB' : 'fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v),
@@ -139,6 +150,7 @@ function world(lang, over = {}) {
     KiwiBoutiqueCatalog: { sync: () => {} },
     KiwiZoneLaw: ZONE_LAW,
   };
+  win.KiwiCatalogUI = catalogKit(win);
   win.window = win;
   const doc = {
     getElementById: (id) => {
@@ -161,7 +173,7 @@ function world(lang, over = {}) {
     },
     Date, Math, JSON, Object, Array, String, Number, Boolean, Map, Set, RegExp, Error, Promise, Intl, isNaN,
     svg: () => '',
-    t: (k) => k,
+    t: (k) => STOCK_TEXT[lang][k] || k,
     getInv: () => INV,
     stCountHistory: () => LOCAL_HISTORY,
     stShowReal: () => !!over.real,
@@ -240,7 +252,7 @@ if (sourceError) {
     const { parts } = await visibleAll('en', { real: true });
     for (const [k, html] of Object.entries(parts)) assertNotFrench(readable(html), k);
     const list = readable(parts.list);
-    assert.ok(list.includes('Count list') && list.includes('To review (1)') && list.includes('COUNTS COMPLETED'), list.slice(0, 200));
+    assert.ok(list.includes('Count list') && list.includes('To review (1)') && list.includes('Counts completed'), list.slice(0, 200));
     assert.ok(list.includes('Main store') && list.includes('Owner') && list.includes('Main register') && list.includes('Cashier'), 'stored placeholders read in English');
     assert.ok(readable(parts.rollup).includes('Unknown'), 'an unnamed counter reads « Unknown »');
     const modals = readable(parts.modals);
@@ -263,7 +275,7 @@ if (sourceError) {
   await ok('French: every label reads as it did before', async () => {
     const { parts } = await visibleAll('fr', { real: true });
     const list = readable(parts.list);
-    for (const s of ['Liste des inventaires', 'Écarts récurrents (Analyse)', 'À valider (1)', 'INVENTAIRES RÉALISÉS', '1 en attente de revue', 'Magasin principal', 'Propriétaire (Admin)', 'Caisse Principale', 'Date & Heure', 'Écart net MAD', '4 inventaires affichés'])
+    for (const s of ['Liste des inventaires', 'Écarts récurrents (Analyse)', 'À valider (1)', 'Inventaires réalisés', '1 en attente de revue', 'Magasin principal', 'Propriétaire Admin', 'Caisse Principale', 'Date & Heure', 'Écart net MAD', '4 inventaires affichés'])
       assert.ok(list.includes(s), `FR list keeps « ${s} »`);
     const modals = readable(parts.modals);
     assert.match(modals, /Inventaire #7001 Magasin principal · Soumis par Propriétaire le \d\d\/\d\d\/\d{4} à \d\d:\d\d/);

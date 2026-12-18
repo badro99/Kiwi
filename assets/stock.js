@@ -42,7 +42,8 @@
 
   const catalogText=(key,fr)=>window.KiwiCatalogUI?.text(key,fr)||fr;
   const catalogLabel=(key,fr)=>window.KiwiCatalogUI?.label(key,fr)||esc(fr);
-  const catalogIcon=(name)=>`<img class="catalog-icon" draggable="false" src="assets/icons/material/${name}.svg" alt="" aria-hidden="true"/>`;
+  /* Les pièces partagées du gabarit de page (assets/catalog-workspace.js). */
+  const kit=()=>window.KiwiCatalogUI;
 
   /* ═══════════════════════════════════════════════════════════════════════
    * State (resets on page refresh)
@@ -870,59 +871,46 @@
   /* ═══════════════════════════════════════════════════════════════════════
    * Header
    * ═══════════════════════════════════════════════════════════════════════ */
+  /* En-tête du gabarit (docs/specs/page-template.md). Un seul bouton plein, celui de la vue ouverte ; le reste
+     est à côté ou sous « Plus d'actions ». L'onglet Fournisseurs demande ses boutons à son grand livre. */
+  function headActions() {
+    const btn = (action, icon, label, main, data) => `<button data-activation=${/export/.test(action) ? 'money' : 'write'} class="kb${main ? ' atlas' : ''}" type="button" data-action="${action}"${data || ''}>${kit().ic(icon)}<span>${esc(label)}</span></button>`;
+    const scan = btn('stock-scan-invoice', 'document_scanner', t('btnScan'), false, ' data-stock-head-scan');
+    const item = (main) => btn('stock-add-item', 'add', t('btnAdd'), main);
+    const tools = btn('stock-workspace-actions', 'tune', catalogText('stockActions', 'Outils du stock'));
+    if (stCurrentTab === 'suppliers') {
+      const own = window.KiwiConfig?.features?.fournisseurs === false ? null : window.Kiwi?.supplierHead?.();
+      const add = own ? own.main : btn('stock-add-supplier', 'add', t('addSupCta'), true);
+      return window.Kiwi.pageMore(scan + item() + (own ? own.more : '') + tools) + (own ? own.side : '') + add;
+    }
+    if (stCurrentTab === 'orders') return window.Kiwi.pageMore(item() + tools) + scan + btn(stShowReal() && !isRetailStock() ? 'supplier-new-po' : 'stock-new-order', 'add', t('ordNew'), true);
+    if (stCurrentTab === 'items' && stItemSubView === 'waste') return window.Kiwi.pageMore(scan + item() + tools) + btn('stock-export-waste-csv', 'download', ct('exportCsv')) + btn('stock-open-declare-waste', 'delete', ct('declareBtn'), true);
+    if (stCurrentTab === 'items' && stItemSubView === 'counts') return window.Kiwi.pageMore(scan + item() + tools) + btn('stock-export-counts-csv', 'download', ct('exportCsv')) + btn('stock-physical-count', 'add', ct('newCount'), true);
+    const cat = stCurrentTab === 'items' ? btn('stock-add-cat', 'add', t('addCatPillTitle')) + (allCategories().some((c) => c.id === stCatFilter) ? btn('stock-manage-cat', 'edit', t('manageCatTitle'), false, ` data-cat="${esc(stCatFilter)}"`) : '') : '';
+    return (cat ? window.Kiwi.pageMore(cat + tools) : window.Kiwi.pageMore(tools)) + scan + item(!(stCurrentTab === 'forecast' && !forecastOpen()));
+  }
   function renderHeader() {
-    const items = getInv();
-    const supCount = getSup().length;
-    const val = fmtMad(totalValue(items));
-    const subText = t('sub', items.length, supCount, val);
-    return `
-      <div class="st-head">
-        <div>
-          <div class="st-title">${esc(t('title'))}</div>
-          <div class="st-sub">${esc(subText)}</div>
-        </div>
-        <div class="st-head-acts">
-          <button data-activation=write class="st-btn" type="button" data-action="stock-scan-invoice" data-stock-head-scan>${svg('camera',13)}<span>${esc(t('btnScan'))}</span></button>
-          <button data-activation=write class="st-btn primary" type="button" data-action="stock-add-item">${svg('plus',13)}<span>${esc(t('btnAdd'))}</span></button>
-          <button class="catalog-more" type="button" data-action="stock-workspace-actions" aria-label="${esc(catalogText('stockActions','Outils du stock'))}">${catalogIcon('tune')}</button>
-        </div>
-      </div>
-    `;
+    const venue = window.KiwiVenue?.getCurrentVenueData?.()?.name || '';
+    const inner = (stCurrentTab === 'suppliers' && window.KiwiConfig?.features?.fournisseurs !== false && window.Kiwi.supplierHead?.()) || {};
+    return window.Kiwi.pageHead({
+      title: inner.title || t('title'),
+      subtitle: inner.facts || [venue, t('sub', getInv().length, getSup().length)].filter(Boolean).join(' · '),
+      actions: headActions(),
+    });
   }
 
   function renderVenueFilter() {
-    const pick = (id, label) => {
-      const on = stVenueFilter === id;
-      return `<button class="st-venue-pill${on ? ' on' : ''}" type="button" data-action="stock-venue-filter" data-venue="${id}">${esc(label)}</button>`;
-    };
-    return `
-      <div class="st-venue-row">
-        ${pick('all', t('venueAll'))}
-        ${pick('cafeAtlas', t('venueAtlas'))}
-        ${pick('maisonMansour', t('venueMaison'))}
-        ${pick('spaBahia', t('venueSpa'))}
-      </div>
-    `;
+    return `<div data-zone="toolbar">${kit().lens('stock-venue-filter', 'venue', [['all', t('venueAll')], ['cafeAtlas', t('venueAtlas')], ['maisonMansour', t('venueMaison')], ['spaBahia', t('venueSpa')]], stVenueFilter, t('venueAll'))}</div>`;
   }
 
   /* ═══════════════════════════════════════════════════════════════════════
    * Tabs
    * ═══════════════════════════════════════════════════════════════════════ */
   function renderTabs() {
-    const tab = (id, ico, label, extra = '') => {
-      const on = stCurrentTab === id;
-      return `<button class="st-tab${on ? ' on' : ''}" type="button" role="tab" aria-selected="${on}" data-action="stock-tab" data-tab="${id}">${svg(ico, 14)}<span>${esc(label)}</span>${extra}</button>`;
-    };
-    const ultraPill = `<span class="st-ultra-pill">${esc(t('ultra'))}</span>`;
-    return `
-      <div class="st-tabs" role="tablist">
-        ${tab('overview',  'layoutDashboard', t('tabOverview'))}
-        ${tab('items',     'package',          t('tabItems'))}
-        ${tab('suppliers', 'truck',            t('tabSuppliers'))}
-        ${tab('orders',    'clipboardList',    t('tabOrders'))}
-        ${isRetailStock() ? '' : tab('forecast',  'sparkles',         t('tabForecast'), ultraPill)}
-      </div>
-    `;
+    return kit().lens('stock-tab', 'tab', [
+      ['overview', t('tabOverview')], ['items', t('tabItems')], ['suppliers', t('tabSuppliers')], ['orders', t('tabOrders')],
+      ...(isRetailStock() ? [] : [['forecast', t('tabForecast'), kit().badge('neutral', t('ultra'))]]),
+    ], stCurrentTab, t('title'), true);
   }
 
   /* ═══════════════════════════════════════════════════════════════════════
@@ -1037,8 +1025,8 @@
       declareBtn: 'Déclarer une perte', reasonAll: 'Tous motifs',
       rsPerime: 'Périmé', rsCasse: 'Casse', rsAvarie: 'Avarié / Abîmé', rsAvarieShort: 'Avarié', rsOffert: 'Offert',
       rsStaff: 'Repas équipe', rsVol: 'Vol', optVol: 'Vol', rsOther: 'Autre perte', rsLoss: 'Perte', rsReversal: 'Annulation',
-      kpiLostValue: 'TOTAL VALEUR PERDUE', kpiLostRecords: (n) => `${n} déclarations de pertes`,
-      kpiLostVolume: "VOLUME D'ARTICLES PERDUS", kpiLostVolumeSub: 'unités / kg sorties',
+      kpiLostValue: 'Valeur perdue', kpiLostRecords: (n) => `${n} déclarations de pertes`,
+      kpiLostVolume: 'Volume perdu', kpiLostVolumeSub: 'unités / kg sorties',
       thQty: 'Quantité', thUnit: 'Unité', thReason: 'Motif', thNote: 'Note',
       lot: (id) => `Lot: ${id}`, cancelLossTitle: 'Annuler cette perte', cancel: 'Annuler',
       wasteEmpty: 'Aucune perte enregistrée sur cette période.',
@@ -1060,8 +1048,8 @@
       tabList: 'Liste des inventaires', tabRollup: 'Écarts récurrents (Analyse)', newCount: 'Nouvel inventaire',
       countSearchPh: 'Chercher un inventaire, employé, magasin…', countSearchAria: 'Recherche inventaires',
       statusAll: 'Tous statuts', statusPending: (n) => `À valider (${n})`, statusApplied: 'Validés', statusRejected: 'Refusés',
-      kpiCounts: 'INVENTAIRES RÉALISÉS', kpiCountsSub: (n) => `${n} en attente de revue`,
-      kpiNet: 'ÉCART NET EN VALEUR', kpiAbs: (v) => `Écart absolu : ${v}`,
+      kpiCounts: 'Inventaires réalisés', kpiCountsSub: (n) => `${n} en attente de revue`,
+      kpiNet: 'Écart net en valeur', kpiAbs: (v) => `Écart absolu : ${v}`,
       thRef: 'Réf.', thStore: 'Magasin', thItems: 'Articles', thNetMad: 'Écart net MAD', thStatus: 'Statut',
       stPending: 'À valider', stApplied: 'Validé', stRejected: 'Refusé',
       btnReview: 'Examiner', btnDetails: 'Détails',
@@ -1103,8 +1091,8 @@
       declareBtn: 'Record a loss', reasonAll: 'All reasons',
       rsPerime: 'Expired', rsCasse: 'Breakage', rsAvarie: 'Damaged', rsAvarieShort: 'Damaged', rsOffert: 'Given away',
       rsStaff: 'Staff meal', rsVol: 'Theft', optVol: 'Theft', rsOther: 'Other loss', rsLoss: 'Loss', rsReversal: 'Cancellation',
-      kpiLostValue: 'TOTAL VALUE LOST', kpiLostRecords: (n) => `${n} loss record${n === 1 ? '' : 's'}`,
-      kpiLostVolume: 'VOLUME OF ITEMS LOST', kpiLostVolumeSub: 'units / kg removed',
+      kpiLostValue: 'Value lost', kpiLostRecords: (n) => `${n} loss record${n === 1 ? '' : 's'}`,
+      kpiLostVolume: 'Volume lost', kpiLostVolumeSub: 'units / kg removed',
       thQty: 'Quantity', thUnit: 'Unit', thReason: 'Reason', thNote: 'Note',
       lot: (id) => `Lot: ${id}`, cancelLossTitle: 'Cancel this loss', cancel: 'Cancel',
       wasteEmpty: 'No loss recorded in this period.',
@@ -1124,8 +1112,8 @@
       tabList: 'Count list', tabRollup: 'Recurring variances (analysis)', newCount: 'New count',
       countSearchPh: 'Search a count, employee or store…', countSearchAria: 'Search counts',
       statusAll: 'All statuses', statusPending: (n) => `To review (${n})`, statusApplied: 'Approved', statusRejected: 'Rejected',
-      kpiCounts: 'COUNTS COMPLETED', kpiCountsSub: (n) => `${n} awaiting review`,
-      kpiNet: 'NET VARIANCE IN VALUE', kpiAbs: (v) => `Absolute variance: ${v}`,
+      kpiCounts: 'Counts completed', kpiCountsSub: (n) => `${n} awaiting review`,
+      kpiNet: 'Net variance in value', kpiAbs: (v) => `Absolute variance: ${v}`,
       thRef: 'Ref.', thStore: 'Store', thItems: 'Items', thNetMad: 'Net variance MAD', thStatus: 'Status',
       stPending: 'To review', stApplied: 'Approved', stRejected: 'Rejected',
       btnReview: 'Review', btnDetails: 'Details',
@@ -1374,75 +1362,30 @@
 
   function exportCountsCsv(...args) { return stockParts.counts.exportCountsCsv.apply(this, args); }
 
+  const subViews = () => kit().lens('stock-subview', 'subview', [['catalog', catalogText('inventoryCatalog', 'Catalogue des articles')], ['waste', catalogText('wasteJournal', 'Journal des pertes')], ['counts', catalogText('countHistory', 'Historique des inventaires')]], stItemSubView, t('tabItems'));
   function renderItems() {
-    const subNav = `
-      <div class="st-item-subtabs" style="display:flex;gap:8px;margin-bottom:16px;border-bottom:1px solid var(--n-200);padding-bottom:10px;">
-        <button class="st-cat-pill${stItemSubView === 'catalog' ? ' on' : ''}" type="button" data-action="stock-subview" data-subview="catalog" style="font-weight:600;">${catalogLabel('inventoryCatalog','Catalogue des articles')}</button>
-        <button class="st-cat-pill${stItemSubView === 'waste' ? ' on' : ''}" type="button" data-action="stock-subview" data-subview="waste" style="font-weight:600;">${catalogLabel('wasteJournal','Journal des pertes')}</button>
-        <button class="st-cat-pill${stItemSubView === 'counts' ? ' on' : ''}" type="button" data-action="stock-subview" data-subview="counts" style="font-weight:600;">${catalogLabel('countHistory','Historique des inventaires')}</button>
-      </div>
-    `;
-
-    if (stItemSubView === 'waste') {
-      return `<div class="st-section">${subNav}${renderWasteJournal()}</div>`;
-    }
-    if (stItemSubView === 'counts') {
-      return `<div class="st-section">${subNav}${typeof renderCountsHistory === 'function' ? renderCountsHistory() : '<div style="padding:20px;">Chargement de l\'historique…</div>'}</div>`;
-    }
-
+    if (stItemSubView === 'waste') return renderWasteJournal();
+    if (stItemSubView === 'counts') return renderCountsHistory();
     const items = getInv();
-    const filteredAll = filterItems(items);
-    const sorted = sortItems(filteredAll);
-    const counts = {
-      all: items.length,
-      ok: items.filter(it => statusOf(it) === 'ok').length,
-      low: items.filter(it => statusOf(it) === 'low').length,
-      out: items.filter(it => statusOf(it) === 'out').length,
-    };
-    return `
-      <div class="st-section">
-        ${subNav}
-        ${renderToolbar()}
-        ${stItemView === 'list' ? renderItemTable(sorted) : renderItemCardGrid(sorted)}
-        <div class="st-tbl-foot">
-          ${esc(t('tblFoot', sorted.length, fmtMad(totalValue(sorted)), counts.ok, counts.low, counts.out))}
-        </div>
-      </div>
-    `;
+    const sorted = sortItems(filterItems(items));
+    const n = (state) => items.filter(it => statusOf(it) === state).length;
+    return `${renderToolbar()}
+      <div data-zone="content">${!sorted.length
+        ? (items.length ? kit().empty('search_off', catalogText('noMatch', 'Aucun article ne correspond aux filtres.')) : kit().empty('inventory_2', t('alertsNone').split(' · ')[0], t('alertsNone').split(' · ')[1]))
+        : `<section class="kpg-card">${stItemView === 'list' ? renderItemTable(sorted) : renderItemCardGrid(sorted)}<p class="st-foot">${esc(t('tblFoot', sorted.length, fmtMad(totalValue(sorted)), n('ok'), n('low'), n('out')))}</p></section>`}</div>`;
   }
 
   function renderToolbar() {
-    const catPill = (id, label) => `<button class="st-cat-pill${stCatFilter === id ? ' on' : ''}" type="button" data-action="stock-cat-filter" data-cat="${esc(id)}">${esc(label)}</button>`;
-    const statPill = (id, label) => `<button class="st-cat-pill${stStatusFilter === id ? ' on' : ''}" type="button" data-action="stock-status-filter" data-status="${id}">${esc(label)}</button>`;
-    const viewBtn = (id, label) => `<button class="st-view-btn${stItemView === id ? ' on' : ''}" type="button" data-action="stock-view" data-view="${id}">${esc(label)}</button>`;
-    const cats = allCategories();
-    return `
-      <div class="st-toolbar">
-        <div class="st-search-row">
-          <div class="st-search-wrap">
-            ${svg('search', 16)}
-            <input class="st-search" type="text" placeholder="${esc(t('searchPlaceholder'))}" value="${esc(stSearch)}" data-stock-search-input aria-label="${esc(t('searchPlaceholder'))}" />
-          </div>
-          <div class="st-view-toggle">
-            ${viewBtn('list', t('viewList'))}
-            ${viewBtn('cards', t('viewCards'))}
-          </div>
-        </div>
-        <div class="st-filter-row" style="display:flex; gap:5px; background:var(--paper-soft); padding:4px; border-radius:999px; border:1px solid var(--n-200); width:fit-content; max-width:100%; flex-wrap:wrap;">
-          ${catPill('all', t('catAll'))}
-          ${cats.map(c => catPill(c.id, c.label)).join('')}
-          ${stCatFilter !== 'all' && cats.some(c => c.id === stCatFilter)
-            ? `<button class="st-cat-pill" type="button" data-action="stock-manage-cat" data-cat="${esc(stCatFilter)}" title="${esc(t('manageCatTitle'))}" aria-label="${esc(t('manageCatTitle'))}">${svg('edit', 12)}<span>${esc(t('manageCatTitle'))}</span></button>` : ''}
-          <button data-activation=write class="st-cat-pill" type="button" data-action="stock-add-cat" title="${esc(t('addCatPillTitle'))}" aria-label="${esc(t('addCatPillTitle'))}" style="font-weight:700;">+</button>
-        </div>
-        <div class="st-filter-row" style="display:flex; gap:5px; background:var(--paper-soft); padding:4px; border-radius:999px; border:1px solid var(--n-200); width:fit-content; max-width:100%;">
-          ${statPill('all', t('statAll'))}
-          ${statPill('ok',  t('statOk'))}
-          ${statPill('low', t('statLowFilter'))}
-          ${statPill('out', t('statOutFilter'))}
-        </div>
-      </div>
-    `;
+    const sorts = [['name', t('colArticle')], ['stock', t('colStock')], ['value', t('colValue')], ['status', t('colStatus')]];
+    if (!sorts.some(([id]) => id === stSortBy)) sorts.push([stSortBy, t({ par: 'colPar', variance: 'colVar', days: 'colDays' }[stSortBy])]);
+    return `<div data-zone="toolbar">
+        ${subViews()}
+        ${kit().lens('stock-cat-filter', 'cat', [['all', t('catAll')], ...allCategories().map((c) => [c.id, c.label])], stCatFilter, t('colCat'))}
+        ${kit().lens('stock-status-filter', 'status', [['all', t('statAll')], ['ok', t('statOk')], ['low', t('statLowFilter')], ['out', t('statOutFilter')]], stStatusFilter, t('colStatus'))}
+        ${kit().search('data-stock-search-input', stSearch, t('searchPlaceholder'))}
+        <select class="st-sort" data-stock-mobile-sort aria-label="${esc(catalogText('sort', 'Trier'))}">${sorts.map(([id, label]) => `<option value="${id}"${stSortBy === id ? ' selected' : ''}>${esc(catalogText('sort', 'Trier'))} : ${esc(label)}</option>`).join('')}</select>
+        ${kit().lens('stock-view', 'view', [['list', t('viewList')], ['cards', t('viewCards')]], stItemView, t('viewList'))}
+      </div>`;
   }
 
   function filterItems(items) {
@@ -1481,124 +1424,56 @@
     return sorted;
   }
 
-  function sortInd(key) {
-    if (stSortBy !== key) return '<span class="sort-ind">↕</span>';
-    return `<span class="sort-ind">${stSortDir === 'asc' ? '↑' : '↓'}</span>`;
-  }
+  const statusBadge = (it) => {
+    const cur = currentStockFor(it), st = statusOf(it), gap = it.stockGap ?? cur;
+    return kit().badge(st === 'ok' ? 'good' : st === 'low' ? 'warn' : 'bad', (st === 'ok' ? t('stOk') : st === 'low' ? t('stLow') : t('stOut')) + (gap < 0 ? ` · ${t('stockGap')} −${Math.abs(gap)}` : ''));
+  };
+  const levelBar = (it) => {
+    const pct = it.parLevel > 0 ? Math.max(0, Math.min(100, (currentStockFor(it) / it.parLevel) * 100)) : 0;
+    return `<span class="st-bar" aria-hidden="true"><i class="${pct >= 50 ? '' : pct >= 20 ? 'warn' : 'bad'}" data-stock-bar="${pct}"></i></span>`;
+  };
 
   function renderItemTable(items) {
-    if (items.length === 0) return `<div style="padding:24px; text-align:center; color:var(--n-500); font-size:13px;">${catalogLabel('noMatch','Aucun article ne correspond aux filtres.')}</div>`;
-    return `
-      <div class="st-mobile-items"><label class="st-mobile-sort">${catalogLabel('sort','Trier')}<select data-stock-mobile-sort aria-label="${esc(catalogText('sort','Trier'))}">${[['name',t('colArticle')],['stock',t('colStock')],['value',t('colValue')],['status',t('colStatus')]].map(([id,label])=>`<option value="${id}"${stSortBy===id?' selected':''}>${esc(label)}</option>`).join('')}</select></label>${stockParts.sourcing ? stockParts.sourcing.denseRows(items, renderDenseItem) : items.map(renderDenseItem).join('')}</div>
-      <div class="st-tbl-wrap st-desktop-items">
-        <table class="st-tbl">
-          <thead>
-            <tr>
-              <th class="${stSortBy === 'name' ? 'sorted' : ''}" data-action="stock-sort" data-sort="name">${esc(t('colArticle'))}${sortInd('name')}</th>
-              <th>${esc(t('colCat'))}</th>
-              <th class="${stSortBy === 'stock' ? 'sorted' : ''}" data-action="stock-sort" data-sort="stock">${esc(t('colStock'))}${sortInd('stock')}</th>
-              <th class="${stSortBy === 'par' ? 'sorted' : ''}" data-action="stock-sort" data-sort="par">${esc(t('colPar'))}${sortInd('par')}</th>
-              <th class="${stSortBy === 'variance' ? 'sorted' : ''}" data-action="stock-sort" data-sort="variance">${esc(t('colVar'))}${sortInd('variance')}</th>
-              <th class="r ${stSortBy === 'value' ? 'sorted' : ''}" data-action="stock-sort" data-sort="value">${esc(t('colValue'))}${sortInd('value')}</th>
-              <th>${esc(t('colSupplier'))}</th>
-              <th class="c ${stSortBy === 'days' ? 'sorted' : ''}" data-action="stock-sort" data-sort="days">${esc(t('colDays'))}${sortInd('days')}</th>
-              <th class="${stSortBy === 'status' ? 'sorted' : ''}" data-action="stock-sort" data-sort="status">${esc(t('colStatus'))}${sortInd('status')}</th>
-              <th class="r">${esc(t('colActions'))}</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${items.length === 0 ? '<tr><td colspan="10" style="padding:44px 20px;text-align:center;"><div style="display:flex;flex-direction:column;align-items:center;"><div style="width:44px;height:44px;border-radius:12px;background:rgba(11,110,79,0.10);border:1px solid rgba(11,110,79,0.18);color:var(--atlas);display:grid;place-items:center;margin-bottom:12px;"><svg width="22" height="22" viewBox="0 -960 960 960" fill="currentColor"><path d="M200-80q-33 0-56.5-23.5T120-160v-451q-18-11-29-28.5T80-680v-120q0-33 23.5-56.5T160-880h640q33 0 56.5 23.5T880-800v120q0 23-11 40.5T840-611v451q0 33-23.5 56.5T760-80H200Zm0-520v440h560v-440H200Zm-40-80h640v-120H160v120Zm200 280h240v-80H360v80Zm120 20Z"/></svg></div><div style="font-weight:600;font-size:14.5px;color:var(--ink);margin-bottom:4px;">' + esc(t('noMatch') || 'Aucun article ne correspond aux filtres.') + '</div></div></td></tr>' : (stockParts.sourcing ? stockParts.sourcing.tableRows(items, renderItemRow) : items.map(renderItemRow).join(''))}
-          </tbody>
-        </table>
-      </div>
-    `;
-  }
-
-  function renderDenseItem(it){
-    const cur=currentStockFor(it),state=statusOf(it),label=state==='ok'?t('stOk'):state==='low'?t('stLow'):t('stOut');
-    return `<button class="st-dense-item" type="button" data-action="stock-item-detail" data-item-id="${esc(it.id)}"><span><strong>${esc(it.name)}</strong><small>${esc(catLabel(it.category))} · ${esc(fmtMad(it.costPerUnit))} / ${esc(it.unit)}</small></span><span class="st-dense-stock"><b>${esc(fmtUnit(Math.max(0,cur),it.unit))}</b><span class="st-catalog-status ${state}">${esc(label)}${(it.stockGap ?? cur) < 0 ? ` · ${esc(t('stockGap'))} −${Math.abs(it.stockGap ?? cur)}` : ''}</span></span></button>`;
+    const th = (key, label, sort, cls) => `<th${cls ? ` class="${cls}"` : ''}${sort ? ` data-action="stock-sort" data-sort="${sort}" aria-sort="${stSortBy === sort ? (stSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}"` : ''}>${esc(t(key))}${sort && stSortBy === sort ? (stSortDir === 'asc' ? ' ↑' : ' ↓') : ''}</th>`;
+    return `<table class="st-table st-items kpg-rows">
+        <thead><tr>${th('colArticle', '', 'name')}${th('colCat')}${th('colStock', '', 'stock')}${th('colPar', '', 'par')}${th('colVar', '', 'variance', 'n')}${th('colValue', '', 'value', 'n')}${th('colSupplier')}${th('colDays', '', 'days', 'n')}${th('colStatus', '', 'status')}${th('colActions', '', '', 'n')}</tr></thead>
+        <tbody>${stockParts.sourcing ? stockParts.sourcing.tableRows(items, renderItemRow) : items.map(renderItemRow).join('')}</tbody>
+      </table>`;
   }
 
   function renderItemRow(it) {
     const cur = currentStockFor(it);
-    const parPct = it.parLevel > 0 ? Math.max(0, Math.min(100, (cur / it.parLevel) * 100)) : 0;
-    const barCls = parPct >= 50 ? 'ok' : parPct >= 20 ? 'warn' : 'bad';
     const v = variance(it);
-    const varAbs = Math.abs(v);
-    const varCls = varAbs <= 5 ? 'ok' : varAbs <= 15 ? 'warn' : 'bad';
-    const varIco = v > 1 ? 'trendingUp' : v < -1 ? 'trendingDown' : 'minus';
     const days = daysOfStock(it);
-    const daysShown = days >= 999 ? '·' : Math.round(days);
-    const daysCls = days >= 7 ? 'ok' : days >= 3 ? 'warn' : days >= 1 ? 'bad' : 'crit';
-    const st = statusOf(it);
-    const stLabel = st === 'ok' ? t('stOk') : st === 'low' ? t('stLow') : t('stOut');
-    const valueCell = fmtMad(cur * it.costPerUnit);
     const theoretical = theoreticalUsageFor(it);
-    const varCostMad = fmtMad(Math.abs(v) / 100 * theoretical * it.costPerUnit);
-    return `
-      <tr class="st-row-in">
-        <td>
-          <div class="st-cell-name">${esc(it.name)}</div>
-          <div class="st-cell-cost">${esc(fmtMad(it.costPerUnit))} / ${esc(it.unit)}</div>
-        </td>
-        <td><span class="st-sup-cat">${esc(catLabel(it.category))}</span></td>
-        <td>
-          <div class="st-cell-stock">${esc(fmtUnit(Math.max(0, cur), it.unit))}</div>
-          <div class="st-cell-stock-bar"><div class="st-cell-stock-bar-fill ${barCls}" data-stock-bar="${parPct}"></div></div>
-        </td>
-        <td>
-          <div class="st-cell-par">${esc(fmtUnit(it.parLevel, it.unit))}</div>
-          <div class="st-cell-par-sub">min: ${esc(fmtUnit(it.reorderLevel, it.unit))}</div>
-        </td>
-        <td>
-          <span class="st-cell-var ${varCls}">${svg(varIco, 12)}${esc(fmtPct(v))}
-            <span class="st-tt">${esc(t('varTip', fmtUnit(it.usageThisWeek, it.unit), fmtUnit(theoretical, it.unit), varCostMad))}</span>
-          </span>
-        </td>
-        <td class="r"><span class="st-cell-value">${esc(valueCell)}</span></td>
-        <td>
-          <div class="st-cell-sup">${esc(it.supplier.split(' · ')[0])}</div>
-          <div class="st-cell-sup-sub">${esc(actualLastDelivery(it) ? fmtDateShort(actualLastDelivery(it)) : '·')}</div>
-        </td>
-        <td class="c"><span class="st-cell-days ${daysCls}">${esc(daysShown === '·' ? '·' : `${daysShown} j`)}</span></td>
-        <td><span class="st-cell-status ${st}"><span class="sd"></span>${esc(stLabel)}${(it.stockGap ?? cur) < 0 ? ` · ${esc(t('stockGap'))} −${Math.abs(it.stockGap ?? cur)}` : ''}</span></td>
-        <td class="r">
-          <div class="st-actions">
-            <button class="st-icon-btn" type="button" data-action="stock-item-detail" data-item-id="${esc(it.id)}" title="${esc(t('btnDetail'))}" aria-label="${esc(t('btnDetail'))}">${svg('eye', 14)}</button>
-            <button data-activation=write class="st-icon-btn" type="button" data-action="stock-reorder" data-item-id="${esc(it.id)}" title="${esc(t('btnReorder'))}" aria-label="${esc(t('btnReorder'))}">${svg('plus', 14)}</button>
-            <button data-activation=write class="st-icon-btn" type="button" data-action="stock-edit-item" data-item-id="${esc(it.id)}" title="${esc(t('mItEdit'))}" aria-label="${esc(t('mItEdit'))}">${svg('edit', 14)}</button>
-            <button data-activation=write class="st-icon-btn" type="button" data-action="stock-delete-item" data-item-id="${esc(it.id)}" title="${esc(t('titleDelete'))}" aria-label="${esc(t('titleDelete'))}" style="color:#9a1f1f;">${svg('x', 14)}</button>
-          </div>
-        </td>
-      </tr>
-    `;
+    const varTip = t('varTip', fmtUnit(it.usageThisWeek, it.unit), fmtUnit(theoretical, it.unit), fmtMad(Math.abs(v) / 100 * theoretical * it.costPerUnit));
+    const act = (action, icon, label, write) => `<button${write ? ' data-activation=write' : ''} class="kb-icon sm" type="button" data-action="${action}" data-item-id="${esc(it.id)}" title="${esc(label)}" aria-label="${esc(label)} · ${esc(it.name)}">${kit().ic(icon)}</button>`;
+    return `<tr class="st-row-in">
+        <td><b>${esc(it.name)}</b><small>${esc(fmtMad(it.costPerUnit))} / ${esc(it.unit)}</small><small class="st-mid">${esc(catLabel(it.category))} · ${esc(it.supplier.split(' · ')[0])}</small></td>
+        <td class="s">${esc(catLabel(it.category))}</td>
+        <td data-l="${esc(t('colStock'))}"><b>${esc(fmtUnit(Math.max(0, cur), it.unit))}</b>${levelBar(it)}</td>
+        <td data-l="${esc(t('colPar'))}">${esc(fmtUnit(it.parLevel, it.unit))}<small>min ${esc(fmtUnit(it.reorderLevel, it.unit))}</small></td>
+        <td class="n${Math.abs(v) > 15 ? ' bad' : Math.abs(v) > 5 ? ' warn' : ''}" data-l="${esc(t('colVar'))}" title="${esc(varTip)}">${esc(fmtPct(v))}</td>
+        <td class="n k">${esc(fmtMad(cur * it.costPerUnit))}</td>
+        <td data-l="${esc(t('colSupplier'))}">${esc(it.supplier.split(' · ')[0])}<small>${esc(actualLastDelivery(it) ? fmtDateShort(actualLastDelivery(it)) : '')}</small></td>
+        <td class="n${days >= 7 ? '' : days >= 3 ? ' warn' : ' bad'}${days >= 999 ? ' z' : ''}" data-l="${esc(t('colDays'))}">${days >= 999 ? '' : esc(t('dayShort', Math.round(days)))}</td>
+        <td>${statusBadge(it)}</td>
+        <td class="n st-acts">${act('stock-item-detail', 'visibility', t('btnDetail'))}${act('stock-reorder', 'add_box', t('btnReorder'), 1)}${act('stock-edit-item', 'edit', t('mItEdit'), 1)}${act('stock-delete-item', 'delete', t('titleDelete'), 1)}</td>
+      </tr>`;
   }
 
   function renderItemCardGrid(items) {
-    if (items.length === 0) return `<div style="padding:24px; text-align:center; color:var(--n-500); font-size:13px;">${catalogLabel('noMatch','Aucun article ne correspond aux filtres.')}</div>`;
-    return `<div class="st-card-grid">${items.map(renderItemCard).join('')}</div>`;
+    return `<div class="st-tiles">${items.map(renderItemCard).join('')}</div>`;
   }
 
   function renderItemCard(it) {
     const cur = currentStockFor(it);
-    const parPct = it.parLevel > 0 ? Math.max(0, Math.min(100, (cur / it.parLevel) * 100)) : 0;
-    const st = statusOf(it);
-    const barCls = parPct >= 50 ? 'ok' : parPct >= 20 ? 'warn' : 'bad';
-    return `
-      <button type="button" class="st-card ${st}" data-action="stock-item-detail" data-item-id="${esc(it.id)}">
-        <div class="st-card-top">
-          <div class="st-card-name">${esc(it.name)}</div>
-          <span class="st-card-cat">${esc(catLabel(it.category))}</span>
-        </div>
-        <div class="st-card-level"><div class="st-card-stock">${esc(fmtNum(Math.max(0, cur), Number.isInteger(cur) ? 0 : 1))}<span class="u">${esc(it.unit)}</span></div>
-        <span class="st-catalog-status ${st}">${esc(st==='ok'?t('stOk'):st==='low'?t('stLow'):t('stOut'))}${(it.stockGap ?? cur) < 0 ? ` · ${esc(t('stockGap'))} −${Math.abs(it.stockGap ?? cur)}` : ''}</span></div>
-        <div class="st-card-bar"><div class="st-card-bar-fill ${barCls}" data-stock-bar="${parPct}"></div></div>
-        <div class="st-card-meta">
-          <span>Par : <b>${esc(fmtUnit(it.parLevel, it.unit))}</b></span>
-          <span>${esc(fmtMad(cur * it.costPerUnit))}</span>
-        </div>
-      </button>
-    `;
+    return `<button type="button" class="st-tile" data-action="stock-item-detail" data-item-id="${esc(it.id)}">
+        <span class="st-tile-t"><b>${esc(it.name)}</b><small>${esc(catLabel(it.category))}</small></span>
+        <span class="st-tile-v"><b>${esc(fmtNum(Math.max(0, cur), Number.isInteger(cur) ? 0 : 1))} <i>${esc(it.unit)}</i></b>${statusBadge(it)}</span>
+        ${levelBar(it)}
+        <span class="st-tile-m"><span>${esc(t('par'))} ${esc(fmtUnit(it.parLevel, it.unit))}</span><span>${esc(fmtMad(cur * it.costPerUnit))}</span></span>
+      </button>`;
   }
 
   /* ═══════════════════════════════════════════════════════════════════════
@@ -1620,7 +1495,6 @@
   function supplierHistory(...args) { return stockParts.purchasing.supplierHistory.apply(this, args); }
   /* #0151 · One tap target per supplier: the card opens the supplier, the
      round button calls them. Category and area share one quiet line. */
-  function renderSupplierCard(...args) { return stockParts.purchasing.renderSupplierCard.apply(this, args); }
 
   function renderSupRow(...args) { return stockParts.purchasing.renderSupRow.apply(this, args); }
 
@@ -1638,75 +1512,31 @@
   /* ═══════════════════════════════════════════════════════════════════════
    * TAB 5 · Prévisions IA (Ultra)
    * ═══════════════════════════════════════════════════════════════════════ */
+  const forecastOpen = () => isFusion() || window.KiwiVenue?.getPlan?.() === 'ultra';
   function renderForecast() {
-    const unlocked = isFusion() || window.KiwiVenue?.getPlan?.() === 'ultra';
-    if (!unlocked) {
-      return `
-        <div class="st-section">
-          <div class="st-locked">
-            <div class="st-locked-inner">
-              <div class="st-locked-ico">${svg('sparkles', 30)}</div>
-              <div class="st-locked-t">${esc(t('lockedT'))}</div>
-              <div class="st-locked-b">${esc(t('lockedB'))}</div>
-              <button class="st-locked-cta" type="button" data-action="stock-upgrade-ultra">${esc(t('lockedCta'))}</button>
-            </div>
-          </div>
-        </div>
-      `;
+    if (!forecastOpen()) {
+      return `<div data-zone="content">${kit().empty('auto_awesome', t('lockedT'), t('lockedB'), `<button class="kb atlas st-locked-cta" type="button" data-action="stock-upgrade-ultra">${esc(t('lockedCta'))}</button>`)}</div>`;
     }
 
     // Unlocked and real: the forecast computed from the store's own journal.
     if (stShowReal()) {
       if (stockParts.forecast) return stockParts.forecast.renderReal();
       loadStockParts().then(() => rerenderTabBody(), () => {});
-      return '<div class="st-section"></div>';
+      return '<div data-zone="content"></div>';
     }
 
-    return `
-      <div class="st-section">
-        <div class="st-section-head"><h3>${esc(t('fcTitle'))}</h3><span class="st-section-sub">${esc(t('fcSub'))}</span></div>
-        <div class="st-fc-chart-wrap">${renderForecastChart()}</div>
-      </div>
-
-      <div class="st-section">
-        <div class="st-section-head">
-          <h3>${esc(t('fcShortfallsT'))}</h3>
-          <span class="st-section-sub">${esc(t('fcShortfallsSub'))}</span>
-        </div>
-        <div class="st-shortfalls">
-          ${renderShortfall('Menthe fraîche', 'mardi', '80 bottes', 'lundi')}
-          ${renderShortfall('Lait entier', 'mercredi', '60 L', 'mardi')}
-          ${renderShortfall('Œufs', 'jeudi', '200 unités', 'mercredi')}
-          ${renderShortfall('Coca-Cola 33cl', 'vendredi', '240 bouteilles', 'jeudi')}
-        </div>
-      </div>
-
-      <div class="st-section">
-        <div class="st-section-head"><h3>Kiwi AI · saisonnalité &amp; événements</h3></div>
-        ${renderAiCard(t('fcRamadanT'), t('fcRamadanB'), t('fcRamadanA'))}
-        ${renderAiCard(t('fcWeekendT'), t('fcWeekendB'), t('fcWeekendA'))}
-      </div>
-
-      ${isFusion() ? `
-        <div class="st-section">
-          <div class="st-section-head"><h3>Procurement multi-sites</h3></div>
-          ${renderAiCard(t('fcCrossT'), t('fcCrossB'), t('fcCrossA'))}
-        </div>
-      ` : ''}
-    `;
+    const side = (text) => `<span>${esc(text)}</span>`;
+    return `<div data-zone="content">
+      ${kit().card(t('fcTitle'), side(t('fcSub')), `<div data-kpg-exempt>${renderForecastChart()}</div>`)}
+      ${kit().card(t('fcShortfallsT'), side(t('fcShortfallsSub')), [['Menthe fraîche', 'mardi', '80 bottes', 'lundi'], ['Lait entier', 'mercredi', '60 L', 'mardi'], ['Œufs', 'jeudi', '200 unités', 'mercredi'], ['Coca-Cola 33cl', 'vendredi', '240 bouteilles', 'jeudi']].map((row) => renderShortfall(...row)).join(''))}
+      ${kit().card('Kiwi AI · saisonnalité & événements', '', renderAiCard(t('fcRamadanT'), t('fcRamadanB'), t('fcRamadanA')) + renderAiCard(t('fcWeekendT'), t('fcWeekendB'), t('fcWeekendA')))}
+      ${isFusion() ? kit().card('Procurement multi-sites', '', renderAiCard(t('fcCrossT'), t('fcCrossB'), t('fcCrossA'))) : ''}
+    </div>`;
   }
 
   function renderShortfall(name, when, qty, byWhen) {
-    return `
-      <div class="st-shortfall">
-        <div class="st-shortfall-ico">${svg('alertTriangle', 16)}</div>
-        <div class="st-shortfall-body">
-          <div class="t">${esc(name)} · rupture prévue ${esc(when)}</div>
-          <div class="s">commander ${esc(qty)} avant ${esc(byWhen)}</div>
-        </div>
-        <button data-activation=write class="st-btn primary" type="button" data-action="stock-program-shortfall" data-item-name="${esc(name)}">${esc(t('btnScheduleOrder'))}</button>
-      </div>
-    `;
+    return `<div class="st-line"><div><b>${esc(name)} · rupture prévue ${esc(when)}</b><small>commander ${esc(qty)} avant ${esc(byWhen)}</small></div>
+        <div class="st-acts"><button data-activation=write class="kb sm" type="button" data-action="stock-program-shortfall" data-item-name="${esc(name)}">${esc(t('btnScheduleOrder'))}</button></div></div>`;
   }
 
   function renderForecastChart() {
@@ -1727,20 +1557,20 @@
     const yAt = (v) => PAD.t + innerH - (v / maxV) * innerH;
     const gridY = [0, 0.25, 0.5, 0.75, 1].map(p => {
       const y = PAD.t + innerH - p * innerH;
-      return `<line x1="${PAD.l}" y1="${y}" x2="${W - PAD.r}" y2="${y}" /><text x="${PAD.l - 8}" y="${y + 3}" text-anchor="end" font-size="9">${Math.round(p * maxV)}</text>`;
+      return `<line x1="${PAD.l}" y1="${y}" x2="${W - PAD.r}" y2="${y}" /><text x="${PAD.l - 8}" y="${y + 3}" text-anchor="end" font-size="12">${Math.round(p * maxV)}</text>`;
     }).join('');
-    const xLabels = days.map((d, i) => `<text x="${xAt(i)}" y="${H - 6}" text-anchor="middle" font-size="10">${esc(d.slice(0, 3))}</text>`).join('');
+    const xLabels = days.map((d, i) => `<text x="${xAt(i)}" y="${H - 6}" text-anchor="middle" font-size="12">${esc(d.slice(0, 3))}</text>`).join('');
     const lines = series.map(s => {
       const path = s.data.map((v, i) => `${i === 0 ? 'M' : 'L'} ${xAt(i)} ${yAt(v)}`).join(' ');
       return `<path class="line" d="${path}" stroke="${s.color}" />`;
     }).join('');
     const legend = series.map(s => `<div class="st-fc-leg"><span class="lk" style="background:${s.color};"></span>${esc(s.name)}</div>`).join('');
     return `
-      <svg class="st-fc-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Forecast chart">
+      <div class="st-clip"><svg class="st-fc-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Forecast chart">
         <g class="grid">${gridY}</g>
         <g class="axis">${xLabels}</g>
         ${lines}
-      </svg>
+      </svg></div>
       <div class="st-fc-legend">${legend}</div>
     `;
   }
@@ -2132,6 +1962,11 @@
     };
     H['stock-tab'] = (el) => { stCurrentTab = el.dataset.tab; render(); };
     H['st-sup-directory'] = () => stockParts.purchasing.renderSuppliers(true);
+    /* Le grand livre des fournisseurs change de vue dans son conteneur : seul l'en-tête se repeint. */
+    H['st-head'] = () => {
+      const head = stCurrentTab === 'suppliers' && stPageActive && document.querySelector('[data-stock-root] > .genpage-head');
+      if (head) head.outerHTML = renderHeader();
+    };
     H['st-sup-has'] = (id) => getSup().some((x) => String(x.id) === String(id));
     H['stock-subview'] = (el) => { stItemSubView = el.dataset.subview; render(); };
     H['stock-waste-range'] = (el) => { stWasteDateRange = el.dataset.range; rerenderTabBody(); };
@@ -2147,7 +1982,8 @@
     H['stock-count-detail'] = (el) => openCountDetailModal(el.dataset.countId, el.dataset.merchant);
     H['stock-export-counts-csv'] = () => exportCountsCsv();
     H['stock-venue-filter'] = (el) => { stVenueFilter = el.dataset.venue; render(); };
-    H['stock-cat-filter'] = (el) => { stCatFilter = el.dataset.cat; rerenderTabBody(); };
+    /* La catégorie choisie ouvre « Gérer la catégorie » dans l'en-tête : il se repeint avec la liste. */
+    H['stock-cat-filter'] = (el) => { stCatFilter = el.dataset.cat; render(); };
     H['stock-status-filter'] = (el) => { stStatusFilter = el.dataset.status; rerenderTabBody(); };
     H['stock-view'] = (el) => { stItemView = el.dataset.view; rerenderTabBody(); };
     H['stock-sort'] = (el) => {
@@ -2312,6 +2148,9 @@
     get STR() { return STR; },
     get lang() { return lang; },
     get t() { return t; },
+    get kit() { return kit; },
+    get subViews() { return subViews; },
+    setupList() { return stockParts.alerts ? stockParts.alerts.setupList() : ''; },
     get catalogText() { return catalogText; },
     get catalogLabel() { return catalogLabel; },
     get stCatFilter() { return stCatFilter; }, set stCatFilter(value) { stCatFilter = value; },
