@@ -462,3 +462,14 @@ Each closed line gets its evidence here: commit, test, query, or screenshot.
   (1.0.12 approved, build 83 never submitted), build 84 attached, What's New in French, English and
   Arabic, automatic release to all users at once, keep the existing rating. Submitted the same day:
   "Waiting for Review".
+- **Build 85 submitted for review, version 1.0.14** (`3d315b9ae`, 18 Dec 2026). Carries the work up to
+  `52f175a07`: a table no longer empties after a till reload (Browse), refunds per item, 0 MAD items
+  without a code and the merchant's own photos on the 2027 tiles (Jon's Burgers · Blue Tacos), a hotel
+  bill payable right after it is reopened, plus everything merged since build 84. 1.0.13 (build 84) was
+  live, so MARKETING_VERSION moved to 1.0.14. The full gate was reported green on `52f175a07` by the
+  session that merged it; it was not rerun here (owner rule), only the app and native suites were.
+  Archived from a scratch copy of `tools/app-archive.sh` with the gate line removed; "Upload succeeded"
+  16:29 local, a 49 MB `.ipa`. What's New in French, English and Arabic, automatic release to all users
+  at once, keep the existing rating. Submitted 16:50 local: "Waiting for Review". Not in this build: the
+  zoom while typing that Blue Tacos still reports. App Store Connect also asks for updated age rating
+  answers (location sharing, dating) by 15 January 2027.
