@@ -68,6 +68,7 @@ try {
     await page.evaluateOnNewDocument(() => { try { Object.defineProperty(navigator.serviceWorker, 'register', { value: () => new Promise(() => {}), configurable: true }); } catch (_) {} });
 
     t.step('a paired boutique till, shift opened, a jean in S 5, M 5, L 1 at 300 MAD');
+    await page.evaluateOnNewDocument(() => performance.setResourceTimingBufferSize(3000)); // the till loads more than Chrome's default 250 entries
     await page.goto(base + '/kiwi-caisse.html?__blank', { waitUntil: 'domcontentloaded' });
     await page.evaluate((v) => { localStorage.clear(); localStorage.setItem('kiwiPaired', '1'); localStorage.setItem('kiwiLiveMerchant', v.merchant);
       localStorage.setItem('kiwiPairedVenue', JSON.stringify(v)); }, shop);

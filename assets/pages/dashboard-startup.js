@@ -20,7 +20,7 @@
   }
   const scripts = [
     'assets/pages-pro-office.js?v=48',
-    'assets/pages-pro.js?v=2300',
+    'assets/pages-pro.js?v=2302',
     'assets/pages-pro-boutique.js?v=86',
     'assets/inventory-scan.js?v=1',
     'assets/owner-approvals.js?v=6',
@@ -60,7 +60,7 @@
     'assets/day-report-refused.js?v=2',
     'assets/stock/strings.js?v=30',
     'assets/stock/state.js?v=16',
-    'assets/stock.js?v=172',
+    'assets/stock.js?v=173',
     'assets/catalog-workspace.js?v=8',
     'assets/planning-core.js?v=15',
     'assets/team/catalog.js?v=2',

@@ -151,14 +151,33 @@ await check('/api/shop/catalog envoie `photos` (couverture d’abord, 5 au plus)
 });
 
 /* ── la fiche produit du tableau de bord ────────────────────────────────── */
-await check('la fiche n’offre 5 photos qu’avec la boutique en ligne et n’efface rien sans elle', () => {
-  const media = fs.readFileSync(path.join(ROOT, 'assets/pages-pro/product-media.js'), 'utf8');
+/* Le vrai module de la fiche, monté sur un DOM réduit à ce qu'il touche. */
+const { mountMedia, shopOn } = await import(pathToFileURL(path.join(ROOT, 'assets/pages-pro/product-media.js')).href);
+function fakeEl() {
+  const on = {};
+  return { on, dataset: {}, style: {}, hidden: true, innerHTML: '', textContent: '', classList: { add() {}, remove() {}, toggle() {} },
+    addEventListener: (type, fn) => { on[type] = fn; }, appendChild() {}, querySelector: () => null, querySelectorAll: () => [], focus() {}, click() {} };
+}
+async function sheetOf(features, extra = {}) {
+  const parts = {}, crops = [], sent = [];
+  globalThis.document = { getElementById: () => null, createElement: fakeEl, head: fakeEl() };
+  globalThis.window = { KiwiConfig: { features }, KiwiOrderPro: { uploadMedia: async (file) => { sent.push(file); return { ok: true, url: U(7) }; } } };
+  const form = { isConnected: true, querySelector: (sel) => (parts[sel] = parts[sel] || fakeEl()) };
+  const media = mountMedia(form, { photo: U(1), extraPhotos: [U(2), U(3)] }, { lang: 'fr', orderPro: () => false, tillReads: () => true, onPaint() {},
+    editor: async () => ({ editPhoto: async (job) => { crops.push(job); return { file: { name: 'crop.jpg' } }; } }), ...extra });
+  media.paint();
+  return { media, crops, sent, sec: parts['[data-bqx-shop-photos]'], acts: parts['[data-bqx-photo-acts]'] };
+}
+
+await check('la fiche n’offre 5 photos qu’avec la boutique en ligne et n’efface rien sans elle', async () => {
   const sheet = fs.readFileSync(path.join(ROOT, 'assets/pages-pro-boutique.js'), 'utf8');
-  assert.match(media, /features\.commerce === true/);
-  assert.match(media, /const gallery = shopOn\(\) && !!sec;/, 'la section des 5 photos n’existe qu’avec la boutique en ligne');
   assert.match(sheet, /data-bqx-shop-photos hidden/, 'la section est cachée tant que le module ne l’ouvre pas');
-  assert.match(media, /extraPhotos: gallery \? st\.more\.slice\(0, MAX - 1\) : undefined/,
-    'les photos 2 à 5 partent avec la boutique en ligne ; sans elle `undefined`, celles déjà posées restent');
+  const off = await sheetOf(undefined), on = await sheetOf({ commerce: true });
+  assert.equal(off.sec.hidden, true, 'sans boutique en ligne la section reste cachée');
+  assert.equal(off.sec.innerHTML, '', 'et vide : ni vignette ni éditeur');
+  assert.equal(off.media.value().extraPhotos, undefined, 'sans elle `undefined`, celles déjà posées restent');
+  assert.equal(on.sec.hidden, false, 'avec elle, la section s’ouvre');
+  assert.deepEqual(on.media.value(), { photo: U(1), video: '', extraPhotos: [U(2), U(3)] }, 'les photos 2 à 5 partent avec la boutique en ligne');
   assert.equal((sheet.match(/\.\.\.\(_bqxMedia \? _bqxMedia\.value\(\) : \{\}\)/g) || []).length, 2, 'création ET modification enregistrent la photo par le module');
 });
 
@@ -170,22 +189,31 @@ await check('le seul interrupteur est « Boutique en ligne » de God mode (featu
   const kit = fs.readFileSync(path.join(ROOT, 'assets/admin/console-kit.js'), 'utf8');
   const shopLib = fs.readFileSync(path.join(ROOT, 'functions/api/shop/_lib.js'), 'utf8');
   const config = fs.readFileSync(path.join(ROOT, 'functions/api/config.js'), 'utf8');
-  const media = fs.readFileSync(path.join(ROOT, 'assets/pages-pro/product-media.js'), 'utf8');
   assert.match(kit, /\{ key:'commerce', label:'Boutique en ligne', off:true,/, 'le module de God mode');
   assert.match(shopLib, /\.commerce === true/, 'la boutique en ligne côté serveur');
   assert.match(config, /NEW_STORE_FEATURES = \{[\s\S]*?commerce: false,/, 'un nouvel établissement naît éteint');
-  assert.match(media, /window\.KiwiConfig\.features\.commerce === true/, 'la fiche, comparaison stricte');
-  assert.equal((media.match(/= shopOn\(\)/g) || []).length, 1, 'un seul appel : il décide de la section ET de l’éditeur');
+  for (const features of [undefined, {}, { commerce: false }, { commerce: 'true' }, { commerce: 1 }]) {
+    globalThis.window = { KiwiConfig: { features } };
+    assert.equal(shopOn(), false, 'comparaison stricte : ' + JSON.stringify(features));
+  }
+  globalThis.window = { KiwiConfig: { features: { commerce: true } } };
+  assert.equal(shopOn(), true, 'allumé par God mode seulement');
 });
 
-await check('l’éditeur de photo ne sert que la boutique en ligne et rend un nouveau fichier', () => {
-  const media = fs.readFileSync(path.join(ROOT, 'assets/pages-pro/product-media.js'), 'utf8');
+await check('l’éditeur de photo ne sert que la boutique en ligne et rend un nouveau fichier', async () => {
   const editor = fs.readFileSync(path.join(ROOT, 'assets/pages-pro/photo-editor.js'), 'utf8');
-  /* Le seul appel à l'éditeur est dans la section du site (sec), jamais dans le bloc de la caisse. */
-  assert.equal((media.match(/editPhoto\(/g) || []).length, 1);
-  assert.match(media, /if \(gallery\) \{[\s\S]*data-bqx-sp-edit[\s\S]*editAt\(/);
+  /* L'éditeur ne s'ouvre que depuis la section du site, jamais depuis le bloc de la caisse. */
+  const off = await sheetOf({ commerce: false });
+  assert.equal(off.sec.on.click, undefined, 'sans boutique en ligne, aucun geste ne mène à l’éditeur');
+  assert.ok(!off.acts.innerHTML.includes('data-bqx-sp-edit'), 'ni dans le bloc de la caisse');
   /* Le recadrage remplace la photo à sa place : la principale reste la principale. */
-  assert.match(media, /const l = list\(\); l\[i\] = next; setList\(l\);/);
+  const on = await sheetOf({ commerce: true });
+  assert.ok(on.sec.innerHTML.includes('data-bqx-sp-edit="1"'), 'chaque vignette a son bouton');
+  on.sec.on.click({ target: { closest: (sel) => (sel === '[data-bqx-sp-edit]' ? { dataset: { bqxSpEdit: '1' } } : null) } });
+  for (let i = 0; i < 20 && !on.sent.length; i++) await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(on.crops, [{ src: U(2), lang: 'fr' }], 'un seul éditeur, sur la photo touchée');
+  assert.deepEqual(on.media.value(), { photo: U(1), video: '', extraPhotos: [U(7), U(3)] }, 'la 2e photo remplacée à sa place');
   /* Cinq formats, Original d'abord ; un JPEG d'au plus 2048 px, sur fond blanc. */
   assert.match(editor, /\['orig', 0, 'original', ''\], \['1:1', 1,/);
   assert.match(editor, /const MAX_OUT = 2048/);

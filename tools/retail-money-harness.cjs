@@ -78,6 +78,8 @@ function world(vertical) {
       if(S.refusal(av,{expired:ctx.expired,active:ctx.active,untilOf:ctx.untilOf}))return;done=true;ctx.apply(av);};};
   const core=`assets/pos-${vertical}.js`, checkout=`assets/pos-${vertical}/checkout.js`;
   load(c,`assets/pos-${vertical}/sales.js`,['shelf']);
+  if(vertical==='boutique')load(c,core,['pvPaired','pvReal','canonicalPid']);
+  if(vertical==='boutique')vm.runInContext(source('assets/pos-boutique/pack-out.js').replace('export function','function')+'\nglobalThis.packOut=packOut;',c);   // the import the harness strips
   if(vertical==='boutique'||vertical==='maison')load(c,'assets/pos-boutique/z-split.js',['zIsDelivery','zSplitParts','zSalesFor','zSentParts','zHoldsStock','zIsCollection','zRowKind','zAway','zCollected','zDrawerCash','zDrawerMoves','zDrawerRows']);
   load(c,core,['lineBase','lineUnit','lineTotal','rewardDiscount',...(vertical==='maison'?['isConsigned','consignedOf']:[]),'ticketTotals',
     'RETAIN_DAYS','srvMethod','remoteLine',...(vertical==='boutique'?['retDayKey','retShiftDay','remoteMoney']:[]),'syncReturnSales','bqLineTotals','bqFoldBasket','BQ_SRV_METHOD','bqPaymentParts','bqPaymentMethod','originalSalePayload',

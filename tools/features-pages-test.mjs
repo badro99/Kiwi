@@ -118,7 +118,9 @@ const usedClaims = Object.fromEntries(FEATURE_LOCALES.map((l) => [l, new Set()])
 const css = read('assets/site/editorial.css');
 ok(!/italic/i.test(css), 'editorial.css ne met rien en italique');
 ok(!/!important/.test(css), 'editorial.css gagne par la cascade, sans !important');
-ok(!/transition:\s*all\b/.test(css), 'editorial.css ne fait pas de transition: all');
+/* Read as declarations, so « transition: opacity .2s, all .3s » and transition-property are caught too. */
+const declarations = (text) => [...text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([a-z-]+)\s*:\s*([^;{}]+)[;}]/gi)].map((m) => ({ prop: m[1].toLowerCase(), value: m[2] }));
+ok(declarations(css).length > 100 && declarations(css).every((d) => !/^transition(-property)?$/.test(d.prop) || !/(^|,)\s*all\b/.test(d.value)), 'editorial.css ne fait pas de transition: all');
 ok(!fs.existsSync(path.join(ROOT, 'assets/features/features.css')), "l'ancienne feuille assets/features/features.css est retirée");
 
 for (const entry of [FEATURE_HUB, ...FEATURE_PAGES]) {

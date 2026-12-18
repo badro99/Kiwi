@@ -64,14 +64,17 @@
         "KiwiLiveSocket",
         "KiwiMenuI18n",
         "KiwiMenuPromos",
+        "KiwiNumber",
         "KiwiOrderInbox",
         "KiwiPairs",
         "KiwiPosInventoryCount",
         "KiwiPosReprint",
         "KiwiPrinter",
+        "KiwiProcurement",
         "KiwiReceipt",
         "KiwiServiceRequests",
         "KiwiStaff",
+        "KiwiStockPics",
         "KiwiTillAttendance",
         "KiwiTillFrame",
         "KiwiTillOnline",
@@ -247,7 +250,7 @@
         "vrapHandover",
         "vrapMarkReady"
       ],
-      "coupling": 207
+      "coupling": 210
     },
     "assets/pages-pro.js": {
       "owner": "pages",

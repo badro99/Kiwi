@@ -51,6 +51,7 @@ const registry = [...html.matchAll(/<link[^>]+href="([^"]+)"[^>]+data-caisse-scr
 const inserted = [];
 vm.runInNewContext(read('assets/caisse/workflows-loader.js'), {
   window: {}, document: {
+    addEventListener: () => {},   // stock-pictures switch listens for kiwi-config
     querySelectorAll: () => registry.map(url => ({ getAttribute: () => url })),
     write: text => inserted.push(text),
   },
@@ -198,6 +199,7 @@ if (workflowPristine) console.log('PASS workflow split: exact reconstruction, de
   const pending = [], scope = vm.createContext({});
   scope.window = scope;
   scope.document = {
+    addEventListener() {},
     querySelectorAll: () => [], write() {},
     querySelector: selector => ({ getAttribute: () => selector.includes('orders') ? lazyURLs.find(url => url.includes('/orders.js')) : lazy }),
     createElement: () => ({ remove() { this.removed = true; } }),

@@ -155,8 +155,11 @@ async function typeTime(page, sel, hhmm) {
   const h12 = await page.evaluate(() => /h1[12]/.test(new Intl.DateTimeFormat(navigator.language, { hour: 'numeric' }).resolvedOptions().hourCycle || ''));
   const [h, m] = hhmm.split(':').map(Number);
   const pad = (n) => String(n).padStart(2, '0');
-  await page.keyboard.type(h12 ? pad(h % 12 || 12) + pad(m) + (h < 12 ? 'A' : 'P') : pad(h) + pad(m));
+  const keys = (twelve) => twelve ? pad(h % 12 || 12) + pad(m) + (h < 12 ? 'A' : 'P') : pad(h) + pad(m);
+  await page.keyboard.type(keys(h12));
   await sleep(80);
+  /* The field follows the system's region (en_US with a German region shows 24 h), which Intl does not report. */
+  if (await el.evaluate((i) => i.value) !== hhmm) { await page.mouse.click(b.x + 12, b.y + b.height / 2); await page.keyboard.type(keys(!h12)); await sleep(80); }
   assert.equal(await el.evaluate((i) => i.value), hhmm);
 }
 async function addShift(page, start, end) {

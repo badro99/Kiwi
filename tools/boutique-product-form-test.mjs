@@ -15,6 +15,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { mountMedia } from '../assets/pages-pro/product-media.js';
 import pagesProSource from './pages-pro-test-source.cjs'; // pages-pro.js en quatre fichiers depuis le 22 octobre 2026
 
 const ROOT = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -164,7 +165,14 @@ ok('the photo hint says where a photo shows, and a video is offered only where o
   /* La photo vit dans assets/pages-pro/product-media.js depuis la règle des 5 photos (14 déc. 2026). */
   const media = readFileSync(new URL('../assets/pages-pro/product-media.js', import.meta.url), 'utf8');
   assert.match(media, /const till = o\.tillReads\(\), phone = o\.orderPro\(\);/);
-  assert.match(media, /const videoOk = o\.orderPro\(\) \|\| !!st\.video;/);
+  const acts = (orderPro, video) => {
+    const parts = {}, el = () => ({ innerHTML: '', textContent: '', hidden: true, addEventListener() {}, querySelectorAll: () => [] });
+    globalThis.window = {}; globalThis.document = { createElement: el };
+    mountMedia({ querySelector: (s) => (s === '[data-bqx-shop-photos]' ? null : (parts[s] = parts[s] || el())) }, { video },
+      { lang: 'fr', orderPro: () => orderPro, tillReads: () => true, onPaint() {} }).paint();
+    return parts['[data-bqx-photo-acts]'].innerHTML.includes('data-bqx-pick="video"');
+  };
+  assert.deepEqual([acts(true, ''), acts(false, ''), acts(false, '/v.mp4')], [true, false, true], 'a video is offered with Order Pro, or to take one out');
   assert.match(src, /orderPro: _orderProOn, tillReads: \(\) => _bqxTillReads\(\)/);
 });
 

@@ -123,8 +123,9 @@ result = R.validate({ customer: { name: 'Nora' }, serviceId: 'missing', startAt:
 ok(!result.ok && result.error === 'invalid', 'unknown services are rejected');
 
 ok(/data-nav="reservations" data-feature="reservations"/.test(dashboardSource), 'God mode reservations:false hides the sidebar entry');
-ok(configClientSource.includes("if (key === 'reservations' || key === 'payroll') return false;"), 'legacy reservations:false rows cannot lock owners out of setup');
-ok(!/reservations:\s*false/.test(configApiSource), 'new stores no longer seed reservations as disabled');
+/* 14 Dec 2026 (owner): Réservations obeys God mode again and a new store is born with it off. */
+ok(configClientSource.includes("if (key === 'payroll') return false;"), 'only payroll escapes God mode: reservations:false closes the module');
+ok(/NEW_STORE_FEATURES = \{[^}]*\breservations: false,/.test(configApiSource), 'a new store is born with reservations off');
 ok(bookingSource.includes("document.documentElement.lang||'fr'"), 'public booking defaults to French instead of browser-dependent English');
 ok(bookingSource.includes('data-closed-lang'), 'closed booking state keeps FR, EN and Arabic language controls');
 ok(bookingSource.includes('partySize:party()') && bookingSource.includes("partySize='+encodeURIComponent(party())"), 'public dining flow carries the real party size through availability and booking');

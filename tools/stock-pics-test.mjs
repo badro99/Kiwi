@@ -55,18 +55,39 @@ ok('the WhatsApp order text', () => {
   assert.ok(!/—/.test(text), 'no em dash in supplier copy');
 });
 
-ok('the till screen is behind its switch', () => {
+await (async () => {
   const html = read('kiwi-caisse.html');
   assert.match(html, /data-caisse-lazy="stock-pictures"/);
   assert.match(html, /data-caisse-lazy="stock-pics"/);
-  const loader = read('assets/caisse/workflows-loader.js');
-  assert.match(loader, /kiwi-config/); assert.match(loader, /stockPictures === true/); assert.ok(!/KiwiConfig/.test(loader), "the loader reads the switch from the event, not a global");
-  assert.match(loader, /keepStockRouter/);
+  /* The real loader in a small page: the switch comes with the kiwi-config event, and
+     the Stock router survives inventory.js, which declares its own openStock. */
+  const opened = [], listeners = {}, saved = new Map(), scripts = [];
+  const win = {};
+  const page = { window: win, Promise, Error, Object,
+    localStorage: { getItem: (k) => (saved.has(k) ? saved.get(k) : null), setItem: (k, v) => saved.set(k, v), removeItem: (k) => saved.delete(k) },
+    document: { addEventListener: (t, fn) => { listeners[t] = fn; }, querySelectorAll: () => [], write() {}, createElement: () => ({}),
+      querySelector: (sel) => ({ getAttribute: () => sel.match(/"([^"]+)"/)[1] }),
+      head: { appendChild: (el) => { scripts.push(el.src);
+        if (el.src === 'inventory') win.openStock = () => { opened.push('classic'); };
+        if (el.src === 'stock-pictures') win.openStockPictures = () => { opened.push('pictures'); };
+        el.onload(); } } } };
+  vm.runInNewContext(read('assets/caisse/workflows-loader.js'), page);
+  const set = (features) => listeners['kiwi-config']({ detail: { features } });
+  const router = win.openStock;
+  await win.openStock();
+  set({ stockPictures: 'true' }); await win.openStock();
+  set({ stockPictures: true }); await win.openStock();
+  assert.equal(saved.get('kiwiStockPictures'), '1', 'kept on the device for an offline start');
+  set({}); await win.openStock();
+  assert.deepEqual(opened, ['classic', 'classic', 'pictures', 'classic'], 'pictures only when the switch is strictly on');
+  assert.equal(win.openStock, router, 'inventory.js does not replace the router');
+  assert.deepEqual(scripts, ['inventory', 'stock-pictures'], 'each screen loads once');
   const mod = read('assets/caisse/stock-pictures.js');
   assert.ok(!/font-style:\s*italic/.test(mod) && !/—/.test(mod), 'no italics, no em dash');
   assert.match(mod, /position:fixed;inset:0;z-index:39;/, 'same layer as the classic Stock screen, under the till lock'); assert.ok(!/location\.href\s*=/.test(mod + read('assets/stock-pics.js')), 'never navigates the till away');
   assert.match(read('assets/admin/console-kit.js'), /key:'stockPictures'[^}]*off:true/);
-});
+  passed++;
+})();
 
 const { notificationsFor } = await import(path.join(ROOT, 'functions/api/notifications.js'));
 const now = Date.UTC(2026, 11, 15, 12);

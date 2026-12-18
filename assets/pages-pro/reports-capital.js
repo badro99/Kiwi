@@ -25,7 +25,7 @@
     del: 'M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360ZM280-720v520-520Z',
     check: 'M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z',
   };
-  const ic = (k) => `<svg class="cp-i" width="18" height="18" viewBox="0 -960 960 960" aria-hidden="true" fill="currentColor"><path d="${P[k]}"/></svg>`;
+  const icon = (k) => `<svg class="cp-i" width="18" height="18" viewBox="0 -960 960 960" aria-hidden="true" fill="currentColor"><path d="${P[k]}"/></svg>`;
 
   const label = (k) => ({
     own: L('Apport', 'Money put in', 'مساهمة'),
@@ -151,7 +151,7 @@ html[data-theme="dark"] .cp-seg button[aria-pressed="true"]{background:var(--min
   }
   function button() {
     css();          // le style du bouton et de son icône, avant que la fiche ne s'ouvre jamais
-    return `<button type="button" class="kb ghost mn-cap" data-rp-capital>${ic('wallet')}<span>${esc(L('Argent du patron', 'Owner’s money', 'فلوس مول المحل'))}</span></button>`;
+    return `<button type="button" class="kb ghost mn-cap" data-rp-capital>${icon('wallet')}<span>${esc(L('Argent du patron', 'Owner’s money', 'فلوس مول المحل'))}</span></button>`;
   }
 
   function dayTxt(d) {
@@ -162,7 +162,7 @@ html[data-theme="dark"] .cp-seg button[aria-pressed="true"]{background:var(--min
   function sheet() {
     if (!getStore() || !window.Kiwi || !window.Kiwi.modal) return;
     css();
-    let kind = 'own';
+    let kind = KINDS[0];
     const dlg = window.Kiwi.modal({ title: L('Argent du patron', 'Owner’s money', 'فلوس مول المحل'), body: '<div class="cp"></div>', width: 560 });
     const root = dlg.el.querySelector('.cp');
     open = { paint, root };
@@ -171,8 +171,8 @@ html[data-theme="dark"] .cp-seg button[aria-pressed="true"]{background:var(--min
     function paint() {
       /* Une marchandise reçue sort de la liste : le stock saisi la remplace. */
       const list = doc().list.filter((r) => !r.deleted && !(r.kind === 'transit' && r.received)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.updatedAt - a.updatedAt));
-      const sum = (k) => list.filter((r) => r.kind === k).reduce((t, r) => t + r.amountCents, 0);
-      const net = sum('own') - sum('draw'), debt = Math.max(0, sum('loan') - sum('repay'));
+      const sum = list.reduce((t, r) => { t[r.kind] = (t[r.kind] || 0) + r.amountCents; return t; }, { own: 0, loan: 0, draw: 0, repay: 0 });
+      const net = sum.own - sum.draw, debt = Math.max(0, sum.loan - sum.repay);
       const route = list.filter((r) => r.kind === 'transit' && !r.received).reduce((t, r) => t + r.amountCents, 0);
       const keep = root.querySelector('form');
       const typed = keep ? { a: keep.elements.amount.value, d: keep.elements.date.value, n: keep.elements.note.value } : null;
@@ -202,8 +202,8 @@ html[data-theme="dark"] .cp-seg button[aria-pressed="true"]{background:var(--min
           return `<div class="cp-it" data-id="${esc(r.id)}">
             <div class="t"><b>${esc(label(r.kind))}</b><span>${esc(sub)}</span></div>
             <span class="a${IN.has(r.kind) ? ' in' : ''}">${esc(sign + mad(r.amountCents))}</span>
-            <div class="x">${r.kind === 'transit' && !r.received ? `<button type="button" data-cp="received" class="${confirming === 'r:' + r.id ? 'sure' : ''}">${ic('check')}<span>${esc(confirming === 'r:' + r.id ? L('Reçue ? Elle sort de la liste', 'Received? It leaves the list', 'وصلات؟ غادي تتمسح') : L('Reçue', 'Received', 'وصلات'))}</span></button>` : ''}
-              <button type="button" data-cp="delete" class="${confirming === r.id ? 'sure' : ''}" aria-label="${esc(L('Supprimer', 'Delete', 'مسح'))}">${ic('del')}${confirming === r.id ? `<span>${esc(L('Supprimer ?', 'Delete?', 'نمسح؟'))}</span>` : ''}</button></div>
+            <div class="x">${r.kind === 'transit' && !r.received ? `<button type="button" data-cp="received" class="${confirming === 'r:' + r.id ? 'sure' : ''}">${icon('check')}<span>${esc(confirming === 'r:' + r.id ? L('Reçue ? Elle sort de la liste', 'Received? It leaves the list', 'وصلات؟ غادي تتمسح') : L('Reçue', 'Received', 'وصلات'))}</span></button>` : ''}
+              <button type="button" data-cp="delete" class="${confirming === r.id ? 'sure' : ''}" aria-label="${esc(L('Supprimer', 'Delete', 'مسح'))}">${icon('del')}${confirming === r.id ? `<span>${esc(L('Supprimer ?', 'Delete?', 'نمسح؟'))}</span>` : ''}</button></div>
           </div>`;
         }).join('') : `<p class="cp-hint">${esc(L('Rien encore. Commencez par l’argent mis au départ.', 'Nothing yet. Start with the money put in at the start.', 'والو باقي. بدا بالفلوس اللي حطيتي فالبداية.'))}</p>`}</div>`;
     }

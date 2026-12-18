@@ -877,18 +877,24 @@ window.KiwiStockInternal.install('purchasing', (S) => {
     P.store.update((d) => { const o = (d.orders || []).find((x) => x.id === id); if (o && o.status === 'draft') { o.status = 'sent'; o.sentAt = Date.now(); o.sentVia = via; o.updatedAt = o.sentAt; } return d; });
   }
   const HP = window.Kiwi && window.Kiwi.handlers;
+  const PO_SEND_COPY = {
+    fr: { noPhone: 'Pas de numéro WhatsApp · modifiez le fournisseur', waOff: 'WhatsApp indisponible', pdfFail: 'Le PDF n’a pas pu être créé' },
+    en: { noPhone: 'No WhatsApp number · edit the supplier', waOff: 'WhatsApp is unavailable', pdfFail: 'The PDF could not be created' },
+    ar: { noPhone: 'لا يوجد رقم واتساب · عدّل المورّد', waOff: 'واتساب غير متاح', pdfFail: 'تعذّر إنشاء ملف PDF' },
+  };
+  const L = () => PO_SEND_COPY[lang()] || PO_SEND_COPY.fr;
   if (HP) {
     HP['stock-po-wa'] = (el) => {
       const po = poFor(el); if (!po) return;
       stockPics().then((K) => {
-        if (!K.waDigits(po.supplier.phone)) { window.Kiwi.toast('Pas de numéro WhatsApp · modifiez le fournisseur', { type: 'warn' }); return; }
+        if (!K.waDigits(po.supplier.phone)) { window.Kiwi.toast(L().noPhone, { type: 'warn' }); return; }
         if (K.whatsapp(po.supplier.phone, K.orderText(po.order, po.supplier))) { poMarkSent(po.order.id, 'whatsapp'); rerenderTabBody?.(); }
-      }).catch(() => window.Kiwi.toast('WhatsApp indisponible', { type: 'warn' }));
+      }).catch(() => window.Kiwi.toast(L().waOff, { type: 'warn' }));
     };
     HP['stock-po-pdf'] = (el) => {
       const po = poFor(el); if (!po) return;
       stockPics().then((K) => K.sharePdf(po.order, po.supplier)).then((how) => { if (how === 'shared' || how === 'downloaded') { poMarkSent(po.order.id, 'pdf'); rerenderTabBody?.(); } })
-        .catch(() => window.Kiwi.toast('Le PDF n’a pas pu être créé', { type: 'warn' }));
+        .catch(() => window.Kiwi.toast(L().pdfFail, { type: 'warn' }));
     };
   }
 

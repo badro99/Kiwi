@@ -39,7 +39,6 @@ const manifest = S.readManifest();
 const block = SW_SRC.match(S.SUMS_RE);
 ok(!!block, 'kiwi-sw.js porte un bloc SUMS');
 ok(block && block[0] === S.swSumsBlock(manifest, SW_SRC), 'SUMS = tools/asset-stamps.json pour chaque fichier de SHELL (sinon : node tools/bump-stamp.js --sync)');
-ok(!/"assets\/kit\/ledger\.js"/.test(SW_SRC), 'un asset hors SHELL n’est pas nommé dans SUMS');
 
 /* ── le bac à sable ─────────────────────────────────────────────────────── */
 function boot({ cached = {}, net }) {
@@ -72,7 +71,14 @@ function boot({ cached = {}, net }) {
   });
   const install = () => new Promise((resolve, reject) => handlers.install({ waitUntil: (p) => Promise.resolve(p).then(resolve, reject) }));
   const has = async (href) => { const h = store.get(new URL(href, ORIGIN).href); return h ? h.clone().text() : null; };
-  return { get, install, has, calls, store };
+  const tables = vm.runInContext('JSON.stringify({ SHELL, SUMS })', ctx);
+  return { get, install, has, calls, store, ...JSON.parse(tables) };
+}
+{
+  /* Les tables que le service worker tient vraiment une fois chargé. */
+  const { SHELL, SUMS } = boot({ net: () => new Response('') });
+  const named = new Set(SHELL.map((u) => u.replace(/^\//, '').split('?')[0]));
+  ok(Object.keys(SUMS).every((f) => named.has(f)), 'un asset hors SHELL n’est pas nommé dans SUMS');
 }
 
 /* Un vrai fichier du dépôt, estampillé et présent dans SUMS. */
@@ -121,7 +127,7 @@ const OLD = GOOD.replace(/\?v=\d+/, '?v=1') + '\n// ancienne version\n';
 
 /* ── F · installation ───────────────────────────────────────────────────── */
 {
-  const shell = [...SW_SRC.matchAll(/^\s*'(\/[^']+)'[,;]?/gm)].map((m) => m[1]);
+  const { SHELL: shell } = boot({ net: () => new Response('') });
   ok(shell.includes(URLV), `F · ${URLV} est dans SHELL`);
   const sure = shell.filter((u) => { const m = u.match(/^\/([^?]+)\?v=(\d+)$/); return m && manifest[m[1]] && manifest[m[1]].v === m[2]; });
   ok(sure.length > 600, `F · ${sure.length} fichiers de SHELL ont une empreinte`);
