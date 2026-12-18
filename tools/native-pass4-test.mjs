@@ -147,7 +147,7 @@ ok(/\.fa-llm-btn\[data-fa-cloud-no\] \{ background:transparent/.test(agent), 'th
 // Accessibility pass 2
 ok(/setAttribute\('aria-hidden', 'true'\);\s*return;/.test(read('assets/design-vexel-layout.js')), 'an unnamed client ring is hidden from screen readers');
 ok(/retry:'Try again'/.test(helpCentre) && !/>Réessayer</.test(helpCentre), 'help centre retry is translated');
-ok(/class="cd-tblwrap" tabindex="0" role="region" aria-label="' \+ esc\(T\.title\)/.test(clientsDir), 'the customers table scrolls from the keyboard and has a name');
+ok(/<table class="kpg-rows cd-rows[^"]*" aria-label="' \+ esc\(T\.title\)/.test(clientsDir), 'the customers table folds into cards on a phone and has a name');
 ok(/\.kh-btn\.atlas\{background:#0B6E4F/.test(runtimeCss) && /\.hai-chip,\.cd-seg,\.eq-pill\)::after\{[^}]*inset:-7px 0/.test(runtimeCss), 'help button contrast and small pills get 44 pt hit areas');
 
 // Audit pass 3 (walk of every screen with axe + a hit-area and icon scan)

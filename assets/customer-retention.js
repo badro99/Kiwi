@@ -581,7 +581,7 @@
     }
 
     function emptyHtml(title, text) {
-      return '<div class="cr-empty"><span class="cr-empty-ic">' + ico('retention') + '</span><b>' + esc(title) + '</b><p>' + esc(text) + '</p></div>';
+      return '<div class="kx-empty"><h3>' + esc(title) + '</h3><p>' + esc(text) + '</p></div>';
     }
 
     function activityHtml() {
@@ -764,8 +764,8 @@
     }
 
     function offHtml() {
-      return '<div class="cr-empty"><span class="cr-empty-ic">' + ico('retention') + '</span><b>' + esc(T.off) + '</b><p>' + esc(T.offText) + '</p>' +
-        '<button data-activation=write type="button" class="cr-btn primary" data-cr-enable>' + esc(T.enable) + '</button></div>';
+      return '<div class="kx-empty"><h3>' + esc(T.off) + '</h3><p>' + esc(T.offText) + '</p>' +
+        '<button data-activation=write type="button" class="kb atlas" data-cr-enable>' + esc(T.enable) + '</button></div>';
     }
 
     function bodyHtml() {
@@ -780,12 +780,12 @@
     /* One Clients destination (owner, 29 Nov 2026): the same « Carnet · Fidélisation »
        switch as clients-directory.js, whose stylesheet carries .cx-switch. */
     function switchHtml() {
-      return '<div class="cx-switch" data-lens-demo role="tablist" aria-label="' + esc(T.title) + '">' +
-        '<button type="button" role="tab" class="cx-sw" data-lens-item aria-selected="false" data-action="clients-directory">' + esc(T.swBook) + '</button>' +
-        '<button type="button" role="tab" class="cx-sw on" data-lens-item aria-selected="true">' + esc(T.swRetention) + '</button></div>';
+      return '<div class="cx-switch kpg-tabs" data-zone="tabs" data-kpg-lens role="tablist" aria-label="' + esc(T.title) + '">' +
+        '<button type="button" role="tab" class="cx-sw" data-kpg-item aria-selected="false" data-action="clients-directory">' + esc(T.swBook) + '</button>' +
+        '<button type="button" role="tab" class="cx-sw on" data-kpg-item aria-selected="true">' + esc(T.swRetention) + '</button></div>';
     }
     var page = Kiwi.appPage
-      ? Kiwi.appPage('retention', { title: T.title, subtitle: shopName() + ' · ' + T.sub, body: switchHtml() + '<div class="cr" data-cr-root>' + bodyHtml() + '</div>' })
+      ? Kiwi.appPage('retention', { title: T.title, subtitle: Kiwi.shopLine ? Kiwi.shopLine('') : shopName(), body: switchHtml() + '<div class="cr" data-cr-root data-zone="content">' + bodyHtml() + '</div>' })
       : Kiwi.drawer({ title: T.title, subtitle: T.sub, fullpage: true, body: '<div class="cr" data-cr-root>' + bodyHtml() + '</div>' });
     try {
       document.querySelectorAll('.sidebar nav a').forEach(function (a) { a.classList.remove('active'); });

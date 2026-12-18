@@ -222,11 +222,11 @@ try {
 
     await go(page, 'clients');
     const clients = await page.evaluate(() => {
-      const row = document.querySelector('table.cd-tbl tbody tr');
+      const row = document.querySelector('table.cd-rows tbody tr');
       return { rowDisplay: row && getComputedStyle(row).display, overflow: document.documentElement.scrollWidth - innerWidth };
     });
     check((await host(page)).selected === 'clients', 'the Clients tab tracks the clients page');
-    check(clients.rowDisplay === 'grid' && clients.overflow <= 0, 'clients are list rows with no sideways scroll');
+    check(clients.rowDisplay && clients.rowDisplay !== 'table-row' && clients.overflow <= 0, 'clients are list rows with no sideways scroll');
 
     /* Customer retention opens from Customers as its own page, with no
        sidebar link: the tab used to stay on the page visited before it

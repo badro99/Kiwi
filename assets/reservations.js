@@ -626,7 +626,7 @@
       return '<tr data-kr-booking="' + esc(b.id) + '"><td class="kr-booking-main" data-l="' + esc(t('client')) + '">' + esc(b.customer.name) + '</td>'
         + '<td class="k" data-l="' + esc(t('start')) + '">' + esc(when) + '</td>'
         + '<td data-l="' + esc(t('service')) + '">' + esc(label + guests + (fact ? ' · ' + fact : '')) + '</td>'
-        + '<td data-l="' + esc(t('contact')) + '"' + ((b.customer.phone || b.customer.email) ? '' : ' class="z"') + '>' + esc(b.customer.phone || b.customer.email || '') + '</td>'
+        + '<td data-l="' + esc(t('contact')) + '"' + ((b.customer.phone || b.customer.email) ? '' : ' class="z"') + '>' + '<span class="kpg-ltr">' + esc(b.customer.phone || b.customer.email || '') + '</span></td>'
         + '<td><span class="kpg-badge ' + (tone[b.status] || 'neutral') + '">' + esc(statusLabel(b.status)) + '</span>' + src + '</td>'
         + '<td class="kr-act"><button data-activation=write type="button" class="kb sm" data-kr-edit="' + esc(b.id) + '">' + esc(t('edit')) + '</button></td></tr>';
     }

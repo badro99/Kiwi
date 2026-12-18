@@ -29,17 +29,17 @@
   const T = {
     title:    { fr: 'Dépenses & cartes', en: 'Spend & cards', ar: 'المصاريف والبطاقات' },
     subtitle: { fr: 'Café Atlas · juin · le contrôle des sorties', en: 'Café Atlas · June · outflow control', ar: 'قهوة أطلس · يونيو · مراقبة المصاريف' },
-    phase:    { fr: 'KIWI PAY · PHASE 2', en: 'KIWI PAY · PHASE 2', ar: 'KIWI PAY · المرحلة 2' },
+    phase:    { fr: 'Kiwi Pay · phase 2', en: 'Kiwi Pay · phase 2', ar: 'Kiwi Pay · المرحلة 2' },
     phaseMsg: { fr: 'Les cartes Kiwi et les paiements fournisseurs relèvent de l\'agrément établissement de paiement (Bank Al-Maghrib). Aperçu de la feuille de route, aucune transaction réelle ici.',
                 en: 'Kiwi cards and supplier payments require a payment-institution licence (Bank Al-Maghrib). Roadmap preview, no real money moves here.',
                 ar: 'بطاقات Kiwi ومدفوعات المورّدين تتطلب ترخيص مؤسسة دفع (بنك المغرب). معاينة لخارطة الطريق، لا معاملات حقيقية هنا.' },
-    inLbl:    { fr: 'ENCAISSÉ · CE MOIS', en: 'COLLECTED · THIS MONTH', ar: 'المحصّل · هذا الشهر' },
-    outLbl:   { fr: 'DÉPENSÉ · CE MOIS', en: 'SPENT · THIS MONTH', ar: 'المصروف · هذا الشهر' },
-    netLbl:   { fr: 'NET', en: 'NET', ar: 'الصافي' },
+    inLbl:    { fr: 'Encaissé ce mois', en: 'Collected this month', ar: 'المحصّل · هذا الشهر' },
+    outLbl:   { fr: 'Dépensé ce mois', en: 'Spent this month', ar: 'المصروف · هذا الشهر' },
+    netLbl:   { fr: 'Net', en: 'Net', ar: 'الصافي' },
     budgetLbl:{ fr: 'Budget mensuel', en: 'Monthly budget', ar: 'الميزانية الشهرية' },
     budgetOf: { fr: 'utilisés sur', en: 'used of', ar: 'مستعمل من' },
     cardsH:   { fr: 'Cartes Kiwi', en: 'Kiwi cards', ar: 'بطاقات Kiwi' },
-    newCard:  { fr: '+ Nouvelle carte', en: '+ New card', ar: '+ بطاقة جديدة' },
+    newCard:  { fr: 'Nouvelle carte', en: 'New card', ar: 'بطاقة جديدة' },
     perMonth: { fr: '/ mois', en: '/ mo', ar: '/ شهر' },
     unlimited:{ fr: 'Plafond libre', en: 'No limit', ar: 'بدون حدّ' },
     active:   { fr: 'Active', en: 'Active', ar: 'مفعّلة' },
@@ -82,14 +82,14 @@
     cancel:   { fr: 'Annuler', en: 'Cancel', ar: 'إلغاء' },
     // Ultra · cross-site portfolio (fusion view)
     uTitle:   { fr: 'Dépenses · portefeuille', en: 'Spend · portfolio', ar: 'المصاريف · المحفظة' },
-    uSub:     { fr: '3 établissements · juin · contrôle consolidé', en: '3 venues · June · consolidated control', ar: '3 منشآت · يونيو · مراقبة موحّدة' },
-    uBadge:   { fr: 'EXCLUSIF ULTRA', en: 'ULTRA EXCLUSIVE', ar: 'حصري ألترا' },
+    uSub:     { fr: '3 établissements', en: '3 venues', ar: '3 منشآت' },
+    uBadge:   { fr: 'Exclusif Ultra', en: 'Ultra exclusive', ar: 'حصري ألترا' },
     uBadgeMsg:{ fr: 'Une seule boîte d\'approbation et un seul net pour vos 3 établissements. Le contrôle des sorties à l\'échelle du portefeuille, réservé au palier Ultra (1 499 MAD/mois).',
                 en: 'One approval inbox and one net across your 3 venues. Portfolio-wide outflow control, Ultra tier only (1,499 MAD/mo).',
                 ar: 'صندوق موافقة واحد وصافٍ واحد لمنشآتك الثلاث. التحكّم في المصاريف على مستوى المحفظة، حصري لباقة ألترا (1,499 درهم/شهر).' },
-    uInLbl:   { fr: 'ENCAISSÉ · 3 SITES', en: 'COLLECTED · 3 VENUES', ar: 'المحصّل · 3 مواقع' },
-    uOutLbl:  { fr: 'DÉPENSÉ · 3 SITES', en: 'SPENT · 3 VENUES', ar: 'المصروف · 3 مواقع' },
-    uNetLbl:  { fr: 'NET CONSOLIDÉ', en: 'CONSOLIDATED NET', ar: 'الصافي الموحّد' },
+    uInLbl:   { fr: 'Encaissé · 3 sites', en: 'Collected · 3 venues', ar: 'المحصّل · 3 مواقع' },
+    uOutLbl:  { fr: 'Dépensé · 3 sites', en: 'Spent · 3 venues', ar: 'المصروف · 3 مواقع' },
+    uNetLbl:  { fr: 'Net consolidé', en: 'Consolidated net', ar: 'الصافي الموحّد' },
     uSitesH:  { fr: 'Sorties par établissement', en: 'Outflow by venue', ar: 'المصاريف حسب المنشأة' },
     uInboxH:  { fr: 'À approuver · tous sites', en: 'To approve · all venues', ar: 'بانتظار الموافقة · كل المواقع' },
     uBudH:    { fr: 'Budgets consolidés', en: 'Consolidated budgets', ar: 'الميزانيات الموحّدة' },
@@ -189,376 +189,165 @@
   /* ─────────────── STYLES ─────────────── */
   (function injectCss() {
     const css = `
-    .dep-wrap { display: flex; flex-direction: column; gap: 16px; max-width: 1120px; }
-    .dep-phase { display: inline-flex; align-items: center; gap: 10px; align-self: flex-start;
-      background: color-mix(in srgb, var(--atlas) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--atlas) 26%, transparent);
-      border-radius: 12px; padding: 9px 14px; font-size: 12px; color: var(--n-700); line-height: 1.45; max-width: 720px; }
-    .dep-phase b { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; color: var(--atlas); white-space: nowrap; }
-    /* ledger hero */
-    .dep-ledger { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1px; background: color-mix(in srgb, var(--ink) 8%, transparent);
-      border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); border-radius: 18px; overflow: hidden; }
-    @media (max-width: 720px) { .dep-ledger { grid-template-columns: 1fr; } }
-    .dep-led { background: var(--surface); padding: 20px 22px; }
-    .dep-led.out { background: color-mix(in srgb, var(--riad) 7%, var(--surface)); }
-    .dep-led .l { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; color: var(--n-500); }
-    .dep-led .v { font-size: 30px; font-weight: 600; letter-spacing: -0.025em; color: var(--ink); margin-top: 8px; font-variant-numeric: tabular-nums; }
-    .dep-led .v .u { font-size: 14px; font-weight: 500; color: var(--n-500); margin-inline-start: 4px; }
-    .dep-led.out .v { color: var(--riad); }
-    .dep-led.net .v { color: var(--atlas); }
-    .dep-budget { margin-top: 14px; }
-    .dep-budget .br { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); overflow: hidden; }
-    .dep-budget .br > i { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, var(--atlas), var(--mint));
-      transition: width 760ms cubic-bezier(0.16, 1, 0.3, 1); }
-    .dep-budget .cap { font-size: 11.5px; color: var(--n-500); margin-top: 6px; }
-    /* section card */
-    .dep-card { background: var(--surface); border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); border-radius: 16px; padding: 18px 20px;
-      animation: dep-in 460ms cubic-bezier(0.32,0.72,0,1) backwards; }
-    @keyframes dep-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-    .dep-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; align-items: start; }
-    @media (max-width: 920px) { .dep-grid { grid-template-columns: 1fr; } }
-    .dep-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 12px; }
-    .dep-h .t { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
-    .dep-h .cta { font-size: 12.5px; font-weight: 600; color: var(--atlas); background: none; border: 0; cursor: pointer; font-family: inherit; }
-    .dep-h .cta:hover { text-decoration: underline; text-underline-offset: 3px; }
-    /* cards grid */
-    .dep-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    @media (max-width: 560px) { .dep-cards { grid-template-columns: 1fr; } }
-    .dep-kc { position: relative; border-radius: 14px; padding: 15px 16px; color: var(--paper); overflow: hidden; min-height: 132px;
-      display: flex; flex-direction: column; justify-content: space-between; transition: transform 200ms cubic-bezier(0.32,0.72,0,1), box-shadow 200ms ease; }
-    .dep-kc:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -16px color-mix(in srgb, var(--ink) 40%, transparent); }
-    .dep-kc.frozen { filter: saturate(0.4) brightness(0.92); }
-    .dep-kc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .dep-kc-who { font-size: 13.5px; font-weight: 600; }
-    .dep-kc-role { font-size: 11px; opacity: 0.78; margin-top: 1px; }
-    .dep-kc-chip { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; background: rgba(255,255,255,0.16); border-radius: 999px; padding: 3px 8px; white-space: nowrap; }
-    .dep-kc-amt { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-    .dep-kc-amt span { font-size: 11.5px; font-weight: 500; opacity: 0.8; }
-    .dep-kc-bar { height: 5px; border-radius: 999px; background: rgba(255,255,255,0.2); overflow: hidden; margin-top: 8px; }
-    .dep-kc-bar > i { display: block; height: 100%; width: 0; background: var(--paper); border-radius: 999px; transition: width 760ms cubic-bezier(0.16,1,0.3,1); }
-    .dep-kc-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
-    .dep-kc-state { font-size: 11px; display: inline-flex; align-items: center; gap: 5px; }
-    .dep-kc-state i { width: 6px; height: 6px; border-radius: 50%; background: var(--mint); }
-    .dep-kc.frozen .dep-kc-state i { background: #ffd27d; }
-    .dep-kc-freeze { font-size: 11px; font-weight: 600; color: var(--paper); background: rgba(255,255,255,0.16); border: 0; border-radius: 8px; padding: 5px 10px; cursor: pointer; font-family: inherit; }
-    .dep-kc-freeze:hover { background: rgba(255,255,255,0.26); }
-    /* approvals */
-    .dep-appr { display: flex; gap: 11px; align-items: center; padding: 12px 0; border-top: 1px solid color-mix(in srgb, var(--ink) 7%, transparent); }
-    .dep-appr:first-of-type { border-top: 0; }
-    .dep-av { width: 34px; height: 34px; border-radius: 50%; background: var(--atlas); color: var(--paper); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex: none; }
-    .dep-appr-mid { flex: 1; min-width: 0; }
-    .dep-appr-top { font-size: 13px; font-weight: 600; }
-    .dep-appr-sub { font-size: 11.5px; color: var(--n-500); margin-top: 1px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .dep-rcpt { display: inline-flex; align-items: center; gap: 4px; color: var(--atlas); }
-    .dep-rcpt.miss { color: #c98a1e; }
-    .dep-appr-amt { font-family: var(--mono); font-size: 13.5px; font-weight: 600; color: var(--ink); white-space: nowrap; }
-    .dep-appr-btns { display: flex; gap: 6px; flex: none; }
-    .dep-mini { font-size: 11.5px; font-weight: 600; border-radius: 8px; padding: 6px 11px; cursor: pointer; font-family: inherit; border: 1px solid transparent; }
-    .dep-mini.ok { background: var(--atlas); color: var(--paper); }
-    .dep-mini.ok:hover { background: var(--riad); }
-    .dep-mini.no { background: transparent; color: var(--n-600); border-color: color-mix(in srgb, var(--ink) 14%, transparent); }
-    .dep-mini.no:hover { border-color: var(--danger); color: var(--danger); }
-    .dep-empty { padding: 22px 8px; text-align: center; font-size: 12.5px; color: var(--n-500); }
-    /* budgets */
-    .dep-bud { padding: 9px 0; }
-    .dep-bud-top { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 6px; }
-    .dep-bud-top .pct { font-family: var(--mono); color: var(--n-600); }
-    .dep-bud-top .pct.warn { color: #c98a1e; }
-    .dep-bud-top .pct.full { color: var(--danger); }
-    .dep-bud .br { height: 7px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 7%, transparent); overflow: hidden; }
-    .dep-bud .br > i { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--atlas); transition: width 760ms cubic-bezier(0.16,1,0.3,1); }
-    .dep-bud .br > i.warn { background: #d99a2b; }
-    .dep-bud .br > i.full { background: var(--danger); }
-    /* feed */
-    .dep-row { display: flex; gap: 11px; align-items: center; padding: 10px 0; border-top: 1px solid color-mix(in srgb, var(--ink) 6%, transparent); }
-    .dep-row:first-of-type { border-top: 0; }
-    .dep-row-ic { width: 32px; height: 32px; border-radius: 9px; background: color-mix(in srgb, var(--atlas) 12%, var(--surface)); color: var(--atlas); display: flex; align-items: center; justify-content: center; flex: none; }
-    .dep-row-mid { flex: 1; min-width: 0; }
-    .dep-row-m { font-size: 13px; font-weight: 500; }
-    .dep-row-s { font-size: 11.5px; color: var(--n-500); margin-top: 1px; }
-    .dep-row-amt { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--riad); white-space: nowrap; }
-    /* suppliers */
-    .dep-supp { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid color-mix(in srgb, var(--ink) 6%, transparent); }
-    .dep-supp:first-of-type { border-top: 0; }
-    .dep-supp-mid { flex: 1; min-width: 0; }
-    .dep-supp-n { font-size: 13px; font-weight: 600; }
-    .dep-supp-s { font-size: 11.5px; color: var(--n-500); margin-top: 1px; }
-    .dep-supp-s.soon { color: #c98a1e; }
-    .dep-supp-amt { font-family: var(--mono); font-size: 13.5px; font-weight: 600; white-space: nowrap; }
-    /* starter */
-    .dep-starter { max-width: 560px; margin: 24px auto 0; text-align: center; }
-    .dep-starter-ic { width: 52px; height: 52px; border-radius: 16px; margin: 0 auto 16px; background: color-mix(in srgb, var(--mint) 25%, var(--surface)); color: var(--atlas); display: flex; align-items: center; justify-content: center; }
-    .dep-starter h3 { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 8px; }
-    .dep-starter > p { font-size: 13.5px; color: var(--n-600); line-height: 1.55; margin: 0 0 18px; }
-    .dep-starter-list { text-align: start; background: var(--surface); border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); border-radius: 14px; padding: 6px 18px; margin-bottom: 16px; }
-    .dep-starter-row { display: flex; gap: 10px; align-items: center; padding: 11px 0; font-size: 13px; color: var(--n-700); }
-    .dep-starter-row + .dep-starter-row { border-top: 1px solid color-mix(in srgb, var(--ink) 6%, transparent); }
-    .dep-starter-row svg { color: var(--atlas); flex: none; }
-    .dep-starter-foot { font-size: 12px; color: var(--n-500); line-height: 1.5; max-width: 430px; margin: 0 auto; }
-    /* ── Ultra · cross-site portfolio ── */
-    .dep-ultra { display: inline-flex; align-items: center; gap: 10px; align-self: flex-start;
-      background: linear-gradient(100deg, color-mix(in srgb, var(--riad) 12%, var(--surface)), color-mix(in srgb, var(--mint) 14%, var(--surface)));
-      border: 1px solid color-mix(in srgb, var(--atlas) 30%, transparent); border-radius: 12px; padding: 9px 14px;
-      font-size: 12px; color: var(--n-700); line-height: 1.45; max-width: 780px; }
-    .dep-ultra b { font-family: var(--mono); font-size: 11px; letter-spacing: 0.09em; color: var(--atlas); white-space: nowrap; }
-    .dep-sites { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-    @media (max-width: 920px) { .dep-sites { grid-template-columns: 1fr; } }
-    .dep-site { text-align: start; background: var(--surface); border: 1px solid color-mix(in srgb, var(--ink) 9%, transparent);
-      border-radius: 14px; padding: 15px 16px; cursor: pointer; font-family: inherit; width: 100%;
-      transition: transform 200ms cubic-bezier(0.32,0.72,0,1), box-shadow 200ms ease, border-color 200ms ease; }
-    .dep-site:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -18px color-mix(in srgb, var(--ink) 32%, transparent); border-color: color-mix(in srgb, var(--atlas) 30%, transparent); }
-    .dep-site-top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-    .dep-site-av { width: 30px; height: 30px; border-radius: 8px; color: var(--paper); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex: none; }
-    .dep-site-nm { font-size: 13.5px; font-weight: 600; }
-    .dep-site-loc { font-size: 11px; color: var(--n-500); margin-top: 1px; }
-    .dep-site-net { font-size: 21px; font-weight: 600; letter-spacing: -0.02em; color: var(--atlas); font-variant-numeric: tabular-nums; }
-    .dep-site-net .u { font-size: 11px; font-weight: 500; color: var(--n-500); margin-inline-start: 3px; }
-    .dep-site-io { display: flex; gap: 14px; font-size: 11.5px; color: var(--n-500); margin-top: 4px; }
-    .dep-site-io b { color: var(--riad); font-weight: 600; }
-    .dep-site-bar { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); overflow: hidden; margin-top: 10px; }
-    .dep-site-bar > i { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, var(--riad), var(--atlas)); transition: width 760ms cubic-bezier(0.16,1,0.3,1); }
-    .dep-site-foot { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--n-500); margin-top: 8px; }
-    .dep-site-open { color: var(--atlas); font-weight: 600; }
-    .dep-site-tag { font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; background: color-mix(in srgb, var(--atlas) 12%, var(--surface)); color: var(--atlas); border-radius: 999px; padding: 2px 7px; white-space: nowrap; }
-    /* dark mode */
-    html[data-theme="dark"] .dep-led.out { background: rgba(255, 138, 128, 0.08); }
-    html[data-theme="dark"] .dep-led.out .v { color: #FF8A80; }
-    html[data-theme="dark"] .dep-led.net .v { color: var(--mint); }
-    html[data-theme="dark"] .dep-row-amt { color: #FF8A80; }
-    html[data-theme="dark"] .dep-site-net { color: var(--mint); }
-    html[data-theme="dark"] .dep-site-io b { color: #FF8A80; }
-    html[data-theme="dark"] .dep-site-open { color: var(--mint); }
-    html[data-theme="dark"] .dep-site-tag { background: rgba(63, 182, 122, 0.15); color: var(--mint); }
-    html[data-theme="dark"] .dep-phase { background: rgba(63, 182, 122, 0.1); border-color: rgba(63, 182, 122, 0.25); color: #F7F5F0; }
-    html[data-theme="dark"] .dep-phase b { color: var(--mint); }
-    html[data-theme="dark"] .dep-ultra { background: rgba(63, 182, 122, 0.1); border-color: rgba(63, 182, 122, 0.25); color: #F7F5F0; }
-    html[data-theme="dark"] .dep-ultra b { color: var(--mint); }
-    html[data-theme="dark"] .dep-starter-list { background: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.08); }
-    html[data-theme="dark"] .dep-starter-row { color: rgba(247, 245, 240, 0.85); }
-    html[data-theme="dark"] .dep-starter-row svg { color: var(--mint); }
-    html[data-theme="dark"] .dep-starter-ic { background: rgba(63, 182, 122, 0.15); color: var(--mint); }
-    @media (prefers-reduced-motion: reduce) {
-      .dep-card { animation: none; }
-      .dep-budget .br > i, .dep-kc-bar > i, .dep-bud .br > i, .dep-site-bar > i { transition: none; }
-      .dep-kc:hover, .dep-site:hover { transform: none; }
-    }`;
+    .dep-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+    .dep-tile { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .dep-kc { border-radius: 12px; padding: 16px; min-height: 132px; color: #fff; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+    .dep-kc.frozen { opacity: .55; }
+    .dep-kc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .dep-kc-who { font-size: 16px; font-weight: 500; }
+    .dep-kc-role, .dep-kc-kind { font-size: 13px; opacity: .8; }
+    .dep-kc-amt { font-size: 20px; font-weight: 500; }
+    .dep-kc-amt span { font-size: 13px; font-weight: 400; opacity: .8; }
+    .dep-bar { height: 6px; border-radius: 3px; background: color-mix(in srgb, currentColor 18%, transparent); overflow: hidden; }
+    .dep-bar > i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--atlas); transition: width .5s ease; }
+    .dep-bar > i.warn { background: var(--warn-ink, #8a5a00); }
+    .dep-bar > i.full { background: var(--danger, #b3261e); }
+    .dep-kc .dep-bar { margin-top: 8px; background: rgba(255,255,255,.25); }
+    .dep-kc .dep-bar > i { background: #fff; }
+    .dep-tile-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .dep-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .dep-av { width: 36px; height: 36px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 13px; font-weight: 500; color: var(--atlas); background: color-mix(in srgb, var(--atlas) 14%, transparent); }
+    .dep-who b { display: block; font-weight: 500; }
+    .dep-who small { display: block; font-size: 13px; color: var(--n-500); margin-top: 2px; }
+    .dep-rows td.k { white-space: nowrap; }
+    .dep-act { display: flex; gap: 8px; justify-content: flex-end; }
+    .dep-list { margin: 14px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--n-600); }
+    .kpg .kx-empty p + p { margin-top: 8px; }
+    @media (min-width: 641px) {
+      .dep-rows { width: 100%; border-collapse: collapse; }
+      .dep-rows th { padding: 0 12px 10px; text-align: start; font-size: 13px; font-weight: 500; color: var(--n-500); white-space: nowrap; }
+      .dep-rows td { padding: 12px; border-top: 1px solid var(--n-100); font-size: 14px; vertical-align: middle; }
+      .dep-rows :is(th, td):first-child { padding-inline-start: 0; }
+      .dep-rows :is(th, td):last-child { padding-inline-end: 0; }
+      .dep-rows .dep-meter { min-width: 140px; }
+    }
+    @media (max-width: 640px) { .dep-rows td.dep-act { order: 9; flex: 0 0 100%; } .dep-rows td.dep-meter { flex: 0 0 100%; min-width: 100%; } }
+    @media (prefers-reduced-motion: reduce) { .dep-bar > i { transition: none; } }`;
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   })();
 
-  /* ─────────────── ICONS ─────────────── */
-  const I = {
-    check: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>',
-    rcpt:  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 1 2V2l-1 2-3-2-3 2-3-2-3 2-3-2z"/><path d="M8 8h8M8 12h6"/></svg>',
-    cart:  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="9" cy="21" r="1"/><circle cx="18" cy="21" r="1"/><path d="M3 3h2l2.6 12.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L23 7H6"/></svg>',
-    bolt:  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M13 2L3 14h7l-1 8 10-12h-7z"/></svg>',
-    phone: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>',
-    spark: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.7L19.6 10l-5.7 1.9L12 17.6l-1.9-5.7L4.4 10l5.7-1.9z"/></svg>',
+  /* ─────────────── ICONS (Material Symbols) ─────────────── */
+  const IC = {
+    warning: 'M40-120 480-880l440 760H40Zm444-120q17 0 28.5-11.5T524-280q0-17-11.5-28.5T484-320q-17 0-28.5 11.5T444-280q0 17 11.5 28.5T484-240Zm-40-120h80v-200h-80v200Z',
+    add: 'M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z',
+    credit_card: 'M880-720v480q0 33-23.5 56.5T800-160H160q-33 0-56.5-23.5T80-240v-480q0-33 23.5-56.5T160-800h640q33 0 56.5 23.5T880-720Zm-720 80h640v-80H160v80Zm0 160v240h640v-240H160Zm0 240v-480 480Z',
   };
-  const catIcon = (c) => c === 'energie' ? I.bolt : c === 'telecom' ? I.phone : I.cart;
+  const mi = (n, c) => '<svg viewBox="0 -960 960 960" width="20" height="20" fill="currentColor" aria-hidden="true"' + (c ? ' class="' + c + '"' : '') + '><path d="' + IC[n] + '"/></svg>';
 
   /* ─────────────── RENDER ─────────────── */
+  const initials = (n) => String(n || '').split(/\s+/).map((w) => w[0] || '').join('').slice(0, 2).toUpperCase();
+  const fig = (l, v, d) => `<div class="kx-kpi"><div class="l">${esc(l)}</div><div class="v">${v}</div>${d ? `<div class="d">${esc(d)}</div>` : ''}</div>`;
+  const money = (n) => `${mad(n)}<span class="u"> MAD</span>`;
+  const card = (title, count, inner) => `<section class="kpg-card"><div class="kpg-card-head"><h2>${esc(title)}</h2>${count != null ? `<span>${esc(count)}</span>` : ''}</div>${inner}</section>`;
+  const table = (heads, rows) => `<table class="kpg-rows dep-rows"><thead><tr>${heads.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
+  const emptyBox = (title, msg) => `<div class="kx-empty"><h3>${esc(title)}</h3>${msg ? `<p>${esc(msg)}</p>` : ''}</div>`;
+  const H = (fr, en, ar) => pick({ fr, en, ar });
+  const noticeHtml = (title, msg, warn) => `<div class="kpg-notice${warn ? ' warn' : ''}" data-zone="notice"><i data-icon="warning" aria-hidden="true"></i><div><b>${esc(title)}</b><p>${esc(msg)}</p></div></div>`;
+  const shop = (facts) => (window.Kiwi && window.Kiwi.shopLine ? window.Kiwi.shopLine(facts) : facts);
+  const pageWrap = (notice, figs, content) => `${notice}${figs ? `<div class="kx-kpi-strip" data-zone="figures">${figs}</div>` : ''}<div data-zone="content">${content}</div>`;
+
+  const approvalRows = (list, withSite) => list.map((p) => `<tr>
+      <td data-l="${esc(H('Personne', 'Person', 'الشخص'))}"><span class="dep-who"><span class="dep-av">${esc(p.av)}</span><span><b>${esc(p.who)}</b><small>${esc(p.merchant)}${withSite ? ' · ' + esc(p.site) : ''}</small></span></span></td>
+      <td data-l="${esc(H('Catégorie', 'Category', 'الفئة'))}">${esc(pick(CAT[p.cat]))}</td>
+      <td data-l="${esc(H('Justificatif', 'Receipt', 'الوصل'))}"><span class="kpg-badge ${p.receipt ? 'good' : 'warn'}">${p.receipt ? pick(T.receipt) : pick(T.noReceipt)}</span></td>
+      <td class="k" data-l="${esc(H('Montant', 'Amount', 'المبلغ'))}">${mad(p.amount)} MAD</td>
+      <td class="dep-act"><button type="button" class="kb sm" data-action="dep-refuse" data-arg="${p.id}">${pick(T.refuse)}</button><button type="button" class="kb sm" data-action="dep-approve" data-arg="${p.id}">${pick(T.approve)}</button></td>
+    </tr>`).join('');
+  const approvalHeads = () => [H('Personne', 'Person', 'الشخص'), H('Catégorie', 'Category', 'الفئة'), H('Justificatif', 'Receipt', 'الوصل'), H('Montant', 'Amount', 'المبلغ'), ''];
+  const budgetRows = (list) => list.map((b) => {
+    const pct = Math.min(100, Math.round((b.spent / b.cap) * 100));
+    const cls = pct >= 100 ? 'full' : pct >= 88 ? 'warn' : '';
+    return `<tr>
+      <td data-l="${esc(H('Catégorie', 'Category', 'الفئة'))}">${esc(pick(CAT[b.cat]))}</td>
+      <td class="dep-meter"><div class="dep-bar"><i class="${cls}" data-grow="${pct}%"></i></div></td>
+      <td class="k" data-l="${esc(H('Dépensé', 'Spent', 'المصروف'))}">${mad(b.spent)} / ${mad(b.cap)} MAD</td>
+      <td data-l="%"><span class="kpg-badge ${cls === 'full' ? 'bad' : cls === 'warn' ? 'warn' : 'good'}">${pct} %</span></td>
+    </tr>`;
+  }).join('');
+  const budgetHeads = () => [H('Catégorie', 'Category', 'الفئة'), H('Utilisé', 'Used', 'المستعمل'), H('Dépensé', 'Spent', 'المصروف'), '%'];
+
   function bodyHtml() {
     const spent = budgets.reduce((s, b) => s + b.spent, 0);
     const net = REV_MONTH - spent;
     const budgetPct = Math.min(100, Math.round((spent / BUDGET) * 100));
+    const figs = fig(pick(T.inLbl), money(REV_MONTH), '') +
+      fig(pick(T.outLbl), money(spent), `${budgetPct} % ${pick(T.budgetOf)} ${mad(BUDGET)} MAD`) +
+      fig(pick(T.netLbl), '+' + money(net), '');
 
-    const ledger = `
-      <div class="dep-ledger">
-        <div class="dep-led"><div class="l">${pick(T.inLbl)}</div><div class="v">${mad(REV_MONTH)}<span class="u">MAD</span></div></div>
-        <div class="dep-led out"><div class="l">${pick(T.outLbl)}</div><div class="v">${mad(spent)}<span class="u">MAD</span></div>
-          <div class="dep-budget"><div class="br"><i data-grow="${budgetPct}%"></i></div>
-          <div class="cap">${mad(spent)} ${pick(T.budgetOf)} ${mad(BUDGET)} MAD · ${budgetPct}%</div></div></div>
-        <div class="dep-led net"><div class="l">${pick(T.netLbl)}</div><div class="v">+${mad(net)}<span class="u">MAD</span></div></div>
-      </div>`;
-
-    const cardsHtml = cards.map((c) => {
+    const tiles = cards.map((c) => {
       const cap = c.limit ? `${mad(c.limit)} ${pick(T.perMonth)}` : pick(T.unlimited);
       const pct = c.limit ? Math.min(100, Math.round((c.used / c.limit) * 100)) : 36;
       const kind = c.kind === 'virtual' ? pick(T.virtual) : pick(T.physical);
-      const stateTxt = c.frozen ? pick(T.frozen) : pick(T.active);
-      const freezeTxt = c.frozen ? pick(T.unfreeze) : pick(T.freeze);
-      return `
+      return `<div class="dep-tile">
         <div class="dep-kc${c.frozen ? ' frozen' : ''}" style="background:linear-gradient(135deg, ${c.hue}, color-mix(in srgb, ${c.hue} 62%, #02261c));">
-          <div class="dep-kc-top">
-            <div><div class="dep-kc-who">${esc(c.who)}</div><div class="dep-kc-role">${esc(pick(c.role))}</div></div>
-            <span class="dep-kc-chip">${kind}</span>
-          </div>
-          <div>
-            <div class="dep-kc-amt">${mad(c.used)} <span>/ ${cap}</span></div>
-            <div class="dep-kc-bar"><i data-grow="${pct}%"></i></div>
-          </div>
-          <div class="dep-kc-foot">
-            <span class="dep-kc-state"><i></i>${stateTxt}</span>
-            <button class="dep-kc-freeze" data-action="dep-freeze" data-arg="${c.id}">${freezeTxt}</button>
-          </div>
-        </div>`;
-    }).join('');
-
-    const apprHtml = pending.length ? pending.map((p) => `
-      <div class="dep-appr">
-        <div class="dep-av">${esc(p.av)}</div>
-        <div class="dep-appr-mid">
-          <div class="dep-appr-top">${esc(p.who)} · ${esc(p.merchant)}</div>
-          <div class="dep-appr-sub"><span>${esc(pick(CAT[p.cat]))}</span>
-            <span class="dep-rcpt${p.receipt ? '' : ' miss'}">${I.rcpt}${p.receipt ? pick(T.receipt) : pick(T.noReceipt)}</span></div>
+          <div class="dep-kc-top"><div><div class="dep-kc-who">${esc(c.who)}</div><div class="dep-kc-role">${esc(pick(c.role))}</div></div><span class="dep-kc-kind">${kind}</span></div>
+          <div><div class="dep-kc-amt">${mad(c.used)} <span>/ ${cap}</span></div><div class="dep-bar"><i data-grow="${pct}%"></i></div></div>
         </div>
-        <div class="dep-appr-amt">${mad(p.amount)} MAD</div>
-        <div class="dep-appr-btns">
-          <button class="dep-mini no" data-action="dep-refuse" data-arg="${p.id}">${pick(T.refuse)}</button>
-          <button class="dep-mini ok" data-action="dep-approve" data-arg="${p.id}">${pick(T.approve)}</button>
-        </div>
-      </div>`).join('') : `<div class="dep-empty">${pick(T.apprNone)}</div>`;
-
-    const budHtml = budgets.map((b) => {
-      const pct = Math.min(100, Math.round((b.spent / b.cap) * 100));
-      const cls = pct >= 100 ? 'full' : pct >= 88 ? 'warn' : '';
-      return `<div class="dep-bud">
-        <div class="dep-bud-top"><span>${esc(pick(CAT[b.cat]))}</span><span class="pct ${cls}">${mad(b.spent)} / ${mad(b.cap)} · ${pct}%</span></div>
-        <div class="br"><i class="${cls}" data-grow="${pct}%"></i></div></div>`;
-    }).join('');
-
-    const feedHtml = feed.map((f) => `
-      <div class="dep-row">
-        <div class="dep-row-ic">${catIcon(f.cat)}</div>
-        <div class="dep-row-mid">
-          <div class="dep-row-m">${esc(f.merchant)}</div>
-          <div class="dep-row-s">${f.t} · ${esc(pick(CAT[f.cat]))} · ${f.who ? esc(f.who) : pick(T.auto)}</div>
-        </div>
-        <div class="dep-row-amt">−${mad(f.amount)} MAD</div>
-      </div>`).join('');
-
-    const suppHtml = suppliers.length ? suppliers.map((s) => `
-      <div class="dep-supp">
-        <div class="dep-supp-mid">
-          <div class="dep-supp-n">${esc(s.name)}</div>
-          <div class="dep-supp-s${s.days <= 3 ? ' soon' : ''}">${pick(T.due)} ${s.days}j · ${esc(pick(CAT[s.cat]))}</div>
-        </div>
-        <div class="dep-supp-amt">${mad(s.amount)} MAD</div>
-        <button class="dep-mini ok" data-action="dep-pay" data-arg="${s.id}">${pick(T.pay)}</button>
-      </div>`).join('') : `<div class="dep-empty">·</div>`;
-
-    return `
-      <div class="dep-wrap">
-        <div class="dep-phase"><b>${pick(T.phase)}</b><span>${pick(T.phaseMsg)}</span></div>
-        ${ledger}
-        <div class="dep-card" style="animation-delay:60ms;">
-          <div class="dep-h"><div class="t">${pick(T.cardsH)}</div><button class="cta" data-action="dep-new-card">${pick(T.newCard)}</button></div>
-          <div class="dep-cards">${cardsHtml}</div>
-        </div>
-        <div class="dep-grid">
-          <div class="dep-card" style="animation-delay:120ms;">
-            <div class="dep-h"><div class="t">${pick(T.apprH)}${pending.length ? ` · ${pending.length}` : ''}</div></div>
-            ${apprHtml}
-          </div>
-          <div class="dep-card" style="animation-delay:160ms;">
-            <div class="dep-h"><div class="t">${pick(T.budgetsH)}</div></div>
-            ${budHtml}
-          </div>
-        </div>
-        <div class="dep-grid">
-          <div class="dep-card" style="animation-delay:200ms;">
-            <div class="dep-h"><div class="t">${pick(T.feedH)}</div></div>
-            ${feedHtml}
-          </div>
-          <div class="dep-card" style="animation-delay:240ms;">
-            <div class="dep-h"><div class="t">${pick(T.suppH)}</div></div>
-            ${suppHtml}
-          </div>
-        </div>
+        <div class="dep-tile-foot"><span class="kpg-badge ${c.frozen ? 'neutral' : 'good'}">${c.frozen ? pick(T.frozen) : pick(T.active)}</span><button type="button" class="kb sm" data-action="dep-freeze" data-arg="${c.id}">${c.frozen ? pick(T.unfreeze) : pick(T.freeze)}</button></div>
       </div>`;
+    }).join('');
+
+    const appr = pending.length ? table(approvalHeads(), approvalRows(pending, false)) : emptyBox(pick(T.apprNone));
+    const feedRows = feed.map((f) => `<tr>
+      <td data-l="${esc(H('Heure', 'Time', 'الوقت'))}">${esc(f.t)}</td>
+      <td data-l="${esc(H('Marchand', 'Merchant', 'التاجر'))}">${esc(f.merchant)}</td>
+      <td data-l="${esc(H('Catégorie', 'Category', 'الفئة'))}">${esc(pick(CAT[f.cat]))}</td>
+      <td data-l="${esc(H('Par', 'By', 'بواسطة'))}">${f.who ? esc(f.who) : pick(T.auto)}</td>
+      <td class="k" data-l="${esc(H('Montant', 'Amount', 'المبلغ'))}">−${mad(f.amount)} MAD</td></tr>`).join('');
+    const suppRows = suppliers.map((s) => `<tr>
+      <td data-l="${esc(H('Fournisseur', 'Supplier', 'المورّد'))}">${esc(s.name)}</td>
+      <td data-l="${esc(H('Catégorie', 'Category', 'الفئة'))}">${esc(pick(CAT[s.cat]))}</td>
+      <td data-l="${esc(H('Échéance', 'Due', 'الاستحقاق'))}"><span class="kpg-badge ${s.days <= 3 ? 'warn' : 'neutral'}">${s.days} j</span></td>
+      <td class="k" data-l="${esc(H('Montant', 'Amount', 'المبلغ'))}">${mad(s.amount)} MAD</td>
+      <td class="dep-act"><button type="button" class="kb sm" data-action="dep-pay" data-arg="${s.id}">${pick(T.pay)}</button></td></tr>`).join('');
+
+    return pageWrap(
+      noticeHtml(pick(T.phase), pick(T.phaseMsg), false), figs,
+      card(pick(T.cardsH), cards.length, `<div class="dep-cards">${tiles}</div>`) +
+      card(pick(T.apprH), pending.length || null, appr) +
+      card(pick(T.budgetsH), null, table(budgetHeads(), budgetRows(budgets))) +
+      card(pick(T.feedH), null, table([H('Heure', 'Time', 'الوقت'), H('Marchand', 'Merchant', 'التاجر'), H('Catégorie', 'Category', 'الفئة'), H('Par', 'By', 'بواسطة'), H('Montant', 'Amount', 'المبلغ')], feedRows)) +
+      card(pick(T.suppH), suppliers.length || null, suppliers.length ? table([H('Fournisseur', 'Supplier', 'المورّد'), H('Catégorie', 'Category', 'الفئة'), H('Échéance', 'Due', 'الاستحقاق'), H('Montant', 'Amount', 'المبلغ'), ''], suppRows) : emptyBox(pick(T.apprNone)))
+    );
   }
 
   function fusionBodyHtml() {
     const totIn = SITES.reduce((s, x) => s + x.rev, 0);
     const totOut = SITES.reduce((s, x) => s + x.spent, 0);
-    const net = totIn - totOut;
-
-    const ledger = `
-      <div class="dep-ledger">
-        <div class="dep-led"><div class="l">${pick(T.uInLbl)}</div><div class="v">${mad(totIn)}<span class="u">MAD</span></div></div>
-        <div class="dep-led out"><div class="l">${pick(T.uOutLbl)}</div><div class="v">${mad(totOut)}<span class="u">MAD</span></div></div>
-        <div class="dep-led net"><div class="l">${pick(T.uNetLbl)}</div><div class="v">+${mad(net)}<span class="u">MAD</span></div></div>
-      </div>`;
-
-    const sitesHtml = SITES.map((x) => {
-      const sNet = x.rev - x.spent;
-      const outRatio = Math.round((x.spent / x.rev) * 100);
+    const figs = fig(pick(T.uInLbl), money(totIn), '') + fig(pick(T.uOutLbl), money(totOut), '') + fig(pick(T.uNetLbl), '+' + money(totIn - totOut), '');
+    const siteRows = SITES.map((x) => {
       const shareOut = Math.round((x.spent / totOut) * 100);
-      return `
-        <button class="dep-site" data-action="dep-site" data-arg="${x.id}">
-          <div class="dep-site-top">
-            <div class="dep-site-av" style="background:${x.hue};">${x.av}</div>
-            <div><div class="dep-site-nm">${esc(x.name)}</div><div class="dep-site-loc">${esc(x.loc)} · ${x.cards} ${pick(T.cardsWord)}</div></div>
-          </div>
-          <div class="dep-site-net">+${mad(sNet)}<span class="u">MAD ${pick(T.netLbl).toLowerCase()}</span></div>
-          <div class="dep-site-io"><span>↑ ${mad(x.rev)}</span><span>↓ <b>${mad(x.spent)}</b></span></div>
-          <div class="dep-site-bar"><i data-grow="${outRatio}%"></i></div>
-          <div class="dep-site-foot"><span>${shareOut}% ${pick(T.uShare)}</span><span class="dep-site-open">${pick(T.uOpen)} →</span></div>
-        </button>`;
+      const outRatio = Math.round((x.spent / x.rev) * 100);
+      return `<tr>
+        <td data-l="${esc(H('Établissement', 'Venue', 'المنشأة'))}"><span class="dep-who"><span class="dep-av">${esc(x.av)}</span><span><b>${esc(x.name)}</b><small>${esc(x.loc)} · ${x.cards} ${pick(T.cardsWord)}</small></span></span></td>
+        <td class="k" data-l="${esc(H('Encaissé', 'Collected', 'المحصّل'))}">${mad(x.rev)} MAD</td>
+        <td class="dep-meter"><div class="dep-bar"><i data-grow="${outRatio}%"></i></div></td>
+        <td class="k" data-l="${esc(H('Dépensé', 'Spent', 'المصروف'))}">${mad(x.spent)} MAD</td>
+        <td class="k" data-l="${esc(pick(T.netLbl))}">+${mad(x.rev - x.spent)} MAD</td>
+        <td data-l="${esc(pick(T.uShare))}"><span class="kpg-badge neutral">${shareOut} %</span></td>
+        <td class="dep-act"><button type="button" class="kb sm" data-action="dep-site" data-arg="${x.id}">${pick(T.uOpen)}</button></td></tr>`;
     }).join('');
-
-    const inboxHtml = xpending.length ? xpending.map((p) => `
-      <div class="dep-appr">
-        <div class="dep-av">${esc(p.av)}</div>
-        <div class="dep-appr-mid">
-          <div class="dep-appr-top">${esc(p.who)} · ${esc(p.merchant)}</div>
-          <div class="dep-appr-sub"><span class="dep-site-tag">${esc(p.site)}</span><span>${esc(pick(CAT[p.cat]))}</span>
-            <span class="dep-rcpt${p.receipt ? '' : ' miss'}">${I.rcpt}${p.receipt ? pick(T.receipt) : pick(T.noReceipt)}</span></div>
-        </div>
-        <div class="dep-appr-amt">${mad(p.amount)} MAD</div>
-        <div class="dep-appr-btns">
-          <button class="dep-mini no" data-action="dep-refuse" data-arg="${p.id}">${pick(T.refuse)}</button>
-          <button class="dep-mini ok" data-action="dep-approve" data-arg="${p.id}">${pick(T.approve)}</button>
-        </div>
-      </div>`).join('') : `<div class="dep-empty">${pick(T.apprNone)}</div>`;
-
-    const budHtml = xbudgets.map((b) => {
-      const pct = Math.min(100, Math.round((b.spent / b.cap) * 100));
-      const cls = pct >= 100 ? 'full' : pct >= 88 ? 'warn' : '';
-      return `<div class="dep-bud">
-        <div class="dep-bud-top"><span>${esc(pick(CAT[b.cat]))}</span><span class="pct ${cls}">${mad(b.spent)} / ${mad(b.cap)} · ${pct}%</span></div>
-        <div class="br"><i class="${cls}" data-grow="${pct}%"></i></div></div>`;
-    }).join('');
-
-    return `
-      <div class="dep-wrap">
-        <div class="dep-ultra"><b>${pick(T.uBadge)}</b><span>${pick(T.uBadgeMsg)}</span></div>
-        ${ledger}
-        <div class="dep-card" style="animation-delay:60ms;">
-          <div class="dep-h"><div class="t">${pick(T.uSitesH)}</div></div>
-          <div class="dep-sites">${sitesHtml}</div>
-        </div>
-        <div class="dep-grid">
-          <div class="dep-card" style="animation-delay:120ms;">
-            <div class="dep-h"><div class="t">${pick(T.uInboxH)}${xpending.length ? ` · ${xpending.length}` : ''}</div></div>
-            ${inboxHtml}
-          </div>
-          <div class="dep-card" style="animation-delay:160ms;">
-            <div class="dep-h"><div class="t">${pick(T.uBudH)}</div></div>
-            ${budHtml}
-          </div>
-        </div>
-      </div>`;
+    const inbox = xpending.length ? table(approvalHeads(), approvalRows(xpending, true)) : emptyBox(pick(T.apprNone));
+    return pageWrap(
+      noticeHtml(pick(T.uBadge), pick(T.uBadgeMsg), false), figs,
+      card(pick(T.uSitesH), SITES.length, table([H('Établissement', 'Venue', 'المنشأة'), H('Encaissé', 'Collected', 'المحصّل'), '', H('Dépensé', 'Spent', 'المصروف'), pick(T.netLbl), pick(T.uShare), ''], siteRows)) +
+      card(pick(T.uInboxH), xpending.length || null, inbox) +
+      card(pick(T.uBudH), null, table(budgetHeads(), budgetRows(xbudgets)))
+    );
   }
 
   /* Un point, pas une coche : ces lignes décrivent ce qui n'existe pas encore. */
   function starterHtml() {
-    const rows = [T.stB1, T.stB2, T.stB3].map((b) => `<div class="dep-starter-row"><span aria-hidden="true">·</span><span>${pick(b)}</span></div>`).join('');
-    return `<div class="dep-starter">
-      <div class="dep-starter-ic">${I.spark}</div>
-      <h3>${pick(T.stTitle)}</h3>
-      <p>${pick(T.stMsg)}</p>
-      <div class="dep-starter-list">${rows}</div>
-      <p class="dep-starter-foot">${pick(T.stFoot)}</p>
-    </div>`;
+    const rows = [T.stB1, T.stB2, T.stB3].map((b) => `<li>${esc(pick(b))}</li>`).join('');
+    return `<section class="kpg-card"><div class="kx-empty"><span class="ico">${mi('credit_card')}</span><h3>${esc(pick(T.stTitle))}</h3><p>${esc(pick(T.stMsg))}</p><ul class="dep-list">${rows}</ul><p>${esc(pick(T.stFoot))}</p></div></section>`;
   }
 
   /* Compte réel : les vraies factures fournisseurs, depuis le grand livre
    * (/api/suppliers, functions/api/_ledger.js). « Payer » ouvre la saisie du
    * paiement de la page Fournisseurs (assets/pages-pro/suppliers.js). */
   function realSuppliersHtml() {
-    return `<div class="dep-card" data-dep-real-supp style="max-width:720px;margin:0 auto 18px;">
-      <div class="dep-h"><div class="t">${pick(T.realSuppH)}</div><button class="cta" data-action="nav-fournisseurs">${pick(T.realAll)}</button></div>
-      <div data-dep-real-list><div class="dep-empty">·</div></div></div>`;
+    return `<section class="kpg-card" data-dep-real-supp><div class="kpg-card-head"><h2>${esc(pick(T.realSuppH))}</h2><button type="button" class="kb sm" data-action="nav-fournisseurs">${esc(pick(T.realAll))}</button></div>
+      <div data-dep-real-list></div></section>`;
   }
   async function fillRealSuppliers(root) {
     const host = root && typeof root.querySelector === 'function' && root.querySelector('[data-dep-real-list]');
@@ -567,15 +356,11 @@
       /* La page Fournisseurs (chargée à la demande) lit le grand livre. */
       const owed = await handlers['sup-owed']();
       if (!Array.isArray(owed)) throw new Error('unavailable');
-      host.innerHTML = owed.length ? owed.map((x) => `
-        <div class="dep-supp">
-          <div class="dep-supp-mid">
-            <div class="dep-supp-n">${esc(x.name)}</div>
-            <div class="dep-supp-s${x.ageing && x.ageing.oldestDays > 60 ? ' soon' : ''}">${x.ageing && x.ageing.oldestDays ? pick(T.realOld) + ' ' + x.ageing.oldestDays + 'j' : ''}</div>
-          </div>
-          <div class="dep-supp-amt">${mad(x.balanceCents / 100)} MAD</div>
-          <button class="dep-mini ok" data-action="sup-pay" data-arg="${esc(x.id)}">${pick(T.pay)}</button>
-        </div>`).join('') : `<div class="dep-empty">${pick(T.realNone)}</div>`;
+      host.innerHTML = owed.length ? table([H('Fournisseur', 'Supplier', 'المورّد'), pick(T.realOld), H('Montant', 'Amount', 'المبلغ'), ''], owed.map((x) => `<tr>
+          <td data-l="${esc(H('Fournisseur', 'Supplier', 'المورّد'))}">${esc(x.name)}</td>
+          <td data-l="${esc(pick(T.realOld))}">${x.ageing && x.ageing.oldestDays ? `<span class="kpg-badge ${x.ageing.oldestDays > 60 ? 'warn' : 'neutral'}">${x.ageing.oldestDays} j</span>` : '<span class="z"></span>'}</td>
+          <td class="k" data-l="${esc(H('Montant', 'Amount', 'المبلغ'))}">${mad(x.balanceCents / 100)} MAD</td>
+          <td class="dep-act"><button type="button" class="kb sm" data-action="sup-pay" data-arg="${esc(x.id)}">${pick(T.pay)}</button></td></tr>`).join('')) : emptyBox(pick(T.realNone));
     } catch (_) {
       const card = root.querySelector('[data-dep-real-supp]');
       if (card) card.remove();
@@ -604,11 +389,15 @@
     /* Portfolio (fusion) venue → the consolidated Ultra view. A custom venue
      * is never the fusion demo, so custom wins the branch. */
     const fusion = !custom && !!(KV && KV.getVenue && KV.getVenue() === 'fusion');
+    const demo = !real && !fusion;
+    const sub = real ? shop(H('compte en démarrage', 'account starting up', 'الحساب في البداية'))
+      : fusion ? shop(pick(T.uSub))
+      : shop(`${cards.length} ${pick(T.cardsWord)} · ${pending.length} ${H('à approuver', 'to approve', 'بانتظار الموافقة')}`);
     const r = window.Kiwi.appPage('depenses', {
       title: fusion && !real ? pick(T.uTitle) : pick(T.title),
-      subtitle: real ? (((custom && KV.getCurrentVenueData && KV.getCurrentVenueData().name) || '') + ' · compte en démarrage')
-              : fusion ? pick(T.uSub) : pick(T.subtitle),
-      body: real ? realSuppliersHtml() + starterHtml() : fusion ? fusionBodyHtml() : bodyHtml(),
+      subtitle: sub,
+      actions: demo ? `<button type="button" class="kb atlas" data-action="dep-new-card">${mi('add')}${esc(pick(T.newCard))}</button>` : '',
+      body: real ? pageWrap('', '', realSuppliersHtml() + starterHtml()) : fusion ? fusionBodyHtml() : bodyHtml(),
     });
     if (real) fillRealSuppliers(r && r.el ? r.el : document.querySelector('.dash-genpage'));
     if (!real && r && r.el) growBars(r.el);

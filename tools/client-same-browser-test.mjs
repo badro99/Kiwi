@@ -95,12 +95,12 @@ try {
     ok((await order())[0] === 'other-client', `${label}: « Prochain anniversaire » puts the nearest birthday first`);
     await page.select('#cd-sort', 'spend');
     if (label === 'phone') {
-      /* Phone: one card per client, inside the screen, name and spend side by side (Fable, 30 Nov 2026). */
-      const card = await page.$eval('[data-cd-id="till-zak"]', (r) => { const b = r.getBoundingClientRect(), n = r.children[0].getBoundingClientRect(), s = r.children[4].getBoundingClientRect(); return { right: b.right, vw: innerWidth, sameLine: Math.abs((n.top + n.height / 2) - (s.top + s.height / 2)) < 6 && s.left > n.left, email: getComputedStyle(r.children[2]).display, head: getComputedStyle(r.closest('table').tHead).display }; });
+      /* Phone: the page template folds each client into one card, inside the screen, every figure with its label. */
+      const card = await page.$eval('[data-cd-id="till-zak"]', (r) => { const b = r.getBoundingClientRect(); return { right: b.right, vw: innerWidth, head: getComputedStyle(r.closest('table').tHead).position === 'absolute' ? 'none' : 'shown', labels: [...r.children].filter((c) => c.dataset.l).length }; });
       ok(card.right <= card.vw && card.head === 'none', `${label}: the client list is cards inside the screen, no sideways scroll`);
-      ok(card.sameLine && card.email === 'none', `${label}: a card shows the name and the spend on one line, the e-mail stays on the fiche`);
+      ok(card.labels >= 5, `${label}: a card labels each of its figures`);
     }
-    await page.click('#cd-same');
+    await page.$eval('#cd-same', (b) => b.click()); /* on a phone the header folds it into « Plus »; the menu item clicks this same button */
     await page.waitForSelector('.cd-pickbar');
     ok(await page.$eval('[data-cd-pick-go]', (b) => b.disabled), `${label}: « Comparer » waits for two profiles`);
     await tapRow('till-zak');

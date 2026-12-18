@@ -709,79 +709,51 @@ handlers['nav-terminaux'] = () => {
   const beat = (id, n) => Array.from({ length: 30 }, (_, i) => Math.max(0.4, n + (demoUnit(`${id}:beat:${i}`) - 0.5) * 0.5));
 
   /* ── fleet markup · re-rendered in place after every mutation ───────── */
+  const XT = ({
+    fr: { term: 'Terminal', state: 'État', batt: 'Batterie', today: 'Aujourd’hui', contract: 'Contrat', act: 'Actions', offline: 'Hors ligne', tx: 'Transactions', updates: 'Mises à jour', none: 'Aucune', emptyT: 'Aucun terminal', emptyP: 'Demandez votre premier terminal pour encaisser par carte.', sub: (a, n) => `${a} / ${n} en ligne` },
+    en: { term: 'Terminal', state: 'Status', batt: 'Battery', today: 'Today', contract: 'Contract', act: 'Actions', offline: 'Offline', tx: 'Transactions', updates: 'Updates', none: 'None', emptyT: 'No terminal', emptyP: 'Request your first terminal to take card payments.', sub: (a, n) => `${a} / ${n} online` },
+    ar: { term: 'الجهاز', state: 'الحالة', batt: 'البطارية', today: 'اليوم', contract: 'العقد', act: 'إجراءات', offline: 'غير متصل', tx: 'العمليات', updates: 'التحديثات', none: 'لا شيء', emptyT: 'لا جهاز', emptyP: 'اطلب أول جهاز لقبول الدفع بالبطاقة.', sub: (a, n) => `${a} / ${n} متصل` },
+  })[trLang()] || null;
+  const X = XT || { term: 'Terminal', state: 'État', batt: 'Batterie', today: 'Aujourd’hui', contract: 'Contrat', act: 'Actions', offline: 'Hors ligne', tx: 'Transactions', updates: 'Mises à jour', none: 'Aucune', emptyT: 'Aucun terminal', emptyP: 'Demandez votre premier terminal pour encaisser par carte.', sub: (a, n) => `${a} / ${n} en ligne` };
+  const fig = (l, v, d) => `<div class="kx-kpi"><div class="l">${esc(l)}</div><div class="v">${v}</div>${d ? `<div class="d">${esc(d)}</div>` : ''}</div>`;
+  function figsHtml() {
+    const n = fleet.length, on = activeCount();
+    const tx = fleet.reduce((a, t) => a + (t.txDay || 0), 0);
+    const upd = fleet.filter((t) => t.fwUpdate).length;
+    return fig(T.heroTitle.charAt(0) + T.heroTitle.slice(1).toLowerCase(), `${on} / ${n}`, T.online) +
+      fig(X.offline, String(fleet.filter((t) => t.state === 'off').length), '') +
+      fig(X.tx, String(tx), T.txToday) +
+      fig(X.updates, String(upd), upd ? T.updateAvailable : X.none);
+  }
   function fleetHtml() {
-    return `
-      <div class="p-hero">
-        <div class="l">${T.heroTitle}${(() => { const n = window.KiwiVenue?.getCurrentVenueData?.()?.name; return n ? ' · ' + String(n).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) : ''; })()}</div>
-        <div class="big">${activeCount()} / ${fleet.length} <span style="font-size:18px; opacity:0.7;">${T.online}</span></div>
-        <div class="sub">${T.heroSubtitle()}</div>
-      </div>
-
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <div style="font-size:11px; letter-spacing:0.1em; color:var(--n-500); font-family:var(--mono); text-transform:uppercase;">${T.deployedDevices}</div>
-        <button data-activation=write class="kb ghost" data-action="term-add" style="padding:6px 12px; font-size:12px; gap:6px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>${T.add}</button>
-      </div>
-
+    if (!fleet.length) return `<section class="kpg-card"><div class="kx-empty"><h3>${esc(X.emptyT)}</h3><p>${esc(X.emptyP)}</p></div></section>`;
+    return `<section class="kpg-card">
+      <div class="kpg-card-head"><h2>${T.deployedDevices}</h2><span>${fleet.length}</span></div>
+      <table class="kpg-rows tm-rows"><thead><tr><th scope="col">${esc(X.term)}</th><th scope="col">${esc(X.state)}</th><th scope="col">${esc(X.contract)}</th><th scope="col">${esc(X.act)}</th></tr></thead><tbody>
       ${fleet.map((t) => {
         const off = t.state === 'off';
-        const disabled = t.state === 'disabled';
-        const dim = off || disabled;
-        const bg = off ? 'background:var(--warn-soft);' : disabled ? 'background:var(--paper-soft);' : '';
-        const dot = t.state === 'on' ? 'var(--success)' : off ? 'var(--danger)' : 'var(--n-400)';
+        const tone = t.state === 'on' ? 'good' : off ? 'bad' : 'neutral';
         const statusTxt = t.state === 'on' ? `${T.onlineStatus} · ${netName(t.net)}` : off ? `${T.offlineStatus} · 09:18` : T.disabledStatus;
-        const sparkColor = t.state === 'on' ? 'var(--atlas)' : off ? 'var(--danger)' : 'var(--n-400)';
-        return `
-        <div class="p-card term-device" style="margin-bottom:10px; ${bg}">
-          <div class="term-device-main" style="display:grid; grid-template-columns:104px 1fr auto; gap:14px; align-items:center; margin-bottom:12px;">
-            <div class="term-device-photo" style="width:104px; height:80px; border-radius:11px; background:var(--surface); border:1px solid var(--n-200); display:flex; align-items:center; justify-content:center; padding:6px; ${dim ? 'opacity:0.55;' : ''}">
-              <img src="${t.img}" alt="${esc(t.model)}" style="max-width:100%; max-height:100%; object-fit:contain; display:block;" loading="lazy">
-            </div>
-            <div class="term-device-info">
-              <div style="font-weight:600; font-size:14.5px; letter-spacing:-0.005em;">${esc(t.model)} · ${esc(locName(t.loc))}</div>
-              <div style="font-family:var(--mono); font-size:11px; color:var(--n-500); margin-top:2px;">S/N ${esc(t.id)} · firmware ${t.fw}${t.fwUpdate ? ` · <span class="chip pend" style="padding:1px 7px; font-size:11px; margin-left:4px;">${T.updateAvailable}</span>` : ''}</div>
-              <div style="display:flex; gap:14px; margin-top:8px; font-size:11.5px; color:var(--n-600); flex-wrap:wrap;">
-                <span style="display:inline-flex; align-items:center; gap:5px;"><i style="width:6px; height:6px; border-radius:50%; background:${dot};"></i>${statusTxt}</span>
-                <span>${t.txDay} ${T.txToday}</span>
-                <span class="chip ${lifeChip[t.life] || 'neutral'}" style="padding:1px 8px; font-size:11px;">${lifeText[t.life] || ''}</span>
-              </div>
-            </div>
-            <div class="term-device-actions" style="display:flex; flex-direction:column; gap:5px; align-items:flex-end;">
-              <button class="kb ghost" data-action="term-test" data-arg="${t.id}" style="padding:5px 10px; font-size:11.5px; gap:5px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5L20 7"/></svg>${T.testTx}</button>
-              <button class="kb ${off ? 'atlas' : 'ghost'}" data-action="term-manage" data-arg="${t.id}" style="padding:5px 10px; font-size:11.5px;">${T.manage}</button>
-            </div>
-          </div>
-          <div class="term-device-diagnostics" style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; padding-top:12px; border-top:1px solid var(--n-200);">
-            <div>
-              <div style="font-size:11px; letter-spacing:0.08em; color:var(--n-500); font-family:var(--mono); margin-bottom:4px;">${T.beats}</div>
-              ${spark(beat(t.id, t.state === 'on' ? t.pulse : 0.05), sparkColor)}
-            </div>
-            <div>
-              <div style="font-size:11px; letter-spacing:0.08em; color:var(--n-500); font-family:var(--mono); margin-bottom:4px;">${T.battery} · ${termPct(t.batt, 0)}</div>
-              ${battCurve(t.battStart / 100, t.batt / 100)}
-            </div>
-            <div>
-              <div style="font-size:11px; letter-spacing:0.08em; color:var(--n-500); font-family:var(--mono); margin-bottom:4px;">${T.lastTx}</div>
-              <div style="font-family:var(--mono); font-weight:500; font-size:13px;">${t.state === 'on' ? '14:' + (28 + Math.floor(demoUnit(`${t.id}:minute`) * 9)) : '09:18'}</div>
-              <div style="font-size:11px; color:var(--n-500); margin-top:2px;">${t.state === 'on' ? (window.KiwiNumber?.money(Math.round(40 + demoUnit(`${t.id}:amount`) * 200), 2) || Math.round(40 + demoUnit(`${t.id}:amount`) * 200) + ',00 MAD') : T.beforeDisconnect}</div>
-            </div>
-          </div>
-        </div>`;
+        const life = lifeChip[t.life] === 'ok' ? 'good' : lifeChip[t.life] === 'pend' ? 'warn' : 'neutral';
+        return `<tr>
+          <td data-l="${esc(X.term)}"><span class="tm-id"><img src="${t.img}" alt="" loading="lazy"><span><b>${esc(t.model)} · ${esc(locName(t.loc))}</b><small class="kpg-ltr">S/N ${esc(t.id)} · firmware ${esc(t.fw)}</small></span></span></td>
+          <td data-l="${esc(X.state)}"><span class="kpg-badge ${tone}">${statusTxt}</span>${t.fwUpdate ? ` <span class="kpg-badge warn">${T.updateAvailable}</span>` : ''}<small class="tm-sub">${esc(X.batt)} ${termPct(t.batt, 0)} · ${t.txDay} ${T.txToday}</small></td>
+          <td data-l="${esc(X.contract)}"><span class="kpg-badge ${life}">${lifeText[t.life] || ''}</span></td>
+          <td class="tm-act"><button type="button" class="kb sm" data-action="term-test" data-arg="${t.id}">${T.testTx}</button><button type="button" class="kb sm" data-action="term-manage" data-arg="${t.id}">${T.manage}</button></td>
+        </tr>`;
       }).join('')}
-
-      <div style="padding:18px; margin-top:6px; background:var(--paper-soft); border-radius:14px; border:1px dashed var(--n-300); text-align:center;">
-        <div style="font-weight:600; margin-bottom:4px; font-size:14.5px;">${T.orderNewTerminal}</div>
-        <div style="font-size:12.5px; color:var(--n-500); margin-bottom:12px;">${T.orderNewTerminalDesc}</div>
-        <button data-activation=write class="kb atlas" data-action="add-terminal" style="padding:9px 18px;">${T.requestTerminal}</button>
-      </div>
-    `;
+      </tbody></table>
+    </section>`;
   }
 
   /* re-render the open drawer body + keep the sidebar badge in sync */
   function refresh() {
     const wrap = document.getElementById('term-fleet');
     if (wrap) wrap.innerHTML = fleetHtml();
-    const sub = document.querySelector('.kiwi-drawer-backdrop .kiwi-drawer-head p');
-    if (sub) sub.textContent = T.subtitle(activeCount(), fleet.length);
+    const figs = document.getElementById('term-figs');
+    if (figs) figs.innerHTML = figsHtml();
+    const sub = document.querySelector('.genpage-head > p');
+    if (sub) sub.textContent = termSub();
     const cnt = document.querySelector('a[data-nav="terminaux"] .count');
     if (cnt) cnt.textContent = String(fleet.length);
   }
@@ -947,10 +919,18 @@ handlers['nav-terminaux'] = () => {
   }
 
   /* ── render the drawer ──────────────────────────────────────────────── */
+  const plusIc = '<svg viewBox="0 -960 960 960" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></svg>';
+  const termSub = () => (window.Kiwi.shopLine ? window.Kiwi.shopLine(X.sub(activeCount(), fleet.length)) : X.sub(activeCount(), fleet.length));
   window.Kiwi.appPage('terminaux', {
     title: T.title,
-    subtitle: T.subtitle(activeCount(), fleet.length),
-    body: `<div id="term-fleet">${fleetHtml()}</div>`,
+    subtitle: termSub(),
+    actions: `<button data-activation=write type="button" class="kb" data-action="term-add">${plusIc}${T.add}</button><button data-activation=write type="button" class="kb atlas" data-action="add-terminal">${T.requestTerminal}</button>`,
+    body: `<div class="kx-kpi-strip" id="term-figs" data-zone="figures">${figsHtml()}</div><div id="term-fleet" data-zone="content">${fleetHtml()}</div><style>
+      .tm-id{display:flex;align-items:center;gap:12px;min-width:0}.tm-id img{width:48px;height:38px;object-fit:contain;flex:none;border:1px solid var(--n-200);border-radius:10px;background:var(--surface);padding:3px}.tm-id b{display:block;font-weight:500}.tm-id small{display:block;font-size:13px;color:var(--n-500);margin-top:2px}
+      .tm-act{display:flex;gap:8px;justify-content:flex-end}.tm-sub{display:block;margin-top:6px;font-size:13px;color:var(--n-500)}@media (min-width:641px){.tm-act{flex-direction:column;align-items:flex-end}}
+      @media (min-width:641px){.tm-rows{width:100%;border-collapse:collapse}.tm-rows th{padding:0 12px 10px;text-align:start;font-size:13px;font-weight:500;color:var(--n-500);white-space:nowrap}.tm-rows td{padding:12px;border-top:1px solid var(--n-100);font-size:14px;vertical-align:middle}.tm-rows :is(th,td):first-child{padding-inline-start:0}.tm-rows :is(th,td):last-child{padding-inline-end:0}}
+      @media (max-width:640px){.tm-rows td.tm-act{order:9;flex:0 0 100%;justify-content:flex-end}}
+    </style>`,
   });
   const cnt0 = document.querySelector('a[data-nav="terminaux"] .count');
   if (cnt0) cnt0.textContent = String(fleet.length);
