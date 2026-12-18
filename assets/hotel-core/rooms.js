@@ -1,13 +1,11 @@
   function cuStarter(head, msg, bullets, foot) {
-    return `<div class="gp-starter">
-      <div class="gp-starter-ic">${SPARK_IC}</div>
+    return `<section class="kx-empty">
+      <span class="ico">${SPARK_IC}</span>
       <h3>${head}</h3>
       <p>${msg}</p>
-      <div class="gp-starter-list">
-        ${(bullets || []).map((b) => `<div class="gp-starter-row"><span style="color:var(--atlas);display:inline-flex;">${CHECK_IC}</span><span>${b}</span></div>`).join('')}
-      </div>
-      ${foot ? `<div style="display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap;">${foot}</div>` : ''}
-    </div>`;
+      ${(bullets || []).length ? `<ul class="hx-starter-list">${bullets.map((b) => `<li><span class="hx-starter-ck">${CHECK_IC}</span><span>${b}</span></li>`).join('')}</ul>` : ''}
+      ${foot ? `<div class="hx-starter-foot">${foot}</div>` : ''}
+    </section>`;
   }
   function cuStrip() { return hotelSection('editors').cuStrip.apply(this, arguments); }
   let cuStripUnknown = false;

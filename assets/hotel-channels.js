@@ -7,18 +7,18 @@ window.__kiwiHotelInternal.define('channels', (scope) => {
     const donutParts = CHANNELS.map((c) => ({ pct: c.pct, color: c.color }));
     const rows = CHANNELS.map((c) => `<div class="r">
       <span class="sw" style="background:${c.color};"></span>
-      <span>${c.label}<div style="font-size:11px;color:var(--n-500);">${c.nights} nuitées · ${MAD(c.rev)}</div></span>
+      <span>${c.label}<div style="font-size:12px;color:var(--n-500);">${c.nights} nuitées · ${MAD(c.rev)}</div></span>
       <span class="pc">${c.pct} %</span>
       <span class="am">${c.fee ? '−' + MAD(c.fee) : '0 MAD'}</span>
     </div>`).join('');
     const trend = DIRECT_TREND.map((v, i) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">
       <div style="width:100%;max-width:34px;height:${v * 2.6}px;background:${i === DIRECT_TREND.length - 1 ? 'var(--atlas)' : 'var(--n-200)'};border-radius:6px 6px 0 0;align-self:center;"></div>
-      <span style="font-size:11px;font-family:var(--mono);color:var(--n-500);">${['J', 'F', 'M', 'A', 'M', 'J'][i]}</span>
+      <span style="font-size:12px;font-family:var(--mono);color:var(--n-500);">${['J', 'F', 'M', 'A', 'M', 'J'][i]}</span>
     </div>`).join('');
     return `<div class="hx-page">
       <div class="hx-row r-21">
         <div class="kpg-card" style="padding:16px;">
-          <div class="hx-h" style="margin:0 0 12px;"><span class="t">Mix canaux · nuitées 30 jours</span><span class="s">547 nuitées vendues</span></div>
+          <div class="kpg-card-head hx-sec-head"><h2>Mix canaux · nuitées 30 jours</h2><span>547 nuitées vendues</span></div>
           <div class="hx-donut-wrap">
             <div class="hx-donut" style="${donutCss(donutParts)}"><div class="ctr"><b>54 %</b><span>BOOKING</span></div></div>
             <div class="hx-dlg">${rows}
@@ -43,12 +43,12 @@ window.__kiwiHotelInternal.define('channels', (scope) => {
       </div>
       <div class="hx-row r-2">
         <div class="kpg-card" style="padding:16px;">
-          <div class="hx-h" style="margin:0 0 10px;"><span class="t">Part du direct · 6 mois</span><span class="s">18 % → 25 % depuis la relance Kiwi</span></div>
+          <div class="kpg-card-head hx-sec-head"><h2>Part du direct · 6 mois</h2><span>18 % → 25 % depuis la relance Kiwi</span></div>
           <div style="display:flex;align-items:flex-end;gap:8px;height:80px;">${trend}</div>
         </div>
         <div class="kpg-card" style="padding:16px;">
-          <div class="hx-h" style="margin:0 0 10px;"><span class="t">Règles par canal</span></div>
-          <div style="font-size:12.5px;color:var(--n-500);line-height:1.9;">
+          <div class="kpg-card-head hx-sec-head"><h2>Règles par canal</h2></div>
+          <div style="font-size:13px;color:var(--n-500);line-height:1.9;">
             <div style="display:flex;justify-content:space-between;"><span>Booking.com, annulation flexible</span><b style="color:var(--ink);">no-show : 1ʳᵉ nuit retenue</b></div>
             <div style="display:flex;justify-content:space-between;"><span>Expedia, prépaiement virtuel (VCC)</span><b style="color:var(--ink);">encaissé à l'arrivée</b></div>
             <div style="display:flex;justify-content:space-between;"><span>Airbnb, versement J+1 après arrivée</span><b style="color:var(--ink);">frais hôte 3 %</b></div>
@@ -106,9 +106,9 @@ window.__kiwiHotelInternal.define('channels', (scope) => {
         <div class="kx-kpi"><div class="l">${tx('Réservation directe')}</div><div class="v">${cuDirectOpen() ? tx('En ligne') : '·'}</div><div class="d">${cuDirectOpen() ? tx('lien de réservation ouvert · les arrivées apparaissent dans la Réception') : tx('lien de réservation fermé · à ouvrir dans Réservations &amp; RDV')}</div></div>
         <div class="kx-kpi"><div class="l">${tx('Canaux connectés')}</div><div class="v">${cuChannelState.loaded ? cuChannelState.rows.filter((x)=>x.status==='active').length : '·'}</div><div class="d">${tx('calendriers actifs')}</div></div>
       </div>
-      <div class="hx-h"><span class="t">${tx('Calendriers connectés')}</span><span class="s">${tx('les liens privés ne sont jamais renvoyés au navigateur')}</span><button class="kb" data-action="hx-channel-sync" ${cuChannelState.loading?'disabled':''}>${cuChannelState.loading ? tx('Actualisation…') : tx('Actualiser maintenant')}</button></div>
+      <div class="kpg-card-head hx-sec-head"><h2>${tx('Calendriers connectés')}</h2><span>${tx('les liens privés ne sont jamais renvoyés au navigateur')}</span><button class="kb sm" data-action="hx-channel-sync" ${cuChannelState.loading?'disabled':''}>${cuChannelState.loading ? tx('Actualisation…') : tx('Actualiser maintenant')}</button></div>
       <div class="kpg-card" style="padding:8px 14px;"><div class="hx-list">${cuChannelState.error?`<div class="hx-empty">${esc(tx(cuChannelState.error))}</div>`:connected||`<div class="hx-empty">${tx('Aucun calendrier connecté.')}</div>`}</div></div>
-      <div class="hx-h"><span class="t">${tx('Connecter un canal')}</span><span class="s">${tx('Kiwi bloque les dates OTA dans la disponibilité directe')}</span><button class="kb" data-action="hx-channel-guide">${tx('Où trouver le lien ?')}</button></div>
+      <div class="kpg-card-head hx-sec-head"><h2>${tx('Connecter un canal')}</h2><span>${tx('Kiwi bloque les dates OTA dans la disponibilité directe')}</span><button class="kb sm" data-action="hx-channel-guide">${tx('Où trouver le lien ?')}</button></div>
       <div class="kpg-card" style="padding:8px 14px;"><div class="hx-list">${choices}</div></div>
       <div class="kpg-card" style="padding:8px 14px;margin-top:14px;">
         ${cuStarter(

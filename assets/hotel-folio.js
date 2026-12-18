@@ -162,8 +162,8 @@ window.__kiwiHotelInternal.define('folio', (scope) => {
       const resto = folioBySrc(f, 'resto'), spa = folioBySrc(f, 'spa');
       return `<div class="hx-folio-row" data-action="hx-folio" data-arg="${esc(f.room)}">
         <div>
-          <div style="font-weight:600;color:var(--ink);font-size:13.5px;">Ch. ${esc(f.room)} · ${esc(f.guest)} ${r.status === 'depart' ? '<span class="kpg-badge bad">DÉPART EN RETARD</span>' : ''}</div>
-          <div style="font-size:11.5px;color:var(--n-500);margin-top:3px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <div style="font-weight:600;color:var(--ink);font-size:14px;">Ch. ${esc(f.room)} · ${esc(f.guest)} ${r.status === 'depart' ? '<span class="kpg-badge bad">DÉPART EN RETARD</span>' : ''}</div>
+          <div style="font-size:12px;color:var(--n-500);margin-top:3px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             ${srcPill(String(f.src || '').replace(/[^\w-]/g, ''))} ${esc(f.nights)} nuit${f.nights > 1 ? 's' : ''} · ${esc(f.pax)} pers
             ${resto ? `<span><span class="hx-srcdot resto"></span> resto ${MAD(resto)}</span>` : ''}
             ${spa ? `<span><span class="hx-srcdot spa"></span> hammam ${MAD(spa)}</span>` : ''}
@@ -178,11 +178,9 @@ window.__kiwiHotelInternal.define('folio', (scope) => {
         <div class="kx-kpi"><div class="l">Folios ouverts</div><div class="v">${open.length}</div><div class="d">chambres + resto + hammam unifiés</div></div>
         <div class="kx-kpi"><div class="l">En-cours total</div><div class="v">${fmt(totalOpen)} <span class="u">MAD</span></div><div class="d">encaissé au check-out · T+1</div></div>
         <div class="kx-kpi"><div class="l">Taxe de séjour · juin</div><div class="v">14 350 <span class="u">MAD</span></div><div class="d">25 MAD / adulte / nuit</div></div>
-        <div class="kx-kpi"><div class="l">Déclaration</div><div class="v" style="font-size:15px;">avant le 10 juil.</div><div class="d">mai : 24 600 MAD déclarés ✓</div></div>
+        <div class="kx-kpi"><div class="l">Déclaration</div><div class="v" style="font-size:14px;">avant le 10 juil.</div><div class="d">mai : 24 600 MAD déclarés ✓</div></div>
       </div>
-      <div class="hx-h"><span class="t">Notes clients en cours</span><span class="s">un séjour = une note · le restaurant et le hammam postent dessus en direct</span>
-        <button data-activation=money class="kb" data-action="hx-taxe-export">Exporter le registre taxe (CSV)</button>
-      </div>
+      <div class="kpg-card-head hx-sec-head"><h2>Notes clients en cours</h2><span>un séjour = une note · le restaurant et le hammam postent dessus en direct</span><button data-activation=money class="kb sm" data-action="hx-taxe-export">Exporter le registre taxe (CSV)</button></div>
       <div class="kpg-card" style="padding:6px 14px;">${rows}</div>
       <div class="kpg-card" style="padding:16px;background:var(--mint-soft);border-color:var(--atlas);">
         <div style="font-size:13px;color:var(--riad);line-height:1.65;">

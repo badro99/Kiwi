@@ -10,10 +10,10 @@ window.__kiwiHotelInternal.define('housekeeping', (scope) => {
         <div><div class="nm">Ch. ${it.room} · ${TYPES[ROOMS[it.room].type].name}</div><div class="nt">${it.note}</div></div>
         ${stPill[it.st] || ''}
         ${it.st === 'encours'
-          ? `<button class="kb" data-action="hx-hk-done" data-arg="${it.room}">Terminer → inspection</button>`
+          ? `<button class="kb sm" data-action="hx-hk-done" data-arg="${it.room}">Terminer → inspection</button>`
           : it.who
             ? `<span style="font-size:12px;font-family:var(--mono);color:var(--n-500);">${it.who}</span>`
-            : `<button class="kb atlas" data-action="hx-hk-assign" data-arg="${it.room}">Assigner</button>`}
+            : `<button class="kb sm" data-action="hx-hk-assign" data-arg="${it.room}">Assigner</button>`}
       </div>`).join('');
     const done = HK_DONE.map((d) => `
       <div class="hx-q">
@@ -24,8 +24,8 @@ window.__kiwiHotelInternal.define('housekeeping', (scope) => {
     const staff = HK_STAFF.map((s) => `
       <div class="hx-hk">
         <span class="hx-av ${s.cls}">${s.av}</span>
-        <div><div style="font-weight:600;font-size:13px;color:var(--ink);">${s.name}</div><div style="font-size:11.5px;color:var(--n-500);">${s.role}</div></div>
-        <span style="font-size:11.5px;color:var(--n-500);text-align:right;">${s.today}</span>
+        <div><div style="font-weight:600;font-size:13px;color:var(--ink);">${s.name}</div><div style="font-size:12px;color:var(--n-500);">${s.role}</div></div>
+        <span style="font-size:12px;color:var(--n-500);text-align:right;">${s.today}</span>
       </div>`).join('');
     return `<div class="hx-page">
       <div class="kx-kpi-strip" data-zone="figures">
@@ -34,12 +34,11 @@ window.__kiwiHotelInternal.define('housekeeping', (scope) => {
         <div class="kx-kpi"><div class="l">Tourné moyen</div><div class="v">42 <span class="u">min</span></div><div class="d">cible 35 min · −7 à gagner</div><div class="hx-turn-bar"><i style="width:${Math.round(35 / 42 * 100)}%;"></i></div></div>
         <div class="kx-kpi"><div class="l">Inspections</div><div class="v">2 / 2</div><div class="d">Khadija · gouvernante</div></div>
       </div>
-      <div class="hx-h"><span class="t">File de remise à blanc</span><span class="s">sale → en cours → à inspecter → inspectée · la chambre repasse « libre propre »</span></div>
-      <div class="kpg-card" style="padding:6px 14px;">${q || '<div style="padding:14px;font-size:13px;color:var(--n-500);">File vide, toutes les chambres sont prêtes.</div>'}</div>
-      <div class="hx-h"><span class="t">Remises terminées · aujourd'hui</span></div>
-      <div class="kpg-card" style="padding:6px 14px;">${done}</div>
-      <div class="hx-h"><span class="t">Équipe ménage · 4</span><span class="a" data-action="nav-equipe">Gérer l'équipe →</span></div>
-      <div class="kpg-card" style="padding:6px 14px;">${staff}</div>
+      <div class="hx-content" data-zone="content">
+        <section class="kpg-card"><div class="kpg-card-head"><h2>File de remise à blanc</h2><span>sale → en cours → à inspecter → inspectée</span></div>${q || '<p class="hx-note">File vide, toutes les chambres sont prêtes.</p>'}</section>
+        <section class="kpg-card"><div class="kpg-card-head"><h2>Remises terminées · aujourd'hui</h2></div>${done}</section>
+        <section class="kpg-card"><div class="kpg-card-head"><h2>Équipe ménage · 4</h2><button class="kb sm" data-action="nav-equipe">Gérer l'équipe</button></div>${staff}</section>
+      </div>
     </div>`;
   }
 
@@ -59,27 +58,28 @@ window.__kiwiHotelInternal.define('housekeeping', (scope) => {
         <i class="dot" style="background:var(--warning);"></i>
         <div><div class="nm">${tx('Ch. {n}', { n: r.n })} · ${esc(roomTypeOf(r.n).name)}</div><div class="nt">${esc(r.floor)} · ${esc(r.status === 'sale' ? (tx(r.meta) || tx('À remettre à blanc')) : tx('Départ enregistré · remise à blanc à faire'))}</div></div>
         <span class="kpg-badge bad">${tx('À FAIRE')}</span>
-        <button class="kb" data-action="hx-hk-done" data-arg="${r.n}">${tx('Marquer propre')}</button>
+        <button class="kb sm" data-action="hx-hk-done" data-arg="${r.n}">${tx('Marquer propre')}</button>
       </div>`).join('');
     return `<div class="hx-page hx-room-workspace">
-      <div class="hx-room-section-tabs" role="tablist" aria-label="${tx('Espaces hôtel')}">
-        <button role="tab" aria-selected="false" data-action="nav-chambres"><span>${tx('Plan')}</span><small>${txn(Object.values(R()).length, 'chambre')}</small></button>
-        <button class="on" role="tab" aria-selected="true" data-action="nav-menage"><span>${tx('Ménage')}</span><small>${tx('{n} à nettoyer', { n: dirty.length })}</small></button>
-        <button role="tab" aria-selected="false" data-action="nav-tarifs"><span>${tx('Tarifs')}</span><small>${tx('par catégorie')}</small></button>
+      <div class="kpg-tabs" data-kpg-lens data-zone="tabs" role="tablist" aria-label="${tx('Espaces hôtel')}">
+        <button data-kpg-item role="tab" aria-selected="false" data-action="nav-chambres">${tx('Plan')} <span class="hx-tab-n">${txn(Object.values(R()).length, 'chambre')}</span></button>
+        <button data-kpg-item class="on" role="tab" aria-selected="true" data-action="nav-menage">${tx('Ménage')} <span class="hx-tab-n">${tx('{n} à nettoyer', { n: dirty.length })}</span></button>
+        <button data-kpg-item role="tab" aria-selected="false" data-action="nav-tarifs">${tx('Tarifs')} <span class="hx-tab-n">${tx('par catégorie')}</span></button>
       </div>
-      <div class="hx-room-kpis hx-hk-kpis">
-        <button data-activation=write><span>${tx('À nettoyer')}</span><b>${dirty.length}</b><small>${tx('file active')}</small></button>
-        <button class="ready"><span>${tx('Prêtes')}</span><b>${clean}</b><small>${tx('à vendre')}</small></button>
-        <button class="occupied"><span>${tx('Occupées')}</span><b>${occupied}</b><small>${tx('en maison')}</small></button>
-        <button class="offline"><span>${tx('Hors-service')}</span><b>${offline}</b><small>${tx('maintenance')}</small></button>
+      <div class="kx-kpi-strip" data-zone="figures">
+        <div class="kx-kpi"><div class="l">${tx('À nettoyer')}</div><div class="v">${dirty.length}</div><div class="d">${tx('file active')}</div></div>
+        <div class="kx-kpi"><div class="l">${tx('Prêtes')}</div><div class="v">${clean}</div><div class="d">${tx('à vendre')}</div></div>
+        <div class="kx-kpi"><div class="l">${tx('Occupées')}</div><div class="v">${occupied}</div><div class="d">${tx('en maison')}</div></div>
+        <div class="kx-kpi"><div class="l">${tx('Hors-service')}</div><div class="v">${offline}</div><div class="d">${tx('maintenance')}</div></div>
       </div>
-      <div class="hx-h"><span class="t">${tx('File de remise à blanc')}</span><span class="s">${tx('chaque départ arrive ici automatiquement')}</span><button class="kb" data-action="nav-chambres">${tx('Voir le plan')}</button></div>
-      <div class="kpg-card" style="padding:8px 14px;">
-        ${dirty.length ? `<div class="hx-list">${rows}</div>` : cuStarter(
-          tx('Tout est propre.'),
-          tx('Quand un départ est encaissé, sa chambre arrive ici pour remise à blanc, assignable à votre équipe.'),
-          [tx('File priorisée par les arrivées du soir'), tx('Assignation femme de chambre en un geste'), tx('Temps de rotation mesuré automatiquement')]
-        )}
+      <div class="hx-content" data-zone="content">
+        <section class="kpg-card"><div class="kpg-card-head"><h2>${tx('File de remise à blanc')}</h2><span>${tx('chaque départ arrive ici automatiquement')}</span></div>
+          ${dirty.length ? `<div class="hx-list">${rows}</div>` : cuStarter(
+            tx('Tout est propre.'),
+            tx('Quand un départ est encaissé, sa chambre arrive ici pour remise à blanc, assignable à votre équipe.'),
+            [tx('File priorisée par les arrivées du soir'), tx('Assignation femme de chambre en un geste'), tx('Temps de rotation mesuré automatiquement')]
+          )}
+        </section>
       </div>
     </div>`;
   }

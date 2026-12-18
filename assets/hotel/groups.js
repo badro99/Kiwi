@@ -324,9 +324,9 @@ async function cuGroupReservationModal(options = {}) {
           <div data-hx-group-quote-slot></div>
 
           <div class="hx-group-summary-card" data-hx-group-review>
-            <h4 style="margin:0 0 6px;font-size:13.5px;color:var(--ink);">${tx('Récapitulatif du dossier de groupe')}</h4>
+            <h4 style="margin:0 0 6px;font-size:14px;color:var(--ink);">${tx('Récapitulatif du dossier de groupe')}</h4>
             <div class="hx-group-summary-grid">
-              <div><small style="color:var(--n-500);display:block;">${tx('Identifiant dossier')}</small><code style="font-family:var(--mono);font-size:11.5px;">${esc(groupDossierId)}</code></div>
+              <div><small style="color:var(--n-500);display:block;">${tx('Identifiant dossier')}</small><code style="font-family:var(--mono);font-size:12px;">${esc(groupDossierId)}</code></div>
               <div><small style="color:var(--n-500);display:block;">${tx('Période')}</small><span data-hx-rev-dates>-</span></div>
               <div><small style="color:var(--n-500);display:block;">${tx('Chambres réservées')}</small><b data-hx-rev-rooms>${tx('0 chambre')}</b></div>
               <div><small style="color:var(--n-500);display:block;">${tx('Voyageurs enregistrés')}</small><span data-hx-rev-guests>${txn(0, 'personne')}</span></div>
@@ -523,9 +523,9 @@ async function cuGroupReservationModal(options = {}) {
         if (isSaved) {
           badge = `<span class="hx-badge-saved">${tx('Chambre enregistrée')}</span>`;
         } else if (isFailed) {
-          badge = '<span class="hx-badge-dup" style="font-size:11px;">' + tx('Échec : {reason}', { reason: esc(failedRooms[r.id]) }) + '</span>';
+          badge = '<span class="hx-badge-dup" style="font-size:12px;">' + tx('Échec : {reason}', { reason: esc(failedRooms[r.id]) }) + '</span>';
         } else if (why) {
-          badge = `<span class="hx-badge-dup" style="font-size:11px;">${esc(why)}</span>`;
+          badge = `<span class="hx-badge-dup" style="font-size:12px;">${esc(why)}</span>`;
         } else if (dirty) {
           badge = `<span class="hx-badge-hk">${tx('À nettoyer')}</span>`;
         }
@@ -569,7 +569,7 @@ async function cuGroupReservationModal(options = {}) {
       if (allQuoted && selected.length > 0) {
         const totalMadAll = cuDraftMoney(totalCentsAll);
         const groupTax = Object.values(quoteBreakdown)[0]?.taxBasis === 'exclusive' ? tx('HT') : tx('TTC');
-        lines.push(`<div style="margin-top:4px;font-weight:700;color:var(--ink);border-top:1px dashed var(--n-200);padding-top:4px;">${tx('Total commercial groupe : {amount} MAD {tax}', { amount: ltr(totalMadAll), tax: groupTax })}</div>`);
+        lines.push(`<div style="margin-top:4px;font-weight:600;color:var(--ink);border-top:1px dashed var(--n-200);padding-top:4px;">${tx('Total commercial groupe : {amount} MAD {tax}', { amount: ltr(totalMadAll), tax: groupTax })}</div>`);
       }
       return lines.join('');
     };
@@ -622,12 +622,12 @@ async function cuGroupReservationModal(options = {}) {
           return `<div>${tx('Ch. {n}', { n: r.n })} (${esc(roomTypeOf(r.n).name)})${hxColon()}<b>${ltr(cuDraftMoney(q.totalCents) + ' MAD')} ${tx('TTC')}</b> (${txn(q.nights, 'nuit')})</div>`;
         });
         if (dq.allOk && selected.length > 0) {
-          lines.push(`<div style="margin-top:4px;font-weight:700;color:var(--ink);border-top:1px dashed var(--n-200);padding-top:4px;">${tx('Total groupe (tarifs maison) : {amount} MAD TTC', { amount: ltr(cuDraftMoney(dq.totalCents)) })}</div>`);
+          lines.push(`<div style="margin-top:4px;font-weight:600;color:var(--ink);border-top:1px dashed var(--n-200);padding-top:4px;">${tx('Total groupe (tarifs maison) : {amount} MAD TTC', { amount: ltr(cuDraftMoney(dq.totalCents)) })}</div>`);
         }
         quoteSlot.innerHTML = `
           <div class="hx-quote-group-card">
             <div class="hx-quote-group-title">${tx('Tarifs maison · Formule : {board}', { board: esc(cuBoards[board] || board) })}</div>
-            <p style="font-size:11.5px;color:var(--n-600);margin:0 0 8px;">${tx('Sans compte : chaque chambre est chiffrée au tarif configuré de sa catégorie. Vérifié côté serveur avant enregistrement.')}</p>
+            <p style="font-size:12px;color:var(--n-600);margin:0 0 8px;">${tx('Sans compte : chaque chambre est chiffrée au tarif configuré de sa catégorie. Vérifié côté serveur avant enregistrement.')}</p>
             <div class="hx-quote-group-breakdown">${lines.join('')}</div>
           </div>`;
         return;
@@ -639,21 +639,21 @@ async function cuGroupReservationModal(options = {}) {
 
       let unsupportedWarn = '';
       if (board !== 'room_only' && !accountId) {
-        unsupportedWarn = `<p class="hx-warn-note" style="color:var(--warn-ink);background:var(--warn-soft);padding:6px 10px;border-radius:6px;font-size:11.5px;margin:4px 0;">${tx('Formule repas : un compte commercial avec des contrats actifs est requis pour cette formule.')}</p>`;
+        unsupportedWarn = `<p class="hx-warn-note" style="color:var(--warn-ink);background:var(--warn-soft);padding:6px 10px;border-radius:6px;font-size:12px;margin:4px 0;">${tx('Formule repas : un compte commercial avec des contrats actifs est requis pour cette formule.')}</p>`;
       } else {
         const overCapRooms = selected.filter(r => {
           const count = travelers.filter(t => t.roomId === r.id).length;
           return count > 3;
         });
         if (overCapRooms.length > 0) {
-          unsupportedWarn = `<p class="hx-warn-note" style="color:var(--danger,#b91c1c);background:rgba(201,74,58,0.08);padding:6px 10px;border-radius:6px;font-size:11.5px;margin:4px 0;">${tx('Attention : La tarification contractuelle couvre au maximum 3 personnes par chambre. Les chambres {list} dépassent cette limite (1 à 3 pers.).', { list: overCapRooms.map(r => r.n).join(', ') })}</p>`;
+          unsupportedWarn = `<p class="hx-warn-note" style="color:var(--danger,#b91c1c);background:rgba(201,74,58,0.08);padding:6px 10px;border-radius:6px;font-size:12px;margin:4px 0;">${tx('Attention : La tarification contractuelle couvre au maximum 3 personnes par chambre. Les chambres {list} dépassent cette limite (1 à 3 pers.).', { list: overCapRooms.map(r => r.n).join(', ') })}</p>`;
         }
       }
 
       let acceptCheckboxHtml = '';
       if (allQuoted && !unsupportedWarn) {
         if (hasTaxExclusive) {
-          acceptCheckboxHtml = `<p class="hx-warn-note" style="color:var(--warn-ink);margin-top:6px;font-size:11.5px;">${tx('Tarif HT détecté : la configuration fiscale est requise avant validation.')}</p>`;
+          acceptCheckboxHtml = `<p class="hx-warn-note" style="color:var(--warn-ink);margin-top:6px;font-size:12px;">${tx('Tarif HT détecté : la configuration fiscale est requise avant validation.')}</p>`;
         } else {
           acceptCheckboxHtml = `
             <label class="hx-quote-accept" style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;">
@@ -674,14 +674,14 @@ async function cuGroupReservationModal(options = {}) {
       quoteSlot.innerHTML = `
         <div class="hx-quote-group-card">
           <div class="hx-quote-group-title">${tx('Tarification commerciale · Formule : {board}', { board: esc(cuBoards[board] || board) })}</div>
-          ${quoteRevision != null ? `<div style="font-size:11px;color:var(--n-500);margin:2px 0 6px;">${tx('Révision commerciale n°{n}', { n: quoteRevision })} · ${quoteAccepted ? tx('devis accepté pour ces tarifs') : tx('en attente d’acceptation')}</div>` : ''}
-          <p style="font-size:11.5px;color:var(--n-600);margin:0 0 8px;">${tx('Cette formule nécessite la simulation et l’acceptation d’un devis commercial avant validation.')}</p>
+          ${quoteRevision != null ? `<div style="font-size:12px;color:var(--n-500);margin:2px 0 6px;">${tx('Révision commerciale n°{n}', { n: quoteRevision })} · ${quoteAccepted ? tx('devis accepté pour ces tarifs') : tx('en attente d’acceptation')}</div>` : ''}
+          <p style="font-size:12px;color:var(--n-600);margin:0 0 8px;">${tx('Cette formule nécessite la simulation et l’acceptation d’un devis commercial avant validation.')}</p>
           ${unsupportedWarn}
           <div class="hx-quote-group-breakdown" data-hx-quote-breakdown>
             ${allQuoted ? renderQuoteBreakdownHtml() : `<span style="color:var(--n-500);">${tx('Devis non encore simulé ou incomplet.')}</span>`}
           </div>
           <div style="display:flex;gap:8px;align-items:center;margin-top:6px;">
-            <button type="button" class="kb" data-action="hx-simulate-group-quote" style="font-size:11.5px;padding:4px 10px;">${tx('Simuler / Actualiser le devis')}</button>
+            <button type="button" class="kb" data-action="hx-simulate-group-quote" style="font-size:12px;padding:4px 10px;">${tx('Simuler / Actualiser le devis')}</button>
           </div>
           <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--n-100);">
             ${acceptCheckboxHtml}
@@ -871,7 +871,7 @@ async function cuGroupReservationModal(options = {}) {
             <div style="display:flex;align-items:center;gap:8px;">
               <span>${tx('VOYAGEUR {n}', { n: idx + 1 })}</span>
               ${isUnassigned ? `<span class="hx-badge-unassigned">${tx('Non attribué à une chambre')}</span>` : ''}
-              ${isRoomSaved ? `<span class="hx-badge-saved" style="font-size:11px;">${tx('Enregistré · Verrouillé')}</span>` : ''}
+              ${isRoomSaved ? `<span class="hx-badge-saved" style="font-size:12px;">${tx('Enregistré · Verrouillé')}</span>` : ''}
             </div>
             ${!isRoomSaved && travelers.length > 1 ? `<button type="button" class="hx-link-btn" data-action="hx-remove-group-traveler">${tx('Retirer')}</button>` : ''}
           </div>
@@ -922,26 +922,26 @@ async function cuGroupReservationModal(options = {}) {
 
       const alerts = [];
       if (unassignedCount > 0) {
-        alerts.push(`<p class="hx-warn-note" style="color:var(--warn-ink);background:var(--warn-soft);padding:6px 10px;border-radius:6px;font-size:11.5px;margin:3px 0;">${tx('Attention : {n} voyageur(s) ne sont pas encore attribués à une chambre.', { n: unassignedCount, c: txn(unassignedCount, 'voyageur') })}</p>`);
+        alerts.push(`<p class="hx-warn-note" style="color:var(--warn-ink);background:var(--warn-soft);padding:6px 10px;border-radius:6px;font-size:12px;margin:3px 0;">${tx('Attention : {n} voyageur(s) ne sont pas encore attribués à une chambre.', { n: unassignedCount, c: txn(unassignedCount, 'voyageur') })}</p>`);
       }
 
       selected.forEach(r => {
         const assigned = roomAssignedCounts.get(r.id) || 0;
         const max = roomTypeOf(r.n).maxGuests || 4;
         if (assigned === 0) {
-          alerts.push(`<p class="hx-warn-note" style="color:var(--warn-ink);background:var(--warn-soft);padding:6px 10px;border-radius:6px;font-size:11.5px;margin:3px 0;">${tx('Chambre {n} : aucun voyageur attribué.', { n: r.n })}</p>`);
+          alerts.push(`<p class="hx-warn-note" style="color:var(--warn-ink);background:var(--warn-soft);padding:6px 10px;border-radius:6px;font-size:12px;margin:3px 0;">${tx('Chambre {n} : aucun voyageur attribué.', { n: r.n })}</p>`);
         } else if (assigned > max) {
-          alerts.push(`<p class="hx-warn-note" style="color:var(--danger,#b91c1c);background:rgba(201,74,58,0.08);padding:6px 10px;border-radius:6px;font-size:11.5px;margin:3px 0;">${tx('Attention : Chambre {n} dépasse sa capacité maximale ({a} / {max} pers.).', { n: r.n, a: assigned, max })}</p>`);
+          alerts.push(`<p class="hx-warn-note" style="color:var(--danger,#b91c1c);background:rgba(201,74,58,0.08);padding:6px 10px;border-radius:6px;font-size:12px;margin:3px 0;">${tx('Attention : Chambre {n} dépasse sa capacité maximale ({a} / {max} pers.).', { n: r.n, a: assigned, max })}</p>`);
         }
       });
 
       const dups = names.filter((n, i) => names.indexOf(n) !== i);
       if (dups.length) {
-        alerts.push(`<p class="hx-warn-note" style="color:var(--warn-ink);background:var(--warn-soft);padding:6px 10px;border-radius:6px;font-size:11.5px;margin:3px 0;">${tx('Noms en double détectés dans la liste des voyageurs. Vérifiez les homonymes.')}</p>`);
+        alerts.push(`<p class="hx-warn-note" style="color:var(--warn-ink);background:var(--warn-soft);padding:6px 10px;border-radius:6px;font-size:12px;margin:3px 0;">${tx('Noms en double détectés dans la liste des voyageurs. Vérifiez les homonymes.')}</p>`);
       }
 
       const dupDocs = [...new Set(docs.filter((d, i) => docs.indexOf(d) !== i))];
-      if (dupDocs.length) alerts.push(`<p class="hx-warn-note" style="color:var(--danger,#b91c1c);background:rgba(201,74,58,0.08);padding:6px 10px;border-radius:6px;font-size:11.5px;margin:3px 0;">${tx('Même numéro de document pour deux voyageurs : {list}. Corrigez avant d’enregistrer.', { list: esc(dupDocs.join(', ')) })}</p>`);
+      if (dupDocs.length) alerts.push(`<p class="hx-warn-note" style="color:var(--danger,#b91c1c);background:rgba(201,74,58,0.08);padding:6px 10px;border-radius:6px;font-size:12px;margin:3px 0;">${tx('Même numéro de document pour deux voyageurs : {list}. Corrigez avant d’enregistrer.', { list: esc(dupDocs.join(', ')) })}</p>`);
       capacityAlerts.innerHTML = alerts.join('');
     };
 
@@ -1030,7 +1030,7 @@ async function cuGroupReservationModal(options = {}) {
         const pasteText = String(form.querySelector('[data-hx-group-paste]')?.value || '').trim();
         const previewArea = form.querySelector('[data-hx-import-preview-area]');
         if (!pasteText) {
-          previewArea.innerHTML = `<span style="color:var(--warn-ink);font-size:11.5px;">${tx('Veuillez coller du texte avant de prévisualiser.')}</span>`;
+          previewArea.innerHTML = `<span style="color:var(--warn-ink);font-size:12px;">${tx('Veuillez coller du texte avant de prévisualiser.')}</span>`;
           return;
         }
         const lines = pasteText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -1050,7 +1050,7 @@ async function cuGroupReservationModal(options = {}) {
         }).filter(p => p.name);
 
         if (!parsed.length) {
-          previewArea.innerHTML = `<span style="color:var(--warn-ink);font-size:11.5px;">${tx('Aucun voyageur valide détecté dans le texte.')}</span>`;
+          previewArea.innerHTML = `<span style="color:var(--warn-ink);font-size:12px;">${tx('Aucun voyageur valide détecté dans le texte.')}</span>`;
           return;
         }
 
@@ -1065,8 +1065,8 @@ async function cuGroupReservationModal(options = {}) {
             </table>
           </div>
           <div style="display:flex;gap:8px;margin-top:6px;">
-            <button data-activation=write type="button" class="kb atlas" data-action="hx-confirm-import" style="font-size:11.5px;padding:4px 10px;">${tx('Confirmer l’import ({n} voyageurs)', { n: parsed.length, c: txn(parsed.length, 'voyageur') })}</button>
-            <button data-activation=write type="button" class="kb" data-action="hx-cancel-import" style="font-size:11.5px;padding:4px 10px;">${tx('Annuler')}</button>
+            <button data-activation=write type="button" class="kb atlas" data-action="hx-confirm-import" style="font-size:12px;padding:4px 10px;">${tx('Confirmer l’import ({n} voyageurs)', { n: parsed.length, c: txn(parsed.length, 'voyageur') })}</button>
+            <button data-activation=write type="button" class="kb" data-action="hx-cancel-import" style="font-size:12px;padding:4px 10px;">${tx('Annuler')}</button>
           </div>
         `;
       } else if (e.target.closest('[data-action="hx-confirm-import"]')) {

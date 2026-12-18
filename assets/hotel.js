@@ -868,15 +868,13 @@
   const SPARK_IC = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8a2 2 0 001.3 1.3L21 12l-5.8 1.9a2 2 0 00-1.3 1.3L12 21l-1.9-5.8a2 2 0 00-1.3-1.3L3 12l5.8-1.9a2 2 0 001.3-1.3z"/></svg>';
   const CHECK_IC = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
   function cuStarter(head, msg, bullets, foot) {
-    return `<div class="gp-starter">
-      <div class="gp-starter-ic">${SPARK_IC}</div>
+    return `<section class="kx-empty">
+      <span class="ico">${SPARK_IC}</span>
       <h3>${head}</h3>
       <p>${msg}</p>
-      <div class="gp-starter-list">
-        ${(bullets || []).map((b) => `<div class="gp-starter-row"><span style="color:var(--atlas);display:inline-flex;">${CHECK_IC}</span><span>${b}</span></div>`).join('')}
-      </div>
-      ${foot ? `<div style="display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap;">${foot}</div>` : ''}
-    </div>`;
+      ${(bullets || []).length ? `<ul class="hx-starter-list">${bullets.map((b) => `<li><span class="hx-starter-ck">${CHECK_IC}</span><span>${b}</span></li>`).join('')}</ul>` : ''}
+      ${foot ? `<div class="hx-starter-foot">${foot}</div>` : ''}
+    </section>`;
   }
   function cuStrip() { return hotelSection('editors').cuStrip.apply(this, arguments); }
   let cuStripUnknown = false;
@@ -1878,20 +1876,21 @@
     const demoReceptionActions = '<button type="button" class="kb" data-action="hx-demo-folio">Démo · thé + hammam → folio Ch. 7</button><button type="button" class="kb atlas" data-action="hx-walkin">+ Walk-in · vendre une chambre</button>';
     handlers['nav-reception'] = (el, arg) => cu()
       ? ((['attention', 'departures'].includes(arg) && Object.assign(cuReceptionSelection(), { view: arg, date: '' })), page('reception', () => tx('Réception'), () => vName() + ' · ' + roomCountLabel(), cuReceptionBody, cuReceptionActions), cuRefreshReception())
-      : page('reception', () => tx('Réception'), () => 'Riad Yasmina · ' + ARRIVALS.length + ' arrivées · ' + DEPARTURES.length + ' départs', receptionBody, demoReceptionActions);
+      : page('reception', () => tx('Réception'), () => 'Riad Yasmina · 24 chambres · 3 niveaux', receptionBody, demoReceptionActions);
     const cuRackActions = () => `<button type="button" class="kb" data-action="hx-room-select-toggle">${cuSelectionMode ? tx('Quitter la sélection') : tx('Sélectionner')}</button><button type="button" class="kb" data-action="hx-floors">${tx('Gérer les sections')}</button><button type="button" class="kb" data-action="hx-room-types">${tx('Gérer les catégories')}</button><button type="button" data-activation="write" class="kb atlas" data-action="hx-room-add">+ ${tx('Ajouter des chambres')}</button>`;
     handlers['nav-chambres'] = () => cu()
       ? page('chambres', () => tx('Plan des chambres'), () => vName() + ' · ' + roomCountLabel(), cuRackBody, cuRackActions)
-      : page('chambres', () => tx('Plan des chambres'), () => 'Riad Yasmina · 24 chambres · 3 niveaux', rackBody);
+      : page('chambres', () => tx('Plan des chambres'), () => 'Riad Yasmina · 24 chambres', rackBody);
     handlers['nav-sejours'] = () => cu()
       ? page('sejours', () => tx('Réservations & séjours'), () => vName() + ' · ' + tx('le tape chart se remplit avec vos réservations'), cuSejoursBody)
       : page('sejours', () => tx('Réservations & séjours'), 'Tape chart · chambres × dates · sources de réservation et ligne d\'occupation', tapeBody);
     handlers['nav-menage'] = () => cu()
-      ? page('menage', () => tx('Ménage'), () => tx('Remise à blanc · chaque départ pousse sa chambre ici'), cuMenageBody)
-      : page('menage', () => tx('Ménage'), 'File de remise à blanc · assignation · inspection gouvernante', menageBody);
+      ? page('menage', () => tx('Ménage'), () => vName() + ' · ' + roomCountLabel(), cuMenageBody)
+      : page('menage', () => tx('Ménage'), () => 'Riad Yasmina · 24 chambres', menageBody);
+    const cuTarifsActions = () => `<button type="button" class="kb" data-action="hx-commercial">${tx('Contrats agences & sociétés')}</button><button type="button" data-activation="write" class="kb atlas" data-action="hx-room-type-new">+ ${tx('Nouveau type')}</button>`;
     handlers['nav-tarifs'] = () => cu()
-      ? page('tarifs', () => tx('Tarifs & occupation'), () => tx('Tarifs par type · occupation, ADR et RevPAR calculés sur vos séjours'), cuTarifsBody)
-      : page('tarifs', () => tx('Tarifs & occupation'), 'ADR · RevPAR · calendrier tarifaire propriétaire + suggestions IA', tarifsBody);
+      ? page('tarifs', () => tx('Tarifs & occupation'), () => vName() + ' · ' + roomCountLabel(), cuTarifsBody, cuTarifsActions)
+      : page('tarifs', () => tx('Tarifs & occupation'), () => 'Riad Yasmina · 24 chambres', tarifsBody, () => aiApplied ? '' : '<button type="button" class="kb atlas" data-action="hx-apply-ai">Appliquer les suggestions IA</button>');
     /* Backward-compatible alias for old bookmarks only. The hotel-specific
      * guest mock was removed from the sidebar; Hospitality+ is the real shared
      * client directory used by dashboard and reception caisse. */
@@ -3337,7 +3336,7 @@
         tag: 'MÉNAGE', title: 'Assigner la chambre ' + room, desc: 'La remise passe « en file » pour la personne choisie.', width: 440,
         body: HK_STAFF.filter((s) => s.id !== 'khadija').map((s) => `<div class="hx-hk" style="cursor:pointer;" data-action="hx-hk-assign-to" data-arg="${room}|${s.name.split(' ')[0]} ${s.name.split(' ')[1][0]}.">
             <span class="hx-av ${s.cls}">${s.av}</span>
-            <div><div style="font-weight:600;font-size:13px;">${s.name}</div><div style="font-size:11.5px;color:var(--n-500);">${s.today}</div></div>
+            <div><div style="font-weight:600;font-size:13px;">${s.name}</div><div style="font-size:12px;color:var(--n-500);">${s.today}</div></div>
             <span class="kpg-badge neutral">ASSIGNER</span>
           </div>`).join(''),
       });
@@ -3402,7 +3401,7 @@
             <div style="font-family:var(--mono);font-size:28px;font-weight:600;" data-hx-rate>${fmt(r.base[+di])}</div>
             <button class="kb" data-action="hx-rate-step" data-arg="${ty}|${di}|50">+50</button>
           </div>
-          <div style="text-align:center;font-size:11.5px;color:var(--n-500);">${r.ai[+di] ? 'Suggestion IA : ' + fmt(r.ai[+di]) + ' MAD' : 'Pas de suggestion IA ce jour'}</div>
+          <div style="text-align:center;font-size:12px;color:var(--n-500);">${r.ai[+di] ? 'Suggestion IA : ' + fmt(r.ai[+di]) + ' MAD' : 'Pas de suggestion IA ce jour'}</div>
           <div style="display:flex;justify-content:flex-end;margin-top:16px;"><button data-activation=write class="kb atlas" data-action="hx-rate-save" data-arg="${ty}|${di}">Enregistrer</button></div>`,
       });
       openModal = { el: m.el, close: m.close };

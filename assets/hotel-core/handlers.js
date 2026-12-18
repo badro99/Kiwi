@@ -62,20 +62,21 @@
     const demoReceptionActions = '<button type="button" class="kb" data-action="hx-demo-folio">Démo · thé + hammam → folio Ch. 7</button><button type="button" class="kb atlas" data-action="hx-walkin">+ Walk-in · vendre une chambre</button>';
     handlers['nav-reception'] = (el, arg) => cu()
       ? ((['attention', 'departures'].includes(arg) && Object.assign(cuReceptionSelection(), { view: arg, date: '' })), page('reception', () => tx('Réception'), () => vName() + ' · ' + roomCountLabel(), cuReceptionBody, cuReceptionActions), cuRefreshReception())
-      : page('reception', () => tx('Réception'), () => 'Riad Yasmina · ' + ARRIVALS.length + ' arrivées · ' + DEPARTURES.length + ' départs', receptionBody, demoReceptionActions);
+      : page('reception', () => tx('Réception'), () => 'Riad Yasmina · 24 chambres · 3 niveaux', receptionBody, demoReceptionActions);
     const cuRackActions = () => `<button type="button" class="kb" data-action="hx-room-select-toggle">${cuSelectionMode ? tx('Quitter la sélection') : tx('Sélectionner')}</button><button type="button" class="kb" data-action="hx-floors">${tx('Gérer les sections')}</button><button type="button" class="kb" data-action="hx-room-types">${tx('Gérer les catégories')}</button><button type="button" data-activation="write" class="kb atlas" data-action="hx-room-add">+ ${tx('Ajouter des chambres')}</button>`;
     handlers['nav-chambres'] = () => cu()
       ? page('chambres', () => tx('Plan des chambres'), () => vName() + ' · ' + roomCountLabel(), cuRackBody, cuRackActions)
-      : page('chambres', () => tx('Plan des chambres'), () => 'Riad Yasmina · 24 chambres · 3 niveaux', rackBody);
+      : page('chambres', () => tx('Plan des chambres'), () => 'Riad Yasmina · 24 chambres', rackBody);
     handlers['nav-sejours'] = () => cu()
       ? page('sejours', () => tx('Réservations & séjours'), () => vName() + ' · ' + tx('le tape chart se remplit avec vos réservations'), cuSejoursBody)
       : page('sejours', () => tx('Réservations & séjours'), 'Tape chart · chambres × dates · sources de réservation et ligne d\'occupation', tapeBody);
     handlers['nav-menage'] = () => cu()
-      ? page('menage', () => tx('Ménage'), () => tx('Remise à blanc · chaque départ pousse sa chambre ici'), cuMenageBody)
-      : page('menage', () => tx('Ménage'), 'File de remise à blanc · assignation · inspection gouvernante', menageBody);
+      ? page('menage', () => tx('Ménage'), () => vName() + ' · ' + roomCountLabel(), cuMenageBody)
+      : page('menage', () => tx('Ménage'), () => 'Riad Yasmina · 24 chambres', menageBody);
+    const cuTarifsActions = () => `<button type="button" class="kb" data-action="hx-commercial">${tx('Contrats agences & sociétés')}</button><button type="button" data-activation="write" class="kb atlas" data-action="hx-room-type-new">+ ${tx('Nouveau type')}</button>`;
     handlers['nav-tarifs'] = () => cu()
-      ? page('tarifs', () => tx('Tarifs & occupation'), () => tx('Tarifs par type · occupation, ADR et RevPAR calculés sur vos séjours'), cuTarifsBody)
-      : page('tarifs', () => tx('Tarifs & occupation'), 'ADR · RevPAR · calendrier tarifaire propriétaire + suggestions IA', tarifsBody);
+      ? page('tarifs', () => tx('Tarifs & occupation'), () => vName() + ' · ' + roomCountLabel(), cuTarifsBody, cuTarifsActions)
+      : page('tarifs', () => tx('Tarifs & occupation'), () => 'Riad Yasmina · 24 chambres', tarifsBody, () => aiApplied ? '' : '<button type="button" class="kb atlas" data-action="hx-apply-ai">Appliquer les suggestions IA</button>');
     /* Backward-compatible alias for old bookmarks only. The hotel-specific
      * guest mock was removed from the sidebar; Hospitality+ is the real shared
      * client directory used by dashboard and reception caisse. */
@@ -1521,7 +1522,7 @@
         tag: 'MÉNAGE', title: 'Assigner la chambre ' + room, desc: 'La remise passe « en file » pour la personne choisie.', width: 440,
         body: HK_STAFF.filter((s) => s.id !== 'khadija').map((s) => `<div class="hx-hk" style="cursor:pointer;" data-action="hx-hk-assign-to" data-arg="${room}|${s.name.split(' ')[0]} ${s.name.split(' ')[1][0]}.">
             <span class="hx-av ${s.cls}">${s.av}</span>
-            <div><div style="font-weight:600;font-size:13px;">${s.name}</div><div style="font-size:11.5px;color:var(--n-500);">${s.today}</div></div>
+            <div><div style="font-weight:600;font-size:13px;">${s.name}</div><div style="font-size:12px;color:var(--n-500);">${s.today}</div></div>
             <span class="kpg-badge neutral">ASSIGNER</span>
           </div>`).join(''),
       });
@@ -1586,7 +1587,7 @@
             <div style="font-family:var(--mono);font-size:28px;font-weight:600;" data-hx-rate>${fmt(r.base[+di])}</div>
             <button class="kb" data-action="hx-rate-step" data-arg="${ty}|${di}|50">+50</button>
           </div>
-          <div style="text-align:center;font-size:11.5px;color:var(--n-500);">${r.ai[+di] ? 'Suggestion IA : ' + fmt(r.ai[+di]) + ' MAD' : 'Pas de suggestion IA ce jour'}</div>
+          <div style="text-align:center;font-size:12px;color:var(--n-500);">${r.ai[+di] ? 'Suggestion IA : ' + fmt(r.ai[+di]) + ' MAD' : 'Pas de suggestion IA ce jour'}</div>
           <div style="display:flex;justify-content:flex-end;margin-top:16px;"><button data-activation=write class="kb atlas" data-action="hx-rate-save" data-arg="${ty}|${di}">Enregistrer</button></div>`,
       });
       openModal = { el: m.el, close: m.close };

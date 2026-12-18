@@ -100,7 +100,7 @@ function roomModal(n, opts) {
           ${(r.characteristics && r.characteristics.length) ? `<div style="display:flex;justify-content:space-between;"><span style="color:var(--n-500);">${tx('Équipements')}</span><b>${esc(r.characteristics.map((c) => cuCharLabel(c)).join(', '))}</b></div>` : ''}
           ${(r.connectingRoomIds && r.connectingRoomIds.length) ? `
           <div style="display:flex;flex-direction:column;gap:4px;padding:8px 10px;border-radius:8px;background:var(--n-50,#f7f8f7);margin-top:4px;">
-            <span style="color:var(--n-500);font-size:11.5px;font-weight:600;">${tx('Portes communicantes')}</span>
+            <span style="color:var(--n-500);font-size:12px;font-weight:600;">${tx('Portes communicantes')}</span>
             <div style="display:flex;flex-direction:column;gap:3px;font-size:12px;">
               ${r.connectingRoomIds.map((cid) => {
                 const cr = Object.values(R()).find((x) => x.id === cid);
@@ -109,7 +109,7 @@ function roomModal(n, opts) {
                 return `<span><b>${tx('Ch. {n}', { n: cr.n })}</b> (${esc(roomTypeOf(cr.n).name)}) · ${esc(availLabel)}</span>`;
               }).filter(Boolean).join('')}
             </div>
-            <small style="color:var(--n-500);font-size:11px;">${tx('Chambre communicante vendue séparément. Non réservée automatiquement.')}</small>
+            <small style="color:var(--n-500);font-size:12px;">${tx('Chambre communicante vendue séparément. Non réservée automatiquement.')}</small>
           </div>` : ''}
           ${liveStatus.key === 'sale' ? `<div style="display:flex;justify-content:space-between;"><span style="color:var(--n-500);">${tx('Ménage')}</span><b>${isCustomHotel() ? tx('à remettre à blanc') : ((HK_QUEUE.find((q) => q.room === n) || {}).who || 'à assigner')}</b></div>` : ''}
         </div>
@@ -145,28 +145,30 @@ function tarifsBody() {
         <div class="kx-kpi"><div class="l">Occupation · 30 j</div><div class="v">76,2 <span class="u">%</span></div><div class="d">riads médina : 70 % méd.</div></div>
         <div class="kx-kpi"><div class="l">Weekend 13-14</div><div class="v">96 <span class="u">%</span></div><div class="d">demande forte · montez les prix</div></div>
       </div>
-      <div class="hx-h"><span class="t">Calendrier tarifaire · 7 jours</span><span class="s">touchez une cellule pour ajuster · l'IA suggère selon saison, remplissage et comp-set</span>
-        ${scope.aiApplied ? '<span class="kpg-badge good">SUGGESTIONS APPLIQUÉES ✓</span>' : '<button class="kb atlas" data-action="hx-apply-ai">Appliquer les suggestions IA</button>'}
+      <div class="hx-content" data-zone="content">
+      <div class="kpg-card-head hx-sec-head"><h2>Calendrier tarifaire · 7 jours</h2><span>touchez une cellule pour ajuster · l'IA suggère selon saison, remplissage et comp-set</span>
+        ${scope.aiApplied ? '<span class="kpg-badge good">SUGGESTIONS APPLIQUÉES ✓</span>' : ''}
       </div>
       <div class="kpg-card hx-rates-wrap" style="padding:14px;">${grid}</div>
       <div class="hx-row r-2">
         <div class="kpg-card" style="padding:16px;">
           <div class="hx-h" style="margin:0 0 10px;"><span class="t">Pourquoi ces suggestions</span></div>
-          <div style="font-size:12.5px;color:var(--n-500);line-height:1.7;">
+          <div style="font-size:13px;color:var(--n-500);line-height:1.7;">
             Samedi 13 juin est à <b style="color:var(--ink);">96 % de remplissage</b> avec 3 jours d'avance, la demande médina monte de 14 % cette semaine (comp-set 64 riads).
             La <b style="color:var(--ink);">Suite Terrasse Royale est sous-cotée</b> : vos 2 suites partent 5 jours sur 7 alors que le comp-set premium affiche +18 % sur le weekend.
             Revenu projeté si appliqué : <b style="color:var(--atlas);">+4 280 MAD sur 7 jours</b>.
           </div>
         </div>
         <div class="kpg-card" style="padding:16px;">
-          <div class="hx-h" style="margin:0 0 10px;"><span class="t">Saisonnalité Marrakech</span></div>
-          <div style="display:flex;flex-direction:column;gap:8px;font-size:12.5px;color:var(--n-500);">
+          <div class="kpg-card-head hx-sec-head"><h2>Saisonnalité Marrakech</h2></div>
+          <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--n-500);">
             <div style="display:flex;justify-content:space-between;"><span><span class="hx-ev peak">HAUTE SAISON</span></span><span>octobre → décembre · février → avril</span></div>
             <div style="display:flex;justify-content:space-between;"><span><span class="hx-ev dip">ÉTÉ</span></span><span>juillet-août · chaleur, visez les nuitées MRE</span></div>
             <div style="display:flex;justify-content:space-between;"><span><span class="hx-ev dip">RAMADAN 2027</span></span><span>≈ 8 février → 9 mars · creux puis pic Aïd</span></div>
             <div style="display:flex;justify-content:space-between;"><span><span class="hx-ev peak">AÏD AL-FITR</span></span><span>≈ 10-13 mars 2027 · +28 % vs moyenne</span></div>
           </div>
         </div>
+      </div>
       </div>
     </div>`;
   }
@@ -183,15 +185,15 @@ function guestModal(id) {
         <div style="display:flex;flex-direction:column;gap:12px;font-size:13px;">
           <div style="display:flex;justify-content:space-between;"><span style="color:var(--n-500);">Valeur vie client</span><b style="font-family:var(--mono);font-size:16px;">${g.ltv ? MAD(g.ltv) : '·'}</b></div>
           ${g.ltv ? `<div>
-            <div style="font-size:11px;font-family:var(--mono);color:var(--n-500);letter-spacing:.05em;margin-bottom:6px;">RÉPARTITION · CHAMBRES / RESTAURANT / HAMMAM</div>
+            <div style="font-size:12px;font-family:var(--mono);color:var(--n-500);letter-spacing:.05em;margin-bottom:6px;">RÉPARTITION · CHAMBRES / RESTAURANT / HAMMAM</div>
             <div style="display:flex;height:10px;border-radius:999px;overflow:hidden;">
               <i style="flex:${g.split[0]};background:var(--atlas);"></i><i style="flex:${g.split[1]};background:var(--warning);"></i><i style="flex:${g.split[2]};background:var(--riad);"></i>
             </div>
-            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--n-500);margin-top:5px;"><span>Chambres ${g.split[0]} %</span><span>Restaurant ${g.split[1]} %</span><span>Hammam ${g.split[2]} %</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--n-500);margin-top:5px;"><span>Chambres ${g.split[0]} %</span><span>Restaurant ${g.split[1]} %</span><span>Hammam ${g.split[2]} %</span></div>
           </div>` : ''}
           <div>
-            <div style="font-size:11px;font-family:var(--mono);color:var(--n-500);letter-spacing:.05em;margin-bottom:6px;">PRÉFÉRENCES, SERVIES AU CHECK-IN</div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">${g.prefs.map((p) => `<span class="hx-pref${/allergie/i.test(p) ? ' allergy' : ''}" style="font-size:11.5px;padding:4px 10px;">${p}</span>`).join('')}</div>
+            <div style="font-size:12px;font-family:var(--mono);color:var(--n-500);letter-spacing:.05em;margin-bottom:6px;">PRÉFÉRENCES, SERVIES AU CHECK-IN</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">${g.prefs.map((p) => `<span class="hx-pref${/allergie/i.test(p) ? ' allergy' : ''}" style="font-size:12px;padding:4px 10px;">${p}</span>`).join('')}</div>
           </div>
         </div>
         <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px;">
@@ -618,9 +620,9 @@ function cuRackBody() {
     const filterBtn = `<button type="button" class="kb-icon" data-action="hx-room-filters-open" aria-label="${tx('Filtres')}${filterCount ? ' (' + filterCount + ')' : ''}" title="${tx('Filtres')}">${IC('filter_list')}${filterCount ? `<b class="hx-filter-count">${filterCount}</b>` : ''}</button>`;
     return `<div class="hx-page hx-room-workspace ${compactProperty ? 'hx-room-compact-property' : ''}">
       <div class="kpg-tabs" data-kpg-lens data-zone="tabs" role="tablist" aria-label="${tx('Espaces hôtel')}">
-        <button data-kpg-item class="on" role="tab" aria-selected="true" data-action="nav-chambres">${tx('Plan')} <small>${txn(counts.all, 'chambre')}</small></button>
-        <button data-kpg-item role="tab" aria-selected="false" data-action="nav-menage">${tx('Ménage')} <small>${tx('{n} à nettoyer', { n: counts.sale })}</small></button>
-        <button data-kpg-item role="tab" aria-selected="false" data-action="nav-tarifs">${tx('Tarifs')} <small>${tx('par catégorie')}</small></button>
+        <button data-kpg-item class="on" role="tab" aria-selected="true" data-action="nav-chambres">${tx('Plan')} <span class="hx-tab-n">${txn(counts.all, 'chambre')}</span></button>
+        <button data-kpg-item role="tab" aria-selected="false" data-action="nav-menage">${tx('Ménage')} <span class="hx-tab-n">${tx('{n} à nettoyer', { n: counts.sale })}</span></button>
+        <button data-kpg-item role="tab" aria-selected="false" data-action="nav-tarifs">${tx('Tarifs')} <span class="hx-tab-n">${tx('par catégorie')}</span></button>
       </div>
       <div class="kpg-toolbar hx-room-toolbar" data-zone="toolbar">${statusLens}${floorLens}${searchField}${filterBtn}</div>
       ${chipsHtml ? `<div class="kpg-chips" data-zone="toolbar">${chipsHtml}</div>` : ''}
@@ -745,7 +747,7 @@ function cuBulkEditModal(draft) {
             </div>
           </label>
         </div>
-        <p style="font-size:11.5px;color:var(--n-500);margin:8px 0 0;" class="hx-room-form-wide">
+        <p style="font-size:12px;color:var(--n-500);margin:8px 0 0;" class="hx-room-form-wide">
           ${tx('Note : Les portes communicantes se configurent chambre par chambre pour garantir la réciprocité physique des accès.')}
         </p>
       </div>
@@ -798,7 +800,7 @@ function cuBulkReviewModal(plan) {
             ${summaryItems.join('')}
           </ul>
         </div>
-        <p style="margin:0;font-size:11.5px;color:var(--n-500);line-height:1.5;padding:10px 12px;background:var(--surface,#fff);border:1px solid var(--n-200);border-radius:8px;">
+        <p style="margin:0;font-size:12px;color:var(--n-500);line-height:1.5;padding:10px 12px;background:var(--surface,#fff);border:1px solid var(--n-200);border-radius:8px;">
           ${tx('Cette modification corrige l’organisation des chambres. Elle ne déplace aucun client et ne modifie aucun folio, séjour ou tarif existant.')}
         </p>
       </div>
@@ -866,7 +868,7 @@ function cuFoliosBody() {
     scope.cuStripUnknown = !known;
     const total = inHouse.length + fl.length;
     return `<div class="hx-page">
-      <div class="hx-h"><span class="t">${tx('Notes en cours')} · ${known ? total : '·'}</span><span class="s">${tx('séjours en maison et ventes walk-in, une note par séjour')}</span></div>
+      <div class="kpg-card-head hx-sec-head"><h2>${tx('Notes en cours')} · ${known ? total : '·'}</h2><span>${tx('séjours en maison et ventes walk-in, une note par séjour')}</span></div>
       ${inHouse.length ? `<div class="kpg-card" style="padding:8px 14px;"><div class="hx-h" style="margin:6px 0;"><span class="t" style="font-size:13px;">${tx('Séjours en maison')} · ${inHouse.length}</span><span class="s">${tx('le montant est celui du séjour (logement et formule) ; les consommations postées depuis une caisse s’ajoutent dans le dossier')}</span></div><div class="hx-list">${stayRows}</div></div>` : ''}
       ${fl.length ? `<div class="kpg-card" style="padding:8px 14px;${inHouse.length ? 'margin-top:14px;' : ''}"><div class="hx-h" style="margin:6px 0;"><span class="t" style="font-size:13px;">${tx('Ventes walk-in')} · ${fl.length}</span></div><div class="hx-list">${rows}</div></div>` : ''}
       ${total ? '' : `<div class="kpg-card" style="padding:8px 14px;">${cuStarter(
@@ -1561,7 +1563,7 @@ function cuIntelBody() {
         <div class="kx-kpi"><div class="l">${tx('Tarif moyen configuré')}</div><div class="v">${averageRate == null ? '·' : ltr(new Intl.NumberFormat(hxLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(averageRate) + ' <span class="u">MAD</span>')}</div><div class="d">${tx('moyenne des tarifs de vos types')}</div></div>
       </div>
       ${typeof scope === 'object' && window.__kiwiHotelSections.forecast ? window.__kiwiHotelSections.forecast(scope) : ''}
-      <div class="hx-h"><span class="t">${tx('Décisions du jour')}</span><span class="s">${tx('calculées uniquement avec les données visibles de cet établissement')}</span></div>
+      <div class="kpg-card-head hx-sec-head"><h2>${tx('Décisions du jour')}</h2><span>${tx('calculées uniquement avec les données visibles de cet établissement')}</span></div>
       <div class="kpg-card" style="padding:8px 14px;">
         <div class="hx-list">${recommendations.map(([title, detail], index) => `<div class="hx-arr"><span class="tm">${String(index + 1).padStart(2, '0')}</span><div class="who"><b>${esc(title)}</b><div class="sub">${esc(detail)}</div></div><span class="kpg-badge ${index ? 'neutral' : 'ok'}">${index ? tx('À SUIVRE') : tx('PRIORITÉ')}</span></div>`).join('')}</div>
       </div>
