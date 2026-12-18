@@ -111,6 +111,9 @@ export function audit(page) {
     zones.map((z) => ({ i: ORDER.indexOf(z.dataset.zone), z, top: z.getBoundingClientRect().top })).sort((a, b) => a.top - b.top)
       .forEach((z, i, l) => { if (z.i < 0) add('order', z.z.dataset.zone, 'unknown zone'); if (i && z.i < l[i - 1].i) add('order', z.z.dataset.zone, 'sits below ' + l[i - 1].z.dataset.zone); });
 
+    /* 2b · the same 16 px between every two zones */
+    zones.filter((z) => z.dataset.zone !== 'head' && !zones.some((o) => o !== z && o.contains(z))).map((z) => ({ z, r: z.getBoundingClientRect() })).sort((a, b) => a.r.top - b.r.top)
+      .forEach((x, i, l) => { if (!i || x.r.top < l[i - 1].r.top + 2) return; const g = Math.round(x.r.top - l[i - 1].r.bottom); if (g < 13 || g > 20) add('gap', l[i - 1].z.dataset.zone + ' to ' + x.z.dataset.zone, g + ' px, expected 16'); });
     if (!zones.some((z) => z.dataset.zone === 'content')) add('order', 'page', 'no content zone');
     const stray = zones.filter((z) => z.dataset.zone === 'toolbar').flatMap((z) => [...z.querySelectorAll('.kb, .btn-slim')]).filter((e) => vis(e) && !e.closest('[data-kw-lens]')); stray.forEach((e) => add('actions', name(e), 'action in the toolbar: ' + e.textContent.trim().slice(0, 30)));
 
