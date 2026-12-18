@@ -474,7 +474,7 @@
   function dashStyle() {
     if (document.getElementById('kiwi-sold-page-style')) return;
     var s = document.createElement('style'); s.id = 'kiwi-sold-page-style';
-    s.textContent = '.kpg .ksp-lens{max-width:100%}.kpg .ksp-lens>button{white-space:nowrap}'
+    s.textContent = '.kpg .ksp-lens{max-width:100%}.kpg .ksp-lens>button{white-space:nowrap}@media(max-width:520px){.kpg .ksp-toolbar-lens{display:flex;flex-wrap:wrap;height:auto;border-radius:18px}.kpg .ksp-toolbar-lens>button{flex:1 1 auto}}'
       + '.kpg .ksp-note{margin:-6px 0 12px;font-size:13px;color:var(--n-500)}'
       + '.kpg .ksp-pick{margin-block-end:16px}.kpg .ksp-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.kpg .ksp-fields.one{grid-template-columns:1fr}'
       + '.kpg .ksp-fields label{display:block;font-size:13px;color:var(--n-500)}'
@@ -583,8 +583,8 @@
       + a.categories.map(function (c) { return '<tr><td data-l="' + esc(lb.cat) + '">' + esc(c.name) + '</td><td data-l="' + esc(lb.pcs) + '">' + qtyTxt(c.qty) + '</td><td class="k" data-l="' + esc(lb.rev) + '">' + fmt(c.revenue) + ' MAD</td></tr>'; }).join('') + '</tbody></table></section>';
     var pairs = '<section class="kpg-card"><header class="kpg-card-head"><h2>' + L('Produits vendus ensemble', 'Products sold together', 'منتجات بيعت معًا') + '</h2><span>' + L('Paniers réellement observés', 'Baskets actually observed', 'السلال المرصودة فعليًا') + '</span></header>'
       + (a.pairs.length
-        ? '<table class="kpg-rows ksp-table"><thead><tr>' + th(lb.ass) + th(L('Ticket', 'Receipt', 'الإيصال')) + th(lb.tm, 1) + '</tr></thead><tbody>'
-          + a.pairs.slice(0, 8).map(function (p) { return '<tr><td data-l="' + esc(lb.ass) + '">' + esc(p.a) + ' + ' + esc(p.b) + '</td><td data-l="' + esc(L('Ticket', 'Receipt', 'الإيصال')) + '">' + L('Même ticket', 'Same receipt', 'نفس الإيصال') + '</td><td class="k" data-l="' + esc(lb.tm) + '">' + p.count + '×</td></tr>'; }).join('') + '</tbody></table>'
+        ? '<table class="kpg-rows ksp-table"><thead><tr>' + th(lb.ass) + th(lb.tm, 1) + '</tr></thead><tbody>'
+          + a.pairs.slice(0, 8).map(function (p) { return '<tr><td data-l="' + esc(lb.ass) + '">' + esc(p.a) + ' + ' + esc(p.b) + '</td><td class="k" data-l="' + esc(lb.tm) + '">' + p.count + '×</td></tr>'; }).join('') + '</tbody></table>'
         : '<p class="ksp-note">' + L('Aucune association répétée pour l’instant.', 'No repeated pairings yet.', 'لا توجد ارتباطات متكررة حتى الآن.') + '</p>')
       + '</section>';
     var hist = dashHistory(a);
@@ -603,7 +603,7 @@
     var figs = '<div class="kx-kpi-strip cols-3" data-zone="figures"><div class="kx-kpi"><div class="l">' + L('Pièces vendues', 'Items sold', 'القطع المباعة') + '</div><div class="v">' + a.units + '</div></div>'
       + '<div class="kx-kpi"><div class="l">' + L('Produits actifs', 'Active products', 'المنتجات النشطة') + '</div><div class="v">' + a.products.length + '</div></div>'
       + '<div class="kx-kpi"><div class="l">' + L('Tickets analysés', 'Receipts analysed', 'الإيصالات المحلَّلة') + '</div><div class="v">' + a.tickets + '</div></div></div>';
-    var tools = '<div class="kpg-toolbar" data-zone="toolbar"><div class="ksp-lens" data-kpg-lens role="group" aria-label="' + esc(L('Période analysée', 'Period analysed', 'الفترة المحلَّلة')) + '">' + dashDays(a) + '</div></div>' + dashPicker();
+    var tools = '<div class="kpg-toolbar" data-zone="toolbar"><div class="ksp-lens ksp-toolbar-lens" data-kpg-lens role="group" aria-label="' + esc(L('Période analysée', 'Period analysed', 'الفترة المحلَّلة')) + '">' + dashDays(a) + '</div></div>' + dashPicker();
     var content = a.sales.length ? dashMoney(a) + dashBody(a) : emptyState(a);
     return tools + figs + '<div data-zone="content">' + content + '</div>';
   }
