@@ -986,21 +986,3 @@ html[data-theme="dark"] .kx-warn-box ul { color: var(--paper); }
 .kpg .rtx-day-host { max-width: 100%; min-width: 0; }
 .kpg .rtx-day-host .dr-control, .kpg .rtx-day-host .dr-pills { max-width: 100%; }
 .kpg .rtx-day-host .dr-pills { overflow-x: auto; scrollbar-width: none; }
-
-/* Commandes sur téléphone : une commande tient sur deux lignes, sans défilement latéral. */
-@media (max-width: 640px) {
-  .kpg .tx-scroll { overflow: visible; }
-  .kpg .tx-tbl, .kpg .tx-tbl tbody { display: block; }
-  .kpg .tx-tbl thead { display: none; }
-  .kpg .tx-tbl tbody tr { display: grid; grid-template-columns: auto auto 1fr auto; grid-template-areas: "m m m a" "t c p s"; align-items: center; column-gap: 8px; row-gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--n-100); }
-  .kpg .tx-tbl tbody tr:last-child { border-bottom: 0; }
-  .kpg .tx-tbl td { display: block; padding: 0; border: 0; white-space: normal; min-width: 0; }
-  .kpg .tx-tbl .tx-m { grid-area: m; font-size: 14px; font-weight: 500; }
-  .kpg .tx-tbl .tx-a { grid-area: a; text-align: end; font-size: 14px; font-weight: 500; white-space: nowrap; }
-  .kpg .tx-tbl .tx-t { grid-area: t; font-size: 13px; color: var(--n-500); }
-  .kpg .tx-tbl .tx-c { grid-area: c; font-size: 13px; }
-  .kpg .tx-tbl .tx-c::before { content: "· "; }
-  .kpg .tx-tbl .tx-p { grid-area: p; font-size: 13px; text-align: start; }
-  .kpg .tx-tbl .tx-p:not(:empty)::before { content: "· "; }
-  .kpg .tx-tbl .tx-s { grid-area: s; justify-self: end; }
-}
