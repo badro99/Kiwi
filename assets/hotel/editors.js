@@ -506,8 +506,8 @@ function cuRackBody() {
           <div class="hx-floor-head">
             <div><b>${esc(f.lbl)}</b><span>${tx('0 chambre')}</span></div>
             <div class="hx-floor-head-actions">
-              <button data-activation=write data-action="hx-floor-edit" data-arg="${esc(f.id)}">${tx('Gérer')}</button>
-              <button data-activation=write data-action="hx-room-add-floor" data-arg="${esc(f.id)}">+ ${tx('Ajouter des chambres')}</button>
+              <button data-activation=write class="kb sm" data-action="hx-floor-edit" data-arg="${esc(f.id)}">${tx('Gérer')}</button>
+              <button data-activation=write class="kb sm" data-action="hx-room-add-floor" data-arg="${esc(f.id)}">+ ${tx('Ajouter des chambres')}</button>
             </div>
           </div>
           <div class="hx-room-empty-section-hint">${tx('Cette section ne contient encore aucune chambre.')}</div>
@@ -521,8 +521,8 @@ function cuRackBody() {
             <div class="hx-floor-head">
               <div><b>${esc(f.lbl)}</b><span>${tx('0 affichée')}</span></div>
               <div class="hx-floor-head-actions">
-                <button data-activation=write data-action="hx-floor-edit" data-arg="${esc(f.id)}">${tx('Gérer')}</button>
-                <button data-activation=write data-action="hx-room-add-floor" data-arg="${esc(f.id)}">+ ${tx('Ajouter ici')}</button>
+                <button data-activation=write class="kb sm" data-action="hx-floor-edit" data-arg="${esc(f.id)}">${tx('Gérer')}</button>
+                <button data-activation=write class="kb sm" data-action="hx-room-add-floor" data-arg="${esc(f.id)}">+ ${tx('Ajouter ici')}</button>
               </div>
             </div>
             <div class="hx-room-empty-section-hint">${tx('Aucune chambre ne correspond aux filtres dans cette section.')}</div>
@@ -560,26 +560,25 @@ function cuRackBody() {
         <div class="hx-floor-head">
           <div><b>${esc(f.lbl)}</b><span>${tx(matchedRooms.length === 1 ? '{n} affichée' : '{n} affichées', { n: matchedRooms.length })}</span></div>
           <div class="hx-floor-head-actions">
-            <button data-activation=write data-action="hx-floor-edit" data-arg="${esc(f.id)}">${tx('Gérer')}</button>
-            <button data-activation=write data-action="hx-room-add-floor" data-arg="${esc(f.id)}">+ ${tx('Ajouter ici')}</button>
+            <button data-activation=write class="kb sm" data-action="hx-floor-edit" data-arg="${esc(f.id)}">${tx('Gérer')}</button>
+            <button data-activation=write class="kb sm" data-action="hx-room-add-floor" data-arg="${esc(f.id)}">+ ${tx('Ajouter ici')}</button>
           </div>
         </div>
-        <div class="hx-rack">${roomCards}</div>
+        <div class="hx-rack" data-kpg-exempt>${roomCards}</div>
       </section>`);
     });
 
     const floorSections = renderedSections.join('');
 
-    if (!totalRooms()) return `<div class="hx-page hx-room-workspace">
-      <div class="hx-room-empty">
-        <div class="hx-room-empty-art"><span>101</span><span>102</span><span>103</span></div>
-        <div class="hx-room-empty-copy"><span class="hx-eyebrow">${tx('CONFIGURATION EN 2 MINUTES')}</span><h3>${tx('Construisez votre hôtel par étage.')}</h3>
-          <p>${tx('Créez vos types une fois, puis ajoutez 10, 50 ou 100 chambres avec les mêmes réglages.')}</p>
-          <div class="hx-room-empty-actions"><button data-activation=write class="kb atlas" data-action="hx-room-add">${tx('Ajouter plusieurs chambres')}</button><button class="kb" data-action="hx-room-types">${tx('Configurer les types')}</button></div>
-          <div class="hx-room-empty-notes"><span>✓ ${tx('Numéros par plage')}</span><span>✓ ${tx('Tarifs par type')}</span><span>✓ ${tx('Connecté au ménage')}</span></div>
-        </div>
-      </div>
-    </div>`;
+    if (!totalRooms()) return `<div class="hx-page hx-room-workspace"><div class="hx-content" data-zone="content">
+      <section class="kx-empty">
+        <span class="ico"><i data-icon="bed" aria-hidden="true"></i></span>
+        <h3>${tx('Construisez votre hôtel par étage.')}</h3>
+        <p>${tx('Créez vos types une fois, puis ajoutez 10, 50 ou 100 chambres avec les mêmes réglages.')}</p>
+        <div class="hx-room-empty-actions"><button class="kb" data-action="hx-room-types">${tx('Configurer les types')}</button><button data-activation=write class="kb atlas" data-action="hx-room-add">${tx('Ajouter plusieurs chambres')}</button></div>
+        <div class="hx-room-empty-notes"><span>✓ ${tx('Numéros par plage')}</span><span>✓ ${tx('Tarifs par type')}</span><span>✓ ${tx('Connecté au ménage')}</span></div>
+      </section>
+    </div></div>`;
 
     const noMatch = !floorSections ? `<div class="hx-room-no-match"><b>${tx('Aucune chambre ne correspond.')}</b><span>${tx('Changez l’étage, le statut, les caractéristiques ou la recherche.')}</span><button class="hx-link-btn" data-action="hx-room-filter-reset">${tx('Réinitialiser les filtres')}</button></div>` : '';
 
@@ -604,37 +603,33 @@ function cuRackBody() {
           ${hiddenSelected > 0 ? `<small>(${tx(hiddenSelected > 1 ? '{n} masquées par les filtres' : '{n} masquée par les filtres', { n: hiddenSelected })})</small>` : ''}
         </div>
         <div class="hx-room-bulk-actions">
-          <button class="kb" data-action="hx-room-select-filtered">${tx('Sélectionner les résultats filtrés')}</button>
+          <button class="kb sm" data-action="hx-room-select-filtered">${tx('Sélectionner les résultats filtrés')}</button>
           <button class="kb" data-action="hx-room-select-none" ${selectedList.length === 0 ? 'disabled' : ''}>${tx('Tout désélectionner')}</button>
-          <button data-activation=write class="kb atlas" data-action="hx-room-bulk-edit-open" ${selectedList.length === 0 ? 'disabled' : ''}>${tx('Modifier')}</button>
+          <button data-activation=write class="kb" data-action="hx-room-bulk-edit-open" ${selectedList.length === 0 ? 'disabled' : ''}>${tx('Modifier')}</button>
           <button class="kb" data-action="hx-room-select-cancel">${tx('Annuler')}</button>
         </div>
       </div>`;
     }
 
+    const IC = (name) => `<i data-icon="${name}" aria-hidden="true"></i>`;
+    const statusLens = `<div class="hx-room-statuses" data-kpg-lens role="group" aria-label="${tx('État')}">${kpis.map(([key, cls, label]) => `<button type="button" data-kpg-item class="${cuRackFilter.status === key ? 'on' : ''}" aria-pressed="${cuRackFilter.status === key}" data-action="hx-room-status" data-arg="${key}">${label} <b>${counts[key]}</b></button>`).join('')}</div>`;
+    const floorLens = floorRows.length > 1 ? `<div class="hx-floor-tabs" data-kpg-lens>${floorTabs.replace(/<button class="(on)?"/g, (m, on) => `<button data-kpg-item class="${on ? 'on' : ''}"`)}</div>` : '';
+    const searchField = compactProperty ? '' : `<label class="kpg-search hx-room-search">${IC('search')}<input data-hx-room-search value="${esc(cuRackFilter.q)}" placeholder="${tx('Rechercher une chambre, un client, vue…')}"><button type="button" class="kb-icon sm" data-action="hx-room-search" aria-label="${tx('Rechercher')}">${IC('arrow_forward')}</button></label>`;
+    const filterBtn = `<button type="button" class="kb-icon" data-action="hx-room-filters-open" aria-label="${tx('Filtres')}${filterCount ? ' (' + filterCount + ')' : ''}" title="${tx('Filtres')}">${IC('filter_list')}${filterCount ? `<b class="hx-filter-count">${filterCount}</b>` : ''}</button>`;
     return `<div class="hx-page hx-room-workspace ${compactProperty ? 'hx-room-compact-property' : ''}">
-      <div class="hx-room-section-tabs" role="tablist" aria-label="${tx('Espaces hôtel')}">
-        <button class="on" role="tab" aria-selected="true" data-action="nav-chambres"><span>${tx('Plan')}</span><small>${txn(counts.all, 'chambre')}</small></button>
-        <button role="tab" aria-selected="false" data-action="nav-menage"><span>${tx('Ménage')}</span><small>${tx('{n} à nettoyer', { n: counts.sale })}</small></button>
-        <button role="tab" aria-selected="false" data-action="nav-tarifs"><span>${tx('Tarifs')}</span><small>${tx('par catégorie')}</small></button>
+      <div class="kpg-tabs" data-kpg-lens data-zone="tabs" role="tablist" aria-label="${tx('Espaces hôtel')}">
+        <button data-kpg-item class="on" role="tab" aria-selected="true" data-action="nav-chambres">${tx('Plan')} <small>${txn(counts.all, 'chambre')}</small></button>
+        <button data-kpg-item role="tab" aria-selected="false" data-action="nav-menage">${tx('Ménage')} <small>${tx('{n} à nettoyer', { n: counts.sale })}</small></button>
+        <button data-kpg-item role="tab" aria-selected="false" data-action="nav-tarifs">${tx('Tarifs')} <small>${tx('par catégorie')}</small></button>
       </div>
-      <div class="hx-room-kpis" style="--hx-kpi-count:${kpis.length}">${kpis.map(([key, cls, label, note]) => `<button class="${cls} ${cuRackFilter.status === key ? 'on' : ''}" data-action="hx-room-status" data-arg="${key}"><span>${label}</span><b>${counts[key]}</b><small>${note}</small></button>`).join('')}</div>
-      <div class="hx-room-toolbar">
-        ${compactProperty ? `<div class="hx-room-compact-hint">${tx('Touchez une chambre pour la vendre ou ouvrir son folio.')}</div>` : `<label class="hx-room-search"><span>⌕</span><input data-hx-room-search value="${esc(cuRackFilter.q)}" placeholder="${tx('Rechercher une chambre, un client, vue…')}"><button data-action="hx-room-search">${tx('Rechercher')}</button></label>`}
-        <div class="hx-room-toolbar-actions">
-          <button class="kb" data-action="hx-room-filters-open">${tx('Filtres')} ${filterCount ? `<b>(${filterCount})</b>` : ''}</button>
-          <button class="kb ${scope.cuSelectionMode ? 'atlas' : 'ghost'}" data-action="hx-room-select-toggle">${scope.cuSelectionMode ? tx('Quitter la sélection') : tx('Sélectionner')}</button>
-          <button class="kb" data-action="hx-floors">${tx('Gérer les sections')}</button>
-          <button class="kb" data-action="hx-views-manage-open">${tx('Gérer les vues & caractéristiques')}</button>
-          <button class="kb" data-action="hx-room-types">${tx('Gérer les catégories')}</button>
-          <button data-activation=write class="kb atlas" data-action="hx-room-add">+ ${tx('Ajouter des chambres')}</button>
-        </div>
+      <div class="kpg-toolbar hx-room-toolbar" data-zone="toolbar">${statusLens}${floorLens}${searchField}${filterBtn}</div>
+      ${chipsHtml ? `<div class="kpg-chips" data-zone="toolbar">${chipsHtml}</div>` : ''}
+      ${pendingBulk ? `<div class="hx-room-pending" role="status" data-zone="notice"><span>${trL({fr:'Une modification groupée attend une confirmation.',en:'A bulk change is awaiting confirmation.',ar:'تعديل جماعي بانتظار التأكيد.'})}</span> <button class="kb sm" data-action="hx-bulk-resume">${trL({fr:'Vérifier / reprendre',en:'Check / resume',ar:'تحقق / استئناف'})}</button></div>` : ''}
+      <div class="hx-content" data-zone="content">
+        ${compactProperty ? `<div class="hx-room-compact-hint">${tx('Touchez une chambre pour la vendre ou ouvrir son folio.')}</div>` : ''}
+        ${bulkBar}
+        ${floorSections}${noMatch}
       </div>
-      ${chipsHtml}
-      ${pendingBulk ? `<div class="hx-room-pending" role="status"><span>${trL({fr:'Une modification groupée attend une confirmation.',en:'A bulk change is awaiting confirmation.',ar:'تعديل جماعي بانتظار التأكيد.'})}</span> <button class="kb" data-action="hx-bulk-resume">${trL({fr:'Vérifier / reprendre',en:'Check / resume',ar:'تحقق / استئناف'})}</button></div>` : ''}
-      ${floorRows.length > 1 ? `<div class="hx-floor-tabs">${floorTabs}</div>` : ''}
-      ${bulkBar}
-      ${floorSections}${noMatch}
     </div>`;
   }
 
@@ -671,6 +666,7 @@ function cuFiltersModal() {
             ${views.map((v) => `<label class="hx-filter-check-label"><input type="checkbox" data-hx-filter-view="${esc(v)}" ${cuRackFilter.views.has(v) ? 'checked' : ''}> ${tx('Vue {v}', { v: esc(cuViewLabel(v)) })}</label>`).join('')}
           </div>
         </fieldset>
+        <div class="hx-room-form-wide"><button type="button" class="kb sm" data-action="hx-views-manage-open">${tx('Gérer les vues & caractéristiques')}</button></div>
         <fieldset class="hx-filter-group hx-room-form-wide">
           <legend>${tx('Caractéristiques & équipements (tous requis)')}</legend>
           <div class="hx-filter-checkbox-grid">

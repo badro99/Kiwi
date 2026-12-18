@@ -63,9 +63,10 @@
     handlers['nav-reception'] = (el, arg) => cu()
       ? ((['attention', 'departures'].includes(arg) && Object.assign(cuReceptionSelection(), { view: arg, date: '' })), page('reception', () => tx('Réception'), () => vName() + ' · ' + roomCountLabel(), cuReceptionBody, cuReceptionActions), cuRefreshReception())
       : page('reception', () => tx('Réception'), () => 'Riad Yasmina · ' + ARRIVALS.length + ' arrivées · ' + DEPARTURES.length + ' départs', receptionBody, demoReceptionActions);
+    const cuRackActions = () => `<button type="button" class="kb" data-action="hx-room-select-toggle">${cuSelectionMode ? tx('Quitter la sélection') : tx('Sélectionner')}</button><button type="button" class="kb" data-action="hx-floors">${tx('Gérer les sections')}</button><button type="button" class="kb" data-action="hx-room-types">${tx('Gérer les catégories')}</button><button type="button" data-activation="write" class="kb atlas" data-action="hx-room-add">+ ${tx('Ajouter des chambres')}</button>`;
     handlers['nav-chambres'] = () => cu()
-      ? page('chambres', () => tx('Plan des chambres'), () => roomCountLabel() + ' · ' + tx('toucher une chambre libre la vend en walk-in'), cuRackBody)
-      : page('chambres', () => tx('Plan des chambres'), '24 chambres · 3 niveaux · toucher une chambre ouvre le client et son folio', rackBody);
+      ? page('chambres', () => tx('Plan des chambres'), () => vName() + ' · ' + roomCountLabel(), cuRackBody, cuRackActions)
+      : page('chambres', () => tx('Plan des chambres'), () => 'Riad Yasmina · 24 chambres · 3 niveaux', rackBody);
     handlers['nav-sejours'] = () => cu()
       ? page('sejours', () => tx('Réservations & séjours'), () => vName() + ' · ' + tx('le tape chart se remplit avec vos réservations'), cuSejoursBody)
       : page('sejours', () => tx('Réservations & séjours'), 'Tape chart · chambres × dates · sources de réservation et ligne d\'occupation', tapeBody);

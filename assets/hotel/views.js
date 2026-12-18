@@ -79,7 +79,7 @@ function rackBody() {
           <div><div class="gu">${r.guest || (r.status === 'hs' ? 'Hors-service' : 'Libre')}</div><div class="mt">${r.meta || ''}</div></div>
         </div>`;
       }).join('')}</div>`).join('');
-    return `<div class="hx-page">
+    return `<div class="hx-page"><div class="hx-content" data-zone="content">
       <div class="hx-legend">
         <span><span class="sw" style="background:var(--atlas);border-color:var(--atlas);"></span>Occupée</span>
         <span><span class="sw" style="background:var(--atlas);border-top:3px solid var(--warning);"></span>Départ du jour</span>
@@ -89,8 +89,8 @@ function rackBody() {
         <span><span class="sw" style="background:repeating-linear-gradient(45deg,var(--n-100),var(--n-100) 4px,transparent 4px,transparent 8px);"></span>Hors-service</span>
         <span style="margin-left:auto;">Toucher une chambre → client + folio</span>
       </div>
-      ${floors}
-    </div>`;
+      <div class="hx-floors" data-kpg-exempt>${floors}</div>
+    </div></div>`;
   }
 
 function cuConnectingAvail(cr, dates) {
