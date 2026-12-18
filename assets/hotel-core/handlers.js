@@ -119,9 +119,10 @@
      * here is naming and till mapping there. nav-economat stays owned by
      * hotel-economat.js (stock/receiving workspace); this page links there
      * instead of duplicating it. */
+    const cuPdvActions = () => `<button type="button" class="kb" data-action="nav-economat">${tx('Économat · stock central')}</button><button type="button" class="kb" data-action="hx-econ-refresh">${tx('Actualiser')}</button>`;
     handlers['nav-points-vente'] = () => cu()
-      ? (page('points-vente', () => tx('Points de vente'), () => tx('Restaurants, bars et caisses · un seul registre partagé'), cuPdvBody), setTimeout(() => cuLoadEconomat(false), 0))
-      : null;
+      ? (page('points-vente', () => tx('Points de vente'), () => vName() + ' · ' + tx('un seul registre partagé'), cuPdvBody, cuPdvActions), setTimeout(() => cuLoadEconomat(false), 0))
+      : page('points-vente', () => tx('Points de vente'), () => 'Riad Yasmina · 3 points de vente', pdvDemoBody);
     /* Per-outlet menu: what this outlet's tills actually sell, read-only.
      * Prices come from the merchant catalogue — the same document every
      * till sells from — so there is nothing outlet-specific to drift. */

@@ -803,30 +803,8 @@
 
 /* ── Économat · central hotel stock workspace ───────────────────────── */
 .hx-eco { gap:16px; }
-.hx-eco-hero {
-  position:relative;
-  overflow:hidden;
-  display:grid;
-  grid-template-columns:minmax(0,1fr) auto;
-  align-items:end;
-  gap:24px;
-  padding:24px;
-  border-radius:20px;
-  /* Always a deep green surface: the skins redefine --mint, --paper and
-     --atlas (light Vexel turns --mint into atlas green, dark turns --paper
-     black), which left the label, title and receive button invisible here.
-     The brand values from tokens.css are pinned for this surface only. */
-  --eco-deep:#053B2C; --eco-green:#0B6E4F; --eco-on:#F7F5F0; --eco-lit:#7DF2B0;
-  color:var(--eco-on);
-  background:radial-gradient(circle at 88% 8%,color-mix(in srgb,var(--eco-lit) 30%,transparent),transparent 34%),linear-gradient(135deg,var(--eco-deep),var(--eco-green));
-  box-shadow:0 22px 52px -38px var(--eco-deep);
-}
-.hx-eco-hero .eyebrow { font:650 10px var(--mono);   color:var(--eco-lit); }
-.hx-eco-hero h2 { margin:7px 0 5px; font-size:clamp(24px,3vw,38px); line-height:1;  color:var(--eco-on); }
-.hx-eco-hero p { max-width:680px; margin:0; color:color-mix(in srgb,var(--eco-on) 78%,transparent); font-size:13px; line-height:1.55; }
-.hx-eco-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
 .hx-eco-grid { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(300px,.75fr); gap:14px; }
-.hx-eco-card { min-width:0; padding:18px; border:1px solid var(--n-200); border-radius:17px; background:var(--surface,var(--paper)); box-shadow:var(--hx-lift); }
+.hx-eco-card { min-width:0; padding:18px; border:1px solid var(--n-200); border-radius:18px; background:var(--surface,var(--paper));  }
 .hx-eco-card-head { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; padding-bottom:13px; border-bottom:1px solid var(--n-100); }
 .hx-eco-card-head b,.hx-eco-card-head span { display:block; }
 .hx-eco-card-head b { color:var(--ink); font-size:14px; }
@@ -865,8 +843,6 @@
   .hx-eco-grid { grid-template-columns:1fr; }
   .hx-eco-side { display:grid; grid-template-columns:1fr 1fr; }}
 @media(max-width:680px) {
-  .hx-eco-hero { grid-template-columns:1fr; align-items:start; padding:20px; }
-  .hx-eco-actions { justify-content:flex-start; }
   .hx-eco-side { display:flex; }
   .hx-eco-row { grid-template-columns:minmax(0,1fr) 70px; }
   .hx-eco-state { grid-column:1/-1; justify-self:start; margin-bottom:9px; }

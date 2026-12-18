@@ -39,7 +39,12 @@
   function text() { return STR[lang()] || STR.fr; }
   function esc(value) { return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) { return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]; }); }
   function venue() { return window.KiwiVenue && window.KiwiVenue.getCurrentVenueData ? window.KiwiVenue.getCurrentVenueData() : null; }
-  function isHotel() { var v = venue(); return !!v && (v.type === 'hotel' || v.subtype === 'hotel'); }
+  /* Un hôtel de démonstration est un café dont le type est forcé : seule getVenueType() le sait. */
+  function isHotel() {
+    var v = venue(), kv = window.KiwiVenue;
+    if (kv && kv.getVenueType && kv.getVenueType() === 'hotel') return true;
+    return !!v && (v.type === 'hotel' || v.subtype === 'hotel');
+  }
   function qty(value) { var n = value == null || String(value).trim() === '' ? NaN : Number(value); return Number.isFinite(n) ? n : null; }
   function fmt(value) { return qty(value) == null ? text().syncFail : qty(value).toLocaleString(lang() === 'ar' ? 'ar-MA' : lang() === 'en' ? 'en-GB' : 'fr-FR', { maximumFractionDigits:3 }); }
 
@@ -158,11 +163,11 @@
     Kiwi.appPage('economat', {
       title:T.title,
       subtitle:esc(v.name || T.eyebrow) + (s.location ? ' · ' + esc(T.location) + ' ' + esc(s.location) : ''),
+      actions:'<button type="button" class="kb" data-action="nav-points-vente">' + esc(T.outlets) + '</button><button type="button" class="kb" data-action="eco-sync"' + (busy ? ' disabled aria-busy="true"' : '') + '>' + esc(T.sync) + '</button><button type="button" class="kb atlas" data-action="eco-receive">' + esc(T.receive) + '</button>',
       body:'<div class="hx-page hx-eco">' +
-        '<section class="hx-eco-hero"><div><div class="eyebrow">' + esc(T.eyebrow) + '</div><h2>' + esc(T.title) + '</h2><p>' + esc(T.intro) + '</p></div><div class="hx-eco-actions"><button class="kb" data-action="nav-points-vente">' + esc(T.outlets) + '</button><button class="kb" data-action="eco-sync"' + (busy ? ' disabled aria-busy="true"' : '') + '>' + esc(T.sync) + '</button><button class="kb atlas" data-action="eco-receive">' + esc(T.receive) + '</button></div></section>' +
-        '<div class="kx-kpi-strip" tabindex="0" role="region" aria-label="' + esc(T.title) + '"><div class="kx-kpi"><div class="l">' + esc(T.products) + '</div><div class="v">' + s.rows.length + '</div><div class="d">' + esc(T.stock) + '</div></div><div class="kx-kpi"><div class="l">' + esc(T.low) + '</div><div class="v">' + s.low + '</div><div class="d ' + (s.low ? 'warn' : s.noThreshold ? '' : 'up') + '">' + esc(s.low ? T.lowState : s.noThreshold ? T.noThresholdN.replace('{n}', fmt(s.noThreshold)) : T.healthy) + '</div></div><div class="kx-kpi"><div class="l">' + esc(T.queued) + '</div><div class="v">' + s.queued + '</div><div class="d">' + esc(T.sync) + '</div></div><div class="kx-kpi"><div class="l">' + esc(T.orders) + '</div><div class="v">' + s.openOrders + '</div><div class="d">' + esc(T.activity) + '</div></div></div>' +
-        '<div class="hx-eco-grid"><section class="hx-eco-card"><div class="hx-eco-card-head"><div><b>' + esc(T.stock) + '</b><span>' + esc(T.stockSub) + '</span></div><span class="kpg-badge ' + (s.queued ? 'pend' : 'ok') + '">' + esc(s.queued ? T.pending : T.healthy) + '</span></div>' + stockHtml(s,T) + '</section><aside class="hx-eco-side"><section class="hx-eco-card"><div class="hx-eco-card-head"><div><b>' + esc(T.activity) + '</b><span>' + esc(T.activitySub) + '</span></div></div>' + activityHtml(s,T) + '</section></aside></div>' +
-        '<div data-eco-requests-host></div>' +
+        '<div class="kx-kpi-strip" data-zone="figures" tabindex="0" role="region" aria-label="' + esc(T.title) + '"><div class="kx-kpi"><div class="l">' + esc(T.products) + '</div><div class="v">' + s.rows.length + '</div><div class="d">' + esc(T.stock) + '</div></div><div class="kx-kpi"><div class="l">' + esc(T.low) + '</div><div class="v">' + s.low + '</div><div class="d ' + (s.low ? 'warn' : s.noThreshold ? '' : 'up') + '">' + esc(s.low ? T.lowState : s.noThreshold ? T.noThresholdN.replace('{n}', fmt(s.noThreshold)) : T.healthy) + '</div></div><div class="kx-kpi"><div class="l">' + esc(T.queued) + '</div><div class="v">' + s.queued + '</div><div class="d">' + esc(T.sync) + '</div></div><div class="kx-kpi"><div class="l">' + esc(T.orders) + '</div><div class="v">' + s.openOrders + '</div><div class="d">' + esc(T.activity) + '</div></div></div>' +
+        '<div class="hx-eco-grid" data-zone="content"><section class="hx-eco-card"><div class="hx-eco-card-head"><div><b>' + esc(T.stock) + '</b><span>' + esc(T.stockSub) + '</span></div><span class="kpg-badge ' + (s.queued ? 'warn' : 'good') + '">' + esc(s.queued ? T.pending : T.healthy) + '</span></div>' + stockHtml(s,T) + '</section><aside class="hx-eco-side"><section class="hx-eco-card"><div class="hx-eco-card-head"><div><b>' + esc(T.activity) + '</b><span>' + esc(T.activitySub) + '</span></div></div>' + activityHtml(s,T) + '</section></aside></div>' +
+        '<div data-eco-requests-host data-zone="content"></div>' +
       '</div>'
     });
     mountRequests();
@@ -272,7 +277,7 @@
     modalRef = Kiwi.modal({
       tag:T.receiptTag, title:T.receiptTitle, width:580,
       body:'<div class="hx-eco-form"><label class="wide">' + esc(T.item) + '<input id="eco-item" list="eco-items" autocomplete="off"><datalist id="eco-items">' + itemOptions(rows, '') + '</datalist></label>' + itemMoreHtml(rows.length, T) + '<label>' + esc(T.qty) + '<input id="eco-qty" type="number" min="0.001" step="0.001" inputmode="decimal"></label><label>' + esc(T.cost) + '<input id="eco-cost" type="text" inputmode="decimal"></label><label>' + esc(T.supplier) + '<input id="eco-supplier" autocomplete="organization"></label><label>' + esc(T.reference) + '<input id="eco-ref" autocomplete="off"></label></div>',
-      foot:'<button class="kb ghost" data-dismiss>' + esc(T.cancel) + '</button><button data-activation=write class="kb atlas" data-action="eco-receive-save">' + esc(T.confirm) + '</button>'
+      foot:'<button class="kb" data-dismiss>' + esc(T.cancel) + '</button><button data-activation=write class="kb atlas" data-action="eco-receive-save">' + esc(T.confirm) + '</button>'
     });
     setTimeout(function () { document.getElementById('eco-item')?.focus(); }, 30);
   };

@@ -81,6 +81,7 @@
   function receptionBody() { return hotelSection('views').receptionBody.apply(this, arguments); }
 
   /* ═══════════════ PAGE · PLAN DES CHAMBRES ═══════════════ */
+  function pdvDemoBody() { return hotelSection('views').pdvDemoBody.apply(this, arguments); }
   function rackBody() { return hotelSection('views').rackBody.apply(this, arguments); }
   function cuConnectingAvail() { return hotelSection('views').cuConnectingAvail.apply(this, arguments); }
   function roomModal() { return hotelSection('editors').roomModal.apply(this, arguments); }

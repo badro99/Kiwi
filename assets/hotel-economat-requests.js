@@ -248,7 +248,7 @@
     return '<section class="hx-eco-card hx-req" data-eco-requests aria-labelledby="hx-req-title">' +
       '<div class="hx-eco-card-head"><div><b id="hx-req-title">' + esc(t.title) + '</b><span>' + esc(t.sub) + '</span></div>' +
       '<div class="hx-req-actions"><button class="kb" type="button" data-action="eco-req-refresh"' + (S.loading ? ' disabled aria-busy="true"' : '') + '>' + esc(t.refresh) + '</button>' +
-      '<button data-activation=write class="kb atlas" type="button" data-action="eco-req-new"' + (canCreate ? '' : ' disabled') + '>' + esc(t.create) + '</button></div></div>' +
+      '<button data-activation=write class="kb sm" type="button" data-action="eco-req-new"' + (canCreate ? '' : ' disabled') + '>' + esc(t.create) + '</button></div></div>' +
       '<div data-eco-req-list>' + outboxHtml() + staleNote(S.stale) + listHtml() + '</div></section>';
   }
 
@@ -352,8 +352,8 @@
     /* Annuler n'a de sens qu'avant la remise : une fois les articles partis,
      c'est la réception (ou un écart) qui solde la demande. */
     var canCancel = !r.request.cancelled && r.request.state !== 'closed' && !r.request.deliveryStartedTs && !r.lines.some(function (l) { return Number(l.qtyPrepared) > 0 || Number(l.qtyReceived) > 0; });
-    return '<button class="kb ghost" type="button" data-dismiss>' + esc(t.cancel) + '</button>' +
-      (canCancel ? '<button data-activation=write class="kb ghost" type="button" data-action="eco-req-cancel">' + esc(t.cancelReq) + '</button>' : '') +
+    return '<button class="kb" type="button" data-dismiss>' + esc(t.cancel) + '</button>' +
+      (canCancel ? '<button data-activation=write class="kb" type="button" data-action="eco-req-cancel">' + esc(t.cancelReq) + '</button>' : '') +
       (primary ? '<button data-activation=write class="kb ' + (st.act === 'dispute' ? 'ghost' : 'atlas') + '" type="button" data-action="eco-req-act">' + esc(primary) + '</button>' : '');
   }
 
@@ -519,7 +519,7 @@
     var t = T(), deps = departments();
     if (!deps.length) { Kiwi.toast(t.noUnits, { type:'warning' }); return; }
     createRef = Kiwi.modal({ tag:t.title.toUpperCase(), title:t.create, width:600, body:createBody(deps[0].id),
-      foot:'<button class="kb ghost" type="button" data-dismiss>' + esc(t.cancel) + '</button><button data-activation=write class="kb atlas" type="button" data-action="eco-req-send">' + esc(t.send) + '</button>' });
+      foot:'<button class="kb" type="button" data-dismiss>' + esc(t.cancel) + '</button><button data-activation=write class="kb atlas" type="button" data-action="eco-req-send">' + esc(t.send) + '</button>' });
     createRef.el.classList.add('hx-req-modal');
     createRef.el.addEventListener('change', function (e) { if (e.target && e.target.matches('[data-req-unit]')) loadDepartment(e.target.value); });
     loadDepartment(deps[0].id);

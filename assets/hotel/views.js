@@ -1236,6 +1236,21 @@ function cuUnitsEditorHtml(d) {
       </div>`;
   }
 
+function pdvDemoBody() {
+    const rows = [['Restaurant · POS', 'Restaurant', 'les repas se posent sur le folio de la chambre'], ['Hammam & spa', 'Spa', 'les rituels se posent sur le folio de la chambre']];
+    return `<div class="hx-page">
+      <div class="kx-kpi-strip cols-2" data-zone="figures">
+        <div class="kx-kpi"><div class="l">Points de vente actifs</div><div class="v">${rows.length}</div><div class="d">partagent le registre de l'économat</div></div>
+        <div class="kx-kpi"><div class="l">Charges chambre</div><div class="v">Folio <span class="u">en direct</span></div><div class="d">posées sans nom de client sur le rapport</div></div>
+      </div>
+      <div class="hx-content" data-zone="content">
+        <section class="kpg-card"><div class="kpg-card-head"><h2>Vos points de vente</h2><button class="kb sm" data-action="nav-economat">Économat · stock central</button></div>
+          <div class="hx-list">${rows.map(([name, kind, note]) => `<div class="hx-arr hx-pdv-row"><div class="who"><b>${name}</b><div class="sub">${note}</div></div><span class="kpg-badge good">${kind}</span></div>`).join('')}</div>
+        </section>
+      </div>
+    </div>`;
+  }
+
 function cuPdvBody() {
     const s = cuEconomatState;
     if (!s.loaded && s.loading) return `<div class="hx-econ-loading"><i></i>${tx('Lecture de la configuration…')}</div>`;
@@ -1329,5 +1344,5 @@ async function cuSaveEconomat(el) {
     cuLoadEconomat(true);
   }
 
-return Object.freeze({ counts, receptionBody, rackBody, cuConnectingAvail, tapeBody, hotesBody, forecastSvg, intelBody, cuEvaluateStayExceptions, cuReceptionJournal, cuReceptionBody, cuParseRoomNumbers, cuUploadTypePhotos, cuUpdateFloorsManagerModal, cuRegisterWalkin, cuUnlinkConnectingRooms, cuSetConnectingRooms, cuRoomMatchesFilter, cuFilterChipsMarkup, cuMatchNationality, cuNationalitySelectorHtml, cuWireNationalitySelectors, cuParseDelimitedLine, cuHasGroupRecovery, cuMoveStayStatus, cuBirthIso, cuCommercialError, cuCommercialBody, cuCommercialEditor, cuEconomatBody, cuUnitsEditorHtml, cuPdvBody, cuLoadEconomat, cuSaveEconomat });
+return Object.freeze({ counts, receptionBody, pdvDemoBody, rackBody, cuConnectingAvail, tapeBody, hotesBody, forecastSvg, intelBody, cuEvaluateStayExceptions, cuReceptionJournal, cuReceptionBody, cuParseRoomNumbers, cuUploadTypePhotos, cuUpdateFloorsManagerModal, cuRegisterWalkin, cuUnlinkConnectingRooms, cuSetConnectingRooms, cuRoomMatchesFilter, cuFilterChipsMarkup, cuMatchNationality, cuNationalitySelectorHtml, cuWireNationalitySelectors, cuParseDelimitedLine, cuHasGroupRecovery, cuMoveStayStatus, cuBirthIso, cuCommercialError, cuCommercialBody, cuCommercialEditor, cuEconomatBody, cuUnitsEditorHtml, cuPdvBody, cuLoadEconomat, cuSaveEconomat });
 };
