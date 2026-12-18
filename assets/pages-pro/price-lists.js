@@ -173,11 +173,15 @@
     </article>`;
   }
 
+  function shopFull() {
+    try { const v = window.KiwiVenue?.getCurrentVenueData?.() || {}; return v.fullDisplay || v.name || ''; } catch (_) { return ''; }
+  }
+
   function listsBody() {
     if (!state.loaded) return `<p class="pl-sub">${esc(L('Chargement des tarifs…', 'Loading price lists…', 'جارٍ تحميل التسعيرات…'))}</p>`;
     /* Base pas encore migrée (0030) : le dire, au lieu d'un écran vide et d'un échec à l'enregistrement. */
     if (state.lists.pending) return `<div class="pl-empty" data-pl-pending>${esc(errorText('pending-migration'))}</div>`;
-    if (state.error) return `<p class="pl-sub">${esc(L('Tarifs indisponibles pour le moment. Rien n’a changé ; réessayez dans un instant.', 'Price lists are unavailable right now. Nothing changed; try again in a moment.', 'التسعيرات غير متاحة حالياً. لم يتغير شيء؛ أعد المحاولة بعد قليل.'))}</p>`;
+    if (state.error) return `<div class="kx-empty"><h3>${esc(L('Tarifs indisponibles pour le moment. Rien n’a changé ; réessayez dans un instant.', 'Price lists are unavailable right now. Nothing changed; try again in a moment.', 'التسعيرات غير متاحة حالياً. لم يتغير شيء؛ أعد المحاولة بعد قليل.'))}</h3><button type="button" class="kb" data-action="nav-pricelists">${esc(L('Réessayer', 'Try again', 'إعادة المحاولة'))}</button></div>`;
     const intro = state.lists.length < 2
       ? `<p class="pl-sub">${esc(L('Un seul prix aujourd’hui : celui du rayon. Créez un tarif « Gros » pour vos clients revendeurs, ou un tarif en ligne. Un article sans prix dans un tarif garde son prix principal.',
         'One price today: the shelf price. Create a “Wholesale” list for your trade customers, or an online list. An item with no price in a list keeps its main price.',
@@ -259,7 +263,7 @@
   function salesBody() {
     const d = state.sales;
     if (!d) return `<p class="pl-sub">${esc(L('Chargement des ventes…', 'Loading sales…', 'جارٍ تحميل المبيعات…'))}</p>`;
-    if (d.error) return `<p class="pl-sub">${esc(L('Ventes indisponibles pour le moment.', 'Sales are unavailable right now.', 'المبيعات غير متاحة حالياً.'))}</p>`;
+    if (d.error) return `<div class="kx-empty"><h3>${esc(L('Ventes indisponibles pour le moment.', 'Sales are unavailable right now.', 'المبيعات غير متاحة حالياً.'))}</h3><button type="button" class="kb" data-action="pl-tab" data-arg="sales">${esc(L('Réessayer', 'Try again', 'إعادة المحاولة'))}</button></div>`;
     const reason = (r) => ({
       'no-approval': L('sans code responsable', 'no manager code', 'دون رمز المسؤول'),
       'customer-default-no-approval': L('fiche client, sans code responsable', 'customer record, no manager code', 'بطاقة زبون، دون رمز المسؤول'),
@@ -295,7 +299,7 @@
     const main = state.tab === 'items' ? itemsBody() : state.tab === 'clients' ? clientsBody() : state.tab === 'sales' ? salesBody() : (state.open ? detailBody() : listsBody());
     window.Kiwi.appPage('pricelists', {
       title: L('Tarifs', 'Price lists', 'التسعيرات'),
-      subtitle: L('Détail, gros, en ligne, factures : un prix par canal et par client', 'Retail, wholesale, online, invoices: one price per channel and per customer', 'التقسيط، الجملة، المتجر، الفواتير: ثمن لكل قناة ولكل زبون'),
+      subtitle: [shopFull(), state.loaded && state.lists && !state.lists.pending && Array.isArray(state.lists) ? L(`${state.lists.length} tarif${state.lists.length > 1 ? 's' : ''}`, `${state.lists.length} price list${state.lists.length === 1 ? '' : 's'}`, `${state.lists.length} ${state.lists.length === 1 ? 'تسعيرة' : 'تسعيرات'}`) : ''].filter(Boolean).join(' · '),
       actions: state.tab === 'lists' && !state.open ? `<button class="kb atlas" data-action="pl-new">${ic('add')}${esc(L('Nouveau tarif', 'New price list', 'تسعيرة جديدة'))}</button>` : '',
       body: `<div class="kpg-tabs" data-zone="tabs" data-kpg-lens>${tab('lists', L('Tarifs', 'Lists', 'التسعيرات'))}${tab('items', L('Par article', 'By item', 'حسب السلعة'))}${tab('clients', L('Clients', 'Customers', 'الزبناء'))}${tab('sales', L('Ventes', 'Sales', 'المبيعات'))}</div>
         <div class="pl-page" data-zone="content" data-pl-page>${main}</div>`,

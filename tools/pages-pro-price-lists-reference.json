@@ -1,4 +1,4 @@
 {
-  "description": "SHA-256 of the appPage options rendered by the Price lists page (assets/pages-pro/price-lists.js) on first open, before any list is read: no merchant, default French locale. Sealed 21 November 2026 when the page was born lazy; resealed the same day for the Sales tab (sales per price list, flagged sales). Resealed 18 December 2026 (tpl/boutique): the four views are the template tabs and the new-list button sits in the page header.",
-  "sha": "d0ca66665d5be4a5d5b7b9c51a8bc77d896eef3a74a6e24d411de292bb3b4611"
+  "description": "SHA-256 of the appPage options rendered by the Price lists page (assets/pages-pro/price-lists.js) on first open, before any list is read: no merchant, default French locale. Sealed 21 November 2026 when the page was born lazy; resealed the same day for the Sales tab (sales per price list, flagged sales). Resealed 18 December 2026 (tpl/boutique): the four views are the template tabs and the new-list button sits in the page header. Resealed 2026-12-18 (gabarit, round 2): context line with the shop name, unavailable state as .kx-empty, currency in .u, figures before content, phone labels only where needed.",
+  "sha": "c0f143c9c209b232477beb0057dfcada31bad2284c1cf797532d26268cd0a5d9"
 }
