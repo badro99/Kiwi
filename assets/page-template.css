@@ -185,3 +185,9 @@
   .kpg label.kpg-search { min-width: 0; width: 100%; }
   .kpg .kpg-actions { grid-column: 1 / -1; grid-row: auto; justify-content: flex-start; margin-top: 14px; }
 }
+
+/* A finger needs 44 px: filters, tabs and days grow on a phone, the track hugs them. */
+@media (max-width: 640px) {
+  .kpg [data-kpg-lens], .kpg .dr-day-control .dr-pills { padding: 2px; }
+  .kpg [data-kpg-lens] > [data-kpg-item], .kpg .dr-day-control .dr-pill { height: auto; min-height: 44px; }
+}
