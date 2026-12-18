@@ -123,7 +123,7 @@
 <link rel="stylesheet" href="assets/invoicing.css?v=25" />
 <!-- Read the persisted Vexel climate while the document is still in <head>.
      The first line after <body> applies it before any visible markup exists. -->
-<script src="assets/dashboard-startup-gate.js?v=3"></script>
+<script src="assets/dashboard-startup-gate.js?v=4"></script>
 <script src="assets/design-vexel.js?v=2079"></script>
 <!-- Vitrine skin · the marketing site's COMPOSITION on the product's paper ·
      solid-set type at -0.06em, the +0.16em micro-label, real glass over a still
@@ -1065,7 +1065,7 @@
 <script src="assets/dateRange.js?v=175" defer></script>
 <script src="assets/mobile-nav.js?v=10" defer></script>
 <script defer src="assets/pwa-update.js?v=369"></script>
-<script defer src="assets/dashboard-pwa.js?v=627"></script>
+<script defer src="assets/dashboard-pwa.js?v=628"></script>
 <script defer src="assets/dashboard-native.js?v=5"></script>
 <!-- Same durable outbox as the tills. It also lets this surface report the
      real device sync state instead of inferring it from navigator.onLine. -->
@@ -1085,7 +1085,7 @@
 <script defer src="assets/first-sale.js?v=1"></script>
 <!-- Operator feature flags · hides modules the operator toggled off for this
      merchant. Fail-safe: no backend ⇒ nothing changes. See ADMIN.md. -->
-<script defer src="assets/merchant-config.js?v=314"></script>
+<script defer src="assets/merchant-config.js?v=315"></script>
 <!-- Real logged-in identity · swaps the demo owner/business (Rachid · Café Atlas)
      for the account's own via /api/me. No-op for the local demo / staff / operator. -->
   <link rel="stylesheet" href="assets/entitlements.css?v=10">
@@ -1153,7 +1153,7 @@
 <!-- La copie serveur de tout ce qu'un commerçant configure (carte, équipe,
      fidélité…) : un deuxième appareil ne doit pas trouver un établissement
      vide. AVANT venue-store.js et team.js, qui s'y branchent. -->
-<script src="assets/cloud-doc.js?v=24" defer fetchpriority="low"></script>
+<script src="assets/cloud-doc.js?v=25" defer fetchpriority="low"></script>
 <!-- Tenant-scoped approval queue and audited inverse operations for Kiwi AI. -->
 <script src="assets/agent-action-center.js?v=4" defer fetchpriority="low"></script>
 <!-- Promotions use the same per-boutique catalogue key. The owner edits them

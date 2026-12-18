@@ -640,8 +640,8 @@
     "sha": "b6fd4d327285406d"
   },
   "assets/cloud-doc.js": {
-    "v": "24",
-    "sha": "586c5a1cec515574"
+    "v": "25",
+    "sha": "74bca4bb22b45ace"
   },
   "assets/color-palette.js": {
     "v": "9",
@@ -708,8 +708,8 @@
     "sha": "c65ff3684a189b46"
   },
   "assets/dashboard-pwa.js": {
-    "v": "627",
-    "sha": "42a975f98e6e5c61"
+    "v": "628",
+    "sha": "4ea8312371ac5d21"
   },
   "assets/dashboard-shell-fusion.css": {
     "v": "1",
@@ -740,8 +740,8 @@
     "sha": "5deb7668f9a320be"
   },
   "assets/dashboard-startup-gate.js": {
-    "v": "3",
-    "sha": "68136e2700b5af3e"
+    "v": "4",
+    "sha": "5d1867ef5b3f52a7"
   },
   "assets/data-export.js": {
     "v": "1",
@@ -1812,8 +1812,8 @@
     "sha": "d12fc5b0bbe6227e"
   },
   "assets/merchant-config.js": {
-    "v": "314",
-    "sha": "bd20198590f605f3"
+    "v": "315",
+    "sha": "7413da49ed26f233"
   },
   "assets/merchant-health.css": {
     "v": "4",

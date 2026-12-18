@@ -235,12 +235,24 @@
   /* Un refus net du serveur (droits, session, document illisible) ne se retente pas : sans
      écran qui le lise, la modification restait sur cet appareil sans un mot (Mabs, 7 déc.
      2026). Équipe et Réservations disent déjà le leur ; les refus métier (créneau pris,
-     remise invalide…) restent à leur écran. Une fois par document, jusqu'au prochain succès. */
+     remise invalide…) restent à leur écran. Une fois par document, jusqu'au prochain succès,
+     et seulement pour une saisie : `auto` (relecture, fusion, reprise) ne dérange personne. */
   var REFUSED = {
     tier: { fr: 'Modification refusée : cette session n’a pas ce droit. Déverrouillez avec un code de gérant ou de propriétaire.', en: 'Change refused: this session does not have that right. Unlock with a manager or owner code.', ar: 'رُفض التعديل: هذه الجلسة لا تملك هذا الحق. افتحها برمز المسيّر أو صاحب المحل.' },
     session: { fr: 'Modification refusée : la session a expiré. Reconnectez-vous, elle reste sur cet appareil.', en: 'Change refused: the session has expired. Sign in again, it stays on this device.', ar: 'رُفض التعديل: انتهت الجلسة. سجّل الدخول من جديد، التعديل باقٍ على هذا الجهاز.' },
     other: { fr: 'Modification refusée par le serveur. Elle reste sur cet appareil, contactez Kiwi si cela continue.', en: 'Change refused by the server. It stays on this device, contact Kiwi if this goes on.', ar: 'رفض الخادم التعديل. يبقى على هذا الجهاز، تواصل مع Kiwi إذا تكرّر ذلك.' }
   };
+  var DOC_NAMES = {
+    recipes: ['Fiches techniques', 'Recipes', 'الوصفات'], delivery: ['Livraison', 'Delivery', 'التوصيل'],
+    wallet: ['Carte Wallet', 'Wallet card', 'بطاقة Wallet'], guestpage: ['Page client', 'Guest page', 'صفحة الزبون'],
+    storefront: ['Boutique en ligne', 'Online shop', 'المتجر الإلكتروني'], weblinks: ['Liens du site', 'Site links', 'روابط الموقع'],
+    discountpolicy: ['Remises', 'Discounts', 'التخفيضات'], counterflow: ['Service au comptoir', 'Counter service', 'خدمة الكونتوار'],
+    policies: ['Règles du commerce', 'Store rules', 'قواعد المحل'], monthreport: ['Rapport du mois', 'Month report', 'تقرير الشهر'],
+    costs: ['Coûts', 'Costs', 'التكاليف'], charges: ['Charges', 'Charges', 'المصاريف'], payroll: ['Paie', 'Payroll', 'الأجور'],
+    stock: ['Stock', 'Stock', 'المخزون'], rooms: ['Chambres', 'Rooms', 'الغرف'], verticalops: ['Carnet de crédit', 'Credit book', 'دفتر الكريدي'],
+    hours: ['Horaires', 'Opening hours', 'أوقات العمل'], receipt: ['Ticket de caisse', 'Receipt', 'التذكرة'], fidelity: ['Fidélité', 'Loyalty', 'الولاء'],
+    floorplan: ['Plan de salle', 'Floor plan', 'مخطط القاعة'], promotions: ['Promotions', 'Promotions', 'العروض'], suppliers: ['Fournisseurs', 'Suppliers', 'الموردون'] };
+  function docName(feature) { var n = DOC_NAMES[feature]; return n ? n[{ en: 1, ar: 2 }[language()] || 0] + ' · ' : ''; }
   var OWN_SCREEN = { team: 1, reservations: 1 };
   var NET_REFUSAL = /^(tier|unauthorized|forbidden-feature|forbidden-credit-book|staff-code-key-unavailable|corrupt-document|unmigrated)$/;
   var refusedSaid = Object.create(null);
@@ -248,10 +260,10 @@
     var d = e && e.detail;
     if (!d || !d.feature || OWN_SCREEN[d.feature]) return;
     if (d.ok) { delete refusedSaid[d.feature]; return; }
-    if (d.transient || !NET_REFUSAL.test(String(d.error || '')) || refusedSaid[d.feature]) return;
+    if (d.auto || d.transient || !NET_REFUSAL.test(String(d.error || '')) || refusedSaid[d.feature]) return;
     refusedSaid[d.feature] = 1;
-    var kind = d.error === 'tier' ? 'tier' : d.error === 'unauthorized' ? 'session' : 'other';
-    if (window.Kiwi && window.Kiwi.toast) window.Kiwi.toast(REFUSED[kind][language()], { type: 'warn', duration: 10000, force: true });
+    var kind = d.error === 'tier' || d.error === 'forbidden-feature' ? 'tier' : d.error === 'unauthorized' ? 'session' : 'other';
+    if (window.Kiwi && window.Kiwi.toast) window.Kiwi.toast(docName(d.feature) + REFUSED[kind][language()], { type: 'warn', duration: 10000, force: true });
   });
   if (document.readyState !== 'loading') banner();
   else document.addEventListener('DOMContentLoaded', banner);
