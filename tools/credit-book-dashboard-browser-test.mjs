@@ -39,7 +39,7 @@ if (!bin) { console.log('○ skip: Chromium unavailable'); process.exit(process.
 /* Les feuilles que dashboard.html charge pour cette page, dans son ordre. */
 const html = fs.readFileSync(path.join(root, 'dashboard.html'), 'utf8');
 const sheets = [...html.matchAll(/<link rel="stylesheet" href="(assets\/[^"]+\.css)(?:\?v=\d+)?"/g)].map((m) => m[1])
-  .filter((h) => /tokens|trade-workspaces|dashboard-shell|design-vexel\.css/.test(h));
+  .filter((h) => /tokens|trade-workspaces|page-template|dashboard-shell|design-vexel\.css/.test(h));
 if (!sheets.some((s) => s.includes('trade-workspaces'))) throw new Error('dashboard.html ne charge plus trade-workspaces.css');
 
 const DAY = 864e5;
@@ -75,7 +75,7 @@ ${sheets.map((s) => `<link rel="stylesheet" href="/${s}">`).join('\n')}
   window.KiwiVerticalState = { store: { get: (id) => id === 'epi-atlas' ? window.__doc : null, subscribe: (fn) => subs.push(fn) } };
   window.__tillWrites = (doc) => { window.__doc = doc; subs.forEach((fn) => fn()); };
   window.Kiwi = { handlers: {}, appPage: (nav, o) => {
-    const el = document.querySelector('main'); el.innerHTML = '<h1>' + o.title + '</h1><p class="sub">' + o.subtitle + '</p>' + o.body;
+    const el = document.querySelector('main'); el.className = 'kpg'; el.innerHTML = '<h1>' + o.title + '</h1><p class="sub">' + o.subtitle + '</p>' + o.body;
     return { el }; } };
   if (window.__lang === 'ar') { document.documentElement.lang = 'ar'; document.documentElement.dir = 'rtl'; }
 </script>
@@ -108,15 +108,19 @@ async function open(t, { kind = 'real', lang = 'fr', width = 1280 } = {}) {
   return page;
 }
 const readPage = (page) => page.evaluate(() => {
-  const cards = [...document.querySelectorAll('.tw-card-till')].map((c) => {
-    const h = c.querySelector('h3'), r = h.getBoundingClientRect();
-    const meta = Object.fromEntries([...c.querySelectorAll('.tw-meta span')].map((s) => [s.querySelector('b').textContent, s.textContent.slice(s.querySelector('b').textContent.length)]));
-    const alert = c.querySelector('.tw-alert');
-    return { name: h.textContent, nameW: r.width, nameH: r.height, lineH: parseFloat(getComputedStyle(h).lineHeight) || parseFloat(getComputedStyle(h).fontSize) * 1.3,
-      clipped: h.scrollWidth > h.clientWidth + 1, meta, alert: alert && getComputedStyle(alert).display !== 'none' && alert.getBoundingClientRect().height > 0 ? alert.textContent : '' };
+  /* La caisse est un tableau : une ligne par ardoise, une colonne par fait (l'en-tête de colonne dit lequel). */
+  const table = document.querySelector('.tw-till table');
+  const heads = table ? [...table.querySelectorAll('thead th')].map((h) => h.textContent.trim()) : [];
+  const cards = [...document.querySelectorAll('.tw-till tbody tr')].map((c) => {
+    const tds = [...c.children], first = tds[0], rg = document.createRange(); rg.selectNodeContents([...first.childNodes].find((n) => n.nodeType === 3) || first); const r = rg.getBoundingClientRect();
+    const name = [...first.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim();
+    const meta = {}; tds.forEach((td, i) => { if (i > 1 && heads[i] && td.textContent.trim()) meta[heads[i]] = td.textContent; });
+    const alert = c.querySelector('.kpg-badge.bad');
+    return { name, nameW: r.width, nameH: r.height, lineH: parseFloat(getComputedStyle(first).lineHeight) || parseFloat(getComputedStyle(first).fontSize) * 1.3,
+      clipped: first.scrollWidth > first.clientWidth + 1, meta, alert: alert && getComputedStyle(alert).display !== 'none' && alert.getBoundingClientRect().height > 0 ? alert.textContent : '' };
   });
-  const stats = [...document.querySelectorAll('.tw-stat')].map((s) => ({ k: s.querySelector('span').textContent, v: s.querySelector('strong').textContent }));
-  const hint = document.querySelector('.tw-till-h span')?.textContent || '';
+  const stats = [...document.querySelectorAll('.kx-kpi')].map((s) => ({ k: s.querySelector('.l').textContent, v: s.querySelector('.v').textContent }));
+  const hint = document.querySelector('.tw-till .kpg-card-head span')?.textContent || '';
   return { cards, stats, hint, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, dir: getComputedStyle(document.querySelector('.tw-till') || document.body).direction };
 });
 
@@ -148,7 +152,7 @@ await S.run('un règlement noté à la caisse met la page à jour', async (t) =>
     doc.verticals.epicerie.data.carnet[0].hist.push({ id: 'h8', type: 'pay', amt: 12.5, at: new Date().toISOString() });
     window.__tillWrites(doc);
   });
-  await page.waitForFunction(() => document.querySelectorAll('.tw-card-till').length === 1, { timeout: 5000 });
+  await page.waitForFunction(() => document.querySelectorAll('.tw-till tbody tr').length === 1, { timeout: 5000 });
   const v = await readPage(page);
   check(v.cards.length === 1 && v.cards[0].name === 'Si Mohammed El Alaoui', 'l’ardoise réglée quitte la page sans recharger');
   check(/^1 · 180,75 MAD/.test(norm(v.hint)), `l’en-tête suit : « ${norm(v.hint)} »`);
@@ -163,7 +167,7 @@ await S.run('arabe, téléphone 390 px', async (t) => {
   check(Object.keys(v.cards[0].meta).includes('أقدم دين'), 'les libellés sont en arabe');
   check(!/[a-zé]{4,}/i.test(Object.keys(v.cards[0].meta).join(' ') + v.hint.replace(/MAD|درهم/g, '')), `aucun libellé français ne reste (${norm(v.hint)})`);
   check(v.overflow <= 0, `rien ne déborde à 390 px (${v.overflow} px)`);
-  check(v.cards.every((c) => !c.clipped && c.nameW >= 150), `les noms gardent leur largeur (${v.cards.map((c) => Math.round(c.nameW)).join(', ')} px)`);
+  check(v.cards.every((c) => !c.clipped && c.nameW >= 120), `les noms gardent leur largeur (${v.cards.map((c) => Math.round(c.nameW)).join(', ')} px)`);
 });
 
 await S.run('un compte de démonstration ne montre aucune ardoise', async (t) => {

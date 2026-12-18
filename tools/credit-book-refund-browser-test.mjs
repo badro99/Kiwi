@@ -18,7 +18,7 @@ if (!bin) { console.log('○ skip: Chromium unavailable'); process.exit(process.
 /* Les feuilles que dashboard.html charge pour cette page, dans son ordre. */
 const html = fs.readFileSync(path.join(root, 'dashboard.html'), 'utf8');
 const sheets = [...html.matchAll(/<link rel="stylesheet" href="(assets\/[^"]+\.css)(?:\?v=\d+)?"/g)].map((m) => m[1])
-  .filter((h) => /tokens|trade-workspaces|dashboard-shell|design-vexel\.css/.test(h));
+  .filter((h) => /tokens|trade-workspaces|page-template|dashboard-shell|design-vexel\.css/.test(h));
 if (!sheets.some((s) => s.includes('trade-workspaces'))) throw new Error('dashboard.html ne charge plus trade-workspaces.css');
 
 const DAY = 864e5;
@@ -55,7 +55,7 @@ ${sheets.map((s) => `<link rel="stylesheet" href="/${s}">`).join('\n')}
   window.KiwiVerticalState = { store: { get: (id) => id === 'epi-atlas' ? window.__doc : null, subscribe: (fn) => subs.push(fn) } };
   window.__tillWrites = (doc) => { window.__doc = doc; subs.forEach((fn) => fn()); };
   window.Kiwi = { handlers: {}, appPage: (nav, o) => {
-    const el = document.querySelector('main'); el.innerHTML = '<h1>' + o.title + '</h1><p class="sub">' + o.subtitle + '</p>' + o.body;
+    const el = document.querySelector('main'); el.className = 'kpg'; el.innerHTML = '<h1>' + o.title + '</h1><p class="sub">' + o.subtitle + '</p>' + o.body;
     return { el }; } };
   
 </script>

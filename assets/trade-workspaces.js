@@ -86,8 +86,8 @@
   const UI = {
     add:L('Ajouter','Add','إضافة'), edit:L('Modifier','Edit','تعديل'), remove:L('Supprimer','Delete','حذف'), advance:L('Étape suivante','Next step','المرحلة التالية'),
     active:L('Actifs','Active','نشطة'), alerts:L('À surveiller','Needs attention','تحتاج متابعة'), balance:L('Solde ouvert','Open balance','الرصيد المفتوح'), sales:L("Ventes aujourd’hui",'Sales today','مبيعات اليوم'),
-    emptyTitle:L('Tout est prêt pour commencer.','Everything is ready to start.','كل شيء جاهز للبدء.'),
-    emptyHint:L('Ajoutez le premier élément. Kiwi le conserve pour cet établissement et le synchronise sur vos appareils.','Add the first item. Kiwi keeps it for this location and syncs it across your devices.','أضف أول عنصر. يحتفظ به Kiwi لهذا الموقع ويزامنه بين أجهزتك.'),
+    emptyTitle:L('Rien d’enregistré pour l’instant.','Nothing recorded yet.','لا شيء مسجل بعد.'),
+    emptyHint:L('Ajoutez la première fiche : elle se retrouve sur tous vos appareils.','Add the first record: it shows on all your devices.','أضف أول ملف: يظهر على جميع أجهزتك.'),
     name:L('Nom ou référence','Name or reference','الاسم أو المرجع'), date:L('Date ou échéance','Date or deadline','التاريخ أو الموعد'), amount:L('Montant (MAD)','Amount (MAD)','المبلغ (درهم)'), status:L('Statut','Status','الحالة'), note:L('Détails utiles','Useful details','تفاصيل مفيدة'),
     cancel:L('Annuler','Cancel','إلغاء'), save:L('Enregistrer','Save','حفظ'), saved:L('Enregistré','Saved','تم الحفظ'), deleted:L('Supprimé','Deleted','تم الحذف'),
     deleteTitle:L('Supprimer cet élément ?','Delete this item?','حذف هذا العنصر؟'), deleteHint:L('Il disparaîtra aussi des autres appareils synchronisés.','It will also disappear from synced devices.','سيختفي أيضاً من الأجهزة المتزامنة.'),
@@ -207,16 +207,56 @@
     if(f?.type==='relation')return relationLabel(sc,f,value);
     return String(value);
   }
-  function recordCard(cfg, r) {
-    const sc=schema(cfg),rich=sc?window.KiwiTradeSchema.derived(sc,r):r,v=rich.values||rich,a=statusList(cfg),done=(+r.status||0)>=a.length-1;
-    const ids=(sc?.card||[]).filter((id)=>v[id]!==''&&v[id]!=null&&v[id]!==false&&!(id==='purchaseCost'&&!+v[id])),meta=ids.map((id)=>`<span><b>${esc(pick(fieldById(sc,id)?.label||({balance:L('Solde','Balance','الرصيد'),claimBalance:L('Reste','Outstanding','المتبقي'),sessionsLeft:L('Séances restantes','Sessions left','الجلسات المتبقية'),spotsLeft:L('Places restantes','Spots left','الأماكن المتبقية'),wasteQty:L('Perte','Waste','الخسارة')}[id]||L(id,id,id))))}</b>${esc(displayValue(sc,id,v[id]))}</span>`).join('');
-    return `<article class="tw-card${rich.derived?.alert?' has-alert':''}" data-tw-id="${esc(r.id)}">
-      <div class="tw-card-head"><h3>${esc(r.title)}</h3><span class="tw-pill">${esc(statusLabel(cfg,r.status))}</span></div>
-      ${rich.derived?.late?`<div class="tw-alert">${esc(pick(L('Échéance dépassée','Overdue','تجاوز الموعد')))}</div>`:''}${rich.derived?.expired?`<div class="tw-alert">${esc(pick(L('Expiré','Expired','منتهي')))}</div>`:''}${rich.derived?.expiring?`<div class="tw-alert">${esc(pick(L('Expire bientôt','Expiring soon','ينتهي قريباً')))}</div>`:''}${rich.derived?.belowThreshold?`<div class="tw-alert">${esc(pick(L('Sous le seuil','Below threshold','تحت الحد')))}</div>`:''}
-      ${r.note ? `<p>${esc(r.note)}</p>` : ''}
-      <div class="tw-meta">${meta}</div>
-      <div class="tw-card-actions">${done?'':`<button class="tw-action primary" type="button" data-tw-next="${esc(r.id)}">${esc(pick(UI.advance))}</button>`}<button data-activation=write class="tw-action" type="button" data-tw-edit="${esc(r.id)}">${esc(pick(UI.edit))}</button><button data-activation=write class="tw-action danger" type="button" data-tw-delete="${esc(r.id)}">${esc(pick(UI.remove))}</button></div>
-    </article>`;
+  /* Les pictogrammes sont des Material Symbols (assets/icons/material/), jamais dessinés à la main. */
+  const ICON = {
+    add:'M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z',
+    del:'M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360ZM280-720v520-520Z',
+    inbox:'M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm0-80h560v-120H640q-30 38-71.5 59T480-240q-47 0-88.5-21T320-320H200v120Zm349-142q31-22 43-58h168v-360H200v360h168q12 36 43 58t69 22q38 0 69-22ZM200-200h560-560Z',
+  };
+  const ic = (k) => `<svg viewBox="0 -960 960 960" aria-hidden="true" fill="currentColor"><path d="${ICON[k]}"/></svg>`;
+  const num = (n, d) => {
+    const o = { minimumFractionDigits: d || 0, maximumFractionDigits: d == null ? 0 : d };
+    try { return (+n || 0).toLocaleString(lang() === 'ar' ? 'ar-MA' : 'fr-FR', o); } catch (_) { return String(n); }
+  };
+  /* Les mots du gabarit : sentence case, une seule fois chacun. */
+  const PG = {
+    records:L('Fiches saisies','Entered records','الملفات المُدخلة'), actions:L('Actions','Actions','إجراءات'),
+    todayCount:(n)=>L(n+(n>1?' ventes':' vente'), n+(n===1?' sale':' sales'), n===0?'لا مبيعات':n===1?'عملية بيع واحدة':n===2?'عمليتا بيع':num(n)+(n<=10?' عمليات بيع':' عملية بيع')),
+    sheets:(n)=>L(n+(n>1?' fiches':' fiche'), n+(n===1?' record':' records'), n===1?'ملف واحد':n===2?'ملفان':num(n)+(n<=10?' ملفات':' ملفاً')),
+    done:(n)=>L(n+(n>1?' terminées':' terminée'), n+' done', num(n)+' منتهية'),
+    add:(noun)=>L('Ajouter '+noun.fr, 'Add '+noun.en, 'إضافة '+noun.ar),
+  };
+  const MONEY_CELL = /^[\p{N}\s.,\u00a0\u202f٫٬]+\s(MAD|درهم)$/u;
+  /* Une fiche fait avancer son état jusqu'à la dernière étape ; la couleur dit seulement ce qui compte. */
+  function tone(cfg, r, sc) {
+    const a = statusList(cfg), i = +r.status || 0, key = sc ? sc.stageKey : '';
+    if (key === 'catalog') return i === 1 ? 'good' : 'neutral';
+    if (key === 'active' || (!sc && (cfg.kind === 'catalog' || cfg.kind === 'people'))) return i === 0 ? 'good' : 'neutral';
+    return i >= a.length - 1 ? 'good' : 'neutral';
+  }
+  const badge = (t, text) => `<span class="kpg-badge ${t}">${esc(text)}</span>`;
+  function alertBadges(d) {
+    return (d?.late ? badge('bad', pick(L('Échéance dépassée','Overdue','تجاوز الموعد'))) : '') + (d?.expired ? badge('bad', pick(L('Expiré','Expired','منتهي'))) : '')
+      + (d?.expiring ? badge('warn', pick(L('Expire bientôt','Expiring soon','ينتهي قريباً'))) : '') + (d?.belowThreshold ? badge('warn', pick(L('Sous le seuil','Below threshold','تحت الحد'))) : '');
+  }
+  const META_LABEL = {balance:L('Solde','Balance','الرصيد'),claimBalance:L('Reste','Outstanding','المتبقي'),sessionsLeft:L('Séances restantes','Sessions left','الجلسات المتبقية'),spotsLeft:L('Places restantes','Spots left','الأماكن المتبقية'),wasteQty:L('Perte','Waste','الخسارة')};
+  /* Le tableau des fiches : le nom, l'état, ce que la fiche dit d'utile, puis ses trois gestes. */
+  function recordsTable(cfg, list) {
+    const sc = schema(cfg), a = statusList(cfg);
+    const cols = (sc?.card || []).filter((id) => list.some((r) => { const rich = sc ? window.KiwiTradeSchema.derived(sc, r) : r, v = rich.values || rich; return v[id] !== '' && v[id] != null && v[id] !== false && !(id === 'purchaseCost' && !+v[id]); }));
+    const colLabel = (id) => pick(fieldById(sc, id)?.label || META_LABEL[id] || L(id, id, id));
+    const money1 = cols.find((id) => { const f = fieldById(sc, id); return f?.type === 'money' || /balance$/i.test(id); });
+    const nameLabel = pick(fieldById(sc, 'title')?.label || UI.name);
+    const head = `<tr><th>${esc(nameLabel)}</th><th>${esc(pick(UI.status))}</th>${cols.map((id) => `<th${id === money1 ? ' class="k"' : ''}>${esc(colLabel(id))}</th>`).join('')}<th><span class="tw-sr">${esc(pick(PG.actions))}</span></th></tr>`;
+    const rowsHtml = list.map((r) => {
+      const rich = sc ? window.KiwiTradeSchema.derived(sc, r) : r, v = rich.values || rich, done = (+r.status || 0) >= a.length - 1;
+      const cells = cols.map((id) => { const t = displayValue(sc, id, v[id]); const f = fieldById(sc, id), nw = f && (f.type === 'date' || f.type === 'datetime-local' || f.type === 'tel');
+        return `<td data-l="${esc(colLabel(id))}"${id === money1 ? ' class="k"' : !t ? ' class="z"' : nw ? ' class="tw-n"' : ''}>${esc(t)}</td>`; }).join('');
+      return `<tr data-tw-id="${esc(r.id)}"><td data-l="${esc(nameLabel)}">${esc(r.title)}${r.note ? `<small>${esc(r.note)}</small>` : ''}</td>`
+        + `<td>${badge(tone(cfg, r, sc), statusLabel(cfg, r.status))}${alertBadges(rich.derived)}</td>${cells}`
+        + `<td class="tw-act">${done ? '' : `<button type="button" class="kb sm" data-tw-next="${esc(r.id)}">${esc(pick(UI.advance))}</button>`}<button data-activation=write type="button" class="kb sm" data-tw-edit="${esc(r.id)}">${esc(pick(UI.edit))}</button><button data-activation=write type="button" class="kb-icon sm" data-tw-delete="${esc(r.id)}" aria-label="${esc(pick(UI.remove))}" title="${esc(pick(UI.remove))}">${ic('del')}</button></td></tr>`;
+    }).join('');
+    return `<table class="kpg-rows tw-rows"><thead>${head}</thead><tbody>${rowsHtml}</tbody></table>`;
   }
   /* ── Ce que la caisse a déjà enregistré ──────────────────────────────────────
      Les planches ci-dessous sont des fiches saisies à la main. Le traiteur,
@@ -228,7 +268,7 @@
      rien de plus. Démo : jamais, la caisse de démo n'enregistre rien. */
   const TILL = {
     title:L('Depuis la caisse','From the till','من الصندوق'), hint:L('Lecture seule, enregistré par la caisse.','Read only, recorded by the till.','للقراءة فقط، مسجل من الصندوق.'),
-    client:L('Client','Customer','العميل'), date:L('Date','Date','التاريخ'), total:L('Montant','Amount','المبلغ'), received:L('Reçu','Received','المستلم'), left:L('Reste','Remaining','المتبقي'),
+    name:L('Nom','Name','الاسم'), client:L('Client','Customer','العميل'), date:L('Date','Date','التاريخ'), total:L('Montant','Amount','المبلغ'), received:L('Reçu','Received','المستلم'), left:L('Reste','Remaining','المتبقي'),
     next:L('Prochaine échéance','Next instalment','القسط التالي'), guests:L('Invités','Guests','المدعوون'), place:L('Lieu','Venue','المكان'), late:L('Échéance dépassée','Overdue','تجاوز الموعد'),
     quote:L('Devis envoyé','Quote sent','عرض مرسل'), confirmed:L('Confirmé','Confirmed','مؤكد'), partial:L('Acompte reçu','Deposit received','تم استلام التسبيق'), delivered:L('Livré','Delivered','تم التسليم'),
     cooking:L('En cuisine','In the kitchen','في المطبخ'), ready:L('Prête','Ready','جاهزة'), onRoad:L('En course','On the road','في الطريق'), done:L('Livrée','Delivered','تم التوصيل'),
@@ -392,7 +432,18 @@
     const owed = cards.reduce((n, c) => n + Math.max(0, +c.owed || 0), 0);
     const note=cfg.nav==='credit'?REFUND.hint:TILL.hint;
     const hint = owed ? cards.filter((c)=>c.owed>0).length + ' · ' + mad(owed) + ' ' + pick(TILL.owedTotal) + ' · ' + pick(note) : pick(note);
-    return `<section class="tw-till" aria-label="${esc(pick(TILL.title))}"><div class="tw-till-h"><strong>${esc(pick(TILL.title))}</strong><span>${esc(hint)}</span></div><div class="tw-grid">${cards.map((c) => `<article class="tw-card tw-card-till${c.alert ? ' has-alert' : ''}"${c.refundClient ? ` data-tw-client="${esc(c.refundClient)}" tabindex="-1"` : ''}><div class="tw-card-head"><h3>${esc(c.title)}</h3><span class="tw-pill">${esc(c.status)}</span></div>${c.alert ? `<div class="tw-alert">${esc(c.alert)}</div>` : ''}<div class="tw-meta">${c.meta.filter((m) => m[1] !== '' && m[1] != null).map((m) => `<span><b>${esc(pick(m[0]))}</b>${esc(m[1])}</span>`).join('')}</div>${c.refunds?.length ? `<div class="tw-meta"><b>${esc(pick(REFUND.history))}</b>${c.refunds.map((h)=>`<span>${esc(when(h.at,true))} · ${esc(mad(h.amt))}</span>`).join('')}</div>` : ''}${c.refundable>0 && refundAllowed() ? `<button type="button" class="tw-action" data-tw-refund="${esc(c.refundClient)}">${esc(pick(REFUND.action))}</button>` : ''}</article>`).join('')}</div></section>`;
+    /* Une colonne par fait que la caisse donne, dans l'ordre où elle les donne ; la colonne d'un montant porte le chiffre en gras. */
+    const labels = [];
+    cards.forEach((c) => c.meta.filter((m) => m[1] !== '' && m[1] != null).forEach((m) => { const t = pick(m[0]); if (!labels.includes(t)) labels.push(t); }));
+    const val = (c, t) => { const m = c.meta.find((x) => pick(x[0]) === t); return m && m[1] !== '' && m[1] != null ? String(m[1]) : ''; };
+    const money1 = labels.find((t) => { const vs = cards.map((c) => val(c, t)).filter(Boolean); return vs.length && vs.every((x) => MONEY_CELL.test(x)); });
+    const refundable = cards.some((c) => c.refundable > 0 && refundAllowed());
+    const head = `<tr><th>${esc(pick(TILL.name))}</th><th>${esc(pick(UI.status))}</th>${labels.map((t) => `<th${t === money1 ? ' class="k"' : ''}>${esc(t)}</th>`).join('')}${refundable ? `<th><span class="tw-sr">${esc(pick(PG.actions))}</span></th>` : ''}</tr>`;
+    const body = cards.map((c) => `<tr${c.refundClient ? ` data-tw-client="${esc(c.refundClient)}" tabindex="-1"` : ''}><td data-l="${esc(pick(TILL.name))}">${esc(c.title)}${c.refunds?.length ? c.refunds.map((h) => `<small>${esc(pick(REFUND.history))} · ${esc(when(h.at, true))} · ${esc(mad(h.amt))}</small>`).join('') : ''}</td>`
+      + `<td>${badge(c.alert ? 'warn' : 'neutral', c.status)}${c.alert ? badge('bad', c.alert) : ''}</td>`
+      + labels.map((t) => { const x = val(c, t); return `<td data-l="${esc(t)}"${t === money1 ? ' class="k"' : x ? '' : ' class="z"'}>${esc(x)}</td>`; }).join('')
+      + (refundable ? `<td class="tw-act">${c.refundable > 0 && refundAllowed() ? `<button type="button" class="kb sm" data-tw-refund="${esc(c.refundClient)}">${esc(pick(REFUND.action))}</button>` : ''}</td>` : '') + '</tr>').join('');
+    return `<section class="kpg-card tw-till" data-zone="content" aria-label="${esc(pick(TILL.title))}"><header class="kpg-card-head"><h2>${esc(pick(TILL.title))}</h2><span>${esc(hint)}</span></header><table class="kpg-rows tw-rows"><thead>${head}</thead><tbody>${body}</tbody></table></section>`;
   }
   function render(nav) {
     const cfg=config(nav); if (!cfg || !window.Kiwi?.appPage) return false;
@@ -408,12 +459,19 @@
     const tc=tillCards(cfg),owedCards=tc.filter((c)=>+c.owed>0);
     if(owedCards.length){sum.active+=owedCards.length;sum.alerts+=owedCards.filter((c)=>c.alert).length;sum.balance=(+sum.balance||0)+owedCards.reduce((n,c)=>n+c.owed,0);}
     const till=tillSection(cfg,tc);
-    const board=active.length ? `<div class="tw-grid">${active.map((r)=>recordCard(cfg,r)).join('')}</div>` : till ? '' : `<div class="tw-empty"><div class="tw-empty-inner"><div class="tw-empty-mark" aria-hidden="true">＋</div><h3>${esc(pick(UI.emptyTitle))}</h3><p>${esc(pick(UI.emptyHint))}</p><button data-activation=write class="tw-add" type="button" data-tw-add>${esc(pick(UI.add))} ${esc(pick(cfg.noun))}</button></div></div>`;
-    const body=`<section class="tw-shell" data-tw-page="${esc(nav)}">
-      <div class="tw-summary"><div class="tw-stat"><span>${esc(pick(UI.active))}</span><strong>${sum.active}</strong></div><div class="tw-stat"><span>${esc(pick(UI.alerts))}</span><strong>${sum.alerts}</strong></div><div class="tw-stat"><span>${sum.balance?esc(pick(UI.balance)):esc(pick(UI.sales))}</span><strong>${sum.balance?money(sum.balance)+' '+esc(pick(UI.currency)):sales.length+' · '+money(revenue)+' '+esc(pick(UI.currency))}</strong></div></div>
-      <div class="tw-toolbar"><div class="tw-toolbar-copy"><strong>${esc(pick(cfg.title))}</strong><span>${esc(pick(cfg.subtitle))}</span></div><button data-activation=write class="tw-add" type="button" data-tw-add>${esc(pick(UI.add))} ${esc(pick(cfg.noun))}</button></div>
-      <div class="tw-board">${till}${board}</div></section>`;
-    const out=window.Kiwi.appPage(nav,{title:pick(cfg.title),subtitle:(venue().name||'')+' · '+pick(cfg.subtitle),body});
+    const last=Math.max(0,statusList(cfg).length-1),finished=active.filter((r)=>(+r.status||0)>=last).length;
+    const addBtn=(cls)=>`<button data-activation=write class="kb ${cls}" type="button" data-tw-add>${ic('add')}${esc(pick(PG.add(cfg.noun)))}</button>`;
+    const money=(n)=>{const v=Math.round((+n||0)*100)/100,frac=Math.abs(v-Math.round(v))>0.004;return num(v,frac?2:0);};
+    const unit=`<span class="u">${esc(pick(UI.currency))}</span>`;
+    const third=sum.balance?`<div class="kx-kpi"><div class="l">${esc(pick(UI.balance))}</div><div class="v">${money(sum.balance)} ${unit}</div></div>`
+      :`<div class="kx-kpi"><div class="l">${esc(pick(UI.sales))}</div><div class="v">${money(revenue)} ${unit}</div><div class="d">${esc(pick(PG.todayCount(sales.length)))}</div></div>`;
+    const figures=`<div class="kx-kpi-strip cols-3" data-zone="figures"><div class="kx-kpi"><div class="l">${esc(pick(UI.active))}</div><div class="v">${num(sum.active)}</div>${finished?`<div class="d">${esc(pick(PG.done(finished)))}</div>`:''}</div><div class="kx-kpi${sum.alerts?' warn':''}"><div class="l">${esc(pick(UI.alerts))}</div><div class="v">${num(sum.alerts)}</div></div>${third}</div>`;
+    const empty=!active.length&&!till;
+    const list=active.length?`<section class="kpg-card" data-zone="content">${till?`<header class="kpg-card-head"><h2>${esc(pick(PG.records))}</h2></header>`:''}${recordsTable(cfg,active)}</section>`:'';
+    const board=empty?`<div class="kx-empty" data-zone="content"><span class="ico">${ic('inbox')}</span><h3>${esc(pick(UI.emptyTitle))}</h3><p>${esc(pick(UI.emptyHint))}</p>${addBtn('atlas')}</div>`:till+list;
+    const body=`<div data-tw-page="${esc(nav)}">${empty?'':figures}${board}</div>`;
+    const facts=[venue().name||'',active.length?pick(PG.sheets(active.length)):''].filter(Boolean).join(' · ');
+    const out=window.Kiwi.appPage(nav,{title:pick(cfg.title),subtitle:facts,actions:empty?'':addBtn('atlas'),body});
     const host=out?.el || document.querySelector('[data-tw-page]');
     wire(host,cfg); if(nav==='credit')focusCredit(host); return true;
   }
