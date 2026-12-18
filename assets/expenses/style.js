@@ -6,12 +6,12 @@
  * valeur finale, qui dit déjà la vérité. Romain partout, jamais d'italique. */
 
 const CSS = `
-.xp{--xp-line:var(--n-200);--xp-soft:var(--n-600);display:grid;gap:18px;font-variant-numeric:tabular-nums;color:var(--ink);}
+.xp{--xp-line:var(--n-200);--xp-soft:var(--n-600);display:grid;gap:16px;font-variant-numeric:tabular-nums;color:var(--ink);}
 .xp *{font-style:normal;}
 .xp [hidden],.xp-sheet [hidden]{display:none;}
 .xp button{font:inherit;color:inherit;}
 .xp-content,.xp-col{display:grid;gap:16px;min-width:0;}
-.xp .kpg-toolbar,.xp .kx-kpi-strip{margin:0;}
+.xp > .kpg-toolbar,.xp .kx-kpi-strip{margin:0;}
 .xp .kpg-card + .kpg-card{margin:0;}
 .xp-actions{display:flex;gap:8px;flex-wrap:wrap;}
 .xp-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:999px;font-weight:500;font-size:14px;border:1px solid var(--xp-line);background:var(--surface);transition:background-color .18s,border-color .18s;}
@@ -27,7 +27,7 @@ const CSS = `
 .xp-callout-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;}
 .xp-aside{margin:0;font-size:13px;line-height:1.5;color:var(--xp-soft);display:flex;gap:8px;align-items:flex-start;}
 .xp-aside svg{width:16px;height:16px;fill:currentColor;flex:none;margin-top:2px;}
-.xp-grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start;}
+.xp-grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start;}
 .xp-cats{display:grid;gap:4px;}
 .xp-cat{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:4px 12px;width:100%;text-align:start;padding:9px 10px;border-radius:var(--r-md,12px);background:transparent;transition:background-color .18s;}
 .xp-cat:hover{background:var(--n-50,var(--n-100));}
@@ -42,7 +42,7 @@ const CSS = `
 .xp-days{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:end;gap:3px;height:120px;padding-top:6px;}
 .xp-day{position:relative;height:100%;display:flex;align-items:flex-end;justify-content:center;border-radius:6px;background:transparent;padding:0;}
 .xp-day i{display:block;width:100%;max-width:18px;height:var(--h,0%);min-height:2px;border-radius:5px 5px 2px 2px;background:var(--n-300);transform-origin:bottom;}
-.xp-day.has i{background:var(--inverse-surface);}
+.xp-day.has i{background:color-mix(in srgb,var(--atlas) 45%,transparent);}
 .xp-day.today i{background:var(--atlas);}
 .xp-day.future i{background:var(--n-100);}
 .xp-day:hover i,.xp-day[aria-pressed="true"] i{background:var(--atlas);}

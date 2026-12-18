@@ -596,8 +596,8 @@
     "sha": "592e1f9e7c04a085"
   },
   "assets/charges.js": {
-    "v": "15",
-    "sha": "806a76b612a1b9a7"
+    "v": "16",
+    "sha": "c12a99577e4a9417"
   },
   "assets/client-cheques.js": {
     "v": "1",
@@ -972,24 +972,24 @@
     "sha": "c8f7a00be2145d58"
   },
   "assets/expenses/index.js": {
-    "v": "21",
-    "sha": "819c16f1f8e3e164"
+    "v": "23",
+    "sha": "6b246787444a4c29"
   },
   "assets/expenses/sheet.js": {
-    "v": "11",
-    "sha": "c3fd6ed889634ac0"
+    "v": "12",
+    "sha": "958ee9b3119d4a7a"
   },
   "assets/expenses/strings.js": {
     "v": "5",
     "sha": "a1aa40b6d883faae"
   },
   "assets/expenses/style.js": {
-    "v": "6",
-    "sha": "bb51694585816886"
+    "v": "7",
+    "sha": "a7961e334b0ddb10"
   },
   "assets/expenses/view.js": {
-    "v": "8",
-    "sha": "b0faa5a4ef24be8b"
+    "v": "9",
+    "sha": "8b0356b909008f08"
   },
   "assets/features.js": {
     "v": "37",
@@ -2000,8 +2000,8 @@
     "sha": "0f76d33b284b1ab9"
   },
   "assets/page-template.css": {
-    "v": "9",
-    "sha": "26717267f64336fe"
+    "v": "10",
+    "sha": "a6173faed511aa26"
   },
   "assets/pages-pro-boutique.js": {
     "v": "86",
@@ -2148,8 +2148,8 @@
     "sha": "3a501b91755af161"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "209",
-    "sha": "a5cc9f71e83453f7"
+    "v": "211",
+    "sha": "a17e522cbcd3f92e"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "588",

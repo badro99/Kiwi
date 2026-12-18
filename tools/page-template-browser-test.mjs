@@ -67,7 +67,7 @@ let red = 0, owed = 0;
 for (const k of keys) {
   const c = count(results[k]), b = hand ? {} : base.issues[k] || {};
   const bad = Object.keys(c).filter((r) => c[r] > (b[r] || 0));
-  const lost = hand ? [] : (base.actions[k] || []).filter((a) => !results[k].actions.includes(a));
+  const lost = (base.actions[k] || []).filter((a) => !results[k].actions.includes(a));
   owed += Object.values(c).reduce((a, n) => a + n, 0);
   if (!bad.length && !lost.length) { if (hand) console.log('✓ ' + k); continue; }
   red++;

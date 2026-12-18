@@ -172,7 +172,7 @@ export function audit(page) {
       const w = new Set(['Top', 'Right', 'Bottom', 'Left'].map((k) => s['border' + k + 'Width'] + s['border' + k + 'Color'])); if (w.size > 1) add('card', name(e), 'uneven border');
     });
     /* 8 · figures */
-    const figs = all.filter((e) => e.matches('.kx-kpi')); if (figs.length > 10) add('figures', 'page', figs.length + ' figures, max 10');
+    const figs = all.filter((e) => e.matches('.kx-kpi')); if (figs.length > 8) add('figures', 'page', figs.length + ' figures, max 8');
     const hot = figs.filter((e) => e.matches('.warn, .good, .hot')); if (hot.length > 1) add('figures', 'page', hot.length + ' highlighted figures, max 1');
     /* 9 · layout */
     const over = document.documentElement.scrollWidth - innerWidth; if (over > 1) add('layout', 'page', 'scrolls sideways by ' + over);
@@ -183,7 +183,10 @@ export function audit(page) {
     all.filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && !e.closest('[disabled], [aria-disabled="true"]')).forEach((e) => { const g = ground(e); if (!g) return; const c = rgba(getComputedStyle(e).color); if (c[3] < 0.95) return; const a = lum(g), b = lum(c), k = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); if (k < 3) add('contrast', name(e), k.toFixed(1)); });
     if (dark) { const g = ground(host); if (g && lum(g) > 0.08) add('dark', 'page', 'ground is light'); const w = all.filter((e) => { const c = rgba(getComputedStyle(e).backgroundColor); return c[3] > 0.9 && lum(c) > 0.75 && e.getBoundingClientRect().width > 120; })[0]; if (w) add('dark', name(w), 'white surface'); }
     void probe;
-    out.actions = [...new Set([...host.querySelectorAll('[data-action]')].map((e) => e.dataset.action))].sort();
+    /* Every function the page offers, hidden or folded ones included: data-action
+     * and each page's own data-xx-act. None may disappear in a restyle. */
+    const acts = new Set(); host.querySelectorAll('*').forEach((e) => { for (const at of e.attributes) if (/^data-([a-z0-9]+-)*act(ion)?$/.test(at.name) && /^[a-z][a-z-]{1,40}$/i.test(at.value)) acts.add(at.name === 'data-action' ? at.value : at.name.slice(5) + '=' + at.value); });
+    out.actions = [...acts].sort();
     out.kind = document.body.className.match(/page-[a-z-]+/g);
     return out;
   });

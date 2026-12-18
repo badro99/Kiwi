@@ -704,7 +704,7 @@
     const st = document.createElement('style');
     st.id = 'kiwi-charges-panel-css';
     st.textContent = [
-      '.chg2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start;font-variant-numeric:tabular-nums;color:var(--ink);}',
+      '.chg2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start;font-variant-numeric:tabular-nums;color:var(--ink);}',
       '.chg2.solo{grid-template-columns:minmax(0,1fr);}',
       '.chg2 *{font-style:normal;}',
       '.chg2-h{margin:0 0 4px;font-size:16px;font-weight:600;letter-spacing:-.01em;}',

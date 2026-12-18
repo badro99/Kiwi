@@ -20,9 +20,9 @@
  * sheet.js, mots dans strings.js, style dans style.js. */
 import * as E from './engine.js?v=8';
 import { tr } from './strings.js?v=5';
-import { pageHtml, emptyHtml, loadingHtml, listHtml, actionsHtml, monthLabel } from './view.js?v=8';
-import { openSheet, shrinkPhoto } from './sheet.js?v=11';
-import { ensureStyle } from './style.js?v=6';
+import { pageHtml, emptyHtml, loadingHtml, listHtml, actionsHtml, monthLabel } from './view.js?v=9';
+import { openSheet, shrinkPhoto } from './sheet.js?v=12';
+import { ensureStyle } from './style.js?v=7';
 
 const ZONE = 'Africa/Casablanca';
 const CUTOFF_H = 5;

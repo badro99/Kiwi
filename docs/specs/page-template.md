@@ -53,15 +53,21 @@ Each block says which zone it is with `data-zone`: `tabs`, `toolbar`, `notice`,
 3. **Toolbar** (`.kpg-toolbar` or `data-zone="toolbar"`): date range, then
    establishment select, then filters, then search, then view switch, in that
    order. No action buttons here: they live in the header.
+   **Controls that act on the whole page belong here. A control that acts on
+   one list, table or chart sits directly above it, in its card
+   (`.kpg-toolbar` inside the card), with its active filters visible.**
 4. **Notice** (optional, one line, only if it matters right now).
-5. **Key figures**: one `.kx-kpi-strip`, never more than 10 figures total,
-   never more than one `.warn`/`.good` highlighted at once. Do not pair a
-   highlighted figure with a big colored banner, pick one or the other.
+5. **Key figures**: one `.kx-kpi-strip`. Aim for 3 or 4, never more than 8.
+   `.warn` on at most one, and only for a real alert (a negative result, a
+   deadline passed), never for decoration. No banner that repeats a figure.
 6. **Content**: one or more `.kpg-card`. A table or list is one card with
    the page's filters already in the toolbar, not duplicated inside it.
 7. **Foot** (editors/settings only): sticky save bar.
 
 A page can skip 2, 4, 5 and 7. It must always have 1 and 6.
+
+Within the content, the thing the merchant came for is first. Setup help and
+optional extras go after it.
 
 ## The one rule that fixes the biggest complaint
 
@@ -70,8 +76,12 @@ in the header actions** (the "create" action: Add a member, New product,
 New reservation, Scan a receipt). Pages with nothing to create (Rapports,
 Rapport journalier, Vendus, Marge réelle) have none.
 
-- Exports, print, imports: secondary, before the primary; beyond 2, in
-  `Kiwi.pageMore`.
+- Exports, print, imports: secondary, before the primary. Two at most are
+  visible; with more, all of them go in `Kiwi.pageMore`.
+- 44 px buttons exist only in the header, the sticky foot and an empty state.
+  Everything inside a card, a list or a toolbar is `.sm`.
+- An empty page keeps its header actions out and shows them once, in the empty
+  state: that is the only place a filled button exists outside the header.
 - A button that only affects one row (approve, edit, delete) is a small
   soft button (`.kb.sm` or the row's existing small variant), never filled
   green, a table with 8 filled-green buttons reads as 8 primary actions.
@@ -84,9 +94,8 @@ Title 42 px, 28 on a phone. Text only in 12, 13, 14, 16, 20 or 28 px, weight
 400, 500 or 600. Buttons 44 px, radius 12, 14/500 text (`.sm`: 36 px, radius
 10, 13 px). Cards 18px radius, 1px `--n-200` border, 20px padding,
 no shadow, flat everywhere, shadows were the main reason pages looked
-unrelated. Labels: sentence case, never capitals or letter-spacing. Badges:
-22-24px pill, one of four tones (neutral/good/warn/bad), always a word, not
-just a color dot. Spacing between sections 18-24px, between items in a row
+unrelated. Labels: sentence case, never capitals or letter-spacing. Badges: 22 px pill, one of four tones (neutral/good/warn/bad), always a word, not
+just a color dot. 16 px between blocks, between items in a row
 8-12px.
 
 ## Colors: reuse, don't invent

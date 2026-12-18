@@ -89,13 +89,13 @@ export function actionsHtml() {
     <button type="button" class="kb atlas" data-xp-act="scan">${icon('document_scanner')}<span>${esc(tr('scan'))}</span></button>`;
 }
 
-function barHtml(m, tools) {
+function barHtml(m) {
   return `<div class="kpg-toolbar" data-zone="toolbar">
     <div class="kpg-step">
       <button type="button" class="kb-icon sm" data-xp-act="prev" aria-label="${esc(tr('prevMonth'))}">${icon('chevron_left')}</button>
       <b>${esc(monthLabel(m.month))}</b>
       <button type="button" class="kb-icon sm" data-xp-act="next" aria-label="${esc(tr('nextMonth'))}"${m.canNext ? '' : ' disabled'}>${icon('chevron_right')}</button>
-    </div>${tools || ''}
+    </div>
   </div>`;
 }
 
@@ -210,19 +210,20 @@ export function pageHtml(m) {
   const tools = `<label class="kpg-search">${icon('search')}<input type="search" data-xp-search value="${esc(m.filter.q || '')}" placeholder="${esc(tr('search'))}" aria-label="${esc(tr('search'))}"></label>${chips.length ? `<span class="kpg-chips">${chips.join('')}</span>` : ''}`;
   const notes = calloutHtml(v.rows) + (m.status === 'error' ? `<p class="xp-aside" data-zone="notice">${icon('info')}<span>${esc(tr('historyOff'))}</span></p>` : '');
   return `<div class="xp${m.enter ? ' xp-enter' : ''}">
-    ${barHtml(m, tools)}
+    ${barHtml(m)}
     ${notes}
     ${figuresHtml(v)}
     <div class="xp-content" data-zone="content">
       ${uncountedHtml(m.uncounted)}
-      ${m.charges || ''}
       <div class="xp-grid2">
         <div class="xp-col">${catsHtml(v, m.filter)}${daysHtml(v, m)}${m.charges ? '' : fixedHtml(v.fixed)}</div>
         <section class="kpg-card">
           <div class="kpg-card-head"><h2>${esc(tr('listH'))}</h2></div>
+          <div class="kpg-toolbar">${tools}</div>
           <div class="xp-list-body">${listHtml(v.rows, m.filter)}</div>
         </section>
       </div>
+      ${m.charges || ''}
     </div>
     ${fileInput()}
   </div>`;
