@@ -2118,6 +2118,8 @@ ar: {
   window.Kiwi = {
     toast, buttonFeedback, modal, drawer, fullpage, appPage, menu, commandPalette, confetti, handlers,
     setActivePage, syncSidebar, pageShell, breadcrumb,
+    /* The context line of a page (docs/specs/page-template.md): the shop's own name, then the facts. */
+    shopLine: (facts) => { let vd = null; try { vd = window.KiwiVenue.getCurrentVenueData(); } catch (_) {} return [vd && (vd.fullDisplay || vd.name), facts].filter(Boolean).join(' · '); },
     scrollLock: { acquire() {
       lockPageScroll();
       let held = true;

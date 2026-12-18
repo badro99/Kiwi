@@ -196,11 +196,6 @@
     return '';
   }
 
-  /* Kiwi.shopLine(facts) · the context line of a page (docs/specs/page-template.md):
-   * the shop's own name, then the facts. */
-  var K = (window.Kiwi = window.Kiwi || {});
-  K.shopLine = function (facts) { return [venueLabel(), facts].filter(Boolean).join(' · '); };
-
   /* A real (hosted) session with NO signed-in account still must never show the
    * demo identity ("Rachid Benhima" / "Café Atlas"). Drop the demo name from the
    * greetings (hero + entry flash) and show the venue label ("Mon établissement")

@@ -353,13 +353,14 @@
     const host = root && typeof root.querySelector === 'function' && root.querySelector('[data-dep-real-list]');
     if (!host || !handlers['sup-owed']) return;
     try {
+      const L = H;
       /* La page Fournisseurs (chargée à la demande) lit le grand livre. */
       const owed = await handlers['sup-owed']();
       if (!Array.isArray(owed)) throw new Error('unavailable');
-      host.innerHTML = owed.length ? table([H('Fournisseur', 'Supplier', 'المورّد'), pick(T.realOld), H('Montant', 'Amount', 'المبلغ'), ''], owed.map((x) => `<tr>
-          <td data-l="${esc(H('Fournisseur', 'Supplier', 'المورّد'))}">${esc(x.name)}</td>
-          <td data-l="${esc(pick(T.realOld))}">${x.ageing && x.ageing.oldestDays ? `<span class="kpg-badge ${x.ageing.oldestDays > 60 ? 'warn' : 'neutral'}">${x.ageing.oldestDays} j</span>` : '<span class="z"></span>'}</td>
-          <td class="k" data-l="${esc(H('Montant', 'Amount', 'المبلغ'))}">${mad(x.balanceCents / 100)} MAD</td>
+      host.innerHTML = owed.length ? table([L('Fournisseur', 'Supplier', 'المورّد'), pick(T.realOld), L('Montant', 'Amount', 'المبلغ'), ''], owed.map((x) => `<tr>
+          <td data-l="${esc(L('Fournisseur', 'Supplier', 'المورّد'))}">${esc(x.name)}</td>
+          <td data-l="${esc(pick(T.realOld))}">${x.ageing && x.ageing.oldestDays ? `<span class="kpg-badge ${x.ageing.oldestDays > 60 ? 'warn' : 'neutral'}">${x.ageing.oldestDays} ${L('j', 'd', 'يوم')}</span>` : '<span class="z"></span>'}</td>
+          <td class="k" data-l="${esc(L('Montant', 'Amount', 'المبلغ'))}">${mad(x.balanceCents / 100)} MAD</td>
           <td class="dep-act"><button type="button" class="kb sm" data-action="sup-pay" data-arg="${esc(x.id)}">${pick(T.pay)}</button></td></tr>`).join('')) : emptyBox(pick(T.realNone));
     } catch (_) {
       const card = root.querySelector('[data-dep-real-supp]');

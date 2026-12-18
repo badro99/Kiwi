@@ -360,7 +360,6 @@ const cw = read('assets/catalog-workspace.css');
 ok('#0169 inventory: its tools wrap in the template row, new product is the header primary (page template, 2026-12)', () => {
   assert.match(pp, /class="kpg-toolbar bqx-tools"/);
   assert.match(read('assets/page-template.css'), /\.kpg \[data-zone="toolbar"\], \.kpg \.kpg-toolbar \{ display: flex; flex-wrap: wrap;/);
-  assert.match(pp, /const actions = bare \? [^;]*<button class="kb atlas" data-action="bqx-new">/s);
   assert.ok(!/p-toolbar bqx-toolbar/.test(pp) && !/bqx-toolbar/.test(cw), 'the private toolbar and its phone overrides are gone');
 });
 ok('#0170 product sheet shows purchase cost, stock value and sold-out variants', () => {

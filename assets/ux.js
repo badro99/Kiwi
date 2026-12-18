@@ -103,7 +103,7 @@
  * ═══════════════════════════════════════════════════════════════════════════ */
 (() => {
   'use strict';
-  const K = (window.Kiwi = window.Kiwi || {});
+  const K = window.Kiwi;
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const lang = () => document.documentElement.lang || 'fr';
   const MORE = { fr: 'Plus d’actions', en: 'More actions', ar: 'إجراءات أخرى' };

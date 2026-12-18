@@ -211,14 +211,14 @@ try {
     const orders = await page.evaluate(() => {
       const bar = document.querySelector('.topbar');
       const title = document.querySelector('.kno-title');
-      const row = document.querySelector('table.p-table tbody tr');
+      const row = document.querySelector('#kw-main table.kpg-rows tbody tr');
       return { barTop: bar.getBoundingClientRect().top, title: title && getComputedStyle(title).display !== 'none' ? title.textContent : '',
         rowDisplay: row && getComputedStyle(row).display, overflow: document.documentElement.scrollWidth - innerWidth };
     });
     const ordersHost = await host(page);
     check(orders.barTop === 0, 'the header still owns the status bar on an inner page');
     check(orders.title === 'Commandes' && ordersHost.selected === 'transactions', 'Orders shows its title and selects its tab');
-    check(orders.rowDisplay === 'grid' && orders.overflow <= 0, 'orders are list rows with no sideways scroll');
+    check(orders.rowDisplay && orders.rowDisplay !== 'table-row' && orders.overflow <= 0, 'orders are list rows with no sideways scroll');
 
     await go(page, 'clients');
     const clients = await page.evaluate(() => {

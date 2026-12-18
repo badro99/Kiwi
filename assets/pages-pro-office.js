@@ -716,7 +716,7 @@ handlers['nav-terminaux'] = () => {
   })[trLang()] || null;
   const X = XT || { term: 'Terminal', state: 'État', batt: 'Batterie', today: 'Aujourd’hui', contract: 'Contrat', act: 'Actions', offline: 'Hors ligne', tx: 'Transactions', updates: 'Mises à jour', none: 'Aucune', emptyT: 'Aucun terminal', emptyP: 'Demandez votre premier terminal pour encaisser par carte.', sub: (a, n) => `${a} / ${n} en ligne` };
   const fig = (l, v, d) => `<div class="kx-kpi"><div class="l">${esc(l)}</div><div class="v">${v}</div>${d ? `<div class="d">${esc(d)}</div>` : ''}</div>`;
-  function figsHtml() {
+  const figsHtml = () => {
     const n = fleet.length, on = activeCount();
     const tx = fleet.reduce((a, t) => a + (t.txDay || 0), 0);
     const upd = fleet.filter((t) => t.fwUpdate).length;
@@ -724,7 +724,7 @@ handlers['nav-terminaux'] = () => {
       fig(X.offline, String(fleet.filter((t) => t.state === 'off').length), '') +
       fig(X.tx, String(tx), T.txToday) +
       fig(X.updates, String(upd), upd ? T.updateAvailable : X.none);
-  }
+  };
   function fleetHtml() {
     if (!fleet.length) return `<section class="kpg-card"><div class="kx-empty"><h3>${esc(X.emptyT)}</h3><p>${esc(X.emptyP)}</p></div></section>`;
     return `<section class="kpg-card">
