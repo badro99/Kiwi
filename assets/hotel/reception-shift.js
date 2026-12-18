@@ -133,7 +133,7 @@ function io(deps) {
 }
 
 /* ─── la carte, en haut de la page Réception ──────────────────────────── */
-const CSS = '.hx-shift{display:grid;gap:10px}.hx-shift-title{margin:0;font-size:18px;font-weight:600;line-height:1.3}'
+const CSS = '.hx-shift{display:grid;gap:10px}.hx-shift-title{margin:0;font-size:20px;font-weight:600;line-height:1.3}'
   + '.hx-shift-sub{font-size:13px;line-height:1.5;color:var(--ink-2,#3d4541)}.hx-shift-sub b{font-weight:600;color:var(--ink,#0A0F0D)}.hx-shift-sum{font-size:14px}'
   + '.hx-shift-note{margin:4px 0 0;padding:8px 12px;border-inline-start:3px solid var(--atlas,#0B6E4F);background:color-mix(in srgb,var(--atlas,#0B6E4F) 7%,transparent);border-radius:8px;font-size:13px;line-height:1.5;color:var(--ink,#0A0F0D)}'
   + '.hx-shift-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.hx-shift-wide{grid-column:1/-1}'

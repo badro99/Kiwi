@@ -180,6 +180,7 @@ window.__kiwiHotelInternal.define('folio', (scope) => {
         <div class="kx-kpi"><div class="l">Taxe de séjour · juin</div><div class="v">14 350 <span class="u">MAD</span></div><div class="d">25 MAD / adulte / nuit</div></div>
         <div class="kx-kpi"><div class="l">Déclaration</div><div class="v" style="font-size:14px;">avant le 10 juil.</div><div class="d">mai : 24 600 MAD déclarés ✓</div></div>
       </div>
+      <div class="hx-content" data-zone="content">
       <div class="kpg-card-head hx-sec-head"><h2>Notes clients en cours</h2><span>un séjour = une note · le restaurant et le hammam postent dessus en direct</span><button data-activation=money class="kb sm" data-action="hx-taxe-export">Exporter le registre taxe (CSV)</button></div>
       <div class="kpg-card" style="padding:6px 14px;">${rows}</div>
       <div class="kpg-card" style="padding:16px;background:var(--mint-soft);border-color:var(--atlas);">
@@ -188,6 +189,7 @@ window.__kiwiHotelInternal.define('folio', (scope) => {
           tout atterrit sur la même note, taxe de séjour calculée, encaissée en un geste au départ. Aucun PMS étranger ne fait
           caisse + spa + chambres nativement pour un riad marocain.
         </div>
+      </div>
       </div>
     </div>`;
   }

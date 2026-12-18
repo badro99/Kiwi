@@ -31,9 +31,7 @@
 
   const L = '.hx-daily[data-hx-list]';
   const CSS = `
-.hx-journal-mode { display:inline-flex; gap:4px; padding:3px; margin-top:8px; border:1px solid var(--n-200); border-radius:999px; background:var(--surface,#fff); position:relative; }
-.hx-journal-mode button { border:0; background:transparent; border-radius:999px; padding:7px 14px; min-height:36px; font:600 12px var(--sans); color:var(--n-600); cursor:pointer; position:relative; z-index:1; }
-.hx-journal-mode button.on { background:var(--atlas); color:var(--paper); }
+.hx-journal-mode { margin-top: 8px; }
 ${L} .hx-daily-list { margin-top:14px; border:1px solid var(--n-200); border-radius:12px; overflow:hidden; background:var(--surface,#fff); }
 ${L} .hx-dl-head, ${L} .hx-daily-row { display:flex; align-items:center; gap:12px; padding:0 14px; }
 ${L} .hx-dl-head { min-height:34px; background:var(--n-50,var(--paper)); border-bottom:1px solid var(--n-200); font:600 11px var(--sans); color:var(--n-500); }
@@ -44,13 +42,13 @@ ${L} .hx-daily-row:hover { background:color-mix(in srgb, var(--atlas) 7%, var(--
 ${L} .hx-daily-guest { display:contents; }
 ${L} .hx-dl-head > span, ${L} .hx-daily-row > *, ${L} .hx-daily-guest > * { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 ${L} .hx-dl-room, ${L} .hx-daily-room { flex:0 0 58px; font-size:13px; }
-${L} .hx-daily-room { padding:0; border:0; border-radius:0; background:none; text-align:start; font-weight:650; }
+${L} .hx-daily-room { padding:0; border:0; border-radius:0; background:none; text-align:start; font-weight:600; }
 ${L} .hx-dl-guest, ${L} .hx-daily-guest b { flex:1.1 1 0; font-size:13px; }
 ${L} .hx-dl-file, ${L} .hx-daily-guest > span:nth-of-type(1) { flex:1.4 1 0; font-size:12px; line-height:1.4; }
 ${L} .hx-dl-stay, ${L} .hx-daily-guest > span:nth-of-type(2) { flex:1.4 1 0; font-size:12px; line-height:1.4; }
 ${L} .hx-daily-guest > .hx-daily-note { display:none; }
 ${L} .hx-dl-status, ${L} .hx-daily-status { flex:0 0 96px; text-align:center; }
-${L} .hx-daily-status { padding:3px 8px; font-size:11.5px; }
+${L} .hx-daily-status { padding:3px 8px; font-size:12px; }
 ${L} .hx-dl-act { flex:0 0 112px; }
 ${L} .hx-daily-row > .kb { display:none; }
 ${L} .hx-daily-row > .kb.hx-row-act { display:inline-flex; align-items:center; justify-content:center; flex:0 0 112px; min-height:34px; padding:4px 10px; font-size:12px; }
@@ -59,7 +57,7 @@ ${L} .hx-daily-row:has(> .hx-row-act)::after { display:none; }
 @media (max-width:640px) {
   ${L} .hx-dl-head { display:none; }
   ${L} .hx-daily-row { flex-wrap:wrap; gap:4px 10px; padding-block:10px; }
-  ${L} .hx-daily-room { flex:0 0 auto; font-weight:700; }
+  ${L} .hx-daily-room { flex:0 0 auto; font-weight:600; }
   ${L} .hx-daily-guest b { flex:1 1 0; }
   ${L} .hx-daily-status { flex:0 0 auto; }
   ${L} .hx-daily-guest > span:nth-of-type(1), ${L} .hx-daily-guest > span:nth-of-type(2) { flex:1 1 100%; white-space:normal; }
@@ -83,15 +81,15 @@ ${L} .hx-daily-row:has(> .hx-row-act)::after { display:none; }
     if (!seg) {
       seg = document.createElement('div');
       seg.className = 'hx-journal-mode';
+      seg.setAttribute('data-kpg-lens', '');
       seg.setAttribute('data-hx-journal-mode', '');
-      seg.setAttribute('data-lens-demo', '');
-      seg.setAttribute('role', 'group');
+            seg.setAttribute('role', 'group');
       seg.setAttribute('aria-label', S.aria);
       ['list', 'cards'].forEach((m) => {
         const b = document.createElement('button');
         b.type = 'button';
         b.dataset.mode = m;
-        b.setAttribute('data-lens-item', '');
+        b.setAttribute('data-kpg-item', '');
         b.textContent = S[m];
         seg.appendChild(b);
       });

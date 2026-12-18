@@ -16,6 +16,7 @@ window.__kiwiHotelInternal.define('channels', (scope) => {
       <span style="font-size:12px;font-family:var(--mono);color:var(--n-500);">${['J', 'F', 'M', 'A', 'M', 'J'][i]}</span>
     </div>`).join('');
     return `<div class="hx-page">
+      <div class="hx-content" data-zone="content">
       <div class="hx-row r-21">
         <div class="kpg-card" style="padding:16px;">
           <div class="kpg-card-head hx-sec-head"><h2>Mix canaux · nuitées 30 jours</h2><span>547 nuitées vendues</span></div>
@@ -29,17 +30,16 @@ window.__kiwiHotelInternal.define('channels', (scope) => {
             </div>
           </div>
         </div>
-        <div class="hx-bleed">
-          <div class="lbl">LA MORSURE BOOKING · 30 JOURS</div>
+        <section class="kpg-card hx-bleed">
+          <div class="lbl">La morsure Booking · 30 jours</div>
           <div class="big">−${MAD(56180)}</div>
           <div class="sub">17 % de commission sur 295 nuitées. La même Confort Médina à 950 MAD vous laisse
-            <b style="color:var(--paper);">788,50 MAD via Booking</b>, et <b style="color:var(--mint);">950 MAD en direct</b>.</div>
+            <b style="color:var(--ink);">788,50 MAD via Booking</b>, et <b style="color:var(--atlas);">950 MAD en direct</b>.</div>
           <div style="margin-top:14px;">
-            <div class="hx-bleed-row"><div>1 séjour direct de 3 nuits<div class="nt">au lieu de Booking</div></div><span class="am" style="color:var(--mint);">+484 MAD</span></div>
-            <div class="hx-bleed-row"><div>22 clients fidèles encore sur OTA<div class="nt">relance « revenez en direct −10 % »</div></div><span class="am" style="color:var(--mint);">+4 100 MAD / mois</span></div>
+            <div class="hx-bleed-row"><div>1 séjour direct de 3 nuits<div class="nt">au lieu de Booking</div></div><span class="am up">+484 MAD</span></div>
+            <div class="hx-bleed-row"><div>22 clients fidèles encore sur OTA<div class="nt">relance « revenez en direct −10 % »</div></div><span class="am up">+4 100 MAD / mois</span></div>
           </div>
-          <button data-activation=write class="kb" style="margin-top:14px;background:var(--mint);color:var(--riad);width:100%;" data-action="hx-direct-push">Activer la relance directe WhatsApp</button>
-        </div>
+        </section>
       </div>
       <div class="hx-row r-2">
         <div class="kpg-card" style="padding:16px;">
@@ -55,6 +55,7 @@ window.__kiwiHotelInternal.define('channels', (scope) => {
             <div style="display:flex;justify-content:space-between;"><span>Direct, acompte 30 % WhatsApp Pay</span><b style="color:var(--atlas);">0 % commission</b></div>
           </div>
         </div>
+      </div>
       </div>
     </div>`;
   }
@@ -106,6 +107,7 @@ window.__kiwiHotelInternal.define('channels', (scope) => {
         <div class="kx-kpi"><div class="l">${tx('Réservation directe')}</div><div class="v">${cuDirectOpen() ? tx('En ligne') : '·'}</div><div class="d">${cuDirectOpen() ? tx('lien de réservation ouvert · les arrivées apparaissent dans la Réception') : tx('lien de réservation fermé · à ouvrir dans Réservations &amp; RDV')}</div></div>
         <div class="kx-kpi"><div class="l">${tx('Canaux connectés')}</div><div class="v">${cuChannelState.loaded ? cuChannelState.rows.filter((x)=>x.status==='active').length : '·'}</div><div class="d">${tx('calendriers actifs')}</div></div>
       </div>
+      <div class="hx-content" data-zone="content">
       <div class="kpg-card-head hx-sec-head"><h2>${tx('Calendriers connectés')}</h2><span>${tx('les liens privés ne sont jamais renvoyés au navigateur')}</span><button class="kb sm" data-action="hx-channel-sync" ${cuChannelState.loading?'disabled':''}>${cuChannelState.loading ? tx('Actualisation…') : tx('Actualiser maintenant')}</button></div>
       <div class="kpg-card" style="padding:8px 14px;"><div class="hx-list">${cuChannelState.error?`<div class="hx-empty">${esc(tx(cuChannelState.error))}</div>`:connected||`<div class="hx-empty">${tx('Aucun calendrier connecté.')}</div>`}</div></div>
       <div class="kpg-card-head hx-sec-head"><h2>${tx('Connecter un canal')}</h2><span>${tx('Kiwi bloque les dates OTA dans la disponibilité directe')}</span><button class="kb sm" data-action="hx-channel-guide">${tx('Où trouver le lien ?')}</button></div>
@@ -116,6 +118,7 @@ window.__kiwiHotelInternal.define('channels', (scope) => {
           text('Ajoutez le lien d’export sur chaque plateforme. Les prix ne sont pas synchronisés et la mise à jour dépend de la plateforme.', 'Add the export link on each platform. Prices are not synced and updates depend on the platform.', 'أضف رابط التصدير في كل منصة. لا تتم مزامنة الأسعار ويعتمد التحديث على المنصة.'),
           [tx('Les détails clients, prestations et montants sont à vérifier sur la réservation d’origine'), tx('JumboTours et centrales B2B sans iCal : saisie manuelle via + Réservation'), tx('Les commissions réelles ne sont pas fournies par ces calendriers')]
         )}
+      </div>
       </div>
     </div>`;
   }

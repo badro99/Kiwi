@@ -55,7 +55,7 @@
 .hx-rk-row .no { font:650 13px var(--mono); min-width:36px; }
 .hx-rk-row .lt { width:20px; height:20px; border-radius:6px; display:inline-grid; place-items:center; font:700 11px var(--sans); }
 .hx-rk-row .gu { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.hx-rk-row .ex { color:var(--warn-ink); font-weight:700; margin-inline-start:4px; }
+.hx-rk-row .ex { color:var(--warn-ink); font-weight:600; margin-inline-start:4px; }
 .hx-rk-row.st-occ, .hx-rk-legend i.st-occ { background:color-mix(in srgb, var(--atlas) 13%, var(--surface,#fff)); }
 .hx-rk-row.st-occ .no { color:var(--atlas); }
 .hx-rk-row.st-occ .lt, .hx-rk-legend i.lt-stay { background:var(--atlas); color:var(--paper); border-color:var(--atlas); }

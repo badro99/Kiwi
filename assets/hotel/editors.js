@@ -868,15 +868,17 @@ function cuFoliosBody() {
     scope.cuStripUnknown = !known;
     const total = inHouse.length + fl.length;
     return `<div class="hx-page">
-      <div class="kpg-card-head hx-sec-head"><h2>${tx('Notes en cours')} · ${known ? total : '·'}</h2><span>${tx('séjours en maison et ventes walk-in, une note par séjour')}</span></div>
-      ${inHouse.length ? `<div class="kpg-card" style="padding:8px 14px;"><div class="hx-h" style="margin:6px 0;"><span class="t" style="font-size:13px;">${tx('Séjours en maison')} · ${inHouse.length}</span><span class="s">${tx('le montant est celui du séjour (logement et formule) ; les consommations postées depuis une caisse s’ajoutent dans le dossier')}</span></div><div class="hx-list">${stayRows}</div></div>` : ''}
-      ${fl.length ? `<div class="kpg-card" style="padding:8px 14px;${inHouse.length ? 'margin-top:14px;' : ''}"><div class="hx-h" style="margin:6px 0;"><span class="t" style="font-size:13px;">${tx('Ventes walk-in')} · ${fl.length}</span></div><div class="hx-list">${rows}</div></div>` : ''}
-      ${total ? '' : `<div class="kpg-card" style="padding:8px 14px;">${cuStarter(
+      <div class="hx-content" data-zone="content">
+      
+      ${inHouse.length ? `<div class="kpg-card"><div class="kpg-card-head"><h2>${tx('Séjours en maison')} · ${inHouse.length}</h2><span>${tx('le montant est celui du séjour (logement et formule) ; les consommations postées depuis une caisse s’ajoutent dans le dossier')}</span></div><div class="hx-list">${stayRows}</div></div>` : ''}
+      ${fl.length ? `<div class="kpg-card"><div class="kpg-card-head"><h2>${tx('Ventes walk-in')} · ${fl.length}</h2></div><div class="hx-list">${rows}</div></div>` : ''}
+      ${total ? '' : `${cuStarter(
           known ? tx('Aucune note en cours.') : tx('Lecture des séjours…'),
           tx('Un séjour passe en maison au check-in, depuis la Réception. Son dossier regroupe les nuits, la formule repas et les consommations postées sur la chambre depuis une caisse.'),
           [tx('Check-in et check-out depuis la Réception'), tx('Consommations de la caisse postées sur la chambre'), tx('Note détaillée imprimable depuis le dossier')],
-          `<button class="kb atlas" data-action="nav-reception">${tx('Ouvrir la Réception')}</button>`
-        )}</div>`}
+          `<button class="kb" data-action="nav-reception">${tx('Ouvrir la Réception')}</button>`
+        )}`}
+      </div>
     </div>`;
   }
 
@@ -921,10 +923,12 @@ function cuSejoursBody() {
     }).join('');
     return `<div class="hx-page">
       ${cuStrip()}
-      <div class="hx-cu-tape kpg-card">
-        <div class="hx-cu-tape-head"><div><span class="hx-kicker">${tx('DISPONIBILITÉ UNIFIÉE')}</span><h3>${tx('Chambres × 14 jours')}</h3><p>${tx('Direct, saisie manuelle et OTA bloquent tous la même chambre.')}</p></div><div class="hx-cu-tape-actions"><button type="button" class="kb" data-action="hx-tape-prev" aria-label="${tx('14 jours précédents')}">←</button><button type="button" class="kb" data-action="hx-tape-today">${tx('Aujourd’hui')}</button><button type="button" class="kb" data-action="hx-tape-next" aria-label="${tx('14 jours suivants')}">→</button><button type="button" class="kb" data-action="hx-dispo">${tx('Disponibilités')}</button>${cuHasGroupRecovery() ? `<button type="button" class="kb" data-action="hx-group-resume">${tx('Reprendre le dossier groupe')}</button>` : ''}<button type="button" class="kb" data-action="hx-group-new">+ ${tx('Réservation de groupe')}</button><button type="button" class="kb atlas" data-action="hx-stay-new">+ ${tx('Réservation')}</button></div></div>
+      <div class="hx-content" data-zone="content">
+      <section class="hx-cu-tape kpg-card">
+        <div class="kpg-card-head"><h2>${tx('Chambres × 14 jours')}</h2><span>${tx('Direct, saisie manuelle et OTA bloquent tous la même chambre.')}</span><span class="hx-cu-tape-actions"><button type="button" class="kb sm" data-action="hx-tape-prev" aria-label="${tx('14 jours précédents')}">←</button><button type="button" class="kb sm" data-action="hx-tape-today">${tx('Aujourd’hui')}</button><button type="button" class="kb sm" data-action="hx-tape-next" aria-label="${tx('14 jours suivants')}">→</button></span></div>
         <div class="hx-cu-legend">${Object.keys(channels).map((c) => `<span class="src-${c}"><i></i>${channels[c]}</span>`).join('')}</div>
-        ${rooms.length ? `<div class="hx-cu-tape-scroll"><div class="hx-cu-tape-grid"><div class="hx-cu-date-row"><div class="hx-cu-room"><span>${tx('CHAMBRE')}</span></div><div class="hx-cu-date-days">${dateHead}</div></div>${rows}<div class="hx-cu-occupancy"><div class="hx-cu-room"><b>${tx('Occupation')}</b><span>${tx('vendues')}</span></div><div>${occupancy}</div></div></div></div>` : `<div class="hx-cu-tape-empty"><b>${tx('Ajoutez d’abord vos chambres')}</b><p>${tx('Le tape chart attribue chaque séjour à une chambre réelle.')}</p><button data-activation=write class="kb atlas" data-action="hx-room-add">${tx('Configurer les chambres')}</button></div>`}
+        ${rooms.length ? `<div class="hx-cu-tape-scroll" data-kpg-exempt><div class="hx-cu-tape-grid"><div class="hx-cu-date-row"><div class="hx-cu-room"><span>${tx('CHAMBRE')}</span></div><div class="hx-cu-date-days">${dateHead}</div></div>${rows}<div class="hx-cu-occupancy"><div class="hx-cu-room"><b>${tx('Occupation')}</b><span>${tx('vendues')}</span></div><div>${occupancy}</div></div></div></div>` : `<div class="hx-cu-tape-empty"><b>${tx('Ajoutez d’abord vos chambres')}</b><p>${tx('Le tape chart attribue chaque séjour à une chambre réelle.')}</p><button data-activation=write class="kb" data-action="hx-room-add">${tx('Configurer les chambres')}</button></div>`}
+      </section>
       </div>
     </div>`;
   }
@@ -1562,12 +1566,15 @@ function cuIntelBody() {
         <div class="kx-kpi"><div class="l">${tx('Folios ouverts')}</div><div class="v">${folios.length}</div><div class="d">${tx('{amount} à suivre', { amount: MAD(openBalance) })}</div></div>
         <div class="kx-kpi"><div class="l">${tx('Tarif moyen configuré')}</div><div class="v">${averageRate == null ? '·' : ltr(new Intl.NumberFormat(hxLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(averageRate) + ' <span class="u">MAD</span>')}</div><div class="d">${tx('moyenne des tarifs de vos types')}</div></div>
       </div>
+      <div class="hx-content" data-zone="content">
       ${typeof scope === 'object' && window.__kiwiHotelSections.forecast ? window.__kiwiHotelSections.forecast(scope) : ''}
-      <div class="kpg-card-head hx-sec-head"><h2>${tx('Décisions du jour')}</h2><span>${tx('calculées uniquement avec les données visibles de cet établissement')}</span></div>
-      <div class="kpg-card" style="padding:8px 14px;">
+      <section class="kpg-card"><div class="kpg-card-head"><h2>${tx('Décisions du jour')}</h2><span>${tx('calculées uniquement avec les données visibles de cet établissement')}</span></div>
+      <div>
         <div class="hx-list">${recommendations.map(([title, detail], index) => `<div class="hx-arr"><span class="tm">${String(index + 1).padStart(2, '0')}</span><div class="who"><b>${esc(title)}</b><div class="sub">${esc(detail)}</div></div><span class="kpg-badge ${index ? 'neutral' : 'ok'}">${index ? tx('À SUIVRE') : tx('PRIORITÉ')}</span></div>`).join('')}</div>
       </div>
+      </section>
       ${cuEconomatBody()}
+      </div>
     </div>`;
   }
 

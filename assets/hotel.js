@@ -1722,7 +1722,7 @@
           .ob-type.sel{border-color:var(--atlas);background:rgba(11,110,79,0.05);color:var(--atlas);}
           .ob-type.ob-more{display:none;}
           .ob-morebtn{margin-top:8px;width:100%;padding:9px;border:1px dashed var(--n-300);
-            border-radius:10px;background:var(--surface);cursor:pointer;font-family:var(--sans);font-size:12.5px;
+            border-radius:10px;background:var(--surface);cursor:pointer;font-family:var(--sans);font-size:13px;
             font-weight:500;color:var(--n-600);transition:border-color 140ms,color 140ms;}
           .ob-morebtn:hover{border-color:var(--atlas);color:var(--atlas);}
           .ob-field:focus{border-color:var(--atlas)!important;}
@@ -1739,7 +1739,7 @@
         <label style="${lbl}">${trL({fr:'Objectif de chiffre d\'affaires par jour', en:'Daily revenue goal', ar:'هدف رقم المعاملات اليومي'})} <span style="color: var(--n-500);font-weight:400;">· ${trL({fr:'optionnel', en:'optional', ar:'اختياري'})}</span></label>
         <input class="ob-field" data-ob-goal type="number" dir="ltr" inputmode="numeric" placeholder="${trL({fr:'Ex. 5000 MAD', en:'e.g. 5000 MAD', ar:'مثال: 5000 MAD'})}" style="${fld}" min="0"/>
       `,
-      foot: `<button data-activation=write class="kb atlas" data-ob-create type="button" style="width:100%;justify-content:center;padding:13px;font-size:15px;">${existing ? trL({fr:'Créer l\'établissement', en:'Create the business', ar:'إنشاء المؤسسة'}) : trL({fr:'Créer mon tableau de bord →', en:'Create my dashboard →', ar:'أنشئ لوحة التحكم ←'})}</button>`,
+      foot: `<button data-activation=write class="kb atlas" data-ob-create type="button" style="width:100%;justify-content:center;padding:13px;font-size:14px;">${existing ? trL({fr:'Créer l\'établissement', en:'Create the business', ar:'إنشاء المؤسسة'}) : trL({fr:'Créer mon tableau de bord →', en:'Create my dashboard →', ar:'أنشئ لوحة التحكم ←'})}</button>`,
     });
     const nameInput = m.el.querySelector('[data-ob-name]');
     setTimeout(() => nameInput && nameInput.focus(), 320);
@@ -1881,9 +1881,10 @@
     handlers['nav-chambres'] = () => cu()
       ? page('chambres', () => tx('Plan des chambres'), () => vName() + ' · ' + roomCountLabel(), cuRackBody, cuRackActions)
       : page('chambres', () => tx('Plan des chambres'), () => 'Riad Yasmina · 24 chambres', rackBody);
+    const cuSejoursActions = () => `<button type="button" class="kb" data-action="hx-dispo">${tx('Disponibilités')}</button>${cuHasGroupRecovery() ? `<button type="button" class="kb" data-action="hx-group-resume">${tx('Reprendre le dossier groupe')}</button>` : ''}<button type="button" class="kb" data-action="hx-group-new">+ ${tx('Réservation de groupe')}</button><button type="button" class="kb atlas" data-action="hx-stay-new">+ ${tx('Réservation')}</button>`;
     handlers['nav-sejours'] = () => cu()
-      ? page('sejours', () => tx('Réservations & séjours'), () => vName() + ' · ' + tx('le tape chart se remplit avec vos réservations'), cuSejoursBody)
-      : page('sejours', () => tx('Réservations & séjours'), 'Tape chart · chambres × dates · sources de réservation et ligne d\'occupation', tapeBody);
+      ? page('sejours', () => tx('Réservations & séjours'), () => vName() + ' · ' + roomCountLabel(), cuSejoursBody, cuSejoursActions)
+      : page('sejours', () => tx('Réservations & séjours'), () => 'Riad Yasmina · 24 chambres', tapeBody, () => '<button type="button" class="kb atlas" data-action="hx-walkin">+ Walk-in · vendre une chambre</button>');
     handlers['nav-menage'] = () => cu()
       ? page('menage', () => tx('Ménage'), () => vName() + ' · ' + roomCountLabel(), cuMenageBody)
       : page('menage', () => tx('Ménage'), () => 'Riad Yasmina · 24 chambres', menageBody);
@@ -1925,7 +1926,7 @@
       : page('folios', () => tx('Notes clients · folios'), 'Chambres + restaurant + hammam + taxe de séjour, une seule note par séjour', foliosBody);
     handlers['nav-canaux'] = () => cu()
       ? (page('canaux', () => tx('Canaux & OTA'), () => tx('Calendriers importés et limites de synchronisation'), cuCanauxBody), setTimeout(()=>cuLoadChannels(false),0))
-      : page('canaux', () => tx('Canaux & OTA'), 'Booking.com, Expedia, Airbnb, direct · commissions visibles, enfin', canauxBody);
+      : page('canaux', () => tx('Canaux & OTA'), () => 'Riad Yasmina · 4 canaux', canauxBody, '<button type="button" data-activation="write" class="kb atlas" data-action="hx-direct-push">Activer la relance directe WhatsApp</button>');
     handlers['nav-hotelintel'] = () => cu()
       ? (page('hotelintel', () => tx('Intelligence hôtel'), () => tx('Prévisions, Économat et contrôle opérationnel'), cuIntelBody), setTimeout(() => cuLoadEconomat(false), 0))
       : page('hotelintel', () => tx('Intelligence hôtel'), 'Prévision d\'occupation · tarification · no-shows · où part l\'argent', intelBody);

@@ -45,7 +45,7 @@ export function centsOf(text) {
 }
 export const previousMonth = (now) => { const d = new Date(now); d.setDate(1); d.setMonth(d.getMonth() - 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
 
-const CSS = '.hx-tax{display:grid;gap:10px}.hx-tax-title{margin:0;font-size:18px;font-weight:600;line-height:1.3}'
+const CSS = '.hx-tax{display:grid;gap:10px}.hx-tax-title{margin:0;font-size:20px;font-weight:600;line-height:1.3}'
   + '.hx-tax-sub{font-size:13px;line-height:1.5;color:var(--ink-2,#3d4541)}.hx-tax-sub b{font-weight:600;color:var(--ink,#0A0F0D)}'
   + '.hx-tax-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}'
   + '.hx-tax-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hx-tax-row input[type=month]{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line,rgba(10,15,13,.14));background:transparent;color:inherit}'

@@ -136,6 +136,7 @@ function tapeBody() {
       ${occ.map((c, i) => `<div class="occ-cell${i === TODAY_IDX ? ' today' : ''}" style="background:rgba(11,110,79,${(c / 24 * 0.55).toFixed(2)});${c >= 22 ? 'color:#fff;font-weight:600;' : ''}">${Math.round(c / 24 * 100)} %</div>`).join('')}
     </div>`;
     return `<div class="hx-page">
+      <div class="hx-content" data-zone="content">
       <div class="hx-legend">
         <span><span class="sw" style="background:var(--riad);"></span>Booking.com</span>
         <span><span class="sw" style="background:var(--atlas);"></span>Direct</span>
@@ -144,7 +145,8 @@ function tapeBody() {
         <span><span class="sw" style="background:var(--mint-soft);border-color:var(--atlas);"></span>Walk-in</span>
         <span style="margin-left:auto;">Samedi 13 · 96 %, pensez aux tarifs weekend (Tarifs & occupation)</span>
       </div>
-      <div class="kpg-card hx-tape-wrap" style="padding:14px;">${head}</div>
+      <div class="kpg-card hx-tape-wrap"><div data-kpg-exempt>${head}</div></div>
+      </div>
     </div>`;
   }
 
@@ -170,6 +172,7 @@ function hotesBody() {
         <div class="kx-kpi"><div class="l">Valeur vie moyenne</div><div class="v">6 840 <span class="u">MAD</span></div><div class="d">chambres + resto + hammam</div></div>
         <div class="kx-kpi"><div class="l">Fidèles revenus via OTA</div><div class="v">22</div><div class="d">~28 200 MAD de commission évitable</div></div>
       </div>
+      <div class="hx-content" data-zone="content">
       <div class="hx-row r-21">
         <div class="kpg-card" style="padding:6px 14px;">
           <div class="kpg-card-head hx-sec-head"><h2>Fichier clients</h2><span>reconnaissance automatique au check-in · préférences servies sans demander</span></div>
@@ -183,6 +186,7 @@ function hotesBody() {
           </div>
           <div style="font-size:12px;color:var(--n-500);margin-top:12px;line-height:1.6;">Le couple FR + MA pèse 56 % des nuitées, alignez petits-déjeuners, langues du staff et horaires hammam.</div>
         </div>
+      </div>
       </div>
     </div>`;
   }
@@ -224,6 +228,7 @@ function intelBody() {
         <button class="kb" data-action="hx-noshow-secure" data-arg="${n.ref}">Demander prépaiement</button>
       </div>`).join('');
     return `<div class="hx-page">
+      <div class="hx-content" data-zone="content">
       <div class="kpg-card-head hx-sec-head"><h2>Prévision d'occupation · 12 mois</h2><span>saisonnalité Marrakech + calendrier hégirien + événements ville, comme la prévision de stock du restaurant</span></div>
       <div class="kpg-card" style="padding:16px;">
         ${forecastSvg()}
@@ -248,16 +253,18 @@ function intelBody() {
           ${ns}
         </div>
       </div>
-      <div class="hx-bleed">
-        <div class="lbl">OÙ PART L'ARGENT · 30 JOURS</div>
+      <section class="kpg-card hx-bleed">
+        <div class="lbl">Où part l'argent · 30 jours</div>
         <div class="big">−${MAD(67190 + 3850 + 950)}</div>
         <div class="sub">Trois fuites mesurées par Kiwi sur votre exploitation, et le manque à gagner des nuits invendues à surveiller.</div>
         <div style="margin-top:14px;">
           <div class="hx-bleed-row"><div>Commissions OTA<div class="nt">Booking 56 180 · Expedia 8 810 · Airbnb 2 200</div></div><span class="am">−${MAD(67190)}</span></div>
           <div class="hx-bleed-row"><div>Late check-outs · 9 rotations bloquées<div class="nt">2 arrivées retardées + 1 surclassement offert</div></div><span class="am">−${MAD(3850)}</span></div>
           <div class="hx-bleed-row"><div>No-shows · 4 ce mois<div class="nt">3 800 MAD récupérés (1ʳᵉ nuit retenue) · 1 non garanti perdu</div></div><span class="am">−${MAD(950)}</span></div>
-          <div class="hx-bleed-row"><div>Nuits invendues · 173 nuits<div class="nt">60 % en milieu de semaine → promo directe mar-mer suggérée</div></div><span class="am" style="color:#A8C8B8;">~154 000 MAD de potentiel</span></div>
+          <div class="hx-bleed-row"><div>Nuits invendues · 173 nuits<div class="nt">60 % en milieu de semaine → promo directe mar-mer suggérée</div></div><span class="am dim">~154 000 MAD de potentiel</span></div>
         </div>
+      </section>
+      </div>
       </div>
     </div>`;
   }
@@ -1196,20 +1203,19 @@ function cuEconomatBody() {
     if (!s.loaded && s.loading) return `<div class="hx-econ-loading"><i></i>${tx('Lecture de la configuration et des migrations…')}</div>`;
     const d = s.draft || cuEconomatDraft(s.registry);
     const registryReady = s.registry.units.length > 0 && cuOutletsMapped(d);
-    const inventory = s.report ? `<div class="hx-econ-kpis">
-      <div><span>${tx('Stock hôtel consolidé')}</span><b>${cuQty(s.report.consolidated?.closingMilli)}</b><small>${tx('{n} références', { n: s.report.consolidated?.items?.length || 0 })}</small></div>
-      <div><span>${tx('Unités suivies')}</span><b>${s.report.units?.length || 0}</b><small>${s.report.units?.every((u) => u.reconciliation?.balanced) ? tx('réconciliées') : tx('écart à examiner')}</small></div>
-      <div><span>${tx('Comptages physiques')}</span><b>${s.report.physicalCounts?.observed || 0}</b><small>${tx('{n} appliqués', { n: s.report.physicalCounts?.applied || 0 })}</small></div>
+    const inventory = s.report ? `<div class="kx-kpi-strip cols-3">
+      <div class="kx-kpi"><div class="l">${tx('Stock hôtel consolidé')}</div><div class="v">${cuQty(s.report.consolidated?.closingMilli)}</div><div class="d">${tx('{n} références', { n: s.report.consolidated?.items?.length || 0 })}</div></div>
+      <div class="kx-kpi"><div class="l">${tx('Unités suivies')}</div><div class="v">${s.report.units?.length || 0}</div><div class="d">${s.report.units?.every((u) => u.reconciliation?.balanced) ? tx('réconciliées') : tx('écart à examiner')}</div></div>
+      <div class="kx-kpi"><div class="l">${tx('Comptages physiques')}</div><div class="v">${s.report.physicalCounts?.observed || 0}</div><div class="d">${tx('{n} appliqués', { n: s.report.physicalCounts?.applied || 0 })}</div></div>
     </div><div class="hx-econ-unit-report">${(s.report.units || []).map((unit) => `<div><span><b dir="ltr">${esc(unit.locationId)}</b><small>${tx('{n} références', { n: unit.items?.length || 0 })}</small></span><strong>${cuQty(unit.reconciliation?.closingMilli)}</strong><i class="${unit.reconciliation?.balanced ? 'ok' : 'bad'}">${unit.reconciliation?.balanced ? tx('équilibré') : tx('à vérifier')}</i></div>`).join('')}</div>`
       : `<div class="hx-econ-empty">${esc(tx(s.reportError) || (s.registry.units.length ? tx('Le rapport sera disponible après les migrations de production.') : tx('Configurez les unités pour ouvrir le rapport consolidé.')))}</div>`;
     const shiftRows = s.shifts.length ? s.shifts.map((shift) => `<button data-action="hx-econ-shift" data-arg="${esc(shift.shiftId)}" class="${s.selectedShift === shift.shiftId ? 'on' : ''}"><span><b>${new Date(shift.lastTs).toLocaleString(hxLocale())}</b><small>${tx('{a} charges · {b} annulations', { a: shift.chargeCount, b: shift.reversalCount })}</small></span><strong>${cuMoney(shift.netCents)}</strong></button>`).join('') : `<div class="hx-econ-empty">${tx('Aucune charge chambre enregistrée sur les 30 derniers jours.')}</div>`;
     const cashiers = s.shiftReport ? `<div class="hx-econ-cashiers">${(s.shiftReport.cashiers || []).map((row) => `<div><span><b>${esc(row.cashierName || row.cashierId)}</b><small>${tx('{a} charges · {b} annulations', { a: row.chargeCount, b: row.reversalCount })}</small></span><strong>${cuMoney(row.netCents)}</strong></div>`).join('')}</div>` : '';
     return `<div class="hx-econ-shell" data-hx-economat>
-      <div class="hx-econ-head"><div><span>${tx('ÉCONOMAT · PILOTE')}</span><h3>${tx('La vérité opérationnelle de l’hôtel')}</h3><p>${tx('Configuration des unités, stock consolidé et charges chambre, sans données client.')}</p></div><button class="kb" data-action="hx-econ-refresh">${tx('Actualiser')}</button></div>
       ${s.error ? `<div class="hx-econ-alert bad">${esc(tx(s.error))}</div>` : ''}
       <div class="hx-econ-readiness"><div class="${registryReady ? 'ok' : 'wait'}"><b>${registryReady ? tx('Registre prêt') : tx('Registre incomplet')}</b><span>${s.registry.units.length ? tx('{a} unités · {b} caisses', { a: s.registry.units.length, b: Object.keys(s.registry.terminalUnits || {}).length }) : tx('aucune écriture en production')}</span></div><div class="${s.report ? 'ok' : 'wait'}"><b>${s.report ? tx('Rapports disponibles') : tx('Migration à confirmer')}</b><span>${s.report ? tx('stock et comptages lisibles') : esc(tx(s.reportError) || tx('aucune donnée fabriquée'))}</span></div><div class="wait"><b>Discovery D</b><span>${tx('visite terrain requise · jamais validée par logiciel')}</span></div></div>
-      <div class="hx-econ-section"><div class="kpg-card-head hx-sec-head"><h2>${tx('Stock consolidé')}</h2><span>${tx('équation par unité et vue hôtel')}</span></div>${inventory}</div>
-      <div class="hx-econ-section"><div class="kpg-card-head hx-sec-head"><h2>${tx('Charges chambre par poste')}</h2><span>${tx('aucun nom de client ni numéro de chambre')}</span></div><div class="hx-econ-shifts">${shiftRows}</div>${cashiers}</div>
+      <div class="kpg-card"><div class="kpg-card-head hx-sec-head"><h2>${tx('Stock consolidé')}</h2><span>${tx('équation par unité et vue hôtel')}</span><button type="button" class="kb sm" data-action="hx-econ-refresh">${tx('Actualiser')}</button></div>${inventory}</div>
+      <div class="kpg-card"><div class="kpg-card-head hx-sec-head"><h2>${tx('Charges chambre par poste')}</h2><span>${tx('aucun nom de client ni numéro de chambre')}</span></div><div class="hx-econ-shifts">${shiftRows}</div>${cashiers}</div>
       ${cuUnitsEditorHtml(d)}
     </div>`;
   }
@@ -1229,10 +1235,10 @@ function cuUnitsEditorHtml(d) {
       <select data-hx-econ-terminal-unit><option value="">${tx('Choisir le point de vente')}</option>${outlets.map((unit) => `<option value="${esc(unit.id)}" ${row.unitId === unit.id ? 'selected' : ''}>${esc(unit.name)}</option>`).join('')}</select>
       <button data-action="hx-econ-remove-terminal" data-arg="${index}" aria-label="${tx('Retirer')}">×</button>
     </div>`).join('');
-    return `<div class="hx-econ-section"><div class="kpg-card-head hx-sec-head"><h2>${tx('Unités et caisses')}</h2><span>${tx('un seul enregistrement atomique')}</span></div><div class="hx-econ-units">${unitRows}</div><div class="hx-econ-add"><button data-activation=write class="kb" data-action="hx-econ-add-unit" data-arg="outlet">${tx('+ Point de vente')}</button><button data-activation=write class="kb" data-action="hx-econ-add-unit" data-arg="department">${tx('+ Département')}</button></div>
+    return `<div class="kpg-card"><div class="kpg-card-head hx-sec-head"><h2>${tx('Unités et caisses')}</h2><span>${tx('un seul enregistrement atomique')}</span></div><div class="hx-econ-units">${unitRows}</div><div class="hx-econ-add"><button data-activation=write class="kb" data-action="hx-econ-add-unit" data-arg="outlet">${tx('+ Point de vente')}</button><button data-activation=write class="kb" data-action="hx-econ-add-unit" data-arg="department">${tx('+ Département')}</button></div>
         <div class="hx-econ-terminal-head"><b>${tx('Assignation des caisses')}</b><span>${tx('Copiez l’identifiant depuis chaque caisse physique.')}</span><button data-activation=write class="kb" data-action="hx-econ-add-terminal">${tx('+ Caisse')}</button></div><div>${terminalRows || `<div class="hx-econ-empty">${tx('Aucune caisse assignée. Le premier registre ne peut pas être activé ainsi.')}</div>`}</div>
         <label class="hx-econ-confirm"><input type="checkbox" data-hx-econ-confirm> ${tx('J’ai relevé toutes les caisses physiques et vérifié leur point de vente.')}</label>
-        <div class="hx-econ-save"><span>${allOutletsMapped ? tx('Chaque point de vente actif a au moins une caisse.') : tx('Chaque point de vente actif doit avoir une caisse.')}</span><button data-activation=write class="kb atlas" data-action="hx-econ-save" ${cuEconomatState.saving ? 'disabled' : ''}>${cuEconomatState.saving ? tx('Enregistrement…') : tx('Enregistrer unités + caisses')}</button></div>
+        <div class="hx-econ-save"><span>${allOutletsMapped ? tx('Chaque point de vente actif a au moins une caisse.') : tx('Chaque point de vente actif doit avoir une caisse.')}</span><button data-activation=write class="kb" data-action="hx-econ-save" ${cuEconomatState.saving ? 'disabled' : ''}>${cuEconomatState.saving ? tx('Enregistrement…') : tx('Enregistrer unités + caisses')}</button></div>
       </div>`;
   }
 
@@ -1264,10 +1270,9 @@ function cuPdvBody() {
         <div><button class="kb" data-action="hx-outlet-menu" data-arg="${esc(unit.id)}">${tx('Menu & prix')}</button></div>
       </article>`;
     }).join('') : `<div class="hx-econ-empty">${tx('Aucun point de vente. Ajoutez-en un ci-dessous : il partagera le registre de l’économat, sans doublon.')}</div>`;
-    return `<div class="hx-econ-shell" data-hx-economat>
-      <div class="hx-econ-head"><div><span>${tx('POINTS DE VENTE')}</span><h3>${tx('Restaurants, bars et caisses')}</h3><p>${tx('Nommez chaque point de vente, assignez ses caisses physiques, consultez ce qu’elles vendent. Un seul registre partagé avec l’économat : renommer ici, c’est renommer partout.')}</p></div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="kb" data-action="nav-economat">${tx('Économat · stock central')}</button><button class="kb" data-action="hx-econ-refresh">${tx('Actualiser')}</button></div></div>
+    return `<div class="hx-econ-shell" data-hx-economat data-zone="content">
       ${s.error ? `<div class="hx-econ-alert bad">${esc(tx(s.error))}</div>` : ''}
-      <div class="hx-econ-section"><div class="kpg-card-head hx-sec-head"><h2>${tx('Vos points de vente')}</h2><span>${tx('{a} actifs · {b} caisses assignées', { a: outlets.filter((unit) => unit.active).length, b: d.terminals.filter((row) => row.terminalId && row.unitId).length })}</span></div><div class="hx-pdv-cards">${cards}</div></div>
+      <div class="kpg-card"><div class="kpg-card-head hx-sec-head"><h2>${tx('Vos points de vente')}</h2><span>${tx('{a} actifs · {b} caisses assignées', { a: outlets.filter((unit) => unit.active).length, b: d.terminals.filter((row) => row.terminalId && row.unitId).length })}</span></div><div class="hx-pdv-cards">${cards}</div></div>
       ${cuUnitsEditorHtml(d)}
     </div>`;
   }
