@@ -36,7 +36,7 @@ for (const f of files) {
 
 const css = readStylesheet('assets/design-vexel.css');
 const grey = css.indexOf('body.design-vexel :is(\n  input, select, textarea');
-const lists = [...css.matchAll(/body\.design-vexel :is\(([^)]*\.xp-search[^)]*)\)( input|:focus-within) \{/g)];
+const lists = [...css.matchAll(/body\.design-vexel :is\(([^)]*\.kpg-search[^)]*)\)( input|:focus-within) \{/g)];
 
 console.log('A. chaque pilule déclarée est dans l’exception');
 ok(pills.size >= 20, `${pills.size} pilules trouvées dans assets/`);

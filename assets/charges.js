@@ -707,20 +707,14 @@
       '.chg2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start;font-variant-numeric:tabular-nums;color:var(--ink);}',
       '.chg2.solo{grid-template-columns:minmax(0,1fr);}',
       '.chg2 *{font-style:normal;}',
+      '.chg2-h{margin:0 0 4px;font-size:16px;font-weight:600;letter-spacing:-.01em;}',
       '.chg2 button{font:inherit;color:inherit;cursor:pointer;}',
-      '.chg2-card{background:var(--surface);border:1px solid var(--n-200);border-radius:var(--r-xl,20px);padding:22px;display:flex;flex-direction:column;gap:16px;min-width:0;}',
+      '.chg2-card{background:var(--surface);border:1px solid var(--n-200);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:16px;min-width:0;}',
       '.chg2-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;}',
-      '.chg2-k{display:block;font-size:12px;font-weight:550;letter-spacing:.04em;text-transform:uppercase;color:var(--n-600);}',
-      '.chg2-tag{font-size:12.5px;color:var(--n-600);}',
-      '.chg2-big{display:block;font-size:clamp(30px,3.6vw,40px);font-weight:600;letter-spacing:-.025em;line-height:1.05;margin:8px 0 4px;}',
-      '.chg2-big small{font-size:13px;font-weight:550;letter-spacing:0;color:var(--n-600);margin-inline-start:6px;}',
-      '.chg2-sub{margin:0;font-size:13.5px;line-height:1.5;color:var(--n-600);}',
-      '.chg2-btn{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 15px;border-radius:999px;border:1px solid var(--n-200);background:var(--surface);font-size:13.5px;font-weight:550;white-space:nowrap;flex:none;transition:border-color .18s,background-color .18s;}',
-      '.chg2-btn:hover{border-color:var(--n-300,var(--n-200));background:var(--n-50,var(--n-100));}',
-      '.chg2-btn.primary{background:var(--atlas);border-color:var(--atlas);color:var(--paper);}',
-      '.chg2-btn.primary:hover{background:var(--atlas-700,var(--atlas));}',
-      '.chg2-btn svg{width:17px;height:17px;fill:currentColor;}',
-      '.chg2-btn:focus-visible,.chg2-chip:focus-visible{outline:2px solid var(--atlas);outline-offset:2px;}',
+      '.chg2-tag{font-size:13px;color:var(--n-600);}',
+      '.chg2-big{display:block;font-size:28px;font-weight:600;letter-spacing:-.025em;line-height:1.05;margin:6px 0 4px;}',
+      '.chg2-big small{font-size:13px;font-weight:500;letter-spacing:0;color:var(--n-600);margin-inline-start:6px;}',
+      '.chg2-sub{margin:0;font-size:14px;line-height:1.5;color:var(--n-600);}',
       '.chg2-mix{display:flex;gap:3px;height:10px;border-radius:999px;overflow:hidden;background:var(--n-100);}',
       '.chg2-mix i{display:block;width:var(--w);min-width:4px;background:var(--atlas);opacity:var(--o,1);}',
       '.chg2-mix i.staff{background:var(--riad,var(--ink));opacity:1;}',
@@ -731,47 +725,37 @@
       '.chg2-li.staff .chg2-ico{color:var(--riad,var(--ink));}',
       '.chg2-ico svg{width:18px;height:18px;fill:currentColor;}',
       '.chg2-name{min-width:0;display:grid;gap:1px;}',
-      '.chg2-name b{font-size:14px;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
+      '.chg2-name b{font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
       '.chg2-name small{font-size:12px;color:var(--n-600);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
       '.chg2-amt{text-align:end;display:grid;gap:1px;}',
       '.chg2-amt b{font-size:14px;font-weight:600;white-space:nowrap;}',
       '.chg2-amt small{font-size:12px;color:var(--n-600);}',
       '.chg2-meta{display:flex;flex-wrap:wrap;gap:6px;}',
-      '.chg2-pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:5px 10px;border-radius:999px;background:var(--n-100);color:var(--n-700,var(--ink));}',
-      '.chg2-pill svg{width:15px;height:15px;fill:currentColor;}',
       '.chg2-after{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:auto;padding-top:14px;border-top:1px solid var(--n-200);font-size:14px;}',
-      '.chg2-after b{font-size:18px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;}',
+      '.chg2-after b{font-size:16px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;}',
       '.chg2-after.neg b{color:var(--danger);}',
       /* le seuil */
       '.chg2-meter{display:grid;gap:8px;}',
       '.chg2-track{position:relative;height:14px;border-radius:999px;background:var(--mint-soft,var(--n-100));overflow:hidden;}',
       '.chg2-track i{position:absolute;inset-block:0;inset-inline-start:0;width:var(--w,0%);border-radius:inherit;background:var(--atlas);}',
       '.chg2-track i.pace{background:transparent;border-radius:0;border-inline-end:2px dashed var(--ink);}',
-      '.chg2-meter-l{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--n-600);}',
+      '.chg2-meter-l{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--n-600);}',
       '.chg2-meter-l b{color:var(--ink);font-weight:600;}',
       '.chg2-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;}',
-      '.chg2-stat{border-radius:14px;background:var(--n-50,var(--n-100));padding:12px 14px;display:grid;gap:4px;}',
+      '.chg2-stat{border-radius:12px;background:var(--n-50,var(--n-100));padding:12px 14px;display:grid;gap:4px;}',
       '.chg2-stat span{font-size:12px;color:var(--n-600);}',
-      '.chg2-stat b{font-size:17px;font-weight:600;letter-spacing:-.01em;}',
-      '.chg2-state{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:14px;font-size:13.5px;font-weight:550;line-height:1.4;}',
+      '.chg2-stat b{font-size:16px;font-weight:600;letter-spacing:-.01em;}',
+      '.chg2-state{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;font-size:14px;font-weight:500;line-height:1.4;}',
       '.chg2-state svg{width:18px;height:18px;fill:currentColor;flex:none;}',
       '.chg2-state.up{background:var(--mint-soft,var(--n-100));color:var(--atlas);}',
       '.chg2-state.down{background:var(--warn-soft,var(--n-100));color:var(--warn-ink,var(--ink));}',
       '.chg2-notes{display:grid;gap:4px;margin:0;padding:0;list-style:none;font-size:12px;line-height:1.5;color:var(--n-600);}',
-      '.chg2-why{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.5;color:var(--n-600);margin:0;}',
+      '.chg2-why{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.5;color:var(--n-600);margin:0;}',
       '.chg2-why svg{width:18px;height:18px;fill:currentColor;flex:none;margin-top:1px;color:var(--atlas);}',
       /* vide */
-      '.chg2-empty{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 18px;align-items:start;}',
-      '.chg2-empty-ico{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--mint-soft,var(--n-100));color:var(--atlas);}',
-      '.chg2-empty-ico svg{width:24px;height:24px;fill:currentColor;}',
-      '.chg2-empty h3{margin:6px 0 6px;font-size:18px;font-weight:600;letter-spacing:-.015em;}',
-      '.chg2-empty p{margin:0;font-size:13.5px;line-height:1.55;color:var(--n-600);max-width:62ch;}',
       '.chg2-quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center;}',
-      '.chg2-chip{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--n-200);background:var(--surface);font-size:13px;}',
-      '.chg2-chip:hover{border-color:var(--atlas);}',
-      '.chg2-chip svg{width:15px;height:15px;fill:currentColor;color:var(--atlas);}',
       '@media (max-width:900px){.chg2{grid-template-columns:minmax(0,1fr);}}',
-      '@media (max-width:520px){.chg2-card{padding:18px;}.chg2-empty{grid-template-columns:minmax(0,1fr);}.chg2-head{flex-wrap:wrap;}}',
+      '@media (max-width:520px){.chg2-card{padding:18px;}.chg2-head{flex-wrap:wrap;}}',
     ].join('');
     document.head.appendChild(st);
   }
@@ -786,15 +770,13 @@
       .map((l) => ({ cat: l.cat, label: l.label || c.cat[l.cat] || c.cat.other, v: E.monthlyOf(l, m.month), hint: c.panSpread[l.freq] || c.cat[l.cat] || '' }))
       .sort((a, b) => b.v - a.v);
     if (!lines.length && !staff && !rates) {
-      return `<section class="chg2-card chg2-empty" data-charges-card>
-        <span class="chg2-empty-ico">${icon('receipt_long', 24)}</span>
+      return `<section class="chg2-card" data-charges-card>
         <div>
-          <span class="chg2-k">${esc(c.cardT)}</span>
-          <h3>${esc(c.cardEmptyH)}</h3>
-          <p>${esc(c.cardEmptyP)}</p>
+          <h2 class="chg2-h">${esc(c.cardEmptyH)}</h2>
+          <p class="chg2-sub">${esc(c.cardEmptyP)}</p>
           <div class="chg2-quick" role="group" aria-label="${esc(c.panQuick)}">
-            <button type="button" class="chg2-btn primary" data-action="charges-open">${icon('add', 17)}${esc(c.cardEmptyCta)}</button>
-            ${QUICK.map((k) => `<button type="button" class="chg2-chip" data-chg-quick="${k}">${icon('add', 15)}${esc(c.cat[k])}</button>`).join('')}
+            <button type="button" class="kb sm" data-action="charges-open">${icon('add', 17)}${esc(c.cardEmptyCta)}</button>
+            ${QUICK.map((k) => `<button type="button" class="kb sm" data-chg-quick="${k}">${icon('add', 15)}${esc(c.cat[k])}</button>`).join('')}
           </div>
         </div>
       </section>`;
@@ -807,17 +789,17 @@
     const share = (v) => (total > 0 ? Math.round((v / total) * 100) : 0);
     const mix = total > 0 ? `<div class="chg2-mix" aria-hidden="true">${items.map((it, i) => `<i class="${it.staff ? 'staff' : ''}" style="--w:${((it.v / total) * 100).toFixed(2)}%;--o:${Math.max(0.3, 1 - i * 0.13).toFixed(2)}"></i>`).join('')}</div>` : '';
     const meta = [];
-    if (d.social.rate != null) meta.push(`<span class="chg2-pill">${icon('group', 15)}${esc(c.panSocial(pctTxt(d.social.rate)))}</span>`);
-    if (rates) meta.push(`<span class="chg2-pill">${icon('percent', 15)}${esc(c.cardComm(rates))}</span>`);
+    if (d.social.rate != null) meta.push(`<span class="kpg-badge neutral">${icon('group', 15)}${esc(c.panSocial(pctTxt(d.social.rate)))}</span>`);
+    if (rates) meta.push(`<span class="kpg-badge neutral">${icon('percent', 15)}${esc(c.cardComm(rates))}</span>`);
     const after = o && o.after != null && isFinite(o.after) ? +o.after : null;
     return `<section class="chg2-card" data-charges-card>
       <div class="chg2-head">
         <div>
-          <span class="chg2-k">${esc(c.cardT)}</span>
+          <h2 class="chg2-h">${esc(c.cardT)}</h2>
           <b class="chg2-big" data-charges-total="${Math.round(total * 100) / 100}">${esc(numOnly(total))}<small>${esc(c.panUnit)}</small></b>
           <p class="chg2-sub">${esc(c.panSub)}</p>
         </div>
-        <button type="button" class="chg2-btn" data-action="charges-open">${icon('edit', 17)}${esc(c.cardEdit)}</button>
+        <button type="button" class="kb sm" data-action="charges-open">${icon('edit', 17)}${esc(c.cardEdit)}</button>
       </div>
       ${mix}
       <ul class="chg2-list">${items.map((it) => `<li class="chg2-li${it.staff ? ' staff' : ''}">
@@ -834,7 +816,7 @@
     const c = S();
     if (!configured() && !(monthly().staff)) return '';
     const be = breakEven(ledgerFor);
-    const head = `<div class="chg2-head"><span class="chg2-k">${esc(c.beT)}</span><span class="chg2-tag">${esc(c.beSub(monthLabel(be.month)))}</span></div>`;
+    const head = `<div class="chg2-head"><h2 class="chg2-h">${esc(c.beT)}</h2><span class="chg2-tag">${esc(c.beSub(monthLabel(be.month)))}</span></div>`;
     if (be.salesNeeded == null) {
       const why = { 'no-costs': c.beNoCosts, 'too-few': c.beTooFew, 'no-sales': c.beNoSales, negative: c.beNegative }[be.reason] || c.beNoSales;
       return `<section class="chg2-card" data-charges-breakeven data-reason="${esc(be.reason)}">${head}<p class="chg2-why">${icon('info', 18)}<span>${esc(why)}</span></p></section>`;

@@ -48,7 +48,7 @@ check(!/data-action="(?:eq|mi|pay)-/.test(venues), 'venues.js draws no control c
 check(!/'Nouveau membre'|'Fiche membre'|Nouveau groupe d.options|comme 86/.test(venues), 'the French-only modal titles went with them');
 const html = read('dashboard.html').replace(/<link rel="stylesheet" href="assets\/dashboard-shell\.css\?v=\d+"\s*\/?>(?:\s*<link rel="stylesheet" href="assets\/dashboard-shell-[a-z]+\.css\?v=\d+"\s*\/?>)*/, () => '<style>' + readStylesheet('assets/dashboard-shell.css') + '</style>');
 check(!/data-payroll-root/.test(html), 'the empty section only the legacy payroll page painted is gone from dashboard.html');
-check(/<section class="dash-equipe" data-equipe-root hidden><\/section>/.test(html) && /<section class="dash-menu" data-menu-root hidden><\/section>/.test(html),
+check(/<section class="dash-equipe kpg" data-equipe-root hidden><\/section>/.test(html) && /<section class="dash-menu kpg" data-menu-root hidden><\/section>/.test(html),
   'the Équipe and Menu hosts stay, team.js and the restaurant workspace render into them');
 
 /* 2 · La couche de données que d'autres modules lisent est intacte. */

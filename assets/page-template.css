@@ -1,0 +1,135 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+ * page-template.css — control sizes, toolbar and header layout shared by every
+ * dashboard subpage, in every trade (docs/specs/page-template.md). Loads
+ * right after genpage.css, the two together are "the one design language":
+ * split only because of the file-size ratchet (tools/file-size-ratchet-test.mjs),
+ * not because they answer different questions.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+/* ───────────────────────────────────────────────────────────────────────────
+ * ONE PAGE TEMPLATE (docs/specs/page-template.md, 2026-12)
+ * Every dashboard subpage, every trade, uses the same sizes for the same job.
+ * This section only sets GEOMETRY (height, radius, padding, type size) and
+ * never colour: colour already adapts correctly in the Vexel/2026 skin files
+ * wherever a class uses the design tokens, so this file cannot fight a skin.
+ * A page whose button class is not in the list below should be added to it,
+ * not given its own rule: that is how ten different button heights happened.
+ * ─────────────────────────────────────────────────────────────────────────── */
+.kpg :is(.kb, .btn-slim, .st-btn, .kr-btn, .xp-btn, .chg2-btn, .sfc-btn, .ks-btn, .hx-btn, .px-btn, .cq-btn, .kdr-btn):not(.kb-icon):not(.kpg-btn-raw) {
+  height: 44px;
+  min-height: 44px;
+  padding-block: 0;
+  padding-inline: 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  line-height: 1;
+}
+/* Display has almost no weight on purpose: a rule, or [hidden], that hides a
+ * button must always win over the template. */
+:where(.kpg) :where(.kb, .btn-slim, .st-btn, .kr-btn, .xp-btn, .chg2-btn, .sfc-btn, .ks-btn, .hx-btn, .px-btn, .cq-btn, .kdr-btn):not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.kpg .kb[hidden] { display: none; }
+/* A toolbar filter chip, a table-row action: shorter, still a 44px target. */
+.kpg :is(.kb, .btn-slim, .st-btn, .kr-btn, .xp-btn, .chg2-btn, .sfc-btn, .ks-btn, .hx-btn, .px-btn, .cq-btn, .kdr-btn).sm {
+  height: 36px; min-height: 36px; padding-inline: 12px; font-size: 13px; border-radius: 10px;
+}
+:where(.kpg) .kb-icon:not([hidden]) { display: inline-grid; }
+.kpg .kb-icon { width: 44px; height: 44px; padding: 0; place-items: center; border-radius: 12px; border: 1px solid var(--n-200); background: var(--surface); color: var(--ink); }
+.kpg .kb-icon.sm { width: 36px; height: 36px; border-radius: 10px; }
+
+/* A secondary button has an edge: without one it reads as loose text. The
+ * filled one (.kb.atlas) keeps its colour from the skin, and there is one. */
+.kpg .kb:not(.atlas):not(.primary):not(.danger):not(.kb-icon) { border: 1px solid var(--n-200); background: var(--surface); color: var(--ink); }
+.kpg .kb:not(.atlas):not(.primary):not(.danger):hover { border-color: var(--n-300); background: var(--n-50, var(--n-100)); }
+
+/* Nothing on a page is heavier than 600; no weight of its own, any rule wins. */
+:where(.kpg) :where(b, strong, h2, h3, h4, th) { font-weight: 600; }
+
+/* Page header: title and context line on one side, actions on the other,
+ * baseline-aligned, never overlapping on a phone. */
+.kpg .genpage-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: end; position: relative; padding: 4px 0 20px; margin-bottom: 22px; border-bottom: 1px solid var(--n-200); }
+.kpg .genpage-head::after { content: ''; position: absolute; inset-inline-start: 0; left: auto; bottom: -1px; width: 48px; height: 2px; border-radius: 2px; background: var(--atlas); }
+.kpg .genpage-head h1 { grid-column: 1; margin: 0; font-family: var(--sans); font-size: 42px; font-weight: 600; line-height: 1.04; letter-spacing: -0.032em; color: var(--ink); }
+.kpg .genpage-head h1:is(:focus, :focus-visible) { outline: none; }
+.kpg .genpage-head p { grid-column: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 0 9px; margin: 10px 0 0; max-width: 78ch; font-size: 14px; line-height: 1.5; color: var(--n-500); }
+.kpg .genpage-head p .seg:first-child { color: var(--n-600); font-weight: 500; }
+.kpg .genpage-head p .dot { flex: none; width: 3px; height: 3px; border-radius: 50%; background: var(--n-300); }
+.kpg .kpg-actions { grid-column: 2; grid-row: 1 / span 2; display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.kpg .kpg-more { display: inline-flex; }
+.kpg .kpg-more.auto { display: none; }
+
+/* The toolbar: date range, scope, filters, search, view switch, all on one
+ * wrapping line, always in that order (docs/specs/page-template.md). */
+.kpg [data-zone="toolbar"], .kpg .kpg-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 18px; }
+
+/* A lens track styled as a filter/date row or a section-tab row. */
+.kpg [data-kpg-lens] { display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; border: 1px solid var(--n-200); background: transparent; }
+.kpg [data-kpg-lens] > [data-kpg-item] { height: 34px; padding-inline: 14px; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--n-600); border: 0; background: transparent; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.kpg [data-kpg-lens] > [data-kpg-item]:is(.on, [aria-selected="true"], [aria-pressed="true"]) { color: var(--ink); }
+.kpg [data-kpg-lens].kpg-tabs { border-radius: 14px; background: color-mix(in srgb, var(--ink) 4%, transparent); border: 0; }
+.kpg [data-kpg-lens].kpg-tabs > [data-kpg-item] { border-radius: 10px; }
+
+/* Search field and select. */
+.kpg .kpg-search, .kpg input.kpg-search { height: 44px; border-radius: 12px; border: 1px solid var(--n-200); background: var(--surface); font-size: 14px; color: var(--ink); padding-inline: 14px; }
+.kpg .kpg-search:focus, .kpg input.kpg-search:focus { border-color: var(--atlas); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--atlas) 14%, transparent); }
+
+/* A search with its icon (label.kpg-search > icon + input), and the « ‹ June › » stepper. */
+.kpg label.kpg-search { display: inline-flex; align-items: center; gap: 8px; min-width: 320px; box-sizing: border-box; }
+.kpg label.kpg-search:focus-within { border-color: var(--atlas); }
+.kpg label.kpg-search svg { width: 18px; height: 18px; fill: var(--n-500); flex: none; }
+.kpg label.kpg-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; color: inherit; }
+.kpg .kpg-step { display: inline-flex; align-items: center; gap: 2px; height: 44px; box-sizing: border-box; padding: 3px; border: 1px solid var(--n-200); border-radius: 999px; background: var(--surface); }
+.kpg .kpg-step .kb-icon { border: 0; background: transparent; }
+.kpg .kpg-step .kb-icon[disabled] { opacity: .35; }
+.kpg .kpg-step b { min-width: 11ch; padding-inline: 8px; font-size: 14px; font-weight: 600; text-align: center; }
+[dir="rtl"] .kpg .kpg-step svg { transform: scaleX(-1); }
+.kpg .kpg-chips { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+.kpg :is(.kb, .kb-icon) svg { width: 18px; height: 18px; fill: currentColor; flex: none; }
+.kpg :is(.kb, .kb-icon) [data-icon] { display: inline-grid; }
+.kpg .kiwi-select-trigger { min-height: 44px; border-radius: 12px; }
+.kpg .kiwi-select-value-label { font-size: 14px; }
+
+/* Content card: flat, hairline border, one radius everywhere. */
+.kpg .kpg-card { border: 1px solid var(--n-200); border-radius: 18px; background: var(--surface); padding: 20px; box-shadow: none; }
+.kpg .kpg-card + .kpg-card { margin-top: 16px; }
+.kpg .kpg-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.kpg .kpg-card-head h2, .kpg .kpg-card-head h3 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
+.kpg .kpg-card-head > span:not([class]) { font-size: 13px; color: var(--n-500); }
+
+/* Status badge: four tones, sentence case, always with text. */
+.kpg .kpg-badge { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 500; }
+.kpg .kpg-badge.neutral { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--n-600); }
+.kpg .kpg-badge.good { background: color-mix(in srgb, var(--atlas) 10%, transparent); color: var(--atlas); }
+.kpg .kpg-badge.warn { background: var(--warn-soft, color-mix(in srgb, #D99A2B 16%, transparent)); color: var(--warn-ink, #8A5A12); }
+.kpg .kpg-badge.bad { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+
+/* Figures and the empty state are .kx-kpi-strip and .kx-empty (genpage.css).
+ * Here they land on the template's scale: sentence case, flat, 28 px. A page
+ * with 6 to 10 figures wraps to a second strip, never to a second style. */
+.kpg .kx-kpi-strip { box-shadow: none; }
+.kpg .kx-kpi .l { text-transform: none; letter-spacing: 0; font-size: 13px; }
+.kpg .kx-kpi .v { font-size: 28px; }
+.kpg .kx-kpi .v .u { font-size: 13px; }
+.kpg .kx-kpi .d { font-size: 13px; }
+.kpg .kx-empty h3 { font-size: 16px; }
+.kpg .kx-empty p { font-size: 14px; }
+
+@media (max-width: 834px) {
+  .kpg .genpage-head h1 { font-size: 32px; }
+}
+@media (max-width: 640px) {
+  .kpg { padding-bottom: 88px; } /* clears the floating capsule */
+  .kpg .genpage-head h1 { font-size: 28px; line-height: 1.08; }
+  .kpg .kpg-actions > .kpg-fold { display: none; }
+  .kpg .kpg-more.auto { display: inline-flex; }
+  .kpg label.kpg-search { min-width: 0; width: 100%; }
+  .kpg .kpg-actions { grid-column: 1 / -1; grid-row: auto; justify-content: flex-start; margin-top: 14px; }
+}
+@media (pointer: coarse) {
+  .kpg :is(.kb, .btn-slim, .st-btn, .kr-btn, .xp-btn, .chg2-btn, .sfc-btn, .ks-btn, .hx-btn, .px-btn, .cq-btn, .kdr-btn).sm { min-height: 44px; }
+}

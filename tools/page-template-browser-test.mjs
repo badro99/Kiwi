@@ -1,0 +1,79 @@
+#!/usr/bin/env node
+/* Every dashboard subpage, in every trade, obeys the one page template
+ * (docs/specs/page-template.md). Real browser, demo data, pinned clock.
+ * The baseline (tools/page-template-baseline.json) holds what is still owed,
+ * per page and rule; it only goes down (KIWI_UPDATE_TEMPLATE_BASELINE=1).
+ *
+ * By hand: --store a,b --nav x,y --size wide|laptop|portrait|phone --lang fr|en|ar
+ *          --theme light|dark --shots <dir> --json <file> --all (print every issue) */
+import fs from 'node:fs';
+import path from 'node:path';
+import { harness, root } from './surface-matrix-lib.mjs';
+import { STORES, SHARED, openStore, navsOf, openNav, audit, seedExpenses } from './page-template-lib.mjs';
+
+const arg = (k, d = '') => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : (process.argv[i + 1] || '').startsWith('--') || process.argv[i + 1] === undefined ? '1' : process.argv[i + 1]; };
+const hand = process.argv.length > 2;
+const file = path.join(root, 'tools/page-template-baseline.json');
+const base = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : { issues: {}, actions: {} };
+const h = await harness('page-template');
+const results = {};
+
+/* Which cells to visit: a page shared by every trade is measured once. */
+const cells = [];
+const one = { size: arg('size', 'wide'), locale: arg('lang', 'fr'), theme: arg('theme', 'light') };
+if (hand) for (const s of arg('store', 'cafe').split(',')) cells.push({ store: s, navs: arg('nav') ? arg('nav').split(',') : null, ...one });
+else {
+  for (const s of Object.keys(STORES)) cells.push({ store: s, own: s !== 'cafe', size: 'wide', locale: 'fr', theme: 'light' });
+  for (const s of ['cafe', 'boutique', 'spa', 'hotel', 'pressing']) cells.push({ store: s, own: s !== 'cafe', size: 'phone', locale: 'fr', theme: 'light' });
+}
+const shots = arg('shots'); if (shots) fs.mkdirSync(shots, { recursive: true });
+
+async function visit(c) {
+  const { ctx, page } = await openStore(h, c.store, c);
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  try {
+    const navs = c.navs || (await navsOf(page)).filter((n) => !c.own || !SHARED.includes(n));
+    for (const nav of navs) {
+      const key = [c.store, nav, c.size, c.locale, c.theme].join('/');
+      try {
+        errors.length = 0;
+        await openNav(page, nav);
+        if (nav === 'expenses' && c.store === 'cafe') { await seedExpenses(page); await openNav(page, 'reports'); await openNav(page, nav); }
+        const r = await audit(page);
+        if (errors.length) r.issues.push({ rule: 'error', at: 'script', got: errors[0].slice(0, 160), n: errors.length });
+        results[key] = r;
+        if (shots) {
+          const size = await page.evaluate(() => ({ w: innerWidth, h: Math.min(3200, Math.max(innerHeight, document.documentElement.scrollHeight)) }));
+          await page.screenshot({ path: path.join(shots, key.replaceAll('/', '-') + '.png'), clip: { x: 0, y: 0, width: size.w, height: size.h }, captureBeyondViewport: true });
+        }
+      } catch (e) { results[key] = { issues: [{ rule: 'open', at: nav, got: e.message.slice(0, 160), n: 1 }], actions: [] }; }
+    }
+  } finally { await ctx.close().catch(() => {}); }
+}
+const queue = cells.slice();
+await Promise.all([0, 1, 2].map(async () => { while (queue.length) await visit(queue.shift()); }));
+await h.close();
+
+const count = (r) => r.issues.reduce((o, i) => { o[i.rule] = (o[i.rule] || 0) + i.n; return o; }, {});
+const keys = Object.keys(results).sort();
+if (arg('json')) fs.writeFileSync(arg('json'), JSON.stringify(results, null, 1));
+if (process.env.KIWI_UPDATE_TEMPLATE_BASELINE === '1' && !hand) {
+  const issues = {}, actions = {};
+  for (const k of keys) { const c = count(results[k]); for (const r of Object.keys(c)) if (base.issues[k] && !(c[r] <= (base.issues[k][r] ?? 0)) && Object.keys(base.issues).length) { console.log(`  ✗ ${k} · ${r} rose to ${c[r]}; the baseline only goes down`); process.exitCode = 1; } if (Object.keys(c).length) issues[k] = c; if (/\/wide\/fr\/light$/.test(k)) actions[k] = [...new Set([...(base.actions[k] || []), ...results[k].actions])].sort(); }
+  if (!process.exitCode) { fs.writeFileSync(file, JSON.stringify({ note: 'What each page still owes the page template. Only goes down. actions: the functions a page offered, none may disappear.', issues, actions }, null, 1) + '\n'); console.log('✓ baseline written, ' + keys.length + ' pages'); }
+  process.exit(process.exitCode || 0);
+}
+let red = 0, owed = 0;
+for (const k of keys) {
+  const c = count(results[k]), b = hand ? {} : base.issues[k] || {};
+  const bad = Object.keys(c).filter((r) => c[r] > (b[r] || 0));
+  const lost = hand ? [] : (base.actions[k] || []).filter((a) => !results[k].actions.includes(a));
+  owed += Object.values(c).reduce((a, n) => a + n, 0);
+  if (!bad.length && !lost.length) { if (hand) console.log('✓ ' + k); continue; }
+  red++;
+  console.log(`✗ ${k} · ${results[k].title || ''} · ${bad.map((r) => r + ' ' + c[r] + (b[r] ? ' (was ' + b[r] + ')' : '')).join(', ')}`);
+  for (const i of results[k].issues.filter((x) => bad.includes(x.rule)).slice(0, arg('all') ? 400 : 12)) console.log(`    ${i.rule.padEnd(9)} ${i.at} · ${i.got}${i.n > 1 ? ' ×' + i.n : ''}`);
+  if (lost.length) console.log('    lost functions: ' + lost.join(', '));
+}
+console.log(red ? `\n✗ ${red} of ${keys.length} pages break the template (${owed} points)` : `✓ ${keys.length} subpages follow the page template${owed ? ` (${owed} points still owed in the baseline)` : ''}`);
+process.exit(red ? 1 : 0);

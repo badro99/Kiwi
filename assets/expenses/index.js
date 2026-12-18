@@ -20,9 +20,9 @@
  * sheet.js, mots dans strings.js, style dans style.js. */
 import * as E from './engine.js?v=8';
 import { tr } from './strings.js?v=5';
-import { pageHtml, emptyHtml, loadingHtml, listHtml } from './view.js?v=7';
-import { openSheet, shrinkPhoto } from './sheet.js?v=10';
-import { ensureStyle } from './style.js?v=5';
+import { pageHtml, emptyHtml, loadingHtml, listHtml, actionsHtml, monthLabel } from './view.js?v=8';
+import { openSheet, shrinkPhoto } from './sheet.js?v=11';
+import { ensureStyle } from './style.js?v=6';
 
 const ZONE = 'Africa/Casablanca';
 const CUTOFF_H = 5;
@@ -143,12 +143,19 @@ function render(opts) {
      pas arracher la recherche des doigts de celui qui tape. */
   const typing = document.activeElement && document.activeElement.matches && document.activeElement.matches('.xp [data-xp-search]')
     ? { start: document.activeElement.selectionStart, end: document.activeElement.selectionEnd } : null;
-  const r = K.appPage('expenses', { title: tr('title'), subtitle: tr('subtitle'), body: sum.status === 'loading' ? loadingHtml(m) : firstUse ? emptyHtml(m) : pageHtml(m) });
+  const r = K.appPage('expenses', { title: tr('title'), subtitle: contextLine(view), actions: firstUse ? '' : actionsHtml(), body: sum.status === 'loading' ? loadingHtml(m) : firstUse ? emptyHtml(m) : pageHtml(m) });
   if (r && r.el) {
     bind(r.el);
     const search = typing && r.el.querySelector('[data-xp-search]');
     if (search) { search.focus({ preventScroll: true }); try { search.setSelectionRange(typing.start, typing.end); } catch (_) {} }
   }
+}
+
+/* L'établissement, puis le mois et ce qu'il contient : des faits, pas une devise. */
+function contextLine(view) {
+  const n = view.rows.length;
+  const where = window.KiwiVenue?.getCurrentVenueData?.()?.name || '';
+  return [where, monthLabel(S.month), n ? (n === 1 ? tr('count1') : tr('countN', { n })) : ''].filter(Boolean).join(' · ');
 }
 
 function shiftMonth(month, by) {

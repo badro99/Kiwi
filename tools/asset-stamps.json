@@ -596,8 +596,8 @@
     "sha": "592e1f9e7c04a085"
   },
   "assets/charges.js": {
-    "v": "14",
-    "sha": "88ce47bc9482efb9"
+    "v": "15",
+    "sha": "806a76b612a1b9a7"
   },
   "assets/client-cheques.js": {
     "v": "1",
@@ -872,8 +872,8 @@
     "sha": "b8f94d616b98ba43"
   },
   "assets/design-vexel-home.css": {
-    "v": "2",
-    "sha": "e05025c93bcd44f4"
+    "v": "3",
+    "sha": "a48b0e876d1432a6"
   },
   "assets/design-vexel-layout.js": {
     "v": "2109",
@@ -972,24 +972,24 @@
     "sha": "c8f7a00be2145d58"
   },
   "assets/expenses/index.js": {
-    "v": "19",
-    "sha": "929495931828b50d"
+    "v": "21",
+    "sha": "819c16f1f8e3e164"
   },
   "assets/expenses/sheet.js": {
-    "v": "10",
-    "sha": "a3be72147be8b141"
+    "v": "11",
+    "sha": "c3fd6ed889634ac0"
   },
   "assets/expenses/strings.js": {
     "v": "5",
     "sha": "a1aa40b6d883faae"
   },
   "assets/expenses/style.js": {
-    "v": "5",
-    "sha": "434d6fa5d597aecb"
+    "v": "6",
+    "sha": "bb51694585816886"
   },
   "assets/expenses/view.js": {
-    "v": "7",
-    "sha": "a0cc3c71d6b9afb1"
+    "v": "8",
+    "sha": "b0faa5a4ef24be8b"
   },
   "assets/features.js": {
     "v": "37",
@@ -1060,8 +1060,8 @@
     "sha": "cde41e44eeae0971"
   },
   "assets/genpage.css": {
-    "v": "7",
-    "sha": "47d2ee917ab57897"
+    "v": "13",
+    "sha": "9904f417d056b081"
   },
   "assets/growth-kit.js": {
     "v": "3",
@@ -1276,8 +1276,8 @@
     "sha": "5328fd29d491edb4"
   },
   "assets/interactive.js": {
-    "v": "80",
-    "sha": "62399df1cee4208f"
+    "v": "85",
+    "sha": "41286f7a03ba7a5b"
   },
   "assets/interactive/handlers.js": {
     "v": "33",
@@ -1676,8 +1676,8 @@
     "sha": "33e3da07e566884e"
   },
   "assets/liquid-lens.js": {
-    "v": "13",
-    "sha": "8ab9b0cbb39f99cb"
+    "v": "15",
+    "sha": "5d7b3dfd09ff80a1"
   },
   "assets/live-link.js": {
     "v": "154",
@@ -1999,6 +1999,10 @@
     "v": "2",
     "sha": "0f76d33b284b1ab9"
   },
+  "assets/page-template.css": {
+    "v": "9",
+    "sha": "26717267f64336fe"
+  },
   "assets/pages-pro-boutique.js": {
     "v": "86",
     "sha": "e8af8a9e54d72169"
@@ -2144,8 +2148,8 @@
     "sha": "3a501b91755af161"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "207",
-    "sha": "a16e6c2422ef053c"
+    "v": "209",
+    "sha": "a5cc9f71e83453f7"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "588",
@@ -3420,8 +3424,8 @@
     "sha": "10a918946eda79c3"
   },
   "assets/ux.js": {
-    "v": "2",
-    "sha": "18f5f0cec8be8d41"
+    "v": "3",
+    "sha": "7102957c28315f90"
   },
   "assets/vendor/dexie.min.js": {
     "v": "1",

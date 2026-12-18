@@ -2041,9 +2041,9 @@ ar: {
       && document.body.classList.contains('page-genpage');
     const keepY = repaint ? (window.scrollY || 0) : 0;
     if (stale) stale.remove();
-    const host = document.createElement('div'); host.className = 'dash-genpage'; container.appendChild(host);
+    const host = document.createElement('div'); host.className = 'dash-genpage kpg'; container.appendChild(host);
     // Head — plain text via textContent (native-escaped, no injection).
-    const head = document.createElement('div'); head.className = 'genpage-head';
+    const head = document.createElement('div'); head.className = 'genpage-head'; head.setAttribute('data-zone', 'head');
     const h1 = document.createElement('h1'); h1.textContent = o.title || ''; head.appendChild(h1);
     /* Context line. Callers pass one " · "-joined string ("Maison Mansour ·
      * Guéliz · 20 produits · base partagée avec la caisse"). Rendered flat, the
@@ -2058,6 +2058,12 @@ ar: {
         const s = document.createElement('span'); s.className = 'seg'; s.textContent = seg; p.appendChild(s);
       });
       head.appendChild(p);
+    }
+    /* Page actions (primary last, secondary and a Plus menu before it): the
+     * one slot docs/specs/page-template.md asks every destination to use, so
+     * the primary action is always in the same place on every page. */
+    if (o.actions) {
+      head.insertAdjacentHTML('beforeend', window.Kiwi.pageActions(o.actions));
     }
     host.appendChild(head);
     // Body / foot — trusted app-rendered HTML (same contract as Kiwi.drawer's body).

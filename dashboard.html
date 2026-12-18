@@ -83,7 +83,6 @@
      Loaded LAST on purpose: it wins equal-specificity ties against the
      per-vertical component CSS above, which is how it replaces four different
      stat-card implementations without editing four stylesheets. -->
-<link rel="stylesheet" href="assets/genpage.css?v=7" />
 <link rel="stylesheet" href="assets/dashboard-shell.css?v=28" />
 <link rel="stylesheet" href="assets/dashboard-shell-lock.css?v=1" />
 <link rel="stylesheet" href="assets/dashboard-shell-ultra.css?v=1" />
@@ -103,7 +102,7 @@
      v2 design migration · ?skin=off or KiwiDesignVexel.disable() opts out.
      Loads LAST of the three skins so it wins where they overlap. -->
 <link rel="stylesheet" href="assets/design-vexel.css?v=2148" />
-<link rel="stylesheet" href="assets/design-vexel-home.css?v=2" />
+<link rel="stylesheet" href="assets/design-vexel-home.css?v=3" />
 <link rel="stylesheet" href="assets/design-vexel-entry.css?v=3" />
 <link rel="stylesheet" href="assets/design-vexel-system.css?v=2" />
 <link rel="stylesheet" href="assets/design-vexel-light.css?v=3" />
@@ -136,6 +135,8 @@
 <!-- Liquid Glass · real SVG-displacement refraction. Provides #kiwi-lg; the iOS-27
      tier's frosted panels upgrade to genuine glass when active. KiwiGlass.disable() reverts. -->
 <link rel="stylesheet" href="assets/liquid-glass.css?v=1" />
+<link rel="stylesheet" href="assets/genpage.css?v=13" />
+<link rel="stylesheet" href="assets/page-template.css?v=9" />
 <!-- Assistant · « Le relevé ». Refonte visuelle complète de l'assistant, posée en
      COUCHE au-dessus de assets/agent.js · aucune logique touchée. Pilotée par
      <html data-kiwi-ai="releve"> ; KiwiAiSkin.disable() rend l'écran d'origine. -->
@@ -945,7 +946,7 @@
        *  which owns nav-equipe and nav-payroll (Paie & planning is a tab of
        *  the same page). venues.js only keeps the demo staff data it reads.
        *  ═══════════════════════════════════════════════════════════════════ -->
-      <section class="dash-equipe" data-equipe-root hidden></section>
+      <section class="dash-equipe kpg" data-equipe-root hidden></section>
 
       <!-- ═══════════════════════════════════════════════════════════════════
        *  MENU · shown when body.page-menu is set. Rendered by
@@ -953,7 +954,7 @@
        *  venues.js › MENU · ROUTING sends every other activity to its own
        *  catalogue (services, inventory, tarifs) or says it has no menu.
        *  ═══════════════════════════════════════════════════════════════════ -->
-      <section class="dash-menu" data-menu-root hidden></section>
+      <section class="dash-menu kpg" data-menu-root hidden></section>
 
       <!-- ═══════════════════════════════════════════════════════════════════
        *  STOCK & APPROVISIONNEMENT · full-page inventory + supply page
@@ -963,7 +964,7 @@
        *  Rendered by assets/stock.js; shown on body.page-stock.
        *  In-memory state only · resets on refresh.
        *  ═══════════════════════════════════════════════════════════════════ -->
-      <section class="dash-stock" data-stock-root hidden></section>
+      <section class="dash-stock kpg" data-stock-root hidden></section>
 
       <!-- ═══════════════════════════════════════════════════════════════════
        *  MARGES & BUDGET · real-time P&L, monthly budget pacing, break-even
@@ -971,7 +972,7 @@
        *  Rendered by assets/finance.js; shown on body.page-finance.
        *  In-memory state only · resets on refresh.
        *  ═══════════════════════════════════════════════════════════════════ -->
-      <section class="dash-finance" data-finance-root hidden></section>
+      <section class="dash-finance kpg" data-finance-root hidden></section>
 
     </div>
 
@@ -1015,7 +1016,7 @@
 <script src="assets/plan-catalog.js?v=5" defer></script>
 <script src="assets/native-push.js?v=1" defer></script><script src="assets/interactive/helpers.js?v=4" defer></script>
 <script src="assets/interactive/handlers.js?v=33" defer></script>
-<script src="assets/interactive.js?v=80" defer></script>
+<script src="assets/interactive.js?v=85" defer></script>
 <script src="assets/view-link.js?v=2" defer></script>
 <script src="assets/loyalty-product-links.js?v=17" defer></script>
 <script src="assets/features.js?v=37" defer></script>
@@ -1041,7 +1042,7 @@
 <script src="assets/channel-link.js?v=202608272341" defer></script>
 <script src="assets/dashboard-extra.js?v=25" defer></script>
 <script src="assets/simple.js?v=12" defer></script>
-<script src="assets/ux.js?v=2" defer></script>
+<script src="assets/ux.js?v=3" defer></script>
 <!-- venues.js et dateRange.js portent un ?v= depuis la migration v2. Sans lui,
      l'URL ne change jamais d'un déploiement à l'autre : le service worker sert
      l'ancienne copie en cache au premier chargement (stratégie stale-while-
@@ -1103,7 +1104,7 @@
 <script defer src="assets/operator-access.js?v=2"></script>
 <script src="assets/kit/motion.js?v=1" defer></script>
 <script src="assets/kit/lens.js?v=1" defer></script>
-<script src="assets/liquid-lens.js?v=13" defer></script>
+<script src="assets/liquid-lens.js?v=15" defer></script>
 <script src="assets/onboarding-data.js?v=20" defer></script>
 <script src="assets/onboarding.js?v=2134" defer></script>
 <!-- Connect-your-caisse: auto side-panel + 6-digit code that binds a till to this
@@ -1198,7 +1199,7 @@
      pur d'abord, puis le document `charges` et son éditeur. APRÈS cost.js, dont
      ils lisent le registre ; AVANT finance.js, qui affiche le résultat. -->
 <script src="assets/charges-engine.js?v=11" defer fetchpriority="low"></script>
-<script src="assets/charges.js?v=14" defer fetchpriority="low"></script>
+<script src="assets/charges.js?v=15" defer fetchpriority="low"></script>
 <script src="assets/inventory-consumption.js?v=28" defer fetchpriority="low"></script>
 <script src="assets/procurement.js?v=8" defer fetchpriority="low"></script>
 <!-- Fidélité · client book read live into the Clients & Marketing surface (clients-directory.js). -->
@@ -1240,7 +1241,7 @@
 <link rel="stylesheet" href="assets/planning-ui.css?v=28">
 <link rel="stylesheet" href="assets/briefing-items.css?v=1">
 <link rel="stylesheet" href="assets/help-centre.css?v=6">
-<script src="assets/pages/dashboard-loader.js?v=207" defer fetchpriority="low"></script>
+<script src="assets/pages/dashboard-loader.js?v=209" defer fetchpriority="low"></script>
 <script src="assets/trade-workspace-schema.js?v=17" defer fetchpriority="low"></script>
 <script src="assets/trade-workspaces.js?v=27" defer fetchpriority="low"></script>
 <script src="assets/delivery-receivables.js?v=5" defer fetchpriority="low"></script>

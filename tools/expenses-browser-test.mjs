@@ -44,7 +44,7 @@ const HARNESS = `<!doctype html><html lang="fr"><head><meta charset="utf-8">
     appPage: function (key, o) {
       var host = document.getElementById('host'); host.innerHTML = '';
       var el = document.createElement('div'); el.className = 'dash-genpage';
-      el.innerHTML = '<div class="genpage-head"><h1>' + esc(o.title) + '</h1><p>' + esc(o.subtitle || '') + '</p></div><div class="genpage-body">' + (o.body || '') + '</div>';
+      el.innerHTML = '<div class="genpage-head"><h1>' + esc(o.title) + '</h1><p>' + esc(o.subtitle || '') + '</p><div class="kpg-actions">' + (o.actions || '') + '</div></div><div class="genpage-body">' + (o.body || '') + '</div>';
       host.appendChild(el); return { el: el };
     },
     modal: function (o) {

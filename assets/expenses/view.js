@@ -30,7 +30,6 @@ export function money(cents) {
     return new Intl.NumberFormat(locale(), { minimumFractionDigits: frac ? 2 : 0, maximumFractionDigits: 2 }).format(v);
   } catch (_) { return frac ? v.toFixed(2) : String(Math.round(v)); }
 }
-const withCur = (cents) => `${money(cents)}<small>${esc(tr('cur'))}</small>`;
 const plain = (cents) => `${money(cents)} ${tr('cur')}`;
 
 const utc = (day) => { const [y, m, d] = day.split('-').map(Number); return Date.UTC(y, m - 1, d || 1); };
@@ -59,11 +58,11 @@ function rowHtml(r) {
   if (!raw) bits.push(esc(tr('m.' + r.method)));
   if (!raw && r.supplier && r.note) bits.push(esc(r.note));
   const badges = [];
-  if (r.source === 'till') badges.push(`<span class="xp-badge till">${esc(tr('till'))}</span>`);
-  if (raw) badges.push(`<span class="xp-badge guess">${esc(tr('guessed'))}</span>`);
-  if (r.source === 'scan') badges.push(`<span class="xp-badge scan">${esc(tr('scanned'))}</span>`);
-  if (r.receiptKey) badges.push(`<span class="xp-badge" title="${esc(tr('withPhoto'))}">${icon('receipt')}</span>`);
-  return `<button type="button" class="xp-row" data-xp-act="open" data-id="${esc(r.id)}" data-cents="${r.amountCents}" data-source="${esc(r.source)}">
+  if (r.source === 'till') badges.push(`<span class="kpg-badge warn">${esc(tr('till'))}</span>`);
+  if (raw) badges.push(`<span class="kpg-badge neutral">${esc(tr('guessed'))}</span>`);
+  if (r.source === 'scan') badges.push(`<span class="kpg-badge good">${esc(tr('scanned'))}</span>`);
+  if (r.receiptKey) badges.push(`<span class="kpg-badge neutral" title="${esc(tr('withPhoto'))}">${icon('receipt')}</span>`);
+  return `<button type="button" class="xp-row kpg-row" data-xp-act="open" data-id="${esc(r.id)}" data-cents="${r.amountCents}" data-source="${esc(r.source)}">
     <span class="xp-row-ico">${icon(CAT_ICON[r.category] || 'more_horiz')}</span>
     <span class="xp-row-main"><span class="xp-row-t">${esc(title)}</span>
       <span class="xp-row-s">${bits.map((b) => `<span>${b}</span>`).join('')}${badges.join('')}</span></span>
@@ -82,43 +81,35 @@ export function listHtml(rows, filter) {
   </div>`).join('');
 }
 
-function barHtml(m) {
-  return `<div class="xp-bar">
-    <div class="xp-month">
-      <button type="button" class="xp-iconbtn" data-xp-act="prev" aria-label="${esc(tr('prevMonth'))}">${icon('chevron_left')}</button>
+/* Les actions de la page, dans l'en-tête (docs/specs/page-template.md) : la
+   principale, une seule, est toujours la dernière. */
+export function actionsHtml() {
+  return `<button type="button" class="kb" data-xp-act="csv" title="${esc(tr('csvHint'))}">${icon('download')}<span>${esc(tr('csv'))}</span></button>
+    <button type="button" class="kb" data-xp-act="add">${icon('add')}<span>${esc(tr('add'))}</span></button>
+    <button type="button" class="kb atlas" data-xp-act="scan">${icon('document_scanner')}<span>${esc(tr('scan'))}</span></button>`;
+}
+
+function barHtml(m, tools) {
+  return `<div class="kpg-toolbar" data-zone="toolbar">
+    <div class="kpg-step">
+      <button type="button" class="kb-icon sm" data-xp-act="prev" aria-label="${esc(tr('prevMonth'))}">${icon('chevron_left')}</button>
       <b>${esc(monthLabel(m.month))}</b>
-      <button type="button" class="xp-iconbtn" data-xp-act="next" aria-label="${esc(tr('nextMonth'))}"${m.canNext ? '' : ' disabled'}>${icon('chevron_right')}</button>
-    </div>
-    <div class="xp-actions">
-      <button type="button" class="xp-btn ghost" data-xp-act="csv" title="${esc(tr('csvHint'))}">${icon('download')}<span>${esc(tr('csv'))}</span></button>
-      <button type="button" class="xp-btn" data-xp-act="add">${icon('add')}<span>${esc(tr('add'))}</span></button>
-      <button type="button" class="xp-btn primary" data-xp-act="scan">${icon('document_scanner')}<span>${esc(tr('scan'))}</span></button>
-    </div>
+      <button type="button" class="kb-icon sm" data-xp-act="next" aria-label="${esc(tr('nextMonth'))}"${m.canNext ? '' : ' disabled'}>${icon('chevron_right')}</button>
+    </div>${tools || ''}
   </div>`;
 }
 
-function heroHtml(v) {
+function figuresHtml(v) {
   const over = v.outCents > v.inCents;
-  const w = v.inCents > 0 ? Math.min(100, (v.outCents / v.inCents) * 100) : (v.outCents > 0 ? 100 : 0);
   const top = v.byCategory[0];
-  const lines = [];
-  if (v.inCents <= 0) lines.push(esc(tr('insightNoIn')));
-  else lines.push(esc(tr('insightShare', { pct: Math.round((v.outCents / v.inCents) * 100) })));
-  if (top && v.outCents > 0) {
-    lines.push(tr('insightTop', { cat: `<b>${esc(catLabel(top.category))}</b>`, pct: Math.round((top.cents / v.outCents) * 100) }));
-  }
-  return `<section class="xp-card xp-hero">
-    <div>
-      <span class="xp-k">${esc(over ? tr('overspent') : tr('left'))}</span>
-      <b class="xp-big${v.leftCents < 0 ? ' neg' : ''}" data-xp="left" data-cents="${v.leftCents}">${withCur(v.leftCents)}</b>
-      <p class="xp-insight">${lines.join(' ')}</p>
-    </div>
-    <div class="xp-pair">
-      <div class="in"><span class="xp-k">${esc(tr('in'))}</span><b data-xp="in" data-cents="${v.inCents}">${withCur(v.inCents)}</b></div>
-      <div class="out"><span class="xp-k">${esc(tr('out'))}</span><b data-xp="out" data-cents="${v.outCents}">${withCur(v.outCents)}</b></div>
-    </div>
-    <div class="xp-split${over ? ' over' : ''}" role="img" aria-label="${esc(tr('splitLabel', { out: plain(v.outCents), in: plain(v.inCents) }))}"><i style="--w:${w.toFixed(2)}%"></i></div>
-  </section>`;
+  const unit = `<span class="u">${esc(tr('cur'))}</span>`;
+  const share = v.inCents <= 0 ? esc(tr('insightNoIn')) : esc(tr('insightShare', { pct: Math.round((v.outCents / v.inCents) * 100) }));
+  const where = top && v.outCents > 0 ? tr('insightTop', { cat: esc(catLabel(top.category)), pct: Math.round((top.cents / v.outCents) * 100) }) : '';
+  return `<div class="kx-kpi-strip cols-3" data-zone="figures">
+    <div class="kx-kpi${over ? ' warn' : ''}"><div class="l">${esc(tr('left'))}</div><div class="v" data-xp="left" data-cents="${v.leftCents}">${money(v.leftCents)}${unit}</div><div class="d">${over && v.inCents > 0 ? esc(tr('overspent')) : share}</div></div>
+    <div class="kx-kpi"><div class="l">${esc(tr('in'))}</div><div class="v" data-xp="in" data-cents="${v.inCents}">${money(v.inCents)}${unit}</div></div>
+    <div class="kx-kpi"><div class="l">${esc(tr('out'))}</div><div class="v" data-xp="out" data-cents="${v.outCents}">${money(v.outCents)}${unit}</div><div class="d">${where}</div></div>
+  </div>`;
 }
 
 function calloutHtml(rows) {
@@ -128,10 +119,10 @@ function calloutHtml(rows) {
   /* Ce que le motif a permis de classer se garde d'un geste ; « Divers »
      reste à compléter à la main. */
   const sure = raw.filter((r) => r.category !== 'other').length;
-  return `<div class="xp-callout" role="status">${icon('point_of_sale')}
+  return `<div class="xp-callout" role="status" data-zone="notice">${icon('point_of_sale')}
     <p><b>${esc(head)}</b>${esc(tr('toCompleteSub'))}</p>
-    <span class="xp-callout-acts">${sure ? `<button type="button" class="xp-btn primary" data-xp-act="accept-guesses">${esc(sure === 1 ? tr('accept1') : tr('acceptN', { n: sure }))}</button>` : ''}
-    <button type="button" class="xp-btn" data-xp-act="complete-first">${esc(tr('completeFirst'))}</button></span>
+    <span class="xp-callout-acts">${sure ? `<button type="button" class="kb sm" data-xp-act="accept-guesses">${esc(sure === 1 ? tr('accept1') : tr('acceptN', { n: sure }))}</button>` : ''}
+    <button type="button" class="kb sm" data-xp-act="complete-first">${esc(tr('completeFirst'))}</button></span>
   </div>`;
 }
 
@@ -149,8 +140,8 @@ function uncountedHtml(list) {
 function catsHtml(v, filter) {
   if (!v.byCategory.length) return '';
   const max = v.byCategory[0].cents || 1;
-  return `<section class="xp-card">
-    <div class="xp-h"><h2>${esc(tr('whereH'))}</h2><span>${esc(v.rows.length === 1 ? tr('count1') : tr('countN', { n: v.rows.length }))}</span></div>
+  return `<section class="kpg-card">
+    <div class="kpg-card-head"><h2>${esc(tr('whereH'))}</h2><span>${esc(v.rows.length === 1 ? tr('count1') : tr('countN', { n: v.rows.length }))}</span></div>
     <div class="xp-cats">${v.byCategory.map((c) => `<button type="button" class="xp-cat" data-xp-filter="${esc(c.category)}" aria-pressed="${filter.cat === c.category}">
       <span class="xp-cat-ico">${icon(CAT_ICON[c.category] || 'more_horiz')}</span>
       <span class="xp-cat-name">${esc(catLabel(c.category))}</span>
@@ -164,8 +155,8 @@ function catsHtml(v, filter) {
 function daysHtml(v, m) {
   const max = Math.max(1, ...v.byDay.map((d) => d.outCents));
   const last = v.byDay.length;
-  return `<section class="xp-card">
-    <div class="xp-h"><h2>${esc(tr('daysH'))}</h2><span>${m.filter.day ? esc(tr('dayFilter', { day: dayLabel(m.filter.day, { day: 'numeric', month: 'long' }) })) : ''}</span></div>
+  return `<section class="kpg-card">
+    <div class="kpg-card-head"><h2>${esc(tr('daysH'))}</h2><span>${m.filter.day ? esc(tr('dayFilter', { day: dayLabel(m.filter.day, { day: 'numeric', month: 'long' }) })) : ''}</span></div>
     <div class="xp-days">${v.byDay.map((d, i) => {
       const cls = ['xp-day', d.outCents > 0 ? 'has' : '', d.day === m.today ? 'today' : '', d.day > m.today ? 'future' : ''].filter(Boolean).join(' ');
       const h = d.outCents > 0 ? Math.max(4, (d.outCents / max) * 100) : 0;
@@ -178,8 +169,8 @@ function daysHtml(v, m) {
 function fixedHtml(f) {
   if (!f) return '';
   const after = f.afterFixedCents;
-  return `<section class="xp-card">
-    <div class="xp-h"><h2>${esc(tr('fixedH'))}</h2></div>
+  return `<section class="kpg-card">
+    <div class="kpg-card-head"><h2>${esc(tr('fixedH'))}</h2></div>
     <p class="xp-soft-note">${esc(tr('fixedSub'))}</p>
     <div class="xp-fixed">
       <div><b>${esc(tr('fixedCharges'))}</b><span>${esc(plain(f.chargesCents))}</span></div>
@@ -194,45 +185,44 @@ const fileInput = () => `<input class="xp-file" type="file" accept="image/*" cap
 /* Avant que la caisse réponde : ni héros ni zéros, seulement la barre du mois. */
 export function loadingHtml(m) {
   return `<div class="xp">${barHtml(m)}
-    <section class="xp-card xp-loading" aria-busy="true"><p class="xp-soft-note">${esc(tr('loading'))}</p></section>${fileInput()}</div>`;
+    <section class="kpg-card xp-loading" data-zone="content" aria-busy="true"><p class="xp-soft-note">${esc(tr('loading'))}</p></section>${fileInput()}</div>`;
 }
 
 export function emptyHtml(m) {
   return `<div class="xp">${barHtml(m)}
-    <section class="xp-card xp-empty">
-      <span class="xp-empty-ico">${icon('receipt_long')}</span>
-      <h2>${esc(tr('emptyH'))}</h2>
+    <div class="xp-content" data-zone="content"><section class="kx-empty xp-empty">
+      <span class="ico">${icon('receipt_long')}</span>
+      <h3>${esc(tr('emptyH'))}</h3>
       <p>${esc(tr('emptyP'))}</p>
       <div class="xp-actions">
-        <button type="button" class="xp-btn primary" data-xp-act="scan">${icon('document_scanner')}<span>${esc(tr('scan'))}</span></button>
-        <button type="button" class="xp-btn" data-xp-act="add">${icon('add')}<span>${esc(tr('add'))}</span></button>
+        <button type="button" class="kb" data-xp-act="add">${icon('add')}<span>${esc(tr('add'))}</span></button>
+        <button type="button" class="kb atlas" data-xp-act="scan">${icon('document_scanner')}<span>${esc(tr('scan'))}</span></button>
       </div>
       ${m.status === 'error' ? `<p class="xp-soft-note">${esc(tr('historyOff'))}</p>` : ''}
-    </section>${m.charges || ''}${fileInput()}</div>`;
+    </section>${m.charges || ''}</div>${fileInput()}</div>`;
 }
 
 export function pageHtml(m) {
   const v = m.view;
   const chips = [];
-  if (m.filter.cat) chips.push(`<button type="button" class="xp-chip" data-xp-filter="${esc(m.filter.cat)}">${esc(catLabel(m.filter.cat))} ${icon('close')}</button>`);
-  if (m.filter.day) chips.push(`<button type="button" class="xp-chip" data-xp-day="${esc(m.filter.day)}">${esc(dayLabel(m.filter.day, { day: 'numeric', month: 'long' }))} ${icon('close')}</button>`);
+  if (m.filter.cat) chips.push(`<button type="button" class="kb sm" data-xp-filter="${esc(m.filter.cat)}">${esc(catLabel(m.filter.cat))} ${icon('close')}</button>`);
+  if (m.filter.day) chips.push(`<button type="button" class="kb sm" data-xp-day="${esc(m.filter.day)}">${esc(dayLabel(m.filter.day, { day: 'numeric', month: 'long' }))} ${icon('close')}</button>`);
+  const tools = `<label class="kpg-search">${icon('search')}<input type="search" data-xp-search value="${esc(m.filter.q || '')}" placeholder="${esc(tr('search'))}" aria-label="${esc(tr('search'))}"></label>${chips.length ? `<span class="kpg-chips">${chips.join('')}</span>` : ''}`;
+  const notes = calloutHtml(v.rows) + (m.status === 'error' ? `<p class="xp-aside" data-zone="notice">${icon('info')}<span>${esc(tr('historyOff'))}</span></p>` : '');
   return `<div class="xp${m.enter ? ' xp-enter' : ''}">
-    ${barHtml(m)}
-    ${m.status === 'error' ? `<p class="xp-aside">${icon('info')}<span>${esc(tr('historyOff'))}</span></p>` : ''}
-    ${heroHtml(v)}
-    ${calloutHtml(v.rows)}
-    ${uncountedHtml(m.uncounted)}
-    ${m.charges || ''}
-    <div class="xp-grid2">
-      <div style="display:grid;gap:18px;">${catsHtml(v, m.filter)}${daysHtml(v, m)}${m.charges ? '' : fixedHtml(v.fixed)}</div>
-      <section class="xp-card">
-        <div class="xp-h"><h2>${esc(tr('listH'))}</h2></div>
-        <div class="xp-tools">
-          <label class="xp-search">${icon('search')}<input type="search" data-xp-search value="${esc(m.filter.q || '')}" placeholder="${esc(tr('search'))}" aria-label="${esc(tr('search'))}"></label>
-          ${chips.join('')}
-        </div>
-        <div class="xp-list-body">${listHtml(v.rows, m.filter)}</div>
-      </section>
+    ${barHtml(m, tools)}
+    ${notes}
+    ${figuresHtml(v)}
+    <div class="xp-content" data-zone="content">
+      ${uncountedHtml(m.uncounted)}
+      ${m.charges || ''}
+      <div class="xp-grid2">
+        <div class="xp-col">${catsHtml(v, m.filter)}${daysHtml(v, m)}${m.charges ? '' : fixedHtml(v.fixed)}</div>
+        <section class="kpg-card">
+          <div class="kpg-card-head"><h2>${esc(tr('listH'))}</h2></div>
+          <div class="xp-list-body">${listHtml(v.rows, m.filter)}</div>
+        </section>
+      </div>
     </div>
     ${fileInput()}
   </div>`;

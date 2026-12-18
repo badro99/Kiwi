@@ -101,6 +101,12 @@
       active: function (el) { return el.classList.contains('on'); } },
     /* OrderPro, the guest's menu (2027 ordering skin). */
     { sel: 'html[data-skin-2027="ordering"] :is(.menu-tabs, .menu-subtabs)', item: ':scope > .menu-tab', skin: 'select', active: isActive },
+    /* Design 2027 dashboard pages (kiwi-page-template, Dec 2026): one opt-in
+     * row for every tab, filter or date-range track. A page adds
+     * data-kpg-lens on the track and data-kpg-item on each option; nobody
+     * edits this file to add another. */
+    { sel: '[data-kpg-lens]', item: '[data-kpg-item]', skin: 'page',
+      active: function (el) { return el.classList.contains('on') || el.getAttribute('aria-selected') === 'true' || el.getAttribute('aria-pressed') === 'true'; } },
     /* brand page demo + any future opt-in markup */
     { sel: '[data-lens-demo]', item: '[data-lens-item]', skin: 'brand',
       active: function (el) { return el.classList.contains('on'); } },
@@ -121,6 +127,11 @@
       'box-shadow:0 1px 2px rgba(0,0,0,0.05),inset 0 1px 0 rgba(255,255,255,0.35);}' +
     'html[data-theme="dark"] .kw-lens--surface{background:var(--ink-soft,#1c2420);' +
       'box-shadow:0 1px 2px rgba(0,0,0,0.3),inset 0 1px 0 rgba(255,255,255,0.07);}' +
+    '.kw-lens--page{background:color-mix(in srgb, var(--atlas) 10%, var(--surface));' +
+      'box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--atlas) 24%, transparent);}' +
+    'html[data-theme="dark"] .kw-lens--page,body[data-vexel-mode="dark"] .kw-lens--page{' +
+      'background:color-mix(in srgb, var(--atlas) 26%, var(--surface));' +
+      'box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--mint) 24%, transparent);}' +
     '.kw-lens--paper{background:rgba(247,245,240,0.13);' +
       '-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);' +
       'box-shadow:inset 0 1px 0 rgba(255,255,255,0.35),inset 0 0 0 1px rgba(255,255,255,0.07);}' +

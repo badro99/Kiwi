@@ -2636,6 +2636,16 @@ section('Accessibility, axe-core (tools/a11y-browser-test.mjs)');
   }
 }
 
+section('One page template, every subpage, every trade (tools/page-template-browser-test.mjs)');
+{
+  const { spawnSync } = require('child_process');
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'page-template-browser-test.mjs')], { encoding: 'utf8', timeout: 600000 });
+  const out = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0 && out.includes('○ skip')) warn('page template skipped, browser assertions not executed');
+  else if (r.status === 0) ok(out.trim().split('\n').pop().replace(/^✓ /, ''));
+  else fail(`page-template-browser-test.mjs exited ${r.status}: ${out.trim()}`);
+}
+
 section('Surface matrix (tools/surface-matrix-browser-test.mjs)');
 {
   const { spawnSync } = require('child_process');
