@@ -16,9 +16,8 @@
  *                --k-spring over --k-dur-4. 115 + 310 = 425 ms from tap to rest.
  * Position moves by transform; only the lens's LENGTH animates (width in a
  * horizontal track, height in a vertical one), the named exception of §14.4.
- * The cross length is set at once. The shipped `top .15s ease` and
- * `height .15s ease` are gone. Reduced motion: no stretch, the lens fades to
- * the new option over --k-dur-2.
+ * The cross length is set at once. Reduced motion: no stretch, the lens
+ * fades to the new option over --k-dur-2.
  *
  * A page that has not loaded tokens-2027.css (the three shipped shells that
  * load liquid-lens.js) gets the token VALUES from KiwiMotion, written on the
@@ -145,11 +144,11 @@
     var rec = find(track);
     if (!rec) return;
     o = o || {};
-    clearTimeout(rec.timer);
     var L = rec.lens;
     var list = items(rec);
     var el = list[index];
     if (!el) {
+      clearTimeout(rec.timer);
       L.style.opacity = '0';
       rec.at = null; rec.idx = -1;
       return;
@@ -157,12 +156,15 @@
     var b = boxOf(rec, el);
     var phase = o.phase;
     if (phase === 'instant' || rec.at === null) {
+      clearTimeout(rec.timer);
       L.style.opacity = '1';
       paint(rec, b, false);
       rec.at = b; rec.idx = index;
       return;
     }
+    /* Same target: keep its settle pending. */
     if (rec.idx === index && rec.at.x === b.x && rec.at.y === b.y && rec.at.w === b.w && rec.at.h === b.h) return;
+    clearTimeout(rec.timer);
     if (reduced()) {
       L.style.transition = LENS_FADE;
       L.style.opacity = '0';

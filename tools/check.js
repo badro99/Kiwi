@@ -2356,6 +2356,7 @@ section('Whole-project regressions');
     'motion-test.mjs',
     'motion-browser-test.mjs',
     'motion-lint-test.mjs',
+    'kit-lens-repaint-test.mjs',
     'layout-test.mjs',
     'segment-test.mjs',
     'target-audit-test.mjs',
