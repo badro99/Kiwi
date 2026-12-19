@@ -16,8 +16,8 @@
     "sha": "9fd62cab111b3e11"
   },
   "assets/admin-api.js": {
-    "v": "12",
-    "sha": "8a6efe8227a08eb8"
+    "v": "13",
+    "sha": "8a1ef6e57fe04571"
   },
   "assets/admin-cockpit.css": {
     "v": "2",
@@ -88,8 +88,8 @@
     "sha": "a0bdfd087c01bc66"
   },
   "assets/admin/console-dossier.js": {
-    "v": "3",
-    "sha": "c7a5fab55b26abc6"
+    "v": "4",
+    "sha": "84ac457b8d7ee3c6"
   },
   "assets/admin/console-kit.js": {
     "v": "3",
@@ -104,8 +104,8 @@
     "sha": "909336d99390d74a"
   },
   "assets/admin/console.js": {
-    "v": "5",
-    "sha": "2bffa65c03b67ad1"
+    "v": "6",
+    "sha": "ed34f242d5ca9d88"
   },
   "assets/agent-action-center.js": {
     "v": "4",
@@ -372,8 +372,8 @@
     "sha": "d302e0a4ff56062c"
   },
   "assets/caisse-pwa.js": {
-    "v": "648",
-    "sha": "4afb2bf8051aba4b"
+    "v": "649",
+    "sha": "709497b0d46a3d3b"
   },
   "assets/caisse-refresh.js": {
     "v": "12",
@@ -712,8 +712,8 @@
     "sha": "c65ff3684a189b46"
   },
   "assets/dashboard-pwa.js": {
-    "v": "630",
-    "sha": "3cac050541a02172"
+    "v": "631",
+    "sha": "47c865ce1db4d934"
   },
   "assets/dashboard-shell-fusion.css": {
     "v": "1",
@@ -928,8 +928,8 @@
     "sha": "66740f6f271e92d8"
   },
   "assets/employee-live.js": {
-    "v": "667",
-    "sha": "edb40ecd773b38db"
+    "v": "668",
+    "sha": "cff961d44ab75cc4"
   },
   "assets/employee-planning.js": {
     "v": "37",
@@ -1276,8 +1276,8 @@
     "sha": "afdb2c09e7d75f2c"
   },
   "assets/identity.js": {
-    "v": "16",
-    "sha": "b93a96c329733efc"
+    "v": "17",
+    "sha": "d9f19647789487e6"
   },
   "assets/idle-lock.js": {
     "v": "2",
@@ -1628,8 +1628,8 @@
     "sha": "b953bda96253b2ad"
   },
   "assets/kiwi-report.js": {
-    "v": "2",
-    "sha": "6cd4282f84b6552c"
+    "v": "3",
+    "sha": "af2601688cb1a224"
   },
   "assets/kiwi-select.css": {
     "v": "3",
@@ -1892,8 +1892,8 @@
     "sha": "f931a5bbcaed9630"
   },
   "assets/operator-access.js": {
-    "v": "4",
-    "sha": "5c6de86b6ff30568"
+    "v": "5",
+    "sha": "1f4bd976116639a0"
   },
   "assets/oppo-cards.js": {
     "v": "20",

@@ -12,6 +12,7 @@ import {
   operatorToken, OP_COOKIE, operatorIdToken, OPID_COOKIE,
   verifyPassword, json, limitClear, limitReserve,
 } from './_lib.js';
+import { mintConsolePass } from './_console-pass.js';
 
 const MAX_AGE = 60 * 60 * 24 * 30; // 30 days
 
@@ -50,7 +51,7 @@ export async function onRequestPost(context) {
   });
   headers.append('Set-Cookie', `${OP_COOKIE}=${op}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${MAX_AGE}`);
   headers.append('Set-Cookie', `${OPID_COOKIE}=${opIdentity}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${MAX_AGE}`);
-  return new Response(JSON.stringify({ ok: true, redirect: '/kiwi-admin.html' }), {
+  return new Response(JSON.stringify({ ok: true, redirect: '/kiwi-admin.html', pass: await mintConsolePass(env.AUTH_SECRET, opId) }), {
     status: 200,
     headers,
   });

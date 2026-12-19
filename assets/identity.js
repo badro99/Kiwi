@@ -281,7 +281,8 @@
    * d'avant. Un magasin sans `owner` est une démo : jamais de frères. */
   function loadScopeSiblings(activeSlug, redraw) {
     if (!activeSlug) return;
-    fetch('/api/admin/clients', { headers: { Accept: 'application/json' } })
+    var pass = ''; try { pass = sessionStorage.getItem('kiwiConsolePass') || ''; } catch (_) {}   // ouvert depuis la console : l'onglet en hérite
+    fetch('/api/admin/clients', { headers: { Accept: 'application/json', 'X-Kiwi-Console': pass } })
       .then(function (r) { return (r && r.ok) ? r.json() : null; })
       .then(function (d) {
         var rows = (d && Array.isArray(d.clients)) ? d.clients : [];

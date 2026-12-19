@@ -2085,7 +2085,7 @@ section('Whole-project regressions');
     'password-policy-test.mjs',
     'plan-tier-test.mjs',
     'plan-catalog-test.mjs', 'loyalty-plus-plan-test.mjs', 'subscription-contract-test.mjs',
-    'signup-plan-test.mjs', 'signup-phone-test.mjs', 'operator-period-test.mjs', 'auth-error-copy-test.mjs', 'signup-profile-test.mjs',
+    'signup-plan-test.mjs', 'signup-phone-test.mjs', 'operator-period-test.mjs', 'console-pass-test.mjs', 'auth-error-copy-test.mjs', 'signup-profile-test.mjs',
     'signup-slug-scan-test.mjs',
     'signup-renamed-slug-test.mjs',
     'starter-copy-test.mjs',

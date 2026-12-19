@@ -36,6 +36,7 @@ import { visitorRedirect, recordOldOrigin } from './_origin-move.js';
 import { tierBlock } from './auth/_session-tier.js';
 import { DASHBOARD_PAGES, lockedMayPass, sessionLockState, lockSession, withoutSession, lockedResponse } from './auth/_dashboard-lock.js';
 import { kitchenMayPass } from './auth/_kitchen-proof.js';
+import { consoleDoor, mintConsolePass } from './auth/_console-pass.js';
 import { authPage as renderAuthPage } from './_auth-page.js';
 
 const UNLOCK_PATH = '/__unlock';
@@ -642,6 +643,10 @@ async function routeRequest(context) {
   // Nothing configured → open site (local dev / preview without secrets).
   if (!authSecret && !sitePassword) return next();
 
+  // Console opérateur : le code à chaque entrée, avant toute session (auth/_console-pass.js).
+  const door = authSecret ? await consoleDoor(request, env, path) : null;
+  if (door) return door;
+
   // 1. Valid account session? Assets pass on the signed token alone. Page loads
   // and API calls also confirm the account exists and isn't suspended, so a
   // deleted or frozen client is cut off on the next request; an owner-only API
@@ -803,7 +808,7 @@ async function routeRequest(context) {
     if (ok) {
       await limitClear(request, env, 'op');
       const op = await operatorToken(authSecret);
-      const headers = new Headers({ Location: '/kiwi-admin.html' });
+      const headers = new Headers({ Location: '/kiwi-admin.html' + (opId ? '#pass=' + await mintConsolePass(authSecret, opId) : '') });
       headers.append('Set-Cookie', `${OP_COOKIE}=${op}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${MAX_AGE}`);
       if (opId) {
         const idTok = await operatorIdToken(authSecret, opId);

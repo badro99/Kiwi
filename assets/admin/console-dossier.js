@@ -990,7 +990,7 @@
 
   document.getElementById('refresh').addEventListener('click', function(){ boot(true); });
   document.getElementById('health-refresh').addEventListener('click', function(){ if (shared.selected) renderHealth(); });
-  document.getElementById('quit').addEventListener('click', function(){ location.href = '/'; });
+  document.getElementById('quit').addEventListener('click', function(){ window.KiwiAdminApi.leave(); location.href = '/'; });
 
   /* Revenue is operational data, so the portfolio cannot stay frozen at the
      value from page load. Fetch the roster and overview as one snapshot and

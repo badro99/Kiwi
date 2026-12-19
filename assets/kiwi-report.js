@@ -53,7 +53,8 @@
     var q = '/api/admin/report?merchant=' + encodeURIComponent(merchant) + (month ? '&month=' + encodeURIComponent(month) : '');
     $('kr-page').setAttribute('aria-busy', 'true');
     var r;
-    try { r = await fetch(q, { headers: { Accept: 'application/json' }, cache: 'no-store', credentials: 'same-origin' }); }
+    var pass = ''; try { pass = sessionStorage.getItem('kiwiConsolePass') || ''; } catch (_) {}   // l'onglet ouvert depuis la console en hérite
+    try { r = await fetch(q, { headers: { Accept: 'application/json', 'X-Kiwi-Console': pass }, cache: 'no-store', credentials: 'same-origin' }); }
     catch (_) { return fail('Rapport indisponible', 'Le serveur n’a pas répondu. Réessayez dans un instant.'); }
     if (r.status === 401 || r.status === 403) return fail('Accès réservé aux opérateurs', 'Connectez-vous à la console opérateur, puis rouvrez ce rapport.');
     var data = null; try { data = await r.json(); } catch (_) {}

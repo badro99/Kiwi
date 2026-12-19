@@ -26,6 +26,8 @@
   // Deliberately NOT `.logo` (that class is for partner/integration logos).
   var LOGO_SEL = '[data-kiwi-logo], [class*="brand"], .wordmark, .kob-hero-mark';
 
+  /* The server's own door, in place of the console for a browser with no operator (functions/auth/_console-pass.js). */
+  var door = document.documentElement.hasAttribute('data-operator-door');
   var HOLD_MS = 1400;
   var hold = null, startXY = null, open = false;
 
@@ -38,17 +40,6 @@
     short: 'Un peu court, ce code.',
     offline: 'La porte ne répond pas d’ici.',
     welcome: ['Bienvenue en coulisses.', 'Entrez, on vous attendait.', 'Ah, c’est vous.'],
-  };
-  /* Opened by the console itself when its 30 days are over: plain words, no joke. */
-  var EXPIRED = {
-    fr: ['Votre connexion a expiré', 'Entrez votre code opérateur pour retrouver vos clients.'],
-    en: ['Your sign-in has expired', 'Enter your operator code to get your clients back.'],
-    ar: ['انتهت صلاحية دخولك', 'أدخل رمز المشغّل لتظهر قائمة عملائك من جديد.'],
-  };
-  var expiredCopy = function () {
-    var lang = 'fr';
-    try { lang = new URLSearchParams(location.search).get('lang') || localStorage.getItem('kiwiLang') || 'fr'; } catch (_) {}
-    return EXPIRED[lang] || EXPIRED.fr;
   };
   var pick = function (list) { return list[Math.floor(Math.random() * list.length)]; };
   var reduce = function () {
@@ -139,8 +130,9 @@
   }
   function cancel() { if (hold) { clearTimeout(hold); hold = null; } }
 
+  /* `stay` : the console itself is asking, so the right code brings back this same page. */
   function openPrompt(why) {
-    var expired = !!(why && why.expired === true);
+    var stay = !!(why && why.stay === true);
     cancel();
     if (open) return;
     open = true;
@@ -155,10 +147,10 @@
     lock.setAttribute('aria-hidden', 'true');
     lock.appendChild(el('i'));
     var eyebrow = el('div', 'kop-eyebrow', 'Accès opérateur');
-    var title = el('div', 'kop-title', expired ? expiredCopy()[0] : pick(LINES.title));
+    var title = el('div', 'kop-title', pick(LINES.title));
     title.id = 'kop-title';
     veil.setAttribute('aria-labelledby', 'kop-title');
-    var sub = el('div', 'kop-sub', expired ? expiredCopy()[1] : pick(LINES.sub));
+    var sub = el('div', 'kop-sub', pick(LINES.sub));
 
     var field = el('label', 'kop-field');
     var input = el('input');
@@ -199,6 +191,7 @@
 
     function close() {
       if (!open) return;
+      if (door) { location.href = '/'; return; }
       open = false;
       veil.classList.add('is-out');
       veil.classList.remove('is-in');
@@ -241,10 +234,11 @@
            * cette réponse serait falsifiée, un code juste enverrait l'opérateur
            * sur la page d'un tiers, avec sa session fraîchement ouverte. */
           if (res.ok && res.j && res.j.ok) {
+            try { if (res.j.pass) sessionStorage.setItem('kiwiConsolePass', res.j.pass); } catch (_) {}   // this tab only (assets/admin-api.js)
             msg.textContent = pick(LINES.welcome);
             msg.className = 'kop-msg is-win';
             veil.classList.add('is-win');
-            setTimeout(function () { if (expired) window.location.reload(); else window.location.href = '/kiwi-admin.html'; }, reduce() ? 120 : 520);
+            setTimeout(function () { if (stay) window.location.reload(); else window.location.href = '/kiwi-admin.html'; }, reduce() ? 120 : 520);
             return;
           }
           busy = false; goBtn.disabled = false; cancelBtn.disabled = false;
@@ -274,17 +268,19 @@
     setTimeout(function () { input.focus(); }, 30);
   }
 
-  /* The console says its sign-in is over (assets/admin-api.js): ask once by itself, then again
+  /* The console is locked (assets/admin-api.js): ask once by itself, then again
      only when the person presses Rafraîchir, never on every automatic re-read. */
   var asked = false;
   window.addEventListener('kiwi:operator-signed-out', function () {
     if (asked) return;
     asked = true;
-    openPrompt({ expired: true });
+    openPrompt({ stay: true });
   });
   document.addEventListener('click', function (e) {
     if (e.target && e.target.closest && e.target.closest('#refresh')) asked = false;
   }, true);
+
+  if (door) openPrompt();
 
   // Pointer + touch, passive (we never block the logo's normal click).
   document.addEventListener('mousedown', onDown, true);

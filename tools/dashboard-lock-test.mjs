@@ -29,6 +29,7 @@ import { DatabaseSync } from 'node:sqlite';
 
 import { makeSession, readSession, SESS_COOKIE, tillToken, operatorToken, operatorIdToken, faceMarkState } from '../functions/auth/_lib.js';
 import { onRequest as gate } from '../functions/_middleware.js';
+import { CONSOLE_PASS_HEADER, mintConsolePass } from '../functions/auth/_console-pass.js';
 import { onRequestPost as pinVerify } from '../functions/api/pin/verify.js';
 import { onRequestPost as faceUnlock } from '../functions/api/pin/face.js';
 import { onRequestGet as storeGet } from '../functions/api/store.js';
@@ -281,7 +282,8 @@ const locked = (r) => r.status === 423 && r.body && r.body.error === 'locked';
   const opCookie = `kiwi_op=${await operatorToken(SECRET)}; kiwi_op_id=${await operatorIdToken(SECRET, 'op-v')}`;
   const a = await device(opCookie);
   await load(env, a);
-  const r = await through(env, a('/api/admin/overview'));
+  ok('session verrouillée + opérateur sans le code de cet onglet : refusée', (await through(env, a('/api/admin/overview'))).status === 403);
+  const r = await through(env, a('/api/admin/overview', { headers: { [CONSOLE_PASS_HEADER]: await mintConsolePass(SECRET, 'op-v') } }));
   ok('session verrouillée + opérateur : la console passe', r.passed, JSON.stringify({ s: r.status, b: r.body }));
   ok('… et la session verrouillée ne suit pas la requête (cookie retiré)', r.seen && !String(r.seen.headers.get('cookie') || '').includes(SESS_COOKIE + '='), String(r.seen && r.seen.headers.get('cookie')));
   const own = await through(env, a('/api/reports', { headers: { 'X-Kiwi-Surface': 'dashboard' } }));

@@ -319,11 +319,11 @@
     shared.selected = null;
     document.getElementById('manage').hidden = true;
     var signedOut = window.KiwiAdminApi.signedOut();
-    document.getElementById('cli-count').textContent = signedOut ? 'connexion expirée' : 'service indisponible';
+    document.getElementById('cli-count').textContent = signedOut ? 'console verrouillée' : 'service indisponible';
     var body = document.getElementById('cli-body'); clear(body);
     body.appendChild(h('tr', null,
       h('td', { colspan:'7', style:'padding:30px 18px;color:var(--warn);font-weight:600;line-height:1.55' },
-        signedOut ? 'Votre connexion opérateur a expiré. Appuyez sur Rafraîchir et entrez votre code : vos clients reviennent aussitôt.'
+        signedOut ? 'La console est verrouillée. Appuyez sur Rafraîchir et entrez votre code opérateur : vos clients s’affichent aussitôt.'
         : 'Impossible de charger les données réelles. Aucune donnée de démonstration n’est affichée et aucune action client n’est autorisée. Vérifiez le service puis utilisez Rafraîchir.')));
     var ops = document.getElementById('op-list'); clear(ops);
     ops.appendChild(h('p', { class:'empty' }, 'Opérateurs indisponibles tant que le service réel ne répond pas.'));

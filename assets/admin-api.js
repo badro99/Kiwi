@@ -14,10 +14,21 @@
 (function () {
   'use strict';
   var writes = [];
-  /* The operator sign-in lasts 30 days. Once it is over the routes answer 403
-     "forbidden", 423 "locked" (an owner session waiting for its own code is open in
-     this browser) or the 401 login page, and the console used to call all three a
-     broken service (19 Dec 2026). assets/operator-access.js hears this and asks for the code. */
+  /* The console asks for the operator code at every entry (functions/auth/_console-pass.js).
+     The right code gives this tab a pass, sent with every request. Opening the page from the
+     address bar, a bookmark or another site drops it; a refresh or a link inside Kiwi keeps it. */
+  var PASS = 'kiwiConsolePass';
+  (function () {
+    try {
+      var given = /[#&]pass=([^&]+)/.exec(location.hash);
+      if (given) { sessionStorage.setItem(PASS, given[1]); history.replaceState(null, '', location.pathname + location.search); return; }
+      var entry = performance.getEntriesByType('navigation')[0];
+      if (entry && entry.type === 'navigate' && document.referrer.indexOf(location.origin + '/') !== 0) sessionStorage.removeItem(PASS);
+    } catch (_) {}
+  })();
+  function pass() { try { return sessionStorage.getItem(PASS) || ''; } catch (_) { return ''; } }
+  /* 403 "forbidden", 423 "locked" (an owner session waiting for its own code),
+     the 401 login page: all mean « the code first », not a broken service. operator-access.js asks. */
   var out = false;
   function signedOut(status, code) {
     if (!(status === 401 || (status === 403 && code === 'forbidden') || (status === 423 && code === 'locked'))) return;
@@ -33,7 +44,7 @@
   async function request(path, opts) {
     var url = route(path);
     var o = Object.assign({ credentials: 'same-origin' }, opts || {});
-    o.headers = Object.assign({ 'Content-Type': 'application/json' }, (opts && opts.headers) || {});
+    o.headers = Object.assign({ 'Content-Type': 'application/json', 'X-Kiwi-Console': pass() }, (opts && opts.headers) || {});
     var method = String(o.method || 'GET').toUpperCase();
     var r, body;
     try {
@@ -63,5 +74,6 @@
     writes.push(fn);
     return function () { writes = writes.filter(function (x) { return x !== fn; }); };
   }
-  window.KiwiAdminApi = Object.freeze({ request: request, onWrite: onWrite, route: route, signedOut: function () { return out; } });
+  window.KiwiAdminApi = Object.freeze({ request: request, onWrite: onWrite, route: route, signedOut: function () { return out; },
+    leave: function () { try { sessionStorage.removeItem(PASS); } catch (_) {} } });
 })();
