@@ -8,8 +8,8 @@
  *              remises et remboursements déduits) ;
  *   goodsSold  ce que les articles vendus avaient coûté à l'achat (le coût de
  *              la marge réelle : figé sur la ligne, sinon le catalogue) ;
- *   expenses   la page Dépenses (store_docs `expenses`), par catégorie, aux
- *              dates de la période ;
+ *   expenses   la page Dépenses (saisies, retraits de caisse, paiements faits
+ *              dans Stock), par catégorie, aux dates de la période ;
  *   stock      ce qui est en magasin AUJOURD'HUI, au prix d'achat : la
  *              quantité de chaque taille × le prix d'achat du produit ;
  *   purchases  l'argent parti en marchandise sur la période : la catégorie
@@ -41,43 +41,33 @@
 import { loadParts } from './_catalog-parts.js';
 import { owedCents } from './receivables.js';
 import { capitalList, capitalIn } from './_reports-capital.js';
+import { GOODS_CATS } from '../../assets/expenses/engine.js';
+import { overheadsOf, spentIn } from './_overheads.js';
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
-/* Les catégories de la page Dépenses (assets/expenses/engine.js › CATEGORIES). */
-const EXPENSE_CATS = new Set(['meat', 'produce', 'grocery', 'drinks', 'hygiene', 'packaging', 'supplier', 'energy',
-  'rent', 'repairs', 'transport', 'staff', 'marketing', 'social', 'equipment', 'taxes', 'other']);
+/* Les achats de marchandise de la page Dépenses (fournisseurs, viandes, légumes,
+   épicerie, boissons) : jamais une dépense ici, l'argent de la marchandise est
+   déjà compté au coût de ce qui a été vendu (assets/expenses/engine.js). */
+const GOODS = new Set(GOODS_CATS);
 
-export async function expensesIn(env, merchant, fromDay, toDay) {
+/* Les autres coûts du rapport Marge : ce qui se retire de la marge pour donner
+   le résultat. Charges fixes au jour le jour, paie d'Équipe, et les dépenses et
+   retraits de caisse que le prévu ne couvre pas (_overheads.js), le même calcul
+   que Marge réelle. Ce qui a été acheté en marchandise est rendu à part, pour
+   le comparer à ce qui a été vendu, sans le déduire une seconde fois.
+   `perSite[i]` : les étapes de la marge de la boutique i. */
+export async function chargesOf(env, sites, fromDay, toDay, perSite) {
   const by = new Map();
-  try {
-    const row = await env.DB.prepare(`SELECT data FROM store_docs WHERE merchant = ? AND feature = 'expenses'`).bind(merchant).first();
-    const list = row && row.data ? (JSON.parse(row.data).list || []) : [];
-    for (const x of Array.isArray(list) ? list : []) {
-      if (!x || x.deleted || x.deletedAt) continue;
-      const day = String(x.date || '').slice(0, 10);
-      if (!day || day < fromDay || day > toDay) continue;
-      const c = Math.round(num(x.amountCents));
-      if (c <= 0) continue;
-      const cat = EXPENSE_CATS.has(x.category) ? x.category : 'other';
-      by.set(cat, (by.get(cat) || 0) + c);
-    }
-  } catch (_) { /* pas de dépenses lisibles : zéro */ }
-  return by;
-}
-
-/* Les charges du rapport Marge (le patron, 15 déc. 2026) : ce qui se retire de
-   la marge pour donner le résultat. Les achats de marchandise (fournisseurs,
-   viandes, légumes, épicerie, boissons, emballages) n'en sont pas : la marge
-   les compte déjà, au coût de ce qui a été vendu. On les rend à part pour le
-   dire au patron, sans les déduire une seconde fois. */
-const GOODS_CATS = new Set(['supplier', 'meat', 'produce', 'grocery', 'drinks', 'packaging']);
-export async function chargesOf(env, sites, fromDay, toDay) {
-  const by = new Map();
-  for (const s of sites || []) (await expensesIn(env, s.merchant, fromDay, toDay)).forEach((c, k) => by.set(k, (by.get(k) || 0) + c));
-  const list = [...by.entries()].filter(([k]) => !GOODS_CATS.has(k)).map(([cat, cents]) => ({ cat, cents })).sort((a, b) => b.cents - a.cents);
-  const goods = [...by.entries()].filter(([k]) => GOODS_CATS.has(k)).reduce((t, [, c]) => t + c, 0);
-  return { list, total: list.reduce((t, x) => t + x.cents, 0), goods };
+  let goods = 0, staff = 0, fixed = 0;
+  for (let i = 0; i < (sites || []).length; i++) {
+    const st = perSite && perSite[i];
+    const o = await overheadsOf(env, sites[i].merchant, fromDay, toDay, { packagingInMargin: !!(st && st.packaging && num(st.packaging.total) > 0) });
+    o.list.forEach((x) => by.set(x.cat, (by.get(x.cat) || 0) + x.cents));
+    goods += o.goods; staff += o.staff; fixed += o.fixed;
+  }
+  const list = [...by.entries()].map(([cat, cents]) => ({ cat, cents })).sort((a, b) => b.cents - a.cents);
+  return { list, total: list.reduce((t, x) => t + x.cents, 0), goods, staff, fixed };
 }
 
 /* Le stock d'aujourd'hui au prix d'achat : chaque taille (variante) compte sa
@@ -175,17 +165,18 @@ export async function moneyOf(env, ctx, totals) {
   for (const s of sites) {
     const cl = await capitalList(env, s.merchant);
     if (cl) capital = [...(capital || []), ...cl];
-    const ex = await expensesIn(env, s.merchant, fromDay, toDay);
+    const ex = await spentIn(env, s.merchant, fromDay, toDay);
     ex.forEach((c, k) => byCat.set(k, (byCat.get(k) || 0) + c));
     const st = await stockOf(env, s.merchant);
     stock.cents += st.cents; stock.units += st.units; stock.unpriced += st.unpriced;
     const first = await firstSaleTs(env, s.buckets || [s.merchant]);
     if (first != null && s.cur && s.cur.from > first) startsAtOpening = false;
   }
-  /* « Fournisseurs » est de l'achat de marchandise, pas une dépense (le patron,
-     15 déc. 2026) : il sort de la liste et entre dans les achats ci-dessous. */
-  const supplierPaid = byCat.get('supplier') || 0;
-  byCat.delete('supplier');
+  /* Un achat de marchandise n'est pas une dépense (le patron, 15 et 19 déc.
+     2026) : fournisseurs, viande, légumes, épicerie et boissons sortent de la
+     liste et entrent dans les achats ci-dessous, une seule fois. */
+  let supplierPaid = 0;
+  GOODS.forEach((k) => { supplierPaid += byCat.get(k) || 0; byCat.delete(k); });
   const expenses = [...byCat.entries()].map(([cat, cents]) => ({ cat, cents })).sort((a, b) => b.cents - a.cents);
   const expensesTotal = expenses.reduce((t, x) => t + x.cents, 0);
   const merchants = sites.map((s) => s.merchant);

@@ -21,6 +21,16 @@
 export const CATEGORIES = ['meat', 'produce', 'grocery', 'drinks', 'hygiene', 'packaging', 'supplier', 'energy',
   'rent', 'repairs', 'transport', 'staff', 'marketing', 'social', 'equipment', 'taxes', 'other'];
 export const METHODS = ['cash', 'card', 'transfer', 'cheque', 'other'];
+/* Les achats de marchandise : le coût de ce qui est vendu les compte déjà, une
+   marge ne les retire donc jamais une seconde fois. Les emballages n'en sont
+   pas : la marge ne les compte que si l'emballage est réglé. */
+export const GOODS_CATS = ['supplier', 'meat', 'produce', 'grocery', 'drinks'];
+/* Les charges fixes (assets/charges-engine.js › CATS) ramenées aux catégories
+   de dépenses : un loyer prévu et un loyer payé sont le même loyer. */
+export const CHARGE_CAT = {
+  rent: 'rent', utilities: 'energy', telecom: 'other', insurance: 'other', accounting: 'other',
+  financing: 'other', software: 'other', maintenance: 'repairs', marketing: 'marketing', social: 'social', taxes: 'taxes', other: 'other',
+};
 const MAX_CENTS = 1000000000;
 
 /* Accents latins ET hamza arabe détachée par NFD (إ → ا + ٕ) : « إيداع » et
@@ -206,6 +216,33 @@ export function uncountedCashOuts(events) {
     }));
 }
 
+/* Un paiement enregistré dans Stock › Fournisseurs (grand livre, rendu par
+   /api/expenses/summary) : l'argent est sorti, il est donc une dépense ici,
+   sans copie dans le document. Il se corrige là où il a été saisi. */
+export function stockRows(payments) {
+  return (Array.isArray(payments) ? payments : []).filter((p) => p && isDay(p.day) && num(p.amountCents) > 0).map((p) => ({
+    id: 'sup:' + p.id, date: p.day, amountCents: clampCents(p.amountCents), category: 'supplier',
+    method: METHODS.includes(p.method) ? p.method : 'other', supplier: String(p.supplier || '').slice(0, 80),
+    note: String(p.note || '').slice(0, 200), source: 'stock',
+  }));
+}
+
+/* Tout ce qui est vraiment sorti, une ligne par sortie : les dépenses saisies,
+   les retraits de caisse pas encore complétés, les paiements de Stock. La page
+   Dépenses et les Rapports lisent cette même liste. */
+export function spentRows({ expenses, cashOuts, stockPayments, staff } = {}) {
+  /* Un même retrait complété deux fois (ancien identifiant aléatoire, deux
+     appareils) ne compte qu'une fois : la complétion la plus récente gagne. */
+  const newest = new Map();
+  const all = normalize({ list: expenses }).list.filter((r) => !r.deleted);
+  all.filter((r) => r.cashEventId).forEach((r) => {
+    const prev = newest.get(r.cashEventId);
+    if (!prev || r.updatedAt > prev.updatedAt) newest.set(r.cashEventId, r);
+  });
+  const live = all.filter((r) => !r.cashEventId || newest.get(r.cashEventId).id === r.id);
+  return [...live, ...cashOutRows(cashOuts, live, { staff }), ...stockRows(stockPayments)];
+}
+
 const daysIn = (month) => { const [y, m] = month.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).getUTCDate(); };
 
 /* La part du mois déjà écoulée : un mois passé pèse en entier, le mois en
@@ -217,21 +254,44 @@ function elapsed(month, today) {
   return Number(today.slice(8, 10)) / daysIn(month);
 }
 
-export function monthView({ month, today, expenses, cashOuts, salesDays, charges, salaries, staff } = {}) {
+/* Les dépenses que les charges fixes et la paie ne couvrent pas, sur des
+   journées [from, to]. Par mois et par catégorie, le coût est le plus grand du
+   prévu et du payé, jamais leur somme : le prévu est réparti jour par jour
+   ailleurs (charges-engine.js › fixedFor, staffFor), il reste ici ce qui a été
+   payé en plus. Ce surplus tombe les jours où l'argent est sorti.
+     rows           spentRows() sur les mois entiers touchés
+     plannedFor(m)  { catégorie: centimes } prévus pour le mois m
+     goods          les catégories déjà comptées dans la marge
+   Rend { list, total, goods } en centimes ; `goods` : ce qui a été acheté. */
+export function extraCosts({ rows, from, to, plannedFor, goods } = {}) {
+  const skip = new Set(goods || GOODS_CATS);
+  const inside = (r) => r.date >= from && r.date <= to;
+  const by = new Map();   // 'mois|catégorie' → { paid, window }
+  let bought = 0;
+  (rows || []).forEach((r) => {
+    if (skip.has(r.category)) { if (inside(r)) bought += r.amountCents; return; }
+    const k = r.date.slice(0, 7) + '|' + r.category;
+    const x = by.get(k) || { paid: 0, window: 0 };
+    x.paid += r.amountCents; if (inside(r)) x.window += r.amountCents;
+    by.set(k, x);
+  });
+  const cats = new Map();
+  by.forEach((x, k) => {
+    if (!x.window) return;
+    const [month, cat] = k.split('|');
+    const planned = Math.max(0, num((plannedFor ? plannedFor(month) : {})[cat]));
+    const c = Math.round(Math.max(0, x.paid - planned) * (x.window / x.paid));
+    if (c > 0) cats.set(cat, (cats.get(cat) || 0) + c);
+  });
+  const list = [...cats.entries()].map(([cat, cents]) => ({ cat, cents })).sort((a, b) => b.cents - a.cents);
+  return { list, total: list.reduce((t, x) => t + x.cents, 0), goods: bought };
+}
+
+export function monthView({ month, today, expenses, cashOuts, stockPayments, salesDays, charges, salaries, staff } = {}) {
   if (!isMonth(month)) throw new Error('month');
   const inMonth = (d) => typeof d === 'string' && d.slice(0, 7) === month;
-  /* Un même retrait complété deux fois (ancien identifiant aléatoire, deux
-     appareils) ne compte qu'une fois : la complétion la plus récente gagne. */
-  const newest = new Map();
-  normalize({ list: expenses }).list.filter((r) => !r.deleted && r.cashEventId).forEach((r) => {
-    const prev = newest.get(r.cashEventId);
-    if (!prev || r.updatedAt > prev.updatedAt) newest.set(r.cashEventId, r);
-  });
-  const live = normalize({ list: expenses }).list.filter((r) => !r.deleted && (!r.cashEventId || newest.get(r.cashEventId).id === r.id));
-  const rows = [
-    ...live.filter((r) => inMonth(r.date)),
-    ...cashOutRows(cashOuts, live, { staff }).filter((r) => inMonth(r.date)),
-  ].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.updatedAt || 0) - (a.updatedAt || 0)));
+  const rows = spentRows({ expenses, cashOuts, stockPayments, staff }).filter((r) => inMonth(r.date))
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.updatedAt || 0) - (a.updatedAt || 0)));
 
   const inCents = (Array.isArray(salesDays) ? salesDays : []).filter((d) => d && inMonth(d.day))
     .reduce((s, d) => s + Math.round(num(d.salesCents)), 0);
@@ -257,7 +317,7 @@ export function monthView({ month, today, expenses, cashOuts, salesDays, charges
   let fixed = null;
   if (hasCharges || hasSalaries) {
     const f = elapsed(month, today);
-    const paid = (cat) => rows.filter((r) => r.source !== 'till' && r.category === cat).reduce((s, r) => s + r.amountCents, 0);
+    const paid = (cat) => rows.filter((r) => r.category === cat).reduce((s, r) => s + r.amountCents, 0);
     /* Totalisées par catégorie d'abord : deux charges « divers » ne retirent pas
        chacune ce qui a déjà été payé en « divers ». */
     const planned = new Map();

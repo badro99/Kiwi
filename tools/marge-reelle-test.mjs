@@ -149,6 +149,19 @@ function fakeSteps(over) {
   ok(k.foodTheo == null && k.foodReal == null && k.prime == null, 'aucun ratio de coût sous le seuil');
 }
 
+/* ── 3 bis · les autres dépenses (19 déc. 2026) ────────────────────────── */
+{
+  const base = { steps: fakeSteps(), losses: { status: 'unmeasured', amount: null }, staff: { total: 2000, socialSet: true }, fixed: { total: 1000 } };
+  const row = (w, k) => w.rows.find((r) => r.key === k);
+  const none = M.waterfall(base), some = M.waterfall({ ...base, extras: { state: 'ok', total: 500.5, list: [] } });
+  ok(!row(none, 'other') && none.net != null, 'sans lecture possible (démo), pas de ligne et le résultat d’avant');
+  ok(row(some, 'other').value === 500.5 && Math.abs(none.net - some.net - 500.5) < 0.001, 'les autres dépenses sortent du résultat net');
+  const wait = M.waterfall({ ...base, extras: { state: 'loading', total: 0, list: [] } });
+  ok(wait.net == null && row(wait, 'net').state === 'loading', 'pas encore lues : le résultat attend, il n’est jamais trop beau');
+  const down = M.waterfall({ ...base, extras: { state: 'unavailable', total: 0, list: [] } });
+  ok(down.net === none.net && row(down, 'other').value == null && row(down, 'net').state === 'partial', 'illisibles : le résultat est dit partiel');
+}
+
 /* ── 4 · les journées, les tranches ────────────────────────────────────── */
 {
   const add = (d, n) => new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10) + n)).toISOString().slice(0, 10);
@@ -282,6 +295,13 @@ const text = (h) => h.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g
   const h = text(calls.pages[0].opts.body);
   ok(/Trop peu chiffré : le coût n’est connu que sur 31,5 % des ventes/.test(h.replace(/ /g, ' ')), 'la couverture est dite');
   ok(/Coût matière théorique trop peu chiffré/.test(h) && /= Marge de contribution trop peu chiffré/.test(h) && /= Résultat net trop peu chiffré/.test(h), 'aucun chiffre sous le seuil');
+}
+/* Aucun plat chiffré : « aucune donnée », et où la saisir (le patron, 19 déc. 2026). */
+{
+  const { win, calls } = browser({ real: true, steps: fakeSteps({ tooFew: true, costedPct: 0, estimated: false }) });
+  win.Kiwi.handlers['nav-marge']();
+  const h = text(calls.pages[0].opts.body);
+  ok(/Coût matière théorique aucune donnée/.test(h) && /= Résultat net aucune donnée/.test(h) && /Aucune donnée : aucun plat vendu n’a de coût/.test(h) && !/trop peu/i.test(h), 'rien de chiffré : aucune donnée, pas une estimation');
 }
 /* En arabe : les montants restent isolés de gauche à droite. */
 {

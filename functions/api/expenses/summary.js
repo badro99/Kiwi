@@ -8,27 +8,29 @@
 // (lignes négatives) déduits, ventes annulées exclues. Les retraits sont les
 // mouvements « sortie » de cash_session_events ; la page décide lesquels sont
 // des dépenses (un dépôt en banque n'en est pas une, assets/expenses/engine.js).
+// Un paiement enregistré dans Stock › Fournisseurs est une dépense du mois :
+// il est rendu ici (`stockPayments`), jamais recopié dans le document.
+//
+// GET …&from=YYYY-MM-DD&to=YYYY-MM-DD[&pack=1] : les dépenses de ces journées
+// que les charges fixes et la paie ne couvrent pas, pour Marge réelle et le
+// Résultat net (../_overheads.js). pack=1 : l'emballage est déjà dans la marge.
 //
 // Réservé au patron et aux opérateurs Kiwi (./_owner.js).
 import { json } from '../../auth/_lib.js';
 import { businessBoundary, businessDate, merchantCutoff, merchantZone } from '../_business-day.js';
 import { legacyBucketFor } from '../_sales-scope.js';
 import { expensesReader } from './_owner.js';
+import { cashOutsIn, overheadsOf, staffNames, stockPaymentsIn } from '../_overheads.js';
 
-/* Les prénoms de l'équipe, et rien d'autre du document : « Saad » ou « Kawtar
-   cuisine » dans le motif d'une sortie, c'est quelqu'un de l'équipe qu'on a
-   payé (engine.js › classifyReason). Jamais un code, jamais un salaire. */
-async function staffNames(env, merchant) {
+async function teamNames(env, merchant) {
   try {
     const row = await env.DB.prepare(`SELECT data FROM store_docs WHERE merchant = ? AND feature = 'team'`).bind(merchant).first();
-    const doc = row && row.data ? JSON.parse(row.data) : null;
-    const members = doc && Array.isArray(doc.members) ? doc.members : [];
-    const names = members.map((m) => String((m && m.firstName) || '').trim()).filter((n) => n.length >= 3 && n.length <= 40);
-    return [...new Set(names)].slice(0, 200);
+    return staffNames(row && row.data ? JSON.parse(row.data) : null);
   } catch (_) { return []; }
 }
 
 const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
+const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
 function nextMonth(month) {
   const [, y, m] = month.match(MONTH);
@@ -41,22 +43,29 @@ export async function onRequestGet({ request, env }) {
   const merchant = String(url.searchParams.get('merchant') || '').slice(0, 64);
   const month = String(url.searchParams.get('month') || '');
   if (!(await expensesReader(request, env, merchant))) return json({ error: 'owner-required' }, 403);
+  const fromDay = String(url.searchParams.get('from') || ''), toDay = String(url.searchParams.get('to') || '');
+  if (fromDay || toDay) {
+    if (!DAY.test(fromDay) || !DAY.test(toDay) || fromDay > toDay) return json({ error: 'bad-period' }, 400);
+    try {
+      const o = await overheadsOf(env, merchant, fromDay, toDay, { packagingInMargin: url.searchParams.get('pack') === '1' });
+      return json({ ok: true, from: fromDay, to: toDay, extras: o.extras, goods: o.goods });
+    } catch (_) { return json({ error: 'summary-unavailable' }, 503); }
+  }
   if (!MONTH.test(month)) return json({ error: 'bad-month' }, 400);
 
   /* Les ventes d'avant un changement de nom restent sous l'ancien slug du
      compte : le patron les retrouve ici comme dans ses KPI (sales-summary.js),
      jamais une autre session. */
   const [zone, cutoff, legacy, staff] = await Promise.all([merchantZone(env, merchant), merchantCutoff(env, merchant),
-    legacyBucketFor(request, env, merchant), staffNames(env, merchant)]);
+    legacyBucketFor(request, env, merchant), teamNames(env, merchant)]);
   const from = businessBoundary(month + '-01', cutoff, zone);
   const to = businessBoundary(nextMonth(month) + '-01', cutoff, zone);
   try {
-    const [sales, moves] = await Promise.all([
+    const [sales, cashOuts, stockPayments] = await Promise.all([
       env.DB.prepare(`SELECT ts, COALESCE(amount_cents, CAST(ROUND(amount * 100) AS INTEGER)) AS cents
         FROM sales WHERE merchant IN (?, ?) AND ts >= ? AND ts < ? AND void_ts IS NULL`).bind(merchant, legacy || merchant, from, to).all(),
-      env.DB.prepare(`SELECT id, occurred_ts, movement_amount_cents, movement_reason, actor_id, movement_category
-        FROM cash_session_events WHERE merchant = ? AND event_type = 'movement' AND movement_kind = 'out'
-          AND occurred_ts >= ? AND occurred_ts < ? ORDER BY occurred_ts ASC LIMIT 3000`).bind(merchant, from, to).all(),
+      cashOutsIn(env, merchant, from, to, cutoff, zone),
+      stockPaymentsIn(env, merchant, month + '-01', month + '-31'),
     ]);
     const perDay = new Map();
     for (const row of (sales && sales.results) || []) {
@@ -65,13 +74,7 @@ export async function onRequestGet({ request, env }) {
     }
     const salesDays = [...perDay.entries()].sort(([a], [b]) => (a < b ? -1 : 1))
       .map(([day, salesCents]) => ({ day, salesCents }));
-    const cashOuts = ((moves && moves.results) || []).map((row) => ({
-      id: String(row.id), occurred_ts: Number(row.occurred_ts), day: businessDate(Number(row.occurred_ts), cutoff, zone),
-      movement_kind: 'out', movement_amount_cents: Number(row.movement_amount_cents) || 0,
-      movement_reason: String(row.movement_reason || ''), actor_id: String(row.actor_id || ''),
-      ...(row.movement_category ? { movement_category: String(row.movement_category) } : {}),
-    }));
-    return json({ ok: true, month, zone, cutoff, salesDays, cashOuts, staff });
+    return json({ ok: true, month, zone, cutoff, salesDays, cashOuts, stockPayments, staff });
   } catch (_) {
     return json({ error: 'summary-unavailable' }, 503);
   }

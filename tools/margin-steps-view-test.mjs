@@ -67,7 +67,10 @@ ok('by channel and by product, with the names the merchant reads', () => {
 
 ok('under half the sales costed: no margin, the reason, and what is still known', () => {
   const s = text(V.body(steps(SALES.map((x) => ({ ...x, lines: (x.lines || []).map((l) => ({ ...l, unitCost: undefined })) })))));
-  assert.match(s, /n’est connu que sur 0 % des ventes/); assert.match(s, /= Marge ·/);
+  assert.match(s, /Aucune donnée : aucun produit vendu n’a de coût/); assert.match(s, /− Marchandises Aucune donnée/); assert.match(s, /= Marge Aucune donnée/);
+  assert.ok(!/= Résultat/.test(s), 'no result is made up');
+  const part = text(V.body(steps(SALES.map((x) => ({ ...x, lines: (x.lines || []).map((l) => ({ ...l, unitCost: l.itemId === 'cola' ? l.unitCost : undefined })) })))));
+  assert.match(part, /n’est connu que sur \d+ % des ventes/, 'a part is costed: the share is said');
   assert.match(s, /− Commissions 62 MAD/, 'commissions are still said');
 });
 
@@ -84,6 +87,20 @@ ok('the drawer follows the screen language', () => {
   } finally { lang = 'fr'; }
   lang = 'en';
   try { assert.match(text(V.body(steps(SALES))), /= Margin 199 MAD/); } finally { lang = 'fr'; }
+});
+
+ok('other costs, then the result; what was bought is compared, never taken off (19 Dec 2026)', () => {
+  const charges = { list: [{ cat: 'staff', cents: 5000 }, { cat: 'rent', cents: 2000 }], total: 7000, goods: 30000, staff: 5000, fixed: 2000 };
+  const s = text(V.body(Object.assign(steps(SALES), { charges })));
+  assert.match(s, /− Autres coûts 70 MAD/); assert.match(s, /= Résultat 129 MAD/);
+  assert.match(s, /Marchandise achetée 300 MAD/); assert.match(s, /Marchandise vendue 147 MAD/); assert.match(s, /Écart acheté en plus 153 MAD/);
+  assert.ok(!/Aucun salaire/.test(s), 'salaries are in');
+  const less = text(V.body(Object.assign(steps(SALES), { charges: { ...charges, goods: 10000, staff: 0 } })));
+  assert.match(less, /Écart vendu en plus 47 MAD/); assert.match(less, /Aucun salaire dans Équipe/);
+  const none = SALES.map((x) => ({ ...x, lines: (x.lines || []).map((l) => ({ ...l, unitCost: undefined })) }));
+  const nd = text(V.body(Object.assign(steps(none), { charges })));
+  assert.match(nd, /Vous avez payé 300 MAD de marchandise/); assert.ok(!/Écart/.test(nd), 'no gap without dish costs');
+  assert.ok(!/Marchandise achetée/.test(text(V.body(Object.assign(steps(SALES), { charges: { ...charges, goods: 0 } })))));
 });
 
 ok('it answers the dashboard « Marges » action', () => {

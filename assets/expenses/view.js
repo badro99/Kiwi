@@ -3,7 +3,7 @@
  * stockage, aucun réseau. Tout texte du commerçant (fournisseur, note, motif de
  * caisse) passe par esc(). Les chiffres portent data-cents : la vérité du
  * montant, lisible par les tests et par un lecteur d'écran via aria-label. */
-import { tr, lang } from './strings.js?v=5';
+import { tr, lang } from './strings.js?v=6';
 
 export const CAT_ICON = {
   meat: 'kebab_dining', produce: 'eco', grocery: 'local_grocery_store', drinks: 'local_drink',
@@ -59,6 +59,7 @@ function rowHtml(r) {
   if (!raw && r.supplier && r.note) bits.push(esc(r.note));
   const badges = [];
   if (r.source === 'till') badges.push(`<span class="kpg-badge warn">${esc(tr('till'))}</span>`);
+  if (r.source === 'stock') badges.push(`<span class="kpg-badge neutral">${esc(tr('stock'))}</span>`);
   if (raw) badges.push(`<span class="kpg-badge neutral">${esc(tr('guessed'))}</span>`);
   if (r.source === 'scan') badges.push(`<span class="kpg-badge good">${esc(tr('scanned'))}</span>`);
   if (r.receiptKey) badges.push(`<span class="kpg-badge neutral" title="${esc(tr('withPhoto'))}">${icon('receipt')}</span>`);

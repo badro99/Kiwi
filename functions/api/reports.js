@@ -273,7 +273,7 @@ export async function buildReport(env, request, url) {
         data = { steps: m.c.total, prevSteps: m.p.total, perSite: scoped.map((s, i) => ({ merchant: s.merchant, name: s.name, steps: m.c.perSite[i] })),
           headline: marginSentence(m.c.total, true) };
         /* Marge − les dépenses de la période = le résultat (en centimes, comme la page Dépenses). */
-        if (data.steps) { try { data.steps.charges = await chargesOf(env, scoped, period.fromDay, period.toDay); } catch (_) { /* sans dépenses lisibles : la marge seule */ } }
+        if (data.steps) { try { data.steps.charges = await chargesOf(env, scoped, period.fromDay, period.toDay, m.c.perSite); } catch (_) { /* sans dépenses lisibles : la marge seule */ } }
       }
     } else if (report === 'products' || report === 'categories') {
       const key = report === 'products' ? 'name' : 'cat';

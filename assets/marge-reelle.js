@@ -112,7 +112,11 @@
     const contribution = tooFew ? null : r2(ht - goods - (loss || 0) - com - pack);
     const staff = o.staff ? r2(o.staff.total) : null;
     const fixed = o.fixed ? r2(o.fixed.total) : 0;
-    const net = contribution == null ? null : r2(contribution - (staff || 0) - fixed);
+    /* Les autres dépenses (KiwiCharges.result › extras) : pas encore lues, le
+     * résultat attend au lieu d'afficher un chiffre trop beau. */
+    const X = o.extras || null, wait = !!(X && X.state === 'loading');
+    const other = X && X.state === 'ok' ? r2(X.total) : null;
+    const net = contribution == null || wait ? null : r2(contribution - (staff || 0) - fixed - (other || 0));
     const rows = [
       { key: 'ttc', kind: 'start', value: r2(s.salesTTC) },
       { key: 'vat', kind: 'minus', value: r2(num(s.salesTTC) - ht) },
@@ -124,7 +128,8 @@
       { key: 'contribution', kind: 'total', value: contribution, state: tooFew ? 'toofew' : '' },
       { key: 'labour', kind: 'minus', value: staff, state: staff == null ? 'missing' : (o.staff.socialSet ? '' : 'nosocial') },
       { key: 'fixed', kind: 'minus', value: fixed, state: fixed > 0 ? '' : 'none' },
-      { key: 'net', kind: 'total', value: net, state: tooFew ? 'toofew' : (staff == null ? 'partial' : '') },
+      ...(X ? [{ key: 'other', kind: 'minus', value: other, state: X.state === 'ok' ? '' : X.state }] : []),
+      { key: 'net', kind: 'total', value: net, state: tooFew ? 'toofew' : wait ? 'loading' : (staff == null || (X && X.state !== 'ok') ? 'partial' : '') },
     ];
     rows.forEach((r) => { r.pct = r.value == null || !(ht > 0) ? null : r4((r.value / ht) * 100); });
     return { rows, tooFew, costedPct: s.costedPct == null ? null : num(s.costedPct), ht, contribution, net };
@@ -243,13 +248,13 @@
       cover: 'Coût connu sur {p} des ventes',
       coverAll: 'Coût connu sur toutes les ventes',
       coverFew: 'Trop peu chiffré : le coût n’est connu que sur {p} des ventes. Kiwi ne calcule pas de marge en dessous de 50 %, pour ne pas l’inventer.',
-      tooFew: 'trop peu chiffré', unmeasured: 'non mesuré', missing: 'non renseigné', loading: 'lecture…', unavailable: 'indisponible',
+      tooFew: 'trop peu chiffré', noData: 'aucune donnée', unmeasured: 'non mesuré', missing: 'non renseigné', loading: 'lecture…', unavailable: 'indisponible',
       ofHT: 'du CA HT',
       wfTitle: 'De vos ventes à votre résultat', wfSub: 'Touchez une ligne pour voir comment elle se calcule',
       rows: {
         ttc: 'CA TTC', vat: 'TVA', ht: 'CA HT', goods: 'Coût matière théorique', losses: 'Pertes et écarts d’inventaire',
         com: 'Commissions plateformes et frais', pack: 'Emballages', contribution: 'Marge de contribution',
-        labour: 'Main d’oeuvre', fixed: 'Charges fixes', net: 'Résultat net',
+        labour: 'Main d’oeuvre', fixed: 'Charges fixes', other: 'Autres dépenses', net: 'Résultat net',
       },
       estimated: 'en partie estimé', declaredOnly: 'pertes déclarées seulement', partialNet: 'sans le personnel',
       why: {
@@ -260,6 +265,7 @@
         ht: 'La base de tous les pourcentages de cette page.',
         goodsAll: 'Coût d’achat de chaque ligne vendue : fiche technique, coût saisi ou coût gelé au moment de la vente.',
         goodsEst: 'Coût d’achat mesuré sur {p} des ventes, ligne par ligne. Le reste est estimé au même ratio.',
+        goodsNone: 'Aucune donnée : aucun plat vendu n’a de coût. Saisissez le coût de vos plats pour voir votre marge.',
         goodsFew: 'Le coût n’est connu que sur {p} des ventes. En dessous de 50 %, la marge n’est pas calculée.',
         goodsMissing: '{n} produit(s) vendu(s) sans coût, à commencer par {name}.',
         lossMeasured: 'Consommation réelle moins théorique, d’après le stock : pertes déclarées {a}, offerts {b}, livraisons perdues {c}, écarts d’inventaire {d}.',
@@ -277,7 +283,10 @@
         labourMissing: 'Aucun salaire dans Équipe : le personnel n’est pas compté.',
         fixed: 'Charges fixes de Dépenses réparties jour par jour sur {n} journée(s).',
         fixedNone: 'Aucune charge fixe saisie : loyer, énergie et abonnements ne sont pas comptés.',
-        net: 'Marge de contribution moins personnel et charges fixes. Avant impôts et amortissements.',
+        other: 'Dépenses et retraits de caisse de la page Dépenses, hors achats de marchandise. Une charge déjà prévue et payée ne compte qu’une fois.',
+        otherNone: 'Aucune autre dépense sur la période, en plus des charges fixes et du personnel.',
+        otherDown: 'Les dépenses n’ont pas pu être lues : elles ne sont pas retirées.',
+        net: 'Marge de contribution moins personnel, charges fixes et autres dépenses. Avant impôts et amortissements.',
       },
       fix: { recipes: 'Compléter les recettes', count: 'Compter le stock', charges: 'Régler les commissions', pack: 'Régler les emballages', team: 'Ouvrir Paie & planning', expenses: 'Ouvrir Dépenses' },
       kpi: {
@@ -308,13 +317,13 @@
       cover: 'Cost known on {p} of sales',
       coverAll: 'Cost known on every sale',
       coverFew: 'Too few costs: the cost is known on only {p} of sales. Kiwi does not compute a margin below 50 %, so it never invents one.',
-      tooFew: 'too few costs', unmeasured: 'not measured', missing: 'not set', loading: 'reading…', unavailable: 'unavailable',
+      tooFew: 'too few costs', noData: 'no data', unmeasured: 'not measured', missing: 'not set', loading: 'reading…', unavailable: 'unavailable',
       ofHT: 'of sales excl. VAT',
       wfTitle: 'From your sales to your result', wfSub: 'Tap a line to see how it is computed',
       rows: {
         ttc: 'Sales incl. VAT', vat: 'VAT', ht: 'Sales excl. VAT', goods: 'Theoretical food cost', losses: 'Waste and stock variance',
         com: 'Platform fees and commissions', pack: 'Packaging', contribution: 'Contribution margin',
-        labour: 'Labour', fixed: 'Fixed costs', net: 'Net result',
+        labour: 'Labour', fixed: 'Fixed costs', other: 'Other expenses', net: 'Net result',
       },
       estimated: 'partly estimated', declaredOnly: 'declared waste only', partialNet: 'without staff',
       why: {
@@ -325,6 +334,7 @@
         ht: 'The base of every percentage on this page.',
         goodsAll: 'Purchase cost of each line sold: recipe, entered cost, or cost frozen at the time of sale.',
         goodsEst: 'Purchase cost measured on {p} of sales, line by line. The rest is estimated at the same ratio.',
+        goodsNone: 'No data: none of the dishes sold has a cost. Enter the cost of your dishes to see your margin.',
         goodsFew: 'The cost is known on only {p} of sales. Below 50 %, the margin is not computed.',
         goodsMissing: '{n} product(s) sold without a cost, starting with {name}.',
         lossMeasured: 'Actual minus theoretical use, from your stock: declared waste {a}, comps {b}, lost deliveries {c}, stock count variance {d}.',
@@ -342,7 +352,10 @@
         labourMissing: 'No salary in Team: staff is not counted.',
         fixed: 'Fixed costs from Expenses, spread day by day over {n} day(s).',
         fixedNone: 'No fixed cost entered: rent, utilities and subscriptions are not counted.',
-        net: 'Contribution margin minus staff and fixed costs. Before tax and depreciation.',
+        other: 'Expenses and till withdrawals from the Expenses page, without goods bought. A cost that was planned and then paid counts once.',
+        otherNone: 'No other expense over the period, on top of fixed costs and staff.',
+        otherDown: 'Expenses could not be read: they are not taken off.',
+        net: 'Contribution margin minus staff, fixed costs and other expenses. Before tax and depreciation.',
       },
       fix: { recipes: 'Complete recipes', count: 'Count stock', charges: 'Set commissions', pack: 'Set packaging', team: 'Open Payroll & schedule', expenses: 'Open Expenses' },
       kpi: {
@@ -373,13 +386,13 @@
       cover: 'التكلفة معروفة على {p} من المبيعات',
       coverAll: 'التكلفة معروفة على كل المبيعات',
       coverFew: 'تكاليف غير كافية: التكلفة معروفة على {p} فقط من المبيعات. لا يحسب Kiwi الهامش تحت 50 % حتى لا يخترعه.',
-      tooFew: 'تكاليف غير كافية', unmeasured: 'غير مقيس', missing: 'غير مُدخل', loading: 'جارٍ القراءة…', unavailable: 'غير متاح',
+      tooFew: 'تكاليف غير كافية', noData: 'لا توجد بيانات', unmeasured: 'غير مقيس', missing: 'غير مُدخل', loading: 'جارٍ القراءة…', unavailable: 'غير متاح',
       ofHT: 'من المبيعات دون ضريبة',
       wfTitle: 'من مبيعاتك إلى نتيجتك', wfSub: 'المس سطرًا لترى طريقة حسابه',
       rows: {
         ttc: 'المبيعات مع الضريبة', vat: 'الضريبة', ht: 'المبيعات دون ضريبة', goods: 'تكلفة المواد النظرية', losses: 'الخسائر وفوارق الجرد',
         com: 'عمولات المنصات والرسوم', pack: 'التغليف', contribution: 'هامش المساهمة',
-        labour: 'اليد العاملة', fixed: 'المصاريف الثابتة', net: 'النتيجة الصافية',
+        labour: 'اليد العاملة', fixed: 'المصاريف الثابتة', other: 'مصاريف أخرى', net: 'النتيجة الصافية',
       },
       estimated: 'مقدّرة جزئيًا', declaredOnly: 'الخسائر المصرّح بها فقط', partialNet: 'دون المستخدمين',
       why: {
@@ -390,6 +403,7 @@
         ht: 'أساس كل النسب في هذه الصفحة.',
         goodsAll: 'تكلفة شراء كل سطر مبيع: البطاقة التقنية، أو التكلفة المُدخلة، أو التكلفة المثبتة عند البيع.',
         goodsEst: 'تكلفة الشراء مقيسة على {p} من المبيعات سطرًا بسطر، والباقي مقدّر بالنسبة نفسها.',
+        goodsNone: 'لا توجد بيانات: لا طبق مبيع له تكلفة. أدخل تكلفة أطباقك لترى هامشك.',
         goodsFew: 'التكلفة معروفة على {p} فقط من المبيعات. تحت 50 % لا يُحسب الهامش.',
         goodsMissing: '{n} منتج مبيع دون تكلفة، أولها {name}.',
         lossMeasured: 'الاستهلاك الفعلي ناقص النظري حسب المخزون: خسائر مصرّح بها {a}، مجانيات {b}، توصيلات ضائعة {c}، فوارق الجرد {d}.',
@@ -407,7 +421,10 @@
         labourMissing: 'لا أجور في الفريق: لا تُحتسب كلفة المستخدمين.',
         fixed: 'المصاريف الثابتة من المصاريف موزعة يومًا بيوم على {n} يوم.',
         fixedNone: 'لا مصاريف ثابتة مُدخلة: الإيجار والطاقة والاشتراكات غير محتسبة.',
-        net: 'هامش المساهمة ناقص المستخدمين والمصاريف الثابتة. قبل الضرائب والاستهلاكات.',
+        other: 'المصاريف وسحوبات الصندوق من صفحة المصاريف، دون شراء السلعة. المصروف المتوقع الذي دُفع يُحسب مرة واحدة.',
+        otherNone: 'لا مصاريف أخرى في هذه الفترة غير المصاريف الثابتة والمستخدمين.',
+        otherDown: 'تعذّرت قراءة المصاريف: لم تُخصم.',
+        net: 'هامش المساهمة ناقص المستخدمين والمصاريف الثابتة والمصاريف الأخرى. قبل الضرائب والاستهلاكات.',
       },
       fix: { recipes: 'إكمال الوصفات', count: 'جرد المخزون', charges: 'ضبط العمولات', pack: 'ضبط التغليف', team: 'فتح الأجور والتخطيط', expenses: 'فتح المصاريف' },
       kpi: {
@@ -535,10 +552,10 @@
     const b0 = bounds('aujourdhui');
     const days = model.periodDays({ range, daysFor: K.daysFor, today: K.today && K.today(), addDays: E.days && E.days.addDays, t0: b0 ? b0[0] : from, from, to: rawTo, now: Date.now() });
     let res = null;
-    try { res = K.result({ days, cov: null, ledger: null }); } catch (_) { res = null; }
+    try { res = K.result({ days, cov: null, ledger: null, pack: steps.packaging && steps.packaging.total > 0 }); } catch (_) { res = null; }
     const cv = costVariance(days);
     const losses = model.lossesFrom(cv.site, cv.state === 'ok' ? '' : cv.state);
-    const wf = model.waterfall({ steps, losses, staff: res && res.staff, fixed: res && res.fixed });
+    const wf = model.waterfall({ steps, losses, staff: res && res.staff, fixed: res && res.fixed, extras: res && res.extras });
     const kp = model.kpis({ steps, wf, breakEven: breakEven() });
     /* Une heure, un serveur : la même règle sur chaque tranche du registre. */
     const idOf = (e) => String(e.saleId || e.id || (e.cursor ? 'c' + e.cursor : ''));
@@ -587,8 +604,16 @@
   const ticketsTxt = (n) => (n === 1 ? t('ticket1', { n: nf(1) }) : t('tickets', { n: nf(n) }));
   const fixBtn = (action, label) => `<button type="button" class="kb sm" data-action="${action}">${esc(t('fix.' + label))}</button>`;
 
+  /* Les catégories de la page Dépenses, hors marchandise. */
+  const CATS = {
+    hygiene: ['Hygiène et nettoyage', 'Cleaning and hygiene', 'النظافة'], packaging: ['Emballages', 'Packaging', 'التغليف'],
+    energy: ['Énergie et gaz', 'Energy and gas', 'الطاقة والغاز'], rent: ['Loyer', 'Rent', 'الكراء'], repairs: ['Réparations', 'Repairs', 'الإصلاحات'],
+    transport: ['Transport et livraison', 'Transport and delivery', 'النقل والتوصيل'], staff: ['Personnel et avances', 'Staff and advances', 'المستخدمون والتسبيقات'],
+    marketing: ['Publicité', 'Advertising', 'الإشهار'], social: ['Réseaux sociaux', 'Social media', 'مواقع التواصل'],
+    equipment: ['Matériel', 'Equipment', 'المعدات'], taxes: ['Taxes', 'Taxes', 'الضرائب'], other: ['Divers', 'Other', 'متفرقات'],
+  };
   /* Où chaque montant se règle : le lien reste là même quand rien ne manque. */
-  const FIX = { goods: ['nav-menu', 'recipes'], losses: ['nav-stock', 'count'], com: ['charges-open', 'charges'], pack: ['margin-charges', 'pack'], labour: ['nav-payroll', 'team'], fixed: ['nav-expenses', 'expenses'] };
+  const FIX = { goods: ['nav-menu', 'recipes'], losses: ['nav-stock', 'count'], com: ['charges-open', 'charges'], pack: ['margin-charges', 'pack'], labour: ['nav-payroll', 'team'], fixed: ['nav-expenses', 'expenses'], other: ['nav-expenses', 'expenses'] };
   function why(r, d) {
     const w = whyText(r, d);
     if (!w.fix && FIX[r.key]) w.fix = fixBtn(FIX[r.key][0], FIX[r.key][1]);
@@ -607,7 +632,7 @@
       }
       case 'ht': out.push(th('why.ht')); break;
       case 'goods': {
-        out.push(r.state === 'toofew' ? th('why.goodsFew', { p: p(s.costedPct) }) : s.estimated ? th('why.goodsEst', { p: p(s.costedPct) }) : th('why.goodsAll'));
+        out.push(r.state === 'toofew' && !(num(s.costedPct) >= 0.5) ? th('why.goodsNone') : r.state === 'toofew' ? th('why.goodsFew', { p: p(s.costedPct) }) : s.estimated ? th('why.goodsEst', { p: p(s.costedPct) }) : th('why.goodsAll'));
         const miss = (d.cov && d.cov.missing) || [];
         if (miss.length) return { text: out.concat(th('why.goodsMissing', { n: miss.length, name: miss[0].name || '·' })), fix: fixBtn('nav-menu', 'recipes') };
         return { text: out };
@@ -631,14 +656,20 @@
         return { text: out };
       }
       case 'fixed': return r.value > 0 ? { text: [th('why.fixed', { n: d.days.length })] } : { text: [th('why.fixedNone')], fix: fixBtn('nav-expenses', 'expenses') };
+      case 'other': {
+        if (r.state) return { text: [th(r.state === 'loading' ? 'why.lossLoading' : 'why.otherDown')] };
+        const name = (k) => (CATS[k] || CATS.other)[Math.max(0, ['fr', 'en', 'ar'].indexOf(lang()))];
+        const list = ((d.res && d.res.extras && d.res.extras.list) || []).map((x) => esc(name(x.cat)) + ' ' + bdi(cashTxt(x.amount)));
+        return { text: [list.length ? list.join(' · ') : '', th(list.length ? 'why.other' : 'why.otherNone')].filter(Boolean) };
+      }
       case 'net': out.push(th('why.net')); break;
       default: break;
     }
     return { text: out };
   }
-  function valueTxt(r) {
+  function valueTxt(r, none) {
     if (r.value != null) return { txt: (r.kind === 'minus' && Math.abs(r.value) >= 0.005 ? '− ' : '') + cashTxt(r.value), na: false };
-    if (r.state === 'toofew') return { txt: t('tooFew'), na: true };
+    if (r.state === 'toofew') return { txt: t(none ? 'noData' : 'tooFew'), na: true };
     if (r.state === 'loading') return { txt: t('loading'), na: true };
     if (r.state === 'unavailable') return { txt: t('unavailable'), na: true };
     if (r.state === 'missing') return { txt: t('missing'), na: true };
@@ -652,7 +683,7 @@
     const top = Math.max(1, ...w.rows.map((r) => Math.abs(num(r.value))));
     return `<section class="kpg-card">${cardHead(t('wfTitle'), t('wfSub'))}<div class="mr-wf">`
       + w.rows.map((r) => {
-        const v = valueTxt(r);
+        const v = valueTxt(r, !(num(w.costedPct) >= 0.5));
         const open = State.open.has(r.key);
         const sub = r.state === 'estimated' ? t('estimated') : r.state === 'declared' ? t('declaredOnly') : r.state === 'partial' ? t('partialNet') : '';
         const width = r.value == null ? 0 : Math.min(100, (Math.abs(r.value) / top) * 100);
@@ -674,9 +705,9 @@
     const unit = (v) => { const m = /^(.*\d) (MAD|%)$/.exec(v); return m ? `<bdi dir="ltr">${esc(m[1])}<wbr><span class="u">${esc(m[2])}</span></bdi>` : bdi(v); };
     const tile = (label, value, sub, na) => { const d = (na ? `${esc(value)}${sub && value !== '·' ? ' · ' : ''}` : '') + (sub || '');
       return `<div class="kx-kpi"><div class="l">${esc(label)}</div><div class="v">${na ? '·' : unit(value)}</div>${d && d !== '·' ? `<div class="d">${d}</div>` : ''}</div>`; };
-    const naOf = (state) => t(state === 'toofew' ? 'tooFew' : state === 'missing' ? 'missing' : state === 'loading' ? 'loading' : state === 'unavailable' ? 'unavailable' : 'unmeasured');
+    const naOf = (state) => t(state === 'toofew' ? (num(d.wf.costedPct) >= 0.5 ? 'tooFew' : 'noData') : state === 'missing' ? 'missing' : state === 'loading' ? 'loading' : state === 'unavailable' ? 'unavailable' : 'unmeasured');
     const out = [];
-    out.push(k.foodTheo == null ? tile(t('kpi.foodTheo'), t('tooFew'), '', true) : tile(t('kpi.foodTheo'), pctTxt(k.foodTheo), esc(t('ofHT'))));
+    out.push(k.foodTheo == null ? tile(t('kpi.foodTheo'), t(num(d.wf.costedPct) >= 0.5 ? 'tooFew' : 'noData'), '', true) : tile(t('kpi.foodTheo'), pctTxt(k.foodTheo), esc(t('ofHT'))));
     out.push(k.foodReal == null ? tile(t('kpi.foodReal'), naOf(k.foodRealState), '', true)
       : tile(t('kpi.foodReal'), pctTxt(k.foodReal), esc(k.foodRealState === 'declared' ? t('declaredOnly') : t('ofHT'))));
     out.push(k.prime == null ? tile(t('kpi.prime'), naOf(k.primeState), esc(t('kpi.primeSub')), true)
@@ -698,7 +729,7 @@
     const rows = [['ht', 'salesHT', ''], ['goods', 'goods', 'minus'], ['com', 'commissions', 'minus'], ['pack', 'packaging', 'minus'], ['contribution', 'contribution', 'total'], ['pct', 'pct', 'pct']];
     const cell = (x, [k, f, kind]) => {
       const v = x[f], open = `<td class="n${kind === 'total' ? ' k' : ''}${v == null ? ' s' : ''}" data-l="${esc(t('chRows.' + (kind === 'pct' ? 'contribution' : k)))}">`;
-      if (v == null) return `${open}${esc(kind === 'pct' && x.contribution != null ? '·' : t('tooFew'))}</td>`;
+      if (v == null) return `${open}${esc(kind === 'pct' && x.contribution != null ? '·' : t(num(d.wf.costedPct) >= 0.5 ? 'tooFew' : 'noData'))}</td>`;
       return `${open}${bdi(kind === 'pct' ? pctTxt(v) : (kind === 'minus' && Math.abs(num(v)) >= 0.005 ? '− ' : '') + madTxt(v))}</td>`;
     };
     return `<section class="kpg-card">${cardHead(t('chTitle'))}<div class="st-clip" tabindex="0" role="region" aria-label="${esc(t('chTitle'))}"><table class="st-table kpg-rows"><thead><tr><th><span class="kpg-sr">${esc(t('chTitle'))}</span></th>`
@@ -720,14 +751,14 @@
     const td = (i, v, na) => `<td class="n${i === 1 ? ' k' : ''}${na ? ' s' : ''}" data-l="${esc(cols[i === 2 ? 1 : i])}">${na ? esc(v) : bdi(v)}</td>`;
     return `<section class="kpg-card">${cardHead(title)}<table class="st-table kpg-rows"><thead><tr><th>${esc(t(kind === 'hours' ? 'hourCol' : 'sellerCol'))}</th>${cols.map((c) => `<th class="n">${esc(c)}</th>`).join('')}</tr></thead><tbody>`
       + list.map((x) => `<tr><td>${esc(name(x))}${tag(x)}<small>${esc(ticketsTxt(x.n))}</small></td>${td(0, madTxt(x.salesHT))}`
-        + (x.contribution == null ? td(1, t('tooFew'), true) + td(2, '·', true) : td(1, madTxt(x.contribution)) + td(2, pctTxt(x.pct))) + `</tr>`).join('')
+        + (x.contribution == null ? td(1, t(num(d.wf.costedPct) >= 0.5 ? 'tooFew' : 'noData'), true) + td(2, '·', true) : td(1, madTxt(x.contribution)) + td(2, pctTxt(x.pct))) + `</tr>`).join('')
       + `</tbody></table><p class="st-foot">${esc(t('slicesSub'))}</p></section>`;
   }
   /* Ce que la page couvre : un fait de la ligne de contexte quand tout va bien, un avis quand un chiffre manque. */
   function coverHtml(d) {
     const s = d.steps;
     if (!(s.salesTTC > 0 || s.refundsTTC > 0)) return `<div class="kpg-notice" data-zone="notice"><div><p>${esc(t('noSales'))}</p></div></div>`;
-    if (d.wf.tooFew) return `<div class="kpg-notice warn" data-zone="notice"><div><p>${esc(t('coverFew', { p: pctTxt(s.costedPct || 0) }))}</p></div></div>`;
+    if (d.wf.tooFew) return `<div class="kpg-notice warn" data-zone="notice"><div><p>${esc(num(s.costedPct) >= 0.5 ? t('coverFew', { p: pctTxt(s.costedPct) }) : t('why.goodsNone'))}</p></div></div>`;
     return '';
   }
   function facts(d) {
@@ -785,10 +816,10 @@
   }
   /* Une vente, un coût, une charge : la page ouverte suit, une fois par
    * rafale, et garde ses lignes ouvertes (appPage garde la position). */
-  function soon() {
+  function soon(what) {
     if (!onPage()) return;
     clearTimeout(State.timer);
-    State.timer = setTimeout(() => { if (onPage()) { State.be = null; render(); } }, 900);
+    State.timer = setTimeout(() => { if (onPage()) { State.be = null; render(); } }, what === 'extras' ? 30 : 900);   /* les autres dépenses viennent d'arriver : le résultat les attendait */
   }
   function show() {
     State.open.clear();

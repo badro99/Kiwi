@@ -556,13 +556,14 @@
       estimatedNet: 'estimé',
       commissions: 'Commissions',
       staff: 'Personnel',
-      staffNoSocial: 'Personnel, hors charges sociales',
+      staffNoSocial: 'Personnel, hors charges sociales', otherExp: 'Autres dépenses',
       fixed: (n) => `Charges fixes · ${n} jour${n > 1 ? 's' : ''}`,
       netRes: 'Résultat net',
       netEst: (p) => `Marge des ventes sans coût estimée au taux mesuré sur les ventes chiffrées (${p} des ventes).`,
+      noData: 'Aucune donnée : aucun produit vendu n’a de coût. Saisissez le coût de vos plats ou produits pour voir votre résultat net.',
       netTooFew: (p) => `Résultat net non calculé : seules ${p} des ventes ont un coût. Il en faut au moins la moitié pour ne pas inventer la marge.`,
       noStaff: 'Aucun salaire dans Équipe : le personnel n’est pas compté.',
-      chargesBasis: 'Charges fixes réparties jour par jour, salaires lus dans Équipe.',
+      chargesBasis: 'Charges fixes réparties jour par jour, salaires lus dans Équipe, autres dépenses et retraits de caisse. Un coût prévu puis payé compte une fois.',
       bridge: { estimated: 'Marge estimée sur le reste des ventes', fees: 'Frais de livraison encaissés', refunds: 'Remboursements, marge rendue', offered: 'Offerts, coût matière', packaging: 'Emballages' },
       todayProrata: (p) => `Journée en cours : loyer, charges fixes et personnel comptés pour la part écoulée de la journée de caisse (${p}, de 05:00 à 05:00).`,
       offeredNote: (a) => `${a} de coût matière offert sur la période, déduit du résultat dès que vos charges sont renseignées.`,
@@ -607,13 +608,14 @@
       estimatedNet: 'estimated',
       commissions: 'Fees',
       staff: 'Staff',
-      staffNoSocial: 'Staff, excl. social charges',
+      staffNoSocial: 'Staff, excl. social charges', otherExp: 'Other expenses',
       fixed: (n) => `Fixed costs · ${n} day${n > 1 ? 's' : ''}`,
       netRes: 'Net result',
       netEst: (p) => `Margin on uncosted sales estimated at the rate measured on costed sales (${p} of sales).`,
+      noData: 'No data: none of the products sold has a cost. Enter the cost of your dishes or products to see your net result.',
       netTooFew: (p) => `Net result not computed: only ${p} of sales have a cost. At least half is needed so the margin is not invented.`,
       noStaff: 'No salary in Team: staff is not counted.',
-      chargesBasis: 'Fixed costs spread day by day, salaries read from Team.',
+      chargesBasis: 'Fixed costs spread day by day, salaries read from Team, other expenses and till withdrawals. A cost planned and then paid counts once.',
       bridge: { estimated: 'Estimated margin on the other sales', fees: 'Delivery fees collected', refunds: 'Refunds, margin given back', offered: 'Offered items, cost of goods', packaging: 'Packaging' },
       todayProrata: (p) => `Current day: rent, fixed costs and staff count for the elapsed share of the business day (${p}, from 05:00 to 05:00).`,
       offeredNote: (a) => `${a} of cost of goods given away over the period, taken off the result once your costs are set.`,
@@ -658,13 +660,14 @@
       estimatedNet: 'تقديرية',
       commissions: 'العمولات',
       staff: 'المستخدمون',
-      staffNoSocial: 'المستخدمون، دون التحملات الاجتماعية',
+      staffNoSocial: 'المستخدمون، دون التحملات الاجتماعية', otherExp: 'مصاريف أخرى',
       fixed: (n) => `المصاريف الثابتة · ${n} يوم`,
       netRes: 'النتيجة الصافية',
       netEst: (p) => `هامش المبيعات بدون تكلفة مقدَّر بالنسبة المقيسة على المبيعات المحسوبة (${p} من المبيعات).`,
+      noData: 'لا توجد بيانات: لا منتج مبيع له تكلفة. أدخل تكلفة أطباقك أو منتجاتك لترى نتيجتك الصافية.',
       netTooFew: (p) => `النتيجة الصافية غير محسوبة: ${p} فقط من المبيعات لها تكلفة. يلزم النصف على الأقل حتى لا يُخترع الهامش.`,
       noStaff: 'لا أجور في الفريق: لا تُحتسب كلفة المستخدمين.',
-      chargesBasis: 'المصاريف الثابتة موزعة يومًا بيوم، والأجور مأخوذة من الفريق.',
+      chargesBasis: 'المصاريف الثابتة موزعة يومًا بيوم، والأجور من الفريق، والمصاريف الأخرى وسحوبات الصندوق. التكلفة المتوقعة التي دُفعت تُحسب مرة واحدة.',
       bridge: { estimated: 'الهامش المقدَّر على باقي المبيعات', fees: 'رسوم التوصيل المحصَّلة', refunds: 'المرجوعات، الهامش المُعاد', offered: 'المُهدى، تكلفة المواد', packaging: 'التغليف' },
       todayProrata: (p) => `اليوم الجاري: الإيجار والمصاريف الثابتة والمستخدمون محسوبة بالجزء المنقضي من يوم الصندوق (${p}، من 05:00 إلى 05:00).`,
       offeredNote: (a) => `${a} من تكلفة المواد المُهداة خلال الفترة، تُخصم من النتيجة بمجرد إدخال مصاريفك.`,
@@ -792,6 +795,7 @@ const row = (kind, label, v, p, attrs) => line(label, esc(v), p, null, kind, att
       if (net.commissions.total > 0) out.push(row('sub', `− ${esc(c.commissions)}`, cash(net.commissions.total), '')); Object.keys(net.commissions.byKey || {}).filter((k) => k.indexOf('ch:') === 0 && net.commissions.byKey[k] > 0).forEach((k) => out.push(row('sub', `<small>· ${esc(K.channelLabel ? K.channelLabel(k.slice(3)) : k.slice(3))}</small>`, cash(net.commissions.byKey[k]), '')));   /* chaque plateforme : sa commission et ses frais par commande */
       if (net.staff) out.push(row('sub', `− ${esc(net.staff.socialSet ? c.staff : c.staffNoSocial)}`, cash(net.staff.total), ''));
       if (net.fixed.total > 0) out.push(row('sub', `− ${esc(c.fixed(K.daysFor(finPeriod).length))}`, cash(net.fixed.total), ''));
+      if (net.extras && net.extras.total > 0) out.push(row('sub', `− ${esc(c.otherExp)}`, cash(net.extras.total), ''));
       const netPct = net.net != null && net.salesHT > 0 ? (net.net / net.salesHT) * 100 : null;
       out.push(row('tot', `= ${esc(c.netRes)}${net.estimated ? ` <small>· ${esc(c.estimatedNet)}</small>` : ''}`,
         net.net == null ? '·' : cash(net.net), net.net == null ? '' : pct(netPct), net.net == null ? '' : `data-net="${net.net}"`));
@@ -801,7 +805,7 @@ const row = (kind, label, v, p, attrs) => line(label, esc(v), p, null, kind, att
     const netNotes = () => {
       if (!showNet) return [expenses(c.excl, c.exclBtn)];
       const n = [];
-      if (net.tooFew) n.push(c.netTooFew(pct(net.costedPct)));
+      if (net.tooFew) n.push(net.costedPct >= 0.5 ? c.netTooFew(pct(net.costedPct)) : c.noData);
       else if (net.estimated) n.push(c.netEst(pct(net.costedPct)));
       if (net.todayShare != null) n.push(c.todayProrata(pct(net.todayShare * 100)));
       if (!net.staff) n.push(c.noStaff);

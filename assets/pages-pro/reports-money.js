@@ -179,9 +179,10 @@ html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
     css();
     if (m.goodsSold == null) {
       return `<section class="kpg-card mn-card"><h3>${esc(L('Où est votre argent', 'Where your money is', 'فين مشات فلوسك'))}</h3>
-        ${note(L('Renseignez le prix d’achat de vos produits (Inventaire produits) : Kiwi pourra dire combien la marchandise vous a coûté, ce qui dort dans le stock et ce qu’il vous reste.',
-          'Enter your products’ purchase prices (Product inventory): Kiwi can then tell what your goods cost, what sits in stock and what you have left.',
-          'دخّل ثمن الشراء ديال السلع ديالك (المخزون) : Kiwi غادي يقول ليك شحال كلفاتك السلعة، شحال ناعسة فالمخزون وشحال بقا ليك.'))}</section>`;
+        <p class="rp-note"><b>${esc(L('Aucune donnée', 'No data', 'ما كاين حتى معلومة'))}</b></p>
+        ${note(L('Renseignez le coût de vos plats (fiches recettes) ou le prix d’achat de vos produits (Inventaire produits) : Kiwi pourra dire combien la marchandise vous a coûté, ce qui dort dans le stock et ce qu’il vous reste.',
+          'Enter the cost of your dishes (recipes) or your products’ purchase prices (Product inventory): Kiwi can then tell what your goods cost, what sits in stock and what you have left.',
+          'دخّل التكلفة ديال الأطباق ديالك (الوصفات) ولا ثمن الشراء ديال السلع ديالك (المخزون) : Kiwi غادي يقول ليك شحال كلفاتك السلعة، شحال ناعسة فالمخزون وشحال بقا ليك.'))}</section>`;
     }
 
     /* 1. Où est passé l'argent des ventes. « Argent du patron » (boutique,
@@ -196,7 +197,7 @@ html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
       { label: L('Marchandise vendue, au prix d’achat', 'Goods sold, at purchase price', 'السلعة المبيوعة بثمن الشراء'), cents: m.goodsSold, sign: -1 },
       { label: L('Stock acheté, encore en magasin', 'Stock bought, still in the shop', 'سلعة مشرية باقية فالمحل'), cents: m.stockBought || 0, sign: -1 },
       { label: L('Marchandise payée, en route', 'Goods paid, on the way', 'سلعة مخلصة، فالطريق'), cents: m.enRoute || 0, sign: -1 },
-      { label: L('Achats fournisseurs ni vendus ni en stock', 'Supplier purchases neither sold nor in stock', 'سلعة مشرية لا تباعت لا فالمخزون'), cents: m.unexplained || 0, sign: -1 },
+      { label: L('Marchandise achetée, ni vendue ni en stock', 'Goods bought, neither sold nor in stock', 'سلعة مشرية لا تباعت لا فالمخزون'), cents: m.unexplained || 0, sign: -1 },
     ].concat(top.map((x) => ({ label: L('Dépenses · ', 'Expenses · ', 'المصاريف · ') + catName(x.cat), cents: x.cents, sign: -1 })))
       .concat(rest ? [{ label: L('Autres dépenses', 'Other expenses', 'مصاريف أخرى'), cents: rest, sign: -1 }] : [])
       .concat(cap ? [{ label: L('Repris par vous', 'Taken out by you', 'اللي خديتي ليك'), cents: cap.draw, sign: -1 },
@@ -222,12 +223,12 @@ html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
       ${flowSvg}
       <div class="mn-facts">${fact(L('Achats de marchandise', 'Stock purchases', 'شراء السلعة'), mad(m.purchases))}${fact(L('Dépenses', 'Expenses', 'المصاريف'), mad(m.expensesTotal))}${fact(L('Ventes encaissées', 'Sales collected', 'المبيعات المقبوضة'), mad(m.sales))}</div>
       ${note(basis)}
-      ${m.supplierPaid ? note(L(`Les dépenses « Fournisseurs » (${mad(m.supplierPaid)}) sont comptées dans les achats de marchandise, pas dans les dépenses.`
-        + (m.unexplained ? ` Elles dépassent ce qui a été vendu et ce qui est en stock de ${mad(m.unexplained)} : marchandise perdue, offerte ou pas saisie dans le stock.` : ''),
-        `“Suppliers” expenses (${mad(m.supplierPaid)}) count as stock purchases, not as expenses.`
-        + (m.unexplained ? ` They are ${mad(m.unexplained)} more than what was sold and what is in stock: goods lost, given away or not entered in stock.` : ''),
-        `مصاريف « المورّدين » (${mad(m.supplierPaid)}) محسوبة فشرا السلعة، ماشي فالمصاريف.`
-        + (m.unexplained ? ` فاتو داكشي اللي تباع واللي فالمخزون ب ${mad(m.unexplained)} : سلعة ضاعت، تعطات ولا ما تدخلاتش للمخزون.` : ''))) : ''}
+      ${m.supplierPaid ? note(L(`Vos achats de marchandise (${mad(m.supplierPaid)} : fournisseurs, viande, légumes, épicerie, boissons) sont comptés une seule fois, dans la marchandise et pas dans les dépenses.`
+        + (m.unexplained ? ` Ils dépassent ce qui a été vendu et ce qui est en stock de ${mad(m.unexplained)} : marchandise pas encore vendue, perdue, offerte ou pas saisie dans le stock.` : ''),
+        `Your goods purchases (${mad(m.supplierPaid)}: suppliers, meat, vegetables, groceries, drinks) count once, as goods and not as expenses.`
+        + (m.unexplained ? ` They are ${mad(m.unexplained)} more than what was sold and what is in stock: goods not sold yet, lost, given away or not entered in stock.` : ''),
+        `شراء السلعة ديالك (${mad(m.supplierPaid)} : الموردين، اللحم، الخضرة، البقالة، المشروبات) محسوب مرة وحدة، فالسلعة ماشي فالمصاريف.`
+        + (m.unexplained ? ` فاتو داكشي اللي تباع واللي فالمخزون ب ${mad(m.unexplained)} : سلعة باقي ما تباعتش، ضاعت، تعطات ولا ما تدخلاتش للمخزون.` : ''))) : ''}
       ${cap ? note(L('Les achats de marchandise sont calculés avec vos prix d’achat. L’argent que vous avez mis, les prêts, ce que vous avez repris et la marchandise en route viennent de « Argent du patron » : ce ne sont ni des ventes ni des dépenses.',
         'Stock purchases are worked out from your purchase prices. Money you put in, loans, what you took out and goods on the way come from “Owner’s money”: they are neither sales nor expenses.',
         'شراء السلعة محسوب بثمن الشراء ديالك. الفلوس اللي حطيتي، السلف، اللي خديتي والسلعة اللي فالطريق جايين من « فلوس مول المحل » : ماشي مبيعات وماشي مصاريف.'))

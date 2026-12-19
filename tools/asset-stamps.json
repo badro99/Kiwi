@@ -628,8 +628,8 @@
     "sha": "592e1f9e7c04a085"
   },
   "assets/charges.js": {
-    "v": "16",
-    "sha": "c12a99577e4a9417"
+    "v": "17",
+    "sha": "ffbde4d3187775ec"
   },
   "assets/client-cheques.js": {
     "v": "1",
@@ -1000,28 +1000,28 @@
     "sha": "f4da0c389454d582"
   },
   "assets/expenses/engine.js": {
-    "v": "8",
-    "sha": "c8f7a00be2145d58"
+    "v": "9",
+    "sha": "2b24eeb72e607e79"
   },
   "assets/expenses/index.js": {
-    "v": "24",
-    "sha": "6449a12688314237"
+    "v": "25",
+    "sha": "7f93ddaaba3d8bb3"
   },
   "assets/expenses/sheet.js": {
-    "v": "12",
-    "sha": "958ee9b3119d4a7a"
+    "v": "13",
+    "sha": "52c2ce28b52db86d"
   },
   "assets/expenses/strings.js": {
-    "v": "5",
-    "sha": "a1aa40b6d883faae"
+    "v": "6",
+    "sha": "a10cd75290d6fc7b"
   },
   "assets/expenses/style.js": {
     "v": "8",
     "sha": "d31952fabb27f19d"
   },
   "assets/expenses/view.js": {
-    "v": "9",
-    "sha": "8b0356b909008f08"
+    "v": "10",
+    "sha": "644789bc5776486a"
   },
   "assets/features.js": {
     "v": "37",
@@ -1036,8 +1036,8 @@
     "sha": "e3fca83d46edb15c"
   },
   "assets/finance.js": {
-    "v": "28",
-    "sha": "699317b85ca90b23"
+    "v": "29",
+    "sha": "25664dffa0c4b9bb"
   },
   "assets/find-bar.mjs": {
     "v": "2",
@@ -1760,12 +1760,12 @@
     "sha": "fc3529860ec96978"
   },
   "assets/marge-reelle.js": {
-    "v": "3",
-    "sha": "d0cfc672006654bd"
+    "v": "4",
+    "sha": "0aec3dbcbbb6b619"
   },
   "assets/margin-steps-view.js": {
-    "v": "8",
-    "sha": "91dbbc5b8495b0b3"
+    "v": "9",
+    "sha": "720bb617d3cc01c2"
   },
   "assets/marketing-suite-tease.js": {
     "v": "2",
@@ -1876,8 +1876,8 @@
     "sha": "cb6a33db2c745ed9"
   },
   "assets/month-report.js": {
-    "v": "18",
-    "sha": "db9b8876704b6157"
+    "v": "19",
+    "sha": "44b978fd827e562f"
   },
   "assets/native-push.js": {
     "v": "1",
@@ -2064,8 +2064,8 @@
     "sha": "7a21824665cbd981"
   },
   "assets/pages-pro.js": {
-    "v": "2317",
-    "sha": "7a5ccb64bad35c2b"
+    "v": "2318",
+    "sha": "81f21874eec0b73c"
   },
   "assets/pages-pro/boutique-promos-returns.js": {
     "v": "34",
@@ -2148,8 +2148,8 @@
     "sha": "c2c10486ab468b5d"
   },
   "assets/pages-pro/reports-money.js": {
-    "v": "9",
-    "sha": "2a83b5ae1875d509"
+    "v": "10",
+    "sha": "4c1e846575442641"
   },
   "assets/pages-pro/reports-views.js": {
     "v": "21",
@@ -2184,12 +2184,12 @@
     "sha": "3a501b91755af161"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "215",
-    "sha": "f44ccb4c7d8dcd9c"
+    "v": "216",
+    "sha": "bded0a6fc9c2a4e4"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "608",
-    "sha": "a778608bbd804db4"
+    "v": "609",
+    "sha": "4072d411e91ea50e"
   },
   "assets/pages/tables-data.js": {
     "v": "7",

@@ -40,7 +40,7 @@
     merge: (mine, theirs) => E.merge(mine, theirs),
   });
   const subs = new Set();
-  const notify = () => subs.forEach((fn) => { try { fn(); } catch (_) {} });
+  const notify = (what) => subs.forEach((fn) => { try { fn(what); } catch (_) {} });
   store.subscribe(() => notify());
   /* Emballages comptés au stock (KiwiCost.packaging) : le calcul pur reçoit
    * leur coût par vente et par plat, jamais le document des coûts. */
@@ -413,6 +413,33 @@
     });
     return out;
   }
+  /* Les dépenses de la page Dépenses que les charges fixes et la paie ne
+   * couvrent pas (réparations, transport, retraits de caisse…), lues sur le
+   * serveur avec la règle des Rapports (/api/expenses/summary?from&to) : les
+   * deux pages donnent le même résultat. { state, total, list } en MAD ; une
+   * période pas encore lue est `loading`, la page se redessine à l'arrivée.
+   * null : ni magasin réel ni propriétaire, rien à lire. */
+  const extrasSeen = new Map();
+  function extrasFor(days, pack) {
+    let m = '';
+    try { m = (window.KiwiStore && window.KiwiStore.slugFor && window.KiwiStore.slugFor()) || ''; } catch (_) { m = ''; }
+    if (!m || !days || !days.length || typeof fetch !== 'function') return null;
+    const from = days[0], to = days[days.length - 1], key = [m, from, to, pack ? 1 : 0].join('|');
+    const hit = extrasSeen.get(key);
+    if (hit && (hit.pending || Date.now() - hit.at < 60000)) return hit.value;
+    const entry = { at: Date.now(), pending: true, value: hit ? hit.value : { state: 'loading', total: 0, list: [] } };
+    extrasSeen.set(key, entry);
+    fetch(`/api/expenses/summary?merchant=${encodeURIComponent(m)}&from=${from}&to=${to}${pack ? '&pack=1' : ''}`, { credentials: 'same-origin' })
+      .then((r) => (r.status === 401 || r.status === 403 ? { denied: true } : r.ok ? r.json() : null)).catch(() => null)
+      .then((j) => {
+        entry.pending = false; entry.at = Date.now();
+        if (j && j.denied) entry.value = null;
+        else if (j && j.extras) entry.value = { state: 'ok', total: (+j.extras.total || 0) / 100, list: (j.extras.list || []).map((x) => ({ cat: x.cat, amount: (+x.cents || 0) / 100 })) };
+        else if (!hit || !hit.value || hit.value.state !== 'ok') entry.value = { state: 'unavailable', total: 0, list: [] };
+        notify('extras');
+      });
+    return entry.value;
+  }
   /* « Aujourd'hui » (et toute période qui finit aujourd'hui) : le loyer et les
    * salaires du jour courent au fil de la journée de caisse. À 10 h, cinq des
    * vingt-quatre heures sont écoulées, pas toute la journée : le résultat net
@@ -429,7 +456,9 @@
       cov, L: o.ledger || null, sales: (o.ledger && o.ledger.sales) || [], days, weights,
       labour: labourWeighted(days, weights), netOf: netOfFor(cov && cov.basis),
     });
-    return Object.assign(r, { todayShare: weights ? Math.round(share * 1000) / 1000 : null });
+    const extras = extrasFor(days, o.pack != null ? !!o.pack : !!(r.packaging && r.packaging.total > 0));
+    if (extras && r.net != null) r.net = extras.state === 'loading' ? null : Math.round((r.net - extras.total) * 100) / 100;
+    return Object.assign(r, { extras, todayShare: weights ? Math.round(share * 1000) / 1000 : null });
   }
   /* Le seuil du mois en cours. `ledgerFor(from, to)` rend le registre de la
    * page (restaurant : celui d'« Analyse du menu », avec les fiches

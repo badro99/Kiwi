@@ -18,19 +18,14 @@
  * Kiwi.handlers['nav-expenses'], rendu par Kiwi.appPage comme les autres
  * pages pleines. Logique pure dans engine.js, rendu dans view.js, fiche dans
  * sheet.js, mots dans strings.js, style dans style.js. */
-import * as E from './engine.js?v=8';
-import { tr } from './strings.js?v=5';
-import { pageHtml, emptyHtml, loadingHtml, listHtml, actionsHtml, monthLabel } from './view.js?v=9';
-import { openSheet, shrinkPhoto } from './sheet.js?v=12';
+import * as E from './engine.js?v=9';
+import { tr } from './strings.js?v=6';
+import { pageHtml, emptyHtml, loadingHtml, listHtml, actionsHtml, monthLabel } from './view.js?v=10';
+import { openSheet, shrinkPhoto } from './sheet.js?v=13';
 import { ensureStyle } from './style.js?v=8';
 
 const ZONE = 'Africa/Casablanca';
 const CUTOFF_H = 5;
-/* Les charges de charges.js, ramenées aux catégories de dépenses. */
-const CHARGE_CAT = {
-  rent: 'rent', utilities: 'energy', telecom: 'other', insurance: 'other', accounting: 'other',
-  financing: 'other', software: 'other', maintenance: 'repairs', marketing: 'marketing', social: 'social', taxes: 'taxes', other: 'other',
-};
 
 const S = {
   month: '',
@@ -71,7 +66,7 @@ function fixedInputs() {
     const K = window.KiwiCharges;
     if (!K || !K.configured || !K.configured()) return {};
     const m = K.monthly() || {};
-    const charges = Object.entries(m.byCat || {}).map(([c, mad]) => ({ category: CHARGE_CAT[c] || 'other', monthlyCents: Math.round(Number(mad) * 100) }))
+    const charges = Object.entries(m.byCat || {}).map(([c, mad]) => ({ category: E.CHARGE_CAT[c] || 'other', monthlyCents: Math.round(Number(mad) * 100) }))
       .filter((c) => c.monthlyCents > 0);
     const staff = m.staff && Number(m.staff.total) > 0 ? { monthlyCents: Math.round(Number(m.staff.total) * 100) } : null;
     return { charges, salaries: staff };
@@ -102,7 +97,7 @@ async function loadSummary(month) {
     if (!j || !j.ok) throw new Error('summary ' + r.status);
     if (j.zone) S.zone = j.zone;
     if (Number.isFinite(Number(j.cutoff))) S.cutoff = Number(j.cutoff);
-    S.summaries.set(month, { status: 'ok', data: { salesDays: j.salesDays || [], cashOuts: j.cashOuts || [], staff: j.staff || [] } });
+    S.summaries.set(month, { status: 'ok', data: { salesDays: j.salesDays || [], cashOuts: j.cashOuts || [], stockPayments: j.stockPayments || [], staff: j.staff || [] } });
   } catch (_) {
     const had = S.summaries.get(month);
     S.summaries.set(month, { status: 'error', data: had ? had.data : null });
@@ -127,7 +122,7 @@ function render(opts) {
   const data = sum.data || { salesDays: [], cashOuts: [] };
   const list = doc().list;
   const view = E.monthView({
-    month: S.month, today, expenses: list, cashOuts: data.cashOuts, salesDays: data.salesDays, staff: data.staff,
+    month: S.month, today, expenses: list, cashOuts: data.cashOuts, stockPayments: data.stockPayments, salesDays: data.salesDays, staff: data.staff,
     ...(S.month === today.slice(0, 7) ? fixedInputs() : {}),
   });
   S.view = view;
@@ -247,6 +242,11 @@ function openRow(id) {
   const shown = (S.view && S.view.rows) || [];
   const r = shown.find((x) => x.id === id);
   if (!r) return;
+  /* Un paiement fait dans Stock s'ouvre chez son fournisseur : une seule copie, un seul endroit où la corriger. */
+  if (r.source === 'stock') {
+    try { window.Kiwi.toast(tr('stockHint'), { type: 'info' }); window.Kiwi.handlers['nav-fournisseurs'](); } catch (_) {}
+    return;
+  }
   if (r.source === 'till' && r.guessed) {
     openSheet({ mode: 'complete', row: r, today: businessToday(), suppliers: suppliers() }, callbacks);
     return;

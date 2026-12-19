@@ -33,7 +33,7 @@ export default {
       window.KiwiRefunds.add(v, { saleId: 'tpl-mr-r1', ts: Date.now() - 2 * DAY, amount: 120.5 });
       const C = window.KiwiCharges, result = C.result;
       C.result = (o) => { const n = o.days.length, base = 980 * n, variable = 64.5 * n, social = 220 * n;
-        return Object.assign(result(o), { staff: { base, variable, social, total: base + variable + social, socialSet: true }, fixed: { total: 575.03 * n, lines: [] } }); };
+        return Object.assign(result(o), { staff: { base, variable, social, total: base + variable + social, socialSet: true }, fixed: { total: 575.03 * n, lines: [] }, extras: { state: 'ok', total: 1840.5, list: [{ cat: 'repairs', amount: 1200 }, { cat: 'transport', amount: 640.5 }] } }); };
       C.breakEven = () => ({ salesNeeded: 84500, soldSoFar: 61240.5, month: '2026-12' });
       const doc = window.KiwiCharges.doc, from = '2026-01';
       window.KiwiCharges.doc = () => Object.assign(doc(), {

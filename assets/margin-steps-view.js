@@ -27,9 +27,15 @@
     fr: {
       title: 'Marge réelle', sub: 'Sur la période choisie', none: 'Aucune vente sur la période.',
       ttc: 'Ventes TTC', vat: 'TVA', ht: 'Ventes HT', refunds: 'dont remboursements', goods: 'Marchandises', pack: 'Emballages', com: 'Commissions', margin: 'Marge',
-      charges: 'Dépenses', result: 'Résultat', chargesNone: 'Aucune dépense saisie sur la période (page Dépenses).',
-      chargesGoods: 'Les achats de marchandise de la page Dépenses ({a}) ne sont pas retirés ici : « Marchandises » les compte déjà, au coût de ce qui a été vendu.',
-      chargesStaff: 'Les salaires ne comptent que s’ils sont saisis dans Dépenses › Personnel et avances.',
+      charges: 'Autres coûts', result: 'Résultat', chargesNone: 'Aucun autre coût saisi sur la période (page Dépenses).', noData: 'Aucune donnée',
+      chargesHow: 'Charges fixes au jour le jour, paie d’Équipe, dépenses et retraits de caisse. Un coût prévu puis payé ne compte qu’une fois.',
+      chargesStaff: 'Aucun salaire dans Équipe : le personnel n’est compté que s’il est payé dans Dépenses.',
+      bought: 'Marchandise achetée', sold: 'Marchandise vendue', boughtMore: 'Écart acheté en plus', boughtLess: 'Écart vendu en plus',
+      boughtMoreHow: 'Encore en stock, perdu, ou vendu sans être chiffré. Cet écart n’est pas retiré du résultat.',
+      boughtLessHow: 'Pris sur le stock d’avant, ou des achats pas encore saisis dans Dépenses.',
+      boughtHow: 'Achats payés sur la période (Dépenses, caisse et Stock), face au coût de ce qui a été vendu.',
+      boughtOnly: 'Vous avez payé {a} de marchandise sur la période. Sans le coût de vos produits, Kiwi ne peut pas dire ce qui a été vendu.',
+      tooFewNone: 'Aucune donnée : aucun produit vendu n’a de coût. Saisissez le coût de vos plats ou produits pour voir votre marge.',
       ofSales: 'des ventes HT', measured: 'Mesurées sur {p} % des ventes, au coût d’achat de chaque ligne ; le reste est estimé au même ratio.', allMeasured: 'Mesurées sur toutes les ventes, au coût d’achat de chaque ligne.', offered: 'Dont offerts : {a} (coût de ce qui a été donné, sans vente en face).',
       packHow: 'Par commande {a} · par article qui sort {b}', packNone: 'Aucun emballage réglé.', comHow: 'Paiements {a} · plateformes {b}', comNone: 'Aucune commission réglée.',
       tooFew: 'Le coût d’achat n’est connu que sur {p} % des ventes : la marge n’est pas calculée en dessous de 50 %. Renseignez d’abord le coût de vos meilleures ventes.',
@@ -41,9 +47,15 @@
     en: {
       title: 'Real margin', sub: 'Over the selected period', none: 'No sales over the period.',
       ttc: 'Sales incl. VAT', vat: 'VAT', ht: 'Sales excl. VAT', refunds: 'including refunds', goods: 'Goods', pack: 'Packaging', com: 'Commissions', margin: 'Margin',
-      charges: 'Expenses', result: 'Result', chargesNone: 'No expense entered in this period (Expenses page).',
-      chargesGoods: 'Goods bought on the Expenses page ({a}) are not taken off here: “Goods” already counts them, at the cost of what was sold.',
-      chargesStaff: 'Salaries only count if they are entered in Expenses › Staff and advances.',
+      charges: 'Other costs', result: 'Result', chargesNone: 'No other cost entered in this period (Expenses page).', noData: 'No data',
+      chargesHow: 'Fixed costs day by day, Team payroll, expenses and till withdrawals. A cost that was planned and then paid counts once.',
+      chargesStaff: 'No salary in Team: staff only counts when it is paid in Expenses.',
+      bought: 'Goods bought', sold: 'Goods sold', boughtMore: 'Bought more than sold', boughtLess: 'Sold more than bought',
+      boughtMoreHow: 'Still in stock, lost, or sold without a known cost. This gap is not taken off the result.',
+      boughtLessHow: 'Taken from earlier stock, or purchases not yet entered in Expenses.',
+      boughtHow: 'Purchases paid over the period (Expenses, till and Stock), against the cost of what was sold.',
+      boughtOnly: 'You paid {a} for goods over the period. Without the cost of your products, Kiwi cannot tell how much of it was sold.',
+      tooFewNone: 'No data: none of the products sold has a cost. Enter the cost of your dishes or products to see your margin.',
       ofSales: 'of sales excl. VAT', measured: 'Measured on {p} % of sales, at each line’s purchase cost; the rest is estimated at the same ratio.', allMeasured: 'Measured on every sale, at each line’s purchase cost.', offered: 'Including offered items: {a} (cost of what was given away, with no sale against it).',
       packHow: 'Per order {a} · per item that leaves {b}', packNone: 'No packaging set.', comHow: 'Payments {a} · platforms {b}', comNone: 'No commission set.',
       tooFew: 'Purchase cost is known on only {p} % of sales: the margin is not computed below 50 %. Set the cost of your best sellers first.',
@@ -55,9 +67,15 @@
     ar: {
       title: 'الهامش الحقيقي', sub: 'على الفترة المختارة', none: 'لا مبيعات في هذه الفترة.',
       ttc: 'المبيعات مع الضريبة', vat: 'الضريبة', ht: 'المبيعات دون ضريبة', refunds: 'منها المرجوعات', goods: 'البضائع', pack: 'التغليف', com: 'العمولات', margin: 'الهامش',
-      charges: 'المصاريف', result: 'النتيجة', chargesNone: 'لا مصاريف مسجّلة في هذه الفترة (صفحة المصاريف).',
-      chargesGoods: 'مشتريات البضاعة في صفحة المصاريف ({a}) لا تُخصم هنا: « البضائع » تحسبها مسبقاً، بتكلفة ما بيع.',
-      chargesStaff: 'الأجور لا تُحسب إلا إذا سُجّلت في المصاريف › الخدّامة والتسبيقات.',
+      charges: 'تكاليف أخرى', result: 'النتيجة', chargesNone: 'لا تكاليف أخرى مسجّلة في هذه الفترة (صفحة المصاريف).', noData: 'لا توجد بيانات',
+      chargesHow: 'المصاريف الثابتة يومًا بيوم، أجور الفريق، المصاريف وسحوبات الصندوق. التكلفة المتوقعة التي دُفعت تُحسب مرة واحدة.',
+      chargesStaff: 'لا أجور في الفريق: لا يُحسب المستخدمون إلا إذا دُفعوا في المصاريف.',
+      bought: 'السلعة المشتراة', sold: 'السلعة المبيعة', boughtMore: 'مشترى أكثر من المبيع', boughtLess: 'مبيع أكثر من المشترى',
+      boughtMoreHow: 'ما زال في المخزون، أو ضاع، أو بيع دون تكلفة معروفة. هذا الفارق لا يُخصم من النتيجة.',
+      boughtLessHow: 'أُخذ من مخزون سابق، أو مشتريات لم تُسجّل بعد في المصاريف.',
+      boughtHow: 'المشتريات المدفوعة في الفترة (المصاريف والصندوق والمخزون) مقابل تكلفة ما بيع.',
+      boughtOnly: 'دفعت {a} مقابل السلعة في هذه الفترة. دون تكلفة منتجاتك لا يستطيع Kiwi معرفة ما بيع منها.',
+      tooFewNone: 'لا توجد بيانات: لا منتج مبيع له تكلفة. أدخل تكلفة أطباقك أو منتجاتك لترى هامشك.',
       ofSales: 'من المبيعات دون ضريبة', measured: 'محسوبة على {p} % من المبيعات بتكلفة شراء كل سطر، والباقي مقدّر بالنسبة نفسها.', allMeasured: 'محسوبة على كل المبيعات بتكلفة شراء كل سطر.', offered: 'منها المُهدى: {a} (تكلفة ما قُدِّم دون بيع مقابل).',
       packHow: 'لكل طلب {a} · لكل منتج يخرج {b}', packNone: 'لم يُضبط أي تغليف.', comHow: 'الأداءات {a} · المنصات {b}', comNone: 'لم تُضبط أي عمولة.',
       tooFew: 'تكلفة الشراء معروفة على {p} % فقط من المبيعات: لا يُحسب الهامش تحت 50 %. أدخل أولاً تكلفة أكثر منتجاتك مبيعاً.',
@@ -100,24 +118,36 @@
 
   const row = (label, value, note, cls) => `<div class="ms-step${cls ? ' ' + cls : ''}"><dt>${esc(label)}</dt><dd>${esc(value)}</dd>${note ? `<p>${esc(note)}</p>` : ''}</div>`;
 
-  /* Marge − dépenses = résultat. Seulement quand le rapport Marge les apporte
+  /* Marge − autres coûts = résultat. Seulement quand le rapport Marge les apporte
      (s.charges, en centimes, /api/reports) et que la marge est calculée. */
   function chargeRows(s) {
     const c = s.charges;
     if (!c || s.margin == null) return '';
     const name = (k) => { try { return window.KiwiReportMoney.catName(k); } catch (_) { return k; } };
     const parts = (c.list || []).filter((x) => x.cents > 0).map((x) => name(x.cat) + ' ' + mad(x.cents / 100));
-    const note = [parts.length ? parts.join(' · ') + '.' : t('chargesNone'), c.goods > 0 ? t('chargesGoods', { a: mad(c.goods / 100) }) : '', t('chargesStaff')].filter(Boolean).join(' ');
+    const note = [parts.length ? parts.join(' · ') + '. ' + t('chargesHow') : t('chargesNone'), c.staff > 0 ? '' : t('chargesStaff')].filter(Boolean).join(' ');
     const res = s.margin - (Number(c.total) || 0) / 100;
     return row('− ' + t('charges'), mad((Number(c.total) || 0) / 100), note)
       + row('= ' + t('result'), mad(res) + (s.salesHT > 0 ? ' · ' + pct((res / s.salesHT) * 100) : ''), '', 'is-total');
+  }
+
+  /* Acheté face à vendu : les achats payés de la période et le coût de ce qui
+     a été vendu ne sont jamais le même chiffre ; l'écart est montré, pas retiré. */
+  function boughtBlock(s) {
+    const c = s.charges, bought = c ? (Number(c.goods) || 0) / 100 : 0;
+    if (!(bought > 0)) return '';
+    const head = `<div class="ms-sec" data-ms-bought><h3>${esc(t('bought'))} · ${esc(t('sold'))}</h3>`;
+    if (s.margin == null) return head + `<p class="ms-note">${esc(t('boughtOnly', { a: mad(bought) }))}</p></div>`;
+    const sold = s.goods.total, gap = bought - sold;
+    return head + '<dl class="ms-steps">' + row(t('bought'), mad(bought), t('boughtHow')) + row(t('sold'), mad(sold))
+      + row(t(gap >= 0 ? 'boughtMore' : 'boughtLess'), mad(Math.abs(gap)), t(gap >= 0 ? 'boughtMoreHow' : 'boughtLessHow'), 'is-total') + '</dl></div>';
   }
 
   /* Le corps du tiroir, pur : tools/margin-steps-view-test.mjs le rend tel quel. */
   function body(s) {
     if (!s || !(s.salesTTC > 0 || s.refundsTTC > 0)) return `<div class="ms-wrap"><p class="ms-note">${esc(t('none'))}</p></div>`;
     const hero = s.margin == null
-      ? `<p class="ms-warn">${esc(t('tooFew', { p: Math.round(s.costedPct || 0) }))}</p>`
+      ? `<p class="ms-warn">${esc(s.costedPct >= 0.5 ? t('tooFew', { p: Math.round(s.costedPct) }) : t('tooFewNone'))}</p>`
       : `<div class="ms-hero"><b>${esc(mad(s.margin))}</b><span>${esc(pct(s.pct) + ' ' + t('ofSales'))}</span></div>`;
     const goodsNote = s.margin == null ? '' : (s.estimated ? t('measured', { p: Math.round(s.costedPct) }) : t('allMeasured'))
       + (s.goods && s.goods.offered >= 0.5 ? ' ' + t('offered', { a: mad(s.goods.offered) }) : '');
@@ -127,10 +157,10 @@
       + row(t('ttc'), mad(s.salesTTC))
       + row('− ' + t('vat'), mad(s.salesTTC - s.salesHT), '', 'is-sub')
       + row('= ' + t('ht'), mad(s.salesHT), s.refundsTTC > 0 ? t('refunds') + ' − ' + mad(s.refundsHT) : '', 'is-total')
-      + row('− ' + t('goods'), s.margin == null ? '·' : mad(s.goods.total), goodsNote)
+      + row('− ' + t('goods'), s.margin == null ? t('noData') : mad(s.goods.total), goodsNote)
       + row('− ' + t('pack'), mad(s.packaging.total), packNote)
       + row('− ' + t('com'), mad(s.commissions.total), comNote)
-      + row('= ' + t('margin'), s.margin == null ? '·' : mad(s.margin) + ' · ' + pct(s.pct), '', 'is-total')
+      + row('= ' + t('margin'), s.margin == null ? t('noData') : mad(s.margin) + ' · ' + pct(s.pct), '', 'is-total')
       + chargeRows(s)
       + `</dl>`;
     const chans = (s.byChannel || []).filter((c) => c.salesTTC > 0);
@@ -141,7 +171,7 @@
     const byProduct = prods.length ? `<div class="ms-sec"><h3>${esc(t('byProduct'))}</h3><table class="ms-table"><thead><tr><th>${esc(t('product'))}</th><th>${esc(t('sales'))}</th><th>${esc(t('margin'))}</th></tr></thead><tbody>`
       + prods.map((p) => `<tr><td>${esc(p.name)}<small>× ${esc(num(p.qty, p.qty % 1 ? 2 : 0))}${p.packaging > 0 ? ' · ' + esc(t('pack')) + ' ' + esc(mad(p.packaging)) : ''}</small></td><td>${esc(mad(p.salesHT))}</td><td>${p.margin == null ? `<small>${esc(t(p.partial ? 'partial' : 'unknown'))}</small>` : esc(mad(p.margin)) + `<small>${esc(pct(p.pct))}</small>`}</td></tr>`).join('')
       + `</tbody></table></div>` : '';
-    return `<div class="ms-wrap">${hero}${steps}${byChannel}${byProduct}<p class="ms-note">${esc(t('how'))}</p>`
+    return `<div class="ms-wrap">${hero}${steps}${boughtBlock(s)}${byChannel}${byProduct}<p class="ms-note">${esc(t('how'))}</p>`
       + `<button type="button" class="kb ghost sm" style="justify-self:start" data-ms-charges data-action="margin-charges">${esc(t('setPack'))}</button></div>`;
   }
 
