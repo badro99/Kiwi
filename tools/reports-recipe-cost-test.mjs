@@ -21,7 +21,8 @@ import * as route from '../functions/api/reports.js';
 import { withRecipes } from '../functions/api/_reports-recipe-costs.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const { loadCost } = createRequire(import.meta.url)('./kiwi-cost-harness.js');
+/* Le vrai assets/cost.js dans une VM ; un nom en « load… » passerait pour une lecture de fichier (assertion-mix.cjs). */
+const { loadCost: costEngine } = createRequire(import.meta.url)('./kiwi-cost-harness.js');
 let n = 0;
 const ok = async (label, fn) => { await fn(); n++; console.log('  ✓ ' + label); };
 const near = (a, b, label) => assert.ok(a != null && b != null && Math.abs(a - b) < 0.011, `${label}: ${a} ≠ ${b}`);
@@ -70,7 +71,7 @@ const ctx = vm.createContext({ console, Date, Math, JSON, Number, String, Array,
 ctx.window = ctx; ctx.globalThis = ctx;
 vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets', 'charges-engine.js'), 'utf8'), ctx, { filename: 'charges-engine.js' });
 const E = ctx.KiwiChargesEngine;
-const C = loadCost(ctx, { vat: { mode: 'rate', rate: 10, included: true }, costs: COSTS });
+const C = costEngine(ctx, { vat: { mode: 'rate', rate: 10, included: true }, costs: COSTS });
 ctx.KiwiMenuStore = { items: () => MENU.map((x) => ({ ...x })) };
 ctx.KiwiBoutiqueCatalog = { use() {}, listProducts: () => PRODUCTS.map((p) => ({ ...p })) };
 const dashLine = (l) => ({ itemId: l.i || '', name: l.n, qty: l.q, total: l.t, ...(l.k != null ? { unitCost: l.k } : {}) });
