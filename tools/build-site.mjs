@@ -27,6 +27,7 @@ import { ROOT, SITE, esc, json, absolute, stamp, icon, LEGACY_FACES_V } from './
 import { SITE_LOCALES, OTHER_HOMES, OTHER_NAMES, HOME, TRADES, COMMERCE, PLAN_INDEX, FEATURE_LINKS, SITE_PUBLISHED, SITE_MODIFIED } from '../content/site/manifest.mjs';
 import HOME_COPY from '../content/site/home.mjs';
 import COMMERCE_COPY from '../content/site/commerce.mjs';
+import SERVICE_COPY, { SITUATIONS, FAMILIES } from '../content/site/commerce-services.mjs';
 import CHROME from '../content/site/chrome.mjs';
 import { COMPANY, APP_STORE } from '../content/site/company.mjs';
 import { figure } from './site-figures.mjs';
@@ -796,6 +797,7 @@ function commerceHome(locale) {
           <h2 class="title" id="commerce-title">${esc(hc.title)}</h2>
           <p class="lede">${esc(hc.body)}</p>
           ${points(hc.points)}
+          <p class="svc-home">${esc(SERVICE_COPY[locale].homeLine)} <a href="${esc(COMMERCE.routes[locale])}#services">${SERVICE_COPY[locale].strip.filter((_, i) => i !== 1).map(esc).join(' · ')}</a></p>
           <div class="hero-actions">${arrowButton(COMMERCE.routes[locale], hc.more)}</div>
         </div>
         ${shopCard(hc.card)}
@@ -817,8 +819,86 @@ function dashVisual(locale) {
       </div>`;
 }
 
+/* Les services de Kiwi Commerce (content/site/commerce-services.mjs) : trois
+ * colonnes, la situation, la boutique, la liste. La liste est entière et allumée
+ * tant que rien n'est choisi ; site.js ([data-svc]) éteint le reste ensuite.
+ * Une seule photographie (art/boutique.webp) porte les sept scènes. */
+function serviceScene(id, w) {
+  const order = `<div class="sv-card sv-order"><span class="sv-ic">${icon('notifications_active')}</span><span class="sv-two"><b>${esc(w.newOrder)}</b><span>${esc(w.orderLine)}</span></span><span class="sv-ok">${esc(w.confirm)}</span></div>`;
+  const SCENES = {
+    all: () => `<div class="sv-card sv-buy"><span class="sv-two"><b>${esc(w.item)}</b><span>${esc(w.price)}</span></span><span class="sv-ok">${esc(w.order)}</span></div>`,
+    brand: () => '',
+    insta: () => `<div class="sv-dms">${w.dms.map((t) => `<span class="sv-dm">${esc(t)}</span>`).join('')}</div>${order}`,
+    shop: () => `<div class="sv-sync"><div class="sv-card sv-place">${icon('storefront')}<b>${esc(w.inShop)}</b><span>${esc(w.left)}</span></div><span class="sv-link">${icon('sync_alt')}<span>${esc(w.stock)}</span></span><div class="sv-card sv-place">${icon('language')}<b>${esc(w.online)}</b><span>${esc(w.left)}</span></div></div>`,
+    google: () => `<div class="sv-search"><div class="sv-card sv-query">${icon('search')}<span>${esc(w.query)}</span></div><div class="sv-card sv-hit"><b>${esc(w.shop)}</b><span>${esc(w.result)}</span><span class="sv-map">${icon('location_on')}${esc(w.map)}</span></div><div class="sv-card sv-ghost"><u></u><u></u></div></div>`,
+    ai: () => '',
+    sales: () => `<div class="sv-ad sv-ad--top"><b>${esc(w.shop)}</b><span>${esc(w.sponsored)}</span></div><div class="sv-ad sv-ad--end"><span>${esc(w.adText)}</span><span class="sv-ok">${esc(w.order)}</span></div>`,
+  };
+  return SCENES[id]();
+}
+
+function servicesSection(locale) {
+  const v = SERVICE_COPY[locale];
+  const [q, before, name, after] = v.geo.chats[0];
+  const brandKit = `<div class="sv-card sv-kit"><span>${icon('verified')}${esc(v.scene.logo)}</span><span><span class="sv-dots"><u></u><u></u><u></u></span>${esc(v.scene.colours)}</span><span><b class="sv-aa">Aa</b>${esc(v.scene.type)}</span></div>`;
+  const ai = `<div class="sv-ai"><span class="sv-ask">${esc(q)}</span><div class="sv-card sv-reply">${icon('auto_awesome')}<p>${esc(before)} <b>${esc(name)}</b>${after.startsWith(':') ? '\u202f' : ' '}${esc(after)}</p></div></div>`;
+  const scenes = SITUATIONS.map(({ id }, i) => `<div class="sv-scene sv-scene--${id}${i ? '' : ' is-on'}" data-svc-scene="${id}">${id === 'brand' ? `<span class="sv-tag">${esc(v.scene.logo)}</span>${brandKit}` : id === 'ai' ? ai : serviceScene(id, v.scene)}</div>`).join('');
+  const picks = SITUATIONS.map(({ id, lights }, i) => `<button type="button" data-lens-item${i ? '' : ' class="on"'} aria-pressed="${!i}" data-svc-pick="${id}" data-lights="${lights ? lights.join(' ') : ''}" data-href="${esc(wa(v.situations[id][2]))}">${esc(v.situations[id][0])}</button>`).join('');
+  const answers = SITUATIONS.map(({ id }, i) => `<p class="${i ? '' : 'is-on'}" data-svc-answer="${id}">${esc(v.situations[id][1])}</p>`).join('');
+  const list = FAMILIES.map((f) => `<li>
+            <div class="svc-fam"><h3>${esc(v.families[f.id][0])}</h3><span class="svc-tag${f.quote ? '' : ' svc-tag--base'}">${esc(f.quote ? v.quote : v.base)}</span><p>${esc(v.families[f.id][1])}</p></div>
+            <ul>${f.services.map((s) => `<li class="svc-item is-lit" data-svc-item="${s}">${esc(v.services[s])}</li>`).join('')}</ul>
+          </li>`).join('');
+  return `<section class="section section--services" id="services" aria-labelledby="services-title">
+      <div class="wrap">
+        <div class="section-head section-head--wide"><p class="eyebrow">${esc(v.eyebrow)}</p><h2 class="title" id="services-title">${sentences(v.title)}</h2><p class="lede">${esc(v.lede)}</p></div>
+        <div class="svc" data-svc>
+          <div class="svc-picks" role="group" aria-label="${esc(v.pickLabel)}" data-lens-demo>${picks}</div>
+          <div class="svc-mid">
+            <div class="svc-stage" data-scene="all" aria-hidden="true">
+              <img class="svc-photo" src="/assets/site/art/boutique.webp" width="1024" height="1024" alt="" aria-hidden="true" loading="lazy" decoding="async">
+              ${scenes}
+              <span class="sv-eg">${esc(v.example)}</span>
+            </div>
+            <div class="svc-answers" aria-live="polite">${answers}</div>
+            ${chatButton(wa(v.situations.all[2]), v.ask, 'button--mint svc-cta')}
+          </div>
+          <ul class="svc-list">${list}</ul>
+        </div>
+      </div>
+    </section>`;
+}
+
+/* Le GEO : ce que nous faisons, et une conversation d'exemple où le nom du
+ * commerce est « Votre boutique ». Trois questions se relaient (site.js,
+ * [data-geo]) ; sans script ou en mouvement réduit, la première reste. */
+function geoSection(locale) {
+  const v = SERVICE_COPY[locale];
+  const g = v.geo;
+  const turns = g.chats.map(([q, before, name, after], i) => `<div class="geo-turn${i ? '' : ' is-on'}" data-geo-turn>
+              <p class="geo-q">${esc(q)}</p>
+              <div class="geo-a"><span class="geo-ic">${icon('auto_awesome')}</span><div><span class="geo-dots"><u></u><u></u><u></u></span><p class="geo-text">${esc(before)} <b>${esc(name)}</b>${after.startsWith(':') ? (locale === 'fr' ? '\u202f' : '') : ' '}${esc(after)}</p><span class="geo-src">${icon('link')}${esc(g.source)}</span></div></div>
+            </div>`).join('');
+  return `<section class="section section--geo" id="geo" aria-labelledby="geo-title">
+      <div class="wrap geo">
+        <div class="row-copy">
+          <p class="eyebrow">${esc(g.eyebrow)}</p>
+          <h2 class="title" id="geo-title">${esc(g.title)}</h2>
+          <p class="lede">${esc(g.body)}</p>
+        </div>
+        <div class="geo-chat" role="img" aria-label="${esc(g.alt)}" data-geo data-reveal>
+          <div class="geo-top" aria-hidden="true"><span>ChatGPT</span><span>Gemini</span><span>Perplexity</span><b>${esc(v.example)}</b></div>
+          <div class="geo-turns" aria-hidden="true">${turns}</div>
+        </div>
+        <ul class="geo-points" data-reveal data-stagger>${g.points.map(([b, t]) => `<li>${icon('check')}<span><b>${esc(b)}</b> ${esc(t)}</span></li>`).join('')}</ul>
+        <p class="geo-honest">${esc(g.honest)}</p>
+      </div>
+    </section>`;
+}
+
 function renderCommerce(locale) {
   const k = COMMERCE_COPY[locale];
+  const v = SERVICE_COPY[locale];
   const c = CHROME[locale];
   const id = absolute(COMMERCE.routes[locale]);
   const from = formatPrice(prices[0].monthly, locale);
@@ -827,7 +907,7 @@ function renderCommerce(locale) {
     ld: { '@context': 'https://schema.org', '@graph': [
       ORG,
       { '@type': 'WebPage', '@id': `${id}#webpage`, url: id, name: k.meta.title, description: k.meta.description, inLanguage: c.language, about: { '@id': `${id}#service` }, breadcrumb: { '@id': `${id}#breadcrumb` }, datePublished: SITE_PUBLISHED, dateModified: SITE_MODIFIED },
-      { '@type': 'Service', '@id': `${id}#service`, name: k.name, serviceType: k.serviceType, description: k.meta.description, url: id, provider: { '@id': ORG['@id'] }, areaServed: { '@type': 'Country', name: 'Morocco' }, availableLanguage: ['fr', 'ar', 'en'], isRelatedTo: { '@id': `${id}#software` } },
+      { '@type': 'Service', '@id': `${id}#service`, name: k.name, serviceType: k.serviceType, description: k.meta.description, url: id, provider: { '@id': ORG['@id'] }, areaServed: { '@type': 'Country', name: 'Morocco' }, availableLanguage: ['fr', 'ar', 'en'], isRelatedTo: { '@id': `${id}#software` }, hasOfferCatalog: { '@type': 'OfferCatalog', name: v.eyebrow, itemListElement: FAMILIES.map((f) => ({ '@type': 'OfferCatalog', name: v.families[f.id][0], itemListElement: f.services.map((s) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: v.services[s] } })) })) } },
       { '@type': 'BreadcrumbList', '@id': `${id}#breadcrumb`, itemListElement: [
         { '@type': 'ListItem', position: 1, name: c.home, item: absolute(HOME.routes[locale]) },
         { '@type': 'ListItem', position: 2, name: k.name, item: id },
@@ -861,6 +941,7 @@ function renderCommerce(locale) {
         </div>
         <div class="commerce-stage commerce-stage--hero">${emblem('vitrine', locale, k.heroAlt, 'fx--stage')}</div>
       </div>
+      <div class="wrap"><a class="svc-strip" href="#services"><span class="visually-hidden">${esc(v.stripLabel)}</span>${v.strip.map((t) => `<span>${esc(t)}</span>`).join('')}${icon('arrow_downward')}</a></div>
     </section>
 
     <section class="section" aria-labelledby="pros-title">
@@ -869,6 +950,10 @@ function renderCommerce(locale) {
         <ul class="also" data-reveal>${tiles(k.pros)}</ul>
       </div>
     </section>
+
+    ${servicesSection(locale)}
+
+    ${geoSection(locale)}
 
     <section class="section" aria-labelledby="who-title">
       <div class="wrap">

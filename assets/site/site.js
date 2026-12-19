@@ -869,3 +869,70 @@
   window.addEventListener('resize', ask, { passive: true });
   paint();
 })();
+
+/* Kiwi Commerce, les services : une situation choisie allume les services qui
+ * l'aident, change la scène et le message WhatsApp. La souris donne un aperçu,
+ * le clic retient. Sans choix, toute la liste reste allumée. */
+(function () {
+  var root = document.querySelector('[data-svc]');
+  if (!root) return;
+  var picks = Array.prototype.slice.call(root.querySelectorAll('[data-svc-pick]'));
+  var items = Array.prototype.slice.call(root.querySelectorAll('[data-svc-item]'));
+  var stage = root.querySelector('.svc-stage');
+  var cta = root.querySelector('.svc-cta');
+  var rail = root.querySelector('.svc-picks');
+  var kept = picks[0], shown = picks[0];
+  function show(b) {
+    if (b === shown) return;
+    shown = b;
+    var id = b.getAttribute('data-svc-pick');
+    var lights = b.getAttribute('data-lights');
+    var on = lights ? lights.split(' ') : null;
+    picks.forEach(function (p) { p.classList.toggle('on', p === b); });
+    var n = 0;
+    items.forEach(function (it) {
+      var lit = !on || on.indexOf(it.getAttribute('data-svc-item')) >= 0;
+      it.style.setProperty('--n', String(lit ? n++ : 0));
+      it.classList.toggle('is-lit', lit);
+    });
+    root.classList.toggle('is-picked', !!on);
+    stage.setAttribute('data-scene', id);
+    root.querySelectorAll('[data-svc-scene]').forEach(function (s) { s.classList.toggle('is-on', s.getAttribute('data-svc-scene') === id); });
+    root.querySelectorAll('[data-svc-answer]').forEach(function (a) { a.classList.toggle('is-on', a.getAttribute('data-svc-answer') === id); });
+    if (cta) cta.setAttribute('href', b.getAttribute('data-href'));
+  }
+  picks.forEach(function (b) {
+    b.addEventListener('click', function () {
+      kept = b;
+      picks.forEach(function (p) { p.setAttribute('aria-pressed', String(p === b)); });
+      show(b);
+      /* La pastille choisie se range au milieu du rail ; la page ne bouge pas. */
+      if (rail.scrollWidth > rail.clientWidth + 1) {
+        var r = rail.getBoundingClientRect(), q = b.getBoundingClientRect();
+        rail.scrollBy({ left: q.left + q.width / 2 - r.left - r.width / 2, behavior: 'smooth' });
+      }
+    });
+    b.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') show(b); });
+  });
+  rail.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') show(kept); });
+})();
+
+/* GEO : les trois questions se relaient tant que la conversation est à l'écran. */
+(function () {
+  var chat = document.querySelector('[data-geo]');
+  if (!chat || !('IntersectionObserver' in window)) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var turns = chat.querySelectorAll('[data-geo-turn]');
+  var at = 0, timer = 0;
+  function next() {
+    turns[at].classList.remove('is-on');
+    at = (at + 1) % turns.length;
+    turns[at].classList.add('is-on');
+  }
+  new IntersectionObserver(function (e) {
+    var inView = e[0].isIntersecting;
+    chat.classList.toggle('is-talking', inView);
+    clearInterval(timer);
+    if (inView) timer = setInterval(next, 8500);
+  }, { threshold: 0.35 }).observe(chat);
+})();

@@ -5,13 +5,13 @@
 export const DIRECTORY_ROUTES = {"fr":"/fr/annuaire/","en":"/en/directory/","ar":"/ar/annuaire/"};
 export const ASSETS = {
   "legacyFaces": "/assets/fonts/legacy-faces.css?v=1",
-  "siteCss": "/assets/site/site.css?v=220263",
+  "siteCss": "/assets/site/site.css?v=220268",
   "iconsCss": "/assets/site/icons.css?v=2",
   "directoryCss": "/assets/directory/directory.css?v=14740456",
   "lens": "/assets/liquid-lens.js?v=16",
   "trades": "/assets/trades.js?v=10",
   "demoFunnel": "/assets/landing-demo-funnel.js?v=11",
-  "siteJs": "/assets/site/site.js?v=410",
+  "siteJs": "/assets/site/site.js?v=411",
   "directoryJs": "/assets/directory/directory.js?v=70081170"
 };
 export const CHROME = {

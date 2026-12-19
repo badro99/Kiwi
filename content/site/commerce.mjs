@@ -10,7 +10,8 @@
  *   magasin ni caisse (le premier client vend seulement en ligne : il reçoit
  *   le tableau de bord avec le stock relié) et aux restaurants qui livrent
  *   avec leurs propres livreurs. Pack de base : un forfait, sans abonnement.
- *   Pack complet (SEO, publicités Meta et Google Ads) : sur devis.
+ *   Tout le reste (Branding, Content, SEO, GEO, Ads) : sur devis, détaillé
+ *   dans commerce-services.mjs (20 déc. 2026).
  *
  * Chaque point marqué d'une promesse (data-claim) a sa preuve dans
  * tools/web-orders-test.mjs (tools/site-claims-map.json). Ce qui est un
@@ -20,7 +21,7 @@ export default {
   fr: {
     meta: {
       title: 'Création de site e-commerce au Maroc · Kiwi Commerce',
-      description: 'Kiwi Commerce crée et héberge votre site de vente au Maroc. Stock relié, commandes reçues sur votre caisse, paiement à la livraison. Sans abonnement.',
+      description: 'Création de site e-commerce au Maroc, relié à votre stock et payé à la livraison. Branding, contenu, SEO, GEO et Ads par la même équipe.',
     },
     name: 'Kiwi Commerce',
     serviceType: 'Création et hébergement de site e-commerce',
@@ -110,14 +111,15 @@ export default {
     planTitle: 'Un forfait unique, sans abonnement.',
     planBody: 'Le pack de base est un forfait unique : vous payez la création du site, sans abonnement mensuel et sans commission sur vos ventes. Il comprend :',
     planPoints: ['La création de votre site par l’équipe Kiwi, avec vos photos et vos rayons', 'L’hébergement du site', 'Le stock relié à votre caisse ou à votre tableau de bord', 'Les commandes reçues sur la caisse et dans le tableau de bord', 'Le paiement à la livraison et les colis Ozon Express', 'Le tableau de bord Kiwi : ventes, clients et stock'],
-    planMore: 'Pack complet, sur devis : nous ajoutons le référencement sur Google (SEO) et vos publicités sur Facebook, Instagram et Google Ads. Vous avez aussi un magasin ? La caisse Kiwi s’ajoute dès {price} MAD par mois.',
+    planMore: 'Sur devis, selon vos besoins : Branding (naming, logo, identité), Content (photos, textes, vidéo), SEO, GEO, Google Maps, Meta Ads et Google Ads. Vous avez aussi un magasin ? La caisse Kiwi s’ajoute dès {price} MAD par mois.',
     faqTitle: 'Questions fréquentes',
     faq: [
       ['Qu’est-ce que Kiwi Commerce ?', 'C’est le service de Kiwi qui crée, héberge et fait tourner votre site de vente en ligne. Le site est relié à votre stock Kiwi, et chaque commande arrive sur votre caisse et dans votre tableau de bord. Vos clients paient à la livraison.'],
       ['Faut-il avoir la caisse Kiwi ?', 'Non. Sans caisse, vous gérez votre stock et vos commandes dans le tableau de bord Kiwi, inclus avec Kiwi Commerce. Si vous avez un magasin, la caisse Kiwi peut s’ajouter : le magasin et le site vendent alors le même stock.'],
       ['Je n’ai pas de magasin. Est-ce pour moi ?', 'Oui. Kiwi Commerce marche aussi pour les commerces qui vendent seulement en ligne : vous recevez le site, le tableau de bord et la livraison.'],
-      ['Combien coûte Kiwi Commerce ?', 'Le pack de base est un forfait unique, sans abonnement et sans commission sur vos ventes. Son prix dépend de votre catalogue : écrivez-nous sur WhatsApp, l’équipe vous répond avec un prix. Le pack complet, avec le SEO et la publicité, est sur devis.'],
-      ['Faites-vous le référencement Google et la publicité ?', 'Oui, dans le pack complet, sur devis : le référencement de votre site sur Google (SEO), et vos publicités sur Facebook, Instagram et Google Ads.'],
+      ['Combien coûte Kiwi Commerce ?', 'Le pack de base est un forfait unique, sans abonnement et sans commission sur vos ventes. Son prix dépend de votre catalogue : écrivez-nous sur WhatsApp, l’équipe vous répond avec un prix. Le branding, le contenu, le SEO, le GEO et les Ads sont sur devis.'],
+      ['Faites-vous aussi le branding, le SEO et les Ads ?', 'Oui, sur devis. Branding : naming, logo, identité visuelle et tone of voice. Content : shooting produit, copywriting et vidéo. Search : SEO, GEO et Google Maps. Ads : Meta Ads et Google Ads. Vous prenez un seul service ou plusieurs.'],
+      ['C’est quoi, le GEO ?', 'GEO veut dire Generative Engine Optimization. C’est le travail qui aide les IA comme ChatGPT, Gemini et Perplexity à connaître votre commerce et à le citer dans leurs réponses. Il commence par un bon SEO, des pages claires et une fiche Google complète. Personne ne peut garantir une place dans une réponse.'],
       ['Avec quels livreurs travaillez-vous ?', 'Ozon Express est relié à Kiwi, à prix négociés : le client choisit sa ville, et le colis se crée tout seul quand vous confirmez la commande. Vous pouvez aussi livrer avec vos propres livreurs.'],
       ['Et pour un restaurant ?', 'Si vous livrez avec vos propres livreurs, Kiwi Commerce vous donne votre site de commande. La commande arrive sur votre caisse, vos livreurs partent avec, et vous ne payez aucune commission de plateforme.'],
       ['Comment le client paie-t-il ?', 'À la livraison : il règle le livreur quand il reçoit sa commande. Le paiement par carte n’est pas proposé.'],
@@ -152,7 +154,7 @@ export default {
   en: {
     meta: {
       title: 'Ecommerce website design in Morocco · Kiwi Commerce',
-      description: 'Kiwi Commerce builds and hosts your online store in Morocco. Stock linked to your shop, orders straight to your till, cash on delivery. No subscription.',
+      description: 'Ecommerce websites in Morocco, linked to your stock, with cash on delivery. Branding, content, SEO, GEO and ads by the same team. No subscription.',
     },
     name: 'Kiwi Commerce',
     serviceType: 'Ecommerce website design and hosting',
@@ -242,14 +244,15 @@ export default {
     planTitle: 'One fee, no subscription.',
     planBody: 'The basic pack is a one-off fee: you pay for building the website, with no monthly subscription and no commission on your sales. It includes:',
     planPoints: ['Your website, built by the Kiwi team with your photos and your categories', 'Website hosting', 'Stock linked to your till or your dashboard', 'Orders on the till and in the dashboard', 'Cash on delivery and Ozon Express parcels', 'The Kiwi dashboard: sales, customers and stock'],
-    planMore: 'Full pack, on quote: we add Google search optimisation (SEO) and your ads on Facebook, Instagram and Google Ads. You also have a shop? The Kiwi till comes on top from {price} MAD a month.',
+    planMore: 'On quote, depending on what you need: branding (naming, logo, identity), content (photos, copy, video), SEO, GEO, Google Maps, Meta Ads and Google Ads. You also have a shop? The Kiwi till comes on top from {price} MAD a month.',
     faqTitle: 'Frequently asked questions',
     faq: [
       ['What is Kiwi Commerce?', 'It is the Kiwi service that builds, hosts and runs your online store. The website is linked to your Kiwi stock, and every order lands on your till and in your dashboard. Customers pay on delivery.'],
       ['Do I need the Kiwi till?', 'No. Without a till, you manage your stock and your orders in the Kiwi dashboard, included with Kiwi Commerce. If you have a shop, the Kiwi till can be added: the shop and the website then sell the same stock.'],
       ['I do not have a shop. Is it for me?', 'Yes. Kiwi Commerce also works for businesses that only sell online: you get the website, the dashboard and delivery.'],
-      ['How much does Kiwi Commerce cost?', 'The basic pack is a one-off fee, with no subscription and no commission on your sales. Its price depends on your catalogue: write to us on WhatsApp and the team will reply with a price. The full pack, with SEO and ads, is on quote.'],
-      ['Do you do Google SEO and ads?', 'Yes, in the full pack, on quote: Google search optimisation (SEO) for your website, and your ads on Facebook, Instagram and Google Ads.'],
+      ['How much does Kiwi Commerce cost?', 'The basic pack is a one-off fee, with no subscription and no commission on your sales. Its price depends on your catalogue: write to us on WhatsApp and the team will reply with a price. Branding, content, SEO, GEO and ads are on quote.'],
+      ['Do you also do branding, SEO and ads?', 'Yes, on quote. Branding: naming, logo, visual identity and tone of voice. Content: product photography, copywriting and video. Search: SEO, GEO and Google Maps. Ads: Meta Ads and Google Ads. Take one service or several.'],
+      ['What is GEO?', 'GEO stands for Generative Engine Optimization. It is the work that helps AI assistants such as ChatGPT, Gemini and Perplexity know your business and mention it in their answers. It starts with good SEO, clear pages and a complete Google listing. Nobody can guarantee a place in an answer.'],
       ['Which couriers do you work with?', 'Ozon Express is connected to Kiwi, at negotiated rates: the customer picks their city, and the parcel is created on its own when you confirm the order. You can also deliver with your own couriers.'],
       ['What about restaurants?', 'If you deliver with your own couriers, Kiwi Commerce gives you your own ordering website. The order lands on your till, your couriers take it, and you pay no platform commission.'],
       ['How does the customer pay?', 'On delivery: they pay the courier when the order arrives. Card payment is not offered.'],
@@ -283,7 +286,7 @@ export default {
   ar: {
     meta: {
       title: 'إنشاء متجر إلكتروني في المغرب · Kiwi Commerce',
-      description: 'Kiwi Commerce يصمم متجرك الإلكتروني ويستضيفه في المغرب. مخزون مربوط بالمحل، الطلبات تصل إلى الكاشير، والدفع عند الاستلام. بدون اشتراك شهري.',
+      description: 'متجر إلكتروني في المغرب مربوط بمخزونك، والدفع عند الاستلام. ونفس الفريق يتكلف بالهوية التجارية والمحتوى وSEO وGEO والإعلانات.',
     },
     name: 'Kiwi Commerce',
     serviceType: 'تصميم واستضافة المتاجر الإلكترونية',
@@ -373,14 +376,15 @@ export default {
     planTitle: 'ثمن واحد، بدون اشتراك.',
     planBody: 'الباقة الأساسية ثمن واحد: تدفع ثمن تصميم الموقع مرة واحدة، بدون اشتراك شهري وبدون عمولة على مبيعاتك. وفيها:',
     planPoints: ['تصميم موقعك من طرف فريق Kiwi، بصورك وأقسامك', 'استضافة الموقع', 'المخزون مربوط بالكاشير أو بلوحة التحكم', 'الطلبات تصل إلى الكاشير وإلى لوحة التحكم', 'الدفع عند الاستلام وطرود Ozon Express', 'لوحة تحكم Kiwi: المبيعات والزبناء والمخزون'],
-    planMore: 'الباقة الكاملة، بعرض سعر: نضيف الظهور في نتائج Google (SEO) وإعلاناتك على فيسبوك وإنستغرام وGoogle Ads. عندك محل أيضا؟ كاشير Kiwi يُضاف ابتداء من {price} درهم في الشهر.',
+    planMore: 'بعرض سعر، حسب حاجتك: الهوية التجارية (الاسم والشعار والهوية البصرية)، المحتوى (الصور والنصوص والفيديو)، الظهور في Google (SEO) وفي أجوبة الذكاء الاصطناعي (GEO)، خرائط Google، والإعلانات على فيسبوك وإنستغرام وGoogle. عندك محل أيضا؟ كاشير Kiwi يُضاف ابتداء من {price} درهم في الشهر.',
     faqTitle: 'أسئلة متكررة',
     faq: [
       ['ما هو Kiwi Commerce؟', 'هو خدمة Kiwi التي تصمم موقع البيع ديالك وتستضيفه وتسيّره. الموقع مربوط بمخزون Kiwi ديالك، وكل طلب يصل إلى الكاشير وإلى لوحة التحكم. وزبناؤك يدفعون عند الاستلام.'],
       ['هل يجب أن يكون عندي كاشير Kiwi؟', 'لا. بدون كاشير، تسيّر مخزونك وطلباتك في لوحة تحكم Kiwi، وهي داخلة مع Kiwi Commerce. وإذا كان عندك محل، يمكن إضافة كاشير Kiwi: فيبيع المحل والموقع نفس المخزون.'],
       ['ما عنديش محل. هل هذا لي؟', 'نعم. Kiwi Commerce يصلح أيضا لمن يبيع على الإنترنت فقط: تحصل على الموقع ولوحة التحكم والتوصيل.'],
-      ['كم يكلف Kiwi Commerce؟', 'الباقة الأساسية ثمن واحد تدفعه مرة واحدة، بدون اشتراك وبدون عمولة على مبيعاتك. ثمنها حسب كتالوجك: راسلنا على واتساب، ويرد عليك الفريق بالثمن. أما الباقة الكاملة، مع SEO والإعلانات، فبعرض سعر.'],
-      ['هل تقومون بالظهور في Google والإعلانات؟', 'نعم، في الباقة الكاملة بعرض سعر: ظهور موقعك في نتائج Google (SEO)، وإعلاناتك على فيسبوك وإنستغرام وGoogle Ads.'],
+      ['كم يكلف Kiwi Commerce؟', 'الباقة الأساسية ثمن واحد تدفعه مرة واحدة، بدون اشتراك وبدون عمولة على مبيعاتك. ثمنها حسب كتالوجك: راسلنا على واتساب، ويرد عليك الفريق بالثمن. أما الهوية التجارية والمحتوى وSEO وGEO والإعلانات، فبعرض سعر.'],
+      ['هل تقومون أيضا بالهوية التجارية وSEO والإعلانات؟', 'نعم، بعرض سعر. الهوية التجارية: الاسم والشعار والهوية البصرية وأسلوب الخطاب. المحتوى: تصوير المنتجات والنصوص والفيديو. الظهور في البحث: SEO وGEO وخرائط Google. الإعلانات: فيسبوك وإنستغرام وGoogle. تأخذ خدمة واحدة أو أكثر.'],
+      ['ما هو GEO؟', 'GEO هو العمل الذي يساعد الذكاء الاصطناعي، مثل ChatGPT وGemini وPerplexity، على معرفة محلك وذكره في أجوبته. يبدأ بـ SEO جيد وصفحات واضحة وبطاقة Google كاملة. ولا أحد يستطيع أن يضمن مكانا في الجواب.'],
       ['مع أي شركات توصيل تشتغلون؟', 'Ozon Express مربوط بـ Kiwi بأثمنة متفاوض عليها: يختار الزبون مدينته، ويُنشأ الطرد وحده حين تؤكد الطلب. ويمكنك أيضا التوصيل مع عمال التوصيل ديالك.'],
       ['وبالنسبة للمطاعم؟', 'إذا كنت توصّل مع عمال التوصيل ديالك، يعطيك Kiwi Commerce موقعا للطلبات باسمك. يصل الطلب إلى الكاشير، ويخرج به عمال التوصيل، ولا تدفع أي عمولة للمنصات.'],
       ['كيف يدفع الزبون؟', 'عند الاستلام: يدفع لعامل التوصيل حين يتوصل بطلبه. الدفع بالبطاقة غير متوفر.'],

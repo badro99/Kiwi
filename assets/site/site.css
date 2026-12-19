@@ -2106,3 +2106,198 @@ html[lang="ar"] .tier .points li { line-height: 1.6; }
 .tier .fit { padding-block-start: 12px; font-size: 13px; line-height: 1.4; }
 .tier .fit .ms { width: 16px; height: 16px; }
 @media (min-width: 993px) { .tier .tier-cta { gap: 2px; } .tier .tier-cta .form-route { min-height: 30px; font-size: 13px; } }
+
+/* ── Kiwi Commerce : les services (20 déc.) ──────────────────────────────
+ * La situation à gauche, la boutique au milieu, la liste entière à droite.
+ * Rien de choisi : tout est allumé. Un choix éteint le reste, qui se lit
+ * encore. Une seule photographie ; chaque scène la recadre et pose dessus
+ * son morceau d'interface. */
+.svc { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) minmax(0, 6fr); gap: clamp(28px, 3.4vw, 56px); align-items: start; }
+.svc-picks { display: grid; gap: 2px; justify-items: end; padding-block: 8px; }
+html:not(.js) .svc-picks { display: none; }
+.svc-picks button {
+  min-height: 44px; padding: 10px 0; border: 0; background: none; cursor: pointer;
+  color: rgba(242, 245, 243, .56); font-size: clamp(17px, 1.35vw, 20px); font-weight: 450; line-height: 1.3; letter-spacing: -.015em; text-align: end; text-wrap: balance;
+  transition: color 420ms var(--ease), transform 420ms var(--ease);
+}
+html[lang="ar"] .svc-picks button { letter-spacing: 0; line-height: 1.6; }
+.svc-picks button:hover { color: var(--text); }
+.svc-picks button.on { color: var(--mint); transform: translateX(-6px); }
+[dir="rtl"] .svc-picks button.on { transform: translateX(6px); }
+@media (min-width: 993px) { .svc-picks .kw-lens { display: none; } .svc-mid { position: sticky; top: 96px; } }
+.svc-mid { display: grid; gap: 18px; }
+.svc-stage { position: relative; aspect-ratio: 4 / 5; border-radius: var(--radius); overflow: clip; isolation: isolate; background: #070B09; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), 0 60px 120px -60px rgba(125, 242, 176, .35); container-type: inline-size; }
+.svc-photo { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; transform-origin: 62% 46%; transition: transform 1100ms cubic-bezier(.16, 1, .3, 1), filter 700ms var(--ease); }
+.svc-stage::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(transparent 46%, rgba(3, 8, 6, .82)); }
+.svc-stage[data-scene="brand"] .svc-photo { transform: scale(3.5); }
+.svc-stage[data-scene="insta"] .svc-photo { transform: scale(1.12); filter: brightness(.5); }
+.svc-stage[data-scene="shop"] .svc-photo { transform: scale(1.06); filter: brightness(.62); }
+.svc-stage:is([data-scene="google"], [data-scene="ai"]) .svc-photo { transform: scale(1.2); filter: brightness(.42); }
+.svc-stage[data-scene="sales"] .svc-photo { transform: scale(1.16); }
+.sv-scene { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; padding: 20px; opacity: 0; visibility: hidden; transition: opacity 260ms var(--ease), visibility 0s 260ms; }
+.sv-scene.is-on { opacity: 1; visibility: visible; transition: opacity 420ms var(--ease) 120ms, visibility 0s; }
+.sv-scene :is(.sv-card, .sv-dm, .sv-ask, .sv-link, .sv-tag, .sv-ad) { animation: none; }
+.sv-scene.is-on :is(.sv-card, .sv-dm, .sv-ask, .sv-link, .sv-tag, .sv-ad) { animation: sv-in 620ms cubic-bezier(.16, 1, .3, 1) calc(var(--d, 0) * 160ms + 160ms) backwards; }
+@keyframes sv-in { from { opacity: 0; transform: translate3d(0, 22px, 0) scale(.96); } }
+.sv-card { border: 1px solid rgba(255, 255, 255, .13); border-radius: 18px; background: rgba(9, 14, 12, .86); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 24px 50px -24px #000; color: var(--text); font-size: 15px; line-height: 1.35; }
+html[lang="ar"] .sv-card { line-height: 1.6; }
+.sv-card b { font-weight: 500; }
+.sv-two { display: grid; gap: 2px; min-width: 0; }
+.sv-two > span { color: var(--text-soft); font-size: 14px; }
+.sv-ok { display: inline-flex; align-items: center; min-height: 36px; padding-inline: 16px; border-radius: 999px; background: var(--mint); color: #04130C; font-size: 14px; font-weight: 500; white-space: nowrap; }
+.sv-buy { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 14px 14px 18px; }
+[dir="rtl"] .sv-buy { padding: 14px 18px 14px 14px; }
+.sv-eg { position: absolute; inset-block-start: 16px; inset-inline-start: 18px; color: rgba(242, 245, 243, .62); font-size: 13px; transition: opacity 300ms var(--ease); }
+.svc-stage[data-scene="sales"] .sv-eg { opacity: 0; }
+/* La marque : la photo avance jusqu'à l'étiquette en kraft, le logo s'y pose. */
+.sv-tag { position: absolute; top: 49%; left: 63.5%; width: 21%; translate: -50% -50%; color: #33200F; font-size: clamp(17px, 6.6cqw, 32px); font-weight: 600; line-height: 1.02; letter-spacing: -.04em; text-align: center; }
+html[lang="ar"] .sv-tag { letter-spacing: 0; line-height: 1.3; }
+.sv-scene--brand.is-on .sv-tag { --d: 3; }
+.sv-kit { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 14px; text-align: center; }
+.sv-kit > span { display: grid; grid-template-rows: 26px auto; gap: 6px; justify-items: center; align-items: center; color: var(--text-soft); font-size: 13px; }
+.sv-kit .ms { width: 22px; height: 22px; color: var(--mint); }
+.sv-dots { display: inline-flex; }
+.sv-dots u { width: 20px; height: 20px; margin-inline-start: -6px; border: 2px solid #0B110F; border-radius: 50%; background: #0B4A35; }
+.sv-dots u:nth-child(2) { background: #C39A55; }
+.sv-dots u:nth-child(3) { background: #C8A07A; }
+.sv-aa { color: var(--text); font-size: 22px; line-height: 1; }
+/* Instagram : les messages s'empilent, une commande propre arrive dessous. */
+.sv-dms { display: grid; gap: 8px; justify-items: start; margin-block-end: 8px; }
+.sv-dm { padding: 10px 15px; border-radius: 18px 18px 18px 5px; background: rgba(44, 52, 48, .94); color: var(--text); font-size: 15px; line-height: 1.35; }
+[dir="rtl"] .sv-dm { border-radius: 18px 18px 5px 18px; }
+.sv-dm:nth-child(2) { --d: 1; } .sv-dm:nth-child(3) { --d: 2; }
+.sv-order { --d: 5; display: flex; align-items: center; gap: 12px; padding: 12px; border-color: var(--mint-line); }
+.sv-order .sv-two { flex: 1; }
+.sv-ic { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 12px; background: var(--mint-wash); color: var(--mint); }
+/* Le magasin et le site : deux cartes, le même chiffre. */
+.sv-sync { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-block-start: 52px; }
+.sv-place { display: grid; gap: 4px; padding: 16px; }
+.sv-place:last-child { --d: 2; }
+.sv-place .ms { width: 22px; height: 22px; margin-block-end: 8px; color: var(--mint); }
+.sv-place span { color: var(--text-soft); font-size: 14px; }
+.sv-link { --d: 4; position: absolute; inset-block-start: 0; inset-inline: 0; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--mint); font-size: 15px; font-weight: 500; }
+/* La recherche : la question, votre boutique en premier, les autres en ombre. */
+.sv-scene--google, .sv-scene--ai { justify-content: center; }
+.sv-search { display: grid; gap: 10px; }
+.sv-query { display: flex; align-items: center; gap: 10px; min-height: 48px; padding-inline: 16px; border-radius: 999px; }
+.sv-query .ms { color: var(--text-soft); }
+.sv-hit { --d: 2; display: grid; gap: 5px; padding: 16px 18px; border-color: var(--mint-line); }
+.sv-hit b { color: var(--mint); font-size: 18px; }
+.sv-hit > span { color: var(--text-soft); font-size: 14px; }
+.sv-hit .sv-map { display: flex; align-items: center; gap: 6px; margin-block-start: 5px; color: var(--text); }
+.sv-map .ms { width: 18px; height: 18px; color: var(--mint); }
+.sv-ghost { --d: 3; display: grid; gap: 9px; padding: 18px; opacity: .5; }
+.sv-ghost u { height: 8px; width: 46%; border-radius: 8px; background: rgba(242, 245, 243, .22); }
+.sv-ghost u + u { width: 78%; background: rgba(242, 245, 243, .12); }
+/* L'IA : la question, puis la réponse qui cite. */
+.sv-ai { display: grid; gap: 12px; }
+.sv-ask { justify-self: end; max-width: 86%; padding: 11px 16px; border-radius: 18px 18px 5px 18px; background: rgba(44, 52, 48, .94); color: var(--text); font-size: 15px; line-height: 1.4; }
+[dir="rtl"] .sv-ask { border-radius: 18px 18px 18px 5px; }
+.sv-reply { --d: 4; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; padding: 16px; border-color: var(--mint-line); }
+.sv-reply .ms { color: var(--mint); }
+.sv-reply b { color: var(--mint); }
+/* La publicité : la photo devient l'annonce. */
+.sv-ad { position: absolute; inset-inline: 0; display: flex; align-items: center; padding: 18px 20px; color: var(--text); font-size: 15px; }
+.sv-ad--top { inset-block-start: 0; gap: 10px; background: linear-gradient(rgba(3, 8, 6, .96) 52px, transparent); padding-block-end: 56px; }
+.sv-ad--top span { color: var(--text-soft); font-size: 14px; }
+.sv-ad--top b { font-weight: 500; }
+.sv-ad--end { --d: 2; inset-block-end: 0; justify-content: space-between; gap: 14px; background: rgba(9, 14, 12, .92); border-block-start: 1px solid rgba(255, 255, 255, .1); }
+/* La réponse à la situation : toutes au même endroit, la hauteur ne bouge pas. */
+.svc-answers { display: grid; }
+.svc-answers p { grid-area: 1 / 1; color: var(--text-soft); font-size: 16px; line-height: 1.5; text-wrap: pretty; opacity: 0; visibility: hidden; transform: translate3d(0, 8px, 0); transition: opacity 200ms var(--ease), transform 200ms var(--ease), visibility 0s 200ms; }
+.svc-answers p.is-on { opacity: 1; visibility: visible; transform: none; transition: opacity 420ms var(--ease) 160ms, transform 420ms var(--ease) 160ms, visibility 0s; }
+.svc-cta { justify-self: start; }
+/* La liste : la famille en petit, les services en grand. */
+.svc-list { border-block-end: 1px solid var(--line); }
+.svc-list > li { display: grid; gap: 12px; padding-block: 20px 22px; border-block-start: 1px solid var(--line); }
+.svc-fam { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px 12px; }
+.svc-fam h3 { font-size: 16px; font-weight: 500; letter-spacing: -.01em; }
+html[lang="ar"] .svc-fam h3 { letter-spacing: 0; font-weight: 600; }
+.svc-fam p { grid-column: 1 / -1; color: var(--text-faint); font-size: 14px; line-height: 1.4; }
+.svc-tag { justify-self: end; padding: 2px 10px; border: 1px solid var(--line-strong); border-radius: 999px; color: var(--text-soft); font-size: 13px; }
+.svc-tag--base { border-color: var(--mint-line); background: var(--mint-wash); color: var(--mint); }
+.svc-list ul { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.svc-item { color: rgba(242, 245, 243, .5); font-size: clamp(20px, 1.75vw, 25px); font-weight: 450; line-height: 1.3; letter-spacing: -.025em; transition: color 420ms var(--ease) calc(var(--n, 0) * 35ms); }
+html[lang="ar"] .svc-item { letter-spacing: 0; line-height: 1.6; font-size: clamp(18px, 1.55vw, 22px); }
+.svc-item.is-lit { color: var(--text); }
+.svc.is-picked .svc-item.is-lit { color: var(--mint); }
+/* Les noms des services sous le héros : le premier écran dit déjà l'étendue. */
+.svc-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; min-height: 56px; margin-block-start: clamp(28px, 4vw, 56px); padding-block: 14px; border-block: 1px solid var(--line); color: var(--text-soft); font-size: clamp(16px, 1.35vw, 19px); transition: color 260ms var(--ease); }
+.svc-strip .ms { margin-inline-start: auto; color: var(--mint); transition: transform 310ms var(--spring); }
+.svc-strip:hover { color: var(--text); }
+.svc-strip:hover .ms { transform: translateY(4px); }
+.svc-home { color: var(--text-soft); font-size: 16px; }
+.svc-home a { color: var(--text); text-decoration: underline; text-decoration-color: var(--mint-line); text-underline-offset: 5px; }
+.svc-home a:hover { text-decoration-color: var(--mint); }
+
+/* ── GEO ────────────────────────────────────────────────────────────────── */
+.geo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 72px); align-items: center; }
+.geo .title { font-size: clamp(34px, 4vw, 58px); }
+.geo-chat { border: 1px solid var(--line-strong); border-radius: 28px; background: linear-gradient(180deg, rgba(18, 24, 21, .94), rgba(7, 10, 9, .96)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 60px 120px -50px rgba(125, 242, 176, .3); overflow: clip; }
+.geo-top { display: flex; align-items: center; gap: 18px; padding: 16px 22px; border-block-end: 1px solid var(--line); color: var(--text-soft); font-size: 14px; }
+.geo-top b { margin-inline-start: auto; color: var(--text-faint); font-size: 13px; font-weight: 400; }
+.geo-turns { display: grid; padding: 26px 22px 30px; }
+.geo-turn { grid-area: 1 / 1; display: grid; align-content: start; gap: 22px; opacity: 0; visibility: hidden; transition: opacity 320ms var(--ease), visibility 0s 320ms; }
+.geo-turn.is-on { opacity: 1; visibility: visible; transition: opacity 320ms var(--ease), visibility 0s; }
+.geo-q { justify-self: end; max-width: 84%; padding: 13px 18px; border-radius: 20px 20px 6px 20px; background: rgba(242, 245, 243, .1); font-size: 17px; line-height: 1.4; }
+[dir="rtl"] .geo-q { border-radius: 20px 20px 20px 6px; }
+.geo-a { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; }
+.geo-a > div { position: relative; padding-block-start: 6px; }
+.geo-ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--mint-wash); color: var(--mint); }
+.geo-text { font-size: clamp(18px, 1.6vw, 21px); line-height: 1.5; text-wrap: pretty; }
+html[lang="ar"] .geo-text { line-height: 1.85; }
+.geo-text b { white-space: nowrap; padding-inline: 5px; border-radius: 6px; background: linear-gradient(var(--mint-wash), var(--mint-wash)); color: var(--mint); font-weight: 500; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.geo-src { display: inline-flex; align-items: center; gap: 8px; margin-block-start: 16px; padding: 6px 13px; border: 1px solid var(--mint-line); border-radius: 999px; color: var(--text-soft); font-size: 14px; }
+.geo-src .ms { width: 16px; height: 16px; color: var(--mint); }
+.geo-dots { position: absolute; inset-block-start: 16px; inset-inline-start: 0; display: inline-flex; gap: 6px; opacity: 0; }
+.geo-dots u { width: 8px; height: 8px; border-radius: 50%; background: var(--text-soft); }
+.geo-chat.is-talking .geo-turn.is-on .geo-q { animation: sv-in 520ms cubic-bezier(.16, 1, .3, 1) 100ms backwards; }
+.geo-chat.is-talking .geo-turn.is-on .geo-ic { animation: sv-in 420ms var(--spring) 700ms backwards; }
+.geo-chat.is-talking .geo-turn.is-on .geo-dots { animation: geo-dots 1100ms linear 800ms both; }
+.geo-chat.is-talking .geo-turn.is-on .geo-dots u { animation: geo-dot 550ms ease-in-out 800ms 2 both; }
+.geo-chat.is-talking .geo-turn.is-on .geo-dots u:nth-child(2) { animation-delay: 900ms; }
+.geo-chat.is-talking .geo-turn.is-on .geo-dots u:nth-child(3) { animation-delay: 1000ms; }
+.geo-chat.is-talking .geo-turn.is-on .geo-text { animation: geo-write 1300ms linear 1900ms backwards; }
+.geo-chat.is-talking .geo-turn.is-on .geo-text b { animation: geo-mark 700ms var(--ease) 2900ms backwards; }
+.geo-chat.is-talking .geo-turn.is-on .geo-src { animation: sv-in 520ms var(--spring) 3400ms backwards; }
+@keyframes geo-dots { 0%, 99% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes geo-dot { 50% { transform: translateY(-5px); background: var(--mint); } }
+@keyframes geo-write { from { -webkit-mask-size: 100% 0; mask-size: 100% 0; opacity: 0; } 12% { opacity: 1; } to { -webkit-mask-size: 100% 130%; mask-size: 100% 130%; opacity: 1; } }
+.geo-text { -webkit-mask: linear-gradient(#000 80%, transparent) top / 100% 130% no-repeat; mask: linear-gradient(#000 80%, transparent) top / 100% 130% no-repeat; }
+@keyframes geo-mark { from { color: var(--text); background-color: transparent; background-size: 0 100%; background-repeat: no-repeat; } to { background-size: 100% 100%; background-repeat: no-repeat; } }
+.geo-points { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; padding-block-start: 28px; border-block-start: 1px solid var(--line); }
+.geo-points li { display: grid; gap: 10px; align-content: start; color: var(--text-soft); font-size: 16px; line-height: 1.5; }
+.geo-points b { display: block; color: var(--text); font-weight: 500; }
+.geo-points .ms { color: var(--mint); }
+.geo-honest { grid-column: 1 / -1; color: var(--text-soft); font-size: 15px; }
+
+@media (max-width: 992px) {
+  /* Au téléphone : les situations en pastilles qui glissent, la réponse, la
+   * boutique, puis la liste entière. */
+  .svc { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .svc-picks { position: relative; display: flex; gap: 6px; --gut: 24px; margin-inline: calc(var(--gut) * -1); padding: 4px var(--gut); overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: var(--gut); scrollbar-width: none; }
+  .svc-picks::-webkit-scrollbar { display: none; }
+  .svc-picks button, html[lang="ar"] .svc-picks button { flex: none; min-height: 44px; padding: 0 18px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); color: var(--text-soft); font-size: 16px; line-height: 1.2; text-wrap: nowrap; scroll-snap-align: start; }
+  .svc-picks button.on, [dir="rtl"] .svc-picks button.on { color: var(--text); transform: none; }
+  .svc-picks:not([data-kw-lens]) button.on { background: var(--mint-wash); }
+  .svc-picks .kw-lens, .svc-picks .kw-lens--brand { background: var(--mint-wash); box-shadow: inset 0 0 0 1px var(--mint-line); }
+  .svc-answers { order: -1; }
+  .svc-answers p { color: var(--text); font-size: 18px; }
+  .svc-stage { width: min(100%, 460px); margin-inline: auto; }
+  .geo { grid-template-columns: minmax(0, 1fr); }
+  .geo-points { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .svc-picks { --gut: 20px; align-items: stretch; }
+  .svc-picks button, html[lang="ar"] .svc-picks button { max-width: 236px; min-height: 60px; padding: 8px 18px; border-radius: 20px; line-height: 1.3; text-align: start; text-wrap: balance; }
+  .svc-cta { width: 100%; justify-content: center; }
+  .svc-strip { gap: 2px 16px; }
+  .geo-points { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .geo-points li { grid-template-columns: 22px minmax(0, 1fr); }
+  .geo-turns { padding: 20px 16px 24px; }
+  .geo-top { padding-inline: 16px; gap: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .svc-photo, .sv-scene, .sv-scene.is-on, .svc-answers p, .svc-answers p.is-on, .svc-item, .svc-picks button, .svc-strip .ms { transition: none; }
+  .sv-scene.is-on :is(.sv-card, .sv-dm, .sv-ask, .sv-link, .sv-tag, .sv-ad) { animation: none; }
+}
