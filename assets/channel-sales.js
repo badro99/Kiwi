@@ -123,6 +123,25 @@
     return text(sale.channel) === 'delivery' && /^Livraison reçue · /.test(String(sale.label || ''));
   }
 
+  /* Le flux donne à un remboursement son propre numéro, jamais celui de la
+   * vente annulée. Son libellé, lui, est écrit par /api/sale/refund :
+   * « Remboursement · » + le libellé du ticket. On reprend donc le dernier
+   * ticket du même nom encaissé avant lui. Sans cela, quatre remboursements
+   * vidaient les quatre anneaux (Amira Café, 19 décembre 2026). */
+  var REFUND_LABEL = 'Remboursement · ';
+  function refundedSale(list, refund) {
+    var label = String((refund && refund.label) || '');
+    if (label.indexOf(REFUND_LABEL) !== 0 || label.length === REFUND_LABEL.length) return null;
+    var at = +refund.ts || 0;
+    var found = null;
+    list.forEach(function (sale) {
+      if (!sale || !(+sale.amount > 0) || !((+sale.ts || 0) <= at)) return;
+      if ((REFUND_LABEL + String(sale.label || '')).slice(0, 80) !== label) return;
+      if (!found || (+sale.ts || 0) > (+found.ts || 0)) found = sale;
+    });
+    return found;
+  }
+
   function breakdown(rows, channelIds, from, to, tradeRegistry, tradeId, refunds) {
     var amounts = Object.create(null);
     var total = 0;
@@ -158,7 +177,7 @@
           if (id && (+sale.amount || 0) > 0) byId[String(id)] = sale;
         });
       }
-      var sale = byId[String(refund.saleId || '')];
+      var sale = byId[String(refund.saleId || '')] || refundedSale(list, refund);
       var channel = sale ? key(sale, channelIds, tradeRegistry, tradeId) : key(refund, channelIds, tradeRegistry, tradeId);
       if (cheque && text(refund.method) === 'cheque' && amounts.cheque > 0) channel = 'cheque';   // rendu par chèque : sort de l'anneau Chèque
       total -= amount;

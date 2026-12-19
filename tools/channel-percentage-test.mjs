@@ -135,6 +135,21 @@ assert.equal(outside.classified, 0, 'an unmatched refund makes the remaining net
 assert.equal(outside.unknown, 60, 'the whole remaining net is visible as unknown');
 assert.match(layout, /var shareBase = Math\.max\(total, classifiedTotal\);/, 'an unmatched refund leaves classified above the net: rings divide by the larger, never past 100 %');
 assert.match(layout, /amount \/ shareBase/, 'each ring reads its share of shareBase');
+/* Amira Café, 19 December 2026: the feed gives a refund its OWN id, never the
+ * sale it reverses, so four refunds emptied all four rings. The label written by
+ * /api/sale/refund (« Remboursement · » + the ticket's) names the sale. */
+const live = truth.breakdown([
+  { ts: 50, amount: 40, saleId: 'old', label: 'Table 8 #4', channel: 'takeaway' },
+  { ts: 110, amount: 97, saleId: 'sale-a', label: 'Table 8 #4', channel: 'dining' },
+  { ts: 120, amount: 80, saleId: 'sale-b', label: 'Glovo GLV-1 #5', channel: 'glovo' },
+  { ts: 190, amount: 60, saleId: 'later', label: 'Table 8 #4', channel: 'takeaway' },
+], ids, 100, 200, restaurant, 'restaurant', [
+  { ts: 150, amount: 14, saleId: 'sale-ref-x-refund-1', label: 'Remboursement · Table 8 #4' },
+]);
+assert.equal(live.amounts.dining, 83, 'a refund known only by its label comes off the last ticket of that name before it');
+assert.equal(live.amounts.delivery, 80, 'one refund never empties the other rings');
+assert.equal(live.amounts.takeaway, 60, 'a later ticket of the same name is not touched');
+assert.equal(live.unknown, 0);
 const over = truth.breakdown([{ ts: 110, amount: 30, saleId: 's-4', channel: 'dining' }], ids, 100, 200, restaurant, 'restaurant',
   [{ ts: 150, amount: 80, saleId: 's-4' }]);
 assert.equal(over.amounts.dining, 0, 'a channel never goes below zero');
@@ -145,4 +160,4 @@ assert.match(layout, /KiwiChannelSales\.breakdown\(rows, ids, from, to, window\.
 assert.match(layout, /distribution = channels\.map/);
 assert.match(layout, /split\.unknown \/ split\.total/);
 
-console.log('channel-percentage-test: 42 controls passed');
+console.log('channel-percentage-test: 46 controls passed');

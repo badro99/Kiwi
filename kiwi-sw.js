@@ -468,7 +468,7 @@ var SHELL = [
   '/assets/expenses/sheet.js?v=12',
   '/assets/expenses/style.js?v=8',
   '/assets/queue-recovery.js?v=18',
-  '/assets/channel-sales.js?v=11',
+  '/assets/channel-sales.js?v=12',
   '/assets/first-sale.js?v=1',
   /* Le rapport journalier. Dans la coquille hors-ligne parce qu'une clôture ne
      peut pas dépendre du réseau : un commerçant ferme sa caisse le soir, parfois
@@ -1490,7 +1490,7 @@ var SUMS = {
   "assets/expenses/sheet.js": "12 958ee9b3119d4a7a",
   "assets/expenses/style.js": "8 d31952fabb27f19d",
   "assets/queue-recovery.js": "18 bf6debaf64b7316f",
-  "assets/channel-sales.js": "11 a5e239ed9cf0ea4c",
+  "assets/channel-sales.js": "12 c3a0f3ebdb6efd3d",
   "assets/first-sale.js": "1 fb84d8e47bd3a410",
   "assets/day-report.js": "69 2e237f66a64575df",
   "assets/day-report-archive.js": "7 eb02342d012f22ad",
