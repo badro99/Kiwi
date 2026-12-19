@@ -33,7 +33,7 @@ export async function openStore(h, name, { locale = 'fr', size = 'wide', theme =
   if (!s) throw new Error('unknown store ' + name + ' · ' + Object.keys(STORES).join(', '));
   const extra = { kiwiDashTheme: theme, kiwiTheme: theme };
   if (s.seed) Object.assign(extra, { kiwiCustomVenues: JSON.stringify([s.seed]), kiwiVenue: s.seed.id, kiwiLiveMerchant: s.seed.slug, kiwiOnboarded: '1' });
-  const { ctx, page } = await demoPage(h, locale, size, { ...extra, ...(data?.storage || {}) }, data?.routes || {});
+  const { ctx, page } = await demoPage(h, locale, size, { ...extra, ...(data?.storage || {}) }, data?.routes || {}, { lean: true });
   await page.goto(h.base + '/dashboard.html' + (s.seed ? '' : '?demo=1'), { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForFunction(() => window.KiwiVenue && window.Kiwi && window.Kiwi.handlers && document.querySelector('.sidebar [data-nav="transactions"]'), { timeout: 30000 });
   await sleep(1200);

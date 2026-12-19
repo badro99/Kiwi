@@ -36,13 +36,17 @@ export async function harness(name) {
   const bin = process.env.KIWI_CHROMIUM_BIN || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium', '/usr/bin/google-chrome'].find(fs.existsSync);
   if (!bin) { console.log('○ skip: Chromium unavailable, browser assertions not executed'); process.exit(process.env.CI ? 1 : 0); }
   const baseline = JSON.parse(fs.readFileSync(path.join(root, 'tools/a11y-baseline.json'), 'utf8'));
+  /* One read per file: a suite opens the same shell hundreds of times. */
+  const held = new Map();
   const server = http.createServer((rq, res) => {
     const p = path.resolve(root, '.' + decodeURIComponent(new URL(rq.url, 'http://local').pathname));
     if (!p.startsWith(root + path.sep)) { res.writeHead(403); res.end(); return; }
-    fs.readFile(p, (err, data) => {
-      res.writeHead(err ? 404 : 200, { 'Content-Type': mime[path.extname(p)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    const send = (err, data) => {
+      res.writeHead(err ? 404 : 200, { 'Content-Type': mime[path.extname(p)] || 'application/octet-stream', 'Cache-Control': 'no-store', 'Content-Length': err ? 0 : data.length });
       res.end(err ? '' : data);
-    });
+    };
+    if (held.has(p)) return send(null, held.get(p));
+    fs.readFile(p, (err, data) => { if (!err) held.set(p, data); send(err, data); });
   });
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -58,13 +62,29 @@ export async function harness(name) {
    (shipped) screens; since 2 Dec 2026 that is the only way to see them.
    day: 'YYYY-MM-DD' pins the date too, for a suite that compares a layout
    with a reviewed fingerprint (the demo's content changes from day to day). */
-export async function demoPage(h, locale, viewport, extraStorage = {}, routes = {}, { kitDown = false, day = null } = {}) {
+export async function demoPage(h, locale, viewport, extraStorage = {}, routes = {}, { kitDown = false, day = null, lean = false } = {}) {
   const ctx = await h.browser.createBrowserContext();
   const page = await ctx.newPage();
   await pinTradingHour(page, 15, day);
   await page.setViewport(SIZES[viewport]);
   await page.setBypassServiceWorker(true);
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'prefers-color-scheme', value: 'light' }]);   /* the baselines are light; a Mac in dark mode painted the tills dark */
+  /* lean: only /api/ stops in node, the other requests never leave the browser (which resolves no outside host).
+     For a suite that opens hundreds of pages: each held request costs a round trip here. */
+  if (lean) {
+    const cdp = await page.createCDPSession();
+    const json = (id, status, body) => cdp.send('Fetch.fulfillRequest', { requestId: id, responseCode: status, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }], body: Buffer.from(body).toString('base64') }).catch(() => {});
+    cdp.on('Fetch.requestPaused', async ({ requestId, request }) => {
+      const key = request.method + ' ' + new URL(request.url).pathname;
+      if (!Object.hasOwn(routes, key)) return json(requestId, 503, '{"error":"offline"}');
+      const route = routes[key];
+      const result = typeof route === 'function' ? await route({ url: () => request.url, method: () => request.method, postData: () => request.postData, headers: () => request.headers }) : { body: route };
+      return json(requestId, result.status ?? 200, JSON.stringify(result.body));
+    });
+    await cdp.send('Fetch.enable', { patterns: [{ urlPattern: h.base + '/api/*' }] });
+    /* Nobody reads the request log here, and it was most of what this process did. */
+    await page._client().send('Network.disable').catch(() => {});
+  } else {
   await page.setRequestInterception(true);
   page.on('request', async (r) => {
     const u = r.url();
@@ -78,6 +98,7 @@ export async function demoPage(h, locale, viewport, extraStorage = {}, routes = 
     if (kitDown && u.startsWith(h.base + '/assets/kit/')) return r.abort();
     return u.startsWith(h.base + '/') || u.startsWith('data:') ? r.continue() : r.abort();
   });
+  }
   await page.evaluateOnNewDocument((lang, extra) => {
     localStorage.setItem('kiwiLang', lang);
     localStorage.setItem('kiwiCaisseLang', lang);

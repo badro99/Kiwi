@@ -473,7 +473,9 @@ try {
 
     t.step('le serveur, sur son téléphone, ajoute un café à la table 4');
     await waiterSees(waiter, (a) => Math.round(getTableTotal('4') * 100) >= a, 1800, "l'addition de la caisse");
-    await waiter.click(`.table-card[data-table="${T}"]`);
+    for (let n = 0; ; n++) {   // the floor redraws on every sync, like the menu above
+      try { await waiter.click(`.table-card[data-table="${T}"]`); break; } catch (e) { if (n >= 4 || !/detached|not clickable|not visible/i.test(e.message)) throw e; await sleep(400); }
+    }
     await sleep(500);
     await waiter.evaluate(() => { menuContextId = '4'; activeTableId = '4'; });
     await waiter.evaluate(() => { const b = document.querySelector('[data-action="take-order"]'); if (b && b.offsetParent) b.click(); });
