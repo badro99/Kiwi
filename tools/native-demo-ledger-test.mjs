@@ -166,6 +166,8 @@ try {
   await page.evaluate(()=>{KiwiDemoClock.getDaySales=window.__daySales;});
 
   await page.evaluate(()=>window.KiwiNativeHostAction({action:"navigate",id:"clients"})); await sleep(500);
+  /* The first customer can sit under the tab bar: scroll it clear, as a person would. */
+  await page.$eval('[data-cd-id]',e=>e.scrollIntoView({block:'center',behavior:'instant'})); await sleep(200);
   await page.click('[data-cd-id]'); await sleep(250);
   const history=await page.$$eval('.cd-history-row',els=>els.map(e=>e.textContent));
   check(history.length===31, 'VIP has 31 purchase records rather than empty history');
