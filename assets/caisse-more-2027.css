@@ -81,6 +81,7 @@ html[data-skin-2027="till"] .vrap-order-num {
   font-feature-settings: "tnum" 1;
 }
 html[data-skin-2027="till"] .vrap-order-time {
+  flex: none; white-space: nowrap;
   font-family: inherit; font-size: var(--k-fs-footnote); color: var(--k-ink-3);
   font-feature-settings: "tnum" 1;
 }
@@ -112,19 +113,23 @@ html[data-skin-2027="till"] .vrap-order > :not(.vrap-order-foot):has(+ .vrap-ord
 html[data-skin-2027="till"] .vrap-order-total {
   font-size: var(--k-fs-body); font-weight: 600; color: var(--k-ink-1);
 }
+/* Chaque geste a son contour : sans lui, « Retirer du suivi » se lisait comme
+   une phrase (19 déc. 2026). Le pas suivant de la commande est en vert. */
 html[data-skin-2027="till"] .vrap-act,
 html[data-skin-2027="till"] .vrap-order-acts .vrap-act,
 html[data-skin-2027="till"] .vrap-order-acts .vrap-act-pay {
-  min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px;
-  background: var(--k-surface-2); color: var(--k-ink-1); box-shadow: none;
+  min-height: 44px; padding: 0 16px; border: 1px solid var(--k-ink-3); border-radius: 999px;
+  background: var(--k-surface-1); color: var(--k-ink-1); box-shadow: none;
   font-size: var(--k-fs-callout); font-weight: 600;
 }
 html[data-skin-2027="till"] .vrap-act:hover { transform: none; background: var(--k-surface-3); }
-html[data-skin-2027="till"] .vrap-act.vrap-act-ready { background: var(--k-accent-tint); color: var(--k-accent-ink); border: 0; }
-html[data-skin-2027="till"] .vrap-act.vrap-act-send { background: var(--k-surface-2); color: var(--k-ink-1); border: 0; }
-html[data-skin-2027="till"] .vrap-act.vrap-act-cancel { background: transparent; color: var(--k-danger); border: 0; }
+html[data-skin-2027="till"] :is(.vrap-act.vrap-act-ready, .vrap-act[data-vrap-handover], .vrap-order-acts .vrap-act.vrap-act-pay) {
+  background: var(--k-accent-tint); color: var(--k-accent-ink); border: 1px solid var(--k-accent);
+}
+html[data-skin-2027="till"] .vrap-act.vrap-act-send { background: var(--k-surface-1); color: var(--k-ink-1); border: 1px solid var(--k-ink-3); }
+html[data-skin-2027="till"] .vrap-act.vrap-act-cancel { background: transparent; color: var(--k-danger); border: 1px solid var(--k-danger); }
 html[data-skin-2027="till"] .vrap-act.vrap-act-cancel:hover { background: var(--k-danger-tint); }
-html[data-skin-2027="till"] .vrap-act.vrap-act-archive { background: transparent; color: var(--k-ink-2); border: 0; }
+html[data-skin-2027="till"] .vrap-act.vrap-act-archive { background: transparent; color: var(--k-ink-2); border: 1px solid var(--k-ink-3); }
 html[data-skin-2027="till"] .vrap-act:focus-visible { outline: none; box-shadow: 0 0 0 var(--k-focus-w) var(--k-focus); }
 html[data-skin-2027="till"] .vrap-hrows { gap: 8px; }
 html[data-skin-2027="till"] .vrap-hrow {

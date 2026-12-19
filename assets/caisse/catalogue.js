@@ -1224,11 +1224,11 @@
       const tt = $('#rp-table-tools'); if (tt) tt.hidden = true;
 
       // Header
-      $('#rp-table').textContent = editing ? `À emporter · #${vrapEditingNum}` : (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('À emporter');
+      $('#rp-table').textContent = editing ? `À emporter · #${ticketNoOf(vrapEditingNum)}` : (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('À emporter');
       const sub = $('#rp-substatus');
       sub.dataset.flag = 'ka-yaklo';
       sub.textContent = editing
-        ? `Commande #${vrapEditingNum} · ${itemCount} article${itemCount > 1 ? 's' : ''}`
+        ? `Commande #${ticketNoOf(vrapEditingNum)} · ${itemCount} article${itemCount > 1 ? 's' : ''}`
         : `${itemCount} article${itemCount > 1 ? 's' : ''} · ${fmtMAD(net)}`;
 
       // Items with +/- controls
@@ -1265,7 +1265,7 @@
       window.CaisseFx && window.CaisseFx.countTotal();
 
       // Sync modal labels
-      payMeta({ prefix: false, table: 'À emporter', covers: editing ? `#${vrapEditingNum}` : itemCount,
+      payMeta({ prefix: false, table: 'À emporter', covers: editing ? `#${ticketNoOf(vrapEditingNum)}` : itemCount,
         unit: editing ? '' : (itemCount > 1 ? 'articles' : 'article') });
       $('#card-amount').textContent = fmtMADcents(net);
       $('#cash-amount').textContent = fmtMADcents(net);

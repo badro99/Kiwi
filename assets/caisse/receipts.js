@@ -158,3 +158,19 @@
       return [];
     }
     
+
+    /* `num` est le compteur de CETTE caisse ; le client, la cuisine et le
+       tableau lisent le numéro du serveur. L'écran ne montre jamais le premier
+       à la place du second (carte « 26 », addition « #25 », 19 déc. 2026). */
+    function ticketNoOf(num) {
+      const o = kdsOrders.find(x => x.num === num);
+      if (o && o.opNum == null && o.canonicalNumberPromise) return 'L' + String(o.num);   /* parti, pas encore numéroté */
+      return o ? ticketNo(o) : String(num);
+    }
+    /* Le numéro du serveur arrive un instant après l'envoi : on l'attend avant
+       de l'annoncer, sinon c'est un numéro local, qui porte son « L ». */
+    function whenNumbered(order, say) {
+      const tell = () => say(order.opNum == null ? 'L' + String(order.num) : ticketNo(order));
+      Promise.race([Promise.resolve(order.canonicalNumberPromise).catch(() => null),
+        new Promise(done => setTimeout(done, 2500))]).then(tell);
+    }

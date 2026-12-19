@@ -1435,7 +1435,7 @@
           if (kdsEl.classList.contains('is-open')) kdsPaint();
           clearCart();
           setVrapView('board');
-          toast(`Commande #${o.num} mise à jour en cuisine`);
+          toast(`Commande #${ticketNo(o)} mise à jour en cuisine`);
           return;
         }
       }
@@ -1445,7 +1445,7 @@
       const count = list.reduce((s, l) => s + l.qty, 0);
       clearCart();
       setVrapView('board');
-      toast(`Commande #${order.num} envoyée en cuisine · ${count} article${count > 1 ? 's' : ''}`);
+      whenNumbered(order, no => toast(`Commande #${no} envoyée en cuisine · ${count} article${count > 1 ? 's' : ''}`));
     }
 
     function setVrapView(v) {
