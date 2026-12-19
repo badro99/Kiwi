@@ -89,9 +89,9 @@ console.log('■ Hôtel · dossier partagé, statuts et charges chambre');
     'la non-présentation aussi');
   ok(/data-action="hx-stay-undo-checkin"/.test(UI) && /data-action="hx-stay-noshow"/.test(UI),
     'les deux boutons sont réellement dessinés dans le journal de réception');
-  ok(/b\.status === 'checked_in' \? `<button (?:data-activation=\w+ )?class="hx-btn ghost" data-action="hx-stay-undo-checkin"/.test(UI),
+  ok(/b\.status === 'checked_in' \? `<button (?:data-activation=\w+ )?class="kb" data-action="hx-stay-undo-checkin"/.test(UI),
     'annuler l\'arrivée n\'apparaît que sur un séjour effectivement enregistré comme arrivé');
-  ok(/\(b\.status === 'confirmed' \|\| b\.status === 'requested'\) && b\.hotel\.checkIn <= today \? `<button class="hx-btn ghost" data-action="hx-stay-noshow"/.test(UI),
+  ok(/\(b\.status === 'confirmed' \|\| b\.status === 'requested'\) && b\.hotel\.checkIn <= today \? `<button class="kb" data-action="hx-stay-noshow"/.test(UI),
     'la non-présentation n\'apparaît que sur un séjour attendu');
   ['checked_in', 'completed', 'confirmed', 'no_show'].forEach((s) => {
     ok(new RegExp(`${s}: \\{ fail:`).test(UI), `le mouvement ${s} a ses propres messages, pas ceux du départ`);
@@ -111,7 +111,7 @@ console.log('■ Hôtel · dossier partagé, statuts et charges chambre');
     'et la chambre reprise est vérifiée libre, comme pour toute arrivée');
   ok(/handlers\['hx-stay-reopen'\]/.test(UI), 'la réouverture est offerte depuis le journal de réception');
   ok(/data-action="hx-stay-reopen"/.test(UI), 'par un bouton réellement dessiné');
-  ok(/b\.status === 'completed' \? `<button class="hx-btn ghost" data-action="hx-stay-reopen"/.test(UI),
+  ok(/b\.status === 'completed' \? `<button class="kb" data-action="hx-stay-reopen"/.test(UI),
     'et seulement sur un séjour terminé');
   ok(/cuMoveStayStatus\(String\(arg \|\| ''\), 'checked_in', el, true\)/.test(UI),
     'le drapeau de réouverture est bien transmis');

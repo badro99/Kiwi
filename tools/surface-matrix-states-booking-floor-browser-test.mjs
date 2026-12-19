@@ -117,9 +117,9 @@ async function staffBooking(t, locale, viewport) {
   // coverage: surface=dashboard-reservations locale=ar viewport=phone
   // coverage: surface=dashboard-reservations locale=ar viewport=tablet
   const { page } = await nav.open(t, 'dashboard-reservations', locale, viewport);
-  await state(t, page, '.kr-empty', locale, 'dashboard-reservations: unconfigured diary');
+  await state(t, page, '.kx-empty', locale, 'dashboard-reservations: unconfigured diary');
   // A fresh demo has no services/resources. Configure it through the shipped UI.
-  await tap(page, '.kr-empty [data-kr-setup]');
+  await tap(page, '.kx-empty [data-kr-setup]');
   await tap(page, '[data-kr-add-service]');
   await page.type('[data-service-row] [name=name]', 'Matrix service');
   await tap(page, '[data-kr-add-resource]');
@@ -127,7 +127,8 @@ async function staffBooking(t, locale, viewport) {
   await page.waitForSelector('[data-service-row] [name=serviceCapacity]', wait);
   await page.$eval('[data-service-row] [name=serviceCapacity]', e => e.value='3');
   await tap(page, '[data-kr-settings] [type=submit]');
-  await state(t, page, '.kr-list', locale, 'dashboard-reservations: configured empty list');
+  await page.waitForSelector('[data-kr-new]', wait);
+  await state(t, page, '.kx-empty', locale, 'dashboard-reservations: configured empty list');
   assert.equal(await page.evaluate(() => window.KiwiReservations.get().services[0].capacity),3);
   const before = await page.evaluate(() => window.KiwiReservations.get().bookings.length);
   await tap(page, '[data-kr-new]');

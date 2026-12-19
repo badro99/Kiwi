@@ -312,7 +312,6 @@ html.kiwi-native .sidebar,html.kiwi-native .drawer-body{overscroll-behavior:cont
   html.kiwi-native body.kiwi-native-owner:not(#kno) .dash-date-range .dr-pill.on{color:var(--kno-ink)!important}
   html.kiwi-native body.kiwi-native-owner:not(#kno) .dash-date-range .dr-pill-custom{display:flex!important}
 
-
   /* Quick actions */
   html.kiwi-native body.kiwi-native-owner:not(#kno) .kiwi-native-owner-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:4px 0 2px}
   html.kiwi-native body.kiwi-native-owner:not(#kno) .kiwi-native-owner-actions button{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;padding:0;border:0;background:none;color:var(--kno-ink);font:500 12px/1.2 "Inter Tight",sans-serif;text-align:center;-webkit-tap-highlight-color:transparent}
@@ -452,23 +451,11 @@ html.kiwi-native .sidebar,html.kiwi-native .drawer-body{overscroll-behavior:cont
   html.kiwi-native body.kiwi-native-owner:not(#kno) table.p-table tr>td:nth-child(4){grid-column:3;grid-row:1;justify-self:end;font:600 15px/1.2 "Inter Tight",sans-serif!important;color:var(--kno-ink)!important;font-variant-numeric:tabular-nums}
   /* Orders summary: solid native cards from the first frame, both themes. */
   html.kiwi-native body.kiwi-native-owner:not(#kno) .rtx-summary>div{background:var(--kno-card)!important;border-color:var(--kno-line)!important}
-  html.kiwi-native body.kiwi-native-owner:not(#kno) .rtx-summary span{color:var(--kno-ink-2)!important}
-  html.kiwi-native body.kiwi-native-owner:not(#kno) .rtx-summary strong{color:var(--kno-accent)!important;font-variant-numeric:tabular-nums}
-  html.kiwi-native body.kiwi-native-owner:not(#kno) .rtx-summary .is-refund strong{color:#B44338!important}
-  html.kiwi-native:is([data-theme="dark"],[data-vexel-mode="dark"]) body.kiwi-native-owner:not(#kno) .rtx-summary .is-refund strong{color:#FCA597!important}
   html.kiwi-native body.kiwi-native-owner:not(#kno) table.p-table tr>td:nth-child(1){grid-column:3;grid-row:2;justify-self:end;font:400 13px/1.2 "Inter Tight",sans-serif!important;color:var(--kno-ink-2)!important}
   html.kiwi-native body.kiwi-native-owner:not(#kno) table.p-table tr>td:nth-child(5){display:none!important}
   html.kiwi-native body.kiwi-native-owner:not(#kno) table.p-table tr>td:nth-child(6){grid-column:2;grid-row:1;justify-self:end;overflow:visible}
   html.kiwi-native body.kiwi-native-owner:not(#kno) table.p-table tr>td:nth-child(6) .chip.ok{display:none}
   html.kiwi-native body.kiwi-native-owner:not(#kno) table.p-table tr>td:nth-child(6) .chip{font-size:11px;padding:2px 8px}
-  html.kiwi-native body.kiwi-native-owner:not(#kno) table.cd-tbl tr>td:nth-child(1){grid-column:1/3;grid-row:1/3;overflow:visible}
-  html.kiwi-native body.kiwi-native-owner:not(#kno) table.cd-tbl .cd-who{display:grid!important;grid-template-columns:40px minmax(0,1fr);column-gap:12px;align-items:center}
-  html.kiwi-native body.kiwi-native-owner:not(#kno) table.cd-tbl .cd-av{width:40px!important;height:40px!important;font-size:14px!important}
-  html.kiwi-native body.kiwi-native-owner:not(#kno) table.cd-tbl .cd-nm{display:flex!important;flex-direction:column;gap:2px;min-width:0;font:600 15px/1.25 "Inter Tight",sans-serif!important;color:var(--kno-ink)!important;overflow:hidden;text-overflow:ellipsis}
-  html.kiwi-native body.kiwi-native-owner:not(#kno) table.cd-tbl .cd-sub{font:400 13px/1.2 "Inter Tight",sans-serif!important;color:var(--kno-ink-2)!important;margin:0!important}
-  html.kiwi-native body.kiwi-native-owner:not(#kno) table.cd-tbl tr>td:nth-child(5){grid-column:3;grid-row:1;justify-self:end;font:600 15px/1.2 "Inter Tight",sans-serif!important;color:var(--kno-ink)!important;font-variant-numeric:tabular-nums}
-  html.kiwi-native body.kiwi-native-owner:not(#kno) table.cd-tbl tr>td:nth-child(7){grid-column:3;grid-row:2;justify-self:end;overflow:visible}
-  html.kiwi-native body.kiwi-native-owner:not(#kno) table.cd-tbl tr>td:is(:nth-child(2),:nth-child(3),:nth-child(4),:nth-child(6),:nth-child(8)){display:none!important}
   /* Customer retention reads like the directory it opens from: the name and
      the spend, then the last visit, the usual rhythm and the group. As a
      seven-column table it scrolled sideways under a pinned name that the
@@ -517,14 +504,12 @@ html.kiwi-native .sidebar,html.kiwi-native .drawer-body{overscroll-behavior:cont
   html.kiwi-native body.kiwi-native-owner:not(#kno) :is(.p-hero,.cd-kpi) .l::before{display:none!important}
   html.kiwi-native body.kiwi-native-owner:not(#kno) .cd-new{background:#0B6E4F!important;color:#F7F5F0!important;box-shadow:none!important;border:0!important;border-radius:999px!important;font-weight:600!important}
   html.kiwi-native body.kiwi-native-owner:not(#kno) .cd-exp:not(.cd-new){border-radius:50%!important;background:var(--kno-fill)!important;border:0!important;color:var(--kno-ink)!important}
-  html.kiwi-native body.kiwi-native-owner:not(#kno) .cd-search{border-radius:12px!important;border:0!important;background:var(--kno-fill)!important;min-height:44px}
   html.kiwi-native body.kiwi-native-owner:not(#kno) .cd-segs{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;overflow-x:auto;scrollbar-width:none}
 }
 @media (max-width:600px){
   html.kiwi-native body.kiwi-native-owner:not(#kno) .kno-title{display:none;margin-inline-end:auto;font:600 22px/1.1 "Inter Tight",sans-serif;letter-spacing:-.02em;color:var(--kno-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   html.kiwi-native body.kiwi-native-owner:not(#kno)[data-kno-page="page"] .kno-title{display:block}
   html.kiwi-native body.kiwi-native-owner:not(#kno)[data-kno-page="page"] .kw-topbar-brand{display:none!important}
-  html.kiwi-native body.kiwi-native-owner:not(#kno) .cd-kpi .l::first-letter{text-transform:uppercase}
 }
 @media (max-width:600px){
   /* The full menu drawer starts under the status bar, not behind the clock. */
@@ -587,12 +572,6 @@ html.kiwi-native .sidebar,html.kiwi-native .drawer-body{overscroll-behavior:cont
   html.kiwi-native body.kiwi-native-owner:not(#kno) .kiwi-native-keypad-lock .kiwi-lock-skip{box-sizing:border-box;width:min(100%,288px);padding:0 16px;border-radius:999px;background:var(--kno-fill);color:var(--kno-ink)!important;text-align:center}
   html.kiwi-native body.kiwi-native-owner:not(#kno) .kiwi-native-owner-keypad button:active{transform:scale(.97)}
   html.kiwi-native body.kiwi-native-owner:not(#kno) .kiwi-native-keypad-lock :is(.kiwi-lock-skip,.kiwi-lock-switch){min-height:44px;line-height:44px;margin:0 auto;flex-shrink:0}
-  html.kiwi-native body.kiwi-native-owner:not(#kno) table.p-table tr[data-payment-kind="card"]::after{background-image:url(assets/icons/material/credit_card.svg)}
-  html.kiwi-native body.kiwi-native-owner:not(#kno) table.p-table tr[data-payment-kind="wallet"]::after{background-image:url(assets/icons/material/account_balance_wallet.svg)}
-  html.kiwi-native body.kiwi-native-owner:not(#kno) table.p-table tr[data-payment-kind="wallet"] td [data-lucide="wallet"]{display:none}
-  html.kiwi-native body.kiwi-native-owner:not(#kno) table.p-table tr[data-payment-kind="qr"]::after{background-image:url(assets/icons/material/qr_code.svg)}
-  html.kiwi-native body.kiwi-native-owner:not(#kno) table.p-table tr[data-payment-kind="cash"]::after{background-image:url(assets/icons/material/payments.svg)}
-  html.kiwi-native body.kiwi-native-owner:not(#kno) table.p-table tr:not([data-payment-kind])::after{content:none}
   html.kiwi-native body.kiwi-native-owner:not(#kno) .kno-lbl{white-space:normal;text-wrap:balance;overflow:visible;font-size:calc(12px * var(--type-scale,1))}
   html.kiwi-native[dir="rtl"] body.kiwi-native-owner:not(#kno) :is([data-rev-hero-val],[data-rev-hero-delta]>span:not(.lbl),[data-hero-delta-val],.kpi-m .d,.vexel-goal-cmp b){direction:ltr;unicode-bidi:isolate}
   html.kiwi-native body.kiwi-native-owner:not(#kno) .dash-date-range .dr-pill{min-height:44px!important}
@@ -672,12 +651,9 @@ html.kiwi-native .tx-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:
 html.kiwi-native .tx-detail-grid dt{color:var(--n-500)}
 html.kiwi-native .tx-detail-grid dd{margin:0;text-align:end;overflow-wrap:anywhere}
 html.kiwi-native .tx-update{height:44px;white-space:nowrap;margin-bottom:8px}
-html.kiwi-native .kdr-kpi.is-lead .kdr-kpi-v{font-size:clamp(17px,4.8vw,21px)!important;white-space:nowrap!important;letter-spacing:-.035em!important}
-html.kiwi-native .kdr-kpi.is-lead .kdr-kpi-v small{font-size:.52em!important;margin-inline-start:3px!important;white-space:nowrap!important}
-html.kiwi-native .kdr-nav .kdr-day span{display:none!important}
 html.kiwi-native .tx-update-status{box-sizing:border-box;display:flex;align-items:center;width:max-content;min-height:44px;margin:0 0 8px;padding:0;color:var(--n-500);font-size:12.5px;line-height:1.4}
-html.kiwi-native body.kiwi-native-owner[data-kno-page="page"] .dash-genpage .genpage-head{display:none!important}
-html.kiwi-native [data-action="tx-daterange"]{flex:0 0 auto!important;border-radius:999px!important;border:1px solid var(--n-200)!important;background:var(--paper-soft)!important;box-shadow:none!important;min-height:36px!important;white-space:nowrap!important}
+/* The bar already names the page: its own title steps aside, its buttons stay (page template, docs/specs/page-template.md). */
+html.kiwi-native body.kiwi-native-owner[data-kno-page="page"] .dash-genpage .genpage-head>h1,html.kiwi-native body.kiwi-native-owner[data-kno-page="page"] .dash-genpage .genpage-head:not(:has(.kpg-actions)){display:none!important}
 @media(prefers-reduced-motion:reduce){html.kiwi-native .kiwi-native-order-sheet .kiwi-modal{transition:none}}
 /* The web glass skin must not override the native receipt sheet. */
 html.kiwi-native body .kiwi-native-order-sheet{align-items:flex-end!important;padding:0!important}
@@ -720,10 +696,6 @@ html.kiwi-native .kep-btn.primary{background:#0B6E4F!important;border-color:#0B6
 html.kiwi-native:not(.kiwi-lock-ready) [data-kiwi-lock] > *{visibility:hidden}
 /* Day report: the lead KPI (net for the day) keeps its riad ground. The glass
    skins painted it white under its paper-coloured text, so it read as empty. */
-html.kiwi-native body:not(#kno) .kdr-kpi.is-lead{background:#053B2C!important;border-color:#053B2C!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-html.kiwi-native body:not(#kno) .kdr-kpi.is-lead .kdr-kpi-l{color:rgba(247,245,240,.62)!important}
-html.kiwi-native body:not(#kno) .kdr-kpi.is-lead .kdr-kpi-v,html.kiwi-native body:not(#kno) .kdr-kpi.is-lead .kdr-kpi-v *{color:#F7F5F0!important}
-html.kiwi-native body:not(#kno) .kdr-kpi.is-lead .kdr-d{color:rgba(247,245,240,.62)!important}
 /* Delete my account: in the demo the only useful step is signing in. */
 html.kiwi-native .kiwi-native-account.is-demo .kiwi-native-account-card>p{display:none}
 html.kiwi-native .kiwi-native-account .kiwi-native-account-actions button.is-primary{background:#0B6E4F!important;border-color:#0B6E4F!important;color:#F7F5F0!important}
@@ -830,7 +802,6 @@ html.kiwi-native :is(.fa-send,.fa-tool){position:relative}
 html.kiwi-native .fa-send::after{content:"";position:absolute;inset:-3px}
 html.kiwi-native .fa-tool::after{content:"";position:absolute;inset:-6px}
 
-
 /* Terminal ID chip in the till drawer: 26pt tall, give it a 44pt touch area without changing its look. */
 html.kiwi-native #caisse-terminal-id{position:relative}
 html.kiwi-native #caisse-terminal-id::after{content:"";position:absolute;inset:-9px -4px}
@@ -899,66 +870,10 @@ html.kiwi-native :is(.st-cat-pill,.mi-pill,.eq-pill,.st-tab,.sc-pill,.cf-tab,.ch
 
 /* Menu cards now share the responsive catalog workspace, including the native shell. */
 
-/* Customers on a phone (ticket #0109): the tab bar and the top bar already name the page, so drop the
-   desktop page head; four compact counters in one row instead of four half-screen cards; badge colours
-   that belong to the dark theme. */
-@media (max-width:640px){
-  html.kiwi-native body.kiwi-native-owner .dash-genpage:has(.cd) .genpage-head{display:none!important}
-  html.kiwi-native body.kiwi-native-owner .cd-kpis{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important;margin-top:4px}
-  html.kiwi-native body.kiwi-native-owner .cd-kpi.cd-stat{padding:10px 8px 9px!important;border-radius:14px!important;min-height:0!important;text-align:center}
-  html.kiwi-native body.kiwi-native-owner .cd-kpi.cd-stat .v{order:-1;font-size:22px!important;line-height:1.1!important;margin:0 0 3px!important;font-variant-numeric:tabular-nums}
-  html.kiwi-native body.kiwi-native-owner .cd-kpi.cd-stat{display:flex!important;flex-direction:column;align-items:center}
-  html.kiwi-native body.kiwi-native-owner .cd-kpi.cd-stat .l{font-size:11px!important;line-height:1.2!important;justify-content:center;text-align:center;white-space:normal;text-wrap:balance;max-width:100%} /* a long label (« Avec téléphone ») wraps on a narrow phone instead of losing its last letters */
-  html.kiwi-native body.kiwi-native-owner .cd-kpi.cd-stat .l i{display:none!important}
-  html.kiwi-native body.kiwi-native-owner .cd-kpi.cd-stat .h{display:none!important}
-}
 html.kiwi-native[data-theme="dark"] .cd-tag.win{background:rgba(255,120,95,.14)!important;color:#FF9A85!important}
 html.kiwi-native[data-theme="dark"] .cd-tag.vip{background:rgba(240,196,90,.14)!important;color:#F1C865!important}
 html.kiwi-native[data-theme="dark"] .cd-tag.new{background:rgba(125,242,176,.12)!important;color:#7DF2B0!important}
 
-/* Planning, one day at a time on a phone (ticket #0112). */
-@media (max-width:640px){
-  html.kiwi-native .kt-plan-wrap.kt-phone-hidden{display:none!important}
-  html.kiwi-native .kt-phone-day{display:flex;flex-direction:column;gap:10px;margin:4px 0 12px}
-  html.kiwi-native .kt-pd-strip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;padding:2px 2px 4px}
-  html.kiwi-native .kt-pd-strip::-webkit-scrollbar{display:none}
-  html.kiwi-native .kt-pd-day{flex:0 0 auto;min-width:54px;min-height:64px;padding:6px 8px;border-radius:14px;border:1px solid var(--n-200,rgba(10,15,13,.1));background:var(--surface,#fff);color:var(--ink,#0A0F0D);display:flex;flex-direction:column;align-items:center;gap:1px;scroll-snap-align:center;font:inherit}
-  html.kiwi-native .kt-pd-day small{font-size:11px;text-transform:capitalize;color:var(--n-600)}
-  html.kiwi-native .kt-pd-day b{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
-  html.kiwi-native .kt-pd-day i{font-style:normal;font-size:10px;color:var(--n-500);white-space:nowrap;max-width:74px;overflow:hidden;text-overflow:ellipsis}
-  html.kiwi-native .kt-pd-day.today b{color:var(--atlas,#0B6E4F)}
-  html.kiwi-native .kt-pd-day.closed{opacity:.55}
-  html.kiwi-native .kt-pd-day.on{background:var(--atlas,#0B6E4F);border-color:var(--atlas,#0B6E4F);color:#fff}
-  html.kiwi-native .kt-pd-day.on small,html.kiwi-native .kt-pd-day.on i,html.kiwi-native .kt-pd-day.on b{color:#fff}
-  html.kiwi-native .kt-pd-list{display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:var(--surface,#fff);box-shadow:inset 0 0 0 1px var(--n-200,rgba(10,15,13,.1))}
-  html.kiwi-native .kt-pd-row{display:flex;align-items:center;gap:12px;min-height:58px;padding:9px 14px;border:0;border-top:1px solid var(--n-200,rgba(10,15,13,.08));background:none;color:inherit;text-align:start;font:inherit}
-  html.kiwi-native .kt-pd-row:first-child{border-top:0}
-  html.kiwi-native .kt-pd-row:active{background:rgba(11,110,79,.06)}
-  html.kiwi-native .kt-pd-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-  html.kiwi-native .kt-pd-who b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  html.kiwi-native .kt-pd-who small{font-size:12px;color:var(--n-600);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  html.kiwi-native .kt-pd-shift{flex:0 0 auto;display:flex;gap:4px;align-items:center;padding:6px 10px;border-radius:10px;background:rgba(10,15,13,.05);font:500 13px/1.2 "JetBrains Mono",monospace;color:var(--n-600)}
-  html.kiwi-native .kt-pd-shift .kt-sh-t.end::before{content:"–";margin-inline-end:4px}
-  html.kiwi-native .kt-pd-row.is-on .kt-pd-shift{background:rgba(11,110,79,.12);color:var(--atlas,#0B6E4F)}
-  html.kiwi-native .kt-pd-row.is-off .kt-pd-shift{font-family:inherit}
-  html.kiwi-native[data-theme="dark"] .kt-pd-shift{background:rgba(255,255,255,.06)}
-  html.kiwi-native[data-theme="dark"] .kt-pd-row.is-on .kt-pd-shift{background:rgba(125,242,176,.12);color:#7DF2B0}
-  /* KPI tiles two by two instead of a full-width stack. */
-  html.kiwi-native .dash-equipe .eq-stats{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
-  html.kiwi-native .dash-equipe .eq-stat{padding:12px 12px 11px!important;min-height:0!important}
-  html.kiwi-native .dash-equipe .eq-stat-v,html.kiwi-native .dash-equipe .eq-stat .v{font-size:22px!important}
-}
-@media (max-width:640px){
-  /* The day's schedule comes right after the period, before the tools and counters (ticket #0112). */
-  html.kiwi-native .eq-section:has(> .kt-phone-day){display:flex!important;flex-direction:column}
-  html.kiwi-native .eq-section:has(> .kt-phone-day)>*{order:3}
-  html.kiwi-native .eq-section:has(> .kt-phone-day)>:is(.eq-section-head,.kt-hbar,.kt-period-nav){order:1}
-  html.kiwi-native .eq-section:has(> .kt-phone-day)>.kt-phone-day{order:2}
-  html.kiwi-native .eq-section:has(> .kt-phone-day)>.kt-plan-hint{display:none!important}
-  html.kiwi-native .kt-plan-intelligence{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
-  html.kiwi-native .kt-plan-intelligence>div{padding:12px!important;min-height:0!important}
-  html.kiwi-native .kt-plan-intelligence>div strong{font-size:22px!important}
-}
 html.kiwi-native .kt-pd-add{font-family:"Inter Tight",sans-serif;font-weight:600;color:var(--atlas,#0B6E4F)}
 html.kiwi-native[data-theme="dark"] .kt-pd-add{color:#7DF2B0}
 @media (max-width:640px){
@@ -1270,14 +1185,7 @@ html.kiwi-native body.kiwi-native-till .cloture-card{max-height:100%;box-sizing:
   html.kiwi-native.kiwi-large-type body.kiwi-native-owner:not(#kno) :is(table.cd-tbl,table.cr-tbl) tr>td{grid-column:1!important;grid-row:auto!important;justify-self:start!important;overflow:visible!important}
   html.kiwi-native.kiwi-large-type body.kiwi-native-owner:not(#kno) :is(table.cd-tbl,table.cr-tbl) .cd-nm{overflow:visible}
   /* Clients: figures two by two, the actions wrap, the avatar fits its initials. */
-  html.kiwi-native.kiwi-large-type body.kiwi-native-owner:not(#kno) .cd-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
-  html.kiwi-native.kiwi-large-type body.kiwi-native-owner:not(#kno) .cd-actions{flex-wrap:wrap}
-  html.kiwi-native.kiwi-large-type body.kiwi-native-owner:not(#kno) .cd-actions .cd-new{flex:1 1 100%}
-  html.kiwi-native.kiwi-large-type body.kiwi-native-owner:not(#kno) table.cd-tbl .cd-av{width:56px!important;height:56px!important;white-space:nowrap!important;overflow-wrap:normal!important}
-  html.kiwi-native.kiwi-large-type body.kiwi-native-owner:not(#kno) table.cd-tbl .cd-who{grid-template-columns:56px minmax(0,1fr)!important}
   /* Settings: the card tag stays a pill, the summary values keep their line box. */
-  html.kiwi-native.kiwi-large-type body.kiwi-native-owner:not(#kno) .gp-set-card-head{flex-wrap:wrap;gap:8px}
-  html.kiwi-native.kiwi-large-type body.kiwi-native-owner:not(#kno) .gp-set-tag{white-space:nowrap!important;overflow-wrap:normal!important}
   html.kiwi-native.kiwi-large-type body.kiwi-native-owner:not(#kno) .kx-kpi .v{line-height:1.2!important;overflow:visible!important;-webkit-text-size-adjust:150%!important;text-size-adjust:150%!important}
   /* Live feed: method and amount, then client and time, one per line. */
   html.kiwi-native.kiwi-large-type body.kiwi-native-owner:not(#kno) .feed>.feed-row{grid-template-columns:minmax(0,1fr)!important;row-gap:4px}
@@ -1302,8 +1210,6 @@ html.kiwi-native[data-vexel-mode="dark"] body[data-vexel-mode="dark"],
 html.kiwi-native[data-vexel-mode="dark"] body.design-vexel[data-vexel-mode="dark"]{
   --mint:#7DF2B0;--mint-soft:rgba(125,242,176,.12);--atlas-600:#7DF2B0;--success:#7DF2B0;
   --vx-accent:#7DF2B0;--vx-sidebar-accent:#7DF2B0;--vx-ring-1:#7DF2B0}
-html.kiwi-native:is([data-theme="dark"],[data-vexel-mode="dark"]) .kt-pd-day.on,
-html.kiwi-native:is([data-theme="dark"],[data-vexel-mode="dark"]) .kt-pd-day.on :is(small,i,b){color:#0A0F0D}
 html.kiwi-native :is(h1,h2)[tabindex="-1"]:focus{outline:none}
 
 /* iPad upright (768 to 900, the docked bill): the old till's phone rules above hid the names of

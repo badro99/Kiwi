@@ -624,8 +624,8 @@
     "sha": "37a2aef46e6a64d5"
   },
   "assets/clients-directory.js": {
-    "v": "70",
-    "sha": "116abc7ce2f027cf"
+    "v": "71",
+    "sha": "3dfb9f4a6c2c57e2"
   },
   "assets/clients-store-vault.js": {
     "v": "36",
@@ -972,8 +972,8 @@
     "sha": "c8f7a00be2145d58"
   },
   "assets/expenses/index.js": {
-    "v": "23",
-    "sha": "6b246787444a4c29"
+    "v": "24",
+    "sha": "6449a12688314237"
   },
   "assets/expenses/sheet.js": {
     "v": "12",
@@ -984,8 +984,8 @@
     "sha": "a1aa40b6d883faae"
   },
   "assets/expenses/style.js": {
-    "v": "7",
-    "sha": "a7961e334b0ddb10"
+    "v": "8",
+    "sha": "d31952fabb27f19d"
   },
   "assets/expenses/view.js": {
     "v": "9",
@@ -2012,8 +2012,8 @@
     "sha": "0f76d33b284b1ab9"
   },
   "assets/page-template.css": {
-    "v": "15",
-    "sha": "4d6884089dad550d"
+    "v": "16",
+    "sha": "c197c15a5acf456f"
   },
   "assets/pages-pro-boutique.js": {
     "v": "87",
@@ -2040,8 +2040,8 @@
     "sha": "7a21824665cbd981"
   },
   "assets/pages-pro.js": {
-    "v": "2310",
-    "sha": "a79288f7b282b805"
+    "v": "2311",
+    "sha": "d997d025384bfd9f"
   },
   "assets/pages-pro/boutique-promos-returns.js": {
     "v": "34",
@@ -2148,8 +2148,8 @@
     "sha": "d527709a3bdeb87e"
   },
   "assets/pages-pro/staff-permissions.js": {
-    "v": "14",
-    "sha": "8b46d71616226833"
+    "v": "15",
+    "sha": "d4771692ffbcf5d0"
   },
   "assets/pages-pro/suppliers.js": {
     "v": "16",
@@ -2160,12 +2160,12 @@
     "sha": "3a501b91755af161"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "212",
-    "sha": "42d55083a04b35eb"
+    "v": "213",
+    "sha": "996574209b8a9aa8"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "594",
-    "sha": "1796e17d62b19652"
+    "v": "595",
+    "sha": "57199edc23984506"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3292,8 +3292,8 @@
     "sha": "e2511230bc85525f"
   },
   "assets/team.js": {
-    "v": "377",
-    "sha": "c1007c5e342d544e"
+    "v": "378",
+    "sha": "2579f686c4f4dd15"
   },
   "assets/team/access-rules.js": {
     "v": "11",
@@ -3332,8 +3332,8 @@
     "sha": "db564454b8a3ff1e"
   },
   "assets/team/styles.js": {
-    "v": "7",
-    "sha": "f86e82473d32d15d"
+    "v": "8",
+    "sha": "03619e728fe2705e"
   },
   "assets/team/venue-scope.js": {
     "v": "6",

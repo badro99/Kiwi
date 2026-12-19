@@ -7,13 +7,10 @@
   ],
   "autre/inventory/wide/fr/light": [
    "bqx-export",
-   "bqx-filter",
    "bqx-import",
    "bqx-low",
    "bqx-new",
    "bqx-scan",
-   "bqx-sel-mode",
-   "bqx-view",
    "catalog-grid",
    "page-more"
   ],
@@ -1112,13 +1109,10 @@
   ],
   "epicerie/inventory/wide/fr/light": [
    "bqx-export",
-   "bqx-filter",
    "bqx-import",
    "bqx-low",
    "bqx-new",
    "bqx-scan",
-   "bqx-sel-mode",
-   "bqx-view",
    "catalog-grid",
    "page-more"
   ],
@@ -1346,13 +1340,10 @@
   "fleuriste/freshness/wide/fr/light": [],
   "fleuriste/inventory/wide/fr/light": [
    "bqx-export",
-   "bqx-filter",
    "bqx-import",
    "bqx-low",
    "bqx-new",
    "bqx-scan",
-   "bqx-sel-mode",
-   "bqx-view",
    "catalog-grid",
    "page-more"
   ],
@@ -1518,13 +1509,10 @@
   ],
   "librairie/inventory/wide/fr/light": [
    "bqx-export",
-   "bqx-filter",
    "bqx-import",
    "bqx-low",
    "bqx-new",
    "bqx-scan",
-   "bqx-sel-mode",
-   "bqx-view",
    "catalog-grid",
    "page-more"
   ],
@@ -1560,14 +1548,11 @@
   ],
   "maison/inventory/wide/fr/light": [
    "bqx-export",
-   "bqx-filter",
    "bqx-import",
    "bqx-low",
    "bqx-new",
    "bqx-scan",
-   "bqx-sel-mode",
    "bqx-templates",
-   "bqx-view",
    "catalog-grid",
    "nav-stock-movements",
    "page-more"
@@ -1868,13 +1853,10 @@
   "pharmacie/insurers/wide/fr/light": [],
   "pharmacie/inventory/wide/fr/light": [
    "bqx-export",
-   "bqx-filter",
    "bqx-import",
    "bqx-low",
    "bqx-new",
    "bqx-scan",
-   "bqx-sel-mode",
-   "bqx-view",
    "catalog-grid",
    "page-more"
   ],

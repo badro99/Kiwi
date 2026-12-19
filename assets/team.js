@@ -1,4 +1,4 @@
-import {} from './team/styles.js?v=7';
+import {} from './team/styles.js?v=8';
 import {} from './team/access-rules.js?v=11';
 import {} from './team/member-state.js?v=20';
 import {} from './team/venue-scope.js?v=6';

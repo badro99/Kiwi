@@ -150,7 +150,7 @@
     }
     .kt-actions { display: flex; gap: 4px; justify-content: flex-end; position: relative; z-index: 1; }
     .kt-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .kt-cell-empty { color: var(--n-400); }
+    .kt-cell-empty { color: var(--n-500); }
     .kt-cell-strong { font-weight: 600; color: var(--ink); }
     .kt-plan-status { margin: 0 0 12px; font-size: 14px; color: var(--n-600); }
     .kt-plan-status b { font-weight: 600; color: var(--ink); }

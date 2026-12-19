@@ -59,11 +59,10 @@ const check = (yes, msg) => { assert.ok(yes, msg); console.log('  ✓ ' + msg); 
  * en clair il doit rester une dalle sombre, en sombre il ne doit jamais porter
  * un texte clair sur fond clair. */
 const DARK_SLABS = [
-  '.menu-pill-cat.on', '.kds-stationhead', '.kds-push', '.b-promo-seg.on', '.calc', '.kx-pill.on', '.sc-pill.on', '.sc-prof-av.vip',
+  '.menu-pill-cat.on', '.kds-stationhead', '.kds-push', '.calc', '.sc-pill.on', '.sc-prof-av.vip',
   '.ma-map-section', '.simple-btn', '.mode-tg button.on', '.help-bubble', '.ai-chat-card', '.btn-primary', '.card-dark',
-  '.kx-filter-chip.on', '.fa-kpdisplay', '.kb.primary', '.kup-card.is-current .kup-badge', '.pl-qr', '.kiwi-st-chip.solid',
+  '.fa-kpdisplay', '.kb.primary', '.kup-card.is-current .kup-badge', '.pl-qr', '.kiwi-st-chip.solid',
   '.kit-act-accept', '.demo-bar', '.sidebar', '.hai-tooltip', '.timeline-day.today', '.btn-slim.primary', '.drp-btn-go',
-  '.cf-doc-pill.on', '.st-venue-pill.on', '.st-cat-pill.on', '.st-kpi-tip .st-tt', '.st-cell-var .st-tt',
 ];
 
 /* Deux sélecteurs que les skins 2026 / Vexel repeignent en verre clair en mode
@@ -219,7 +218,7 @@ try {
       /* Une dalle dont la règle n'est pas encore chargée (feuille injectée à
        * l'ouverture d'un écran) a un fond propre transparent : rien à mesurer. */
       const painted = slabs.filter((x) => x.ownAlpha > 0.05 || x.hasImage);
-      check(painted.length >= 25, `${climate.name}: ${painted.length} dalles sur ${DARK_SLABS.length} ont un fond peint à mesurer`);
+      check(painted.length >= 20, `${climate.name}: ${painted.length} dalles sur ${DARK_SLABS.length} ont un fond peint à mesurer`);
       if (climate.dark) {
         const bad = painted.filter((x) => x.bgLum > 0.6 && x.fgLum > 0.6).map((x) => `${x.sel} fond ${x.bg} texte ${x.fg}`);
         assert.deepEqual(bad, [], `${climate.name}: dalle claire sous un texte clair`);

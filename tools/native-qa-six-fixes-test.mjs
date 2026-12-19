@@ -95,7 +95,7 @@ try {
       const ink=await page.evaluate(()=>({selected:getComputedStyle(document.querySelector('.dr-pill.on')).color,normal:getComputedStyle(document.querySelector('.dr-pill:not(.on)')).color}));
       check(ink.selected===ink.normal,lang+' '+theme+': selected Home date uses readable theme ink');
       await go('tables');
-      const floor=await page.evaluate(()=>({summary:document.querySelector('.pdsp-sum').textContent,cards:[...document.querySelectorAll('.pdsp-srv')].map(e=>({accent:e.style.getPropertyValue('--c'),bg:getComputedStyle(e).backgroundColor,color:getComputedStyle(e.querySelector('b')).color,avatar:getComputedStyle(e.querySelector('.pdsp-av')).backgroundColor}))}));
+      const floor=await page.evaluate(()=>({summary:document.querySelector('.genpage-head > p').textContent+' '+document.querySelector('#kw-main .kx-kpi-strip').textContent,cards:[...document.querySelectorAll('.pdsp-srv')].map(e=>({accent:e.style.getPropertyValue('--c'),bg:getComputedStyle(e).backgroundColor,color:getComputedStyle(e.querySelector('b')).color,avatar:getComputedStyle(e.querySelector('.pdsp-av')).backgroundColor}))}));
       check(floor.cards.length>=3 && floor.cards.every(c=>c.bg===floor.cards[0].bg),lang+' '+theme+': amber server card stays neutral like its peers');
       check(floor.cards.some(c=>c.accent==='#D99A2B'),lang+' '+theme+': amber staff accent preserved');
       check(lang!=='ar'||(/طاولات/.test(floor.summary)&&!/tables/i.test(floor.summary)),lang+' '+theme+': floor summary uses correct language');

@@ -207,8 +207,9 @@ try {
 
     await page.evaluate(()=>window.KiwiNativeHostAction({action:'navigate',id:'transactions'}));
     await sleep(700);
-    const rows = await page.evaluate(()=>[...document.querySelectorAll('[data-payment-kind]')].map(r=>({kind:r.dataset.paymentKind,image:getComputedStyle(r,'::after').backgroundImage})));
-    check(rows.length>0 && rows.every(r=>r.image.includes(({card:'credit_card',wallet:'account_balance_wallet',cash:'payments',qr:'qr_code',other:'payments'})[r.kind]+'.svg')),'order rows use semantic payment glyphs');
+    const rows = await page.evaluate(()=>[...document.querySelectorAll('[data-payment-kind]')].map(r=>({kind:r.dataset.paymentKind,folded:getComputedStyle(r).display!=='table-row',text:r.innerText})));
+    /* Page template (18 Dec 2026): an order is the same two-line row as on the web, its payment named in words. */
+    check(rows.length>0 && rows.every(r=>r.folded && /\d/.test(r.text) && /[A-Za-zÀ-ÿ]{3}/.test(r.text.split('\n')[0])),'order rows fold in two lines and name their payment');
     await context.close();
   }
   // Real pairing/login screens, inspected without entering a code.

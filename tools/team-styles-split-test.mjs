@@ -20,7 +20,9 @@ assert.equal(hash(original), map.sha256);
 assert.equal(hash(body), map.bodyHash);
 assert.equal(source, map.prefix + body + map.suffix, 'entire wrapper and CSS bytes unchanged');
 const core = undo('raw:assets/team.js', read('assets/team.js')).replace(/^import \{\} from '\.\/team\/styles\.js\?v=\d+';\n/m, '');
-assert.equal(core, original.slice(0, map.start) + map.relay + original.slice(map.end), 'only the CSS block becomes a relay');
+/* The version stamps of the other imports move on every bump. */
+const unstamped = (s) => s.replace(/^(import [^\n]*\?v=)\d+/gm, '$10');
+assert.equal(unstamped(core), unstamped(original.slice(0, map.start) + map.relay + original.slice(map.end)), 'only the CSS block becomes a relay');
 const window = {};
 vm.runInNewContext(read('assets/team/styles.js'), { window });
 assert.deepEqual(Object.keys(window), ['KiwiTeamParts']);

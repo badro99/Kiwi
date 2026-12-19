@@ -16,7 +16,7 @@
       paintNetwork = N.paintNetwork, configureKeepAwake = N.configureKeepAwake,
       applyDynamicTypeToWorkspace = N.applyDynamicTypeToWorkspace,
       initPeriodSwipe = N.initPeriodSwipe, initChipRowFollow = N.initChipRowFollow,
-      initPlanningDayView = N.initPlanningDayView, initNativeSwipeBack = N.initNativeSwipeBack,
+      initNativeSwipeBack = N.initNativeSwipeBack,
       handleNativeBack = N.handleNativeBack, initNativeTillUx = N.initNativeTillUx,
       initNativeHostWorkspace = N.initNativeHostWorkspace,
       polishNativeWorkspaceCopy = N.polishNativeWorkspaceCopy, checkBiometrics = N.checkBiometrics,
@@ -103,7 +103,6 @@
   initNativeSwipeBack();
   initPeriodSwipe();
   initChipRowFollow();
-  initPlanningDayView();
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () { initNativeGateExits(); initNativeTillUx(); initNativeHostWorkspace(); polishNativeWorkspaceCopy(); maybePromptBiometricUnlock(); });
   } else {

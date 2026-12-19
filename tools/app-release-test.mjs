@@ -256,7 +256,7 @@ check('dashboard restores RTL from the persisted language, not only the query pa
   dashboard.includes("document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'") &&
   !dashboard.includes("document.documentElement.dir = picked === 'ar' ? 'rtl' : 'ltr'"));
 check('illustrative terminal figures use stable keyed demo values (the settlements demo was retired on 2 Dec 2026)',
-  pagesPro.includes('function demoUnit(key)') && pagesPro.includes('demoUnit(`${t.id}:minute`)') &&
+  pagesPro.includes('function demoUnit(key)') && pagesPro.includes('demoUnit(`${id}:beat:${i}`)') &&
   !pagesPro.includes('settlements:forecast') && !pagesPro.includes("'14:' + (28 + Math.floor(Math.random() * 9))"));
 check('landing header switches to its real menu before iPad controls collide',
   landingLocaleCss.includes('@media (min-width: 768px) and (max-width: 1100px)') &&

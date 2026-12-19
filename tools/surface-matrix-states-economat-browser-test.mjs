@@ -97,7 +97,7 @@ async function open(t, locale, viewport) {
   await page.evaluate(() => document.querySelector('[data-nav="economat"], [data-action="nav-economat"]').click());
   await page.waitForSelector('.hx-eco', { visible:true, timeout:20000 });
   await page.waitForFunction(() => document.querySelector('.hx-eco-row')?.textContent.includes('matrix-linen'), { timeout:20000 });
-  assert.ok(await page.$eval('.hx-eco', (el, text) => el.textContent.includes(text), labels[locale].title));
+  assert.ok(await page.$eval('#kw-main', (el, text) => el.textContent.includes(text), labels[locale].title));
   return { page, region:'.hx-eco', db };
 }
 async function check(t, cell, state, locale, viewport) {

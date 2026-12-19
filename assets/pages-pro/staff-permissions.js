@@ -50,7 +50,7 @@
 .pm-tabs button{border:0;background:transparent;padding:7px 14px;border-radius:9px;font:inherit;font-size:13px;color:var(--n-600,#4B4944);cursor:pointer}
 .pm-tabs button.on{background:var(--surface,#FFFDFA);color:var(--ink,#0A0F0D)}
 .pm-count{margin-inline-start:4px;color:var(--warn-ink,#8A6210);font-size:13px}
-.pm-search{min-width:0;flex:1 1 220px;max-width:360px}.pm-search input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:14px;color:inherit;outline:none}
+.pm-search{min-width:0;flex:1 1 220px;max-width:360px}
 .pm-note{margin:0;padding:10px 14px;border-radius:12px;background:var(--n-100,#F2F0EA);font-size:13px;line-height:1.5;color:var(--n-600,#4B4944)}
 .pm-note.warn{background:var(--warn-soft,#FFF4DD);color:var(--warn-ink,#8A6210)}
 .pm-muted{display:block;font-size:12px;color:var(--n-500,#6F6C65);margin-top:2px;line-height:1.4}

@@ -101,8 +101,9 @@ try {
   /* Measured on a real field: it follows the system's region (en_US with a German region shows 24 h), which Intl does not report. */
   await page.evaluate(() => { const i = document.createElement('input'); i.type = 'time'; i.id = 'probe-h12'; i.style.cssText = 'position:fixed;left:8px;top:8px;z-index:2147483647'; document.body.appendChild(i); });
   await page.click('#probe-h12', { offset: { x: 10, y: 8 } });
-  await page.keyboard.type('1400', { delay: 60 });
-  const h12 = await page.evaluate(() => { const i = document.getElementById('probe-h12'), v = i.value; i.remove(); return v !== '14:00'; });
+  /* 09:00, not 14:00: since Chrome 155 a 12-hour field reads a typed « 14 » as 02 PM and hid its format. */
+  await page.keyboard.type('0900', { delay: 60 });
+  const h12 = await page.evaluate(() => { const i = document.getElementById('probe-h12'), v = i.value; i.remove(); return v !== '09:00'; });
   await page.click('#bpd-start', { offset: { x: 16, y: 21 } });
   await page.keyboard.type(h12 ? '1200P' : '1200', { delay: 60 });
   await page.keyboard.press('Tab');

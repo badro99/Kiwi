@@ -59,7 +59,7 @@
   }
 
   /* 3 · Selection haptic, only when a real finger changes the choice. */
-  var SEGMENT = '[data-kw-lens]>:not(.kw-lens),[role="tab"],.dr-pill,.cat-pill,.floor-pill,.mode-pill,.rtx-method,.mi-pill,.kx-tab,.sc-pill,.resv-tab';
+  var SEGMENT = '[data-kw-lens]>:not(.kw-lens),[role="tab"],.dr-pill,.cat-pill,.floor-pill,.mode-pill,.mi-pill,.kx-tab,.sc-pill,.resv-tab';
   var NO_TICK = '[data-floor-view]';
   function isOn(el) {
     return el.classList.contains('on') || el.classList.contains('active') || el.classList.contains('is-active') ||

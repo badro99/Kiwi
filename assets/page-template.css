@@ -164,7 +164,7 @@
 .kpg .kpg-badge.neutral { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--n-600); }
 .kpg .kpg-badge.good { background: color-mix(in srgb, var(--atlas) 10%, transparent); color: var(--atlas); }
 .kpg .kpg-badge.warn { background: var(--warn-soft, color-mix(in srgb, #D99A2B 16%, transparent)); color: var(--warn-ink, #8A5A12); }
-.kpg .kpg-badge.bad { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+.kpg .kpg-badge.bad { background: color-mix(in srgb, var(--danger) 8%, transparent); color: var(--danger); }
 
 /* Figures and the empty state are .kx-kpi-strip and .kx-empty (genpage.css).
  * Here they land on the template's scale: sentence case, flat, 28 px. A page

@@ -9,8 +9,10 @@ const path = require('node:path');
 const pairs = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/since-template.json'), 'utf8'));
 function hunks(file, source) {
   let from = 0;
-  return (pairs[file] || []).map(([now, then]) => {
-    const at = source.indexOf(now, from);
+  return (pairs[file] || []).map(([recorded, then]) => {
+    /* A version stamp inside a hunk moves on every bump: it is not a change of the hunk. */
+    const hit = /\?v=\d+/.test(recorded) && new RegExp(recorded.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/v=\d+/g, 'v=\\d+')).exec(source);
+    const now = hit ? hit[0] : recorded, at = source.indexOf(now, from);
     if (at < 0 || source.indexOf(now, at + 1) >= 0) throw new Error(file + ': a template hunk changed, record it again: ' + now.slice(0, 80));
     from = at + now.length;
     return { at, now, then };
