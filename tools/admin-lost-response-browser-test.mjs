@@ -110,6 +110,8 @@ try {
     t.step('passer la vraie confirmation de suppression');
     await page.evaluate(() => { const nav = [...document.querySelectorAll('a,button')].find((x) => x.textContent.trim() === 'Clients' && x.offsetParent); if (nav) nav.click(); });
     const rowSel = `#cli-body tr:has(code)`;
+    await page.waitForFunction(() => document.querySelector('.grp-toggle')?.offsetParent, { timeout: 20000 });
+    await page.evaluate(() => document.querySelectorAll('.grp-toggle[aria-expanded="false"]').forEach((b) => b.click()));
     await page.waitForFunction((m) => [...document.querySelectorAll('#cli-body tr')].some((tr) => tr.dataset.merchant === m && tr.offsetParent), { timeout: 20000 }, VICTIM);
     await page.evaluate((m) => { const tr = [...document.querySelectorAll('#cli-body tr')].find((r) => r.dataset.merchant === m); tr.querySelector('summary').click(); }, VICTIM);
     await page.evaluate((m) => { const tr = [...document.querySelectorAll('#cli-body tr')].find((r) => r.dataset.merchant === m); [...tr.querySelectorAll('button.danger')].find((b) => b.textContent.trim() === 'Supprimer').click(); }, VICTIM);
@@ -149,6 +151,8 @@ try {
     const status = () => sql.prepare("SELECT status FROM accounts WHERE email='money@example.test'").get().status;
     check(status() === 'active', 'le compte est actif avant la suspension');
     await page.evaluate(() => { const nav = [...document.querySelectorAll('a,button')].find((x) => x.textContent.trim() === 'Clients' && x.offsetParent); if (nav) nav.click(); });
+    await page.waitForFunction(() => document.querySelector('.grp-toggle')?.offsetParent, { timeout: 20000 });
+    await page.evaluate(() => document.querySelectorAll('.grp-toggle[aria-expanded="false"]').forEach((b) => b.click()));
     await page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Suspendre le compte' && b.offsetParent), { timeout: 20000 });
     await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Suspendre le compte' && b.offsetParent).click());
     await sleep(1500);

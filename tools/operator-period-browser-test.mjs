@@ -39,6 +39,20 @@ try {
     assert.match(await text('.crm-period-total'), /435 ventes ?14 déc\. 2026 – 19 déc\. 2026/);
     assert.match(await text('.owner-row .num'), /21 ?728 MAD/);
     assert.ok(await page.$eval('.owner-row .num', (e) => e.getBoundingClientRect().width > 0), 'le CA du compte se voit');
+    t.step('plusieurs boutiques : une ligne repliée, le + les montre, la relecture et la recherche respectent le choix');
+    const shown = () => page.$$eval('tr.store-row', (r) => r.filter((e) => e.getClientRects().length).length);
+    assert.equal(await shown(), 0, 'repliées par défaut');
+    assert.match(await text('.owner-row .merchant-meta'), /^2 établissements · /, 'la ligne nomme les boutiques');
+    await page.focus('.grp-toggle'); await page.keyboard.press('Enter');
+    assert.equal(await shown(), 2, 'le + les montre');
+    assert.equal(await page.$eval('.grp-toggle', (b) => b.getAttribute('aria-expanded')), 'true');
+    await pick('month'); await page.waitForFunction(() => document.querySelector('#cli-ca').textContent === 'CA du mois'); await page.waitForFunction(() => !document.querySelector('.owner-row .num').textContent.includes('…'));
+    assert.equal(await shown(), 2, 'une relecture ne les referme pas');
+    await pick('week'); await total('24128MAD');
+    await page.click('.grp-toggle'); assert.equal(await shown(), 0, 'le − les replie');
+    await page.type('#cli-q', SHOPS[0][1]); await page.waitForFunction(() => document.querySelector('#cli-count').textContent.includes(' sur '));
+    assert.ok(await page.$$eval('tr[data-merchant]', (r) => r.some((e) => e.getClientRects().length)), 'une recherche montre la boutique trouvée');
+    await page.click('#cli-clr'); await page.waitForFunction(() => document.querySelector('.owner-row'));
     if (shots) {
       await page.$eval('#crm-period', (e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 130));
       await page.screenshot({ path: `${shots}/periode-${viewport}.png` });

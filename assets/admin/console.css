@@ -168,9 +168,8 @@ em, i, cite, dfn, var { font-style: normal; }
      whole account; the rows under it are their individual shops, each with its
      own trade, its own key and its own money. A client with a single shop gets no
      band at all — the grouping only appears when there is something to tell apart. */
-  .owner-row td, .owner-row:hover td{background:var(--wash); cursor:default}
+  .owner-row td, .owner-row:hover td{background:var(--wash); cursor:pointer}
   .owner-row .who{font-weight:600; color:var(--ink)}
-  .owner-row .mail{color:var(--muted); font-size:13px; margin-top:2px}
   .count-chip{display:inline-block; font:600 12px/1 var(--sans); letter-spacing:0; color:var(--ink); background:var(--sel); border-radius:6px; padding:4px 8px; white-space:nowrap}
   tr.store-row td:first-child{padding-left:30px; border-left:3px solid var(--line-2)}
 

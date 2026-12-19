@@ -547,27 +547,36 @@
     return order;
   }
 
-  /* The band above a multi-store client: who they are, and the whole account's
-     day. Deliberately not clickable — there is nothing to "manage" at account
-     level, every setting belongs to one shop. */
-  function ownerRow(g){
+  /* Un client à plusieurs boutiques tient sur une ligne : qui, quelles boutiques, le total du
+     compte. Le + (ou la ligne) montre ses boutiques ; l'état survit à la relecture automatique.
+     Une recherche les montre d'office : on ne cache pas ce qui vient d'être trouvé. */
+  var unfolded = {};
+  function isOpen(g){ return !!(shared.CLI_Q || unfolded[g.key]); }
+  function plansOf(g){ return g.stores.map(function(c){ return c.plan || ''; }).filter(function(p, i, all){ return p && all.indexOf(p) === i; }); }
+  function ownerRow(g, rows){
     var c = g.head;
     var live = g.last && (Date.now() - g.last < 1000*60*15);
     var mail = c.owner || c.email || '';
     var who = c.owner_name || c.name || mail || c.owner_business || '·';
+    var has = function(test){ return g.stores.some(test); };
+    var fold = h('button', { type:'button', class:'grp-toggle', 'aria-label':'Établissements de ' + who });
     var tr = h('tr', { class:'owner-row' + (c.status === 'suspended' ? ' suspended' : '') },
       h('td', null,
         h('div', { class:'who' }, who,
-          c.status === 'suspended' ? h('span', { class:'sus-badge' }, 'suspendu') : null),
-        mail ? h('div', { class:'mail' }, mail) : null),
+          c.status === 'suspended' ? h('span', { class:'sus-badge' }, 'suspendu') : null,
+          /* Ce qu'une boutique repliée demande se lit sur la ligne du compte. */
+          has(function(s){ return s.store_status === 'pending' || s.subscription === 'pending'; }) ? h('span', { class:'sus-badge folded-only' }, 'abonnement à valider') : null,
+          has(function(s){ return s.store_status === 'suspended'; }) ? h('span', { class:'sus-badge folded-only' }, 'boutique fermée') : null),
+        h('div', { class:'merchant-meta' }, g.stores.length + ' établissements', ' · ', g.stores.map(function(s){ return s.business || s.merchant; }).join(', '))),
       /* Les mêmes sept cases que les lignes : la colonne « Clé » est masquée par son rang, et une
          case fusionnée décalait ce rang jusqu'à masquer le CA du compte. */
-      h('td'), h('td'),
+      h('td', { class:'contact' }, mail ? h('small', null, mail) : null),
+      h('td', null, plansOf(g).length ? h('span', { class:'plan' }, plansOf(g).join(', ')) : h('span', { class:'op-muted' }, 'Sans plan')),
       h('td', { class:'num' }, period.money(g.amount)),
       h('td', { class:'num' }, period.number(g.count)),
-      h('td', null, h('span', { class:'online' + (live?' live':'') }, h('span', { class:'d' }), ago(g.last))),
+      h('td', null, h('span', { class:'online' + (live?' live':'') }, h('span', { class:'d' }), g.last ? ago(g.last) : 'Aucune vente')),
       h('td', null, h.apply(null, ['div', { class:'row-actions' },
-        h('span', { class:'count-chip' }, g.stores.length + ' établissements')].concat(
+        ].concat(
         /* Le geste qui porte sur le COMPTE vit ici, sur la bande du compte. Il
            était sur chaque ligne d'établissement, où il donnait l'impression de
            ne fermer que cette boutique-là alors qu'il coupait le login et donc
@@ -575,8 +584,15 @@
         mail ? [h('button', { class:'mini' + (c.status === 'suspended' ? ' warn' : ''),
           disabled: shared.SENIOR === false,
           onClick:function(e){ e.stopPropagation(); toggleSuspend(c); } },
-          c.status === 'suspended' ? 'Réactiver le compte' : 'Suspendre le compte')] : [])))
+          c.status === 'suspended' ? 'Réactiver le compte' : 'Suspendre le compte')] : [], [fold])))
     );
+    function show(){
+      var on = isOpen(g);
+      tr.classList.toggle('open', on); fold.setAttribute('aria-expanded', String(on));
+      rows.forEach(function(row){ row.hidden = !on; });
+    }
+    tr.addEventListener('click', function(){ if (shared.CLI_Q) return; unfolded[g.key] = !unfolded[g.key]; show(); });
+    show();
     return tr;
   }
 
@@ -650,10 +666,10 @@
           : !inGroup && c.email ? h('small', null, c.email) : null,
         // Deux boutiques d'un même client peuvent porter le même nom : leur clé les sépare.
         inGroup ? h('code', null, c.merchant) : null),
-      h('td', null, c.requested_plan ? h('div', null, 'Offre demandée', ' · ', c.requested_plan, c.requested_period ? ' · ' : '', c.requested_period === 'annual' ? 'Annuel' : c.requested_period === 'monthly' ? 'Mensuel' : '', ' · ', 'À confirmer') : null, c.plan ? h('span', { class:'plan ' + c.plan }, c.plan) : h('span', { class:'plan' }, '·')),
+      h('td', null, c.requested_plan ? h('div', null, 'Offre demandée', ' · ', c.requested_plan, c.requested_period ? ' · ' : '', c.requested_period === 'annual' ? 'Annuel' : c.requested_period === 'monthly' ? 'Mensuel' : '', ' · ', 'À confirmer') : null, c.plan ? h('span', { class:'plan ' + c.plan }, c.plan) : c.requested_plan ? null : h('span', { class:'op-muted' }, 'Sans plan')),
       h('td', { class:'num' }, period.money(period.amount(c))),
       h('td', { class:'num' }, period.number(period.count(c))),
-      h('td', null, h('span', { class:'online' + (live?' live':'') }, h('span', { class:'d' }), ago(c.last_ts))),
+      h('td', null, h('span', { class:'online' + (live?' live':'') }, h('span', { class:'d' }), c.last_ts ? ago(c.last_ts) : 'Aucune vente')),
       h('td', null, h.apply(null, ['div', { class:'row-actions' }].concat(actions)))
     );
     tr.addEventListener('click', function(){ toggleSelect(c); });
@@ -981,8 +997,9 @@
         (demos.length ? ' · ' + demos.length + ' démo' + (demos.length === 1 ? '' : 's') : ''));
 
     groups.forEach(function(g){
-      if (g.stores.length > 1) body.appendChild(ownerRow(g));
-      g.stores.forEach(function(c){ body.appendChild(clientRow(c, g.stores.length > 1)); });
+      var many = g.stores.length > 1, rows = g.stores.map(function(c){ return clientRow(c, many); });
+      if (many) body.appendChild(ownerRow(g, rows));
+      rows.forEach(function(row){ body.appendChild(row); });
     });
     if (!real.length){
       body.appendChild(h('tr', null, h('td', { colspan:'7', style:'padding:20px 12px;color:var(--muted)' },

@@ -88,8 +88,8 @@
     "sha": "4a4215f49872b317"
   },
   "assets/admin/console-crm.css": {
-    "v": "4",
-    "sha": "446f4e5bcaa94db5"
+    "v": "5",
+    "sha": "9aa7125e35788739"
   },
   "assets/admin/console-dossier.js": {
     "v": "4",
@@ -112,12 +112,12 @@
     "sha": "87796c3b2bbc05f9"
   },
   "assets/admin/console.css": {
-    "v": "2",
-    "sha": "846d32d972628b88"
+    "v": "3",
+    "sha": "5b3ad133278511b4"
   },
   "assets/admin/console.js": {
-    "v": "8",
-    "sha": "58837bd6ff34ec6e"
+    "v": "9",
+    "sha": "a6bfef9fd706492b"
   },
   "assets/agent-action-center.js": {
     "v": "4",
