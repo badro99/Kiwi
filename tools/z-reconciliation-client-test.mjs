@@ -120,6 +120,18 @@ splitJob = [...rows.values()][0].payload;
 assert.equal(splitJob.unqueuedCount, 1);
 assert.equal(splitJob.unqueuedCents, 700);
 
+// The day total carries a service another till closed: the staff message speaks
+// for this till's own service only, the server still gets the whole count.
+rows.clear();
+const carriedDay = '2026-02-22', mine = { id: 'mine-1', time: new Date('2026-02-22T21:00:00Z'), amount: 20, method: 'cash' };
+const carriedReport = { ...report, day: carriedDay, txns: 266, gross: 21941, net: 21941, carried: { txns: 266, net: 21941 } };
+let said = await splitClient.queueSnapshot(carriedReport, []);
+assert.deepEqual([said.ok, said.unqueuedCount, said.unqueuedCents], [true, 0, 0], 'no false « reçu(s) hors file » on the second till');
+assert.equal([...rows.values()][0].payload.unqueuedCount, 266, 'the server still checks the carried service');
+said = await splitClient.queueSnapshot({ ...carriedReport, txns: 268, gross: 21968, net: 21968 }, [mine]);
+assert.deepEqual([said.unqueuedCount, said.unqueuedCents], [1, 700], 'this till’s own missing receipt is still announced');
+rows.clear();
+
 // An earlier provisional manifest can contain the retry ID before /api/sale
 // returns duplicateOf. Canonicalising that saved manifest must merge its alias
 // rather than permanently reject every later Z close.

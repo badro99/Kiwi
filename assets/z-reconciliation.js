@@ -102,7 +102,14 @@
           return { id: row.id, amountCents: row.amountCents, method: row.method,
             settlementKey: row.settlementKey || '' };
         }))); } catch (_) { /* IndexedDB still owns this close; next shift may need support. */ }
-        flush(); return { ok: true, queued: true, unqueuedCount: unqueuedCount, unqueuedCents: unqueuedCents };
+        /* Ce que la caisse annonce à l'équipe : son service seul. Les services déjà clôturés du jour
+           (report.carried), parfois sur une autre caisse, sont vérifiés par le serveur, qui tient leurs reçus. */
+        var past = report.carried, ownCount = unqueuedCount, ownCents = unqueuedCents;
+        if (past && unqueuedCount) {
+          ownCount = Math.max(0, Number(report.txns) - (Number(past.txns) || 0) - current.filter(function (row) { return row.amountCents >= 0; }).length);
+          ownCents = ownCount ? reportNet - Math.round((Number(past.net) || 0) * 100) - current.reduce(function (sum, row) { return sum + row.amountCents; }, 0) : 0;
+        }
+        flush(); return { ok: true, queued: true, unqueuedCount: ownCount, unqueuedCents: ownCents };
       })
       .catch(function () { return { ok: false, reason: 'outbox-write-failed' }; });
   }
@@ -182,6 +189,7 @@
   const WORDS = {
     title: {fr:'Des ventes de caisse sont à vérifier',en:'Till sales need checking',ar:'مبيعات الصندوق تحتاج إلى مراجعة'},
     detail: {fr:'Vérifiez les ventes du jour dans les notifications.',en:'Check the day’s sales in notifications.',ar:'راجع مبيعات اليوم في الإشعارات.'},
+    ok: {fr:'C’est vérifié',en:'All checked',ar:'تم التحقق'},
     view: {fr:'Voir les ventes du jour',en:'View the day’s sales',ar:'عرض مبيعات اليوم'},
     resolved: {fr:'Ventes de caisse vérifiées',en:'Till sales checked',ar:'تمت مراجعة مبيعات الصندوق'},
     resolvedDetail: {fr:'La différence signalée pour ce jour est résolue.',en:'The reported difference for this day is resolved.',ar:'تم حل الفرق المسجل لهذا اليوم.'},
@@ -203,7 +211,7 @@
       || (Number(cents)/100).toLocaleString(lang()==='en'?'en-GB':'fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' MAD';
   }
   function needsAttention(s) {
-    if (!s) return false;
+    if (!s || s.reviewed) return false;   // « C'est vérifié » dans la cloche (functions/api/_z-review.js)
     if (s.ambiguous || (Array.isArray(s.blocked) && s.blocked.length)) return true;
     return (s.source === 'closed-z' || s.source === 'open-z')
       && (Number(s.gapCents) !== 0 || Number(s.missingCount)>0 || Number(s.unqueuedCount)>0 || Number(s.mismatchedCount)>0);
@@ -216,10 +224,6 @@
     [[s.missingCount,'pending'],[s.blocked?.length,'rejected'],[s.unqueuedCount,'unqueued'],[s.mismatchedCount,'mismatch']].forEach(([n,k])=>{if(Number(n)>0) lines.push(n+' '+word(k));});
     lines.push(word('next'));
     return lines.join(' · ');
-  }
-  function fingerprint(s) {
-    return [s.day,s.source,s.gapCents,s.reportedCents,s.comparisonCents ?? s.recordedCents,s.missingCount,s.unqueuedCount,s.mismatchedCount,
-      (s.terminalIds||[]).slice().sort().join(','),(s.blocked||[]).map(b=>b.id+':'+b.amountCents+':'+b.reason).sort().join(',')].join('|');
   }
   function storageKey() { return 'kiwi:z-alert:v1:'+merchant(); }
   function history() { try { return JSON.parse(localStorage.getItem(storageKey())||'{}'); } catch (_) { return {}; } }
@@ -245,12 +249,13 @@
   }
   function notificationHtml() {
     var a=currentAlert(), past=history();
-    if (!a && !(past.resolved && reference()?.day===past.day)) return '';
+    if (!a && (reference()?.reviewed || !(past.resolved && reference()?.day===past.day))) return '';
     var title=a?word('title'):word('resolved'), text=a?a.text:past.day+' · '+word('resolvedDetail');
     return '<div class="notif '+(a?'unread':'resolved')+'" id="kiwi-z-reconciliation-alert" role="status">'
       +'<div class="n-ico" style="background:var('+(a?'--warn-soft':'--mint-soft')+');color:var('+(a?'--warn-ink':'--atlas')+');"><span aria-hidden="true" style="display:block;width:20px;height:20px;background:currentColor;-webkit-mask:url(assets/icons/material/'+(a?'warning':'task_alt')+'.svg) center/contain no-repeat;mask:url(assets/icons/material/'+(a?'warning':'task_alt')+'.svg) center/contain no-repeat"></span></div>'
       +'<div class="n-body"><div class="n-title" data-i18n="z.'+(a?'title':'resolved')+'">'+esc(title)+'</div><div class="n-desc">'+(a?notificationDetail(a.summary):esc(text))+'</div>'
-      +'<button type="button" class="kb ghost" style="margin-top:10px;min-height:44px" data-action="z-view-sales" data-i18n="z.view">'+esc(word('view'))+'</button></div></div>';
+      +'<div style="display:flex;flex-wrap:wrap;gap:0 8px">'+(a?'<button type="button" class="kb primary" style="margin-top:10px;min-height:44px" data-notif-ok="'+esc(a.summary.day)+'">'+esc(word('ok'))+'</button>':'')
+      +'<button type="button" class="kb ghost" style="margin-top:10px;min-height:44px" data-action="z-view-sales" data-i18n="z.view">'+esc(word('view'))+'</button></div></div></div>';
   }
   function viewSales() {
     var day=reference()?.day;
@@ -265,8 +270,8 @@
     var badge=bell?.querySelector('[data-z-badge]'), past=history(), s=reference();
     if (bell && a && !badge) { badge=document.createElement('span');badge.className='badge';badge.setAttribute('data-z-badge','');badge.textContent='1';bell.appendChild(badge); }
     if (badge && !a) badge.remove();
-    if (!a) { if (s && past.day===s.day && !past.resolved) { past.resolved=true;saveHistory(past); } return; }
-    var key=fingerprint(a.summary), seen=Array.isArray(past.seen)?past.seen:[];
+    if (!a) { if (s && !s.reviewed && past.day===s.day && !past.resolved) { past.resolved=true;saveHistory(past); } return; }
+    var key=a.summary.day+'|'+a.summary.source, seen=Array.isArray(past.seen)?past.seen:[];
     saveHistory({day:a.summary.day,resolved:false,seen:seen.includes(key)?seen:seen.concat(key).slice(-20)});
     if (key!==toasted && !seen.includes(key) && window.Kiwi?.toast) {
       toasted=key;
