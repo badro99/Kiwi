@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { tillToken, TILL_COOKIE, makeSession, SESS_COOKIE } from '../functions/auth/_lib.js';
 import { businessBoundary } from '../functions/api/_business-day.js';
 import * as endpoint from '../functions/api/z-reconciliation.js';
+import { reviewDay } from '../functions/api/_z-review.js';
 
 const db = new DatabaseSync(':memory:');
 db.exec(fs.readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
@@ -251,6 +252,45 @@ assert.equal(staleSummary.gapCents, null, 'and offers no trusted numeric gap for
   assert.deepEqual(r.body.missing, ['before-five'], 'a window reaching more than a day back is ignored: the business day is compared');
   r = await post(z);
   assert.deepEqual(r.body.missing, ['before-five'], 'without `from` the business day is compared, as before');
+}
+// Two tills, one day (Amira Café, 19 Dec 2026). Till one closed its service; till
+// two, opened after, counts it in its day with no ids. The server holds those
+// receipts: no alert. One receipt really absent: the alert stays.
+{
+  const twoDay = '2026-03-14', open = businessBoundary(twoDay, 7), closeTs = open + 6 * 3600000;
+  const sell = (id, cents, ts, method = 'cash') => db.prepare('INSERT INTO sales(id,merchant,amount,amount_cents,method,ts) VALUES(?,?,?,?,?,?)').run(id, merchant, cents / 100, cents, method, ts);
+  sell('one-a', 3000, open + 1000); sell('one-b', 4700, open + 2000, 'card'); sell('one-refund', -500, open + 3000);
+  const closeRow = (id, ts) => db.prepare(`INSERT INTO cash_session_events(id,merchant,session_id,terminal_id,event_type,actor_id,opened_ts,occurred_ts)
+    VALUES(?,?,'s1','till-1','close','p',?,?)`).run(id, merchant, open, ts);
+  const snap = { day: twoDay, terminalId: 'till-2', cutoff: 7, sales: [], count: 2, totalCents: 7200, unqueuedCount: 2, unqueuedCents: 7200, closed: false };
+  let r = await post(snap);
+  assert.equal(r.body.status, 'mismatch', 'no closed service that day: receipts with no id stay an unexplained gap');
+  const since = r.body.since;
+  r = await post(snap);
+  const kept = JSON.parse(db.prepare("SELECT result_json FROM z_reconciliations WHERE merchant=? AND business_day=? AND terminal_id='till-2'").get(merchant, twoDay).result_json);
+  assert.equal(kept.since, since, 'the automatic re-send keeps the date the gap began: the bell rings once');
+  closeRow('close-1', closeTs);
+  r = await post(snap);
+  assert.equal(r.body.status, 'matched', JSON.stringify(r.body));
+  assert.equal(r.body.closedServiceCount, 3); assert.equal(r.body.gapCents, 0); assert.equal(r.body.unqueuedCount, 0);
+  sell('two-later', 2000, closeTs + 60000);
+  r = await post(snap);
+  assert.equal(r.body.status, 'matched', 'a sale made after that close does not bring the alert back');
+  r = await post({ ...snap, sales: [{ id: 'two-later', amountCents: 2000, method: 'cash' }], count: 3, totalCents: 9200 });
+  assert.equal(r.body.status, 'matched', 'the second till’s own sales are still compared one by one');
+  const read = async () => (await (await endpoint.onRequestGet({ env, request: new Request(
+    `https://kiwi.test/api/z-reconciliation?merchant=${merchant}&day=${twoDay}`, { headers: { Cookie: owner } }) })).json()).daySummary;
+  let s = await read();
+  assert.equal(s.gapCents, 0); assert.equal(s.unqueuedCount, 0); assert.equal(s.missingCount, 0); assert.equal(s.reviewed, false);
+  r = await post({ ...snap, count: 3, totalCents: 8700, unqueuedCount: 3, unqueuedCents: 8700 });
+  assert.equal(r.body.status, 'mismatch', 'one more receipt than the server holds: a real gap');
+  r = await post({ ...snap, totalCents: 7300, unqueuedCents: 7300 });
+  assert.equal(r.body.status, 'mismatch', 'one dirham more than the server holds: a real gap');
+  r = await post({ ...snap, sales: [{ id: 'lost', amountCents: 900, method: 'cash' }], count: 3, totalCents: 8100, closed: true });
+  assert.deepEqual(r.body.missing, ['lost'], 'a missing receipt is still named'); assert.equal(r.body.status, 'mismatch');
+  assert.equal((await read()).reviewed, false);
+  await reviewDay(DB, merchant, twoDay, 'owner');
+  assert.equal((await read()).reviewed, true, 'checked by the owner: the page stops warning about that day');
 }
 db.close();
 console.log('✓ Z reconciliation: till auth, missing receipt, repair, idempotent upsert, winter boundary, service across 05:00');

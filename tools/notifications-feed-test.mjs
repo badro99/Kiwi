@@ -14,6 +14,8 @@ import vm from 'node:vm';
 import { DatabaseSync } from 'node:sqlite';
 import { notificationsFor, onRequestGet, onRequestPost, markSeen, unreadCount, printIncidentKind, TRAINING_VOIDS } from '../functions/api/notifications.js';
 import { serviceDay } from '../functions/api/print/_watch.js';
+import { businessDate } from '../functions/api/_business-day.js';
+import { reviewDay } from '../functions/api/_z-review.js';
 
 let n = 0;
 const ok = async (name, fn) => { await fn(); n++; console.log('  ✓ ' + name); };
@@ -105,8 +107,9 @@ await ok('every source the server knows, on the real schema', async () => {
   assert.equal(k['till-offline'].n, 1, 'the till counts; the owner’s iPad, a closed alarm, an old one and printer noise do not');
   assert.equal(k['till-offline'].label, 'Caisse comptoir');
   assert.equal(k.approvals.n, 1); assert.deepEqual(k.approvals.nav, { action: 'owner-approvals' });
-  assert.equal(k['z-gap'].n, 2, 'two days with a gap this week, the matching day and the old one left out');
-  assert.deepEqual({ day: k['z-gap'].day, cents: k['z-gap'].cents, nav: k['z-gap'].nav }, { day: '2026-11-30', cents: 6000, nav: { action: 'nav-transactions-day', arg: '2026-11-30' } });
+  const gaps = items.filter((x) => x.kind === 'z-gap');
+  assert.deepEqual(gaps.map((x) => x.day), ['2026-11-30', '2026-11-28'], 'one line per day with a gap this week, the matching day and the old one left out');
+  assert.deepEqual({ day: gaps[0].day, cents: gaps[0].cents, nav: gaps[0].nav }, { day: '2026-11-30', cents: 6000, nav: { action: 'nav-transactions-day', arg: '2026-11-30' } });
   assert.equal(k.voids.n, 2, 'sales.void_ts: today’s two voids, not the onboarding clean-up, not the old one');
   assert.equal(k.voids.cents, 15050);
   assert.equal(k['kitchen-voids'].n, 2, 'two dishes'); assert.equal(k['kitchen-voids'].cents, 17000);
@@ -117,6 +120,28 @@ await ok('every source the server knows, on the real schema', async () => {
   const quiet = byKind((await notificationsFor(full().D1, 'slow', now)).items);
   assert.equal(quiet['print-incident'], undefined, '« Impression lente » stays in the operator queue');
   assert.equal(byKind((await notificationsFor(full().D1, 'fixed', now)).items)['print-incident'], undefined, 'a resolved incident is gone');
+});
+await ok('a closing to check rings once, only when closed, and « C’est vérifié » ends it', async () => {
+  const { D1, db } = full();
+  const gaps = async (at = now) => (await notificationsFor(D1, 'shop', at)).items.filter((x) => x.kind === 'z-gap');
+  const set = (day, json, updated) => db.prepare("UPDATE z_reconciliations SET result_json = ?, updated_ts = ? WHERE merchant = 'shop' AND business_day = ?").run(JSON.stringify(json), updated, day);
+  const today = businessDate(now);
+  set('2026-11-30', { closed: true, since: now - 5 * 3600e3 }, now);
+  assert.equal((await gaps())[0].at, now - 5 * 3600e3, 'a re-send a moment ago is not a new alert');
+  db.prepare(`INSERT INTO z_reconciliations (merchant, business_day, terminal_id, reported_count, reported_cents, server_count, server_cents, missing_count, missing_cents, mismatch_count, extra_count, status, result_json, updated_ts)
+    VALUES ('shop', ?, 'open', 266, 2194100, 0, 0, 0, 0, 0, 0, 'mismatch', '{"closed":false}', ?)`).run(today, now);
+  assert.ok(!(await gaps()).some((x) => x.cents === 2194100 || x.cents === 2200100), 'a service still open is not a closing to check');
+  assert.equal((await gaps(now + DAY)).find((x) => x.day === today).cents >= 2194100, true, 'left open and still short the day after: told');
+  assert.equal((await reviewDay(D1, 'shop', '2026-11-30; DROP', 'owner', now)).ok, false);
+  assert.deepEqual(await reviewDay(D1, 'shop', '2026-11-28', 'owner', now), { ok: true, day: '2026-11-28' });
+  assert.ok(!(await gaps()).some((x) => x.day === '2026-11-28'), 'checked: gone');
+  assert.ok((await gaps()).some((x) => x.day === '2026-11-30'), 'the other day stays');
+  await reviewDay(D1, 'shop', '2026-11-30', 'operator', now);
+  assert.ok(!(await gaps()).some((x) => x.day === '2026-11-30' || x.day === '2026-11-28'), 'two checks, neither erases the other');
+  const grow = (cents) => db.prepare("UPDATE z_reconciliations SET reported_cents = server_cents + ? WHERE merchant = 'shop' AND business_day = '2026-11-28'").run(cents);
+  grow(1400); assert.ok(!(await gaps()).some((x) => x.day === '2026-11-28'), 'within 5 MAD: quiet');
+  grow(9000); assert.ok((await gaps()).some((x) => x.day === '2026-11-28'), 'a bigger gap is news');
+  assert.equal((await notificationsFor(D1, 'other', now)).items.some((x) => x.kind === 'z-gap'), false);
 });
 await ok('the incident words match what the print watch writes', () => {
   const src = fs.readFileSync('functions/api/print/_watch.js', 'utf8');
@@ -185,13 +210,21 @@ await ok('the drawer says it in three languages, with the right plural and the w
     assert.ok(h.includes(many) && h.includes(view) && h.includes('data-notif-go="nav-terminaux"'), lang);
     assert.equal(F.itemHtml({ kind: 'unknown-kind', n: 3 }, now), '', 'an unknown kind from a newer server shows nothing');
     for (const [kind, extra] of [['print-incident', { sub: 'offline' }], ['print-incident', { sub: 'stuck' }], ['till-offline', { label: 'Caisse' }], ['web-orders', { oldest: now - 3600e3 }],
-      ['orders-pending', {}], ['approvals', {}], ['z-gap', { day: '2026-11-30', cents: 6000 }], ['bookings', {}], ['voids', { cents: 15050 }], ['kitchen-voids', { cents: 17000 }], ['refunds', { cents: 2500 }]]) {
+      ['orders-pending', {}], ['approvals', {}], ['z-gap', { day: '2026-11-30', cents: 6000, reported: 56000, server: 50000, missing: 2 }], ['bookings', {}], ['voids', { cents: 15050 }], ['kitchen-voids', { cents: 17000 }], ['refunds', { cents: 2500 }]]) {
       const html = F.itemHtml({ kind, n: 1, at: now - 600e3, ...extra }, now);
       assert.ok(html.includes('class="notif'), lang + ' ' + kind);
       assert.ok(!/—|\{\w+\}|undefined|NaN/.test(html), lang + ' ' + kind + ' reads clean: ' + html);
     }
     assert.equal(F.itemHtml({ kind: 'print-incident', sub: 'slow', n: 1 }, now), '', 'a sub-kind it does not know shows nothing');
   }
+});
+await ok('a closing says both amounts and offers « C’est vérifié »', () => {
+  for (const [lang, okWord] of [['fr', 'C’est vérifié'], ['en', 'All checked'], ['ar', 'تم التحقق']]) {
+    const h = feed(lang).itemHtml({ kind: 'z-gap', n: 1, at: now, day: '2026-11-30', cents: 6000, reported: 56000, server: 50000, missing: 2, nav: { action: 'nav-transactions-day', arg: '2026-11-30' } }, now);
+    assert.ok(h.includes('data-notif-ok="2026-11-30"') && h.includes(okWord) && h.includes('560') && h.includes('500'), lang);
+  }
+  assert.ok(feed('fr').itemHtml({ kind: 'z-gap', n: 1, at: now, day: '2026-11-30', cents: 0, reported: 56000, server: 56000 }, now).includes('totaux sont égaux'));
+  assert.ok(!feed('fr').itemHtml({ kind: 'voids', n: 1, at: now, cents: 100 }, now).includes('data-notif-ok'));
 });
 await ok('unread lines carry the dot, read ones do not; times read like a person', () => {
   const F = feed('fr');

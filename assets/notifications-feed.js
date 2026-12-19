@@ -44,7 +44,12 @@
       'web-orders': ['{n} commande en ligne à confirmer', '{n} commandes en ligne à confirmer', 'Le client attend votre réponse.', 'La plus ancienne attend depuis {t}.'],
       'orders-pending': ['{n} commande en attente', '{n} commandes en attente', 'Passées par QR ou en livraison, pas encore acceptées.', 'La plus ancienne attend depuis {t}.'],
       approvals: ['{n} demande d’accord', '{n} demandes d’accord', 'La caisse attend votre réponse (sortie d’espèces ou annulation).'],
-      'z-gap': ['Clôture du {day} à vérifier', '{n} clôtures à vérifier', 'Écart de {amount} entre le Z et les ventes reçues par le serveur.', 'La plus récente : {day}, écart de {amount}.'],
+      'z-gap': ['Clôture du {day} à vérifier', '{n} clôtures à vérifier', 'Compté en caisse : {reported}. Enregistré dans Kiwi : {server}. Différence : {amount}.',
+        'Les deux totaux sont égaux ({reported}), mais une vente n’a pas le même montant ou le même moyen de paiement des deux côtés.',
+        'Ventes pas encore reçues : {missing}. Ouvrez la caisse avec internet, elle les renvoie toute seule.'],
+      'z-view': 'Voir les ventes du jour', 'z-ok': 'C’est vérifié', 'z-busy': 'Enregistrement…',
+      'z-done': 'Clôture du {day} vérifiée', 'z-doneD': 'Cette alerte ne reviendra pas, sauf si l’écart augmente.',
+      'z-fail': 'Non enregistré', 'z-failD': 'Le serveur n’a pas répondu. Réessayez dans un instant.',
       contracts: ['{n} contrat à suivre', '{n} contrats à suivre', 'Le plus proche se termine dans {days} jours (CDD ou stage) : renouvelez ou préparez le départ.', 'Un contrat est terminé depuis {days} jours et la personne est encore dans l’équipe.', 'Le plus proche se termine aujourd’hui (CDD ou stage).'],
       bookings: ['{n} nouvelle réservation', '{n} nouvelles réservations', 'Arrivées ces dernières 24 heures.'],
       'stock-price': ['{n} prix en hausse à la réception', '{n} prix en hausse à la réception', 'Reçu à la caisse plus de 20 % au-dessus du dernier prix, ces 7 derniers jours.'],
@@ -71,7 +76,12 @@
       'web-orders': ['{n} online order to confirm', '{n} online orders to confirm', 'The customer is waiting for your answer.', 'The oldest has waited {t}.'],
       'orders-pending': ['{n} order waiting', '{n} orders waiting', 'Placed by QR or for delivery, not accepted yet.', 'The oldest has waited {t}.'],
       approvals: ['{n} approval request', '{n} approval requests', 'The till is waiting for your answer (cash out or cancellation).'],
-      'z-gap': ['Closing of {day} to check', '{n} closings to check', 'Gap of {amount} between the Z and the sales the server received.', 'Latest: {day}, gap of {amount}.'],
+      'z-gap': ['Closing of {day} to check', '{n} closings to check', 'Counted at the till: {reported}. Recorded in Kiwi: {server}. Difference: {amount}.',
+        'Both totals are equal ({reported}), but one sale has a different amount or payment method on each side.',
+        'Sales not received yet: {missing}. Open the till with internet, it sends them again by itself.'],
+      'z-view': 'View the day’s sales', 'z-ok': 'All checked', 'z-busy': 'Saving…',
+      'z-done': 'Closing of {day} checked', 'z-doneD': 'This alert will not come back, unless the gap grows.',
+      'z-fail': 'Not saved', 'z-failD': 'The server did not answer. Try again in a moment.',
       contracts: ['{n} contract to follow up', '{n} contracts to follow up', 'The nearest ends in {days} days (fixed-term or internship): renew it or plan the departure.', 'A contract ended {days} days ago and the person is still on the team.', 'The nearest ends today (fixed-term or internship).'],
       bookings: ['{n} new booking', '{n} new bookings', 'Received in the last 24 hours.'],
       'stock-price': ['{n} price up at delivery', '{n} prices up at delivery', 'Received at the till more than 20% above the last price, in the last 7 days.'],
@@ -98,7 +108,12 @@
       'web-orders': ['{n} طلب عبر الإنترنت ينتظر التأكيد', '{n} طلبات عبر الإنترنت تنتظر التأكيد', 'الزبون ينتظر جوابكم.', 'أقدمها ينتظر منذ {t}.'],
       'orders-pending': ['{n} طلب في الانتظار', '{n} طلبات في الانتظار', 'عبر QR أو التوصيل، لم يُقبل بعد.', 'أقدمها ينتظر منذ {t}.'],
       approvals: ['{n} طلب موافقة', '{n} طلبات موافقة', 'الصندوق ينتظر جوابكم (سحب نقدي أو إلغاء).'],
-      'z-gap': ['إغلاق {day} للتحقق', '{n} إغلاقات للتحقق', 'فرق {amount} بين تقرير Z والمبيعات التي وصلت إلى الخادم.', 'الأحدث: {day}، فرق {amount}.'],
+      'z-gap': ['إغلاق {day} للتحقق', '{n} إغلاقات للتحقق', 'المحسوب في الصندوق: {reported}. المسجل في Kiwi: {server}. الفرق: {amount}.',
+        'المجموعان متساويان ({reported})، لكن مبلغ إحدى المبيعات أو طريقة دفعها مختلفة بين الجهتين.',
+        'مبيعات لم تصل بعد: {missing}. افتح الصندوق مع الإنترنت وسيعيد إرسالها تلقائيا.'],
+      'z-view': 'عرض مبيعات اليوم', 'z-ok': 'تم التحقق', 'z-busy': 'جارٍ الحفظ…',
+      'z-done': 'تم التحقق من إغلاق {day}', 'z-doneD': 'لن يعود هذا التنبيه إلا إذا زاد الفرق.',
+      'z-fail': 'لم يتم الحفظ', 'z-failD': 'لم يستجب الخادم. أعد المحاولة بعد قليل.',
       contracts: ['{n} عقد للمتابعة', '{n} عقود للمتابعة', 'أقرب عقد ينتهي قريبا، الأيام المتبقية: {days} (عقد محدد المدة أو تدريب). جدّده أو حضّر المغادرة.', 'انتهى عقد، والأيام التي مرّت على نهايته: {days}، وما زال الشخص ضمن الفريق.', 'أقرب عقد ينتهي اليوم (عقد محدد المدة أو تدريب).'],
       bookings: ['{n} حجز جديد', '{n} حجوزات جديدة', 'وصلت خلال آخر 24 ساعة.'],
       'stock-price': ['{n} ثمن مرتفع عند الاستلام', '{n} أثمان مرتفعة عند الاستلام', 'استُلم في الصندوق بأكثر من 20 % فوق آخر ثمن، خلال آخر 7 أيام.'],
@@ -161,9 +176,14 @@
       desc = fill(dd < 0 ? w[3] : dd === 0 ? w[4] : w[2], { days: Number.isFinite(dd) ? Math.abs(dd) : '' });
     } else if (it.kind === 'till-offline' && n === 1 && it.label) desc = fill(w[3], v);
     else if ((it.kind === 'web-orders' || it.kind === 'orders-pending') && it.oldest) desc = w[2] + ' ' + fill(w[3], { t: waited(it.oldest, now) });
-    else if (it.kind === 'z-gap' && n > 1) desc = fill(w[3], v);
+    else if (it.kind === 'z-gap') {
+      const z = { reported: money(it.reported || 0), server: money(it.server || 0), amount: money(Math.abs(it.cents || 0)), missing: Number(it.missing) || 0 };
+      desc = fill(Number(it.cents) ? w[2] : w[3], z) + (z.missing ? ' ' + fill(w[4], z) : '');
+    }
     return { title, desc };
   }
+  /* « C'est vérifié » : la clôture de ce jour ne revient plus (functions/api/_z-review.js). */
+  const okHtml = (day) => `<button type="button" class="kb primary" style="margin-top:10px;min-height:44px" data-notif-ok="${esc(day)}">${esc(S()['z-ok'])}</button>`;
   function itemHtml(it, now, seenAt) {
     const w = words(it, now || Date.now());
     if (!w) return '';
@@ -172,14 +192,15 @@
     /* « Voir » seulement si la page existe ici (un espace chargé plus tard n'a pas encore son handler). */
     const H = window.Kiwi && window.Kiwi.handlers;
     const go = it.nav && it.nav.action && (!H || typeof H[it.nav.action] === 'function')
-      ? `<button type="button" class="kb ghost" style="margin-top:10px;min-height:44px" data-notif-go="${esc(it.nav.action)}"${it.nav.arg ? ` data-notif-arg="${esc(it.nav.arg)}"` : ''}>${esc(S().open)}</button>` : '';
+      ? `<button type="button" class="kb ghost" style="margin-top:10px;min-height:44px" data-notif-go="${esc(it.nav.action)}"${it.nav.arg ? ` data-notif-arg="${esc(it.nav.arg)}"` : ''}>${esc(it.kind === 'z-gap' ? S()['z-view'] : S().open)}</button>` : '';
+    const ok = it.kind === 'z-gap' && it.day ? okHtml(it.day) : '';
     const tone = it.severity === 'action' ? ' style="background:color-mix(in srgb, var(--warn-ink) 14%, var(--surface));color:var(--warn-ink)"' : '';
     return `<div class="notif${unread ? ' unread' : ''}" role="listitem" data-notif-kind="${esc(it.kind)}" data-notif-id="${esc(it.id || it.kind)}">`
       + `<div class="n-ico" aria-hidden="true"${tone}>${icon(ICON[it.kind] || 'notifications')}</div>`
       + `<div class="n-body"><div class="n-title">${unread ? `<span style="${SR}">${esc(S().unread)} · </span>` : ''}${esc(w.title)}</div>`
       + `<div class="n-desc">${esc(w.desc)}</div>`
       + (t ? `<div class="n-time"${it.at ? ` title="${esc(new Date(it.at).toLocaleString(localeTag()))}"` : ''}>${esc(t)}</div>` : '')
-      + `${go}</div></div>`;
+      + (ok ? `<div style="display:flex;flex-wrap:wrap;gap:0 8px">${ok}${go}</div>` : go) + '</div></div>';
   }
   const head = (label) => `<div class="kp-sect" role="heading" aria-level="3" style="padding:14px 4px 4px">${esc(label)}</div>`;
   const note = (title, desc, retry, tight) => `<div data-notif-state style="text-align:center;padding:${tight ? 12 : 44}px 16px;">`
@@ -193,10 +214,13 @@
 
   /* items + l'écart de clôture du jour choisi, déjà dans la page (z-reconciliation.js) :
      le serveur ne le répète pas pour ce jour-là. */
+  function zDayOf(zNotif) {
+    let day = '';
+    try { day = (window.KiwiZReconciliation && window.KiwiZReconciliation.reference && (window.KiwiZReconciliation.reference() || {}).day) || ''; } catch (_) {}
+    return day || (String(zNotif).match(/\d{4}-\d{2}-\d{2}/) || [])[0] || '';
+  }
   function listHtml(state, zNotif) {
-    let zDay = '';
-    if (zNotif) { try { zDay = (window.KiwiZReconciliation && window.KiwiZReconciliation.reference && (window.KiwiZReconciliation.reference() || {}).day) || ''; } catch (_) {} }
-    if (zNotif && !zDay) zDay = (String(zNotif).match(/\d{4}-\d{2}-\d{2}/) || [])[0] || '';
+    const zDay = zNotif ? zDayOf(zNotif) : '';
     const items = (state.items || []).filter((it) => !(zNotif && it.kind === 'z-gap' && it.day === zDay));
     const now = state.now || Date.now();
     const act = items.filter((it) => it.severity === 'action'), info = items.filter((it) => it.severity !== 'action');
@@ -237,6 +261,14 @@
       finally { inflight = null; }
     })();
     return inflight;
+  }
+  async function review(day) {
+    try {
+      const r = await fetch('/api/notifications', { method: 'POST', credentials: 'same-origin', cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ merchant: slug(), reviewed: day }) });
+      const b = r.ok ? await r.json() : null;
+      return !!(b && b.ok);
+    } catch (_) { return false; }
   }
   async function markSeen(state) {
     if (!state || !Array.isArray(state.items)) return;
@@ -364,6 +396,21 @@
         if (typeof fn !== 'function') return;
         d.close();
         setTimeout(() => { try { fn(go, arg); } catch (_) {} }, 0);
+        return;
+      }
+      const ok = e.target.closest && e.target.closest('[data-notif-ok]');
+      if (ok) {
+        if (ok.disabled) return;
+        const day = ok.getAttribute('data-notif-ok'), s = S(), label = ok.textContent;
+        ok.disabled = true; ok.textContent = s['z-busy'];
+        review(day).then((saved) => {
+          const toast = window.Kiwi && window.Kiwi.toast;
+          if (toast) toast(fill(saved ? s['z-done'] : s['z-fail'], { day: dayLabel(day) }), { type: saved ? 'success' : 'warn', desc: saved ? s['z-doneD'] : s['z-failD'] });
+          if (!saved) { ok.disabled = false; ok.textContent = label; return; }
+          if (o.zNotif && zDayOf(o.zNotif) === day) o.zNotif = '';
+          try { window.KiwiZReconciliation.showDashboard(); } catch (_) {}
+          render(back, o.zNotif, true);
+        });
         return;
       }
       if (e.target.closest && e.target.closest('[data-notif-retry]')) render(back, o.zNotif, true);

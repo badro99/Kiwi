@@ -3,6 +3,7 @@
 // requeue their full, locally preserved payment payloads.
 import { entitledMerchant, tillVerification } from '../auth/_lib.js';
 import { businessDate, businessBoundary, addBusinessDays, merchantZone, merchantCutoff } from './_business-day.js';
+import { closedServiceReceipts, dayReviewed, validDay } from './_z-review.js';
 
 function json(value, status = 200) {
   return new Response(JSON.stringify(value), { status,
@@ -10,11 +11,6 @@ function json(value, status = 200) {
 }
 async function schema(DB) {
   // Schema owned by migrations 0001–0010.
-}
-function validDay(day) {
-  if (!/^20\d\d-\d\d-\d\d$/.test(day)) return false;
-  const parsed = Date.parse(day + 'T00:00:00Z');
-  return Number.isFinite(parsed) && new Date(parsed).toISOString().slice(0, 10) === day;
 }
 export async function onRequestPost({ request, env }) {
   if (!env?.DB) return json({ error: 'no-db' }, 503);
@@ -51,7 +47,7 @@ export async function onRequestPost({ request, env }) {
       || !/^[a-z-]{1,16}$/.test(method)) return json({ error: 'bad-z-sale' }, 400);
     seen.add(id); sum += cents; if (cents >= 0) saleCount++; local.set(id, { amountCents: cents, method });
   }
-  const unqueuedCount = body.unqueuedCount || 0, unqueuedCents = body.unqueuedCents || 0;
+  let unqueuedCount = body.unqueuedCount || 0, unqueuedCents = body.unqueuedCents || 0;
   if (saleCount + unqueuedCount !== body.count || sum + unqueuedCents !== body.totalCents)
     return json({ error: 'z-total-mismatch' }, 400);
   const zone = await merchantZone(env, merchant);
@@ -79,18 +75,23 @@ export async function onRequestPost({ request, env }) {
       WHERE merchant = ? AND ts >= ? AND ts < ? AND void_ts IS NULL ORDER BY ts LIMIT 5001`)
       .bind(merchant, from, to).all();
   try {
-    remote = (await readDay('id, amount, amount_cents, method, written_by')).results || [];
+    remote = (await readDay('id, amount, amount_cents, method, ts, written_by')).results || [];
   } catch (error) {
     // Base pas encore migrée (migrations/0011) : sans auteur, rien n'est certifié.
     if (!/written_by/.test(String((error && error.message) || error))) return json({ error: 'db-read-failed' }, 503);
-    try { remote = (await readDay('id, amount, amount_cents, method')).results || []; }
+    try { remote = (await readDay('id, amount, amount_cents, method, ts')).results || []; }
     catch (_) { return json({ error: 'db-read-failed' }, 503); }
   }
   if (remote.length > 5000) return json({ error: 'day-too-large' }, 409);
   const server = new Map(remote.map(row => [row.id, {
-    amountCents: row.amount_cents == null ? Number(row.amount) * 100 : Number(row.amount_cents), method: row.method,
+    amountCents: row.amount_cents == null ? Number(row.amount) * 100 : Number(row.amount_cents), method: row.method, ts: Number(row.ts) || 0,
     author: String(row.written_by || ''),
   }]));
+  // The other till's closed service, counted in this till's day with no ids.
+  const closedService = staleCutoff ? [] : await closedServiceReceipts(env.DB, merchant, { from, to, count: unqueuedCount, cents: unqueuedCents,
+    rows: [...server].filter(([id]) => !local.has(id)).map(([id, row]) => ({ id, ...row })) });
+  for (const row of closedService) local.set(row.id, { amountCents: row.amountCents, method: row.method });
+  if (closedService.length) unqueuedCount = unqueuedCents = 0;
   const missing = [], mismatched = [], extra = [];
   let missingCents = 0, serverCents = 0, serverCount = 0;
   for (const [id, row] of local) {
@@ -162,12 +163,12 @@ export async function onRequestPost({ request, env }) {
     && [404,409].includes(row.status)).map(row => ({ id: row.id, reason: row.reason,
       status: row.status, comparisonId, comparedAt, merchant, changed: 'visit-rule-relaxed' }));
   const result = { comparisonId, blocked, retryable,
-    manifest: sales.map(row => ({ id: row.id, amountCents: row.amountCents, method: row.method })), day, terminalId, cutoff, ...(from !== dayFrom ? { from } : {}),
+    manifest: [...local].map(([id, row]) => ({ id, amountCents: row.amountCents, method: row.method })), closedServiceCount: closedService.length, day, terminalId, cutoff, ...(from !== dayFrom ? { from } : {}),
     ...(tillCutoff != null ? { tillCutoff } : {}), staleCutoff,
     unqueuedCount, unqueuedCents, reportedCount: body.count, reportedCents: body.totalCents,
     serverCount, serverCents, missing, missingCents, mismatched, extra, omitted, omittedCents,
     unreported, unreportedCents,
-    closed: closedReport,
+    closed: closedReport, since: comparedAt,
     gapCents: body.totalCents - serverCents,
     status: staleCutoff || missing.length || mismatched.length || unreported.length || unqueuedCount || unqueuedCents || body.totalCents !== serverCents ? 'mismatch' : 'matched' };
   try {
@@ -181,7 +182,11 @@ export async function onRequestPost({ request, env }) {
        server_count=excluded.server_count,server_cents=excluded.server_cents,
        missing_count=excluded.missing_count,missing_cents=excluded.missing_cents,
        mismatch_count=excluded.mismatch_count,extra_count=excluded.extra_count,
-       status=excluded.status,result_json=excluded.result_json,updated_ts=excluded.updated_ts`)
+       status=excluded.status,updated_ts=excluded.updated_ts,
+       result_json=CASE WHEN excluded.status='mismatch' AND z_reconciliations.status='mismatch'
+         AND COALESCE(json_extract(z_reconciliations.result_json,'$.closed'),1)=json_extract(excluded.result_json,'$.closed')
+         THEN json_set(excluded.result_json,'$.since',COALESCE(json_extract(z_reconciliations.result_json,'$.since'),z_reconciliations.updated_ts))
+         ELSE excluded.result_json END`)
       .bind(merchant, day, terminalId, body.count, body.totalCents, serverCount, serverCents,
         missing.length, missingCents, mismatched.length, extra.length, result.status, JSON.stringify(result), Date.now()).run();
   } catch (error) { return json({ error: 'db-write-failed' }, 503); }
@@ -319,7 +324,8 @@ export async function onRequestGet({ request, env }) {
       unqueuedCount, unqueuedCents, cutoff,
       waitingCount: day === businessDate(Date.now(), configuredCutoff, zone) ? Math.max(waiting.size,pendingCount) : waiting.size, blocked: [...blockedById.values()],
       ambiguous: (closed.length > 1 && reportedCents == null) || cutoffConflict,
-      ambiguousReason: cutoffConflict ? 'cutoff-conflict' : '' };
+      ambiguousReason: cutoffConflict ? 'cutoff-conflict' : '',
+      reviewed: await dayReviewed(env.DB, merchant, day, [...blockedById.values()]) };
     return json({ ok: true, merchant, rows, conflicts, daySummary });
   } catch (_) { return json({ error: 'db-read-failed' }, 503); }
 }

@@ -10,7 +10,8 @@
 //       web-orders     : online orders still waiting for a yes or no;
 //       orders-pending : QR / OrderPro / delivery orders not accepted yet;
 //       approvals      : a till asked the owner for a decision (owner_approvals);
-//       z-gap          : a closed Z that the server's sales do not match;
+//       z-gap          : a closed Z that the server's sales do not match, until
+//                        the owner marks that day checked;
 //       contracts      : CDD and internships ending in the next 30 days, or
 //                        ended in the last 14 with the person still on the team;
 //   · last 24 hours (severity 'info'):
@@ -25,6 +26,8 @@
 // POST {merchant, seenAt}: the owner opened the bell. `seenAt` is kept per
 // store in store_docs ('notif-seen'), so every device of the store shows the
 // same count. An operator viewing the store (God mode) never moves it.
+// POST {merchant, reviewed: 'YYYY-MM-DD'}: « C'est vérifié » on that day's closing.
+// A deliberate press, so it counts from God mode too, and says who did it.
 //
 // Every query is its own try: prod D1 can lag schema.sql, and a missing table
 // drops its line instead of the whole answer. Counts, amounts, days and device
@@ -33,6 +36,7 @@
 import { json, entitledMerchant, teamRemovedIds, isOperator } from '../auth/_lib.js';
 import { businessDate } from './_business-day.js';
 import { serviceDay } from './print/_watch.js';
+import { closingsToCheck, reviewDay } from './_z-review.js';
 
 const DAY = 86400000;
 const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -124,16 +128,11 @@ export async function notificationsFor(db, merchant, now = Date.now()) {
   add('approvals', 'action', await one(`SELECT COUNT(*) AS n, MAX(created_ts) AS at FROM owner_approvals
     WHERE merchant = ? AND status = 'pending' AND created_ts >= ?`, merchant, since), { nav: { action: 'owner-approvals' } });
 
-  /* A Z that disagrees with the server, over the last week: the client only
-     ever compared the day picked in the date range, on the device that made it. */
-  const z = await all(`SELECT business_day AS day, SUM(reported_cents - server_cents) AS gap, SUM(missing_count) AS missing,
-      MAX(updated_ts) AS at FROM z_reconciliations
-    WHERE merchant = ? AND status = 'mismatch' AND business_day >= ?
-    GROUP BY business_day ORDER BY business_day DESC`, merchant, businessDate(now - 7 * DAY));
-  if (z && z.length) {
-    items.push({ id: 'z-gap:' + z[0].day + ':' + num(z[0].at), kind: 'z-gap', severity: 'action', n: z.length,
-      at: num(z[0].at) || null, day: String(z[0].day), cents: num(z[0].gap), missing: num(z[0].missing),
-      nav: { action: 'nav-transactions-day', arg: String(z[0].day) } });
+  /* A closing that disagrees with the server, over the last week: one line per
+     day, so each is checked on its own (_z-review.js). */
+  for (const z of await closingsToCheck(db, merchant, now)) {
+    items.push({ id: 'z-gap:' + z.day + ':' + z.at, kind: 'z-gap', severity: 'action', n: 1, at: z.at || null, day: z.day,
+      cents: z.cents, reported: z.reported, server: z.server, missing: z.missing, nav: { action: 'nav-transactions-day', arg: z.day } });
   }
   const team = await one("SELECT data FROM store_docs WHERE merchant = ? AND feature = 'team'", merchant);
   const due = team && contractsDue(team.data, now);
@@ -245,6 +244,10 @@ export async function onRequestPost({ request, env }) {
   /* God mode reads a store as its owner would, but its visit is not the owner's. */
   let operator = false;
   try { operator = !!env.AUTH_SECRET && await isOperator(request, env); } catch (_) {}
+  if (body.reviewed !== undefined) {
+    try { const done = await reviewDay(env.DB, g.merchant, String(body.reviewed), operator ? 'operator' : 'owner'); return json(done, done.ok ? 200 : 400); }
+    catch (_) { return json({ error: 'unavailable' }, 503); }
+  }
   if (operator) return json({ ok: true, seenAt: null, operator: true });
   try { return json(await markSeen(env.DB, g.merchant, body.seenAt)); }
   catch (_) { return json({ error: 'unavailable' }, 503); }

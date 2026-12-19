@@ -35,7 +35,7 @@ async function visibleBell(page) {
   throw new Error('no visible bell');
 }
 
-function session(t, { notifFails = 0 } = {}) {
+function session(t, { notifFails = 0, closing = false, reviewFails = 0 } = {}) {
   const now = Date.now();
   const log = { seen: [], searches: [], notifReads: 0 };
   let seenAt = 0;
@@ -44,6 +44,9 @@ function session(t, { notifFails = 0 } = {}) {
     { id: 'web-orders:1', kind: 'web-orders', severity: 'action', n: 2, at: now - 40 * 60e3, oldest: now - 95 * 60e3, nav: { action: 'nav-weborders' } },
     { id: 'voids:1', kind: 'voids', severity: 'info', n: 1, cents: 4500, at: now - 3 * 3600e3, nav: { action: 'nav-transactions' } },
   ];
+  if (closing) items.splice(0, 1, { id: 'z-gap:2026-12-18:1', kind: 'z-gap', severity: 'action', n: 1, at: now - 25 * 60e3, day: '2026-12-18', cents: 14700, reported: 2194100, server: 2179400, missing: 2,
+    nav: { action: 'nav-transactions-day', arg: '2026-12-18' } });
+  log.reviews = [];
   const routes = {
     'GET /api/me': { authenticated: true, onboarded: true, name: 'Mira Test', business: 'Matrix Kitchen', type: 'restaurant', stores: [{ merchant, name: 'Matrix Kitchen', type: 'restaurant' }] },
     'GET /api/config': { name: 'Matrix Kitchen', type: 'restaurant', plan: 'pro', planExplicit: true, features: {}, pins: [{ name: 'Mira Test', role: 'owner' }] },
@@ -60,6 +63,12 @@ function session(t, { notifFails = 0 } = {}) {
     'POST /api/notifications': (req) => {
       const b = JSON.parse(req.postData() || '{}');
       assert.equal(b.merchant, merchant);
+      if (b.reviewed) {
+        log.reviews.push(b.reviewed);
+        if (log.reviews.length <= reviewFails) return { status: 503, body: { error: 'unavailable' } };
+        const i = items.findIndex((x) => x.day === b.reviewed); if (i >= 0) items.splice(i, 1);
+        return { status: 200, body: { ok: true, day: b.reviewed } };
+      }
       log.seen.push(b.seenAt); seenAt = Math.max(seenAt, b.seenAt);
       return { status: 200, body: { ok: true, seenAt } };
     },
@@ -116,6 +125,27 @@ await h.S.run('the bell counts unread lines, groups them, marks them read and go
   await (await visibleBell(page)).click();
   await page.waitForSelector('.kiwi-drawer [data-notif-kind="voids"]', { visible: true, timeout: 15000 });
   assert.equal(await page.$$eval('.kiwi-drawer .notif.unread', (els) => els.length), 0, 'nothing unread after the first opening');
+});
+
+await h.S.run('a closing to check says both amounts, and « C’est vérifié » ends it', async (t) => {
+  const { page, log } = await open(t, { closing: true, reviewFails: 1 });
+  await (await visibleBell(page)).click();
+  const line = '.kiwi-drawer [data-notif-kind="z-gap"]';
+  await page.waitForSelector(line, { visible: true, timeout: 15000 });
+  const text = (await page.$eval(line, (el) => el.innerText)).replace(/\s/g, ' ');
+  for (const want of ['Clôture du 18 déc. à vérifier', 'Compté en caisse', 'Enregistré dans Kiwi', '147', 'Ventes pas encore reçues : 2', 'C’est vérifié', 'Voir les ventes du jour']) assert.ok(text.includes(want), want + ' in ' + text);
+  const boxes = await page.$$eval(line + ' button', (els) => els.map((e) => { const b = e.getBoundingClientRect(); return { h: b.height, r: b.right, w: innerWidth }; }));
+  assert.ok(boxes.length === 2 && boxes.every((b) => b.h >= 44 && b.r <= b.w), JSON.stringify(boxes));
+  await shot(page, '6-closing');
+  t.step('the server fails: the line stays and can be pressed again');
+  await page.click(line + ' [data-notif-ok]');
+  await page.waitForFunction((l) => { const b = document.querySelector(l + ' [data-notif-ok]'); return b && !b.disabled; }, { timeout: 10000 }, line);
+  t.step('the second press ends it');
+  await page.click(line + ' [data-notif-ok]');
+  await page.waitForFunction((l) => !document.querySelector(l), { timeout: 10000 }, line);
+  assert.deepEqual(log.reviews, ['2026-12-18', '2026-12-18']);
+  assert.ok(await page.$('.kiwi-drawer [data-notif-kind="web-orders"]'), 'the other lines stay');
+  await shot(page, '7-closing-checked');
 });
 
 await h.S.run('a server that does not answer is said, and « Réessayer » recovers', async (t) => {
