@@ -160,9 +160,16 @@ for (const lang of ['fr', 'en', 'ar']) {
 }
 // Les suites historiques lisent aussi les vrais préambules et le cœur ensemble.
 for (const suite of ['hotel-rooms', 'hotel-room-plan', 'hotel-stays-group', 'hotel-reception-journal', 'hotel-direct-pricing']) {
-  execFileSync(process.execPath, ['tools/' + suite + '-test.mjs'], {
-    env: { ...process.env, KIWI_HOTEL_TEST_RUNTIME: '1' }, stdio: 'pipe',
-  });
+  /* Node 24.18 itself crashes now and then here (V8 garbage collector, SIGSEGV, about 1 run in 15 on
+     any version of the app). Only that signal runs again: a failed assertion exits 1 and stays red. */
+  for (let attempt = 1; ; attempt++) {
+    try {
+      execFileSync(process.execPath, ['tools/' + suite + '-test.mjs'], {
+        env: { ...process.env, KIWI_HOTEL_TEST_RUNTIME: '1' }, stdio: 'pipe',
+      });
+      break;
+    } catch (e) { if (e.signal !== 'SIGSEGV' || attempt >= 4) throw e; }
+  }
 }
 console.log('✓ hotel-split: live reconstruction, ordered deferred loading, stamp discovery, startup/state/handlers and FR/EN/AR parity');
 
