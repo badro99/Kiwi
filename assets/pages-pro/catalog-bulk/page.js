@@ -37,6 +37,8 @@
     'too-long': () => L('Texte trop long', 'Text too long', 'النص طويل بزاف'),
     'not-whole': () => L('Nombre entier attendu', 'Whole number expected', 'خاص رقم صحيح'),
     'unknown-category': () => L('Catégorie inconnue', 'Unknown category', 'فئة ما كايناش'),
+    'unknown-subcategory': () => L('Sous-catégorie inconnue dans cette catégorie', 'Unknown sub-category in this category', 'فئة فرعية ما كايناش فهاد الفئة'),
+    'subcategory-alone': () => L('Choisissez d’abord la catégorie', 'Choose the category first', 'ختار الفئة أولا'),
     'yes-no': () => L('Oui ou Non', 'Yes or No', 'نعم ولا لا'),
     duplicate: () => L('Déjà utilisé par un autre article', 'Already used by another item', 'مستعمل فمنتج آخر'),
     'multi-variant': () => L('Plusieurs déclinaisons : à modifier dans la fiche', 'Several variants: edit it in the item sheet', 'بزاف ديال الأنواع: بدّلو من بطاقة المنتج'),
@@ -124,6 +126,10 @@
 
   /* ── columns ──────────────────────────────────────────────────────────── */
   const catName = (id) => { const c = S && S.data.categories.find((x) => x.id === id); return c ? c.name : (id || ''); };
+  const subsOf = (id) => { const c = S && S.data.categories.find((x) => x.id === id); return c ? c.subs || [] : []; };
+  /* A dish whose category has just changed: its old sub-category stays shown
+     only if the new category has one of that name, which is what a save keeps. */
+  const subShown = (v, id, get) => { const e = S && S.grid && S.grid.edits()[id]; return e && 'subcategory' in e ? v : (R().findSub(subsOf(get('category')), v) ? v : ''); };
   const money = (v) => (typeof v === 'number' ? fmtNum(v, 2) : esc(v));
   const sepCopy = (v) => (typeof v === 'number' ? (lang() === 'en' ? String(v) : String(v).replace('.', ',')) : (v == null ? '' : String(v)));
   function columns(kind, lists) {
@@ -143,13 +149,16 @@
         options: () => S.data.categories.map((c) => ({ value: c.id, label: c.name })),
         format: (v) => (v ? esc(catName(v)) : `<span class="ph">${esc(L('Sans catégorie', 'No category', 'بلا فئة'))}</span>`),
         editText: (v) => catName(v), copyText: (v) => catName(v) },
+      subcategory: { key: 'subcategory', label: L('Sous-catégorie', 'Sub-category', 'الفئة الفرعية'), width: 160, type: 'text',
+        options: (_r, get) => subsOf(get('category')).map((n) => ({ value: n, label: n })),
+        format: (v, r, get) => { const s = subShown(v, r.id, get); return s ? esc(s) : '<span class="ph">·</span>'; } },
       sellable: { key: 'sellable', label: L('En vente', 'For sale', 'معروض للبيع'), width: 110, type: 'bool',
         format: (v) => (typeof v === 'boolean' ? `<span class="cbg-chip${v ? ' yes' : ''}">${esc(v ? L('Oui', 'Yes', 'نعم') : L('Non', 'No', 'لا'))}</span>` : esc(v)),
         copyText: (v) => (v === true ? L('Oui', 'Yes', 'نعم') : v === false ? L('Non', 'No', 'لا') : String(v || '')) },
     };
     const order = kind === 'boutique'
       ? ['name', 'sku', 'barcode', 'price', 'cost', 'margin', 'lowStock', 'stock', 'category', 'sellable']
-      : ['name', 'price', 'category', 'sellable'];
+      : ['name', 'price', 'category', 'subcategory', 'sellable'];
     return order.map((k) => C[k]).concat((lists || []).map((l) => ({
       key: 'pl:' + l.id, label: L('Prix · ', 'Price · ', 'الثمن · ') + l.name, width: 140, num: true, type: 'list',
       format: (v) => (v == null || v === '' ? `<span class="ph">${esc(L('prix principal', 'main price', 'الثمن الأساسي'))}</span>` : money(v)), copyText: sepCopy,
@@ -205,6 +214,12 @@
       return R().centsExact(n) ? '' : 'too-many-decimals';
     }
     if (key === 'barcode' && row.multi) return '';
+    if (key === 'subcategory') {
+      const e = S.grid && S.grid.edits()[row.id];
+      if (!e || !('subcategory' in e)) return '';   // the stored one is never an error; a move re-reads it on save
+      const cat = 'category' in e ? e.category : row.category;
+      return R().checkValue(S.kind, key, v, { subs: cat ? subsOf(cat) : null }).error || '';
+    }
     const cats = new Set(S.data.categories.map((c) => c.id));
     const c = R().checkValue(S.kind, key, v, { categories: cats });
     if (c.error) return c.error;
@@ -228,6 +243,13 @@
       if (!e || !(k in e) || R().parseNumber(e[k]) !== 0) S.zeroRefused.delete(cell);
     });
     const patches = R().diff(S.data.rows, edits, fields);
+    /* A dish that changes category says what becomes of its sub-category, so
+       « Annuler le dernier enregistrement » puts both back. */
+    if (S.kind === 'menu') patches.forEach((p) => {
+      const row = 'category' in p.set && !('subcategory' in p.set) && S.data.rows.find((r) => r.id === p.id);
+      if (!row || !row.subcategory || R().findSub(subsOf(p.set.category), row.subcategory)) return;
+      p.set.subcategory = ''; p.was.subcategory = row.subcategory;
+    });
     const lists = [];
     Object.keys(edits).forEach((id) => Object.keys(edits[id]).forEach((k) => {
       if (!k.startsWith('pl:')) return;
@@ -500,7 +522,7 @@
       S.grid.focus(); return false;
     }
     S.busy = true; status();
-    const res = await window.KiwiBulkSource.save(S.kind, c.patches, c.lists.map(({ listId, itemId, price, free }) => (free ? { listId, itemId, price, free } : { listId, itemId, price })));
+    const res = await window.KiwiBulkSource.save(S.kind, c.patches, c.lists.map(({ listId, itemId, price, free }) => (free ? { listId, itemId, price, free } : { listId, itemId, price })), { withStore: !!opts.withStore });
     S.busy = false;
     if (res.ok) {
       S.repriceRisky = null;
@@ -512,6 +534,7 @@
       toast(plural(n, L('{n} article mis à jour', '{n} item updated', 'تبدّل {n} منتج'), L('{n} articles mis à jour', '{n} items updated', 'تبدّلو {n} منتجات')), {
         type: 'success',
         desc: res.offline ? L('Hors ligne : gardé sur cet appareil, envoyé dès le retour du réseau.', 'Offline: kept on this device, sent when the network is back.', 'بلا أنترنيت: محفوظ فهاد الجهاز، غادي يتصيفط ملي يرجع الريزو.')
+          : res.withStore ? L('La carte part vers la caisse et la boutique en ligne.', 'The menu is on its way to the till and online shop.', 'القائمة غادية للكاسة والمتجر الإلكتروني.')
           : res.local ? L('Enregistré sur cet appareil.', 'Saved on this device.', 'تسجّل فهاد الجهاز.')
           : L('La caisse et la boutique en ligne voient déjà les nouvelles valeurs.', 'The till and online shop already see the new values.', 'الكاسة والمتجر الإلكتروني كايشوفو القيم الجداد دابا.'),
       });
@@ -665,8 +688,8 @@
       hasCost: S.data.fields.includes('cost'),
       items: S.data.rows.map((r) => current(r.id)),
       selected: selection(), scope: scope || '',
-      existing: S.data.rows.map((r) => ({ id: r.id, name: g.value(r.id, 'name'), sku: g.value(r.id, 'sku') || '', barcode: g.value(r.id, 'barcode') || '', price: g.value(r.id, 'price'), cost: g.value(r.id, 'cost'), lowStock: g.value(r.id, 'lowStock'), category: g.value(r.id, 'category'), sellable: g.value(r.id, 'sellable'), multi: !!r.multi })),
-      template: () => window.KiwiXlsx.write(sheetRows(false).rows.concat([['', S.kind === 'boutique' ? L('Chemise en lin', 'Linen shirt', 'قميجة كتان') : L('Thé à la menthe', 'Mint tea', 'أتاي بالنعناع')].concat(sheetRows(false).cols.slice(1).map((c) => (c.key === 'price' ? (S.kind === 'boutique' ? 120 : 15) : c.key === 'cost' ? (S.kind === 'boutique' ? 60 : 5) : c.key === 'sellable' ? L('Oui', 'Yes', 'نعم') : c.key === 'lowStock' ? 2 : c.key === 'category' ? (S.data.categories[0] ? S.data.categories[0].name : '') : '')))]), { sheet: 'Kiwi' }),
+      existing: S.data.rows.map((r) => ({ id: r.id, name: g.value(r.id, 'name'), sku: g.value(r.id, 'sku') || '', barcode: g.value(r.id, 'barcode') || '', price: g.value(r.id, 'price'), cost: g.value(r.id, 'cost'), lowStock: g.value(r.id, 'lowStock'), category: g.value(r.id, 'category'), subcategory: g.value(r.id, 'subcategory'), sellable: g.value(r.id, 'sellable'), multi: !!r.multi })),
+      template: () => window.KiwiXlsx.write(sheetRows(false).rows.concat([['', S.kind === 'boutique' ? L('Chemise en lin', 'Linen shirt', 'قميجة كتان') : L('Thé à la menthe', 'Mint tea', 'أتاي بالنعناع')].concat(sheetRows(false).cols.slice(1).map((c) => (c.key === 'price' ? (S.kind === 'boutique' ? 120 : 15) : c.key === 'cost' ? (S.kind === 'boutique' ? 60 : 5) : c.key === 'sellable' ? L('Oui', 'Yes', 'نعم') : c.key === 'lowStock' ? 2 : c.key === 'category' ? (S.data.categories[0] ? S.data.categories[0].name : S.kind === 'menu' ? L('Boissons', 'Drinks', 'مشروبات') : '') : c.key === 'subcategory' ? (S.data.categories[0] ? (S.data.categories[0].subs || [])[0] || '' : L('Chaudes', 'Hot', 'سخونين')) : '')))]), { sheet: 'Kiwi' }),
       download: (bytes, name) => download(bytes, name, XLSX_TYPE),
       /* Re-price and import both end here: values into the sheet, then the
          one batch save. */

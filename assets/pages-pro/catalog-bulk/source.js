@@ -62,9 +62,11 @@
   }
   function menuRows() {
     const M = MENU(); if (!M) return null;
-    const categories = (M.categories() || []).map((c) => ({ id: c.id, name: c.name }));
+    const subs = new Map((M.categories() || []).map((c) => [c.id, c.sub || []]));
+    const subName = (it) => { const s = (subs.get(it.catId) || []).find((x) => x.id === it.subId); return s ? s.name : ''; };
+    const categories = (M.categories() || []).map((c) => ({ id: c.id, name: c.name, subs: (c.sub || []).map((s) => s.name) }));
     const rows = (M.items() || []).filter((it) => it && !it.archived).map((it) => ({
-      id: it.id, name: it.name || '', price: Number(it.price) || 0, category: it.catId || null, sellable: it.avail !== false,
+      id: it.id, name: it.name || '', price: Number(it.price) || 0, category: it.catId || null, subcategory: subName(it), sellable: it.avail !== false,
     }));
     return { rows, categories };
   }
@@ -125,11 +127,18 @@
   }
   function applyLocalMenu(patches) {
     const M = MENU();
+    const now = new Map((menuRows() || { rows: [] }).rows.map((r) => [r.id, r]));
+    const cats = new Map((M.categories() || []).map((c) => [c.id, c]));
     patches.forEach(({ id, set }) => {
       const patch = {};
       if ('name' in set) patch.name = set.name;
       if ('price' in set) patch.price = set.price;
-      if ('category' in set) { patch.catId = set.category; patch.subId = null; }
+      if ('category' in set) patch.catId = set.category;
+      if ('category' in set || 'subcategory' in set) {   // the same rule as the batch route
+        const row = now.get(id) || {}, cat = cats.get('category' in set ? set.category : row.category);
+        const sub = RULES().findSub(cat && cat.sub, 'subcategory' in set ? set.subcategory : row.subcategory);
+        patch.subId = sub ? sub.id : null;
+      }
       if ('sellable' in set) patch.avail = set.sellable;
       if (Object.keys(patch).length) M.updateItem(id, patch);
     });
@@ -168,7 +177,7 @@
   /* One save, all or nothing: the catalogue rows go first, and the price-list
      cells only once those are written. A refused batch (409, 422, no rights)
      therefore leaves the price lists untouched too. */
-  async function save(kind, patches, listChanges) {
+  async function save(kind, patches, listChanges, opts) {
     listChanges = listChanges || [];
     const done = async (out) => {
       if (!listChanges.length) return out;
@@ -177,6 +186,10 @@
     };
     if (!patches.length) return done({ ok: true, updated: 0, unchanged: 0 });
     if (!cloud(kind)) { applyLocal(kind, patches); return done({ ok: true, updated: patches.length, local: true }); }
+    /* An import that has just created categories or dishes in this device's
+       carte: the server does not know them yet, so the changed dishes leave
+       with them, in the carte's own publication. */
+    if (opts && opts.withStore && kind === 'menu') { applyLocal(kind, patches); return done({ ok: true, updated: patches.length, withStore: true }); }
     let res, body = null;
     try {
       res = await fetch('/api/catalog/batch', {

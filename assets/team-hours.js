@@ -1,7 +1,7 @@
 import { createCorrections } from './planning/corrections.js?v=4';
 import { createPayrollView } from './planning/payroll-view.js?v=29';
 import { createOptimiser } from './planning/optimiser.js?v=15';
-import { createCsvImport } from './planning/csv-import.js?v=6';
+import { createCsvImport } from './planning/csv-import.js?v=7';
 import { createShiftEditor } from './planning/shift-editor.js?v=6';
 /* ═══════════════════════════════════════════════════════════════════════════
  * Kiwi · ÉQUIPE · heures, planning et paie (team-hours.js)

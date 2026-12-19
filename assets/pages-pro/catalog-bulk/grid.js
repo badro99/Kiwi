@@ -248,7 +248,7 @@
         const id = 'cbg-dl-' + c.key;
         let dl = document.getElementById(id);
         if (!dl) { dl = document.createElement('datalist'); dl.id = id; root.appendChild(dl); }
-        dl.innerHTML = c.options().map((x) => `<option value="${esc(x.label)}"></option>`).join('');
+        dl.innerHTML = c.options(row, (k) => value(row.id, k)).map((x) => `<option value="${esc(x.label)}"></option>`).join('');
         input.setAttribute('list', id);
       }
       const cur = value(row.id, c.key);

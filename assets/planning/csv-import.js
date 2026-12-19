@@ -138,7 +138,7 @@ export function createCsvImport({ Kiwi, esc, getMembers, handlers, live, lockBuc
       if (!file) return;
       /* Lu par le lecteur partagé : .xlsx, et un CSV d'Excel FR (Windows-1252)
          dont « Employé » arrivait illisible avec file.text(). */
-      import('../sheet-file.mjs?v=1').then((X) => X.readSheetFile(file)).then((read) => {
+      import('../sheet-file.mjs?v=2').then((X) => X.readSheetFile(file)).then((read) => {
         const venue = window.KiwiVenue?.getCurrentVenueData?.() || { type: 'restaurant' };
         const key = teamKey(venue);
         const plan = read.ok ? planHoursImport(read.rows, getMembers(key), root) : null;

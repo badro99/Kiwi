@@ -5,7 +5,7 @@
  *   2. Vérification — every line checked, every error on its cell: required,
  *      not a number, duplicate barcode or SKU, unknown category… « Erreurs
  *      seulement » filters, a click on a cell fixes it in place, and the
- *      missing categories can be created in one click.
+ *      missing categories and sub-categories can be created in one click.
  *   3. Confirmation — new, updated and unchanged counted; nothing is written
  *      before this button.
  *
@@ -73,11 +73,11 @@
     const LABEL = {
       name: L('Nom', 'Name', 'الاسم'), sku: 'SKU', barcode: L('Code-barres', 'Barcode', 'الباركود'),
       price: L('Prix de vente', 'Selling price', 'ثمن البيع'), cost: L('Prix d’achat', 'Cost', 'ثمن الشراء'),
-      lowStock: L('Alerte stock bas', 'Low-stock alert', 'تنبيه نقص المخزون'), category: L('Catégorie', 'Category', 'الفئة'),
+      lowStock: L('Alerte stock bas', 'Low-stock alert', 'تنبيه نقص المخزون'), category: L('Catégorie', 'Category', 'الفئة'), subcategory: L('Sous-catégorie', 'Sub-category', 'الفئة الفرعية'),
       sellable: L('En vente', 'For sale', 'معروض للبيع'),
     };
     const STATUS = { new: L('Nouveau', 'New', 'جديد'), updated: L('Mis à jour', 'Updated', 'متبدّل'), unchanged: L('Inchangé', 'Unchanged', 'بلا تبديل'), error: L('Erreur', 'Error', 'غلطة') };
-    let step = 1, table = null, an = null, errorsOnly = false, fileLabel = '';
+    let step = 1, table = null, an = null, errorsOnly = false, fileLabel = '', madeCats = false;
     const m = window.Kiwi.modal({
       tag: L('IMPORT EXCEL', 'EXCEL IMPORT', 'استيراد Excel'),
       title: ctx.kind === 'boutique' ? L('Importer l’inventaire', 'Import the inventory', 'استورد المخزون') : L('Importer la carte', 'Import the menu', 'استورد القائمة'),
@@ -134,12 +134,27 @@
       an.rows.forEach((r) => { if (r.errors.category === 'unknown-category') { const n = String(r.raw.category || '').trim(); if (n) out.set(R.normKey(n), n); } });
       return [...out.values()];
     };
+    /* Sub-categories the file names and the carte lacks: [{ cat, sub }], the
+       ones of a category still to be created included. */
+    const missingSubs = () => {
+      const out = new Map();
+      an.rows.forEach((r) => {
+        const sub = String(r.raw.subcategory || '').trim(), unknownCat = r.errors.category === 'unknown-category';
+        if (!sub || !(unknownCat || r.errors.subcategory === 'unknown-subcategory')) return;
+        const cat = unknownCat ? String(r.raw.category || '').trim() : catName('category' in r.values ? r.values.category : (ctx.existing.find((e) => e.id === r.match) || {}).category);
+        if (cat) out.set(R.normKey(cat) + '|' + (R.normKey(sub) || sub), { cat, sub });
+      });
+      return [...out.values()];
+    };
+    const catName = (id) => { const c = ctx.categories.find((x) => x.id === id); return c ? c.name : ''; };
+    const catWords = (nc, ns) => [nc ? plural(nc, L('{n} catégorie', '{n} category', '{n} فئة'), L('{n} catégories', '{n} categories', '{n} فئات')) : '',
+      ns ? plural(ns, L('{n} sous-catégorie', '{n} sub-category', '{n} فئة فرعية'), L('{n} sous-catégories', '{n} sub-categories', '{n} فئات فرعية')) : ''].filter(Boolean).join(L(' et ', ' and ', ' و '));
 
     function stepTwo() {
       step = 2;
       const c = an.counts, cols = an.columns;
       const shown = an.rows.filter((r) => !errorsOnly || r.status === 'error');
-      const cats = missingCats();
+      const cats = missingCats(), subs = missingSubs();
       box.innerHTML = steps() + `
         <div class="cbi-row"><span class="cbi-note">${esc(fileLabel)} · ${esc(plural(an.rows.length, L('{n} ligne', '{n} row', '{n} سطر'), L('{n} lignes', '{n} rows', '{n} سطور')))}</span></div>
         <div class="cbi-row">
@@ -148,7 +163,7 @@
           <span class="cbi-pill"><b>${fmtNum(c.unchanged, 0)}</b>${esc(L('inchangés', 'unchanged', 'بلا تبديل'))}</span>
           <span class="cbi-pill error"><b>${fmtNum(c.error, 0)}</b>${esc(L('avec erreurs', 'with errors', 'فيهم أغلاط'))}</span>
           <label class="cbi-pill" style="cursor:pointer"><input type="checkbox" data-eo> ${esc(L('Erreurs seulement', 'Errors only', 'غير الأغلاط'))}</label>
-          ${cats.length ? `<button type="button" class="kb ghost" data-mkcat>${esc(plural(cats.length, L('Créer la catégorie manquante', 'Create the missing category', 'زيد الفئة الناقصة'), L('Créer les {n} catégories manquantes', 'Create the {n} missing categories', 'زيد {n} فئات ناقصين')))}</button>` : ''}
+          ${cats.length || subs.length ? `<button type="button" class="kb ghost" data-mkcat>${esc(L('Créer ', 'Create ', 'زيد ') + catWords(cats.length, subs.length))}</button>` : ''}
         </div>
         <div class="cbi-tab"><table><thead><tr><th>#</th><th>${esc(L('État', 'Status', 'الحالة'))}</th>${cols.map((f) => `<th>${esc(LABEL[f] || f)}</th>`).join('')}</tr></thead><tbody>
         ${shown.slice(0, 500).map((r) => `<tr data-line="${r.line}"><td class="l"><div>${r.line}</div></td><td class="l"><div><span class="cbi-st ${r.status}">${esc(STATUS[r.status])}</span></div></td>${cols.map((f) => {
@@ -165,7 +180,7 @@
       foot.querySelector('[data-next]').addEventListener('click', stepThree);
       box.querySelector('[data-eo]').addEventListener('change', (e) => { errorsOnly = e.target.checked; stepTwo(); });
       const mk = box.querySelector('[data-mkcat]');
-      if (mk) mk.addEventListener('click', () => createCategories(cats));
+      if (mk) mk.addEventListener('click', () => createCategories(cats, subs));
       box.querySelector('tbody').addEventListener('click', (e) => {
         const td = e.target.closest('td[data-f]'); if (!td || td.querySelector('input')) return;
         const row = an.rows.find((r) => String(r.line) === td.parentElement.dataset.line); if (!row) return;
@@ -180,14 +195,26 @@
       });
     }
 
-    function createCategories(names) {
+    function createCategories(names, subs) {
       const before = new Set(ctx.categories.map((c) => c.id));
       if (ctx.kind === 'boutique' && window.KiwiBoutiqueCatalog) names.forEach((n) => window.KiwiBoutiqueCatalog.addCategory(n));
       else if (window.KiwiMenuStore) names.forEach((n) => window.KiwiMenuStore.addCategory(n));
       const all = ctx.kind === 'boutique' && window.KiwiBoutiqueCatalog ? window.KiwiBoutiqueCatalog.listCategories() : (window.KiwiMenuStore ? window.KiwiMenuStore.categories() : []);
+      const M = window.KiwiMenuStore;
+      if (ctx.kind === 'menu' && M) {
+        (subs || []).forEach((x) => {
+          const c = M.categories().find((y) => R.normKey(y.name) === R.normKey(x.cat));
+          if (c && !R.findSub(c.sub, x.sub)) M.addSubcategory(c.id, x.sub);
+        });
+        madeCats = true;
+      }
       all.forEach((c) => { if (!before.has(c.id)) { ctx.categories.push({ id: c.id, name: c.name }); an.lookup.catByName.set(R.normKey(c.name), c.id); an.lookup.catIds.add(c.id); } });
+      if (ctx.kind === 'menu' && M) ctx.categories.forEach((c) => {
+        const now = M.categories().find((x) => x.id === c.id);
+        if (now) { c.subs = (now.sub || []).map((s) => s.name); an.lookup.subsOf.set(c.id, c.subs); }
+      });
       recheck(); stepTwo();
-      window.Kiwi.toast(plural(names.length, L('{n} catégorie créée', '{n} category created', 'تزادت {n} فئة'), L('{n} catégories créées', '{n} categories created', 'تزادو {n} فئات')), { type: 'success', force: true });
+      window.Kiwi.toast(L('Créé : ', 'Created: ', 'تزاد: ') + catWords(names.length, (subs || []).length), { type: 'success', force: true });
     }
 
     function stepThree() {
@@ -213,7 +240,7 @@
       if (created) await ctx.reload();
       const changes = [];
       upd.forEach((r) => Object.keys(r.values).forEach((f) => changes.push({ id: r.match, key: f, value: r.values[f] })));
-      if (changes.length) { ctx.put(changes); await ctx.save(); }
+      if (changes.length) { ctx.put(changes); await ctx.save({ withStore: ctx.kind === 'menu' && (madeCats || created > 0) }); }
       else if (created) window.Kiwi.toast(plural(created, L('{n} article créé', '{n} item created', 'تزاد {n} منتج'), L('{n} articles créés', '{n} items created', 'تزادو {n} منتجات')), { type: 'success', force: true });
     }
 
@@ -222,7 +249,6 @@
     function createNew(rows) {
       const CI = window.KiwiCatalogImport;
       if (!CI) return 0;
-      const catName = (id) => { const c = ctx.categories.find((x) => x.id === id); return c ? c.name : ''; };
       const money = (v) => (v == null || v === '' ? '' : String(v));
       if (ctx.kind === 'boutique') {
         const header = ['produit', 'categorie', 'prix_mad', 'cout', 'code_barres'];
@@ -245,8 +271,8 @@
         }
         return res.products || rows.length;
       }
-      const header = ['article', 'categorie', 'prix_mad', 'disponible'];
-      const parsed = { ok: true, header, headerRaw: header, rows: rows.map((r) => [r.values.name, catName(r.values.category), money(r.values.price), r.values.sellable === false ? 'non' : 'oui']) };
+      const header = ['article', 'categorie', 'sous_categorie', 'prix_mad', 'disponible'];
+      const parsed = { ok: true, header, headerRaw: header, rows: rows.map((r) => [r.values.name, catName(r.values.category), r.values.subcategory || '', money(r.values.price), r.values.sellable === false ? 'non' : 'oui']) };
       const plan = CI.analyseMenu(parsed);
       if (!plan || !plan.ok) return 0;
       const res = CI.applyMenu(plan);

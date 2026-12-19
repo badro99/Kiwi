@@ -68,6 +68,14 @@ function xlsx() {
   return xlsxLoad;
 }
 
+/* Un modèle à remplir : les mêmes lignes en vrai classeur Excel. Un CSV à
+   virgules s'ouvre dans une seule colonne sur un Excel en français. Rend les
+   octets, ou null si l'écrivain .xlsx n'a pas pu être chargé. */
+export async function sheetBytes(rows, sheet) {
+  const X = await xlsx();
+  return X ? X.write(rows, { sheet }) : null;
+}
+
 const filled = (rows) => rows.filter((r) => r && r.some((c) => String(c == null ? '' : c).trim() !== '')).length;
 
 export async function readSheetFile(file) {

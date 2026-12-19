@@ -306,7 +306,7 @@ window.KiwiStockInternal.install('import', (S) => {
       el.value = '';
       /* .xlsx : le lecteur de tableur partagé (assets/sheet-file.mjs). */
       if (/\.(xlsx|xlsm|xls)$/i.test(file.name)) {
-        import('../sheet-file.mjs?v=1').then((X) => X.readSheetFile(file).then((r) => {
+        import('../sheet-file.mjs?v=2').then((X) => X.readSheetFile(file).then((r) => {
           if (!r.ok) { plan = null; error = ''; paint(); K.toast?.(X.errorText(r.error, lang()), { type: 'error' }); return; }
           use(r.rows);
         })).catch(() => { plan = null; error = 'empty'; paint(); });

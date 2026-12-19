@@ -262,6 +262,26 @@ eq('import: unchanged and updated', imp2.rows.map((r) => r.status), ['unchanged'
 eq('import: counts', imp2.counts, { new: 0, updated: 1, unchanged: 1, error: 0 });
 eq('import: no name column', B.analyseImport([['prix'], ['3']], { kind: 'menu', existing: [] }).error, 'no-name-column');
 
+/* ── sub-categories in the carte import (19 Dec 2026: the .xlsx template had none) ── */
+{
+  const categories = [{ id: 'k1', name: 'Boissons', subs: ['Chaudes', 'Froides'] }, { id: 'k2', name: 'Plats', subs: [] }];
+  const carte = [{ id: 'm1', name: 'Thé', price: 12, category: 'k1', subcategory: 'Chaudes', sellable: true }, { id: 'm2', name: 'Couscous', price: 70, category: 'k2', subcategory: '', sellable: true }];
+  const run = (rows, head = ['Nom*', 'Prix de vente*', 'Catégorie', 'Sous-catégorie', 'En vente']) => B.analyseImport([head, ...rows], { kind: 'menu', categories, existing: carte });
+  const a = run([['Jus', '18', 'boissons', 'FROIDES', 'oui'], ['Pizza', '60', 'Plats', 'Pizzas', 'oui'], ['Eau', '8', '', 'Froides', ''], ['Glace', '25', 'Desserts', 'Glaces', ''],
+    ['Thé', '12', 'Boissons', '', 'oui'], ['Couscous', '70', 'Boissons', 'Chaudes', 'oui']]);
+  eq('import: the sub-category column is read', a.columns, ['name', 'price', 'category', 'subcategory', 'sellable']);
+  eq('import: a known sub-category, whatever the case, under its stored name', [a.rows[0].status, a.rows[0].values.subcategory], ['new', 'Froides']);
+  eq('import: an unknown one is said on its cell', a.rows[1].errors, { subcategory: 'unknown-subcategory' });
+  eq('import: a sub-category needs its category', a.rows[2].errors, { subcategory: 'subcategory-alone' });
+  eq('import: an unknown category is the only error of its line', a.rows[3].errors, { category: 'unknown-category' });
+  eq('import: an empty sub-category cell changes nothing', a.rows[4].status, 'unchanged');
+  eq('import: a dish moved with its new sub-category', [a.rows[5].status, a.rows[5].values.category, a.rows[5].values.subcategory], ['updated', 'k1', 'Chaudes']);
+  eq('import: without a category column, the dish’s own category counts', run([['Thé', 'Froides']], ['Nom', 'Sous-catégorie']).rows[0].values.subcategory, 'Froides');
+  for (const h of ['Sous-catégorie', 'sous_categorie', 'Sub-category', 'الفئة الفرعية']) eq('import: header ' + h, B.mapHeader(['Nom', h], 'menu'), { name: 0, subcategory: 1 });
+  eq('import: Arabic category and sub-category headers stay apart', B.mapHeader(['الاسم', 'الفئة', 'الفئة الفرعية'], 'menu'), { name: 0, category: 1, subcategory: 2 });
+  eq('a boutique has no sub-category column', B.mapHeader(['Nom', 'Sous-catégorie'], 'boutique'), { name: 0 });
+}
+
 /* ── the batch route on a real schema ─────────────────────────────────── */
 const AUTH_SECRET = 'catalog-bulk-secret-0123456789abcd';
 const now = Date.now();
@@ -452,6 +472,31 @@ r = await post({ kind: 'menu', merchant: 'cafe-riad', rows: [{ id: 'it1', set: {
 eq('a retried carte save writes nothing', [r.status, r.body.updated, db.prepare('SELECT updated_ts FROM menus WHERE merchant = ?').get('cafe-riad').updated_ts], [200, 0, mrow.updated_ts]);
 r = await post({ kind: 'menu', merchant: 'cafe-riad', rows: [{ id: 'it1', set: { barcode: '1' } }] }, cafe);
 eq('a carte has no barcode column', r.body.error, 'unknown-field');
+{
+  /* Sub-categories through the batch: by name, inside the category the dish ends up in. */
+  const carte = { cats: [{ id: 'c1', name: 'Boissons', sub: [{ id: 's1', name: 'Chaudes' }, { id: 's2', name: 'Froides' }] }, { id: 'c2', name: 'Brunch', sub: [{ id: 's9', name: 'Chaudes' }] }, { id: 'c3', name: 'Plats', sub: [] }],
+    items: [{ id: 'd1', name: 'Thé', price: 12, catId: 'c1', subId: 's1', avail: true }, { id: 'd2', name: 'Jus', price: 18, catId: 'c1', subId: 's2', avail: true }, { id: 'd3', name: 'Eau', price: 8, catId: 'c1', avail: true }] };
+  const old = db.prepare('SELECT data, updated_ts FROM menus WHERE merchant = ?').get('cafe-riad');
+  const put = () => db.prepare('UPDATE menus SET data = ? WHERE merchant = ?').run(JSON.stringify(carte), 'cafe-riad');
+  const at = (res, id) => { const i = res.body.menu.items.find((x) => x.id === id); return [i.catId, i.subId]; };
+  const send = (rows) => post({ kind: 'menu', merchant: 'cafe-riad', rows }, cafe);
+  put();
+  let s = await send([{ id: 'd3', set: { subcategory: 'froides' }, was: { subcategory: '' } }, { id: 'd1', set: { category: 'c2' }, was: { category: 'c1' } }, { id: 'd2', set: { subcategory: 'Chaudes', category: 'c2' }, was: { subcategory: 'Froides', category: 'c1' } }]);
+  eq('batch: a sub-category is set by name', [s.status, at(s, 'd3')], [200, ['c1', 's2']]);
+  eq('batch: a moved dish keeps a sub-category of the same name', at(s, 'd1'), ['c2', 's9']);
+  eq('batch: category and sub-category in one row, in any order', at(s, 'd2'), ['c2', 's9']);
+  put(); s = await send([{ id: 'd1', set: { category: 'c3', subcategory: '' }, was: { category: 'c1', subcategory: 'Chaudes' } }]);
+  eq('batch: moved where it does not exist, the dish has none', at(s, 'd1'), ['c3', null]);
+  s = await send([{ id: 'd1', set: { category: 'c1', subcategory: 'Chaudes' }, was: { category: 'c3', subcategory: '' } }]);
+  eq('…and the undo puts both back', at(s, 'd1'), ['c1', 's1']);
+  put(); s = await send([{ id: 'd3', set: { subcategory: 'Glacées' } }, { id: 'd1', set: { price: 99 } }]);
+  eq('batch: an unknown sub-category refuses the whole save', [s.status, s.body.issues], [422, [{ id: 'd3', field: 'subcategory', code: 'unknown-subcategory' }]]);
+  s = await send([{ id: 'd1', set: { subcategory: 'Froides' }, was: { subcategory: 'Autre' } }]);
+  eq('batch: a sub-category moved elsewhere meanwhile is a conflict', [s.status, s.body.conflicts], [409, [{ id: 'd1', field: 'subcategory', current: 'Chaudes' }]]);
+  s = await send([{ id: 'd1', set: { subcategory: 'Chaudes' } }]);
+  eq('batch: already there, nothing written', [s.status, s.body.updated], [200, 0]);
+  db.prepare('UPDATE menus SET data = ?, updated_ts = ? WHERE merchant = ?').run(old.data, old.updated_ts, 'cafe-riad');
+}
 r = await post({ kind: 'boutique', merchant: 'cafe-riad', rows: [{ id: 'it1', set: { price: 1 } }] }, cafe);
 eq('a restaurant has no boutique catalogue to patch', r.status, 409);
 
@@ -577,6 +622,21 @@ const written = (body) => ({ ...JSON.parse(JSON.stringify(body)) });
   w.win.KiwiMenuStore.updateItem('it_2', { price: 13 });
   await sleep(1100);
   eq('…and the next edit publishes from the new revision, not a stale one', w.posts('/api/menu').map((c) => c.body.expectedUpdatedTs), [5000]);
+}
+{
+  /* An import that has just created a sub-category: the changed dish leaves in
+     the carte's own publication, never in a batch the server would refuse. */
+  const w = browser({ batchAnswer: () => ({ status: 422, body: { error: 'invalid', issues: [{ id: 'it_1', field: 'subcategory', code: 'unknown-subcategory' }] } }) });
+  await sleep(1400);
+  const M = w.win.KiwiMenuStore, S = w.win.KiwiBulkSource;
+  M.addSubcategory('cat_1', 'Chaudes');
+  const res = await S.save('menu', [{ id: 'it_1', set: { subcategory: 'Chaudes' }, was: { subcategory: '' } }], [], { withStore: true });
+  await sleep(1100);
+  const sent = w.posts('/api/menu'), menu = sent.length && (sent[0].body.menu || sent[0].body.data);
+  const sub = menu && menu.cats[0].sub[0];
+  eq('import with a new sub-category: one publication, dish and sub-category together', [res.ok, w.posts('/api/catalog/batch').length, sent.length, sub && sub.name, menu && menu.items[0].subId === sub.id], [true, 0, 1, 'Chaudes', true]);
+  const data = await S.load('menu');
+  eq('the sheet reads the sub-category back by name', [data.rows[0].subcategory, data.rows[1].subcategory, data.categories[0].subs], ['Chaudes', '', ['Chaudes']]);
 }
 {
   /* Price lists leave only after the batch is written, never before a refusal. */

@@ -670,7 +670,7 @@
     return res;
   }
 
-  /* ───────────────── CSV templates ─────────────────
+  /* ───────────────── templates ─────────────────
    * Handing the merchant a file with the right headers and one filled line is
    * faster than any documentation, and it removes the commonest failure: a file
    * whose columns we cannot recognise. */
@@ -685,13 +685,21 @@
       + 'Orange pressée,Boissons,Froides,18,Pressée minute,oui\n'
       + 'Msemen miel,Petit-déjeuner,,14,Crêpe feuilletée beurre et miel,oui\n',
   };
-  function downloadTemplate(kind) {
-    const csv = TEMPLATES[kind] || TEMPLATES.boutique;
-    // The BOM makes Excel open a UTF-8 CSV with the accents intact.
-    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+  /* A real .xlsx, one value per column: a French Excel reads a comma-separated
+     CSV as a single column (19 Dec 2026, a merchant saw « no sub-category »).
+     Prices and stock go in as numbers, a barcode stays text. If the workbook
+     writer cannot be loaded, the CSV goes out with the « ; » French Excel expects. */
+  async function downloadTemplate(kind) {
+    const rows = parse(TEMPLATES[kind] || TEMPLATES.boutique).all;
+    const numeric = rows[0].map((h) => h === 'prix_mad' || h === 'stock');
+    const cells = rows.map((r, i) => r.map((c, j) => (i && numeric[j] && c !== '' ? Number(c) : c)));
+    let bytes = null;
+    try { bytes = await (await import('./sheet-file.mjs?v=2')).sheetBytes(cells, kind === 'menu' ? tx('Carte', 'Menu', 'القائمة') : tx('Inventaire', 'Inventory', 'المخزون')); } catch (_) {}
+    const blob = bytes ? new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+      : new Blob(['\ufeff' + rows.map((r) => r.join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8;' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'modele-import-' + (kind === 'menu' ? 'carte' : 'inventaire') + '.csv';
+    a.download = 'modele-import-' + (kind === 'menu' ? 'carte' : 'inventaire') + (bytes ? '.xlsx' : '.csv');
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
@@ -794,7 +802,7 @@
         tx('même avec une unité (<code>Prix (DH)</code>) ou une ligne de titre au-dessus. Fichier .xlsx, ou CSV à virgule, point-virgule ou tabulation, accents compris.<br>',
           'even with a unit (<code>Prix (DH)</code>) or a title line above. An .xlsx file, or a CSV with commas, semicolons or tabs, accents included.<br>',
           'حتى مع وحدة (<code>Prix (DH)</code>) أو سطر عنوان فوقها. ملف ‎.xlsx أو CSV بفاصلة أو فاصلة منقوطة أو علامة جدولة، مع الأحرف المعلّمة.<br>'),
-        '<button data-activation=money class="kci-link" data-kci-tpl type="button">' + tx('Télécharger un modèle CSV', 'Download a CSV template', 'تنزيل نموذج CSV') + '</button></p>',
+        '<button data-activation=money class="kci-link" data-kci-tpl type="button">' + tx('Télécharger un modèle Excel', 'Download an Excel template', 'تنزيل نموذج Excel') + '</button></p>',
       ].join('');
       go.disabled = true; go.style.opacity = '.5'; go.textContent = tx('Choisir un fichier', 'Choose a file', 'اختيار ملف');
     }
@@ -902,7 +910,7 @@
         return;
       }
       if (/\.(xlsx|xlsm|xls)$/i.test(file.name)) {
-        import('./sheet-file.mjs?v=1').then((S) => S.readSheetFile(file).then((r) => {
+        import('./sheet-file.mjs?v=2').then((S) => S.readSheetFile(file).then((r) => {
           if (!r.ok) { renderPick(S.errorText(r.error, lang())); return; }
           useParsed(fromRows(r.rows));
         })).catch(() => renderPick(tx('Ce fichier n\'a pas pu être lu.', 'This file could not be read.', 'تعذّرت قراءة هذا الملف.')));

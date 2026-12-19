@@ -5,7 +5,7 @@
 //         was: {field: value} }] }
 // Fields (assets/pages-pro/catalog-bulk/rules.js, the same rules the grid ran):
 //   boutique  name, sku, barcode, price, cost, lowStock, category, sellable
-//   menu      name, price, category, sellable
+//   menu      name, price, category, subcategory (by name), sellable
 //
 // Rules, in order:
 //   · WHO. The merchant is resolved server-side: the owner's own session for
@@ -213,14 +213,19 @@ export function applyMenu(menu, rows) {
   const rules = R();
   const items = new Map((menu.items || []).filter((it) => !it.archived).map((it) => [it.id, it]));
   const cats = new Set((menu.cats || []).map((c) => c.id));
+  const subsOf = new Map((menu.cats || []).map((c) => [c.id, Array.isArray(c.sub) ? c.sub : []]));
+  const subNameOf = (it) => ((subsOf.get(it.catId) || []).find((s) => s.id === it.subId) || { name: '' }).name;
   const issues = [], conflicts = [], plan = [];
   for (const row of rows) {
     const it = items.get(row.id);
     if (!it) { issues.push({ id: row.id, field: '', code: 'not-found' }); continue; }
-    const cur = { name: it.name, price: Number(it.price) || 0, category: it.catId || null, sellable: it.avail !== false };
+    const cur = { name: it.name, price: Number(it.price) || 0, category: it.catId || null, subcategory: subNameOf(it), sellable: it.avail !== false };
     const next = {};
-    for (const f of Object.keys(row.set)) {
-      const c = rules.checkValue('menu', f, row.set[f], { categories: cats });
+    /* The category first: the sub-category is looked up in the one the dish
+       ends up in. */
+    for (const f of Object.keys(row.set).sort((a, b) => Number(a === 'subcategory') - Number(b === 'subcategory'))) {
+      const cat = 'category' in next ? next.category : cur.category;
+      const c = rules.checkValue('menu', f, row.set[f], f === 'subcategory' ? { subs: cat ? subsOf.get(cat) || [] : null } : { categories: cats });
       if (c.error) { issues.push({ id: row.id, field: f, code: c.error }); continue; }
       if (rules.sameValue(f, cur[f], c.value)) continue;
       if (f in row.was && !rules.sameValue(f, cur[f], row.was[f])) { conflicts.push({ id: row.id, field: f, current: cur[f] }); continue; }
@@ -235,7 +240,14 @@ export function applyMenu(menu, rows) {
     changed++;
     if ('name' in next) it.name = next.name;
     if ('price' in next) it.price = next.price;
-    if ('category' in next) { if (it.catId !== next.category) it.subId = null; it.catId = next.category; }
+    if ('category' in next || 'subcategory' in next) {
+      /* A dish moved without a sub-category keeps its own only when the new
+         category has one of the same name. */
+      const name = 'subcategory' in next ? next.subcategory : subNameOf(it);
+      if ('category' in next) it.catId = next.category;
+      const sub = rules.findSub(subsOf.get(it.catId), name);
+      it.subId = sub ? sub.id : null;
+    }
     if ('sellable' in next) { it.avail = next.sellable; delete it.availUntil; }
   }
   return { issues, conflicts, changed, unchanged };

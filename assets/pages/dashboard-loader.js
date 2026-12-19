@@ -9,7 +9,7 @@
     workspace: { dependencies: [], scripts: [
       'assets/order-qr.js?v=6',
       'assets/ramadan.js?v=3',
-      'assets/catalog-import.js?v=28',
+      'assets/catalog-import.js?v=30',
       'assets/past-sales.js?v=5',
       'assets/ai-image-import.js?v=10',
       'assets/menu-scan-reader.js?v=9',

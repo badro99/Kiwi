@@ -16,17 +16,18 @@
  *   boutique  name, sku, barcode (single-variant primary code), price → priceMAD,
  *             cost, lowStock → reorderLevel, category → categoryId,
  *             sellable → !archived
- *   menu      name, price, category → catId, sellable → avail
+ *   menu      name, price, category → catId, subcategory (the NAME of a
+ *             sub-category of that category) → subId, sellable → avail
  */
 (function (root) {
   'use strict';
 
   /* Field limits, the same as the server sanitizers (functions/api/catalog.js,
      functions/api/menu.js): a value the server would cut is refused here. */
-  const LIMITS = Object.freeze({ name: 120, sku: 48, barcode: 40, price: 1e7, cost: 1e7, lowStock: 1e6 });
+  const LIMITS = Object.freeze({ name: 120, sku: 48, barcode: 40, price: 1e7, cost: 1e7, lowStock: 1e6, subcategory: 80 });
   const FIELDS = Object.freeze({
     boutique: ['name', 'sku', 'barcode', 'price', 'cost', 'lowStock', 'category', 'sellable'],
-    menu: ['name', 'price', 'category', 'sellable'],
+    menu: ['name', 'price', 'category', 'subcategory', 'sellable'],
   });
   const NUMERIC = { price: 1, cost: 1, lowStock: 1 };
   const MAX_ROWS = 5000;
@@ -292,6 +293,19 @@
       if (ctx && ctx.categories && !ctx.categories.has(s)) return { error: 'unknown-category' };
       return { value: s };
     }
+    if (field === 'subcategory') {
+      /* ctx.subs: the sub-categories of the category this row ends up in
+         (null: no category). Left out, only the length is checked. */
+      const s = String(raw == null ? '' : raw).trim();
+      if (!s) return { value: '' };
+      if (s.length > LIMITS.subcategory) return { error: 'too-long' };
+      if (ctx && 'subs' in ctx) {
+        if (!ctx.subs) return { error: 'subcategory-alone' };
+        const hit = findSub(ctx.subs, s);
+        return hit ? { value: subName(hit) } : { error: 'unknown-subcategory' };
+      }
+      return { value: s };
+    }
     if (field === 'sellable') {
       const b = parseBool(raw);
       if (b === undefined || b === null) return { error: 'yes-no' };
@@ -376,6 +390,14 @@
     return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .toLowerCase().replace(/\*/g, '').replace(/[^a-z0-9؀-ۿ]+/g, '_').replace(/^_+|_+$/g, '');
   }
+  /* A sub-category by its name, inside ONE category's list (names, or records
+     { id, name }): as written first, then without case, accents, punctuation. */
+  const subName = (x) => String((x && typeof x === 'object' ? x.name : x) || '').trim();
+  function findSub(list, name) {
+    const s = String(name == null ? '' : name).trim(), k = normKey(s), all = Array.isArray(list) ? list : [];
+    if (!s) return null;
+    return all.find((x) => subName(x) === s) || (k && all.find((x) => normKey(subName(x)) === k)) || null;
+  }
   const ALIASES = {
     id: ['id_kiwi', 'kiwi_id', 'id', 'identifiant', 'المعرف'],
     name: ['nom', 'name', 'produit', 'article', 'designation', 'libelle', 'item', 'plat', 'الاسم', 'المنتج'],
@@ -385,8 +407,12 @@
     cost: ['prix_d_achat', 'prix_achat', 'cout', 'cost', 'purchase_cost', 'purchase_price', 'pa', 'ثمن_الشراء'],
     lowStock: ['alerte_stock_bas', 'alerte_stock', 'seuil', 'low_stock_alert', 'low_stock', 'reorder_level', 'تنبيه_المخزون', 'تنبيه_نقص_المخزون'],
     category: ['categorie', 'category', 'rayon', 'famille', 'الفئة', 'الصنف'],
+    subcategory: ['sous_categorie', 'souscategorie', 'sous_famille', 'subcategory', 'sub_category', 'sous_section', 'sous_menu', 'الفئة_الفرعية'],
     sellable: ['en_vente', 'en_vente_oui_non', 'disponible', 'sellable', 'for_sale', 'available', 'available_for_sale', 'معروض_للبيع', 'للبيع'],
   };
+  /* Compared with normKey(header), so written the same way: « الفئة » loses its
+     composed hamza there, and was never recognised. */
+  Object.keys(ALIASES).forEach((f) => { ALIASES[f] = ALIASES[f].map(normKey); });
   /* Three passes, so a real export's header still lands (27 nov. 2026):
      the exact name, then the name without its unit (« Prix (DH) », « Prix
      TTC (MAD) »), then a known name followed by more words (« Désignation
@@ -426,7 +452,7 @@
   }
 
   /* Rows of an import sheet → records, every cell validated.
-     ctx = { kind, categories: [{id, name}], existing: [{id, name, sku, barcode, …}] }
+     ctx = { kind, categories: [{id, name, subs: [name]}], existing: [{id, name, sku, barcode, …}] }
      Returns { rows: [{ line, values, errors: {field: code}, match, status }], counts } */
   function analyseImport(table, ctx) {
     const kind = ctx.kind;
@@ -437,6 +463,7 @@
     if (idx.name == null) return { error: 'no-name-column', header };
     const catByName = new Map((ctx.categories || []).map((c) => [normKey(c.name), c.id]));
     const catIds = new Set((ctx.categories || []).map((c) => c.id));
+    const subsOf = new Map((ctx.categories || []).map((c) => [c.id, c.subs || []]));
     const existing = ctx.existing || [];
     const byId = new Map(existing.map((e) => [String(e.id), e]));
     const bySku = new Map(), byCode = new Map(), byName = new Map();
@@ -452,10 +479,10 @@
       fields.forEach((f) => { if (idx[f] != null) raw[f] = r[idx[f]] == null ? '' : String(r[idx[f]]); });
       rows.push({ line: i + h + 2, idRaw: idx.id != null ? String(r[idx.id] == null ? '' : r[idx.id]).trim() : '', raw, present: fields.filter((f) => idx[f] != null) });
     });
-    rows.forEach((row) => revalidate(row, ctx, { catByName, catIds, byId, bySku, byCode, byName }));
+    rows.forEach((row) => revalidate(row, ctx, { catByName, catIds, subsOf, byId, bySku, byCode, byName }));
     checkDuplicates(rows);
     const plan = rows.map((row) => row.status);
-    return { rows, columns: fields.filter((f) => idx[f] != null), counts: countStatus(plan), lookup: { catByName, catIds, byId, bySku, byCode, byName } };
+    return { rows, columns: fields.filter((f) => idx[f] != null), counts: countStatus(plan), lookup: { catByName, catIds, subsOf, byId, bySku, byCode, byName } };
   }
 
   /* One row checked again, e.g. after an in-place fix in the review table. */
@@ -464,6 +491,7 @@
     row.errors = {}; row.values = {};
     row.present.forEach((f) => {
       let raw = row.raw[f];
+      if (f === 'subcategory') return;   // judged below, once the row's category is known
       if (f === 'category') {
         const s = String(raw || '').trim();
         if (s) {
@@ -484,6 +512,12 @@
       || (row.values.barcode && L.byCode.get(String(row.values.barcode)))
       || (row.values.name && L.byName.get(normKey(row.values.name))) || null;
     row.match = match ? match.id : null;
+    /* An empty cell leaves the sub-category alone, like an empty SKU. */
+    if (row.present.indexOf('subcategory') !== -1 && String(row.raw.subcategory || '').trim() !== '' && !row.errors.category) {
+      const cat = 'category' in row.values ? row.values.category : match && match.category;
+      const c = checkValue(kind, 'subcategory', row.raw.subcategory, { subs: cat ? L.subsOf.get(cat) || [] : null });
+      if (c.error) row.errors.subcategory = c.error; else row.values.subcategory = c.value;
+    }
     if (match && row.values.barcode && match.multi) row.errors.barcode = 'multi-variant';
     if (!match && kind === 'boutique' && row.values.barcode) {
       const owner = L.byCode.get(String(row.values.barcode));
@@ -525,7 +559,7 @@
   const api = {
     LIMITS, FIELDS, MAX_ROWS,
     parseNumber, parseBool, roundTo, endTo, ENDINGS, LOW_MARGIN, centsExact, repriceOne, reprice, riskyChanges, heldRisky, margin, sameValue, diff, checkValue,
-    parseTsv, toTsv, parseCsv, safeCell, restoreCell, safeCsv, normKey, mapHeader, analyseImport, revalidate, checkDuplicates, countStatus,
+    parseTsv, toTsv, parseCsv, safeCell, restoreCell, safeCsv, normKey, findSub, mapHeader, analyseImport, revalidate, checkDuplicates, countStatus,
   };
   root.KiwiBulkRules = api;
 })(/** @type {any} */ (globalThis));
