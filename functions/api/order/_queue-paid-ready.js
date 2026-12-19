@@ -27,6 +27,17 @@ export function cookingAfterPayment(r, lines, course) {
   return byPayment && lines.length > 0 && !lines.every((l) => l && l.stationReady === true);
 }
 
+/* Le même bon, vu d'une caisse : `served` dit « payé », pas « cuit ». Une caisse
+ * qui le découvre a besoin de l'heure où la cuisine a fini, sinon elle le range
+ * dans ses bons à préparer (Amira, 19 déc. 2026). 0 = la cuisine ne l'a pas dit. */
+export function kitchenDoneAt(r, lines, course) {
+  if (r.mode !== 'takeout' || !course) return 0;
+  if (course.ready_ts != null) return Number(course.ready_ts) || 0;
+  const servedTs = Number(course.served_ts) || 0;
+  if (servedTs && servedTs !== Number(r.paid_ts)) return servedTs;   // remis à la main
+  return lines.length && lines.every((l) => l && l.stationReady === true) ? Number(r.updated_ts) || 0 : 0;
+}
+
 async function afterPayment(ctx, id, station, flag) {
   const { context, env, merchant, now } = ctx;
   for (let attempt = 0; attempt < 4; attempt++) {

@@ -92,3 +92,12 @@
       return (Array.isArray(journal) ? journal : []).reduce((sum, e) => sum
         + (e && e.otherTill === true && !e.voided && e.method === 'cash' ? minor(e.amount) + minor(e.tip) : 0), 0);
     }
+
+/* `served` dit « payé » ou « remis », jamais « à cuire ». L'heure où la cuisine
+ * a fini ce bon, 0 si elle n'a rien dit : sans elle, une caisse qui rejoint le
+ * service rangeait tout ce qui est parti dans ses bons à préparer, en retard
+ * (Amira, 19 déc. 2026). `kitchen_done_ts` vient de _queue-paid-ready.js. */
+function kitchenDoneTs(o) {
+  if (!o || o.status !== 'served') return 0;
+  return Number(o.kitchen_done_ts) || (o.mode === 'table' ? Number(o.served_ts) || Number(o.updated_ts) || 1 : 0);
+}

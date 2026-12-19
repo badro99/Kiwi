@@ -8,7 +8,8 @@ import { visitCredits } from '../_visit-cover.js';
 import { displayMoney, MAX_LINES } from './_queue-shared.js';
 import { reopenedFloorBills } from './_queue-reopened.js';
 import { COL_SETS, COL_SET_MISSING } from './_queue-columns.js';
-import { cookingAfterPayment } from './_queue-paid-ready.js';
+import { cookingAfterPayment, kitchenDoneAt } from './_queue-paid-ready.js';
+import { lastClose, readClose, ofClosedService, closedTombstones } from './_queue-closed-service.js';
 import { settleServiceTable } from '../service/events.js';
 import { MAX_ROWS, readPageCursor, PENDING_TTL_MS, KITCHEN_TTL_MS, OPEN_VISIT_RECOVERY_MS, ARCHIVED_TOMBSTONE_MS, EXPIRED_MS, SERVICE_TOUCH_MS } from './_queue-poll-policy.js';
 // Contrat : env, URL, marchand autorisé, rôle et périmètre déjà contrôlés ; sondage, expiration et présence des visites uniquement. La route garde les droits et le pointage du comptoir.
@@ -83,9 +84,11 @@ export async function pollQueue({ env, url, merchant, role, service }) {
   const start = await pollBatch(env.DB, () => [
     env.DB.prepare('SELECT timezone FROM merchant_config WHERE merchant = ?').bind(merchant),
     ...(refresh ? [touch()] : []),
+    lastClose(env, merchant, now),
     staleVisits(),
   ]);
   const zone = start ? validZone(start[0].results[0]?.timezone) || DEFAULT_ZONE : await merchantZone(env, merchant);
+  const close = await readClose(env, merchant, now, start && start.at(-2));
   if (!start && refresh) {
     try { await touch().run(); }
     catch (_) { console.error('[queue] Failed to update table sessions seen_ts for merchant', merchant); }
@@ -182,7 +185,7 @@ export async function pollQueue({ env, url, merchant, role, service }) {
     env.DB.prepare(`SELECT ${COL_SETS[0]},
         CASE WHEN status = 'served' THEN (SELECT served_ts FROM order_course c
           WHERE c.merchant = orders.merchant AND c.order_id = orders.id) END AS served_ts,
-        ${role === 'kitchen' ? `CASE WHEN status = 'served' AND mode = 'takeout' THEN (SELECT json_object('sent_ts', sent_ts, 'ready_ts', ready_ts, 'served_ts', served_ts)
+        ${role !== 'service' ? `CASE WHEN status = 'served' AND mode = 'takeout' THEN (SELECT json_object('sent_ts', sent_ts, 'ready_ts', ready_ts, 'served_ts', served_ts)
           FROM order_course c WHERE c.merchant = orders.merchant AND c.order_id = orders.id) END AS course,` : ''}
         CASE WHEN mode = 'table' THEN (SELECT items FROM order_following f
           WHERE f.merchant = orders.merchant AND f.order_id = orders.id AND f.cleared_ts IS NULL) END AS following_items
@@ -282,7 +285,9 @@ export async function pollQueue({ env, url, merchant, role, service }) {
     if (batch && r.course) { try { courseById.set(r.id, JSON.parse(r.course)); } catch (_) {} }
     /* Payé d'avance, donc `served` pour la caisse, mais pas encore cuit : la
      * cuisine le lit toujours à faire, sinon il quittait son écran au paiement. */
-    const status = role === 'kitchen' && cookingAfterPayment(r, lines, courseById.get(r.id)) ? 'accepted' : r.status;
+    const status = ofClosedService(r, close, now) ? 'archived'
+      : role === 'kitchen' && cookingAfterPayment(r, lines, courseById.get(r.id)) ? 'accepted' : r.status;
+    const doneTs = status === 'served' ? kitchenDoneAt(r, lines, courseById.get(r.id)) : 0;
     let customer = null;
     try { customer = r.customer ? JSON.parse(r.customer) : null; } catch (_) { customer = null; }
     /* Téléphone et adresse d'un client : réservés au comptoir et au
@@ -307,9 +312,11 @@ export async function pollQueue({ env, url, merchant, role, service }) {
       paid: !!r.paid_ts,
       created_ts: r.created_ts, updated_ts: r.updated_ts,
       served_ts: status === 'served' ? (servedById.get(r.id) || null) : null,
+      ...(doneTs ? { kitchen_done_ts: doneTs } : {}),
       ...(followingById.has(r.id) ? { following: followingById.get(r.id) } : {}),
     };
   });
+  if (!service && !pageCursor) orders = orders.concat(await closedTombstones(env, merchant, close, since, now));
   if (service) {
     orders = orders.filter((order) => {
       if (order.created_ts && now - Number(order.created_ts) > 18 * 60 * 60 * 1000) return false;

@@ -348,8 +348,8 @@
     "sha": "833b9fcb328b1d2a"
   },
   "assets/caisse-kitchen.js": {
-    "v": "69",
-    "sha": "01e09ce377eb115e"
+    "v": "70",
+    "sha": "4ebb42a734af8aa3"
   },
   "assets/caisse-lang.js": {
     "v": "257",
@@ -568,8 +568,8 @@
     "sha": "f62ced9554139f22"
   },
   "assets/caisse/two-tills.js": {
-    "v": "3",
-    "sha": "7fa3fbe29cd082d5"
+    "v": "4",
+    "sha": "e67b8baf7feb82c9"
   },
   "assets/caisse/workflows-loader.js": {
     "v": "5",

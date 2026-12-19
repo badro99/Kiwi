@@ -284,7 +284,7 @@
         };
       };
       if (o.status === 'archived') {
-        rememberArchivedTakeaway(o.id);
+        if (!archivedTakeawaySet().has(String(o.id))) rememberArchivedTakeaway(o.id);
         const archived = opTickets.get(o.id) || kdsOrders.find(t => t && t.opId === o.id)
           // Older saved shifts carried the server number but not its opaque id.
           // Reconcile only an exact same-store number, amount and near-identical
@@ -293,7 +293,7 @@
             && String(t.opNum) === String(o.number)
             && Math.abs(Number(t.total) - Number(o.total)) < 0.01
             && Math.abs(new Date(t.sentAt).getTime() - Number(o.created_ts)) < 60 * 60000);
-        if (archived && archived.type === 'takeaway') {
+        if (archived) {   /* une table aussi : payée avant la clôture, elle quitte la cuisine (_queue-closed-service.js) */
           archived.opId = o.id;
           retireRejectedKitchenTicket(archived);
         }
@@ -390,7 +390,7 @@
         opTickets.delete(o.id);
         return;
       }
-      if (known && ['pending', 'accepted', 'ready', 'served'].includes(o.status)) {
+      const kitchenDone = typeof kitchenDoneTs === 'function' ? kitchenDoneTs(o) : 0; if (known && ['pending', 'accepted', 'ready', 'served'].includes(o.status)) {   /* caisse/two-tills.js */
         // Repair a legacy age purge that removed the card but left its index.
         if (!kdsOrders.includes(known)) kdsOrders.push(known);
         if (o.mode === 'table' || o.mode === 'takeout') {
@@ -420,8 +420,8 @@
           session: o.session || '',
           server: o.server || (o.mode === 'table' ? serverNameFor(o.table) : ''),
           status: (isTakeaway && o.status === 'pending') ? 'held'
-                : (o.status === 'ready' ? 'ready' : 'new'),
-          readyAt: o.status === 'ready' ? kdsNowHM() : null,
+                : (o.status === 'ready' || kitchenDone ? 'ready' : 'new'),
+          readyAt: o.status === 'ready' ? kdsNowHM() : (kitchenDone ? vrapHandoverTime(kitchenDone) : null),
           items: (o.lines || []).map(l => opKdsItem(l)),
           billItems: (o.lines || []).filter(l => l.kind !== 'formula-part').map(l => ({
             q: l.qty || 1, n: l.name || '', p: l.unitPrice || 0, note: l.note || '',
@@ -532,7 +532,7 @@
         } catch (_) {}
       }
       if (o.status === 'served') {
-        known.pickedUp = true;
+        known.pickedUp = true; if (kitchenDone && known.status !== 'ready') { known.status = 'ready'; known.readyAt = known.readyAt || vrapHandoverTime(kitchenDone); }
         // The immutable server milestone replaces a local handover observation
         // or a legacy load-time string, including tickets already marked served.
         known.pickedUpTs = vrapHandoverTimestamp(o.served_ts) || vrapHandoverTimestamp(known.pickedUpTs);
