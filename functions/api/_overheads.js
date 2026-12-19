@@ -101,7 +101,8 @@ export async function spentIn(env, merchant, fromDay, toDay) {
 /* o.today, o.now    la journée commerciale en cours ne porte que sa part écoulée
    o.packagingInMargin  l'emballage est déjà retiré de la marge : ses achats sont
                         alors de la marchandise, sinon une dépense comme une autre
-   Rend { list: [{cat, cents}], total, goods, fixed, staff, extras } */
+   Rend { list: [{cat, cents}], total, goods, fixed, staff, extras,
+          perDay: { month, fixed, staff, days, open, cents }, today: part écoulée ou null } */
 export async function overheadsOf(env, merchant, fromDay, toDay, o = {}) {
   const { rows, team, zone, cutoff } = await rowsFor(env, merchant, fromDay, toDay);
   /** @type {any} */
@@ -112,38 +113,46 @@ export async function overheadsOf(env, merchant, fromDay, toDay, o = {}) {
   const today = businessDate(now, cutoff, zone);
   const start = businessBoundary(today, cutoff, zone), end = businessBoundary(addBusinessDays(today, 1), cutoff, zone);
   const share = days.includes(today) ? Math.max(0, Math.min(1, (now - start) / (end - start))) : 1;
-  const weights = share < 1 ? { [today]: share } : null;
+  /* Le mois se divise par ses jours d'ouverture (Horaires), comme dans assets/charges.js. */
+  const hoursDoc = await docOf(env, merchant, 'hours');
+  const openOf = (d) => Engine.openOn(hoursDoc, d);
+  const weights = Engine.dayWeights(days, openOf, today, share);
 
   const members = team && Array.isArray(team.members) ? team.members.filter((m) => m && m.id) : [];
   const hours = team && team.hours && typeof team.hours === 'object' ? team.hours : {};
   const labour = (list) => { const f = payrollFigures(members, hours, { days: list }); return f.salaried || f.rated ? f : null; };
   const rate = doc.social ? doc.social.rate : null;
-  const pay = labour(days);
-  if (pay && weights) {   /* assets/charges.js › labourWeighted */
-    /** @type {any} */
-    const one = labour([today]);
-    pay.baseDue = Math.max(0, pay.baseDue - (1 - share) * one.baseDue);
-    pay.variablePay = Math.max(0, pay.variablePay - (1 - share) * one.variablePay);
-  }
+  const pay = Engine.labourOn(labour, days, weights, today, share);
   const staffView = Engine.staffFor(pay, rate);
   const staff = staffView ? Math.round(staffView.total * 100) : 0;
   /** @type {any} */
   const fixed = Engine.fixedFor(doc, days, weights);
 
+  const monthDaysOf = (month) => Engine.days.monthDays(month + '-01');
   /* Le prévu d'un mois entier, par catégorie de dépense. */
   const planned = new Map();
   const plannedFor = (month) => {
     if (planned.has(month)) return planned.get(month);
     const by = {};
     (doc.lines || []).forEach((l) => { const c = CHARGE_CAT[l.cat] || 'other'; by[c] = (by[c] || 0) + Math.round(Engine.monthlyOf(l, month) * 100); });
-    const all = Array.from({ length: daysInMonth(month) }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`);
-    const st = Engine.staffFor(labour(all), rate);
+    const st = Engine.staffFor(labour(monthDaysOf(month)), rate);
     if (st) by.staff = (by.staff || 0) + Math.round(st.total * 100);
     planned.set(month, by);
     return by;
   };
+  /* Ce que le mois coûte et par combien de jours il se divise : les pages
+     l'écrivent sous le chiffre, sinon « − 1 538 » ne s'explique pas. */
+  const perDay = (day) => {
+    const month = day.slice(0, 7), plan = plannedFor(month), over = extras.month[month] || {}, n = Engine.payingDays(month, openOf);
+    const sum = (b, keep) => Object.keys(b).reduce((t, c) => t + (keep(c) ? num(b[c]) : 0), 0);
+    const rent = (c) => c !== 'staff', staffOnly = (c) => c === 'staff';
+    /* Les heures pointées tombent leur jour : seuls les salaires du mois se divisent. */
+    const all = labour(monthDaysOf(month)), base = all && Engine.staffFor({ ...all, variablePay: 0 }, rate);
+    const f = sum(plan, rent) + sum(over, rent), s = (base ? Math.round(base.total * 100) : 0) + sum(over, staffOnly);
+    return { month, fixed: f, staff: s, days: n.days, open: n.open, cents: Math.round((f + s) / n.days) };
+  };
   const goodsCats = o.packagingInMargin ? [...GOODS_CATS, 'packaging'] : GOODS_CATS;
-  const extras = extraCosts({ rows, from: fromDay, to: toDay, plannedFor, goods: goodsCats });
+  const extras = extraCosts({ rows, from: fromDay, to: toDay, plannedFor, goods: goodsCats, shareOf: (m) => Engine.monthShare(m, days, weights) });
 
   const by = new Map(extras.list.map((x) => [x.cat, x.cents]));
   const add = (cat, cents) => { if (cents > 0) by.set(cat, (by.get(cat) || 0) + cents); };
@@ -151,5 +160,6 @@ export async function overheadsOf(env, merchant, fromDay, toDay, o = {}) {
   add('staff', staff);
   const list = [...by.entries()].map(([cat, cents]) => ({ cat, cents })).sort((a, b) => b.cents - a.cents);
   return { list, total: list.reduce((t, x) => t + x.cents, 0), goods: extras.goods,
-    fixed: Math.round(num(fixed.total) * 100), staff, extras: { list: extras.list, total: extras.total } };
+    fixed: Math.round(num(fixed.total) * 100), staff, extras: { list: extras.list, total: extras.total },
+    perDay: perDay(toDay < today ? toDay : today), today: days.includes(today) ? Math.round(share * 1000) / 1000 : null };
 }

@@ -11,8 +11,8 @@
  *     tel mois (`versions`), jusqu'à `until` inclus. Une hausse de loyer en
  *     mars ne réécrit pas février ;
  *   · une charge trimestrielle ou annuelle pèse son tiers ou son douzième
- *     chaque mois ; un mois pèse sur chacun de ses jours à parts égales
- *     (1/31 en octobre, 1/28 en février). Le loyer court le dimanche aussi ;
+ *     chaque mois ; un mois pèse à parts égales sur ses jours d'ouverture
+ *     (Horaires), ou sur tous ses jours quand ils ne sont pas réglés ;
  *   · les salaires ne sont PAS ici : ils viennent d'Équipe (le calcul de Paie
  *     & planning), une seule saisie, jamais deux. Seul le taux des charges
  *     sociales patronales se règle ici ;
@@ -71,6 +71,66 @@
   function monthDays(day) {
     const m = monthOf(day), n = daysInMonth(m), out = [];
     for (let i = 1; i <= n; i++) out.push(`${m}-${String(i).padStart(2, '0')}`);
+    return out;
+  }
+
+  /* ── Un mois se paie sur ses JOURS D'OUVERTURE (le patron, 19 déc. 2026) ──
+   * 40 000 de loyer et de salaires, 26 jours ouverts : chaque jour de vente en
+   * porte 1 538, un jour fermé rien. Sans horaires réglés, ou ouvert tous les
+   * jours : le mois se divise par ses jours. Un mois entier garde son total. */
+  const DOW = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+  /* Le document `hours` (assets/hours.js) dit-il ouvert ce jour-là ? null : pas réglé. */
+  function openOn(hours, day) {
+    const week = hours && hours.week;
+    const has = (p) => Array.isArray(p) && p.some((x) => x && x.from && x.to && x.from !== x.to);
+    if (!week || !DOW.some((d) => week[d] && week[d].open && has(week[d].periods))) return null;
+    /** @type {any} */ let ex = null;
+    (Array.isArray(hours.exceptions) ? hours.exceptions : []).forEach((e) => { if (e && e.from && day >= e.from && day <= (e.to || e.from) && (e.kind !== 'hours' || has(e.periods))) ex = e; });
+    if (ex) return ex.kind === 'hours';
+    const w = week[DOW[new Date(Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10))).getUTCDay()]];
+    return !!(w && w.open && has(w.periods));
+  }
+  /* En combien de jours ce mois se divise, et si ce sont des jours d'ouverture. */
+  function payingDays(month, openOf) {
+    const all = monthDays(month + '-01'), flags = all.map((d) => (openOf ? openOf(d) : null));
+    const open = flags.every((f) => f != null) ? flags.filter(Boolean).length : 0;
+    return { days: open || all.length, open: open > 0, calendar: all.length };
+  }
+  /* Le poids de chaque journée, 1 = sa part au calendrier ; null quand rien ne
+   * bouge. `today` ne porte que `share`, sa part écoulée. */
+  function dayWeights(days, openOf, today, share) {
+    const list = (days || []).filter(isDay), cut = today && share != null && share < 1 && list.indexOf(today) >= 0;
+    const per = {}, out = {};
+    list.forEach((d) => { const m = monthOf(d); per[m] = (per[m] || 0) + 1; });
+    Object.keys(per).forEach((m) => {
+      const n = payingDays(m, openOf), running = cut && monthOf(today) === m;
+      if (n.days === n.calendar || (per[m] === n.calendar && !running)) return;
+      list.forEach((d) => { if (monthOf(d) === m) out[d] = openOf(d) ? n.calendar / n.days : 0; });
+    });
+    if (cut) out[today] = (out[today] == null ? 1 : out[today]) * Math.max(0, share);
+    return Object.keys(out).length ? out : null;
+  }
+  /* La part du mois que ces journées portent, 0 à 1. */
+  function monthShare(month, days, weights) {
+    const n = daysInMonth(month);
+    return Math.min(1, (days || []).reduce((s, d) => s + (monthOf(d) === month ? (weights && weights[d] != null ? weights[d] : 1) / n : 0), 0));
+  }
+  /* La paie sur des journées pesées : le salaire du mois suit les jours
+   * d'ouverture, les heures pointées sont déjà à leur jour (seule la journée en
+   * cours est coupée). `labour(days)` : payrollFigures d'Équipe. */
+  function labourOn(labour, days, weights, today, share) {
+    const all = labour(days);
+    if (!all || !weights) return all;
+    const out = Object.assign({}, all);
+    (days || []).forEach((d) => {
+      const w = weights[d];
+      if (w == null || w === 1) return;
+      const one = labour([d]);
+      if (!one) return;
+      out.baseDue += (w - 1) * num(one.baseDue);
+      if (d === today && share != null) out.variablePay -= (1 - share) * num(one.variablePay);
+    });
+    out.baseDue = Math.max(0, num(out.baseDue)); out.variablePay = Math.max(0, num(out.variablePay));
     return out;
   }
 
@@ -174,7 +234,7 @@
    * sans quoi « Aujourd'hui » chargeait tout le loyer du jour dès l'ouverture. */
   function fixedFor(doc, days, weights) {
     const out = { total: 0, lines: [] };
-    const w = (d) => { const x = weights && weights[d]; return x == null ? 1 : Math.max(0, Math.min(1, num(x))); };
+    const w = (d) => { const x = weights && weights[d]; return x == null ? 1 : Math.max(0, Math.min(31, num(x))); };
     (doc && doc.lines || []).forEach((l) => {
       let amount = 0;
       (days || []).forEach((d) => {
@@ -568,6 +628,7 @@
     leavesShop, packagingOf, packagingFor, steps,
     staffFor, result, breakEven, paceTrack, MIN_PACE_MONTHS, setAmount, stop, remove,
     days: { daysInMonth, addDays, lastDays, monthDays, monthOf },
+    openOn, payingDays, dayWeights, monthShare, labourOn,
   };
   root.KiwiChargesEngine = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

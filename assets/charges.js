@@ -124,6 +124,10 @@
       cardEmptyCta: 'Renseigner mes charges',
       cardComm: (n) => `${n} taux de commission réglé${n > 1 ? 's' : ''}`,
       panSub: 'À couvrir chaque mois, que vous vendiez ou non.',
+      dayOpen: (t, m, n, d) => `Charges fixes et salaires : ${t} en ${m}, divisés par ${n} jours d’ouverture, soit ${d} par jour.`,
+      dayAll: (t, m, n, d) => `Charges fixes et salaires : ${t} en ${m}, divisés par les ${n} jours du mois, soit ${d} par jour.`,
+      dayMany: (t, m, d) => `Charges fixes et salaires : ${t} en ${m}, divisés par les jours de chaque établissement, soit ${d} par jour.`,
+      dayNow: (p, d) => `${p} de la journée d’aujourd’hui est passée : ${d} comptés pour l’instant.`,
       panUnit: 'MAD par mois',
       panStaffHint: 'Lu dans Équipe',
       panSpread: { quarter: 'Trimestriel, réparti sur 3 mois', year: 'Annuel, réparti sur 12 mois' },
@@ -209,6 +213,10 @@
       cardEmptyCta: 'Enter my costs',
       cardComm: (n) => `${n} fee rate${n > 1 ? 's' : ''} set`,
       panSub: 'To cover each month, whether you sell or not.',
+      dayOpen: (t, m, n, d) => `Fixed costs and salaries: ${t} in ${m}, divided by ${n} opening days, so ${d} a day.`,
+      dayAll: (t, m, n, d) => `Fixed costs and salaries: ${t} in ${m}, divided by the ${n} days of the month, so ${d} a day.`,
+      dayMany: (t, m, d) => `Fixed costs and salaries: ${t} in ${m}, divided by each shop’s days, so ${d} a day.`,
+      dayNow: (p, d) => `${p} of today has passed: ${d} counted for now.`,
       panUnit: 'MAD a month',
       panStaffHint: 'Read from Team',
       panSpread: { quarter: 'Quarterly, spread over 3 months', year: 'Yearly, spread over 12 months' },
@@ -294,6 +302,10 @@
       cardEmptyCta: 'إدخال مصاريفي',
       cardComm: (n) => `${n} نسب عمولة محددة`,
       panSub: 'تجب تغطيتها كل شهر، سواء بعتم أم لا.',
+      dayOpen: (t, m, n, d) => `المصاريف الثابتة والأجور: ${t} في ${m}، مقسومة على ${n} يوم عمل، أي ${d} في اليوم.`,
+      dayAll: (t, m, n, d) => `المصاريف الثابتة والأجور: ${t} في ${m}، مقسومة على ${n} يومًا في الشهر، أي ${d} في اليوم.`,
+      dayMany: (t, m, d) => `المصاريف الثابتة والأجور: ${t} في ${m}، مقسومة على أيام كل متجر، أي ${d} في اليوم.`,
+      dayNow: (p, d) => `مرّ ${p} من يوم العمل الحالي: ${d} محسوبة حتى الآن.`,
       panUnit: 'درهم في الشهر',
       panStaffHint: 'مأخوذة من الفريق',
       panSpread: { quarter: 'فصلية، موزعة على 3 أشهر', year: 'سنوية، موزعة على 12 شهرًا' },
@@ -397,22 +409,6 @@
     if (!(b > a)) return 1;
     return Math.max(0, Math.min(1, (t - a) / (b - a)));
   }
-  /* La paie d'Équipe sur des journées, la journée en cours comptée pour sa
-   * part écoulée seulement. */
-  function labourWeighted(days, weights) {
-    const all = labour(days);
-    if (!all || !weights) return all;
-    const out = Object.assign({}, all);
-    Object.keys(weights).forEach((d) => {
-      if (days.indexOf(d) < 0) return;
-      const one = labour([d]);
-      if (!one) return;
-      const cut = 1 - weights[d];
-      out.baseDue = Math.max(0, (+out.baseDue || 0) - cut * (+one.baseDue || 0));
-      out.variablePay = Math.max(0, (+out.variablePay || 0) - cut * (+one.variablePay || 0));
-    });
-    return out;
-  }
   /* Les dépenses de la page Dépenses que les charges fixes et la paie ne
    * couvrent pas (réparations, transport, retraits de caisse…), lues sur le
    * serveur avec la règle des Rapports (/api/expenses/summary?from&to) : les
@@ -445,20 +441,41 @@
    * vingt-quatre heures sont écoulées, pas toute la journée : le résultat net
    * n'est plus négatif chaque matin par construction. Le chiffre affiché le dit
    * (`todayShare`, finance.js). */
+  /* Ce que le mois coûte et par combien de jours il se divise : le petit texte
+   * sous le chiffre (perDayText), le même partout. */
+  function perDayOf(day) {
+    if (!day) return null;
+    const month = E.days.monthOf(day), n = E.payingDays(month, isOpen);
+    const lab = labour(E.days.monthDays(day)), st = lab ? E.staffFor(Object.assign({}, lab, { variablePay: 0 }), doc().social.rate) : null;
+    const fixed = E.monthlyTotal(doc(), month), staff = st ? st.total : 0;
+    return { month, fixed, staff, days: n.days, open: n.open, perDay: (fixed + staff) / n.days };
+  }
+  /* La part du mois en cours déjà portée, aujourd'hui compris (page Dépenses). */
+  function monthSoFar() {
+    const t = today(), days = E.days.monthDays(t).filter((d) => d <= t);
+    return E.monthShare(E.days.monthOf(t), days, E.dayWeights(days, isOpen, null, null));
+  }
+  /** @param {any} p perDayOf(), en MAD @param {number|null} [share] la part écoulée d'aujourd'hui */
+  function perDayText(p, share) {
+    if (!p || !(p.fixed + p.staff > 0)) return '';
+    const c = S(), total = round0(p.fixed + p.staff), day = round0(p.perDay);
+    return (p.days ? (p.open ? c.dayOpen : c.dayAll)(total, monthLabel(p.month), p.days, day) : c.dayMany(total, monthLabel(p.month), day))
+      + (share != null && share < 1 ? ' ' + c.dayNow(pctTxt(share * 100), round0(p.perDay * share)) : '');
+  }
   function result(a) {
     const o = a || {};
     const days = o.days || daysFor(o.range || 'septJours');
     const cov = o.cov || null;
     const t = today();
     const share = days.indexOf(t) >= 0 ? elapsedShare(t, o.now) : null;
-    const weights = share != null && share < 1 ? { [t]: share } : null;
+    const weights = E.dayWeights(days, isOpen, t, share);
     const r = E.result(doc(), {
       cov, L: o.ledger || null, sales: (o.ledger && o.ledger.sales) || [], days, weights,
-      labour: labourWeighted(days, weights), netOf: netOfFor(cov && cov.basis),
+      labour: E.labourOn(labour, days, weights, t, share), netOf: netOfFor(cov && cov.basis),
     });
     const extras = extrasFor(days, o.pack != null ? !!o.pack : !!(r.packaging && r.packaging.total > 0));
     if (extras && r.net != null) r.net = extras.state === 'loading' ? null : Math.round((r.net - extras.total) * 100) / 100;
-    return Object.assign(r, { extras, todayShare: weights ? Math.round(share * 1000) / 1000 : null });
+    return Object.assign(r, { extras, todayShare: share != null && share < 1 ? Math.round(share * 1000) / 1000 : null, perDay: perDayOf(days[days.length - 1] < t ? days[days.length - 1] : t) });
   }
   /* Le seuil du mois en cours. `ledgerFor(from, to)` rend le registre de la
    * page (restaurant : celui d'« Analyse du menu », avec les fiches
@@ -827,6 +844,7 @@
           <h2 class="chg2-h">${esc(c.cardT)}</h2>
           <b class="chg2-big" data-charges-total="${Math.round(total * 100) / 100}">${esc(numOnly(total))}<small>${esc(c.panUnit)}</small></b>
           <p class="chg2-sub">${esc(c.panSub)}</p>
+          <p class="chg2-sub" data-charges-perday>${esc(perDayText(perDayOf(today())))}</p>
         </div>
         <button type="button" class="kb sm" data-action="charges-open">${icon('edit', 17)}${esc(c.cardEdit)}</button>
       </div>
@@ -1237,7 +1255,7 @@
   }
   try { window.KiwiCost.useCharges && window.KiwiCost.useCharges({ steps: (L) => E.steps(doc(), { L, netOf: (x) => window.KiwiCost.netOf(x) }), progress }); } catch (_) {}
   window.KiwiCharges = {
-    doc, store, open, result, breakEven, progress, elapsedShare, monthly, configured, card, breakEvenCard, panel, daysFor, today, channelLabel,
+    doc, store, open, result, perDayText, monthSoFar, breakEven, progress, elapsedShare, monthly, configured, card, breakEvenCard, panel, daysFor, today, channelLabel,
     text: (k) => { const v = S()[k]; return typeof v === 'string' ? v : ''; },
     catLabel: (k) => S().cat[k] || S().cat.other,
     subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); },

@@ -807,6 +807,7 @@ const row = (kind, label, v, p, attrs) => line(label, esc(v), p, null, kind, att
       const n = [];
       if (net.tooFew) n.push(net.costedPct >= 0.5 ? c.netTooFew(pct(net.costedPct)) : c.noData);
       else if (net.estimated) n.push(c.netEst(pct(net.costedPct)));
+      if (net.perDay && K.perDayText) { const p = K.perDayText(net.perDay); if (p) n.push(p); }
       if (net.todayShare != null) n.push(c.todayProrata(pct(net.todayShare * 100)));
       if (!net.staff) n.push(c.noStaff);
       return n.map((x) => hint(esc(x))).concat(expenses(c.chargesBasis, c.chargesWhere));

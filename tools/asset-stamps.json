@@ -624,12 +624,12 @@
     "sha": "948a72d529d900b8"
   },
   "assets/charges-engine.js": {
-    "v": "11",
-    "sha": "592e1f9e7c04a085"
+    "v": "12",
+    "sha": "c5cf05d454163944"
   },
   "assets/charges.js": {
-    "v": "17",
-    "sha": "ffbde4d3187775ec"
+    "v": "18",
+    "sha": "8f9b3554f0c3c9a0"
   },
   "assets/client-cheques.js": {
     "v": "1",
@@ -1000,16 +1000,16 @@
     "sha": "f4da0c389454d582"
   },
   "assets/expenses/engine.js": {
-    "v": "10",
-    "sha": "82d4aa503eca9ffc"
+    "v": "11",
+    "sha": "af94a90cc225d485"
   },
   "assets/expenses/index.js": {
-    "v": "26",
-    "sha": "61c16b93ab69ae8f"
+    "v": "27",
+    "sha": "197375edc98445c9"
   },
   "assets/expenses/sheet.js": {
-    "v": "14",
-    "sha": "4cbd5cbe1ea6033a"
+    "v": "15",
+    "sha": "50fa87f2cf9d66eb"
   },
   "assets/expenses/strings.js": {
     "v": "6",
@@ -1036,8 +1036,8 @@
     "sha": "1c713b6d6ecf1bd1"
   },
   "assets/finance.js": {
-    "v": "29",
-    "sha": "25664dffa0c4b9bb"
+    "v": "30",
+    "sha": "a586ceb4ed8b366d"
   },
   "assets/find-bar.mjs": {
     "v": "2",
@@ -1760,12 +1760,12 @@
     "sha": "fc3529860ec96978"
   },
   "assets/marge-reelle.js": {
-    "v": "4",
-    "sha": "0aec3dbcbbb6b619"
+    "v": "5",
+    "sha": "5e8f4fdcc124b139"
   },
   "assets/margin-steps-view.js": {
-    "v": "9",
-    "sha": "720bb617d3cc01c2"
+    "v": "10",
+    "sha": "68351368dc527bd2"
   },
   "assets/marketing-suite-tease.js": {
     "v": "2",
@@ -2064,8 +2064,8 @@
     "sha": "7a21824665cbd981"
   },
   "assets/pages-pro.js": {
-    "v": "2318",
-    "sha": "81f21874eec0b73c"
+    "v": "2319",
+    "sha": "6a14fc5814c9d93b"
   },
   "assets/pages-pro/boutique-promos-returns.js": {
     "v": "34",
@@ -2148,8 +2148,8 @@
     "sha": "c2c10486ab468b5d"
   },
   "assets/pages-pro/reports-money.js": {
-    "v": "10",
-    "sha": "4c1e846575442641"
+    "v": "11",
+    "sha": "2002af8a6ffb233a"
   },
   "assets/pages-pro/reports-views.js": {
     "v": "21",
@@ -2184,12 +2184,12 @@
     "sha": "3a501b91755af161"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "217",
-    "sha": "0f62ec8076b81c7b"
+    "v": "218",
+    "sha": "84877ddc05b52a9a"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "611",
-    "sha": "7ac2e863b02f2e7a"
+    "v": "614",
+    "sha": "5856daee981349f6"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3348,8 +3348,8 @@
     "sha": "5fa184b6eea75f72"
   },
   "assets/team/profile-ui.js": {
-    "v": "40",
-    "sha": "24fa974bdc4b08ca"
+    "v": "42",
+    "sha": "10b00f8f203d10f6"
   },
   "assets/team/roster-list.js": {
     "v": "10",

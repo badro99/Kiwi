@@ -8,8 +8,10 @@
  *              remises et remboursements déduits) ;
  *   goodsSold  ce que les articles vendus avaient coûté à l'achat (le coût de
  *              la marge réelle : figé sur la ligne, sinon le catalogue) ;
- *   expenses   la page Dépenses (saisies, retraits de caisse, paiements faits
- *              dans Stock), par catégorie, aux dates de la période ;
+ *   expenses   ce que la période a coûté, par catégorie (_overheads.js) : le
+ *              loyer et les salaires du mois divisés par ses jours d'ouverture
+ *              (`fixed`, `staff`, `perDay`), les autres dépenses à leur date
+ *              (`others`) ;
  *   stock      ce qui est en magasin AUJOURD'HUI, au prix d'achat : la
  *              quantité de chaque taille × le prix d'achat du produit ;
  *   purchases  l'argent parti en marchandise sur la période : la catégorie
@@ -41,7 +43,8 @@
 import { loadParts } from './_catalog-parts.js';
 import { owedCents } from './receivables.js';
 import { capitalList, capitalIn } from './_reports-capital.js';
-import { GOODS_CATS } from '../../assets/expenses/engine.js';
+import { businessDate, merchantCutoff, merchantZone } from './_business-day.js';
+import { GOODS_CATS, MONTH_CATS } from '../../assets/expenses/engine.js';
 import { overheadsOf, spentIn } from './_overheads.js';
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
@@ -60,14 +63,24 @@ const GOODS = new Set(GOODS_CATS);
 export async function chargesOf(env, sites, fromDay, toDay, perSite) {
   const by = new Map();
   let goods = 0, staff = 0, fixed = 0;
+  const rates = [];
   for (let i = 0; i < (sites || []).length; i++) {
     const st = perSite && perSite[i];
     const o = await overheadsOf(env, sites[i].merchant, fromDay, toDay, { packagingInMargin: !!(st && st.packaging && num(st.packaging.total) > 0) });
     o.list.forEach((x) => by.set(x.cat, (by.get(x.cat) || 0) + x.cents));
-    goods += o.goods; staff += o.staff; fixed += o.fixed;
+    goods += o.goods; staff += o.staff; fixed += o.fixed; rates.push(o);
   }
   const list = [...by.entries()].map(([cat, cents]) => ({ cat, cents })).sort((a, b) => b.cents - a.cents);
-  return { list, total: list.reduce((t, x) => t + x.cents, 0), goods, staff, fixed };
+  return { list, total: list.reduce((t, x) => t + x.cents, 0), goods, staff, fixed, ...perDayOf(rates) };
+}
+/* Le mois et ses jours, pour la phrase sous le chiffre : plusieurs boutiques
+   s'additionnent, `days` reste vide quand elles n'ouvrent pas autant de jours. */
+function perDayOf(list) {
+  const p = list.map((o) => o.perDay).filter((x) => x && x.fixed + x.staff > 0);
+  if (!p.length) return { perDay: null, today: null };
+  const same = p.every((x) => x.days === p[0].days && x.open === p[0].open), sum = (k) => p.reduce((t, x) => t + x[k], 0);
+  return { perDay: { month: p[0].month, fixed: sum('fixed'), staff: sum('staff'), cents: sum('cents'), days: same ? p[0].days : null, open: p.every((x) => x.open) },
+    today: list[0].today };
 }
 
 /* Le stock d'aujourd'hui au prix d'achat : chaque taille (variante) compte sa
@@ -157,7 +170,7 @@ export async function moneyOf(env, ctx, totals) {
   const sales = Math.round(num(totals && totals.net));
   const goodsSold = totals && totals.cogs != null ? Math.round(num(totals.cogs)) : null;
 
-  const byCat = new Map();
+  const byCat = new Map(), shops = [];
   const stock = { cents: 0, units: 0, unpriced: 0 };
   let startsAtOpening = true;
   /** @type {any[] | null} */
@@ -171,13 +184,45 @@ export async function moneyOf(env, ctx, totals) {
     stock.cents += st.cents; stock.units += st.units; stock.unpriced += st.unpriced;
     const first = await firstSaleTs(env, s.buckets || [s.merchant]);
     if (first != null && s.cur && s.cur.from > first) startsAtOpening = false;
+    shops.push({ merchant: s.merchant, spent: ex, first });
   }
   /* Un achat de marchandise n'est pas une dépense (le patron, 15 et 19 déc.
      2026) : fournisseurs, viande, légumes, épicerie et boissons sortent de la
      liste et entrent dans les achats ci-dessous, une seule fois. */
   let supplierPaid = 0;
-  GOODS.forEach((k) => { supplierPaid += byCat.get(k) || 0; byCat.delete(k); });
-  const expenses = [...byCat.entries()].map(([cat, cents]) => ({ cat, cents })).sort((a, b) => b.cents - a.cents);
+  GOODS.forEach((k) => { supplierPaid += byCat.get(k) || 0; });
+  const sinceOpening = startsAtOpening && toDay >= today;
+  /* Le reste est la règle de tous les rapports (_overheads.js) : le loyer et les
+     salaires du mois divisés par ses jours d'ouverture, jamais 40 000 sur le
+     jour où ils sont payés (le patron, 19 déc. 2026). Depuis l'ouverture, la
+     valeur du commerce compte ce qui est vraiment sorti, ou le prévu s'il est plus grand. */
+  const cost = new Map(), others = new Map(), rates = [];
+  let fixed = 0, staff = 0;
+  for (const s of shops) {
+    let from = fromDay;
+    if (sinceOpening && s.first != null) {
+      const opened = businessDate(s.first, await merchantCutoff(env, s.merchant), await merchantZone(env, s.merchant));
+      if (opened > from && opened <= toDay) from = opened;
+    }
+    const o = await overheadsOf(env, s.merchant, from, toDay);
+    rates.push(o);
+    const own = new Map(o.list.map((x) => [x.cat, x.cents])), over = new Map(o.extras.list.map((x) => [x.cat, x.cents]));
+    /* Depuis l'ouverture : le plus grand du prévu et de ce qui est vraiment sorti. */
+    if (sinceOpening) [...new Set([...own.keys(), ...s.spent.keys()])].forEach((k) => {
+      if (GOODS.has(k)) return;
+      const plan = (own.get(k) || 0) - (over.get(k) || 0), c = Math.max(plan, s.spent.get(k) || 0);
+      over.set(k, c - plan); own.set(k, c);
+    });
+    own.forEach((c, k) => {
+      cost.set(k, (cost.get(k) || 0) + c);
+      if (k === 'staff') staff += c;
+      else fixed += MONTH_CATS.includes(k) ? c : c - (over.get(k) || 0);
+      if (!MONTH_CATS.includes(k) && over.get(k)) others.set(k, (others.get(k) || 0) + over.get(k));
+    });
+  }
+  const listOf = (m) => [...m.entries()].filter(([, c]) => c > 0).map(([cat, cents]) => ({ cat, cents })).sort((a, b) => b.cents - a.cents);
+  const day = { fixed, staff, others: listOf(others), ...perDayOf(rates), oneDay: fromDay === toDay };
+  const expenses = listOf(cost);
   const expensesTotal = expenses.reduce((t, x) => t + x.cents, 0);
   const merchants = sites.map((s) => s.merchant);
   const delivery = await deliveriesOwed(env, merchants), cheques = await chequesPending(env, merchants);
@@ -185,9 +230,8 @@ export async function moneyOf(env, ctx, totals) {
 
   /* Sans coût d'achat connu, pas d'argent en marchandise à chiffrer : on le dit, on n'invente pas. */
   if (goodsSold == null) {
-    return { sales, goodsSold: null, stock, expenses, expensesTotal, supplierPaid, owed, purchases: null, cash: null, value: null, basis: null };
+    return { sales, goodsSold: null, stock, expenses, expensesTotal, supplierPaid, owed, purchases: null, cash: null, value: null, basis: null, ...day };
   }
-  const sinceOpening = startsAtOpening && toDay >= today;
   const stockBought = sinceOpening ? stock.cents : 0;
   /* Depuis l'ouverture, l'argent mis avant la première vente compte aussi. */
   const cap = capital ? capitalIn(capital, sinceOpening ? '' : fromDay, toDay) : null;
@@ -208,7 +252,7 @@ export async function moneyOf(env, ctx, totals) {
      le stock d'aujourd'hui a pu être payé bien avant. */
   const value = sinceOpening ? cash + stock.cents + enRoute + owed.cents : null;
   return {
-    sales, goodsSold, stockBought, supplierPaid, unexplained, purchases, stock, expenses, expensesTotal, owed, cash, value,
+    ...day, sales, goodsSold, stockBought, supplierPaid, unexplained, purchases, stock, expenses, expensesTotal, owed, cash, value,
     basis: sinceOpening ? 'since-opening' : 'renewed',
     enRoute,
     capital: cap ? { own: cap.own, loan: cap.loan, draw: cap.draw, repay: cap.repay, transit: cap.transit, debt: Math.max(0, cap.loan - cap.repay) } : null,

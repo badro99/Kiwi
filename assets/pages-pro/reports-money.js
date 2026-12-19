@@ -190,7 +190,11 @@ html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
        ventes, ce qu'il a repris sort à droite ; jamais une vente ni une dépense. */
     const cap = m.capital, CP = window.KiwiReportCapital;
     const capBtn = cap && CP && CP.canEdit(d) ? CP.button() : '';
-    const exp = m.expenses || [];
+    /* Le loyer et les salaires du mois se divisent par ses jours (_overheads.js) :
+       la part de la période sort ici, le petit texte dit le mois et le nombre de jours. */
+    const exp = m.others || m.expenses || [], part = m.oneDay ? L(', part du jour', ', one day’s share', '، حصة النهار') : '';
+    let perDay = '';
+    try { const p = m.perDay; perDay = p ? window.KiwiCharges.perDayText({ ...p, fixed: p.fixed / 100, staff: p.staff / 100, perDay: p.cents / 100 }, m.today) : ''; } catch (_) { perDay = ''; }
     const top = exp.slice(0, 4), rest = exp.slice(4).reduce((t, x) => t + x.cents, 0);
     const left = L('Argent restant', 'Money left', 'الفلوس اللي بقات');
     const sinks = [
@@ -198,6 +202,8 @@ html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
       { label: L('Stock acheté, encore en magasin', 'Stock bought, still in the shop', 'سلعة مشرية باقية فالمحل'), cents: m.stockBought || 0, sign: -1 },
       { label: L('Marchandise payée, en route', 'Goods paid, on the way', 'سلعة مخلصة، فالطريق'), cents: m.enRoute || 0, sign: -1 },
       { label: L('Marchandise achetée, ni vendue ni en stock', 'Goods bought, neither sold nor in stock', 'سلعة مشرية لا تباعت لا فالمخزون'), cents: m.unexplained || 0, sign: -1 },
+      { label: L('Salaires', 'Salaries', 'الأجور') + part, cents: m.staff || 0, sign: -1 },
+      { label: L('Charges fixes', 'Fixed costs', 'المصاريف الثابتة') + part, cents: m.fixed || 0, sign: -1 },
     ].concat(top.map((x) => ({ label: L('Dépenses · ', 'Expenses · ', 'المصاريف · ') + catName(x.cat), cents: x.cents, sign: -1 })))
       .concat(rest ? [{ label: L('Autres dépenses', 'Other expenses', 'مصاريف أخرى'), cents: rest, sign: -1 }] : [])
       .concat(cap ? [{ label: L('Repris par vous', 'Taken out by you', 'اللي خديتي ليك'), cents: cap.draw, sign: -1 },
@@ -207,7 +213,8 @@ html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
       .concat(cap ? [{ label: L('Argent apporté par vous', 'Money you put in', 'الفلوس اللي حطيتي'), cents: cap.own },
         { label: L('Prêt reçu', 'Loan received', 'السلف'), cents: cap.loan }] : [])
       .concat(m.cash < 0 ? [{ label: cap ? L('Manque, apport pas encore saisi', 'Shortfall, money put in not entered yet', 'الخصاص، مساهمة باقي ما تسجلاتش')
-        : L('Manque, payé de votre poche', 'Shortfall, paid from your pocket', 'الخصاص، من جيبك'), cents: -m.cash, cls: 'deficit' }] : []);
+        : m.perDay && m.basis !== 'since-opening' ? L('Manque pour tout couvrir', 'Short of covering it all', 'الخصاص باش يتغطى كلشي')
+          : L('Manque, payé de votre poche', 'Shortfall, paid from your pocket', 'الخصاص، من جيبك'), cents: -m.cash, cls: 'deficit' }] : []);
     /* Plus que les ventes à gauche (argent apporté, prêt, manque) : ce n'est plus seulement l'argent des ventes. */
     const flowTitle = sources.filter((n) => n.cents > 0).length > 1 ? L('Où est passé l’argent', 'Where the money went', 'فين مشات الفلوس') : L('Où est passé l’argent des ventes', 'Where the sales money went', 'فين مشات فلوس المبيعات');
     const flowSvg = chart(sources, sinks, flowTitle);
@@ -221,7 +228,8 @@ html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
     const card1 = `<section class="kpg-card mn-card">
       <div class="mn-head"><h3>${esc(flowTitle)}</h3><b class="${m.cash < 0 ? 'neg' : ''}">${esc(left)} : ${esc(m.cash < 0 ? '−' + mad(-m.cash) : mad(m.cash))}</b></div>
       ${flowSvg}
-      <div class="mn-facts">${fact(L('Achats de marchandise', 'Stock purchases', 'شراء السلعة'), mad(m.purchases))}${fact(L('Dépenses', 'Expenses', 'المصاريف'), mad(m.expensesTotal))}${fact(L('Ventes encaissées', 'Sales collected', 'المبيعات المقبوضة'), mad(m.sales))}</div>
+      ${perDay ? `<p class="rp-note" data-mn-perday>${esc(perDay)}</p>` : ''}
+      <div class="mn-facts">${fact(L('Achats de marchandise', 'Stock purchases', 'شراء السلعة'), mad(m.purchases))}${fact(m.fixed || m.staff ? L('Charges, salaires et dépenses', 'Fixed costs, salaries and expenses', 'المصاريف والأجور') : L('Dépenses', 'Expenses', 'المصاريف'), mad(m.expensesTotal))}${fact(L('Ventes encaissées', 'Sales collected', 'المبيعات المقبوضة'), mad(m.sales))}</div>
       ${note(basis)}
       ${m.supplierPaid ? note(L(`Vos achats de marchandise (${mad(m.supplierPaid)} : fournisseurs, viande, légumes, épicerie, boissons) sont comptés une seule fois, dans la marchandise et pas dans les dépenses.`
         + (m.unexplained ? ` Ils dépassent ce qui a été vendu et ce qui est en stock de ${mad(m.unexplained)} : marchandise pas encore vendue, perdue, offerte ou pas saisie dans le stock.` : ''),

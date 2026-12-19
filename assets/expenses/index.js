@@ -18,10 +18,10 @@
  * Kiwi.handlers['nav-expenses'], rendu par Kiwi.appPage comme les autres
  * pages pleines. Logique pure dans engine.js, rendu dans view.js, fiche dans
  * sheet.js, mots dans strings.js, style dans style.js. */
-import * as E from './engine.js?v=10';
+import * as E from './engine.js?v=11';
 import { tr } from './strings.js?v=6';
 import { pageHtml, emptyHtml, loadingHtml, listHtml, actionsHtml, monthLabel } from './view.js?v=10';
-import { openSheet, shrinkPhoto } from './sheet.js?v=14';
+import { openSheet, shrinkPhoto } from './sheet.js?v=15';
 import { ensureStyle } from './style.js?v=8';
 
 const ZONE = 'Africa/Casablanca';
@@ -69,7 +69,7 @@ function fixedInputs() {
     const charges = Object.entries(m.byCat || {}).map(([c, mad]) => ({ category: E.CHARGE_CAT[c] || 'other', monthlyCents: Math.round(Number(mad) * 100) }))
       .filter((c) => c.monthlyCents > 0);
     const staff = m.staff && Number(m.staff.total) > 0 ? { monthlyCents: Math.round(Number(m.staff.total) * 100) } : null;
-    return { charges, salaries: staff };
+    return { charges, salaries: staff, share: K.monthSoFar ? K.monthSoFar() : null };
   } catch (_) { return {}; }
 }
 

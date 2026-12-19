@@ -217,7 +217,7 @@ const charges = { v: 1, lines: [], social: { rate: null },
   const doc = { lines: [{ id: 'rent', label: 'Loyer', cat: 'rent', freq: 'month', versions: [{ from: '2026-01', amount: 3000 }], until: null }] };
   ok('D8 · fixedFor(…, { aujourd’hui: 0,25 }) = 100 + 25 = 125', near(E.fixedFor(doc, ['2026-11-29', '2026-11-30'], { '2026-11-30': 0.25 }).total, 125));
   ok('D8 · sans poids, inchangé : 200', E.fixedFor(doc, ['2026-11-29', '2026-11-30']).total === 200);
-  ok('D8 · un poids hors bornes est ramené entre 0 et 1', E.fixedFor(doc, ['2026-11-30'], { '2026-11-30': 7 }).total === 100 && E.fixedFor(doc, ['2026-11-30'], { '2026-11-30': -1 }).total === 0);
+  ok('D8 · un jour porte au plus le mois entier (un seul jour d’ouverture), jamais moins que zéro', near(E.fixedFor(doc, ['2026-11-30'], { '2026-11-30': 90 }).total, 3100) && near(E.fixedFor(doc, ['2026-11-30'], { '2026-11-30': 30 / 24 }).total, 125) && E.fixedFor(doc, ['2026-11-30'], { '2026-11-30': -1 }).total === 0);
   const r = renderMarges({ menu, sales, costs, charges: Object.assign({}, charges, { lines: doc.lines }) });
   const K = r.win.KiwiCharges;
   const from = new Date(`${r.iso}T05:00:00`).getTime();

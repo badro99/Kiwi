@@ -118,6 +118,9 @@
 
   const row = (label, value, note, cls) => `<div class="ms-step${cls ? ' ' + cls : ''}"><dt>${esc(label)}</dt><dd>${esc(value)}</dd>${note ? `<p>${esc(note)}</p>` : ''}</div>`;
 
+  /* Le loyer et les salaires du mois, divisés par ses jours (charges.js › perDayText) ; l'API est en centimes. */
+  const perDay = (c) => { const p = c.perDay; try { return p ? window.KiwiCharges.perDayText({ ...p, fixed: p.fixed / 100, staff: p.staff / 100, perDay: p.cents / 100 }, c.today) : ''; } catch (_) { return ''; } };
+
   /* Marge − autres coûts = résultat. Seulement quand le rapport Marge les apporte
      (s.charges, en centimes, /api/reports) et que la marge est calculée. */
   function chargeRows(s) {
@@ -125,7 +128,7 @@
     if (!c || s.margin == null) return '';
     const name = (k) => { try { return window.KiwiReportMoney.catName(k); } catch (_) { return k; } };
     const parts = (c.list || []).filter((x) => x.cents > 0).map((x) => name(x.cat) + ' ' + mad(x.cents / 100));
-    const note = [parts.length ? parts.join(' · ') + '. ' + t('chargesHow') : t('chargesNone'), c.staff > 0 ? '' : t('chargesStaff')].filter(Boolean).join(' ');
+    const note = [parts.length ? parts.join(' · ') + '. ' + t('chargesHow') : t('chargesNone'), perDay(c), c.staff > 0 ? '' : t('chargesStaff')].filter(Boolean).join(' ');
     const res = s.margin - (Number(c.total) || 0) / 100;
     return row('− ' + t('charges'), mad((Number(c.total) || 0) / 100), note)
       + row('= ' + t('result'), mad(res) + (s.salesHT > 0 ? ' · ' + pct((res / s.salesHT) * 100) : ''), '', 'is-total');

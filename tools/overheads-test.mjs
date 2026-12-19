@@ -20,6 +20,7 @@ import { makeSession, sessionCookie } from '../functions/auth/_lib.js';
 import * as summary from '../functions/api/expenses/summary.js';
 import { overheadsOf, spentIn } from '../functions/api/_overheads.js';
 import { payrollFigures } from '../functions/api/_payroll-rule.js';
+import Engine from '../assets/charges-engine.js';
 import { extraCosts, monthView, spentRows } from '../assets/expenses/engine.js';
 import { clients } from './payroll-harness.mjs';
 
@@ -86,14 +87,14 @@ await ok('planned only: rent and salary run day by day', async () => {
   const r = await run('2026-12-01', '2026-12-10');
   assert.equal(cents(r, 'rent'), 100000); assert.equal(cents(r, 'other'), 10000); assert.equal(cents(r, 'staff'), 200000);
   assert.equal(r.total, 310000); assert.equal(r.staff, 200000); assert.equal(r.fixed, 110000); assert.equal(r.goods, 0);
-  assert.ok(!/620000|Kawtar|pinCode/.test(JSON.stringify(r)), 'no salary line, no name, no code');
+  assert.ok(!/Kawtar|pinCode|m1/.test(JSON.stringify(r)), 'one total, no name, no code');
 });
 await ok('a rent planned and then paid counts once; what was paid above it counts too', async () => {
   put('expenses', { list: [{ id: 'r', date: '2026-12-05', amountCents: 310000, category: 'rent' }] });
   assert.equal((await run('2026-12-01', '2026-12-10')).total, 310000);
   put('expenses', { list: [{ id: 'r', date: '2026-12-05', amountCents: 350000, category: 'rent' }] });
   const r = await run('2026-12-01', '2026-12-10');
-  assert.equal(cents(r, 'rent'), 140000); assert.equal(r.extras.total, 40000);
+  assert.equal(cents(r, 'rent'), Math.round(350000 * 10 / 31)); assert.equal(r.extras.total, Math.round(40000 * 10 / 31), 'the part above the plan is shared over the month too');
 });
 await ok('till withdrawals count, goods never do, an advance is part of the salary', async () => {
   put('expenses', { list: [{ id: 'g', date: '2026-12-04', amountCents: 90000, category: 'meat' }, { id: 'x', date: '2026-12-04', amountCents: 12000, category: 'repairs' }] });
@@ -105,10 +106,11 @@ await ok('till withdrawals count, goods never do, an advance is part of the sala
   assert.equal(cents(r, 'repairs'), 12000); assert.equal(cents(r, 'transport'), 5000); assert.equal(cents(r, 'staff'), 200000, 'the advance is inside the month pay');
   assert.equal(r.goods, 123000); assert.equal(r.total, 310000 + 17000);
 });
-await ok('without salaries in Team, staff paid in Dépenses counts on its date', async () => {
+await ok('without salaries in Team, staff paid in Dépenses is shared over the month', async () => {
   put('team', { members: [{ id: 'm1', firstName: 'Kawtar' }], hours: {} });
   const r = await run('2026-12-01', '2026-12-10');
-  assert.equal(cents(r, 'staff'), 20000); assert.equal(r.staff, 0);
+  assert.equal(cents(r, 'staff'), Math.round(20000 * 10 / 31)); assert.equal(r.staff, 0);
+  assert.equal(cents(await run('2026-11-01', '2026-11-30'), 'staff'), 0);
 });
 await ok('packaging is an expense, unless the margin already takes it off', async () => {
   put('expenses', { list: [{ id: 'p', date: '2026-12-04', amountCents: 4000, category: 'packaging' }] });
@@ -125,6 +127,40 @@ await ok('today carries only its elapsed share', async () => {
   put('expenses', { list: [] });
   /* 12 h sur une journée commerciale qui a commencé à 5 h : 7/24. */
   assert.equal(cents(await run('2026-12-15', '2026-12-15'), 'rent'), Math.round(10000 * 7 / 24));
+});
+
+/* Le patron, 19 déc. 2026 : « we divide the 40,000 dirhams by the number of days you're working ». */
+await ok('a month is divided by its OPENING days: a closed day carries nothing, the whole month keeps its total', async () => {
+  const day = (open) => ({ open, periods: open ? [{ from: '08:00', to: '22:00' }] : [] });
+  const week = { mon: day(true), tue: day(true), wed: day(true), thu: day(true), fri: day(true), sat: day(true), sun: day(false) };
+  put('team', { members: [{ id: 'm1', firstName: 'Kawtar', baseSalary: 6200 }], hours: {} });
+  put('expenses', { list: [{ id: 'r', date: '2026-11-05', amountCents: 4000000, category: 'taxes' }, { id: 'x', date: '2026-11-03', amountCents: 999, category: 'repairs' }] });
+  put('hours', { week, exceptions: [{ from: '2026-11-18', to: '2026-11-18', kind: 'closed' }] });
+  /* novembre 2026 : 30 jours, 5 dimanches, 1 fermeture = 24 jours d'ouverture ; 3 100 + 310 + 6 200 prévus, 40 000 payés d'un coup. */
+  const month = 310000 + 31000 + 620000 + 4000000;
+  const mon = await run('2026-11-09', '2026-11-09'), sun = await run('2026-11-08', '2026-11-08'), shut = await run('2026-11-18', '2026-11-18'), all = await run('2026-11-01', '2026-11-30');
+  assert.ok(Math.abs(mon.total - month / 24) <= 3, `${mon.total} = ${month / 24}`);
+  assert.equal(sun.total, 0); assert.equal(shut.total, 0);
+  assert.equal((await run('2026-11-05', '2026-11-05')).list.find((x) => x.cat === 'taxes').cents, Math.round(4000000 / 24), 'paid on the 5th, never 40 000 on the 5th');
+  assert.equal(all.total, month + 999 + 7000, 'the whole month is still the whole bill');
+  assert.deepEqual({ ...mon.perDay, cents: 0 }, { month: '2026-11', fixed: 4341000, staff: 620000, days: 24, open: true, cents: 0 });
+  assert.equal(mon.perDay.cents, Math.round(month / 24)); assert.equal(mon.today, null);
+  const w = [await run('2026-11-01', '2026-11-13'), await run('2026-11-14', '2026-11-30')];
+  assert.ok(Math.abs(w[0].total + w[1].total - all.total) <= 10);
+  /* Dimanche : seules les dépenses du jour. Sans horaires : les jours du mois. */
+  put('hours', {}); const civil = await run('2026-11-08', '2026-11-08');
+  assert.ok(Math.abs(civil.total - month / 30) <= 3); assert.deepEqual([civil.perDay.days, civil.perDay.open], [30, false]);
+  put('expenses', { list: [] });
+});
+await ok('open or closed: the server reads the hours like the dashboard (assets/hours.js)', () => {
+  const win = { KiwiStore: null, addEventListener() {}, dispatchEvent() {} };
+  const doc = { week: { mon: { open: true, periods: [{ from: '09:00', to: '18:00' }] }, tue: { open: true, periods: [] }, wed: { open: false, periods: [{ from: '09:00', to: '18:00' }] }, sat: { open: true, periods: [{ from: '20:00', to: '02:00' }] } },
+    exceptions: [{ id: 'a', from: '2026-12-07', to: '2026-12-08', kind: 'closed' }, { id: 'b', from: '2026-12-08', to: '2026-12-08', kind: 'hours', periods: [{ from: '10:00', to: '12:00' }] }, { id: 'c', from: '2026-12-21', to: '2026-12-21', kind: 'hours', periods: [] }] };
+  const src = fs.readFileSync(path.join(ROOT, 'assets/hours.js'), 'utf8');
+  const cut = src.slice(src.indexOf("  var VER = 1;"), src.indexOf('  /* ═══════════ persistance')) + src.slice(src.indexOf('  function exceptionOn('), src.indexOf('  /* Les créneaux ABSOLUS'));
+  const H = new Function('window', cut + '\n return { normalize, configured, periodsOn };')(win), n2 = H.normalize(doc);
+  assert.equal(Engine.openOn({}, '2026-12-01'), null); assert.equal(Engine.openOn(null, '2026-12-01'), null);
+  for (let d = 1; d <= 31; d++) { const k = '2026-12-' + String(d).padStart(2, '0'); assert.equal(Engine.openOn(doc, k), H.periodsOn(n2, new Date(2026, 11, d)).periods.length > 0, k); }
 });
 
 sql.prepare("INSERT INTO suppliers (merchant, id, name, created_ts, updated_ts) VALUES (?, 's1', 'Ferme Atlas', ?, ?)").run(M, t0, t0);
@@ -158,6 +194,8 @@ await ok('a supplier paid in Stock is in Dépenses, once; a delivery not paid is
 await ok('the pure rule: the larger of planned and paid, spread on the days paid', () => {
   const rows = spentRows({ expenses: [{ id: 'a', date: '2026-12-02', amountCents: 6000, category: 'energy' }, { id: 'b', date: '2026-12-20', amountCents: 6000, category: 'energy' }] });
   const at = (from, to) => extraCosts({ rows, from, to, plannedFor: () => ({ energy: 4000 }) }).total;
+  const half = (cat) => extraCosts({ rows: rows.map((x) => ({ ...x, category: cat })), from: '2026-12-01', to: '2026-12-10', plannedFor: () => ({ [cat]: 4000 }), shareOf: () => 0.5 }).total;
+  assert.equal(half('energy'), 4000); assert.equal(half('repairs'), 4000); assert.equal(half('rent'), 4000);
   assert.equal(at('2026-12-01', '2026-12-31'), 8000); assert.equal(at('2026-12-01', '2026-12-10'), 4000); assert.equal(at('2026-12-03', '2026-12-10'), 0);
 });
 console.log(`✓ overheads · ${n} checks`);

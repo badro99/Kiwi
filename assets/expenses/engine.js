@@ -218,6 +218,11 @@ export function uncountedCashOuts(events) {
     }));
 }
 
+/* Ce qui se paie une fois pour tout le mois : loyer, énergie, personnel, taxes.
+   Payé le 1er, il pèse sur tous les jours d'ouverture du mois, jamais 40 000 d'un
+   coup sur un seul jour (le patron, 19 déc. 2026). Une réparation, elle, tombe
+   le jour où elle est payée. */
+export const MONTH_CATS = ['rent', 'energy', 'staff', 'taxes'];
 /* Un paiement enregistré dans Stock › Fournisseurs (grand livre, rendu par
    /api/expenses/summary) : l'argent est sorti, il est donc une dépense ici,
    sans copie dans le document. Il se corrige là où il a été saisi. */
@@ -261,13 +266,17 @@ function elapsed(month, today) {
    journées [from, to]. Par mois et par catégorie, le coût est le plus grand du
    prévu et du payé, jamais leur somme : le prévu est réparti jour par jour
    ailleurs (charges-engine.js › fixedFor, staffFor), il reste ici ce qui a été
-   payé en plus. Ce surplus tombe les jours où l'argent est sorti.
+   payé en plus. Ce surplus tombe les jours où l'argent est sorti, sauf ce qui
+   paie le mois entier (MONTH_CATS) : il se répartit comme le prévu.
      rows           spentRows() sur les mois entiers touchés
      plannedFor(m)  { catégorie: centimes } prévus pour le mois m
      goods          les catégories déjà comptées dans la marge
-   Rend { list, total, goods } en centimes ; `goods` : ce qui a été acheté. */
+     shareOf(m)     la part du mois m que ces journées portent (charges-engine.js
+                    › monthShare) ; absente, tout tombe le jour du paiement
+   Rend { list, total, goods, month } en centimes ; `goods` : ce qui a été
+   acheté ; `month` : { mois: { catégorie: surplus du mois entier } }. */
 /** @param {any} [o] */
-export function extraCosts({ rows, from, to, plannedFor, goods } = {}) {
+export function extraCosts({ rows, from, to, plannedFor, goods, shareOf } = {}) {
   const skip = new Set(goods || GOODS_CATS);
   const inside = (r) => r.date >= from && r.date <= to;
   const by = new Map();   // 'mois|catégorie' → { paid, window }
@@ -279,20 +288,23 @@ export function extraCosts({ rows, from, to, plannedFor, goods } = {}) {
     x.paid += r.amountCents; if (inside(r)) x.window += r.amountCents;
     by.set(k, x);
   });
-  const cats = new Map();
+  const cats = new Map(), months = {};
   by.forEach((x, k) => {
-    if (!x.window) return;
     const [month, cat] = k.split('|');
+    const spread = !!shareOf && MONTH_CATS.includes(cat);
+    if (!x.window && !spread) return;
     const planned = Math.max(0, num((plannedFor ? plannedFor(month) : {})[cat]));
-    const c = Math.round(Math.max(0, x.paid - planned) * (x.window / x.paid));
+    const over = Math.max(0, x.paid - planned);
+    if (spread && over > 0) (months[month] = months[month] || {})[cat] = over;
+    const c = Math.round(over * (spread ? shareOf(month) : x.window / x.paid));
     if (c > 0) cats.set(cat, (cats.get(cat) || 0) + c);
   });
   const list = [...cats.entries()].map(([cat, cents]) => ({ cat, cents })).sort((a, b) => b.cents - a.cents);
-  return { list, total: list.reduce((t, x) => t + x.cents, 0), goods: bought };
+  return { list, total: list.reduce((t, x) => t + x.cents, 0), goods: bought, month: months };
 }
 
 /** @param {any} [o] */
-export function monthView({ month, today, expenses, cashOuts, stockPayments, salesDays, charges, salaries, staff } = {}) {
+export function monthView({ month, today, expenses, cashOuts, stockPayments, salesDays, charges, salaries, staff, share } = {}) {
   if (!isMonth(month)) throw new Error('month');
   const inMonth = (d) => typeof d === 'string' && d.slice(0, 7) === month;
   const rows = spentRows({ expenses, cashOuts, stockPayments, staff }).filter((r) => inMonth(r.date))
@@ -321,7 +333,8 @@ export function monthView({ month, today, expenses, cashOuts, stockPayments, sal
   const hasSalaries = !!(salaries && num(salaries.monthlyCents) > 0);
   let fixed = null;
   if (hasCharges || hasSalaries) {
-    const f = elapsed(month, today);
+    /* Le mois en cours : la part de ses jours d'ouverture déjà passés (charges.js › monthSoFar). */
+    const f = share != null && isDay(today) && today.slice(0, 7) === month ? share : elapsed(month, today);
     const paid = (cat) => rows.filter((r) => r.category === cat).reduce((s, r) => s + r.amountCents, 0);
     /* Totalisées par catégorie d'abord : deux charges « divers » ne retirent pas
        chacune ce qui a déjà été payé en « divers ». */

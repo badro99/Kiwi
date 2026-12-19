@@ -565,7 +565,9 @@
     const sellers = model.slices(L, (s) => who.get(String(s.id)) || '', stepsOf).sort((x, y) => (y.contribution == null ? -Infinity : y.contribution) - (x.contribution == null ? -Infinity : x.contribution) || y.salesHT - x.salesHT);
     let basis = null;
     try { basis = L.basis || C.basis(); } catch (_) { basis = null; }
-    return { engine: true, steps, wf, kp, losses, res, days, cov, basis, groups: model.channels(steps.byChannel), hours, sellers };
+    let perDay = '';
+    try { perDay = esc(K.perDayText(res && res.perDay)); } catch (_) { perDay = ''; }
+    return { engine: true, steps, wf, kp, losses, res, perDay, days, cov, basis, groups: model.channels(steps.byChannel), hours, sellers };
   }
 
   /* ─────────────────────────── le dessin ─────────────────────────── */
@@ -655,7 +657,7 @@
         if (!st.socialSet) return { text: out.concat(th('why.labourNoSocial')), fix: fixBtn('charges-open', 'charges') };
         return { text: out };
       }
-      case 'fixed': return r.value > 0 ? { text: [th('why.fixed', { n: d.days.length })] } : { text: [th('why.fixedNone')], fix: fixBtn('nav-expenses', 'expenses') };
+      case 'fixed': return r.value > 0 ? { text: [th('why.fixed', { n: d.days.length }), d.perDay].filter(Boolean) } : { text: [th('why.fixedNone')], fix: fixBtn('nav-expenses', 'expenses') };
       case 'other': {
         if (r.state) return { text: [th(r.state === 'loading' ? 'why.lossLoading' : 'why.otherDown')] };
         const name = (k) => (CATS[k] || CATS.other)[Math.max(0, ['fr', 'en', 'ar'].indexOf(lang()))];

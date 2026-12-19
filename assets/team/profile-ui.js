@@ -219,6 +219,7 @@
       tUpdated:  (n) => `${n} · profil mis à jour`,
       tDeleted:  (n) => `${n} a été retiré·e de l'équipe`,
       tPwdCopied:'Code personnel copié', tPwdCopyFailed:'Copie impossible. Réessayez.',
+      tNetRetry:'Le réseau ne répond pas. Réessayez.',
       tPwdGen:   'Nouveau code caisse généré',
       // Hours pane
       hPeriodWeek: 'Semaine',
@@ -419,6 +420,7 @@
       tUpdated:  (n) => `${n} · profile updated`,
       tDeleted:  (n) => `${n} has been removed from the team`,
       tPwdCopied:'Personal code copied', tPwdCopyFailed:'Copy failed. Please retry.',
+      tNetRetry:'The network is not responding. Please retry.',
       tPwdGen:   'New till code generated',
       hPeriodWeek: 'Week',
       hPeriodFort: 'Fortnight',
@@ -618,6 +620,7 @@
       tUpdated:  (n) => `${n} · تم تحديث الملف`,
       tDeleted:  (n) => `تمت إزالة ${n} من الفريق`,
       tPwdCopied:'تم نسخ الرمز الشخصي', tPwdCopyFailed:'تعذر النسخ. حاول مرة أخرى.',
+      tNetRetry:'الشبكة لا تستجيب. حاول مرة أخرى.',
       tPwdGen:   'تم إنشاء رمز صندوق جديد',
       hPeriodWeek: 'أسبوع',
       hPeriodFort: 'نصف شهر',
@@ -1250,7 +1253,7 @@
     if (row && !('contract' in row) && !('email' in row) && memberState?.hydrateCodes && isCustomVenue()) {
       memberState.hydrateCodes().then((ok) => {
         if (ok) openMemberModal(id);
-        else toast({ fr: 'Le réseau ne répond pas. Réessayez.', en: 'The network is not responding. Please retry.', ar: 'الشبكة لا تستجيب. حاول مرة أخرى.' }[trLang()] || 'Le réseau ne répond pas. Réessayez.', { type: 'pend' });
+        else toast(t().tNetRetry, { type: 'pend' });
       });
       return;
     }

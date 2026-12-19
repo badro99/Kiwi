@@ -89,7 +89,7 @@ sql.prepare('INSERT INTO store_docs (merchant, feature, data, rev, updated_ts) V
   { id: 'e1', date: day(-15), amountCents: 15000, category: 'marketing' },
   { id: 'e2', date: day(-3), amountCents: 5000, category: 'social' },
   { id: 'e3', date: day(-3), amountCents: 2000, category: 'nimporte' },
-  { id: 'e4', date: day(-40), amountCents: 77700, category: 'rent' },
+  { id: 'e4', date: day(-75), amountCents: 77700, category: 'rent' },
 ] }), now);
 
 const owner = sessionCookie(await makeSession('acc', SECRET));
@@ -159,6 +159,26 @@ await ok('« Fournisseurs » expenses are stock purchases: out of the expenses, 
     assert.equal(m.cash, 150000 - explained - 12300 - 22000);
     assert.equal(m.value, m.cash + m.stock.cents + m.owed.cents);
   } finally { put(doc.list); }
+});
+
+await ok('the month’s rent and salaries are shared over its days, and the page says how (19 Dec 2026)', async () => {
+  const row = (f) => sql.prepare('SELECT data FROM store_docs WHERE merchant = ? AND feature = ?').get(M, f);
+  const put = (f, d) => sql.prepare('INSERT OR REPLACE INTO store_docs (merchant, feature, data, rev, updated_ts) VALUES (?, ?, ?, 1, ?)').run(M, f, JSON.stringify(d), now);
+  const had = row('expenses').data, team = row('team'), mo = day(-5).slice(0, 7), n = new Date(Date.UTC(+mo.slice(0, 4), +mo.slice(5, 7), 0)).getUTCDate();
+  try {
+    put('expenses', { list: [{ id: 'r', date: mo + '-01', amountCents: 900000, category: 'taxes' }, { id: 'x', date: day(-5), amountCents: 1500, category: 'repairs' }] });
+    put('charges', { lines: [{ id: 'l1', label: 'Loyer', cat: 'rent', freq: 'month', versions: [{ from: '2020-01', amount: 4000 }] }] });
+    put('team', { members: [{ id: 'm1', firstName: 'Sara', baseSalary: 3000 }], hours: {} });
+    const m = (await money(day(-5), day(-5))).money;
+    assert.ok(Math.abs(m.fixed - 1300000 / n) <= 2, 'rent planned + tax paid, one day of them: ' + m.fixed);
+    assert.ok(Math.abs(m.staff - 300000 / n) <= 1); assert.deepEqual(m.others, [{ cat: 'repairs', cents: 1500 }]);
+    assert.equal(m.expensesTotal, m.fixed + m.staff + 1500); assert.equal(m.oneDay, true);
+    assert.deepEqual(m.perDay, { month: mo, fixed: 1300000, staff: 300000, cents: Math.round(1600000 / n), days: n, open: false });
+    if (m.cash != null) assert.equal(m.cash, m.sales - m.purchases - m.expensesTotal);
+  } finally {
+    put('expenses', JSON.parse(had)); sql.prepare("DELETE FROM store_docs WHERE merchant = ? AND feature IN ('charges', 'team')").run(M);
+    if (team) put('team', JSON.parse(team.data));
+  }
 });
 
 await ok('food bought under any category is goods, not an expense (19 Dec 2026)', async () => {
