@@ -288,7 +288,7 @@ const charges = { v: 1, lines: [], social: { rate: null },
   ins.run('c', 0, 'b', 5000, 'dining', JSON.stringify([{ i: 'tm', n: 'Tiramisu', q: 1, t: 50, k: 0 }, { i: 'bg', n: 'Burger', q: 1, t: 0, of: 100, k: 30 }]), 0, 'cash', '[]');
   ins.run('c', 0, 'g', 0, 'dining', JSON.stringify([{ i: 'tm', n: 'Tiramisu', q: 1, t: 50, k: 12 }]), 0, 'complimentary', '[]');
   // Aucun coût catalogue ici : cci/ccn vides, comme un tenant sans prix d'achat (UC_JOIN les lit).
-  const W = "WITH s AS (SELECT * FROM t), cci AS (SELECT 0 AS site, '' AS pid, 0 AS cost WHERE 0), ccn AS (SELECT 0 AS site, '' AS nm, 0 AS cost WHERE 0) ";
+  const W = "WITH s AS (SELECT * FROM t), cci AS (SELECT 0 AS site, '' AS pid, 0 AS cost WHERE 0), ccn AS (SELECT 0 AS site, '' AS nm, 0 AS cost, 0 AS bare WHERE 0) ";
   const rows = [db.prepare(W + MQ.sales()).all(), db.prepare(W + MQ.parts()).all(), db.prepare(W + MQ.lines()).all()];
   const lines = rows[2];
   const off = lines.filter((l) => l.off === 1);

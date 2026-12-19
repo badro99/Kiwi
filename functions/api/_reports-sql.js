@@ -75,11 +75,12 @@ export function baseCte(scope) {
   ), s AS (
     SELECT x.*, ${cents} AS c, CASE WHEN rf = 1 THEN ${audit('a.sale_id')} END AS orig
     FROM x WHERE pd IS NOT NULL${acompte}
-  ), cc AS (
+  ), cc AS MATERIALIZED (
     SELECT CAST(json_extract(e.value, '$.s') AS INTEGER) AS site, json_extract(e.value, '$.t') AS kind,
-      json_extract(e.value, '$.i') AS pid, json_extract(e.value, '$.n') AS nm, json_extract(e.value, '$.k') AS cost
+      json_extract(e.value, '$.i') AS pid, json_extract(e.value, '$.n') AS nm, json_extract(e.value, '$.k') AS cost,
+      json_extract(e.value, CASE WHEN json_type(e.value, '$.z') IS NULL THEN '$.k' ELSE '$.z' END) AS bare
     FROM json_each(?) e
-  ), cci AS (SELECT site, pid, cost FROM cc WHERE kind = 'i'), ccn AS (SELECT site, nm, cost FROM cc WHERE kind = 'n')`;
+  ), cci AS MATERIALIZED (SELECT site, pid, cost FROM cc WHERE kind = 'i'), ccn AS MATERIALIZED (SELECT site, nm, cost, bare FROM cc WHERE kind = 'n')`;
   const costs = JSON.stringify(Array.isArray(scope.costs) ? scope.costs : []);
   args.push(costs);
   return { sql, args };
@@ -103,11 +104,15 @@ export const LINE_KEYS = (j) => `CAST(json_extract(${j}.value, '$.k') AS REAL) A
       CAST(COALESCE(json_extract(${j}.value, '$.i'), '') AS TEXT) AS iid,
       COALESCE(NULLIF(json_extract(${j}.value, '$.n'), ''), json_extract(${j}.value, '$.bn'), '') AS ln`;
 /* Le coût unitaire connu d'une ligne de la table `t` (colonnes de LINE_KEYS) :
-   le coût figé s'il est positif, sinon le prix d'achat du catalogue (cc, voir
+   le coût figé s'il est positif, sinon la recette ou le prix d'achat (cc, voir
    _reports-costs.js), par identifiant d'abord (le produit retrouvé décide
-   seul), puis par nom. NULL : coût inconnu. Même règle que le tableau de bord
-   (assets/cost.js › of, étage 2). */
-export const UC = (t) => `CASE WHEN ${t}.fk > 0 THEN ${t}.fk WHEN ci.pid IS NOT NULL THEN ci.cost ELSE cn.cost END`;
+   seul), puis par nom. `bare` : le coût par nom d'une ligne sans identifiant,
+   la seule qu'une recette puisse reprendre par son nom. NULL : coût inconnu.
+   Même règle que le tableau de bord (assets/cost.js › of).
+   Les tables cc, cci et ccn sont MATERIALIZED : sinon SQLite relit tout le JSON
+   des coûts pour chaque ligne vendue (Santos Store, 30 jours : 4,2 s au lieu de
+   0,08 s). */
+export const UC = (t) => `CASE WHEN ${t}.fk > 0 THEN ${t}.fk WHEN ci.pid IS NOT NULL THEN ci.cost WHEN ${t}.iid = '' THEN cn.bare ELSE cn.cost END`;
 export const UC_JOIN = (t) => `LEFT JOIN cci ci ON ci.site = ${t}.site AND ci.pid = ${t}.iid
       LEFT JOIN ccn cn ON cn.site = ${t}.site AND cn.nm = lower(trim(${t}.ln))`;
 export const LINES_CTE = `, l0 AS (

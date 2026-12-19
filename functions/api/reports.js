@@ -235,7 +235,7 @@ export async function buildReport(env, request, url) {
      d'ouverture est rendue dans les trois, quelle que soit la langue du CSV. */
   const tri = (kind) => (code) => Object.fromEntries(LANGS.map((l) => [l, labels(l)[kind](code)]));
 
-  /* Le prix d'achat du catalogue pour les lignes sans coût figé (_reports-costs.js),
+  /* La recette ou le prix d'achat pour les lignes sans coût figé (_reports-costs.js),
      lu seulement par les rapports qui montrent un coût, et seulement pour le patron. */
   const costs = showCost && COST_REPORTS.has(report) ? await catalogCosts(env, scoped) : [];
   const base = baseCte({ sites: scoped, costs });

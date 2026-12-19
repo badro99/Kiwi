@@ -12,15 +12,17 @@
 //
 // Même règle que le tableau de bord : un coût figé supérieur à zéro reste
 // souverain ; sinon le produit du catalogue, d'abord par identifiant, puis par
-// nom (premier produit de ce nom, archivés compris). Les fiches techniques et
-// coûts forfaitaires de la carte (restaurants, document `costs`) ne sont pas
-// lus ici : leurs caisses figent le coût de chaque ligne.
+// nom (premier produit de ce nom, archivés compris). Les recettes et coûts
+// simples de la carte (restaurants, document `costs`) passent avant le prix
+// d'achat : _reports-recipe-costs.js.
 //
 // Rend la table liée à la requête (un seul paramètre JSON, voir
 // _reports-sql.js › baseCte) : [{ s: site, t: 'i', i: id, k: coût } |
-// { s: site, t: 'n', n: nom, k: coût }], sans doublon par site.
+// { s: site, t: 'n', n: nom, k: coût, z?: coût d'une ligne sans identifiant }],
+// sans doublon par site.
 
 import { loadParts } from './_catalog-parts.js';
+import { recipeBook, withRecipes } from './_reports-recipe-costs.js';
 
 /* Le nom tel que SQLite le compare : lower(trim(x)) ne retire que les espaces
    et ne passe en minuscules que l'ASCII. Normaliser ici exactement pareil
@@ -44,19 +46,24 @@ export function costRows(site, products) {
   return out;
 }
 
-/* Le catalogue de chaque boutique de la portée. Absent ou illisible : rien. */
+/* Le catalogue et les recettes de chaque établissement de la portée. Absents ou illisibles : rien. */
 export async function catalogCosts(env, sites) {
   const rows = [];
   for (let i = 0; i < sites.length; i++) {
+    const m = sites[i].merchant;
+    let site = [];
     try {
-      const m = sites[i].merchant;
       const row = await loadParts(env.DB, m, await env.DB.prepare('SELECT data FROM catalogs WHERE merchant = ?').bind(m).first());
-      if (!row || !row.data) continue;
-      rows.push(...costRows(i, JSON.parse(row.data).products));
-    } catch (_) { /* pas de catalogue : les lignes gardent leur coût figé seul */ }
+      if (row && row.data) site = costRows(i, JSON.parse(row.data).products);
+    } catch (_) { /* pas de catalogue : les recettes, ou le coût figé seul */ }
+    try {
+      const book = await recipeBook(env, m);
+      if (book) site = withRecipes(i, site, book.doc, book.menu);
+    } catch (_) { /* pas de recettes lisibles : le catalogue seul */ }
+    for (const r of site) rows.push(r);
   }
-  /* Aucun prix d'achat nulle part : la table resterait sans effet, on ne la lie pas. */
-  return rows.some((r) => r.k != null) ? rows : [];
+  /* Aucun coût nulle part : la table resterait sans effet, on ne la lie pas. */
+  return rows.some((r) => r.k != null || r.z != null) ? rows : [];
 }
 
 /* Le prix d'achat à FIGER sur une vente antérieure, au moment de l'import :
