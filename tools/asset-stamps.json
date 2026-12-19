@@ -456,8 +456,8 @@
     "sha": "b7681bde4970873f"
   },
   "assets/caisse-stock-sync.js": {
-    "v": "10",
-    "sha": "d4ce3014e68334fc"
+    "v": "11",
+    "sha": "f068f6cc93307987"
   },
   "assets/caisse-strings.js": {
     "v": "6",
@@ -556,8 +556,8 @@
     "sha": "654f714fdc76f368"
   },
   "assets/caisse/stock-pictures.js": {
-    "v": "5",
-    "sha": "b39952117180acfa"
+    "v": "6",
+    "sha": "9514c371958d9cce"
   },
   "assets/caisse/table-settlement.js": {
     "v": "4",
@@ -572,8 +572,8 @@
     "sha": "e67b8baf7feb82c9"
   },
   "assets/caisse/workflows-loader.js": {
-    "v": "5",
-    "sha": "1ac247fd103b769c"
+    "v": "6",
+    "sha": "f8519290ec933ad9"
   },
   "assets/cam-decoder.js": {
     "v": "1",
@@ -1884,8 +1884,8 @@
     "sha": "b1f3397513b77a93"
   },
   "assets/notifications-feed.js": {
-    "v": "12",
-    "sha": "25aaa639ffd79f34"
+    "v": "13",
+    "sha": "6e3d99de9a50b3f4"
   },
   "assets/offline-db.js": {
     "v": "14",
@@ -2188,8 +2188,8 @@
     "sha": "84877ddc05b52a9a"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "615",
-    "sha": "b1e70c07dc2878d2"
+    "v": "617",
+    "sha": "22134ccd01d24299"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -2620,8 +2620,8 @@
     "sha": "2e9bde37a814730e"
   },
   "assets/pos-inventory-count.js": {
-    "v": "24",
-    "sha": "f643e7026d1abc39"
+    "v": "25",
+    "sha": "7642d92251093a60"
   },
   "assets/pos-librairie.css": {
     "v": "21",
@@ -2904,8 +2904,8 @@
     "sha": "d6f5b5bdfe9e0528"
   },
   "assets/procurement.js": {
-    "v": "8",
-    "sha": "76f61da596c5f96e"
+    "v": "9",
+    "sha": "6604a6c73e716e2d"
   },
   "assets/production-action-guard.js": {
     "v": "11",
@@ -3240,12 +3240,12 @@
     "sha": "59ef0045dad2ecd9"
   },
   "assets/stock-pics.js": {
-    "v": "3",
-    "sha": "cfb48acea251d3ed"
+    "v": "4",
+    "sha": "71b2de664f6bf92e"
   },
   "assets/stock.js": {
-    "v": "175",
-    "sha": "ebef591ead9c1f14"
+    "v": "176",
+    "sha": "b6d9284dbdf0da08"
   },
   "assets/stock/alerts.js": {
     "v": "9",
@@ -3288,16 +3288,16 @@
     "sha": "ac383672fe16c958"
   },
   "assets/stock/purchasing.js": {
-    "v": "20",
-    "sha": "7aaa5363f39c971c"
+    "v": "21",
+    "sha": "17e4a32d4219c7ff"
   },
   "assets/stock/sourcing.js": {
     "v": "10",
     "sha": "17d7b8548dc5ec18"
   },
   "assets/stock/state.js": {
-    "v": "16",
-    "sha": "a97b19226767e5a1"
+    "v": "17",
+    "sha": "5605c920ea4cecd2"
   },
   "assets/stock/strings.js": {
     "v": "31",

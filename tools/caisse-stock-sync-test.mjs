@@ -70,6 +70,14 @@ item = S.items().find((row) => row.id === id);
 ok('caisse edits dashboard metadata and stock together', item.par === 25 && item.reorder === 7 && item.cost === 10 && item.stock === 9);
 const after = JSON.parse(localStorage.getItem('kiwi:stockOverlay:amira-cafe'));
 ok('metadata edits are timestamped item overrides', after.itemOv[id].parLevel === 25 && after.itemOv[id].updatedAt > 0);
+/* 19 déc. 2026 : le prix confirmé à la réception devient le coût lu par les marges. */
+const shared = () => JSON.parse(localStorage.getItem('kiwi:stockOverlay:amira-cafe'));
+const t0 = Date.now();
+ok('a received price becomes the cost the margins read', S.setReceivedCost(id, 12, t0, { supplier: 'Marché', purchaseUnit: 'caisse', factor: 10 }) === true
+  && shared().itemOv[id].costPerUnit === 12 && shared().itemOv[id].costAt === t0 && S.items().find((row) => row.id === id).cost === 12);
+ok('the supplier card follows, per pack', (shared().itemOv[id].suppliers || []).some((c) => c.supplierName === 'Marché' && Math.abs(c.defaultPrice - 12 * c.factor) < 0.001));
+ok('a back-dated delivery does not replace a newer price', S.setReceivedCost(id, 7, t0 - 86400e3, {}) === false && shared().itemOv[id].costPerUnit === 12);
+ok('an unknown price never erases the cost', S.setReceivedCost(id, 0, t0 + 1, {}) === false && shared().itemOv[id].costPerUnit === 12);
 const caisse = caisseTestSource(R('kiwi-caisse.html')); const dashboard = stockTestSource(ROOT);
 ok('caisse shell loads the bridge after the ledger', caisse.indexOf('inventory-ledger.js') < caisse.indexOf('caisse-stock-sync.js'));
 ok('all caisse quantity entry paths use the bridge', /KiwiCaisseStock\.move/.test(caisse) && /KiwiCaisseStock\.count/.test(caisse) && /KiwiCaisseStock\.updateItem/.test(caisse));

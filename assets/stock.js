@@ -638,7 +638,8 @@
       { id: 'boissons',     label: t('catBoissons') },
       { id: 'consommables', label: t('catConsommables') },
     ];
-    return [...builtin, ...stUserCategories]
+    const known = new Set(builtin.map((c) => c.id)); // une catégorie de base enregistrée aussi par la maison ne s'affiche qu'une fois
+    return [...builtin, ...stUserCategories.filter((c) => !known.has(c.id))]
       .filter(c => !stDeletedCategories.has(c.id))
       .map(c => stCategoryOverrides[c.id] ? { ...c, ...stCategoryOverrides[c.id] } : c);
   }
@@ -1949,7 +1950,8 @@
     if (!window.Kiwi?.handlers) return setTimeout(registerHandlers, 60);
     const H = window.Kiwi.handlers;
 
-    H['nav-stock'] = () => showPage();
+    /* La cloche et les alertes du téléphone ouvrent directement un onglet : nav-stock, 'orders'. */
+    H['nav-stock'] = (_el, tab) => { if (tab === 'orders') stCurrentTab = 'orders'; showPage(); };
     const origAccueil = H['nav-accueil'];
     H['nav-accueil'] = function () { showDashboard(); return origAccueil?.call(this); };
 
@@ -2249,7 +2251,7 @@
     'assets/stock/alerts.js?v=9',
     'assets/stock/loss.js?v=6',
     'assets/stock/counts.js?v=14',
-    'assets/stock/purchasing.js?v=20',
+    'assets/stock/purchasing.js?v=21',
     'assets/stock/intake.js?v=24',
     'assets/stock/photo.js?v=2',
     'assets/stock/sourcing.js?v=10',

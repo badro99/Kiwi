@@ -121,7 +121,7 @@ window.KiwiStockState = (read) => {
     (list || []).forEach((x) => {
       const cost = Math.round(+(x && x.cost) * 10000) / 10000, id = x && x.itemId;
       if (!id || !(cost > 0)) return;
-      S.stItemOverrides[id] = Object.assign({}, S.stItemOverrides[id] || {}, { costPerUnit: cost, updatedAt: Date.now() });
+      S.stItemOverrides[id] = Object.assign({}, S.stItemOverrides[id] || {}, { costPerUnit: cost, costAt: Date.now(), updatedAt: Date.now() });   // costAt : la caisse propose ce prix à la prochaine réception
       n += 1;
     });
     if (n) S.stSaveOverlay();

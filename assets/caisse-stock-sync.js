@@ -530,6 +530,39 @@
     return card;
   }
 
+  /* Le prix confirmé à la réception (assets/caisse/stock-pictures.js) devient le coût de l'article :
+     c'est lui que lisent les recettes et les marges, comme « Mettre à jour le coût » au tableau de
+     bord. Compté dans l'unité de stock ; la fiche du fournisseur garde le prix du conditionnement.
+     Une livraison antidatée ne remplace pas un prix plus récent. Les ventes passées ne bougent pas. */
+  function setReceivedCost(id, unitCost, at, from) {
+    id = String(id || ''); unitCost = Math.round(+unitCost * 10000) / 10000; at = +at || Date.now(); from = from || {};
+    if (!id || !(unitCost > 0)) return false;
+    var d = read(), sub = (d.subcategories || []).find(function (s) { return s.id === id; });
+    if (!sub) return false;
+    var ov = Object.assign({}, d.itemOv[id] || {}), name = String(from.supplier || '').trim(), norm = name.toLowerCase();
+    if (+ov.costAt > at) return false;
+    var cards = (Array.isArray(ov.suppliers) ? ov.suppliers : Array.isArray(sub.suppliers) ? sub.suppliers : []).map(function (c) { return Object.assign({}, c); });
+    if (name) {
+      var card = cards.find(function (c) { return String(c.supplierName || '').trim().toLowerCase() === norm; });
+      if (!card && !cards.length) { card = { id: 'sup-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6), supplierName: name, purchaseUnit: from.purchaseUnit || sub.unit || 'unité', factor: +from.factor > 0 ? +from.factor : 1, rank: cards.length + 1 }; cards.push(card); }
+      if (card) { card.defaultPrice = Math.round(unitCost * (+card.factor > 0 ? +card.factor : 1) * 10000) / 10000; sub.suppliers = cards; ov.suppliers = cards; }
+    }
+    sub.defaultCost = unitCost; sub.updatedAt = Date.now();
+    ov.costPerUnit = unitCost; ov.costAt = at; ov.updatedAt = Date.now();
+    d.itemOv[id] = ov; save(d); return true;
+  }
+
+  /* Le numéro d'un fournisseur saisi à la caisse (assets/caisse/stock-pictures.js) rejoint sa fiche
+     du tableau de bord, seulement quand elle n'en a pas : la caisse ne corrige jamais un numéro. */
+  function setSupplierContact(name, phone) {
+    var wanted = String(name || '').trim().toLowerCase(); phone = String(phone || '').trim().slice(0, 40);
+    var row = wanted && phone && suppliers().find(function (s) { return String(s.name || '').trim().toLowerCase() === wanted; });
+    if (!row || String(row.contact || '').trim()) return false;
+    var d = read(); if (!d.supOv || typeof d.supOv !== 'object') d.supOv = {};
+    d.supOv[row.id] = Object.assign({}, d.supOv[row.id] || {}, { contact: phone, updatedAt: Date.now() });
+    save(d); return true;
+  }
+
   window.KiwiCaisseStock = {
     bind: bind,
     pull: function () {
@@ -542,7 +575,7 @@
     },
     snapshot: snapshot, items: materialize, suppliers: suppliers, categories: categories,
     addItem: addItem, updateItem: updateItem, move: move, count: count,
-    resolveSupplierCard: resolveSupplierCard, updateSupplierPrice: updateSupplierPrice,
+    resolveSupplierCard: resolveSupplierCard, updateSupplierPrice: updateSupplierPrice, setSupplierContact: setSupplierContact, setReceivedCost: setReceivedCost,
     subscribe: function (fn) { listeners.add(fn); return function () { listeners.delete(fn); }; },
     slug: slug,
   };

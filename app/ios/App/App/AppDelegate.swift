@@ -78,6 +78,10 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         let info = response.notification.request.content.userInfo
         guard let ask = info["kiwiApproval"] as? [String: Any],
               let id = ask["id"] as? String, let merchant = ask["merchant"] as? String else {
+            // Une autre alerte (functions/api/push/_stock-orders.js) dit quelle page ouvrir.
+            if let kiwi = info["kiwi"] as? [String: Any], let nav = kiwi["nav"] as? String {
+                NotificationCenter.default.post(name: .kiwiPushOpened, object: nil, userInfo: ["nav": nav])
+            }
             completionHandler(); return
         }
         switch response.actionIdentifier {

@@ -144,8 +144,9 @@ export async function notificationsFor(db, merchant, now = Date.now()) {
   if (check) items.push(check);
   /* Stock en photos (15 déc. 2026) : la caisse écrit ses commandes et ses réceptions dans le
      document procurement. Un prix reçu plus de 20 % au-dessus du dernier (priceAlerts, posé
-     par la caisse) est à regarder pendant 7 jours ; une commande passée à la caisse est une
-     info des dernières 24 heures. */
+     par la caisse) est à regarder pendant 7 jours. Une commande préparée à la caisse et pas encore
+     envoyée attend le patron (7 jours) ; une commande partie de la caisse est une info des
+     dernières 24 heures. « Voir » ouvre Stock › Commandes. */
   const proc = await one("SELECT data FROM store_docs WHERE merchant = ? AND feature = 'procurement'", merchant);
   if (proc && proc.data) {
     try {
@@ -156,11 +157,15 @@ export async function notificationsFor(db, merchant, now = Date.now()) {
         const at = jumps.reduce((m, r) => Math.max(m, ts(r.receivedAt || r.createdAt)), 0) || null;
         items.push({ id: 'stock-price:' + (at || 0), kind: 'stock-price', severity: 'action', n: lines, at, nav: { action: 'nav-stock' } });
       }
-      const orders = list(d.orders).filter((o) => o && o.origin === 'caisse' && o.status !== 'cancelled' && ts(o.createdAt) >= since);
-      if (orders.length) {
-        const at = orders.reduce((m, o) => Math.max(m, ts(o.createdAt)), 0) || null;
-        items.push({ id: 'stock-orders:' + (at || 0), kind: 'stock-orders', severity: 'info', n: orders.length, at, nav: { action: 'nav-stock' } });
-      }
+      const tillOrders = list(d.orders).filter((o) => o && o.origin === 'caisse');
+      const pile = (kind, severity, rows, atOf) => {
+        if (!rows.length) return;
+        const at = rows.reduce((m, o) => Math.max(m, atOf(o)), 0) || null;
+        items.push({ id: kind + ':' + (at || 0), kind, severity, n: rows.length, at, nav: { action: 'nav-stock', arg: 'orders' } });
+      };
+      const asked = (o) => ts(o.toOwnerAt || o.createdAt), left = (o) => ts(o.sentAt || o.createdAt);
+      pile('stock-orders-todo', 'action', tillOrders.filter((o) => o.status === 'draft' && asked(o) >= now - 7 * DAY), asked);
+      pile('stock-orders', 'info', tillOrders.filter((o) => !['draft', 'cancelled'].includes(o.status) && left(o) >= since), left);
     } catch (_) {}
   }
 

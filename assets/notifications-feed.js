@@ -55,10 +55,12 @@
       contracts: ['{n} contrat à suivre', '{n} contrats à suivre', 'Le plus proche se termine dans {days} jours (CDD ou stage) : renouvelez ou préparez le départ.', 'Un contrat est terminé depuis {days} jours et la personne est encore dans l’équipe.', 'Le plus proche se termine aujourd’hui (CDD ou stage).'],
       bookings: ['{n} nouvelle réservation', '{n} nouvelles réservations', 'Arrivées ces dernières 24 heures.'],
       'stock-price': ['{n} prix en hausse à la réception', '{n} prix en hausse à la réception', 'Reçu à la caisse plus de 20 % au-dessus du dernier prix, ces 7 derniers jours.'],
-      'stock-orders': ['{n} commande fournisseur passée à la caisse', '{n} commandes fournisseur passées à la caisse', 'Ces dernières 24 heures, dans Stock › Commandes.'],
+      'stock-orders-todo': ['{n} commande fournisseur à envoyer', '{n} commandes fournisseur à envoyer', 'Préparé à la caisse. À vous de transmettre au fournisseur.'],
+      'stock-orders': ['{n} commande fournisseur envoyée de la caisse', '{n} commandes fournisseur envoyées de la caisse', 'Ces dernières 24 heures, dans Stock › Commandes.'],
       voids: ['{n} vente annulée', '{n} ventes annulées', '{amount} au total, sur 24 heures.'],
       'kitchen-voids': ['{n} plat annulé en cuisine', '{n} plats annulés en cuisine', '{amount} au total, sur 24 heures.'],
       refunds: ['{n} remboursement', '{n} remboursements', '{amount} rendus, sur 24 heures.'],
+      phone: 'Alertes sur ce téléphone', phoneD: 'Commandes fournisseur, écarts de caisse et total d’hier, même app fermée.',
     },
     en: {
       title: 'Notifications', act: 'To handle', info: 'Last 24 hours',
@@ -89,10 +91,12 @@
       contracts: ['{n} contract to follow up', '{n} contracts to follow up', 'The nearest ends in {days} days (fixed-term or internship): renew it or plan the departure.', 'A contract ended {days} days ago and the person is still on the team.', 'The nearest ends today (fixed-term or internship).'],
       bookings: ['{n} new booking', '{n} new bookings', 'Received in the last 24 hours.'],
       'stock-price': ['{n} price up at delivery', '{n} prices up at delivery', 'Received at the till more than 20% above the last price, in the last 7 days.'],
-      'stock-orders': ['{n} supplier order placed at the till', '{n} supplier orders placed at the till', 'In the last 24 hours, under Stock › Orders.'],
+      'stock-orders-todo': ['{n} supplier order to send', '{n} supplier orders to send', 'Prepared at the till. It is up to you to send it to the supplier.'],
+      'stock-orders': ['{n} supplier order sent from the till', '{n} supplier orders sent from the till', 'In the last 24 hours, under Stock › Orders.'],
       voids: ['{n} sale cancelled', '{n} sales cancelled', '{amount} in total, over 24 hours.'],
       'kitchen-voids': ['{n} dish cancelled in the kitchen', '{n} dishes cancelled in the kitchen', '{amount} in total, over 24 hours.'],
       refunds: ['{n} refund', '{n} refunds', '{amount} returned, over 24 hours.'],
+      phone: 'Alerts on this phone', phoneD: 'Supplier orders, till differences and yesterday’s total, even with the app closed.',
     },
     ar: {
       title: 'الإشعارات', act: 'للمعالجة', info: 'آخر 24 ساعة',
@@ -123,10 +127,12 @@
       contracts: ['{n} عقد للمتابعة', '{n} عقود للمتابعة', 'أقرب عقد ينتهي قريبا، الأيام المتبقية: {days} (عقد محدد المدة أو تدريب). جدّده أو حضّر المغادرة.', 'انتهى عقد، والأيام التي مرّت على نهايته: {days}، وما زال الشخص ضمن الفريق.', 'أقرب عقد ينتهي اليوم (عقد محدد المدة أو تدريب).'],
       bookings: ['{n} حجز جديد', '{n} حجوزات جديدة', 'وصلت خلال آخر 24 ساعة.'],
       'stock-price': ['{n} ثمن مرتفع عند الاستلام', '{n} أثمان مرتفعة عند الاستلام', 'استُلم في الصندوق بأكثر من 20 % فوق آخر ثمن، خلال آخر 7 أيام.'],
-      'stock-orders': ['{n} طلب مورد من الصندوق', '{n} طلبات موردين من الصندوق', 'خلال آخر 24 ساعة، في المخزون › الطلبات.'],
+      'stock-orders-todo': ['{n} طلب مورد للإرسال', '{n} طلبات موردين للإرسال', 'أُعدّ في الصندوق: عليك إرساله إلى المورد.'],
+      'stock-orders': ['{n} طلب مورد أُرسل من الصندوق', '{n} طلبات موردين أُرسلت من الصندوق', 'خلال آخر 24 ساعة، في المخزون › الطلبات.'],
       voids: ['{n} عملية بيع ملغاة', '{n} عمليات بيع ملغاة', 'المجموع {amount} خلال 24 ساعة.'],
       'kitchen-voids': ['{n} طبق ملغى في المطبخ', '{n} أطباق ملغاة في المطبخ', 'المجموع {amount} خلال 24 ساعة.'],
       refunds: ['{n} استرجاع', '{n} استرجاعات', 'تم إرجاع {amount} خلال 24 ساعة.'],
+      phone: 'تنبيهات على هذا الهاتف', phoneD: 'طلبات الموردين وفروق الصندوق ومجموع الأمس، حتى والتطبيق مغلق.',
     },
   };
   /* lu par un lecteur d'écran, invisible à l'œil (le tableau de bord n'a pas de classe pour ça) */
@@ -134,7 +140,7 @@
   const ICON = { 'print-incident': 'print', 'print-failed': 'print', 'till-offline': 'wifi_off', 'web-orders': 'shopping_bag',
     'orders-pending': 'receipt_long', approvals: 'gavel', 'z-gap': 'warning', contracts: 'assignment', 'team-check': 'assignment',
     bookings: 'event_available', voids: 'block', 'kitchen-voids': 'restaurant', refunds: 'undo',
-    'stock-price': 'trending_up', 'stock-orders': 'local_shipping' };
+    'stock-price': 'trending_up', 'stock-orders': 'local_shipping', 'stock-orders-todo': 'shopping_cart' };
   const POLL_MS = 120000;
   const lang = () => { try { return (window.KiwiI18n && window.KiwiI18n.getLang && window.KiwiI18n.getLang()) || 'fr'; } catch (_) { return 'fr'; } };
   const S = () => T[lang()] || T.fr;
@@ -333,7 +339,7 @@
      la référence : ouvrir le tableau de bord ne sonne jamais. On demande le son
      par un évènement ; sans kiwi-chime.js, rien ne sonne et rien ne casse. */
   const RING = { 'web-orders': 'order', 'orders-pending': 'order', bookings: 'booking',
-    'print-incident': 'alert', 'print-failed': 'alert', 'till-offline': 'alert', approvals: 'alert', 'z-gap': 'alert' };
+    'print-incident': 'alert', 'print-failed': 'alert', 'till-offline': 'alert', approvals: 'alert', 'z-gap': 'alert', 'stock-orders-todo': 'order' };
   let heardAt = 0, heardFor = '';
   function chime(kind) {
     try { document.dispatchEvent(new CustomEvent('kiwi:chime', { detail: { kind }, cancelable: true })); } catch (_) {}
@@ -360,6 +366,30 @@
       try { document.dispatchEvent(new CustomEvent('kiwi:chime-mount', { detail: { el: slot } })); } catch (_) {}
     } else if (slot !== body.lastElementChild) body.appendChild(slot);
   }
+  /* Dans l'app iPhone : recevoir ces alertes téléphone fermé. La même inscription que Réglages ›
+     Le point du matin (handler settings-morning), montrée là où on se pose la question. */
+  function phoneRow(back) {
+    const body = back && back.querySelector('.kiwi-drawer-body');
+    if (!body || body.querySelector('[data-notif-phone]') || !(window.__kiwiHostCaps && window.__kiwiHostCaps.push)) return;
+    let on = false;
+    try { const v = JSON.parse(localStorage.getItem('kiwiMorningPush') || 'null'); on = !!(v && v.token && v.merchant === slug()); } catch (_) {}
+    const row = document.createElement('div');
+    row.className = 'kset-row'; row.setAttribute('data-notif-phone', ''); row.setAttribute('data-action', 'settings-morning'); row.setAttribute('role', 'button'); row.setAttribute('tabindex', '0');
+    row.innerHTML = `<div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:600">${esc(S().phone)}</div><div class="n-desc">${esc(S().phoneD)}</div></div><div class="kset-toggle${on ? ' on' : ''}" data-kset-toggle><div class="kset-knob"></div></div>`;
+    body.insertBefore(row, body.firstChild);
+  }
+  /* Une alerte du téléphone touchée (app/ios, kiwi-push-open) : la page dont elle parle. L'app la
+     redit plusieurs fois, la page peut ne pas être prête : le jeton évite d'ouvrir deux fois. */
+  const PUSH_NAV = { 'stock-orders': ['nav-stock', 'orders'] };
+  let pushTok = '';
+  document.addEventListener('kiwi-push-open', (e) => {
+    const d = (e && e.detail) || {}, nav = PUSH_NAV[d.nav];
+    if (!nav || !d.token || d.token === pushTok) return;
+    pushTok = d.token;
+    const run = (left) => { const fn = window.Kiwi && window.Kiwi.handlers && window.Kiwi.handlers[nav[0]]; if (typeof fn === 'function') fn(null, nav[1]); else if (left) setTimeout(() => run(left - 1), 500); };
+    const boot = window.KiwiDashboardBoot;
+    if (boot && typeof boot.whenUnlocked === 'function') boot.whenUnlocked(() => run(20)); else run(20);
+  });
   function target(back) {
     const body = back && back.querySelector('.kiwi-drawer-body');
     if (!body) return null;
@@ -374,7 +404,7 @@
     const st = await read(force);
     el = target(back);
     if (!el || !back.isConnected) return;
-    chimeRow(back);
+    chimeRow(back); phoneRow(back);
     if (st.error === 'denied') { el.innerHTML = zNotif ? listHtml({ items: [] }, zNotif) : note(S().deniedT, S().deniedD, false); return; }
     if (st.error) {
       const stale = last && last.items ? `<div class="n-desc" role="status" style="padding:10px 4px 0">${esc(fill(S().stale, { t: when(lastAt, Date.now()) }))}</div>` : '';

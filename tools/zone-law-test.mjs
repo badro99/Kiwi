@@ -77,6 +77,7 @@ try {
       const route = vm.createContext({ Request, Response, console, Date, crypto, isTillFor: async () => true, tillVerification: async () => ({ ok: true, legacy: true }),
         businessDate: s.businessDate, businessBoundary: s.businessBoundary, addBusinessDays: s.addBusinessDays,
         merchantZone: async () => 'Africa/Casablanca', merchantCutoff: async () => 5 });
+      vm.runInContext(read('functions/api/_z-review.js').replace(/^import .*;\n/gm, '').replace(/export /g, ''), route);
       vm.runInContext(read('functions/api/z-reconciliation.js').replace(/^import .*;\n/gm, '').replace(/export /g, ''), route);
       const response = await route.onRequestPost({ env: f.env, request: new Request('https://kiwi.test/api/z-reconciliation', { method: 'POST', body: JSON.stringify({ merchant: f.merchant, day, terminalId: 'till', cutoff: 5, count: 1, totalCents: 100, sales: [{ id, amountCents: 100, method: 'cash' }] }) }) });
       const result = await response.json();

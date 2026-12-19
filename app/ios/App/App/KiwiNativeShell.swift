@@ -17,6 +17,8 @@ extension Notification.Name {
     static let kiwiPushToken = Notification.Name("kiwi.push.token")
     /// Posted by AppDelegate when the owner taps an approval notification (userInfo["id"]).
     static let kiwiApprovalOpened = Notification.Name("kiwi.approval.opened")
+    /// Posted by AppDelegate when the owner taps any other alert (userInfo["nav"]: the page to open).
+    static let kiwiPushOpened = Notification.Name("kiwi.push.opened")
 }
 
 // JSON is already a JavaScript expression. Keep its UTF-8 intact: atob() yields
@@ -274,6 +276,7 @@ final class KiwiNativeShellCoordinator: NSObject, WKScriptMessageHandler {
 
         NotificationCenter.default.addObserver(self, selector: #selector(pushTokenArrived(_:)), name: .kiwiPushToken, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(approvalOpened(_:)), name: .kiwiApprovalOpened, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(pushOpened(_:)), name: .kiwiPushOpened, object: nil)
 
         model.didChangeLayout = { [weak self] context in self?.apply(context) }
         apply(model.context)
@@ -412,6 +415,19 @@ final class KiwiNativeShellCoordinator: NSObject, WKScriptMessageHandler {
               id.range(of: "^apr-[0-9a-f]{24}$", options: .regularExpression) != nil else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
             self?.bridgeEvaluate("window.KiwiOwnerApprovals&&window.KiwiOwnerApprovals.focus('\(id)')")
+        }
+    }
+
+    /// The page may still be loading on a cold start, so the request is repeated;
+    /// assets/notifications-feed.js opens the page once per token.
+    @objc private func pushOpened(_ note: Notification) {
+        guard let nav = note.userInfo?["nav"] as? String,
+              nav.range(of: "^[a-z-]{1,40}$", options: .regularExpression) != nil else { return }
+        let token = UUID().uuidString
+        for delay in [0.6, 2.5, 5.0, 10.0] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                self?.bridgeEvaluate("document.dispatchEvent(new CustomEvent('kiwi-push-open',{detail:{nav:'\(nav)',token:'\(token)'}}))")
+            }
         }
     }
 

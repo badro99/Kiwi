@@ -91,10 +91,13 @@ t('the physical count reaches the right store, signed by the person at the till,
   assert.deepEqual(JSON.parse(JSON.stringify(cashier)), staff);
   let request;
   // fetch captures synchronously before the async function's first await.
-  shippedFunction(c, 'submitCount', {
+  // The button (submitCount) goes through the shared sender (sendCount): run both, as the till does.
+  const sendCount = shippedFunction(c, 'sendCount', {
     getCashier: () => staff, countMerchant: () => 'shop /7', window: {},
-    countState: { engine: 'boutique', items: [], supersedes: 'previous-count', intentId: 'count-7' },
     fetch: (url, opts) => { request = { url, body: JSON.parse(opts.body) }; return new Promise(() => {}); },
+  });
+  shippedFunction(c, 'submitCount', {
+    sendCount, countState: { engine: 'boutique', items: [], supersedes: 'previous-count', intentId: 'count-7' },
   })();
   assert.equal(request.url, '/api/inventory/counts?merchant=shop%20%2F7');
   assert.equal(request.body.merchant, 'shop /7');

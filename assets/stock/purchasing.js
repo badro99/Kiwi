@@ -248,13 +248,14 @@ window.KiwiStockInternal.install('purchasing', (S) => {
       ].sort((a, b) => (+b.at || 0) - (+a.at || 0));
       const nameOf = (id) => suppliers.get(String(id))?.name || t('supplier');
       if (!active.length && !history.length) return `<div data-zone="content">${kit().empty('receipt_long', ...t('ordEmpty').split(' · '))}</div>`;
+      /* Deux tas : ce qui attend le patron, puis ce qui est parti et qu'on attend. */
+      const byDate = (a, b) => (+b.createdAt || 0) - (+a.createdAt || 0);
+      const todo = active.filter((o) => o.status === 'draft').sort(byDate), gone = active.filter((o) => o.status !== 'draft').sort(byDate);
+      const pile = (title, hint, rows) => kit().card(`${title} · ${rows.length}`, '', (hint ? `<p class="st-hint">${esc(hint)}</p>` : '') + rows.map((o) => poCard(o, nameOf(o.supplierId), total(o))).join(''));
       return `<div data-zone="content">
-        ${kit().card(t('ordTitle'), '', active.length ? active.map((o) => orderLine({
-          id: o.number || o.id, when: o.expectedDate, sup: nameOf(o.supplierId), total: total(o), tone: o.status === 'partial' ? 'warn' : o.status === 'draft' ? 'neutral' : 'good', status: statusLabel(o.status),
-          extra: o.origin === 'caisse' ? kit().badge('neutral', `${t('ordTill')}${o.by ? ` · ${o.by}` : ''}`) : '',
-          items: (o.lines || []).map((line) => `${line.name || line.itemId} ${line.qty} ${line.packText || line.unit || ''}`).join(' · '),
-          acts: `<button class="kb sm" type="button" data-action="stock-po-wa" data-order-id="${esc(o.id)}">WhatsApp</button><button class="kb sm" type="button" data-action="stock-po-pdf" data-order-id="${esc(o.id)}">PDF</button>`,
-        })).join('') : `<p class="st-calm">${kit().ic('receipt_long')}<span>${esc(t('ordEmpty'))}</span></p>`)}
+        ${todo.length ? pile(L().todo, L().todoHint, todo) : ''}
+        ${gone.length ? pile(L().gone, '', gone) : ''}
+        ${!active.length ? kit().card(t('ordTitle'), '', `<p class="st-calm">${kit().ic('check')}<span>${esc(L().calm)}</span></p>`) : ''}
         ${history.length ? historyCard(history.map((h) => ({ date: fmtDateShort(new Date(h.at || Date.now()).toISOString()), sup: nameOf(h.supplierId), ref: h.number || h.id, total: h.total, status: h.status, tone: h.tone }))) : ''}
       </div>`;
     }
@@ -267,6 +268,28 @@ window.KiwiStockInternal.install('purchasing', (S) => {
         ${renderSuggestedOrder()}
         ${renderHistoryTable()}
       </div>`;
+  }
+
+  /* Une vraie commande : qui l'a demandée et quand, ce qu'elle contient (en photos quand la caisse
+     les a choisies), puis ce que le patron peut en faire selon où elle en est. */
+  const poNum = (n) => String(Math.round((+n || 0) * 1000) / 1000).replace('.', lang() === 'en' ? '.' : ',');
+  const poWhen = (at) => { const d = new Date(+at); return at && Number.isFinite(d.getTime()) ? `${fmtDateShort(d.toISOString())} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : ''; };
+  const poPhoto = (l, size) => (/^[a-z0-9_]+$/.test(String(l.photo || '')) ? `<img src="assets/stock-photos/${l.photo}.webp" alt="" width="${size}" height="${size}" loading="lazy" style="object-fit:contain;flex:none;">` : '');
+  function poCard(o, supplierName, total) {
+    const W = L(), po = poFor({ dataset: { orderId: o.id } }), phone = (po && po.supplier.phone) || '', draft = o.status === 'draft', till = o.origin === 'caisse';
+    const b = (action, label, icon, tone) => `<button data-activation=write class="${tone === 'go' ? 'kb primary' : 'kb'} sm" type="button" data-action="${action}" data-order-id="${esc(o.id)}">${icon ? kit().ic(icon) : ''}<span>${esc(label)}</span></button>`;
+    const badge = draft ? kit().badge('warn', W.toSend) : o.status === 'partial' ? kit().badge('warn', t('stPartial')) : kit().badge('good', t('ordSent'));
+    const who = [o.number || o.id, `${till ? W.askedTill : W.created}${o.by ? ` ${W.by} ${o.by}` : ''}, ${poWhen(o.createdAt)}`, o.expectedDate ? `${W.wanted} ${fmtDateShort(o.expectedDate)}` : ''].filter(Boolean).join(' · ');
+    const sent = !draft && o.sentAt ? `${W.sentOn} ${poWhen(o.sentAt)}${o.sentBy ? ` ${W.by} ${o.sentBy}` : ''}${W.via[o.sentVia] ? ` · ${W.via[o.sentVia]}` : ''}` : '';
+    const lines = (o.lines || []).map((l) => `<span style="display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 6px;border:1px solid var(--n-200);border-radius:12px;font-size:13.5px;">${poPhoto(l, 36)}<span>${esc(l.name || l.itemId)} <b style="font-size:13.5px;">${esc(poNum(l.qty))}</b> ${esc(l.packText || l.unit || '')}${+l.receivedQty > 0 ? ` · ${esc(W.got)} ${esc(poNum(l.receivedQty))}` : ''}</span></span>`).join('');
+    const acts = draft
+      ? (phone ? b('stock-po-wa', W.wa, 'chat', 'go') : '') + b('stock-po-sent', W.markSent, 'check', phone ? '' : 'go') + b('stock-po-pdf', 'PDF', 'description') + b('stock-po-edit', W.edit, 'edit') + b('stock-po-cancel', W.cancel, 'close')
+      : b('stock-po-receive', o.status === 'partial' ? W.receiveRest : W.receive, 'local_shipping', 'go') + (phone ? b('stock-po-wa', W.again, 'chat') : '') + b('stock-po-pdf', 'PDF', 'description') + (o.status === 'partial' ? b('stock-po-close', W.closeRest, 'check') : b('stock-po-cancel', W.cancel, 'close'));
+    const noPhone = draft && !phone && supplierName !== t('supplier') ? `<small>${esc(W.noPhoneYet)}</small>` : '';
+    return `<div class="st-line st-order" data-stock-po="${esc(o.id)}">
+        <div style="flex:1 1 100%;"><b style="font-size:16px;">${esc(supplierName)} ${badge}</b><small>${esc(who)}</small>${sent ? `<small>${esc(sent)}</small>` : ''}${o.note ? `<small>${esc(W.note)} : ${esc(o.note)}</small>` : ''}${noPhone}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;flex:1 1 100%;">${lines}</div>
+        <div class="st-acts" style="flex:1 1 100%;justify-content:flex-start;">${acts}<b class="st-amount" style="margin-inline-start:auto;">${esc(fmtMad(total))}</b></div></div>`;
   }
 
   /* Une commande en cours : qui, quand, combien, où elle en est, puis ses gestes. */
@@ -698,7 +721,7 @@ window.KiwiStockInternal.install('purchasing', (S) => {
       let kit = null;
       const take = (e) => { kit = e.detail; };
       document.addEventListener('kiwi-stock-pics', take, { once: true });
-      el.src = 'assets/stock-pics.js?v=3';
+      el.src = 'assets/stock-pics.js?v=4';
       el.onload = () => (kit ? ok(kit) : ko(new Error('stock-pics')));
       el.onerror = () => { document.removeEventListener('kiwi-stock-pics', take); stockPicsLoad = null; el.remove(); ko(new Error('stock-pics')); };
       document.head.appendChild(el);
@@ -711,21 +734,87 @@ window.KiwiStockInternal.install('purchasing', (S) => {
     if (!order) return null;
     const sup = (d.suppliers || []).find((x) => String(x.id) === String(order.supplierId)) || {};
     const named = getSup().find((x) => String(x.name || '').trim().toLowerCase() === String(sup.name || '').trim().toLowerCase()) || {};
-    return { order, supplier: { name: sup.name || '', phone: sup.phone || named.contact || '' } };
+    return { order, supplier: { name: sup.name || '', phone: named.contact || sup.phone || '' } };
   }
-  function poMarkSent(id, via) {
-    const P = window.KiwiProcurement;
-    if (!P || !P.store) return;
-    P.store.update((d) => { const o = (d.orders || []).find((x) => x.id === id); if (o && o.status === 'draft') { o.status = 'sent'; o.sentAt = Date.now(); o.sentVia = via; o.updatedAt = o.sentAt; } return d; });
+  function poPatch(id, fn) {
+    const P = window.KiwiProcurement; let row = null;
+    if (!P || !P.store) return null;
+    P.store.update((d) => { row = (d.orders || []).find((x) => x.id === id) || null; if (row) { fn(row); row.updatedAt = Date.now(); } return d; });
+    return row;
   }
+  function poMarkSent(id, via) { poPatch(id, (o) => { if (o.status === 'draft') { o.status = 'sent'; o.sentAt = Date.now(); o.sentVia = via; } }); }
   const HP = window.Kiwi && window.Kiwi.handlers;
   const PO_SEND_COPY = {
-    fr: { noPhone: 'Pas de numéro WhatsApp · modifiez le fournisseur', waOff: 'WhatsApp indisponible', pdfFail: 'Le PDF n’a pas pu être créé' },
-    en: { noPhone: 'No WhatsApp number · edit the supplier', waOff: 'WhatsApp is unavailable', pdfFail: 'The PDF could not be created' },
-    ar: { noPhone: 'لا يوجد رقم واتساب · عدّل المورّد', waOff: 'واتساب غير متاح', pdfFail: 'تعذّر إنشاء ملف PDF' },
+    fr: { noPhone: 'Pas de numéro WhatsApp · modifiez le fournisseur', waOff: 'WhatsApp indisponible', pdfFail: 'Le PDF n’a pas pu être créé',
+      todo: 'À envoyer au fournisseur', todoHint: 'Préparées à la caisse ou ici. Envoyez-les, ou marquez-les envoyées si vous avez appelé.', gone: 'Envoyées, en attente de livraison', calm: 'Aucune commande en attente.',
+      toSend: 'À envoyer', askedTill: 'Demandée à la caisse', created: 'Créée', by: 'par', wanted: 'livraison souhaitée', sentOn: 'Envoyée le', via: { whatsapp: 'WhatsApp', pdf: 'PDF', manuel: 'marquée à la main' }, note: 'Note', got: 'reçu',
+      wa: 'Envoyer sur WhatsApp', again: 'Renvoyer', markSent: 'Marquer envoyée', edit: 'Modifier', cancel: 'Annuler', receive: 'Marquer reçue', receiveRest: 'Recevoir le reste', closeRest: 'Le reste ne viendra pas',
+      noPhoneYet: 'Aucun numéro sur la fiche de ce fournisseur. Ajoutez-le dans l’onglet Fournisseurs pour envoyer sur WhatsApp.',
+      sentOk: 'Commande marquée envoyée.', cancelT: 'Annuler cette commande ?', cancelB: 'Elle passe dans l’historique. Si elle est déjà partie, prévenez aussi le fournisseur.', cancelYes: 'Annuler la commande', keep: 'Garder', cancelOk: 'Commande annulée.', closeOk: 'Commande terminée.',
+      recvT: 'Recevoir la commande', recvB: 'Corrigez les quantités et les prix avec le bon de livraison. Un nouveau prix change le coût et les marges.', recvGo: 'Ajouter au stock', recvOk: 'Réception enregistrée, stock à jour.', recvNone: 'Indiquez au moins une quantité.', recvFail: 'La réception n’a pas pu être enregistrée.', price: 'Prix', per: 'par', ordered: 'commandé',
+      editT: 'Modifier la commande', editB: 'Mettez 0 pour retirer un article.', editGo: 'Enregistrer', editOk: 'Commande modifiée.', qty: 'Quantité' },
+    en: { noPhone: 'No WhatsApp number · edit the supplier', waOff: 'WhatsApp is unavailable', pdfFail: 'The PDF could not be created',
+      todo: 'To send to the supplier', todoHint: 'Prepared at the till or here. Send them, or mark them as sent if you called.', gone: 'Sent, waiting for delivery', calm: 'No open order.',
+      toSend: 'To send', askedTill: 'Requested at the till', created: 'Created', by: 'by', wanted: 'delivery wanted', sentOn: 'Sent on', via: { whatsapp: 'WhatsApp', pdf: 'PDF', manuel: 'marked by hand' }, note: 'Note', got: 'received',
+      wa: 'Send on WhatsApp', again: 'Send again', markSent: 'Mark as sent', edit: 'Edit', cancel: 'Cancel', receive: 'Mark as received', receiveRest: 'Receive the rest', closeRest: 'The rest will not come',
+      noPhoneYet: 'No number on this supplier’s card. Add it in the Suppliers tab to send on WhatsApp.',
+      sentOk: 'Order marked as sent.', cancelT: 'Cancel this order?', cancelB: 'It moves to the history. If it has already gone out, tell the supplier too.', cancelYes: 'Cancel the order', keep: 'Keep it', cancelOk: 'Order cancelled.', closeOk: 'Order closed.',
+      recvT: 'Receive the order', recvB: 'Correct quantities and prices with the delivery note. A new price changes the cost and the margins.', recvGo: 'Add to stock', recvOk: 'Receipt saved, stock updated.', recvNone: 'Enter at least one quantity.', recvFail: 'The receipt could not be saved.', price: 'Price', per: 'per', ordered: 'ordered',
+      editT: 'Edit the order', editB: 'Set 0 to remove an item.', editGo: 'Save', editOk: 'Order updated.', qty: 'Quantity' },
+    ar: { noPhone: 'لا يوجد رقم واتساب · عدّل المورّد', waOff: 'واتساب غير متاح', pdfFail: 'تعذّر إنشاء ملف PDF',
+      todo: 'للإرسال إلى المورّد', todoHint: 'أُعدّت في الصندوق أو هنا. أرسلها، أو علّمها كمرسلة إذا اتصلت.', gone: 'أُرسلت، في انتظار التسليم', calm: 'لا توجد طلبيات جارية.',
+      toSend: 'للإرسال', askedTill: 'طُلبت من الصندوق', created: 'أُنشئت', by: 'بواسطة', wanted: 'التسليم المطلوب', sentOn: 'أُرسلت في', via: { whatsapp: 'واتساب', pdf: 'PDF', manuel: 'عُلّمت يدويا' }, note: 'ملاحظة', got: 'استُلم',
+      wa: 'إرسال عبر واتساب', again: 'إعادة الإرسال', markSent: 'تعليم كمرسلة', edit: 'تعديل', cancel: 'إلغاء', receive: 'تعليم كمستلمة', receiveRest: 'استلام الباقي', closeRest: 'الباقي لن يصل',
+      noPhoneYet: 'لا يوجد رقم في بطاقة هذا المورّد. أضفه في تبويب الموردين للإرسال عبر واتساب.',
+      sentOk: 'عُلّمت الطلبية كمرسلة.', cancelT: 'إلغاء هذه الطلبية؟', cancelB: 'تنتقل إلى السجل. إذا أُرسلت من قبل، أخبر المورّد أيضا.', cancelYes: 'إلغاء الطلبية', keep: 'احتفظ بها', cancelOk: 'أُلغيت الطلبية.', closeOk: 'انتهت الطلبية.',
+      recvT: 'استلام الطلبية', recvB: 'صحّح الكميات والأثمان حسب وصل التسليم. الثمن الجديد يغيّر التكلفة والهوامش.', recvGo: 'إضافة إلى المخزون', recvOk: 'سُجّل الاستلام وتحدّث المخزون.', recvNone: 'أدخل كمية واحدة على الأقل.', recvFail: 'تعذّر تسجيل الاستلام.', price: 'الثمن', per: 'لكل', ordered: 'المطلوب',
+      editT: 'تعديل الطلبية', editB: 'ضع 0 لحذف مادة.', editGo: 'حفظ', editOk: 'عُدّلت الطلبية.', qty: 'الكمية' },
   };
   const L = () => PO_SEND_COPY[lang()] || PO_SEND_COPY.fr;
+  const poOf = (el) => (retailProcurementDoc().orders || []).find((o) => o.id === el?.dataset?.orderId) || null;
+  const poValue = (input) => { const n = parseFloat(String((input && input.value) || '').replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? Math.round(n * 1000) / 1000 : 0; };
+  function poConfirm(title, body, yes, run) {
+    const W = L(), m = window.Kiwi.modal({ title, width: 440, body: `<p style="margin:0;font-size:14px;line-height:1.5;">${esc(body)}</p>`,
+      foot: `<button class="st-btn" data-dismiss-modal>${esc(W.keep)}</button><button data-activation=write class="st-btn primary" data-po-yes>${esc(yes)}</button>` });
+    requestAnimationFrame(() => { const scope = m?.el || topBackdrop(); wireDismiss(scope); scope?.querySelector('[data-po-yes]')?.addEventListener('click', () => { closeTopModal(); run(); rerenderTabBody(); }); });
+  }
+  /* Une seule fenêtre de lignes : corriger la commande, ou dire ce qui est arrivé. */
+  function poLines(o, receive) {
+    const W = L(), rows = (o.lines || []).map((l) => ({ l, left: Math.max(0, Math.round(((+l.qty || 0) - (+l.receivedQty || 0)) * 1000) / 1000) }));
+    /* Le dernier prix reçu (coût de l'article), pas celui du jour où la commande a été écrite. */
+    if (receive) { const inv = new Map(getInv().map((it) => [String(it.id), it])); rows.forEach((x) => { const c = +(inv.get(String(x.l.itemId)) || {}).costPerUnit || 0; x.price = Math.round((c > 0 ? c * (+x.l.factor > 0 ? +x.l.factor : 1) : +x.l.unitCost || 0) * 100) / 100; }); }
+    const m = window.Kiwi.modal({ title: receive ? W.recvT : W.editT, desc: esc(o.number || ''), width: 620,
+      body: `<p class="st-hint">${esc(receive ? W.recvB : W.editB)}</p>${rows.map(({ l, left, price }, i) => `<div class="st-line" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--n-100);">${poPhoto(l, 44)}
+          <div style="flex:1 1 150px;min-width:0;"><b>${esc(l.name || l.itemId)}</b><small style="display:block;color:var(--n-500);">${receive ? `${esc(W.ordered)} ${esc(poNum(left))} · ` : ''}${esc(l.packText || l.unit || '')}</small></div>
+          <div class="st-qo-qty"><button type="button" data-po-step="-1" data-i="${i}" aria-label="${esc(l.name || '')} −" style="width:44px;height:44px;">−</button><input class="st-mb-input" type="text" inputmode="decimal" data-po-qty="${i}" value="${esc(poNum(receive ? left : l.qty))}" aria-label="${esc(W.qty)} ${esc(l.name || '')}" style="width:76px;min-height:44px;text-align:center;font-size:16px;"><button type="button" data-po-step="1" data-i="${i}" aria-label="${esc(l.name || '')} +" style="width:44px;height:44px;">+</button></div>
+          ${receive ? `<label style="font-size:12px;color:var(--n-500);">${esc(W.price)} ${esc(W.per)} ${esc(l.unit || '')}<input class="st-mb-input" type="text" inputmode="decimal" data-po-price="${i}" value="${price > 0 ? esc(poNum(price)) : ''}" style="display:block;width:110px;min-height:44px;margin-top:2px;text-align:end;font-size:15px;"></label>` : ''}</div>`).join('')}`,
+      foot: `<button class="st-btn" data-dismiss-modal>${esc(STR[lang()].btnCancel || 'Annuler')}</button><button data-activation=write class="st-btn primary" data-po-go>${esc(receive ? W.recvGo : W.editGo)}</button>` });
+    requestAnimationFrame(() => {
+      const scope = m?.el || topBackdrop(); if (!scope) return; wireDismiss(scope);
+      const q = (i) => scope.querySelector(`[data-po-qty="${i}"]`);
+      scope.querySelectorAll('[data-po-step]').forEach((btn) => btn.addEventListener('click', () => { const el = q(btn.dataset.i); el.value = poNum(Math.max(0, poValue(el) + Number(btn.dataset.poStep))); }));
+      scope.querySelectorAll('[data-po-qty]').forEach((el) => el.addEventListener('focus', () => setTimeout(() => el.select(), 0)));
+      scope.querySelector('[data-po-go]')?.addEventListener('click', (ev) => {
+        const picked = rows.map(({ l }, i) => ({ itemId: l.itemId, qty: poValue(q(i)), price: receive ? poValue(scope.querySelector(`[data-po-price="${i}"]`)) : 0 }));
+        if (!picked.some((x) => x.qty > 0)) { window.Kiwi.toast(W.recvNone, { type: 'warn' }); return; }
+        ev.currentTarget.disabled = true;
+        if (receive) {
+          const out = window.KiwiProcurement?.receivePurchase?.(o.id, { lines: picked });
+          closeTopModal(); window.Kiwi.toast(out && !out.error ? W.recvOk : W.recvFail, { type: out && !out.error ? 'success' : 'warn' });
+        } else {
+          poPatch(o.id, (row) => { row.lines = (row.lines || []).map((l) => { const hit = picked.find((x) => x.itemId === l.itemId); return hit ? { ...l, qty: hit.qty } : l; }).filter((l) => +l.qty > 0); row.editedAt = Date.now(); });
+          closeTopModal(); window.Kiwi.toast(W.editOk, { type: 'success' });
+        }
+        rerenderTabBody();
+      });
+    });
+  }
   if (HP) {
+    HP['stock-po-sent'] = (el) => { const o = poOf(el); if (!o) return; poMarkSent(o.id, 'manuel'); window.Kiwi.toast(L().sentOk, { type: 'success' }); rerenderTabBody(); };
+    HP['stock-po-edit'] = (el) => { const o = poOf(el); if (o) poLines(o, false); };
+    HP['stock-po-receive'] = (el) => { const o = poOf(el); if (o) poLines(o, true); };
+    HP['stock-po-cancel'] = (el) => { const o = poOf(el); if (o) poConfirm(L().cancelT, L().cancelB, L().cancelYes, () => { poPatch(o.id, (x) => { x.status = 'cancelled'; x.cancelledAt = Date.now(); }); window.Kiwi.toast(L().cancelOk, { type: 'info' }); }); };
+    HP['stock-po-close'] = (el) => { const o = poOf(el); if (!o) return; poPatch(o.id, (x) => { x.status = 'received'; x.closedAt = Date.now(); }); window.Kiwi.toast(L().closeOk, { type: 'success' }); rerenderTabBody(); };
     HP['stock-po-wa'] = (el) => {
       const po = poFor(el); if (!po) return;
       stockPics().then((K) => {

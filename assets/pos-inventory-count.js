@@ -46,6 +46,12 @@
     if (staff && typeof staff === 'object' && staff.name) {
       return { id: staff.id || 'caisse-1', name: staff.name, role: staff.role || 'Caissier' };
     }
+    /* Caisse restaurant : `currentCashier` est un `let` de caisse-app.js, absent de window. */
+    try {
+      if (typeof currentCashier !== 'undefined' && currentCashier && currentCashier.name) {
+        return { id: currentCashier.id || 'caisse-1', name: currentCashier.name, role: currentCashier.role || 'Caissier' };
+      }
+    } catch (_) {}
     if (window.currentCashier && typeof window.currentCashier === 'object') {
       return {
         id: window.currentCashier.id || 'caisse-1',
@@ -96,16 +102,19 @@
 
   function saveDraft() {
     if (!countState.isOpen || countState.step === 'submitted') return false;
+    return writeDraft(countState);
+  }
+  function writeDraft(state) {
     try {
-      const counted = countState.items.filter((item) => item.counted).map((item) => ({
+      const counted = state.items.filter((item) => item.counted).map((item) => ({
         key: item.key, itemId: item.itemId, variantId: item.variantId,
         countedQty: item.countedQty, explanation: item.explanation || '', note: item.note || '', reason: item.reason || ''
       }));
-      localStorage.setItem(draftKey(countState.engine), JSON.stringify({
-        version: 1, engine: countState.engine, intentId: countState.intentId, supersedes: countState.supersedes || '',
+      localStorage.setItem(draftKey(state.engine), JSON.stringify({
+        version: 1, engine: state.engine, intentId: state.intentId, supersedes: state.supersedes || '',
         savedAt: Date.now(), counted
       }));
-      countState.draftSavedAt = Date.now();
+      state.draftSavedAt = Date.now();
       return true;
     } catch (_) { return false; }
   }
@@ -139,7 +148,17 @@
       .sort((a, b) => a.localeCompare(b, 'fr'));
   }
 
-  function loadCountableItems(engine) {
+  /* Les ingrédients comptés par le moteur « ledger ». `stockItems` est un `const` de
+     caisse-app.js : visible des autres scripts, mais jamais posé sur window. En ne lisant que
+     window.stockItems, l'inventaire d'un restaurant s'ouvrait sur 0 article (déc. 2026). */
+  function ledgerRows(given) {
+    if (Array.isArray(given)) return given;
+    if (Array.isArray(window.stockItems)) return window.stockItems;
+    try { if (typeof stockItems !== 'undefined' && Array.isArray(stockItems)) return stockItems; } catch (_) {}
+    return [];
+  }
+
+  function loadCountableItems(engine, given) {
     const items = [];
     if (usesCatalog(engine)) {
       /* ON PASSE PAR L'API PUBLIQUE DU CATALOGUE, PAS PAR SA FORME INTERNE.
@@ -205,11 +224,11 @@
       } catch (_) {}
     } else {
       // Moteur Ledger / Restaurant / Épicerie
-      const stockItems = window.stockItems || [];
+      const rows = ledgerRows(given);
       const ledgerLocation = (window.KiwiInventory && window.KiwiInventory.locationId)
         ? window.KiwiInventory.locationId()
         : 'principal';
-      stockItems.forEach(it => {
+      rows.forEach(it => {
         if (!it || !it.id) return;
         const cost = Number(it.cost || 0);
         items.push({
@@ -883,17 +902,19 @@ ${S} .kcnt-done-card span{font-size:var(--k-fs-footnote);color:var(--k-ink-3)}
     };
   }
 
-  async function submitCount() {
+  /* L'envoi seul, sans écran : la fenêtre de comptage et l'inventaire en photos
+     (assets/caisse/stock-pictures.js) passent par le même document. */
+  async function sendCount(state) {
     const cashier = getCashier();
-    const engine = countState.engine;
-    const items = countState.items.filter(i => i.counted);
+    const engine = state.engine;
+    const items = state.items.filter(i => i.counted);
 
     const merchant = countMerchant();
     const payload = {
-      id: countState.intentId,
+      id: state.intentId,
       engine: engine,
       merchant: merchant,
-      supersedes: countState.supersedes || undefined,
+      supersedes: state.supersedes || undefined,
       terminalId: (window.KiwiInventory && window.KiwiInventory.terminalId)
         ? window.KiwiInventory.terminalId()
         : '',
@@ -934,14 +955,22 @@ ${S} .kcnt-done-card span{font-size:var(--k-fs-footnote);color:var(--k-ink-3)}
       const data = await resp.json();
       if (data && data.success) {
         clearDraft(engine);
-        countState.submitError = '';
-        countState.submittedCountId = data.count.id;
-        countState.step = 'submitted';
-        renderModal();
-        if (window.toast) toast('Inventaire transmis pour validation');
-        return;
+        return { ok: true, id: data.count.id };
       }
     } catch (_) {}
+    return { ok: false };
+  }
+
+  async function submitCount() {
+    const sent = await sendCount(countState);
+    if (sent.ok) {
+      countState.submitError = '';
+      countState.submittedCountId = sent.id;
+      countState.step = 'submitted';
+      renderModal();
+      if (window.toast) toast('Inventaire transmis pour validation');
+      return;
+    }
 
     // Keep the frozen review and intent for a retry; no durable submission was made.
     countState.submitError = 'Envoi impossible · le comptage reste en revue et n’est pas enregistré. Réessaie quand la connexion est rétablie.';
@@ -974,8 +1003,18 @@ ${S} .kcnt-done-card span{font-size:var(--k-fs-footnote);color:var(--k-ink-3)}
     renderModal();
   }
 
+  /* Un comptage sans fenêtre, pour un écran qui dessine le sien : mêmes articles, même
+     brouillon, même envoi. Les motifs sont ceux de la revue. */
+  function session(opts) {
+    const engine = (opts && opts.engine) || detectEngine();
+    const items = loadCountableItems(engine, opts && opts.rows);
+    const draft = restoreDraft(engine, items);
+    const state = { engine, items, intentId: (draft && draft.intentId) || newCountIntentId(), supersedes: String((draft && draft.supersedes) || '').slice(0, 80) };
+    return { items, reasons: REASONS, hasGap, save: () => writeDraft(state), clear: () => clearDraft(engine), send: () => sendCount(state) };
+  }
+
   /* `_loadItems` est exposé pour tools/pos-inventory-count-test.mjs : le
      défaut qu'il garde est une LISTE VIDE, et une liste vide ne se voit pas
      depuis l'extérieur du module. */
-  window.KiwiPosInventoryCount = { open, _loadItems: loadCountableItems, _saveDraft: saveDraft, _restoreDraft: restoreDraft };
+  window.KiwiPosInventoryCount = { open, session, _loadItems: loadCountableItems, _saveDraft: saveDraft, _restoreDraft: restoreDraft };
 })();

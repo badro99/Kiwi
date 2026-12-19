@@ -21,8 +21,8 @@
   function openWorkflow(owner, name, receiver, args) {
     return load(owner).then(function () { return window[name].apply(receiver, args); });
   }
-  /* Stock en photos (features.stockPictures, God mode, restaurant) : le bouton Stock ouvre
-     Commander / Recevoir ; l'ancien écran reste derrière « Stock détaillé ». */
+  /* Stock en photos (features.stockPictures, God mode, restaurant) : le bouton Stock et la
+     réception ouvrent l'écran en photos, qui remplace l'ancien tout entier. */
   /* L'interrupteur arrive avec la configuration (merchant-config.js annonce `kiwi-config`
      sur document, à chaque chargement et changement d'établissement). Gardé sur l'appareil
      pour qu'un démarrage hors ligne ouvre le même écran. */
@@ -52,7 +52,7 @@
   window.__openStockClassic = function () { return openClassic(this, arguments); };
   window.openStock = routeStock;
   window.closeStock = function () { return openWorkflow('inventory', 'closeStock', this, arguments); };
-  window.openRecept = function () { return openWorkflow('inventory', 'openRecept', this, arguments); };
+  window.openRecept = function () { return stockPictures() ? openWorkflow('stock-pictures', 'openStockPictures', this, [{ step: 'receive' }]) : openWorkflow('inventory', 'openRecept', this, arguments); };
   window.openOrderReviewModal = function () { return openWorkflow('orders', 'openOrderReviewModal', this, arguments); };
   window.closeOrderReviewModal = function () { return openWorkflow('orders', 'closeOrderReviewModal', this, arguments); };
   window.renderOrderReviewContent = function () { return openWorkflow('orders', 'renderOrderReviewContent', this, arguments); };

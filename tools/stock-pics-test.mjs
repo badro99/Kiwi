@@ -9,7 +9,10 @@
  *     em dash;
  *   · the till module is behind features.stockPictures, the loader keeps the
  *     Stock router after inventory.js loads, and God mode lists the switch;
- *   · the bell builds stock-price / stock-orders from the procurement doc.
+ *   · the bell builds stock-price / stock-orders-todo / stock-orders from the
+ *     procurement doc, and both order lines open Stock › Commandes;
+ *   · an order made at the till rings the owner's phone once (19 déc. 2026);
+ *   · the price confirmed at delivery reaches the cost the margins read.
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -92,7 +95,9 @@ await (async () => {
 const { notificationsFor } = await import(path.join(ROOT, 'functions/api/notifications.js'));
 const now = Date.UTC(2026, 11, 15, 12);
 const doc = {
-  orders: [{ id: 'po-1', origin: 'caisse', status: 'draft', createdAt: now - 3600e3 }, { id: 'po-2', origin: 'caisse', status: 'sent', createdAt: now - 3 * 86400e3 }],
+  orders: [{ id: 'po-1', origin: 'caisse', status: 'draft', createdAt: now - 3600e3 }, { id: 'po-2', origin: 'caisse', status: 'sent', createdAt: now - 3 * 86400e3 },
+    { id: 'po-3', origin: 'caisse', status: 'sent', createdAt: now - 3 * 86400e3, sentAt: now - 7200e3 }, { id: 'po-4', origin: 'caisse', status: 'cancelled', createdAt: now - 60e3 },
+    { id: 'po-5', status: 'draft', createdAt: now - 60e3 }],
   receipts: [{ id: 'grn-1', receivedAt: now - 2 * 86400e3, priceAlerts: [{ itemId: 'a', prev: 10, price: 14, pct: 40 }, { itemId: 'b', prev: 5, price: 7, pct: 40 }] },
     { id: 'grn-2', receivedAt: now - 9 * 86400e3, priceAlerts: [{ itemId: 'c', prev: 1, price: 2, pct: 100 }] }],
 };
@@ -106,7 +111,37 @@ ok('the bell shows price jumps and till orders', () => {
   const price = items.find((i) => i.kind === 'stock-price');
   assert.ok(price, 'stock-price present'); assert.equal(price.n, 2); assert.equal(price.severity, 'action'); assert.equal(price.nav.action, 'nav-stock');
   const orders = items.find((i) => i.kind === 'stock-orders');
-  assert.ok(orders, 'stock-orders present'); assert.equal(orders.n, 1); assert.equal(orders.severity, 'info');
+  assert.ok(orders, 'stock-orders present'); assert.equal(orders.n, 1, 'only the one sent in the last 24 h'); assert.equal(orders.severity, 'info');
+  const todo = items.find((i) => i.kind === 'stock-orders-todo');
+  assert.ok(todo, 'an order left to the owner waits in the bell'); assert.equal(todo.n, 1); assert.equal(todo.severity, 'action');
+  for (const it of [orders, todo]) assert.deepEqual(it.nav, { action: 'nav-stock', arg: 'orders' }, 'Voir opens the orders tab');
+  assert.match(read('assets/stock.js'), /H\['nav-stock'\] = \(_el, tab\) => \{ if \(tab === 'orders'\) stCurrentTab = 'orders'; showPage\(\); \}/);
+});
+
+const { stockOrderEvents, stockOrderMessage } = await import(path.join(ROOT, 'functions/api/push/_stock-orders.js'));
+ok('an order made at the till rings the phone once', () => {
+  const line = { itemId: 'a', qty: 1 };
+  const draft = { id: 'o1', origin: 'caisse', status: 'draft', supplierId: 's1', lines: [line, line], toOwnerAt: now, toOwnerBy: 'Sara' };
+  const after = { suppliers: [{ id: 's1', name: 'Primeurs Atlas' }], orders: [draft] };
+  const ev = stockOrderEvents({ orders: [] }, after, now);
+  assert.equal(ev.length, 1); assert.equal(ev[0].type, 'todo');
+  assert.deepEqual(stockOrderEvents(after, after, now), [], 'the next save of the same order is silent');
+  assert.deepEqual(stockOrderEvents({ orders: [] }, after, now + 2 * 3600e3), [], 'an old copy coming back is silent');
+  assert.deepEqual(stockOrderEvents({}, { orders: [{ ...draft, origin: 'dashboard' }] }, now), [], 'the owner is not told of their own order');
+  assert.equal(stockOrderEvents(after, { orders: [{ ...draft, status: 'sent', sentAt: now, sentFrom: 'caisse' }] }, now)[0].type, 'sent');
+  assert.deepEqual(stockOrderEvents(after, { orders: [{ ...draft, status: 'sent', sentAt: now, sentVia: 'manuel' }] }, now), [], 'sent by the owner from the dashboard: silent');
+  for (const lang of ['fr', 'en', 'ar']) {
+    const m = stockOrderMessage(ev[0], lang);
+    assert.ok(m.title && /Primeurs Atlas/.test(m.body) && /Sara/.test(m.body) && !/\u2014/.test(m.title + m.body), lang);
+    assert.equal(m.data.kiwi.nav, 'stock-orders');
+  }
+  const store = read('functions/api/store.js').replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.match(store, /stockOrderPushes\(/, 'store.js really calls it (not inside a comment)');
+});
+
+ok('a received price goes to the cost (behaviour in caisse-stock-sync-test.mjs)', () => {
+  const mod = read('assets/caisse/stock-pictures.js');
+  assert.match(mod, /S\.setReceivedCost\(/, 'the price reaches the cost, not only the supplier card');
 });
 
 console.log(`stock-pics: ${passed} checks passed`);

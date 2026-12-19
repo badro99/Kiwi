@@ -295,7 +295,7 @@ assert.match(caisseSource, /if \(!movement\) \{ failed = true; return; \}/, 'rec
 assert.match(caisseSource, /if \(!movement\) \{ toast\('Perte refusée/, 'waste caller surfaces movement conflict');
 assert.match(countSource, /intentId: \(draft && draft\.intentId\) \|\| newCountIntentId\(\)/,
   'count intent is created with the dialog or restored with its saved draft');
-assert.match(countSource, /id: countState\.intentId/, 'count retry carries the dialog intent');
+assert.match(countSource, /id: state\.intentId[\s\S]*sendCount\(countState\)/, 'count retry carries the dialog intent');
 assert.match(countApiSource, /existing\.status === 'submitted'/, 'count API replays the frozen submitted intent');
 assert.match(countApiSource, /replayed: true/, 'count API marks an idempotent replay');
 assert.match(countApiSource, /status IN \('superseded', 'rejected'\)/, 'count upsert cannot overwrite a submitted intent during a retry race');

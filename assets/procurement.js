@@ -150,7 +150,7 @@
       var now = Date.now(); row = { id: fixedId || nextId(d, 'grn'), number: 'BR-' + String(d.seq).padStart(5, '0'), orderId: liveOrder?.id || '', supplierId: String(input.supplierId || liveOrder?.supplierId || ''), externalRef: String(input.externalRef || '').slice(0, 100), lines: lines, receivedAt: +input.receivedAt || now, receivedBy: String(input.receivedBy || '').slice(0, 100), createdAt: now, updatedAt: now };
       d.receipts.unshift(row);
       if (liveOrder) {
-        lines.forEach(function (line) { var ol = liveOrder.lines.find(function (x) { return x.itemId === line.itemId; }); if (ol) ol.receivedQty = Math.round(((+ol.receivedQty || 0) + line.qty) * 1000) / 1000; });
+        lines.forEach(function (line) { var ol = liveOrder.lines.find(function (x) { return x.itemId === line.itemId; }); var got = input.orderQty && input.orderQty[line.itemId] != null ? +input.orderQty[line.itemId] : line.qty; if (ol) ol.receivedQty = Math.round(((+ol.receivedQty || 0) + got) * 1000) / 1000; });
         var complete = liveOrder.lines.every(function (x) { return +x.receivedQty >= +x.qty; });
         liveOrder.status = complete ? 'received' : 'partial'; liveOrder.updatedAt = now;
       }
@@ -160,7 +160,7 @@
       /* skipMovements : l'appelant est le seul propriétaire des mouvements
        * (guichet unique — le registre déduplique sur l'id du mouvement). */
       if (!input.skipMovements) {
-        window.KiwiInventory?.add?.({ id: `inv-${row.id}-${idx}`, itemId: line.itemId, variantId: line.variantId, locationId: economatReceiptLocation(), qty: line.qty, reason: 'receipt', unitCost: line.unitCost, refType: 'receipt', refId: row.id, occurredTs: row.receivedAt, note: row.externalRef || row.number });
+        window.KiwiInventory?.add?.({ id: `inv-${row.id}-${idx}`, itemId: line.itemId, variantId: line.variantId, locationId: economatReceiptLocation(), qty: line.qty, reason: 'receipt', unitCost: line.unitCost || (input.orderQty ? null : 0), refType: 'receipt', refId: row.id, occurredTs: row.receivedAt, note: row.externalRef || row.number });
       }
       /* skipCosts : l'appelant applique ses propres règles (cases à cocher). */
       if (!input.skipCosts && line.unitCost > 0 && (!gate || gate[line.itemId])) window.KiwiCost?.setItemCost?.(line.itemId, line.unitCost, row.supplierId);
@@ -179,6 +179,22 @@
     var order = store.get().orders.find(function (x) { return x.id === orderId; });
     if (!order || ['cancelled', 'received'].includes(order.status)) return { error: 'invalid-order-state' };
     input = Object.assign({}, input || {}, { supplierId: order.supplierId }); return writeReceipt(input, order);
+  }
+  /* Recevoir une commande depuis le tableau de bord, quel que soit le forfait. La commande compte en
+     conditionnements (« 2 packs de 6 L »), le stock en unités : 12 L entrent, et le reste à
+     recevoir se lit toujours en packs. */
+  function receivePurchase(orderId, input) {
+    input = input || {};
+    var order = store.get().orders.find(function (x) { return x.id === orderId; });
+    if (!order || ['cancelled', 'received'].includes(order.status)) return { error: 'invalid-order-state' };
+    var orderQty = {};
+    var lines = (input.lines || []).map(function (l) {
+      var ol = (order.lines || []).find(function (x) { return String(x.itemId) === String(l && l.itemId); }), qty = +(l && l.qty) || 0;
+      if (!ol || !(qty > 0)) return null;
+      var f = +ol.factor > 0 ? +ol.factor : 1; orderQty[ol.itemId] = qty;
+      return { itemId: ol.itemId, variantId: ol.variantId, name: ol.name, qty: qty * f, unit: ol.stockUnit || ol.unit, unitCost: (+l.price || 0) / f };
+    }).filter(Boolean);
+    return writeReceipt({ supplierId: order.supplierId, lines: lines, orderQty: orderQty, receivedAt: input.receivedAt, receivedBy: input.receivedBy }, order);
   }
   function returnToSupplier(input) {
     input = input || {};
@@ -240,5 +256,5 @@
     return [`Bonjour ${s?.name || ''},`, `Commande ${o.number}`, ...o.lines.map(function (x) { return `• ${x.name || x.itemId} · ${x.qty} ${x.unit}`; }), o.expectedDate ? `Livraison souhaitée : ${o.expectedDate}` : '', 'Merci.'].filter(Boolean).join('\n');
   }
 
-  window.KiwiProcurement = { store: store, isUltra: ultra, addSupplier: addSupplier, updateSupplier: updateSupplier, setQuote: setQuote, createOrder: createOrder, markSent: markSent, cancelOrder: cancelOrder, receiveDirect: receiveDirect, receiveOrder: receiveOrder, returnToSupplier: returnToSupplier, attachInvoice: attachInvoice, matchInvoice: matchInvoice, message: message, doc: function () { return store.get(); } };
+  window.KiwiProcurement = { store: store, isUltra: ultra, addSupplier: addSupplier, updateSupplier: updateSupplier, setQuote: setQuote, createOrder: createOrder, markSent: markSent, cancelOrder: cancelOrder, receiveDirect: receiveDirect, receiveOrder: receiveOrder, receivePurchase: receivePurchase, returnToSupplier: returnToSupplier, attachInvoice: attachInvoice, matchInvoice: matchInvoice, message: message, doc: function () { return store.get(); } };
 })();

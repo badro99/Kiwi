@@ -130,7 +130,8 @@ console.log('■ wired where the planning is saved, and where the employee speak
   const fs = await import('node:fs');
   const store = fs.readFileSync(path.join(ROOT, 'functions/api/store.js'), 'utf8');
   ok('store.js hands every team save, with the document it replaced, to the planning pushes',
-    /feature === 'team'[^\n]*planningPushes\(env, merchant, mine, clean\.value/.test(store));
+    /* l'appel a vécu derrière un « // » sur la même ligne du 1er au 19 déc. 2026 : on lit hors commentaire */
+    /feature === 'team'[^\n]*planningPushes\(env, merchant, mine, clean\.value/.test(store.replace(/(^|\s)\/\/[^\n]*/g, '$1')));
   const emp = fs.readFileSync(path.join(ROOT, 'functions/api/employee.js'), 'utf8');
   ok('employee.js routes the two push actions to _push.js, behind the live employee check', /EMPLOYEE_PUSH_ACTIONS[^\n]*handleEmployeePush/.test(emp) && emp.indexOf('handleEmployeePush({') > emp.indexOf('const auth = await liveEmployee'));
 }
