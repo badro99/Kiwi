@@ -787,17 +787,11 @@
     H['sales-activity-retry'] = () => { loadCancelAudit(true); };
     H['sales-method'] = (_el, method) => {
       const merchant = auditMerchant() || String(window.KiwiVenue?.getCurrentVenueData?.()?.id || 'venue');
-      const current = (salesMethodsByMerchant[merchant] || []).filter(salesMethodOk);   /* toute méthode vue ce jour-là : virement, chèque… */
-      if (method === 'all' || !salesMethodOk(method)) {
-        salesMethodsByMerchant[merchant] = [];
-      } else if (current.includes(method)) {
-        salesMethodsByMerchant[merchant] = current.filter((m) => m !== method);
-      } else if (current.length >= 2) {
-        /* A third simultaneous type becomes the simpler, honest "Tout" view. */
-        salesMethodsByMerchant[merchant] = [];
-      } else {
-        salesMethodsByMerchant[merchant] = current.concat(method);
-      }
+      /* Un seul choix à la fois, comme la pastille le montre : Glovo touché après Espèces
+         additionnait les deux sous la seule pastille « Espèces » (Amira Café, 19 déc. 2026).
+         Retoucher le filtre allumé revient à « Tout ». */
+      const on = (salesMethodsByMerchant[merchant] || []).includes(method);
+      salesMethodsByMerchant[merchant] = on || method === 'all' || !salesMethodOk(method) ? [] : [method];
       renderRealTransactions('transactions', STARTERS.transactions);
     };
   }

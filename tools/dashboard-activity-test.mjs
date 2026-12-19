@@ -232,6 +232,17 @@ vm.runInContext("salesMethodsByMerchant[auditMerchant()]=['ch-glovo']", ctx); re
 check('the Glovo filter shows the Glovo sale only', () => { assert.ok(html.includes('1 vente')); assert.ok(html.includes('66<span class="u">MAD')); });
 vm.runInContext("salesMethodsByMerchant[auditMerchant()]=['ch-livraison']", ctx); render();
 check('the in-house delivery filter shows its own sale, paid in cash', () => { assert.ok(html.includes('1 vente')); assert.ok(html.includes('85<span class="u">MAD')); });
+/* Amira Café, 19 décembre 2026 : Espèces puis Glovo additionnait les deux sous la seule pastille « Espèces ». Les vrais clics, un par un. */
+const starterSource = fs.readFileSync(new URL('../assets/pages-pro-spa-starter.js', import.meta.url), 'utf8');
+const clickSource = starterSource.slice(starterSource.indexOf("H['sales-method'] = "), starterSource.indexOf('\n    };', starterSource.indexOf("H['sales-method'] = ")) + 7);
+vm.runInContext("salesMethodsByMerchant[auditMerchant()]=[]; var H={}; " + clickSource, ctx);
+const clickFilter = m => { vm.runInContext(`H['sales-method'](null, ${JSON.stringify(m)})`, ctx); return [...html.matchAll(/data-action="sales-method" data-arg="([^"]+)" aria-pressed="true"/g)].map(x => x[1]).join(); };
+check('a click on a payment filter replaces the previous one: one lit pill, its own money', () => {
+  assert.equal(clickFilter('cash'), 'cash');
+  assert.equal(clickFilter('ch-glovo'), 'ch-glovo'); assert.ok(html.includes('1 vente')); assert.ok(html.includes('66<span class="u">MAD'));
+  assert.equal(clickFilter('ch-glovo'), 'all', 'touching the lit filter goes back to Tout');
+  assert.equal(clickFilter('cash'), 'cash'); assert.equal(clickFilter('all'), 'all');
+});
 /* Jon's Burgers, 11 décembre : le ticket Yassir 350 était remboursé (sale_audit le lie à la vente) mais, sous le
    filtre Yassir, la ligne de remboursement (canal « refund ») disparaissait et la vente ne disait rien : l'équipe
    remboursait encore. Le remboursement suit le canal de sa vente, la vente dit « Remboursé », et une vente
