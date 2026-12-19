@@ -59,6 +59,8 @@ try {
     const { page, ctx } = await realPage(h, 'fr', viewport, routes); t.defer(() => ctx.close()); t.watch(page);
     const keyboard = viewport !== 'phone';
     const act = async (s, key = 'Enter') => { await page.waitForSelector(s, { visible: true }); if (keyboard) { await seek(page, s); await page.keyboard.press(key); } else { await page.$eval(s,e=>e.scrollIntoView({behavior:'instant',block:'center'}));await page.click(s); } await sleep(180); };
+    // Au téléphone, les sections du dossier sont un choix natif ; ailleurs, des onglets.
+    const tab = async (name, key) => { if (await page.$eval('#op-dossier-pick', e => e.getClientRects().length > 0)) { await page.select('#op-dossier-pick', name); await page.waitForFunction(n => document.body.dataset.dossierTab === n, {}, name); await sleep(180); } else await act(`[data-op="dossier-tab"][data-value="${name}"]`, key); };
     // A keyboard user lands at the start of a filled field and presses End before adding to it.
     const fill = async (s, value) => { if (keyboard) { await seek(page, s); await page.keyboard.press('End'); } else { await page.$eval(s,e=>e.scrollIntoView({behavior:'instant',block:'center'}));await page.click(s); } await page.keyboard.type(value); };
     const check = async state => { const key = `matrix-console-${state}-${viewport}`; await verify({ ...h, baseline: { ...h.baseline, [key]: {} } }, t, { page, region: 'main' }, key, 'fr'); };
@@ -100,22 +102,24 @@ try {
     await act(trigger); await act('dialog [data-cancel]', 'Space');
     if (keyboard) await focus(page, trigger);
     t.step('Chercher le commerce fictif et parcourir les onglets du dossier');
-    await act(keyboard ? '#op-search-shortcut' : '.op-navigation a[href="#clients"]');
-    // The shortcut moves focus to the search field a frame after the list renders.
     const landsOn = s => page.waitForFunction(q => document.activeElement?.matches(q), { timeout: 3000 }, s);
-    if (keyboard) await landsOn('#cli-q');
+    // La recherche du haut ouvre la palette, curseur dans le champ ; Échap la ferme et rend le focus.
+    if (keyboard) { await act('#op-search-shortcut'); await landsOn('#op-palette-q'); await check('palette'); await page.keyboard.press('Escape'); await landsOn('#op-search-shortcut'); }
+    await act('.op-navigation a[href="#clients"]');
+    await page.waitForSelector('#cli-q', { visible: true });
+    if (keyboard) await seek(page, '#cli-q');
     await fill('#cli-q', 'Commerce Matrice');
     await act('.crm-manage');
     await page.waitForSelector('[data-note]', { visible: true });
     if(process.env.KIWI_CONSOLE_CONFLICT_FAULT)await page.evaluate(()=>{const original=KiwiAdminI18n.text;KiwiAdminI18n.text=value=>value.startsWith('Conflit serveur.')?'':original(value);});
-    for (const tab of ['tasks', 'diagnostics', 'summary']) { await act(`[data-op="dossier-tab"][data-value="${tab}"]`, 'Space'); if (keyboard) await focus(page, `[data-op="dossier-tab"][data-value="${tab}"]`); }
+    for (const name of ['tasks', 'diagnostics', 'summary']) { await tab(name, 'Space'); if (keyboard) await focus(page, `[data-op="dossier-tab"][data-value="${name}"]`); }
     await fill('[data-note] textarea', 'Note synthétique de suivi');
     await act('[data-note] [type="submit"]');
     await page.waitForFunction(() => [...document.querySelectorAll('.op-timeline-item')].some(e => e.textContent.includes('Note synthétique')));
     assert.equal(notes[0].body, 'Note synthétique de suivi');
     await check('dossier');
     t.step('Codes du personnel : Entrée, doublon refusé et reprise sans perdre la saisie');
-    await act('[data-op="dossier-tab"][data-value="configuration"]');
+    await tab('configuration');
     await fill('#pin-name','Personnel fictif');
     await fillSecret(page,'#pin-new',staffSecret);
     await page.keyboard.press('Enter');
@@ -126,7 +130,7 @@ try {
     await page.waitForFunction(()=>document.querySelector('#pin-new').value==='');
     refuseLegacy=true;
     t.step('Adresse du compte : Entrée, adresse déjà prise, correction et Échap');
-    await act('[data-op="dossier-tab"][data-value="account"]');
+    await tab('account');
     t.step('Réinitialisation : refus visible puis reprise au clavier');
     const reset='#acct-body .rst button';
     await act(reset);
@@ -147,7 +151,7 @@ try {
     await page.waitForSelector('#mail-editor',{hidden:true});
     refuseLegacy=true;
     t.step('Fiche commerciale : Entrée, conflit, saisie conservée et reprise');
-    await act('[data-op="dossier-tab"][data-value="commercial"]');
+    await tab('commercial');
     await fill('#biz-city', ' brouillon');
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => document.querySelector('#biz-err').textContent.length > 0);
@@ -160,7 +164,7 @@ try {
     await page.waitForFunction(() => document.querySelector('#biz-city').value === 'Ville test brouillon' && !document.querySelector('#biz-err').textContent);
     await sleep(300); assert.equal(legacyWrites, 1);
     t.step('Configuration : activité et module refusés puis confirmés');
-    refuseLegacy=true;await act('[data-op="dossier-tab"][data-value="configuration"]');
+    refuseLegacy=true;await tab('configuration');
     await page.select('#type-row select','boutique');
     await page.waitForFunction(()=>document.querySelector('#type-row .err').textContent.length>0);
     assert.equal(await page.$eval('#type-row select',e=>e.value),'boutique');
@@ -174,7 +178,7 @@ try {
     refuseLegacy=false;await act(sw,'Space');
     await page.waitForFunction((before)=>document.querySelector('#feat-list [role=switch]').getAttribute('aria-checked')!==before,{},checked);
     t.step('Correction de vente : Entrée, refus, motif conservé et reprise');
-    await act('[data-op="dossier-tab"][data-value="sales"]');
+    await tab('sales');
     await act('#ts-list input[type=checkbox]','Space');await act('#ts-bar .mini.warn');await sleep(450);
     await page.select('#ts-impact select','autre');await fill('#ts-impact input','Justification synthétique');
     refuseLegacy=true;await page.keyboard.press('Enter');
@@ -186,6 +190,8 @@ try {
     await act('#manage-close');
     if (keyboard) { await landsOn('#cli-q'); await focus(page, '#cli-q'); }
     t.step('Opérateur : refus, code conservé et reprise');
+    // Au téléphone, les pages de l'équipe sont rangées sous « Plus ».
+    if (await page.$eval('#op-more', e => e.getClientRects().length > 0)) await act('#op-more');
     await act('[data-op-route="operators"]');
     await fill('#op-label','Opérateur fictif');await fillSecret(page,'#op-code',operatorSecret);
     refuseLegacy=true;await page.keyboard.press('Enter');

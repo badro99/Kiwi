@@ -13,7 +13,7 @@
     ['week', 'Cette semaine', 'CA de la semaine'], ['month', 'Ce mois', 'CA du mois'],
     ['lastmonth', 'Mois dernier', 'CA du mois dernier'], ['year', 'Cette année', 'CA de l’année'],
     ['custom', 'Choisir des dates', 'CA de la période']];
-  var now = { key:'today', from:'', to:'' }, shown = { from:'', to:'' }, listener = null, buttons = {}, dates, total;
+  var now = { key:'today', from:'', to:'' }, shown = { from:'', to:'' }, listener = null, buttons = {}, dates, total, pick;
   function same(){ return now.key + '|' + now.from + '|' + now.to; }
   function id(){ return now.key === 'custom' ? 'custom:' + now.from + ':' + now.to : now.key; }
   function query(){
@@ -51,7 +51,7 @@
   }
   function paint(){
     Object.keys(buttons).forEach(function(k){ buttons[k].classList.toggle('on', k === now.key); buttons[k].setAttribute('aria-pressed', String(k === now.key)); });
-    dates.hidden = now.key !== 'custom';
+    pick.value = now.key; dates.hidden = now.key !== 'custom';
     document.getElementById('cli-ca').textContent = window.KiwiAdminI18n.text(CHOICES.filter(function(c){ return c[0] === now.key; })[0][2]);
   }
   /* Le total des établissements réels affichés : il suit le filtre et la recherche. */
@@ -103,7 +103,11 @@
     });
     dates = h('div', { class:'crm-period-dates' }, field('Du', 'data-from'), field('Au', 'data-to'));
     total = h('p', { class:'crm-period-total', 'aria-live':'polite' });
-    host.appendChild(row); host.appendChild(dates); host.appendChild(total);
+    /* Au téléphone, sept choix ne tiennent pas en ligne : le même réglage, dans un choix natif. */
+    pick = h('select', { class:'crm-sort crm-period-pick', 'aria-label':'Période du chiffre d’affaires' });
+    CHOICES.forEach(function(c){ pick.appendChild(h('option', { value:c[0] }, c[1])); });
+    pick.addEventListener('change', function(){ buttons[pick.value].click(); });
+    host.appendChild(pick); host.appendChild(row); host.appendChild(dates); host.appendChild(total);
     paint();
   }
   kit.period = { query:query, take:take, demo:demo, amount:amount, count:count, sum:sum, money:money, number:number, summary:summary, mount:mount };

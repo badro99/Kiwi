@@ -96,10 +96,10 @@ try {
   ok(oldRow && oldRow.phone === '' && oldRow.phone_key === '', 'un compte d\'avant n\'a pas de numéro (rien d\'inventé)');
 
   const admin = adminConsoleSource();
-  const line = admin.split('\n').findIndex((l) => l.includes("(!inGroup && c.name) ? h('div', { class:'nm'"));
+  const line = admin.split('\n').findIndex((l) => l.includes("h('td', { class:'contact' }, !inGroup && c.name"));
   ok(line > 0, 'la console affiche une ligne contact (nom, e-mail, numéro)');
   // La ligne vit dans h('td', null, …) : on garde l'expression, sans la parenthèse et la virgule de l'appel qui l'entoure.
-  const expr = admin.split('\n').slice(line, line + 4).join('\n').trim().replace(/\),?$/, '');
+  const expr = admin.split('\n').slice(line, line + 6).join('\n').trim().replace(/,$/, '');
   const h = (tag, props, ...kids) => ({ tag, props: props || {}, kids: kids.flat().filter((x) => x != null) });
   const show = (c) => vm.runInNewContext('(' + expr + ')', { h, inGroup: false, c });
   const tree = show({ name: 'Salma', email: 'a@b.test', phone: '06 11 22 33 44', phone_key: '212611223344' });

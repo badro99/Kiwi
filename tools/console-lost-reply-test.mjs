@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
 const policy = createRequire(import.meta.url)('../assets/admin-policy.js');
-const source = readFileSync('assets/admin-workspace-copy.js', 'utf8') + ';' + readFileSync('assets/admin-workspace.js', 'utf8');
+const source = readFileSync('assets/admin/console-board.js', 'utf8') + ';' + readFileSync('assets/admin-workspace-copy.js', 'utf8') + ';' + readFileSync('assets/admin-workspace.js', 'utf8');
 
 const listeners = {}; let n = 0;
 /* A permissive element: any property is another element, calls return one, so rendering never throws. */
@@ -21,6 +21,7 @@ function el(name = 'el', own = {}) {
       if (k === Symbol.toPrimitive) return () => '';
       if (k === 'then') return undefined;
       if (k === 'length') return 0;
+      if (k === 'firstChild') return null; // an empty page: the board's copier writes it whole
       if (k === 'dataset') return (own.dataset ||= {});
       if (k === 'closest') return () => null;
       if (k === 'innerHTML' || k === 'textContent' || k === 'value') return '';

@@ -110,9 +110,9 @@ try {
     t.step('passer la vraie confirmation de suppression');
     await page.evaluate(() => { const nav = [...document.querySelectorAll('a,button')].find((x) => x.textContent.trim() === 'Clients' && x.offsetParent); if (nav) nav.click(); });
     const rowSel = `#cli-body tr:has(code)`;
-    await page.waitForFunction((m) => [...document.querySelectorAll('#cli-body tr')].some((tr) => tr.querySelector('code')?.textContent === m && tr.offsetParent), { timeout: 20000 }, VICTIM);
-    await page.evaluate((m) => { const tr = [...document.querySelectorAll('#cli-body tr')].find((r) => r.querySelector('code')?.textContent === m); tr.querySelector('summary').click(); }, VICTIM);
-    await page.evaluate((m) => { const tr = [...document.querySelectorAll('#cli-body tr')].find((r) => r.querySelector('code')?.textContent === m); [...tr.querySelectorAll('button.danger')].find((b) => b.textContent.trim() === 'Supprimer').click(); }, VICTIM);
+    await page.waitForFunction((m) => [...document.querySelectorAll('#cli-body tr')].some((tr) => tr.dataset.merchant === m && tr.offsetParent), { timeout: 20000 }, VICTIM);
+    await page.evaluate((m) => { const tr = [...document.querySelectorAll('#cli-body tr')].find((r) => r.dataset.merchant === m); tr.querySelector('summary').click(); }, VICTIM);
+    await page.evaluate((m) => { const tr = [...document.querySelectorAll('#cli-body tr')].find((r) => r.dataset.merchant === m); [...tr.querySelectorAll('button.danger')].find((b) => b.textContent.trim() === 'Supprimer').click(); }, VICTIM);
     await page.waitForSelector('.md-card input.inp', { visible: true, timeout: 10000 });
     const go = await page.evaluateHandle(() => [...document.querySelectorAll('.md-card button')].find((b) => /Supprimer définitivement/.test(b.textContent)));
     check(await page.evaluate((b) => b.disabled, go), 'sans recopier le slug le bouton reste éteint');

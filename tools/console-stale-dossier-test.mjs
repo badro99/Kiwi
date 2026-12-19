@@ -16,7 +16,7 @@ import vm from 'node:vm';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const workspace = fs.readFileSync(process.env.ADMIN_WORKSPACE_SRC || new URL('../assets/admin-workspace.js', import.meta.url), 'utf8');
+const workspace = fs.readFileSync(new URL('../assets/admin/console-board.js', import.meta.url), 'utf8') + ';' + fs.readFileSync(process.env.ADMIN_WORKSPACE_SRC || new URL('../assets/admin-workspace.js', import.meta.url), 'utf8');
 const source = fs.readFileSync(new URL('../assets/admin-workspace-copy.js', import.meta.url), 'utf8') + ';' + workspace;
 const policy = require('../assets/admin-policy.js');
 

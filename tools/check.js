@@ -1542,7 +1542,7 @@ section('Whole-project regressions');
     'operating-day-ai-context-test.mjs',
     'agent-month-business-day-test.mjs',
     'operating-day-split-ui-test.mjs',
-    'operating-day-operator-test.mjs', 'operator-health-week-test.mjs', 'cloud-doc-operator-test.mjs', 'operator-queue-grouping-test.mjs',
+    'operating-day-operator-test.mjs', 'operator-health-week-test.mjs', 'cloud-doc-operator-test.mjs', 'operator-queue-grouping-test.mjs', 'console-board-test.mjs',
     'operating-day-orders-integration-test.mjs',
     'operating-day-admin-test.mjs',
     'operating-day-handover-test.mjs',

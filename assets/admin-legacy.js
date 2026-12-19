@@ -469,7 +469,22 @@
     "{value} MAD/mois": ["{value} MAD/month", "{value} درهم/شهر"],
     "{value} MAD/an": ["{value} MAD/year", "{value} درهم/سنة"],
     "En facturation annuelle, le montant saisi est le total par an.": ["With annual billing, the amount entered is the yearly total.", "في الفوترة السنوية، المبلغ المُدخل هو المجموع السنوي."],
-    "Abonnement annuel convenu en dirhams": ["Agreed yearly subscription in dirhams", "الاشتراك السنوي المتفق عليه بالدرهم"]
+    "Abonnement annuel convenu en dirhams": ["Agreed yearly subscription in dirhams", "الاشتراك السنوي المتفق عليه بالدرهم"],
+    "Console": ["Console", "لوحة المشغل"],
+    "Outils": ["Tools", "الأدوات"],
+    "Parc": ["Fleet", "الأجهزة"],
+    "Plus": ["More", "المزيد"],
+    "Clients": ["Clients", "العملاء"],
+    "Revenus": ["Revenue", "المداخيل"],
+    "Quitter": ["Sign out", "خروج"],
+    "Santé de Kiwi": ["Kiwi health", "صحة كيوي"],
+    "Accompagnement": ["Onboarding", "المواكبة"],
+    "Nouveau suivi": ["New follow-up", "متابعة جديدة"],
+    "Rafraîchir": ["Refresh", "تحديث"],
+    "Rechercher ou agir": ["Search or act", "ابحث أو نفّذ"],
+    "Démos": ["Demos", "العروض التجريبية"],
+    "Annuaire": ["Directory", "الدليل"],
+    "Support": ["Support", "الدعم"]
   };
   var requested = new URLSearchParams(location.search).get('lang');
   try { requested = requested || localStorage.getItem('kiwiLang'); } catch (_) {}

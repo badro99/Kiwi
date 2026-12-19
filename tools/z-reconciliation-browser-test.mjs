@@ -36,8 +36,8 @@ const server=http.createServer((req,res)=>{
   res.setHeader('Content-Type','text/html; charset=utf-8');
   res.end(`<html><body>${ids.map(id=>'<div id="'+id+'"></div>').join('')}
    <script>window.KiwiOperator={snapshot:()=>({clients:[{merchant:'amira-fixture',business:'Amira fixture'}],live:true,now:Date.now()}),close:()=>{},open:()=>{},refresh:()=>{},api:async path=>path==='/operators'?{operators:[]}:{now:Date.now(),merchant:'',sources:{caisseSync:{available:true,rows:[{merchant:'amira-fixture',app:'caisse',deviceId:'synthetic-till',updated_ts:Date.now(),sync:{total:1,blocked:1,blockedEntries:[${JSON.stringify(blocked)}]}}]}}}};</script>
-   <script src="/assets/admin-policy.js"></script><script src="/assets/admin-workspace-copy.js"></script><script src="/assets/admin-workspace.js"></script></body></html>`);
- }else if(url.pathname.startsWith('/assets/daterange/') || ['/assets/daterange/renderers.js','/assets/z-reconciliation.js','/assets/sales-history.js','/assets/dateRange.js','/assets/caisse-pwa.js','/assets/admin-policy.js','/assets/admin-workspace-copy.js','/assets/admin-workspace.js'].includes(url.pathname)){
+   <script src="/assets/admin-policy.js"></script><script src="/assets/admin-workspace-copy.js"></script><script src="/assets/admin/console-board.js"></script><script src="/assets/admin-workspace.js"></script></body></html>`);
+ }else if(url.pathname.startsWith('/assets/daterange/') || ['/assets/daterange/renderers.js','/assets/z-reconciliation.js','/assets/sales-history.js','/assets/dateRange.js','/assets/caisse-pwa.js','/assets/admin-policy.js','/assets/admin/console-board.js','/assets/admin-workspace-copy.js','/assets/admin-workspace.js'].includes(url.pathname)){
   res.setHeader('Content-Type','text/javascript');res.end(fs.readFileSync(path.join(ROOT,url.pathname)));
  }else{
   res.setHeader('Content-Type','text/html; charset=utf-8');
@@ -122,7 +122,7 @@ try{
  await admin.waitForFunction(()=>document.querySelector('#op-workspace')?.textContent.includes('synthetic-blocked'));
  const fleet=await admin.$eval('#op-workspace',n=>n.textContent);
  assert.match(fleet,/57.00 MAD · card/);checks++;
- assert.match(fleet,/sale-conflict/);checks++;
+ assert.match(fleet,/une vente différente existe déjà/);checks++;
  assert.deepEqual(adminErrors,[]);checks++;
  if(process.env.KIWI_TEST_SCREENSHOT) await admin.screenshot({path:process.env.KIWI_TEST_SCREENSHOT.replace('.png','-godmode.png'),fullPage:true});
  await admin.close();

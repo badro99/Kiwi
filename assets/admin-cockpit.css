@@ -53,14 +53,5 @@
 .cli-search:before{content:"⌕";position:absolute;left:12px;top:50%;transform:translateY(-52%);color:var(--muted);font-size:19px;pointer-events:none}
 .cli-search input{width:260px;padding:10px 42px 10px 35px;border-radius:10px;background:var(--wash-2)}
 .cli-search .clr{position:absolute;right:10px;top:50%;transform:translateY(-50%)}
-.client-table-wrap{overflow-x:auto;padding:0 10px 10px}
-.client-table th:nth-child(2),.client-table td:nth-child(2){display:none}
-.client-table{border-collapse:separate;border-spacing:0 6px}
-.client-table thead th{border:0;padding:5px 12px 7px}
-.client-table tbody tr:not(.owner-row) td{background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 12px;vertical-align:middle}
-.client-table tbody tr:not(.owner-row) td:first-child{border-left:1px solid var(--line);border-radius:13px 0 0 13px}
-.client-table tbody tr:not(.owner-row) td:last-child{border-right:1px solid var(--line);border-radius:0 13px 13px 0}
-.client-table tbody tr:not(.owner-row):hover td{background:var(--wash-2);border-color:var(--line-2)}
-.client-table tbody tr.sel td{background:var(--sel)!important;border-color:rgba(11,110,79,.32)!important}
 .owner-row td{border:0;padding:14px 12px 4px;background:transparent!important}
 .owner-row .who{font-size:13px}.owner-row .mail{font-size:12px}

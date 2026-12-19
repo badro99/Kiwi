@@ -17,7 +17,7 @@ import vm from 'node:vm';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const source = fs.readFileSync(new URL('../assets/admin-workspace-copy.js', import.meta.url), 'utf8') + ';' + fs.readFileSync(new URL('../assets/admin-workspace.js', import.meta.url), 'utf8');
+const source = fs.readFileSync(new URL('../assets/admin/console-board.js', import.meta.url), 'utf8') + ';' + fs.readFileSync(new URL('../assets/admin-workspace-copy.js', import.meta.url), 'utf8') + ';' + fs.readFileSync(new URL('../assets/admin-workspace.js', import.meta.url), 'utf8');
 const policy = require('../assets/admin-policy.js');
 const SOURCES = ['quarantine', 'bridges', 'print', 'errors', 'support', 'integrations', 'caisseSync', 'shopify', 'shopifyLink', 'receivables', 'unpaidTables', 'zChecks', 'conflicts', 'tenantGuard', 'discountPolicy', 'saleFlags', 'activity', 'board', 'tasks', 'notes', 'events'];
 const DAY = 864e5;
@@ -83,7 +83,7 @@ for (const lang of ['en', 'ar']) {
     saleFlags: [{ merchant: 'm1', id: 'f1', action: 'basket-flag', note: 'basket-mismatch', amount_cents: 1200, sale_ts: now, updated_ts: now }, { merchant: 'm1', id: 'f2', action: 'formula-flag', note: 'formula-mismatch', amount_cents: 8500, sale_ts: now, updated_ts: now }],
   }]) {
     t.state.data = data(now, rows);
-    for (const route of Object.keys(t.routes)) { t.state.route = route; t.state.merchant = ''; look('page ' + route, () => { t.render(); return t.routes[route].join(' '); }); }
+    for (const route of Object.keys(t.routes)) { t.state.route = route; t.state.merchant = ''; look('page ' + route, () => { t.render(); return t.routes[route]; }); }
     look('today', t.today);
     look('fleet all', () => t.fleet(''));
     look('revenue', t.revenue);

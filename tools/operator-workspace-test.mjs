@@ -180,7 +180,7 @@ check('both Shopify error paths returned',moneyWorkspace.sources.shopifyLink?.av
 check('Shopify errors are scoped',moneyWorkspace.sources.shopifyLink.rows.every(r=>r.merchant==='shop-a'));
 check('Shopify projections exclude credentials',!/SECRET-(OAUTH|HASH|CONFIG)/.test(JSON.stringify(moneyWorkspace))&&moneyWorkspace.sources.shopifyLink.rows.every(r=>Object.keys(r).every(k=>!/token|secret|hash|config/i.test(k))));
 // Keep all production functions and renderers, replacing only event bootstrap.
-const uiSource=fs.readFileSync(new URL('../assets/admin-workspace-copy.js',import.meta.url),'utf8')+';'+fs.readFileSync(new URL('../assets/admin-workspace.js',import.meta.url),'utf8');
+const uiSource=fs.readFileSync(new URL('../assets/admin/console-board.js',import.meta.url),'utf8') + ';' + fs.readFileSync(new URL('../assets/admin-workspace-copy.js',import.meta.url),'utf8')+';'+fs.readFileSync(new URL('../assets/admin-workspace.js',import.meta.url),'utf8');
 const ui=uiSource.slice(0,uiSource.indexOf("  document.addEventListener('click'"))+`
   window.testWorkspace={render:function(data){state.data=data;state.clients=[{merchant:'shop-a'}];return taskRows('shop-a');},signals:allSignals};
 })();`;
@@ -189,7 +189,7 @@ vm.runInNewContext(ui,{window:win,document:{getElementById(){return {};}}});
 const rendered=win.testWorkspace.render(moneyWorkspace);
 check('Shopify alerts render both escaped errors',rendered.includes('Shopify signale une erreur')&&rendered.includes('Connexion &lt;refusée&gt;')&&rendered.includes('Domaine &lt;inattendu&gt;')&&!rendered.includes('<refusée>'));
 check('delivery alert renders centimes, ticket, age and action',rendered.includes((400.49).toLocaleString('fr-MA',{maximumFractionDigits:2})+' MAD')&&rendered.includes('T-due-old')&&rendered.includes('10 jours')&&rendered.includes('Acomptes ou Créances'));
-check('unpaid table alert: table, amount, count, who closed it (escaped)',rendered.includes('Table fermée sans encaissement')&&rendered.includes('Table 2 · 131 MAD')&&rendered.includes('(2)')&&rendered.includes('Yassine &lt;s&gt;')&&!rendered.includes('Yassine <s>'));
+check('unpaid table alert: table, amount, count, who closed it (escaped)',rendered.includes('Table fermée sans encaissement')&&rendered.includes('Table 2 · 2 commandes impayées · 131 MAD')&&rendered.includes('Yassine &lt;s&gt;')&&!rendered.includes('Yassine <s>'));
 check('unpaid table alert has priority two',win.testWorkspace.signals().some(s=>s.title==='Table fermée sans encaissement'&&s.priority===2));
 check('stale till alert after six hours of a waiting update, with the button to press',win.testWorkspace.signals().some(s=>s.title==='Caisse sur une ancienne version'&&s.detail.includes('till-stale')&&s.detail.includes('depuis 8 h')&&s.detail.includes('« Rafraîchir »')&&s.priority===2));
 check('no stale alert for an update one hour old, nor for a till silent for hours',!win.testWorkspace.signals().some(s=>s.title==='Caisse sur une ancienne version'&&/till-(fresh|gone)/.test(s.detail)));

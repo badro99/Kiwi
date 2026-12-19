@@ -65,7 +65,7 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
     var live=tills.filter(function(t){return now-t.updated_ts<24*3600000;});
     var pending=0, blocked=0, oldest=0;
     live.forEach(function(t){var s=t.sync;if(!s)return;pending+=s.total||0;blocked+=s.blocked||0;if(s.oldestPendingAt&&(!oldest||s.oldestPendingAt<oldest))oldest=s.oldestPendingAt;});
-    if(blocked)problems.push(blocked+' vente(s) refusée(s) par le serveur, bloquée(s) en caisse');
+    if(blocked)problems.push(blocked+' vente(s) bloquée(s) en caisse');
     if(pending-blocked>0&&oldest&&now-oldest>30*60000)problems.push((pending-blocked)+' vente(s) non confirmée(s) depuis '+ago(oldest,now).replace('il y a ',''));
     var z=(src.zChecks||[])[0]||null;
     if(z&&z.status!=='matched')problems.push('Z du '+businessDay(z.business_day)+' : écart '+fmt((Number(z.reported_cents)-Number(z.server_cents))/100)+' MAD'+(z.missing_count?' · '+z.missing_count+' vente(s) absente(s) du serveur':'')+(z.blocked_count?' · '+z.blocked_count+' bloquée(s)':''));

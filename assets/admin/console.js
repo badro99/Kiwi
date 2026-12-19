@@ -624,7 +624,7 @@
       onClick:function(e){ e.stopPropagation(); askDeleteStore(c); } }, 'Supprimer'));
 
     var actions = [
-      h('button', { class:'mini crm-primary', onClick:function(e){ e.stopPropagation(); openDashboard(c.merchant); } }, 'Ouvrir'),
+      h('button', { class:'mini crm-primary', 'aria-label':'Ouvrir', title:'Ouvrir le tableau de bord', onClick:function(e){ e.stopPropagation(); openDashboard(c.merchant); } }),
       h('button', { class:'mini crm-manage', onClick:function(e){ e.stopPropagation(); toggleSelect(c); } },
         open ? 'Refermer' : 'Gérer'),
       h('details', { class:'action-menu', onClick:function(e){ e.stopPropagation(); } },
@@ -635,27 +635,21 @@
     var cls = (shared.selected && shared.selected.merchant === c.merchant) ? 'sel' : '';
     if (suspended) cls += (cls ? ' ' : '') + 'suspended';
     if (inGroup) cls += (cls ? ' ' : '') + 'store-row';
-    var tr = h('tr', { class: cls },
-      h('td', null, h('div', { class:'merchant-title' }, c.business || c.merchant,
+    var tr = h('tr', { class: cls, 'data-merchant': c.merchant },
+      h('td', null, h('div', { class:'merchant-title', title:c.merchant }, c.business || c.merchant,
                       storeOff ? h('span', { class:'sus-badge' }, 'fermé') : null,
                       subscriptionPending ? h('span', { class:'sus-badge' }, 'abonnement à valider') : null,
                       (accountOff && !inGroup) ? h('span', { class:'sus-badge' }, 'compte suspendu') : null),
-                    /* Le métier, et la ville quand elle est renseignée. La ville
-                       est ce sur quoi on cherche le plus souvent après le nom —
-                       « qui avons-nous à Tanger » — donc elle se lit sur la
-                       ligne, pas seulement dans le panneau de gestion. */
-                    h('div', { class:'merchant-meta' },
-                      c.type ? h('span', { class:'type-chip' }, typeLabel(c.type) || c.type) : null,
-                      c.city ? h('span', { class:'city-chip' }, c.city) : null,
-                      h('code', null, c.merchant)),
-                    // The contact sits on the band when the client has several
-                    // shops — repeating it on every row would bury the one thing
-                    // that differs between them, which is the shop itself.
-                    (!inGroup && c.name) ? h('div', { class:'nm', style:'color:var(--muted);font-size:.78rem' }, c.name + (c.email ? ' · ' + c.email : ''),
-                      // Le numéro donné à l'inscription : un clic ouvre WhatsApp (wa.me veut les chiffres avec indicatif, phone_key).
-                      c.phone && c.phone_key ? ' · ' : null,
-                      c.phone && c.phone_key ? h('a', { href:'https://wa.me/' + encodeURIComponent(c.phone_key), target:'_blank', rel:'noopener noreferrer', 'data-admin-raw':'1', onClick:function(e){ e.stopPropagation(); } }, c.phone) : null) : null),
-      h('td', null, h('code', { style:'font-family:var(--mono);font-size:.82rem;color:var(--muted)' }, c.merchant)),
+                    /* Le métier et la ville : après le nom, c'est ce sur quoi on cherche (« qui avons-nous à
+                       Tanger »). La clé se lit au survol du nom et dans le dossier. */
+                    h('div', { class:'merchant-meta' }, [c.type ? typeLabel(c.type) || c.type[0].toUpperCase() + c.type.slice(1) : '', c.city].filter(Boolean).join(' · '))),
+      /* Un client à plusieurs boutiques porte son contact sur sa bande, pas sur chaque ligne. */
+      h('td', { class:'contact' }, !inGroup && c.name ? h('bdi', { title:c.email || null }, c.name) : null,
+        // Le numéro donné à l'inscription : un clic ouvre WhatsApp (wa.me veut les chiffres avec indicatif, phone_key).
+        !inGroup && c.phone && c.phone_key ? h('a', { href:'https://wa.me/' + encodeURIComponent(c.phone_key), target:'_blank', rel:'noopener noreferrer', 'data-admin-raw':'1', onClick:function(e){ e.stopPropagation(); } }, c.phone)
+          : !inGroup && c.email ? h('small', null, c.email) : null,
+        // Deux boutiques d'un même client peuvent porter le même nom : leur clé les sépare.
+        inGroup ? h('code', null, c.merchant) : null),
       h('td', null, c.requested_plan ? h('div', null, 'Offre demandée', ' · ', c.requested_plan, c.requested_period ? ' · ' : '', c.requested_period === 'annual' ? 'Annuel' : c.requested_period === 'monthly' ? 'Mensuel' : '', ' · ', 'À confirmer') : null, c.plan ? h('span', { class:'plan ' + c.plan }, c.plan) : h('span', { class:'plan' }, '·')),
       h('td', { class:'num' }, period.money(period.amount(c))),
       h('td', { class:'num' }, period.number(period.count(c))),
@@ -839,7 +833,7 @@
 
     shared.OVERVIEW_DATA = o;
     window.dispatchEvent(new CustomEvent('kiwi:operator-overview', {detail:o}));
-    var c = o.clients || {}, g = o.gmv || {}, m = o.mrr || {}, cities = o.cities || [];
+    var c = o.clients || {}, g = o.gmv || {}, cities = o.cities || [];
     var situated = (c.stores || 0) - (o.untagged || 0);
 
     clear(cards);
@@ -850,19 +844,14 @@
       (c.new30 ? ' · ' + c.new30 + ' ce mois' : ''),
       (c.demo ? ' · ' + c.demo + ' démo' + (c.demo === 1 ? '' : 's') + ' hors comptes' : ''),
     ]));
-    // 2 · Ce qu'ils nous versent.
-    cards.appendChild(ovCard('MRR configuré', big(m.total || 0), 'MAD / mois', [
-      'tarifs enregistrés, hors essais et accès en attente',
-      (m.customStores ? ' · ' + m.customStores + ' sur devis' : ''),
-      (m.untariffed ? ' · ' : ''),
-      (m.untariffed ? todo(plural(m.untariffed, 'sans tarif')) : null),
-      (m.suspended ? ' · ' : ''),
-      (m.suspended ? todo(plural(m.suspended, 'suspendu', 'suspendus') + ' (−' + fmt(m.suspendedAmount || 0) + ')') : null),
-    ]));
-    // 3 · Ce qu'ils encaissent, eux.
-    cards.appendChild(ovCard('Leurs encaissements', big(g.d30 || 0), 'MAD', [
-      '30 jours · ', strong(fmt(g.count30 || 0) + ' ventes'),
+    // 2 et 3 · Ce qu'ils encaissent, eux. Ce qu'ils nous versent ouvre la page (admin-workspace.js › revenue).
+    cards.appendChild(ovCard('30 jours', big(g.d30 || 0), 'MAD', [
+      strong(fmt(g.count30 || 0) + ' ventes'),
       (g.basket30 ? ' · panier ' + fmt(g.basket30) + ' MAD' : ''),
+    ]));
+    cards.appendChild(ovCard('7 jours', big(g.d7 || 0), 'MAD', [
+      strong(plural(g.activeToday || 0, 'établissement')), ' aujourd’hui',
+      (g.silent7 ? ' · ' : ''), (g.silent7 ? todo(g.silent7 + ' sans vente en 7 jours') : null),
     ]));
     // 4 · Où nous sommes.
     cards.appendChild(ovCard('Villes', fmt(cities.length), '', [
@@ -922,23 +911,6 @@
     }
     split.appendChild(left);
 
-    var right = h('div', null, h('p', { class:'ov-h', text:'Paliers · par MRR' }));
-    var tiers = (m.tiers || []).filter(function(t){ return t.stores; });
-    if (!tiers.length){
-      right.appendChild(h('p', { class:'ov-empty', text:'Aucun palier renseigné.' }));
-    } else {
-      ovBarList(right, tiers,
-        function(t){ return t.amount || t.stores; },
-        function(t){ return planName(t.plan); },
-        function(t){
-          var bits = ['×' + t.stores];
-          if (t.amount) bits.push(fmt(t.amount) + ' MAD');
-          if (t.untariffed) bits.push(t.untariffed + ' sans tarif');
-          if (t.suspended) bits.push(t.suspended + ' susp.');
-          return bits.join(' · ');
-        });
-    }
-    split.appendChild(right);
     body.appendChild(split);
 
     // ── Les cinq plus gros ──────────────────────────────────────────────────
@@ -961,11 +933,9 @@
     var notes = ['Démos exclues.'];
     notes.push(o.voidAware ? 'Ventes sorties des livres exclues.'
                            : 'Les ventes de test ne peuvent pas encore être isolées sur cet environnement.');
-    notes.push('MRR = montant convenu quand il est saisi, sinon le tarif du palier (basic 150 · plus 300 · pro 399 · ultra 1 499). Ultimate est sur devis : sans montant saisi, l’établissement est compté « sans tarif », pas zéro.');
-    notes.push('Suspendus retirés du MRR.');
     body.appendChild(h('p', { class:'ov-note', text:notes.join(' ') }));
 
-    if (stamp) stamp.textContent = 'au ' + stampTime(o.now || Date.now());
+    if (stamp) stamp.textContent = stampTime(o.now || Date.now());
   }
   function stampDay(iso){
     try { return new Date(iso + 'T00:00:00').toLocaleDateString('fr-FR', { day:'numeric', month:'short' }); }
