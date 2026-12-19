@@ -240,7 +240,7 @@
 
   /* Une journée seule : vingt-quatre barres, de la coupure à la coupure, la
      même heure de la journée d'avant derrière, l'heure de pointe nommée. */
-  function hourlyChart(hourly, peak) {
+  function hourlyChart(hourly, peak, soFar) {
     const W = 720, H = 168, n = hourly.length;
     const max = Math.max(1, ...hourly.map((s) => Math.max(s.net, s.prevNet || 0)));
     const bw = W / n, axis = [];
@@ -255,9 +255,11 @@
       if (s.hour % 3 === 0) axis.push(tick((i + 0.5) / n, s.hour + 'h'));
       return prev + cur;
     }).join('');
-    /* Les tickets de chaque heure, en fine ligne sur leur propre échelle. */
+    /* Les tickets de chaque heure, en fine ligne sur leur propre échelle.
+       Aujourd'hui elle s'arrête à l'heure en cours : zéro pour une heure à
+       venir se lisait comme des ventes qui s'effondrent. */
     const tmax = Math.max(1, ...hourly.map((s) => s.tickets || 0));
-    const pts = hourly.map((s, i) => `${(i * bw + bw / 2).toFixed(1)},${(H - ((s.tickets || 0) / tmax) * (H - 22)).toFixed(1)}`).join(' ');
+    const pts = hourly.slice(0, soFar || n).map((s, i) => `${(i * bw + bw / 2).toFixed(1)},${(H - ((s.tickets || 0) / tmax) * (H - 22)).toFixed(1)}`).join(' ');
     const line = hourly.some((s) => s.tickets) ? `<polyline class="tk" points="${pts}"><title>${esc(L('Tickets par heure', 'Tickets per hour', 'التذاكر في كل ساعة'))}</title></polyline>` : '';
     const head = peak ? `<p class="rp-peak">${esc(L('Heure de pointe', 'Peak hour', 'ساعة الذروة'))} <b>${peak.hour}:00 – ${(peak.hour + 1) % 24}:00</b> ${esc(mad0(peak.net))}${peak.tickets ? ' · ' + esc(fmt(peak.tickets)) + ' ' + esc(L('tickets', 'tickets', 'تذاكر')) : ''}</p>` : '';
     return `${head}<div class="rp-plot"><svg class="rp-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(L('Ventes nettes par heure', 'Net sales by hour', 'المبيعات الصافية حسب الساعة'))}">${bars}${line}</svg>${call}</div>${axisRow(axis)}
@@ -321,7 +323,7 @@
     const unknownVat = c.vat && c.vat.unknown > 0 ? `<p class="rp-note">${esc(L('Une partie des ventes n’a pas de taux de TVA connu. Réglez la TVA du ticket (Réglages › Ticket) ou les taux par rayon (Dossier du mois).', 'Some sales have no known VAT rate. Set the receipt VAT (Settings › Receipt) or rates per category (Month pack).', 'جزء من المبيعات بدون نسبة ضريبة معروفة. حدّد الضريبة في التذكرة (الإعدادات › التذكرة) أو نسبة كل قسم (ملف الشهر).'))}</p>` : '';
     const noDetail = c.tickets && c.detailed < c.tickets ? `<p class="rp-note">${esc(L(`${c.tickets - c.detailed} ticket(s) sans détail d’articles : comptés dans les totaux, absents des classements.`, `${c.tickets - c.detailed} ticket(s) without item detail: in the totals, missing from rankings.`, `${c.tickets - c.detailed} تذكرة بدون تفاصيل المنتجات: محسوبة في المجاميع وغائبة عن الترتيب.`))}</p>` : '';
     return `${strip(figures, d.showCost ? 0 : 3)}<div data-zone="content">
-      ${d.hourly ? `<section class="kpg-card"><h3>${esc(L('Ventes nettes par heure', 'Net sales by hour', 'المبيعات الصافية حسب الساعة'))}</h3>${hourlyChart(d.hourly, d.peakHour)}</section>`
+      ${d.hourly ? `<section class="kpg-card"><h3>${esc(L('Ventes nettes par heure', 'Net sales by hour', 'المبيعات الصافية حسب الساعة'))}</h3>${hourlyChart(d.hourly, d.peakHour, d.hoursSoFar)}</section>`
         : `<section class="kpg-card"><h3>${esc(L('Ventes nettes par journée', 'Net sales by business day', 'المبيعات الصافية حسب اليوم'))}</h3>${seriesChart(d.series)}</section>`}
       ${window.KiwiReportMoney ? window.KiwiReportMoney.render(d) : ''}
       <section class="kpg-card"><h3>${esc(L('Du brut au net, et le reste', 'From gross to net, and the rest', 'من الإجمالي إلى الصافي وباقي الأرقام'))}</h3>${table([{ t: L('Chiffre', 'Figure', 'الرقم') }, { t: L('Période', 'Period', 'الفترة'), n: 1 }, { t: L('Avant', 'Before', 'قبل'), n: 1, s: 1 }, { t: L('Évolution', 'Change', 'التطور'), n: 1 }], detail)}${unknownVat}${noDetail}</section>

@@ -666,7 +666,7 @@
       const drivers = { up: deltas[0] && deltas[0].d > 0 ? { name: deltas[0].name, delta: deltas[0].d } : null,
         down: deltas[deltas.length - 1] && deltas[deltas.length - 1].d < 0 ? { name: deltas[deltas.length - 1].name, delta: deltas[deltas.length - 1].d } : null };
       const d = { period: p, cur, prev, drivers, slots: { up: slot(1), down: slot(-1) }, peakHour };
-      data = { totals: { cur: strip(cur), prev: strip(prev), change: Words.deltaPct(cur.net, prev.net) }, series, hourly, peakHour, drivers, slots: d.slots,
+      data = { totals: { cur: strip(cur), prev: strip(prev), change: Words.deltaPct(cur.net, prev.net) }, series, hourly, peakHour, hoursSoFar: hourly && p.live ? p.cutH : null, drivers, slots: d.slots,
         perSite: per.map((x) => ({ merchant: x.site.merchant, name: x.site.name, cur: strip(x.cur), prev: strip(x.prev) })), headline: Words.summarySentence(d) };
     } else if (st.report === 'margin') {
       /* La marge réelle de la démo : ses ventes, regroupées par canal, passées

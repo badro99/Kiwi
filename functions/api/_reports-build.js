@@ -116,9 +116,11 @@ export function buildSummary(ctx, [hours, lineTotals, drivers]) {
   };
   /* Une seule journée : la série passe à l'heure, dans l'ordre de la
      journée commerciale (de la coupure à la coupure), avec l'heure de pointe. */
-  let hourly = null, peakHour = null;
+  let hourly = null, peakHour = null, hoursSoFar = null;
   if (period.days === 1) {
     const cut = (sites[0] && sites[0].cutoff) || 0;
+    /* Aujourd'hui : combien d'heures ont commencé. La ligne des tickets s'y arrête. */
+    if (period.live) hoursSoFar = Math.min(24, Math.floor((period.cutMs || 0) / 3600000) + 1);
     hourly = Array.from({ length: 24 }, (_, i) => (cut + i) % 24)
       .map((hour) => ({ hour, net: r0(tc.byHour[hour]), tickets: tc.ticketsByHour[hour], prevNet: r0(tp.byHour[hour]) }));
     const top = hourly.reduce((best, x) => (x.net > 0 && (!best || x.net > best.net) ? x : best), /** @type {typeof hourly[number] | null} */ (null));
@@ -135,7 +137,7 @@ export function buildSummary(ctx, [hours, lineTotals, drivers]) {
   const reconcile = cur.creditRefunds > 0
     ? Object.assign({ z: cur.net + cur.creditRefunds, credit: cur.creditRefunds, net: cur.net, tickets: cur.creditTickets }, reconcileNote(cur.creditTickets))
     : null;
-  return { totals: { cur, prev, change: deltaPct(cur.net, prev.net) }, series, hourly, peakHour, reconcile, drivers: d.drivers, slots: d.slots,
+  return { totals: { cur, prev, change: deltaPct(cur.net, prev.net) }, series, hourly, peakHour, hoursSoFar, reconcile, drivers: d.drivers, slots: d.slots,
     perSite, headline: summarySentence(d) };
 }
 
