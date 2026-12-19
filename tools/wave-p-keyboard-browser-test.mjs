@@ -91,6 +91,8 @@ try {
   },h.base);
   await page.waitForSelector('[data-credit-confirm]');
   assert.match(await page.$eval('.kiwi-modal-body',e=>e.textContent),/123.45 MAD/);
+  /* trapFocus prend le focus à l'image suivante : un Escape envoyé avant le rendait à une fenêtre déjà fermée (2 fois sur 5). */
+  await page.waitForFunction(()=>document.querySelector('.kiwi-backdrop')?.contains(document.activeElement));
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>window.answer===false);
   await page.waitForFunction(()=>document.activeElement.id==='opener',{timeout:3000}).catch(()=>{});
