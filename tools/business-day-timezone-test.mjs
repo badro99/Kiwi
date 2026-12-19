@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import * as calendar from '../functions/api/_business-day.js';
 import policy from '../assets/admin-policy.js';
+import { rosterPeriod } from '../functions/api/admin/_period.js';
 
 const stamp = Date.parse;
 const cases = [
@@ -47,12 +48,12 @@ async function route(file, now) {
     .replace(/^import .*;$/gm, '').replace(/export /g, '');
   class FixedDate extends Date { static now() { return now; } }
   const ctx = vm.createContext({
-    ...calendar, policy, Date: FixedDate, console, isOperator: async () => true,
+    ...calendar, policy, rosterPeriod, Date: FixedDate, console, URL, isOperator: async () => true,
     isSeniorOperator: async () => true, slugMerchant: value => value, accountSlug: async (_env, value) => value,
     json: (data, status = 200) => ({ status, data }),
   });
   vm.runInContext(src, ctx);
-  const response = await ctx.onRequestGet({ request: {}, env: { DB } });
+  const response = await ctx.onRequestGet({ request: { url: 'https://kiwi.test/api/admin/' }, env: { DB } });
   assert.equal(response.status, 200, JSON.stringify(response.data));
   return response.data;
 }

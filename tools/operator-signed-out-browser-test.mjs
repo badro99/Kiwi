@@ -82,3 +82,5 @@ try {
     assert.equal(new URL(page.url()).pathname, '/');
   });
 } finally { site.close(); await h.close(); }
+// Sans ce verdict, un échec s'affichait et la suite sortait quand même en 0.
+await h.S.finish();

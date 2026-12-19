@@ -35,6 +35,8 @@ export async function fixture(root){
  sql.prepare("INSERT INTO clients(merchant,id,name) VALUES(?,'client-fixture','Client')").run(merchant);
  sql.exec("INSERT INTO operators(id,label,salt,hash,created_ts) VALUES('money-operator','Property Operator','s','h',1)");
  const cookies={owner:`${SESS_COOKIE}=${await makeSession('money-owner',secret)}`,till:`${TILL_COOKIE}=${await tillToken(secret,merchant)}`,operator:`kiwi_op=${await operatorToken(secret)}; kiwi_op_id=${await operatorIdToken(secret,'money-operator')}`};
+ // Frappé à l'heure simulée du test : la session opérateur ne vaut que douze heures autour d'elle.
+ const operatorCookie=async()=>`kiwi_op=${await operatorToken(secret)}; kiwi_op_id=${await operatorIdToken(secret,'money-operator')}`;
  /* Caisses appairées à jeton d'appareil (`<millésime>.<appareil>.<hmac>`) ; `shared` = la même tablette où le propriétaire est aussi connecté. */
  const devices={a:'term_fixture_device_a',b:'term_fixture_device_b'};
  cookies.deviceA=`${TILL_COOKIE}=${await tillDeviceToken(secret,merchant,0,devices.a)}`;cookies.deviceB=`${TILL_COOKIE}=${await tillDeviceToken(secret,merchant,0,devices.b)}`;cookies.sharedA=cookies.deviceA+'; '+cookies.owner;
@@ -42,7 +44,7 @@ export async function fixture(root){
  async function call(route,body={},role='till'){
   const get=['feed','balances','receivables'].includes(route),url=new URL('https://kiwi.test/api/'+route);
   if(get)for(const[k,v]of Object.entries({merchant,...body}))url.searchParams.set(k,String(v));
-  const request=new Request(url,{method:get?'GET':'POST',headers:{Cookie:cookies[role]||'', 'Content-Type':'application/json'},...(get?{}:{body:JSON.stringify({merchant,...body})})});
+  const request=new Request(url,{method:get?'GET':'POST',headers:{Cookie:role==='operator'?await operatorCookie():cookies[role]||'', 'Content-Type':'application/json'},...(get?{}:{body:JSON.stringify({merchant,...body})})});
   const response=await routes[route]({request,env});return{status:response.status,body:await response.json()};
  }
  const known=new Set();   // a table, once created, stays: only the ones not yet seen are looked up

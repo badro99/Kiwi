@@ -52,7 +52,7 @@ try {
   const completion=source.slice(source.indexOf('  function celebrate()'),source.indexOf('  /* ── Dismiss the wizard'));
   await page.evaluate(code=>{
     window.entries=0;
-    Function('S','root','tr','esc','brandMark','enterApp',code+';celebrate();')({ownerName:'Synthetic'},document,x=>x.fr,String,()=>'',()=>window.entries++);
+    Function('S','root','tr','esc','brandMark','mi','teamImportFailed','teamBanner','activationLost','enterApp',code+';celebrate();')({ownerName:'Synthetic'},document,x=>x.fr,String,()=>'',()=>'',false,false,false,()=>window.entries++);
     document.querySelector('[data-enter]').onclick=()=>window.entries++;
   },completion);
   assert.equal(await page.evaluate(()=>document.activeElement.hasAttribute('data-enter')),true);
@@ -93,6 +93,7 @@ try {
   assert.match(await page.$eval('.kiwi-modal-body',e=>e.textContent),/123.45 MAD/);
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>window.answer===false);
+  await page.waitForFunction(()=>document.activeElement.id==='opener',{timeout:3000}).catch(()=>{});
   assert.equal(await page.evaluate(()=>document.activeElement.id),'opener');
   await page.evaluate(()=>window.review());await page.waitForSelector('.kiwi-backdrop.in [data-credit-confirm]');
   await page.focus('.kiwi-backdrop.in [data-credit-confirm]');await page.keyboard.press('Enter');
@@ -109,3 +110,5 @@ try {
   assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Previous');
  });
 } finally { await h.close(); }
+// Sans ce verdict, un échec s'affichait et la suite sortait quand même en 0.
+await h.S.finish();

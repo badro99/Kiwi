@@ -116,6 +116,8 @@ await S.run('D1 · D6 · the margin reads refunds and the sale date, the takings
   /* 100 + 100 + 200 − 50 = 350, moins ce que delivery.js retient sur la plateforme : bien au-dessus des 150 de la marge. */
   const revN = +String(rev || '').replace(/[^\d,]/g, '').replace(',', '.');
   assert.ok(revN > 300 && revN <= 350, 'the takings tile still counts the Glovo payout of this week: ' + rev);
+  /* La tuile compte jusqu'à sa valeur : on lit le chiffre une fois posé. */
+  await page.waitForFunction(() => /70[,.]0\s?%/.test((document.querySelector('[data-kpi-band] [data-kpi="marge"]') || {}).textContent || ''), { timeout: 5000 }).catch(() => {});
   const marge = await tileText(page, 'marge');
   assert.match(marge || '', /70[,.]0\s?%/, 'Marge brute = 105 ÷ 150: ' + marge);
   await page.evaluate(() => window.Kiwi.handlers['view-margins']());
