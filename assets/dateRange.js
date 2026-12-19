@@ -240,7 +240,7 @@
     openKpiCustomizer: { get: () => openKpiCustomizer },
   }));
   let partFunctions = null, partLoading = null;
-  const partUrl = 'assets/daterange/renderers.js?v=70';
+  const partUrl = 'assets/daterange/renderers.js?v=71';
   function installPart() {
     if (!partFunctions && window.__kiwiDateRangeParts) partFunctions = window.__kiwiDateRangeParts(partState);
     return partFunctions;
@@ -625,35 +625,26 @@
   /* ─── KPI customizer drawer strings ─── */
   const KC_STR = {
     fr: {
-      intro: 'Choisissez les 6 indicateurs affichés en haut de votre tableau de bord. Ils s’adaptent automatiquement à la période sélectionnée.',
-      counter: 'indicateurs sélectionnés',
       title: 'Personnaliser les indicateurs',
       subtitle: 'Votre tableau de bord, vos priorités',
       reset: 'Réinitialiser',
       save: 'Enregistrer la sélection',
-      maxT: '6 indicateurs maximum', maxD: 'Désélectionnez-en un pour en ajouter un autre.',
       savedT: 'Indicateurs mis à jour', savedD: 'Votre sélection est enregistrée pour ce type d’établissement.',
       resetT: 'Indicateurs réinitialisés', resetD: 'Retour à la sélection par défaut.',
     },
     en: {
-      intro: 'Choose the 6 indicators shown at the top of your dashboard. They adapt automatically to the selected period.',
-      counter: 'indicators selected',
       title: 'Customize indicators',
       subtitle: 'Your dashboard, your priorities',
       reset: 'Reset',
       save: 'Save selection',
-      maxT: '6 indicators maximum', maxD: 'Deselect one to add another.',
       savedT: 'Indicators updated', savedD: 'Your selection is saved for this venue type.',
       resetT: 'Indicators reset', resetD: 'Back to the default selection.',
     },
     ar: {
-      intro: 'اختر المؤشرات الستة المعروضة أعلى لوحة التحكم. تتكيّف تلقائيًا مع الفترة المحدّدة.',
-      counter: 'مؤشرات محدّدة',
       title: 'تخصيص المؤشرات',
       subtitle: 'لوحة تحكّمك، أولوياتك',
       reset: 'إعادة تعيين',
       save: 'حفظ الاختيار',
-      maxT: '6 مؤشرات كحد أقصى', maxD: 'ألغِ تحديد واحد لإضافة آخر.',
       savedT: 'تم تحديث المؤشرات', savedD: 'تم حفظ اختيارك لهذا النوع من المحلات.',
       resetT: 'تمت إعادة تعيين المؤشرات', resetD: 'العودة إلى الاختيار الافتراضي.',
     },
@@ -1409,7 +1400,7 @@
   };
 
   /* ═══════════════ KPI CATALOG · personnalisation ═══════════════
-   * The owner can pick any 6 of these for the band; the choice persists
+   * The owner can pick any 5 of these for the band; the choice persists
    * per vertical in localStorage ('kiwiKpiLayout'). Each entry derives
    * its tile spec from the current range data, so every KPI works across
    * all date ranges without extra datasets. */
@@ -1562,13 +1553,19 @@
     try { return JSON.parse(localStorage.getItem('kiwiKpiLayout')) || {}; }
     catch (_) { return {}; }
   }
-  /* KPI band always shows 6 tiles. Owners can swap any of them via the
-   * Personnaliser drawer (e.g. include "Temps moyen à table" instead of
-   * one of the defaults). The cap is uniform across all venue types. */
-  const KPI_MAX = 6;
+  /* Cinq tuiles, toujours (20 déc. 2026) : la bande n'a la place que pour cinq,
+   * et la sixième choisie ne se voyait nulle part. Une liste de six (ancien choix
+   * ou métier) perd d'abord « Clients réguliers », que la bande masquait déjà au
+   * profit de sa carte, sinon la dernière : personne ne perd une tuile qu'il voyait. */
+  const KPI_MAX = 5;
+  function fitKpiKeys(keys) {
+    const k = [...new Set(keys)];
+    return (k.length > KPI_MAX ? k.filter((x) => x !== 'regulars') : k).slice(0, KPI_MAX);
+  }
   function getKpiLayout(venueType) {
     const L = loadKpiLayouts()[venueType];
-    return (Array.isArray(L) && L.length === KPI_MAX && L.every((k) => KPI_CATALOG[k])) ? L : null;
+    const kept = Array.isArray(L) ? fitKpiKeys(L.filter((k) => KPI_CATALOG[k])) : [];
+    return kept.length === KPI_MAX ? kept : null;
   }
   function saveKpiLayout(venueType, keys) {
     const all = loadKpiLayouts(); all[venueType] = keys;
@@ -1579,7 +1576,7 @@
     try { localStorage.setItem('kiwiKpiLayout', JSON.stringify(all)); } catch (_) {}
   }
   function defaultKpiKeys(venueType) {
-    return (window.KiwiVenue?.getKpiSpec?.(venueType) || []).map((s) => s.key);
+    return fitKpiKeys((window.KiwiVenue?.getKpiSpec?.(venueType) || []).map((s) => s.key));
   }
   function kpiLabel(key, venueType, lang) {
     const c = KPI_CATALOG[key]; if (!c) return key;

@@ -194,6 +194,9 @@
     var buttons = Array.prototype.slice.call(picker.querySelectorAll('button'));
     var img = till.querySelector('img');
     var tag = till.querySelector('.till-tag');
+    /* Le tableau de bord derrière la caisse est celui du même métier. */
+    var back = document.getElementById('hero-desk');
+    var backImg = back && back.querySelector('img');
     var current = 0, held = false, chosen = false, timer = null, token = 0;
     var heroVisual = till.closest('.hero-visual');
     var lean = function (index) {
@@ -224,8 +227,11 @@
       var mine = ++token;
       var next = new Image();
       next.src = b.getAttribute('data-src');
+      var nextBack = new Image();
+      if (backImg) nextBack.src = b.getAttribute('data-desk');
       var swap = function () {
         if (mine !== token) return;
+        if (backImg) { backImg.src = nextBack.src; backImg.alt = b.getAttribute('data-desk-alt'); back.classList.remove('is-swapping'); }
         img.src = next.src;
         img.alt = b.getAttribute('data-alt');
         if (tag) {
@@ -245,10 +251,11 @@
       if (reduce) { swap(); return; }
       /* L'image suivante est décodée avant que l'écran ne s'éteigne : la
        * tablette n'est jamais vide plus que le temps du fondu. */
-      var ready = next.decode ? next.decode() : Promise.resolve();
-      ready.catch(function () {}).then(function () {
+      var ready = [next, nextBack].map(function (p) { return p.src && p.decode ? p.decode().catch(function () {}) : null; });
+      Promise.all(ready).then(function () {
         if (mine !== token) return;
         till.classList.add('is-swapping');
+        if (back) back.classList.add('is-swapping');
         setTimeout(swap, 280);
       });
     };
@@ -271,7 +278,7 @@
     });
     if (!reduce) {
       /* Les autres captures se chargent quand la page est au calme. */
-      var preload = function () { buttons.forEach(function (b) { var p = new Image(); p.src = b.getAttribute('data-src'); }); };
+      var preload = function () { buttons.forEach(function (b) { ['data-src', 'data-desk'].forEach(function (k) { new Image().src = b.getAttribute(k); }); }); };
       if ('requestIdleCallback' in window) requestIdleCallback(preload, { timeout: 4000 }); else setTimeout(preload, 2500);
       timer = setInterval(tick, 9000);
     }

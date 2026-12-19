@@ -349,7 +349,7 @@ body.design-vexel[data-vexel-mode] :is(
  * exactly as before; five lay out as five. The ≤1100px rule further down
  * re-pins the count for narrow screens and still wins there. */
 body.design-vexel[data-vexel-mode] .vexel-kpi-section > [data-kpi-band] {
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)) !important; /* cinq tuiles tiennent dès 1101 px */
   gap: var(--vx-card-gap);
 }
 
@@ -911,7 +911,7 @@ body.design-vexel[data-vexel-mode] .vexel-client-body {
 body.design-vexel[data-vexel-mode] .vexel-client-foot {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
+  align-items: start; /* l'écart à hauteur du nombre, sinon il couvre la légende */
   min-height: 0;
   margin-top: 0;
 }
@@ -1048,10 +1048,8 @@ body.design-vexel[data-vexel-mode="light"] :is(.vexel-rail-card, .vexel-goals-ca
 @media (min-width: 600px) and (max-width: 1100px) {
   body.design-vexel[data-vexel-mode] .vexel-kpi-section > [data-kpi-band] { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
   body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] > .kpi-m { grid-column: span 2; }
-  body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band]:has(> .kpi-m:last-child:is([data-kpi="regulars"], [data-kpi="clients"])) > .kpi-m:is(:nth-last-child(2):nth-child(3n+2), :nth-last-child(3):nth-child(3n+1)),
-  body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band]:not(:has(> .kpi-m:last-child:is([data-kpi="regulars"], [data-kpi="clients"]))) > .kpi-m:is(:last-child:nth-child(3n+2), :nth-last-child(2):nth-child(3n+1)) { grid-column: span 3; }
-  body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band]:has(> .kpi-m:last-child:is([data-kpi="regulars"], [data-kpi="clients"])) > .kpi-m:nth-last-child(2):nth-child(3n+1),
-  body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band]:not(:has(> .kpi-m:last-child:is([data-kpi="regulars"], [data-kpi="clients"]))) > .kpi-m:last-child:nth-child(3n+1) { grid-column: 1 / -1; }
+  body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] > .kpi-m:is(:last-child:nth-child(3n+2), :nth-last-child(2):nth-child(3n+1)) { grid-column: span 3; }
+  body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] > .kpi-m:last-child:nth-child(3n+1) { grid-column: 1 / -1; }
 }
 @media (max-width: 1100px) {
 

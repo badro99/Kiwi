@@ -302,7 +302,7 @@ function renderKpiBand() {
      * bande, ventes réelles comprises, et non le tableau de démo. */
     __state.lastBand = { range: __state.currentRange, data };
 
-    // Resolve which 6 KPI keys to render — owner's saved layout, or the
+    // Resolve which 5 KPI keys to render — owner's saved layout, or the
     // vertical default. Derived KPIs are merged into `data` so the tile
     // builder and value loop below keep working unchanged.
     const venueType = window.KiwiVenue?.getVenueType?.() || 'restaurant';
@@ -337,7 +337,7 @@ function renderKpiBand() {
      * On remplace donc les cases mortes par un indicateur qui, lui, a une
      * valeur, et à défaut on rétrécit la bande. Deux garde-fous :
      *   · seulement si la grille est celle par défaut (savedLayout === null) —
-     *     un commerçant qui a choisi ses six tuiles garde les siennes, tirets
+     *     un commerçant qui a choisi ses cinq tuiles garde les siennes, tirets
      *     compris, c'est sa décision ;
      *   · le vivier est court. « CA/jour » et « ventes/jour » valent
      *     exactement « CA » et « ventes » sur une journée : on ne les propose
@@ -381,7 +381,7 @@ function renderKpiBand() {
         layout = layout.length < __state.KPI_MAX ? layout.concat('receivable') : layout.slice(0, __state.KPI_MAX - 1).concat('receivable');
       }
     }
-    /* La grille est figée à six colonnes (dashboard.html) : une bande plus
+    /* La grille est prévue pour cinq colonnes (dashboard-shell.css) : une bande plus
      * courte laisserait des pistes vides à droite. On lui passe le compte
      * réel — repeat() n'accepte pas min(), le clamp se fait donc ici. */
     const nCols = Math.max(1, layout.length);
@@ -440,6 +440,11 @@ function renderKpiBand() {
         </div>
       `;
     }).join('');
+    /* La carte « Clients réguliers » de l'accueil lit sa valeur et son écart ici :
+     * elle ne dépend plus d'une tuile que la bande ne montre pas. */
+    const clients = data.regulars ? deriveTile('regulars') : null;
+    wrap.dataset.clients = clients ? String(__state.fmtKpiVal(clients, clients.text != null ? 0 : clients.value)).replace(/<[^>]*>/g, ' ') : '';
+    wrap.dataset.clientsDelta = (clients && deltaView('regulars', clients, lang) || { text: '' }).text;
     wrap.innerHTML = tiles;
     wrap.dataset.venue = currentVenue;
     watchKpiFit(wrap);
@@ -698,7 +703,7 @@ function openKpiCustomizer() {
         </button>`;
     };
 
-    /* L'interaction vit dans assets/kpi-picker.js (30 nov. 2026) : six
+    /* L'interaction vit dans assets/kpi-picker.js (30 nov. 2026) : cinq
        emplacements dans l'ordre de la bande, échange en deux gestes, ordre au
        glisser, « Par défaut » sans enregistrer. Ici, les chiffres et les tuiles. */
     const Picker = Kiwi.kpiPicker;

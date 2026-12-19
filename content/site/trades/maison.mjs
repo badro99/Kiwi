@@ -2,7 +2,7 @@
 export default {
   // Les rangées se montrent en figures dessinées (tools/site-figures.mjs).
   figures: ['prix', 'client', 'cadeau'],
-  shots: { hero: 'maison-vente', rows: [['maison-vente', '100% 10%', 1.35], ['maison-clients', '0% 0%', 1.7], ['maison-echanges', '0% 0%', 1.35]] },
+  shots: { dash: 'dashboard-maison', hero: 'maison-vente', rows: [['maison-vente', '100% 10%', 1.35], ['maison-clients', '0% 0%', 1.7], ['maison-echanges', '0% 0%', 1.35]] },
   fr: {
     meta: {
       title: 'Logiciel de caisse magasin de décoration au Maroc · Kiwi',
@@ -13,6 +13,7 @@ export default {
     eyebrow: 'Caisse magasin de maison et de décoration',
     h1: 'La caisse déco qui sait négocier sans perdre le fil.',
     deck: 'Un vase, un tapis, un service de table : le client discute le prix, revient avec un cadeau à échanger, demande une facture pour son riad. Kiwi garde le prix affiché, le prix convenu et l’histoire de chaque client.',
+    dashAlt: 'Le tableau de bord Kiwi d’un magasin de déco : ventes, panier moyen, bénéfice du jour et part de la carte et des espèces.',
     heroAlt: 'La caisse maison et décoration Kiwi : le catalogue en photos et le ticket en cours.',
     dayTitle: 'Une journée en magasin.',
     day: [
@@ -85,6 +86,7 @@ export default {
     eyebrow: 'Home and décor store POS',
     h1: 'The décor till that can bargain without losing track.',
     deck: 'A vase, a rug, a dinner set: the customer haggles, comes back with a gift to exchange, asks for an invoice for their riad. Kiwi keeps the shelf price, the agreed price and each customer’s story.',
+    dashAlt: 'The Kiwi dashboard of a home decor store: sales, average basket, today’s profit and the card and cash split.',
     heroAlt: 'The Kiwi home and décor till: the photo catalogue and the current ticket.',
     dayTitle: 'A day in the store.',
     day: [
@@ -157,6 +159,7 @@ export default {
     eyebrow: 'كاشير متاجر الديكور والأثاث المنزلي',
     h1: 'كاشير الديكور الذي يساوم دون أن يضيع الخيط.',
     deck: 'مزهرية، زربية، طقم أوانٍ: الزبون يساوم، ويرجع بهدية ليبدّلها، ويطلب فاتورة لرياضه. Kiwi يحفظ الثمن المعروض، والثمن المتفق عليه، وقصة كل زبون.',
+    dashAlt: 'لوحة تحكم Kiwi لمتجر ديكور: المبيعات، متوسط السلة، ربح اليوم وحصة البطاقة والنقد.',
     heroAlt: 'كاشير الديكور في Kiwi: الكتالوج بالصور والتذكرة الجارية.',
     dayTitle: 'يوم في المتجر.',
     day: [

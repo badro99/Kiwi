@@ -7,7 +7,7 @@
  * tuile choisie bloquait la septième par un toast, les six choisies étaient
  * éparpillées dans la grille et « Réinitialiser » enregistrait et fermait
  * d'un coup. Ici :
- *   - une rangée « Sur votre accueil » reste en haut : les six emplacements,
+ *   - une rangée « Sur votre accueil » reste en haut : les cinq emplacements,
  *     dans l'ordre de la bande ;
  *   - retirer laisse l'emplacement LIBRE, les autres ne bougent pas, et
  *     l'indicateur suivant vient s'y mettre ;
@@ -76,7 +76,9 @@
     font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--n-600); }
   .kq-title b { font-variant-numeric: tabular-nums; color: var(--n-500); font-weight: 600; letter-spacing: 0; }
   .kq-title b.full { color: var(--atlas); }
-  .kq-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .kq-slots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+  .kq-slot { grid-column: span 2; }
+  .kq-slot:nth-last-child(-n+2) { grid-column: span 3; } /* cinq : trois, puis deux plus larges */
   .kq-slot { position: relative; display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 8px 6px 8px 8px;
     border-radius: 10px; border: 1px solid var(--riad); background: linear-gradient(155deg, var(--atlas), var(--riad));
     color: #fff; font: inherit; text-align: start; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
@@ -117,6 +119,8 @@
   .kpi-pick.sel .d.empty { color: rgba(255,255,255,0.6); }
   @media (max-width: 560px) {
     .kq-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kq-slot, .kq-slot:nth-last-child(-n+2) { grid-column: auto; }
+    .kq-slot:last-child:nth-child(odd) { grid-column: 1 / -1; }
     .kq-slot .g { display: none; }
     .kq .kpi-pick { padding: 14px; }
     .kq .kpi-pick .v { font-size: 21px; }
@@ -143,7 +147,7 @@
     if (!Kiwi || !Kiwi.drawer) return null;
     injectCss();
     const L = T[opts.lang] || T.fr;
-    const max = opts.max || 6;
+    const max = opts.max || 5;
     const items = opts.items || [];
     const has = new Set(items.map((it) => it.key));
     const label = (k) => (items.find((it) => it.key === k) || {}).label || k;

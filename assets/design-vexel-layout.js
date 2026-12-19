@@ -1074,11 +1074,11 @@
       }
     }
 
-    var clientCard = document.querySelector('[data-kpi="regulars"], [data-kpi="clients"]');
+    var clientBand = (document.querySelector('[data-kpi-band]') || {}).dataset || {};
     var clientValue = document.querySelector('[data-vexel-client-value]');
     var clientDelta = document.querySelector('[data-vexel-client-delta]');
-    var clientText = clientCard ? (clientCard.querySelector('.v') || {}).textContent || '·' : '·';
-    var clientDeltaText = clientCard ? (clientCard.querySelector('.vexel-kpi-delta, :scope > .d') || {}).textContent || '' : '';
+    var clientText = clientBand.clients || '·';
+    var clientDeltaText = clientBand.clientsDelta || '';
     /* Le grand chiffre ne porte plus que les fideles ; le total part dans la
      * legende, ou il se lit comme une phrase (« sur 653 clients vus ») plutot
      * que comme la moitie d'une fraction. */

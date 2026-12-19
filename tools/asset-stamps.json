@@ -768,8 +768,8 @@
     "sha": "68fd00760827fefb"
   },
   "assets/dashboard-shell.css": {
-    "v": "28",
-    "sha": "5deb7668f9a320be"
+    "v": "29",
+    "sha": "cb45e5affddfcb68"
   },
   "assets/dashboard-startup-gate.js": {
     "v": "5",
@@ -780,8 +780,8 @@
     "sha": "66ffc0473aec4d93"
   },
   "assets/dateRange.js": {
-    "v": "175",
-    "sha": "13d0b7c6beab6cb2"
+    "v": "176",
+    "sha": "e455b63847c2c10d"
   },
   "assets/daterange/activity.js": {
     "v": "10",
@@ -800,8 +800,8 @@
     "sha": "b2363f4809f39b3d"
   },
   "assets/daterange/kpi.js": {
-    "v": "34",
-    "sha": "9664f9574fdc9c79"
+    "v": "35",
+    "sha": "269dc50621fa660c"
   },
   "assets/daterange/ledger.js": {
     "v": "12",
@@ -812,8 +812,8 @@
     "sha": "2f6f1c0df02cd4c9"
   },
   "assets/daterange/renderers.js": {
-    "v": "70",
-    "sha": "7a8f69eb5e2b1c7f"
+    "v": "71",
+    "sha": "f13c51ace2325f6d"
   },
   "assets/daterange/revenue.js": {
     "v": "8",
@@ -904,24 +904,24 @@
     "sha": "b8f94d616b98ba43"
   },
   "assets/design-vexel-home.css": {
-    "v": "4",
-    "sha": "62c9e6615c96ae50"
+    "v": "7",
+    "sha": "27ea6b1d694b5acf"
   },
   "assets/design-vexel-layout.js": {
-    "v": "2112",
-    "sha": "634eada019db9577"
+    "v": "2113",
+    "sha": "3db9aba3a0bac40d"
   },
   "assets/design-vexel-light.css": {
     "v": "3",
     "sha": "7c6d5ace95a01981"
   },
   "assets/design-vexel-rail.css": {
-    "v": "2",
-    "sha": "938e4930b0675bbe"
+    "v": "3",
+    "sha": "89ab705b5292806f"
   },
   "assets/design-vexel-subpages.css": {
-    "v": "3",
-    "sha": "1930a9aeda947578"
+    "v": "5",
+    "sha": "dee8c171971840e9"
   },
   "assets/design-vexel-system.css": {
     "v": "2",
@@ -1664,8 +1664,8 @@
     "sha": "eac13dbddad0d4f6"
   },
   "assets/kpi-picker.js": {
-    "v": "3",
-    "sha": "e14e4ec12aa23baf"
+    "v": "4",
+    "sha": "3526aad59b84a6de"
   },
   "assets/landing-clients.css": {
     "v": "1",
@@ -2188,8 +2188,8 @@
     "sha": "0f62ec8076b81c7b"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "610",
-    "sha": "3d12d9d3d397992a"
+    "v": "611",
+    "sha": "7ac2e863b02f2e7a"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3208,8 +3208,8 @@
     "sha": "4206c31885756240"
   },
   "assets/site/site.js": {
-    "v": "411",
-    "sha": "9e60be4ed6f04116"
+    "v": "412",
+    "sha": "a35d2d07dea72392"
   },
   "assets/smart-inventory.js": {
     "v": "2",

@@ -8,7 +8,7 @@ const G = {
 export default {
   // Les rangées se montrent en figures dessinées (tools/site-figures.mjs).
   figures: ['salle', 'cuisine', 'qr'],
-  shots: { hero: 'resto-ticket', rows: [['resto-salle', '0% 20%', 1.45], ['resto-cuisine', '0% 27.5%', 1.84, 'gutter'], 'orderpro-sheet'] },
+  shots: { dash: 'dashboard', hero: 'resto-ticket', rows: [['resto-salle', '0% 20%', 1.45], ['resto-cuisine', '0% 27.5%', 1.84, 'gutter'], 'orderpro-sheet'] },
   fr: {
     meta: {
       title: 'Caisse restaurant au Maroc : salle, cuisine, QR · Kiwi',
@@ -19,6 +19,7 @@ export default {
     eyebrow: 'Caisse restaurant et café',
     h1: 'La caisse restaurant qui tient la salle et la cuisine.',
     deck: 'Le plan de salle sous les yeux, les commandes des serveurs qui arrivent au bon poste, la carte QR sur le téléphone du client et l’addition qui se partage sans calcul. Même quand Internet coupe en plein service.',
+    dashAlt: 'Le tableau de bord Kiwi : commandes, panier moyen, marge et revenu du jour, heure par heure.',
     heroAlt: 'La caisse Kiwi en vente à emporter : la carte par catégories et le ticket en cours, prêt à partir en cuisine.',
     dayTitle: 'Un service, du fond de caisse à la clôture.',
     day: [
@@ -91,6 +92,7 @@ export default {
     eyebrow: 'Restaurant and café POS',
     h1: 'The restaurant till that runs the floor and the kitchen.',
     deck: 'The floor plan in front of you, waiter orders reaching the right station, the QR menu on the guest’s phone and bills that split without maths. Even when the internet drops mid-service.',
+    dashAlt: 'The Kiwi dashboard: orders, average basket, margin and today’s revenue, hour by hour.',
     heroAlt: 'The Kiwi till on a takeaway sale: the menu by category and the open ticket, ready to go to the kitchen.',
     dayTitle: 'One service, from the float to closing.',
     day: [
@@ -163,6 +165,7 @@ export default {
     eyebrow: 'كاشير المطاعم والمقاهي',
     h1: 'كاشير المطعم الذي يضبط القاعة والمطبخ.',
     deck: 'مخطط القاعة أمام عينيك، وطلبات النوادل تصل إلى القسم المعني، وقائمة QR في هاتف الزبون، والحساب يُقسَّم دون عمليات حسابية. حتى حين ينقطع الإنترنت في عزّ الخدمة.',
+    dashAlt: 'لوحة تحكم Kiwi: الطلبات، متوسط السلة، الهامش ومداخيل اليوم ساعة بساعة.',
     heroAlt: 'كاشير Kiwi في طلب للأخذ: القائمة حسب الأصناف، والتذكرة مفتوحة وجاهزة للذهاب إلى المطبخ.',
     dayTitle: 'خدمة كاملة، من فتح الصندوق إلى إغلاقه.',
     day: [

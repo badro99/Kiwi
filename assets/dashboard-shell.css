@@ -590,7 +590,7 @@
      (dateRange.js pose --kpi-cols*) : chez un commerçant dont un indicateur
      n'a aucune source, la bande se raccourcit au lieu de laisser des pistes
      vides. repeat() n'accepte pas min(), le clamp est donc calculé en JS. */
-  .kpi-band { display: grid; grid-template-columns: repeat(var(--kpi-cols, 6), minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .kpi-band { display: grid; grid-template-columns: repeat(var(--kpi-cols, 5), minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
   @media (max-width: 1400px) { .kpi-band { grid-template-columns: repeat(var(--kpi-cols-md, 3), minmax(0, 1fr)); } }
   @media (max-width: 720px) { .kpi-band { grid-template-columns: repeat(var(--kpi-cols-sm, 2), minmax(0, 1fr)); } }
   .kpi-m { background: var(--paper-elev); border: 1px solid color-mix(in srgb, var(--ink) 6%, transparent); border-radius: 13px; padding: 16px 18px; box-shadow: var(--elev-1); transition: border-color 150ms; cursor: pointer; position: relative; }

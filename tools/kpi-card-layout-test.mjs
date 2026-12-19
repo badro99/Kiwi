@@ -21,7 +21,7 @@ const row = css.match(/body\.design-vexel \.vexel-kpi-comparison\s*\{([^}]+)\}/)
 const layout = fs.readFileSync(new URL('../assets/design-vexel-layout.js', import.meta.url), 'utf8');
 assert.doesNotMatch(delta, /margin-inline-start:\s*auto/, 'the change never jumps beside the value when it happens to fit');
 assert.match(row, /display:\s*flex/, 'the change and its caption share one line under the value');
-assert.match(row, /min-height:/, 'a tile without comparison keeps that line, so the six tiles stay aligned');
+assert.match(row, /min-height:/, 'a tile without comparison keeps that line, so the five tiles stay aligned');
 assert.match(layout, /row\.appendChild\(source\);\s*row\.appendChild\(caption\);/, 'splitDelta puts the change on the caption line, not beside the value');
 assert.match(delta, /white-space:\s*nowrap/, 'the sign, number and percentage unit stay together');
 /* Des planchers, pas des épingles — voir sales-day-contrast-test.mjs. */
@@ -30,4 +30,22 @@ assert.ok(Number.isFinite(skin) && skin >= 2085, `the dashboard loads the correc
 const swCache = +(sw.match(/var CACHE = 'kiwi-app-v(\d+)'/) || [])[1];
 assert.ok(Number.isFinite(swCache) && swCache >= 409, `the cache was invalidated (v${swCache} ≥ v409)`);
 
-console.log('kpi-card-layout-test: 11 controls passed');
+/* 20 déc. 2026 : on choisissait six indicateurs et la bande n'en montrait que
+   cinq. Cinq partout, une ancienne sélection de six est convertie sans perdre une
+   tuile visible, et une tuile choisie n'est jamais masquée par la feuille de style. */
+const core = fs.readFileSync(new URL('../assets/dateRange.js', import.meta.url), 'utf8');
+const picker = fs.readFileSync(new URL('../assets/kpi-picker.js', import.meta.url), 'utf8');
+const block = core.slice(core.indexOf('  const KPI_MAX ='), core.indexOf('  function saveKpiLayout'));
+const keys = ['tx', 'panier', 'marge', 'success', 'ratio', 'regulars', 'profit', 'revenue'];
+const run = (saved) => new Function('loadKpiLayouts', 'KPI_CATALOG', block + '\nreturn { KPI_MAX, fitKpiKeys, getKpiLayout };')(() => ({ shop: saved }), Object.fromEntries(keys.map((k) => [k, {}])));
+assert.equal(run().KPI_MAX, 5);
+assert.deepEqual(run(['tx', 'regulars', 'panier', 'marge', 'success', 'ratio']).getKpiLayout('shop'), ['tx', 'panier', 'marge', 'success', 'ratio'], 'an old six keeps the five the owner saw');
+assert.deepEqual(run(['tx', 'panier', 'marge', 'success', 'ratio', 'profit']).getKpiLayout('shop'), ['tx', 'panier', 'marge', 'success', 'ratio'], 'an old six without regulars loses the last one');
+assert.deepEqual(run(['regulars', 'panier', 'marge', 'success', 'ratio']).getKpiLayout('shop'), ['regulars', 'panier', 'marge', 'success', 'ratio'], 'a chosen « Clients réguliers » stays');
+assert.equal(run(['tx', 'panier', 'gone', 'marge', 'success']).getKpiLayout('shop'), null, 'fewer than five valid choices falls back to the trade defaults');
+assert.match(core, /return fitKpiKeys\(\(window\.KiwiVenue\?\.getKpiSpec/, 'the trade defaults are cut to five too');
+assert.match(picker, /opts\.max \|\| 5/);
+assert.doesNotMatch(css, /\.kpi-m\[data-kpi="?(?:regulars|clients)"?\][^{}]*\{[^}]*display:\s*none/, 'no chosen tile is hidden');
+assert.doesNotMatch(core, /(?:les|the) 6 indica|6 indicateurs|6 indicators|6 مؤشرات|الستة/, 'no text still promises six');
+
+console.log('kpi-card-layout-test: 20 controls passed');

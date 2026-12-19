@@ -6,7 +6,7 @@
   'use strict';
   const scripts = [
     'assets/daterange/hero.js?v=19',
-    'assets/daterange/kpi.js?v=34',
+    'assets/daterange/kpi.js?v=35',
     'assets/daterange/revenue.js?v=8',
     'assets/daterange/activity.js?v=10',
     'assets/daterange/date-picker.js?v=7',

@@ -22,6 +22,7 @@
  * tests nommés prouvent qu'il est vrai (tools/site-pages-test.mjs). */
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 
 import { ROOT, SITE, esc, json, absolute, stamp, icon, LEGACY_FACES_V } from './site-chrome.mjs';
 import { SITE_LOCALES, OTHER_HOMES, OTHER_NAMES, HOME, TRADES, COMMERCE, PLAN_INDEX, FEATURE_LINKS, SITE_PUBLISHED, SITE_MODIFIED } from '../content/site/manifest.mjs';
@@ -51,7 +52,15 @@ for (const trade of TRADES) TRADE_COPY[trade.id] = (await import(`../content/sit
 const WA = '212624495159';
 const wa = (text) => `https://wa.me/${WA}?text=${encodeURIComponent(text)}`;
 const signup = (plan) => `/dashboard.html?plan=${plan}&period=monthly`;
-const shotSrc = (name, locale) => name.startsWith('/') ? name.replace('{locale}', locale) : `/assets/site/shots/${name}-${locale}.webp`;
+/* L'empreinte de l'image suit son adresse : une capture refaite s'affiche tout de
+ * suite, sans attendre le cache d'un visiteur déjà venu. */
+const shotHash = new Map();
+const shotSrc = (name, locale) => {
+  if (name.startsWith('/')) return name.replace('{locale}', locale);
+  const src = `/assets/site/shots/${name}-${locale}.webp`;
+  if (!shotHash.has(src)) shotHash.set(src, createHash('sha256').update(fs.readFileSync(path.join(ROOT, src))).digest('hex').slice(0, 8));
+  return `${src}?v=${shotHash.get(src)}`;
+};
 const PLAN_NAMES = ['Basic', 'Plus', 'Pro', 'Ultra'];
 /* Les deux fichiers propres au site portent l'estampille du manifeste, comme le
  * reste de assets/ : après une retouche, `node tools/bump-stamp.js assets/site/site.css`
@@ -116,12 +125,12 @@ function heroVisual(locale, desk, till, label, picker = '') {
 const AURA = '<div class="aura" aria-hidden="true"><span class="aura-glow aura-glow--a"></span><span class="aura-glow aura-glow--b"></span><canvas class="aura-dots"></canvas></div>';
 
 /* Le sélecteur de métier du héros : chaque bouton montre la vraie caisse du
- * métier sur la tablette (site.js), et la lentille liquide suit le choix. */
+ * métier sur la tablette et son tableau de bord derrière (site.js), et la lentille liquide suit le choix. */
 function tradeSwitch(locale) {
   const c = CHROME[locale];
   const buttons = TRADES.map((t, i) => {
     const tc = TRADE_COPY[t.id][locale];
-    return `<button type="button" data-lens-item${i === 0 ? ' class="on"' : ''} aria-pressed="${i === 0}" data-src="${esc(shotSrc(TRADE_COPY[t.id].shots.hero, locale))}" data-alt="${esc(tc.heroAlt)}" data-href="${esc(t.routes[locale])}" data-icon-key="${esc(t.icon)}" data-name="${esc(tc.name)}">${icon(t.icon)}<span>${esc(c.switchNames[t.id])}</span></button>`;
+    return `<button type="button" data-lens-item${i === 0 ? ' class="on"' : ''} aria-pressed="${i === 0}" data-src="${esc(shotSrc(TRADE_COPY[t.id].shots.hero, locale))}" data-alt="${esc(tc.heroAlt)}" data-desk="${esc(shotSrc(TRADE_COPY[t.id].shots.dash, locale))}" data-desk-alt="${esc(tc.dashAlt)}" data-href="${esc(t.routes[locale])}" data-icon-key="${esc(t.icon)}" data-name="${esc(tc.name)}">${icon(t.icon)}<span>${esc(c.switchNames[t.id])}</span></button>`;
   }).join('');
   return `<div class="wrap switch-wrap"><div class="switch" data-lens-demo data-switch role="group" aria-label="${esc(c.switchLabel)}">${buttons}</div></div>`;
 }
@@ -563,7 +572,7 @@ function renderHome(locale) {
           <div class="hero-actions">${arrowButton(signup('basic'), c.start)}${chatButton(wa(pricingCopy[locale].demoMessages.demo), c.heroChat, 'button--ghost')}</div>
         </div>
       </div>
-      ${heroVisual(locale, ['dashboard', h.hero.dashAlt], [TRADE_COPY.restaurant.shots.hero, TRADE_COPY.restaurant[locale].heroAlt, { href: TRADES[0].routes[locale], icon: TRADES[0].icon, name: TRADE_COPY.restaurant[locale].name }], h.hero.demoLabel, tradeSwitch(locale))}
+      ${heroVisual(locale, [TRADE_COPY.restaurant.shots.dash, TRADE_COPY.restaurant[locale].dashAlt], [TRADE_COPY.restaurant.shots.hero, TRADE_COPY.restaurant[locale].heroAlt, { href: TRADES[0].routes[locale], icon: TRADES[0].icon, name: TRADE_COPY.restaurant[locale].name }], h.hero.demoLabel, tradeSwitch(locale))}
     </section>
 
     <section class="statement" aria-labelledby="statement-title">

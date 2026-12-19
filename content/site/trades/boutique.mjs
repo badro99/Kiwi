@@ -2,7 +2,7 @@
 export default {
   // Les rangées se montrent en figures dessinées (tools/site-figures.mjs).
   figures: ['tailles', 'echange', 'etiquettes'],
-  shots: { hero: 'boutique-vente', rows: [['boutique-tailles', '50% 13.8%', 2.3], ['boutique-echanges', '0% 0%', 1.5], ['boutique-inventaire', '0% 81.8%', 1.44]] },
+  shots: { dash: 'dashboard-boutique', hero: 'boutique-vente', rows: [['boutique-tailles', '50% 13.8%', 2.3], ['boutique-echanges', '0% 0%', 1.5], ['boutique-inventaire', '0% 81.8%', 1.44]] },
   fr: {
     meta: {
       title: 'Caisse boutique Maroc : tailles, couleurs, échanges · Kiwi',
@@ -13,6 +13,7 @@ export default {
     eyebrow: 'Caisse boutique de vêtements',
     h1: 'La caisse boutique qui connaît chaque taille et chaque couleur.',
     deck: 'Une fiche par modèle, un stock par taille et par couleur, des échanges réglés au comptoir sans détour, et des clientes qui reviennent. Kiwi tient la boutique, la caisse reste simple.',
+    dashAlt: 'Le tableau de bord Kiwi d’une boutique : commandes, panier moyen, ventes, bénéfice et taux de retour du jour.',
     heroAlt: 'La caisse boutique Kiwi : le catalogue en photos à gauche, le ticket à droite.',
     dayTitle: 'Une journée en boutique.',
     day: [
@@ -84,6 +85,7 @@ export default {
     eyebrow: 'Clothing boutique POS',
     h1: 'The boutique till that knows every size and every colour.',
     deck: 'One record per style, stock for each size and colour, exchanges settled at the counter without a detour, and customers who come back. Kiwi runs the shop, the till stays simple.',
+    dashAlt: 'The Kiwi dashboard of a boutique: today’s orders, average basket, sales, profit and return rate.',
     heroAlt: 'The Kiwi boutique till: the photo catalogue on the left, the ticket on the right.',
     dayTitle: 'A day in the boutique.',
     day: [
@@ -155,6 +157,7 @@ export default {
     eyebrow: 'كاشير متاجر الملابس',
     h1: 'كاشير المتجر الذي يعرف كل مقاس وكل لون.',
     deck: 'بطاقة واحدة لكل موديل، ومخزون لكل مقاس ولكل لون، وتبديل يُحسم في الكونطوار دون تعقيد، وزبونات يرجعن. Kiwi يضبط المتجر، والكاشير يبقى بسيطا.',
+    dashAlt: 'لوحة تحكم Kiwi لمتجر ملابس: طلبات اليوم، متوسط السلة، المبيعات، الربح ونسبة الإرجاع.',
     heroAlt: 'كاشير المتجر في Kiwi: الكتالوج بالصور على جهة، والتذكرة على الجهة الأخرى.',
     dayTitle: 'يوم في المتجر.',
     day: [

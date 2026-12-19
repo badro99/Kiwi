@@ -2,7 +2,7 @@
 export default {
   // Les rangées se montrent en figures dessinées (tools/site-figures.mjs).
   figures: ['canaux', 'chambres', 'note'],
-  shots: { hero: 'hotel-chambres', rows: [['hotel-reception', '40% 0%', 1.4], ['hotel-chambres', '75% 40%', 1.6], ['hotel-folios', '60% 0%', 1.5]] },
+  shots: { dash: 'dashboard-hotel', hero: 'hotel-chambres', rows: [['hotel-reception', '40% 0%', 1.4], ['hotel-chambres', '75% 40%', 1.6], ['hotel-folios', '60% 0%', 1.5]] },
   fr: {
     meta: {
       title: 'Logiciel hôtel et riad au Maroc : réception, chambres · Kiwi',
@@ -13,6 +13,7 @@ export default {
     eyebrow: 'Logiciel hôtel, riad et maison d’hôtes',
     h1: 'La réception, les chambres et la note, dans la même caisse.',
     deck: 'Les arrivées du jour, le plan des chambres, les réservations des plateformes et la note de chaque séjour, avec le restaurant de la maison sur la même note. Kiwi tient le riad comme il tient la caisse.',
+    dashAlt: 'Le tableau de bord Kiwi d’un hôtel : taux d’occupation, prix moyen de la nuit, arrivées, départs et chambres à nettoyer.',
     heroAlt: 'Le plan des chambres Kiwi : occupées, en ménage, libres, avec le solde de chaque séjour.',
     dayTitle: 'Une journée à la réception.',
     day: [
@@ -84,6 +85,7 @@ export default {
     eyebrow: 'Hotel, riad and guesthouse software',
     h1: 'Front desk, rooms and the bill, in the same till.',
     deck: 'Today’s arrivals, the room plan, platform bookings and each stay’s folio, with the house restaurant on the same bill. Kiwi runs the riad the way it runs the till.',
+    dashAlt: 'The Kiwi dashboard of a hotel: occupancy, average nightly rate, arrivals, departures and rooms to clean.',
     heroAlt: 'The Kiwi room plan: occupied, cleaning and free rooms, with each stay’s balance.',
     dayTitle: 'A day at the front desk.',
     day: [
@@ -155,6 +157,7 @@ export default {
     eyebrow: 'برنامج الاستقبال للفنادق ودور الضيافة',
     h1: 'الاستقبال والغرف والحساب، في كاشير واحد.',
     deck: 'وصول اليوم، ومخطط الغرف، وحجوزات المنصات، وحساب كل إقامة، ومطعم الدار على نفس الحساب. Kiwi يدير الرياض كما يدير الكاشير.',
+    dashAlt: 'لوحة تحكم Kiwi لفندق: نسبة الإشغال، متوسط سعر الليلة، الوصول والمغادرة والغرف التي تحتاج التنظيف.',
     heroAlt: 'مخطط الغرف في Kiwi: غرف مشغولة، وأخرى في التنظيف، وأخرى فارغة، مع رصيد كل إقامة.',
     dayTitle: 'يوم في الاستقبال.',
     day: [

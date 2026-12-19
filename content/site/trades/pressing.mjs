@@ -2,7 +2,7 @@
 export default {
   // Les rangées se montrent en figures dessinées (tools/site-figures.mjs).
   figures: ['depot', 'file', 'retrait'],
-  shots: { hero: 'pressing-commandes', rows: [['pressing-depot', '35% 0%', 1.4], ['pressing-commandes', '100% 30%', 1.5], ['pressing-retrait', '30% 0%', 1.4]] },
+  shots: { dash: 'dashboard-pressing', hero: 'pressing-commandes', rows: [['pressing-depot', '35% 0%', 1.4], ['pressing-commandes', '100% 30%', 1.5], ['pressing-retrait', '30% 0%', 1.4]] },
   fr: {
     meta: {
       title: 'Logiciel pressing Maroc : dépôt, étiquettes, retrait · Kiwi',
@@ -13,6 +13,7 @@ export default {
     eyebrow: 'Logiciel pressing et blanchisserie',
     h1: 'Le pressing qui sait où est chaque chemise.',
     deck: 'Chaque pièce a son étiquette, chaque ticket sa date, chaque client son téléphone. Du comptoir à l’atelier et retour, Kiwi suit le linge, prévient le client et rend la bonne pièce à la bonne personne.',
+    dashAlt: 'Le tableau de bord Kiwi d’un pressing : dépôts, bon moyen, ventes et bénéfice du jour.',
     heroAlt: 'La file de travail du pressing : commandes en cours, prêtes et en retard.',
     dayTitle: 'Une journée au pressing.',
     day: [
@@ -84,6 +85,7 @@ export default {
     eyebrow: 'Dry cleaning and laundry software',
     h1: 'The dry cleaner that knows where every shirt is.',
     deck: 'Every piece has its tag, every ticket its date, every customer their phone number. From counter to workshop and back, Kiwi tracks the laundry, records who told the customer, and hands the right piece to the right person.',
+    dashAlt: 'The Kiwi dashboard of a dry cleaner: drop-offs, average order, sales and today’s profit.',
     heroAlt: 'The dry cleaner’s work queue: orders in progress, ready and overdue.',
     dayTitle: 'A day at the dry cleaner’s.',
     day: [
@@ -155,6 +157,7 @@ export default {
     eyebrow: 'برنامج المصبنة والتنظيف الجاف',
     h1: 'المصبنة التي تعرف أين يوجد كل قميص.',
     deck: 'لكل قطعة ملصقها، ولكل تذكرة تاريخها، ولكل زبون رقم هاتفه. من الكونطوار إلى الورشة ثم العودة، يتتبع Kiwi الملابس، ويسجّل من أخبر الزبون، ويسلّم القطعة الصحيحة لصاحبها.',
+    dashAlt: 'لوحة تحكم Kiwi لمصبنة: الإيداعات، متوسط الطلب، المبيعات وربح اليوم.',
     heroAlt: 'قائمة العمل في المصبنة: طلبات قيد الإنجاز، وجاهزة، ومتأخرة.',
     dayTitle: 'يوم في المصبنة.',
     day: [

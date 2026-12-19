@@ -2,7 +2,7 @@
 export default {
   // Les rangées se montrent en figures dessinées (tools/site-figures.mjs).
   figures: ['scan', 'carnet', 'stock'],
-  shots: { hero: 'epicerie-caisse', rows: [['epicerie-caisse', '100% 100%', 1.5], ['epicerie-carnet', '0% 0%', 1.45], ['epicerie-stock', '0% 0%', 1.35]] },
+  shots: { dash: 'dashboard-epicerie', hero: 'epicerie-caisse', rows: [['epicerie-caisse', '100% 100%', 1.5], ['epicerie-carnet', '0% 0%', 1.45], ['epicerie-stock', '0% 0%', 1.35]] },
   fr: {
     meta: {
       title: 'Caisse épicerie Maroc : code-barres, carnet de crédit · Kiwi',
@@ -13,6 +13,7 @@ export default {
     eyebrow: 'Caisse épicerie et supérette',
     h1: 'La caisse épicerie qui tient aussi le carnet.',
     deck: 'On scanne, on encaisse, le tiroir s’ouvre. Le client du quartier paie à la fin du mois ? Kiwi garde son compte, chaque règlement, et lui prépare le rappel sur WhatsApp. Le stock suit chaque vente.',
+    dashAlt: 'Le tableau de bord Kiwi d’une épicerie : ventes, panier moyen, bénéfice du jour et part de la carte et des espèces.',
     heroAlt: 'La caisse épicerie Kiwi : les produits par rayon et le ticket en cours, 53 MAD.',
     dayTitle: 'Une journée au comptoir.',
     day: [
@@ -84,6 +85,7 @@ export default {
     eyebrow: 'Grocery and minimarket POS',
     h1: 'The grocery till that keeps the credit book too.',
     deck: 'Scan, take payment, the drawer opens. A neighbour pays at the end of the month? Kiwi keeps their account and every payment, and drafts the WhatsApp reminder. Stock follows every sale.',
+    dashAlt: 'The Kiwi dashboard of a grocery: sales, average basket, today’s profit and the card and cash split.',
     heroAlt: 'The Kiwi grocery till: products by aisle and the current ticket, 53 MAD.',
     dayTitle: 'A day at the counter.',
     day: [
@@ -155,6 +157,7 @@ export default {
     eyebrow: 'كاشير البقالة والسوبيرات',
     h1: 'كاشير البقالة الذي يمسك الكناش أيضا.',
     deck: 'تمسح، تحصّل، يُفتح الدرج. وجار الحومة يدفع آخر الشهر؟ Kiwi يحفظ حسابه وكل دفعة، ويحضّر له التذكير على واتساب. والمخزون يتبع كل بيعة.',
+    dashAlt: 'لوحة تحكم Kiwi لبقالة: المبيعات، متوسط السلة، ربح اليوم وحصة البطاقة والنقد.',
     heroAlt: 'كاشير البقالة في Kiwi: المنتجات حسب الرفوف والتذكرة الجارية بـ53 درهم.',
     dayTitle: 'يوم في الكونطوار.',
     day: [

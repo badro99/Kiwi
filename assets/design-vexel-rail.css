@@ -88,12 +88,8 @@ body.design-vexel[data-vexel-mode="light"] .sidebar {
     white-space: nowrap;
   }
 
-  /* Some verticals expose five primary metrics. Let the final useful card
-   * occupy the remaining row when the optional regulars/clients card is
-   * suppressed, instead of leaving a conspicuous empty grid cell. */
-  body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] > .kpi-m:nth-last-child(2):nth-child(odd):has(
-    + .kpi-m:is([data-kpi="regulars"], [data-kpi="clients"])
-  ) {
+  /* Two a row: a fifth tile takes the whole last row instead of leaving a hole. */
+  body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] > .kpi-m:last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
 }

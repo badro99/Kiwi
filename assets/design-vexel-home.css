@@ -133,18 +133,6 @@ body.design-vexel .vexel-compose [data-kpi-band] > .kpi-m {
   -webkit-backdrop-filter: blur(2px);
   backdrop-filter: blur(2px);
 }
-/* The mockup band contains four KPIs, but the band is merchant-configurable
- * ("Personnaliser") and production ships six by default. Truncating by position
- * dropped whichever cards happened to sit fifth and sixth — on the default
- * configuration that silently swallowed "Ratio card / cash", a real figure with
- * no counterpart anywhere else in the skin. Hide by identity instead: the only
- * card that may go is the regulars/clients one, because the vexel-clients rail
- * card already renders exactly those values and showing both duplicates them on
- * screen. Every other tile stays and the band flows. */
-body.design-vexel .vexel-compose [data-kpi-band] > .kpi-m[data-kpi="regulars"],
-body.design-vexel .vexel-compose [data-kpi-band] > .kpi-m[data-kpi="clients"] {
-  display: none;
-}
 body.design-vexel .vexel-compose [data-kpi-band] > .kpi-m:nth-child(4) > .l {
   padding-inline-end: 120px;
 }
