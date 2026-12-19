@@ -77,14 +77,18 @@
 .rp-d{display:inline-flex;align-items:center;gap:2px;font-weight:600;font-variant-numeric:tabular-nums}
 .rp-d .rp-i{width:15px;height:15px}
 .rp-d.up{color:var(--rp-up)} .rp-d.down{color:var(--rp-down)} .rp-d.flat{color:var(--n-500,#6F6C65)}
-.rp-chart{width:100%;height:auto;display:block}
+/* Hauteur fixe : le dessin s'étire en largeur seulement. Les textes sont en
+   HTML dessous, sinon une carte large grossissait tout (dates à 18 px). */
+.rp-chart{width:100%;height:168px;display:block}
+.rp-plot{position:relative;direction:ltr}
+.rp-ax{position:relative;height:18px;margin-top:4px;direction:ltr;font-size:11px;line-height:18px;color:var(--n-500,#6F6C65);font-variant-numeric:tabular-nums}
+.rp-ax span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.rp-plot .call{position:absolute;transform:translate(-50%,-100%);padding-bottom:3px;font-size:12px;line-height:1.2;font-weight:600;white-space:nowrap;color:var(--ink,#0A0F0D)}
 .rp-chart .cur{fill:var(--atlas,#0B6E4F)} .rp-chart .prev{fill:var(--n-200,rgba(10,15,13,.14))} .rp-chart .peak{fill:var(--riad,#053B2C)}
-.rp-chart .tk{fill:none;stroke:var(--ink,#0A0F0D);stroke-width:1.5;stroke-linejoin:round;opacity:.55}
+.rp-chart .tk{fill:none;stroke:var(--ink,#0A0F0D);stroke-width:1.5;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:.55}
 .rp-legend i.rp-tk{height:2px;border-radius:1px;vertical-align:3px;background:var(--ink,#0A0F0D);opacity:.55}
-.rp-chart .call{fill:var(--ink,#0A0F0D);font-weight:600;font-size:12px}
 .rp-peak{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;font-size:13px;color:var(--n-500,#6F6C65)}
 .rp-peak b{font-size:20px;font-weight:600;color:var(--ink,#0A0F0D);font-variant-numeric:tabular-nums}
-.rp-chart text{fill:var(--n-500,#6F6C65);font-size:11px;font-family:inherit}
 .rp-legend{display:flex;gap:14px;font-size:12px;color:var(--n-500,#6F6C65);margin-top:8px}
 .rp-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px}
 .rp-table{width:100%;border-collapse:collapse;font-size:14px}
@@ -136,9 +140,7 @@
 .rp-skel{height:120px;border-radius:18px;background:linear-gradient(90deg,var(--n-100,rgba(10,15,13,.05)),var(--n-50,rgba(10,15,13,.02)),var(--n-100,rgba(10,15,13,.05)));background-size:200% 100%;animation:rp-sk 1.4s ease-in-out infinite}
 @keyframes rp-sk{to{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){.rp-skel{animation:none}}
-@media(max-width:640px){.rp-table .rp-s{display:none}.kpg .rp-table td.rp-s{display:none}.kpg-rows .rp-share{min-width:0;grid-template-columns:auto}.kpg-rows .rp-share i{display:none}.rp-chart text{font-size:22px}.rp-chart .tk{fill:none;stroke:var(--ink,#0A0F0D);stroke-width:1.5;stroke-linejoin:round;opacity:.55}
-.rp-legend i.rp-tk{height:2px;border-radius:1px;vertical-align:3px;background:var(--ink,#0A0F0D);opacity:.55}
-.rp-chart .call{font-size:24px}}
+@media(max-width:640px){.rp-table .rp-s{display:none}.kpg .rp-table td.rp-s{display:none}.kpg-rows .rp-share{min-width:0;grid-template-columns:auto}.kpg-rows .rp-share i{display:none}.rp-chart{height:140px}.rp-ax.many span:nth-child(even){display:none}}
 [dir=rtl] .rp-d .rp-i,[dir=rtl] .rp-pager .rp-i{transform:scaleX(-1)}
 [data-kpg-lens] button small{margin-inline-start:6px;color:var(--n-500,#6F6C65);font-variant-numeric:tabular-nums}
 .fx-card{display:grid;gap:16px}
@@ -213,47 +215,52 @@
 
   /* La série par journée : barres pleines pour la période, barres pâles
      derrière pour la période d'avant, à la même position. */
+  /* Une étiquette d'axe, placée en pourcentage de la largeur du dessin. */
+  const tick = (f, txt) => `<span style="left:${f < 0.02 ? '0;transform:none' : (f * 100).toFixed(2) + '%'}">${esc(txt)}</span>`;
+  const axisRow = (list) => `<div class="rp-ax${list.length > 6 ? ' many' : ''}" aria-hidden="true">${list.join('')}</div>`;
+
   function seriesChart(series) {
     if (!series.length) return '';
-    const W = 720, H = 180, pad = 22, n = series.length;
+    const W = 720, H = 168, n = series.length;
     const max = Math.max(1, ...series.map((s) => Math.max(s.net, s.prevNet || 0)));
-    const bw = (W - pad) / n;
-    const y = (v) => H - pad - (Math.max(0, v) / max) * (H - pad - 8);
+    const bw = W / n, axis = [];
+    const y = (v) => H - (Math.max(0, v) / max) * (H - 6);
     const every = Math.ceil(n / 10);
     const bars = series.map((s, i) => {
-      const x = pad + i * bw;
+      const x = i * bw;
       const w = Math.max(2, bw * 0.62);
-      const prev = s.prevNet != null ? `<rect class="prev" x="${x + bw * 0.06}" y="${y(s.prevNet)}" width="${w}" height="${H - pad - y(s.prevNet)}" rx="2"><title>${esc(dayTxt(s.prevDay))} : ${esc(mad0(s.prevNet))}</title></rect>` : '';
-      const cur = `<rect class="cur" x="${x + bw * 0.24}" y="${y(s.net)}" width="${w}" height="${H - pad - y(s.net)}" rx="2"><title>${esc(dayTxt(s.day))} : ${esc(mad0(s.net))}</title></rect>`;
-      const label = i % every === 0 ? `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${esc(dayTxt(s.day, n > 40 ? { day: 'numeric', month: 'numeric' } : undefined))}</text>` : '';
-      return prev + cur + label;
+      const prev = s.prevNet != null ? `<rect class="prev" x="${x + bw * 0.06}" y="${y(s.prevNet)}" width="${w}" height="${H - y(s.prevNet)}"><title>${esc(dayTxt(s.prevDay))} : ${esc(mad0(s.prevNet))}</title></rect>` : '';
+      const cur = `<rect class="cur" x="${x + bw * 0.24}" y="${y(s.net)}" width="${w}" height="${H - y(s.net)}"><title>${esc(dayTxt(s.day))} : ${esc(mad0(s.net))}</title></rect>`;
+      if (i % every === 0) axis.push(tick((i + 0.5) / n, dayTxt(s.day, n > 40 ? { day: 'numeric', month: 'numeric' } : undefined)));
+      return prev + cur;
     }).join('');
-    return `<svg class="rp-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(L('Ventes nettes par journée', 'Net sales by business day', 'المبيعات الصافية حسب اليوم'))}">${bars}</svg>
+    return `<svg class="rp-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(L('Ventes nettes par journée', 'Net sales by business day', 'المبيعات الصافية حسب اليوم'))}">${bars}</svg>${axisRow(axis)}
       <div class="rp-legend"><span><i style="background:var(--atlas,#0B6E4F)"></i>${esc(L('Période', 'Period', 'الفترة'))}</span><span><i style="background:var(--n-200,rgba(10,15,13,.14))"></i>${esc(L('Période d’avant', 'Previous period', 'الفترة السابقة'))}</span></div>`;
   }
 
   /* Une journée seule : vingt-quatre barres, de la coupure à la coupure, la
      même heure de la journée d'avant derrière, l'heure de pointe nommée. */
   function hourlyChart(hourly, peak) {
-    const W = 720, H = 190, pad = 22, n = hourly.length;
+    const W = 720, H = 168, n = hourly.length;
     const max = Math.max(1, ...hourly.map((s) => Math.max(s.net, s.prevNet || 0)));
-    const bw = (W - pad) / n;
-    const y = (v) => H - pad - (Math.max(0, v) / max) * (H - pad - 22);
+    const bw = W / n, axis = [];
+    const y = (v) => H - (Math.max(0, v) / max) * (H - 22);
+    let call = '';
     const bars = hourly.map((s, i) => {
-      const x = pad + i * bw, w = Math.max(2, bw * 0.62);
+      const x = i * bw, w = Math.max(2, bw * 0.62);
       const isPeak = peak && s.hour === peak.hour;
-      const prev = `<rect class="prev" x="${x + bw * 0.06}" y="${y(s.prevNet)}" width="${w}" height="${H - pad - y(s.prevNet)}" rx="2"><title>${s.hour}:00 · ${esc(mad0(s.prevNet))}</title></rect>`;
-      const cur = `<rect class="${isPeak ? 'peak' : 'cur'}" x="${x + bw * 0.24}" y="${y(s.net)}" width="${w}" height="${H - pad - y(s.net)}" rx="2"><title>${s.hour}:00 · ${esc(mad0(s.net))}</title></rect>`;
-      const call = isPeak ? `<text class="call" x="${x + bw * 0.24 + w / 2}" y="${Math.max(12, y(s.net) - 6)}" text-anchor="middle">${esc(mad0(s.net))}</text>` : '';
-      const label = s.hour % 3 === 0 ? `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${s.hour}h</text>` : '';
-      return prev + cur + call + label;
+      const prev = `<rect class="prev" x="${x + bw * 0.06}" y="${y(s.prevNet)}" width="${w}" height="${H - y(s.prevNet)}"><title>${s.hour}:00 · ${esc(mad0(s.prevNet))}</title></rect>`;
+      const cur = `<rect class="${isPeak ? 'peak' : 'cur'}" x="${x + bw * 0.24}" y="${y(s.net)}" width="${w}" height="${H - y(s.net)}"><title>${s.hour}:00 · ${esc(mad0(s.net))}</title></rect>`;
+      if (isPeak) call = `<span class="call" style="left:${Math.min(94, Math.max(6, ((x + bw * 0.24 + w / 2) / W) * 100)).toFixed(2)}%;top:${((y(s.net) / H) * 100).toFixed(2)}%">${esc(mad0(s.net))}</span>`;
+      if (s.hour % 3 === 0) axis.push(tick((i + 0.5) / n, s.hour + 'h'));
+      return prev + cur;
     }).join('');
     /* Les tickets de chaque heure, en fine ligne sur leur propre échelle. */
     const tmax = Math.max(1, ...hourly.map((s) => s.tickets || 0));
-    const pts = hourly.map((s, i) => `${(pad + i * bw + bw / 2).toFixed(1)},${(H - pad - ((s.tickets || 0) / tmax) * (H - pad - 22)).toFixed(1)}`).join(' ');
+    const pts = hourly.map((s, i) => `${(i * bw + bw / 2).toFixed(1)},${(H - ((s.tickets || 0) / tmax) * (H - 22)).toFixed(1)}`).join(' ');
     const line = hourly.some((s) => s.tickets) ? `<polyline class="tk" points="${pts}"><title>${esc(L('Tickets par heure', 'Tickets per hour', 'التذاكر في كل ساعة'))}</title></polyline>` : '';
     const head = peak ? `<p class="rp-peak">${esc(L('Heure de pointe', 'Peak hour', 'ساعة الذروة'))} <b>${peak.hour}:00 – ${(peak.hour + 1) % 24}:00</b> ${esc(mad0(peak.net))}${peak.tickets ? ' · ' + esc(fmt(peak.tickets)) + ' ' + esc(L('tickets', 'tickets', 'تذاكر')) : ''}</p>` : '';
-    return `${head}<svg class="rp-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(L('Ventes nettes par heure', 'Net sales by hour', 'المبيعات الصافية حسب الساعة'))}">${bars}${line}</svg>
+    return `${head}<div class="rp-plot"><svg class="rp-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(L('Ventes nettes par heure', 'Net sales by hour', 'المبيعات الصافية حسب الساعة'))}">${bars}${line}</svg>${call}</div>${axisRow(axis)}
       <div class="rp-legend"><span><i style="background:var(--atlas,#0B6E4F)"></i>${esc(L('Journée', 'Day', 'اليوم'))}</span><span><i style="background:var(--n-200,rgba(10,15,13,.14))"></i>${esc(L('Journée d’avant, même heure', 'Day before, same hour', 'اليوم السابق، نفس الساعة'))}</span><span><i class="rp-tk"></i>${esc(L('Tickets', 'Tickets', 'التذاكر'))}</span></div>`;
   }
 
