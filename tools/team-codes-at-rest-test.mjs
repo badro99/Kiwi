@@ -70,7 +70,7 @@ const ctx = vm.createContext({});
 vm.runInContext([
   grab(TEAM, 'function isCode('), grab(TEAM, 'function memberCode('), grab(TEAM, 'function codeUnresolved('),
   grab(TEAM, 'function rosterHasUnresolved('), grab(TEAM, 'function diskMembers('), grab(TEAM, 'function outboundMembers('),
-  grab(TEAM, 'function fillCodes('), grab(TEAM, 'function applyServerCodes('),
+  grab(fs.readFileSync(path.join(ROOT, 'assets/team/member-state.js'), 'utf8'), 'function fillFields('), grab(TEAM, 'function fillCodes('), grab(TEAM, 'function applyServerCodes('),
   'this.F = { isCode, memberCode, codeUnresolved, rosterHasUnresolved, diskMembers, outboundMembers, fillCodes, applyServerCodes };',
 ].join('\n'), ctx);
 const F = ctx.F;

@@ -18,10 +18,10 @@
  * Kiwi.handlers['nav-expenses'], rendu par Kiwi.appPage comme les autres
  * pages pleines. Logique pure dans engine.js, rendu dans view.js, fiche dans
  * sheet.js, mots dans strings.js, style dans style.js. */
-import * as E from './engine.js?v=9';
+import * as E from './engine.js?v=10';
 import { tr } from './strings.js?v=6';
 import { pageHtml, emptyHtml, loadingHtml, listHtml, actionsHtml, monthLabel } from './view.js?v=10';
-import { openSheet, shrinkPhoto } from './sheet.js?v=13';
+import { openSheet, shrinkPhoto } from './sheet.js?v=14';
 import { ensureStyle } from './style.js?v=8';
 
 const ZONE = 'Africa/Casablanca';

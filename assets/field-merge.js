@@ -114,7 +114,11 @@
     for (const k of keys) {
       const av = register(a, aa, k, va), bv = register(b, bb, k, vb);
       const hasA = !!aa[k] || !!va[k], hasB = !!bb[k] || !!vb[k];
-      const chooseA = !hasB || (hasA && (av.at > bv.at || (av.at === bv.at && (av.id > bv.id || (av.id === bv.id && stable(aa[k] && aa[k].value) >= stable(bb[k] && bb[k].value))))));
+      let chooseA = !hasB || (hasA && (av.at > bv.at || (av.at === bv.at && (av.id > bv.id || (av.id === bv.id && stable(aa[k] && aa[k].value) >= stable(bb[k] && bb[k].value))))));
+      /* A live register without its value is a value this copy was not shown (a team read under
+         the dashboard lock has no salary), never a deletion: the side that has it wins. */
+      if (!aa[k] && bb[k] && va[k] && !va[k].deleted) chooseA = false;
+      else if (!bb[k] && aa[k] && vb[k] && !vb[k].deleted) chooseA = true;
       const win = chooseA ? av : bv, lose = chooseA ? bv : av, f = chooseA ? aa[k] : bb[k], other = chooseA ? bb[k] : aa[k];
       fields[k] = copy(win);
       if (!win.deleted && f) {

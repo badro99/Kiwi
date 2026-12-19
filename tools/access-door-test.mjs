@@ -81,6 +81,7 @@ const INTERNAL = {
   'functions/auth/_staff-codes.js': 'scellement et descellement des codes (primitives)',
   'functions/auth/_dashboard-door.js': 'vérifie un code qui ouvre le tableau de bord, rend un palier',
   'functions/api/_rules-staff-credential.js': 'forme d’un membre (code canonique), règle partagée',
+  'functions/api/_team-fields.js': 'rend à une fiche les champs qu’elle n’a pas reçus ; nomme les codes pour ne jamais les toucher',
   'functions/api/_employee-auth.js': 'révisions de connexion de l’app employé, écrites dans le batch de la publication',
   'functions/api/_staff-publication.js': 'LA publication : n’est appelée que derrière la porte (voir callers)',
   'functions/api/_wizard-keeps-team.js': 'l’assistant relancé garde l’équipe : appelé par config.js après la porte',

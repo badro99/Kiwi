@@ -65,7 +65,11 @@
           "offset": 6965,
           "length": 397,
           "replacement": "  function fillCodes(...args) { return memberState.fillCodes(...args); }\n",
-          "sha256": "882d4223b856ad774daabab72032fd8dede13e3fab064777b6fcefbf96890655"
+          "sha256": "882d4223b856ad774daabab72032fd8dede13e3fab064777b6fcefbf96890655",
+          "live": [
+            7529,
+            453
+          ]
         },
         {
           "start": 8987,
@@ -73,7 +77,11 @@
           "offset": 7363,
           "length": 788,
           "replacement": "  function applyServerCodes(...args) { return memberState.applyServerCodes(...args); }\n",
-          "sha256": "408f6d3624bac2c70d16bf0730dbd6a7ae41aa8d88cf3d902f2b47ec0c184aec"
+          "sha256": "408f6d3624bac2c70d16bf0730dbd6a7ae41aa8d88cf3d902f2b47ec0c184aec",
+          "live": [
+            7983,
+            844
+          ]
         },
         {
           "start": 9775,
@@ -81,7 +89,11 @@
           "offset": 8152,
           "length": 42,
           "replacement": "  /* team-owner:memberState:serverCodes */\n",
-          "sha256": "2506885b7ea1c62798fffc970edcbfeb5271ba8967374939ddc1c72991427531"
+          "sha256": "2506885b7ea1c62798fffc970edcbfeb5271ba8967374939ddc1c72991427531",
+          "live": [
+            8828,
+            42
+          ]
         },
         {
           "start": 10859,
@@ -89,7 +101,11 @@
           "offset": 8195,
           "length": 2483,
           "replacement": "  function publishPins(...args) { return memberState.publishPins(...args); }\n",
-          "sha256": "1b028daa1ad1eebce3c583b2fb92085b9a96fa3b81e779315221fb2f67a85632"
+          "sha256": "1b028daa1ad1eebce3c583b2fb92085b9a96fa3b81e779315221fb2f67a85632",
+          "live": [
+            8871,
+            2483
+          ]
         },
         {
           "start": 26575,
@@ -97,7 +113,11 @@
           "offset": 10679,
           "length": 95,
           "replacement": "  function getShifts(...args) { return memberState.getShifts(...args); }\n",
-          "sha256": "73b3609d74703bebf6a6dd625634078302d677f77ef95facb62c58e82f20940d"
+          "sha256": "73b3609d74703bebf6a6dd625634078302d677f77ef95facb62c58e82f20940d",
+          "live": [
+            11355,
+            95
+          ]
         },
         {
           "start": 28830,
@@ -105,7 +125,11 @@
           "offset": 10775,
           "length": 39,
           "replacement": "  /* team-owner:memberState:LS_TEAM */\n",
-          "sha256": "01e27585065faaeacc2ec4a8a4c60f7e0a862f00ce93349b74d49630d7968230"
+          "sha256": "01e27585065faaeacc2ec4a8a4c60f7e0a862f00ce93349b74d49630d7968230",
+          "live": [
+            11451,
+            39
+          ]
         },
         {
           "start": 29544,
@@ -113,7 +137,11 @@
           "offset": 10815,
           "length": 144,
           "replacement": "  function teamAccount(...args) { return memberState.teamAccount(...args); }\n",
-          "sha256": "ed3a097e8a48a4b8647f870b309595229f0437963ceebc7f264b586055da328c"
+          "sha256": "ed3a097e8a48a4b8647f870b309595229f0437963ceebc7f264b586055da328c",
+          "live": [
+            11491,
+            144
+          ]
         },
         {
           "start": 29688,
@@ -121,7 +149,11 @@
           "offset": 10960,
           "length": 38,
           "replacement": "  /* team-owner:memberState:ROSTER_ACCOUNT */\n",
-          "sha256": "76ef2e177a55d8590adb19665d8ff3b34ff229412213c693325d96e59251038f"
+          "sha256": "76ef2e177a55d8590adb19665d8ff3b34ff229412213c693325d96e59251038f",
+          "live": [
+            11636,
+            38
+          ]
         },
         {
           "start": 29726,
@@ -129,7 +161,11 @@
           "offset": 10999,
           "length": 185,
           "replacement": "  function rosterWriteBlocked(...args) { return memberState.rosterWriteBlocked(...args); }\n",
-          "sha256": "a0d3f42b3ce3337855e6a56e70dd92f34247b50ac8f483ed980115762d01f63e"
+          "sha256": "a0d3f42b3ce3337855e6a56e70dd92f34247b50ac8f483ed980115762d01f63e",
+          "live": [
+            11675,
+            185
+          ]
         },
         {
           "start": 29911,
@@ -137,7 +173,11 @@
           "offset": 11185,
           "length": 1080,
           "replacement": "  function loadCustomTeams(...args) { return memberState.loadCustomTeams(...args); }\n",
-          "sha256": "b0beb3159b593a6a657af25719183d539d52120f37520eb89cf4a2ffb5c21501"
+          "sha256": "b0beb3159b593a6a657af25719183d539d52120f37520eb89cf4a2ffb5c21501",
+          "live": [
+            11861,
+            1080
+          ]
         },
         {
           "start": 30991,
@@ -145,7 +185,11 @@
           "offset": 12266,
           "length": 27,
           "replacement": "  /* team-owner:memberState:REMOVED_CAP */\n",
-          "sha256": "1ec800b7b06a58357ffea32d6ca50714fea5d11d894086c87a641213cf4798f4"
+          "sha256": "1ec800b7b06a58357ffea32d6ca50714fea5d11d894086c87a641213cf4798f4",
+          "live": [
+            12942,
+            27
+          ]
         },
         {
           "start": 31018,
@@ -153,7 +197,11 @@
           "offset": 12294,
           "length": 432,
           "replacement": "  function cleanRemoved(...args) { return memberState.cleanRemoved(...args); }\n",
-          "sha256": "b33c729279f875e4e8449ca55705d41d4620025394fa0266f706b04e004e5ba5"
+          "sha256": "b33c729279f875e4e8449ca55705d41d4620025394fa0266f706b04e004e5ba5",
+          "live": [
+            12970,
+            432
+          ]
         },
         {
           "start": 31450,
@@ -161,7 +209,11 @@
           "offset": 12727,
           "length": 84,
           "replacement": "  function mergeRemoved(...args) { return memberState.mergeRemoved(...args); }\n",
-          "sha256": "8fb507f372dd3e269287861f5ee4e57291944aaa794c8f5c6a042f3016f1c3d1"
+          "sha256": "8fb507f372dd3e269287861f5ee4e57291944aaa794c8f5c6a042f3016f1c3d1",
+          "live": [
+            13403,
+            84
+          ]
         },
         {
           "start": 31534,
@@ -169,7 +221,11 @@
           "offset": 12812,
           "length": 86,
           "replacement": "  /* team-owner:memberState:LOCK_KEY_RE */\n",
-          "sha256": "51c764b88d593ee619bea479a1892015a468bd5226c95f459f5feaaa3eb908c1"
+          "sha256": "51c764b88d593ee619bea479a1892015a468bd5226c95f459f5feaaa3eb908c1",
+          "live": [
+            13488,
+            86
+          ]
         },
         {
           "start": 31620,
@@ -177,7 +233,11 @@
           "offset": 12899,
           "length": 286,
           "replacement": "  function cleanLocks(...args) { return memberState.cleanLocks(...args); }\n",
-          "sha256": "916d70e0d3d5be58e9e0e83be9704c64bcee83b5ee578897bbf65effc326936e"
+          "sha256": "916d70e0d3d5be58e9e0e83be9704c64bcee83b5ee578897bbf65effc326936e",
+          "live": [
+            13575,
+            286
+          ]
         },
         {
           "start": 31906,
@@ -185,7 +245,11 @@
           "offset": 13186,
           "length": 238,
           "replacement": "  function mergeLocks(...args) { return memberState.mergeLocks(...args); }\n",
-          "sha256": "d66144c48389348afbd2036ba889bc718effec7662a6d6bb078c0c8e14c5b6ae"
+          "sha256": "d66144c48389348afbd2036ba889bc718effec7662a6d6bb078c0c8e14c5b6ae",
+          "live": [
+            13862,
+            238
+          ]
         },
         {
           "start": 32384,
@@ -193,7 +257,11 @@
           "offset": 13425,
           "length": 938,
           "replacement": "  function persistTeams(...args) { return memberState.persistTeams(...args); }\n",
-          "sha256": "421d0891879d7a96face0b8fe0e61d4a03638165aa2d9886a4746602a1ab5dff"
+          "sha256": "421d0891879d7a96face0b8fe0e61d4a03638165aa2d9886a4746602a1ab5dff",
+          "live": [
+            14101,
+            938
+          ]
         },
         {
           "start": 33322,
@@ -201,7 +269,11 @@
           "offset": 14364,
           "length": 563,
           "replacement": "  function afterTeamChange(...args) { return memberState.afterTeamChange(...args); }\n",
-          "sha256": "a1fea2ea026702b8cc5620a3c5313e106153e6c14ba49def2c15c257c3908158"
+          "sha256": "a1fea2ea026702b8cc5620a3c5313e106153e6c14ba49def2c15c257c3908158",
+          "live": [
+            15040,
+            563
+          ]
         },
         {
           "start": 33885,
@@ -209,7 +281,11 @@
           "offset": 14928,
           "length": 291,
           "replacement": "  function saveCustomTeams(...args) { return memberState.saveCustomTeams(...args); }\n",
-          "sha256": "0606cdb352bad5167fcaad882405f69b4b567ff21fdf75796f58144d2afc7eda"
+          "sha256": "0606cdb352bad5167fcaad882405f69b4b567ff21fdf75796f58144d2afc7eda",
+          "live": [
+            15604,
+            291
+          ]
         },
         {
           "start": 38511,
@@ -217,7 +293,11 @@
           "offset": 15220,
           "length": 501,
           "replacement": "  function mergeByDay(...args) { return memberState.mergeByDay(...args); }\n",
-          "sha256": "23bbfda7ce869bbd87fbe31ad7fb47d63432fcd08f4d92ada6c4ae92b406c8ad"
+          "sha256": "23bbfda7ce869bbd87fbe31ad7fb47d63432fcd08f4d92ada6c4ae92b406c8ad",
+          "live": [
+            15896,
+            501
+          ]
         },
         {
           "start": 39012,
@@ -225,7 +305,11 @@
           "offset": 15722,
           "length": 1323,
           "replacement": "  function mergeTeamDoc(...args) { return memberState.mergeTeamDoc(...args); }\n",
-          "sha256": "c9cd97e92d4169ab5d8062b16a3bea63c57c22ddbc88bab96f825562b2143e3c"
+          "sha256": "c9cd97e92d4169ab5d8062b16a3bea63c57c22ddbc88bab96f825562b2143e3c",
+          "live": [
+            16398,
+            1323
+          ]
         },
         {
           "start": 40336,
@@ -233,7 +317,11 @@
           "offset": 17046,
           "length": 24,
           "replacement": "  /* team-owner:memberState:teamCloud */\n",
-          "sha256": "42bb234034a84995cf9fb65ab44068cf8a051ef7c74da983fe75d61db9179652"
+          "sha256": "42bb234034a84995cf9fb65ab44068cf8a051ef7c74da983fe75d61db9179652",
+          "live": [
+            17722,
+            24
+          ]
         },
         {
           "start": 40360,
@@ -241,7 +329,11 @@
           "offset": 17071,
           "length": 2874,
           "replacement": "  function teamCloudInit(...args) { return memberState.teamCloudInit(...args); }\n",
-          "sha256": "4835369490b3e1d31c367abc14c96c490aff7169e149629d01efa553a8b11d36"
+          "sha256": "4835369490b3e1d31c367abc14c96c490aff7169e149629d01efa553a8b11d36",
+          "live": [
+            17747,
+            2874
+          ]
         },
         {
           "start": 43234,
@@ -249,7 +341,11 @@
           "offset": 19946,
           "length": 23,
           "replacement": "  /* team-owner:memberState:heldPush */\n",
-          "sha256": "4a5e5e5547b523c58e783c5a6f82920bb174f145d5a6460ec1b49c2905b8b2af"
+          "sha256": "4a5e5e5547b523c58e783c5a6f82920bb174f145d5a6460ec1b49c2905b8b2af",
+          "live": [
+            20622,
+            23
+          ]
         },
         {
           "start": 43790,
@@ -257,7 +353,11 @@
           "offset": 19970,
           "length": 928,
           "replacement": "  /* team-owner:memberState:teamReadFailed */\n",
-          "sha256": "e83fb3846697eb821cd2016bf745e6c5f4f74aceddf132083733e99bcc46d622"
+          "sha256": "e83fb3846697eb821cd2016bf745e6c5f4f74aceddf132083733e99bcc46d622",
+          "live": [
+            20646,
+            928
+          ]
         },
         {
           "start": 44718,
@@ -265,7 +365,11 @@
           "offset": 20899,
           "length": 363,
           "replacement": "  function teamReadTimedOut(...args) { return memberState.teamReadTimedOut(...args); }\n",
-          "sha256": "c8e690f0d80750e0fdffa94c9a3cbec25cd7c08aabb5e658f29c24b8725918ca"
+          "sha256": "c8e690f0d80750e0fdffa94c9a3cbec25cd7c08aabb5e658f29c24b8725918ca",
+          "live": [
+            21575,
+            363
+          ]
         },
         {
           "start": 45081,
@@ -273,7 +377,11 @@
           "offset": 21263,
           "length": 1119,
           "replacement": "  function hydrateCodes(...args) { return memberState.hydrateCodes(...args); }\n",
-          "sha256": "fd855bb6a8244f2e51148e1a0cd6494feab595506d117da726b9c6f44af44c3e"
+          "sha256": "fd855bb6a8244f2e51148e1a0cd6494feab595506d117da726b9c6f44af44c3e",
+          "live": [
+            21939,
+            1221
+          ]
         },
         {
           "start": 46200,
@@ -281,7 +389,11 @@
           "offset": 22383,
           "length": 293,
           "replacement": "  function teamCloudBind(...args) { return memberState.teamCloudBind(...args); }\n",
-          "sha256": "28d9433bf50d147268da4b02174c36eadb25b7db45271f4fc5f4fb744abfbcc7"
+          "sha256": "28d9433bf50d147268da4b02174c36eadb25b7db45271f4fc5f4fb744abfbcc7",
+          "live": [
+            23161,
+            293
+          ]
         },
         {
           "start": 46493,
@@ -289,7 +401,11 @@
           "offset": 22677,
           "length": 85,
           "replacement": "  function teamCloudPush(...args) { return memberState.teamCloudPush(...args); }\n",
-          "sha256": "b8c2572dc8193af718b5ee1c30c0037f95f82629a03d8f462962d22b8a4e8bfe"
+          "sha256": "b8c2572dc8193af718b5ee1c30c0037f95f82629a03d8f462962d22b8a4e8bfe",
+          "live": [
+            23455,
+            85
+          ]
         },
         {
           "start": 46579,
@@ -297,7 +413,11 @@
           "offset": 22763,
           "length": 1774,
           "replacement": "  function ensureVenueData(...args) { return memberState.ensureVenueData(...args); }\n",
-          "sha256": "0ca64d00b799180f01e9eb4794b789fe9584b45eceb067b75ff59ad1b064dc2f"
+          "sha256": "0ca64d00b799180f01e9eb4794b789fe9584b45eceb067b75ff59ad1b064dc2f",
+          "live": [
+            23541,
+            1774
+          ]
         },
         {
           "start": 48353,
@@ -305,7 +425,11 @@
           "offset": 24538,
           "length": 90,
           "replacement": "  function getMembers(...args) { return memberState.getMembers(...args); }\n",
-          "sha256": "8098ad1188994d9f908907b67df5a243c7264f892f55935fc7226c36d06bc0db"
+          "sha256": "8098ad1188994d9f908907b67df5a243c7264f892f55935fc7226c36d06bc0db",
+          "live": [
+            25316,
+            90
+          ]
         },
         {
           "start": 48443,
@@ -313,7 +437,11 @@
           "offset": 24629,
           "length": 93,
           "replacement": "  function getHours(...args) { return memberState.getHours(...args); }\n",
-          "sha256": "5e78e80966244c390c84c802a652689db07310f76683611eaab3e38331fa42e4"
+          "sha256": "5e78e80966244c390c84c802a652689db07310f76683611eaab3e38331fa42e4",
+          "live": [
+            25407,
+            93
+          ]
         },
         {
           "start": 21237,
@@ -321,7 +449,11 @@
           "offset": 24723,
           "length": 1581,
           "replacement": "  const periodOffsets = memberState.periodOffsets;",
-          "sha256": "c1c4f223211a22923ad2e0b1c10719424ec211500e65c94ebf5626789703c2f5"
+          "sha256": "c1c4f223211a22923ad2e0b1c10719424ec211500e65c94ebf5626789703c2f5",
+          "live": [
+            25501,
+            1581
+          ]
         }
       ],
       "globals": [

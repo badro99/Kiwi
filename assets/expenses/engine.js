@@ -46,6 +46,7 @@ const clampCents = (x) => Math.min(MAX_CENTS, Math.max(0, Math.round(num(x))));
    (« Fournisseur de beef »), l'hygiène avant l'emballage (« sachet »), les
    boissons avant l'énergie (« eau »). Le fournisseur sans précision vient en
    dernier, « autre » sinon. */
+/** @type {Array<[string, RegExp]>} */
 const RULES = [
   ['meat', /\b(poulets?|viandes?|beef|boeuf|kefta|kefte|dindes?|agneau|mouton|boucher\w*|lham|djaj|steak|hache|merguez|escalopes?|gezar|guezzar|gzar|jazzar|gambas?|gampas?|crevettes?|poissons?|calamars?|saumon|thon|fruits de mer|hout)\b|دجاج|لحم|جزار|حوت/],
   ['produce', /\b(legumes?|fruits?|khadar|khodra|khodar|tomates?|oignons?|pommes? de terre|salades?|menthe|citrons?|bananes?|poivrons?|carottes?|ail|persil|basilic|oranges?|piments?|herbes?)\b|خضر|فواك|بطاطس/],
@@ -86,6 +87,7 @@ export function classifyReason(text, opts) {
 /* Ce qui sort du tiroir sans quitter le commerce : un dépôt en banque, le fond
    de caisse mis de côté, la monnaie qu'on va faire, la correction d'un
    encaissement erroné, le relevé du TPE. Montré à part, jamais « Dépensé ». */
+/** @type {Array<[string, RegExp]>} */
 const NOT_EXPENSE = [
   /* « versement » seul est un dépôt ; « versement salaire » paie quelqu'un. */
   ['bank', /\bbanque\b|\bbank\b|\bbq\b|\bversements?\b(?!.*\b(salaires?|avances?|loyers?|primes?)\b)|\b(bmce|attijari\w*|awb|cih|barid|cdm|sgma|bmci|cfg)\b|ايداع|بنك/],
@@ -230,6 +232,7 @@ export function stockRows(payments) {
 /* Tout ce qui est vraiment sorti, une ligne par sortie : les dépenses saisies,
    les retraits de caisse pas encore complétés, les paiements de Stock. La page
    Dépenses et les Rapports lisent cette même liste. */
+/** @param {any} [o] */
 export function spentRows({ expenses, cashOuts, stockPayments, staff } = {}) {
   /* Un même retrait complété deux fois (ancien identifiant aléatoire, deux
      appareils) ne compte qu'une fois : la complétion la plus récente gagne. */
@@ -263,6 +266,7 @@ function elapsed(month, today) {
      plannedFor(m)  { catégorie: centimes } prévus pour le mois m
      goods          les catégories déjà comptées dans la marge
    Rend { list, total, goods } en centimes ; `goods` : ce qui a été acheté. */
+/** @param {any} [o] */
 export function extraCosts({ rows, from, to, plannedFor, goods } = {}) {
   const skip = new Set(goods || GOODS_CATS);
   const inside = (r) => r.date >= from && r.date <= to;
@@ -287,6 +291,7 @@ export function extraCosts({ rows, from, to, plannedFor, goods } = {}) {
   return { list, total: list.reduce((t, x) => t + x.cents, 0), goods: bought };
 }
 
+/** @param {any} [o] */
 export function monthView({ month, today, expenses, cashOuts, stockPayments, salesDays, charges, salaries, staff } = {}) {
   if (!isMonth(month)) throw new Error('month');
   const inMonth = (d) => typeof d === 'string' && d.slice(0, 7) === month;

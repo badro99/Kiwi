@@ -76,7 +76,7 @@ const serverCodes = async () => Object.fromEntries((((await serverDoc()) || {}).
 
 /* one browser = one window; the disk (localStorage) outlives it */
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
-function browser(disk) {
+function browser(disk, opt = {}) {
   const listeners = {};
   const localStorage = { getItem: (k) => (disk.has(k) ? disk.get(k) : null), setItem: (k, v) => { disk.set(k, String(v)); }, removeItem: (k) => { disk.delete(k); }, key: (i) => [...disk.keys()][i] || null, get length() { return disk.size; } };
   const document = { visibilityState: 'visible', addEventListener(t, f) { (listeners[t] ||= []).push(f); } };
@@ -86,6 +86,8 @@ function browser(disk) {
     KiwiConfig: { syncPins: (pins) => { syncs.push(pins); } }, KiwiTeamParts: {} };
   window.window = window;
   new Function('window', 'document', 'localStorage', 'fetch', 'setTimeout', 'clearTimeout', read('assets/cloud-doc.js'))(window, document, localStorage, fetchImpl, setTimeout, clearTimeout);
+  new Function('window', 'globalThis', read('assets/field-merge.js'))(window, window);
+  if (opt.merge) { window.Kiwi = {}; new Function('window', read('assets/team/merge.js'))(window); }
   const sandbox = { window, document, localStorage, console, setTimeout, clearTimeout, Date, Math, JSON, Object, Array, Number, String, Promise, Set, Map, Error, Event: class { constructor(t) { this.type = t; } } };
   vm.runInNewContext(read('assets/team/member-state.js'), sandbox, { filename: 'member-state.js' });
   const identity = (d) => ({ fieldEdits: {}, members: [], removed: [], hours: {}, shifts: {}, planning: {}, locks: {}, ...(d || {}) });
@@ -240,6 +242,52 @@ console.log('■ Codes du roster : publication interrompue, du navigateur à la 
   assert.equal(b.toasts.length, 2, 'after a good save a new failure is announced again');
   b.window.dispatchEvent({ type: 'kiwi:doc-push', detail: { feature: 'team', ok: false, status: 403, transient: false, error: 'forbidden' } });
   assert.equal(b.toasts.length, 2, 'while one warning is up, a second failure does not stack another');
+}
+/* G · Amira Café, 19 Dec 2026: every salary, phone and contract of the team vanished. The dashboard
+   opens LOCKED (4-digit code): the server shows the roster without its private fields. The owner
+   unlocks, the copy is completed and published. A field that copy was not shown is never erased.
+   Three browsers: as shipped today, without the field merge, and an old app (server rule alone). */
+const PRIVATE = { email: 'sara@shop.test', phone: '+212600000001', contract: 'CDI', baseSalary: 3500, hourlyRate: 0, cin: 'X1', languages: ['fr'], notes: '', createdAt: 5 };
+const sid = JSON.parse(Buffer.from(decodeURIComponent(owner.split(';')[0].split('=').slice(1).join('=')).split('.')[0].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString()).sid;
+assert.ok(sid, 'the bench session has an id to lock');
+const lock = () => db.prepare('INSERT OR REPLACE INTO session_locks VALUES (?,?,?)').run(sid, 'acc-1', Date.now());
+const unlock = () => db.prepare('DELETE FROM session_locks').run();
+const payOf = async () => { const m = (await serverDoc()).members.find((x) => x.id === 'm1'); return Object.fromEntries(Object.keys(PRIVATE).map((k) => [k, m[k]])); };
+for (const merge of [true, false]) {
+  const first = browser(new Map(), { merge });
+  await first.handle().bind(); await first.ms.hydrateCodes();
+  place(first, first.window.__kiwiTeamV2.byVenue.v1.map((m) => (m.id === 'm1' ? { ...m, ...PRIVATE } : m)));
+  first.ms.saveCustomTeams(); await flush(first);
+  assert.deepEqual(await payOf(), PRIVATE, 'the owner typed the salaries and the server has them');
+  for (const disk of [new Map(), first.disk]) {
+    const b = browser(disk, { merge });
+    lock();
+    await b.handle().pull(true);
+    unlock();
+    await b.handle().pull(false); await b.ms.hydrateCodes(); b.ms.saveCustomTeams(); await flush(b);
+    assert.deepEqual(await payOf(), PRIVATE, 'unlocked and published, the server kept every private field (merge ' + merge + ')');
+    const here = b.window.__kiwiTeamV2.byVenue.v1.find((m) => m.id === 'm1');
+    assert.equal(here.baseSalary, 3500, 'and the page shows the salary, not 0 (merge ' + merge + ')');
+    assert.equal(here.phone, PRIVATE.phone);
+  }
+}
+{ /* an app that still runs the old code publishes the cut roster itself */
+  const before = await serverDoc(), r = db.prepare("SELECT rev FROM store_docs WHERE feature='team'").get().rev;
+  const cut = { ...before, members: before.members.map((m) => ({ id: m.id, firstName: m.firstName, venueSlug: m.venueSlug, pinCode: m.pinCode, password: m.password })),
+    fieldEdits: { fields: [[JSON.stringify(['members', { id: 'm1' }, 'baseSalary']), 900, '900:x', [], true, 1]], conflicts: [] } };
+  const send = (data, baseRev) => storePost({ env, request: new Request('https://kiwi.test/api/store', { method: 'POST', headers: { 'content-type': 'application/json', Cookie: owner, 'CF-Connecting-IP': '10.0.0.9' }, body: JSON.stringify({ feature: 'team', merchant: SHOP, baseRev, data }) }) });
+  assert.equal((await send(cut, r)).status, 200);
+  assert.deepEqual(await payOf(), PRIVATE, 'the server alone refuses to erase what was not sent');
+  const row = (await serverDoc()).fieldEdits.fields[0];
+  assert.ok(row[4] === false && row[1] > 900 && row[3].includes('900:x'), 'and the edit record no longer calls it deleted');
+  /* a real clearing still works: the form writes 0 and '' */
+  const cleared = await serverDoc(); Object.assign(cleared.members.find((m) => m.id === 'm1'), { baseSalary: 0, phone: '' });
+  assert.equal((await send(cleared, r + 1)).status, 200);
+  const after = await payOf(); assert.ok(after.baseSalary === 0 && after.phone === '' && after.contract === 'CDI', 'a field the owner clears is cleared');
+  /* removing someone still removes them */
+  const gone = await serverDoc(); gone.members = gone.members.filter((m) => m.id !== 'm1'); gone.removed = [{ id: 'm1', ts: Date.now() }];
+  assert.equal((await send(gone, r + 2)).status, 200);
+  assert.ok(!(await serverDoc()).members.some((m) => m.id === 'm1'), 'a removed member stays removed');
 }
 console.log('  ✓ codes du roster : réponse perdue, requête perdue et lecture en panne, du vrai navigateur à la vraie route, sans perte ni copie en clair');
 process.exit(0);

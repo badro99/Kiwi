@@ -104,6 +104,7 @@ export async function spentIn(env, merchant, fromDay, toDay) {
    Rend { list: [{cat, cents}], total, goods, fixed, staff, extras } */
 export async function overheadsOf(env, merchant, fromDay, toDay, o = {}) {
   const { rows, team, zone, cutoff } = await rowsFor(env, merchant, fromDay, toDay);
+  /** @type {any} */
   const doc = Engine.normalize(await docOf(env, merchant, 'charges') || {});
   const days = [];
   for (let d = fromDay; d <= toDay && days.length < 1500; d = addBusinessDays(d, 1)) days.push(d);
@@ -119,12 +120,14 @@ export async function overheadsOf(env, merchant, fromDay, toDay, o = {}) {
   const rate = doc.social ? doc.social.rate : null;
   const pay = labour(days);
   if (pay && weights) {   /* assets/charges.js › labourWeighted */
+    /** @type {any} */
     const one = labour([today]);
     pay.baseDue = Math.max(0, pay.baseDue - (1 - share) * one.baseDue);
     pay.variablePay = Math.max(0, pay.variablePay - (1 - share) * one.variablePay);
   }
   const staffView = Engine.staffFor(pay, rate);
   const staff = staffView ? Math.round(staffView.total * 100) : 0;
+  /** @type {any} */
   const fixed = Engine.fixedFor(doc, days, weights);
 
   /* Le prévu d'un mois entier, par catégorie de dépense. */

@@ -123,10 +123,25 @@
     });
   }
 
+  /* L'équipe lue sous le verrou n'a que l'identité : une clé absente y veut dire « pas montrée »,
+     jamais « vidée » (vider écrit '' ou 0). On la reprend donc de la copie entière. Codes à part. */
+  function fillFields(m, full) {
+    if (!m || !full) return m;
+    let out = m;
+    Object.keys(full).forEach((k) => {
+      if (k in m || k === 'pinCode' || k === 'password' || k === 'hasCode') return;
+      if (k === 'jobLabels' && full.function !== m.function) return;
+      if (out === m) out = { ...m };
+      out[k] = full[k];
+    });
+    return out;
+  }
+
   function fillCodes(members, theirs) {
     const byId = Object.create(null);
     (Array.isArray(theirs) ? theirs : []).forEach((t) => { if (t && t.id) byId[t.id] = t; });
-    return (Array.isArray(members) ? members : []).map((m) => {
+    return (Array.isArray(members) ? members : []).map((row) => {
+      const m = row && fillFields(row, byId[row.id]);
       if (!m || memberCode(m)) return m;
       const code = memberCode(byId[m.id]);
       return code ? { ...m, pinCode: code, password: code } : m;
@@ -144,7 +159,8 @@
       const c = memberCode(t);
       if (c) known[t.id] = c;
     });
-    const out = (Array.isArray(members) ? members : []).map((m) => {
+    const out = (Array.isArray(members) ? members : []).map((row) => {
+      const m = row && fillFields(row, byId[row.id]);
       if (!m || memberCode(m)) return m;
       const c = m.id && known[m.id];
       if (c) return { ...m, pinCode: c, password: c };
@@ -453,6 +469,7 @@
         const applied = applyServerCodes(root.byVenue[k] || [], res.data && res.data.members, serverCodes);
         Object.assign(serverCodes, applied.serverCodes);
         root.byVenue[k] = applied.members;
+        window.Kiwi?.__teamMerge?.remember(root, k);   // rendu par le serveur : pas une saisie d'ici
         persistTeams();                       // ce que le serveur a confirmé quitte le disque
         if (!rosterHasUnresolved(applied.members) && heldPush) { heldPush = false; c.push(0, true); }
         if (pageActive) { try { render(); } catch (_) {} }

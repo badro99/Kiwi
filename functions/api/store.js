@@ -50,7 +50,7 @@ import { docBelowTier } from './_store-tier.js'; import { docWriteGuard, afterDo
 import { storeEtag, storeTag } from './_store-etag.js';
 import { tenantFor, storeSubscriptionPending } from './_private.js';
 import { authFingerprint, authSentinel, planEmployeeAuth, writeEmployeeAuth, authMoved } from './_employee-auth.js';
-import { foreignCopy, keepHistory } from './_tenant-guard.js';
+import { foreignCopy, keepHistory } from './_tenant-guard.js'; import { keepMemberFields } from './_team-fields.js';
 import { freezePressingNotifications } from './_pressing-notification.js';
 import { poke } from './_live.js';
 import {
@@ -1075,6 +1075,7 @@ export async function onRequestPost(context) {
       const sent = clean.value.hoursCredited && typeof clean.value.hoursCredited === 'object' && !Array.isArray(clean.value.hoursCredited) ? clean.value.hoursCredited : {};
       clean.value.hoursCredited = { ...sent, ...serverMarks };
     }
+    keepMemberFields(mine, clean.value);
     const priorCodes = new Map((mine?.members || []).map((m) => [String(m.id), m]));
     for (const m of clean.value.members || []) {
       if (m && String(m.id ?? '').trim() && priorCodes.has(String(m.id))) {

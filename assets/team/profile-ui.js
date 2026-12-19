@@ -1244,6 +1244,16 @@
       try { window.__kiwiTeamProfileDrawer.close(); } catch (_) {}
       window.__kiwiTeamProfileDrawer = null;
     }
+    /* Fiche arrivée sans ses champs privés (équipe lue sous le verrou) : la copie entière
+       d'abord, sinon l'éditeur afficherait un salaire vide et l'enregistrerait. */
+    const row = getMembers(teamKey(window.KiwiVenue?.getCurrentVenueData?.())).find((m) => m.id === id);
+    if (row && !('contract' in row) && !('email' in row) && memberState?.hydrateCodes && isCustomVenue()) {
+      memberState.hydrateCodes().then((ok) => {
+        if (ok) openMemberModal(id);
+        else toast({ fr: 'Le réseau ne répond pas. Réessayez.', en: 'The network is not responding. Please retry.', ar: 'الشبكة لا تستجيب. حاول مرة أخرى.' }[trLang()] || 'Le réseau ne répond pas. Réessayez.', { type: 'pend' });
+      });
+      return;
+    }
     openMemberModal(id);
   };
 
