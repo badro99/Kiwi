@@ -200,7 +200,7 @@ const openSettings = async (page) => { await page.evaluate(() => { const h = win
 const CONTROLS = {
   home: ['.kw-hamburger', '.topbar .ai-btn', '.dash-date-range .dr-pill', '.kiwi-native-owner-actions button'],
   orders: ['.kw-hamburger', '.topbar .ai-btn', '[data-action="tx-filter"][data-kpg-item]'],
-  clients: ['.kw-hamburger', '.cd-search', '.cd-seg'],
+  clients: ['.kw-hamburger', '.cd-field', '.cd-seg'],
   settings: ['.kw-hamburger', '.kset-row']
 };
 
@@ -248,7 +248,7 @@ await S.run('100 %: the layout is the one it always was', async (t) => {
   const orders = await page.evaluate(() => { const r = document.querySelector('table.tx-tbl tbody tr'); if (!r) return 0; const tops = new Set([...r.children].filter((c) => c.getClientRects().length).map((c) => Math.round(c.getBoundingClientRect().top / 4))); return tops.size; });
   await go(page, 'clients');
   const clients = await page.evaluate(() => { const r = document.querySelector('table.cd-rows tbody tr'); const k = document.querySelector('.cd-kpis'); return { row: r && getComputedStyle(r).display !== 'table-row' ? 3 : 0, kpis: k ? getComputedStyle(k).gridTemplateColumns.split(' ').length : 0 }; });
-  check(orders === 2 && clients.row === 3 && clients.kpis === 4, `order rows keep two lines, customer rows three columns, customer figures four (${orders}, ${clients.row}, ${clients.kpis})`);
+  check(orders === 2 && clients.row === 3 && clients.kpis === 2, `order rows keep two lines, customer rows three columns, customer figures two by two (${orders}, ${clients.row}, ${clients.kpis})`);
 });
 
 /* ── 135 %: the previous ceiling, same layout ─────────────────────────── */

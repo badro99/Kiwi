@@ -32,6 +32,8 @@ const browserJobs = Math.max(1, Math.min(jobs, Number(browserArg) || 3));
  * tunes it; set it to the browser count to keep the old flat cap. */
 const browserIdle = Math.max(browserJobs, Math.min(jobs, Number(process.env.KIWI_CHECK_BROWSER_JOBS_IDLE) || browserJobs + 2));
 const timeout = Number(process.env.KIWI_CHECK_TIMEOUT_MS) || DEFAULT_TIMEOUT_MS;
+/* The one suite that opens every dashboard page of every trade: killed at the common limit, it ran a second time alone. */
+const LONG = { 'page-template-browser-test.mjs': 1500000 };
 
 const seen = new Set();
 const tasks = [];
@@ -274,7 +276,7 @@ function start(task) {
   let stdout = '', stderr = '', lastOut = Date.now();
   child.stdout.on('data', (d) => { stdout += d; lastOut = Date.now(); });
   child.stderr.on('data', (d) => { stderr += d; lastOut = Date.now(); });
-  const timer = setTimeout(() => { try { child.kill('SIGKILL'); } catch (_) {} }, timeout);
+  const timer = setTimeout(() => { try { child.kill('SIGKILL'); } catch (_) {} }, Math.max(timeout, LONG[path.basename(nameOf(task))] || 0));
   const began = Date.now();
   child.on('close', (status, signal) => {
     clearTimeout(timer);
