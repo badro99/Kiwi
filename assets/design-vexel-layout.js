@@ -264,9 +264,9 @@
     try { rows = (window.KiwiSales && window.KiwiSales.list && window.KiwiSales.list(window.KiwiVenue && window.KiwiVenue.getVenue && window.KiwiVenue.getVenue())) || []; } catch (_) { rows = []; }
     try { country = document.documentElement.getAttribute('data-kiwi-country') || ''; } catch (_) {}
     var labels = (registry && registry.CHANNELS) || {}, l = lang();
-    return truth.rings(list.map(function (c) { return c.id; }), rows, country).map(function (id) {
+    return truth.rings(list.map(function (c) { return c.id; }), rows, country, registry, activeTrade()).map(function (id) {
       var known = list.filter(function (c) { return c.id === id; })[0];
-      return known || { id: id, label: (labels[id] && (labels[id][l] || labels[id].fr)) || id };
+      return known || { id: id, label: (labels[id] && (labels[id][l] || labels[id].fr)) || truth.appName(id) };
     });
   }
 

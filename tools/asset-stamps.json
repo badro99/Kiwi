@@ -336,8 +336,8 @@
     "sha": "3941d34fdbd98f09"
   },
   "assets/caisse-floor.js": {
-    "v": "38",
-    "sha": "b5143ed7d32b9dc4"
+    "v": "40",
+    "sha": "062a81bba81c054b"
   },
   "assets/caisse-hardware.js": {
     "v": "20",
@@ -488,8 +488,8 @@
     "sha": "8e39706191fe5d0d"
   },
   "assets/caisse/delivery.js": {
-    "v": "22",
-    "sha": "0d26ad3ed00a9436"
+    "v": "23",
+    "sha": "3f8bfcb28e25c512"
   },
   "assets/caisse/discounts.js": {
     "v": "12",
@@ -620,8 +620,8 @@
     "sha": "ff7ca2ff3938df46"
   },
   "assets/channel-sales.js": {
-    "v": "12",
-    "sha": "c3a0f3ebdb6efd3d"
+    "v": "15",
+    "sha": "948a72d529d900b8"
   },
   "assets/charges-engine.js": {
     "v": "11",
@@ -856,8 +856,8 @@
     "sha": "588f776036317544"
   },
   "assets/delivery.js": {
-    "v": "19",
-    "sha": "95d13a3d1a0c2f69"
+    "v": "22",
+    "sha": "3be4bd5fb8e69f9a"
   },
   "assets/demo-banking/blue.css": {
     "v": "1",
@@ -908,8 +908,8 @@
     "sha": "62c9e6615c96ae50"
   },
   "assets/design-vexel-layout.js": {
-    "v": "2109",
-    "sha": "505e6bc44bf94cab"
+    "v": "2112",
+    "sha": "634eada019db9577"
   },
   "assets/design-vexel-light.css": {
     "v": "3",
@@ -2188,8 +2188,8 @@
     "sha": "996574209b8a9aa8"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "596",
-    "sha": "28eecd06fc5aed04"
+    "v": "599",
+    "sha": "8f78800116314aab"
   },
   "assets/pages/tables-data.js": {
     "v": "7",

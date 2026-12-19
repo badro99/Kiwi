@@ -2159,6 +2159,6 @@
       if (selectedId === tableId) renderRightPanel(tableId);
       const what = (n > 0 ? `${n} article${n > 1 ? 's' : ''} en cuisine` : 'rien de neuf à envoyer')
         + (held > 0 ? ` · ${held} à suivre` : '');
-      const said = `${wasAddition ? 'Ajout table ' + tableId : 'Table ' + tableId + ' ouverte'} · ${what}`;
-      if (sent && sent.num) whenNumbered(sent, no => toast(`${said} · bon #${no}`)); else toast(said);
+      const say = no => toast(`${wasAddition ? 'Ajout table ' + tableId : 'Table ' + tableId + ' ouverte'} · ${what}` + (no ? ` · bon #${no}` : ''));
+      if (sent && sent.num) whenNumbered(sent, say); else say('');
     }

@@ -150,6 +150,25 @@ assert.equal(live.amounts.dining, 83, 'a refund known only by its label comes of
 assert.equal(live.amounts.delivery, 80, 'one refund never empties the other rings');
 assert.equal(live.amounts.takeaway, 60, 'a later ticket of the same name is not touched');
 assert.equal(live.unknown, 0);
+/* Owner, 19 December 2026: « Livraison » is a shop word. In a restaurant every
+ * delivery app has its own ring; its own couriers count as takeaway. */
+const glovo = { ts: 110, amount: 80, channel: 'glovo', label: 'Glovo GLV-1 #5', saleId: 'g' };
+const yassir = { ts: 120, amount: 60, channel: 'yassir', label: 'Yassir #6', saleId: 'y' };
+const house = { ts: 130, amount: 50, channel: 'livraison', label: 'Livraison maison #7', origin: 'caisse', saleId: 'h' };
+const custom = { ts: 140, amount: 40, channel: 'pfabc', label: 'Autre #8', origin: 'caisse', saleId: 'c' };
+const ringsOf = (rows, on = []) => {
+  truth.useDelivery({ platforms: () => [...on.map(id => ({ id, on: true })), { id: 'kooul', on: false }], labelOf: id => ({ pfabc: 'Ma Plateforme' })[id] || '' });
+  return [...truth.rings(ids, rows, 'MA', restaurant, 'restaurant')];
+};
+assert.deepEqual(ringsOf([house]), ['dining', 'takeaway', 'orderpro'], 'no app, no ring: never « Livraison »');
+assert.deepEqual(ringsOf([glovo, glovo]), ['dining', 'takeaway', 'glovo', 'orderpro']);
+assert.deepEqual(ringsOf([yassir, custom], ['glovo']), ['dining', 'takeaway', 'glovo', 'yassir', 'pfabc', 'orderpro'], 'one ring per app, switched on or already sold');
+const food = [glovo, yassir, house, custom];
+const split = truth.breakdown(food, ringsOf(food), 100, 200, restaurant, 'restaurant', [{ ts: 150, amount: 10, saleId: 'r', label: 'Remboursement · Yassir #6' }]);
+assert.deepEqual({ ...split.amounts }, { glovo: 80, yassir: 50, takeaway: 50, pfabc: 40 }, 'each app its own money, house couriers in takeaway');
+assert.equal(split.unknown, 0);
+assert.deepEqual([...truth.rings(shopIds, [glovo], 'MA', boutique, 'boutique')], shopIds, 'a shop keeps Livraison');
+assert.equal(truth.appName('pfabc'), 'Ma Plateforme', 'a custom app keeps the name its owner gave it');
 const over = truth.breakdown([{ ts: 110, amount: 30, saleId: 's-4', channel: 'dining' }], ids, 100, 200, restaurant, 'restaurant',
   [{ ts: 150, amount: 80, saleId: 's-4' }]);
 assert.equal(over.amounts.dining, 0, 'a channel never goes below zero');
@@ -160,4 +179,4 @@ assert.match(layout, /KiwiChannelSales\.breakdown\(rows, ids, from, to, window\.
 assert.match(layout, /distribution = channels\.map/);
 assert.match(layout, /split\.unknown \/ split\.total/);
 
-console.log('channel-percentage-test: 46 controls passed');
+console.log('channel-percentage-test: 53 controls passed');

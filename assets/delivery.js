@@ -952,8 +952,8 @@
       return `<label class="rmw-it-f"><span class="kdl-lbl">${logoHTML(p.id, 18)}${esc(p.name)}</span><span class="rmw-rx-suffix"><input class="rmw-rx-in" type="number" min="0" step="0.5" inputmode="decimal" data-kdl-p="${p.id}" value="${v == null ? '' : v}" placeholder="${esc(tr(S.notSold))}"><i>MAD</i></span></label>`;
     }).join('')}</div><small class="kdl-hint">${esc(tr(S.priceHint))}</small></div>`);
   }
-  /* L'accueil du tableau de bord : l'anneau « Livraison » additionne toutes les
-   * livraisons ; dessous, chaque option à son nom (« Glovo 4 000 MAD »), au
+  /* L'accueil du tableau de bord : un anneau par plateforme ; dessous, toute
+   * option sans anneau, à son nom (« Glovo 4 000 MAD »), au
    * chiffre brut de la période. Le net, après commission et frais, est sur la
    * page Marges. Rien tant qu'aucune option n'est allumée et qu'aucune vente de
    * livraison n'existe. */
@@ -976,7 +976,10 @@
     const ids = Object.keys(by).sort((a, b) => by[b] - by[a]);
     const mad = (c) => esc(Math.round(c / 100).toLocaleString('fr-FR')) + '\u00a0MAD';
     const dueHTML = due.length ? `<span class="kdl-due">${due.map((x) => `<span>${esc(tr(SP.due))} · <b>${esc(labelOf(x.id) || x.id)}</b> ${mad(x.cents)} · ${esc(tr(SP.on).replace('{d}', fmtDay(x.at)))}</span>`).join('')}</span>` : '';
-    const html = (!ids.length && !due.length && !enabled()) ? '' : ids.map((k) => `<span class="kdl-split-i">${logoHTML(k, 18)}<b>${esc(labelOf(k) || k)}</b><span>${mad(by[k])}</span></span>`).join('') + dueHTML;
+    /* Chaque plateforme a son anneau, avec son montant : la ligne ne le répète pas. */
+    const ringed = new Set([...host.querySelectorAll('.vexel-ring-item > span')].map((n) => n.textContent.trim()));
+    const shown = ids.filter((k) => !ringed.has(labelOf(k) || k));
+    const html = (!ids.length && !due.length && !enabled()) ? '' : shown.map((k) => `<span class="kdl-split-i">${logoHTML(k, 18)}<b>${esc(labelOf(k) || k)}</b><span>${mad(by[k])}</span></span>`).join('') + dueHTML;
     if (!html) { if (old) old.remove(); return; }
     if (old && old.getAttribute('data-sig') === html) return;
     styleSettings();
@@ -1040,4 +1043,5 @@
     pay: window.KiwiDeliveryPay,   /* versements et espèces par plateforme (plus haut), lus par la caisse à travers KiwiDelivery */
     subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); },
   };
+  window.KiwiChannelSales?.useDelivery(window.KiwiDelivery);   /* un anneau par plateforme : assets/channel-sales.js */
 })();

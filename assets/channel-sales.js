@@ -37,10 +37,37 @@
     return !!(sale && (ONLINE_STORE[text(sale.channel)] || ONLINE_STORE[text(sale.salesChannel)] || ONLINE_STORE[text(sale.orderChannel)]));
   }
 
+  /* Restaurants et cafés (propriétaire, 19 décembre 2026) : « Livraison » est un
+   * mot de boutique. Chez eux chaque plateforme a son anneau, à son nom, et une
+   * commande livrée par la maison est une commande à emporter. */
+  var APPS = ['glovo', 'kooul', 'yassir'];
+  /* assets/delivery.js, chargé après, dit quelles plateformes sont allumées et leur nom. */
+  var delivery = null;
+  function appName(id) { return (delivery && delivery.labelOf(id)) || id; }
+  function foodTrade(tradeRegistry, tradeId) {
+    try { return !!(tradeRegistry && tradeRegistry.base) && tradeRegistry.base(tradeId) === 'restaurant'; } catch (_) { return false; }
+  }
+  function appOf(sale) {
+    var channel = text(sale.channel);
+    if (APPS.indexOf(channel) >= 0 || /^pf[a-z]+$/.test(channel)) return channel;
+    var found = (text(sale.label) + ' ' + text(sale.method || sale.raw || sale.methods)).match(/glovo|yassir|kooul/);
+    return found ? found[0] : '';
+  }
+  function splitsApps(ids, tradeRegistry, tradeId) {
+    return Array.isArray(ids) && ids.indexOf('takeaway') >= 0 && ids.indexOf('delivery') < 0 && foodTrade(tradeRegistry, tradeId);
+  }
+
   function allowed(key, ids) { return key && ids.indexOf(key) >= 0 ? key : ''; }
 
   function key(sale, channelIds, tradeRegistry, tradeId) {
     sale = sale || {};
+    var found = channelOf(sale, channelIds, tradeRegistry, tradeId);
+    if (found === 'orderpro' || !splitsApps(channelIds, tradeRegistry, tradeId)) return found;
+    var app = appOf(sale);
+    if (app) return allowed(app, channelIds);
+    return DIRECT[text(sale.channel)] === 'delivery' || /livraison|delivery/.test(text(sale.label)) ? 'takeaway' : found;
+  }
+  function channelOf(sale, channelIds, tradeRegistry, tradeId) {
     var ids = Array.isArray(channelIds) ? channelIds : [];
     /* Une table ouverte par Order Pro garde son numéro « OP-12 » (« OPD-12 » à
      * emporter) jusqu'au ticket, mais la caisse qui l'encaisse écrit le canal
@@ -148,13 +175,13 @@
     var classified = 0;
     var list = Array.isArray(rows) ? rows : [];
     var cheque = Array.isArray(channelIds) && channelIds.indexOf('cheque') >= 0;
-    var delivery = Array.isArray(channelIds) && channelIds.indexOf('delivery') >= 0;
+    var delivery = Array.isArray(channelIds) && channelIds.indexOf('delivery') >= 0 ? 'delivery' : splitsApps(channelIds, tradeRegistry, tradeId) ? 'takeaway' : '';
     list.forEach(function (sale) {
       var ts = +(sale && sale.ts) || 0;
       if (ts < from || ts >= to) return;
       var amount = Math.max(0, cents(sale && sale.amount));
       var owed = delivery ? deliveryOwedCents(sale) : 0;
-      if (owed > 0) { total += owed; amounts.delivery = (amounts.delivery || 0) + owed; classified += owed; }
+      if (owed > 0) { total += owed; amounts[delivery] = (amounts[delivery] || 0) + owed; classified += owed; }
       if (!(amount > 0) || (delivery && deliveryCollection(sale))) return;
       total += amount;
       var channel = key(sale, channelIds, tradeRegistry, tradeId);
@@ -202,8 +229,18 @@
    * Comptoir dès qu'une vente en ligne est dans les livres ; hors du Maroc,
    * « Chèque » s'en va (aucun commerce espagnol n'est réglé par chèque). Les
    * autres métiers ne bougent pas. */
-  function rings(ids, rows, country) {
+  function rings(ids, rows, country, tradeRegistry, tradeId) {
     var out = Array.isArray(ids) ? ids.slice() : [];
+    var place = out.indexOf('delivery');
+    if (place >= 0 && out.indexOf('takeaway') >= 0 && foodTrade(tradeRegistry, tradeId)) {
+      /* Les plateformes allumées, puis toute autre qui a déjà vendu. */
+      var shown = delivery ? delivery.platforms().filter(function (p) { return p.on; }).map(function (p) { return p.id; }) : [];
+      (Array.isArray(rows) ? rows : []).forEach(function (sale) {
+        var app = sale && +sale.amount > 0 ? appOf(sale) : '';
+        if (app && shown.indexOf(app) < 0) shown.push(app);
+      });
+      out.splice.apply(out, [place, 1].concat(shown));
+    }
     var at = out.indexOf('counter');
     if (at < 0 || out.indexOf('cheque') < 0) return out;
     if (out.indexOf('eshop') < 0 && (Array.isArray(rows) ? rows : []).some(onlineStore)) out.splice(at + 1, 0, 'eshop');
@@ -212,5 +249,5 @@
     return out;
   }
 
-  root.KiwiChannelSales = { key: key, breakdown: breakdown, rings: rings };
+  root.KiwiChannelSales = { key: key, breakdown: breakdown, rings: rings, appName: appName, useDelivery: function (api) { delivery = api; } };
 })(window);
