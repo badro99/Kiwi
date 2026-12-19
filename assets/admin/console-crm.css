@@ -49,3 +49,12 @@ html[dir="rtl"] #operators, html[dir="rtl"] #manage, html[dir="rtl"] .md-card { 
 .op-navigation a [data-admin-copy]{display:inline;margin:0;background:none;font:inherit}
 html[dir="rtl"] .md-x { left:12px; right:auto; }
 #op-config-panel input, #operators input[type="password"], #mail-editor input[type="email"] { unicode-bidi:plaintext; }
+
+/* La période du portefeuille (assets/admin/console-period.js). */
+.crm-period{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap;padding:14px 22px;border-bottom:1px solid var(--line)}
+.crm-period-dates{display:flex;align-items:center;gap:10px}.crm-period-dates[hidden]{display:none}
+.crm-period-dates label{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
+.crm-period-dates input{min-height:38px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);font:500 13px/1 var(--sans)}
+.crm-period-total{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;margin:0;margin-inline-start:auto;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.crm-period-total strong{color:var(--ink);font-size:18px;font-weight:600;letter-spacing:-.02em}
+@media(max-width:760px){.crm-period{padding:12px 16px}.crm-period-total{margin-inline-start:0}.crm-period-dates{flex-wrap:wrap}}

@@ -21,6 +21,7 @@
 
 import { isOperator, isSeniorOperator, slugMerchant, accountSlug, json, operatorActor } from '../../auth/_lib.js';
 import { businessDayStart } from '../_business-day.js';
+import { rosterPeriod } from './_period.js';
 import { normalizePhone, phoneKey } from '../_phone.js';
 
 /* Une ligne lisible pour l'équipe : métier, taille, équipe, ancienne caisse, aide. */
@@ -59,6 +60,8 @@ export async function onRequestGet(context) {
   // Start of "today" respecting the 5:00 AM business day cutoff.
   const now = Date.now();
   const dayStart = businessDayStart(now);
+  const period = rosterPeriod(new URL(request.url).searchParams, now);
+  if (!period) return json({ error: 'bad-period' }, 400);
 
   const map = new Map(); // merchant slug → row
   function row(m) {
@@ -67,7 +70,7 @@ export async function onRequestGet(context) {
     // A merchant that only ever appears via demo sales / config is a demo.
     if (!r) {
       r = { merchant: m, business: '', email: '', name: '', plan: '', type: '', city: '',
-            today_amount: 0, today_count: 0, last_ts: 0, demo: true, status: 'active',
+            today_amount: 0, today_count: 0, period_amount: 0, period_count: 0, last_ts: 0, demo: true, status: 'active',
             /* `status` est l'état du COMPTE (accounts.status), partagé par toutes
              * les boutiques du même client. `store_status` est celui de CETTE
              * boutique-là (merchant_config.status). Les deux existent parce que
@@ -81,29 +84,25 @@ export async function onRequestGet(context) {
   }
 
   try {
-    // Sales aggregate per merchant.
-    let sales = null;
-    try {
-      sales = await env.DB.prepare(
-        `SELECT merchant,
-                COALESCE(SUM(CASE WHEN ts >= ? THEN COALESCE(amount_cents, amount * 100) ELSE 0 END), 0) / 100.0 AS today_amount,
-                COALESCE(SUM(CASE WHEN ts >= ? AND COALESCE(amount_cents, amount * 100) > 0 THEN 1 ELSE 0 END), 0) AS today_count,
-                MAX(ts) AS last_ts
-         FROM sales WHERE void_ts IS NULL GROUP BY merchant`
-      ).bind(dayStart, dayStart).all();
-    } catch (_) {
-      sales = await env.DB.prepare(
-        `SELECT merchant,
-                COALESCE(SUM(CASE WHEN ts >= ? THEN amount ELSE 0 END), 0) AS today_amount,
-                COALESCE(SUM(CASE WHEN ts >= ? AND amount > 0 THEN 1 ELSE 0 END), 0) AS today_count,
-                MAX(ts) AS last_ts
-         FROM sales WHERE void_ts IS NULL GROUP BY merchant`
-      ).bind(dayStart, dayStart).all();
-    }
+    // Sales aggregate per merchant: today, and the period the console asked for.
+    const aggregate = (money) => env.DB.prepare(
+      `SELECT merchant,
+              COALESCE(SUM(CASE WHEN ts >= ? THEN ${money} ELSE 0 END), 0) AS today_amount,
+              COALESCE(SUM(CASE WHEN ts >= ? AND ${money} > 0 THEN 1 ELSE 0 END), 0) AS today_count,
+              COALESCE(SUM(CASE WHEN ts >= ? AND ts < ? THEN ${money} ELSE 0 END), 0) AS period_amount,
+              COALESCE(SUM(CASE WHEN ts >= ? AND ts < ? AND ${money} > 0 THEN 1 ELSE 0 END), 0) AS period_count,
+              MAX(ts) AS last_ts
+       FROM sales WHERE void_ts IS NULL GROUP BY merchant`
+    ).bind(dayStart, dayStart, period.start, period.end, period.start, period.end).all();
+    let sales = null, unit = 100;
+    try { sales = await aggregate('COALESCE(amount_cents, amount * 100)'); }
+    catch (_) { sales = await aggregate('amount'); unit = 1; }
     for (const s of (sales.results || [])) {
       const r = row(s.merchant);
-      r.today_amount = s.today_amount || 0;
+      r.today_amount = (s.today_amount || 0) / unit;
       r.today_count = s.today_count || 0;
+      r.period_amount = (s.period_amount || 0) / unit;
+      r.period_count = s.period_count || 0;
       r.last_ts = s.last_ts || 0;
     }
 
@@ -220,7 +219,8 @@ export async function onRequestGet(context) {
   }
 
   const clients = [...map.values()].sort((a, b) => (b.last_ts || 0) - (a.last_ts || 0));
-  return json({ clients, dayStart, now, senior, mail: !!env.MAIL_WEBHOOK });
+  return json({ clients, dayStart, now, senior, mail: !!env.MAIL_WEBHOOK,
+    period: { id: period.id, from: period.from, to: period.to } });
 }
 
 // PATCH /api/admin/clients — freeze or reactivate an account.

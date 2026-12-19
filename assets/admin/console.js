@@ -24,7 +24,7 @@
     MOCK_ALLOWED = kit.MOCK_ALLOWED, mock = kit.mock, saveMock = kit.saveMock,
     TIER_PRICE = kit.TIER_PRICE, ANNUAL_PRICE = kit.ANNUAL_PRICE, agreedMonthly = kit.agreedMonthly,
     agreedUnit = kit.agreedUnit, mockOverview = kit.mockOverview, MOCK_REASONS = kit.MOCK_REASONS,
-    mockSales = kit.mockSales, mockImpact = kit.mockImpact, isDemoClient = kit.isDemoClient;
+    mockSales = kit.mockSales, mockImpact = kit.mockImpact, isDemoClient = kit.isDemoClient, period = kit.period;
   var shared = {}, later = {};
   // ── store: real /api/admin/* in production; mock only on an explicit local dev
   // environment. A production API failure must never replace real clients with
@@ -44,19 +44,19 @@
   var store = {
     async clients(){
       if (shared.LIVE) {
-        var r = await api('/clients');
+        var r = await api('/clients' + period.query());
         /* La console apprend son propre niveau de droits en même temps que le
            roster : lire, tout opérateur ; agir sur les livres et les accès, un
            code opérateur nommé. Voir isSeniorOperator() côté serveur. */
         if (typeof r.senior === 'boolean') shared.SENIOR = r.senior;
         shared.MAIL_OK = !!r.mail;
         shared.ROSTER_AT = r.now || Date.now();
-        return r.clients;
+        return period.take(r) || r.clients;
       }
       /* En démo il n'y a pas de code opérateur du tout : on ne fait pas semblant
          d'être bridé, sinon les parcours ne s'exercent jamais avant la prod. */
       shared.SENIOR = true; shared.MAIL_OK = false;
-      return mock().clients;
+      return period.demo(mock().clients);
     },
     async pins(merchant){
       if (shared.LIVE) { return (await api('/pins?merchant=' + encodeURIComponent(merchant))).pins; }
@@ -446,7 +446,7 @@
     });
     filtered.sort(function(a,b){
       if (shared.CRM_SORT === 'name') return String(a.business || a.merchant).localeCompare(String(b.business || b.merchant), 'fr');
-      if (shared.CRM_SORT === 'revenue') return (b.today_amount || 0) - (a.today_amount || 0);
+      if (shared.CRM_SORT === 'revenue') return (period.amount(b) || 0) - (period.amount(a) || 0);
       return (b.last_ts || 0) - (a.last_ts || 0);
     });
     return filtered;
@@ -540,8 +540,8 @@
       // Stamped on the row itself so "Gérer" can tell a lone shop from one of
       // several, and can offer the others, without re-deriving the grouping.
       g.stores.forEach(function(c){ c.siblings = g.stores.length; c.shops = g.stores; });
-      g.amount = g.stores.reduce(function(s,c){ return s + (c.today_amount||0); }, 0);
-      g.count  = g.stores.reduce(function(s,c){ return s + (c.today_count||0); }, 0);
+      g.amount = period.sum(g.stores, period.amount);
+      g.count  = period.sum(g.stores, period.count);
       g.last   = g.stores.reduce(function(s,c){ return Math.max(s, c.last_ts||0); }, 0);
     });
     return order;
@@ -556,12 +556,15 @@
     var mail = c.owner || c.email || '';
     var who = c.owner_name || c.name || mail || c.owner_business || '·';
     var tr = h('tr', { class:'owner-row' + (c.status === 'suspended' ? ' suspended' : '') },
-      h('td', { colspan:'3' },
+      h('td', null,
         h('div', { class:'who' }, who,
           c.status === 'suspended' ? h('span', { class:'sus-badge' }, 'suspendu') : null),
         mail ? h('div', { class:'mail' }, mail) : null),
-      h('td', { class:'num' }, fmt(g.amount) + ' MAD'),
-      h('td', { class:'num' }, String(g.count)),
+      /* Les mêmes sept cases que les lignes : la colonne « Clé » est masquée par son rang, et une
+         case fusionnée décalait ce rang jusqu'à masquer le CA du compte. */
+      h('td'), h('td'),
+      h('td', { class:'num' }, period.money(g.amount)),
+      h('td', { class:'num' }, period.number(g.count)),
       h('td', null, h('span', { class:'online' + (live?' live':'') }, h('span', { class:'d' }), ago(g.last))),
       h('td', null, h.apply(null, ['div', { class:'row-actions' },
         h('span', { class:'count-chip' }, g.stores.length + ' établissements')].concat(
@@ -654,8 +657,8 @@
                       c.phone && c.phone_key ? h('a', { href:'https://wa.me/' + encodeURIComponent(c.phone_key), target:'_blank', rel:'noopener noreferrer', 'data-admin-raw':'1', onClick:function(e){ e.stopPropagation(); } }, c.phone) : null) : null),
       h('td', null, h('code', { style:'font-family:var(--mono);font-size:.82rem;color:var(--muted)' }, c.merchant)),
       h('td', null, c.requested_plan ? h('div', null, 'Offre demandée', ' · ', c.requested_plan, c.requested_period ? ' · ' : '', c.requested_period === 'annual' ? 'Annuel' : c.requested_period === 'monthly' ? 'Mensuel' : '', ' · ', 'À confirmer') : null, c.plan ? h('span', { class:'plan ' + c.plan }, c.plan) : h('span', { class:'plan' }, '·')),
-      h('td', { class:'num' }, fmt(c.today_amount) + ' MAD'),
-      h('td', { class:'num' }, String(c.today_count || 0)),
+      h('td', { class:'num' }, period.money(period.amount(c))),
+      h('td', { class:'num' }, period.number(period.count(c))),
       h('td', null, h('span', { class:'online' + (live?' live':'') }, h('span', { class:'d' }), ago(c.last_ts))),
       h('td', null, h.apply(null, ['div', { class:'row-actions' }].concat(actions)))
     );
@@ -995,6 +998,7 @@
        propriétaire dont l'autre est à Tanger. */
     var real = filterClients(allReal), demos = filterClients(allDemos);
     var groups = groupByOwner(real);
+    period.summary(real);
     // Count CLIENTS and their STORES separately — with multi-shop merchants the
     // two numbers diverge, and "5 clients" for 3 people would be a lie.
     var multi = groups.filter(function(g){ return g.stores.length > 1; }).length;

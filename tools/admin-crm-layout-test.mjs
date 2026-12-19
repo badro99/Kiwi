@@ -47,7 +47,7 @@ check('dossier tools are separated into focused tabs', html.includes('data-dossi
 check('notes are append-only server requests', workspace.includes("request('/notes'") && workspace.includes('crypto.randomUUID()'));
 check('forms are protected from automatic polling', code("state.route!=='merchant'") && workspace.includes("dialog[open]"));
 check('freshness is explicit', html.includes('id="op-freshness"') && workspace.includes('données anciennes'));
-check('portfolio revenue refreshes automatically from coherent roster and overview responses', html.includes('refreshPortfolioMetrics') && html.includes("Promise.all([api('/clients'), store.overview()])") && html.includes('setInterval(function(){ if (portfolioRefreshAllowed()) refreshPortfolioMetrics(); }, 30000)'));
+check('portfolio revenue refreshes automatically from coherent roster and overview responses', html.includes('refreshPortfolioMetrics') && html.includes("Promise.all([api('/clients' + period.query()), store.overview()])") && html.includes('setInterval(function(){ if (portfolioRefreshAllowed()) refreshPortfolioMetrics(); }, 30000)'));
 check('Hospitality+ new-client action has a visible label and late primary-button styling', clients.includes('id="cd-new"') && clients.includes("newClient: '+ Nouveau client'") && design.split('.cd-exp.cd-new').length >= 3);
 check('missing fleet coverage is never healthy', workspace.includes('Un résultat absent n’est pas un résultat sain'));
 check('keyboard search available', code("e.key.toLowerCase()==='k'"));

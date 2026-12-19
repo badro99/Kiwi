@@ -26,7 +26,7 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
 const PAGES = {
-  'kiwi-admin.html': ['assets/admin/console.css', 'assets/admin/console-crm.css', 'assets/admin/console-kit.js', 'assets/admin/console.js', 'assets/admin/console-dossier.js'],
+  'kiwi-admin.html': ['assets/admin/console.css', 'assets/admin/console-crm.css', 'assets/admin/console-kit.js', 'assets/admin/console-period.js', 'assets/admin/console.js', 'assets/admin/console-dossier.js'],
   'kiwi-cuisine.html': ['assets/cuisine/screen.css', 'assets/cuisine/screen.js'],
   'wallet.html': ['assets/wallet-landing/page.css', 'assets/wallet-landing/page.js'],
   'comptable.html': ['assets/comptable/portal.css', 'assets/comptable/portal.js'],

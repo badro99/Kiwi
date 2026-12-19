@@ -5,7 +5,7 @@
    window.KiwiAdminConsoleCore. Voir l'en-tête de console.js. */
 (function(){
   'use strict';
-  var core = window.KiwiAdminConsoleCore, shared = core.shared;
+  var core = window.KiwiAdminConsoleCore, shared = core.shared, period = window.KiwiAdminConsoleKit.period;
   var store = core.store, ANNUAL_PRICE = core.ANNUAL_PRICE, TIER_PRICE = core.TIER_PRICE,
     fmt = core.fmt, agreedUnit = core.agreedUnit, agreedMonthly = core.agreedMonthly,
     planName = core.planName, notify = core.notify, renderClients = core.renderClients,
@@ -951,6 +951,12 @@
         renderClients();
       });
     }
+    period.mount(async function(){
+      renderClients();   // « … » tout de suite, jamais les chiffres de l'ancienne période
+      if (!shared.LIVE) { period.demo(shared.CRM_CLIENTS); return renderClients(); }
+      var rows = period.take(await api('/clients' + period.query()));
+      if (rows) { shared.CRM_CLIENTS = rows; shared.ROSTER_LOADED = true; await renderClients(); }
+    });
     if (sort){ sort.addEventListener('change', function(){ shared.CRM_SORT = sort.value || 'recent'; renderClients(); }); }
   })();
 
@@ -994,9 +1000,10 @@
     if (!shared.LIVE || shared.REFRESH_BUSY || shared.METRICS_BUSY) return;
     shared.METRICS_BUSY = true;
     try {
-      var fresh = await Promise.all([api('/clients'), store.overview()]);
-      var roster = fresh[0] || {}, overview = fresh[1];
-      shared.CRM_CLIENTS = roster.clients || [];
+      var fresh = await Promise.all([api('/clients' + period.query()), store.overview()]);
+      var roster = fresh[0] || {}, overview = fresh[1], rows = period.take(roster);
+      if (!rows) return;   // la période a changé entre-temps : sa propre lecture arrive
+      shared.CRM_CLIENTS = rows;
       shared.ROSTER_LOADED = true;
       shared.ROSTER_AT = roster.now || Date.now();
       if (typeof roster.senior === 'boolean') shared.SENIOR = roster.senior;
@@ -1024,8 +1031,8 @@
     try {
     if (shared.LIVE === null || isRefresh){
       try {
-        var probe = await api('/clients');
-        shared.CRM_CLIENTS = probe.clients || []; shared.ROSTER_LOADED=true; shared.ROSTER_AT=probe.now || Date.now();
+        var probe = await api('/clients' + period.query());
+        shared.CRM_CLIENTS = period.take(probe) || probe.clients; shared.ROSTER_LOADED=true; shared.ROSTER_AT=probe.now || Date.now();
         shared.SENIOR=probe.senior; shared.MAIL_OK=!!probe.mail;
         if (shared.BACKEND_DOWN) { location.reload(); return; }
         shared.LIVE = true; shared.BACKEND_DOWN = false;

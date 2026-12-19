@@ -2,6 +2,15 @@
 (function () {
   'use strict';
   var copy = {
+    "Aujourd’hui": ["Today", "اليوم"], "Hier": ["Yesterday", "أمس"], "Cette semaine": ["This week", "هذا الأسبوع"],
+    "Ce mois": ["This month", "هذا الشهر"], "Mois dernier": ["Last month", "الشهر الماضي"], "Cette année": ["This year", "هذه السنة"],
+    "Choisir des dates": ["Pick dates", "اختيار التواريخ"], "Du": ["From", "من"], "Au": ["To", "إلى"],
+    "vente": ["sale", "عملية بيع"],
+    "CA du jour": ["Today’s revenue", "مداخيل اليوم"], "CA d’hier": ["Yesterday’s revenue", "مداخيل أمس"],
+    "CA de la semaine": ["This week’s revenue", "مداخيل الأسبوع"], "CA du mois": ["This month’s revenue", "مداخيل الشهر"],
+    "CA du mois dernier": ["Last month’s revenue", "مداخيل الشهر الماضي"], "CA de l’année": ["This year’s revenue", "مداخيل السنة"],
+    "CA de la période": ["Revenue for these dates", "مداخيل الفترة"], "Période du chiffre d’affaires": ["Revenue period", "فترة المداخيل"],
+    "Chiffres indisponibles pour cette période. Réessayez.": ["Figures unavailable for this period. Try again.", "أرقام هذه الفترة غير متاحة. أعد المحاولة."],
     "Offre demandée": ["Requested plan", "الخطة المطلوبة"],
     "À confirmer": ["To confirm", "بانتظار التأكيد"],
     "Mensuel": ["Monthly", "شهري"],

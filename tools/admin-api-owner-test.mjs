@@ -19,9 +19,9 @@ const inline = (html) => [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*
 const consoleFiles = [
   'assets/admin-workspace.js', 'assets/admin-legacy.js', 'assets/admin-policy.js', 'assets/admin-support.js',
   'assets/admin-demo-requests.js', 'assets/admin-origin-devices.js', 'assets/admin-followups.js', 'assets/kiwi-health.js',
-  'assets/admin/console-kit.js', 'assets/admin/console.js',
+  'assets/admin/console-kit.js', 'assets/admin/console-period.js', 'assets/admin/console.js',
 ];
-const pages = { 'kiwi-admin.html': ['assets/admin/console-kit.js', 'assets/admin/console.js', 'assets/admin-workspace.js', 'assets/admin-support.js', 'assets/admin-demo-requests.js', 'assets/admin-origin-devices.js'],
+const pages = { 'kiwi-admin.html': ['assets/admin/console-kit.js', 'assets/admin/console-period.js', 'assets/admin/console.js', 'assets/admin-workspace.js', 'assets/admin-support.js', 'assets/admin-demo-requests.js', 'assets/admin-origin-devices.js'],
   'kiwi-admin-followups.html': ['assets/admin-followups.js'], 'kiwi-health.html': ['assets/kiwi-health.js'] };
 
 // 1. No fetch outside the owner, in the console scripts or the pages' inline code.
