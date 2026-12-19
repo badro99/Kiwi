@@ -1,6 +1,7 @@
 import { json } from '../../auth/_lib.js';
 import { recordOrderCourse } from './_course.js';
 import { deferCourse } from './_queue-shared.js';
+import { readyAfterPayment } from './_queue-paid-ready.js';
 // Contrat : ctx, identifiant et état courant vers avancement des postes ; aucune tarification convive.
 export async function stationCooking(ctx, id, status) {
   const { context, env, b, merchant, now } = ctx;
@@ -79,6 +80,8 @@ export async function stationReady(ctx, id, status) {
       }
       if (!current) return json({ error: 'not-found' }, 404);
       if (current.status !== 'accepted' && current.status !== 'ready') {
+        const paidFirst = current.status === 'served' ? await readyAfterPayment(ctx, id, readyStation) : null;
+        if (paidFirst) return paidFirst;
         return json({ error: 'bad-transition', status: current.status, number: current.number }, 409);
       }
       let lines = [];

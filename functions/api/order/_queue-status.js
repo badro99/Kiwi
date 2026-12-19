@@ -6,6 +6,7 @@
 import { json } from '../../auth/_lib.js';
 import { recordOrderCourse, closeOrderCourses } from './_course.js';
 import { deferCourse, displayMoney, operationId, atomicStatements, statement, employeeName } from './_queue-shared.js';
+import { readyAfterPayment } from './_queue-paid-ready.js';
 import { notifyGlovo } from '../channel/glovo/_glovo.js';
 
 /* Les transitions LÉGALES, par état d'arrivée. Avant, l'UPDATE ne regardait pas
@@ -265,6 +266,10 @@ export async function advanceOrder(ctx, id, status) {
     if (!cur) return json({ error: 'not-found' }, 404);
     if (status === 'rejected' && cur.status === 'rejected') {
       return json({ ok: true, id, status: cur.status, number: cur.number, replayed: true });
+    }
+    if (status === 'ready' && cur.status === 'served') {
+      const paidFirst = await readyAfterPayment(ctx, id, '');
+      if (paidFirst) return paidFirst;
     }
     /* Encaisser an already accepted/ready takeaway is not a kitchen status
        transition; it is an idempotent payment stamp. Previously the repeated

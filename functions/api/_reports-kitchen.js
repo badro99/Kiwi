@@ -46,7 +46,9 @@ export function kitchenBase(sites) {
   ), x AS (SELECT r.*, CASE ${pd} END AS pd FROM r), k AS (
     SELECT x.*, ${dur('sent', 'ready')} AS prep,
       /* Un bon oublié puis fermé d'un coup n'a ni préparation ni attente. */
-      CASE WHEN ready - sent <= ${int(KITCHEN_CAP_MS)} THEN ${dur('ready', 'gone')} END AS wait, ${dur('sent', 'gone')} AS whole,
+      CASE WHEN ready - sent <= ${int(KITCHEN_CAP_MS)} THEN ${dur('ready', 'gone')} END AS wait,
+      /* Payé d'avance, « remis » est l'heure du paiement : la commande finit à « prêt », et sans « prêt » on ne sait pas. */
+      ${dur('sent', 'CASE WHEN ready > gone THEN ready WHEN ready IS NULL AND gone - sent < 60000 THEN NULL ELSE gone END')} AS whole,
       CASE WHEN ready - sent > ${int(KITCHEN_CAP_MS)} THEN 1 ELSE 0 END AS stale
     FROM x WHERE pd IS NOT NULL
   )`;

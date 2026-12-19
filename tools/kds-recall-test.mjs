@@ -197,6 +197,42 @@ console.log('\n■ 6. Another tenant cannot recall our tickets');
   check('the order is still ready', row(id).status === 'ready');
 }
 
+console.log('\n■ 6 bis. A takeaway paid first still gets its preparation time');
+{
+  const course = (id) => sql.prepare('SELECT ready_ts, served_ts FROM order_course WHERE merchant = ? AND order_id = ?').get(MERCHANT, id);
+  /* Sent one minute ago, then paid through the real route: paying hands it over. */
+  async function paidFirst(lines, pay = { paid: true }) {
+    const id = seedOrder({ status: 'accepted', lines, readyCourse: true });
+    sql.prepare("UPDATE orders SET mode = 'takeout' WHERE id = ?").run(id);
+    sql.prepare('UPDATE order_course SET ready_ts = NULL WHERE order_id = ?').run(id);
+    const r = await post({ id, status: 'served', ...pay });
+    check('the till hands it over', r.status === 200 && row(id).status === 'served' && course(id).served_ts > 0, JSON.stringify(r));
+    return id;
+  }
+  const id = await paidFirst([kitchen('Tajine')]);
+  const served = course(id).served_ts, paidTs = sql.prepare('SELECT paid_ts FROM orders WHERE id = ?').get(id).paid_ts;
+  const r = await post({ id, status: 'ready' });
+  check('« Prêt » is accepted and its time is written', r.status === 200 && r.data.status === 'served' && course(id).ready_ts >= served, JSON.stringify(r));
+  check('the order stays served, the payment and the handover do not move',
+    row(id).status === 'served' && course(id).served_ts === served && sql.prepare('SELECT paid_ts FROM orders WHERE id = ?').get(id).paid_ts === paidTs);
+  sql.prepare('UPDATE order_course SET ready_ts = 12345 WHERE order_id = ?').run(id);
+  const twice = await post({ id, status: 'ready' });
+  check('a second « Prêt » changes nothing', twice.status === 200 && course(id).ready_ts === 12345, JSON.stringify(twice));
+
+  const two = await paidFirst([kitchen('Tajine'), bar('Thé')]);
+  const first = await post({ id: two, status: 'ready', station: 'bar' });
+  check('one station done is not the whole ticket', first.status === 200 && course(two).ready_ts === null && linesOf(two)[1].stationReady === true, JSON.stringify(first));
+  const last = await post({ id: two, status: 'ready', station: 'cuisine' });
+  check('the last station writes the time', last.status === 200 && row(two).status === 'served' && course(two).ready_ts > 0, JSON.stringify(last));
+
+  const byHand = await paidFirst([kitchen('Tajine')], {});
+  sql.prepare('UPDATE orders SET paid_ts = ? WHERE id = ?').run(Date.now() - 50_000, byHand);
+  const late = await post({ id: byHand, status: 'ready' });
+  check('an order handed over by hand is gone: a late « Prêt » stays refused', late.status === 409 && course(byHand).ready_ts === null, JSON.stringify(late));
+  const table = seedOrder({ status: 'served', lines: [kitchen('Tajine')] });
+  check('a served table order stays refused', (await post({ id: table, status: 'ready' })).status === 409);
+}
+
 console.log('\n■ 7. Every surface that bumps a ticket can take it back');
 {
   const caisse = caisseTestSource(fs.readFileSync(path.join(ROOT, 'kiwi-caisse.html'), 'utf8'));

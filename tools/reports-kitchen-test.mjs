@@ -121,6 +121,13 @@ check(kitchenQuantile(hist, 0.5) === 600 && kitchenOnTime(hist, 10) === 50 && ki
 const few = buildKitchen({ hours: [{ pd: 'c', site: 0, h: 0, n: 2, np: 2, sp: 2400000 }] }, () => ({ day: D, hour: 12, weekday: 0 }), (x) => ({ fr: x, en: x, ar: x }), 5);
 check(few.tips.length === 0 && !/plus lente/.test(few.headline.fr), 'deux commandes ne font ni pic ni conseil', few.headline);
 
+/* Emporter payé d'avance : remis au paiement, prêt ensuite. */
+const PF = '2026-10-20';
+order({ sent: at(PF, 13), prep: 9, out: 0.01 });
+order({ sent: at(PF, 13, 5), prep: null, out: 0.01 });
+const paidFirst = (await get(`merchant=tacos&from=${PF}&to=${PF}`, owner)).body.channels.find((x) => x.channel === 'emporter');
+check(paidFirst.prep === 540 && paidFirst.waitN === 0 && paidFirst.total === 540 && paidFirst.totalN === 1, 'payé d’avance : préparation 9 min, aucune attente, et le paiement n’est pas pris pour la fin de la commande', paidFirst);
+
 /* La base de production, au schéma minimum. */
 const prod = new DatabaseSync(':memory:');
 for (const f of listMigrations().filter((x) => Number(x.slice(0, 4)) <= MINIMUM_SCHEMA_VERSION)) prod.exec(fs.readFileSync(path.join(MIGRATIONS_DIR, f), 'utf8'));
