@@ -16,7 +16,8 @@ const checks = [
   // c436fc7c: cash, card and delivery always, plus every method seen that day
   // (virement, chèque…); dashboard-activity-test runs it on real sales.
   ["['all', ...new Set(['cash', 'card', 'transfer', 'cheque', 'delivery', ...seenMethods, ...selectedMethods", 'Tout, the three standing filters and every method seen that day are rendered'],
-  ['current.length >= 2', 'choosing a third payment type resets the filter'],
+  // 3d0c42e9: one filter at a time, or the total adds up under a single lit pill.
+  ["on || method === 'all' || !salesMethodOk(method) ? [] : [method]", 'choosing a payment type replaces the previous one; the lit one again shows Tout'],
   // 716a3f15: a ticket paid two ways is listed under each method it was paid by.
   ['daySales.filter((s) => salesMethodHit(s, selectedMethods))', 'sale rows are filtered by payment type'],
   ['salesMethodKeys(s).some((k) => chosen.includes(k))', 'a split ticket matches every method of its parts'],

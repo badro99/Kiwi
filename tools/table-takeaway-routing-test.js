@@ -95,6 +95,7 @@ ok("recordSale always sets entry.table on table settlements",
     vrapEditingNum: null, validateOrder: id => calls.push('table:' + id),
     backToSalle: () => calls.push('salle'), toast() {},
     createTakeawayKitchenOrder: lines => { calls.push('takeaway:' + lines[0].qty); return { num: 1 }; },
+    whenNumbered: (order, say) => say(String(order.num)),
     clearCart: () => calls.push('clear'), setVrapView: () => calls.push('board') });
   vm.runInContext(caisseTestSource.declarations('sendToKitchen'), ctx);
   ctx.sendToKitchen(); strict.deepEqual(calls, ['table:2'], 'run: table send never dispatches takeaway cart');
