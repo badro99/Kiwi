@@ -9,7 +9,7 @@
 // adresse ; sans liaison active, le webhook Glovo répond 404 et n'écrit rien.
 // Un store_id déjà relié ne passe pas à un autre commerçant en silence (409) :
 // on le retire d'abord, sinon les commandes d'un magasin tomberaient chez un
-// autre. Le panneau est assets/admin-glovo.js. Voir functions/api/channel/glovo/_glovo.js.
+// autre. La page est assets/admin/desk-glovo.js. Voir functions/api/channel/glovo/_glovo.js.
 import { json } from '../../auth/_lib.js';
 import { guard } from './_workspace.js';
 import { upsertGlovoStore } from '../channel/glovo/_glovo.js';

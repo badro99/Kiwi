@@ -56,7 +56,7 @@ const documentEl = el('document', {
 });
 const win = { KiwiAdminPolicy: policy, KiwiOperator: bridge, KiwiAdminI18n: { lang: 'fr' },
   addEventListener(type, fn) { (listeners['w:' + type] ||= []).push(fn); }, dispatchEvent() {}, scrollTo() {} };
-const ctx = vm.createContext({ window: win, document: documentEl, Intl, URLSearchParams, Date, Math, JSON, Object, Array, String, Number, Promise,
+const ctx = vm.createContext({ window: win, CustomEvent: class { constructor(type, o) { this.type = type; this.detail = o && o.detail; } }, document: documentEl, Intl, URLSearchParams, Date, Math, JSON, Object, Array, String, Number, Promise,
   crypto: { randomUUID: () => 'id-' + (++n) }, location: { hash: '', search: '' }, localStorage: { getItem: () => null }, setTimeout, clearTimeout, setInterval: () => 0, FormData: class { constructor(f) { this.f = f; } get(k) { return this.f.fields[k]; } }, console, CSS: { escape: String } });
 let loaded = true;
 try { vm.runInContext(source, ctx); } catch (e) { loaded = e; }

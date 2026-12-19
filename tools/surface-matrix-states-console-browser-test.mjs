@@ -193,12 +193,13 @@ try {
     // Au téléphone, les pages de l'équipe sont rangées sous « Plus ».
     if (await page.$eval('#op-more', e => e.getClientRects().length > 0)) await act('#op-more');
     await act('[data-op-route="operators"]');
-    await fill('#op-label','Opérateur fictif');await fillSecret(page,'#op-code',operatorSecret);
+    await page.waitForSelector('[data-dk="adding"]');await act('[data-dk="adding"]');await page.waitForSelector('[data-dk-form="add"]',{visible:true});
+    await fill('[data-dk-form="add"] [name="label"]','Opérateur fictif');await fillSecret(page,'[data-dk-form="add"] [name="code"]',operatorSecret);
     refuseLegacy=true;await page.keyboard.press('Enter');
-    await page.waitForFunction(()=>document.querySelector('#op-err').textContent.length>0);
-    assert.ok(await page.$eval('#op-code',(e,v)=>e.value===v,operatorValue),'code opérateur conservé après refus');
+    await page.waitForFunction(()=>document.querySelector('[data-dk-form="add"] .dk-error').textContent.length>0);
+    assert.ok(await page.$eval('[data-dk-form="add"] [name="code"]',(e,v)=>e.value===v,operatorValue),'code opérateur conservé après refus');
     refuseLegacy=false;await page.keyboard.press('Enter');
-    await page.waitForFunction(()=>document.querySelector('#op-code').value==='');
+    await page.waitForFunction(()=>!document.querySelector('[data-dk-form="add"]'));
     await act('.op-navigation a[href="#clients"]');
     t.step('Suppression : confirmation au clavier, refus visible, Échap et focus rendu');
     await act('.action-menu summary');await act('.action-menu .danger');

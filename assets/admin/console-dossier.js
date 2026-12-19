@@ -850,26 +850,6 @@
     }
   }
 
-  async function renderOperators(){
-    var wrap = document.getElementById('op-list'); clear(wrap);
-    var ops = await store.operators();
-    document.getElementById('op-count').textContent = ops.length + ' code' + (ops.length>1?'s':'');
-    var add = document.getElementById('op-add');
-    // The team passcode may bootstrap exactly one named operator. Once a named
-    // operator exists, only another live named operator can change this list.
-    add.disabled = shared.SENIOR === false && ops.length > 0;
-    if (!ops.length) { wrap.appendChild(h('p', { class:'empty' }, 'Aucun opérateur. Ajoutez le premier code ci-dessous.')); return; }
-    ops.forEach(function(o){
-      wrap.appendChild(h('div', { class:'op-item' },
-        h('b', null, '••••'),
-        o.label ? h('span', { class:'nm', 'data-admin-raw':'' }, o.label) : null,
-        h('span', { class:'spacer' }),
-        h('button', { class:'mini danger', disabled:shared.SENIOR === false,
-          onClick:async function(e){ var button=e.currentTarget; button.disabled=true; try { await store.delOperator(o.id); renderOperators(); } catch(error){ document.getElementById('op-err').textContent=refused(error); button.disabled=false; } } }, 'Supprimer')
-      ));
-    });
-  }
-
   // ── wire controls ───────────────────────────────────────────────────────────
   document.getElementById('pin-add').addEventListener('click', async function(){
     if (!shared.selected) return;
@@ -887,27 +867,6 @@
       document.getElementById('pin-new').value = ''; document.getElementById('pin-name').value = '';
       renderPins();
     } catch(e){ err.textContent = (e.body && e.body.error === 'pin-exists') ? window.KiwiAdminI18n.text('Ce PIN existe déjà.') : refused(e); } finally { submit.disabled = false; }
-  });
-
-  document.getElementById('op-add').addEventListener('click', async function(){
-    var err = document.getElementById('op-err'); err.textContent = '';
-    if (shared.SENIOR === false && !document.getElementById('op-add').disabled) {
-      // Only the empty-table bootstrap reaches this branch. The server remains
-      // authoritative and will refuse it if another operator appeared meanwhile.
-    } else if (shared.SENIOR === false) {
-      err.textContent = 'Code opérateur personnel requis.'; return;
-    }
-    var label = document.getElementById('op-label').value.trim();
-    var code = document.getElementById('op-code').value.trim();
-    if (code.length < 10) { err.textContent = 'Code trop court (10 caractères min.). Ce code ouvre les données de TOUS les commerçants.'; return; }
-    var submit = document.getElementById('op-add');
-    if (submit.disabled) return;
-    submit.disabled = true;
-    try {
-      await store.addOperator(label, code);
-      document.getElementById('op-label').value = ''; document.getElementById('op-code').value = '';
-      renderOperators();
-    } catch(e){ err.textContent = refused(e); } finally { submit.disabled = false; }
   });
 
   document.getElementById('ts-search').addEventListener('click', function(){ renderTestSales(); });
@@ -1051,7 +1010,6 @@
        d'échec (une route pas encore déployée n'empêche pas la console de
        servir), donc elle ne peut pas faire tomber le démarrage. */
     await Promise.all([renderOverview(), renderClients()]);
-    await renderOperators();
     if (shared.selected){ await Promise.all([renderPins(), renderAttendanceLink(), renderFeatures(), renderBiz(), renderHealth(), renderAudit(), renderTestSales(), renderAccount()]); }
     } finally { shared.REFRESH_BUSY=false; }
   }
@@ -1063,13 +1021,3 @@
   };
   boot(false);
 })();
-/* Santé de Kiwi s'ouvre dans sa propre fenêtre, réutilisée si elle l'est déjà.
-   Sans JavaScript ou si le navigateur refuse la fenêtre, le lien garde son
-   target nommé et ouvre un onglet. */
-document.querySelectorAll('a[data-op-window]').forEach(function(a){
-  a.addEventListener('click', function(ev){
-    if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return;
-    var w = window.open(a.href, a.target, 'popup,width=1280,height=900');
-    if (w) { ev.preventDefault(); try { w.focus(); } catch(_){} }
-  });
-});

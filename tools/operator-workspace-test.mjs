@@ -269,7 +269,7 @@ for (const label of ['Chargement…','Aucun détail de panier enregistré pour c
 check('clavier et alertes récupérables', /requestSubmit/.test(legacy) && /Escape/.test(legacy) && /role.*alert/.test(legacy));
 const legacyHtml = adminConsoleSource();
 check('module historique chargé par la console', /<script src="assets\/admin-legacy\.js(\?v=\d+)?"><\/script>/.test(legacyHtml));
-check('focus visible et champs RTL isolés', /#op-config-panel :focus-visible/.test(legacyHtml) && /html\[dir="rtl"\] #operators/.test(legacyHtml));
+check('focus visible et champs RTL isolés', /#op-config-panel :focus-visible/.test(legacyHtml) && /html\[dir="rtl"\]/.test(legacyHtml));
 
 
 

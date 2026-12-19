@@ -1,0 +1,97 @@
+/* assets/admin/desk-directory.js · « Annuaire », le regard du visiteur (19 déc. 2026).
+   Remplace assets/admin-directory.js : mêmes routes (/api/admin/directory), mêmes décisions. La
+   fiche se lit comme le public la lira ; le contact privé reste à part, derrière un cadenas. Un
+   signalement se lit à côté de la fiche qu'il vise, et se corrige sur place. */
+(function () {
+  'use strict';
+  var D = window.KiwiDesk; if (!D) return;
+  var t = D.t, esc = D.esc, trades = [], cities = [];
+  var VIEWS = { pending: 'À vérifier', requests: 'Signalements', approved: 'Publiées', clients: 'Clients Kiwi', removed: 'Retirées', rejected: 'Refusées' };
+  var STATUS = { pending: 'En attente', approved: 'Publiée', rejected: 'Refusée', removed: 'Retirée', off: 'Éteinte par le client' };
+  var SAID = { approve: 'publiée', reject: 'refusée', remove: 'retirée', restore: 'rétablie' }, BASE = { fr: '/fr/annuaire/', en: '/en/directory/', ar: '/ar/annuaire/' };
+  function word(list, id) { var x = list.find(function (y) { return y[0] === id; }); return x ? x[1][D.lang()] || x[1].fr : id ? id.charAt(0).toUpperCase() + id.slice(1) : ''; }
+  function publicUrl(slug) { return BASE[D.lang()] + encodeURIComponent(slug) + '/'; }
+  function current(S) { return (S.list || []).find(function (x) { return x.id === S.shown; }); }
+  function patch(body) { return D.api('/directory', { method: 'PATCH', body: JSON.stringify(body) }); }
+
+  /* La fiche, telle qu'elle est ou sera en ligne. */
+  function preview(l) {
+    var place = [l.address, word(cities, l.city)].filter(Boolean).join(', '), web = String(l.website || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
+    return '<section class="dk-public" aria-label="' + esc(t('Ce que le public voit')) + '"><p class="dk-cap">' + D.icon('visibility') + esc(t('Ce que le public voit')) + '</p><h4><bdi>' + esc(l.name) + '</bdi></h4><p class="dk-quiet">' + esc([word(trades, l.trade), word(cities, l.city)].filter(Boolean).join(' · ')) + '</p>'
+      + '<p dir="auto"' + (l.description ? '' : ' class="late"') + '>' + esc(l.description || t('Aucune présentation.')) + '</p><ul>'
+      + '<li>' + D.icon('location_on') + '<bdi>' + esc(place || t('Adresse manquante')) + '</bdi></li>'
+      + (Number(l.show_phone) && l.contact_phone ? '<li>' + D.icon('call') + '<bdi dir="ltr">' + esc(l.contact_phone) + '</bdi></li>' : '') + (Number(l.whatsapp) ? '<li>' + D.icon('chat') + 'WhatsApp</li>' : '')
+      + (web ? '<li>' + D.icon('language') + '<bdi dir="ltr">' + esc(web) + '</bdi></li>' : '') + '</ul></section>';
+  }
+  function options(list, value) { return list.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (x[0] === value ? ' selected' : '') + '>' + esc(x[1][D.lang()] || x[1].fr) + '</option>'; }).join(''); }
+  function editor(l, label) {
+    var line = function (name, title, value, wide) { return '<label class="op-field' + (wide ? ' wide' : '') + '">' + esc(title) + '<input name="' + name + '" value="' + esc(value) + '"></label>'; };
+    return '<form class="dk-form" data-dk-form="edit" data-key="edit-' + esc(l.id) + '"><div class="dk-body"><div class="dk-two">' + line('name', t('Nom'), l.name)
+      + (trades.length ? '<label class="op-field">' + esc(t('Métier')) + '<select name="trade">' + options(trades, l.trade) + '</select></label><label class="op-field">' + esc(t('Ville')) + '<select name="city">' + options(cities, l.city) + '</select></label>' : '')
+      + line('address', t('Adresse'), l.address) + line('website', t('Site web'), l.website) + line('phone', t('Téléphone'), l.contact_phone) + '<label class="op-field wide">' + esc(t('Présentation')) + '<textarea name="description" rows="4">' + esc(l.description) + '</textarea></label>'
+      + '<label class="dk-check"><input type="checkbox" name="showPhone"' + (Number(l.show_phone) ? ' checked' : '') + '>' + esc(t('Afficher le téléphone')) + '</label><label class="dk-check"><input type="checkbox" name="whatsapp"' + (Number(l.whatsapp) ? ' checked' : '') + '>' + esc(t('Proposer WhatsApp')) + '</label></div></div>'
+      + '<div class="dk-foot">' + D.button(t('Annuler'), 'edit', '', { cls: 'quiet' }) + '<button class="op-btn primary" type="submit">' + esc(label) + '</button></div></form>';
+  }
+  function listing(l, S) {
+    var meta = [l.kind === 'client' ? t('Client Kiwi') : t('Inscription publique'), t(STATUS[l.status] || l.status), t('reçue le {d}', { d: D.when(l.created_ts) })]; if (l.reviewed_by) meta.push(t('vue par {p}', { p: l.reviewed_by }));
+    var head = '<header class="dk-title"><div><h3 tabindex="-1"><bdi>' + esc(l.name) + '</bdi></h3><p>' + esc(meta.join(' · ')) + '</p></div>' + (S.editing || l.status === 'removed' ? '' : D.button(t('Modifier'), 'edit', l.id, { icon: 'edit' })) + '</header>';
+    if (S.editing) return head + editor(l, t('Enregistrer'));
+    var remove = function (label) { return D.sure(label, t('Retirer de l’annuaire ?'), 'remove', l.id, { cls: 'quiet' }); };
+    var foot = l.status === 'pending' ? D.button(t('Refuser'), 'decide', 'reject', { cls: 'quiet' }) + D.button(t('Approuver et publier'), 'decide', 'approve', { cls: 'primary', icon: 'check' })
+      : l.status === 'approved' ? remove(t('Retirer')) + D.link(t('Voir la fiche'), publicUrl(l.slug), { icon: 'open_in_new', attrs: { target: '_blank', rel: 'noopener' } })
+      : l.status === 'off' ? remove(t('Retirer, le client ne pourra plus la rallumer')) : D.button(l.kind === 'client' ? t('Rendre la main au client') : t('Remettre en attente'), 'decide', 'restore', { icon: 'undo' });
+    var holder = l.kind === 'client' ? '<li>' + D.icon('storefront') + D.shop(l.merchant) + '</li>' : (l.contact_name ? '<li>' + D.icon('person') + '<bdi>' + esc(l.contact_name) + '</bdi></li>' : '')
+      + (l.contact_phone ? '<li>' + D.icon('call') + '<a href="tel:' + esc(l.contact_phone) + '"><bdi dir="ltr">' + esc(l.contact_phone) + '</bdi></a>' + (Number(l.show_phone) ? '' : ' <small>' + esc(t('non affiché')) + '</small>') + '</li>' : '') + (l.contact_email ? '<li>' + D.icon('send') + '<a href="mailto:' + esc(l.contact_email) + '"><bdi dir="ltr">' + esc(l.contact_email) + '</bdi></a></li>' : '');
+    return head + '<div class="dk-body">' + preview(l) + '<section class="dk-private"><p class="dk-cap">' + D.icon('lock') + esc(t('Pour l’équipe seulement')) + '</p><ul>' + (holder || '<li>' + esc(t('Aucun contact laissé.')) + '</li>') + '</ul></section></div><div class="dk-foot">' + foot + '</div>';
+  }
+  function report(r, S) {
+    var removal = r.kind === 'removal', live = r.slug && r.listing_status === 'approved', l = { id: r.listing_id, name: r.name || '', trade: r.trade, city: r.city, address: r.address, description: r.description, website: r.website, show_phone: r.show_phone, whatsapp: r.whatsapp, contact_phone: r.contact_phone };
+    var head = '<header class="dk-title"><div><h3 tabindex="-1">' + esc(removal ? t('Demande de retrait') : t('Demande de correction')) + '</h3><p><bdi>' + esc(r.name || r.slug || t('Fiche supprimée')) + '</bdi> · ' + esc(t('reçue le {d}', { d: D.when(r.created_ts) })) + (r.listing_kind === 'client' ? ' · ' + esc(t('fiche d’un client Kiwi')) : '') + '</p></div></header>';
+    if (S.editing && live) return head + '<blockquote class="dk-ask" dir="auto">' + esc(r.message) + '</blockquote>' + editor(l, t('Corriger et clore le signalement'));
+    return head + '<div class="dk-body"><blockquote dir="auto">' + esc(r.message) + '</blockquote><section class="dk-private"><p class="dk-cap">' + D.icon('lock') + esc(t('Contact laissé')) + '</p><p><bdi>' + esc(r.contact || t('Aucun contact laissé.')) + '</bdi></p></section>' + (r.name ? preview(l) : '') + '</div><div class="dk-foot">'
+      + D.button(t('Ignorer'), 'answer', 'dismiss', { cls: 'quiet' }) + D.button(t('Déjà traité'), 'answer', 'done', { cls: 'quiet' }) + (live && !removal ? D.sure(t('Retirer la fiche'), t('Retirer de l’annuaire ?'), 'answer', 'remove', { cls: 'quiet' }) + D.button(t('Corriger la fiche'), 'edit', r.id, { cls: 'primary', icon: 'edit' }) : '') + (live && removal ? D.sure(t('Retirer la fiche'), t('Retirer de l’annuaire ?'), 'answer', 'remove', { cls: 'primary' }) : '') + '</div>';
+  }
+
+  D.page('directory', {
+    kind: 'split', filter: 'pending',
+    load: async function (S) {
+      var view = S.filter, j = await D.api('/directory?view=' + encodeURIComponent(view) + (trades.length ? '' : '&names=1'), { cache: 'no-store' });
+      if (j.trades) { trades = j.trades; cities = j.cities || []; } if (view !== S.filter) return;
+      S.counts = j.counts || {}; S.list = j.requests || j.listings || []; badge(S.counts);
+    },
+    clear: function (S) { S.list = null; S.editing = false; },
+    why: function (e) { return e.code === 'directory-not-ready' ? t('L’annuaire n’est pas encore installé sur la base.') : e.code === 'invalid' ? t('Un champ n’est pas valable. Vérifiez le nom, la ville et le téléphone.') : ''; },
+    verdict: function (S) {
+      var c = S.counts; if (!c) return esc(t('Lecture en cours…')); var p = c.pending || 0, r = c.requests || 0;
+      return esc(!p && !r ? t('L’annuaire est à jour') : t(p && r ? '{a} et {b} à examiner' : '{a} à examiner', { a: p ? D.many(p, '{n} inscription', '{n} inscriptions') : D.many(r, '{n} signalement', '{n} signalements'), b: D.many(r, '{n} signalement', '{n} signalements') }));
+    },
+    lede: function (S) { var c = S.counts; return c ? esc(D.many((c.approved || 0) + (c.clients || 0), '{n} fiche en ligne, dont {k} de clients Kiwi.', '{n} fiches en ligne, dont {k} de clients Kiwi.', { k: c.clients || 0 })) : ''; },
+    tools: function () { return D.link(t('Voir l’annuaire'), BASE[D.lang()], { icon: 'open_in_new', attrs: { target: '_blank', rel: 'noopener' } }); },
+    filters: function (S) { return Object.keys(VIEWS).map(function (v) { return { id: v, label: t(VIEWS[v]), n: (S.counts || {})[v] }; }); },
+    items: function (S) { return S.list || []; },
+    text: function (x) { return [x.name, x.slug, word(trades, x.trade), word(cities, x.city), x.message, x.contact, x.contact_name, x.contact_phone, x.contact_email].join(' '); },
+    empty: function (S) { return S.filter === 'pending' ? t('Aucune inscription à vérifier.') : S.filter === 'requests' ? t('Aucun signalement ouvert.') : t('Rien dans cette vue.'); },
+    row: function (x, S) {
+      if (S.filter === 'requests') return '<span class="dk-top"><b><bdi>' + esc(x.name || x.slug || t('Fiche supprimée')) + '</bdi></b><time>' + esc(D.ago(x.created_ts)) + '</time></span><span class="dk-line" dir="auto">' + esc(x.message) + '</span><span class="dk-sub">' + D.chip(x.kind === 'removal' ? t('Retrait') : t('Correction'), x.kind === 'removal' ? 'bad' : '') + '</span>';
+      return '<span class="dk-top"><b><bdi>' + esc(x.name) + '</bdi></b><time>' + esc(D.ago(x.created_ts)) + '</time></span><span class="dk-line">' + esc([word(trades, x.trade), word(cities, x.city)].filter(Boolean).join(' · ')) + '</span>' + (x.status === 'off' ? '<span class="dk-sub">' + D.chip(t(STATUS.off)) + '</span>' : x.status === 'pending' && (!x.description || !x.address) ? '<span class="dk-sub">' + D.chip(t('fiche incomplète'), 'warn') + '</span>' : '');
+    },
+    opened: function (x, S) { if (S.editing && S.editing !== x.id) { S.editing = ''; D.paint(); } },
+    detail: function (x, S) { return S.filter === 'requests' ? report(x, S) : listing(x, S); },
+    act: {
+      edit: function (S, v) { S.editing = v; },
+      decide: async function (S, v) { var l = current(S); if (!l) return; await D.done(l.id, function () { return patch({ id: l.id, action: v }); }); D.tell(l.name + ' · ' + t(SAID[v]), v === 'reject' ? function () { return patch({ id: l.id, action: 'restore' }).then(function () { return D.read(true); }); } : null); },
+      remove: async function (S) { var l = current(S); if (!l) return; S.asking = ''; await D.done(l.id, function () { return patch({ id: l.id, action: 'remove' }); }); D.tell(l.name + ' · ' + t(SAID.remove), function () { return patch({ id: l.id, action: 'restore' }).then(function () { return D.read(true); }); }); },
+      answer: async function (S, v) { var r = current(S); if (!r) return; S.asking = ''; await D.done(r.id, function () { return patch({ requestId: r.id, action: v }); }); D.tell(v === 'remove' ? t('Fiche retirée, signalement clos.') : t('Signalement clos.')); }
+    },
+    submit: {
+      edit: async function (S, f) {
+        var x = current(S); if (!x) return; var e = f.elements, fields = {};
+        ['name', 'trade', 'city', 'address', 'description', 'website', 'phone'].forEach(function (k) { if (e[k]) fields[k] = e[k].value; }); fields.showPhone = e.showPhone.checked; fields.whatsapp = e.whatsapp.checked;
+        if (S.filter === 'requests') { await D.done(x.id, async function () { await patch({ id: x.listing_id, action: 'edit', fields: fields }); await patch({ requestId: x.id, action: 'done' }); S.editing = ''; }); D.tell(t('Fiche corrigée, signalement clos.')); return; }
+        await patch({ id: x.id, action: 'edit', fields: fields }); S.editing = ''; await D.read(true); D.tell(t('Fiche enregistrée.'));
+      }
+    }
+  });
+  function badge(c) { D.count('directory', (c.pending || 0) + (c.requests || 0)); }
+  D.watch({ every: 600000, read: async function () { badge((await D.api('/directory?view=pending')).counts || {}); } });
+})();

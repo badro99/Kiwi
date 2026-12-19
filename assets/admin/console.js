@@ -178,18 +178,6 @@
       var m = mock(); (m.clients || []).forEach(function(c){ if (c.merchant === merchant) c.type = type; }); saveMock(m);
       return { ok:true };
     },
-    async operators(){
-      if (shared.LIVE) { return (await api('/operators')).operators; }
-      return mock().operators;
-    },
-    async addOperator(label, code){
-      if (shared.LIVE) { return (await api('/operators', { method:'POST', body:JSON.stringify({ label:label, code:code }) })).operator; }
-      var m = mock(); var rec = { id:'mo'+Date.now(), label:label, created_ts:Date.now() }; m.operators.push(rec); saveMock(m); return rec;
-    },
-    async delOperator(id){
-      if (shared.LIVE) { return api('/operators?id=' + encodeURIComponent(id), { method:'DELETE' }); }
-      var m = mock(); m.operators = m.operators.filter(function(o){ return o.id !== id; }); saveMock(m);
-    },
     /* ── Ventes de test ──────────────────────────────────────────────────── */
     async sales(merchant, f){
       var qs = '/sales?merchant=' + encodeURIComponent(merchant);
@@ -325,9 +313,6 @@
       h('td', { colspan:'7', style:'padding:30px 18px;color:var(--warn);font-weight:600;line-height:1.55' },
         signedOut ? 'La console est verrouillée. Appuyez sur Rafraîchir et entrez votre code opérateur : vos clients s’affichent aussitôt.'
         : 'Impossible de charger les données réelles. Aucune donnée de démonstration n’est affichée et aucune action client n’est autorisée. Vérifiez le service puis utilisez Rafraîchir.')));
-    var ops = document.getElementById('op-list'); clear(ops);
-    ops.appendChild(h('p', { class:'empty' }, 'Opérateurs indisponibles tant que le service réel ne répond pas.'));
-    document.getElementById('op-count').textContent = '';
     /* La vue d'ensemble se vide avec le reste. Laisser quatre grands chiffres à
        l'écran pendant que le service est tombé, c'est présenter le dernier état
        connu comme l'état actuel — exactement l'erreur que le mode « service

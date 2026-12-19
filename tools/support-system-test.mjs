@@ -100,6 +100,6 @@ ok(legal.includes('+212 6 24 49 51 59'), 'legal contact details show the officia
 ok(!account.includes('Support WhatsApp 7j/7'), 'billing no longer promises an unverified response schedule');
 ok(/assets\/help-centre\.js\?v=\d+/.test(dashboard), 'dashboard loads the active help client');
 const stamps = JSON.parse(fs.readFileSync(new URL('./asset-stamps.json',import.meta.url),'utf8'));
-ok(admin.includes('assets/admin-support.js?v='+stamps['assets/admin-support.js'].v), 'God Mode loads the stamped support console');
+ok(admin.includes('assets/admin/desk-support.js?v='+stamps['assets/admin/desk-support.js'].v), 'the operator console loads the stamped support page');
 
 console.log(`support-system-test: ${controls} controls passed`);

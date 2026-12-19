@@ -1599,7 +1599,6 @@ section('Whole-project regressions');
     'clients-campaign-flag-test.mjs',
     'dashboard-unoffered-actions-test.mjs',
     'support-system-test.mjs',
-    'admin-support-format-test.mjs',
     'operator-snapshot-test.mjs',
     'ledger-cache-test.mjs', 'ledger-durability-test.mjs', 'menu-publish-resilience-test.mjs', 'menu-pending-durable-test.mjs', 'printer-reconnect-resilience-test.mjs', 'caisse-print-recovery-test.mjs', 'printer-health-test.mjs', 'print-keep-awake-test.mjs', 'printer-wake-all-test.mjs', 'station-backup-test.mjs', 'station-backup-resilience-test.mjs', 'print-queue-stuck-test.mjs', 'storage-relief-test.mjs', 'owner-approvals-test.mjs', 'r18-aclient-hang-test.mjs',
     'caisse-support-entry-test.mjs',
@@ -1887,7 +1886,7 @@ section('Whole-project regressions');
     'tickets-properties-test.mjs',
     'tickets-mcp-auth-test.mjs',
     'tickets-touch-targets-browser-test.mjs', 'tickets-classification-tablet-browser-test.mjs', 'tickets-quiet-refresh-browser-test.mjs', 'tickets-workflow-browser-test.mjs',
-    'operator-followups-browser-test.mjs', 'operator-period-browser-test.mjs',
+    'operator-followups-browser-test.mjs', 'console-desk-browser-test.mjs', 'operator-period-browser-test.mjs',
     'operator-signed-out-browser-test.mjs',
     'console-dossier-keyboard-browser-test.mjs',
     'admin-lost-response-browser-test.mjs',
@@ -3134,7 +3133,7 @@ section('Politique typographique (tools/type-policy-test.js)');
  * coverage holds §10 to §18's quoted strings; sw holds the stamp layout;
  * bidi holds the isolation of every argument (its DOM half needs Chromium). */
 section('Chaînes à clé · design 2027 (strings-*-test, strings-lint)');
-for (const test of ['checkout-keyed-language-test.mjs', 'checkout-language-payment-test.mjs', 'i18n-cross-system-test.mjs', 'wave-p-i18n-test.mjs', 'console-untranslated-test.mjs', 'console-copy-dictionary-test.mjs', 'console-lost-reply-test.mjs', 'console-operators-load-test.mjs', 'console-stale-dossier-test.mjs', 'console-touch-status-browser-test.mjs', 'admin-workspace-actions-layout-test.mjs', 'wave-11-i18n-test.mjs', 'dynamic-i18n-test.mjs', 'cx-copy-language-test.mjs', 'channel-link-deadline-test.mjs', 'catalog-whole-quantity-test.mjs', 'kpi-deadline-test.mjs', 'strings-completeness-test.mjs', 'strings-lint.mjs', 'strings-coverage-test.mjs', 'strings-sw-test.mjs', 'strings-bidi-test.mjs']) {
+for (const test of ['checkout-keyed-language-test.mjs', 'checkout-language-payment-test.mjs', 'i18n-cross-system-test.mjs', 'wave-p-i18n-test.mjs', 'console-untranslated-test.mjs', 'console-desk-copy-test.mjs', 'console-copy-dictionary-test.mjs', 'console-lost-reply-test.mjs', 'console-operators-load-test.mjs', 'console-stale-dossier-test.mjs', 'console-touch-status-browser-test.mjs', 'admin-workspace-actions-layout-test.mjs', 'wave-11-i18n-test.mjs', 'dynamic-i18n-test.mjs', 'cx-copy-language-test.mjs', 'channel-link-deadline-test.mjs', 'catalog-whole-quantity-test.mjs', 'kpi-deadline-test.mjs', 'strings-completeness-test.mjs', 'strings-lint.mjs', 'strings-coverage-test.mjs', 'strings-sw-test.mjs', 'strings-bidi-test.mjs']) {
   const { spawnSync } = require('child_process');
   const r = spawnSync(process.execPath, [path.join(ROOT, 'tools', test)], { encoding: 'utf8' });
   const out = (r.stdout || '') + (r.stderr || '');

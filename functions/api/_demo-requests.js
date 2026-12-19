@@ -89,7 +89,7 @@ export const PART_LABELS = { morning: 'le matin', afternoon: 'l’après-midi', 
  *   demain, jeu. 22 oct., l'après-midi
  *   cette semaine, jusqu'au dim. 25 oct.
  * Sans horodatage (une ancienne ligne), le libellé relatif seul, comme avant.
- * La console (assets/admin-demo-requests.js) applique la même règle ;
+ * La console (assets/admin/desk-demos.js) applique la même règle ;
  * tools/demo-request-api-test.mjs compare les deux. */
 export function slotDate(slotDay, ts) {
   if (!Number(ts) || !['today', 'tomorrow', 'week'].includes(slotDay)) return '';

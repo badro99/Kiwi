@@ -1,6 +1,4 @@
 {
-  "assets/admin-followups.css": 0,
-  "assets/admin-support.css": 0,
   "assets/admin-workspace.css": 0,
   "assets/admin/console.css": 21,
   "assets/agent-skin.css": 0,
@@ -33,7 +31,6 @@
   "assets/kit/ordering.css": 15,
   "assets/kit/printer.css": 0,
   "assets/kit/tokens-2027.css": 0,
-  "assets/kiwi-health.css": 4,
   "assets/kiwi-report.css": 5,
   "assets/kiwi-select.css": 0,
   "assets/landing-clients.css": 0,

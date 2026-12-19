@@ -5,13 +5,12 @@
  * restait « non envoyée » dans le fil : un commerçant qui ne peut plus vendre
  * attendait qu'on ouvre le Support. La console lit désormais, en permanence,
  * combien de demandes urgentes ouvertes n'ont reçu aucune alerte
- * (GET /api/admin/support?escalation=1, escalationOf) et l'affiche à côté du
- * bouton Support (assets/admin-support-escalation.js).
+ * (GET /api/admin/support?escalation=1, escalationOf) et le dit dans le titre de
+ * l'onglet et en tête de la page Support (assets/admin/desk-support.js).
  *
  * Les vraies routes tournent (dépôt d'une demande, tri, lecture opérateur) sur
  * un SQLite en mémoire ; le modèle et le webhook sont simulés. */
 import assert from 'node:assert/strict';
-import vm from 'node:vm';
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { operatorToken, operatorIdToken } from '../functions/auth/_lib.js';
@@ -129,44 +128,7 @@ try {
   ok(escalationOf(undefined).unalerted === 0 && escalationOf(Array.from({ length: 50 }, (_, i) => row({ id: 'r' + i, priority: 'urgent' }))).tickets.length === 20, 'entrée vide : zéro ; la liste détaillée est bornée à 20');
   ok(escalationOf([row({ triage: JSON.stringify({ verdict: 'urgent' }), triage_alert: JSON.stringify({ state: 'unconfirmed' }) })]).tickets[0].reason === 'unconfirmed', 'alerte non confirmée : comptée');
 
-  console.log('\nLe bandeau de la console');
-  const listeners = {}, nodes = [];
-  const launch = { id: 'support-console', clicks: 0, click() { this.clicks++; }, insertAdjacentElement(_, el) { nodes.push(el); return el; } };
-  const makeEl = () => { const el = { hidden: false, textContent: '', title: '', className: '', attrs: {}, handlers: {}, setAttribute(k, v) { this.attrs[k] = v; }, addEventListener(n, f) { this.handlers[n] = f; } }; return el; };
-  const requests = [];
-  let answer = { escalation: { unalerted: 2, urgent: 2, tickets: [{ reference: 'K-9', merchant: 'cafe-a' }] } };
-  const timers = [];
-  const documentStub = { title: 'Console Kiwi', hidden: false, documentElement: { lang: 'fr' }, getElementById: (id) => (id === 'support-console' ? launch : null), createElement: makeEl, addEventListener: (n, f) => { listeners['document:' + n] = f; } };
-  const windowStub = { KiwiAdminApi: { request: async (url) => { requests.push(url); if (answer instanceof Error) throw answer; return answer; } }, addEventListener: (n, f) => { listeners['window:' + n] = f; } };
-  const ctx = vm.createContext({ document: documentStub, window: windowStub, setInterval: (f, ms) => timers.push({ f, ms }), setTimeout: (f, ms) => timers.push({ f, ms, once: true }) });
-  vm.runInContext(fs.readFileSync(new URL('../assets/admin-support-escalation.js', import.meta.url), 'utf8'), ctx);
-  const pill = nodes[0];
-  ok(pill && pill.hidden === true && pill.attrs.role === 'status', 'au chargement la pastille est cachée, annoncée comme un état');
-  await windowStub.KiwiSupportEscalation.refresh();
-  ok(requests[0] === '/api/admin/support?escalation=1' && pill.hidden === false && pill.textContent === '2 urgentes sans alerte', 'deux demandes sans alerte : « 2 urgentes sans alerte »');
-  ok(documentStub.title === '(2) Console Kiwi' && /K-9 · cafe-a/.test(pill.title) && /SUPPORT_ALERT_EMAIL/.test(pill.title), 'le titre de l’onglet porte le nombre, l’infobulle nomme la plus ancienne et la cause');
-  documentStub.documentElement.lang = 'en'; await windowStub.KiwiSupportEscalation.refresh();
-  ok(pill.textContent === '2 urgent without alert' && /Oldest: K-9/.test(pill.title), 'la pastille suit la langue de la page (anglais)');
-  documentStub.documentElement.lang = 'ar'; await windowStub.KiwiSupportEscalation.refresh();
-  ok(/^2 عاجلة بلا تنبيه$/.test(pill.textContent) && /K-9/.test(pill.title), 'la pastille suit la langue de la page (arabe)');
-  documentStub.documentElement.lang = 'de'; await windowStub.KiwiSupportEscalation.refresh();
-  ok(pill.textContent === '2 urgentes sans alerte', 'une langue inconnue retombe sur le français');
-  documentStub.documentElement.lang = 'fr';
-  answer = { escalation: { unalerted: 1, urgent: 1, tickets: [] } };
-  await windowStub.KiwiSupportEscalation.refresh();
-  ok(pill.textContent === '1 urgente sans alerte' && documentStub.title === '(1) Console Kiwi', 'au singulier pour une seule');
-  answer = new Error('http-401');
-  await windowStub.KiwiSupportEscalation.refresh();
-  ok(pill.hidden === false && pill.textContent === '1 urgente sans alerte', 'une panne réseau garde le dernier état connu');
-  answer = { escalation: { unalerted: 0, urgent: 0, tickets: [] } };
-  await windowStub.KiwiSupportEscalation.refresh();
-  ok(pill.hidden === true && documentStub.title === 'Console Kiwi', 'plus rien : la pastille se cache, le titre revient');
-  pill.handlers.click();
-  ok(launch.clicks === 1, 'un clic sur la pastille ouvre le Support');
-  ok(timers.some((t) => t.ms === 60000 && !t.once), 'la lecture se refait chaque minute');
-  const before = requests.length;
-  documentStub.hidden = true; timers.find((t) => t.ms === 60000).f();
-  ok(requests.length === before, 'onglet caché : pas de lecture inutile');
+  /* Ce que la console en fait (titre de l'onglet, phrase de la page) : tools/console-desk-browser-test.mjs. */
 } finally {
   globalThis.fetch = realFetch;
 }

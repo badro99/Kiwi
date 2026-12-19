@@ -66,7 +66,7 @@ also lists timers that make no requests.
 | `order-tv.html` | 10 s; disabled ×6 | no / n/a | 360 / 60 | same | guest/game display, plus local render each 30 s |
 | `assets/admin-workspace.js` | 30 s | yes / no | up to 120 × load reads | same | skips dialog/input/merchant detail |
 | `kiwi-admin.html` portfolio | 30 s | visibility and route gate / no | up to 120 × portfolio reads | same | operator-only shell |
-| `assets/kiwi-health.js` | 60 s | yes / no | up to 60 × overview reads | same | local freshness paint every 15 s |
+| `assets/admin/desk.js` | 60 s | yes / no | up to 60 × the open page's read, plus the support escalation count | same | support, demos, directory, Glovo: only the page on screen; skips an open dialog. Nav counts: demos 5 min, directory 10 min |
 | `assets/tickets.js` | 30 s | yes / no | 120 | same | explicitly private/no-store responses |
 | `assets/live-socket.js` | ping 50 s; reconnect 2,5,15,30 s; cold refusals 60 s | no / no | 0 HTTP pings; reconnect attempts variable | same | pushes dispatch `kiwi:request-wake` in addition to original subscribers |
 | `assets/live-link.js` operator watchdog | 30 s | operator-only / n/a | 0 idle | same | checks snapshot metadata; no repeating feed read |
@@ -180,8 +180,8 @@ Vendor library scheduler internals are excluded.
 | `assets/kit/till-attendance.js:123` | `callback` | 10 * 1000 = 10000 ms | see network table |
 | `assets/kitchen-print-queue.js:663` | `renewHub` | HUB_RENEW_MS = 15000 ms | 0, local UI / storage |
 | `assets/kitchen-relay.js:141` | `callback` | RETRY_MS = 15000 ms | see network table |
-| `assets/kiwi-health.js:364` | `callback` | REFRESH_MS = 60000 ms | see network table; other callbacks 0 |
-| `assets/kiwi-health.js:365` | `renderFresh` | 15000 ms | see network table; other callbacks 0 |
+| `assets/admin/desk.js:295` | `poll` | 60000 ms | see network table |
+| `assets/admin/desk.js:296` | `callback` | 60000 ms | see network table |
 | `assets/live-socket.js:96` | `callback` | PING_MS = 50000 ms | see network table |
 | `assets/maison-stock-movements.js:478` | `callback` | 400 ms | 0, local UI / storage |
 | `assets/merchant-config.js:698` | `callback` | 400 ms | see network table; other callbacks 0 |

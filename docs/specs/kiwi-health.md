@@ -16,8 +16,8 @@ défaut aux quatre questions (en fin de document) le jour même.
 - `tools/merchant-health-test.mjs` (route sur le schéma complet en SQLite) et
   `tools/merchant-health-browser-test.mjs` (la carte dans le vrai dashboard).
 
-À ne pas confondre avec `assets/kiwi-health.js` / `kiwi-health.html`, la
-fenêtre « Santé de Kiwi » de la console opérateur, ni avec `/api/admin/health`.
+À ne pas confondre avec la page « Santé » de la console opérateur
+(`assets/admin/desk-health.js`, `kiwi-admin.html#health`), ni avec `/api/admin/health`.
 
 ## Écarts assumés entre le tableau et la v1
 

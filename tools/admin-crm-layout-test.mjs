@@ -39,7 +39,7 @@ check('expiring subscriptions generate actionable work', policy.includes("add('r
 check('store suspension remains available', html.includes('toggleStoreSuspend(c)'));
 check('account suspension remains available', html.includes('toggleSuspend(c)'));
 check('destructive store deletion remains guarded', html.includes('askDeleteStore(c)'));
-check('operator access remains present', html.includes('id="operators"'));
+check('operator access remains present', html.includes('data-op-route="operators"'));
 check('responsive cockpit uses phone bottom navigation', css.includes('@media(max-width:720px)') && css.includes('inset:auto 0 0'));
 check('user-visible business copy hides raw SQL', !html.includes("hint.textContent = 'Les colonnes ville"));
 check('CRM preserves honest metric wording', html.includes('Signal portefeuille, jamais un revenu Kiwi'));

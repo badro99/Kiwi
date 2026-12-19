@@ -140,8 +140,6 @@
     "assets/caisse-accounting.js": 3202
   },
   "cssLines": {
-    "assets/admin-followups.css": 22,
-    "assets/admin-support.css": 9,
     "assets/admin-workspace.css": 57,
     "assets/agent-skin.css": 814,
     "assets/articles/article.css": 1688,
@@ -189,7 +187,6 @@
     "assets/kit/ordering.css": 456,
     "assets/kit/printer.css": 61,
     "assets/kit/tokens-2027.css": 448,
-    "assets/kiwi-health.css": 139,
     "assets/kiwi-report.css": 92,
     "assets/kiwi-select.css": 395,
     "assets/landing-demo-funnel.css": 168,

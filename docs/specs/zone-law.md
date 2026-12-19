@@ -34,7 +34,7 @@ All listed consumers now use the twin, including cached formatters.
 
 | File:first clock line | Class | Entry points / use |
 | --- | --- | --- |
-| `assets/admin-demo-requests.js:17` | D | dt and slotDate |
+| `assets/admin/desk.js` (`dayNumber`), used by `assets/admin/desk-demos.js` | D | dt and slotDate |
 | `assets/admin-policy.js:13` | B | civilDate for subscription validity; also imported server-side |
 | `assets/booking.js:24` | B,H,D | venueToday, venueHour, fmt |
 | `assets/caisse-app.js:36` | D | live clock and civil date; accounting delegates to DayReport |

@@ -21,8 +21,8 @@ function boot(api) {
     querySelector: () => null, querySelectorAll: () => [],
     createElement() { return { innerHTML: '', setAttribute() {}, querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, showModal() {} }; },
   };
-  const window = { KiwiAdminPolicy: policy, KiwiOperator: { close() {}, snapshot: () => ({}), api }, KiwiAdminI18n: { lang: 'fr' } };
-  const context = vm.createContext({ window, document, Intl, Date, URLSearchParams, CSS: { escape: String }, crypto: { randomUUID: () => 'x' }, location: { search: '', hash: '' }, localStorage: { getItem: () => null } });
+  const window = { dispatchEvent() {}, KiwiAdminPolicy: policy, KiwiOperator: { close() {}, snapshot: () => ({}), api }, KiwiAdminI18n: { lang: 'fr' } };
+  const context = vm.createContext({ window, CustomEvent: class { constructor(type, o) { this.type = type; this.detail = o && o.detail; } }, document, Intl, Date, URLSearchParams, CSS: { escape: String }, crypto: { randomUUID: () => 'x' }, location: { search: '', hash: '' }, localStorage: { getItem: () => null } });
   vm.runInContext(source.slice(0, source.indexOf("  document.addEventListener('click'")) + ';window.test={state,notice,owners};})();', context);
   return window.test;
 }

@@ -64,7 +64,7 @@ http.createServer(async(req,res)=>{
       res.writeHead(result.status,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(await result.text());
     }
     const relative=url.pathname==='/'?'kiwi-admin.html':decodeURIComponent(url.pathname).slice(1),file=path.resolve(root,relative);
-    if(!file.startsWith(root+path.sep)||!(['kiwi-admin.html','kiwi-health.html','kiwi-report.html','agent-connect.html'].includes(relative)||relative.startsWith('assets/'))){res.writeHead(404);return res.end();}
+    if(!file.startsWith(root+path.sep)||!(['kiwi-admin.html','kiwi-health.html','kiwi-admin-followups.html','kiwi-report.html','agent-connect.html'].includes(relative)||relative.startsWith('assets/'))){res.writeHead(404);return res.end();}
     let body=fs.readFileSync(file);
     if(relative==='kiwi-admin.html')body=body.toString().replace('<main class="wrap">','<main class="wrap"><p class="op-notice">TEST LOCAL · données entièrement fictives · SQLite en mémoire, aucun accès à la production.</p>');
     const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2','.png':'image/png'};

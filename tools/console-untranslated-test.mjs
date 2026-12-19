@@ -35,8 +35,8 @@ function boot(lang) {
     querySelectorAll: () => [],
     createElement() { return { innerHTML: '', setAttribute() {}, querySelector(sel) { return sel === '[name="outcome"]' ? null : {}; }, querySelectorAll: () => [], addEventListener() {}, showModal() {} }; },
   };
-  const window = { KiwiAdminPolicy: policy, KiwiOperator: { close() {}, snapshot: () => ({}) }, KiwiAdminI18n: { lang } };
-  const context = vm.createContext({ window, document, Intl, Date, URLSearchParams, CSS: { escape: String }, crypto: { randomUUID: () => 'test-id' }, location: { search: '', hash: '' }, localStorage: { getItem: () => null } });
+  const window = { dispatchEvent() {}, KiwiAdminPolicy: policy, KiwiOperator: { close() {}, snapshot: () => ({}) }, KiwiAdminI18n: { lang } };
+  const context = vm.createContext({ window, CustomEvent: class { constructor(type, o) { this.type = type; this.detail = o && o.detail; } }, document, Intl, Date, URLSearchParams, CSS: { escape: String }, crypto: { randomUUID: () => 'test-id' }, location: { search: '', hash: '' }, localStorage: { getItem: () => null } });
   vm.runInContext(source.slice(0, source.indexOf("  document.addEventListener('click'"))
     + ';window.test={state,copy,missed,L,text,notice,today,fleet,revenue,onboarding,dossierView,taskDialog,render,policyText,ago,date,tabs,routes};})();', context);
   return { t: window.test, elements, dialogs };

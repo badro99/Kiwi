@@ -1,6 +1,6 @@
 /* /api/admin/directory · la modération de l'annuaire Kiwi, pour l'équipe.
  *   GET   ?view=pending|approved|clients|removed|rejected|requests
- *         → { listings | requests, counts }
+ *         → { listings | requests, counts } ; avec &names=1, les noms des métiers et des villes
  *   PATCH { id, action: approve|reject|remove|restore|edit, fields? } → { ok, listing }
  *   PATCH { requestId, action: done|dismiss|remove } → { ok }
  *
@@ -16,7 +16,7 @@
 import { json, operatorActor } from '../../auth/_lib.js';
 import { guard, clean } from './_workspace.js';
 import { normalizePhone } from '../_phone.js';
-import { sanitizeListing, baseSlug, uniqueSlug, dedupeKey, missingTable } from '../_directory.js';
+import { TRADES, CITIES, sanitizeListing, baseSlug, uniqueSlug, dedupeKey, missingTable } from '../_directory.js';
 
 const COLS = `id, slug, kind, merchant, status, name, trade, city, address, description, website, show_phone, whatsapp,
   contact_name, contact_email, contact_phone, lang, created_ts, updated_ts, reviewed_ts, reviewed_by`;
@@ -46,21 +46,23 @@ async function counts(DB) {
 export async function onRequestGet(context) {
   const bad = await guard(context);
   if (bad) return bad;
-  const view = new URL(context.request.url).searchParams.get('view') || 'pending';
+  const query = new URL(context.request.url).searchParams, view = query.get('view') || 'pending';
+  const words = query.get('names') ? { trades: TRADES.map((x) => [x.id, x.label]), cities: CITIES.map((x) => [x.slug, x.label]) } : {};
   const DB = context.env.DB;
   try {
     if (view === 'requests') {
       const rows = await DB.prepare(
         `SELECT r.id, r.listing_id, r.kind, r.message, r.contact, r.status, r.created_ts, r.handled_by,
-                l.slug, l.name, l.city, l.kind AS listing_kind, l.status AS listing_status
+                l.slug, l.name, l.city, l.kind AS listing_kind, l.status AS listing_status,
+                l.trade, l.address, l.description, l.website, l.show_phone, l.whatsapp, l.contact_phone
            FROM directory_requests r LEFT JOIN directory_listings l ON l.id = r.listing_id
           WHERE r.status = 'open' ORDER BY r.created_ts DESC LIMIT 300`
       ).all();
-      return json({ requests: rows.results || [], counts: await counts(DB) });
+      return json({ requests: rows.results || [], counts: await counts(DB), ...words });
     }
     const where = VIEWS[view] || VIEWS.pending;
     const rows = await DB.prepare(`SELECT ${COLS} FROM directory_listings WHERE ${where} ORDER BY updated_ts DESC LIMIT 300`).all();
-    return json({ listings: rows.results || [], counts: await counts(DB) });
+    return json({ listings: rows.results || [], counts: await counts(DB), ...words });
   } catch (e) {
     return json({ error: missingTable(e) ? 'directory-not-ready' : 'directory-unavailable' }, 503);
   }

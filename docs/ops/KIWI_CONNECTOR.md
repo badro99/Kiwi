@@ -63,4 +63,4 @@ the local stdio client (`tools/kiwi-agent-mcp/server.js`).
 ## Not built
 
 No refresh tokens (deliberate: the owner renews). No SSE stream (nothing to
-push). No operator-wide connector: God Mode data stays in `kiwi-health.html`.
+push). No operator-wide connector: God Mode data stays in the operator console (`kiwi-admin.html#health`).

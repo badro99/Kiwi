@@ -164,33 +164,35 @@ await ok('an operator moves a request, signed with their name; the filter follow
   assert.equal(f.data.counts.contacted, 1);
 });
 
-await ok('the console button sits in God Mode, stamped, and counts the new requests', () => {
+await ok('the calls page sits in the console navigation, stamped, and counts the new requests', () => {
   const admin = fs.readFileSync(path.join(root, 'kiwi-admin.html'), 'utf8');
   const stamps = JSON.parse(fs.readFileSync(path.join(root, 'tools/asset-stamps.json'), 'utf8'));
-  assert.match(admin, /<button type="button" id="demo-console">Démos<\/button>/);
-  assert.ok(admin.includes('assets/admin-demo-requests.js?v=' + stamps['assets/admin-demo-requests.js'].v));
-  const js = fs.readFileSync(path.join(root, 'assets/admin-demo-requests.js'), 'utf8');
-  assert.match(js, /req\('\/api\/admin\/demo-requests\?status=new'\)/);
+  assert.match(admin, /data-op-route="demos"/);
+  assert.ok(admin.includes('assets/admin/desk-demos.js?v=' + stamps['assets/admin/desk-demos.js'].v));
+  assert.match(fs.readFileSync(path.join(root, 'assets/admin/desk-demos.js'), 'utf8'), /D\.api\('\/demo-requests\?status=new'\)/);
 });
 await ok('the console writes on WhatsApp to the international number, in the visitor\'s language', () => {
-  const ctx = { window: {}, document: { getElementById: () => ({ addEventListener() {}, setAttribute() {}, set innerHTML(_) {} }) }, setTimeout: () => 0, encodeURIComponent, JSON, String, Number, Date, Object, Intl };
-  ctx.window.window = ctx.window;
+  /* The page's own date rules run for real: the shell's clock functions, on a console that draws nothing. */
+  const shell = fs.readFileSync(path.join(root, 'assets/admin/desk.js'), 'utf8');
+  const ctx = { window: {}, Intl, Date, Math, encodeURIComponent };
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(root, 'assets/kit/haptics.js'), 'utf8'), ctx);
-  vm.runInContext(fs.readFileSync(path.join(root, 'assets/admin-demo-requests.js'), 'utf8'), ctx);
-  const C = ctx.window.KiwiDemoConsole;
-  assert.deepEqual(['0612345678', '+212612345678', '00212612345678', '33612345678'].map(C._intl), ['212612345678', '212612345678', '212612345678', '33612345678']);
-  const fr = decodeURIComponent(C._waLink({ phone: '0612345678', first_name: 'Salma', reference: 'D-1310-ABCD', lang: 'fr' }));
+  vm.runInContext("var lang = 'fr', copy = {}, missed = {};" + shell.slice(shell.indexOf('  function t(fr, vars)'), shell.indexOf('  /* ── De petites pièces de page'))
+    + ';window.KiwiDesk = { t, many, comma, esc, stamp, when, hour, ago, dayNumber, lang: () => lang, page() {}, watch() {}, find() {}, count() {} };', ctx);
+  vm.runInContext(fs.readFileSync(path.join(root, 'assets/admin/desk-demos.js'), 'utf8'), ctx);
+  const C = ctx.window.KiwiDeskDemos;
+  assert.deepEqual(['0612345678', '+212612345678', '00212612345678', '33612345678'].map(C.intl), ['212612345678', '212612345678', '212612345678', '33612345678']);
+  const fr = decodeURIComponent(C.waLink({ phone: '0612345678', first_name: 'Salma', reference: 'D-1310-ABCD', lang: 'fr' }));
   assert.ok(fr.startsWith('https://wa.me/212612345678?text=Bonjour Salma') && fr.includes('D-1310-ABCD'));
-  assert.match(decodeURIComponent(C._waLink({ phone: '0612345678', first_name: 'Sam', reference: 'R', lang: 'en' })), /text=Hello Sam/);
-  assert.equal(C._slot({ slot_day: '', slot_part: 'any' }), 'à convenir');
+  assert.match(decodeURIComponent(C.waLink({ phone: '0612345678', first_name: 'Sam', reference: 'R', lang: 'en' })), /text=Hello Sam/);
+  assert.equal(C.slot({ slot_day: '', slot_part: 'any' }), 'à convenir');
   // The console dates the slot by the same rule as the server's e-mail.
   const fri = Date.UTC(2026, 9, 23, 22, 30);
   for (const [day, part] of [['today', 'morning'], ['tomorrow', 'afternoon'], ['week', 'any'], ['later', 'evening'], ['tomorrow', 'any']]) {
     const row = { slot_day: day, slot_part: part, created_ts: fri };
-    assert.equal(C._slot(row), slotText(row), `console and e-mail agree for ${day}/${part}`);
+    assert.equal(C.slot(row), slotText(row), `console and e-mail agree for ${day}/${part}`);
   }
-  assert.equal(C._slot({ slot_day: 'tomorrow', slot_part: 'any', created_ts: Date.UTC(2026, 9, 21, 23, 30) }), 'demain, jeu. 22 oct.');
+  assert.equal(C.slot({ slot_day: 'tomorrow', slot_part: 'any', created_ts: Date.UTC(2026, 9, 21, 23, 30) }), 'demain, jeu. 22 oct.');
 });
 
 console.log('■ demo request · the gate');

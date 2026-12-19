@@ -25,7 +25,9 @@
   var labels={active:L('Accès ouvert'),pending:L('Accès en attente'),suspended:L('Suspendu'),trial:L('Essai'),expired:L('Échu'),scheduled:L('À venir'),unpriced:L('Sans tarif'),open:L('À faire'),in_progress:L('En cours'),snoozed:L('Reporté'),resolved:L('Résolu')};
   var sources={quarantine:L('Opérations à valider par le propriétaire'),bridges:L('Relais d’impression'),print:L('Travaux d’impression · 24 h'),errors:L('Erreurs applicatives · 7 j'),support:L('Support'),integrations:L('Commandes connectées'),caisseSync:L('Synchronisation financière des caisses'),shopify:L('Synchronisation Shopify'),shopifyLink:L('Connexion Shopify'),receivables:L('Livraisons à encaisser · plus de 3 j'),unpaidTables:L('Tables fermées sans encaissement · 14 j'),zChecks:L('Rapprochements Z · 14 j'),conflicts:L('Conflits de vente · 14 j'),tenantGuard:L('Copies entre établissements refusées · 14 j'),discountPolicy:L('Remises hors réglage · 14 j'),saleFlags:L('Ventes signalées par le serveur · 14 j'),activity:L('Activité ventes · 7 j'),board:L('Tickets produit'),tasks:L('Suivis'),notes:L('Notes'),events:L('Historique des suivis')};
   var tabs={summary:L('Synthèse'),tasks:L('Suivis'),onboarding:L('Mise en route'),diagnostics:L('Diagnostic'),commercial:L('Commercial'),configuration:L('Configuration'),sales:L('Ventes'),account:L('Compte'),history:L('Historique')};
-  var routes={today:L('Aujourd’hui'),clients:L('Clients'),fleet:L('Parc'),revenue:L('Revenus'),onboarding:L('Accompagnement'),operators:L('Équipe')};
+  var routes={today:L('Aujourd’hui'),support:L('Support'),demos:L('Démos'),clients:L('Clients'),followups:L('Suivis et notes'),onboarding:L('Accompagnement'),directory:L('Annuaire'),glovo:'Glovo',fleet:L('Parc'),revenue:L('Revenus'),health:L('Santé'),operators:L('Équipe'),articles:L('Articles d’aide')};
+  /* Les pages de travail de assets/admin/desk*.js : même coque, elles se dessinent dans #op-desk. */
+  var DESK={support:1,articles:1,demos:1,directory:1,glovo:1,followups:1,onboarding:1,operators:1,health:1};
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function date(ts){return ts?new Date(Number(ts)).toLocaleString(locale(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):L('Non observé');}
   function money(n){return Number(n||0).toLocaleString(locale(),{maximumFractionDigits:2});}
@@ -291,13 +293,15 @@
     }
     dossier.innerHTML=head+notice()+body;
   }
+  function place(){return location.hash.slice(1).split('/').map(function(x){try{return decodeURIComponent(x);}catch(_){return '';}});}
   function render(){
     var key=focusKey(document.activeElement);
     var meta=routes[state.route]||L('Dossier');
     document.body.dataset.workspace=state.route;document.body.dataset.dossierTab=state.tab;document.getElementById('op-page-name').textContent=meta;
-    document.querySelectorAll('.op-navigation a').forEach(function(a){if(a.hash==='#'+state.route)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
-    root.hidden=state.route==='merchant'||state.route==='operators';
-    if(state.route==='merchant')dossierView();else if(state.route==='today')B.morph(root,today());else if(state.route==='fleet')B.morph(root,notice()+fleet(''));else if(state.route==='revenue')B.morph(root,revenue());else if(state.route==='onboarding')B.morph(root,notice()+onboarding(''));else B.morph(root,notice());
+    document.querySelectorAll('.op-navigation a').forEach(function(a){if(a.hash==='#'+(state.route==='articles'?'support':state.route))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+    root.hidden=state.route==='merchant'||!!DESK[state.route];
+    if(state.route==='merchant')dossierView();else if(state.route==='today')B.morph(root,today());else if(state.route==='fleet')B.morph(root,notice()+fleet(''));else if(state.route==='revenue')B.morph(root,revenue());else if(!DESK[state.route])B.morph(root,notice());
+    window.dispatchEvent(new CustomEvent('kiwi:operator-route',{detail:{route:state.route,parts:place(),clients:state.clients,operators:state.operators,data:state.data,steps:onboardingSteps}}));
     freshness();
     refocus(key);
   }
@@ -410,6 +414,12 @@
         bridge.open(m);
       }
       load();
+      return;
+    }
+    /* D'un sujet à l'autre dans la même page de travail : ni relecture, ni retour en haut.
+       Tant que rien n'a été lu, on lit : la page ouverte par son adresse attendait sinon 30 s. */
+    if (DESK[route] && state.route === route && state.data) {
+      render();
       return;
     }
     state.route = routes[route] ? route : 'today';
@@ -695,10 +705,12 @@
     var pages = Object.keys(routes).map(function (r) {
       return { group: L('Aller à'), label: routes[r], first: true, run: go(r) };
     });
-    var acts = [['op-new-task', L('Nouveau suivi')], ['support-console', L('Support')], ['demo-console', L('Démos')], ['directory-console', L('Annuaire')], ['glovo-console', 'Glovo'], ['refresh', L('Rafraîchir')], ['quit', L('Quitter')]].map(function (a) {
+    var acts = [['op-new-task', L('Nouveau suivi')], ['refresh', L('Rafraîchir')], ['quit', L('Quitter')]].map(function (a) {
       return { group: L('Agir'), label: a[1], first: true, run: press(a[0]) };
     });
-    window.dispatchEvent(new CustomEvent('kiwi:operator-palette', { detail: { items: shops.concat(pages, acts), words: { placeholder: L('Rechercher ou agir'), none: L('Rien ne correspond') } } }));
+    var found = { items: [] };
+    window.dispatchEvent(new CustomEvent('kiwi:operator-search', { detail: found }));
+    window.dispatchEvent(new CustomEvent('kiwi:operator-palette', { detail: { items: shops.concat(pages, acts, found.items), words: { placeholder: L('Rechercher ou agir'), none: L('Rien ne correspond') } } }));
   }
   document.getElementById('op-search-shortcut').onclick = search;
   document.addEventListener('keydown', function (e) {
@@ -738,9 +750,6 @@
     document.addEventListener('click', function (e) {
       if (!e.target.closest('#op-more'))
         moreOpen(false);
-      var tools = document.getElementById('op-tools');
-      if (tools && tools.open && !e.target.closest('#op-tools summary'))
-        tools.open = false;
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape')
@@ -773,6 +782,12 @@
       dossierView();
       refocus(key);
     }
+  });
+  window.addEventListener('kiwi:operator-task', function (e) {
+    taskDialog(e.detail);
+  });
+  window.addEventListener('kiwi:operator-refresh', function (e) {
+    Promise.all([load(true), owners()]).then(e.detail.done, e.detail.done);
   });
   window.addEventListener('kiwi:operator-close', function () {
     if (state.route === 'merchant')

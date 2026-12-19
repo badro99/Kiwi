@@ -2,9 +2,6 @@
   "files": {
     "agent-access.html": 3,
     "agent-connect.html": 7,
-    "assets/admin-demo-requests.js": 4,
-    "assets/admin-followups.js": 1,
-    "assets/admin-support.js": 3,
     "assets/admin-workspace.js": 1,
     "assets/admin/console-dossier.js": 38,
     "assets/admin/console.js": 16,
@@ -79,7 +76,6 @@
     "assets/kit/pin.js": 1,
     "assets/kit/till.js": 13,
     "assets/kitchen-print-queue.js": 2,
-    "assets/kiwi-health.js": 15,
     "assets/kiwi-report.js": 2,
     "assets/live-link.js": 4,
     "assets/marketing-suite-tease.js": 2,

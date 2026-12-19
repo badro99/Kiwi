@@ -17,12 +17,11 @@ const source = (page) => page === 'kiwi-admin.html' ? adminConsoleSource() : rea
 const inline = (html) => [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n');
 
 const consoleFiles = [
-  'assets/admin-workspace.js', 'assets/admin-legacy.js', 'assets/admin-policy.js', 'assets/admin-support.js',
-  'assets/admin-demo-requests.js', 'assets/admin-origin-devices.js', 'assets/admin-followups.js', 'assets/kiwi-health.js',
+  'assets/admin-workspace.js', 'assets/admin-legacy.js', 'assets/admin-policy.js', 'assets/admin-origin-devices.js',
+  ...fs.readdirSync('assets/admin').filter((f) => /^desk.*\.js$/.test(f)).map((f) => 'assets/admin/' + f),
   'assets/admin/console-kit.js', 'assets/admin/console-period.js', 'assets/admin/console.js',
 ];
-const pages = { 'kiwi-admin.html': ['assets/admin/console-kit.js', 'assets/admin/console-period.js', 'assets/admin/console.js', 'assets/admin-workspace.js', 'assets/admin-support.js', 'assets/admin-demo-requests.js', 'assets/admin-origin-devices.js'],
-  'kiwi-admin-followups.html': ['assets/admin-followups.js'], 'kiwi-health.html': ['assets/kiwi-health.js'] };
+const pages = { 'kiwi-admin.html': ['assets/admin/console-kit.js', 'assets/admin/console-period.js', 'assets/admin/console.js', 'assets/admin-workspace.js', 'assets/admin/desk.js', 'assets/admin/desk-support.js', 'assets/admin-origin-devices.js'] };
 
 // 1. No fetch outside the owner, in the console scripts or the pages' inline code.
 const offenders = [];
@@ -31,7 +30,7 @@ for (const page of Object.keys(pages)) if (/\bfetch\s*\(/.test(inline(source(pag
 assert.deepEqual(offenders, [], 'une route privilégiée passe par KiwiAdminApi.request, jamais par un fetch local');
 /* console-kit.js names /api/admin only in comments: it is the offline demo data and makes no request (no fetch, checked above). */
 for (const file of consoleFiles.filter((f) => /\/api\/admin|KiwiAdminApi/.test(read(f)) && !/admin-policy|admin-legacy|admin-workspace|admin\/console-kit/.test(f))) {
-  assert.match(read(file), /KiwiAdminApi\.request\(/, file + ' appelle le propriétaire');
+  assert.match(read(file), /\/desk-/.test(file) ? /\bD\.api\(|window\.KiwiDesk\b/ : /KiwiAdminApi\.request\(|api = window\.KiwiAdminApi\b[\s\S]*api\.request\(/, file + ' appelle le propriétaire');
 }
 assert.match(inline(source('kiwi-admin.html')), /window\.KiwiAdminApi\.request\(path, opts\)/, 'le magasin de la console passe par le propriétaire');
 
