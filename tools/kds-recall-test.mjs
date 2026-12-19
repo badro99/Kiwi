@@ -70,6 +70,12 @@ sql.prepare('INSERT INTO merchant_config (merchant, features, name, updated_ts) 
   .run(MERCHANT, JSON.stringify({ orderpro: true }), 'Recall Bistro', Date.now());
 const cookie = `${TILL_COOKIE}=${await tillToken(AUTH_SECRET, MERCHANT)}`;
 
+async function poll(role, since) {
+  const req = new Request(`https://kiwi-os.com/api/order/queue?merchant=${MERCHANT}&since=${since}&role=${role}`,
+    { headers: { Cookie: cookie } });
+  const res = await queue.onRequestGet({ request: req, env, waitUntil() {} });
+  return { status: res.status, data: await res.json() };
+}
 async function post(body) {
   const req = new Request('https://kiwi-os.com/api/order/queue', {
     method: 'POST',
@@ -231,6 +237,45 @@ console.log('\n■ 6 bis. A takeaway paid first still gets its preparation time'
   check('an order handed over by hand is gone: a late « Prêt » stays refused', late.status === 409 && course(byHand).ready_ts === null, JSON.stringify(late));
   const table = seedOrder({ status: 'served', lines: [kitchen('Tajine')] });
   check('a served table order stays refused', (await post({ id: table, status: 'ready' })).status === 409);
+}
+
+console.log('\n■ 6 ter. A takeaway paid first stays on the kitchen tablet until « Prêt »');
+{
+  /* The rule starts on 20 Dec. 2026, 03:00 UTC: run it on a later clock. */
+  const realNow = Date.now, shift = Math.max(0, Date.UTC(2026, 11, 20, 4) - realNow());
+  Date.now = () => realNow() + shift;
+  const seen = async (id, role = 'kitchen', since = 0) => ((await poll(role, since)).data.orders || []).find((o) => o.id === id);
+  async function paidFirst(lines) {
+    const id = seedOrder({ status: 'accepted', lines, readyCourse: true });
+    sql.prepare("UPDATE orders SET mode = 'takeout' WHERE id = ?").run(id);
+    sql.prepare('UPDATE order_course SET ready_ts = NULL WHERE order_id = ?').run(id);
+    await post({ id, status: 'served', paid: true });
+    return id;
+  }
+  const id = await paidFirst([kitchen('Tajine'), bar('Thé')]);
+  check('the tablet still reads it as to cook, paid', (await seen(id))?.status === 'accepted' && (await seen(id)).paid === true);
+  check('the till reads it handed over, as before', (await seen(id, 'till'))?.status === 'served');
+  sql.prepare('UPDATE order_course SET served_ts = NULL WHERE order_id = ?').run(id);
+  check('a poll landing before the handover time is written does not drop it', (await seen(id))?.status === 'accepted');
+  sql.prepare('UPDATE order_course SET served_ts = (SELECT paid_ts FROM orders WHERE id = order_id) WHERE order_id = ?').run(id);
+  const take = await post({ id, status: 'cooking', station: 'cuisine' });
+  check('« Je prends » works on it', take.status === 200 && linesOf(id)[0].stationAccepted === true && linesOf(id)[1].stationAccepted !== true && row(id).status === 'served', JSON.stringify(take));
+  await post({ id, status: 'ready', station: 'cuisine' });
+  check('one station done: it stays for the other', (await seen(id))?.status === 'accepted');
+  await post({ id, status: 'ready', station: 'bar' });
+  check('all done: it leaves the tablet', (await seen(id))?.status === 'served');
+  const whole = await paidFirst([kitchen('Tajine')]);
+  const before = row(whole).updated_ts;
+  await post({ id: whole, status: 'ready' });
+  check('« Prêt » on the whole ticket reaches the other screens', row(whole).updated_ts > before && (await seen(whole))?.status === 'served');
+  const wasReady = seedOrder({ status: 'ready', lines: [kitchen('Tajine')], readyCourse: true });
+  sql.prepare("UPDATE orders SET mode = 'takeout' WHERE id = ?").run(wasReady);
+  await post({ id: wasReady, status: 'served', paid: true });
+  check('cooked before it was paid: it leaves at payment', (await seen(wasReady))?.status === 'served');
+  const older = await paidFirst([kitchen('Tajine')]);
+  sql.prepare('UPDATE orders SET created_ts = ? WHERE id = ?').run(Date.UTC(2026, 11, 20, 2, 59), older);
+  check('a ticket from before the rule does not come back', (await seen(older))?.status === 'served');
+  Date.now = realNow;
 }
 
 console.log('\n■ 7. Every surface that bumps a ticket can take it back');

@@ -8,6 +8,7 @@ import { visitCredits } from '../_visit-cover.js';
 import { displayMoney, MAX_LINES } from './_queue-shared.js';
 import { reopenedFloorBills } from './_queue-reopened.js';
 import { COL_SETS, COL_SET_MISSING } from './_queue-columns.js';
+import { cookingAfterPayment } from './_queue-paid-ready.js';
 import { settleServiceTable } from '../service/events.js';
 import { MAX_ROWS, readPageCursor, PENDING_TTL_MS, KITCHEN_TTL_MS, OPEN_VISIT_RECOVERY_MS, ARCHIVED_TOMBSTONE_MS, EXPIRED_MS, SERVICE_TOUCH_MS } from './_queue-poll-policy.js';
 // Contrat : env, URL, marchand autorisé, rôle et périmètre déjà contrôlés ; sondage, expiration et présence des visites uniquement. La route garde les droits et le pointage du comptoir.
@@ -181,6 +182,8 @@ export async function pollQueue({ env, url, merchant, role, service }) {
     env.DB.prepare(`SELECT ${COL_SETS[0]},
         CASE WHEN status = 'served' THEN (SELECT served_ts FROM order_course c
           WHERE c.merchant = orders.merchant AND c.order_id = orders.id) END AS served_ts,
+        ${role === 'kitchen' ? `CASE WHEN status = 'served' AND mode = 'takeout' THEN (SELECT json_object('sent_ts', sent_ts, 'ready_ts', ready_ts, 'served_ts', served_ts)
+          FROM order_course c WHERE c.merchant = orders.merchant AND c.order_id = orders.id) END AS course,` : ''}
         CASE WHEN mode = 'table' THEN (SELECT items FROM order_following f
           WHERE f.merchant = orders.merchant AND f.order_id = orders.id AND f.cleared_ts IS NULL) END AS following_items
         ${where(tillRole)}`).bind(...params(tillRole)),
@@ -221,6 +224,7 @@ export async function pollQueue({ env, url, merchant, role, service }) {
   // also move that clock). Keep the orders schema fallbacks independent of the
   // optional course table; legacy rows must expose an honest unknown timestamp.
   const servedById = new Map();
+  const courseById = new Map();   // écran cuisine : les jalons d'un emporter déjà remis
   const servedIds = batch ? [] : pageRows.filter((r) => r.status === 'served').map((r) => r.id);
   if (servedIds.length) {
     try {
@@ -228,10 +232,11 @@ export async function pollQueue({ env, url, merchant, role, service }) {
       for (let offset = 0; offset < servedIds.length; offset += 99) {
         const ids = servedIds.slice(offset, offset + 99);
         const courses = await env.DB.prepare(
-          `SELECT order_id, served_ts FROM order_course
+          `SELECT order_id, sent_ts, ready_ts, served_ts FROM order_course
             WHERE merchant = ? AND order_id IN (${ids.map(() => '?').join(',')})`
         ).bind(merchant, ...ids).all();
         for (const course of (courses.results || [])) {
+          courseById.set(course.order_id, course);
           const ts = Number(course.served_ts);
           if (Number.isInteger(ts) && ts > 0 && ts <= 8640000000000000) servedById.set(course.order_id, ts);
         }
@@ -274,6 +279,10 @@ export async function pollQueue({ env, url, merchant, role, service }) {
     }
     let lines = [];
     try { lines = JSON.parse(r.lines) || []; } catch (_) { lines = []; }
+    if (batch && r.course) { try { courseById.set(r.id, JSON.parse(r.course)); } catch (_) {} }
+    /* Payé d'avance, donc `served` pour la caisse, mais pas encore cuit : la
+     * cuisine le lit toujours à faire, sinon il quittait son écran au paiement. */
+    const status = role === 'kitchen' && cookingAfterPayment(r, lines, courseById.get(r.id)) ? 'accepted' : r.status;
     let customer = null;
     try { customer = r.customer ? JSON.parse(r.customer) : null; } catch (_) { customer = null; }
     /* Téléphone et adresse d'un client : réservés au comptoir et au
@@ -283,7 +292,7 @@ export async function pollQueue({ env, url, merchant, role, service }) {
     }
     return {
       id: r.id, number: r.number, mode: r.mode, table: r.table_no || '',
-      total: r.total, lines, status: r.status,
+      total: r.total, lines, status,
       // Absent (base pas encore migrée) ⇒ 'kiwi' : une commande sans canal est
       // une commande du relais d'origine, c'est ce qu'elle a toujours été.
       /* `serveur` = envoyée par l'application serveur. Elle reste `kiwi` pour
@@ -297,7 +306,7 @@ export async function pollQueue({ env, url, merchant, role, service }) {
       server: r.server_name || '',
       paid: !!r.paid_ts,
       created_ts: r.created_ts, updated_ts: r.updated_ts,
-      served_ts: r.status === 'served' ? (servedById.get(r.id) || null) : null,
+      served_ts: status === 'served' ? (servedById.get(r.id) || null) : null,
       ...(followingById.has(r.id) ? { following: followingById.get(r.id) } : {}),
     };
   });
