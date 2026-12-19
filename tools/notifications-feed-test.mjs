@@ -16,6 +16,7 @@ import { notificationsFor, onRequestGet, onRequestPost, markSeen, unreadCount, p
 import { serviceDay } from '../functions/api/print/_watch.js';
 import { businessDate } from '../functions/api/_business-day.js';
 import { reviewDay } from '../functions/api/_z-review.js';
+import { teamChecked } from '../functions/api/_team-check.js';
 
 let n = 0;
 const ok = async (name, fn) => { await fn(); n++; console.log('  ✓ ' + name); };
@@ -217,6 +218,25 @@ await ok('the drawer says it in three languages, with the right plural and the w
     }
     assert.equal(F.itemHtml({ kind: 'print-incident', sub: 'slow', n: 1 }, now), '', 'a sub-kind it does not know shows nothing');
   }
+});
+await ok('a store whose team cards lost information is told, and the line ends by itself or with « C’est vérifié »', async () => {
+  const db = new DatabaseSync(':memory:'); db.exec(fs.readFileSync('schema.sql', 'utf8'));
+  const D = d1(db), cut = (id) => ({ id, firstName: 'Selam', pinCode: '4321', function: 'Caissier' }), full = (id) => ({ ...cut(id), baseSalary: 0, email: '', contract: 'CDI' });
+  const put = (f, d, m = 'jon') => db.prepare("INSERT OR REPLACE INTO store_docs (merchant, feature, data, rev, updated_ts) VALUES (?, ?, ?, 1, 1)").run(m, f, JSON.stringify(d));
+  const of = async (m = 'jon') => (await notificationsFor(D, m, now)).items.filter((x) => x.kind === 'team-check');
+  put('team', { members: [cut('a'), cut('b'), full('c'), { ...cut('d'), deleted: true }] }); put('team', { members: [cut('a')] }, 'other');
+  assert.deepEqual(await of(), [], 'nobody is told without the operator’s flag');
+  put('team-check', { at: now - 1000 });
+  const [it] = await of();
+  assert.deepEqual([it.n, it.severity, it.nav.action], [2, 'action', 'nav-equipe']);
+  assert.ok(!/Selam|4321/.test(JSON.stringify(it))); assert.deepEqual(await of('other'), []);
+  for (const [lang, word] of [['fr', 'pas tout'], ['en', 'not all of it'], ['ar', 'وليس كلها']]) {
+    const h = feed(lang).itemHtml(it, now);
+    assert.ok(h.includes(word) && h.includes('data-notif-go="nav-equipe"') && h.includes('data-notif-ok="team-check"') && !/—|\{\w+\}|undefined/.test(h), lang);
+  }
+  put('team', { members: [full('a'), cut('b')] }); assert.equal((await of())[0].n, 1, 'one card filled in');
+  await teamChecked(D, 'jon', 'owner', now); assert.deepEqual(await of(), []);
+  put('team-check', { at: now - 1000 }); put('team', { members: [full('a'), full('b')] }); assert.deepEqual(await of(), [], 'all filled in: it ends by itself');
 });
 await ok('a closing says both amounts and offers « C’est vérifié »', () => {
   for (const [lang, okWord] of [['fr', 'C’est vérifié'], ['en', 'All checked'], ['ar', 'تم التحقق']]) {

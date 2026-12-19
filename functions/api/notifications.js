@@ -14,6 +14,7 @@
 //                        the owner marks that day checked;
 //       contracts      : CDD and internships ending in the next 30 days, or
 //                        ended in the last 14 with the person still on the team;
+//       team-check     : Kiwi lost part of this store's team cards (_team-check.js);
 //   · last 24 hours (severity 'info'):
 //       bookings       : new hotel stays and new table reservations;
 //       voids          : sales cancelled, with their amount (sales.void_ts;
@@ -27,6 +28,7 @@
 // store in store_docs ('notif-seen'), so every device of the store shows the
 // same count. An operator viewing the store (God mode) never moves it.
 // POST {merchant, reviewed: 'YYYY-MM-DD'}: « C'est vérifié » on that day's closing.
+// POST {merchant, teamChecked: true}: the same press on the team line.
 // A deliberate press, so it counts from God mode too, and says who did it.
 //
 // Every query is its own try: prod D1 can lag schema.sql, and a missing table
@@ -37,6 +39,7 @@ import { json, entitledMerchant, teamRemovedIds, isOperator } from '../auth/_lib
 import { businessDate } from './_business-day.js';
 import { serviceDay } from './print/_watch.js';
 import { closingsToCheck, reviewDay } from './_z-review.js';
+import { teamCheckItem, teamChecked } from './_team-check.js';
 
 const DAY = 86400000;
 const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -137,6 +140,8 @@ export async function notificationsFor(db, merchant, now = Date.now()) {
   const team = await one("SELECT data FROM store_docs WHERE merchant = ? AND feature = 'team'", merchant);
   const due = team && contractsDue(team.data, now);
   if (due) items.push({ id: 'contracts:' + due.n + ':' + due.days, severity: 'action', ...due });
+  const check = team && await teamCheckItem(db, merchant, team.data);
+  if (check) items.push(check);
   /* Stock en photos (15 déc. 2026) : la caisse écrit ses commandes et ses réceptions dans le
      document procurement. Un prix reçu plus de 20 % au-dessus du dernier (priceAlerts, posé
      par la caisse) est à regarder pendant 7 jours ; une commande passée à la caisse est une
@@ -246,6 +251,10 @@ export async function onRequestPost({ request, env }) {
   try { operator = !!env.AUTH_SECRET && await isOperator(request, env); } catch (_) {}
   if (body.reviewed !== undefined) {
     try { const done = await reviewDay(env.DB, g.merchant, String(body.reviewed), operator ? 'operator' : 'owner'); return json(done, done.ok ? 200 : 400); }
+    catch (_) { return json({ error: 'unavailable' }, 503); }
+  }
+  if (body.teamChecked === true) {
+    try { return json(await teamChecked(env.DB, g.merchant, operator ? 'operator' : 'owner')); }
     catch (_) { return json({ error: 'unavailable' }, 503); }
   }
   if (operator) return json({ ok: true, seenAt: null, operator: true });

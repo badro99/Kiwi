@@ -1884,8 +1884,8 @@
     "sha": "b1f3397513b77a93"
   },
   "assets/notifications-feed.js": {
-    "v": "11",
-    "sha": "bd876cf81634d63c"
+    "v": "12",
+    "sha": "25aaa639ffd79f34"
   },
   "assets/offline-db.js": {
     "v": "14",
@@ -2188,8 +2188,8 @@
     "sha": "84877ddc05b52a9a"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "614",
-    "sha": "5856daee981349f6"
+    "v": "615",
+    "sha": "b1e70c07dc2878d2"
   },
   "assets/pages/tables-data.js": {
     "v": "7",

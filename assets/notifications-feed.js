@@ -50,6 +50,8 @@
       'z-view': 'Voir les ventes du jour', 'z-ok': 'C’est vérifié', 'z-busy': 'Enregistrement…',
       'z-done': 'Clôture du {day} vérifiée', 'z-doneD': 'Cette alerte ne reviendra pas, sauf si l’écart augmente.',
       'z-fail': 'Non enregistré', 'z-failD': 'Le serveur n’a pas répondu. Réessayez dans un instant.',
+      'team-check': ['Équipe : {n} fiche à vérifier', 'Équipe : {n} fiches à vérifier', 'À cause d’une mauvaise sauvegarde de Kiwi, une partie des informations de votre équipe a été perdue, pas tout. Les noms, les postes et les codes sont toujours là. Les salaires, téléphones, e-mails et contrats peuvent manquer : ouvrez chaque fiche et complétez-la. Le problème est corrigé, toutes nos excuses.'],
+      'team-view': 'Ouvrir l’équipe', 'team-done': 'Équipe vérifiée', 'team-doneD': 'Cette alerte ne reviendra pas.',
       contracts: ['{n} contrat à suivre', '{n} contrats à suivre', 'Le plus proche se termine dans {days} jours (CDD ou stage) : renouvelez ou préparez le départ.', 'Un contrat est terminé depuis {days} jours et la personne est encore dans l’équipe.', 'Le plus proche se termine aujourd’hui (CDD ou stage).'],
       bookings: ['{n} nouvelle réservation', '{n} nouvelles réservations', 'Arrivées ces dernières 24 heures.'],
       'stock-price': ['{n} prix en hausse à la réception', '{n} prix en hausse à la réception', 'Reçu à la caisse plus de 20 % au-dessus du dernier prix, ces 7 derniers jours.'],
@@ -82,6 +84,8 @@
       'z-view': 'View the day’s sales', 'z-ok': 'All checked', 'z-busy': 'Saving…',
       'z-done': 'Closing of {day} checked', 'z-doneD': 'This alert will not come back, unless the gap grows.',
       'z-fail': 'Not saved', 'z-failD': 'The server did not answer. Try again in a moment.',
+      'team-check': ['Team: {n} card to check', 'Team: {n} cards to check', 'Because of a bad save by Kiwi, part of your team’s information was lost, not all of it. Names, roles and codes are still there. Salaries, phones, e-mails and contracts may be missing: open each card and complete it. The problem is fixed, and we are sorry.'],
+      'team-view': 'Open the team', 'team-done': 'Team checked', 'team-doneD': 'This alert will not come back.',
       contracts: ['{n} contract to follow up', '{n} contracts to follow up', 'The nearest ends in {days} days (fixed-term or internship): renew it or plan the departure.', 'A contract ended {days} days ago and the person is still on the team.', 'The nearest ends today (fixed-term or internship).'],
       bookings: ['{n} new booking', '{n} new bookings', 'Received in the last 24 hours.'],
       'stock-price': ['{n} price up at delivery', '{n} prices up at delivery', 'Received at the till more than 20% above the last price, in the last 7 days.'],
@@ -114,6 +118,8 @@
       'z-view': 'عرض مبيعات اليوم', 'z-ok': 'تم التحقق', 'z-busy': 'جارٍ الحفظ…',
       'z-done': 'تم التحقق من إغلاق {day}', 'z-doneD': 'لن يعود هذا التنبيه إلا إذا زاد الفرق.',
       'z-fail': 'لم يتم الحفظ', 'z-failD': 'لم يستجب الخادم. أعد المحاولة بعد قليل.',
+      'team-check': ['الفريق: {n} بطاقة للتحقق', 'الفريق: {n} بطاقات للتحقق', 'بسبب حفظ خاطئ من Kiwi ضاع جزء من معلومات فريقك، وليس كلها. الأسماء والوظائف والرموز ما زالت موجودة. قد تنقص الأجور والهواتف والبريد الإلكتروني والعقود: افتح كل بطاقة وأكملها. تم إصلاح المشكلة، ونعتذر منكم.'],
+      'team-view': 'فتح الفريق', 'team-done': 'تم التحقق من الفريق', 'team-doneD': 'لن يعود هذا التنبيه.',
       contracts: ['{n} عقد للمتابعة', '{n} عقود للمتابعة', 'أقرب عقد ينتهي قريبا، الأيام المتبقية: {days} (عقد محدد المدة أو تدريب). جدّده أو حضّر المغادرة.', 'انتهى عقد، والأيام التي مرّت على نهايته: {days}، وما زال الشخص ضمن الفريق.', 'أقرب عقد ينتهي اليوم (عقد محدد المدة أو تدريب).'],
       bookings: ['{n} حجز جديد', '{n} حجوزات جديدة', 'وصلت خلال آخر 24 ساعة.'],
       'stock-price': ['{n} ثمن مرتفع عند الاستلام', '{n} أثمان مرتفعة عند الاستلام', 'استُلم في الصندوق بأكثر من 20 % فوق آخر ثمن، خلال آخر 7 أيام.'],
@@ -126,7 +132,7 @@
   /* lu par un lecteur d'écran, invisible à l'œil (le tableau de bord n'a pas de classe pour ça) */
   const SR = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
   const ICON = { 'print-incident': 'print', 'print-failed': 'print', 'till-offline': 'wifi_off', 'web-orders': 'shopping_bag',
-    'orders-pending': 'receipt_long', approvals: 'gavel', 'z-gap': 'warning', contracts: 'assignment',
+    'orders-pending': 'receipt_long', approvals: 'gavel', 'z-gap': 'warning', contracts: 'assignment', 'team-check': 'assignment',
     bookings: 'event_available', voids: 'block', 'kitchen-voids': 'restaurant', refunds: 'undo',
     'stock-price': 'trending_up', 'stock-orders': 'local_shipping' };
   const POLL_MS = 120000;
@@ -192,8 +198,8 @@
     /* « Voir » seulement si la page existe ici (un espace chargé plus tard n'a pas encore son handler). */
     const H = window.Kiwi && window.Kiwi.handlers;
     const go = it.nav && it.nav.action && (!H || typeof H[it.nav.action] === 'function')
-      ? `<button type="button" class="kb ghost" style="margin-top:10px;min-height:44px" data-notif-go="${esc(it.nav.action)}"${it.nav.arg ? ` data-notif-arg="${esc(it.nav.arg)}"` : ''}>${esc(it.kind === 'z-gap' ? S()['z-view'] : S().open)}</button>` : '';
-    const ok = it.kind === 'z-gap' && it.day ? okHtml(it.day) : '';
+      ? `<button type="button" class="kb ghost" style="margin-top:10px;min-height:44px" data-notif-go="${esc(it.nav.action)}"${it.nav.arg ? ` data-notif-arg="${esc(it.nav.arg)}"` : ''}>${esc(it.kind === 'z-gap' ? S()['z-view'] : it.kind === 'team-check' ? S()['team-view'] : S().open)}</button>` : '';
+    const ok = it.kind === 'z-gap' && it.day ? okHtml(it.day) : it.kind === 'team-check' ? okHtml(it.kind) : '';
     const tone = it.severity === 'action' ? ' style="background:color-mix(in srgb, var(--warn-ink) 14%, var(--surface));color:var(--warn-ink)"' : '';
     return `<div class="notif${unread ? ' unread' : ''}" role="listitem" data-notif-kind="${esc(it.kind)}" data-notif-id="${esc(it.id || it.kind)}">`
       + `<div class="n-ico" aria-hidden="true"${tone}>${icon(ICON[it.kind] || 'notifications')}</div>`
@@ -265,7 +271,7 @@
   async function review(day) {
     try {
       const r = await fetch('/api/notifications', { method: 'POST', credentials: 'same-origin', cache: 'no-store',
-        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ merchant: slug(), reviewed: day }) });
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ merchant: slug(), ...(day === 'team-check' ? { teamChecked: true } : { reviewed: day }) }) });
       const b = r.ok ? await r.json() : null;
       return !!(b && b.ok);
     } catch (_) { return false; }
@@ -405,7 +411,8 @@
         ok.disabled = true; ok.textContent = s['z-busy'];
         review(day).then((saved) => {
           const toast = window.Kiwi && window.Kiwi.toast;
-          if (toast) toast(fill(saved ? s['z-done'] : s['z-fail'], { day: dayLabel(day) }), { type: saved ? 'success' : 'warn', desc: saved ? s['z-doneD'] : s['z-failD'] });
+          const p = day === 'team-check' ? 'team' : 'z';
+          if (toast) toast(fill(saved ? s[p + '-done'] : s['z-fail'], { day: p === 'z' ? dayLabel(day) : '' }), { type: saved ? 'success' : 'warn', desc: saved ? s[p + '-doneD'] : s['z-failD'] });
           if (!saved) { ok.disabled = false; ok.textContent = label; return; }
           if (o.zNotif && zDayOf(o.zNotif) === day) o.zNotif = '';
           try { window.KiwiZReconciliation.showDashboard(); } catch (_) {}
