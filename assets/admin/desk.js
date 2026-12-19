@@ -176,7 +176,7 @@
     var input = parts.find.querySelector('input'), S = state();
     input.value = S.q; input.placeholder = t('Filtrer'); input.setAttribute('aria-label', t('Filtrer la liste'));
     input.oninput = function () { state().q = input.value; paint(); };
-    parts.filters.setAttribute('aria-label', t('Affichage')); parts.find.hidden = !page.text;
+    parts.filters.onscroll = edge; parts.filters.setAttribute('aria-label', t('Affichage')); parts.find.hidden = !page.text;
     if (parts.list) parts.list.setAttribute('aria-label', t('Liste'));
     parts.ids = null; parts.shown = null;
   }
@@ -197,7 +197,10 @@
     });
     /* Un compteur arrivé après coup change la largeur : la lentille se remesure. */
     if (before !== parts.filters.textContent && window.KiwiLens) window.KiwiLens.refresh();
+    edge();
   }
+  /* Des filtres hors de l'écran se devinent : la rangée s'efface du côté où il en reste. */
+  function edge() { var f = parts.filters; f.classList.toggle('more', f.scrollWidth - f.clientWidth - Math.abs(f.scrollLeft) > 12); }
   function listHtml(S, list, sel) {
     if (!list.length) return '<div class="dk-empty">' + (S.q ? '<p>' + esc(t('Rien ne correspond à « {q} ».', { q: S.q })) + '</p>' + button(t('Effacer le filtre'), 'clear-find', '', { cls: 'quiet' }) : !S.loaded && current.page.load ? '<p>' + esc(S.error ? t('Lecture impossible pour le moment.') : t('Lecture en cours…')) + '</p>' : '<p>' + esc(current.page.empty ? current.page.empty(S) : t('Rien dans cette vue.')) + '</p>') + '</div>';
     var group = null;
@@ -301,7 +304,7 @@
   window.KiwiDesk = {
     page: function (route, def) { pages[route] = def; }, t: t, many: many, comma: comma, esc: esc, icon: icon, button: button, sure: sure, link: link, chip: chip, fact: fact,
     when: when, hour: hour, ago: ago, stamp: stamp, dayNumber: dayNumber, zone: zone, client: client, name: name, shop: shop, rows: rows, available: available, person: person,
-    draft: draft, area: area, tell: tell, run: run, count: count, done: done, open: open, read: read, paint: paint, refresh: refresh, state: state, watch: watch, attrs: attrs,
+    small: function () { return phone.matches; }, draft: draft, area: area, tell: tell, run: run, count: count, done: done, open: open, read: read, paint: paint, refresh: refresh, state: state, watch: watch, attrs: attrs,
     find: function (f) { finders.push(f); }, api: function (path, opts) { return api.request(path, opts); }, world: function () { return W; }, lang: function () { return lang; },
     untranslated: function () { return Object.keys(missed); }
   };

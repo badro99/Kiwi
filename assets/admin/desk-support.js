@@ -50,11 +50,12 @@
   /* ── Le fil. ────────────────────────────────────────────────────────────── */
   function thread(x) {
     var list = x.messages || [], last = -1;
+    var first = list.findIndex(function (m) { return m.kind === 'client'; });
     list.forEach(function (m, i) { if (m.kind === 'reply') last = i; });
     return '<div class="dk-thread">' + list.map(function (m, i) {
       var after = i === last && i < list.length - 1 && list.slice(i + 1).some(function (n) { return n.kind === 'client'; }) ? '<p class="dk-since" data-key="since">' + esc(t('Dernière réponse de Kiwi')) + '</p>' : '';
       var who = '<small><bdi>' + esc(m.kind === 'client' && m.author === 'client' ? D.name(x.merchant) : m.author) + '</bdi> · ' + esc(D.when(m.ts)) + '</small>';
-      if (m.kind === 'client' || m.kind === 'reply') return '<article class="dk-say ' + m.kind + '" data-key="m-' + esc(m.id) + '"><p dir="auto">' + esc(m.body) + '</p>' + who + (m.kind === 'reply' && m.delivery && m.delivery !== 'sent' ? '<small class="late">' + esc(t('Enregistrée ici, à envoyer soi-même')) + '</small>' : '') + '</article>' + after;
+      if (m.kind === 'client' || m.kind === 'reply') return '<article class="dk-say ' + m.kind + '" data-key="m-' + esc(m.id) + '"><p dir="auto">' + esc(m.body) + '</p>' + who + (i === first ? files(x) : '') + (m.kind === 'reply' && m.delivery && m.delivery !== 'sent' ? '<small class="late">' + esc(t('Enregistrée ici, à envoyer soi-même')) + '</small>' : '') + '</article>' + after;
       if (m.kind === 'note') return '<article class="dk-say note" data-key="m-' + esc(m.id) + '"><p dir="auto">' + D.icon('lock') + esc(m.body) + '</p>' + who + '</article>' + after;
       return '<p class="dk-event" data-key="m-' + esc(m.id) + '">' + esc(m.body) + ' · <bdi>' + esc(m.author) + '</bdi> · ' + esc(D.when(m.ts)) + '</p>' + after;
     }).join('') + '</div>';
@@ -109,6 +110,11 @@
     var task = D.rows('tasks', x.merchant).find(function (k) { return k.signal_key === 'support:' + x.id && k.status !== 'resolved'; });
     return D.button(task ? t('Ouvrir le suivi') : t('Créer un suivi'), 'follow', x.id, { cls: 'quiet', icon: 'edit_note' });
   }
+  /* Ce que Santé voit déjà cloché dans cette boutique : souvent la cause de la demande. */
+  function seen(x) {
+    var list = D.signals ? D.signals(x.merchant) : []; if (!list.length || !open(x)) return '';
+    return '<button type="button" class="dk-seen" data-op="merchant" data-value="' + esc(x.merchant) + '" data-tab="' + esc(list[0].tab) + '">' + D.icon('monitoring') + '<span>' + esc(t('Vu par Kiwi dans cette boutique')) + '<small>' + esc(list.map(function (s) { return s.name; }).join(' · ')) + '</small></span>' + D.icon('chevron_right', 'go') + '</button>';
+  }
   function owner(x) {
     var names = D.world().operators.map(function (o) { return o.label; }); if (x.assignee && names.indexOf(x.assignee) < 0) names.unshift(x.assignee);
     return '<label class="dk-pick"><span>' + esc(t('Responsable')) + '</span><select data-dk-change="assign" data-key="own-' + esc(x.id + x.assignee) + '"><option value="">' + esc(t('Personne')) + '</option>' + names.map(function (n) { return '<option' + (n === x.assignee ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></label>';
@@ -157,8 +163,9 @@
     detail: function (x, S) {
       return '<header class="dk-title"><div><h3 tabindex="-1">' + D.shop(x.merchant) + '</h3><p><bdi>' + esc(x.reference) + '</bdi> · ' + esc(t(CATS[x.category] || x.category)) + ' · ' + esc(D.when(x.created_ts)) + '</p></div>'
         + (open(x) ? D.button(t('Marquer résolue'), 'status', 'resolved', { icon: 'check' }) : D.button(t('Rouvrir'), 'status', 'open', { icon: 'undo' })) + '</header>'
-        + '<div class="dk-tune">' + owner(x) + '<label class="dk-pick"><span>' + esc(t('État')) + '</span><select data-dk-change="status" data-key="st-' + esc(x.id + x.status) + '">' + Object.keys(STATUS).map(function (s) { return '<option value="' + s + '"' + (s === x.status ? ' selected' : '') + '>' + esc(t(STATUS[s])) + '</option>'; }).join('') + '</select></label>' + follow(x) + '</div><div class="dk-body">'
-        + triage(x) + diagnostics(x) + files(x) + thread(x) + '</div>' + composer(x, S);
+        + (D.small() ? '<details class="dk-fold dk-set" data-key="set-' + esc(x.id) + '"><summary>' + D.icon('tune') + '<span><bdi>' + esc(x.assignee || t('Sans responsable')) + '</bdi> · ' + esc(t(STATUS[x.status])) + '</span>' + (x.triage && x.triage.verdict === 'urgent' ? '<small>' + esc(t('Vente sans doute bloquée')) + '</small>' : '') + '</summary>' : '')
+        + '<div class="dk-tune">' + owner(x) + '<label class="dk-pick"><span>' + esc(t('État')) + '</span><select data-dk-change="status" data-key="st-' + esc(x.id + x.status) + '">' + Object.keys(STATUS).map(function (s) { return '<option value="' + s + '"' + (s === x.status ? ' selected' : '') + '>' + esc(t(STATUS[s])) + '</option>'; }).join('') + '</select></label>' + follow(x) + '</div>' + (D.small() ? triage(x) + diagnostics(x) + '</details>' : '') + '<div class="dk-body">' + seen(x)
+        + (D.small() ? '' : triage(x) + diagnostics(x)) + thread(x) + '</div>' + composer(x, S);
     },
     opened: function (x, S, el) { var b = el.querySelector('.dk-body'); if (b) b.scrollTop = b.scrollHeight; },
     act: {

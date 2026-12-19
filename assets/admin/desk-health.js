@@ -30,8 +30,8 @@
       var n = 0, cents = 0; blocked.forEach(function (r) { n += r.sync.blocked; (r.sync.blockedEntries || []).forEach(function (b) { cents += b.amountCents || 0; }); });
       add('sales', 'blocked', 'Ventes bloquées sur une caisse', n ? 'bad' : 'ok', num(n), n ? t('{m} refusés par le serveur. La vente existe encore sur la caisse.', { m: mad(cents) }) : t('Aucune vente refusée.'), shops(blocked, function (r) { return r.sync.blocked; }));
       add('sales', 'late', 'Ventes qui attendent depuis 30 min', late.length ? 'bad' : 'ok', num(late.length), late.length ? t('Ces caisses n’ont pas encore confirmé leurs dernières ventes.') : t('Toutes les ventes sont arrivées.'), shops(late));
-      add('apps', 'online', 'Caisses en ligne', off.length ? 'watch' : 'ok', num(on) + ' / ' + size(s), off.length ? D.many(off.length, '{n} caisse muette depuis plus de 24 h.', '{n} caisses muettes depuis plus de 24 h.') : t('Aucune caisse muette depuis plus de 24 h.'), shops(off));
-    } else { mute('sales', 'blocked', 'Ventes bloquées sur une caisse'); mute('apps', 'online', 'Caisses en ligne'); }
+      add('apps', 'online', 'Caisses muettes depuis plus de 24 h', off.length ? 'watch' : 'ok', num(off.length), t('{a} sur {b} sont en ligne en ce moment.', { a: num(on), b: size(s) }), shops(off));
+    } else { mute('sales', 'blocked', 'Ventes bloquées sur une caisse'); mute('apps', 'online', 'Caisses muettes depuis plus de 24 h'); }
     if ((s = src('zChecks'))) { var z = s.rows.filter(function (r) { return r.status && r.status !== 'matched'; }); add('sales', 'z', 'Clôtures en désaccord, 14 jours', z.length ? 'bad' : 'ok', num(z.length), D.many(s.rows.length, '{t} clôture comparée au serveur.', '{t} clôtures comparées au serveur.', { t: size(s) }), shops(z)); } else mute('sales', 'z', 'Clôtures en désaccord, 14 jours');
     var c = src('conflicts'), g = src('tenantGuard');
     if (c || g) { var both = (c ? c.rows : []).concat(g ? g.rows : []); add('sales', 'conflicts', 'Données en conflit, 14 jours', both.length ? 'bad' : 'ok', num(both.length), both.length ? t('Ventes reçues deux fois avec des montants différents : {a}. Copies d’un autre établissement refusées : {b}.', { a: c ? c.rows.length : '?', b: g ? g.rows.length : '?' }) : t('Aucun conflit.'), shops(both)); } else mute('sales', 'conflicts', 'Données en conflit, 14 jours');
@@ -45,10 +45,11 @@
     if ((s = src('bridges'))) {
       /* L'application Android a sa propre numérotation : 1.0.8 est la première qui se met à jour seule. */
       var old = s.rows.filter(function (b) { return older(b.version, b.platform === 'android' ? [1, 0, 8] : [1, 4, 0]); }), quiet = s.rows.filter(function (b) { return now - (b.last_seen_ts || 0) > DAY; });
-      add('print', 'bridges', 'Relais d’impression', old.length || quiet.length ? 'watch' : 'ok', size(s), old.length || quiet.length ? D.comma([old.length ? D.many(old.length, '{n} à mettre à jour', '{n} à mettre à jour') : '', quiet.length ? D.many(quiet.length, '{n} muet depuis plus de 24 h', '{n} muets depuis plus de 24 h') : '']) + '.' : t('Tous à jour et en ligne.'), shops(old.concat(quiet)));
-    } else mute('print', 'bridges', 'Relais d’impression');
+      var off2 = s.rows.filter(function (b) { return old.indexOf(b) >= 0 || quiet.indexOf(b) >= 0; });
+      add('print', 'bridges', 'Relais d’impression à revoir', off2.length ? 'watch' : 'ok', num(off2.length), old.length || quiet.length ? D.comma([old.length ? D.many(old.length, '{n} à mettre à jour', '{n} à mettre à jour') : '', quiet.length ? D.many(quiet.length, '{n} muet depuis plus de 24 h', '{n} muets depuis plus de 24 h') : '', t('sur {t} relais', { t: size(s) })]) + '.' : t('Tous à jour et en ligne.'), shops(off2));
+    } else mute('print', 'bridges', 'Relais d’impression à revoir');
 
-    if ((s = src('errors'))) { var hits = s.rows.reduce(function (a, r) { return a + (Number(r.count) || 0); }, 0); add('apps', 'errors', 'Erreurs dans les applications, 7 jours', s.rows.length ? 'watch' : 'ok', size(s), s.rows.length ? t('Vues {n} fois en tout.', { n: num(hits) }) : t('Aucune erreur signalée.'), shops(s.rows, function (r) { return Number(r.count) || 1; })); } else mute('apps', 'errors', 'Erreurs dans les applications, 7 jours');
+    if ((s = src('errors'))) { var hits = s.rows.reduce(function (a, r) { return a + (Number(r.count) || 0); }, 0); add('apps', 'errors', 'Erreurs dans les applications, 7 jours', s.rows.length ? 'watch' : 'ok', num(s.rows.length) + (s.truncated ? '+' : ''), s.rows.length ? t('Vues {n} fois en tout.', { n: num(hits) }) : t('Aucune erreur signalée.'), shops(s.rows, function (r) { return Number(r.count) || 1; })); } else mute('apps', 'errors', 'Erreurs dans les applications, 7 jours');
     var i = src('integrations'), sh = src('shopify');
     if (i || sh) { var all = (i ? i.rows.filter(function (r) { return !(r.domain === 'device' && r.action === 'heartbeat'); }) : []).concat(sh ? sh.rows : []), ko = all.filter(function (r) { return /fail|error|dead/.test(String(r.status)); }); add('apps', 'links', 'Échanges en attente', ko.length ? 'bad' : all.length ? 'watch' : 'ok', num(all.length), ko.length ? t('Dont {n} en échec, Shopify compris.', { n: ko.length }) : all.length ? t('Rien en échec.') : t('Aucun échange en attente.'), shops(ko.length ? ko : all)); } else mute('apps', 'links', 'Échanges en attente');
     return out;
@@ -85,5 +86,8 @@
     },
     act: { again: function () { return D.refresh(); } }
   });
+  /* Les points à traiter d'une seule boutique, pour la demande de support et la relève. */
+  D.signals = function (m) { return D.world().data ? checks().filter(function (x) { return (x.level === 'bad' || x.level === 'watch') && x.shops.some(function (s) { return s.m === m; }); }) : []; };
+  D.troubles = function () { return D.world().data ? checks().filter(function (x) { return x.level === 'bad'; }) : []; };
   D.watch({ fleet: badge });
 })();

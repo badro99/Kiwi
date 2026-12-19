@@ -77,6 +77,8 @@ try {
     assert.equal(await say('.dk-verdict'), '2 demandes ouvertes, dont 1 urgente');
     assert.match(await say('.dk-row'), /Café Essai/, 'l’urgence passe devant');
     if (viewport === 'phone') { await page.click('.dk-row'); await until(() => document.querySelector('#op-desk').classList.contains('dk-opened')); }
+    t.step('ce que Santé voit dans cette boutique est dit dans la demande'); assert.match(await say('.dk-seen'), /Vu par Kiwi dans cette boutique.*Ventes bloquées sur une caisse/);
+    if (viewport === 'phone') assert.ok(await page.$eval('.dk-say', (e) => e.getBoundingClientRect().top < 360), 'le message se lit sans défiler');
     t.step('refus : le texte reste'); w.refuse = { status: 503, error: 'storage-unavailable' };
     await page.type('.dk-compose [name=body]', 'Vérifiez le rouleau.'); await press('.dk-compose [type=submit]');
     await until(() => document.querySelector('.dk-toast')?.textContent.trim()); assert.equal(await page.$eval('.dk-compose [name=body]', (e) => e.value), 'Vérifiez le rouleau.'); assert.equal(w.tickets[0].messages.length, 1);
@@ -95,6 +97,7 @@ try {
     const { w, page, go, press, until } = await open(t, 'fr', 'desktop');
     await go('demos'); await until(() => document.querySelector('[data-dk=move][data-value=scheduled]'));
     assert.match(await page.$eval('.dk-reach a[href^="https://wa.me/"]', (a) => a.href), /wa\.me\/212612345678\?text=Bonjour%20Salma/);
+    t.step('les issues rares restent rangées, et le rangement ouvert survit à une relecture'); assert.ok(!(await page.$eval('.dk-more', (d) => d.open))); await page.click('.dk-more summary'); await page.evaluate(() => window.KiwiDesk.read(true)); assert.ok(await page.$eval('.dk-more', (d) => d.open && d.querySelector('[data-value=spam]').getClientRects().length > 0));
     await press('[data-dk=move][data-value=scheduled]'); await until(() => document.querySelector('.dk-verdict').textContent === 'Tous les commerçants ont été rappelés'); assert.equal(w.demos[0].status, 'scheduled');
     await press('.dk-toast button'); await until(() => document.querySelector('.dk-row')); assert.equal(w.demos[0].status, 'new', 'Annuler remet la demande à rappeler');
     t.step('annuaire : deux appuis pour retirer'); await go('directory'); await press('.dk-filters [data-value=approved]'); await until(() => document.querySelector('.dk-row') && [...document.querySelectorAll('.dk-detail button')].some((b) => b.textContent.trim() === 'Retirer'));
@@ -108,7 +111,9 @@ try {
     const { w, page, go, press, until, say } = await open(t, 'fr', 'desktop');
     await go('health'); assert.match(await say('[data-key=h-blocked]'), /1.*125 MAD refusés par le serveur.*Café Essai/);
     assert.match(await say('[data-key=h-jobs]'), /Cette source ne répond pas/); assert.doesNotMatch(await say('[data-key=h-jobs]'), /\d+ (?:ticket|\/)/, 'une source muette n’est pas un zéro');
-    t.step('un code trop court ou refusé reste dans le champ'); await go('operators'); await press('[data-dk=adding]'); await until(() => document.querySelector('[data-dk-form=add]'));
+    t.step('la relève dit l’urgent, ce qui attend un responsable et ce que le réseau signale'); await go('operators'); assert.equal(await say('.dk-verdict'), '2 demandes à attribuer'); await press('[data-dk=relay]'); await until(() => document.querySelector('.dk-relay'));
+    assert.match(await say('.dk-relay'), /Demandes urgentes \(1\) - Café Essai : Le ticket ne sort plus \(SUP-101, sans responsable.*À attribuer \(1\) - Boutique Essai.*Sur le réseau \(1\) - Ventes bloquées sur une caisse : 1 \(Café Essai\)/); await press('[data-dk=unrelay]');
+    t.step('un code trop court ou refusé reste dans le champ'); await press('[data-dk=adding]'); await until(() => document.querySelector('[data-dk-form=add]'));
     const value = ['essai', Date.now().toString(36), Math.random().toString(36).slice(2, 8)].join('-'), code = secret('code opérateur essai', value);
     await page.type('[data-dk-form=add] [name=label]', 'Nora Essai'); await fillSecret(page, '[data-dk-form=add] [name=code]', code);
     w.refuse = { status: 503, error: 'storage-unavailable' }; await press('[data-dk-form=add] [type=submit]'); await until(() => document.querySelector('[data-dk-form=add] .dk-error').textContent.trim());

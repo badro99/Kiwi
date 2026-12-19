@@ -41,10 +41,10 @@
       + pick('status', t('État'), '<select name="status">' + Object.keys(STATUS).map(function (s) { return '<option value="' + s + '"' + (s === x.status ? ' selected' : '') + '>' + esc(t(STATUS[s])) + '</option>'; }).join('') + '</select>')
       + pick('assignee', t('Responsable'), '<select name="assignee"><option value="">' + esc(t('Personne')) + '</option>' + (x.assignee && !people.some(function (o) { return o.id === x.assignee; }) ? '<option value="' + esc(x.assignee) + '" selected>' + esc(x.assignee) + '</option>' : '') + people.map(function (o) { return '<option value="' + esc(o.id) + '"' + (o.id === x.assignee ? ' selected' : '') + '>' + esc(o.label) + '</option>'; }).join('') + '</select>')
       + pick('due', t('Échéance'), '<input type="datetime-local" name="due" value="' + input(x.due_ts) + '">', 'when-live') + pick('snooze', t('Reprendre le'), '<input type="datetime-local" name="snooze" value="' + input(x.snoozed_until) + '">', 'when-snoozed')
-      + '<div class="dk-quick" role="group" aria-label="' + esc(t('Choisir vite une date')) + '">' + [[1, t('Demain 9 h')], [3, t('Dans 3 jours')], [7, t('Dans une semaine')]].map(function (d) { return '<button type="button" data-dk="date" data-value="' + d[0] + '">' + esc(d[1]) + '</button>'; }).join('') + '</div>'
-      + '<label class="op-field wide">' + esc(t('Résultat, demandé pour résoudre')) + D.area(key, { name: 'outcome', rows: 2, maxlength: 2000, dir: 'auto', placeholder: x.outcome || t('Ce qui a été fait, ou décidé') }) + '</label></div>'
+      + '<label class="op-field wide' + (D.draft(key) ? '' : ' when-done') + '">' + esc(t('Résultat, demandé pour résoudre')) + D.area(key, { name: 'outcome', rows: 2, maxlength: 2000, dir: 'auto', placeholder: x.outcome || t('Ce qui a été fait, ou décidé') }) + '</label></div>'
       + '<p class="dk-error" role="alert">' + esc(changed ? t('Ce suivi a changé ailleurs. Relisez-le avant de confirmer : votre résultat est gardé.') : S.refused === x.id ? S.reason : '') + '</p>'
-      + '<div class="dk-foot">' + (changed ? D.button(t('Relire la version du serveur'), 'again', x.id, { icon: 'refresh' }) : '') + '<button class="op-btn primary" type="submit"' + (changed || !ready(S, x.merchant) ? ' disabled' : '') + '>' + esc(t('Enregistrer')) + '</button></div></form>';
+      + '<div class="dk-foot"><div class="dk-quick" role="group" aria-label="' + esc(t('Choisir vite une date')) + '">' + [[1, t('Demain 9 h')], [3, t('Dans 3 jours')], [7, t('Dans une semaine')]].map(function (d) { return '<button type="button" data-dk="date" data-value="' + d[0] + '">' + esc(d[1]) + '</button>'; }).join('') + '</div>'
+      + (changed ? D.button(t('Relire la version du serveur'), 'again', x.id, { icon: 'refresh' }) : '') + '<button class="op-btn primary" type="submit"' + (changed || !ready(S, x.merchant) ? ' disabled' : '') + '>' + esc(t('Enregistrer')) + '</button></div></form>';
   }
   function find(S, id) { return D.rows('tasks').find(function (x) { return x.id === id; }); }
 
@@ -114,7 +114,7 @@
       }
     }
   });
-  document.addEventListener('change', function (e) { if (e.target.name === 'status' && e.target.closest && e.target.closest('.dk-task')) e.target.form.dataset.status = e.target.value; });
+  document.addEventListener('change', function (e) { if (e.target.name === 'status' && e.target.closest && e.target.closest('.dk-task')) { e.target.form.dataset.status = e.target.value; if (e.target.value === 'resolved') e.target.form.elements.outcome.focus(); } });
   D.watch({ fleet: function () { if (!D.available('tasks')) return; var n = D.rows('tasks').filter(late).length; D.count('followups', n, n > 0); } });
   D.find(function () { return D.rows('tasks').filter(function (x) { return x.status !== 'resolved'; }).map(function (x) { return { group: t('Suivis'), label: x.title, sub: D.name(x.merchant), more: x.merchant + ' ' + D.person(x.assignee), run: function () { location.hash = 'followups/' + encodeURIComponent(x.id); } }; }); });
 })();

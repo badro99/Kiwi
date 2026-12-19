@@ -23,6 +23,14 @@
     var d = DAYS[r.slot_day] || '', n = slotDay(r), p = PARTS[r.slot_part] || '';
     return D.comma([d && t(d), n == null ? '' : r.slot_day === 'week' ? t('jusqu’au {d}', { d: dayLabel(n) }) : dayLabel(n), p && t(p)]) || t('à convenir');
   }
+  /* Le même créneau dit pour aujourd'hui : « demain » écrit hier se lit « Aujourd'hui, ce matin ». */
+  function said(r) {
+    var n = slotDay(r), today = D.dayNumber(Date.now()), part = r.slot_part, day, loc = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA-u-nu-latn' }[D.lang()];
+    if (n == null) return { head: D.comma([r.slot_day === 'later' ? t('Plus tard') : t('À convenir'), PARTS[part] && t(PARTS[part])]), date: '' };
+    var full = function (o) { var s = new Date(n * 864e5 + 432e5).toLocaleDateString(loc, Object.assign({ timeZone: 'UTC' }, o)); return s.charAt(0).toUpperCase() + s.slice(1); };
+    day = r.slot_day === 'week' ? n < today ? t('La semaine dernière') : t('Cette semaine') : n === today ? t('Aujourd’hui') : n === today + 1 ? t('Demain') : n === today - 1 ? t('Hier') : full({ weekday: 'long' });
+    return { head: D.comma([day, part === 'morning' ? t(n === today ? 'ce matin' : 'le matin') : part === 'afternoon' ? t(n === today ? 'cet après-midi' : 'l’après-midi') : PARTS[part] && t(PARTS[part])]), date: r.slot_day === 'week' ? t('jusqu’au {d}', { d: dayLabel(n) }) : full({ weekday: 'long', day: 'numeric', month: 'long' }) };
+  }
   /* Où en est ce créneau maintenant : 0 passé, 1 aujourd'hui, 2 demain, 3 cette semaine, 4 à convenir. */
   function turn(r) {
     var n = slotDay(r); if (n == null) return 4;
@@ -69,20 +77,22 @@
     where: function (S, id) { var x = (S.requests || []).find(function (r) { return r.id === id; }); return x && S.filter !== 'all' && x.status !== S.filter ? x.status : ''; },
     text: function (r) { return [r.business, r.first_name, r.phone, intl(r.phone), r.email, r.reference, trade(r), r.note].join(' '); },
     empty: function (S) { return S.filter === 'new' ? t('Aucun appel en attente.') : t('Rien dans cette vue.'); },
-    row: function (r, S) { return '<span class="dk-top"><b><bdi>' + esc(r.business) + '</bdi></b><time>' + esc(D.ago(r.created_ts)) + '</time></span><span class="dk-line"><bdi>' + esc(r.first_name) + '</bdi> · ' + esc(slot(r)) + '</span>' + (S.filter === 'all' ? '<span class="dk-sub">' + esc(t(STATUS[r.status] || r.status)) + '</span>' : r.note ? '<span class="dk-sub one" dir="auto">' + esc(r.note) + '</span>' : ''); },
+    row: function (r, S) { return '<span class="dk-top"><b><bdi>' + esc(r.business) + '</bdi></b><time>' + esc(D.ago(r.created_ts)) + '</time></span><span class="dk-line"><bdi>' + esc(r.first_name) + '</bdi> · ' + esc(said(r).head) + '</span>' + (S.filter === 'all' ? '<span class="dk-sub">' + esc(t(STATUS[r.status] || r.status)) + '</span>' : r.note ? '<span class="dk-sub one" dir="auto">' + esc(r.note) + '</span>' : ''); },
     detail: function (r, S) {
       var called = S.called === r.id, late = r.status === 'new' && turn(r) === 0;
       var told = { failed: t('L’e-mail d’alerte a échoué : cette console est la seule trace.'), unconfigured: t('Aucun e-mail d’alerte configuré : cette console est la seule trace.') }[r.notified] || '';
       var set = function (s, label, opts) { return D.button(label, 'move', s, opts); };
       return '<header class="dk-title"><div><h3 tabindex="-1"><bdi>' + esc(r.first_name) + '</bdi> · <bdi>' + esc(r.business) + '</bdi></h3><p>' + esc([trade(r), t(STATUS[r.status] || r.status) + (r.handled_by ? ' · ' + r.handled_by : '')].filter(Boolean).join(' · ')) + '</p></div></header>'
-        + '<div class="dk-body dk-call"><p class="dk-when' + (late ? ' late' : '') + '">' + D.icon('calendar_clock') + '<span>' + esc(slot(r)) + (late ? '<small>' + esc(t('Le créneau est passé, rappelez dès que possible.')) + '</small>' : '') + '</span></p>'
+        + '<div class="dk-body dk-call"><p class="dk-when' + (late ? ' late' : '') + '">' + D.icon('calendar_clock') + '<span>' + esc(said(r).head) + (said(r).date ? '<small>' + esc(said(r).date) + '</small>' : '') + (late ? '<small>' + esc(t('Le créneau est passé, rappelez dès que possible.')) + '</small>' : '') + '</span></p>'
         + (r.note ? '<blockquote dir="auto">' + esc(r.note) + '</blockquote>' : '<p class="dk-quiet">' + esc(t('Pas de message laissé.')) + '</p>')
         + '<div class="dk-reach">' + D.link(t('Appeler {p}', { p: r.first_name }), 'tel:' + r.phone, { cls: 'primary', icon: 'call', attrs: { 'data-dk': 'called', 'data-value': r.id } }) + D.link('WhatsApp', waLink(r), { icon: 'chat', attrs: { target: '_blank', rel: 'noopener', 'data-dk': 'called', 'data-value': r.id } }) + (r.email ? D.link(t('E-mail'), 'mailto:' + r.email, { icon: 'send' }) : '') + '</div>'
         + '<p class="dk-quiet"><bdi dir="ltr">' + esc(spaced(r.phone)) + '</bdi>' + (r.email ? ' · <bdi dir="ltr">' + esc(r.email) + '</bdi>' : '') + ' · ' + esc(t('parle {l}', { l: t(TONGUES[r.lang] || r.lang || 'français') })) + '</p>'
         + '<section class="dk-after' + (called ? ' on' : '') + '" data-key="after-' + esc(r.id) + '"><h4>' + esc(called ? t('Comment s’est passé l’appel ?') : t('Où en est cette demande ?')) + '</h4><div>'
         + (r.status !== 'scheduled' ? set('scheduled', t('Démo planifiée'), { icon: 'event_available', cls: called ? 'primary' : '' }) : set('done', t('Démo faite'), { icon: 'check', cls: 'primary' }))
-        + (r.status !== 'contacted' ? set('contacted', t('Contactée, à suivre'), { icon: 'chat' }) : '') + (r.status === 'new' ? D.button(t('Garder pour plus tard'), 'later', r.id, { icon: 'schedule' }) : set('new', t('Remettre à rappeler'), { icon: 'undo' }))
-        + (r.status !== 'done' && r.status !== 'scheduled' ? set('done', t('Démo faite'), { cls: 'quiet' }) : '') + (r.status !== 'lost' ? set('lost', t('Sans suite'), { cls: 'quiet' }) : '') + (r.status !== 'spam' ? set('spam', t('Indésirable'), { cls: 'quiet' }) : '') + '</div></section>'
+        + (called && r.status !== 'contacted' ? set('contacted', t('Contactée, à suivre'), { icon: 'chat' }) : '') + (r.status === 'new' ? D.button(called ? t('Pas de réponse') : t('Garder pour plus tard'), 'later', r.id, { icon: 'schedule' }) : set('new', t('Remettre à rappeler'), { icon: 'undo' }))
+        + '<details class="dk-more" data-key="more-' + esc(r.id) + '"><summary>' + esc(t('Autres résultats')) + '</summary><div>' + (!called && r.status !== 'contacted' ? set('contacted', t('Contactée, à suivre')) : '')
+        + (r.status !== 'done' && r.status !== 'scheduled' ? set('done', t('Démo faite')) : '') + (r.status !== 'lost' ? set('lost', t('Sans suite')) : '') + (r.status !== 'spam' ? set('spam', t('Indésirable')) : '') + '</div></details>'
+        + '</div></section>'
         + '<p class="dk-quiet"><bdi>' + esc(r.reference) + '</bdi> · ' + esc(t('envoyée le {d}', { d: D.when(r.created_ts) })) + (r.page ? ' · <bdi dir="ltr">' + esc(r.page) + '</bdi>' : '') + (told ? '<br><span class="late">' + esc(told) + '</span>' : '') + '</p></div>';
     },
     act: {
