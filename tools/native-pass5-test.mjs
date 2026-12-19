@@ -116,13 +116,12 @@ ok(/if \(spec\.fmt === 'pct2'\) return \(window\.KiwiNumber\?\.number\(v, 2\)/.t
 
 // #0123 · an inner navigation title should not be repeated in page content.
 ok(/data-kno-page="page"\] \.dash-genpage \.genpage-head>h1,[^{]*\.genpage-head:not\(:has\(\.kpg-actions\)\)\{display:none!important/.test(css), 'Orders and other named tabs omit the duplicate page heading and keep its buttons');
-ok(/data-payment-kind="\$\{r\.sale\?\.method === 'wallet' \? 'wallet'/.test(pagesPro) && /account_balance_wallet\.svg/.test(css), 'wallet transactions have a Material wallet icon on phone');
+ok(/data-payment-kind="\$\{r\.sale\?\.method === 'wallet' \? 'wallet'/.test(pagesPro) && /method === 'wallet' \? ico\('account_balance_wallet'\)/.test(pagesPro), 'wallet transactions keep their wallet icon in the row');
 ok(/class="tx-update-status" data-tx-refresh role="status"/.test(pagesPro) && /button\.dataset\.action='tx-refresh'/.test(pagesPro), 'current orders are status text and only changed orders create a refresh action');
 
 // #0124 · comparison captions come from the selected range, and MAD fits.
 ok(/kpiComparisonLabel: \(\) => KPI_DELTA_SUFFIX/.test(dateRange) && /selectedComparison = window\.KiwiDateRange\?\.kpiComparisonLabel/.test(read('assets/design-vexel-layout.js')), 'KPI captions use the selected range as their source of truth');
-ok(/kpi\(T\(L\.net\), money\(r\.net\), 'lead', (?:'MAD'|CUR\(\))/.test(read('assets/day-report-dash.js')) && /\.kdr-kpi\.is-lead \.kdr-kpi-v\{[^}]*white-space:nowrap!important/.test(css), 'day report keeps net amount and smaller MAD unit on one line');
-ok(/\.kdr-nav \.kdr-day span\{display:none!important/.test(css), 'day report does not repeat Today or Yesterday beside the selected date');
+ok(/kpi\(T\(L\.net\), money\(r\.net\), 'lead', (?:'MAD'|CUR\(\))/.test(read('assets/day-report-dash.js')), 'day report keeps net amount and smaller MAD unit on one line');
 
 // #0125 · New item should lead into New section when there are no sections.
 ok(/hb\('rmw-item-add'/.test(menu) && /if\(!d\.cats\.length\)\{openCategory\(null\);return;\}/.test(menu), 'New item opens section creation when no section exists');

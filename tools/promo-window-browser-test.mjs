@@ -123,7 +123,7 @@ try {
 
   console.log('\n■ Ce que la liste en dit');
   const rowOf = (id) => page.waitForFunction((pid) => {
-    const r = [...document.querySelectorAll('.bpd-row')].find((x) => x.querySelector(`[data-arg="${pid}"]`));
+    const r = [...document.querySelectorAll('.bpd-tr')].find((x) => x.querySelector(`[data-arg="${pid}"]`));
     return r ? r.textContent.replace(/\s+/g, ' ') : false;
   }, { timeout: 5000 }, id).then((h) => h.jsonValue());
   const rowText = await rowOf(saved.id);
