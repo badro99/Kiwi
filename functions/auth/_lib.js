@@ -863,7 +863,10 @@ export const OPID_COOKIE = 'kiwi_op_id';
  * aucune date. L'échéance est donc signée DANS le jeton (v2 :
  * "<id>.<exp>.<HMAC(secret, id.exp)>") et vérifiée à chaque lecture. Un jeton v1,
  * sans échéance, n'est plus accepté : l'opérateur retape son code une fois. */
-export const OPERATOR_SESSION_MS = 30 * 86400 * 1000;
+/* 12 h depuis le 19 déc. 2026 (30 jours avant) : ce cookie ouvre aussi le tableau de bord
+ * d'un commerce par son lien direct, il vit donc aussi peu que le laissez-passer de la
+ * console (_console-pass.js). Un jeton plus long, émis avant ce jour, est refusé. */
+export const OPERATOR_SESSION_MS = 12 * 3600 * 1000;
 export async function operatorIdToken(authSecret, opId) {
   const exp = Date.now() + OPERATOR_SESSION_MS;
   const body = String(opId) + '.' + exp;
@@ -882,7 +885,7 @@ export async function readOperatorId(request, env) {
   if (cut <= 0) return null;
   const exp = Number(body.slice(cut + 1));
   /* L'échéance est signée : seul le serveur a pu la poser. */
-  if (!Number.isFinite(exp) || exp <= Date.now()) return null;
+  if (!Number.isFinite(exp) || exp <= Date.now() || exp > Date.now() + OPERATOR_SESSION_MS + 60000) return null;
   return body.slice(0, cut);
 }
 

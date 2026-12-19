@@ -6,7 +6,7 @@ import { onRequest as middleware } from '../functions/_middleware.js';
 import { onRequestGet as clients } from '../functions/api/admin/clients.js';
 import { onRequestPost as signIn } from '../functions/auth/operator.js';
 import { CONSOLE_PASS_HEADER, CONSOLE_PASS_MS, consolePassValid, mintConsolePass } from '../functions/auth/_console-pass.js';
-import { hashPassword, makeSession, operatorIdToken, operatorToken, SESS_COOKIE } from '../functions/auth/_lib.js';
+import { hashPassword, hmacHex, makeSession, operatorIdToken, operatorToken, SESS_COOKIE } from '../functions/auth/_lib.js';
 
 const f = await fixture(new URL('..', import.meta.url).pathname), secret = f.env.AUTH_SECRET;
 const cookie = async (id) => `kiwi_op=${await operatorToken(secret)}; kiwi_op_id=${await operatorIdToken(secret, id)}`;
@@ -28,12 +28,16 @@ for (const page of ['/kiwi-admin', '/kiwi-admin.html', '/kiwi-admin-followups', 
 }
 const roster = '/api/admin/clients?period=week';
 assert.match((await ask(roster, { Cookie: operator, pass })).text, /server-money-shop/, 'cookie et laissez-passer : la liste');
-const refused = { 'cookie de 30 jours seul': { Cookie: operator }, 'cookie et session commerçant': { Cookie: operator + '; ' + owner },
+const refused = { 'cookie seul': { Cookie: operator }, 'cookie et session commerçant': { Cookie: operator + '; ' + owner },
   'laissez-passer sans cookie': { pass }, 'laissez-passer et session commerçant': { Cookie: owner, pass },
   'laissez-passer retouché': { Cookie: operator, pass: pass.slice(0, -1) + (pass.endsWith('0') ? '1' : '0') },
   'échéance repoussée': { Cookie: operator, pass: pass.replace(/\.\d{13}\./, (m) => `.${Number(m.slice(1, -1)) + 9e9}.`) },
   'laissez-passer périmé': { Cookie: operator, pass: await mintConsolePass(secret, 'money-operator', Date.now() - CONSOLE_PASS_MS - 1) },
   'laissez-passer d’un collègue': { Cookie: operator, pass: await mintConsolePass(secret, 'autre') } };
+/* Le cookie seul ouvre le tableau de bord d'un commerce par son lien : il vit 12 h, et un jeton de 30 jours d'avant est refusé. */
+const aged = async (ms) => { const body = 'money-operator.' + (Date.now() + ms); return 'kiwi_op=' + await operatorToken(secret) + '; kiwi_op_id=' + body + '.' + await hmacHex(secret, 'kiwi-operator-id-v2:' + body); };
+assert.equal((await ask('/dashboard.html', { Cookie: await aged(11 * 3600e3) })).text, 'SERVED', 'opérateur du jour : le tableau de bord du commerce');
+for (const ms of [-1000, 29 * 86400e3]) assert.equal((await ask('/dashboard.html', { Cookie: await aged(ms) })).status, 401, 'jeton de ' + ms + ' ms');
 for (const [why, how] of Object.entries(refused)) {
   const r = await ask(roster, how);
   assert.ok(r.status === 401 || r.status === 403, why + ' : ' + r.status); assert.doesNotMatch(r.text, /server-money-shop/, why);

@@ -1,6 +1,6 @@
 /* La console opérateur demande le code à chaque entrée (19 déc. 2026).
  *
- * Le cookie opérateur vit 30 jours : sur un navigateur où le code avait été tapé une
+ * Le cookie opérateur vivait 30 jours (12 h depuis) : sur un navigateur où le code avait été tapé une
  * fois, ouvrir https://kiwi-os.com/kiwi-admin montrait tout à qui tenait l'ordinateur.
  * Le bon code donne maintenant, EN PLUS du cookie, un laissez-passer que la page garde
  * pour son seul onglet (sessionStorage, assets/admin-api.js) et joint à chaque lecture :

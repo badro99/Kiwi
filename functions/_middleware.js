@@ -24,7 +24,7 @@ import { walletOpen } from './_wallet-public.js';
 import {
   readSession, readCookie, SESS_COOKIE, clearSessionCookie,
   makeSession, sessionCookie, sessionNeedsRefresh, sessionRevocation,
-  operatorToken, OP_COOKIE, operatorIdToken, OPID_COOKIE, namedOperatorId, verifyPassword,
+  operatorToken, OP_COOKIE, operatorIdToken, OPID_COOKIE, OPERATOR_SESSION_MS, namedOperatorId, verifyPassword,
   findEmployeeCredential, employeeEmailKey, employeeToken, employeeCookie, activeServiceEmployee,
   limitClear, limitReserve, limitRelease, targetKey,
   TILL_COOKIE, TILL_STORE_COOKIE, TILL_STORE, tillVerification, readEmployee,
@@ -809,10 +809,10 @@ async function routeRequest(context) {
       await limitClear(request, env, 'op');
       const op = await operatorToken(authSecret);
       const headers = new Headers({ Location: '/kiwi-admin.html' + (opId ? '#pass=' + await mintConsolePass(authSecret, opId) : '') });
-      headers.append('Set-Cookie', `${OP_COOKIE}=${op}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${MAX_AGE}`);
+      headers.append('Set-Cookie', `${OP_COOKIE}=${op}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${OPERATOR_SESSION_MS / 1000}`);
       if (opId) {
         const idTok = await operatorIdToken(authSecret, opId);
-        headers.append('Set-Cookie', `${OPID_COOKIE}=${idTok}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${MAX_AGE}`);
+        headers.append('Set-Cookie', `${OPID_COOKIE}=${idTok}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${OPERATOR_SESSION_MS / 1000}`);
       }
       return new Response(null, { status: 303, headers });
     }

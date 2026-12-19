@@ -9,12 +9,12 @@
 // console.
 
 import {
-  operatorToken, OP_COOKIE, operatorIdToken, OPID_COOKIE,
+  operatorToken, OP_COOKIE, operatorIdToken, OPID_COOKIE, OPERATOR_SESSION_MS,
   verifyPassword, json, limitClear, limitReserve,
 } from './_lib.js';
 import { mintConsolePass } from './_console-pass.js';
 
-const MAX_AGE = 60 * 60 * 24 * 30; // 30 days
+const MAX_AGE = OPERATOR_SESSION_MS / 1000;
 
 export async function onRequestPost(context) {
   const { request, env } = context;
