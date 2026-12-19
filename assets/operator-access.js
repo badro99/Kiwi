@@ -39,6 +39,17 @@
     offline: 'La porte ne répond pas d’ici.',
     welcome: ['Bienvenue en coulisses.', 'Entrez, on vous attendait.', 'Ah, c’est vous.'],
   };
+  /* Opened by the console itself when its 30 days are over: plain words, no joke. */
+  var EXPIRED = {
+    fr: ['Votre connexion a expiré', 'Entrez votre code opérateur pour retrouver vos clients.'],
+    en: ['Your sign-in has expired', 'Enter your operator code to get your clients back.'],
+    ar: ['انتهت صلاحية دخولك', 'أدخل رمز المشغّل لتظهر قائمة عملائك من جديد.'],
+  };
+  var expiredCopy = function () {
+    var lang = 'fr';
+    try { lang = new URLSearchParams(location.search).get('lang') || localStorage.getItem('kiwiLang') || 'fr'; } catch (_) {}
+    return EXPIRED[lang] || EXPIRED.fr;
+  };
   var pick = function (list) { return list[Math.floor(Math.random() * list.length)]; };
   var reduce = function () {
     try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; }
@@ -128,7 +139,8 @@
   }
   function cancel() { if (hold) { clearTimeout(hold); hold = null; } }
 
-  function openPrompt() {
+  function openPrompt(why) {
+    var expired = !!(why && why.expired === true);
     cancel();
     if (open) return;
     open = true;
@@ -143,10 +155,10 @@
     lock.setAttribute('aria-hidden', 'true');
     lock.appendChild(el('i'));
     var eyebrow = el('div', 'kop-eyebrow', 'Accès opérateur');
-    var title = el('div', 'kop-title', pick(LINES.title));
+    var title = el('div', 'kop-title', expired ? expiredCopy()[0] : pick(LINES.title));
     title.id = 'kop-title';
     veil.setAttribute('aria-labelledby', 'kop-title');
-    var sub = el('div', 'kop-sub', pick(LINES.sub));
+    var sub = el('div', 'kop-sub', expired ? expiredCopy()[1] : pick(LINES.sub));
 
     var field = el('label', 'kop-field');
     var input = el('input');
@@ -232,7 +244,7 @@
             msg.textContent = pick(LINES.welcome);
             msg.className = 'kop-msg is-win';
             veil.classList.add('is-win');
-            setTimeout(function () { window.location.href = '/kiwi-admin.html'; }, reduce() ? 120 : 520);
+            setTimeout(function () { if (expired) window.location.reload(); else window.location.href = '/kiwi-admin.html'; }, reduce() ? 120 : 520);
             return;
           }
           busy = false; goBtn.disabled = false; cancelBtn.disabled = false;
@@ -261,6 +273,18 @@
     requestAnimationFrame(function () { requestAnimationFrame(function () { veil.classList.add('is-in'); }); });
     setTimeout(function () { input.focus(); }, 30);
   }
+
+  /* The console says its sign-in is over (assets/admin-api.js): ask once by itself, then again
+     only when the person presses Rafraîchir, never on every automatic re-read. */
+  var asked = false;
+  window.addEventListener('kiwi:operator-signed-out', function () {
+    if (asked) return;
+    asked = true;
+    openPrompt({ expired: true });
+  });
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.closest && e.target.closest('#refresh')) asked = false;
+  }, true);
 
   // Pointer + touch, passive (we never block the logo's normal click).
   document.addEventListener('mousedown', onDown, true);

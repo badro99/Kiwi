@@ -1888,6 +1888,7 @@ section('Whole-project regressions');
     'tickets-mcp-auth-test.mjs',
     'tickets-touch-targets-browser-test.mjs', 'tickets-classification-tablet-browser-test.mjs', 'tickets-quiet-refresh-browser-test.mjs', 'tickets-workflow-browser-test.mjs',
     'operator-followups-browser-test.mjs',
+    'operator-signed-out-browser-test.mjs',
     'console-dossier-keyboard-browser-test.mjs',
     'admin-lost-response-browser-test.mjs',
     'auth-properties-test.mjs',

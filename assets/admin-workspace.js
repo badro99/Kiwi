@@ -256,7 +256,7 @@
       state.loadError = {
         code: err.code || 'request-failed',
         status: err.status || 0,
-        action: err.status === 403 ? L('Accès opérateur refusé ou session expirée. Réauthentifiez-vous puis réessayez.')
+        action: err.status === 401 || err.status === 403 || err.status === 423 ? L('Accès opérateur refusé ou session expirée. Réauthentifiez-vous puis réessayez.')
           : err.status === 503 ? L('Service ou base indisponible. Vérifiez le déploiement puis réessayez.')
             : L('Réessayez ; si le problème persiste, vérifiez l’authentification, le déploiement et le réseau.')
       };

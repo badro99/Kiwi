@@ -16,8 +16,8 @@
     "sha": "9fd62cab111b3e11"
   },
   "assets/admin-api.js": {
-    "v": "10",
-    "sha": "76456f2dc142f894"
+    "v": "12",
+    "sha": "8a6efe8227a08eb8"
   },
   "assets/admin-cockpit.css": {
     "v": "2",
@@ -80,8 +80,8 @@
     "sha": "2b4231dcc5c3ab2e"
   },
   "assets/admin-workspace.js": {
-    "v": "52",
-    "sha": "4d65131a406d38da"
+    "v": "53",
+    "sha": "909af7d99b927a36"
   },
   "assets/admin/console-crm.css": {
     "v": "1",
@@ -100,8 +100,8 @@
     "sha": "909336d99390d74a"
   },
   "assets/admin/console.js": {
-    "v": "3",
-    "sha": "ce3d6b7ff07bc21b"
+    "v": "4",
+    "sha": "ed8858d89269c6cc"
   },
   "assets/agent-action-center.js": {
     "v": "4",
@@ -368,8 +368,8 @@
     "sha": "d302e0a4ff56062c"
   },
   "assets/caisse-pwa.js": {
-    "v": "647",
-    "sha": "c5da2a8e0c0f9c77"
+    "v": "648",
+    "sha": "4afb2bf8051aba4b"
   },
   "assets/caisse-refresh.js": {
     "v": "12",
@@ -708,8 +708,8 @@
     "sha": "c65ff3684a189b46"
   },
   "assets/dashboard-pwa.js": {
-    "v": "629",
-    "sha": "021f24a012e1c295"
+    "v": "630",
+    "sha": "3cac050541a02172"
   },
   "assets/dashboard-shell-fusion.css": {
     "v": "1",
@@ -924,8 +924,8 @@
     "sha": "66740f6f271e92d8"
   },
   "assets/employee-live.js": {
-    "v": "666",
-    "sha": "d60fb1f0dc95a21f"
+    "v": "667",
+    "sha": "edb40ecd773b38db"
   },
   "assets/employee-planning.js": {
     "v": "37",
@@ -1888,8 +1888,8 @@
     "sha": "f931a5bbcaed9630"
   },
   "assets/operator-access.js": {
-    "v": "2",
-    "sha": "88b1edebbe4c5e88"
+    "v": "4",
+    "sha": "5c6de86b6ff30568"
   },
   "assets/oppo-cards.js": {
     "v": "20",

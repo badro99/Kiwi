@@ -83,6 +83,22 @@ reply = { status: 502, body: undefined };
 await assert.rejects(api.request('/overview'), (e) => e.message === 'bad-response' && e.status === 0 && e.code === 'bad-response');
 reply = { status: 200, body: undefined };
 await assert.rejects(api.request('/overview'), /bad-response/);
+/* 19 Dec 2026: an operator sign-in past its 30 days read as a broken service. It says so, and assets/operator-access.js asks for the code. */
+const asked = [];
+assert.equal(api.signedOut(), false);
+ctx.Event = class { constructor(type) { this.type = type; } };
+ctx.window.dispatchEvent = (e) => asked.push(e.type);
+for (const [status, error] of [[503, 'x'], [423, 'account-deletion-disabled'], [403, 'senior-required']]) { reply = { status, body: { error } }; await assert.rejects(api.request('/clients')); }
+assert.deepEqual([asked, api.signedOut()], [[], false], 'une panne ou un refus précis ne demande pas le code');
+reply = { status: 423, body: { error: 'locked' } };
+await assert.rejects(api.request('/clients'), (e) => e.status === 423);
+assert.deepEqual([asked, api.signedOut()], [['kiwi:operator-signed-out'], true], 'la connexion expirée demande le code');
+reply = { status: 401, body: undefined };
+await assert.rejects(api.request('/clients'), (e) => e.code === 'operator-signed-out' && e.status === 401);
+assert.equal(asked.length, 2);
+reply = { status: 200, body: {} };
+await api.request('/clients');
+assert.equal(api.signedOut(), false, 'une lecture réussie efface le constat');
 stop();
 reply = { status: 200, body: {} };
 await api.request('/tasks', { method: 'DELETE' });
