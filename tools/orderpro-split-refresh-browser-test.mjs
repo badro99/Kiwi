@@ -66,7 +66,8 @@ async function take(page, name) {
   const mine = () => page.waitForFunction((src, n) => { const el = new Function('return ' + src)()(n); return el && el.classList.contains('is-mine'); }, { timeout: 1500 }, find.toString(), name).then(() => true, () => false);
   /* A sheet still settling can swallow a tap: tap again only if it did not land. */
   for (let i = 0; i < 3; i++) {
-    const handle = await page.evaluateHandle(find, name);
+    /* La liste se repeint sous le doigt : on attend la ligne au lieu de prendre ce qui est là (« handle.tap is not a function »). */
+    const handle = await page.waitForFunction((src, n) => new Function('return ' + src)()(n), { timeout: 5000 }, find.toString(), name);
     await handle.tap();
     if (await mine()) return;
   }
