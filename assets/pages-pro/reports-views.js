@@ -81,7 +81,7 @@
    HTML dessous, sinon une carte large grossissait tout (dates à 18 px). */
 .rp-chart{width:100%;height:168px;display:block}
 .rp-plot{position:relative;direction:ltr}
-.rp-ax{position:relative;height:18px;margin-top:4px;direction:ltr;font-size:11px;line-height:18px;color:var(--n-500,#6F6C65);font-variant-numeric:tabular-nums}
+.rp-ax{position:relative;height:18px;margin-top:4px;direction:ltr;font-size:12px;line-height:18px;color:var(--n-500,#6F6C65);font-variant-numeric:tabular-nums}
 .rp-ax span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
 .rp-plot .call{position:absolute;transform:translate(-50%,-100%);padding-bottom:3px;font-size:12px;line-height:1.2;font-weight:600;white-space:nowrap;color:var(--ink,#0A0F0D)}
 .rp-chart .cur{fill:var(--atlas,#0B6E4F)} .rp-chart .prev{fill:var(--n-200,rgba(10,15,13,.14))} .rp-chart .peak{fill:var(--riad,#053B2C)}
