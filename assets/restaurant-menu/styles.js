@@ -221,6 +221,7 @@ html body:not(#kno) .rmw-prep-namefield .rmw-rx-in{width:100%;height:46px;font:6
 .rmw-rx-del:hover,.rmw-rx-del:focus-visible{outline:0;background:color-mix(in srgb,var(--danger,#b94b38) 10%,transparent);color:var(--danger,#b94b38)}
 .rmw-rx-add{display:inline-flex;align-items:center;gap:7px;margin-top:12px;padding:8px 12px 8px 9px;border:1px dashed var(--n-300);border-radius:10px;background:transparent;color:var(--atlas);font:600 13px var(--sans);cursor:pointer}
 .rmw-rx-add:hover{border-style:solid;background:color-mix(in srgb,var(--atlas) 6%,transparent)}
+.rmw-rx-total{display:grid;grid-template-columns:minmax(0,1fr) 148px;align-items:center;gap:4px 16px;margin:0 0 16px;font-size:14px;font-weight:600;color:var(--ink)}.rmw-rx-total small{grid-column:1/-1;font-size:12px;font-weight:400;color:var(--n-500)}html body:not(#kno) .rmw-rx-total .rmw-rx-in{width:100%;height:46px;font:650 17px var(--sans);text-align:end;padding-inline-end:48px;appearance:textfield}.rmw-rx-total input::-webkit-inner-spin-button{appearance:none}
 .rmw-rx-hint{margin:12px 0 0;font-size:12px;color:var(--n-500)}
 .rmw-rx-notes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .rmw-rx-side{position:sticky;top:0;display:grid;gap:14px;padding:18px;border:1px solid var(--n-200);border-radius:14px;background:var(--rx-card)}

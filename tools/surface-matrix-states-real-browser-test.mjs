@@ -189,9 +189,9 @@ const sessions = {
       assert.equal(purchase.lines[0].receivedQty, 2);
       return { page, region: '[data-po-card="BC-MATRIX"]' };
     }
-    t.step('open menu analysis and Simple cost through the navigation');
+    t.step('open menu analysis, then mount the cost sheets');
     await nav(page, '[data-nav="finance"]');
-    await click(page, '[data-fin-tab="cost"]');
+    await page.evaluate(() => window.Kiwi.appPage('cost-sheets', { title: 'Coût simple', subtitle: '', body: window.KiwiSimpleFoodCost.panel() })); // no tab opens the sheets any more (19 Dec 2026)
     if (state === 'editor') {
       await visibleText(page, '[data-sfc-state="empty"]', words[locale].empty);
       await click(page, '[data-sfc="new"]');

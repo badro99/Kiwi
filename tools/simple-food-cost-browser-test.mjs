@@ -116,7 +116,7 @@ async function openCost(t, page) {
   const box = kit && await kit.boundingBox();
   if (box && box.x >= 0 && box.x < (await page.viewport()).width) await kit.click();
   else { await page.evaluate(() => document.querySelector('[data-nav="finance"]').click()); await sleep(600); }
-  await click(page, '[data-fin-tab="cost"]');
+  await page.evaluate(() => window.Kiwi.appPage('cost-sheets', { title: 'Coût simple', subtitle: '', body: window.KiwiSimpleFoodCost.panel() })); // no tab opens the sheets any more (19 Dec 2026)
   await page.waitForSelector('[data-sfc-root]', { visible: true, timeout: 15000 });
 }
 

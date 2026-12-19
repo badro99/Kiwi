@@ -16,6 +16,11 @@
      garde lisible même si l'option est éteinte ensuite. */
   const manualOn=()=>{try{return !!window.KiwiSimpleFoodCost?.available?.();}catch(_){return false;}};
   const priceOf=(row)=>{const el=$('[data-ing-price]',row);if(!el)return null;const v=String(el.value).trim().replace(',','.');if(v==='')return null;const n=+v;return Number.isFinite(n)&&n>=0?n:null;};
+  const totalOf=(root)=>{const el=$('[data-total-cost]',root),n=el&&String(el.value).trim()!==''?+String(el.value).trim().replace(',','.'):NaN;return n>0?n:null;};
+  /* « Coût total » : le patron écrit ce que le plat lui coûte, sans ingrédients. */
+  const totalField=(r)=>`<label class="rmw-rx-total"><span>${esc(ui('rxTotal'))}</span>` +
+    `<span class="rmw-rx-suffix"><input class="rmw-rx-in" type="number" inputmode="decimal" min="0" step="0.01" data-total-cost value="${r.totalCost>0?esc(r.totalCost):''}" placeholder="0"/><i>MAD</i></span>` +
+    `<small>${esc(ui('rxTotalHint'))}</small></label>`;
   function recipeIngredientRow(line,idx){
     const name=line?.name||'',hasPrice=line?.price!=null,manual=manualOn()||hasPrice;
     return `<div class="rmw-rx-row" data-recipe-ing data-stock-id="${esc(line?.stockId||'')}" data-recipe-id="${esc(line?.recipeId||'')}">` +
@@ -133,13 +138,13 @@
     }catch(_){
       vatIn=false;
     }
-    const todo=(lines||[]).filter(l=>!l.empty&&l.state!=='ok');
+    const todo=draft.totalCost>0?[]:(lines||[]).filter(l=>!l.empty&&l.state!=='ok');
     const known=(lines||[]).reduce((n,l)=>n+(l.cost>0?l.cost:0),0)/Math.max(1,+draft.portions||1);
     let cls='todo',title=ui('rxStatusTodo'),detail=todo.length?ui('rxMissing',{n:todo.length,names:todo.slice(0,4).map(l=>l.name).join(', ')+(todo.length>4?'…':'')}):'';
     if(m.costComplete){
       cls='ok';
       title=ui('rxStatusOk');
-      detail=ui('rxOkHint');
+      detail=ui(draft.totalCost>0?'rxTotalOk':'rxOkHint');
     }
     if(m.costComplete&&m.actualCost!=null){
       const gap=Math.abs(m.variancePct||0),g=Math.round(gap);
@@ -185,7 +190,7 @@
   const lacksUnit=line=>!!(line.name||line.stockId)&&!line.unit&&line.price==null;
   function recipeDraft(root,x,api){
     const inv=api.inventory(venue()),prep=x.kind==='prep';
-    return{itemId:x.id,itemName:prep?($('[data-prep-name]',root)?.value||'').trim():x.name,...(prep?{kind:'prep',yieldUnit:window.KiwiRestaurantUnits?.normalize?.($('[data-yield-unit]',root)?.value,'')||'kg'}:{}),
+    return{itemId:x.id,itemName:prep?($('[data-prep-name]',root)?.value||'').trim():x.name,...(prep?{kind:'prep',yieldUnit:window.KiwiRestaurantUnits?.normalize?.($('[data-yield-unit]',root)?.value,'')||'kg'}:totalOf(root)!=null?{totalCost:totalOf(root)}:{}),
       portions:prep?Math.max(0,+$('[data-portions]',root)?.value||0):Math.max(1,+$('[data-portions]',root)?.value||1),prepMinutes:Math.max(0,+$('[data-minutes]',root)?.value||0),ingredients:$$('[data-recipe-ing]',root).map(row=>recipeRowLine(row,inv)).filter(line=>line.name||line.stockId),...(rxFiche()&&$('[data-rfx]',root)?rxFiche().read(root):{steps:$('[data-steps]',root)?.value.split('\n').map(v=>v.trim()).filter(Boolean)||[]}),note:$('[data-note]',root)?.value||''};
   }
   function openRecipe(x,seed,from){
@@ -221,6 +226,7 @@
         `</div>` +
         `</header>` +
         (prepMode?`<label class="rmw-prep-namefield"><span>${esc(ui('prepName'))}</span><input class="rmw-rx-in" data-prep-name value="${esc(r.itemName||x.name||'')}" placeholder="${esc(ui('prepNamePh'))}" autocomplete="off"/></label>`:'') +
+        (!prepMode&&(manualOn()||r.totalCost>0)?totalField(r):'') +
         `<div class="rmw-rx-cols" aria-hidden="true">` +
         `<span>${esc(ui('rxIngredient'))}</span>` +
         `<span>${esc(ui('rxQty'))}</span>` +
@@ -342,7 +348,7 @@
         toast(ui('prepNeedYieldT'),ui('prepNeedYield'),'warn');
         return;
       }
-      const refusal=!draft.ingredients.some(line=>line.qty>0||line.price!=null)?['rxToastQtyT','rxToastQty']
+      const refusal=!draft.ingredients.some(line=>line.qty>0||line.price!=null)&&!(draft.totalCost>0)&&!(r.totalCost>0&&!draft.ingredients.length)?['rxToastQtyT','rxToastQty']
         :draft.ingredients.some(lacksUnit)?['rxToastUnitT','rxToastUnit']
         :api.tooLong?.(draft)?['rxToastCapT','rxToastCap']:null;
       if(refusal){

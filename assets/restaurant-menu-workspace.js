@@ -248,7 +248,7 @@
       +K().card(ui('routingBySection'),'',routes||`<p class="st-calm">${esc(ui('createSectionsForRouting'))}</p>`);
   }
   function recipeStatus(m,r){
-    if(!r?.ingredients?.length)return['opt',ui('statusToComplete')];
+    if(!r?.ingredients?.length&&!(r?.totalCost>0))return['opt',ui('statusToComplete')];
     if(!m?.costComplete)return['opt',ui('statusCostIncomplete')];
     if(m.actualCost==null)return['req',ui('statusCosted')];
     const gap=Math.abs(m.variancePct||0);
@@ -273,7 +273,7 @@
   const dishTable=(cols,rows)=>`<table class="st-table kpg-rows rmw-dishes"><thead><tr>${cols.map(([l,n])=>`<th${n?' class="n"':''}>${l?esc(l):`<span class="kpg-sr">${esc(ui('viewAndEdit'))}</span>`}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
   function recipesPanel(){
     shellStyle();
-    const api=window.KiwiRestaurantRecipes,items=D().items,done=items.filter(x=>api?.get(x.id,x.name,venue())?.ingredients?.length).length;
+    const api=window.KiwiRestaurantRecipes,items=D().items,done=items.filter(x=>{const r=api?.get(x.id,x.name,venue());return r?.ingredients?.length||r?.totalCost>0;}).length;
     const rows=items.map(x=>{const r=api?.get(x.id,x.name,venue()),m=r?api?.metrics(x,r,venue()):null,[cls,label]=recipeStatus(m,r);
       return `<tr data-find-row data-find-text="${esc(findText(x))}">${dishCell(x,[ui('ingredientCount',{n:r?.ingredients?.length||0}),r?.prepMinutes?`${r.prepMinutes} min`:''])}<td>${K().badge(TONE[cls],label)}</td><td>${nutritionPill(x)}</td>${m?.costComplete?`<td class="n k">${cash(m.theoreticalCost)}</td>`:`<td class="n s z" title="${esc(ui('missingCostOrQty'))}">${esc(ui('missingCostOrQty'))}</td>`}<td class="st-acts">${sb('rmw-recipe-edit','',r?ui('viewAndEdit'):ui('complete'),x.id)}</td></tr>`;}).join('');
     return `<div data-find-scope>${K().card(ui('recipesTitle'),`<span>${esc(ui('recipesCompletedCount', { done, total: items.length }))}</span>`,`<p class="st-hint">${esc(ui('recipesSub'))}</p>${findSlot('recipes',items.length)}${rows?dishTable([[ui('colItem')],[ui('costSrcRecipe')],[ui('tabNutrition')],[ui('rxCostPortion'),1],['']],rows):`<p class="st-calm">${esc(ui('addItemsFirst'))}</p>`}`)}</div>${prepsSection()}`;

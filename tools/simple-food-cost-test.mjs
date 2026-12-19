@@ -347,11 +347,10 @@ ok(named.ok && !!arT('lPackPrice'), `AR : chaque champ de ligne dit l’ingrédi
   disk.delete(DKEY);
 }
 
-/* ── finance.js : l'onglet suit l'option ── */
+/* ── Analyse du menu ne fait que lire la carte : aucun onglet de coût, option allumée ou non (19 déc. 2026) ── */
 const fin = R('assets/finance.js');
-ok(/const tabsNow = \(\) => FIN_TABS\.filter\(\(k\) => k !== 'cost' \|\| costOn\(\)\)/.test(fin) && /if \(finTab === 'cost' && !costOn\(\)\) finTab = 'overview';/.test(fin), 'finance.js : onglet « Coût simple » seulement si l’option est allumée, sinon retour à la vue d’ensemble');
-ok(/finTab === 'cost' && costOn\(\) && document\.querySelector\('\[data-sfc-root\]'\)/.test(fin), 'finance.js : les ventes en direct ne redessinent pas la fiche en cours de saisie');
-ok(/key:'simple_food_cost', label:'Coût simple \(fiches de coût\)', off:true/.test(adminConsoleSource()), 'console : l’option est éteinte par défaut (off:true)');
+ok(/const FIN_TABS = \['overview', 'sales', 'performance', 'hours'\];/.test(fin) && !/SimpleFoodCost|data-sfc/.test(fin), 'finance.js : plus aucun onglet « Coût simple »');
+ok(/key:'simple_food_cost', label:'Coût simple \(coût total dans la recette\)', off:true/.test(adminConsoleSource()), 'console : l’option est éteinte par défaut (off:true)');
 
 console.log(`\n${fail ? '✗' : '✓'} ${pass} contrôles verts${fail ? `, ${fail} en échec` : ''}`);
 process.exit(fail ? 1 : 0);

@@ -617,6 +617,10 @@
 "    const routes=d.cats.map(c=>`<div class=\"rmw-route\"><b>${esc(t(c.name))}</b><select aria-label=\"${esc(ui('stationLabel'))}: ${esc(t(c.name))}\" data-rmw-route=\"${esc(c.id)}\"><option value=\"\">${esc(ui('defaultRoute', { name: t(station(kid)?.name)||ui('kitchen') }))}</option>${d.stations.filter(s=>s.id!==kid).map(s=>`<option value=\"${esc(s.id)}\"${c.station===s.id?' selected':''}>${esc(t(s.name))}</option>`).join('')}</select></div>`).join('');\n    return `<section class=\"mi-section\"><div class=\"mi-recettes-head\"><div><div class=\"mi-title\">${esc(ui('stationsTitle'))}</div><div class=\"mi-sub\">${esc(ui('stationsSub'))}</div></div><button data-activation=write class=\"btn-slim primary\" data-action=\"rmw-station-add\">${ic('plus')} ${esc(ui('addStation'))}</button></div><div class=\"mi-stations\">${cards||`<div class=\"rmw-empty\">${esc(ui('addFirstStation'))}</div>`}</div><div class=\"mi-section-head\"><h3>${esc(ui('routingBySection'))}</h3></div><div class=\"rmw-routes\">${routes||`<div class=\"rmw-empty\">${esc(ui('createSectionsForRouting'))}</div>`}</div></section>`;\n"
 ],
 [
+"    if(!r?.ingredients?.length&&!(r?.totalCost>0))return['opt',ui('statusToComplete')];\n",
+"    if(!r?.ingredients?.length)return['opt',ui('statusToComplete')];\n"
+],
+[
 "  const TONE={req:'good',opt:'warn',mode:'neutral'};\n  function nutritionPill(x){const [cls,label]=nutritionStatus(x);return K().badge(TONE[cls],label);}\n",
 "  function nutritionPill(x){const [cls,label]=nutritionStatus(x);return `<span class=\"mi-group-card-pill rmw-nutrition-pill ${cls}\">${esc(label)}</span>`;}\n"
 ],
@@ -631,6 +635,10 @@
 [
 "  function recipesPanel(){\n    shellStyle();\n",
 "  function recipesPanel(){\n"
+],
+[
+"    const api=window.KiwiRestaurantRecipes,items=D().items,done=items.filter(x=>{const r=api?.get(x.id,x.name,venue());return r?.ingredients?.length||r?.totalCost>0;}).length;\n",
+"    const api=window.KiwiRestaurantRecipes,items=D().items,done=items.filter(x=>api?.get(x.id,x.name,venue())?.ingredients?.length).length;\n"
 ],
 [
 "    const rows=items.map(x=>{const r=api?.get(x.id,x.name,venue()),m=r?api?.metrics(x,r,venue()):null,[cls,label]=recipeStatus(m,r);\n      return `<tr data-find-row data-find-text=\"${esc(findText(x))}\">${dishCell(x,[ui('ingredientCount',{n:r?.ingredients?.length||0}),r?.prepMinutes?`${r.prepMinutes} min`:''])}<td>${K().badge(TONE[cls],label)}</td><td>${nutritionPill(x)}</td>${m?.costComplete?`<td class=\"n k\">${cash(m.theoreticalCost)}</td>`:`<td class=\"n s z\" title=\"${esc(ui('missingCostOrQty'))}\">${esc(ui('missingCostOrQty'))}</td>`}<td class=\"st-acts\">${sb('rmw-recipe-edit','',r?ui('viewAndEdit'):ui('complete'),x.id)}</td></tr>`;}).join('');\n    return `<div data-find-scope>${K().card(ui('recipesTitle'),`<span>${esc(ui('recipesCompletedCount', { done, total: items.length }))}</span>`,`<p class=\"st-hint\">${esc(ui('recipesSub'))}</p>${findSlot('recipes',items.length)}${rows?dishTable([[ui('colItem')],[ui('costSrcRecipe')],[ui('tabNutrition')],[ui('rxCostPortion'),1],['']],rows):`<p class=\"st-calm\">${esc(ui('addItemsFirst'))}</p>`}`)}</div>${prepsSection()}`;\n",
@@ -831,6 +839,14 @@
 "    costObserved: 'observed {amount}',\n    salesTitle: 'Sales by category and item',\n"
 ],
 [
+"      rxTotal: 'Total cost of the dish', rxTotalHint: 'Write what one dish costs you, for example 8. No need to fill in the ingredients. Empty: the cost comes from the ingredients.', rxTotalOk: 'The cost you entered is used for this dish’s margin.',\n",
+""
+],
+[
+"      rxManualHint: 'Or write each ingredient with the price of the portion used. Nothing leaves the stock.',\n",
+"      rxManualHint: 'Coût simple: write each ingredient with the price of the portion used. Nothing leaves the stock.',\n"
+],
+[
 "      hoursTitle: 'Performance by time of day',\n",
 "      hoursTitle: 'Performance by time of day',\n      hoursSub: 'Which items sell when · Last {n} days · Real POS data',\n"
 ],
@@ -875,6 +891,14 @@
 "    costObserved: 'ملاحَظة {amount}',\n    salesTitle: 'المبيعات حسب الفئة والمنتج',\n"
 ],
 [
+"      rxTotal: 'التكلفة الإجمالية للطبق', rxTotalHint: 'اكتب كم يكلفك طبق واحد، مثلاً 8. لا حاجة لملء المكوّنات. إذا تركتها فارغة: تُحسب التكلفة من المكوّنات.', rxTotalOk: 'التكلفة التي أدخلتها هي المستعملة لحساب هامش هذا الطبق.',\n",
+""
+],
+[
+"      rxManualHint: 'أو اكتب كل مكوّن مع سعر الحصة المستعملة. لا شيء يخرج من المخزون.',\n",
+"      rxManualHint: 'التكلفة البسيطة: اكتب كل مكوّن مع سعر الحصة المستعملة. لا شيء يخرج من المخزون.',\n"
+],
+[
 "      hoursTitle: 'الأداء حسب أوقات اليوم',\n",
 "      hoursTitle: 'الأداء حسب أوقات اليوم',\n      hoursSub: 'ما المنتجات التي تباع ومتى · آخر {n} يوماً · بيانات حقيقية من الصندوق',\n"
 ],
@@ -913,6 +937,14 @@
 [
 "    costObserved: 'observé {amount}',\n",
 "    costObserved: 'observé {amount}',\n    salesTitle: 'Ventes par catégorie et par article',\n"
+],
+[
+"      rxTotal: 'Coût total du plat', rxTotalHint: 'Écrivez ce qu’un plat vous coûte, par exemple 8. Pas besoin de remplir les ingrédients. Vide : le coût vient des ingrédients.', rxTotalOk: 'Le coût que vous avez écrit sert à calculer la marge de ce plat.',\n",
+""
+],
+[
+"      rxManualHint: 'Ou écrivez chaque ingrédient avec le prix de la portion utilisée. Rien ne sort du stock.',\n",
+"      rxManualHint: 'Coût simple : écrivez chaque ingrédient avec le prix de la portion utilisée. Rien ne sort du stock.',\n"
 ],
 [
 "      hoursTitle: 'Performance par moment de la journée',\n",
@@ -977,6 +1009,10 @@
 [
 "@media(prefers-reduced-motion:reduce){html body:not(#kno) :is(.catalog-sheet .rmw-sheet-group>button,.rmw-ro-row,.rmw-ro-row.is-moved){animation:none;transition:none}}\n",
 "@media(prefers-reduced-motion:reduce){html body:not(#kno) :is(.catalog-sheet .rmw-sheet-group>button,.rmw-ro-row,.rmw-ro-row.is-moved){animation:none;transition:none}}\n`;document.head.appendChild(s)}\n  function searchStyle(){if($('#rmw-menu-search-css'))return;const s=document.createElement('style');s.id='rmw-menu-search-css';s.textContent=`\n.rmw-search-toolbar{padding:0!important;background:transparent!important;border:0!important}\n.rmw-menu-search{width:min(100%,760px);min-height:54px;display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:11px;padding:7px 10px;border:1px solid var(--n-200);border-radius:16px;background:color-mix(in srgb,var(--surface) 92%,var(--paper-soft));box-shadow:0 1px 0 rgba(255,255,255,.04),0 12px 32px -30px rgba(0,0,0,.75);cursor:text;transition:border-color .16s ease,background .16s ease,box-shadow .16s ease,transform .16s ease}\n.rmw-menu-search:hover{border-color:color-mix(in srgb,var(--atlas) 30%,var(--n-200));background:var(--surface)}\n.rmw-menu-search:focus-within{border-color:color-mix(in srgb,var(--atlas) 72%,var(--n-200));background:var(--surface);box-shadow:0 0 0 3px color-mix(in srgb,var(--atlas) 13%,transparent),0 18px 42px -32px rgba(0,0,0,.75)}\n.rmw-menu-search-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:color-mix(in srgb,var(--atlas) 10%,transparent);color:var(--atlas);transition:background .16s ease,transform .16s ease}\n.rmw-menu-search:focus-within .rmw-menu-search-icon{background:color-mix(in srgb,var(--atlas) 16%,transparent);transform:scale(1.03)}\n.rmw-menu-search-icon svg{width:19px;height:19px;fill:currentColor}\n.rmw-menu-search input{min-width:0;width:100%;height:38px;padding:0;border:0!important;outline:0!important;background:transparent!important;color:var(--ink);font:550 14px var(--sans);letter-spacing:-.005em;box-shadow:none!important;-webkit-appearance:none;appearance:none}\n.rmw-menu-search input::placeholder{color:var(--n-500);opacity:.8}\n.rmw-menu-search input::-webkit-search-cancel-button{width:18px;height:18px;margin-inline:8px 2px;cursor:pointer;opacity:.62}\n.rmw-menu-search-count{min-width:66px;display:grid;grid-template-columns:auto auto;align-items:baseline;justify-content:end;gap:4px;padding:7px 9px;border-radius:10px;background:var(--paper-soft);color:var(--n-500);white-space:nowrap;transition:background .16s ease,color .16s ease}\n.rmw-menu-search-count strong{color:var(--ink);font:700 11px var(--mono)}\n.rmw-menu-search-count small{font:600 9px var(--mono);letter-spacing:.02em}\n.rmw-menu-search.has-query .rmw-menu-search-count{background:color-mix(in srgb,var(--atlas) 10%,transparent);color:var(--atlas)}\n.rmw-menu-search.has-query .rmw-menu-search-count strong{color:var(--atlas)}\n@media(max-width:620px){.rmw-menu-search{width:100%;grid-template-columns:36px minmax(0,1fr);min-height:50px;padding:6px 9px;border-radius:14px}.rmw-menu-search-icon{width:36px;height:36px}.rmw-menu-search-count{display:none}}\n"
+],
+[
+".rmw-rx-total{display:grid;grid-template-columns:minmax(0,1fr) 148px;align-items:center;gap:4px 16px;margin:0 0 16px;font-size:14px;font-weight:600;color:var(--ink)}.rmw-rx-total small{grid-column:1/-1;font-size:12px;font-weight:400;color:var(--n-500)}html body:not(#kno) .rmw-rx-total .rmw-rx-in{width:100%;height:46px;font:650 17px var(--sans);text-align:end;padding-inline-end:48px;appearance:textfield}.rmw-rx-total input::-webkit-inner-spin-button{appearance:none}\n",
+""
 ],
 [
 ".rmw-it-err{font:500 11.5px var(--sans);font-style:normal;color:#cb5238}\n",

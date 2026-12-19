@@ -881,7 +881,7 @@ const row = (kind, label, v, p, attrs) => line(label, esc(v), p, null, kind, att
     finLiveBound = true;
     /* « Coût simple » ne lit ni les ventes ni les heures, et redessiner sous
        les doigts du patron lui ferait perdre le champ qu'il remplit. */
-    const again = () => { if (pageActive && !(finTab === 'cost' && costOn() && document.querySelector('[data-sfc-root]'))) { try { render(); } catch (_) {} } };
+    const again = () => { if (pageActive) { try { render(); } catch (_) {} } };
     try { window.KiwiSales && window.KiwiSales.subscribe && window.KiwiSales.subscribe(again); } catch (_) {}
     try { window.KiwiCost && window.KiwiCost.subscribe && window.KiwiCost.subscribe(again); } catch (_) {}
     try { window.KiwiCharges && window.KiwiCharges.subscribe && window.KiwiCharges.subscribe(again); } catch (_) {}
@@ -913,12 +913,7 @@ const row = (kind, label, v, p, attrs) => line(label, esc(v), p, null, kind, att
       tabs: { overview: 'نظرة عامة', sales: 'المبيعات', performance: 'الأداء', hours: 'ساعات الذروة' } },
   };
   const at = () => ANALYSIS[lang()] || ANALYSIS.fr;
-  const FIN_TABS = ['overview', 'sales', 'performance', 'hours', 'cost'];
-  /* « Coût simple » n'existe que là où l'option `simple_food_cost` est
-     explicitement allumée (assets/simple-food-cost.js › available). Un onglet
-     retenu qui n'est plus disponible retombe sur la vue d'ensemble. */
-  const costOn = () => { try { return !!(window.KiwiSimpleFoodCost && window.KiwiSimpleFoodCost.available()); } catch (_) { return false; } };
-  const tabsNow = () => FIN_TABS.filter((k) => k !== 'cost' || costOn());
+  const FIN_TABS = ['overview', 'sales', 'performance', 'hours'];
   let finTab = 'overview';
   try { const saved = localStorage.getItem('kiwiMenuAnalysisTab'); if (FIN_TABS.indexOf(saved) >= 0) finTab = saved; } catch (_) {}
   function menuAnalysis() {
@@ -930,24 +925,17 @@ const row = (kind, label, v, p, attrs) => line(label, esc(v), p, null, kind, att
   const demoBody = () => `<div class="st-pair">${pnlHtml()}${budgetHtml()}</div>${serviceHtml()}${priceHtml()}${hint(esc(t('noteUpdatePolicy')))}`;
   function analysisPage(v, A) {
     const a = at();
-    if (finTab === 'cost' && !costOn()) finTab = 'overview';
     const tabs = `<div class="kpg-tabs" data-zone="tabs" data-kpg-lens role="tablist" aria-label="${esc(a.aria)}">` +
-      tabsNow().map((k) => `<button type="button" role="tab" data-kpg-item data-fin-tab="${k}" class="${k === finTab ? 'on' : ''}" aria-selected="${k === finTab}">${esc(k === 'cost' ? window.KiwiSimpleFoodCost.tabLabel() : a.tabs[k])}</button>`).join('') +
+      FIN_TABS.map((k) => `<button type="button" role="tab" data-kpg-item data-fin-tab="${k}" class="${k === finTab ? 'on' : ''}" aria-selected="${k === finTab}">${esc(a.tabs[k])}</button>`).join('') +
       `</div>`;
     let facts = t('pageSub', venueName(v), fmtMad(todayRevenue(v)));
     let zones = '';
     let body = '';
     /* Le coût réel (assets/pages-pro/cost-variance.js) vit sur l'écran du
-       coût, jamais dans Ventes, qui ne parle que d'argent encaissé : au bas de
-       l'onglet Coût quand il existe, sinon au bas de la vue d'ensemble. */
+       coût, jamais dans Ventes, qui ne parle que d'argent encaissé : au bas de la
+       vue d'ensemble. */
     const varianceSlot = '<div data-costvar-slot></div>';
     const moved = { sales: A.sales, performance: A.performance, hours: A.hours }[finTab];
-    /* « Coût simple » porte lui-même l'en-tête et les onglets : ses boutons changent à chaque dessin de la fiche. */
-    if (finTab === 'cost') {
-      const frame = (actions, more) => pageHead(a.title, [venueName(v)].concat(more).join(' · '), actions) + tabs;
-      frame.more = window.Kiwi.pageMore;
-      return `<div data-fin-tab-open="cost">${window.KiwiSimpleFoodCost.panel(frame)}<div data-zone="content">${varianceSlot}</div></div>`;
-    }
     if (moved) {
       /* Ces panneaux rendent leurs propres zones (filtres, chiffres, cartes) ; l'en-tête, lui, dit la période lue. */
       zones = moved();
@@ -961,7 +949,7 @@ const row = (kind, label, v, p, attrs) => line(label, esc(v), p, null, kind, att
     } else {
       body = demoBody();
     }
-    if (finTab === 'overview' && !costOn()) body += varianceSlot;
+    if (finTab === 'overview') body += varianceSlot;
     return `<div data-fin-tab-open="${finTab}">${pageHead(a.title, facts)}${tabs}${zones}${body ? `<div data-zone="content">${body}</div>` : ''}</div>`;
   }
   document.addEventListener('click', (e) => {

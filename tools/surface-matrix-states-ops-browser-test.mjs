@@ -180,18 +180,7 @@ try {
         if (!cell) return;
         await check(t, cell, 'foodcost', locale, viewport);
         const { page } = cell;
-        if (await page.$('[data-fin-tab="cost"]')) {
-          await click(page, '[data-fin-tab="cost"]');
-          await page.waitForSelector('[data-sfc-state="empty"],[data-sfc-state="error"],[data-sfc="open"]', { visible: true, timeout: 8000 });
-          await check(t, { page, region: '[data-sfc-root]' }, 'foodcost-list', locale, viewport);
-          if (await page.$('[data-sfc="open"]')) {
-            await click(page, '[data-sfc="open"]');
-            await page.waitForSelector('[data-sfc-field="sheet.name"]', { visible: true, timeout: 5000 });
-            await check(t, { page, region: '[data-sfc-root]' }, 'foodcost-editor', locale, viewport);
-          }
-        } else {
-          t.notice('UNREACHABLE Coût simple editor/empty/error: available() rejects demo mode; no render function or real-mode override used. Menu analysis verified.');
-        }
+        assert.equal(await page.$('[data-fin-tab="cost"]'), null, 'menu analysis only reads the menu: no cost tab');
         await click(page, '[data-fin-tab="performance"]');
         await check(t, { page, region: '[data-fin-tab-open="performance"]' }, 'foodcost-analysis', locale, viewport);
       });

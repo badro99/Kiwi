@@ -28,8 +28,8 @@
     "sha": "bae24de8e748d56e"
   },
   "assets/admin-legacy.js": {
-    "v": "32",
-    "sha": "bc76eeb919028418"
+    "v": "33",
+    "sha": "094e9d4468e0cce2"
   },
   "assets/admin-origin-devices.js": {
     "v": "1",
@@ -72,8 +72,8 @@
     "sha": "17baa5676d3f697d"
   },
   "assets/admin/console-kit.js": {
-    "v": "3",
-    "sha": "b8e7284ffae60a11"
+    "v": "4",
+    "sha": "b9c0aa6cc7cf76e7"
   },
   "assets/admin/console-palette.js": {
     "v": "2",
@@ -688,8 +688,8 @@
     "sha": "6f8b6945d4e2db94"
   },
   "assets/cost.js": {
-    "v": "25",
-    "sha": "72bea009db365b6f"
+    "v": "26",
+    "sha": "042a6b7c07e3ff15"
   },
   "assets/credit-book/statement.js": {
     "v": "2",
@@ -1036,8 +1036,8 @@
     "sha": "e3fca83d46edb15c"
   },
   "assets/finance.js": {
-    "v": "27",
-    "sha": "706a1eb4cc5c3f58"
+    "v": "28",
+    "sha": "699317b85ca90b23"
   },
   "assets/find-bar.mjs": {
     "v": "2",
@@ -2188,8 +2188,8 @@
     "sha": "996574209b8a9aa8"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "600",
-    "sha": "3947561f82962a7b"
+    "v": "601",
+    "sha": "f2bca52e06a06f22"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -2996,28 +2996,28 @@
     "sha": "cdf85ea4b2a635dc"
   },
   "assets/restaurant-menu-workspace.js": {
-    "v": "155",
-    "sha": "76cdeff49c3e8af3"
+    "v": "156",
+    "sha": "55c9744951842324"
   },
   "assets/restaurant-menu/fiche.js": {
     "v": "5",
     "sha": "ac6e0981f20a4b25"
   },
   "assets/restaurant-menu/recipes.js": {
-    "v": "27",
-    "sha": "92bd50c0fe0e4d91"
+    "v": "28",
+    "sha": "12ed03620cd3ddb7"
   },
   "assets/restaurant-menu/strings.js": {
-    "v": "42",
-    "sha": "e333bdf2a4023aea"
+    "v": "43",
+    "sha": "a930d6a9c2b0ca53"
   },
   "assets/restaurant-menu/styles.js": {
-    "v": "24",
-    "sha": "dee75ce32a4c1363"
+    "v": "25",
+    "sha": "d4ba5599ab144ce5"
   },
   "assets/restaurant-recipes.js": {
-    "v": "34",
-    "sha": "4342b8bfb7d64949"
+    "v": "35",
+    "sha": "eee7de516aa8bf21"
   },
   "assets/restaurant-units.js": {
     "v": "2",

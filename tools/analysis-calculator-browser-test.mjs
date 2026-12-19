@@ -80,7 +80,7 @@ async function open(page) {
   await unlock(page);
   await page.waitForFunction(() => window.KiwiConfig?.features?.simple_food_cost === true && window.KiwiVenue?.getCurrentVenueData?.()?.slug === 'matrix-real');
   await nav(page, '[data-nav="finance"]');
-  await click(page, '[data-fin-tab="cost"]');
+  await page.evaluate(() => window.Kiwi.appPage('cost-sheets', { title: 'Coût simple', subtitle: '', body: window.KiwiSimpleFoodCost.panel() })); // no tab opens the sheets any more (19 Dec 2026)
   await click(page, '[data-sfc="open"][data-id="fc-test"]');
 }
 const errorState = { async open(page) {

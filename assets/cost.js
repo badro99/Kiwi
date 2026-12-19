@@ -307,6 +307,9 @@
 
     // 1 · fiche technique (phase 6 — le crochet existe, le moteur viendra)
     const rec = key && d.recipes ? d.recipes[key] : null;
+    // Le coût total écrit dans la recette est le coût du plat, ingrédients complets ou non.
+    const total = rec ? num(rec.total) : null;
+    if (total > 0) return { mad: r2(total), src: 'recipe', at: +rec.at || 0 };
     if (rec && rec.status === 'complete') {
       const c = recipeCost(rec, d, key);
       if (c != null) return { mad: r2(c), src: 'recipe', at: +rec.at || 0 };

@@ -56,6 +56,10 @@
     return Number.isFinite(n) && n >= 0 ? fine(n) : null;
   };
   const isManual = (line) => !!line && line.price != null;
+  /* Le coût total écrit par le patron pour UNE portion vendue (`totalCost`, MAD) :
+   * il est le coût du plat, ingrédients remplis ou non. Vide ou 0 : absent, les
+   * ingrédients décident. Jamais sur une préparation. */
+  const typedTotal = (v) => { const n = manualPrice(v); return n > 0 ? n : null; };
   /* PRÉPARATIONS. Une recette qui ne se vend pas (« Poulet épicé ») : elle rend
    * une quantité dans une unité (`portions` 7, `yieldUnit` kg) et entre dans les
    * plats comme une ligne `recipeId`. Le document `costs` la reçoit en ligne
@@ -113,12 +117,14 @@
   function normalizeRecipe(value, itemId) {
     if (!value) return null;
     const prep = value.kind === 'prep' || isPrepId(value.itemId || itemId);
+    const total = prep ? null : typedTotal(value.totalCost);
     return {
       itemId: clean(value.itemId || itemId),
       ...(prep ? { kind: 'prep', yieldUnit: units()?.normalize?.(value.yieldUnit, '') || clean(value.yieldUnit) || 'kg' } : {}),
       itemName: clean(value.itemName),
       portions: prep ? (number(value.portions || value.yield) || 1) : Math.max(1, number(value.portions || value.yield) || 1),
       prepMinutes: number(value.prepMinutes),
+      ...(total != null ? { totalCost: total } : {}),
       ingredients: (Array.isArray(value.ingredients) ? value.ingredients : []).map(normalizeIngredient).filter((x) => x.name || x.stockId),
       ...normalizeSteps(value),
       note: clean(value.note || value.notes).slice(0, 4000),
@@ -283,8 +289,9 @@
     const infos = r.ingredients.map((line) => ({ line, ...ingredientInfo(line, id) }));
     const known = infos.filter((x) => x.lineCost != null);
     const total = known.reduce((sum, x) => sum + x.lineCost, 0);
-    const theoreticalCost = round(total / Math.max(1, r.portions));
-    const costComplete = !!infos.length && known.length === infos.length && infos.every((x) => x.manual || number(x.line.qty) > 0);
+    const typed = r.totalCost > 0;
+    const theoreticalCost = round(typed ? r.totalCost : total / Math.max(1, r.portions));
+    const costComplete = typed || !!infos.length && known.length === infos.length && infos.every((x) => x.manual || number(x.line.qty) > 0);
     const sold = salesFor(item?.id, item?.name || r.itemName, id, 7);
     /* One ingredient can feed several dishes. Attribute its physical usage to
      * this recipe by this recipe's theoretical share, never the whole sack. */
@@ -297,7 +304,7 @@
       if (x.quantityInStockUnit == null) return null;
       return (x.quantityInStockUnit / Math.max(1, r.portions)) * ratio * number(x.stock.costPerUnit);
     });
-    const actualCost = infos.length && sold > 0 && tracked.every((x) => x != null)
+    const actualCost = !typed && infos.length && sold > 0 && tracked.every((x) => x != null)
       ? round(tracked.reduce((sum, value) => sum + value, 0)) : null;
     const variancePct = actualCost != null && theoreticalCost > 0 ? round(((actualCost - theoreticalCost) / theoreticalCost) * 100) : null;
     const price = number(item?.price);
@@ -368,10 +375,19 @@
         stockUnit: info.stockUnit || '',
       });
     });
+    /* Coût total sans ingrédients : une seule ligne « 1 × ce coût » par portion,
+       hors stock. Une caisse pas encore mise à jour le chiffre déjà. Avec des
+       ingrédients, les lignes restent (le stock sort) et `total` dit le coût. */
+    if (r.totalCost > 0 && !lines.length) {
+      const tid = `recipe:${itemId}:total`;
+      ingredients.push({ id: tid, name: r.itemName, unit: '', useCost: r.totalCost, stockId: '', manual: true });
+      lines.push({ ing: tid, qty: r.portions, stock: '', stockQty: null, stockUnit: '' });
+      complete = true;
+    }
     /* Le nom du plat voyage avec la recette : une part d'addition partagée
        arrive à la caisse sans identifiant, et c'est le seul crochet qui reste
        pour retrouver quoi décompter du stock. */
-    return { ingredients, record: { status: complete ? 'complete' : 'incomplete', name: r.itemName, yield: r.portions, lines, notes: r.note, ...(r.kind === 'prep' ? { kind: 'prep', yieldUnit: r.yieldUnit } : {}) } };
+    return { ingredients, record: { status: complete ? 'complete' : 'incomplete', name: r.itemName, yield: r.portions, lines, notes: r.note, ...(r.totalCost > 0 ? { total: r.totalCost } : {}), ...(r.kind === 'prep' ? { kind: 'prep', yieldUnit: r.yieldUnit } : {}) } };
   }
   function applyMirror(d, itemId, m) {
     d.ingredients = Array.isArray(d.ingredients) ? d.ingredients : [];
@@ -532,7 +548,7 @@
     const have = new Map((Array.isArray(d.ingredients) ? d.ingredients : []).filter((x) => x && x.id).map((x) => [String(x.id), x]));
     if (m.ingredients.some((ing) => ing.useCost != null && (!have.has(ing.id) || !sameNum(numOrNull(have.get(ing.id).useCost), ing.useCost)))) return true;
     const rec = d.recipes && d.recipes[itemId];
-    if (!rec || rec.status !== m.record.status || !sameNum(numOrNull(rec.yield), m.record.yield)) return true;
+    if (!rec || rec.status !== m.record.status || !sameNum(numOrNull(rec.yield), m.record.yield) || !sameNum(numOrNull(rec.total), numOrNull(m.record.total))) return true;
     const a = Array.isArray(rec.lines) ? rec.lines : [], b = m.record.lines;
     return a.length !== b.length || b.some((x, i) => {
       const y = a[i] || {};
@@ -556,7 +572,7 @@
     const gone = (d.removed && d.removed.recipes) || {};
     const todo = [];
     all(vid).forEach((recipe) => {
-      if (!recipe.ingredients.length) return;
+      if (!recipe.ingredients.length && !(recipe.totalCost > 0)) return;
       if (+gone[recipe.itemId] >= (+recipe.updatedAt || 0)) return;   // effacée ailleurs depuis
       if (recipe.ingredients.some((l) => !isManual(l) && !l.recipeId && l.stockId && !stockForRows(l, rows))) return;
       const m = mirrorOf(recipe.itemId, normalizeRecipe(recipe, recipe.itemId), vid);
@@ -603,7 +619,7 @@
       if (Array.isArray(menu) && menu.length) live = new Map(menu.filter((x) => x && x.id).map((x) => [String(x.id), x]));
     } catch (_) { live = null; }
     return all(vid)
-      .filter((r) => r.ingredients.length && (r.kind === 'prep' || !live || live.has(String(r.itemId))))
+      .filter((r) => r.ingredients.length && !(r.totalCost > 0) && (r.kind === 'prep' || !live || live.has(String(r.itemId))))
       .map((r) => ({ itemId: r.itemId, itemName: r.itemName || clean(live?.get(String(r.itemId))?.name), kind: r.kind === 'prep' ? 'prep' : 'dish', issues: issuesOf(r, vid) }))
       .filter((x) => x.issues.length);
   }
