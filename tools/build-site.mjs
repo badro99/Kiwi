@@ -806,7 +806,7 @@ function commerceHome(locale) {
           <h2 class="title" id="commerce-title">${esc(hc.title)}</h2>
           <p class="lede">${esc(hc.body)}</p>
           ${points(hc.points)}
-          <p class="svc-home">${esc(SERVICE_COPY[locale].homeLine)} <a href="${esc(COMMERCE.routes[locale])}#services">${SERVICE_COPY[locale].strip.filter((_, i) => i !== 1).map(esc).join(' · ')}</a></p>
+          <p class="svc-home">${esc(SERVICE_COPY[locale].homeLine)} <a href="${esc(COMMERCE.routes[locale])}">${SERVICE_COPY[locale].strip.filter((_, i) => i !== 1).map(esc).join(' · ')}</a></p>
           <div class="hero-actions">${arrowButton(COMMERCE.routes[locale], hc.more)}</div>
         </div>
         ${shopCard(hc.card)}
@@ -828,7 +828,9 @@ function dashVisual(locale) {
       </div>`;
 }
 
-/* Les services de Kiwi Commerce (content/site/commerce-services.mjs) : trois
+/* Retirée de la page le 20 déc. 2026 (propriétaire) : à refaire, pas à rebrancher
+ * telle quelle.
+ * Les services de Kiwi Commerce (content/site/commerce-services.mjs) : trois
  * colonnes, la situation, la boutique, la liste. La liste est entière et allumée
  * tant que rien n'est choisi ; site.js ([data-svc]) éteint le reste ensuite.
  * Une seule photographie (art/boutique.webp) porte les sept scènes. */
@@ -950,7 +952,6 @@ function renderCommerce(locale) {
         </div>
         <div class="commerce-stage commerce-stage--hero">${emblem('vitrine', locale, k.heroAlt, 'fx--stage')}</div>
       </div>
-      <div class="wrap"><a class="svc-strip" href="#services"><span class="visually-hidden">${esc(v.stripLabel)}</span>${v.strip.map((t) => `<span>${esc(t)}</span>`).join('')}${icon('arrow_downward')}</a></div>
     </section>
 
     <section class="section" aria-labelledby="pros-title">
@@ -959,8 +960,6 @@ function renderCommerce(locale) {
         <ul class="also" data-reveal>${tiles(k.pros)}</ul>
       </div>
     </section>
-
-    ${servicesSection(locale)}
 
     ${geoSection(locale)}
 
