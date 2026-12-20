@@ -76,7 +76,29 @@ const serverCodes = async () => Object.fromEntries((((await serverDoc()) || {}).
 
 /* one browser = one window; the disk (localStorage) outlives it */
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
-function browser(disk, opt = {}) {
+/* One page open at a time, as for one person who reloads. A page keeps delayed saves (0.9 s) and
+   retries (2 s and more); a closed tab has none. Left open, an earlier block's page published in
+   the middle of a later one and moved the revision under it. close() also waits for a request the
+   route is already handling, and the closed page hears nothing more. */
+let openPage = null;
+async function closePage() { const page = openPage; openPage = null; if (page) await page.close(); }
+async function browser(disk, opt = {}) { await closePage(); openPage = load(disk, opt); return openPage; }
+function pageRuntime() {
+  let closed = false; const timers = new Set(), inFlight = new Set();
+  return {
+    setTimeout(fn, ms, ...args) { if (closed) return 0; const id = setTimeout(() => { timers.delete(id); fn(...args); }, ms); timers.add(id); return id; },
+    clearTimeout(id) { timers.delete(id); clearTimeout(id); },
+    fetch(url, opts) {
+      if (closed) return new Promise(() => {});
+      const request = fetchImpl(url, opts), done = request.then(() => {}, () => {}).then(() => { inFlight.delete(done); });
+      inFlight.add(done);
+      return new Promise((resolve, reject) => { request.then((v) => { if (!closed) resolve(v); }, (e) => { if (!closed) reject(e); }); });
+    },
+    async close() { closed = true; for (const id of timers) clearTimeout(id); timers.clear(); await Promise.all(inFlight); },
+  };
+}
+function load(disk, opt = {}) {
+  const page = pageRuntime();
   const listeners = {};
   const localStorage = { getItem: (k) => (disk.has(k) ? disk.get(k) : null), setItem: (k, v) => { disk.set(k, String(v)); }, removeItem: (k) => { disk.delete(k); }, key: (i) => [...disk.keys()][i] || null, get length() { return disk.size; } };
   const document = { visibilityState: 'visible', addEventListener(t, f) { (listeners[t] ||= []).push(f); } };
@@ -85,19 +107,19 @@ function browser(disk, opt = {}) {
     KiwiVenue: { getCurrentVenueData: () => ({ id: 'v1', custom: true, slug: SHOP, type: 'boutique' }) },
     KiwiConfig: { syncPins: (pins) => { syncs.push(pins); } }, KiwiTeamParts: {} };
   window.window = window;
-  new Function('window', 'document', 'localStorage', 'fetch', 'setTimeout', 'clearTimeout', read('assets/cloud-doc.js'))(window, document, localStorage, fetchImpl, setTimeout, clearTimeout);
+  new Function('window', 'document', 'localStorage', 'fetch', 'setTimeout', 'clearTimeout', read('assets/cloud-doc.js'))(window, document, localStorage, page.fetch, page.setTimeout, page.clearTimeout);
   new Function('window', 'globalThis', read('assets/field-merge.js'))(window, window);
   if (opt.merge) { window.Kiwi = {}; new Function('window', read('assets/team/merge.js'))(window); }
-  const sandbox = { window, document, localStorage, console, setTimeout, clearTimeout, Date, Math, JSON, Object, Array, Number, String, Promise, Set, Map, Error, Event: class { constructor(t) { this.type = t; } } };
+  const sandbox = { window, document, localStorage, console, setTimeout: page.setTimeout, clearTimeout: page.clearTimeout, Date, Math, JSON, Object, Array, Number, String, Promise, Set, Map, Error, Event: class { constructor(t) { this.type = t; } } };
   vm.runInNewContext(read('assets/team/member-state.js'), sandbox, { filename: 'member-state.js' });
   const identity = (d) => ({ fieldEdits: {}, members: [], removed: [], hours: {}, shifts: {}, planning: {}, locks: {}, ...(d || {}) });
   const ms = window.KiwiTeamParts.memberState.create({
-    fetchDeadline: (url, opts) => fetchImpl(url, opts), teamKey: () => 'v1', teamVenueKey: () => 'v1', teamSlug: () => SHOP,
+    fetchDeadline: (url, opts) => page.fetch(url, opts), teamKey: () => 'v1', teamVenueKey: () => 'v1', teamSlug: () => SHOP,
     memberBelongsToStore: () => true, scopeTeamDoc: identity, persistableTeamKey: () => true, memberFullName: (m) => m.firstName || '',
     restorePeriodLock() {}, buildPeriod: () => ({}), render() {}, trLang: () => 'fr', toast: (message, options) => { toasts.push({ message, options }); }, seedFor: () => [], seedHours: () => ({}),
   });
   ms.loadCustomTeams && ms.loadCustomTeams();
-  return { ms, window, syncs, toasts, disk, handle: () => ms.teamCloudInit() };
+  return { ms, window, syncs, toasts, disk, close: page.close, handle: () => ms.teamCloudInit() };
 }
 const onDisk = (disk) => JSON.stringify(JSON.parse(disk.get('kiwiTeamV2:custom') || '{}'));
 /* a push may already be in flight (hydration, a scheduled one): wait it out, then push for real */
@@ -114,7 +136,7 @@ console.log('■ Codes du roster : publication interrompue, du navigateur à la 
 
 /* seed: a first browser publishes two members and the server has both codes */
 {
-  const b = browser(new Map());
+  const b = await browser(new Map());
   place(b, people());
   await b.handle().bind();
   b.ms.saveCustomTeams(); await flush(b);
@@ -123,14 +145,14 @@ console.log('■ Codes du roster : publication interrompue, du navigateur à la 
 
 /* A · the POST reaches the server, the answer is lost */
 {
-  const disk = new Map(), b = browser(disk);
+  const disk = new Map(), b = await browser(disk);
   place(b, people().concat([{ id: 'm3', firstName: 'Neo', pinCode: C.c, password: C.c, venueSlug: SHOP }]));
   await b.handle().bind();
   net.cut = 'after'; b.ms.saveCustomTeams(); await flush(b); net.cut = null;
   assert.equal((await serverCodes()).m3, C.c, 'the server applied the new hire');
   assert.ok(onDisk(disk).includes(`"${C.c}"`), 'the answer was lost: the new code is still on disk (no proof the server has it)');
   /* reload: a fresh browser on the same disk */
-  const r = browser(disk);
+  const r = await browser(disk);
   assert.ok(r.window.__kiwiTeamV2.byVenue.v1 && JSON.stringify(r.window.__kiwiTeamV2.byVenue.v1).includes(C.c), 'the reloaded roster still carries the code');
   const ok = await r.ms.hydrateCodes();
   assert.equal(ok, true, 'hydration read the server copy');
@@ -141,13 +163,13 @@ console.log('■ Codes du roster : publication interrompue, du navigateur à la 
 
 /* B · the POST never reaches the server */
 {
-  const disk = new Map(), b = browser(disk);
+  const disk = new Map(), b = await browser(disk);
   place(b, people().concat([{ id: 'm4', firstName: 'Lea', pinCode: '1357', password: '1357', venueSlug: SHOP }]));
   await b.handle().bind();
   net.cut = 'before'; b.ms.saveCustomTeams(); await flush(b); net.cut = null;
   assert.equal((await serverCodes()).m4, undefined, 'the server never saw the hire');
   assert.ok(onDisk(disk).includes('"1357"'), 'the code stays on disk');
-  const r = browser(disk);
+  const r = await browser(disk);
   await r.handle().bind();
   await r.ms.hydrateCodes(); r.ms.saveCustomTeams(); await flush(r);
   assert.equal((await serverCodes()).m4, '1357', 'the reloaded browser publishes it');
@@ -158,13 +180,13 @@ console.log('■ Codes du roster : publication interrompue, du navigateur à la 
    reads fail: no path may publish. publishPins() would REPLACE the till's code
    list without those members, and a roster push would erase them server side. */
 {
-  const disk = new Map(), b = browser(disk);
+  const disk = new Map(), b = await browser(disk);
   place(b, people());
   await b.handle().bind(); await b.ms.hydrateCodes(); b.ms.persistTeams();
   assert.ok(!onDisk(disk).includes(C.a), 'the disk holds markers, not codes');
   const before = JSON.stringify(await serverCodes());
   assert.ok(before.includes(C.a) && before.includes(C.b), 'the server holds the codes');
-  const r = browser(disk);
+  const r = await browser(disk);
   net.cut = 'get';
   assert.equal(r.ms.rosterHasUnresolved(r.window.__kiwiTeamV2.byVenue.v1), true, 'the reloaded roster has members without their code');
   const postsBefore = net.posts.length;
@@ -187,7 +209,7 @@ console.log('■ Codes du roster : publication interrompue, du navigateur à la 
 }
 /* D · the answer arrives: the code leaves the disk at once (onPushed), the server has it */
 {
-  const disk = new Map(), b = browser(disk);
+  const disk = new Map(), b = await browser(disk);
   await b.handle().bind(); await b.ms.hydrateCodes();
   place(b, b.window.__kiwiTeamV2.byVenue.v1.concat([{ id: 'm5', firstName: 'Ida', pinCode: '8642', password: '8642', venueSlug: SHOP }]));
   b.ms.saveCustomTeams();
@@ -198,7 +220,7 @@ console.log('■ Codes du roster : publication interrompue, du navigateur à la 
 }
 /* E · the read worked, then a member's code is unknown in memory: the roster push is held, then released */
 {
-  const disk = new Map(), b = browser(disk);
+  const disk = new Map(), b = await browser(disk);
   await b.handle().bind(); await b.ms.hydrateCodes();
   const full = b.window.__kiwiTeamV2.byVenue.v1;
   const before = JSON.stringify(await serverCodes());
@@ -217,7 +239,7 @@ console.log('■ Codes du roster : publication interrompue, du navigateur à la 
 /* F · team#A2 (r21): the till codes were PUBLISHED, then the Team profile document failed to save.
    The owner must be told, with a way to retry, and a successful retry must clear the warning. */
 {
-  const disk = new Map(), b = browser(disk);
+  const disk = new Map(), b = await browser(disk);
   await b.handle().bind(); await b.ms.hydrateCodes();
   place(b, b.window.__kiwiTeamV2.byVenue.v1.concat([{ id: 'm6', firstName: 'Noor', pinCode: '9753', password: '9753', venueSlug: SHOP }]));
   const published = b.syncs.length;
@@ -254,13 +276,13 @@ const lock = () => db.prepare('INSERT OR REPLACE INTO session_locks VALUES (?,?,
 const unlock = () => db.prepare('DELETE FROM session_locks').run();
 const payOf = async () => { const m = (await serverDoc()).members.find((x) => x.id === 'm1'); return Object.fromEntries(Object.keys(PRIVATE).map((k) => [k, m[k]])); };
 for (const merge of [true, false]) {
-  const first = browser(new Map(), { merge });
+  const first = await browser(new Map(), { merge });
   await first.handle().bind(); await first.ms.hydrateCodes();
   place(first, first.window.__kiwiTeamV2.byVenue.v1.map((m) => (m.id === 'm1' ? { ...m, ...PRIVATE } : m)));
   first.ms.saveCustomTeams(); await flush(first);
   assert.deepEqual(await payOf(), PRIVATE, 'the owner typed the salaries and the server has them');
   for (const disk of [new Map(), first.disk]) {
-    const b = browser(disk, { merge });
+    const b = await browser(disk, { merge });
     lock();
     await b.handle().pull(true);
     unlock();
@@ -272,6 +294,7 @@ for (const merge of [true, false]) {
   }
 }
 { /* an app that still runs the old code publishes the cut roster itself */
+  await closePage();   // from here the test writes to the route by hand: no page may publish
   const before = await serverDoc(), r = db.prepare("SELECT rev FROM store_docs WHERE feature='team'").get().rev;
   const cut = { ...before, members: before.members.map((m) => ({ id: m.id, firstName: m.firstName, venueSlug: m.venueSlug, pinCode: m.pinCode, password: m.password })),
     fieldEdits: { fields: [[JSON.stringify(['members', { id: 'm1' }, 'baseSalary']), 900, '900:x', [], true, 1]], conflicts: [] } };

@@ -16,9 +16,13 @@ import {onRequestPost as admin} from '../functions/api/admin/sales.js';
  * whole schema each time was most of its run (the copy is exact, schema.sql
  * sets no connection pragma). Statements are prepared once per fixture too. */
 const images=new Map();
-function schemaImage(root){const text=fs.readFileSync(path.join(root,'schema.sql'),'utf8');let hit=images.get(root);if(!hit||hit.text!==text){const db=new DatabaseSync(':memory:');db.exec(text);hit={text,image:db.serialize()};db.close();images.set(root,hit);}return hit.image;}
+function schemaText(root){return fs.readFileSync(path.join(root,'schema.sql'),'utf8');}
+function schemaImage(root){const text=schemaText(root);let hit=images.get(root);if(!hit||hit.text!==text){const db=new DatabaseSync(':memory:');db.exec(text);hit={text,image:db.serialize()};db.close();images.set(root,hit);}return hit.image;}
+/* A Node whose node:sqlite has no serialize/deserialize (v24.15.0) replays schema.sql: slower, same database. */
+const copies=['serialize','deserialize'].every(m=>typeof DatabaseSync.prototype[m]==='function');
+function schemaDb(root){const db=new DatabaseSync(':memory:');if(copies)db.deserialize(schemaImage(root));else db.exec(schemaText(root));return db;}
 export async function fixture(root){
- const sql=new DatabaseSync(':memory:');sql.deserialize(schemaImage(root));
+ const sql=schemaDb(root);
  const statements=new Map();const prepared=q=>{let st=statements.get(q);if(!st){st=sql.prepare(q);statements.set(q,st);}return st;};
  let queue=Promise.resolve(),gate=null;const trace=[];
  const financial=/(?:INSERT(?: OR IGNORE)? INTO (?:sales|retail_balance_receipts|store_credits)|UPDATE store_credits|INSERT INTO delivery_collections)/i;
