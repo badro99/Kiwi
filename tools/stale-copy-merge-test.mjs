@@ -49,6 +49,30 @@ run(async () => { // Hors ligne : la saisie part, la ligne ajoutée ailleurs res
   p.offline(false); p.fire('online'); await settle(1600);
   ok(names(s.doc('suppliers')) === 'a=corrigé,b=b,c=c,d=d', 'rien ne se perd : ' + names(s.doc('suppliers')));
 });
+run(async () => { // Hors ligne, puis la page rouverte avant l'envoi : la base attendait avec la saisie.
+  const s = await shop(), store = new Map(); s.put('suppliers', two, 5);
+  const p = await open(s, store); p.offline(true); p.put(row('b', 'hors ligne')); await settle(900);
+  const based = () => [...store.keys()].some((k) => k.startsWith('kiwiDocBase:'));
+  ok(based(), 'la base est rangée avec la saisie en attente');
+  s.put('suppliers', fixed, 6);
+  await open(s, store); await settle(1600);
+  ok(names(s.doc('suppliers')) === 'a=corrigé,b=hors ligne', 'la correction faite ailleurs reste : ' + names(s.doc('suppliers')));
+  ok(!based(), 'et la base part avec la marque');
+});
+run(async () => { // La même ligne, deux champs différents.
+  const s = await shop(), r1 = (qty, note, x) => ({ id: 'r1', name: 'n', qty, note, ...x }); s.put('suppliers', { v: 1, list: [r1(10, '')] }, 5);
+  const p = await open(s); s.put('suppliers', { v: 1, list: [r1(50, '', { lot: 'L1' })] }, 6);
+  p.put(r1(10, 'urgent')); await settle(1600);
+  const got = s.doc('suppliers').list[0];
+  ok(got.qty === 50 && got.note === 'urgent' && got.lot === 'L1', 'chaque champ garde sa correction : ' + JSON.stringify(got));
+});
+run(async () => { // L'équipe porte des codes : sa base ne se range jamais.
+  const s = await shop(), store = new Map(), p = page(s, { files: [], locked: false, store }); s.put('team', { members: [{ id: 'm', name: 'M' }] }, 2);
+  let doc = { members: [] };
+  const h = p.window.KiwiCloudDoc.attach({ feature: 'team', read: () => doc, write: (d) => { doc = d; } }); h.bind(); await settle(200);
+  p.offline(true); doc = { members: [{ id: 'm', name: 'M2' }] }; h.push(0); await settle(300);
+  ok([...store.keys()].some((k) => k.startsWith('kiwiDocDirty:v1:team')) && ![...store.keys()].some((k) => k.startsWith('kiwiDocBase:')), 'pas de deuxième copie de l’équipe sur l’appareil');
+});
 run(async () => { // Une ligne que seul cet appareil porte n'est jamais jetée.
   const s = await shop(), store = new Map([[KEY, JSON.stringify({ v: 1, list: [row('z')] })]]); s.put('suppliers', two, 5);
   await open(s, store); await settle(1000);

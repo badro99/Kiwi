@@ -162,6 +162,17 @@
     try { return document.documentElement.hasAttribute('data-kiwi-locked') && !document.querySelector('.kob-root'); } catch (_) { return false; }
   }
 
+  /* LA BASE D'UNE SAISIE EN ATTENTE. Elle ne vivait que dans la page : une saisie faite hors
+   * ligne, puis la page rouverte avant l'envoi, et toute la copie locale repassait pour « la
+   * mienne », anciennes valeurs comprises. Elle attend donc à côté de la marque « modifié » et
+   * part avec elle. Trop grosse ou plus de place : on s'en passe, jamais l'inverse. */
+  var BASE_PREFIX = 'kiwiDocBase:v1:', BASE_MAX = 150000;
+  function dropBases() {
+    var keys = docKeys(BASE_PREFIX);
+    keys.forEach(function (k) { try { localStorage.removeItem(k); } catch (_) {} });
+    return keys.length;
+  }
+
   function lset(k, v) {
     try { localStorage.setItem(k, v); return true; } catch (_) {}
     /* Plein. On fait de la place, puis on réessaie UNE fois. */
@@ -231,7 +242,7 @@
       };
     }
     host.setItem = function (key, value) {
-      try { set.apply(this, arguments); } catch (error) {
+      try { try { set.apply(this, arguments); } catch (full) { if (this !== store || !dropBases()) throw full; set.apply(this, arguments); } } catch (error) {
         var feature = this === store ? featureOf(key) : '';
         if (!feature || strict) throw error;
         var was = heldCopies[key], mirror = mirrorOf(feature), typed = !mirrorWrites;
@@ -256,7 +267,8 @@
       Object.keys(heldCopies).forEach(function (key) {
         var h = heldCopies[key], mirror = mirrorOf(h.feature);
         if (mirror && h.slug && mirror.slug() !== h.slug) return;
-        try { set.call(store, key, h.text); } catch (_) { return; }
+        if (mirror && !mirror.keepMark()) return;   // sa marque d'abord : rangée sans elle, la copie passerait pour envoyée
+        try { set.call(store, key, h.text); } catch (_) { if (mirror) mirror.keepMark(true); return; }
         dropHeld(key);
         if (mirror) mirror.stored();
       });
@@ -607,7 +619,7 @@
       var T = Object.create(null), B = Object.create(null);
       theirs.forEach(function (e) { var id = idOf(e); if (id && !T[id]) T[id] = e; });
       base.forEach(function (e) { var id = idOf(e); if (id && !B[id]) B[id] = e; });
-      return mine.map(function (e) { var id = idOf(e); return id && T[id] && B[id] && sameContent(e, B[id]) ? T[id] : e; });
+      return mine.map(function (e) { var id = idOf(e); return id && T[id] && B[id] ? refreshRow(e, T[id], B[id]) : e; });
     }
     if (typeof mine === 'object') {
       if (typeof theirs !== 'object' || Array.isArray(theirs) || !base || typeof base !== 'object') return mine;
@@ -618,6 +630,18 @@
       return out;
     }
     return sameContent(mine, base) ? theirs : mine;
+  }
+
+  /* Une ligne touchée des deux côtés : champ par champ, sinon corriger une note remettait
+   * l'ancienne quantité. La fusion garde ensuite la ligne de cet appareil en bloc, un champ que
+   * seul le serveur vient d'ajouter la rejoint donc ici. */
+  function refreshRow(mine, theirs, base) {
+    if (sameContent(mine, base)) return theirs;
+    var out = refresh(mine, theirs, base);
+    if (out && typeof out === 'object' && !Array.isArray(out)) Object.keys(theirs).forEach(function (k) {
+      if (!Object.prototype.hasOwnProperty.call(out, k) && !Object.prototype.hasOwnProperty.call(base, k)) out[k] = theirs[k];
+    });
+    return out;
   }
 
   /* « Vide » = rien qui ressemble à du contenu. Un compteur ou un numéro de
@@ -780,7 +804,26 @@
     }
     /* Fusion. Sur une copie partielle, un champ vidé par la vue n'est pas un champ effacé :
      * on garde celui du serveur, et une saisie en attente s'y ajoute. */
-    function setBase(slug, doc) { if (undated) st.base[revKey(slug)] = snapshot(doc); }
+    function setBase(slug, doc) {
+      if (!undated) return;
+      st.base[revKey(slug)] = snapshot(doc);
+      if (ls(baseKey(slug))) keepBase(slug);
+    }
+    /* Jamais un document dont le serveur cache une partie, ni l'équipe : leurs codes et leurs
+     * noms ne se rangent pas deux fois. */
+    var keepsBase = undated && !views && feature !== 'team';
+    function baseKey(slug) { return BASE_PREFIX + revKey(slug).slice(REV_PREFIX.length); }
+    function keepBase(slug) {
+      var b = st.base[revKey(slug)], text = '';
+      if (!keepsBase || b === undefined) return;
+      try { text = JSON.stringify(b) || ''; if (text.length <= BASE_MAX) { localStorage.setItem(baseKey(slug), text); return; } } catch (_) {}
+      try { localStorage.removeItem(baseKey(slug)); } catch (_) {}
+    }
+    /* Page rouverte avec une saisie en attente : sa base l'attendait. */
+    function readBase(slug) {
+      if (!keepsBase || st.base[revKey(slug)]) return;
+      try { var b = JSON.parse(ls(baseKey(slug)) || 'null'); if (b) st.base[revKey(slug)] = b; } catch (_) {}
+    }
     function combine(mine, theirs, wasPartial, edited) {
       /* Ce qui diffère de la base est à nous, marqué « modifié » ou non. */
       if (undated) mine = refresh(mine, theirs, st.base[revKey(slugOf())]);
@@ -824,6 +867,7 @@
         if (!ls(k) && readRev(slug)) writeRev(slug, readRev(slug));   // rien n'attend sur le disque : au prochain chargement, le serveur fait foi
         return token;
       }
+      if (!ls(k) && !isRefused(slug)) keepBase(slug);
       if (lset(k, token)) return token;
       /* Pas même la place de la marque : le signet, un cache, lui laisse la sienne. */
       try { localStorage.removeItem(revKey(slug)); } catch (_) {}
@@ -841,6 +885,7 @@
       try {
         if (!token || localStorage.getItem(dirtyKey(slug)) === token) {
           localStorage.removeItem(dirtyKey(slug));
+          localStorage.removeItem(baseKey(slug));
         }
       } catch (_) {}
     }
@@ -855,6 +900,7 @@
       if (!on()) return Promise.resolve(false);
       /* Page rouverte : le signet dit que la copie rangée vient d'un échange, et rien n'attend. */
       if (undated && !st.base[revKey(slug)] && readRev(slug) && !dirtyToken(slug) && !isRefused(slug)) setBase(slug, opts.read());
+      if (dirtyToken(slug) || isRefused(slug)) readBase(slug);
       var readFetch = feature === 'team' ? fetchDeadline : fetch, sentAt = Date.now(), askedLocked = dashboardLocked();
       return readFetch('/api/store?feature=' + encodeURIComponent(feature)
                    + '&merchant=' + encodeURIComponent(slug),
@@ -1234,6 +1280,17 @@
       flush: function () { if (st.timer) clearTimeout(st.timer); st.timer = null; return pushNow({ keepalive: true }); },
     };
     /* La copie tenue en mémoire vient d'être rangée : sa marque et son signet la suivent. */
+    var markWas = null;
+    handle.keepMark = function (undo) {
+      var d = dirtyKey(slugOf());
+      if (!st.mem[d]) return true;
+      try {
+        if (!undo) { markWas = ls(d); localStorage.setItem(d, st.mem[d]); }
+        else if (markWas) localStorage.setItem(d, markWas);
+        else localStorage.removeItem(d);
+        return true;
+      } catch (_) { return false; }
+    };
     handle.stored = function () {
       var slug = slugOf(), d = dirtyKey(slug), r = st.have[revKey(slug)];
       if (st.mem[d] && lset(d, st.mem[d])) delete st.mem[d];

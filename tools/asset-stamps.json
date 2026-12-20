@@ -672,8 +672,8 @@
     "sha": "b6fd4d327285406d"
   },
   "assets/cloud-doc.js": {
-    "v": "30",
-    "sha": "dc810f02501206ca"
+    "v": "31",
+    "sha": "f631da383d4883fa"
   },
   "assets/color-palette.js": {
     "v": "9",
@@ -3476,8 +3476,8 @@
     "sha": "066bc34edfcdd4a3"
   },
   "assets/venue-store.js": {
-    "v": "10",
-    "sha": "7fc6de8aefc3a7aa"
+    "v": "11",
+    "sha": "55725ec97c6cb4c3"
   },
   "assets/venues.js": {
     "v": "86",

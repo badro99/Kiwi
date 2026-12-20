@@ -13,7 +13,7 @@ const names = (doc) => ((doc && doc.list) || []).map((r) => r.id + '=' + r.name)
 /* Un onglet du tableau de bord ouvert, fiche fournisseurs lue ; `disk.full` refuse la copie du document, `disk.all` tout ce qui grossit. */
 async function open(server, store = new Map(), disk = { full: false }, offline = false) {
   const p = page(server, { files: [], locked: false, store,
-    full: (k, v, m) => (disk.full && k === KEY && v.length > (m.get(k) || '').length) || (disk.all && v.length > (m.get(k) || '').length) });
+    full: (k, v, m) => (disk.full && k === KEY && v.length > (m.get(k) || '').length) || (disk.mark && k.startsWith('kiwiDocDirty:')) || (disk.all && v.length > (m.get(k) || '').length) });
   p.offline(offline);
   p.disk = disk;
   p.box = p.window.KiwiStore.define('suppliers', { cloud: true, blank: () => ({ v: 1, list: [] }) });
@@ -54,6 +54,16 @@ run(async () => { // Hors ligne, puis la place revient : la saisie est rangée, 
   ok(names(JSON.parse(store.get(KEY))) === 'a=a,b=b,c=c' && !p.warning(), 'la place revient : rangées, alerte effacée');
   const later = await open(s, store); await settle(900);
   ok(names(later.box.get()) === 'a=a,b=b,c=c' && names(s.doc('suppliers')) === 'a=a,b=b,c=c', 'rouverte en ligne, elles partent');
+});
+
+run(async () => { // La place revient pour la copie, pas pour sa marque : rangée sans elle, elle passerait pour envoyée.
+  const { s, store, p } = await start();
+  p.offline(true); p.disk.full = p.disk.mark = true; p.add(row('b')); await settle(900);
+  p.disk.full = false; p.fire('kiwi:storage-relieved'); await settle();
+  ok(p.warning() && p.leave() && names(JSON.parse(store.get(KEY))) === 'a=a', 'elle reste annoncée, le disque ne change pas');
+  p.disk.mark = false; p.fire('kiwi:storage-relieved'); await settle();
+  await open(s, store); await settle(900);
+  ok(!p.warning() && names(s.doc('suppliers')) === 'a=a,b=b', 'puis elle est rangée avec sa marque, et part : ' + names(s.doc('suppliers')));
 });
 
 run(async () => { // Page fermée avant l'envoi : ce qui reste sur le disque est l'ancienne copie, elle ne part pas.

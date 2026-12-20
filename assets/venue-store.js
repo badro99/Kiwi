@@ -100,7 +100,8 @@
   window.addEventListener('kiwi:storage-relieved', () => {
     Object.keys(held).forEach((key) => {
       const h = held[key], o = owners[h.feature];
-      if ((o && !o.speaksFor(h.vid)) || !put(key, h.text)) return;
+      if (o && (!o.speaksFor(h.vid) || !o.keepMark())) return;   // its « modified » mark first: without it the record would pass for sent
+      if (!put(key, h.text)) { if (o) o.keepMark(true); return; }
       delete held[key];
       if (o) o.stored();
     });
@@ -260,7 +261,7 @@
     const bound = Object.create(null);     // venue ids already handed to the mirror
     let doc = null;
     let active = null;
-    if (cloudName) owners[feature] = { speaksFor: (vid) => vid === (active || currentVenue()), stored: () => { if (doc) doc.stored(); } };
+    if (cloudName) owners[feature] = { speaksFor: (vid) => vid === (active || currentVenue()), stored: () => { if (doc) doc.stored(); }, keepMark: (undo) => !doc || doc.keepMark(undo) };
 
     function cloudDoc() {
       if (!cloudName || doc || !window.KiwiCloudDoc) return doc;
