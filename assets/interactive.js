@@ -735,6 +735,7 @@ ar: {
    *    Inert/stub buttons open nothing, so they still get their one toast.
    *  · Pass { force: true } for a toast that must always show. */
   function toast(title, {desc = '', type = 'success', duration = 3600, action = null, force = false} = {}) {
+    if (type === 'success' && document.documentElement.hasAttribute('data-kiwi-unkept')) return;   // venue-store.js : l'écriture vient d'être refusée, son alerte parle
     const baseline = window.__kiwiOverlayBaseline || 0;
     const fromClick = (performance.now() - (window.__kiwiClickTs || -1e9)) < 1000;
     // Defer a frame so any drawer/modal this click opened is already in the DOM.

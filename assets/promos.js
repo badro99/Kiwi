@@ -639,6 +639,7 @@
       },
       merge: merge,
       isEmpty: isEmpty,
+      durable: function () { return localKept; },   // la copie n'a pas tenu : au prochain chargement, le serveur fait foi
     });
     return doc;
   }

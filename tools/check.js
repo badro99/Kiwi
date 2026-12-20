@@ -590,7 +590,7 @@ for (const test of [
   'locale-booking-wave-n-test.mjs',
   'booking-hotel-beyond-window-test.mjs', 'booking-overdue-stay-test.mjs', 'booking-manage-hotel-copy-test.mjs', 'hotel-room-move-test.mjs',
   'hotel-dossier-safety-test.mjs',
-  'cloud-doc-quota-test.mjs',
+  'cloud-doc-quota-test.mjs', 'storage-full-edit-test.mjs', 'storage-full-modules-test.mjs', 'save-loss-log-test.mjs', // 2026-12-20 · stockage plein : la saisie reste, part, et la page le dit
   'cloud-doc-retry-test.js', 'hotel-live-test.mjs', 'online-booking-survives-test.mjs', 'field-merge-observed-test.mjs', 'hotel-overdue-room-test.mjs', 'hotel-checkout-gate-test.mjs', 'hotel-group-settle-test.mjs', 'hotel-stay-invoice-test.mjs', 'hotel-tourist-tax-test.mjs',
   /* 2026-11-08 · deux appareils, mêmes lignes, autre ordre : plus de ping-pong (Santos, returns). */
   'cloud-doc-order-loop-test.js', 'cloud-doc-settings-wins-test.js', // 2026-11-21 · un vieux cache ne réimpose plus un réglage (Amira, fidélité)
@@ -722,7 +722,7 @@ for (const test of [
   /* Un refus du serveur sur les codes (409, 429, 403…) se dit à l'écran, sans code ; une panne réseau reste muette (Mabs, 7 déc. 2026). */
   'team-code-refusal-toast-test.mjs',
   /* Le tableau de bord verrouillé n'écrit rien ; un refus ne se dit qu'à qui vient de modifier (18 déc. 2026). */
-  'locked-dashboard-silence-test.mjs',
+  'locked-dashboard-silence-test.mjs', 'partial-copy-test.mjs', 'stale-copy-merge-test.mjs', // 2026-12-20 · une copie lue sous le verrou ne remplace jamais le document
   'team-access-rules-test.mjs',
   /* Vague 14 : la connexion employé ne lit que les magasins qui portent l'adresse. */
   'employee-credential-scope-test.mjs', 'account-slug-takeover-test.mjs', 'employee-login-burst-test.mjs', 'money-void-credit-test.mjs', 'stock-sale-key-test.mjs', 'delivery-double-count-test.mjs', 'dashboard-cutoff-venue-test.mjs', 'queue-served-midnight-test.mjs', 'table-move-visit-test.mjs', 'menu-dish-name-test.mjs', 'till-ingest-delta-test.mjs', 'printer-subnet-test.mjs', 'menu-translate-loop-test.mjs', 'z-after-cutoff-test.mjs',
