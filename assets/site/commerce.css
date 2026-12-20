@@ -1,7 +1,7 @@
 /* Kiwi Commerce · la feuille de la page, posée après site.css et chargée là
  * seulement (tools/commerce-page.mjs). Toute la page est sombre (propriétaire,
  * 20 déc. 2026 : l'alternance clair/sombre était trop dure) ; seuls les films de
- * Vogue Home, la story, les photos et le tableau de bord gardent leurs couleurs. Les démonstrations sont dessinées en cqw :
+ * Vogue Home, la story et les photos gardent leurs couleurs. Les démonstrations sont dessinées en cqw :
  * elles gardent leurs proportions à toutes les largeurs. Les couleurs de marques
  * (Google, Athletica, Vogue Home) appartiennent à ce qu'elles montrent, jamais à
  * l'interface de Kiwi. Le mouvement est en bas, et dans commerce.js. */
@@ -60,15 +60,15 @@
 .d-pin { height: calc(100svh + 3 * 80vh); }
 .d-stage { --head: 72px; position: sticky; top: 0; display: grid; height: 100svh; padding-block: calc(var(--head) + 24px) 32px; gap: clamp(28px, 3vw, 52px); align-items: center; grid-template-columns: minmax(250px, 320px) minmax(0, 1fr); overflow: clip; }
 .d-view { position: relative; justify-self: end; width: min(100%, (100svh - var(--head) - 76px) * 1.6); }
-.d-frame { overflow: clip; border-radius: clamp(14px, 1.4vw, 22px); background: #fff; box-shadow: 0 0 0 1px rgba(10, 15, 13, .1), 0 36px 80px -34px rgba(5, 59, 44, .42); }
+.d-frame { overflow: clip; border-radius: clamp(14px, 1.4vw, 22px); background: #000; box-shadow: 0 0 0 1px #2B332F, 0 36px 80px -34px rgba(0, 0, 0, .7); }
 .d-track { display: flex; direction: ltr; transform: translate3d(calc(var(--x, 0) * -100%), 0, 0); will-change: transform; }
 html[dir="rtl"] .d-track { direction: rtl; transform: translate3d(calc(var(--x, 0) * 100%), 0, 0); }
 .d-track picture { flex: 0 0 100%; }
 .d-track img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; }
-.d-card { position: absolute; inset-inline-end: -14px; bottom: -14px; height: auto; border-radius: 18px; opacity: 0; transform: translate3d(0, 46px, 0) scale(.97); transition: opacity .35s ease, transform .6s cubic-bezier(.2, .9, .25, 1); filter: drop-shadow(0 24px 34px rgba(5, 59, 44, .24)); }
+.d-card { position: absolute; inset-inline-end: -14px; bottom: -14px; height: auto; border-radius: 18px; opacity: 0; transform: translate3d(0, 46px, 0) scale(.97); transition: opacity .35s ease, transform .6s cubic-bezier(.2, .9, .25, 1); box-shadow: 0 0 0 1px #35403A, 0 24px 50px rgba(0, 0, 0, .62); }
 .d-card.is-on { opacity: 1; transform: none; }
 .d-card--fixed { width: 41%; }
-.d-card--track { box-sizing: border-box; width: 42%; padding: 10px; border-radius: 26px; background: #EDE9E0; }
+.d-card--track { width: 41%; }
 .d-list { display: grid; }
 .d-list li { border-block-start: 1px solid var(--line); }
 .d-list button { display: grid; width: 100%; padding-inline: 0; border: 0; background: none; font: inherit; padding-block: 18px; color: var(--text); text-align: start; cursor: pointer; }
@@ -97,10 +97,10 @@ html[dir="rtl"] .d-track { direction: rtl; transform: translate3d(calc(var(--x, 
   .d-list li:nth-child(4) :is(b, span) { inset-inline-start: calc((100vw - 34px) / -4 * 3); }
   .d-note { display: none; }
   .d-view { justify-self: center; width: min(100%, (100svh - var(--head) - 236px) * .4621); }
-  .d-frame { border-radius: 34px; box-shadow: 0 0 0 7px #0A0F0D, 0 30px 60px -24px rgba(5, 59, 44, .5); }
+  .d-frame { border-radius: 34px; box-shadow: 0 0 0 1px #3A443F, 0 0 0 7px #0A0F0D, 0 0 0 8px #2B332F, 0 30px 60px -24px rgba(0, 0, 0, .7); }
   .d-track img { aspect-ratio: 780 / 1688; }
   .d-card--fixed { display: none; }
-  .d-card--track { inset-inline: -22px; width: calc(100% + 44px); max-width: none; bottom: 14px; padding: 7px; border-radius: 20px; }
+  .d-card--track { inset-inline: -22px; width: calc(100% + 44px); max-width: none; bottom: 14px; }
 }
 @media (min-width: 768px) and (max-width: 1099px) {
   .d-stage { grid-template-columns: minmax(0, 1fr); gap: 28px; align-content: center; }
