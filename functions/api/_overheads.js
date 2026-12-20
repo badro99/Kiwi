@@ -78,7 +78,7 @@ export async function stockPaymentsIn(env, merchant, fromDay, toDay) {
 }
 
 /* Tout ce qui est sorti sur les mois entiers que [fromDay, toDay] touche. */
-async function rowsFor(env, merchant, fromDay, toDay) {
+export async function rowsFor(env, merchant, fromDay, toDay) {
   const [zone, cutoff, doc, team] = await Promise.all([merchantZone(env, merchant), merchantCutoff(env, merchant),
     docOf(env, merchant, 'expenses'), docOf(env, merchant, 'team')]);
   const a = firstOf(fromDay), b = lastOf(toDay);
@@ -86,13 +86,13 @@ async function rowsFor(env, merchant, fromDay, toDay) {
   try { cashOuts = await cashOutsIn(env, merchant, businessBoundary(a, cutoff, zone), businessBoundary(addBusinessDays(b, 1), cutoff, zone), cutoff, zone); }
   catch (_) { /* base sans journal de caisse : les dépenses saisies seules */ }
   const stockPayments = await stockPaymentsIn(env, merchant, a, b);
-  return { rows: spentRows({ expenses: doc && doc.list, cashOuts, stockPayments, staff: staffNames(team) }), team, zone, cutoff };
+  return { a, b, rows: spentRows({ expenses: doc && doc.list, cashOuts, stockPayments, staff: staffNames(team) }), team, zone, cutoff };
 }
 
 /* catégorie → centimes vraiment sortis, la liste même de la page Dépenses. */
-export async function spentIn(env, merchant, fromDay, toDay) {
+export async function spentIn(env, merchant, fromDay, toDay, loaded) {
   const by = new Map();
-  (await rowsFor(env, merchant, fromDay, toDay)).rows.forEach((r) => {
+  (loaded || await rowsFor(env, merchant, fromDay, toDay)).rows.forEach((r) => {
     if (r.date >= fromDay && r.date <= toDay) by.set(r.category, (by.get(r.category) || 0) + r.amountCents);
   });
   return by;
@@ -101,10 +101,12 @@ export async function spentIn(env, merchant, fromDay, toDay) {
 /* o.today, o.now    la journée commerciale en cours ne porte que sa part écoulée
    o.packagingInMargin  l'emballage est déjà retiré de la marge : ses achats sont
                         alors de la marchandise, sinon une dépense comme une autre
+   o.loaded          le rowsFor() déjà lu par l'appelant, réutilisé s'il couvre les mêmes mois
    Rend { list: [{cat, cents}], total, goods, fixed, staff, extras,
           perDay: { month, fixed, staff, days, open, cents }, today: part écoulée ou null } */
 export async function overheadsOf(env, merchant, fromDay, toDay, o = {}) {
-  const { rows, team, zone, cutoff } = await rowsFor(env, merchant, fromDay, toDay);
+  const same = o.loaded && o.loaded.a === firstOf(fromDay) && o.loaded.b === lastOf(toDay);
+  const { rows, team, zone, cutoff } = same ? o.loaded : await rowsFor(env, merchant, fromDay, toDay);
   /** @type {any} */
   const doc = Engine.normalize(await docOf(env, merchant, 'charges') || {});
   const days = [];

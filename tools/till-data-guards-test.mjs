@@ -156,10 +156,11 @@ await test('boutique: an exchange already paid is recorded even when the piece i
 });
 await test('store credit: a paired till uses its own shop, not the last one opened here', () => {
   const src = read('assets/clients-book/credit.js');
-  const of = (KC, venue) => shippedFunction(src, 'creditMerchant', { KC, window: { KiwiVenue: venue }, KiwiVenue: venue,
-    localStorage: memory([['kiwiLiveMerchant', 'other-shop']]), String })();
-  assert.equal(of({ bookId: () => 'my-shop' }), 'my-shop');
-  assert.equal(of({ bookId: () => null }), 'other-shop');
+  const of = (entries) => shippedFunction(src, 'creditMerchant', { window: {}, localStorage: memory([['kiwiLiveMerchant', 'other-shop'], ...entries]), String, JSON })();
+  const venue = ['kiwiPairedVenue', JSON.stringify({ merchant: 'my-shop', venueId: 'v1' })];
+  assert.equal(of([['kiwiPaired', '1'], venue]), 'my-shop');
+  assert.equal(of([venue]), 'other-shop', 'not paired: unchanged');
+  assert.equal(of([['kiwiPaired', '1']]), 'other-shop', 'no paired shop known: unchanged');
 });
 
 /* ── caisse restaurant ──────────────────────────────────────────────── */

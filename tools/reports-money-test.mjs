@@ -215,4 +215,15 @@ await ok('a manager sees no money block', async () => {
   assert.equal(b.money, undefined);
 });
 
+/* Le résumé relisait le catalogue entier et les dépenses de chaque commerce deux fois. */
+await ok('one summary reads each shop’s catalogue and expenses once', async () => {
+  const seen = []; const prepare = d1.prepare;
+  d1.prepare = (q) => { seen.push(q); return prepare(q); };
+  try { await money(day(-30), today); } finally { d1.prepare = prepare; }
+  const reads = (re) => seen.filter((q) => re.test(q)).length;
+  assert.equal(reads(/SELECT data FROM catalogs/), 1);
+  assert.equal(reads(/FROM money_ledger l LEFT JOIN suppliers/), 1);
+  assert.equal(reads(/FROM cash_session_events WHERE merchant = \? AND event_type = 'movement'/), 1);
+});
+
 console.log(`✓ reports-money · ${n} checks`);

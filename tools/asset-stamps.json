@@ -648,8 +648,8 @@
     "sha": "b9d2793d51d49420"
   },
   "assets/clients-book.js": {
-    "v": "92",
-    "sha": "4ddfbd9312f15f52"
+    "v": "93",
+    "sha": "b91adf83aa215646"
   },
   "assets/clients-book/whatsapp-tab.js": {
     "v": "10",
@@ -660,12 +660,12 @@
     "sha": "3dfb9f4a6c2c57e2"
   },
   "assets/clients-store-vault.js": {
-    "v": "36",
-    "sha": "e5518aaf00dd1bca"
+    "v": "38",
+    "sha": "1346ec7dd31ef5cb"
   },
   "assets/clients-store.js": {
-    "v": "76",
-    "sha": "4d7802b86c7118e4"
+    "v": "78",
+    "sha": "4362ba4659a5aba7"
   },
   "assets/close-hours.js": {
     "v": "3",

@@ -35,7 +35,7 @@ import { MQ, chargesDocs, marginFor, marginKpis, marginSentence } from './_repor
 import { weekdayName } from './_reports-words.js';
 import { formulasQuery, lineGrossQuery, formulaMenus, buildFormulas } from './_reports-formulas.js';
 import { catalogCosts } from './_reports-costs.js';
-import { moneyOf, chargesOf } from './_reports-money.js';
+import { moneyOf, chargesOf, stockValue } from './_reports-money.js';
 import { kitchenReport } from './_reports-kitchen.js';
 import { kitchenCsv } from './_rules-kitchen-report.js';
 
@@ -237,7 +237,9 @@ export async function buildReport(env, request, url) {
 
   /* La recette ou le prix d'achat pour les lignes sans coût figé (_reports-costs.js),
      lu seulement par les rapports qui montrent un coût, et seulement pour le patron. */
-  const costs = showCost && COST_REPORTS.has(report) ? await catalogCosts(env, scoped) : [];
+  const stockByShop = new Map();
+  const costs = showCost && COST_REPORTS.has(report) ? await catalogCosts(env, scoped,
+    report === 'summary' ? (m, doc) => stockByShop.set(m, stockValue(doc || {})) : null) : [];
   const base = baseCte({ sites: scoped, costs });
   let data;
   try {
@@ -263,7 +265,7 @@ export async function buildReport(env, request, url) {
         }
       }
       /* Où est l'argent : ventes, marchandise, dépenses, stock, dû (_reports-money.js). Le patron seul. */
-      if (showCost) { try { data.money = await moneyOf(env, ctx, data.totals.cur); } catch (_) { data.money = null; } }
+      if (showCost) { try { data.money = await moneyOf(env, { ...ctx, stockByShop }, data.totals.cur); } catch (_) { data.money = null; } }
     } else if (report === 'margin') {
       if (!showCost) data = { steps: null, prevSteps: null, perSite: [], headline: marginSentence(null, false) };
       else {

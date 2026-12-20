@@ -43,9 +43,9 @@
 import { loadParts } from './_catalog-parts.js';
 import { owedCents } from './receivables.js';
 import { capitalList, capitalIn } from './_reports-capital.js';
-import { businessDate, merchantCutoff, merchantZone } from './_business-day.js';
+import { businessDate } from './_business-day.js';
 import { GOODS_CATS, MONTH_CATS } from '../../assets/expenses/engine.js';
-import { overheadsOf, spentIn } from './_overheads.js';
+import { overheadsOf, rowsFor, spentIn } from './_overheads.js';
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
@@ -163,7 +163,8 @@ async function firstSaleTs(env, buckets) {
   return first;
 }
 
-/* totals = data.totals.cur du résumé (net, cogs en centimes). */
+/* totals = data.totals.cur du résumé (net, cogs en centimes).
+   ctx.stockByShop : Map commerce → stockValue() déjà calculé par catalogCosts. */
 export async function moneyOf(env, ctx, totals) {
   const sites = ctx.sites || [];
   const { fromDay, toDay, today } = ctx.period;
@@ -176,15 +177,15 @@ export async function moneyOf(env, ctx, totals) {
   /** @type {any[] | null} */
   let capital = null;
   for (const s of sites) {
-    const cl = await capitalList(env, s.merchant);
+    const known = ctx.stockByShop && ctx.stockByShop.get(s.merchant);
+    const [cl, loaded, st, first] = await Promise.all([capitalList(env, s.merchant), rowsFor(env, s.merchant, fromDay, toDay),
+      known || stockOf(env, s.merchant), firstSaleTs(env, s.buckets || [s.merchant])]);
     if (cl) capital = [...(capital || []), ...cl];
-    const ex = await spentIn(env, s.merchant, fromDay, toDay);
+    const ex = await spentIn(env, s.merchant, fromDay, toDay, loaded);
     ex.forEach((c, k) => byCat.set(k, (byCat.get(k) || 0) + c));
-    const st = await stockOf(env, s.merchant);
     stock.cents += st.cents; stock.units += st.units; stock.unpriced += st.unpriced;
-    const first = await firstSaleTs(env, s.buckets || [s.merchant]);
     if (first != null && s.cur && s.cur.from > first) startsAtOpening = false;
-    shops.push({ merchant: s.merchant, spent: ex, first });
+    shops.push({ merchant: s.merchant, spent: ex, first, loaded });
   }
   /* Un achat de marchandise n'est pas une dépense (le patron, 15 et 19 déc.
      2026) : fournisseurs, viande, légumes, épicerie et boissons sortent de la
@@ -201,10 +202,10 @@ export async function moneyOf(env, ctx, totals) {
   for (const s of shops) {
     let from = fromDay;
     if (sinceOpening && s.first != null) {
-      const opened = businessDate(s.first, await merchantCutoff(env, s.merchant), await merchantZone(env, s.merchant));
+      const opened = businessDate(s.first, s.loaded.cutoff, s.loaded.zone);
       if (opened > from && opened <= toDay) from = opened;
     }
-    const o = await overheadsOf(env, s.merchant, from, toDay);
+    const o = await overheadsOf(env, s.merchant, from, toDay, { loaded: s.loaded });
     rates.push(o);
     const own = new Map(o.list.map((x) => [x.cat, x.cents])), over = new Map(o.extras.list.map((x) => [x.cat, x.cents]));
     /* Depuis l'ouverture : le plus grand du prévu et de ce qui est vraiment sorti. */

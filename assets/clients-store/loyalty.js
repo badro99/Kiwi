@@ -219,10 +219,10 @@
     return { RHYTHM, segmentRules, segmentOf, tradeFor, rulesFor };
   })();
   /* GENERATED SHARED KiwiSegmentRules END */
-  function segment(c, book) { var m = venueMeta(); return KiwiSegmentRules.segmentOf(c, now(), KiwiSegmentRules.rulesFor(KiwiSegmentRules.tradeFor(m.type, m.subtype, activePosId()), list(book))); }
+  var segTurn = null; clientsStore.subscribe(function () { segTurn = null; });   // les seuils d'un même passage : relire le carnet entier pour chaque cliente prenait 13 s pour 1 000 clientes
+  function segment(c, book) { book = book || bookId(); if (!segTurn || segTurn.book !== book) { var m = venueMeta(), turn = segTurn = { book: book, rules: KiwiSegmentRules.rulesFor(KiwiSegmentRules.tradeFor(m.type, m.subtype, activePosId()), list(book)) }; Promise.resolve().then(function () { if (segTurn === turn) segTurn = null; }); } return KiwiSegmentRules.segmentOf(c, now(), segTurn.rules); }
   function segmentCounts(book) { var out = { reg: 0, vip: 0, new: 0, win: 0, total: 0 }; list(book).forEach(function (c) { out[segment(c, book)]++; out.total++; }); return out; }
-  // progress toward this client's next reward, 0..1, for the stamp/points bar.
-  function progress(c, cfg) {
+  function progress(c, cfg) {   // toward this client's next reward, 0..1, for the stamp/points bar
     if (!cfg && !loyaltyOn()) return 0;
     cfg = cfg || config();
     if (cfg.auto && !loyaltyOn()) return 0;

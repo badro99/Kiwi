@@ -89,4 +89,28 @@ assert.ok(loyalty.includes('/* GENERATED SHARED KiwiSegmentRules BEGIN */') && b
 assert.doesNotMatch(loyalty, /VIP_SPEND|DORMANT_DAYS/); assert.match(read('assets/clients-store/api.js'), /segmentRules: function \(book\) \{[^}]*rulesFor\(KiwiSegmentRules\.tradeFor\(/);
 assert.match(relances, /'Plus vus depuis \{n\} jours': \['Not seen for \{n\} days', 'ما جاوش هادي \{n\} يوم'\]/);
 ok('the client store carries the shared copy; « À reconquérir » says the real number of days in FR, EN and AR');
+// 5 · a whole pass over the book reads it a handful of times, not once per client (13 s for 1 000 clients)
+{
+  const m = new Map([['kiwiPaired', '1'], ['kiwiPairedVenue', JSON.stringify({ merchant: 'shop', type: 'boutique' })]]); let reads = 0;
+  const localStorage = { getItem: (k) => { if (m.has(k) && m.get(k).length > 5000) reads++; return m.has(k) ? m.get(k) : null; }, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), key: (i) => [...m.keys()][i], get length() { return m.size; } };
+  const document = { addEventListener() {}, dispatchEvent() { return true; }, documentElement: { lang: 'fr' }, getElementById: () => null, querySelector: () => null, visibilityState: 'visible', readyState: 'complete' };
+  const w = { localStorage, document, addEventListener() {}, dispatchEvent() {}, navigator: { onLine: false }, KiwiEnv: { isReal: () => true }, location: { search: '', pathname: '/', hostname: 'x' }, crypto: globalThis.crypto,
+    setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, CustomEvent: class { constructor(type, o) { this.type = type; this.detail = o && o.detail; } }, fetch: () => Promise.reject(new Error('offline')), console, Date, Math, JSON, Promise, Intl, URLSearchParams };
+  w.window = w; vm.createContext(w);
+  for (const file of ['assets/venue-store.js', 'assets/clients-store.js']) vm.runInContext(read(file), w, { filename: file });
+  const KC = w.KiwiClients; KC.upsert({ name: 'Probe', phone: '+212600000001' });
+  const key = [...m.keys()].find((k) => m.get(k).includes('Probe') && JSON.parse(m.get(k)).list);
+  const book = JSON.parse(m.get(key)), real = Date.now();
+  book.list = Array.from({ length: 400 }, (_, i) => ({ id: 'c' + i, name: 'Cliente ' + i, phone: '+2126' + (10000000 + i), visits: i % 9, spend: (i * 37) % 9000, firstSeen: real - (i % 500) * DAY, lastSeen: real - (i % 300) * DAY }));
+  m.set(key, JSON.stringify(book));
+  const all = KC.list(), rules = KC.segmentRules(); reads = 0;
+  for (const c of all) assert.equal(KC.segment(c), segmentOf(c, Date.now(), rules), c.id);
+  assert.ok(reads <= 3, 'reads of the book for 400 clients: ' + reads);
+  const top = all.find((c) => c.visits >= 2 && KC.segment(c) === 'reg');
+  KC.upsert({ id: top.id, phone: top.phone, name: top.name, vip: true });
+  assert.equal(KC.segment(KC.get(top.id)), segmentOf(KC.get(top.id), Date.now(), KC.segmentRules()), 'a write drops the kept rules');
+  await null; await null; reads = 0; KC.segment(all[0]); assert.ok(reads >= 1, 'the next turn reads the book again');
+  ok('classifying 400 clients reads the book ' + 'once, and a write or the next turn starts afresh');
+}
+
 console.log(`client-segments-test: ${checks} checks green`);

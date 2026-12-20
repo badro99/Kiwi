@@ -46,15 +46,19 @@ export function costRows(site, products) {
   return out;
 }
 
-/* Le catalogue et les recettes de chaque établissement de la portée. Absents ou illisibles : rien. */
-export async function catalogCosts(env, sites) {
+/* Le catalogue et les recettes de chaque établissement de la portée. Absents ou illisibles : rien.
+   onCatalog(commerce, document) : le résumé y prend la valeur du stock, au lieu
+   de relire et redécouper le même catalogue (2,5 Mo pour 3 000 articles). */
+export async function catalogCosts(env, sites, onCatalog) {
   const rows = [];
   for (let i = 0; i < sites.length; i++) {
     const m = sites[i].merchant;
     let site = [];
     try {
       const row = await loadParts(env.DB, m, await env.DB.prepare('SELECT data FROM catalogs WHERE merchant = ?').bind(m).first());
-      if (row && row.data) site = costRows(i, JSON.parse(row.data).products);
+      const doc = row && row.data ? JSON.parse(row.data) : null;
+      if (onCatalog) onCatalog(m, doc);
+      if (doc) site = costRows(i, doc.products);
     } catch (_) { /* pas de catalogue : les recettes, ou le coût figé seul */ }
     try {
       const book = await recipeBook(env, m);
