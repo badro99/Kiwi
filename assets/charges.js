@@ -763,7 +763,7 @@
       '.chg2-sub{margin:0;font-size:14px;line-height:1.5;color:var(--n-600);}',
       '.chg2-mix{display:flex;gap:3px;height:10px;border-radius:999px;overflow:hidden;background:var(--n-100);}',
       '.chg2-mix i{display:block;width:var(--w);min-width:4px;background:var(--atlas);opacity:var(--o,1);}',
-      '.chg2-mix i.staff{background:var(--ink);opacity:.8;}',
+      '.chg2-mix i.staff{background:var(--n-600);opacity:1;}',
       '.chg2-list{list-style:none;margin:0;padding:0;display:grid;}',
       '.chg2-li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--n-200);}',
       '.chg2-li:first-child{border-top:0;padding-top:2px;}',
