@@ -368,66 +368,12 @@
         }
       ]
     },
-    "commerce.decline": {
-      "fr": "Le commerçant peut refuser une commande en ligne avec un motif.",
-      "contracts": [
-        {
-          "file": "tools/web-orders-test.mjs",
-          "assertion": "refuser : la commande est refusée avec son motif"
-        }
-      ]
-    },
-    "commerce.dup": {
-      "fr": "Une commande envoyée deux fois avec la même référence n’est comptée qu’une fois.",
-      "contracts": [
-        {
-          "file": "tools/web-orders-test.mjs",
-          "assertion": "même ref rejouée : même commande, pas de doublon"
-        }
-      ]
-    },
-    "commerce.nocost": {
-      "fr": "Le catalogue public ne contient aucun prix d’achat.",
-      "contracts": [
-        {
-          "file": "tools/web-orders-test.mjs",
-          "assertion": "catalogue : aucun prix d’achat ne sort"
-        }
-      ]
-    },
-    "commerce.online": {
-      "fr": "Une pièce retirée de la boutique en ligne ne peut plus être commandée.",
-      "contracts": [
-        {
-          "file": "tools/web-orders-test.mjs",
-          "assertion": "une pièce retirée de la boutique en ligne est refusée"
-        }
-      ]
-    },
     "commerce.ozon": {
       "fr": "La ville Ozon Express choisie par le client suit la commande jusqu’à la fiche de livraison.",
       "contracts": [
         {
           "file": "tools/web-orders-test.mjs",
           "assertion": "à la confirmation, la fiche de livraison porte la ville Ozon"
-        }
-      ]
-    },
-    "commerce.price": {
-      "fr": "Chaque ligne d’une commande en ligne est vérifiée contre le catalogue : un prix modifié dans la page est refusé.",
-      "contracts": [
-        {
-          "file": "tools/web-orders-test.mjs",
-          "assertion": "un prix modifié dans la page est refusé"
-        }
-      ]
-    },
-    "commerce.privacy": {
-      "fr": "La page de suivi ne renvoie ni téléphone ni adresse.",
-      "contracts": [
-        {
-          "file": "tools/web-orders-test.mjs",
-          "assertion": "suivi : ni téléphone ni adresse dans la réponse"
         }
       ]
     },

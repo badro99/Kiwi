@@ -28,7 +28,8 @@ import { ROOT, SITE, esc, json, absolute, stamp, icon, LEGACY_FACES_V } from './
 import { SITE_LOCALES, OTHER_HOMES, OTHER_NAMES, HOME, TRADES, COMMERCE, PLAN_INDEX, FEATURE_LINKS, SITE_PUBLISHED, SITE_MODIFIED } from '../content/site/manifest.mjs';
 import HOME_COPY from '../content/site/home.mjs';
 import COMMERCE_COPY from '../content/site/commerce.mjs';
-import SERVICE_COPY, { SITUATIONS, FAMILIES } from '../content/site/commerce-services.mjs';
+import SERVICE_COPY, { FAMILIES } from '../content/site/commerce-services.mjs';
+import { commercePage, commerceAsk, hashed } from './commerce-page.mjs';
 import CHROME from '../content/site/chrome.mjs';
 import { COMPANY, APP_STORE } from '../content/site/company.mjs';
 import { figure } from './site-figures.mjs';
@@ -175,7 +176,7 @@ export function header(locale, routes, active, isHome, ask) {
   const tradesPop = `<div class="menu-pop trades-pop">${tradeLinks}<a href="${esc(COMMERCE.routes[locale])}">${icon(COMMERCE.icon)}${esc(c.commerce)}</a></div>`;
   const lens = links.map(([href, label, on], i) => `<a data-lens-item class="${[i === 0 ? 'nav-trades' : '', on ? 'on' : ''].filter(Boolean).join(' ')}" href="${esc(href)}">${esc(label)}</a>${i === 0 ? tradesPop : ''}`).join('').replace(/ class=""/g, '');
   const sheet = links.slice(1).map(([href, label]) => `<a href="${esc(href)}">${esc(label)}</a>`).join('');
-  const demo = (cls) => (ask ? chatButton(ask.href, ask.label, cls) : arrowButton(`${home}?demo=1`, c.demo, cls, ' data-kiwi-demo'));
+  const demo = (cls) => (ask ? arrowButton(ask.href, ask.label, cls) : arrowButton(`${home}?demo=1`, c.demo, cls, ' data-kiwi-demo'));
   return `<a class="skip-link" href="#main">${esc(c.skip)}</a>
   <header class="site-header">
     <div class="nav-shell">
@@ -184,7 +185,7 @@ export function header(locale, routes, active, isHome, ask) {
       <div class="nav-end">
         <a class="nav-signin" href="/dashboard.html">${esc(c.signIn)}</a>
         ${demo('button--small')}
-        <a class="button button--mint button--small nav-trial" href="${esc(signup('basic'))}">${esc(c.navTrial)}</a>
+        <a class="button button--mint button--small nav-trial" href="${esc(ask ? ask.href : signup('basic'))}">${esc(ask ? ask.short : c.navTrial)}</a>
         ${languageMenu(locale, routes, isHome)}
         <details class="nav-menu">
           <summary aria-label="${esc(c.menu)}">${icon('menu', 'when-closed')}${icon('close', 'when-open')}</summary>
@@ -242,7 +243,7 @@ function faqBlock(list, title, locale, message) {
       <div class="wrap faq-grid">
         <div class="section-head"><h2 class="title" id="faq-title">${esc(title)}</h2></div>
         <div>
-          <div class="faq">${list.map(([q, a]) => `<details><summary>${esc(q)}${icon('add')}</summary><p>${a}</p></details>`).join('')}</div>
+          <div class="faq">${list.map(([q, a, claim]) => `<details${claim ? ` data-claim="${esc(claim)}"` : ''}><summary>${esc(q)}${icon('add')}</summary><p>${a}</p></details>`).join('')}</div>
           <aside class="ask"><div><h3>${esc(c.askTitle)}</h3><p>${esc(c.askBody)}</p></div>${chatButton(wa(message ?? pricingCopy[locale].demoMessages.demo), c.askCta)}</aside>
         </div>
       </div>
@@ -314,7 +315,8 @@ export function head(locale, page) {
   <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=${LEGACY_FACES_V}">
   <link rel="stylesheet" href="/assets/site/site.css?v=${SITE_CSS_V}">
-  <link rel="stylesheet" href="/assets/site/icons.css?v=${stamp('assets/site/icons.css')}">
+  <link rel="stylesheet" href="/assets/site/icons.css?v=${stamp('assets/site/icons.css')}">${(page.styles || []).map((href) => `
+  <link rel="stylesheet" href="${esc(href)}">`).join('')}
   <script>document.documentElement.classList.add('js')</script>
   <script type="application/ld+json">${json(page.ld)}</script>
 </head>`;
@@ -814,99 +816,6 @@ function commerceHome(locale) {
     </section>`;
 }
 
-/* Le tableau de bord de Kiwi Commerce : la vraie capture de l'accueil, sur
- * le même dôme, chargée seulement quand on y arrive. */
-/* Kiwi Commerce montre le tableau de bord de la boutique démo (Maison Mansour),
- * pas celui du café de l'accueil : la page parle à des boutiques. */
-function dashVisual(locale) {
-  const h = HOME_COPY[locale].hero;
-  const k = COMMERCE_COPY[locale];
-  return `<div class="hero-visual" data-tilt>
-        ${art('horizon', 'hero-dome')}
-        <div class="wrap stage"><figure class="device device--desk"><img src="${esc(shotSrc('dashboard-boutique', locale))}" width="1280" height="800" alt="${esc(k.dashAlt)}" loading="lazy" decoding="async"></figure></div>
-        <p class="wrap demo-label">${esc(h.demoLabel)}</p>
-      </div>`;
-}
-
-/* Retirée de la page le 20 déc. 2026 (propriétaire) : à refaire, pas à rebrancher
- * telle quelle.
- * Les services de Kiwi Commerce (content/site/commerce-services.mjs) : trois
- * colonnes, la situation, la boutique, la liste. La liste est entière et allumée
- * tant que rien n'est choisi ; site.js ([data-svc]) éteint le reste ensuite.
- * Une seule photographie (art/boutique.webp) porte les sept scènes. */
-function serviceScene(id, w) {
-  const order = `<div class="sv-card sv-order"><span class="sv-ic">${icon('notifications_active')}</span><span class="sv-two"><b>${esc(w.newOrder)}</b><span>${esc(w.orderLine)}</span></span><span class="sv-ok">${esc(w.confirm)}</span></div>`;
-  const SCENES = {
-    all: () => `<div class="sv-card sv-buy"><span class="sv-two"><b>${esc(w.item)}</b><span>${esc(w.price)}</span></span><span class="sv-ok">${esc(w.order)}</span></div>`,
-    brand: () => '',
-    insta: () => `<div class="sv-dms">${w.dms.map((t) => `<span class="sv-dm">${esc(t)}</span>`).join('')}</div>${order}`,
-    shop: () => `<div class="sv-sync"><div class="sv-card sv-place">${icon('storefront')}<b>${esc(w.inShop)}</b><span>${esc(w.left)}</span></div><span class="sv-link">${icon('sync_alt')}<span>${esc(w.stock)}</span></span><div class="sv-card sv-place">${icon('language')}<b>${esc(w.online)}</b><span>${esc(w.left)}</span></div></div>`,
-    google: () => `<div class="sv-search"><div class="sv-card sv-query">${icon('search')}<span>${esc(w.query)}</span></div><div class="sv-card sv-hit"><b>${esc(w.shop)}</b><span>${esc(w.result)}</span><span class="sv-map">${icon('location_on')}${esc(w.map)}</span></div><div class="sv-card sv-ghost"><u></u><u></u></div></div>`,
-    ai: () => '',
-    sales: () => `<div class="sv-ad sv-ad--top"><b>${esc(w.shop)}</b><span>${esc(w.sponsored)}</span></div><div class="sv-ad sv-ad--end"><span>${esc(w.adText)}</span><span class="sv-ok">${esc(w.order)}</span></div>`,
-  };
-  return SCENES[id]();
-}
-
-function servicesSection(locale) {
-  const v = SERVICE_COPY[locale];
-  const [q, before, name, after] = v.geo.chats[0];
-  const brandKit = `<div class="sv-card sv-kit"><span>${icon('verified')}${esc(v.scene.logo)}</span><span><span class="sv-dots"><u></u><u></u><u></u></span>${esc(v.scene.colours)}</span><span><b class="sv-aa">Aa</b>${esc(v.scene.type)}</span></div>`;
-  const ai = `<div class="sv-ai"><span class="sv-ask">${esc(q)}</span><div class="sv-card sv-reply">${icon('auto_awesome')}<p>${esc(before)} <b>${esc(name)}</b>${after.startsWith(':') ? '\u202f' : ' '}${esc(after)}</p></div></div>`;
-  const scenes = SITUATIONS.map(({ id }, i) => `<div class="sv-scene sv-scene--${id}${i ? '' : ' is-on'}" data-svc-scene="${id}">${id === 'brand' ? `<span class="sv-tag">${esc(v.scene.logo)}</span>${brandKit}` : id === 'ai' ? ai : serviceScene(id, v.scene)}</div>`).join('');
-  const picks = SITUATIONS.map(({ id, lights }, i) => `<button type="button" data-lens-item${i ? '' : ' class="on"'} aria-pressed="${!i}" data-svc-pick="${id}" data-lights="${lights ? lights.join(' ') : ''}" data-href="${esc(wa(v.situations[id][2]))}">${esc(v.situations[id][0])}</button>`).join('');
-  const answers = SITUATIONS.map(({ id }, i) => `<p class="${i ? '' : 'is-on'}" data-svc-answer="${id}">${esc(v.situations[id][1])}</p>`).join('');
-  const list = FAMILIES.map((f) => `<li>
-            <div class="svc-fam"><h3>${esc(v.families[f.id][0])}</h3><span class="svc-tag${f.quote ? '' : ' svc-tag--base'}">${esc(f.quote ? v.quote : v.base)}</span><p>${esc(v.families[f.id][1])}</p></div>
-            <ul>${f.services.map((s) => `<li class="svc-item is-lit" data-svc-item="${s}">${esc(v.services[s])}</li>`).join('')}</ul>
-          </li>`).join('');
-  return `<section class="section section--services" id="services" aria-labelledby="services-title">
-      <div class="wrap">
-        <div class="section-head section-head--wide"><p class="eyebrow">${esc(v.eyebrow)}</p><h2 class="title" id="services-title">${sentences(v.title)}</h2><p class="lede">${esc(v.lede)}</p></div>
-        <div class="svc" data-svc>
-          <div class="svc-picks" role="group" aria-label="${esc(v.pickLabel)}" data-lens-demo>${picks}</div>
-          <div class="svc-mid">
-            <div class="svc-stage" data-scene="all" aria-hidden="true">
-              <img class="svc-photo" src="/assets/site/art/boutique.webp" width="1024" height="1024" alt="" aria-hidden="true" loading="lazy" decoding="async">
-              ${scenes}
-              <span class="sv-eg">${esc(v.example)}</span>
-            </div>
-            <div class="svc-answers" aria-live="polite">${answers}</div>
-            ${chatButton(wa(v.situations.all[2]), v.ask, 'button--mint svc-cta')}
-          </div>
-          <ul class="svc-list">${list}</ul>
-        </div>
-      </div>
-    </section>`;
-}
-
-/* Le GEO : ce que nous faisons, et une conversation d'exemple où le nom du
- * commerce est « Votre boutique ». Trois questions se relaient (site.js,
- * [data-geo]) ; sans script ou en mouvement réduit, la première reste. */
-function geoSection(locale) {
-  const v = SERVICE_COPY[locale];
-  const g = v.geo;
-  const turns = g.chats.map(([q, before, name, after], i) => `<div class="geo-turn${i ? '' : ' is-on'}" data-geo-turn>
-              <p class="geo-q">${esc(q)}</p>
-              <div class="geo-a"><span class="geo-ic">${icon('auto_awesome')}</span><div><span class="geo-dots"><u></u><u></u><u></u></span><p class="geo-text">${esc(before)} <b>${esc(name)}</b>${after.startsWith(':') ? (locale === 'fr' ? '\u202f' : '') : ' '}${esc(after)}</p><span class="geo-src">${icon('link')}${esc(g.source)}</span></div></div>
-            </div>`).join('');
-  return `<section class="section section--geo" id="geo" aria-labelledby="geo-title">
-      <div class="wrap geo">
-        <div class="row-copy">
-          <p class="eyebrow">${esc(g.eyebrow)}</p>
-          <h2 class="title" id="geo-title">${esc(g.title)}</h2>
-          <p class="lede">${esc(g.body)}</p>
-        </div>
-        <div class="geo-chat" role="img" aria-label="${esc(g.alt)}" data-geo data-reveal>
-          <div class="geo-top" aria-hidden="true"><span>ChatGPT</span><span>Gemini</span><span>Perplexity</span><b>${esc(v.example)}</b></div>
-          <div class="geo-turns" aria-hidden="true">${turns}</div>
-        </div>
-        <ul class="geo-points" data-reveal data-stagger>${g.points.map(([b, t]) => `<li>${icon('check')}<span><b>${esc(b)}</b> ${esc(t)}</span></li>`).join('')}</ul>
-        <p class="geo-honest">${esc(g.honest)}</p>
-      </div>
-    </section>`;
-}
-
 function renderCommerce(locale) {
   const k = COMMERCE_COPY[locale];
   const v = SERVICE_COPY[locale];
@@ -914,7 +823,7 @@ function renderCommerce(locale) {
   const id = absolute(COMMERCE.routes[locale]);
   const from = formatPrice(prices[0].monthly, locale);
   const page = {
-    routes: COMMERCE.routes, meta: k.meta, ogShot: TRADE_COPY.boutique.shots.hero,
+    routes: COMMERCE.routes, meta: k.meta, styles: [hashed('/assets/site/commerce.css')], ogShot: TRADE_COPY.boutique.shots.hero,
     ld: { '@context': 'https://schema.org', '@graph': [
       ORG,
       { '@type': 'WebPage', '@id': `${id}#webpage`, url: id, name: k.meta.title, description: k.meta.description, inLanguage: c.language, about: { '@id': `${id}#service` }, breadcrumb: { '@id': `${id}#breadcrumb` }, datePublished: SITE_PUBLISHED, dateModified: SITE_MODIFIED },
@@ -927,100 +836,16 @@ function renderCommerce(locale) {
       faqLd(id, k.faq),
     ] },
   };
-  const ask = (cls) => chatButton(wa(k.askMessage), k.ask, cls);
-  const flow = k.flow.map(([num, title, text, claim]) => `<li data-claim="${esc(claim)}"><span class="flow-num">${esc(num)}</span><h3>${esc(title)}</h3><p>${esc(text)}</p></li>`).join('');
-  const rows = k.rows.map((row) => `<article class="row" data-reveal>
-          <div class="row-copy"><p class="eyebrow">${esc(row.eyebrow)}</p><h2 class="subtitle">${esc(row.title)}</h2><p class="muted">${esc(row.body)}</p>${points(row.points)}</div>
-          <div class="commerce-stage">${emblem(row.fig, locale, row.alt, 'fx--stage')}</div>
-        </article>`).join('');
-  const tiles = (list) => list.map(([ic, title, text, claim]) => `<li${claim ? ` data-claim="${esc(claim)}"` : ''}>${icon(ic)}<h3>${esc(title)}</h3><p>${esc(text)}</p></li>`).join('');
-  const also = tiles(k.also);
+  const main = commercePage(locale, { esc, icon, arrowButton, emblem, wa, faqBlock, signup, copy: k, from });
 
   return `${head(locale, page)}
 <body>
   ${AURA}
-  ${header(locale, COMMERCE.routes, 'commerce', false, { href: wa(k.askMessage), label: k.navAsk })}
-  <main id="main">
-    <section class="hero hero--trade hero--commerce" aria-labelledby="hero-title">
-      <div class="wrap commerce-hero">
-        <div class="hero-copy">
-          <p class="eyebrow">${esc(k.eyebrow)}</p>
-          <h1 class="display display--trade" id="hero-title">${k.h1.split('|').map((l) => `<span class="l">${esc(l)}</span>`).join(' ')}</h1>
-          <p class="lede">${esc(k.deck)}</p>
-          <div class="hero-actions">${ask('button--mint')}${formRoute(k.name, k.askMessage, k.formLabel)}</div>
-          <p class="hero-note">${esc(k.note.replace('{price}', from))}</p>
-        </div>
-        <div class="commerce-stage commerce-stage--hero">${emblem('vitrine', locale, k.heroAlt, 'fx--stage')}</div>
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="pros-title">
-      <div class="wrap">
-        <div class="section-head"><p class="eyebrow">${esc(k.prosEyebrow)}</p><h2 class="title" id="pros-title">${esc(k.prosTitle)}</h2></div>
-        <ul class="also" data-reveal>${tiles(k.pros)}</ul>
-      </div>
-    </section>
-
-    ${geoSection(locale)}
-
-    <section class="section" aria-labelledby="who-title">
-      <div class="wrap">
-        <div class="section-head"><p class="eyebrow">${esc(k.whoEyebrow)}</p><h2 class="title" id="who-title">${esc(k.whoTitle)}</h2></div>
-        <ul class="also" data-reveal>${tiles(k.who)}</ul>
-        <div class="hero-actions">${ask('button--mint')}</div>
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="flow-title">
-      <div class="wrap">
-        <div class="section-head"><p class="eyebrow">${esc(k.flowEyebrow)}</p><h2 class="title" id="flow-title">${esc(k.flowTitle)}</h2></div>
-        <ol class="flow" data-reveal>${flow}</ol>
-      </div>
-    </section>
-
-    <section class="section" aria-label="${esc(k.name)}">
-      <div class="wrap rows rows--commerce"><article class="row row--store" data-reveal>
-        <div class="row-copy"><p class="eyebrow">${esc(k.storeEyebrow)}</p><h2 class="subtitle">${esc(k.storeTitle)}</h2><p class="muted">${esc(k.storeBody)}</p></div>
-        <div class="commerce-stage">${emblem('boutique', locale, k.storeAlt, 'fx--stage')}</div>
-      </article>${rows}</div>
-    </section>
-
-    <section class="section" aria-labelledby="dash-title">
-      <div class="wrap"><div class="section-head"><p class="eyebrow">${esc(k.dashEyebrow)}</p><h2 class="title" id="dash-title">${esc(k.dashTitle)}</h2><p class="lede">${esc(k.dashBody)}</p></div></div>
-      ${dashVisual(locale)}
-    </section>
-
-    <section class="section" aria-labelledby="also-title">
-      <div class="wrap">
-        <div class="section-head"><h2 class="subtitle also-title" id="also-title">${esc(k.alsoTitle)}</h2></div>
-        <ul class="also" data-reveal>${also}</ul>
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="plan-title">
-      <div class="wrap"><div class="plan-box plan-box--quote" data-reveal>
-        <div class="plan-lead">
-          <p class="eyebrow">${esc(k.planEyebrow)}</p>
-          <h2 class="title" id="plan-title">${k.planTitle.split('Kiwi Commerce').map(esc).join('<bdi>Kiwi Commerce</bdi>')}</h2>
-          <div class="actions plan-actions">${ask('button--mint')}${arrowButton(signup('basic'), c.start, 'button--ghost')}</div>
-        </div>
-        <div><p class="muted plan-body">${esc(k.planBody.replace('{price}', from))}</p><ul class="points">${k.planPoints.map((f) => `<li>${icon('check')}<span>${esc(f)}</span></li>`).join('')}</ul><p class="muted plan-body">${esc(k.planMore.replace('{price}', from))}</p></div>
-      </div></div>
-    </section>
-
-    ${faqBlock(k.faq, k.faqTitle, locale, k.askMessage)}
-
-    <section class="section" aria-labelledby="cta-title">
-      <div class="wrap"><div class="cta" data-reveal>
-        <h2 class="title" id="cta-title">${esc(k.cta.title)}</h2>
-        <p class="lede">${esc(k.cta.body)}</p>
-        <div class="hero-actions">${ask('button--mint')}${formRoute(k.name, k.askMessage, k.formLabel)}</div>
-      </div></div>
-    </section>
-  </main>
-  <div class="commerce-bar" data-commerce-bar>${ask('button--mint')}</div>
+  ${header(locale, COMMERCE.routes, 'commerce', false, commerceAsk(locale))}
+  ${main}
   ${footer(locale)}
   ${scripts()}
+  <script src="${hashed('/assets/site/commerce.js')}" defer></script>
 </body>
 </html>
 `;

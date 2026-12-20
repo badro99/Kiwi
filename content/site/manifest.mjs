@@ -14,7 +14,7 @@ export const OTHER_HOMES = Object.freeze({ de: '/de/', es: '/es/', it: '/it/', n
 export const OTHER_NAMES = Object.freeze({ de: 'Deutsch', es: 'Español', it: 'Italiano', nl: 'Nederlands' });
 
 export const SITE_PUBLISHED = '2026-12-05T22:00:00+00:00';
-export const SITE_MODIFIED = '2026-12-06T16:00:00+00:00';
+export const SITE_MODIFIED = '2026-12-20T16:00:00+00:00';
 
 export const HOME = Object.freeze({
   id: 'home',

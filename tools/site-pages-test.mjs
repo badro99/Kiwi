@@ -128,7 +128,9 @@ for (const { route, html } of pages) {
     ok(Boolean(siteMap[id] || featureMap[id]), `${at} : la promesse ${id} a sa preuve`);
     if (siteMap[id]) usedSiteClaims.add(id);
   }
-  ok(all(html, /data-claim=/g).length >= (family === HOME ? 9 : 15), `${at} : les phrases sur le logiciel portent leur promesse`);
+  /* Kiwi Commerce parle surtout des services de l'équipe depuis le 20 déc. 2026 :
+   * moins de phrases sur le logiciel, chacune toujours prouvée. */
+  ok(all(html, /data-claim=/g).length >= (family === HOME || family === COMMERCE ? 9 : 15), `${at} : les phrases sur le logiciel portent leur promesse`);
 
   ok(!html.includes('—'), `${at} : aucun tiret cadratin`);
   // Kiwi Commerce se présente seul (propriétaire, 6 déc. 2026) : aucun concurrent nommé.
