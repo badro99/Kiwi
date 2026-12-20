@@ -270,19 +270,20 @@
       movePill();
     }
 
-    /* ── Live Commandes badge — mirrors the sidebar's orders count ── */
+    /* ── Live Commandes badge — mirrors the sidebar's orders count ──
+     * Watched, not copied: the demo clock moves the count without a word to
+     * the store, and a copy taken too early kept the page's sample number. */
     const badge = tabbar.querySelector('[data-kw-badge]');
+    const orders = document.querySelector('.sidebar a[data-nav="transactions"]');
     function syncBadge() {
       if (!badge) return;
-      const c = document.querySelector('.sidebar a[data-nav="transactions"] .count');
-      const v = c && c.textContent.trim();
-      if (v) { badge.textContent = v; badge.hidden = false; }
-      else badge.hidden = true;
+      const c = orders && orders.querySelector('.count');
+      const v = c ? c.textContent.trim() : '';
+      if (badge.textContent !== v) badge.textContent = v;
+      badge.hidden = !v;
     }
     syncBadge();
-    if (window.KiwiVenue && typeof window.KiwiVenue.subscribe === 'function') {
-      window.KiwiVenue.subscribe(() => setTimeout(syncBadge, 80));
-    }
+    if (orders) new MutationObserver(syncBadge).observe(orders, { childList: true, characterData: true, subtree: true });
     /* Keep the menu tab's aria in sync whenever the menu state changes. */
     function syncMenuAria() {
       menuTab.setAttribute('aria-expanded', String(isMenuOpen()));

@@ -29,11 +29,14 @@ const H = 3600000;
 let checks = 0;
 const check = (yes, msg) => { assert.ok(yes, msg); checks++; console.log('  ✓ ' + msg); };
 
-const SCHEMA = (() => { const s = new DatabaseSync(':memory:'); s.exec(fs.readFileSync(path.join(ROOT, 'schema.sql'), 'utf8')); return s.serialize(); })();
+const SCHEMA_SQL = fs.readFileSync(path.join(ROOT, 'schema.sql'), 'utf8');
+// A Node without DatabaseSync.serialize (24.15) replays schema.sql for each world: same database, a little slower.
+const SCHEMA = typeof DatabaseSync.prototype.serialize === 'function'
+  ? (() => { const s = new DatabaseSync(':memory:'); s.exec(SCHEMA_SQL); return s.serialize(); })() : null;
 
 function world({ batch = true } = {}) {
   const sql = new DatabaseSync(':memory:');
-  sql.deserialize(SCHEMA);
+  if (SCHEMA) sql.deserialize(SCHEMA); else sql.exec(SCHEMA_SQL);
   const now = Date.now();
   sql.prepare('INSERT INTO accounts (id,email,business,salt,hash,created_ts) VALUES (?,?,?,?,?,?)').run('acc-banc', 'o@banc.invalid', 'Boutique Banc', 's', 'h', now);
   sql.prepare('INSERT INTO accounts (id,email,business,salt,hash,created_ts) VALUES (?,?,?,?,?,?)').run('acc-voisin', 'v@banc.invalid', 'Voisin', 's', 'h', now);

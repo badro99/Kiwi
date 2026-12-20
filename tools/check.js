@@ -2825,6 +2825,7 @@ section('Kiwi 2027 · kit (taille, galerie, hôte, haptique, mouvement, polarit�
 section('CSS · captures des écrans (refactor sans changement visible)');
 {
   runKitGates([['css-snapshot-browser-test.mjs', 'css-snapshot-browser-test']]);
+  runKitGates([['phone-orders-badge-browser-test.mjs', 'phone-orders-badge-browser-test']]);
 }
 
 /* ── 14d · Kiwi 2027, étape 3a : le pavé de code et ce qui suit un code ─────

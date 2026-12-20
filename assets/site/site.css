@@ -384,7 +384,9 @@ html[lang="ar"] :is(.proof-list h3, .tier h3, .day time, .quote footer b) { lett
   -webkit-mask-composite: source-in;
   mask: radial-gradient(60% 75% at 50% 40%, #000 55%, transparent 100%) intersect, linear-gradient(transparent, #000 32%);
   pointer-events: none;
-  animation: dome-breathe 9s ease-in-out infinite;
+  /* L'image attend 1,4 s : si le globe démarre, son entrée part du noir, sans
+   * un éclair de l'image fixe juste avant. Sans globe, elle se lève seule. */
+  animation: dome-breathe 9s ease-in-out 2s infinite, dome-in 600ms var(--ease) 1.4s backwards;
 }
 [dir="rtl"] .hero-dome { transform: translate(50%, -40%); }
 .hero-dome { translate: calc(var(--dome-x, 0) * 90px) 0; transition: translate 900ms var(--spring), filter 620ms var(--ease); }
@@ -393,6 +395,7 @@ html[lang="ar"] :is(.proof-list h3, .tier h3, .day time, .quote footer b) { lett
 .hero-visual[style*="--light-x"] .dome-light { opacity: 1; }
 .hero-visual.is-flare .hero-dome { filter: brightness(1.35) saturate(1.15); transition: translate 900ms var(--spring), filter 140ms var(--ease); }
 @keyframes dome-breathe { 50% { opacity: .78; } }
+@keyframes dome-in { from { opacity: 0; } }
 /* Le globe WebGL (assets/site/globe.js) prend la place de l'image quand le
  * navigateur sait le dessiner ; il garde son cadre, son masque et son glissement. */
 .hero-globe { aspect-ratio: 1536 / 624; height: auto; animation: none; }

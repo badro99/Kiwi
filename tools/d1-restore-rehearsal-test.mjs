@@ -5,15 +5,18 @@
  */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import * as sqlite from 'node:sqlite';
 import { MIGRATIONS_DIR, listMigrations, shapeOf, compareShapes, applySchema } from './d1-migrations.mjs';
 
 const files = listMigrations();
 const read = name => readFileSync(join(MIGRATIONS_DIR, name), 'utf8');
 const q = name => `"${name.replaceAll('"', '""')}"`;
 const dbs = [];
+const { DatabaseSync } = sqlite;
+let folder = null, copied = 0;
 function fresh() {
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys=ON');
@@ -159,6 +162,24 @@ function restore(sql) {
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
   return db;
 }
+/* Exact copies of a database, as many as asked: its serialized image, or on a Node
+ * without DatabaseSync.serialize (24.15) a file from SQLite's own page-for-page backup. */
+async function copier(db) {
+  if (typeof db.serialize === 'function') {
+    const image = db.serialize();
+    return () => { const copy = fresh(); copy.deserialize(image); copy.exec('PRAGMA foreign_keys=ON'); return copy; };
+  }
+  folder ||= mkdtempSync(join(tmpdir(), 'kiwi-restore-'));
+  const image = join(folder, `image-${++copied}.db`);
+  await sqlite.backup(db, image);
+  return () => {
+    const file = join(folder, `copy-${++copied}.db`);
+    copyFileSync(image, file);
+    const copy = new DatabaseSync(file); dbs.push(copy);
+    copy.exec('PRAGMA locking_mode=EXCLUSIVE; PRAGMA journal_mode=MEMORY; PRAGMA synchronous=OFF; PRAGMA foreign_keys=ON');
+    return copy;
+  };
+}
 function appShape(db) {
   const shape = shapeOf(db);
   shape.tables.delete('d1_migrations');
@@ -192,8 +213,7 @@ try {
    * from an exact copy of that restored database instead of executing the dump
    * again (same bytes, a fraction of the time). Recovery from the backup and the
    * per-file control never depend on the prefix, so each is built once. */
-  const image = restored.serialize();
-  const fromBackup = () => { const db = fresh(); db.deserialize(image); db.exec('PRAGMA foreign_keys=ON'); return db; };
+  const fromBackup = await copier(restored);
   const recoveredOnce = fromBackup();
   same(recoveredOnce, before);
   for (const pending of files.slice(1)) applyFile(recoveredOnce, pending);
@@ -211,9 +231,12 @@ try {
   // Probe EVERY nonempty prefix, including full apply (lost acknowledgement).
   for (let f = 0; f < files.length; f++) {
     const name = files[f], parts = statements(read(name));
+    // What precedes file f is the same for each of its prefixes: applied once, copied per probe.
+    const ahead = fromBackup();
+    for (let p = 1; p < f; p++) applyFile(ahead, files[p]);
+    const fromAhead = await copier(ahead);
     for (let k = 1; k <= parts.length; k++) {
-      const probe = fromBackup();
-      for (let p = 1; p < f; p++) applyFile(probe, files[p]);
+      const probe = fromAhead();
       for (const sql of parts.slice(0, k)) probe.exec(sql);
       if (f === 1 && k === Math.floor(parts.length / 2)) {
         assert.ok(compareShapes(appShape(source), appShape(probe)).length > 0);
@@ -245,4 +268,5 @@ try {
   process.exitCode = 1;
 } finally {
   for (const db of dbs) db.close();
+  if (folder) rmSync(folder, { recursive: true, force: true });
 }

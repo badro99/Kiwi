@@ -16,7 +16,10 @@ import {onRequestPost as admin} from '../functions/api/admin/sales.js';
  * whole schema each time was most of its run (the copy is exact, schema.sql
  * sets no connection pragma). Statements are prepared once per fixture too. */
 const images=new Map();
-function schemaText(root){return fs.readFileSync(path.join(root,'schema.sql'),'utf8');}
+/* Comments are dropped (quoted text is kept): SQLite 3.51.3, in Node 24.15, cannot DROP the last column of a
+ * table when a comment sits above it, and some suites rebuild a database from before a migration that way. */
+const uncommented=sql=>sql.replace(/'(?:''|[^'])*'|"(?:""|[^"])*"|--[^\n]*|\/\*[\s\S]*?\*\//g,m=>m[0]==="'"||m[0]==='"'?m:' ');
+function schemaText(root){return uncommented(fs.readFileSync(path.join(root,'schema.sql'),'utf8'));}
 function schemaImage(root){const text=schemaText(root);let hit=images.get(root);if(!hit||hit.text!==text){const db=new DatabaseSync(':memory:');db.exec(text);hit={text,image:db.serialize()};db.close();images.set(root,hit);}return hit.image;}
 /* A Node whose node:sqlite has no serialize/deserialize (v24.15.0) replays schema.sql: slower, same database. */
 const copies=['serialize','deserialize'].every(m=>typeof DatabaseSync.prototype[m]==='function');
