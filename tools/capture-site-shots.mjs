@@ -5,6 +5,7 @@
  *   node tools/capture-site-shots.mjs                    (toutes les scènes, FR EN AR)
  *   node tools/capture-site-shots.mjs boutique-vente     (une scène)
  *   node tools/capture-site-shots.mjs --locale fr        (une langue)
+ *   node tools/capture-site-shots.mjs dashboard --day 2026-12-19   (la démo change d'un jour à l'autre)
  *
  * Outil manuel, pas un test : il réécrit assets/site/shots/*.webp. Comme
  * tools/capture-feature-shots.mjs, chaque image vient de la démo livrée
@@ -33,7 +34,9 @@ const MAX_BYTES = 140 * 1024;
 const args = process.argv.slice(2);
 const localeArg = args.includes('--locale') ? args[args.indexOf('--locale') + 1] : '';
 const LOCALES = localeArg ? [localeArg] : ['fr', 'en', 'ar'];
-const only = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--locale');
+const DAY = args.includes('--day') ? args[args.indexOf('--day') + 1] : null;
+if (DAY !== null && !/^\d{4}-\d{2}-\d{2}$/.test(DAY || '')) throw new Error('--day attend une date AAAA-MM-JJ');
+const only = args.filter((a, i) => !a.startsWith('--') && !['--locale', '--day'].includes(args[i - 1]));
 const req = createRequire(path.join(ROOT, 'app/package.json'));
 const puppeteer = req('puppeteer-core');
 const bin = process.env.KIWI_CHROMIUM_BIN || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium', '/usr/bin/google-chrome'].find(fs.existsSync);
@@ -56,7 +59,7 @@ async function open(locale, url = '/kiwi-caisse.html?demo&skin=2027', view = { w
   const ctx = await browser.createBrowserContext();
   const page = await ctx.newPage();
   page.ctx = ctx;
-  await pinTradingHour(page);
+  await pinTradingHour(page, 15, DAY);
   await page.setViewport({ deviceScaleFactor: 2, ...view });
   page.view = view;
   await page.setBypassServiceWorker(true);
@@ -192,7 +195,7 @@ async function dash(locale, view, venue) {
  * (tools/site-shot-stores.mjs), ouvert comme un vrai, code patron compris. Le
  * code est tiré au hasard à chaque prise et n'existe que dans ce script. */
 async function dashOf(trade, locale) {
-  const shop = syntheticStore(trade, locale, tradingHourMs());
+  const shop = syntheticStore(trade, locale, tradingHourMs(15, DAY ? new Date(DAY + 'T12:00:00') : new Date()));
   const page = await open(locale, '/dashboard.html', LAPTOP, { 'kiwiSkin2027:dashboard': '1', kiwiSkipOnboard: '1', kiwiDashTheme: 'dark', ...shop.storage }, shop.routes);
   await page.waitForSelector('[data-kiwi-lock] [data-kiwi-pin-input]', { timeout: 30000 });
   await sleep(600);
@@ -220,7 +223,16 @@ const SCENES = {
   'epicerie-stock-phone': async (l) => { const p = await till(l, 'epicerie', PHONE); await tap(p, 'button.ep-card[data-ep-item]', [1, 1, 3]); await shoot(p, `epicerie-stock-phone-${l}`); },
   'epicerie-carnet-pc': async (l) => { const p = await till(l, 'epicerie', OLD_PC); await rail(p, 'carnet'); await sleep(1500); await shoot(p, `epicerie-carnet-pc-${l}`); },
   'epicerie-horsligne': async (l) => { const p = await till(l, 'epicerie', RUGGED); await tap(p, 'button.ep-card[data-ep-item]', [2, 3, 3]); await p.setOfflineMode(true); await p.evaluate(() => window.dispatchEvent(new Event('offline'))); await sleep(2500); await shoot(p, `epicerie-horsligne-${l}`); },
-  'dashboard-phone': async (l) => { const p = await dash(l, PHONE); await shoot(p, `dashboard-phone-${l}`); },
+  // La pastille « Commandes » recopie le compteur du menu une fois, parfois avant qu'il soit juste : on reprend jusqu'à ce qu'elles disent pareil.
+  'dashboard-phone': async (l) => {
+    for (let take = 1; take <= 12; take++) {
+      const p = await dash(l, PHONE);
+      const [badge, orders] = await p.evaluate(() => ['[data-kw-badge]', '.sidebar a[data-nav="transactions"] .count'].map((q) => (document.querySelector(q)?.textContent || '').trim()));
+      if (badge && badge === orders) { await shoot(p, `dashboard-phone-${l}`); return; }
+      await p.ctx.close();
+    }
+    throw new Error('la pastille « Commandes » ne suit pas le menu');
+  },
   // Kiwi Commerce : le tableau de bord de la boutique démo (Maison Mansour), pas celui du café.
   'dashboard-boutique': async (l) => { const p = await dash(l, LAPTOP, 'maisonMansour'); await shoot(p, `dashboard-boutique-${l}`); },
   // L'accueil : le tableau de bord du métier choisi, derrière sa caisse.
