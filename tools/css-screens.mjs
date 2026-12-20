@@ -194,6 +194,18 @@ async function freezeClock(page) {
   }, t0);
 }
 
+/* The dashboard, the tills and OrderPro ask Google for their fonts, and nothing
+   leaves the machine here: the text then took whatever « Inter Tight » that Mac
+   had installed, so the same commit painted differently on two Macs. The request
+   is answered with the files the site serves itself (assets/fonts/). JetBrains
+   Mono is not among them: Menlo, on every Mac, stands in. */
+function webFonts(base) {
+  const faces = (fs.readFileSync(path.join(ROOT, 'assets/site/site.css'), 'utf8').match(/@font-face\s*\{[^}]+\}/g) || []).filter((f) => /\/fonts\//.test(f));
+  if (!faces.some((f) => /Inter Tight/.test(f))) throw new Error('css-screens: no Inter Tight face in assets/site/site.css');
+  return faces.join('\n').replace(/url\((["']?)\.\.\/fonts\//g, `url($1${base}/assets/fonts/`)
+    + "\n@font-face { font-family: 'JetBrains Mono'; src: local('Menlo'), local('Menlo-Regular'); font-weight: 100 900; }";
+}
+
 /* Opens one cell in a fresh browser context on `base`. */
 export async function openCell(browser, base, { screen, theme, viewport }) {
   const ctx = await browser.createBrowserContext();
@@ -208,6 +220,7 @@ export async function openCell(browser, base, { screen, theme, viewport }) {
   page.on('request', (r) => {
     const u = r.url();
     if (screen.kitDown && u.startsWith(base + '/assets/kit/')) return r.abort();
+    if (u.startsWith('https://fonts.googleapis.com/css')) return r.respond({ status: 200, contentType: 'text/css; charset=utf-8', headers: { 'access-control-allow-origin': '*' }, body: webFonts(base) });
     return u.startsWith(base + '/') || u.startsWith('data:') || u.startsWith('blob:') ? r.continue() : r.abort();
   });
   const storage = { kiwiLang: 'fr', kiwiCaisseLang: 'fr', kiwiSkipOnboard: '1', 'kiwiSkin2027:dashboard': '1', ...(screen.storage || {}), ...(theme === 'dark' ? screen.dark || {} : {}) };

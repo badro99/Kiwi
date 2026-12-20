@@ -58,8 +58,9 @@ for (const surface of ['menu', 'salle']) { const at = (name) => urls.findIndex((
 // 123 since note 13 (29 Oct): loyalty-product-links.js and pressing-numbering.js left features.js and pressing-ops.js.
 assert.ok([...read('dashboard.html').matchAll(/<script\b[^>]*src=/g)].length <= 123, 'dashboard shell script ceiling');
 const asset = url => url.split('?')[0];
-assert.deepEqual(before.filter(u => urls.includes(u)), urls, 'moved dependencies retain their proven relative order and versions');
-assert.deepEqual(shell.map(asset).filter(u => before.map(asset).includes(u)), before.filter(u => !urls.includes(u)).map(asset), 'remaining startup order is unchanged across restamps');
+// Versions move with every edit; the precache check below holds them to the current stamp.
+assert.deepEqual(before.map(asset).filter(u => urls.map(asset).includes(u)), urls.map(asset), 'moved dependencies retain their proven relative order');
+assert.deepEqual(shell.map(asset).filter(u => before.map(asset).includes(u)), before.map(asset).filter(u => !urls.map(asset).includes(u)), 'remaining startup order is unchanged across restamps');
 for (const url of urls) {
   assert.ok(!shell.includes(url), 'first-use owner is absent at startup: ' + url);
   assert.ok(fs.existsSync(url.split('?')[0]));
