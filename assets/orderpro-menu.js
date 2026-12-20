@@ -42,6 +42,7 @@
       closed_why: "Nous n'acceptons pas de commande en dehors des heures d'ouverture.",
       lang_choose: 'Langue',
       ordering_off_note: "Carte à consulter : la commande depuis le téléphone n'est pas activée ici. Commandez au comptoir.",
+      dish_about: 'Description',
       nutrition_title: 'Valeurs nutritionnelles',
       nutrition_indicative: 'Valeurs indicatives par portion, hors options',
       nutrition_allergens: 'Allergènes',
@@ -58,6 +59,7 @@
       closed_why: "We don't take orders outside opening hours.",
       lang_choose: 'Language',
       ordering_off_note: "Menu for browsing: ordering from your phone isn't enabled here. Please order at the counter.",
+      dish_about: 'Description',
       nutrition_title: 'Nutrition facts',
       nutrition_indicative: 'Indicative values per portion, excluding options',
       nutrition_allergens: 'Allergens',
@@ -74,6 +76,7 @@
       closed_why: 'لا نقبل الطلبات خارج ساعات العمل.',
       lang_choose: 'اللغة',
       ordering_off_note: 'القائمة للاطلاع فقط: الطلب بالتلفون ماشي مفعل هنا. طلب من الكونطوار.',
+      dish_about: 'الوصف',
       nutrition_title: 'القيم الغذائية',
       nutrition_indicative: 'قيم تقريبية لكل حصة، بدون الخيارات',
       nutrition_allergens: 'مسببات الحساسية',
@@ -278,12 +281,14 @@
   }
 
   /* ── nutrition (only what the merchant marked complete) ──────────────── */
-  /* The tile says nothing about nutrition: an "i" beside the price, only
-     when the merchant published the facts, opens them in the dish's sheet. */
+  /* The tile has no room for a text: an "i" beside the "+" opens the dish's
+     sheet, with the description the merchant wrote and the nutrition facts
+     they published. Neither of them, no "i". */
   function infoButton(item, name, t) {
-    if (!(item && item.nutrition)) return '';
+    var about = !!(item && String(item.desc || '').trim());
+    if (!about && !(item && item.nutrition)) return '';
     return '<button type="button" class="dish-info" data-info="' + esc(item.id) + '" aria-label="' +
-      esc(t('nutrition_title') + ' · ' + name) + '"><i data-icon="info"></i></button>';
+      esc(t(about ? 'dish_about' : 'nutrition_title') + ' · ' + name) + '"><i data-icon="info"></i></button>';
   }
   function nutritionDetail(item, t) {
     var n = item && item.nutrition;

@@ -1808,8 +1808,8 @@
     "sha": "2ba8d43a258f3e9d"
   },
   "assets/menu-catalog/state.js": {
-    "v": "29",
-    "sha": "102cbf69a0467168"
+    "v": "30",
+    "sha": "a529dcd8c70f3005"
   },
   "assets/menu-i18n.js": {
     "v": "10",
@@ -1952,16 +1952,16 @@
     "sha": "d864449748be88fe"
   },
   "assets/orderpro-menu.js": {
-    "v": "11",
-    "sha": "6afeaacbd66433a6"
+    "v": "12",
+    "sha": "ef19e3f4c9917eae"
   },
   "assets/orderpro-page-boot.css": {
     "v": "2",
     "sha": "0b55c760305207e0"
   },
   "assets/orderpro-page-sheets.css": {
-    "v": "2",
-    "sha": "4cc2001f880acf62"
+    "v": "3",
+    "sha": "58d36f86bef816d7"
   },
   "assets/orderpro-page-success.css": {
     "v": "3",
@@ -2188,8 +2188,8 @@
     "sha": "84877ddc05b52a9a"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "620",
-    "sha": "af7f535d21e9fbe2"
+    "v": "621",
+    "sha": "44ffad24bc5c4819"
   },
   "assets/pages/tables-data.js": {
     "v": "7",

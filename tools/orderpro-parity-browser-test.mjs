@@ -82,6 +82,7 @@ function menu(extra = {}) {
         },
       },
       { id: 'the', catId: 'boissons', price: 15, name: 'Thé à la menthe', desc: '' },
+      { id: 'salade', catId: 'plats', price: 40, name: 'Salade du chef', desc: 'Tomates, feta, olives' },
       { id: 'cafe', catId: 'boissons', price: 12, name: 'Café noir', desc: '', i18n: { en: { name: 'Black coffee', h: menuHash('Café noir', ''), m: 1 } } },
     ],
   }, extra);
@@ -209,7 +210,8 @@ try {
     check(!(await visible(page, '#kh-closed')), 'no closed banner without published hours');
     const tile = await page.$eval('[data-card="tajine"]', (e) => e.textContent.replace(/\s+/g, ' ').trim());
     check(!/kcal/.test(tile) && await visible(page, '[data-card="tajine"] [data-info="tajine"]'), `the tile shows no figures, only an "i" (${tile})`);
-    check(!(await page.$('[data-card="the"] [data-info]')), 'a dish without published facts has no "i"');
+    check(!(await page.$('[data-card="the"] [data-info]')), 'a dish without a description or published facts has no "i"');
+    check(await visible(page, '[data-card="salade"] [data-info="salade"]'), 'a dish with a description has its "i", even without published facts');
     await shot(page, 'browse');
     await sleep(700);
     await page.tap('[data-card="tajine"] .dish-name');
@@ -220,6 +222,13 @@ try {
     const facts = await page.$eval('#custom-nutrition', (e) => e.textContent.replace(/\s+/g, ' ').trim());
     check(/Valeurs nutritionnelles/.test(facts) && /Sel\s*2\.1 g/.test(facts) && /Gluten/.test(facts) && /Œufs/.test(facts), `the "i" opens its facts and allergens (${facts.slice(0, 160)})`);
     check(!(await visible(page, '#custom-add-btn')), 'the sheet has no add button');
+    await page.evaluate(() => document.querySelector('#custom-sheet [data-close-custom]').click());
+    await sleep(500);
+    await page.$eval('[data-info="salade"]', (e) => e.scrollIntoView({ block: 'center' }));
+    await page.tap('[data-info="salade"]');
+    await page.waitForSelector('#custom-sheet.is-open', { timeout: 5000 });
+    check((await page.$eval('#custom-desc', (e) => e.textContent)) === 'Tomates, feta, olives' && await visible(page, '#custom-desc'), 'the "i" opens the description the merchant wrote');
+    check(!(await visible(page, '#custom-nutrition')), 'without published facts the sheet shows none');
     check(!page.seen.includes('/api/order/session'), 'no visit is opened');
     const lazy = ['/assets/hours.js', '/assets/menu-i18n.js', '/assets/order-ui-langs.js'];
     check(!lazy.some((p) => page.seen.includes(p)), 'a store without hours or extra languages loads none of their helpers');

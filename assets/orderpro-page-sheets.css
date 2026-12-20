@@ -59,10 +59,10 @@
       color: var(--ink);
     }
     .custom-desc {
-      font-size: 12px;
-      color: var(--ink-3);
-      line-height: 1.4;
-      margin-top: 2px;
+      font-size: 14px; white-space: pre-line;
+      color: var(--ink-2);
+      line-height: 1.45;
+      margin-top: 4px;
     }
     .custom-base {
       font-family: var(--mono);

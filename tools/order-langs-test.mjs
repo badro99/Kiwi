@@ -34,7 +34,7 @@ ok(/\(I18N\[currentLang\] && I18N\[currentLang\]\[key\]\) \?\? \(extra \? I18N\.
 for (const [lang, label] of [['fr', 'Valeurs nutritionnelles'], ['en', 'Nutrition facts'], ['ar', 'القيم الغذائية']]) {
   ok(om.includes(`nutrition_title: '${label}'`), `titre nutrition présent en ${lang}`);
 }
-ok(/function infoButton\(item, name, t\) \{\s*if \(!\(item && item\.nutrition\)\) return '';/.test(om), 'aucun « i » sans valeurs publiées');
+ok(/var about = !!\(item && String\(item\.desc \|\| ''\)\.trim\(\)\);\s*if \(!about && !\(item && item\.nutrition\)\) return '';/.test(om), 'aucun « i » sans description ni valeurs publiées');
 ok(/function nutritionDetail\(item, t\)[\s\S]*?<bdi dir="ltr">/.test(om), 'les nombres de la fiche sont isolés du RTL');
 ok(/function nutritionDetail\(item, t\)[\s\S]*nutrient_energy[\s\S]*nutrient_salt[\s\S]*nutrition_indicative/.test(om), 'le détail porte les six valeurs et la mention hors options');
 ok(/it\.nutritionComplete === true && it\.nutrition/.test(html), 'seules les valeurs complètes entrent dans le modèle client');

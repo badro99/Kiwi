@@ -1118,8 +1118,13 @@
              * puis on republie une fois. Un champ changé des deux côtés garde
              * la version enregistrée ailleurs et le plat est nommé. */
             if (r && r.status === 409 && err && err.error === 'stale-menu' && err.data && c.base && !merging) {
+              /* Réponse plus ancienne que ce qu'on sait déjà : on renvoie la carte d'ici. */
+              if (+err.updatedTs < c.updatedTs) { publish(vid, true); return null; }
               const theirs = menuSnapshot(err.data);
-              const result = KiwiMenuMerge.mergeMenu(c.base, sent, theirs);
+              /* La carte d'ICI et MAINTENANT, jamais `sent` : `c.base` a pu avancer pendant
+               * l'attente, et une copie d'avant ferait passer pour supprimé tout ce qui a été
+               * écrit depuis (Browse, 20 déc. 2026 : sept descriptions perdues). */
+              const result = KiwiMenuMerge.mergeMenu(c.base, menuSnapshot(store.get(targetVid)), theirs);
               c.updatedTs = +err.updatedTs || c.updatedTs;
               c.base = theirs;
               applyingServer[targetVid || '·'] = true;
@@ -1163,6 +1168,7 @@
         if (!j || !j.ok) return;
         const pending = pendingPublishes.get(c);
         if (pending && pending.version === version) { clearTimeout(pending.timer); try { localStorage.removeItem(pending.key); } catch (_) {} pendingPublishes.delete(c); paintPending(); }
+        if (+j.updatedTs < c.updatedTs) return;   // un accusé en retard ne ramène pas une vieille base
         c.updatedTs = +j.updatedTs || c.updatedTs;
         c.base = sent;
         if (empty) c.explicitEmpty = false;
