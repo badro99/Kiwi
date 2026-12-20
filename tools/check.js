@@ -1577,7 +1577,7 @@ section('Whole-project regressions');
     'sales-trim-test.mjs',
     'sales-scope-test.mjs',
     'ticket-141-test.mjs',
-    'kpi-card-layout-test.mjs',
+    'kpi-card-layout-test.mjs', 'kpi-five-max-test.mjs',
     'dashboard-card-truth-test.mjs',
     'install-card-icon-test.mjs',
     'caisse-menu-add-contrast-test.mjs',
