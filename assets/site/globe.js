@@ -1,12 +1,12 @@
 /* Kiwi · Astra
  * An Atlantic view. The camera stays put, the globe turns underneath it.
  * All light is evaluated at the limb, on a point or along a flight path.
+ * The opening: light strikes the top of the limb, runs down both shoulders,
+ * then the map lights up behind it and the first flights leave.
  */
 (function () {
   'use strict';
   if (navigator.connection?.saveData) return;
-  const idle = window.requestIdleCallback || (fn => setTimeout(fn, 350));
-  idle(function () {
 
   var visual = document.querySelector('.hero-visual');
   var dome = visual && visual.querySelector('img.hero-dome');
@@ -58,7 +58,7 @@
     varying ${fp} vec2 q;
     uniform ${fp} vec4 ellipse;
     uniform vec3 light;
-    uniform float pixel;
+    uniform float pixel, intro;
     void main() {
       float d = (length(q)-1.) * ellipse.w;
       float h = abs(d);
@@ -69,6 +69,11 @@
       float lit = (.32 + .44*left + .43*right + .17*crest
                   + .32*bell(x*1.65)) * (.96 + .04*light.y + .28*light.z);
       float inside = 1. - smoothstep(-.65*pixel, .65*pixel, d);
+      // Opening: how far the light has run from the top, and its bright front.
+      float run = intro*.62 - .04 - acos(clamp(normalize(q).y, -1., 1.)) / 3.1415927;
+      float on = max(clamp(run*10., 0., 1.), smoothstep(.8, 1., intro));
+      float front = bell((run-.01) * 48.) * (1.-intro) * 2.6;
+      lit *= on;
 
       float edge = bell(h / (1.04 + .28*pixel));
       float tight = exp2(-h*.33);
@@ -80,14 +85,15 @@
       vec3 sea = ink*.49 + riad*(.102 + .50*haze);
       sea += (atlas * (soft*.52 + tight*.35) + mint*tight*.21) * lit;
       air *= 1. - smoothstep(128., 198., h);
-      vec3 rgb = mix(air * lit, sea, inside);
+      vec3 rgb = mix(air * lit, sea * smoothstep(0., .6, intro), inside);
       float line = edge * min(1., lit*1.24);
       rgb = mix(rgb, mix(mint, paper, min(.94, lit*.92)), line);
       rgb += mint * (.115*bell((d+3.4)*1.25) + .17*tight*crest) * lit;
+      rgb += (paper*edge + mint*(tight*.62 + soft*.26 + haze*.10) * (1.-smoothstep(128., 198., h))) * front;
       // Static, sub-quantisation dither in the penumbra.
       float grain = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584))));
       rgb += (grain - .5) * .0045 * min(1., 24.*rgb.g);
-      float alpha = max(inside, max(rgb.r, rgb.g));
+      float alpha = max(inside * smoothstep(0., .6, intro), max(rgb.r, rgb.g));
       gl_FragColor = vec4(clamp(rgb, 0., 1.), min(alpha, 1.));
     }`;
 
@@ -113,6 +119,7 @@
   var dotVS = view + palette + `
     attribute vec3 place;
     attribute vec3 data; // land weight, local variation, wave phase
+    uniform float intro;
     varying lowp vec3 tint;
     void main() {
       vec3 p = rotation * place;
@@ -133,6 +140,9 @@
       float grain = data.y*.38 + .72;
       float power = (.245 + land*.437 + shore*.245) * grain;
       power *= fade * (.87 + .26*wave + .44*light.z);
+      // The map lights up from the crown down, behind the light on the limb.
+      float run = intro*.9 - .25 - acos(clamp(dot(p, vec3(0.,.8619,-.5070)), -1., 1.)) / 3.1415927;
+      power *= max(clamp(run*10., 0., 1.), smoothstep(.85, 1., intro)) + bell(run*40.) * (1.-intro) * 2.;
       tint = mix(atlas, mint, .51 + .30*land + .19*shore) * power;
       float diameter = (1.7 + .197*land + .26*shore + .24*data.y) * (1.+.14*f);
       gl_PointSize = max(1.75, scale.z * diameter);
@@ -168,7 +178,7 @@
       float r = abs(path.y);
       float visible = smoothstep(.0,.24,path.z);
       if (stroke.x < -1.) {
-        float a = .105 * bell(r*1.56) * smoothstep(.18,1.,path.z);
+        float a = .105 * bell(r*1.56) * smoothstep(.18,1.,path.z) * stroke.y;
         gl_FragColor = vec4(atlas*a, a);
         return;
       }
@@ -237,8 +247,8 @@
     return { id: id, u: u, layout: layout, stride: stride };
   }
   var scene = 'rotation camera scale';
-  var sky = program(skyVS, skyFS, [['corner',2]], 'ellipse light pixel');
-  var dots = program(dotVS, dotFS, [['place',3],['data',3]], scene + ' light');
+  var sky = program(skyVS, skyFS, [['corner',2]], 'ellipse light pixel intro');
+  var dots = program(dotVS, dotFS, [['place',3],['data',3]], scene + ' light intro');
   var lines = program(lineVS, lineFS, [['place',3],['adjacent',3],['along',2]], scene + ' width stroke');
   var pins = program(pinVS, pinFS, [['place',3],['signal',3]], scene);
   if (!sky || !dots || !lines || !pins) return;
@@ -525,11 +535,21 @@
     return u;
   }
 
+  // 2.6 s, eased, on the globe's own clock: it waits while the page is hidden.
+  var OPENING = 2.6;
+  function ease(from, to, x) {
+    x = Math.max(0,Math.min(1,(x-from)/(to-from)));
+    return x*x*(3-2*x);
+  }
+
   function traffic(time, flare) {
+    // Flights leave their city once the map is lit, then catch up the clock.
+    var lit = reduce ? 1 : ease(1.3,2.6,time), away = reduce ? 1 : ease(1.7,4.1,time);
+    if (!lit) return;
     var u = bind(lines,lineBuffer);
     if (!small) {
       gl.uniform1f(u.width,1.9);
-      gl.uniform4f(u.stroke,-2,0,1,1);
+      gl.uniform4f(u.stroke,-2,lit,1,1);
       gl.drawArrays(gl.TRIANGLE_STRIP,0,gridCount);
     }
     gl.uniform1f(u.width,6);
@@ -537,8 +557,8 @@
     var flights = small ? compact : routes;
     for (var i = 0; i < flights.length; i++) {
       var a = flights[i];
-      var t = ((time+a.time)%CLOCK)/a.duration;
-      var power = a.power * (1 + .26*flare);
+      var t = ((time+a.time)%CLOCK)/a.duration * away;
+      var power = a.power * (1 + .26*flare) * lit;
       gl.uniform4f(u.stroke,t,power,.128,.39 + .24/ratio);
       gl.drawArrays(gl.TRIANGLE_STRIP,a.start,a.count);
       var launch = Math.min(1,t*a.duration/.18);
@@ -598,6 +618,7 @@
 
   function render(dt) {
     var time = reduce ? 0 : activeTime;
+    var intro = reduce ? 1 : ease(0,OPENING,activeTime);
     var phase = time*TAU/CLOCK;
     var x = Math.sin(phase), y = Math.cos(phase);
     var fade = Math.max(0, 1-(time-flareAt)/1.15);
@@ -624,12 +645,14 @@
     gl.uniform4f(u.ellipse,cssWidth/cssHeight/R_CLIP,CY,1/B,B*340);
     gl.uniform3f(u.light,x,y,flare);
     gl.uniform1f(u.pixel,680/canvas.height);
+    gl.uniform1f(u.intro,intro);
     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE,gl.ONE);
     u = bind(dots,dotBuffer);
     gl.uniform3f(u.light,x,y,flare);
+    gl.uniform1f(u.intro,intro);
     gl.drawArrays(gl.POINTS,0,dotCount);
     traffic(time,flare);
     gl.disable(gl.SCISSOR_TEST);
@@ -736,6 +759,7 @@
   if (media.addEventListener) media.addEventListener('change',motion);
   else if (media.addListener) media.addListener(motion);
   change();
+  checkBounds();
+  if (ready()) tick(performance.now());
   wake();
-  }, {timeout: 2000});
 })();
