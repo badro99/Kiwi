@@ -489,6 +489,10 @@
     {
       "before": "    const catPill = (id, label) => `<button class=\"st-cat-pill${stCatFilter === id ? ' on' : ''}\" type=\"button\" data-action=\"stock-cat-filter\" data-cat=\"${id}\">${esc(label)}</button>`;",
       "after": "    const catPill = (id, label) => `<button class=\"st-cat-pill${stCatFilter === id ? ' on' : ''}\" type=\"button\" data-action=\"stock-cat-filter\" data-cat=\"${esc(id)}\">${esc(label)}</button>`;"
+    },
+    {
+      "before": "      merge: stMergeOverlay,\n",
+      "after": "      merge: stMergeOverlay,\n      durable: () => !stOverlayMem,   // le disque garde l'ancienne surcouche : au prochain chargement, le serveur fait foi\n"
     }
   ],
   "legacyBoundaries": {
