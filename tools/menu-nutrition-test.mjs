@@ -232,7 +232,15 @@ assert.match(adminSource, /key:'menuNutrition'/, 'God Mode expose le flag restau
    dans assets/orderpro-menu.js (kiwi-order.html n'est plus qu'une redirection). */
 const orderSource = fs.readFileSync(new URL('../assets/orderpro-menu.js', import.meta.url), 'utf8');
 const proSource = orderProTestSource();
-assert.match(orderSource, /function infoButton\(item, name, t\) \{\s*var about = !!\(item && String\(item\.desc \|\| ''\)\.trim\(\)\);\s*if \(!about && !\(item && item\.nutrition\)\) return '';/, 'sans description ni valeurs publiées, la tuile n’a pas de bouton « i »');
+/* Le « i » est exécuté, pas lu : il ouvre la description du plat ou ses valeurs
+   publiées, et n'existe pas quand il n'y a ni l'une ni les autres. */
+const orderWindow = {};
+new vm.Script(orderSource).runInContext(vm.createContext({ window: orderWindow, globalThis: orderWindow, console }));
+const infoOf = (item) => orderWindow.KiwiOrderMenu.infoButton({ id: 'd1', ...item }, 'Salade', (k) => k);
+assert.equal(infoOf({}), '', 'ni description ni valeurs publiées : pas de bouton « i »');
+assert.equal(infoOf({ desc: '   ' }), '', 'une description vide ne donne pas de bouton « i »');
+assert.match(infoOf({ desc: 'Tomates, feta' }), /data-info="d1"[^>]*dish_about/, 'une description donne le bouton « i »');
+assert.match(infoOf({ nutrition: { kcal: 20 } }), /data-info="d1"[^>]*nutrition_title/, 'des valeurs publiées donnent le bouton « i »');
 assert.doesNotMatch(orderSource, /kcal<\/bdi><span aria-hidden/, 'la tuile ne porte plus de chiffres : ils sont derrière le « i »');
 assert.match(orderSource, /function nutritionDetail\(item, t\)[\s\S]*nutrient_energy[\s\S]*nutrient_salt/, 'la fiche client rend les six valeurs');
 assert.match(orderSource, /<bdi dir="ltr">' \+ esc\(n\[c\[1\]\]\) \+ ' ' \+ c\[2\] \+ '<\/bdi>/, 'les nombres sont isolés dans le rendu RTL');
