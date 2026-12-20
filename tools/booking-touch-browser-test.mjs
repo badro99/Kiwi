@@ -84,11 +84,11 @@ await S.run('phone 390px: the real service flow, every control ≥ 44px and ever
   await page.$eval('[data-service="diner"]', (b) => b.scrollIntoView({ block: 'center' }));
   await page.click('[data-service="diner"]');
   // Step 2: dates and times.
-  await page.waitForSelector('.bk-date');
+  // In the evening today has no slot left: the page moves to tomorrow and redraws, so measure once the times are in.
+  await page.waitForSelector('[data-slot]');
   await touch(page, '.bk-date', 5);
   await captions(page, '.bk-date span, .bk-date small', 10);
   await touch(page, '[data-party-dec], [data-party-inc]', 2);
-  await page.waitForSelector('[data-slot]');
   await touch(page, '[data-slot]', 4);
   // A guest scrolls the slot clear of the sticky « Retour » bar before tapping it.
   await page.$eval('[data-slot]', (b) => b.scrollIntoView({ block: 'center' }));
