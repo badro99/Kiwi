@@ -147,7 +147,10 @@
       var choices = g.choices.filter(function (c) { return c && c.id && c.name; })
         .map(function (c) { return { id: String(c.id), name: String(c.name), price: Math.max(0, +c.price || 0) }; });
       if (!choices.length) return;
-      groups[g.id] = { id: String(g.id), name: String(g.name), kind: g.kind === 'many' ? 'many' : 'one', required: !!g.required, choices: choices };
+      /* Le prix de l'option : sur chaque choix quand un seul est possible, sinon compté une fois (optionsExtra). */
+      var gp = Math.max(0, +g.price || 0);
+      if (gp && g.kind !== 'many') choices.forEach(function (c) { c.price = Math.round((c.price + gp) * 100) / 100; });
+      groups[g.id] = { id: String(g.id), name: String(g.name), kind: g.kind === 'many' ? 'many' : 'one', required: !!g.required, price: g.kind === 'many' ? gp : 0, max: g.kind === 'many' ? Math.max(0, +g.max || 0) : 0, choices: choices };
     });
     d.items.forEach(function (it) {
       if (!it || !it.id || !it.name || it.archived || it.formulaOnly) return;
@@ -195,7 +198,7 @@
   }
   function optionsExtra(groups, picks) {
     var sum = 0;
-    (groups || []).forEach(function (g) { pickedOf(groups, picks, g.id).forEach(function (c) { sum += c.price; }); });
+    (groups || []).forEach(function (g) { var got = pickedOf(groups, picks, g.id); got.forEach(function (c) { sum += c.price; }); if (got.length) sum += +g.price || 0; });
     return Math.round(sum * 100) / 100;
   }
   function optionsMissing(groups, picks) {
@@ -217,7 +220,7 @@
     if (!g) return picks;
     var cur = ((picks && picks[gid]) || []).slice();
     var at = cur.indexOf(cid);
-    if (g.kind === 'many') { if (at >= 0) cur.splice(at, 1); else cur.push(cid); }
+    if (g.kind === 'many') { if (at >= 0) cur.splice(at, 1); else if (!(g.max > 0) || cur.length < g.max) cur.push(cid); }
     else cur = (at >= 0 && !g.required) ? [] : [cid];
     picks[gid] = cur;
     return picks;
@@ -227,7 +230,7 @@
     return (groups || []).map(function (g) {
       var sel = (picks && picks[g.id]) || [];
       return '<div class="vc-grp"><div class="vc-grp-t">' + escHtml(g.name) +
-        '<span class="vc-grp-k">' + (g.kind === 'many' ? 'plusieurs choix' : 'un choix') + (g.required ? ' · obligatoire' : '') + '</span></div><div class="vc-chs">' +
+        '<span class="vc-grp-k">' + (g.price ? '+' + carteMoney(g.price) + ' · ' : '') + (g.kind === 'many' ? 'plusieurs choix' + (g.max ? ' (max. ' + g.max + ')' : '') : 'un choix') + (g.required ? ' · obligatoire' : '') + '</span></div><div class="vc-chs">' +
         g.choices.map(function (c) {
           var on = sel.indexOf(c.id) >= 0;
           return '<button type="button" class="vc-ch' + (on ? ' on' : '') + '" data-vc-g="' + escHtml(g.id) + '" data-vc-c="' + escHtml(c.id) + '" aria-pressed="' + on + '">' +

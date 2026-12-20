@@ -2213,11 +2213,10 @@
         let optionExtra = 0;
         (item.opts || []).forEach((groupId) => {
           const group = (carteState.opts || []).find(candidate => candidate.id === groupId);
-          (group && group.choices || []).forEach((choice) => {
-            if (inheritedVisuals.some(visual => String((visual && visual.name) || '') === choice.name)) {
-              optionExtra += Math.max(0, +choice.price || 0);
-            }
-          });
+          const taken = (group && group.choices || []).filter(choice =>
+            inheritedVisuals.some(visual => String((visual && visual.name) || '') === choice.name));
+          taken.forEach((choice) => { optionExtra += Math.max(0, +choice.price || 0); });
+          if (taken.length) optionExtra += Math.max(0, +group.price || 0);
         });
         const qty = Math.max(1, +(children[0] && children[0].qty) || 1);
         o.lines.unshift({

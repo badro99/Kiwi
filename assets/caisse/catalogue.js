@@ -316,7 +316,7 @@
         .map(g => ({
           id: String(g.id), name: String(g.name),
           kind: g.kind === 'many' ? 'many' : 'one',
-          required: !!g.required,
+          required: !!g.required, price: Math.max(0, +g.price || 0), max: g.kind === 'many' ? Math.max(0, +g.max || 0) : 0,
           choices: g.choices.filter(c => c && c.id && c.name)
             .map(c => ({ id: String(c.id), name: String(c.name), emoji: String(c.emoji || ''), price: Math.max(0, +c.price || 0) })),
         }));
@@ -824,6 +824,14 @@
       if (next) next.scrollTop = top;
       if (tapped) { const b = optVeil.querySelector(tapped); if (b) b.classList.add('just'); }
     };
+    /* Les choix pris, en lignes d'option. Le prix de l'OPTION (« Boissons à
+       volonté · 50 MAD ») compte une fois par plat, quel que soit le nombre de
+       choix : son premier choix pris le porte, et la somme des `p` reste partout
+       le seul supplément de la ligne (note, table, serveur, reçu). */
+    const optPicks = (groups, picked) => groups.flatMap(g => (picked[g.id] || []).map(id => g.choices.find(c => String(c.id) === String(id))).filter(Boolean)
+      .map((c, i) => ({ g: g.id, gn: g.name, c: c.id, cn: c.name, e: c.emoji || '', p: (+c.price || 0) + (i ? 0 : +g.price || 0) })));
+    const optHead = (g) => `${kdsEsc(g.name)}${g.price ? `<b class="mono" data-opt-price>+${fmtMAD(g.price)}</b>` : ''}${g.max ? `<small>max. ${g.max}</small>` : ''}${g.required ? '<i class="req">obligatoire</i>' : ''}`;
+    const optRoom = (g, n) => !(g.max > 0) || n < g.max;
     function openOptSheet(item, groups, onChosen, preset) {
       if (!optVeil) {
         optVeil = document.createElement('div');
@@ -837,17 +845,14 @@
 
       function paint() {
         const missing = groups.filter(g => g.required && !picked[g.id].length);
-        let extra = 0;
-        groups.forEach(g => picked[g.id].forEach(cid => {
-          const c = g.choices.find(x => x.id === cid); if (c) extra += (+c.price || 0);
-        }));
+        const extra = optPicks(groups, picked).reduce((s, x) => s + x.p, 0);
         optVeil.innerHTML = `
           <div class="cloture-card opt-card">
             <div class="clo-eyebrow">${kdsEsc(item.name)}</div>
             <div class="clo-title">Options</div>
             <div class="opt-groups">${groups.map(g => `
               <div class="opt-g">
-                <div class="opt-g-h">${kdsEsc(g.name)}${g.required ? '<i class="req">obligatoire</i>' : ''}</div>
+                <div class="opt-g-h">${optHead(g)}</div>
                 <div class="opt-g-c">${g.choices.map(c => `
                   <button type="button" class="opt-c${picked[g.id].indexOf(c.id) >= 0 ? ' on' : ''}"
                           data-og="${kdsEsc(g.id)}" data-oc="${kdsEsc(c.id)}">
@@ -872,7 +877,7 @@
           /* « Plusieurs choix » cumule ; « un seul » remplace. Et re-toucher le
              choix déjà pris le retire · sans quoi un groupe facultatif
              deviendrait impossible à laisser vide une fois effleuré. */
-          if (g.kind === 'many') { if (at >= 0) cur.splice(at, 1); else cur.push(cid); }
+          if (g.kind === 'many') { if (at >= 0) cur.splice(at, 1); else if (optRoom(g, cur.length)) cur.push(cid); }
           else picked[gid] = (at >= 0) ? [] : [cid];
           repaintOpt(paint, `[data-og="${optQ(gid)}"][data-oc="${optQ(cid)}"]`); return;
         }
@@ -881,11 +886,7 @@
           /* Les choix partent dans l'ordre des groupes du patron, pas dans
              l'ordre où le vendeur a tapé : le ticket de cuisine se lit toujours
              de la même façon, quel que soit le doigt qui l'a composé. */
-          const chosen = [];
-          groups.forEach(g => picked[g.id].forEach(cid => {
-            const c = g.choices.find(x => x.id === cid);
-            if (c) chosen.push({ g: g.id, gn: g.name, c: c.id, cn: c.name, e: c.emoji || '', p: +c.price || 0 });
-          }));
+          const chosen = optPicks(groups, picked);
           closeOptSheet();
           /* La feuille sert aux deux prises de commande : à emporter ET table.
              L'appelant choisit seulement où ranger la ligne une fois les
@@ -942,9 +943,9 @@
       const qty = Math.max(1, +(previousParent && previousParent.qty) || 1);
       const usedPrevious = new Set();
       const parts = [];
-      const opts = [];
+      const opts = optPicks(groups, optPicked);
+      const optExtra = opts.reduce((s, x) => s + x.p, 0);
       let formulaExtra = 0;
-      let optExtra = 0;
 
       slots.forEach(slot => (picked[slot.id] || []).forEach(choiceIndex => {
         const choice = slot.choices[choiceIndex];
@@ -967,12 +968,6 @@
           formulaSlotId: slot.id,
           lineId: (previous && previous.lineId) || `${formulaUid}-${slot.id}-${choiceIndex}`,
         }));
-      }));
-      groups.forEach(group => (optPicked[group.id] || []).forEach(id => {
-        const choice = group.choices.find(candidate => String(candidate.id) === String(id));
-        if (!choice) return;
-        optExtra += +choice.price || 0;
-        opts.push({ g: group.id, gn: group.name, c: choice.id, cn: choice.name, e: choice.emoji || '', p: +choice.price || 0 });
       }));
       const parent = Object.assign({}, previousParent || {}, {
         uid: (previousParent && previousParent.uid) || formulaUid,
@@ -999,8 +994,8 @@
         const missingSlots = slots.filter(s => picked[s.id].length < Math.max(0, +s.min || 0));
         const missingGroups = groups.filter(g => g.required && !optPicked[g.id].length);
         const extra = slots.reduce((n, s) => n + picked[s.id].reduce((x, i) => x + (+s.choices[i].extra || 0), 0), 0)
-          + groups.reduce((n, g) => n + optPicked[g.id].reduce((x, id) => { const c=g.choices.find(v=>v.id===id); return x+(c ? +c.price||0 : 0); }, 0), 0);
-        const regularHTML = groups.map(g => `<div class="opt-g"><div class="opt-g-h">${kdsEsc(g.name)}${g.required?'<i class="req">obligatoire</i>':''}</div><div class="opt-g-c">${g.choices.map(c=>`<button type="button" class="opt-c${optPicked[g.id].includes(c.id)?' on':''}" data-og="${kdsEsc(g.id)}" data-oc="${kdsEsc(c.id)}"><span>${c.emoji?`${kdsEsc(c.emoji)} `:''}${kdsEsc(c.name)}</span>${c.price?`<b class="mono">+${fmtMAD(c.price)}</b>`:''}</button>`).join('')}</div></div>`).join('');
+          + optPicks(groups, optPicked).reduce((n, x) => n + x.p, 0);
+        const regularHTML = groups.map(g => `<div class="opt-g"><div class="opt-g-h">${optHead(g)}</div><div class="opt-g-c">${g.choices.map(c=>`<button type="button" class="opt-c${optPicked[g.id].includes(c.id)?' on':''}" data-og="${kdsEsc(g.id)}" data-oc="${kdsEsc(c.id)}"><span>${c.emoji?`${kdsEsc(c.emoji)} `:''}${kdsEsc(c.name)}</span>${c.price?`<b class="mono">+${fmtMAD(c.price)}</b>`:''}</button>`).join('')}</div></div>`).join('');
         const missing = missingSlots.map(s=>s.label||'Choix').concat(missingGroups.map(g=>g.name));
         optVeil.innerHTML = `<div class="cloture-card opt-card"><div class="clo-eyebrow">${kdsEsc(item.name)}</div><div class="clo-title">Formule & options</div><div class="opt-groups">${slots.map(s => `<div class="opt-g"><div class="opt-g-h">${kdsEsc(s.label || 'Choix')}<i class="req">${+s.min || 0}–${Math.max(+s.min || 0, +s.max || 1)}</i></div><div class="opt-g-c">${s.choices.map((c,i) => { const target=choiceItem(c); return target ? `<button type="button" class="opt-c${picked[s.id].includes(i)?' on':''}" data-fslot="${kdsEsc(s.id)}" data-fchoice="${i}"><span>${kdsEsc(target.name)}</span>${+c.extra?`<b class="mono">+${fmtMAD(+c.extra)}</b>`:''}</button>`:''; }).join('')}</div></div>`).join('')}${regularHTML}</div>${missing.length?`<div class="opt-miss">À choisir : ${missing.map(kdsEsc).join(', ')}</div>`:''}<div class="clo-actions"><button class="clo-btn primary" data-formula-ok ${missing.length?'disabled':''}>${editing ? 'Enregistrer' : 'Ajouter'} · ${fmtMAD(item.price+extra)}</button></div><div class="clo-foot"><button data-opt-cancel>Annuler</button></div></div>`;
       }
@@ -1008,7 +1003,7 @@
         const b=e.target.closest('[data-fchoice]');
         if (b) { const s=slots.find(x=>String(x.id)===b.dataset.fslot), a=picked[s.id], i=+b.dataset.fchoice, at=a.indexOf(i), max=Math.max(+s.min||0,+s.max||1); if(at>=0)a.splice(at,1); else if(max===1){a.splice(0,a.length,i);} else if(a.length<max)a.push(i); repaintOpt(paint, `[data-fslot="${optQ(s.id)}"][data-fchoice="${i}"]`); return; }
         const ob=e.target.closest('[data-oc]');
-        if(ob){const g=groups.find(x=>String(x.id)===ob.dataset.og);if(!g)return;const a=optPicked[g.id],id=ob.dataset.oc,at=a.indexOf(id);if(g.kind==='many'){if(at>=0)a.splice(at,1);else a.push(id);}else optPicked[g.id]=at>=0?[]:[id];repaintOpt(paint, `[data-og="${optQ(g.id)}"][data-oc="${optQ(id)}"]`);return;}
+        if(ob){const g=groups.find(x=>String(x.id)===ob.dataset.og);if(!g)return;const a=optPicked[g.id],id=ob.dataset.oc,at=a.indexOf(id);if(g.kind==='many'){if(at>=0)a.splice(at,1);else if(optRoom(g,a.length))a.push(id);}else optPicked[g.id]=at>=0?[]:[id];repaintOpt(paint, `[data-og="${optQ(g.id)}"][data-oc="${optQ(id)}"]`);return;}
         if(e.target===optVeil||e.target.closest('[data-opt-cancel]')){closeOptSheet();return;}
         if(e.target.closest('[data-formula-ok]')) { const group=buildCaisseFormulaGroup(item,slots,groups,picked,optPicked,choiceItem,initial); closeOptSheet(); onChosen(group.parent,group.parts); }
       };

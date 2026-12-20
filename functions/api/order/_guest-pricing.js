@@ -126,6 +126,8 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
               (group.kind === 'many' ? Math.max(1, (Array.isArray(group.choices) ? group.choices.length : 1)) : 1)))),
             choices,
             choicesById,
+            /* Le prix de l'option elle-même, compté une fois par plat. */
+            price: price2(group.price),
           });
         }
         index = new Map();
@@ -374,6 +376,7 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
           const group = optionIndex.get(groupId);
           if (!group) { valid = false; break; }
           const count = groupCounts.get(groupId) || 0;
+          if (count > 0) optionExtra += group.price;
           if ((count < group.min && !includedPart) || count > group.max) {
             valid = false;
             break;

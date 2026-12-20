@@ -60,7 +60,14 @@ export function buildGlovoMenu(kiwi, opts = {}) {
   const origin = opts.origin || '';
   const skipped = [];
   const groups = new Map();
-  for (const g of (kiwi && kiwi.opts) || []) if (g && g.id && Array.isArray(g.choices) && g.choices.length) groups.set(String(g.id), g);
+  for (const g of (kiwi && kiwi.opts) || []) {
+    if (!g || !g.id || !Array.isArray(g.choices) || !g.choices.length) continue;
+    /* Glovo n'a pas de prix par groupe. Un choix unique le porte sur chaque
+     * choix ; à plusieurs choix il serait compté plusieurs fois, ou offert :
+     * l'option reste hors de Glovo, et l'envoi le dit. */
+    if (toCents(g.price) > 0 && g.kind === 'many' && g.max !== 1) { skipped.push({ id: g.id, name: g.name, why: 'option à prix unique' }); continue; }
+    groups.set(String(g.id), g);
+  }
 
   const attributes = [], attribute_groups = [], usedGroups = new Set();
   const products = [];
@@ -88,7 +95,7 @@ export function buildGlovoMenu(kiwi, opts = {}) {
       if (!c.id || !n) continue;
       const id = attrId(g.id, c.id);
       ids.push(id);
-      attributes.push({ id, name: n, price_impact: toMad(toCents(c.price)), selected_by_default: false, available: true });
+      attributes.push({ id, name: n, price_impact: toMad(toCents(c.price) + toCents(g.price)), selected_by_default: false, available: true });
     }
     if (!ids.length) continue;
     const many = g.kind === 'many';

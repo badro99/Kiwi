@@ -605,6 +605,7 @@ if (!caisseFormulaGroupMatch || !caisseGroupedDeltaMatch || !caisseGroupedRemove
     ${caisseGroupedDeltaMatch[0]}
     ${caisseGroupedRemoveMatch[0]}
     ${caisseInitialSelectionsMatch[0]}
+    ${caisseSource.match(/const optPicks = [\s\S]*?\}\)\)\);/)[0]}
     ${caisseBuildFormulaGroupMatch[0]}
     ${caisseReplaceFormulaGroupMatch[0]}
     return { applyGroupedLineQtyDelta, removeGroupedLine, formulaInitialSelections, buildCaisseFormulaGroup, replaceFormulaGroup };

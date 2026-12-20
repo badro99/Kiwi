@@ -188,7 +188,7 @@ function svOptReserve() {
   if (!sub || !item || !sub.offsetHeight) return;
   const most = (itemOptions[optDraft.itemId] || []).reduce((sum, g) => {
     const def = optionGroups[g], prices = ((def && def.vals) || []).map((v) => Number(v.p) || 0);
-    return sum + (def && def.kind === 'multi' ? prices.reduce((a, b) => a + b, 0) : Math.max(0, ...prices));
+    return sum + (+(def && def.price) || 0) + (def && def.kind === 'multi' ? prices.reduce((a, b) => a + b, 0) : Math.max(0, ...prices));
   }, 0);
   if (!most) return;
   const shown = sub.textContent;

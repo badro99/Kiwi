@@ -338,7 +338,7 @@
       return lines.length > 0 && lines.every((l) => {
         const dish = (carteState.formulaItems || []).find((m) => m && String(m.id) === String(l.itemId || ''));
         if (!dish || +dish.price > 0 || +l.offered > 0) return false;
-        return !itemOptGroups(dish).some((g) => (g.choices || []).some(paying))
+        return !itemOptGroups(dish).some((g) => paying(g) || (g.choices || []).some(paying))
           && !((dish.formula && dish.formula.slots) || []).some((s) => (s.choices || []).some(paying));
       });
     }

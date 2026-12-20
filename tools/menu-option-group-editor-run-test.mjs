@@ -41,7 +41,7 @@ function makeRow(id = '', name = '', price = '', emoji = '') {
 function harness({ group = null, rows = [], kind, required } = {}) {
   const writes = [];
   const state = { kind: kind || (group && group.kind === 'many' ? 'many' : 'one'), req: required != null ? (required ? '1' : '0') : (group && group.required ? '1' : '0') };
-  const form = { rows: rows.length ? rows : [makeRow()], errs: {}, errEls: {}, rule: { textContent: '' }, nameEl: null, listeners: {}, focusedName: 0 };
+  const form = { rows: rows.length ? rows : [makeRow()], errs: {}, errEls: {}, rule: { textContent: '' }, price: { value: group && group.price ? String(group.price) : '' }, max: { value: group && group.max ? String(group.max) : '' }, maxField: { hidden: false }, nameEl: null, listeners: {}, focusedName: 0 };
   form.nameEl = { value: group ? group.name : '', attrs: {}, focus() { form.focusedName++; }, setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; }, matches: () => false };
   // Rows know their live neighbours, like DOM siblings: deleting a choice hands the focus to the next one.
   const sibling = (row, step) => { const live = form.rows.filter((r) => !r.removed), i = live.indexOf(row); return i < 0 ? null : live[i + step] || null; };
@@ -59,6 +59,9 @@ function harness({ group = null, rows = [], kind, required } = {}) {
     if (sel === '[data-cancel]') return cancel;
     if (sel === '[data-choice-add]') return add;
     if (sel === '[data-og-rule]') return form.rule;
+    if (sel === '[data-og-price]') return form.price;
+    if (sel === '[data-og-max]') return form.max;
+    if (sel === '[data-og-max-f]') return form.maxField;
     const radio = /^input\[name="rmw-og-(\w+)"\]:checked$/.exec(sel);
     if (radio) return { value: state[radio[1]] };
     const err = /^\[data-og-err="(\w+)"\]$/.exec(sel);
@@ -80,7 +83,7 @@ function harness({ group = null, rows = [], kind, required } = {}) {
   const S = () => new Proxy({}, { get: (_t, name) => (...a) => { calls.push([name, ...a]); if (name === 'addOptGroup') return 'created'; return undefined; } });
   const D = () => ({ opts: [{ id: 'g-new' }] });
   const ctx = {
-    recipeStyle() {}, itemStyle() {}, groupStyle() {}, esc, ui, itSvg, S, D, $, $$,
+    recipeStyle() {}, itemStyle() {}, groupStyle() {}, esc, ui, itSvg, S, D, $, $$, cash: (n) => n + ' MAD',
     render() { rendered++; },
     modal(opts) { modalArgs = opts; return { el, close() { closed++; } }; },
     choiceRow: vm.runInNewContext(`(function(){ ${choiceRowSrc}; return choiceRow; })()`, { esc, ui, itSvg }),
@@ -140,7 +143,7 @@ await ok('creating a group writes the name, then kind and requirement, then ever
   h.form.nameEl.value = '  Lait  ';
   h.button.onclick();
   assert.deepEqual(plain(h.calls), [
-    ['addOptGroup', 'Lait'], ['updateOptGroup', 'g-new', { kind: 'many', required: true }],
+    ['addOptGroup', 'Lait'], ['updateOptGroup', 'g-new', { kind: 'many', required: true, price: 0, max: null }],
     ['addOptChoice', 'g-new', 'Lait', 1.5, '🥛'], ['addOptChoice', 'g-new', 'Avoine', 0, ''],
     ['orderOptChoices', 'g-new', ['name:Lait', 'name:Avoine']],
   ]);
@@ -151,13 +154,24 @@ await ok('editing patches a saved choice with its fields only, adds a new one, a
   const h = harness({ group, rows: [makeRow('c1', 'Soja', '2', ''), makeRow('', 'Amande', '-4', '')], kind: 'one', required: true });
   h.button.onclick();
   assert.deepEqual(plain(h.calls), [
-    ['updateOptGroup', 'g1', { name: 'Lait', kind: 'one', required: true }],
+    ['updateOptGroup', 'g1', { name: 'Lait', kind: 'one', required: true, price: 0, max: null }],
     ['deleteOptChoice', 'g1', 'c2'],
     ['updateOptChoice', 'g1', 'c1', { name: 'Soja', price: 2, emoji: '' }],
     ['addOptChoice', 'g1', 'Amande', 0, ''],
     ['orderOptChoices', 'g1', ['c1', 'name:Amande']],
   ]);
   assert.ok(!JSON.stringify(h.calls).includes('"el"'), 'the row element is never sent to the store');
+});
+await ok('the price of the option and the maximum are saved with the group; a single choice has no maximum; emptying the box makes it free', () => {
+  const group = { id: 'g1', name: 'Boissons', kind: 'many', required: false, price: 50, max: 3, choices: [{ id: 'c1' }] };
+  let h = harness({ group, rows: [makeRow('c1', 'Coca', '', '')] });
+  h.button.onclick();
+  assert.deepEqual(plain(h.calls[0]), ['updateOptGroup', 'g1', { name: 'Boissons', kind: 'many', required: false, price: 50, max: 3 }]);
+  assert.match(h.modalArgs().body, /data-og-price value="50"/); assert.match(h.form.rule.textContent, /ogRulePrice/);
+  h = harness({ group, rows: [makeRow('c1', 'Coca', '', '')], kind: 'one' });
+  h.form.price.value = ''; h.button.onclick();
+  assert.deepEqual(plain(h.calls[0][2]), { name: 'Boissons', kind: 'one', required: false, price: 0, max: null });
+  assert.equal(h.form.maxField.hidden, true);
 });
 await ok('typing a name clears its error; typing a choice name clears the choice errors', () => {
   const h = harness();

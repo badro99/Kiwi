@@ -2078,7 +2078,7 @@ function renderOptionsSheet(showMissing) {
         return `
           <div class="opt-group ${unmet ? 'missing' : ''}">
             <div class="opt-group-head">
-              <span class="opt-group-name">${esc(grpLabel)}</span>
+              <span class="opt-group-name">${esc(grpLabel)}${def.price ? ` · <span class="opt-pr">+${fmtMAD(def.price)}</span>` : ''}${def.max ? ` · max. ${def.max}` : ''}</span>
               <span class="opt-group-tag ${required ? 'req' : 'opt'}">${EMPLOYEE_TRANSLATIONS.word(employeeLanguage, required ? 'opt_required' : 'custom_note_optional')}</span>
             </div>
             <div class="opt-vals">${pills}</div>
@@ -2346,7 +2346,7 @@ function renderFormulaSheet(showMissing) {
       const optionsHTML = optionIds.map(g => {
         const def=optionGroups[g], sel=fmlDraft.optSel[g], required=isReq(def);
         const pills=def.vals.map(v=>{const on=def.kind==='multi'?sel.has(v.n):def.kind==='toggle'?sel===true:sel===v.n;return `<button class="opt-pill ${on?'on':''}" data-fml-opt-group="${esc(g)}" data-fml-opt-val="${esc(v.n)}">${v.emoji?`${esc(v.emoji)} `:''}${esc(v.n)}${v.p?`<span class="opt-pr">+${v.p}</span>`:''}</button>`;}).join('');
-        return `<div class="opt-group ${showMissing&&required&&!optionsSatisfied?'missing':''}"><div class="opt-group-head"><span class="opt-group-name">${esc(def.name)}</span><span class="opt-group-tag ${required?'req':'opt'}">${required?'Obligatoire':'Optionnel'}</span></div><div class="opt-vals">${pills}</div></div>`;
+        return `<div class="opt-group ${showMissing&&required&&!optionsSatisfied?'missing':''}"><div class="opt-group-head"><span class="opt-group-name">${esc(def.name)}${def.price ? ` · <span class="opt-pr">+${fmtMAD(def.price)}</span>` : ''}${def.max ? ` · max. ${def.max}` : ''}</span><span class="opt-group-tag ${required?'req':'opt'}">${required?'Obligatoire':'Optionnel'}</span></div><div class="opt-vals">${pills}</div></div>`;
       }).join('');
       const selectedOpts = optsFromSel(fmlDraft.itemId, fmlDraft.optSel);
       grandTotal += optsExtra(selectedOpts) * fmlDraft.totalUnits;

@@ -218,7 +218,7 @@
     const used=D().items.filter(x=>(x.opts||[]).includes(g.id)).length,gName=t(g.name),at=D().opts.findIndex(o=>o&&o.id===g.id);
     const choices=(g.choices||[]).map(c=>`${c.emoji?esc(c.emoji)+' ':''}${esc(t(c.name))}${c.price?` <bdi>+${cash(c.price)}</bdi>`:''}`).join(' · ')||esc(ui('noChoices'));
     const move=[['arrow_upward',-1,'moveUp'],['arrow_downward',1,'moveDown']].map(([k,dl,l])=>ib('rmw-group-move',k,`${ui(l)}: ${gName}`,`${g.id}:${dl}`,at+dl<0||at+dl>=D().opts.length?' disabled':'')).join('');
-    return `<div class="st-line" data-rmw-group="${esc(g.id)}"><div><div class="rmw-line-t"><b>${esc(gName)}</b>${K().badge('neutral',g.required?ui('required'):ui('optional'))}${K().badge('neutral',g.kind==='many'?ui('manyChoices'):ui('oneChoice'))}</div><small>${choices}</small><small>${esc(ui('usedByCount',{n:used}))}</small></div><div class="st-acts">${move}${sb('rmw-group-edit','edit',ui('editGroup'),g.id)}${ib('rmw-group-delete','delete',`${ui('delete')}: ${gName}`,g.id)}</div></div>`;
+    return `<div class="st-line" data-rmw-group="${esc(g.id)}"><div><div class="rmw-line-t"><b>${esc(gName)}</b>${K().badge('neutral',g.required?ui('required'):ui('optional'))}${K().badge('neutral',g.kind==='many'?ui('manyChoices'):ui('oneChoice'))}${g.price?K().badge('neutral','+'+cash(g.price)):''}</div><small>${choices}</small><small>${esc(ui('usedByCount',{n:used}))}</small></div><div class="st-acts">${move}${sb('rmw-group-edit','edit',ui('editGroup'),g.id)}${ib('rmw-group-delete','delete',`${ui('delete')}: ${gName}`,g.id)}</div></div>`;
   }
   function menuPanel(){
     shellStyle();
@@ -852,7 +852,7 @@
     };
     const toggle=(attr,on,label,help)=>`<label class="rmw-it-tg"><span class="rmw-it-tg-txt"><b>${esc(label)}</b><small>${esc(help)}</small></span><input type="checkbox" role="switch" ${attr}${on?' checked':''}/><span class="rmw-it-sw" aria-hidden="true"></span></label>`;
     const mediaTile=()=>photo?`<img src="${esc(photo)}" alt="">`:video?`<video src="${esc(video)}" muted playsinline loop autoplay></video>`:`<span class="rmw-it-ph">${itSvg('image')}<small>${esc(ui('itNoMedia'))}</small></span>`;
-    let optSel=(x?.opts||[]).filter(id=>d.opts.some(g=>g.id===id));const optG=id=>d.opts.find(g=>String(g.id)===String(id)),optSub=g=>{const n=(g.choices||[]).length;return ui(n===1?'itChoiceOne':'itChoiceCount',{n})+' · '+ui(g.required?'required':'optional');};
+    let optSel=(x?.opts||[]).filter(id=>d.opts.some(g=>g.id===id));const optG=id=>d.opts.find(g=>String(g.id)===String(id)),optSub=g=>{const n=(g.choices||[]).length;return ui(n===1?'itChoiceOne':'itChoiceCount',{n})+' · '+ui(g.required?'required':'optional')+(g.price?' · +'+cash(g.price):'');};
     const optsHtml=d.opts.length?`<div class="rmw-it-opts" data-opt-box><div class="catalog-reorder rmw-ro-list rmw-it-optlist" role="list" data-opt-list></div><div class="rmw-it-optadd" data-opt-add></div></div>`:`<p class="rmw-rx-hint">${esc(ui('createOptGroupFirst'))}</p>`;
     const tplHtml=formulaTemplates.length?`<div class="rmw-it-tpl"><select class="rmw-rx-unit" data-formula-template data-kiwi-native-select aria-label="${esc(ui('formulaTemplatePlaceholder'))}"><option value="">${esc(ui('formulaTemplatePlaceholder'))}</option>${formulaTemplates.map(it=>`<option value="${esc(it.id)}">${esc(it.name)}</option>`).join('')}</select><button type="button" class="rmw-it-sbtn" data-apply-formula-template>${esc(ui('itApplyTpl'))}</button></div>`:'';
     const m=modal({title:x?ui('editItemTitle',{name:t(x.name)}):ui('newItemTitle'),width:980,body:`<div class="rmw-it">
@@ -989,6 +989,8 @@
           <label class="rmw-it-f rmw-og-wide"><span>${esc(ui('groupNameLabel'))}</span><input class="rmw-rx-in" data-name value="${esc(g?.name||'')}" placeholder="${esc(ui('groupNamePlaceholder'))}" autocomplete="off"/><em class="rmw-it-err" data-og-err="name" hidden></em></label>
           <div class="rmw-it-f"><span id="rmw-og-kind-l">${esc(ui('groupTypeLabel'))}</span>${seg('kind',kind,[['one',ui('oneChoice')],['many',ui('manyChoices')]])}</div>
           <div class="rmw-it-f"><span id="rmw-og-req-l">${esc(ui('groupRequiredLabel'))}</span>${seg('req',req,[['0',ui('ogOptional')],['1',ui('ogRequired')]])}</div>
+          <label class="rmw-it-f"><span>${esc(ui('ogGroupPrice'))}</span><span class="rmw-rx-suffix"><input class="rmw-rx-in" type="number" min="0" step="0.01" inputmode="decimal" data-og-price value="${g?.price>0?g.price:''}" placeholder="0"/><i>MAD</i></span></label>
+          <label class="rmw-it-f" data-og-max-f><span>${esc(ui('ogMax'))}</span><input class="rmw-rx-in" type="number" min="1" max="40" step="1" inputmode="numeric" data-og-max value="${g?.max>0?g.max:''}" placeholder="${esc(ui('ogMaxNone'))}"/></label>
         </div>
         <p class="rmw-og-rule" data-og-rule aria-live="polite"></p>
       </section>
@@ -1004,11 +1006,12 @@
     m.el.classList.add('rmw-recipe-modal','rmw-og-modal');
     const wrap=$('[data-choices]',m.el),nameEl=$('[data-name]',m.el);
     const picked=(name)=>$(`input[name="rmw-og-${name}"]:checked`,m.el)?.value;
-    const rule=()=>{const many=picked('kind')==='many',must=picked('req')==='1';$('[data-og-rule]',m.el).textContent=ui(many?(must?'ogRuleManyReq':'ogRuleManyOpt'):(must?'ogRuleOneReq':'ogRuleOneOpt'));};
+    const priceEl=$('[data-og-price]',m.el),maxEl=$('[data-og-max]',m.el),priceV=()=>Math.max(0,+priceEl.value||0),maxV=()=>picked('kind')==='many'&&+maxEl.value>0?Math.round(+maxEl.value):null;
+    const rule=()=>{const many=picked('kind')==='many',must=picked('req')==='1',p=priceV();$('[data-og-max-f]',m.el).hidden=!many;$('[data-og-rule]',m.el).textContent=ui(many?(must?'ogRuleManyReq':'ogRuleManyOpt'):(must?'ogRuleOneReq':'ogRuleOneOpt'))+(p?' '+ui('ogRulePrice',{p:cash(p)}):'');};
     const setErr=(k,msg)=>{const e=$(`[data-og-err="${k}"]`,m.el);if(e){e.textContent=msg||'';e.hidden=!msg;}if(k==='name'){if(msg)nameEl.setAttribute('aria-invalid','true');else nameEl.removeAttribute('aria-invalid');}};
     rule();
     m.el.addEventListener('change',e=>{const s=e.target.closest('[data-og-seg]');if(!s)return;$$('.rmw-og-segi',s).forEach(l=>l.classList.toggle('on',!!$('input',l).checked));rule();});
-    m.el.addEventListener('input',e=>{if(e.target===nameEl&&nameEl.value.trim())setErr('name','');if(e.target.matches('[data-choice-name]')&&e.target.value.trim()){e.target.removeAttribute('aria-invalid');if(!$$('[data-choice-name][aria-invalid="true"]',wrap).length)setErr('choices','');}});
+    m.el.addEventListener('input',e=>{if(e.target===priceEl)rule();if(e.target===nameEl&&nameEl.value.trim())setErr('name','');if(e.target.matches('[data-choice-name]')&&e.target.value.trim()){e.target.removeAttribute('aria-invalid');if(!$$('[data-choice-name][aria-invalid="true"]',wrap).length)setErr('choices','');}});
     $('[data-choice-add]',m.el).onclick=()=>{wrap.insertAdjacentHTML('beforeend',choiceRow(null));$('[data-choice-name]',wrap.lastElementChild)?.focus();};
     wrap.onclick=e=>{const up=e.target.closest('[data-choice-up]');if(up){const row=up.closest('[data-choice]'),prev=row.previousElementSibling;if(prev&&prev.matches('[data-choice]'))wrap.insertBefore(row,prev);up.focus();return;}const dn=e.target.closest('[data-choice-down]');if(dn){const row=dn.closest('[data-choice]'),next=row.nextElementSibling;if(next&&next.matches('[data-choice]'))wrap.insertBefore(next,row);dn.focus();return;}const del=e.target.closest('[data-choice-del]');if(del){const row=del.closest('[data-choice]');if($$('[data-choice]',wrap).length>1){const next=row.nextElementSibling||row.previousElementSibling;row.remove();$('[data-choice-name]',next)?.focus();}else{row.dataset.id='';$('[data-choice-name]',row).value='';$('[data-choice-price]',row).value='';const b=$('[data-emoji-btn]',row);b.dataset.value='';b.innerHTML=itSvg('add');b.classList.remove('has');$('[data-choice-name]',row).focus();}return;}const b=e.target.closest('[data-emoji-btn]');if(b)emojiPicker(b);};
     $('[data-cancel]',m.el).onclick=m.close;
@@ -1024,8 +1027,8 @@
       if(!rows.length){$('[data-choice-name]',wrap)?.focus();return;}
       const kindV=picked('kind')==='many'?'many':'one',required=picked('req')==='1';
       let id=g?.id;
-      if(g){S().updateOptGroup(id,{name,kind:kindV,required});(g.choices||[]).filter(c=>!rows.some(x=>x.id===c.id)).forEach(c=>S().deleteOptChoice(id,c.id));rows.forEach(x=>x.id?S().updateOptChoice(id,x.id,{name:x.name,price:x.price,emoji:x.emoji}):S().addOptChoice(id,x.name,x.price,x.emoji));}
-      else{S().addOptGroup(name);id=D().opts.at(-1)?.id;S().updateOptGroup(id,{kind:kindV,required});rows.forEach(x=>S().addOptChoice(id,x.name,x.price,x.emoji));}
+      if(g){S().updateOptGroup(id,{name,kind:kindV,required,price:priceV(),max:maxV()});(g.choices||[]).filter(c=>!rows.some(x=>x.id===c.id)).forEach(c=>S().deleteOptChoice(id,c.id));rows.forEach(x=>x.id?S().updateOptChoice(id,x.id,{name:x.name,price:x.price,emoji:x.emoji}):S().addOptChoice(id,x.name,x.price,x.emoji));}
+      else{S().addOptGroup(name);id=D().opts.at(-1)?.id;S().updateOptGroup(id,{kind:kindV,required,price:priceV(),max:maxV()});rows.forEach(x=>S().addOptChoice(id,x.name,x.price,x.emoji));}
       S().orderOptChoices?.(id,rows.map(x=>x.id||'name:'+x.name));
       m.close();render();
     };
@@ -1036,6 +1039,8 @@
 .rmw-og-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 12px;align-items:start}
 .rmw-og-wide{grid-column:1/-1}
 .rmw-og .rmw-it-f{grid-template-columns:minmax(0,1fr)}
+.rmw-og .rmw-it-f[hidden]{display:none}
+.rmw-og-grid .rmw-rx-suffix .rmw-rx-in{padding-inline-end:46px}
 .rmw-og-seg{position:relative;display:flex;gap:2px;width:100%;box-sizing:border-box;padding:3px;border-radius:12px;background:color-mix(in srgb,var(--ink) 6%,var(--rx-field))}
 .rmw-og-segi{position:relative;flex:1 1 0;min-width:0;cursor:pointer}
 .rmw-og-segi input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
@@ -1288,7 +1293,7 @@ const pos=e.target.selectionStart;const html=menuPanel();if(window.KiwiCatalogUI
     const tabs=()=>(og?[{id:'',name:ui('reorderOptsGroups')},...D().opts]:D().cats).map(c=>`<button type="button" role="tab" class="rmw-ro-tab${c.id===cid?' on':''}" aria-selected="${c.id===cid}" data-lens-item data-ro-cat="${esc(c.id)}"><span>${esc(t(c.name))}</span><small>${live(c.id)}</small></button>`).join('');
     const m=modal({title:og?ui('reorderOpts'):dishes?ui('reorderDishes'):catalogText('reorder','Réordonner les sections'),width:560,body:`<div class="rmw-ro">${dishes||og?`<div class="rmw-ro-tabs" role="tablist" aria-label="${esc(ui(og?'reorderOpts':'reorderPick'))}" data-lens-demo>${tabs()}</div>`:''}<p class="rmw-ro-hint">${esc(ui(og?'reorderOptsHint':dishes?'reorderHint':'reorderSectionsHint'))}</p><div class="catalog-reorder rmw-ro-list" role="list"></div><p class="rmw-sr" aria-live="polite" data-ro-live></p></div>`,foot:`<button class="kb primary" data-catalog-done>${esc(ui('doneBtn'))}</button>`});
     m.el.classList.add('rmw-sheet-modal');const list=m.el.querySelector('.catalog-reorder'),say=m.el.querySelector('[data-ro-live]');
-    const entries=()=>og?(cid?(group(cid)?.choices||[]).map(c=>({id:String(c.id),name:(c.emoji?c.emoji+' ':'')+t(c.name),sub:c.price?esc('+'+cash(c.price)):''})):D().opts.map(g=>{const n=(g.choices||[]).length;return {id:String(g.id),name:t(g.name),sub:esc(ui(n===1?'itChoiceOne':'itChoiceCount',{n})+' · '+ui(g.required?'required':'optional'))};})):dishes?D().items.filter(x=>x.catId===cid).map(x=>({id:String(x.id),name:t(x.name),sub:cash(x.price),photo:x.photo,muted:!!x.archived||x.avail===false})):D().cats.map(c=>({id:String(c.id),name:t(c.name),sub:esc(countLabel(live(c.id)))}));
+    const entries=()=>og?(cid?(group(cid)?.choices||[]).map(c=>({id:String(c.id),name:(c.emoji?c.emoji+' ':'')+t(c.name),sub:c.price?esc('+'+cash(c.price)):''})):D().opts.map(g=>{const n=(g.choices||[]).length;return {id:String(g.id),name:t(g.name),sub:esc(ui(n===1?'itChoiceOne':'itChoiceCount',{n})+' · '+ui(g.required?'required':'optional')+(g.price?' · +'+cash(g.price):''))};})):dishes?D().items.filter(x=>x.catId===cid).map(x=>({id:String(x.id),name:t(x.name),sub:cash(x.price),photo:x.photo,muted:!!x.archived||x.avail===false})):D().cats.map(c=>({id:String(c.id),name:t(c.name),sub:esc(countLabel(live(c.id)))}));
     const move=(id,position)=>{if(og&&cid){const order=entries().map(e=>e.id).filter(x=>x!==id);order.splice(position,0,id);S().orderOptChoices(cid,order);}else if(og){const at=D().opts.findIndex(g=>String(g.id)===id);if(at>=0)S().moveOptGroup(D().opts[at].id,position-at);const st=m.el.querySelector('.rmw-ro-tabs');if(st)st.innerHTML=tabs();}else if(dishes){const order=entries().map(e=>e.id).filter(x=>x!==id);order.splice(position,0,id);S().orderItems(order);}else{const at=D().cats.findIndex(c=>String(c.id)===id),delta=position-at;for(let i=0;i<Math.abs(delta);i++)S().moveCategory(id,Math.sign(delta));}const now=entries();say.textContent=`${now.find(e=>e.id===id)?.name||''} · ${now.findIndex(e=>e.id===id)+1}/${now.length}`;draw(id);};
     const drag=(e,row)=>{
       if(e.button!==0)return;e.preventDefault();const rows=[...list.querySelectorAll('[data-reorder-id]')],from=rows.indexOf(row),grab=e.currentTarget;

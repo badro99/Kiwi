@@ -6,14 +6,14 @@
   if (document.currentScript?.dataset.startup === 'menu') {
     if (document.readyState !== 'loading') throw new Error('Dashboard startup requires the HTML parser');
     const menuScripts = [
-      'assets/menu-catalog/state.js?v=28',
-      'assets/menu-catalog/modifiers.js?v=6',
+      'assets/menu-catalog/state.js?v=29',
+      'assets/menu-catalog/modifiers.js?v=7',
       'assets/menu-catalog/item-list.js?v=5',
       'assets/menu-catalog/formulas.js?v=3',
       'assets/menu-catalog/item-editor.js?v=9',
       'assets/menu-catalog/media.js?v=3',
       'assets/menu-catalog/availability.js?v=3',
-      'assets/menu-catalog.js?v=47',
+      'assets/menu-catalog.js?v=48',
     ];
     document.write(menuScripts.map(url => '<script src="' + url + '" defer fetchpriority="low"><\/script>').join('\n'));
     return;
@@ -39,11 +39,11 @@
     'assets/menu-promos.js?v=31',
     'assets/menu-promos-dashboard.js?v=13',
     'assets/menu-promos-studio.js?v=5',
-    'assets/restaurant-menu/strings.js?v=43',
+    'assets/restaurant-menu/strings.js?v=44',
     'assets/restaurant-menu/recipes.js?v=28',
     'assets/restaurant-menu/styles.js?v=26',
     'assets/restaurant-menu/fiche.js?v=5',
-    'assets/restaurant-menu-workspace.js?v=156',
+    'assets/restaurant-menu-workspace.js?v=157',
     'assets/sold-insights.js?v=26',
     'assets/boutique-promos-dashboard.js?v=40',
     'assets/day-report.js?v=69',

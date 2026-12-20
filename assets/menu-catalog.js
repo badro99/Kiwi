@@ -125,6 +125,8 @@
         if (group.min > 0) group.required = true;
       }
       if (max !== null) group.max = max;
+      const price = modifierAmount(raw && raw.price); // the option's own price, added ONCE per dish; absent = free
+      if (price > 0) group.price = price;
       return group;
     };
     return { OPTION_EMOJIS, optionEmoji, modifierAmount, normalizeModifier, validModifier, normalizeOptionGroup };
@@ -216,10 +218,9 @@
     const normalized = KiwiMenuSchema.normalizeOptionGroup({ ...g,
       kind: patch.kind != null ? patch.kind : g.kind,
       required: patch.required != null ? patch.required : g.required,
-      min, max: patch.max !== undefined ? patch.max : g.max });
+      min, max: patch.max !== undefined ? patch.max : g.max, price: patch.price !== undefined ? patch.price : g.price });
     const out = { ...g, ...normalized };
-    if (!('min' in normalized)) delete out.min;
-    if (!('max' in normalized)) delete out.max;
+    ['min', 'max', 'price'].forEach((k) => { if (!(k in normalized)) delete out[k]; });
     return out;
   }
   // New centime API, deliberately separate from legacy float screen pricing.
@@ -363,7 +364,7 @@
     optChNm:    { fr: 'Nom du choix', en: 'Choice name', ar: 'اسم الاختيار' },
     optChEmoji: { fr: 'Repère visuel', en: 'Visual marker', ar: 'رمز بصري' },
     optEmojiHi: { fr: 'Ajoutez un emoji facultatif à chaque choix pour le rendre immédiatement reconnaissable sur l’écran cuisine.', en: 'Add an optional emoji to each choice so it is immediately recognisable on the kitchen display.', ar: 'زيد إيموجي اختياري لكل اختيار باش يتعرف عليه العامل بسرعة فشاشة المطبخ.' },
-    optEmojiNone:{ fr: 'Aucun repère', en: 'No marker', ar: 'بلا رمز' },
+    optEmojiNone:{ fr: 'Aucun repère', en: 'No marker', ar: 'بلا رمز' }, optGrPr:    { fr: 'Prix de l\'option', en: 'Option price', ar: 'ثمن الخيار' }, optGrPrHi:  { fr: 'Compté une seule fois par article, quel que soit le nombre de choix. Vide : gratuit.', en: 'Counted once per item, however many choices are picked. Empty: free.', ar: 'يُحسب مرة واحدة لكل منتج مهما كان عدد الاختيارات. فارغ: مجاني.' },
     optChPr:    { fr: 'Supplément', en: 'Extra', ar: 'زيادة' },
     optChEm:    { fr: 'Ce groupe n\'a aucun choix · le comptoir n\'aurait rien à proposer.', en: 'This group has no choices · the till would have nothing to offer.', ar: 'هاد المجموعة بلا اختيارات · الصندوق ماغاديش يلقى شنو يقترح.' },
     optDelQ:    { fr: 'Supprimer ce groupe ? Il sera retiré des produits qui l\'utilisent.', en: 'Delete this group? It will be removed from the products using it.', ar: 'حذف هاد المجموعة؟ غادي تتحيد من المنتجات اللي كيستعملوها.' },

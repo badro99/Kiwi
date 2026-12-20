@@ -188,7 +188,7 @@ function svOptReserve() {
   if (!sub || !item || !sub.offsetHeight) return;
   const most = (itemOptions[optDraft.itemId] || []).reduce((sum, g) => {
     const def = optionGroups[g], prices = ((def && def.vals) || []).map((v) => Number(v.p) || 0);
-    return sum + (def && def.kind === 'multi' ? prices.reduce((a, b) => a + b, 0) : Math.max(0, ...prices));
+    return sum + (+(def && def.price) || 0) + (def && def.kind === 'multi' ? prices.reduce((a, b) => a + b, 0) : Math.max(0, ...prices));
   }, 0);
   if (!most) return;
   const shown = sub.textContent;
@@ -1211,7 +1211,7 @@ function clockOut() {
       const opts = [];
       const formulaOptionIds = typeof itemOptions !== 'undefined' ? (itemOptions[itemId] || []) : [];
       formulaOptionIds.forEach(g => {
-        const def = optionGroups[g], s = sel[g];
+        const def = optionGroups[g], s = sel[g], first = opts.length;
         if (def.kind === 'radio' && s) {
           const v = def.vals.find(v => v.n === s);
           opts.push({ group: g, label: s, price: v && v.p ? v.p : 0 });
@@ -1220,6 +1220,8 @@ function clockOut() {
         } else if (def.kind === 'multi' && s && s.size) {
           def.vals.forEach(v => { if (s.has(v.n)) opts.push({ group: g, label: v.n, price: v.p || 0 }); });
         }
+        // Le prix de l'option compte une fois par plat : son premier choix pris le porte, comme à la caisse.
+        if (opts[first]) opts[first].price += +def.price || 0;
       });
       return opts;
     }
@@ -1305,7 +1307,7 @@ function clockOut() {
         lib[String(g.id)] = {
           name: String(g.name),
           kind: g.kind === 'many' ? 'multi' : 'radio',
-          required: !!g.required,
+          required: !!g.required, price: Math.max(0, +g.price || 0), max: g.kind === 'many' ? Math.max(0, +g.max || 0) : 0,
           vals: g.choices.filter(c => c && c.name).map(c => ({
             n: String(c.name), p: Math.max(0, +c.price || 0), emoji: String(c.emoji || ''),
           })),

@@ -141,7 +141,7 @@ const probes = {
     let focused=0, writes=0; const errors={};
     const nameEl={value:'',focus(){focused++;}};
     const row={dataset:{id:'choice'},name:{value:'Milk',setAttribute(){},removeAttribute(){},focus(){focused++;}},price:{value:'1.25'},emoji:{dataset:{value:''}}};
-    const ctx={m:{el:{},close(){}},nameEl,wrap:{},$: (selector,r)=> selector==='[data-save]'?button:selector==='[data-choice-name]'?row.name:selector==='[data-choice-price]'?row.price:row.emoji,
+    const ctx={m:{el:{},close(){}},nameEl,priceV:()=>0,maxV:()=>null,wrap:{},$: (selector,r)=> selector==='[data-save]'?button:selector==='[data-choice-name]'?row.name:selector==='[data-choice-price]'?row.price:row.emoji,
       $$:()=>[row],setErr:(k,v)=>errors[k]=v,ui:k=>k,picked:()=> 'one',g:{id:'group',choices:[]},S:()=>({updateOptChoice(_id,_choice,patch){assert.equal(patch.el,undefined);assert.equal(Math.round(patch.price*100),125);writes++;},updateOptGroup(){writes++;},addOptChoice(_id,_name,price){assert.equal(Math.round(price*100),125);writes++;}}),render(){}};
     const button={}; vm.runInNewContext(source.slice(start,end),ctx);
     button.onclick(); assert.equal(writes,0); assert.equal(focused,1); assert.equal(errors.name,'ogNameRequired');

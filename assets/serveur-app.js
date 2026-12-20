@@ -1267,7 +1267,7 @@
       const pill = e.target.closest('.opt-pill');
       if (!pill || !optDraft || !optionGroups[pill.dataset.optGroup]) return;
       const g = pill.dataset.optGroup, val = pill.dataset.optVal, def = optionGroups[g];
-      if (def.kind === 'multi') { const s = optDraft.sel[g]; s.has(val) ? s.delete(val) : s.add(val); }
+      if (def.kind === 'multi') { const s = optDraft.sel[g]; s.has(val) ? s.delete(val) : (!(def.max > 0) || s.size < def.max) && s.add(val); }
       else if (def.kind === 'toggle') optDraft.sel[g] = !optDraft.sel[g];
       else optDraft.sel[g] = (optDraft.sel[g] === val ? null : val);
       svOptSync();   // sur place : reconstruire la feuille à chaque toucher la faisait bouger sous le doigt
@@ -1305,7 +1305,7 @@
       const optPill = e.target.closest('[data-fml-opt-group]');
       if (optPill && fmlDraft) {
         const g=optPill.dataset.fmlOptGroup, val=optPill.dataset.fmlOptVal, def=optionGroups[g];
-        if(def.kind==='multi'){const s=fmlDraft.optSel[g];s.has(val)?s.delete(val):s.add(val);}
+        if(def.kind==='multi'){const s=fmlDraft.optSel[g];s.has(val)?s.delete(val):(!(def.max>0)||s.size<def.max)&&s.add(val);}
         else if(def.kind==='toggle') fmlDraft.optSel[g]=!fmlDraft.optSel[g];
         else fmlDraft.optSel[g]=fmlDraft.optSel[g]===val?null:val;
         renderFormulaSheet(false); return;

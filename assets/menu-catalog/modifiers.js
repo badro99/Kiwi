@@ -58,6 +58,11 @@
               <input type="checkbox" data-og-req="${esc(g.id)}" ${g.required ? 'checked' : ''} />
               <span>${esc(tr(T.optReq))}</span>
             </label>
+            <label class="mx-og-req mx-og-pr" title="${esc(tr(T.optGrPrHi))}">
+              <span>${esc(tr(T.optGrPr))}</span>
+              <input type="number" inputmode="decimal" min="0" step="0.01" value="${g.price ? esc(g.price) : ''}" placeholder="0" data-og-price="${esc(g.id)}" style="width:72px" />
+              <span>MAD</span>
+            </label>
           </div>
           <div class="mx-og-list">
             <div class="mx-og-visual-hint">${esc(tr(T.optEmojiHi))}</div>
@@ -89,6 +94,8 @@
     body.addEventListener('input', (e) => {
       const gn = e.target.closest('[data-og-name]');
       if (gn) { const id = gn.dataset.ogName, v = gn.value; queue(() => updateOptGroup(id, { name: v })); return; }
+      const gp = e.target.closest('[data-og-price]');
+      if (gp) { const id = gp.dataset.ogPrice, v = gp.value; queue(() => updateOptGroup(id, { price: v })); return; }
       const cn = e.target.closest('[data-oc-name]');
       if (cn) { const [g, c] = pair(cn.dataset.ocName), v = cn.value; queue(() => updateOptChoice(g, c, { name: v })); return; }
       const cp = e.target.closest('[data-oc-price]');

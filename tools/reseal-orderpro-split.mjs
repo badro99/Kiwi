@@ -72,9 +72,16 @@ const sealedBefore = map.parts.flatMap((p) => p.fragments.map((f) => hash(oldOri
 /* 1. Dans chaque partie (extractions déployées, comme la reconstruction la lit), les
    fragments se suivent, chacun suivi d'un saut de ligne. */
 const { expandExtractions } = require('./orderpro-split-source.cjs');
+/* Les extractions (draft.js, money.js, transport.js) telles que HEAD les écrit : lire
+   celles de l'arbre de travail décalait tout dès qu'un correctif touchait l'une d'elles. */
+const headRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'orderpro-head-'));
+for (const f of [DIR + 'extractions.json', 'assets/orderpro/draft.js', 'assets/orderpro/money.js', 'assets/orderpro/transport.js']) {
+  fs.mkdirSync(path.join(headRoot, path.dirname(f)), { recursive: true });
+  fs.writeFileSync(path.join(headRoot, f), atHead(f));
+}
 for (const part of map.parts) {
   const src = expandExtractions(read(part.file), part.file);
-  const to = textMapper(expandExtractions(atHead(part.file), part.file), src, part.file);
+  const to = textMapper(expandExtractions(atHead(part.file), part.file, headRoot), src, part.file);
   if (!src.startsWith(part.header) || !src.endsWith(part.footer)) throw new Error(part.file + ' : en-tête ou pied changé, relire à la main');
   const offs = part.fragments.map((f) => to(f.offset));
   part.fragments.forEach((f, i) => {

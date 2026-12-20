@@ -98,6 +98,8 @@ KiwiOrderMenu.orderProParts.run('draft', function () {
       let p = toCentimes(customizerItem.price);
       for (const opt of customizerItem.options || []) {
         const sel = customizerSelections[opt.key];
+        // L'option elle-même, comptée une fois dès qu'un de ses choix est pris.
+        if (Array.isArray(sel) ? sel.length : sel) p += toCentimes(opt.price);
         if (opt.type === 'single' && sel) {
           const c = opt.choices.find(c => c.id === sel);
           if (c) p += toCentimes(c.delta);
@@ -123,7 +125,7 @@ KiwiOrderMenu.orderProParts.run('draft', function () {
         const i = arr.indexOf(choiceId);
         const def = (customizerItem.options || []).find(opt => opt.key === optKey);
         if (i >= 0) arr.splice(i, 1);
-        else if (!def || !def.formulaSlotId || arr.length < Math.max(1, Number(def.max) || 1)) arr.push(choiceId);
+        else if (!def || arr.length < (def.formulaSlotId ? Math.max(1, Number(def.max) || 1) : (Number(def.max) || Infinity))) arr.push(choiceId);
         customizerSelections[optKey] = arr;
       }
 // extract:selection:end

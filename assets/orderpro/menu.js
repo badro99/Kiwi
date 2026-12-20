@@ -317,15 +317,16 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
 
       // Render option groups
       const opts = $('#custom-options');
+      const manyWords = opt => t('opt_choose_many') + (!opt.formulaSlotId && opt.max ? ` · max. ${opt.max}` : '');
       opts.innerHTML = (item.options || []).map(opt => {
         const showChoiceImages = !!opt.formulaSlotId && opt.choices.some(choice => choice.photo);
         return `
         <div class="option-group${showChoiceImages ? ' has-choice-images' : ''}" data-opt="${escapeHtml(opt.key)}">
           <div class="option-group-label">
-            <span>${escapeHtml(groupLabel(opt.key))}</span>
+            <span>${escapeHtml(groupLabel(opt.key))}${opt.price ? ` <span class="delta">+${money(opt.price)}</span>` : ''}</span>
             <span class="opt-type">${(opt.required || (opt.formulaSlotId && Math.max(0, Number(opt.min) || 0) > 0))
-              ? `${t('opt_required')} · ${opt.type === 'multi' ? t('opt_choose_many') : t('opt_choose_one')}`
-              : (opt.type === 'multi' ? t('opt_choose_many') : t('opt_choose_one'))}</span>
+              ? `${t('opt_required')} · ${opt.type === 'multi' ? manyWords(opt) : t('opt_choose_one')}`
+              : (opt.type === 'multi' ? manyWords(opt) : t('opt_choose_one'))}</span>
           </div>
           <div class="option-chips">
             ${opt.choices.map(c => `
@@ -459,6 +460,8 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
           type: g.kind === 'many' ? 'multi' : 'single',
           default: '',
           required: !!g.required,
+          price: Math.max(0, Number(g.price) || 0),
+          max: g.kind === 'many' ? Math.max(0, Number(g.max) || 0) : 0,
           _src: g,
           choices: g.choices.filter(c => c && c.id && c.name).map(c => ({
             id: String(c.id), label: String(c.name), emoji: String(c.emoji || ''), delta: Math.max(0, Number(c.price) || 0),

@@ -52,5 +52,7 @@ export const normalizeOptionGroup = (raw) => {
     if (group.min > 0) group.required = true;
   }
   if (max !== null) group.max = max;
+  const price = modifierAmount(raw && raw.price); // the option's own price, added ONCE per dish; absent = free
+  if (price > 0) group.price = price;
   return group;
 };

@@ -205,7 +205,10 @@
   function updateOptGroup(id, patch) {
     return store.update((d) => {
       const g = optById(d, id); if (!g) return d;
-      Object.assign(g, rules.patchGroup(g, patch));
+      const next = rules.patchGroup(g, patch);
+      // A cleared limit or price leaves the group: Object.assign alone would keep the old one.
+      ['min', 'max', 'price'].forEach((k) => { if (!(k in next)) delete g[k]; });
+      Object.assign(g, next);
       return d;
     });
   }
