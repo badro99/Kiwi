@@ -98,7 +98,7 @@ ok(/body\.grossAmountCents/.test(live) && /body\.discountAmountCents/.test(live)
 ok(/sale\.grossAmountCents/.test(venues) && /!\/\^\\d\{4\}\$\//.test(venues), 'dashboard ledger preserves validated facts and rejects codes');
 ok(/lastManager = \{ id: String\(who\.id/.test(pairing), 'manager authorization retains verified id');
 ok(/const author = \(\) => String\(\(!own && window\.KiwiCaissePairing\?\.lastManager/.test(caisse) && /actorId: author\(\)/.test(caisse), 'caisse freezes the verified manager id on discount');
-ok(/function activeSaleDiscount[\s\S]{0,1000}?grossAmountCents: minor\(gross\)/.test(caisse), 'caisse derives gross and discount from immutable sale lines');
+ok(/function activeSaleDiscount[\s\S]{0,1000}?owed = money\(Math\.max\(0, gross - elsewhere\)\)[\s\S]{0,300}?grossAmountCents: minor\(owed\)/.test(caisse), 'caisse derives gross and discount from immutable sale lines, less what another device collected');
 ok(/ALTER TABLE sales ADD COLUMN gross_amount_cents INTEGER/.test(audit) && /l'encaissement n'attend jamais/.test(audit), 'AUDIT_AI records exact migration and fail-soft sale behavior');
 
 console.log(`briefing-discounts-test: ${checks} controls passed`);

@@ -38,7 +38,7 @@ await test('team#0 · roster and live reads release failure state and retry',asy
  p=f.c.pollLiveTeam();await ended(p,f);assert.equal(f.c.liveTeamBusy,false);assert.equal(f.c.liveTeamDelay,2000);assert.equal(notices.length,1);assert.match(notices[0],/retry/);
  // Null successful response avoids unrelated roster merging, preserving failure semantics.
  f.c.fetch=async()=>({ok:false});await f.c.hydrateCodes();await f.c.pollLiveTeam();assert.equal(f.c.liveTeamBusy,false);
- const cloud=fixture('cloud-doc',{undated:false,dashboardLocked:()=>false,slugOf:()=> 'shop',on:()=>true,feature:'team',opts:{onPullError:()=>{}}});
+ const cloud=fixture('cloud-doc',{undated:false,dashboardLocked:()=>false,dirtyToken:()=>null,isRefused:()=>false,readBase(){},slugOf:()=> 'shop',on:()=>true,feature:'team',opts:{onPullError:()=>{}}});
  vm.runInContext(between(cloud.source,'    function pull(first)', '\n    function push('),cloud.c);
  p=cloud.c.pull(true);await ended(p,cloud);assert.equal(await p,false);cloud.c.fetch=async()=>({ok:false});assert.equal(await cloud.c.pull(true),false);
 });

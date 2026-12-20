@@ -76,6 +76,7 @@ section('Partial split display and duplicate-payment path');
   };
   const context = vm.createContext({
     courseMenuOn: () => false,   /* service par plats (caisse/courses.js), éteint par défaut */
+    tableLockSelf: () => ({ actor: 'Caisse', actorId: '' }),   /* caisse/two-tills.js */
     tableSplits: new Map([['T1', saved]]),
     splitState: {
       tableId: 'T1', isVrap: false, sourceLabel: 'T1',
@@ -128,6 +129,7 @@ section('Right-panel and takeaway-board display paths');
   const saved = { total: 60, parts: [{ amount: 35, paid: true }, { amount: 25, paid: false }], paidCount: 1, sourceLabel: 'À emporter #7', orderNum: 7 };
   const context = vm.createContext({
     courseMenuOn: () => false,   /* service par plats (caisse/courses.js), éteint par défaut */
+    tableLockSelf: () => ({ actor: 'Caisse', actorId: '' }),   /* caisse/two-tills.js */
     tableSplits: new Map([['T1', saved]]),
     vrapSplits: new Map([['n7', saved]]),
     tables: { T1: { covers: 2, status: 'bgha-ykhlass', elapsed: 4, server: null } },
@@ -181,6 +183,7 @@ section('Final split total and day-report session metadata');
 {
   const context = vm.createContext({
     courseMenuOn: () => false,   /* service par plats (caisse/courses.js), éteint par défaut */
+    tableLockSelf: () => ({ actor: 'Caisse', actorId: '' }),   /* caisse/two-tills.js */
     currentCashier: { name: 'Final Cashier' },
     shiftOpenedAt: new Date('2026-09-08T10:00:00Z'),
     shiftOpenedBy: 'Opening Cashier',
@@ -219,6 +222,7 @@ section('Takeaway finalization and history path');
   };
   const context = vm.createContext({
     courseMenuOn: () => false,   /* service par plats (caisse/courses.js), éteint par défaut */
+    tableLockSelf: () => ({ actor: 'Caisse', actorId: '' }),   /* caisse/two-tills.js */
     vrapResumedExpiredId: null,
     vrapEditingNum: 7,
     vrapSplits: new Map([['n7', { total: 60, parts: [{ amount: 35, paid: true }, { amount: 25, paid: true }] }]]),

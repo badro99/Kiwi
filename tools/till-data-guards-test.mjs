@@ -147,11 +147,18 @@ await test('both shop tills save their day through it', () => {
   }
 });
 await test('boutique: an exchange already paid is recorded even when the piece is gone', () => {
-  const single = read('assets/pos-boutique/checkout.js'), many = read('assets/pos-boutique/exch-combined.js');
-  for (const src of [single, many]) {
-    assert.ok(!src.includes('Échange non enregistré'), 'no refusal after payment');
-    assert.match(src, /apply\(reserved, true\);/);
-    assert.match(src, /moveRef, 'vente', !!paid\)/);
+  /* Le vrai `apply` des deux échanges, jusqu'au moment où l'échange est acquis. */
+  for (const f of ['assets/pos-boutique/checkout.js', 'assets/pos-boutique/exch-combined.js']) {
+    const code = read(f), at = code.indexOf('const apply = (reserved'), end = code.indexOf('applied = true;', at);
+    const run = (paid) => {
+      const sold = [], issues = [], told = [], piece = { pid: 'p', size: 'S', color: 'noir' };
+      const apply = vm.runInNewContext('let applied = false; ' + code.slice(at, end) + 'return true; }; apply', {
+        persistStock: (...a) => { sold.push(a); return false; }, showStockIssue: (i) => issues.push(i), toast: (m) => told.push(m), tr: (s) => s,
+        variantStock: () => 0, picks: [piece], P: { p: { name: 'Robe' } }, newP: { name: 'Robe' }, newPid: 'p', newSize: 'S', newColor: 'noir', moveRef: 'T-1' });
+      return { done: apply(false, paid), oversell: sold[0][6], issues: issues.length, told: told.length };
+    };
+    same(run(true), { done: true, oversell: true, issues: 0, told: 1 }, f + ': paid, the exchange goes through and the cashier is told');
+    same(run(false), { done: false, oversell: false, issues: 1, told: 0 }, f + ': nothing paid, the missing piece still stops it');
   }
 });
 await test('store credit: a paired till uses its own shop, not the last one opened here', () => {
@@ -198,12 +205,18 @@ await test('restaurant: seating a waiting party clears the last table’s discou
   assert.equal(t.status, 'a-commander'); assert.equal(t.discount, undefined);
   assert.equal(env.tableSplits.size, 0); assert.equal('T1' in env.tableClosedAt, false); assert.equal(saved, 1);
 });
-await test('restaurant: cash moves and drawer openings are saved at once', () => {
+await test('restaurant: cash moves and drawer openings are saved at once, under the person who approved', () => {
   const src = read('assets/caisse-accounting/drawer.js');
-  const blocks = src.split('cashMovements.push({').slice(1);
-  assert.equal(blocks.length, 2);
-  for (const b of blocks) assert.match(b.slice(0, b.indexOf('});') + 60), /\}\);\s*try \{ persistShift\(\); \}/);
-  assert.match(src, /Ouvrir le tiroir sans vente', \(actor\) =>/);
+  for (const [name, gate] of [['confirmCashMove', 'requireTillOperator'], ['openDrawerNoSale', 'requireManager']]) {
+    const cashMovements = [], seen = [];
+    const fn = shippedFunction(src, name, { cashMovements, cmType: 'in', cmReason: 'Apport', $: (s) => (s === '#cm-amount' ? { value: '12.5' } : null), money: Number,
+      renderCmReasons: {}, fmtMAD: String, cashActorId: () => 'till', currentCashier: { id: 'c', name: 'Caissier' }, isFeatureOff: () => false, window: {}, globalThis: {}, toast() {},
+      [gate]: (_, then) => then({ id: 'm1', name: 'Salma' }), persistShift: () => { seen.push(cashMovements.length); },
+      emitCashSession() {}, cashSessionId: () => 's', drawerExpected: () => 0, shiftOpenedAt: new Date(), refreshOpenReconciliationModals() {}, closeCashMove() {}, Date, String, Math, parseFloat });
+    try { fn(); } catch (_) {}   // la suite (tiroir physique, écran) n'est pas simulée
+    assert.equal(seen[0], 1, name + ': written with the movement in it');
+    assert.equal(cashMovements[0].actorName, 'Salma', name);
+  }
 });
 await test('restaurant: the 5 s heartbeat respects the retry pause', () => {
   const run = (onlyMissing, duplicate) => {
