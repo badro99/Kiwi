@@ -103,9 +103,14 @@ export function notAnExpense(text) {
 }
 export function isBankDeposit(text) { return notAnExpense(text) === 'bank'; }
 
+/* Un identifiant ne se coupe jamais : deux retraits d'un même service partagent leurs cent
+   premiers signes, et 600 MAD de retraits comptaient pour 900 (20 déc. 2026). Avant cette
+   date, une dépense était enregistrée avec un identifiant coupé à ces longueurs. */
+const OLD_ID = 80, OLD_EVENT = 96;
+
 function cleanRow(r) {
   if (!r || typeof r !== 'object') return null;
-  const id = typeof r.id === 'string' ? r.id.trim().slice(0, 80) : '';
+  const id = typeof r.id === 'string' ? r.id.trim() : '';
   if (!id || !isDay(r.date)) return null;
   const row = {
     id, date: r.date, amountCents: clampCents(r.amountCents),
@@ -118,7 +123,7 @@ function cleanRow(r) {
     createdAt: num(r.createdAt), updatedAt: num(r.updatedAt),
   };
   if (r.receiptKey) row.receiptKey = String(r.receiptKey).slice(0, 160);
-  if (r.cashEventId) row.cashEventId = String(r.cashEventId).slice(0, 96);
+  if (r.cashEventId) row.cashEventId = String(r.cashEventId);
   if (r.deleted) row.deleted = true;
   return row;
 }
@@ -177,9 +182,18 @@ export function normalize(doc) {
   return { list: list.map(cleanRow).filter(Boolean) };
 }
 
+/* Une ligne à l'identifiant coupé reprend le sien, si une seule ligne entière peut être la même. */
+function wholeId(r, rows) {
+  if (r.id.length !== OLD_ID) return r;
+  const same = (x) => (r.createdAt || x.createdAt ? r.createdAt === x.createdAt : r.date === x.date && r.amountCents === x.amountCents);
+  const ids = new Set(rows.filter((x) => x.id.length > OLD_ID && x.id.startsWith(r.id) && same(x)).map((x) => x.id));
+  return ids.size === 1 ? { ...r, id: [...ids][0] } : r;
+}
+
 export function mergeDocs(mine, theirs) {
   const byId = new Map();
-  [...normalize(theirs).list, ...normalize(mine).list].forEach((r) => {
+  const rows = [...normalize(theirs).list, ...normalize(mine).list];
+  rows.map((r) => wholeId(r, rows)).forEach((r) => {
     const prev = byId.get(r.id);
     if (!prev || r.updatedAt > prev.updatedAt || (r.updatedAt === prev.updatedAt && r.deleted && !prev.deleted)) byId.set(r.id, r);
   });
@@ -190,11 +204,39 @@ const isoDay = (ts) => new Date(num(ts)).toISOString().slice(0, 10);
 
 export const isCategory = (c) => CATEGORIES.includes(c);
 
+/* À quel retrait chaque ligne complétée répond : Map(ligne → identifiant du retrait). Une
+   ligne à l'identifiant coupé retrouve le sien par son propre identifiant (completionId),
+   sinon par le montant et le jour, que la fiche ne laisse pas changer ; un retrait ne sert
+   qu'une fois. Sans retrait sous la main (autre mois), deux lignes coupées ne sont la même
+   que si le montant et le jour le sont et que l'une porte un ancien identifiant. */
+function withdrawalOf(rows, events) {
+  const link = new Map(), taken = new Set(), cut = [];
+  const evs = (Array.isArray(events) ? events : []).filter((ev) => ev && ev.movement_kind === 'out').map((ev) => ({
+    id: String(ev.id), cents: clampCents(ev.movement_amount_cents), day: isDay(ev.day) ? ev.day : isoDay(ev.occurred_ts) }));
+  const give = (r, id) => { link.set(r, id); taken.add(id); };
+  rows.forEach((r) => {
+    if (r.cashEventId.length !== OLD_EVENT || evs.some((e) => e.id === r.cashEventId)) return give(r, r.cashEventId);
+    const mine = evs.filter((e) => e.id.startsWith(r.cashEventId));
+    const own = mine.find((e) => completionId(e.id) === r.id);
+    if (own) give(r, own.id); else cut.push({ r, mine });
+  });
+  cut.forEach(({ r, mine }) => {
+    const paid = mine.filter((e) => e.cents === r.amountCents), today = paid.filter((e) => e.day === r.date);
+    const ev = today.find((e) => !taken.has(e.id)) || today[0] || paid.find((e) => !taken.has(e.id));
+    if (ev) return give(r, ev.id);
+    const hashed = (x) => /^xpc_.*_[0-9a-f]{16}$/.test(x.id);
+    const twin = rows.find((x) => x !== r && link.has(x) && !(hashed(x) && hashed(r)) && x.cashEventId.startsWith(r.cashEventId)
+      && x.date === r.date && x.amountCents === r.amountCents);
+    link.set(r, twin ? link.get(twin) : r.cashEventId + '|' + r.id);
+  });
+  return link;
+}
+
 /* opts.staff : les prénoms de l'équipe, pour deviner. Une sortie classée à la
    caisse (movement_category, assets/till-categories.js) n'est pas devinée :
    elle compte telle quelle et ne demande plus rien au patron. */
 export function cashOutRows(events, expenses, opts) {
-  const completed = new Set(normalize({ list: expenses }).list.filter((r) => !r.deleted && r.cashEventId).map((r) => r.cashEventId));
+  const completed = new Set(withdrawalOf(normalize({ list: expenses }).list.filter((r) => !r.deleted && r.cashEventId), events).values());
   return (Array.isArray(events) ? events : []).filter((ev) => ev && ev.movement_kind === 'out'
     && num(ev.movement_amount_cents) > 0 && !notAnExpense(ev.movement_reason) && !completed.has(String(ev.id)))
     .map((ev) => ({
@@ -243,11 +285,12 @@ export function spentRows({ expenses, cashOuts, stockPayments, staff } = {}) {
      appareils) ne compte qu'une fois : la complétion la plus récente gagne. */
   const newest = new Map();
   const all = normalize({ list: expenses }).list.filter((r) => !r.deleted);
-  all.filter((r) => r.cashEventId).forEach((r) => {
-    const prev = newest.get(r.cashEventId);
-    if (!prev || r.updatedAt > prev.updatedAt) newest.set(r.cashEventId, r);
+  const link = withdrawalOf(all.filter((r) => r.cashEventId), cashOuts);
+  link.forEach((ev, r) => {
+    const prev = newest.get(ev);
+    if (!prev || r.updatedAt > prev.updatedAt) newest.set(ev, r);
   });
-  const live = all.filter((r) => !r.cashEventId || newest.get(r.cashEventId).id === r.id);
+  const live = all.filter((r) => !r.cashEventId || newest.get(link.get(r)) === r);
   return [...live, ...cashOutRows(cashOuts, live, { staff }), ...stockRows(stockPayments)];
 }
 

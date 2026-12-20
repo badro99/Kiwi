@@ -1000,16 +1000,16 @@
     "sha": "f4da0c389454d582"
   },
   "assets/expenses/engine.js": {
-    "v": "11",
-    "sha": "af94a90cc225d485"
+    "v": "12",
+    "sha": "9eb24c4c46c33ff0"
   },
   "assets/expenses/index.js": {
-    "v": "27",
-    "sha": "197375edc98445c9"
+    "v": "28",
+    "sha": "e4ca9f0648047ab5"
   },
   "assets/expenses/sheet.js": {
-    "v": "15",
-    "sha": "50fa87f2cf9d66eb"
+    "v": "16",
+    "sha": "22e562aac2322ffb"
   },
   "assets/expenses/strings.js": {
     "v": "6",
@@ -2184,8 +2184,8 @@
     "sha": "3a501b91755af161"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "218",
-    "sha": "84877ddc05b52a9a"
+    "v": "219",
+    "sha": "356da88d349e4773"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "623",
