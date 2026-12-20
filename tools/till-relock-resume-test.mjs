@@ -24,7 +24,8 @@ function run(shiftOpenedAt) {
   const calls = [];
   const ctx = vm.createContext({
     pinScreen, shiftOpenedAt, calls,
-    document: { getElementById: (id) => (id === 'clockin-screen' ? clockin : null), dispatchEvent: () => calls.push('opening') },
+    MutationObserver: class { observe() {} disconnect() {} },
+    document: { documentElement: { setAttribute() {}, removeAttribute() {} }, getElementById: (id) => (id === 'clockin-screen' ? clockin : null), dispatchEvent: () => calls.push('opening') },
     CustomEvent: class { constructor(n, o) { this.type = n; this.detail = o && o.detail; } },
     location: { search: '' }, sessionStorage: { getItem: () => null },
     $$: () => [], currentMerchantSlug: () => 'demo',

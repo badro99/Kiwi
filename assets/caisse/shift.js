@@ -103,7 +103,7 @@
              attribut, pas un :has() sur <html> : celui-ci faisait recalculer toute
              la page à chaque changement, 107 ms par geste avec 3 000 articles. */
           const page = document.documentElement; page.setAttribute('data-clockin', '');
-          new MutationObserver((_, o) => { if (clockinEl.classList.contains('is-leaving')) { page.removeAttribute('data-clockin'); o.disconnect(); } }).observe(clockinEl, { attributes: true, attributeFilter: ['class'] });
+          new MutationObserver((_, o) => { if (clockinEl.classList.contains('is-leaving') || !clockinEl.classList.contains('is-visible')) { page.removeAttribute('data-clockin'); o.disconnect(); } }).observe(clockinEl, { attributes: true, attributeFilter: ['class'] });
           clockinEl.setAttribute('aria-hidden', 'false');
         }
         /* Ce que la dernière clôture a laissé à vérifier (écart, Z) : dit ici,

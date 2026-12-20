@@ -88,7 +88,7 @@
       return kdsKit;
     }
     function kdsKitTicket(o, lane) {
-      const items = (typeof kdsShown === 'function' ? kdsShown(o) : kdsEnsureFormulaParents(o)).map(i => ({
+      const items = (typeof kdsShown === 'function' ? kdsShown(kdsEnsureFormulaParents(o)) : kdsEnsureFormulaParents(o)).map(i => ({
         qty: String(i.q || 1),
         name: i.n,
         tag: i.kind === 'formula-part' ? (i.formulaName || '') : '',
@@ -129,7 +129,7 @@
       else if (action === 'recall') kdsRecall(num); else if (action === 'fire') kdsFireCourse(kdsOrders.find(x => x.num === num), value && value.item, dispatchTableUnsentToKitchen);
       else if (action === 'recipe') {
         const o = kdsOrders.find(x => x.num === num);
-        const item = o && value && value.item != null ? (typeof kdsShown === 'function' ? kdsShown(o) : kdsEnsureFormulaParents(o))[value.item] : null;
+        const item = o && value && value.item != null ? (typeof kdsShown === 'function' ? kdsShown(kdsEnsureFormulaParents(o)) : kdsEnsureFormulaParents(o))[value.item] : null;
         if (item) kdsOpenRecipe(item.n);
       }
     }
