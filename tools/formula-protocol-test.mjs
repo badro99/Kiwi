@@ -559,7 +559,7 @@ if (!cardMatch) {
 
 // B. kiwi-caisse.html printKitchenTickets & kdsOrders ingestion extraction
 ok(/items\s*\|\|\s*\[\]\)\.filter\(Boolean\)/.test(caisseSource), 'caisse printKitchenTickets keeps kind: formula parent lines');
-ok(/items:\s*\(o\.lines\s*\|\|\s*\[\]\)\.map\(l\s*=>/.test(caisseSource), 'caisse kdsOrders ingestion keeps kind: formula parent lines');
+ok(/items:\s*kitchenRows\.map\(l\s*=>/.test(caisseSource), 'caisse kdsOrders ingestion keeps kind: formula parent lines');
 ok(/const formulaTag = l\.kind === 'formula-part'/.test(caisseSource), 'caisse kdsOrders ingestion formats formulaTag for child parts');
 
 // ── 6. Caisse Sales Ledger & recordSale Extraction ──────────────────────────
@@ -779,7 +779,9 @@ const voidLineServerBlockMatch = queueSource.match(/if \(b && b\.voidLine && typ
 if (!dispatchPendingVoidMatch || !voidLineServerBlockMatch || !pendingVoidResponseMatch) {
   ok(false, 'dispatchPendingVoid or voidLine block missing in queue.js');
 } else {
+  const sideRules = fs.readFileSync(path.join(ROOT, 'functions/api/_rules-kitchen-sides.js'), 'utf8').replace(/^export /gm, '');
   const serverVoidHarnessCode = `
+    ${sideRules}
     const crypto = globalThis.crypto || { randomUUID: () => '12345678-1234' };
     const now = 1724000000000;
     const merchant = 'test-merchant';
@@ -1050,6 +1052,7 @@ if (!nidMatch || !cleanFormulaCatalogMatch || !addItemMatch || !updateItemMatch 
     const T = { subName: { fr: 'Sous-cat' }, productDefault: { fr: 'Produit' } };
     const itemById = (d, id) => d.items.find(x => x.id === id);
     const catById = (d, id) => d.cats.find(x => x.id === id);
+    const optsOf = (d) => d.opts || [];
     const authorizeExplicitEmpty = () => {};
     const store = {
       update: (fn) => {

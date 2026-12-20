@@ -224,11 +224,13 @@
       return d;
     });
   }
-  function addOptChoice(gid, name, price, emoji) {
+  function addOptChoice(gid, name, price, emoji, itemId) {
     return store.update((d) => {
       const g = optById(d, gid); if (!g) return d;
       g.choices = Array.isArray(g.choices) ? g.choices : [];
-      g.choices.push(rules.normalizeChoice(name, price, emoji, nid(d, 'oc'), tr(T.optChNm)));
+      const choice = rules.normalizeChoice(name, price, emoji, nid(d, 'oc'), tr(T.optChNm));
+      if (itemId && itemById(d, itemId)) choice.itemId = String(itemId);   // un article de la carte, pas un mot libre
+      g.choices.push(choice);
       return d;
     });
   }
@@ -239,6 +241,7 @@
       if (patch.name != null) c.name = String(patch.name).trim() || c.name;
       if (patch.price != null) c.price = rules.normalizeChoice(c.name, patch.price, c.emoji, c.id, c.name).price;
       if (patch.emoji != null) c.emoji = cleanOptEmoji(patch.emoji);
+      if ('itemId' in patch) { if (patch.itemId && itemById(d, patch.itemId)) c.itemId = String(patch.itemId); else delete c.itemId; }
       return d;
     });
   }
@@ -371,6 +374,8 @@
     return store.update((d) => {
       const it = itemById(d, id); if (!it) return d;
       const next = rules.patchItem(it, patch, d.items);
+      // Un choix d'option lié à cet article porte son nom : il suit, sauf s'il a été réécrit à la main.
+      if (next.name !== it.name) optsOf(d).forEach((g) => (g.choices || []).forEach((c) => { if (c && c.itemId === id && c.name === it.name) c.name = String(next.name).slice(0, 60); }));
       if (!('formula' in next)) delete it.formula;
       if (!('nutrition' in next)) delete it.nutrition;
       Object.assign(it, next);
@@ -520,6 +525,8 @@
   function deleteItem(id) {
     const next = store.update((d) => {
       d.items = (d.items || []).filter((i) => i.id !== id);
+      // Comme dans une formule : l'article parti, le choix qui le proposait part aussi.
+      optsOf(d).forEach((g) => { if (g && Array.isArray(g.choices)) g.choices = g.choices.filter((c) => !(c && c.itemId === id)); });
       (d.items || []).forEach((it) => {
         if (it && it.formula) {
           const cleaned = cleanFormula(it.formula, d.items);

@@ -264,7 +264,7 @@
     }
 
     function opIngest(o) {
-      if (!o || !o.id) return; if (typeof courseFireRequests === 'function') courseFireRequests(o, dispatchTableUnsentToKitchen);   /* le chef a lancé un service (caisse/courses.js) */
+      if (!o || !o.id) return; if (typeof courseFireRequests === 'function') courseFireRequests(o, dispatchTableUnsentToKitchen); const kitchenRows = typeof kitchenLines === 'function' ? kitchenLines(o.lines) : (o.lines || []);   /* le chef a lancé un service ; les choix servis par un autre poste ont leur ligne (caisse/courses.js) */
       const opKdsItem = (l) => {
         const formulaTag = l.kind === 'formula-part' ? (l.formulaName ? `${l.formulaName}${l.slotLabel ? ' · ' + l.slotLabel : ''}` : (l.slotLabel || 'Formule')) : '';
         const formulaNote = formulaTag ? `[${formulaTag}]` : '';
@@ -274,7 +274,7 @@
           kind: l.kind || '', formulaUid: l.formulaUid || '', slotLabel: l.slotLabel || '', formulaName: l.formulaName || '',
           formulaExtra: l.kind === 'formula-part' ? Math.max(0, +l.formulaExtra || 0) : 0,
           note: [formulaNote, ownVisuals.length ? '' : l.options, l.note].filter(Boolean).join(' · '),
-          visuals: ownVisuals.slice(), cmt: String(l.note || '').trim(),
+          visuals: ownVisuals.slice(), cmt: l.side ? '' : String(l.note || '').trim(), ...(l.side ? { side: l.side } : {}),
           /* Le poste porté PAR LA LIGNE gagne (figé à l'envoi par kitchen-relay.js) ; le repli
              par nom reste pour le téléphone, qui n'a jamais porté de poste. */
           stations: [(l.station && kdsStations().some(s => s.id === l.station))
@@ -421,7 +421,7 @@
           status: (isTakeaway && o.status === 'pending') ? 'held'
                 : (o.status === 'ready' || kitchenDone ? 'ready' : 'new'),
           readyAt: o.status === 'ready' ? kdsNowHM() : (kitchenDone ? vrapHandoverTime(kitchenDone) : null),
-          items: (o.lines || []).map(l => opKdsItem(l)),
+          items: kitchenRows.map(l => opKdsItem(l)),
           billItems: (o.lines || []).filter(l => l.kind !== 'formula-part').map(l => ({
             q: l.qty || 1, n: l.name || '', p: l.unitPrice || 0, note: l.note || '',
             visuals: Array.isArray(l.visuals) ? l.visuals.slice() : [],
@@ -473,7 +473,7 @@
       /* « + » du serveur sur un plat envoyé : facturé, jamais cuisiné (audit du 26 nov.). Les lignes suivent la file par uid (par rang avant l'uid), seul l'écart s'imprime. */
       if (o.channel !== 'caisse' && !known.relayLines && Array.isArray(o.lines) && Array.isArray(known.items) && /^(accepted|ready|served)$/.test(o.status)) {
         const added = [], next = [];
-        o.lines.forEach((line, i) => {
+        kitchenRows.forEach((line, i) => {
           const q = Math.max(0, +(line && line.qty) || 0), uid = String((line && line.uid) || ''), item = (uid && known.items.find(it => it.uid === uid)) || (known.items[i] && !known.items[i].uid ? known.items[i] : null);
           if (!q) return; if (!item) { next.push(opKdsItem(line)); added.push({ ...next[next.length - 1] }); return; }
           if (q > item.q) added.push({ ...item, q: q - item.q, stationReady: false, stationAccepted: false });
@@ -489,13 +489,13 @@
          `recalledAt` sur les lignes. Le seul moyen de distinguer un bon
          rappelé d'un sondage parti AVANT le rappel, qui le dirait encore
          prêt : le rappel le plus récent vu, et l'horodatage de la réponse. */
-      const recalledAt = (o.lines || []).reduce((m, l) => Math.max(m, Number(l && l.recalledAt) || 0), 0);
+      const recalledAt = kitchenRows.reduce((m, l) => Math.max(m, Number(l && l.recalledAt) || 0), 0);
       const recallSeen = Number(known.recallSeen) || 0;
       const recallInFlight = (Number(known.recallPendingUntil) || 0) > Date.now();
       const staleAfterRecall = recallInFlight
         || (recallSeen > 0 && recalledAt < recallSeen && (Number(o.updated_ts) || 0) < recallSeen);
       if (!staleAfterRecall) {
-        (o.lines || []).filter(line => line && (Number(line.qty) || 0) > 0).forEach((line, index) => {
+        kitchenRows.filter(line => line && (Number(line.qty) || 0) > 0).forEach((line, index) => {
           const item = known.items && ((line.uid && known.items.find(it => it.uid === String(line.uid))) || known.items[index]);
           if (item) { item.stationReady = line.stationReady === true; item.stationAccepted = line.stationAccepted === true; }
         });

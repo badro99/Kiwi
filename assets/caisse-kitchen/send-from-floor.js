@@ -22,7 +22,7 @@
      * le repas. Le drapeau vit sur la ligne, donc il survit au rechargement
      * avec le reste du service (persistShift). */
     function kitchenItemsFromLines(lines, all) {   /* `all` : l'addition entière, où une partie de formule réclamée plus tard retrouve sa formule (service par plats) */
-      const source = Array.isArray(lines) ? lines : [], pool = Array.isArray(all) ? all : source, courses = courseMenuOn();
+      const source = typeof kitchenLines === 'function' ? kitchenLines(lines) : (Array.isArray(lines) ? lines : []), pool = Array.isArray(all) ? all : source, courses = courseMenuOn();
       return source.filter(Boolean).map((l) => {
         const parent = l.kind === 'formula-part' && l.formulaUid
           ? pool.find(p => p && p.kind === 'formula' && p.formulaUid === l.formulaUid)
@@ -33,12 +33,12 @@
           : '';
         const ownVisuals = optVisuals(l.opts);
         return {
-          q: l.qty, n: l.name, p: l.price, cmt: (l.note || '').trim(),
+          q: l.qty, n: l.name, p: l.side ? 0 : l.price, cmt: l.side ? '' : (l.note || '').trim(), ...(l.side ? { side: l.side } : {}),
           note: [formulaTag, (l.note || '').trim()].filter(Boolean).join(' · '),
           paperNote: parent ? [formulaTag, kitchenNote(l)].filter(Boolean).join(' · ') : kitchenNote(l),
           visuals: ownVisuals, kind: l.kind || '',
           formulaUid: l.formulaUid || '', formulaName: l.formulaName || '', slotLabel: l.slotLabel || '',
-          stations: l.id === 'libre' ? kdsStations().map(s => s.id) : [(l.station && kdsStations().some(s => s.id === l.station)) ? l.station : kdsStationFor(m)], ...(courses && lineCourse(l, pool) ? { crs: lineCourse(l, pool) } : {}), // article libre : chaque poste (Browse, 25 nov. 2026) ; crs : service par plats
+          stations: l.id === 'libre' ? kdsStations().map(s => s.id) : [(l.station && kdsStations().some(s => s.id === l.station)) ? l.station : kdsStationFor(m)], ...(courses && !l.side && lineCourse(l, pool) ? { crs: lineCourse(l, pool) } : {}), // article libre : chaque poste (Browse, 25 nov. 2026) ; crs : service par plats
         };
       });
     }
@@ -52,7 +52,7 @@
           id: l.id || '', uid: l.uid || '', name: l.name || '', qty: l.qty || 1,
           unitPrice: Math.max(0, +l.price || +l.unitPrice || 0),
           options: optionChoices.map(o => o.label).join(' · '), optionChoices,
-          visuals: optVisuals(l.opts), note: (l.note || '').trim(),
+          visuals: typeof kitchenVisuals === 'function' && l.opts ? kitchenVisuals(l) : optVisuals(l.opts), note: (l.note || '').trim(),
           station: l.station || kdsStationFor(menuLineFind(x => x.id === l.id)),
         };
         ['kind', 'formulaUid', 'formulaName', 'slotLabel', 'formulaSlotId', 'lineId'].forEach(key => {

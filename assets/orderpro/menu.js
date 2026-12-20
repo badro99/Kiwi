@@ -450,7 +450,7 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
       if (!items.length) return false;
       allItems.forEach((it) => { if (it && it.id) MENU_ALL.set(String(it.id), it); });
 
-      const groups = new Map();
+      const groups = new Map(), onSale = new Set(allItems.filter(i => i && i.avail !== false && !i.archived).map(i => String(i.id)));
       (Array.isArray(data.opts) ? data.opts : []).forEach(g => {
         if (!g || !g.id || !Array.isArray(g.choices) || !g.choices.length) return;
         const key = String(g.id);
@@ -463,11 +463,12 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
           price: Math.max(0, Number(g.price) || 0),
           max: g.kind === 'many' ? Math.max(0, Number(g.max) || 0) : 0,
           _src: g,
-          choices: g.choices.filter(c => c && c.id && c.name).map(c => ({
+          choices: g.choices.filter(c => c && c.id && c.name && (!c.itemId || onSale.has(String(c.itemId)))).map(c => ({
             id: String(c.id), label: String(c.name), emoji: String(c.emoji || ''), delta: Math.max(0, Number(c.price) || 0),
             _src: c,
           })),
         };
+        if (!mapped.choices.length) return;
         OPT[key] = mapped;
         groups.set(key, mapped);
       });

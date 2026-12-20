@@ -2,6 +2,7 @@ import { json } from '../../auth/_lib.js';
 import { recordOrderCourse } from './_course.js';
 import { deferCourse } from './_queue-shared.js';
 import { readyAfterPayment, takenAfterPayment } from './_queue-paid-ready.js';
+import { openSides, closeSides } from '../_rules-kitchen-sides.js';
 // Contrat : ctx, identifiant et état courant vers avancement des postes ; aucune tarification convive.
 export async function stationCooking(ctx, id, status) {
   const { context, env, b, merchant, now } = ctx;
@@ -27,7 +28,7 @@ export async function stationCooking(ctx, id, status) {
         return json({ error: 'bad-transition', status: current.status, number: current.number }, 409);
       }
       let lines = [];
-      try { lines = JSON.parse(current.lines) || []; } catch (_) { lines = []; }
+      try { lines = openSides(JSON.parse(current.lines)); } catch (_) { lines = []; }
       let matched = false;
       lines = lines.map((line) => {
         if (acceptedStation && String((line && line.station) || '') !== acceptedStation) return line;
@@ -43,7 +44,7 @@ export async function stationCooking(ctx, id, status) {
           `UPDATE orders SET lines = ?, updated_ts = ?
             WHERE id = ? AND merchant = ? AND status = 'accepted' AND updated_ts = ?
             RETURNING id, status, number`
-        ).bind(JSON.stringify(lines), nextTs, id, merchant, previousTs).first();
+        ).bind(JSON.stringify(closeSides(lines)), nextTs, id, merchant, previousTs).first();
       } catch (e) {
         return json({ error: 'write-failed', detail: String((e && e.message) || e) }, 500);
       }
@@ -54,7 +55,7 @@ export async function stationCooking(ctx, id, status) {
           }));
         }
         return json({ ok: true, id: changed.id, status: changed.status,
-                      number: changed.number, station: acceptedStation, lines });
+                      number: changed.number, station: acceptedStation, lines: closeSides(lines) });
       }
     }
     return json({ error: 'concurrent-update', retry: true }, 409);
@@ -87,7 +88,7 @@ export async function stationReady(ctx, id, status) {
         return json({ error: 'bad-transition', status: current.status, number: current.number }, 409);
       }
       let lines = [];
-      try { lines = JSON.parse(current.lines) || []; } catch (_) { lines = []; }
+      try { lines = openSides(JSON.parse(current.lines)); } catch (_) { lines = []; }
       let matched = false;
       lines = lines.map((line) => {
         if (String((line && line.station) || '') !== readyStation) return line;
@@ -107,7 +108,7 @@ export async function stationReady(ctx, id, status) {
           `UPDATE orders SET lines = ?, status = ?, updated_ts = ?
             WHERE id = ? AND merchant = ? AND updated_ts = ?
             RETURNING id, status, number`
-        ).bind(JSON.stringify(lines), nextStatus, nextTs, id, merchant, previousTs).first();
+        ).bind(JSON.stringify(closeSides(lines)), nextStatus, nextTs, id, merchant, previousTs).first();
       } catch (e) {
         return json({ error: 'write-failed', detail: String((e && e.message) || e) }, 500);
       }
@@ -119,7 +120,7 @@ export async function stationReady(ctx, id, status) {
           }));
         }
         return json({ ok: true, id: changed.id, status: changed.status,
-                      number: changed.number, station: readyStation, lines });
+                      number: changed.number, station: readyStation, lines: closeSides(lines) });
       }
     }
     return json({ error: 'concurrent-update', retry: true }, 409);

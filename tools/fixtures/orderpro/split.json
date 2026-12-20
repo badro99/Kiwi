@@ -1,5 +1,5 @@
 {
-  "sha256": "4bf786d1803cfaa6b5a06de69d06d5788422c9d48e7f1220436d202eefa3d458",
+  "sha256": "a2a0df6edd7fbb8559af72a527be0766e87e11130c95e893888b328d4c5f9521",
   "parts": [
     {
       "name": "session",
@@ -420,9 +420,9 @@
         {
           "name": "bootRestaurant",
           "start": 140724,
-          "end": 148461,
+          "end": 148654,
           "offset": 22804,
-          "length": 7737,
+          "length": 7930,
           "marker": "    // OrderPro menu: bootRestaurant is supplied by its private factory.\n"
         }
       ]

@@ -4,6 +4,7 @@ const MenuPromos = () => globalThis.KiwiMenuPromos;
 import { merchantZone } from '../_business-day.js';
 // Contrat : catalogue publié et lignes entrantes vers prix canoniques ; lit le catalogue menus, jamais les commandes ni les sessions.
 import { resolveMenu } from '../_rules-promotion-pricing.js';
+import { sideStation } from '../_rules-kitchen-sides.js';
 /* ── Le prix, décidé ici et nulle part ailleurs ────────────────────────────
  * Le téléphone envoyait son propre total et ses propres prix unitaires, et on
  * les écrivait tels quels. Une requête modifiée créait donc une commande à
@@ -95,8 +96,11 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
           const wanted = String(category.station || '').slice(0, 40);
           categoryStations.set(String(category.id), stationIds.includes(wanted) ? wanted : fallbackStation);
         }
+        /* Un choix lié à un article épuisé ou archivé n'est plus proposé. */
+        const gone = new Set(items.filter((it) => it && it.id && (it.avail === false || it.archived)).map((it) => String(it.id)));
         for (const group of (Array.isArray(parsed && parsed.opts) ? parsed.opts : [])) {
           if (!group || !group.id) continue;
+          let offered = 0;
           const choices = new Map();
           const choicesById = new Map();
           for (const choice of (Array.isArray(group.choices) ? group.choices : [])) {
@@ -106,7 +110,10 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
               name: String(choice.name || '').trim(),
               price: price2(choice.price),
               emoji: String(choice.emoji || '').trim().slice(0, 16),
+              itemId: String(choice.itemId || '').slice(0, 40),
             };
+            cObj.gone = !!cObj.itemId && gone.has(cObj.itemId);
+            if (!cObj.gone) offered++;
             if (cObj.name) {
               choices.set(cObj.name.toLocaleLowerCase('fr'), cObj);
             }
@@ -121,7 +128,7 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
             /* Older published menus only carried `required` and `kind`. Keep
              * those menus valid while enforcing richer min/max contracts when
              * the publisher has preserved them. */
-            min: Math.max(0, Math.min(40, Math.round(Number(group.min) || (group.required === true ? 1 : 0)))),
+            min: Math.max(0, Math.min(40, choices.size ? offered : 40, Math.round(Number(group.min) || (group.required === true ? 1 : 0)))),
             max: Math.max(1, Math.min(40, Math.round(Number(group.max) ||
               (group.kind === 'many' ? Math.max(1, (Array.isArray(group.choices) ? group.choices.length : 1)) : 1)))),
             choices,
@@ -342,6 +349,7 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
       const groupCounts = new Map();
       const groupChoices = new Map();
       let valid = true;
+      let soldOut = '';
       for (const picked of selected) {
         if (!picked) continue;
         const groupId = String((picked && picked.group) || '').slice(0, 40);
@@ -358,6 +366,7 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
           valid = false;
           break;
         }
+        if (choice.gone) { soldOut = choice.name; break; }
         if (group.kind === 'one') oneSeen.add(groupId);
         const pickedChoices = groupChoices.get(groupId) || new Set();
         if (pickedChoices.has(choice.id)) {
@@ -369,8 +378,11 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
         groupCounts.set(groupId, (groupCounts.get(groupId) || 0) + 1);
         labels.push(`${group.name}: ${choice.name}`);
         optionExtra += choice.price;
-        canonicalVisuals.push({ emoji: choice.emoji || '', name: choice.name });
+        const linked = choice.itemId && index.get(choice.itemId);
+        const elsewhere = linked ? sideStation(ref.station, linked.station) : '';
+        canonicalVisuals.push({ emoji: choice.emoji || '', name: choice.name, ...(elsewhere ? { station: elsewhere, itemId: choice.itemId } : {}) });
       }
+      if (soldOut) { unavailable.push(soldOut); continue; }
       if (valid) {
         for (const groupId of ref.opts) {
           const group = optionIndex.get(groupId);

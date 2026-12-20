@@ -98,7 +98,7 @@
       return Math.round(Math.max(0, Math.min(1e6, Number(value) || 0)) * 100) / 100;
     }
     const normalizeModifier = (raw) => {
-      return { id: str(raw && raw.id, 40), name: str(raw && raw.name, 60),
+      return { id: str(raw && raw.id, 40), name: str(raw && raw.name, 60), ...(str(raw && raw.itemId, 40) ? { itemId: str(raw.itemId, 40) } : {}),   /* le choix EST un article de la carte : son poste, son stock */
         emoji: optionEmoji(raw && raw.emoji), price: modifierAmount(raw && raw.price) };
     }
     const validModifier = (choice) => { return !!(choice && choice.id && choice.name); }

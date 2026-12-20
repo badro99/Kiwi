@@ -93,14 +93,16 @@
          la feuille d'options ci-dessus fonctionne sans changer d'une ligne.
          Un groupe sans choix est écarté : le serveur ouvrirait une feuille où
          il n'y a rien à répondre et rien à valider. */
-      const lib = {};
+      const lib = {}, onSale = new Set(allItems.filter((it) => it.avail !== false).map((it) => String(it.id)));
       (Array.isArray(d.opts) ? d.opts : []).forEach((g) => {
         if (!g || !g.id || !g.name || !Array.isArray(g.choices) || !g.choices.length) return;
+        const choices = g.choices.filter(c => c && c.name && (!c.itemId || onSale.has(String(c.itemId))));   // un choix lié à un article épuisé n'est plus proposé
+        if (!choices.length) return;
         lib[String(g.id)] = {
           name: String(g.name),
           kind: g.kind === 'many' ? 'multi' : 'radio',
           required: !!g.required, price: Math.max(0, +g.price || 0), max: g.kind === 'many' ? Math.max(0, +g.max || 0) : 0,
-          vals: g.choices.filter(c => c && c.name).map(c => ({
+          vals: choices.map(c => ({
             n: String(c.name), p: Math.max(0, +c.price || 0), emoji: String(c.emoji || ''),
           })),
         };

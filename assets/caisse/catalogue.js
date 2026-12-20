@@ -311,6 +311,7 @@
       /* La bibliothèque des groupes d'options, telle que le patron l'a écrite.
          Un groupe sans choix est écarté ici : le comptoir ouvrirait une fenêtre
          vide, et le vendeur ne pourrait ni répondre ni passer. */
+      const onSale = new Set((d.items || []).concat(d.formulaItems || []).filter(i => i && i.avail !== false && !i.archived).map(i => String(i.id)));
       carteState.opts = (Array.isArray(d.opts) ? d.opts : [])
         .filter(g => g && g.id && g.name && Array.isArray(g.choices) && g.choices.length)
         .map(g => ({
@@ -318,7 +319,8 @@
           kind: g.kind === 'many' ? 'many' : 'one',
           required: !!g.required, price: Math.max(0, +g.price || 0), max: g.kind === 'many' ? Math.max(0, +g.max || 0) : 0,
           choices: g.choices.filter(c => c && c.id && c.name)
-            .map(c => ({ id: String(c.id), name: String(c.name), emoji: String(c.emoji || ''), price: Math.max(0, +c.price || 0) })),
+            .map(c => ({ id: String(c.id), name: String(c.name), emoji: String(c.emoji || ''), price: Math.max(0, +c.price || 0),
+              ...(c.itemId ? { itemId: String(c.itemId), off: !onSale.has(String(c.itemId)) } : {}) })),   // un article de la carte : épuisé, il n'est plus proposé (itemOptGroups)
         }));
       const stIds = carteState.stations.map(s => s.id);
       carteState.kitchenId = (d.kitchenId && stIds.indexOf(String(d.kitchenId)) >= 0)
@@ -690,7 +692,8 @@
       /* Un identifiant orphelin · groupe supprimé au bureau pendant que la
          caisse tournait · est écarté ici. Demander un choix qui n'existe plus
          ouvrirait une fenêtre sans réponse possible, et bloquerait la vente. */
-      return ids.map(id => lib.find(g => g && g.id === id)).filter(Boolean).map(g => typeof dlvGroups === 'function' ? dlvGroups([g])[0] : g);
+      return ids.map(id => lib.find(g => g && g.id === id)).filter(Boolean).map(g => typeof dlvGroups === 'function' ? dlvGroups([g])[0] : g)
+        .map(g => (g.choices.some(c => c.off) ? { ...g, choices: g.choices.filter(c => !c.off) } : g)).filter(g => g.choices.length);
     }
     const optSig  = (opts) => (opts || []).map(o => o.c).join('|');
     const optText = (opts) => (opts || []).map(o => o.cn).join(' · ');

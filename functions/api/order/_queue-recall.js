@@ -1,5 +1,6 @@
 import { json } from '../../auth/_lib.js';
 import { operationId, atomicStatements, statement } from './_queue-shared.js';
+import { openSides, closeSides } from '../_rules-kitchen-sides.js';
 // Contrat : ctx, identifiant et état courant vers rappel explicite du bon ; aucune tarification convive.
 export async function recallTicket(ctx, id, status) {
   const { env, b, merchant, now } = ctx;
@@ -32,7 +33,7 @@ export async function recallTicket(ctx, id, status) {
         return json({ error: 'bad-transition', status: current.status, number: current.number }, 409);
       }
       let lines = [];
-      try { lines = JSON.parse(current.lines) || []; } catch (_) { lines = []; }
+      try { lines = openSides(JSON.parse(current.lines)); } catch (_) { lines = []; }
       const target = (line) => !!line && (!recallStation || String(line.station || '') === recallStation);
       if (!lines.some(target)) return json({ error: recallStation ? 'station-not-on-order' : 'empty-order' }, 400);
       if (current.status !== 'ready' && !lines.some((line) => target(line) && line.stationReady === true)) {
@@ -53,7 +54,7 @@ export async function recallTicket(ctx, id, status) {
         const update = statement(env,
           `UPDATE orders SET lines = ?, status = 'accepted', updated_ts = ?
             WHERE id = ? AND merchant = ? AND status IN ('ready','accepted') AND updated_ts = ?`,
-          JSON.stringify(lines), nextTs, id, merchant, previousTs);
+          JSON.stringify(closeSides(lines)), nextTs, id, merchant, previousTs);
         const audit = statement(env,
           `INSERT OR IGNORE INTO operational_events (id,command_id,merchant,event,status,detail,created_ts)
             SELECT ?, ?, ?, 'order-recalled', 'ok', ?, ?
@@ -71,7 +72,7 @@ export async function recallTicket(ctx, id, status) {
           .bind(merchant, id).run();
       } catch (_) { /* table absente sur une base ancienne : le rappel tient sans elle */ }
       return json({ ok: true, id, status: 'accepted', number: current.number,
-                    station: recallStation, lines, recalled: true });
+                    station: recallStation, lines: closeSides(lines), recalled: true });
     }
     return json({ error: 'concurrent-update', retry: true }, 409);
   }

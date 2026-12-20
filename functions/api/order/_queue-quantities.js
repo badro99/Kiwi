@@ -1,6 +1,7 @@
 import { json } from '../../auth/_lib.js';
 import { normTable } from './_guest-tables.js';
 import { storedOrderLines, atomicStatements, statement, employeeName } from './_queue-shared.js';
+import { sideStarted, freshSides } from '../_rules-kitchen-sides.js';
 // Contrat : ctx authentifié vers annulation, quantité ou accusé ; écrit uniquement les commandes et leurs lignes via les lots communs.
 /* Les deux assistants de l'annulation en attente, partagés par voidLine et
  * editLine. Ils lisaient `env`, `merchant` et `now` dans la requête en cours ;
@@ -199,7 +200,7 @@ export async function voidLine(ctx) {
       return json({ error: 'pending-kitchen-approval', orderId: targetOrder.id }, 409);
     }
 
-    const isCooking = affectedLines.some(l => l.stationAccepted === true);
+    const isCooking = affectedLines.some(l => l.stationAccepted === true || sideStarted(l));
     let voidId = 'voi-' + now.toString(36) + '-' + crypto.randomUUID().slice(0, 8);
 
     if (!isCooking || immediate) {
@@ -354,7 +355,7 @@ export async function editLine(ctx) {
       ? lines.filter(l => l.formulaUid === targetLine.formulaUid || l === targetLine)
       : [targetLine];
 
-    const isCooking = affectedLines.some(l => l.stationAccepted === true);
+    const isCooking = affectedLines.some(l => l.stationAccepted === true || sideStarted(l));
 
     /* « − » sur un plat envoyé est une annulation : même règle du patron que voidLine. */
     if (qtyDelta < 0) {
@@ -389,7 +390,7 @@ export async function editLine(ctx) {
       if (!requestId) return json({ error: 'update-required', reason: 'accepted-add-needs-request-id' }, 409);
       if (seenTs && seenTs !== Number(order.updated_ts)) return json({ error: 'order-changed', retry: true, orderId: order.id }, 409);
       const newLine = { ...line, uid: 'ln-' + crypto.randomUUID().slice(0, 8), qty: qtyDelta,
-        stationAccepted: false, stationReady: false, voidAlert: null, ...(requestId ? { editReq: requestId } : {}) };
+        ...(line.visuals ? { visuals: freshSides(line.visuals) } : {}), stationAccepted: false, stationReady: false, voidAlert: null, ...(requestId ? { editReq: requestId } : {}) };
       const next = [...all, newLine];
       const total = next.reduce((s, l) => s + ((Number(l.unitPrice ?? l.price) || 0) * (Number(l.qty) || 0)), 0);
       const updatedTs = Math.max(now, (Number(order.updated_ts) || 0) + 1);
@@ -435,7 +436,7 @@ export async function editLine(ctx) {
       const freshAffected = isFormula
         ? freshLines.filter(l => l.formulaUid === targetLine.formulaUid || l === freshLine)
         : [freshLine];
-      const freshCooking = freshAffected.some(l => l.stationAccepted === true);
+      const freshCooking = freshAffected.some(l => l.stationAccepted === true || sideStarted(l));
 
       if (freshCooking) return acceptedEdit(freshOrder, freshLines, freshLine, freshAffected);
 

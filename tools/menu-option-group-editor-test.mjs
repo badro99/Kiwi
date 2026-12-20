@@ -48,7 +48,7 @@ ok('the till and the order API enforce what the rule sentences say', () => {
   assert.match(caisse, /if\(g\.kind==='many'\)\{if\(at>=0\)a\.splice\(at,1\);else if\(optRoom\(g,a\.length\)\)a\.push\(id\);\}else optPicked\[g\.id\]=at>=0\?\[\]:\[id\];/);
   // required: at least one, from the till and from the order API alike
   assert.match(caisse, /g\.required && !picked\[g\.id\]\.length/);
-  assert.match(orderLib, /min: Math\.max\(0, Math\.min\(40, Math\.round\(Number\(group\.min\) \|\| \(group\.required === true \? 1 : 0\)\)\)\)/);
+  assert.match(orderLib, /min: Math\.max\(0, Math\.min\(40, choices\.size \? offered : 40, Math\.round\(Number\(group\.min\) \|\| \(group\.required === true \? 1 : 0\)\)\)\)/);
   assert.match(orderLib, /\(group\.kind === 'many' \? Math\.max\(1, \(Array\.isArray\(group\.choices\) \? group\.choices\.length : 1\)\) : 1\)/);
 });
 

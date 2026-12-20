@@ -141,10 +141,11 @@
       catStation[c.id] = stationName[c.station] ? String(c.station) : kitchen;
       out.cats.push({ id: String(c.id), name: String(c.name || '') });
     });
-    var groups = Object.create(null);
+    var groups = Object.create(null), onSale = Object.create(null);
+    d.items.concat(d.formulaItems || []).forEach(function (it) { if (it && it.id && it.avail !== false && !it.archived) onSale[it.id] = 1; });
     (Array.isArray(d.opts) ? d.opts : []).forEach(function (g) {
       if (!g || !g.id || !g.name || !Array.isArray(g.choices)) return;
-      var choices = g.choices.filter(function (c) { return c && c.id && c.name; })
+      var choices = g.choices.filter(function (c) { return c && c.id && c.name && (!c.itemId || onSale[c.itemId]); })
         .map(function (c) { return { id: String(c.id), name: String(c.name), price: Math.max(0, +c.price || 0) }; });
       if (!choices.length) return;
       /* Le prix de l'option : sur chaque choix quand un seul est possible, sinon compté une fois (optionsExtra). */

@@ -22,7 +22,7 @@
      * le repas. Le drapeau vit sur la ligne, donc il survit au rechargement
      * avec le reste du service (persistShift). */
     function kitchenItemsFromLines(lines, all) {   /* `all` : l'addition entière, où une partie de formule réclamée plus tard retrouve sa formule (service par plats) */
-      const source = Array.isArray(lines) ? lines : [], pool = Array.isArray(all) ? all : source, courses = courseMenuOn();
+      const source = typeof kitchenLines === 'function' ? kitchenLines(lines) : (Array.isArray(lines) ? lines : []), pool = Array.isArray(all) ? all : source, courses = courseMenuOn();
       return source.filter(Boolean).map((l) => {
         const parent = l.kind === 'formula-part' && l.formulaUid
           ? pool.find(p => p && p.kind === 'formula' && p.formulaUid === l.formulaUid)
@@ -33,12 +33,12 @@
           : '';
         const ownVisuals = optVisuals(l.opts);
         return {
-          q: l.qty, n: l.name, p: l.price, cmt: (l.note || '').trim(),
+          q: l.qty, n: l.name, p: l.side ? 0 : l.price, cmt: l.side ? '' : (l.note || '').trim(), ...(l.side ? { side: l.side } : {}),
           note: [formulaTag, (l.note || '').trim()].filter(Boolean).join(' · '),
           paperNote: parent ? [formulaTag, kitchenNote(l)].filter(Boolean).join(' · ') : kitchenNote(l),
           visuals: ownVisuals, kind: l.kind || '',
           formulaUid: l.formulaUid || '', formulaName: l.formulaName || '', slotLabel: l.slotLabel || '',
-          stations: l.id === 'libre' ? kdsStations().map(s => s.id) : [(l.station && kdsStations().some(s => s.id === l.station)) ? l.station : kdsStationFor(m)], ...(courses && lineCourse(l, pool) ? { crs: lineCourse(l, pool) } : {}), // article libre : chaque poste (Browse, 25 nov. 2026) ; crs : service par plats
+          stations: l.id === 'libre' ? kdsStations().map(s => s.id) : [(l.station && kdsStations().some(s => s.id === l.station)) ? l.station : kdsStationFor(m)], ...(courses && !l.side && lineCourse(l, pool) ? { crs: lineCourse(l, pool) } : {}), // article libre : chaque poste (Browse, 25 nov. 2026) ; crs : service par plats
         };
       });
     }
@@ -52,7 +52,7 @@
           id: l.id || '', uid: l.uid || '', name: l.name || '', qty: l.qty || 1,
           unitPrice: Math.max(0, +l.price || +l.unitPrice || 0),
           options: optionChoices.map(o => o.label).join(' · '), optionChoices,
-          visuals: optVisuals(l.opts), note: (l.note || '').trim(),
+          visuals: typeof kitchenVisuals === 'function' && l.opts ? kitchenVisuals(l) : optVisuals(l.opts), note: (l.note || '').trim(),
           station: l.station || kdsStationFor(menuLineFind(x => x.id === l.id)),
         };
         ['kind', 'formulaUid', 'formulaName', 'slotLabel', 'formulaSlotId', 'lineId'].forEach(key => {
@@ -1467,7 +1467,7 @@
       return o.items.map(i => `<bdi>${i.q}× ${kdsEsc(i.n)}</bdi>`).join(' · ');   // each « 2× Thé » its own island: in Arabic the first count jumped to the line's end
     }
     function vrapFinancialItems(o) {
-      return (o && Array.isArray(o.billItems) && o.billItems.length ? o.billItems : ((o && o.items) || [])).concat(typeof dlvFeeLines === 'function' ? dlvFeeLines(o) : []);   // + frais de livraison maison
+      return (o && Array.isArray(o.billItems) && o.billItems.length ? o.billItems : ((o && o.items) || []).filter(i => i && !i.side)).concat(typeof dlvFeeLines === 'function' ? dlvFeeLines(o) : []);   // + frais de livraison maison
     }
     /* ── Vente au comptoir ou commande à distance ? ────────────────────────
      * Une commande OrderPro est passée par un client ABSENT : il faut pouvoir
@@ -1521,7 +1521,7 @@
            alone must not fabricate a customer handover. */
         if (o.opId) action += `<button class="vrap-act vrap-act-archive" data-vrap-archive="${o.num}">Retirer du suivi</button>`;
       }
-      const notes = o.items.filter(i => (i.note || '').trim())
+      const notes = o.items.filter(i => !i.side && (i.note || '').trim())
         .map(i => `<div class="vrap-order-note"><i data-lucide="pencil-line"></i> <strong>${kdsEsc(i.n)}</strong> · ${kdsEsc(i.note)}</div>`)
         .join('');
       const paidDetails = o.paid && vrapSelectedPaidNum === o.num
@@ -1703,9 +1703,10 @@
 
     function saveVrapBillItems(o, items) {
       if (!o) return;
-      if (!Array.isArray(o.billItems)) { o.items = items; return; }
-      o.billItems = items;
+      if (!Array.isArray(o.billItems)) { o.items = typeof keepKitchenSides === 'function' ? keepKitchenSides(o.items, items) : items; return; }
+      o.billItems = items; let dish = null;
       o.items.forEach((kitchenItem) => {
+        if (kitchenItem.side) { if (dish) kitchenItem.q = dish.q; return; } if (kitchenItem.kind !== 'formula-part') dish = kitchenItem;
         const billed = kitchenItem.formulaUid
           ? items.find(item => item.formulaUid === kitchenItem.formulaUid)
           : items.find(item => item.n === kitchenItem.n);
@@ -2443,7 +2444,7 @@
     }
 
     function opIngest(o) {
-      if (!o || !o.id) return; if (typeof courseFireRequests === 'function') courseFireRequests(o, dispatchTableUnsentToKitchen);   /* le chef a lancé un service (caisse/courses.js) */
+      if (!o || !o.id) return; if (typeof courseFireRequests === 'function') courseFireRequests(o, dispatchTableUnsentToKitchen); const kitchenRows = typeof kitchenLines === 'function' ? kitchenLines(o.lines) : (o.lines || []);   /* le chef a lancé un service ; les choix servis par un autre poste ont leur ligne (caisse/courses.js) */
       const opKdsItem = (l) => {
         const formulaTag = l.kind === 'formula-part' ? (l.formulaName ? `${l.formulaName}${l.slotLabel ? ' · ' + l.slotLabel : ''}` : (l.slotLabel || 'Formule')) : '';
         const formulaNote = formulaTag ? `[${formulaTag}]` : '';
@@ -2453,7 +2454,7 @@
           kind: l.kind || '', formulaUid: l.formulaUid || '', slotLabel: l.slotLabel || '', formulaName: l.formulaName || '',
           formulaExtra: l.kind === 'formula-part' ? Math.max(0, +l.formulaExtra || 0) : 0,
           note: [formulaNote, ownVisuals.length ? '' : l.options, l.note].filter(Boolean).join(' · '),
-          visuals: ownVisuals.slice(), cmt: String(l.note || '').trim(),
+          visuals: ownVisuals.slice(), cmt: l.side ? '' : String(l.note || '').trim(), ...(l.side ? { side: l.side } : {}),
           /* Le poste porté PAR LA LIGNE gagne (figé à l'envoi par kitchen-relay.js) ; le repli
              par nom reste pour le téléphone, qui n'a jamais porté de poste. */
           stations: [(l.station && kdsStations().some(s => s.id === l.station))
@@ -2600,7 +2601,7 @@
           status: (isTakeaway && o.status === 'pending') ? 'held'
                 : (o.status === 'ready' || kitchenDone ? 'ready' : 'new'),
           readyAt: o.status === 'ready' ? kdsNowHM() : (kitchenDone ? vrapHandoverTime(kitchenDone) : null),
-          items: (o.lines || []).map(l => opKdsItem(l)),
+          items: kitchenRows.map(l => opKdsItem(l)),
           billItems: (o.lines || []).filter(l => l.kind !== 'formula-part').map(l => ({
             q: l.qty || 1, n: l.name || '', p: l.unitPrice || 0, note: l.note || '',
             visuals: Array.isArray(l.visuals) ? l.visuals.slice() : [],
@@ -2652,7 +2653,7 @@
       /* « + » du serveur sur un plat envoyé : facturé, jamais cuisiné (audit du 26 nov.). Les lignes suivent la file par uid (par rang avant l'uid), seul l'écart s'imprime. */
       if (o.channel !== 'caisse' && !known.relayLines && Array.isArray(o.lines) && Array.isArray(known.items) && /^(accepted|ready|served)$/.test(o.status)) {
         const added = [], next = [];
-        o.lines.forEach((line, i) => {
+        kitchenRows.forEach((line, i) => {
           const q = Math.max(0, +(line && line.qty) || 0), uid = String((line && line.uid) || ''), item = (uid && known.items.find(it => it.uid === uid)) || (known.items[i] && !known.items[i].uid ? known.items[i] : null);
           if (!q) return; if (!item) { next.push(opKdsItem(line)); added.push({ ...next[next.length - 1] }); return; }
           if (q > item.q) added.push({ ...item, q: q - item.q, stationReady: false, stationAccepted: false });
@@ -2668,13 +2669,13 @@
          `recalledAt` sur les lignes. Le seul moyen de distinguer un bon
          rappelé d'un sondage parti AVANT le rappel, qui le dirait encore
          prêt : le rappel le plus récent vu, et l'horodatage de la réponse. */
-      const recalledAt = (o.lines || []).reduce((m, l) => Math.max(m, Number(l && l.recalledAt) || 0), 0);
+      const recalledAt = kitchenRows.reduce((m, l) => Math.max(m, Number(l && l.recalledAt) || 0), 0);
       const recallSeen = Number(known.recallSeen) || 0;
       const recallInFlight = (Number(known.recallPendingUntil) || 0) > Date.now();
       const staleAfterRecall = recallInFlight
         || (recallSeen > 0 && recalledAt < recallSeen && (Number(o.updated_ts) || 0) < recallSeen);
       if (!staleAfterRecall) {
-        (o.lines || []).filter(line => line && (Number(line.qty) || 0) > 0).forEach((line, index) => {
+        kitchenRows.filter(line => line && (Number(line.qty) || 0) > 0).forEach((line, index) => {
           const item = known.items && ((line.uid && known.items.find(it => it.uid === String(line.uid))) || known.items[index]);
           if (item) { item.stationReady = line.stationReady === true; item.stationAccepted = line.stationAccepted === true; }
         });

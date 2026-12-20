@@ -2,7 +2,7 @@
   {
     "file": "functions/api/order/_lib.js",
     "fixture": "_lib.js.gz",
-    "sha256": "1e8127444c7fdc510045e4feb327e9932e484c88326e6c2150fa378033cac750",
+    "sha256": "157e3b4715f12f973f04e974d94e71f31d2dd672bd51949731df31ee3e37b9ee",
     "prefix": "export { startOfDay, startOfWeek, nextOrderNumber } from './_guest-clock.js';\nexport { normTable, tableKey, planTableKey, floorPlanTables, KNOWN_TABLES_DAYS, servedTables } from './_guest-tables.js';\nexport { newSessionId, SESSION_ID, DESK_FRESH_MS, DESK_AWAY_MS, deskTouch, deskAway, deskOpen } from './_guest-sessions.js';\nexport { hoursOpenAt, hoursOpenNow, hoursClosed } from './_guest-hours.js';\nexport { priceOrder } from './_guest-pricing.js';\n",
     "segments": [
       {
@@ -94,7 +94,7 @@
       {
         "file": "functions/api/order/_guest-pricing.js",
         "start": 19201,
-        "end": 43673,
+        "end": 44691,
         "header": "import '../../../assets/promo-rules.js';\nimport '../../../assets/menu-promos.js';\nconst MenuPromos = () => globalThis.KiwiMenuPromos;\nimport { merchantZone } from '../_business-day.js';\n// Contrat : catalogue publié et lignes entrantes vers prix canoniques ; lit le catalogue menus, jamais les commandes ni les sessions.\n",
         "footer": "",
         "marker": "/* Extraction privée : _guest-pricing */\n",
@@ -102,7 +102,8 @@
           "import '../../../assets/promo-rules.js';",
           "import '../../../assets/menu-promos.js';",
           "import { merchantZone } from '../_business-day.js';",
-          "import { resolveMenu } from '../_rules-promotion-pricing.js';"
+          "import { resolveMenu } from '../_rules-promotion-pricing.js';",
+          "import { sideStation } from '../_rules-kitchen-sides.js';"
         ],
         "exports": [
           "priceOrder"
@@ -227,20 +228,21 @@
   {
     "file": "functions/api/order/_queue-kitchen.js",
     "fixture": "_queue-kitchen.js.gz",
-    "sha256": "5d554092bec00a29bd642fad7d624446a9585b12f1fa6ab976b30355c1e236c3",
+    "sha256": "598fc9c217d8213c5f83b16f7f64ff403adea00fcdfd9bbecea037639dac60c9",
     "prefix": "export { voidDispatch, voidLine, editLine, ackVoid } from './_queue-quantities.js';\nexport { recallTicket } from './_queue-recall.js';\nexport { stationCooking, stationReady } from './_queue-stations.js';\n",
     "segments": [
       {
         "file": "functions/api/order/_queue-quantities.js",
         "start": 580,
-        "end": 31912,
-        "header": "import { json } from '../../auth/_lib.js';\nimport { normTable } from './_guest-tables.js';\nimport { storedOrderLines, atomicStatements, statement, employeeName } from './_queue-shared.js';\n// Contrat : ctx authentifié vers annulation, quantité ou accusé ; écrit uniquement les commandes et leurs lignes via les lots communs.\n",
+        "end": 32030,
+        "header": "import { json } from '../../auth/_lib.js';\nimport { normTable } from './_guest-tables.js';\nimport { storedOrderLines, atomicStatements, statement, employeeName } from './_queue-shared.js';\nimport { sideStarted, freshSides } from '../_rules-kitchen-sides.js';\n// Contrat : ctx authentifié vers annulation, quantité ou accusé ; écrit uniquement les commandes et leurs lignes via les lots communs.\n",
         "footer": "",
         "marker": "/* Extraction privée : _queue-quantities */\n",
         "imports": [
           "import { json } from '../../auth/_lib.js';",
           "import { normTable } from './_guest-tables.js';",
-          "import { storedOrderLines, atomicStatements, statement, employeeName } from './_queue-shared.js';"
+          "import { storedOrderLines, atomicStatements, statement, employeeName } from './_queue-shared.js';",
+          "import { sideStarted, freshSides } from '../_rules-kitchen-sides.js';"
         ],
         "exports": [
           "voidDispatch",
@@ -257,14 +259,15 @@
       },
       {
         "file": "functions/api/order/_queue-recall.js",
-        "start": 31912,
-        "end": 36541,
-        "header": "import { json } from '../../auth/_lib.js';\nimport { operationId, atomicStatements, statement } from './_queue-shared.js';\n// Contrat : ctx, identifiant et état courant vers rappel explicite du bon ; aucune tarification convive.\n",
+        "start": 32030,
+        "end": 36695,
+        "header": "import { json } from '../../auth/_lib.js';\nimport { operationId, atomicStatements, statement } from './_queue-shared.js';\nimport { openSides, closeSides } from '../_rules-kitchen-sides.js';\n// Contrat : ctx, identifiant et état courant vers rappel explicite du bon ; aucune tarification convive.\n",
         "footer": "",
         "marker": "/* Extraction privée : _queue-recall */\n",
         "imports": [
           "import { json } from '../../auth/_lib.js';",
-          "import { operationId, atomicStatements, statement } from './_queue-shared.js';"
+          "import { operationId, atomicStatements, statement } from './_queue-shared.js';",
+          "import { openSides, closeSides } from '../_rules-kitchen-sides.js';"
         ],
         "exports": [
           "recallTicket"
@@ -278,16 +281,17 @@
       },
       {
         "file": "functions/api/order/_queue-stations.js",
-        "start": 36541,
-        "end": 42628,
-        "header": "import { json } from '../../auth/_lib.js';\nimport { recordOrderCourse } from './_course.js';\nimport { deferCourse } from './_queue-shared.js';\nimport { readyAfterPayment, takenAfterPayment } from './_queue-paid-ready.js';\n// Contrat : ctx, identifiant et état courant vers avancement des postes ; aucune tarification convive.\n",
+        "start": 36695,
+        "end": 42854,
+        "header": "import { json } from '../../auth/_lib.js';\nimport { recordOrderCourse } from './_course.js';\nimport { deferCourse } from './_queue-shared.js';\nimport { readyAfterPayment, takenAfterPayment } from './_queue-paid-ready.js';\nimport { openSides, closeSides } from '../_rules-kitchen-sides.js';\n// Contrat : ctx, identifiant et état courant vers avancement des postes ; aucune tarification convive.\n",
         "footer": "",
         "marker": "/* Extraction privée : _queue-stations */\n",
         "imports": [
           "import { json } from '../../auth/_lib.js';",
           "import { recordOrderCourse } from './_course.js';",
           "import { deferCourse } from './_queue-shared.js';",
-          "import { readyAfterPayment, takenAfterPayment } from './_queue-paid-ready.js';"
+          "import { readyAfterPayment, takenAfterPayment } from './_queue-paid-ready.js';",
+          "import { openSides, closeSides } from '../_rules-kitchen-sides.js';"
         ],
         "exports": [
           "stationCooking",

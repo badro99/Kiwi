@@ -271,6 +271,8 @@ function cleanLines(raw) {
         .map((v) => ({
           emoji: String((v && (v.emoji || v.e)) || '').trim().slice(0, 16),
           name: String((v && (v.name || v.label || v.cn)) || '').trim().slice(0, 60),
+          ...(v && v.station ? { station: String(v.station).slice(0, 40) } : {}),   /* un choix servi par un autre poste (_rules-kitchen-sides.js) */
+          ...(v && v.station && v.itemId ? { itemId: String(v.itemId).slice(0, 40) } : {}),
         }))
         .filter((v) => v.name),
       station: String(l.station || '').slice(0, 40),

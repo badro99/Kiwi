@@ -236,3 +236,220 @@
     try { if (e.target && e.target.querySelectorAll) decorate(e.target); } catch (_) {}
   });
 })();
+
+/* ═══════ UN CHOIX QUI EST UN ARTICLE DE LA CARTE ═══════════════════════════
+ * Browse, 20 déc. 2026 : les boissons d'une option se vendent aussi seules.
+ * Choisies dans la carte au lieu d'être réécrites, elles sortent à LEUR poste
+ * (le bar), de LEUR stock, à LEUR coût, et disparaissent quand elles sont
+ * épuisées. Le choix porte `itemId` (menu-catalog) ; ici :
+ *   · `mount` : le bouton « Choisir dans la carte » et sa recherche, dans
+ *     l'éditeur de groupe (assets/restaurant-menu-workspace.js) ;
+ *   · `hint`  : ce que dit une ligne liée (poste, prix vendu seul) ;
+ *   · `sync`  : la fiche `opt:<choix>` du document privé des coûts, qui nomme
+ *     l'article. Tenue depuis la carte, jamais deux liens pour un choix. */
+(function () {
+  'use strict';
+  if (typeof document === 'undefined') return;
+  const STR = {
+    pick: { fr: 'Choisir dans la carte', en: 'Pick from the menu', ar: 'اختيار من القائمة' },
+    write: { fr: 'Écrire un choix', en: 'Write a choice', ar: 'كتابة خيار' },
+    search: { fr: 'Rechercher un article', en: 'Search an item', ar: 'البحث عن صنف' },
+    none: { fr: 'Aucun article trouvé', en: 'No item found', ar: 'لم يتم العثور على أي صنف' },
+    empty: { fr: 'La carte n’a pas encore d’article.', en: 'The menu has no item yet.', ar: 'لا توجد أصناف في القائمة بعد.' },
+    other: { fr: 'Sans section', en: 'No section', ar: 'بدون قسم' },
+    done: { fr: 'Terminé', en: 'Done', ar: 'تم' },
+    count: { fr: '{n} dans ce groupe', en: '{n} in this group', ar: '{n} في هذه المجموعة' },
+    alone: { fr: 'vendu seul {p}', en: 'sold alone at {p}', ar: 'يباع منفرداً بـ {p}' },
+    off: { fr: 'épuisé, masqué à la commande', en: 'sold out, hidden when ordering', ar: 'نفد، مخفي عند الطلب' },
+    help: { fr: 'Un article de la carte part à son poste et sort de son stock, comme vendu seul.', en: 'A menu item goes to its own station and leaves its own stock, as when sold alone.', ar: 'يُرسل صنف القائمة إلى محطته ويُخصم من مخزونه كما لو بيع منفرداً.' },
+  };
+  const lang = () => { try { return window.KiwiI18n?.getLang?.() || 'fr'; } catch (_) { return 'fr'; } };
+  const tr = (k, p) => Object.entries(p || {}).reduce((s, [a, b]) => s.replace('{' + a + '}', b), STR[k][lang()] || STR[k].fr);
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fold = (v) => String(v == null ? '' : v).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const venue = () => window.KiwiVenue?.getCurrentVenueData?.()?.id || window.KiwiVenue?.getVenue?.() || undefined;
+  const dish = (name) => { try { return window.KiwiMenuI18n ? window.KiwiMenuI18n.t(name, lang()) : name; } catch (_) { return name; } };
+  const cash = (n) => { const v = +n || 0; return v.toLocaleString(lang() === 'en' ? 'en-GB' : 'fr-FR', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }) + ' MAD'; };
+  const svg = (d) => `<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="${d}"/></svg>`;
+  const ICON = {   // Material Symbols : menu_book, search, add, check, edit
+    book: svg('M560-564v-68q33-14 67.5-21t72.5-7q26 0 51 4t49 10v64q-24-9-48.5-13.5T700-600q-38 0-73 9.5T560-564Zm0 220v-68q33-14 67.5-21t72.5-7q26 0 51 4t49 10v64q-24-9-48.5-13.5T700-380q-38 0-73 9t-67 27Zm0-110v-68q33-14 67.5-21t72.5-7q26 0 51 4t49 10v64q-24-9-48.5-13.5T700-490q-38 0-73 9.5T560-454ZM260-320q47 0 91.5 10.5T440-278v-394q-41-24-87-36t-93-12q-36 0-71.5 7T120-692v396q35-12 69.5-18t70.5-6Zm260 42q44-21 88.5-31.5T700-320q36 0 70.5 6t69.5 18v-396q-33-14-68.5-21t-71.5-7q-47 0-93 12t-87 36v394Zm-40 118q-48-38-104-59t-116-21q-42 0-82.5 11T100-198q-21 11-40.5-1T40-234v-482q0-11 5.5-21T62-752q46-24 96-36t102-12q58 0 113.5 15T480-740q51-30 106.5-45T700-800q52 0 102 12t96 36q11 5 16.5 15t5.5 21v482q0 23-19.5 35t-40.5 1q-37-20-77.5-31T700-240q-60 0-116 21t-104 59ZM280-494Z'),
+    search: svg('M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z'),
+    add: svg('M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z'),
+    check: svg('M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z'),
+    edit: svg('M200-200h57l391-391-57-57-391 391v57Zm-80 80v-170l528-527q12-11 26.5-17t30.5-6q16 0 31 6t26 18l55 56q12 11 17.5 26t5.5 30q0 16-5.5 30.5T817-647L290-120H120Zm640-584-56-56 56 56Zm-141 85-28-29 57 57-29-28Z'),
+  };
+  const menu = () => { const d = window.KiwiMenuStore?.data?.(venue()) || {}; return { items: d.items || [], cats: d.cats || [], stations: d.stations || [], opts: d.opts || [] }; };
+  function stationName(item, d) {
+    const cat = d.cats.find((c) => c && c.id === item.catId), kitchen = window.KiwiMenuStore?.kitchenId?.(venue());
+    const s = d.stations.find((x) => x && x.id === (cat && cat.station)) || d.stations.find((x) => x && x.id === kitchen) || d.stations[0];
+    return s ? s.name : '';
+  }
+  function hint(itemId) {
+    const d = menu(), item = d.items.find((i) => i && i.id === itemId);
+    if (!item) return '';
+    const gone = item.archived || item.avail === false, station = stationName(item, d);
+    return `<small class="rmw-og-link${gone ? ' is-off' : ''}">${ICON.book}<span>${esc([station, gone ? tr('off') : tr('alone', { p: cash(item.price) })].filter(Boolean).join(' · '))}</span></small>`;
+  }
+
+  function style() {
+    if (document.getElementById('rmw-oi-css')) return;
+    const s = document.createElement('style');
+    s.id = 'rmw-oi-css';
+    s.textContent = `
+.rmw-og-row[data-item]:not([data-item=""]){align-items:start}
+.rmw-og-name{display:grid;gap:5px;min-width:0}
+.rmw-og-link{display:flex;align-items:center;gap:5px;min-width:0;padding-inline-start:2px;color:var(--atlas);font:500 11.5px var(--sans);line-height:1.3}
+.rmw-og-link span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rmw-og-link svg{flex:none;width:14px;height:14px;fill:currentColor}
+.rmw-og-link.is-off{color:var(--n-500)}
+.rmw-og-adds{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.rmw-og-adds .rmw-rx-add{margin-top:0}
+.rmw-og-adds .rmw-rx-add svg{width:18px;height:18px;fill:currentColor}
+.rmw-og-adds .rmw-rx-add[data-choice-pick]{border-style:solid;border-color:color-mix(in srgb,var(--atlas) 34%,var(--n-200));background:color-mix(in srgb,var(--atlas) 9%,var(--rx-field))}
+.rmw-og-adds .rmw-rx-add[aria-expanded="true"]{border-color:var(--atlas)}
+.rmw-og .rmw-oi{margin-top:10px;scroll-margin-bottom:96px;border-radius:12px;box-shadow:none;background:var(--rx-card)}
+.rmw-oi .rmw-formula-picker-search{display:flex;align-items:center;gap:10px;position:static;backdrop-filter:none;background:transparent}
+body .rmw-oi .rmw-formula-picker-search:focus-within{border-color:var(--n-200)!important;box-shadow:none!important}
+.rmw-oi .rmw-formula-picker-search label{flex:1 1 auto;min-width:0;height:40px;box-sizing:border-box;transition:border-color 140ms,box-shadow 140ms}
+.rmw-oi .rmw-formula-picker-search label:focus-within{border-color:var(--atlas);box-shadow:0 0 0 3px color-mix(in srgb,var(--atlas) 16%,transparent)}
+.rmw-oi input::-webkit-search-cancel-button{display:none}
+.rmw-oi .rmw-formula-picker-search svg{flex:none;width:18px;height:18px;fill:currentColor}
+.rmw-oi .rmw-formula-picker-search input{font-size:13.5px}
+.rmw-oi-count{flex:none;color:var(--n-500);font-size:12px;font-variant-numeric:tabular-nums}
+.rmw-oi .rmw-formula-picker-results{max-height:300px}
+.rmw-oi .rmw-formula-picker-group-title{font:600 11px var(--sans);letter-spacing:0;text-transform:none}
+.rmw-oi .rmw-formula-picker-price{font:500 12px var(--sans);font-variant-numeric:tabular-nums}
+.rmw-oi .rmw-formula-picker-add svg{width:16px;height:16px;fill:currentColor}
+.rmw-oi [aria-selected="true"]{background:color-mix(in srgb,var(--atlas) 8%,transparent)}
+.rmw-oi [aria-selected="true"] .rmw-formula-picker-add{background:var(--atlas);color:var(--paper)}
+.rmw-oi-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-top:1px solid var(--n-200)}
+.rmw-oi-foot p{margin:0;font-size:11.5px;line-height:1.4;color:var(--n-500)}
+@media(max-width:620px){.rmw-oi-count{display:none}.rmw-og-row>.rmw-og-name{grid-area:name}.rmw-og-adds .rmw-rx-add{flex:1 1 100%;justify-content:center;min-height:44px}.rmw-oi .rmw-formula-picker-search input{font-size:16px}.rmw-oi .rmw-formula-picker-results{max-height:46dvh}.rmw-oi-foot{align-items:stretch;flex-direction:column}}
+`;
+    document.head.appendChild(s);
+  }
+
+  /* `addBtn` : « Ajouter un choix ». `wrap` : les lignes. `row(choix)` : leur HTML. */
+  function mount({ addBtn, wrap, row, onAdd, skipItem }) {
+    if (!addBtn || !wrap) return;
+    style();
+    const bar = document.createElement('div');
+    bar.className = 'rmw-og-adds';
+    addBtn.replaceWith(bar);
+    const pickBtn = document.createElement('button');
+    pickBtn.type = 'button'; pickBtn.className = 'rmw-rx-add'; pickBtn.setAttribute('data-choice-pick', '');
+    pickBtn.setAttribute('data-activation', 'write'); pickBtn.setAttribute('aria-expanded', 'false');
+    pickBtn.innerHTML = `${ICON.book}<span>${esc(tr('pick'))}</span>`;
+    addBtn.innerHTML = `${ICON.edit}<span>${esc(tr('write'))}</span>`;
+    bar.append(pickBtn, addBtn);
+    const panel = document.createElement('div');
+    panel.className = 'rmw-formula-picker rmw-oi'; panel.hidden = true;
+    bar.after(panel);
+
+    const rows = () => Array.from(wrap.querySelectorAll('[data-choice]'));
+    const rowOf = (id) => rows().find((r) => r.dataset.item === id);
+    const input = () => panel.querySelector('[data-oi-search]');
+    const options = () => Array.from(panel.querySelectorAll('[data-oi-item]')).filter((o) => !o.hidden);
+    function mark() {
+      let n = 0;
+      panel.querySelectorAll('[data-oi-item]').forEach((o) => {
+        const on = !!rowOf(o.dataset.oiItem); if (on) n++;
+        o.setAttribute('aria-selected', on ? 'true' : 'false');
+        o.querySelector('.rmw-formula-picker-add').innerHTML = on ? ICON.check : ICON.add;
+      });
+      const c = panel.querySelector('.rmw-oi-count'); if (c) c.textContent = n ? tr('count', { n }) : '';
+    }
+    function paint() {
+      const d = menu(), items = d.items.filter((i) => i && i.id && i.name && !i.archived && !i.formula && i.id !== skipItem);
+      const option = (i, cat) => {
+        const sub = cat && (cat.sub || []).find((s) => s.id === i.subId), station = stationName(i, d), context = [sub ? dish(sub.name) : '', station].filter(Boolean).join(' · ');
+        return `<button type="button" class="rmw-formula-picker-option" role="option" aria-selected="false" data-oi-item="${esc(i.id)}" data-oi-text="${esc(fold([i.name, dish(i.name), cat ? cat.name : '', cat ? dish(cat.name) : '', sub ? sub.name : '', station].join(' ')))}"><span class="rmw-formula-picker-option-copy"><strong>${esc(dish(i.name))}</strong>${context ? `<small>${esc(context)}</small>` : ''}</span><span class="rmw-formula-picker-price">${esc(cash(i.price))}</span><span class="rmw-formula-picker-add"></span></button>`;
+      };
+      const group = (title, list, cat) => list.length ? `<section class="rmw-formula-picker-group" data-oi-group role="group" aria-label="${esc(title)}"><div class="rmw-formula-picker-group-title" aria-hidden="true">${esc(title)}</div>${list.map((i) => option(i, cat)).join('')}</section>` : '';
+      const html = d.cats.map((c) => group(dish(c.name), items.filter((i) => i.catId === c.id), c)).join('') + group(tr('other'), items.filter((i) => !d.cats.some((c) => c.id === i.catId)), null);
+      panel.innerHTML = `<div class="rmw-formula-picker-search"><label>${ICON.search}<input type="search" data-oi-search placeholder="${esc(tr('search'))}" aria-label="${esc(tr('search'))}" autocomplete="off"/></label><span class="rmw-oi-count" aria-live="polite"></span></div>
+        <div class="rmw-formula-picker-results" role="listbox" aria-multiselectable="true" aria-label="${esc(tr('pick'))}">${html}<div class="rmw-formula-picker-empty" data-oi-empty${items.length ? ' hidden' : ''}>${esc(tr(items.length ? 'none' : 'empty'))}</div></div>
+        <div class="rmw-oi-foot"><p>${esc(tr('help'))}</p><button type="button" class="rmw-it-sbtn" data-oi-done>${esc(tr('done'))}</button></div>`;
+      mark();
+    }
+    const close = (focus) => { panel.hidden = true; pickBtn.setAttribute('aria-expanded', 'false'); if (focus) pickBtn.focus(); };
+    function filter() {
+      const words = fold(input().value).split(/\s+/).filter(Boolean);
+      let seen = 0;
+      panel.querySelectorAll('[data-oi-item]').forEach((o) => { o.hidden = !words.every((w) => o.dataset.oiText.includes(w)); if (!o.hidden) seen++; });
+      panel.querySelectorAll('[data-oi-group]').forEach((g) => { g.hidden = !g.querySelector('[data-oi-item]:not([hidden])'); });
+      panel.querySelector('[data-oi-empty]').hidden = seen > 0;
+    }
+    function toggle(id) {
+      const had = rowOf(id);
+      if (had) {
+        if (rows().length > 1) had.remove(); else had.outerHTML = row(null);
+      } else {
+        const item = menu().items.find((i) => i && i.id === id); if (!item) return;
+        const choice = { id: '', name: String(item.name).slice(0, 60), price: 0, emoji: '', itemId: id };
+        const blank = rows().find((r) => !r.dataset.id && !r.dataset.item && !r.querySelector('[data-choice-name]').value.trim() && !r.querySelector('[data-choice-price]').value && !r.querySelector('[data-emoji-btn]').dataset.value);
+        if (blank) blank.outerHTML = row(choice); else wrap.insertAdjacentHTML('beforeend', row(choice));
+        if (onAdd) onAdd();
+      }
+      mark();
+    }
+    pickBtn.onclick = () => {
+      if (!panel.hidden) { close(); return; }
+      paint(); panel.hidden = false; pickBtn.setAttribute('aria-expanded', 'true');
+      if (!window.matchMedia?.('(pointer: coarse)').matches) input().focus({ preventScroll: true });   // au doigt, le clavier cacherait la liste
+      panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    };
+    panel.addEventListener('input', (e) => { if (e.target.matches('[data-oi-search]')) filter(); });
+    panel.addEventListener('click', (e) => {
+      if (e.target.closest('[data-oi-done]')) { close(true); return; }
+      const o = e.target.closest('[data-oi-item]'); if (o) toggle(o.dataset.oiItem);
+    });
+    panel.addEventListener('keydown', (e) => {
+      const list = options(), at = list.indexOf(document.activeElement);
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); return; }
+      if (e.key === 'Enter' && e.target.matches('[data-oi-search]')) { e.preventDefault(); if (e.target.value.trim() && list[0]) { toggle(list[0].dataset.oiItem); e.target.select(); } return; }
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      e.preventDefault();
+      const next = e.key === 'ArrowDown' ? Math.min(list.length - 1, at + 1) : at - 1;
+      if (next < 0) input().focus(); else if (list[next]) list[next].focus();
+    });
+    wrap.addEventListener('click', () => { if (!panel.hidden) setTimeout(mark, 0); });   // une ligne retirée se décoche
+  }
+
+  /* La fiche privée de chaque choix lié, telle que la carte la dit aujourd'hui :
+   * nom du choix et du groupe compris, qu'une commande venue du serveur relit.
+   * Un choix redevenu libre perd la sienne. Rien ne s'écrit quand tout est juste. */
+  function sync() {
+    const K = window.KiwiCost, vid = venue();
+    if (!K?.store?.update || !window.KiwiMenuStore || !vid) return;
+    const book = (K.store.get(vid) || {}).recipes || {}, want = new Map(), drop = [];
+    const live = new Set(), labels = new Set();
+    menu().opts.forEach((g) => (g && g.choices || []).forEach((c) => {
+      if (!c || !c.id) return;
+      const key = 'opt:' + c.id, have = book[key]; live.add(key); if (c.itemId) labels.add(g.name + '\n' + c.name);
+      if (!c.itemId) { if (have && have.item) drop.push(key); return; }
+      if (!have || have.item !== c.itemId || have.name !== c.name || have.group !== g.id || have.groupName !== g.name) want.set(key, { item: c.itemId, name: c.name, group: g.id, groupName: g.name });
+    }));
+    /* Un choix retiré puis refait sous le même nom : deux fiches pour « Boissons : Coca »,
+       et une commande qui ne porte que ce texte n'en trouverait aucune. L'ancienne part. */
+    Object.keys(book).forEach((key) => { const r = book[key]; if (r && r.item && key.startsWith('opt:') && !live.has(key) && labels.has(r.groupName + '\n' + r.name)) drop.push(key); });
+    drop.forEach((key) => K.removeRecipe && K.removeRecipe(key, vid));
+    if (!want.size) return;
+    K.store.update((d) => {
+      d.recipes = d.recipes || {};
+      want.forEach((link, key) => {
+        const gone = +(d.removed && d.removed.recipes && d.removed.recipes[key]) || 0;
+        d.recipes[key] = Object.assign({ status: 'complete', kind: 'option', yield: 1, lines: [] }, link, { at: Math.max(Date.now(), gone + 1, (+(d.recipes[key] || {}).at || 0) + 1) });
+        if (gone) delete d.removed.recipes[key];
+      });
+      return d;
+    }, vid);
+  }
+  let timer = null;
+  const syncSoon = () => { clearTimeout(timer); timer = setTimeout(() => { try { sync(); } catch (_) {} }, 700); };
+  let wired = false;
+  const wire = () => { if (wired || !window.KiwiMenuStore?.subscribe) return wired; wired = true; window.KiwiMenuStore.subscribe(syncSoon); syncSoon(); return true; };
+  (function retry(n) { if (!wire() && n < 40) setTimeout(() => retry(n + 1), 500); })(0);
+
+  (window.KiwiMenuWorkspaceParts ||= {}).optionItems = { hint, mount };
+})();

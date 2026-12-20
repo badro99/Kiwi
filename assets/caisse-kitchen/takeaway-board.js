@@ -18,7 +18,7 @@
       return o.items.map(i => `<bdi>${i.q}× ${kdsEsc(i.n)}</bdi>`).join(' · ');   // each « 2× Thé » its own island: in Arabic the first count jumped to the line's end
     }
     function vrapFinancialItems(o) {
-      return (o && Array.isArray(o.billItems) && o.billItems.length ? o.billItems : ((o && o.items) || [])).concat(typeof dlvFeeLines === 'function' ? dlvFeeLines(o) : []);   // + frais de livraison maison
+      return (o && Array.isArray(o.billItems) && o.billItems.length ? o.billItems : ((o && o.items) || []).filter(i => i && !i.side)).concat(typeof dlvFeeLines === 'function' ? dlvFeeLines(o) : []);   // + frais de livraison maison
     }
     /* ── Vente au comptoir ou commande à distance ? ────────────────────────
      * Une commande OrderPro est passée par un client ABSENT : il faut pouvoir
@@ -72,7 +72,7 @@
            alone must not fabricate a customer handover. */
         if (o.opId) action += `<button class="vrap-act vrap-act-archive" data-vrap-archive="${o.num}">Retirer du suivi</button>`;
       }
-      const notes = o.items.filter(i => (i.note || '').trim())
+      const notes = o.items.filter(i => !i.side && (i.note || '').trim())
         .map(i => `<div class="vrap-order-note"><i data-lucide="pencil-line"></i> <strong>${kdsEsc(i.n)}</strong> · ${kdsEsc(i.note)}</div>`)
         .join('');
       const paidDetails = o.paid && vrapSelectedPaidNum === o.num
@@ -254,9 +254,10 @@
 
     function saveVrapBillItems(o, items) {
       if (!o) return;
-      if (!Array.isArray(o.billItems)) { o.items = items; return; }
-      o.billItems = items;
+      if (!Array.isArray(o.billItems)) { o.items = typeof keepKitchenSides === 'function' ? keepKitchenSides(o.items, items) : items; return; }
+      o.billItems = items; let dish = null;
       o.items.forEach((kitchenItem) => {
+        if (kitchenItem.side) { if (dish) kitchenItem.q = dish.q; return; } if (kitchenItem.kind !== 'formula-part') dish = kitchenItem;
         const billed = kitchenItem.formulaUid
           ? items.find(item => item.formulaUid === kitchenItem.formulaUid)
           : items.find(item => item.n === kitchenItem.n);

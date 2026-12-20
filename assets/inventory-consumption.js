@@ -174,7 +174,9 @@
   function optionTargets(line, qty, d) {
     var out = [];
     optionIds(line, d).forEach(function (id) {
-      var rows = recipeLines('opt:' + id, qty, d, 0, []);
+      var item = String((d.recipes['opt:' + id] || {}).item || '');   // le choix EST un article de la carte : il sort comme lui
+      var rows = recipeLines(item || 'opt:' + id, qty, d, 0, []);
+      if (!rows && item && ledgerKnows(item)) rows = [{ itemId: item, qty: qty, recipe: 'opt:' + id, trail: [] }];
       if (rows) out = out.concat(rows);
     });
     return out;
@@ -548,7 +550,7 @@
       var itemId = String(line.itemId || line.id || '');
       var qty = Math.max(0, n(line.qty || line.quantity));
       if (!(qty > 0)) { skipped++; return; }
-      var extras = kind === 'formula' ? formulaTargets(line, d) : optionTargets(line, qty, d);
+      var extras = (kind === 'formula' ? formulaTargets(line, d) : []).concat(optionTargets(line, qty, d));
       if (kind === 'formula' && !extras.length) { skipped++; return; }
       var ingredients = kind === 'formula' ? [] : (itemId ? recipeLines(itemId, qty, d, 0, []) : null);
       if (!itemId && kind !== 'formula') {

@@ -87,6 +87,7 @@ export function buildGlovoMenu(kiwi, opts = {}) {
     });
     itemsOk.push(it);
   }
+  const onSale = new Set(((kiwi && kiwi.items) || []).filter((i) => i && i.avail !== false && !i.archived).map((i) => String(i.id)));
   for (const gid of usedGroups) {
     const g = groups.get(gid);
     const ids = [];
@@ -95,7 +96,7 @@ export function buildGlovoMenu(kiwi, opts = {}) {
       if (!c.id || !n) continue;
       const id = attrId(g.id, c.id);
       ids.push(id);
-      attributes.push({ id, name: n, price_impact: toMad(toCents(c.price) + toCents(g.price)), selected_by_default: false, available: true });
+      attributes.push({ id, name: n, price_impact: toMad(toCents(c.price) + toCents(g.price)), selected_by_default: false, available: !c.itemId || onSale.has(String(c.itemId)) });
     }
     if (!ids.length) continue;
     const many = g.kind === 'many';

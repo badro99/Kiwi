@@ -266,7 +266,7 @@
   function recipeNameIndex(d) {
     const by = new Map();
     Object.keys((d && d.recipes) || {}).forEach((id) => {
-      if (/^prep:/.test(id) || (d.recipes[id] && d.recipes[id].kind === 'prep')) return;  // une préparation ne se vend pas
+      if (/^(prep|opt):/.test(id) || (d.recipes[id] && d.recipes[id].kind === 'prep')) return;  // une préparation ne se vend pas
       const n = norm(d.recipes[id] && d.recipes[id].name);
       if (n && !by.has(n)) by.set(n, String(id));
     });
@@ -417,7 +417,8 @@
     let sum = 0;
     for (const id of KiwiOptionIds.optionChoiceIds(line, d.recipes)) {
       const rec = d.recipes['opt:' + id];
-      const c = rec && rec.status === 'complete' ? recipeCost(rec, d, 'opt:' + id) : null;
+      const c = rec && rec.item ? of({ kind: 'menu', id: rec.item }, { doc: d }).mad   // un article de la carte coûte ce qu'il coûte vendu seul
+        : rec && rec.status === 'complete' ? recipeCost(rec, d, 'opt:' + id) : null;
       if (c == null) return null;
       sum += c;
     }

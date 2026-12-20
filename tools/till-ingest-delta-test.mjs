@@ -24,7 +24,7 @@ function harness() {
     opTickets: new Map(), kdsOrders: [], kdsOrderSeq: 0, vrapEditingNum: null,
     tableKey: (v) => String(v).replace(/^T/, ''), caisseTableId: (v) => String(v),
     locallySettledVisit: () => false, locallySettledOrder: () => false, ticketNo: (o) => String(o.opNum),
-    menuLineFind: () => null, newLineUid: (() => { let n = 0; return () => 'loc-' + (++n); })(),
+    kitchenLines: (lines) => lines || [], menuLineFind: () => null, newLineUid: (() => { let n = 0; return () => 'loc-' + (++n); })(),
     tableSettlement: () => ({ project: (t, patch) => Object.assign(t, patch) }),
     archivedTakeawaySet: () => new Set(), kdsStations: () => [{ id: 'cuisine' }], kdsKitchenId: () => 'cuisine', kdsStationFor: () => 'cuisine',
     serverNameFor: () => '', kdsNowHM: () => '12:00', vrapHandoverTimestamp: () => null, vrapHandoverTime: () => null,

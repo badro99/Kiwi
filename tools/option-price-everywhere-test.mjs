@@ -96,9 +96,9 @@ function caisse(picks, preset) {
 
 /* ── the waiter app ── */
 const carte = read('assets/serveur/carte.js');
-const waiter = vm.createContext({ d: published, optionGroups: {}, itemOptions: { dish: dish.opts } });
+const waiter = vm.createContext({ d: published, allItems: published.items, optionGroups: {}, itemOptions: { dish: dish.opts } });
 vm.runInContext(`${between(carte, '    function optsFromSel(', '\n    }\n')}\n    }\n
-  ${between(carte, '      const lib = {};', '      optionGroups = lib;')} optionGroups = lib;
+  ${between(carte, '      const lib = {}', '      optionGroups = lib;')} optionGroups = lib;
   ${between(read('assets/serveur-app.js'), '    const optsExtra =', '\n')}
   this.unit = (sel) => ${dish.price} + optsExtra(optsFromSel('dish', sel));`, waiter);
 function serveur(picks) {
@@ -114,7 +114,7 @@ function serveur(picks) {
 let Draft = null;
 vm.runInNewContext(read('assets/orderpro/draft.js'), { KiwiOrderMenu: { orderProParts: { run: (_n, f) => { Draft = f(); } } } });
 const menuJs = read('assets/orderpro/menu.js');
-const page = vm.createContext({ data: published, OPT: {}, groups: new Map() });
+const page = vm.createContext({ data: published, allItems: published.items, OPT: {}, groups: new Map(), onSale: new Set(published.items.map((i) => i.id)) });
 vm.runInContext(between(menuJs, '      (Array.isArray(data.opts) ? data.opts : []).forEach(g => {', '      /* Every language'), page);
 function orderpro(picks) {
   const customizerItem = { price: dish.price, options: dish.opts.map((id) => page.OPT[id]) };

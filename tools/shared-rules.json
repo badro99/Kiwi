@@ -175,6 +175,14 @@
         "assets/caisse/split-tender.js",
         "assets/kit/till.js"
       ]
+    },
+    {
+      "name": "KiwiKitchenSides",
+      "source": "functions/api/_rules-kitchen-sides.js",
+      "targets": [
+        "assets/caisse/courses.js",
+        "assets/cuisine/screen.js"
+      ]
     }
   ]
 }
