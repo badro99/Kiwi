@@ -18,7 +18,7 @@ Kiwi also runs Kiwi Commerce, an ecommerce website service for Morocco: the Kiwi
 
 Prices checked on 12 December 2026 in Moroccan dirhams (MAD), before tax. Annual totals are paid once. A 15-day trial requires an email and WhatsApp number for contact about the trial. One location on Basic through Pro. Check equipment and setup costs with the team. Online stores are quoted separately. Choose your trade, add an item and test the till. Ask Kiwi to activate OrderPro.
 
-Test an Arabic receipt on your model. The iPad online relay requires internet. From Basic, staff notify customers. Kiwi records who did it, when and how.
+Kiwi works with 58 and 80 mm ESC/POS receipt printers. Test an Arabic receipt on your model before you start. Star printers need ESC/POS mode switched on. Zebra label printers go through their own driver. The iPad online relay requires internet. From Basic, staff notify customers. Kiwi records who did it, when and how.
 
 - Kiwi Basic: 150 MAD a month, or 99 MAD a month on the annual plan (1,188 MAD a year). Customer credit book: per-customer limit, WhatsApp statement; Till with barcode scanning; Stock tracking; Sales receipts; Daily report; Offline till; One location.
 - Kiwi Plus: 300 MAD a month, or 249 MAD a month on the annual plan (2,988 MAD a year). Everything in Basic; Catalogue by size and colour; Returns, exchanges and store credit (credit notes); Promotions and offers; Loyalty card in the customer’s phone (Loyalty+, Wallet) and WhatsApp follow-ups; Customer records; Sales and margin tracking; One location.

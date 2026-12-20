@@ -43,6 +43,7 @@
 .buyer-info {font-size:17px;line-height:1.55;max-width:68ch;margin:16px auto;text-wrap:pretty}
 .buyer-heading {padding-block:128px 30px;text-align:center;max-width:940px}
 .buyer-heading .title {margin:24px auto}
+.buyer-heading .lede {margin-inline:auto}
 .buyer-article {padding-block:24px 70px;font-size:clamp(17px,2vw,21px)}
 .buyer-article :is(p,li) {margin-block:18px}
 .buyer-article ol {list-style:decimal;padding-inline-start:24px}

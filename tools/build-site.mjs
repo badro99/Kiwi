@@ -581,7 +581,7 @@ function renderHome(locale) {
   const d = decisions[locale], b = buyer[locale];
   h.faq[3][0] = d.invoice;
   h.faq[5][1] = b.need + ' ' + b.setup;
-  h.faq.push(...d.questions.map((question,i) => [question,[b.need,b.after,d.steps[0] + ' ' + d.scope,d.printing][i]]));
+  h.faq.push(...d.questions.map((question,i) => [question,[b.need,[b.after,d.trialEnd,d.cancel].join(' '),d.steps[0] + ' ' + d.scope,d.printing,d.data][i]]));
   const c = CHROME[locale];
   const id = absolute(HOME.routes[locale]);
   const page = {
@@ -1181,7 +1181,7 @@ function buyerPages() {
     const page = {routes,meta:{title,description},ogShot:'dashboard',ld:{'@context':'https://schema.org','@graph':graph}};
     const body = {
       price: () => `${pricingSection(locale)}<p class="wrap buyer-info"><a href="${TOPICS.find(t=>t.id==='pos').routes[locale]}#worksheet">${d.costs}</a></p>
-        <section class="wrap buyer-article buyer-info"><h2>${d.questions[1]}</h2><p>${b.after} ${b.setup}</p><p>${d.access[3]}</p>
+        <section class="wrap buyer-article buyer-info"><h2>${d.questions[1]}</h2><p>${b.after} ${d.trialEnd}</p><p>${d.cancel}</p><p>${b.setup} ${d.access[3]}</p>
         <a href="${FEATURE_LINKS.caisse[locale]}#${locale==='fr'?'imprimantes':'printers'}">${d.printer}</a> · <a href="${COMMERCE.routes[locale]}">Kiwi Commerce</a></section>`,
       move: () => `<section class="wrap buyer-article buyer-info"><h2>${d.catalog}</h2><ol>${d.steps.map(step=>`<li>${step}</li>`).join('')}</ol>
         <p>${d.scope}</p><a download href="/assets/site/catalogue.csv">${d.csv}</a>
@@ -1190,8 +1190,8 @@ function buyerPages() {
         <p><a href="${callback}" data-kiwi-demo>${d.discover}</a> · <a href="/support?lang=${locale}">${d.existing}</a></p>
         <p><a href="mailto:contact@kiwi-os.com">contact@kiwi-os.com</a> · <a href="tel:+${WA}"><bdi dir="ltr">+${WA}</bdi></a> · <a href="${wa(pricingCopy[locale].demoMessages.demo)}">WhatsApp</a></p>
         ${d.access.map(text=>`<p>${text}</p>`).join('')}
-        <p>${b.after} ${b.need}</p><p>${d.rights} · <a href="mailto:dpo@kiwi-os.com">dpo@kiwi-os.com</a></p>
-        <p><a href="/privacy">${b.privacy} (FR)</a> · <a href="/terms">${b.terms} (FR)</a> · <a href="/mentions-legales">${c.legalNotice} (FR)</a></p><time datetime="2026-12-12">12/12/2026</time></section>`,
+        <p>${b.after} ${d.trialEnd} ${d.cancel}</p><p>${b.need}</p><p>${d.data}</p><p>${d.rights} · <a href="mailto:dpo@kiwi-os.com">dpo@kiwi-os.com</a></p>
+        <p><a href="/privacy">${b.privacy} (FR)</a> · <a href="/terms">${b.terms} (FR)</a> · <a href="/mentions-legales">${c.legalNotice} (FR)</a></p><time datetime="2026-12-20">20/12/2026</time></section>`,
       stories: () => `<section class="wrap buyer-article buyer-info"><h2>${d.proof}</h2>
         ${customerLogos}
         ${renderStories(locale)}
@@ -1203,7 +1203,7 @@ function buyerPages() {
 <body>${AURA}${header(locale,routes,null,false)}
   <main id="main">
     <div class="wrap buyer-heading"><a class="buyer-link" href="${HOME.routes[locale]}">${c.home}</a>
-    <h1 class="title">${title}</h1><p class="lede">${description}</p></div>
+    <h1 class="title">${title.replace(/ ([?!:·])/g,'\u00a0$1')}</h1><p class="lede">${description}</p></div>
     ${body[kind]()}
     ${kind==='move'?ctaBlock(locale,HOME_COPY[locale].cta):''}
   </main>

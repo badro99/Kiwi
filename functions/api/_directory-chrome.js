@@ -2,7 +2,7 @@
 // `node tools/build-guides.mjs` (the guide pages and this chrome move together).
 // The directory pages (functions/api/_directory-page.js) wear the home page's
 // header and footer (tools/build-site.mjs), and load site.css and site.js.
-export const LIGHT = "<link rel=\"stylesheet\" href=\"/assets/site/light.css?v=2\">\n  <link rel=\"stylesheet\" href=\"/assets/site/buyer.css?v=258176042\">";
+export const LIGHT = "<link rel=\"stylesheet\" href=\"/assets/site/light.css?v=2\">\n  <link rel=\"stylesheet\" href=\"/assets/site/buyer.css?v=258176043\">";
 export const AURA = "<div class=\"aura\" aria-hidden=\"true\"></div>";
 export const DIRECTORY_ROUTES = {"fr":"/fr/annuaire/","en":"/en/directory/","ar":"/ar/annuaire/"};
 export const ASSETS = {
