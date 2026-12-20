@@ -509,6 +509,20 @@
     return true;
   }
 
+  /* ── LA COPIE PARTIELLE ────────────────────────────────────────────────────
+   * Ces documents ont une vue réduite (functions/api/_access.js › CLOSED_DOCS et
+   * PARTIAL_DOCS) : sous le verrou du tableau de bord, ou à la caisse, le serveur en
+   * retire des lignes. La copie reçue alors n'est PAS la révision N : elle s'affiche,
+   * mais ne remplace jamais le document (20 fiches techniques lues « vides », puis 3
+   * renvoyées à la révision 38, 17 perdues, 20 déc. 2026). Une copie partielle se relit
+   * en entier après le code ; si une écriture part avant, elle se déclare (`partial`) et
+   * le serveur rend le document complet à fusionner au lieu de l'accepter.
+   *
+   * La valeur : les champs que la vue VIDE et que la fusion du module remplacerait en
+   * bloc. Le serveur les rend. `reservations` n'y est pas : ses lignes retirées ont
+   * leur propre règle (_reservations-view.js), vérifiée sans perte. */
+  var PARTIAL_VIEWS = { team: [], agentactions: [], briefing: [], retention: [], charges: [], recipes: [], workspaces: [], costs: ['charges', 'targets'] };
+
   /* ── LE MIROIR ─────────────────────────────────────────────────────────────
    * opts.feature        nom de la fonctionnalité (doit être dans FEATURES,
    *                     functions/api/store.js)
@@ -546,7 +560,8 @@
     var slugOf = opts.slug || currentSlug;
     var localOf = typeof opts.localKey === 'function' ? opts.localKey : null;
 
-    var st = { revs: Object.create(null), read: Object.create(null), timer: null, busy: false,
+    var views = PARTIAL_VIEWS[feature] || null;
+    var st = { revs: Object.create(null), read: Object.create(null), partial: Object.create(null), sealed: Object.create(null), mark: Object.create(null), timer: null, busy: false,
                again: false, tries: 0, last: 0, retryN: 0, retryTimer: null, unsaved: false, edited: false, waiting: false, busyAt: 0, lastStatus: 0, lastError: '' };
 
     function on() { return !!(isReal() && feature && slugOf()); }
@@ -586,7 +601,34 @@
     function readRev(slug) { var n = parseInt(ls(revKey(slug)) || '0', 10); return n > 0 ? n : 0; }
     /* Le signet date son dernier contact : c'est ce qui permet de jeter les
        plus anciens d'abord quand le quota se referme, plutôt qu'au hasard. */
-    function writeRev(slug, r) { lset(revKey(slug), String(r || 0) + '|' + Date.now()); }
+    function writeRev(slug, r) {
+      var k = revKey(slug);
+      lset(k, String(r || 0) + '|' + Date.now() + (views ? (st.partial[slug] ? '|p' : '|f') : ''));
+      st.mark[slug] = ls(k);
+    }
+    /* La copie locale EST la révision `r`, entière. Un signet sans lettre vient d'une
+     * version qui le posait aussi sur une copie partielle : on ne le croit plus (l'équipe
+     * excepté, qui ne l'a jamais posé sous le verrou et relit ses codes à part). */
+    function completeAt(slug, r) {
+      if (!views) return readRev(slug) === r;
+      return readRev(slug) === r && /\|f$/.test(ls(revKey(slug)) || '') || (feature === 'team' && readRev(slug) === r && !/\|p$/.test(ls(revKey(slug)) || ''));
+    }
+    /* Ce que cette page sait, ou ce qu'un autre onglet a rangé depuis dans la même copie. */
+    function isPartial(slug) {
+      if (!views) return false;
+      var k = ls(revKey(slug));
+      return !!st.partial[slug] || (k !== st.mark[slug] && /\|p$/.test(k || ''));
+    }
+    /* Fusion. Sur une copie partielle, un champ vidé par la vue n'est pas un champ effacé :
+     * on garde celui du serveur, et une saisie en attente s'y ajoute. */
+    function combine(mine, theirs, wasPartial, edited) {
+      var next = merge(mine, theirs);
+      if (wasPartial && next && theirs) views.forEach(function (k) {
+        if (theirs[k] == null) return;
+        next[k] = edited && mine ? mergeDefault(mine[k], theirs[k]) : theirs[k];
+      });
+      return next;
+    }
 
     /* ── LA REMONTÉE REFUSÉE ────────────────────────────────────────────────
      * Un 413 (document hors bornes) laissait la copie locale intacte — c'est la
@@ -633,7 +675,7 @@
     function pull(first) {
       var slug = slugOf();
       if (!on()) return Promise.resolve(false);
-      var readFetch = feature === 'team' ? fetchDeadline : fetch, sentAt = Date.now();
+      var readFetch = feature === 'team' ? fetchDeadline : fetch, sentAt = Date.now(), askedLocked = dashboardLocked();
       return readFetch('/api/store?feature=' + encodeURIComponent(feature)
                    + '&merchant=' + encodeURIComponent(slug),
                    { headers: { Accept: 'application/json' } })
@@ -644,11 +686,17 @@
         .then(function (res) {
           // Le commerçant a changé de magasin pendant l'aller-retour : cette
           // réponse concerne un autre établissement, on la jette.
+          if (!res && askedLocked && slug === slugOf()) rereadOpen(slug);   // refusée sous le verrou (charges, paie, dépenses) : elle se redemande après le code
           if (!res || slug !== slugOf()) return false;
           st.read[slug] = 1;
           st.last = Date.now();
 
           var serverRev = +res.rev || 0;
+          var reduced = !!(views && (res.redacted || res.partial)), wasPartial = isPartial(slug) || (!!views && !!readRev(slug) && !completeAt(slug, readRev(slug)));
+          st.partial[slug] = reduced && !completeAt(slug, serverRev) ? 1 : 0;
+          st.sealed[slug] = res.redacted ? 1 : 0;
+          if (st.partial[slug] && (askedLocked || dashboardLocked())) rereadOpen(slug);
+          if (wasPartial) first = true;   // une copie vide parce que cachée adopte celle du serveur
           var mayPush = !res.redacted;   // une vue expurgée : cette session ne réécrit pas le document, rien ne remonte d'ici
           var theirs = res.data;
           var mine = opts.read();
@@ -665,23 +713,24 @@
           /* Déjà à jour : notre dernière remontée EST ce que le serveur porte.
              Sauf si une remontée a été refusée : le signet dit alors « à jour »
              pour une copie que le serveur n'a jamais acceptée. On repropose. */
-          if (!mineEmpty && readRev(slug) === serverRev) {
+          if (!mineEmpty && (reduced ? readRev(slug) === serverRev : completeAt(slug, serverRev))) {
             if (mayPush && (isRefused(slug) || dirtyToken(slug))) push(0, true);
             return false;
           }
 
           /* Vue opérateur, copie locale en retard : on prend le serveur tel quel,
              on ne remonte rien, et les marques d'une ancienne visite tombent. */
-          var operatorCache = operatorLooking(slug) && readRev(slug) !== serverRev;
+          var operatorCache = operatorLooking(slug) && !completeAt(slug, serverRev);
           if (operatorCache) { clearDirty(slug); clearRefused(slug); }
           var pendingTok = dirtyToken(slug), adopt = (first && mineEmpty) || operatorCache || (opts.serverWins && (mineEmpty || (!pendingTok && !isRefused(slug)))); // serverWins : un réglage (fidélité) dont la copie locale n'a pas de saisie en attente n'est qu'un vieux cache ; le fusionner rendait l'ancien seuil au serveur toutes les 30 s (Amira Boutique, 21/11/2026)
-          var next = adopt ? theirs : merge(mine, theirs);
+          if (reduced && !mineEmpty && !operatorCache) adopt = false;   // une vue ne remplace jamais ce que l'appareil a déjà
+          var next = adopt ? theirs : combine(mine, theirs, wasPartial && !reduced, !!pendingTok);
           /* La fusion n'apporte rien que le serveur n'ait déjà (seul l'ordre change) :
              on prend sa copie telle quelle et on ne remonte rien. Une saisie locale
              en attente (marque « modifié ») garde son ordre et part comme avant. */
           if (!adopt && !dirtyToken(slug) && sameContent(next, theirs)) next = theirs;
           opts.write(next);
-          if (mayPush || !dashboardLocked()) writeRev(slug, serverRev);   // lue sous le verrou, la copie n'est pas encore la révision N : elle se relit après le code
+          writeRev(slug, serverRev);   // avec sa lettre : entière ou partielle
           if (opts.onPulled) { try { opts.onPulled(next); } catch (_) {} }
           /* Notre fusion doit remonter — SAUF si elle n'a rien ajouté à ce que le
            * serveur porte déjà. Repousser une copie identique incrémente `rev`
@@ -690,12 +739,19 @@
            * indéfiniment le même document à chaque retour d'onglet. Observé au
            * banc : une adresse propagée correctement faisait tout de même passer
            * la révision de 2 à 3 sans qu'un caractère ait changé. */
-          if (!mayPush) return true;
+          if (!mayPush || (reduced && dashboardLocked())) return true;   // sous le verrou, l'écart se jugera sur la copie entière
           if (!adopt && !identical(next, theirs)) push(0);
           else if (!adopt && pendingTok) { clearDirty(slug, pendingTok); settleRetry(slug, { ok: true }); }
           return true;
         })
         .catch(function (error) { if (opts.onPullError) opts.onPullError(error); return false; });   // hors ligne → le local fait foi
+    }
+
+    /* Cette lecture s'est faite sous le verrou : elle se refait après le code, ou tout de
+     * suite quand sa réponse n'arrive qu'une fois le tableau de bord ouvert. */
+    function rereadOpen(slug) {
+      if (dashboardLocked()) afterUnlock();
+      else setTimeout(function () { if (slug === slugOf()) pull(true); }, 0);
     }
 
     /* Au déverrouillage : on relit d'abord (une lecture verrouillée rend un document
@@ -706,7 +762,7 @@
       window.addEventListener('kiwi:writes-open', function () {
         st.waiting = false;
         if (!on()) return;
-        pull(false).then(function () { if (on() && st.read[slugOf()] && dirtyToken(slugOf())) push(0, true); });
+        pull(!st.read[slugOf()] || isPartial(slugOf())).then(function () { if (on() && st.read[slugOf()] && !st.sealed[slugOf()] && dirtyToken(slugOf())) push(0, true); });   // toujours caché à cette session : rien à tenter
       }, { once: true });
     }
 
@@ -791,13 +847,14 @@
       }
       st.busy = true;
       st.busyAt = Date.now();
+      var sentPartial = isPartial(slug);
       var controller = typeof AbortController === 'function' ? new AbortController() : null;
       var timeout;
       var request = Promise.resolve().then(function () { return fetch('/api/store', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          feature: feature, merchant: slug, baseRev: (o && o.baseRev != null) ? o.baseRev : revOf(slug), data: payloadData,
+          feature: feature, merchant: slug, baseRev: (o && o.baseRev != null) ? o.baseRev : revOf(slug), data: payloadData, partial: sentPartial || undefined,
         }),
         // L'onglet peut se fermer juste après une saisie : keepalive laisse la
         // requête partir quand même.
@@ -824,6 +881,7 @@
             return { ok: false, status: 409, error: 'tenant-switched', rev: revOf(slug) };
           }
           if (res.status === 200 && res.j && res.j.ok) {
+            st.partial[slug] = sentPartial && revOf(slug) ? 1 : 0;   // acceptée d'une vue : le serveur a gardé le reste, pas nous
             setRevOf(slug, +res.j.rev || 0);
             writeRev(slug, revOf(slug));
             clearRefused(slug);
@@ -870,8 +928,9 @@
           if (res.status === 409) {
             if (!explicit && (!o || !o.noAutoMerge) && (!res.j || res.j.error !== 'room-conflict') && res.j && res.j.data && st.tries < 3) {
               st.tries++;
-              var next = merge(opts.read(), res.j.data);
+              var next = combine(opts.read(), res.j.data, isPartial(slug) && !res.j.partial, true);
               opts.write(next);
+              st.partial[slug] = views && res.j.partial ? 1 : 0;   // une réponse de conflit peut elle aussi n'être qu'une vue
               setRevOf(slug, +res.j.rev || 0);
               writeRev(slug, revOf(slug));
               if (opts.onPulled) { try { opts.onPulled(next); } catch (_) {} }
@@ -991,7 +1050,7 @@
     };
     handle.status = function () {
       var slug = slugOf();
-      return { feature: feature, slug: slug, enabled: on(), read: !!st.read[slug], rev: revOf(slug), dirty: !!dirtyToken(slug),
+      return { feature: feature, slug: slug, enabled: on(), read: !!st.read[slug], partial: isPartial(slug), rev: revOf(slug), dirty: !!dirtyToken(slug),
         refused: isRefused(slug), busy: st.busy, retries: st.retryN, retrying: !!st.retryTimer, unsaved: st.unsaved,
         lastStatus: st.lastStatus, lastError: st.lastError };
     };

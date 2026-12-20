@@ -795,8 +795,8 @@ export async function onRequestGet(context) {
     const safe = (redact && !editor) ? redact(data) : data;
     /* `redacted` : ce qui suit est une vue, pas le document, et cette session ne peut pas le
      * réécrire (REDACT). Sans ce mot, le navigateur prenait des fiches techniques cachées pour
-     * des fiches perdues et renvoyait les siennes à chaque ouverture (18 déc. 2026). */
-    return json({ feature, merchant, data: safe, rev: row.rev || 0, updated_ts: row.updated_ts || 0, ...(REDACT[feature] && !editor ? { redacted: true } : {}) }, 200, cacheHeaders);
+     * des fiches perdues et renvoyait les siennes à chaque ouverture (18 déc. 2026). `partial` (PARTIAL) : une vue aussi, réinscriptible. */
+    return json({ feature, merchant, data: safe, rev: row.rev || 0, updated_ts: row.updated_ts || 0, ...(editor ? {} : REDACT[feature] ? { redacted: true } : { partial: true }) }, 200, cacheHeaders);
   } catch (_) {
     // Table absente (migration pas encore passée) → neutre, surtout pas une
     // erreur : le client doit continuer à fonctionner en local.
@@ -860,7 +860,7 @@ export async function onRequestPost(context) {
   /* Voir PARTIAL : une surface qui ne lit qu'une vue du document ne reçoit que
      cette vue, même dans une réponse de conflit, et ne peut pas effacer le reste. */
   const partial = PARTIAL[feature] && !(await editsRoster(request, env, merchant, feature)) ? PARTIAL[feature] : null;
-  const view = (doc) => (partial ? partial.hide(doc) : doc);
+  const view = (doc) => (partial ? { data: partial.hide(doc), partial: true } : { data: doc });   // la réponse dit qu'elle n'est qu'une vue (cloud-doc.js › LA COPIE PARTIELLE)
   if ((feature === HOTEL_UNITS_FEATURE || feature === ECONOMAT_CATALOGUE_FEATURE || feature === 'receptionshifts')
       && !(await isHotelMerchant(env, merchant))) {
     return json({ error: 'hotel-only' }, 403);
@@ -982,12 +982,12 @@ export async function onRequestPost(context) {
   /* Un appareil dont le carnet est en retard n'est pas en conflit : ses lignes
    * neuves sont ajoutées ci-dessus, les autres restent, et sa prochaine lecture
    * voit le carnet complet (l'ETag de verticalops couvre le carnet). */
-  if (serverRev && baseRev !== serverRev) {
+  if (serverRev && (baseRev !== serverRev || (body.partial === true && !partial))) {   // partie d'une vue, par qui tient le document : il le reçoit entier et fusionne
     const latest = feature === 'verticalops' && bookSaved?.exists ? withBook(mine, bookSaved.carnet) : mine;
-    return json({ error: 'stale', feature, rev: serverRev, data: view(latest) }, 409);
+    return json({ error: 'stale', feature, rev: serverRev, ...view(latest) }, 409);
   }
   // A closed Z only gains history: a rebuild that lost a closure is answered as stale, and the till merges.
-  if (feature === 'dayreports' && mine && dayreportHistoryLost(mine, clean.value)) return json({ error: 'stale', feature, rev: serverRev, data: view(mine) }, 409); if (feature === 'receptionshifts') { const g = await guardReceptionShifts(env, merchant, mine, clean.value, now); if (!g.ok) return json(g.status === 409 ? { error: 'stale', feature, rev: serverRev, data: view(mine) } : { error: g.error, feature }, g.status); clean.value = g.value; text = JSON.stringify(clean.value); } // passations : historique gardé, clôture refaite et recomptée par le serveur (hotel/_reception-shifts.js)
+  if (feature === 'dayreports' && mine && dayreportHistoryLost(mine, clean.value)) return json({ error: 'stale', feature, rev: serverRev, ...view(mine) }, 409); if (feature === 'receptionshifts') { const g = await guardReceptionShifts(env, merchant, mine, clean.value, now); if (!g.ok) return json(g.status === 409 ? { error: 'stale', feature, rev: serverRev, ...view(mine) } : { error: g.error, feature }, g.status); clean.value = g.value; text = JSON.stringify(clean.value); } // passations : historique gardé, clôture refaite et recomptée par le serveur (hotel/_reception-shifts.js)
 
   /* Le carnet est écrit dans son document : verticalops ne le garde plus.
    * Tant qu'aucune ligne creditbook n'existe (commerçant sans client à crédit),
@@ -1019,9 +1019,9 @@ export async function onRequestPost(context) {
     const snapshotError = validatePressingSnapshot(mine, clean.value);
     if (snapshotError) return json({ error: snapshotError.error, feature, id: snapshotError.id }, 409);
     const identity = pressingIdentityConflict(mine, clean.value);
-    if (identity) return json({ error: 'pressing-order-identity-conflict', feature, id: identity.id, rev: serverRev, data: view(mine) }, 409);
+    if (identity) return json({ error: 'pressing-order-identity-conflict', feature, id: identity.id, rev: serverRev, ...view(mine) }, 409);
     const tills = pressingTills(mine, clean.value);
-    if (tills.conflict) return json({ error: 'pressing-till-letter-taken', feature, letter: tills.conflict.letter, rev: serverRev, data: view(mine) }, 409);
+    if (tills.conflict) return json({ error: 'pressing-till-letter-taken', feature, letter: tills.conflict.letter, rev: serverRev, ...view(mine) }, 409);
     if (Object.keys(tills.tills).length || clean.value.tills !== undefined) clean.value.tills = tills.tills;
     clean.value = preservePressingCancellations(mine, clean.value);
     clean.value = freezePressingNotifications(mine, clean.value, now);
@@ -1040,7 +1040,7 @@ export async function onRequestPost(context) {
 
   if (feature === 'reservations') { const over = bookingOver(clean.value, mine); if (over) return json({ error: 'booking-limit', field: over, max: BOOKING_MAX[over] }, 400);
     try { clean.value = (await restoreProtectedStays(env, merchant, mine, clean.value)).value; await validateCommercialSync(env, merchant, mine, clean.value); }
-    catch (e) { return json({ error: e?.code || 'commercial-unavailable', feature, ...(e?.code === 'commercial-stays-use-api' ? { rev: serverRev, data: view(mine) } : {}) }, e?.code === 'commercial-stays-use-api' ? 409 : 503); }
+    catch (e) { return json({ error: e?.code || 'commercial-unavailable', feature, ...(e?.code === 'commercial-stays-use-api' ? { rev: serverRev, ...view(mine) } : {}) }, e?.code === 'commercial-stays-use-api' ? 409 : 503); }
     /* /api/booking et /api/hotel/stays refusent tous deux d'attribuer une
        ressource déjà prise. Ce push générique ne vérifiait rien de tel : un
        tableau de bord qui remontait son document pendant qu'une cliente
@@ -1139,7 +1139,7 @@ export async function onRequestPost(context) {
    * L'appareil reçoit foreign-document et abandonne sa copie (assets/cloud-doc.js). */
   const foreign = await quarantined(merchant, feature, text) || await foreignCopy(env, { table: 'store', merchant, feature, next: clean.value, current: mine, text });
   if (foreign) {
-    return json({ error: 'foreign-document', feature, rev: serverRev, data: view(mine) }, 409);
+    return json({ error: 'foreign-document', feature, rev: serverRev, ...view(mine) }, 409);
   }
 
   // Un premier envoi VIDE ne doit pas effacer un document déjà en ligne : c'est
@@ -1150,7 +1150,7 @@ export async function onRequestPost(context) {
   if (serverRev && !compacted && isEmptyDoc(clean.value) && feature !== PRINT_HUB_FEATURE
       && !(feature === 'monthreport' && Object.prototype.hasOwnProperty.call(clean.value, 'accountantEmail'))) {
     if (!isEmptyDoc(mine)) {
-      return json({ error: 'refused-empty', feature, rev: serverRev, data: view(mine) }, 409);
+      return json({ error: 'refused-empty', feature, rev: serverRev, ...view(mine) }, 409);
     }
   }
 
@@ -1195,7 +1195,7 @@ export async function onRequestPost(context) {
       try { latest = await env.DB.prepare('SELECT data, rev FROM store_docs WHERE merchant=? AND feature=?').bind(merchant, feature).first(); } catch (_) {}
       let latestData = mine;
       try { latestData = latest && latest.data ? await codeDocument(env, merchant, feature, JSON.parse(latest.data)) : latestData; } catch (_) {}
-      return json({ error: 'stale', feature, rev: (latest && latest.rev) || serverRev, data: view(latestData) }, 409);
+      return json({ error: 'stale', feature, rev: (latest && latest.rev) || serverRev, ...view(latestData) }, 409);
     };
     /* D1 rend toujours `meta.changes`. Une base de test qui ne le rend pas n'est un
      * conflit que pour les documents d'arbitrage (CAS_FEATURES), qui l'étaient déjà. */

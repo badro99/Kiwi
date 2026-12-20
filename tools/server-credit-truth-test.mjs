@@ -29,7 +29,7 @@ for (const [days,expected] of [[14.5,false],[15,true]]) {
 const cloud=fs.readFileSync('assets/cloud-doc.js','utf8');
 const vertical=fs.readFileSync('assets/vertical-state.js','utf8');
 const notices=[];
-const ui={window:{Kiwi:{toast:(...a)=>notices.push(a)}},feature:'verticalops',slugOf:()=>f.merchant,on:()=>true,
+const ui={window:{Kiwi:{toast:(...a)=>notices.push(a)}},feature:'verticalops',slugOf:()=>f.merchant,on:()=>true,dashboardLocked:()=>false,
  document:{documentElement:{lang:'fr'}},fetch:async()=>response,opts:{},Promise,Error,encodeURIComponent};
 vm.createContext(ui);
 const callback=vertical.slice(vertical.indexOf('    onPullError: function'),vertical.indexOf('    onRefused: function')).trim().replace(/^onPullError:/,'(').replace(/,$/,')');
