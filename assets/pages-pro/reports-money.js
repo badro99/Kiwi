@@ -13,7 +13,7 @@
  * ne peuvent donc plus se chevaucher. Sous 700 px (téléphone, papier) le flux
  * laisse place à une barre : un flux couché ne se lit pas à cette largeur.
  *
- * Les parts « sur 100 » s'additionnent toujours à leur total (plus fort
+ * Les parts en % s'additionnent toujours à leur total (plus fort
  * reste). Une famille minuscule garde 3 px sans en prendre aux autres. On ne
  * sait pas quel dirham a payé quoi : toutes les sources passent par UNE caisse.
  *
@@ -149,7 +149,7 @@ html[dir="rtl"] .mn-svg{transform:scaleX(-1)}
     raw.map((v, i) => [v - out[i], i]).sort((a, b) => b[0] - a[0]).slice(0, Math.round(total - out.reduce((t, v) => t + v, 0))).forEach(([, i]) => { out[i]++; });
     return out;
   }
-  const on100 = (n) => (n < 1 ? L('moins de 1 sur 100', 'less than 1 out of 100', 'قل من 1 على 100') : L(`${n} sur 100`, `${n} out of 100`, `${n} على 100`));
+  const on100 = (n) => (n < 1 ? L('moins de 1\u00a0%', 'less than 1%', 'قل من 1%') : L(`${n}\u00a0%`, `${n}%`, `${n}%`));
 
   /* Le dessin : ce qui entre (à gauche) se verse dans une caisse, d'où partent
      les familles. `rows` sont les hauteurs des lignes HTML, en pixels. */
