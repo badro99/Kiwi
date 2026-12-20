@@ -1,7 +1,7 @@
 /* Kiwi Commerce · la feuille de la page, posée après site.css et chargée là
  * seulement (tools/commerce-page.mjs). Toute la page est sombre (propriétaire,
  * 20 déc. 2026 : l'alternance clair/sombre était trop dure) ; seuls les films de
- * Vogue Home, les publicités, les photos et le tableau de bord gardent leurs couleurs. Les démonstrations sont dessinées en cqw :
+ * Vogue Home, la story, les photos et le tableau de bord gardent leurs couleurs. Les démonstrations sont dessinées en cqw :
  * elles gardent leurs proportions à toutes les largeurs. Les couleurs de marques
  * (Google, Athletica, Vogue Home) appartiennent à ce qu'elles montrent, jamais à
  * l'interface de Kiwi. Le mouvement est en bas, et dans commerce.js. */
@@ -322,10 +322,10 @@ html[lang="ar"] :is(.w-list h3, .o-tile h3) { font-weight: 600; line-height: 1.4
 .a-story > img { flex: 1; min-height: 0; width: 100%; object-fit: contain; filter: drop-shadow(0 2.4cqw 2cqw rgba(0, 0, 0, .5)); animation: a-float 6s ease-in-out infinite alternate; }
 @keyframes a-float { from { transform: translateY(.8cqw); } to { transform: translateY(-.8cqw); } }
 .a-cta { align-self: center; margin-block-start: 3cqw; padding: 1.3cqw 4cqw; border-radius: 99px; background: #fff; color: #111; font-size: max(12px, 2.1cqw); font-weight: 500; }
-.a-side { display: grid; gap: 3cqw; width: 100%; } .a-post, .a-shop { overflow: hidden; border-radius: 3cqw; background: #fff; box-shadow: 0 4cqw 6cqw -3cqw rgba(0, 0, 0, .6); }
-.a-post .a-who { padding: 1.6cqw 1.8cqw; } .a-pic { background: #F4F0E8; } .a-pic img { display: block; width: 100%; aspect-ratio: 1.16; object-fit: cover; } .a-bar { display: flex; align-items: center; justify-content: space-between; padding: 1.5cqw 1.8cqw; background: #0B3C34; color: #fff; font-size: max(11px, 1.95cqw); font-weight: 500; } .a-bar .ms { width: 2.4cqw; height: 2.4cqw; }
-.a-shop { padding: 1.8cqw; font-size: max(10px, 1.65cqw); line-height: 1.35; } .a-shop > p { display: flex; align-items: center; justify-content: space-between; margin-block-end: 1.2cqw; color: #5f6368; } .a-shop > p img { width: 9.4cqw; height: auto; }
-.a-shop > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2cqw; } .a-shop u { display: grid; place-items: center; aspect-ratio: 1; margin-block-end: .8cqw; border-radius: 1.4cqw; background: #F4F0E8; } .a-shop u img { width: 74%; height: 74%; object-fit: contain; } .a-shop b { display: block; overflow: hidden; color: #1a0dab; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; }
+.a-side { display: grid; gap: 3cqw; width: 100%; } .a-post, .a-shop { overflow: hidden; border-radius: 3cqw; box-shadow: 0 0 0 1px #2E3236, 0 4cqw 6cqw -3cqw rgba(0, 0, 0, .6); }
+/* Instagram et Google dans leur mode sombre ; la story garde ses couleurs */ .a-post { background: #0C1014; color: #F5F5F5; } .a-post .a-who { padding: 1.6cqw 1.8cqw; } .a-pic { background: #F4F0E8; } .a-pic img { display: block; width: 100%; aspect-ratio: 1.16; object-fit: cover; } .a-bar { display: flex; align-items: center; justify-content: space-between; padding: 1.5cqw 1.8cqw; background: #0B3C34; color: #fff; font-size: max(11px, 1.95cqw); font-weight: 500; } .a-bar .ms { width: 2.4cqw; height: 2.4cqw; }
+.a-shop { padding: 1.8cqw; background: #1F1F1F; color: #E8E8E8; font-size: max(10px, 1.65cqw); line-height: 1.35; } .a-shop > p { display: flex; align-items: center; justify-content: space-between; margin-block-end: 1.2cqw; color: #BDC1C6; } .a-shop > p img { width: 9.4cqw; height: auto; filter: brightness(0) invert(1); }
+.a-shop > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2cqw; } .a-shop u { display: grid; place-items: center; aspect-ratio: 1; margin-block-end: .8cqw; border-radius: 1.4cqw; background: #303134; } .a-shop u img { width: 74%; height: 74%; object-fit: contain; } .a-shop b { display: block; overflow: hidden; color: #99C3FF; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; }
 @media (max-width: 991px) { .k-goo-vis, .k-gpt-vis, .k-ads, .k-site { aspect-ratio: 1 / 1.06; } .k-panel .k-gpt-vis { aspect-ratio: 1 / 1.1; } }
 @media (max-width: 599px) { .k-goo { font-size: 2.5cqw; width: 92cqw; } .g-ghost { display: none; } .k-gpt { width: 92cqw; height: 98cqw; font-size: 3.2cqw; } .k-notif { font-size: 2.9cqw; width: 58cqw; } .k-where { flex-direction: column; gap: .2em; } .k-notif small { display: none; } .k-ads { grid-template-columns: 41cqw 48cqw; gap: 2.4cqw; } .a-who, .a-shop { font-size: 2.1cqw; } }
 @media (prefers-reduced-motion: reduce) { .a-story > img, .a-prog span::after { animation: none; } }
