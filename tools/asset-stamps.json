@@ -772,16 +772,16 @@
     "sha": "cb45e5affddfcb68"
   },
   "assets/dashboard-startup-gate.js": {
-    "v": "5",
-    "sha": "581ceabf7232120c"
+    "v": "6",
+    "sha": "47b5fb2295f688dd"
   },
   "assets/data-export.js": {
     "v": "1",
     "sha": "66ffc0473aec4d93"
   },
   "assets/dateRange.js": {
-    "v": "176",
-    "sha": "e455b63847c2c10d"
+    "v": "177",
+    "sha": "48eeb363b2a9dffc"
   },
   "assets/daterange/activity.js": {
     "v": "10",
@@ -800,8 +800,8 @@
     "sha": "b2363f4809f39b3d"
   },
   "assets/daterange/kpi.js": {
-    "v": "35",
-    "sha": "269dc50621fa660c"
+    "v": "36",
+    "sha": "69291123711189bd"
   },
   "assets/daterange/ledger.js": {
     "v": "12",
@@ -812,8 +812,8 @@
     "sha": "2f6f1c0df02cd4c9"
   },
   "assets/daterange/renderers.js": {
-    "v": "71",
-    "sha": "f13c51ace2325f6d"
+    "v": "72",
+    "sha": "0db8b9fec6e84951"
   },
   "assets/daterange/revenue.js": {
     "v": "8",

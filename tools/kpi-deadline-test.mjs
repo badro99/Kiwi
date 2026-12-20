@@ -50,4 +50,18 @@ for (const [name, call] of [['tableTimeEntry', (fn) => fn(1, 2)], ['hotelPerfEnt
     assert.deepEqual(h.cleared, [1]);
   });
 }
+await test('tableTimeEntry: a failed read asks again by itself, three times, and shows the answer', async () => {
+  const h = harness(); let up = false, asked = 0;
+  h.ctx.__state.TABLE_TIME_TTL = 300000;
+  h.ctx.fetch = () => { asked++; return up ? Promise.resolve({ ok: true, json: async () => ({ ok: true, visits: 8, avgMin: 34 }) }) : Promise.reject(Error('down')); };
+  const entry = run('tableTimeEntry', h.ctx)(1, 2); await settle(); await settle();
+  const retries = () => h.timers.filter((t) => t.ms !== 15000);
+  assert.deepEqual(retries().map((t) => t.ms), [5000]);
+  retries()[0].fn(); await settle(); await settle();
+  assert.equal(h.timers[h.timers.length - 1].ms, 15000, 'second wait is 15 s');
+  assert.equal(asked, 2); assert.equal(h.renders(), 1, 'the same failure does not repaint the band');
+  up = true; h.timers[h.timers.length - 1].fn(); await settle(); await settle();
+  assert.equal(asked, 3); assert.equal(entry.error, ''); assert.equal(entry.data.avgMin, 34); assert.equal(h.renders(), 2);
+  const n = h.timers.length; await settle(); assert.equal(h.timers.length, n, 'a good answer stops the retries');
+});
 process.exit(failures ? 1 : 0);

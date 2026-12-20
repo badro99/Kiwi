@@ -50,6 +50,7 @@ function page({ href = 'https://kiwi-os.com/dashboard.html', native = false, ses
   const location = { href, origin: loc.origin, protocol: loc.protocol, host: loc.host, search: loc.search, reload() { reloads++; } };
   const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
   async function server(input, init = {}) {
+    if (init.signal && init.signal.aborted) throw Object.assign(new Error('aborted'), { name: 'AbortError' });
     const url = new URL(typeof input === 'string' ? input : input.url, href);
     const headers = new Headers(init.headers || (typeof input === 'object' ? input.headers : undefined));
     const body = init.body == null ? null : String(init.body);
@@ -73,7 +74,7 @@ function page({ href = 'https://kiwi-os.com/dashboard.html', native = false, ses
   };
   /* Un délai nul part tout de suite ; un délai réel est noté, pas attendu. */
   const timer = (fn, ms) => { if (ms > 0) { delays.push(ms); return 0; } return setTimeout(fn, 0); };
-  const ctx = vm.createContext({ window, location, URL, URLSearchParams, Headers, Response, Promise, setTimeout: timer, sessionStorage: session, Date, console });
+  const ctx = vm.createContext({ window, location, URL, URLSearchParams, Headers, Response, Promise, AbortSignal, setTimeout: timer, sessionStorage: session, Date, console });
   vm.runInContext(SRC, ctx, { filename: 'assets/dashboard-startup-gate.js' });
   return {
     window, calls, session, delays,
@@ -177,6 +178,22 @@ function page({ href = 'https://kiwi-os.com/dashboard.html', native = false, ses
   const web = page();
   await web.fetch('/api/me');
   ok('sur le web, pas d\'appel à pin/lock (le middleware verrouille au chargement)', !web.calls.some((x) => x.path === '/api/pin/lock'));
+}
+
+/* ── A bis · un code tapé après le délai de la requête (« Hier · À actualiser ») ── */
+{
+  const p = page();
+  const read = new AbortController(), write = new AbortController();
+  const got = p.fetch('/api/table-time?merchant=x', { signal: read.signal }).then((r) => r.json());
+  const twin = p.fetch('/api/table-time?merchant=x').then((r) => r.json());
+  const sent = p.fetch('/api/reports', { method: 'POST', body: '1', signal: write.signal }).then(() => 'sent', () => 'cancelled');
+  await settle();
+  read.abort(); write.abort();   // 15 s passées derrière l'écran de code
+  await p.fetch('/api/pin/verify', { method: 'POST', body: JSON.stringify({ pin: '4821' }) });
+  const [a, b, c] = await Promise.all([got, twin, sent].map((x) => x.catch((e) => e.name)));
+  ok('une lecture dont le délai a couru derrière l\'écran de code reçoit sa réponse', a.path === '/api/table-time', JSON.stringify(a));
+  ok('… et sa jumelle aussi', b.path === '/api/table-time', JSON.stringify(b));
+  ok('une écriture annulée par son appelant reste annulée', c === 'cancelled', c);
 }
 
 /* ── E · vue portée ────────────────────────────────────────────────────── */

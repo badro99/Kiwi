@@ -188,16 +188,28 @@
       try { location.reload(); } catch (_) {}
     }, wait);
   }
+  /* Le délai d'une lecture (15 s d'habitude) court pendant que l'écran de code est levé : un
+     code tapé après lui faisait partir une requête déjà annulée, et la tuile disait « À
+     actualiser » alors que le serveur avait la réponse. Une LECTURE rejouée reçoit un délai
+     neuf ; une écriture garde le signal de son appelant. */
+  function afresh(input, init) {
+    if (!((init && init.signal) || (input && typeof input === 'object' && input.signal))) return init;
+    var out = {};
+    for (var k in init) if (Object.prototype.hasOwnProperty.call(init, k)) out[k] = init[k];
+    out.signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(30000) : null;
+    return out;
+  }
   /* Rejouée par w.fetch : une réponse encore verrouillée se remet en attente. */
   function hold(input, init) {
-    var key = methodOf(input, init) === 'GET' ? 'GET ' + urlOf(input) : '';
+    var read = methodOf(input, init) === 'GET';
+    var key = read ? 'GET ' + urlOf(input) : '';
     /* La carte relance sa publication (1 s, 2 s, 4 s…) tant qu'elle n'a pas de réponse : la
        même carte n'attend qu'une fois. Elle porte sa révision, la rejouer une fois suffit.
        Aucune autre écriture : deux encaissements au même corps sont deux encaissements. */
     if (!key && apiPath(input) === '/api/menu' && init && typeof init.body === 'string') key = 'MENU ' + init.body;
     if (key && shared[key]) return shared[key].then(function (r) { return r.clone(); });
     var p = new Promise(function (resolve, reject) {
-      waiting.push(function () { w.fetch(input, init).then(resolve, reject); });
+      waiting.push(function () { w.fetch(input, read ? afresh(input, init) : init).then(resolve, reject); });
     });
     if (!key) return p;
     shared[key] = p;

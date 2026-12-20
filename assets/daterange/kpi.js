@@ -629,10 +629,13 @@ function tableTimeEntry(from, to) {
           e.data = next; e.error = next ? '' : String((b && b.error) || 'unavailable');
           e.changed = before !== JSON.stringify([e.data, e.error]);
         })
-        .catch(() => { e.error = 'unavailable'; e.changed = true; })
+        .catch(() => { e.changed = e.error !== 'unavailable'; e.error = 'unavailable'; })
         .finally(() => {
           if (stop) clearTimeout(stop);
           e.loading = false; e.ts = Date.now();
+          /* Un échec ne reste pas affiché : rien ne repeint « Hier », la tuile redemande donc seule (5 s, 15 s, 45 s). */
+          e.tries = e.error ? (e.tries || 0) + 1 : 0;
+          if (e.tries && e.tries < 4 && typeof setTimeout === 'function') setTimeout(() => { e.ts = 0; if (__state.hotelMerchant() === merchant) tableTimeEntry(from, to); }, 5000 * 3 ** (e.tries - 1));
           if (e.changed) { e.changed = false; try { __state.renderKpiBand(); } catch (_) {} }
         });
     }
