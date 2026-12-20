@@ -479,3 +479,10 @@ Each closed line gets its evidence here: commit, test, query, or screenshot.
   French, English and Arabic, and the version resubmitted at 18:01 local: "Waiting for Review". No full gate
   (owner rule): the affected checks ran, browsers included; `promo-window-browser-test` was red and fails the
   same way on the untouched base (time field typing on this Mac).
+- **Builds 88 and 89 uploaded, not submitted** (`c2e52c077`, `95405351d`, 19 Dec 2026). Superseded by 90.
+- **Build 90 submitted for review, version 1.0.16** (`938dd37ae`, 20 Dec 2026). Full gate inside
+  `tools/app-archive.sh`, green. The first two runs stopped on tests only: once on the CPU rule under load,
+  then on `booking-touch-browser-test`, which measured the date buttons while the page was redrawing on
+  tomorrow (in the evening today has no slot left); the test now waits for the time slots first. What's New
+  in French, English and Arabic, automatic release to all users at once, keep the existing rating. Submitted
+  about 22:00 local: "1 Item Submitted".
