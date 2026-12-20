@@ -141,6 +141,26 @@
     const hit = name ? Object.entries(map).find(([key, r]) => !isPrepId(key) && r?.kind !== 'prep' && norm(r.itemName) === name) : null;
     return hit ? normalizeRecipe(hit[1], hit[0]) : null;
   }
+  // Private to one panel render. Match get() on raw keys and names before normalization.
+  function panelBook(id) {
+    const map = store.get(venue(id)).items || {};
+    const byId = new Map(), byName = new Map(), list = [];
+    for (const [key, raw] of Object.entries(map)) {
+      const row = normalizeRecipe(raw, key);
+      if (!row) continue;
+      list.push(row);
+      byId.set(key, row);
+      const name = norm(raw.itemName);
+      if (name && !isPrepId(key) && raw.kind !== 'prep' && !byName.has(name)) byName.set(name, row);
+    }
+    return {
+      all: list,
+      get(itemId, itemName) {
+        if (itemId && map[itemId]) return byId.get(String(itemId)) || normalizeRecipe(map[itemId], itemId);
+        return byName.get(norm(itemName)) || null;
+      },
+    };
+  }
   function preps(id) { return all(id).filter((r) => r.kind === 'prep'); }
   function inventory(id) {
     try {
@@ -283,6 +303,13 @@
       });
     } catch (_) {}
     return Math.max(0, qty);
+  }
+  // The list needs cost and status only. Keep full metrics for the editor and ingredient rows.
+  function panelMetrics(item, recipe, id) {
+    if (recipe.totalCost > 0 && !recipe.ingredients.length) {
+      return { theoreticalCost: round(typedTotal(recipe.totalCost)), costComplete: true, actualCost: null };
+    }
+    return metrics(item, recipe, id);
   }
   function metrics(item, recipe, id) {
     const r = normalizeRecipe(recipe, item?.id) || { portions: 1, ingredients: [] };
@@ -684,7 +711,7 @@
   }
 
   window.KiwiRestaurantRecipes = {
-    all, get, preps, newPrepId, save, tooLong, remove, inventory, stockFor, usesStock, ingredientInfo, metrics, nutrition: nutritionResult,
+    all, get, panelBook, preps, newPrepId, save, tooLong, remove, inventory, stockFor, usesStock, ingredientInfo, metrics, panelMetrics, nutrition: nutritionResult,
     recompute, recomputeForStock, recomputeAll, theoreticalUsage, theoreticalUsageMap, heal, diagnose, usagePerPortion, convert: convertFor,
     subscribe: (fn) => store.subscribe(fn), _store: store,
   };

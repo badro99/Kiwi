@@ -402,10 +402,10 @@
   function prepOptions(list){
     return (list||[]).map(p=>{const c=prepCost(p);return `<option value="${esc(p.itemName)}">${esc(c==null?ui('prepTag')+' · '+ui('prepNotCosted'):ui('prepLine',{price:cash(c),unit:p.yieldUnit}))}</option>`;}).join('');
   }
-  function prepsSection(){
+  function prepsSection(rows){
     const api=window.KiwiRestaurantRecipes;
     if(!api?.preps)return'';
-    const all=api.all(venue()),list=api.preps(venue());
+    const all=rows||api.all(venue()),list=rows?rows.filter(r=>r.kind==='prep'):api.preps(venue());
     const tile=p=>{
       const c=prepCost(p),n=all.filter(r=>r.ingredients.some(l=>l.recipeId===p.itemId)).length,q=String(+(+p.portions).toFixed(3));
       return `<button type="button" data-activation=write class="st-tile" data-action="rmw-prep-edit" data-arg="${esc(p.itemId)}">` +

@@ -62,7 +62,7 @@ const own = shell.slice(shell.indexOf('.clockin-screen {'));
    dark, light read as a flash), so the page under the clock-in takes the
    kit's ground, and the 2027 clock-in screen paints that same ground. The
    shipped till keeps its night-green clock-in. */
-check(/html\[data-skin-2027="till"\]:has\(#clockin-screen\.is-visible:not\(\.is-leaving\)\) body \{ background-color: var\(--k-bg\); \}/.test(shell),
+check(/html\[data-skin-2027="till"\]\[data-clockin\] body \{ background-color: var\(--k-bg\); \}/.test(shell) && /setAttribute\('data-clockin', ''\)/.test(read('assets/caisse/shift.js')),
   'the 2027 till paints the clock-in ground under the clock-in screen');
 check(/html\[data-skin-2027="till"\] \.clockin-screen \{\s*background-color: var\(--k-bg\);/.test(shell),
   'which is the 2027 clock-in screen\'s own ground');

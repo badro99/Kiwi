@@ -52,7 +52,7 @@
         existing.addEventListener('click', function (e) { e.preventDefault(); e.stopImmediatePropagation(); open(existing); }, true);
       } else {
         var injected = nav.querySelector('[data-kcb-navitem]');
-        if (injected) { var label = injected.querySelector('span'); if (label) label.textContent = entryLabel; return; }
+        if (injected) { var label = injected.querySelector('span'); if (label && label.textContent !== entryLabel) label.textContent = entryLabel; return; }   // réécrire le même mot réveille l'observateur de boot(), sans fin
         var sample = buttons[0];
         var cls = sample.className.replace(/\b(on|is-on|active|is-active|sel|selected)\b/g, '').replace(/\s+/g, ' ').trim();
         nav.appendChild(makeItem(sample.tagName.toLowerCase(), cls, entryLabel));

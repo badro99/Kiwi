@@ -35,17 +35,10 @@ assert.ok(Number.isFinite(swCache) && swCache >= 409, `the cache was invalidated
    tuile visible, et une tuile choisie n'est jamais masquée par la feuille de style. */
 const core = fs.readFileSync(new URL('../assets/dateRange.js', import.meta.url), 'utf8');
 const picker = fs.readFileSync(new URL('../assets/kpi-picker.js', import.meta.url), 'utf8');
-const block = core.slice(core.indexOf('  const KPI_MAX ='), core.indexOf('  function saveKpiLayout'));
-const keys = ['tx', 'panier', 'marge', 'success', 'ratio', 'regulars', 'profit', 'revenue'];
-const run = (saved) => new Function('loadKpiLayouts', 'KPI_CATALOG', block + '\nreturn { KPI_MAX, fitKpiKeys, getKpiLayout };')(() => ({ shop: saved }), Object.fromEntries(keys.map((k) => [k, {}])));
-assert.equal(run().KPI_MAX, 5);
-assert.deepEqual(run(['tx', 'regulars', 'panier', 'marge', 'success', 'ratio']).getKpiLayout('shop'), ['tx', 'panier', 'marge', 'success', 'ratio'], 'an old six keeps the five the owner saw');
-assert.deepEqual(run(['tx', 'panier', 'marge', 'success', 'ratio', 'profit']).getKpiLayout('shop'), ['tx', 'panier', 'marge', 'success', 'ratio'], 'an old six without regulars loses the last one');
-assert.deepEqual(run(['regulars', 'panier', 'marge', 'success', 'ratio']).getKpiLayout('shop'), ['regulars', 'panier', 'marge', 'success', 'ratio'], 'a chosen « Clients réguliers » stays');
-assert.equal(run(['tx', 'panier', 'gone', 'marge', 'success']).getKpiLayout('shop'), null, 'fewer than five valid choices falls back to the trade defaults');
+/* Ce que la sélection rend réellement se vérifie dans kpi-five-max-test.mjs, qui exécute le code. */
 assert.match(core, /return fitKpiKeys\(\(window\.KiwiVenue\?\.getKpiSpec/, 'the trade defaults are cut to five too');
 assert.match(picker, /opts\.max \|\| 5/);
 assert.doesNotMatch(css, /\.kpi-m\[data-kpi="?(?:regulars|clients)"?\][^{}]*\{[^}]*display:\s*none/, 'no chosen tile is hidden');
 assert.doesNotMatch(core, /(?:les|the) 6 indica|6 indicateurs|6 indicators|6 مؤشرات|الستة/, 'no text still promises six');
 
-console.log('kpi-card-layout-test: 20 controls passed');
+console.log('kpi-card-layout-test: 15 controls passed');

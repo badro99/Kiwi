@@ -83,8 +83,8 @@
      Loaded LAST on purpose: it wins equal-specificity ties against the
      per-vertical component CSS above, which is how it replaces four different
      stat-card implementations without editing four stylesheets. -->
-<link rel="stylesheet" href="assets/dashboard-shell.css?v=29" />
-<link rel="stylesheet" href="assets/dashboard-shell-lock.css?v=2" />
+<link rel="stylesheet" href="assets/dashboard-shell.css?v=30" />
+<link rel="stylesheet" href="assets/dashboard-shell-lock.css?v=3" />
 <link rel="stylesheet" href="assets/dashboard-shell-ultra.css?v=1" />
 <link rel="stylesheet" href="assets/dashboard-shell-fusion.css?v=1" />
 <link rel="stylesheet" href="assets/dashboard-shell-melt.css?v=1" />
@@ -1016,7 +1016,7 @@
 <script src="assets/plan-catalog.js?v=5" defer></script>
 <script src="assets/native-push.js?v=1" defer></script><script src="assets/interactive/helpers.js?v=5" defer></script>
 <script src="assets/interactive/handlers.js?v=34" defer></script>
-<script src="assets/interactive.js?v=86" defer></script>
+<script src="assets/interactive.js?v=87" defer></script>
 <script src="assets/view-link.js?v=2" defer></script>
 <script src="assets/loyalty-product-links.js?v=17" defer></script>
 <script src="assets/features.js?v=37" defer></script>
@@ -1113,7 +1113,7 @@
 <script src="assets/caisse-link.js?v=29" defer></script>
 <!-- Below: user-triggered surfaces · not needed for first paint. -->
 <script src="assets/ai-telemetry.js?v=1" defer fetchpriority="low"></script>
-<script src="assets/agent-data.js?v=32" defer fetchpriority="low"></script>
+<script src="assets/agent-data.js?v=33" defer fetchpriority="low"></script>
 <!-- Product truth for Kiwi AI: derives the active merchant's capabilities
      from the same trade/profile/workspace registries as the dashboard. -->
 <script src="assets/agent-features.js?v=12" defer fetchpriority="low"></script>
@@ -1154,21 +1154,21 @@
 <!-- La copie serveur de tout ce qu'un commerçant configure (carte, équipe,
      fidélité…) : un deuxième appareil ne doit pas trouver un établissement
      vide. AVANT venue-store.js et team.js, qui s'y branchent. -->
-<script src="assets/cloud-doc.js?v=25" defer fetchpriority="low"></script>
+<script src="assets/cloud-doc.js?v=30" defer fetchpriority="low"></script>
 <!-- Tenant-scoped approval queue and audited inverse operations for Kiwi AI. -->
 <script src="assets/agent-action-center.js?v=4" defer fetchpriority="low"></script>
 <!-- Promotions use the same per-boutique catalogue key. The owner edits them
      here; the caisse only consumes the resulting prices. -->
 <script src="assets/promo-rules.js?v=26" defer></script>
-<script src="assets/promos.js?v=33" defer fetchpriority="low"></script>
-<script src="assets/venue-store.js?v=7" defer fetchpriority="low"></script>
+<script src="assets/promos.js?v=34" defer fetchpriority="low"></script>
+<script src="assets/venue-store.js?v=10" defer fetchpriority="low"></script>
 <script src="assets/discount-policy.js?v=7" defer fetchpriority="low"></script>
 <script src="assets/phone.js?v=1" defer fetchpriority="low"></script>
 <script src="assets/vertical-state.js?v=14" defer fetchpriority="low"></script>
 <!-- Registre de stock append-only : mouvements locaux immédiats, synchronisés
      et dédupliqués en D1. Avant stock.js, qui remplace ses anciens snapshots
      par des réceptions et ajustements traçables chez un vrai commerçant. -->
-<script src="assets/inventory-ledger.js?v=24" defer fetchpriority="low"></script>
+<script src="assets/inventory-ledger.js?v=25" defer fetchpriority="low"></script>
 <script src="assets/maison-stock-movements.js?v=12" defer fetchpriority="low"></script>
 <!-- Heures d'ouverture · LA source unique des horaires d'un établissement, et
      l'écran qui les saisit. Tout ce qui a besoin de savoir si le commerce est
@@ -1194,13 +1194,13 @@
      de l'établissement) ; AVANT menu-catalog.js, qui saisit les coûts, et lu au
      rendu par dateRange.js pour les tuiles Marge brute / Bénéfice / Coût matière. -->
 <script src="assets/receipt-ui.js?v=7" defer fetchpriority="low"></script>
-<script src="assets/cost.js?v=27" defer fetchpriority="low"></script>
+<script src="assets/cost.js?v=28" defer fetchpriority="low"></script>
 <!-- Charges fixes, commissions et résultat net (assets/charges.js) : le calcul
      pur d'abord, puis le document `charges` et son éditeur. APRÈS cost.js, dont
      ils lisent le registre ; AVANT finance.js, qui affiche le résultat. -->
 <script src="assets/charges-engine.js?v=12" defer fetchpriority="low"></script>
 <script src="assets/charges.js?v=18" defer fetchpriority="low"></script>
-<script src="assets/inventory-consumption.js?v=29" defer fetchpriority="low"></script>
+<script src="assets/inventory-consumption.js?v=30" defer fetchpriority="low"></script>
 <script src="assets/procurement.js?v=9" defer fetchpriority="low"></script>
 <!-- Fidélité · client book read live into the Clients & Marketing surface (clients-directory.js). -->
 <script src="assets/clients-store.js?v=76" defer fetchpriority="low"></script>
@@ -1209,8 +1209,8 @@
 
 
 <script src="assets/clients-directory.js?v=71" defer fetchpriority="low"></script>
-<script src="assets/customer-retention.js?v=26" defer fetchpriority="low"></script>
-<script src="assets/pages/dashboard-startup.js?v=624" data-startup="menu"></script>
+<script src="assets/customer-retention.js?v=27" defer fetchpriority="low"></script>
+<script src="assets/pages/dashboard-startup.js?v=628" data-startup="menu"></script>
 <!-- La voie d'entrée : reprendre le fichier d'articles de l'ancienne caisse au
      lieu de le retaper. Sert l'inventaire boutique ET la carte restaurant, donc
      APRÈS boutique-catalog.js et menu-catalog.js dont il écrit les données. -->
@@ -1237,11 +1237,11 @@
 <!-- Startup owners retain their classic deferred order before DOMContentLoaded.
      The explicit record also preserves critical priorities and offline URLs.
      Optional QR, channel and import/scan tools stay behind the first-use loader. -->
-<script src="assets/pages/dashboard-startup.js?v=624"></script>
+<script src="assets/pages/dashboard-startup.js?v=628"></script>
 <link rel="stylesheet" href="assets/planning-ui.css?v=29">
 <link rel="stylesheet" href="assets/briefing-items.css?v=1">
 <link rel="stylesheet" href="assets/help-centre.css?v=8">
-<script src="assets/pages/dashboard-loader.js?v=218" defer fetchpriority="low"></script>
+<script src="assets/pages/dashboard-loader.js?v=219" defer fetchpriority="low"></script>
 <script src="assets/trade-workspace-schema.js?v=17" defer fetchpriority="low"></script>
 <script src="assets/trade-workspaces.js?v=28" defer fetchpriority="low"></script>
 <script src="assets/delivery-receivables.js?v=5" defer fetchpriority="low"></script>

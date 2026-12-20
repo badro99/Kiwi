@@ -1729,15 +1729,24 @@
     if (/[a-z][379]|[379][a-z]|\b(chhal|ch7al|wach|daba|lyoum|lyouma|chno|chkon|fin|dyal|dial|3ndi|kayn)\b/i.test(q)) return 'az';
     return /\b(the|my|how|what|is|do|i|can|you|show|open|who|which|when)\b/i.test(q) ? 'en' : 'fr';
   }
+  /* Built a few questions at a time while the page is idle: in one go it froze
+   * every dashboard start, for an assistant nobody had opened yet. */
   function nearIndex(j) {
-    var docs = (j && j.items || []).map(function (it) { return { q: it[0], label: j.labels[it[1]], f: nearFeats(it[0]) }; });
-    NEAR.df = new Map(); NEAR.n = docs.length;
-    docs.forEach(function (d) { d.f.forEach(function (_, k) { NEAR.df.set(k, (NEAR.df.get(k) || 0) + 1); }); });
-    docs.forEach(function (d) { d.v = nearVec(d.f); d.slots = nearSlots(d.q); d.lang = nearLang(d.q); d.words = Array.from(d.f.keys()).filter(function (k) { return k[1] === ':' && k[0] === 'w'; }); delete d.f; });
-    NEAR.docs = docs;
+    var items = (j && j.items || []), docs = [], df = new Map();
+    function read(it) { var d = { q: it[0], label: j.labels[it[1]], f: nearFeats(it[0]) }; d.f.forEach(function (_, k) { df.set(k, (df.get(k) || 0) + 1); }); docs.push(d); }
+    function weigh(d) { d.v = nearVec(d.f); d.slots = nearSlots(d.q); d.lang = nearLang(d.q); d.words = Array.from(d.f.keys()).filter(function (k) { return k[1] === ':' && k[0] === 'w'; }); delete d.f; }
+    function each(list, fn, then) {
+      var at = 0;
+      (function step(deadline) {
+        while (at < list.length && (!deadline || deadline.didTimeout || deadline.timeRemaining() > 2)) { var end = Math.min(at + 8, list.length); while (at < end) fn(list[at++]); if (deadline && deadline.didTimeout) break; }
+        if (at < list.length) window.requestIdleCallback(step, { timeout: 1000 }); else then();
+      })(typeof window.requestIdleCallback === 'function' ? { timeRemaining: function () { return 0; }, didTimeout: false } : null);
+    }
+    NEAR.building = true;
+    each(items, read, function () { NEAR.df = df; NEAR.n = docs.length; each(docs, weigh, function () { NEAR.docs = docs; NEAR.building = false; }); });
   }
   function nearLoad() {
-    if (NEAR.docs || NEAR.loading || typeof fetch !== 'function' || typeof location === 'undefined') return;
+    if (NEAR.docs || NEAR.loading || NEAR.building || typeof fetch !== 'function' || typeof location === 'undefined') return;
     NEAR.loading = true;
     fetch(NEAR_URL).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) nearIndex(j); })
       .catch(function () {}).then(function () { NEAR.loading = false; });

@@ -275,6 +275,7 @@
         try { window.dispatchEvent(new CustomEvent('kiwi-stock-changed', { detail: { venue: stOverlayScope() } })); } catch (_) {}
       },
       merge: stMergeOverlay,
+      durable: () => !stOverlayMem,   // le disque garde l'ancienne surcouche : au prochain chargement, le serveur fait foi
       /* Un commerçant qui n'a rien saisi porte quand même les huit champs
        * vides : sans ce test, ouvrir la page suffisait à créer une ligne. */
       isEmpty: (d) => !d || !(

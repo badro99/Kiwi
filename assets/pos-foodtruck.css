@@ -76,16 +76,9 @@
 .ft-net-dot {
   width: 8px; height: 8px; border-radius: 50%;
   background: var(--emerald);
-  box-shadow: 0 0 0 0 rgba(63,182,122,0.7);
-  animation: ft-pulse-dot 2s infinite;
   flex-shrink: 0;
 }
-@keyframes ft-pulse-dot {
-  0%   { box-shadow: 0 0 0 0 rgba(63,182,122,0.55); }
-  70%  { box-shadow: 0 0 0 7px rgba(63,182,122,0); }
-  100% { box-shadow: 0 0 0 0 rgba(63,182,122,0); }
-}
-.ft-net.is-off .ft-net-dot { background: #D99A2B; animation: none; box-shadow: none; }
+.ft-net.is-off .ft-net-dot { background: #D99A2B; }
 .ft-net.is-off { color: #E8C685; }
 .ft-net-queue {
   margin-left: auto; font-family: var(--mono); font-size: 10.5px; font-weight: 600;
@@ -411,7 +404,6 @@
 }
 .ft-live i {
   width: 7px; height: 7px; border-radius: 50%; background: var(--emerald);
-  animation: ft-pulse-dot 2s infinite;
 }
 .ft-next {
   font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
@@ -533,7 +525,7 @@ button.ft-vital:active { transform: scale(0.985); }
 }
 .ft-split-row:last-of-type { border-bottom: 0; }
 .ft-split-row .who { flex: 1; min-width: 0; font-weight: 600; display: flex; align-items: center; gap: 8px; }
-.ft-split-row .who i { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); flex-shrink: 0; animation: ft-pulse-dot 2s infinite; }
+.ft-split-row .who i { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); flex-shrink: 0; }
 .ft-split-row .who span { font-size: 11px; color: var(--ink-3); font-weight: 400; }
 .ft-split-row .amt { font-family: var(--mono); font-size: 13.5px; font-weight: 700; }
 .ft-split-row .ct { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); }
@@ -665,5 +657,5 @@ button.ft-vital:active { transform: scale(0.985); }
   .ft-card, .ft-line, .ft-qrow, .ft-srow { animation: none !important; }
   .ft-plus1 { animation: none !important; opacity: 0; }
   .ft-total .val.bump { animation: none !important; }
-  .ft-net-dot, .ft-live i, .ft-split-row .who i { animation: none !important; }
+  .ft-net-dot::after, .ft-live i::after, .ft-split-row .who i::after { animation: none !important; }
 }

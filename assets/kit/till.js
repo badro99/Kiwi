@@ -117,6 +117,28 @@
     if (it.options) parts.push(t('menu.has_options'));
     return parts.join(t('menu.label_sep') + ' ');
   }
+  /* A lazy photo still waiting in a hidden page makes the browser recompute the
+     whole page on every frame, as soon as any dot pulses somewhere (70 dishes
+     behind every shop's till, 2026-12-20). A hidden grid gives its waiting
+     photos back; they return the moment it has a width again. */
+  function holdPics(host, R) {
+    if (!root.ResizeObserver || !host) return;
+    function sync() {
+      var held = host.__seen === false;
+      R.querySelectorAll(held ? 'img[loading="lazy"][src]' : 'img[data-held]').forEach(function (im) {
+        if (held) { if (!im.complete) { im.setAttribute('data-held', im.getAttribute('src')); im.removeAttribute('src'); } return; }
+        im.setAttribute('src', im.getAttribute('data-held')); im.removeAttribute('data-held');
+      });
+    }
+    if (!host.__pics) {
+      host.__pics = new root.ResizeObserver(function (en) { host.__seen = en[en.length - 1].contentRect.width > 0; sync(); });
+      host.__pics.observe(host);
+      if (R === host && root.MutationObserver) new root.MutationObserver(sync).observe(host, { childList: true });
+    } else sync();
+  }
+  /* The shipped grid stays in the page, hidden, behind this one and behind every shop's till. */
+  function holdShipped() { doc.querySelectorAll('[data-hold-pics]').forEach(function (el) { holdPics(el, el); }); }
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', holdShipped); else holdShipped();
   var KMenuGrid = K.make({
     setup: function () {
       var self = this, R = this.shadowRoot, lp = 0, lpEl = null, fired = false;
@@ -166,6 +188,7 @@
               (it.qty ? '<span class="q k-foot-s k-num" aria-hidden="true">' + esc(it.qty) + '</span>' : it.options ? icon('tune', 20, 'op') : '') + '</button>';
           }).join('') + '</div></section>';
       }).join('');
+      holdPics(this, this.shadowRoot);
     },
     /* The qty badge, without redrawing 200 tiles. */
     setQty: function (id, n) {

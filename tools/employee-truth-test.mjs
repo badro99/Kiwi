@@ -226,6 +226,8 @@ let saraCookie = '';
     }
     throw new Error('unbalanced ' + start);
   };
+  const state = readFileSync(path.join(ROOT, 'assets/team/member-state.js'), 'utf8');
+  const fillFields = state.match(/  function fillFields\(m, full\) \{[\s\S]*?\n  \}\n/)[0];
   const ctx = vm.createContext({ window: {} });
   vm.runInContext([
     'const REMOVED_CAP = 200;',
@@ -233,7 +235,7 @@ let saraCookie = '';
     'function teamSlug() { return ""; }',
     grab('function cleanLocks('), grab('function mergeLocks('), grab('function cleanRemoved('),
     grab('function mergeRemoved('), grab('function memberBelongsToStore('), grab('function scopeTeamDoc('),
-    grab('function isCode('), grab('function memberCode('), grab('function fillCodes('),
+    grab('function isCode('), grab('function memberCode('), fillFields, grab('function fillCodes('),
     grab('function mergeByDay('), grab('function mergeTeamDoc('),
     'this.merge = mergeTeamDoc; this.scope = scopeTeamDoc;',
   ].join('\n'), ctx);

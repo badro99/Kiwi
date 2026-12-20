@@ -1094,10 +1094,11 @@
        0 MAD (restaurant) reste hors du compte, comme avant. */
     const count = financialWindow.filter((s) => s.kind !== 'refund' && (Number(s.amount) > 0
       || (Number(s.amount) === 0 && /^(credit|avoir|delivery|livraison)/i.test(String(s.method || ''))))).length; const receivable = financialWindow.reduce((a, s) => a + (s.kind === 'refund' ? 0 : (Array.isArray(s.paymentParts) ? s.paymentParts : []).reduce((b, p) => b + (p && /^(delivery|livraison)$/i.test(String(p.method || p.m || '')) && (!selectedMethods.length || selectedMethods.includes('delivery')) ? Math.max(0, Math.round(Number(p.amountCents) || 0)) : 0), 0)), 0) / 100;   /* une livraison n'est pas encaissée : elle se lit à part, « à recevoir » */
+    const rowClock = inWindow.length ? new (globalThis.KiwiZoneLaw?.DateTimeFormat || Intl.DateTimeFormat)(lang === 'ar' ? 'ar-MA-u-nu-latn' : lang, { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : null;
     const rows = inWindow.slice().sort((a, b) => (+b.ts || 0) - (+a.ts || 0)).map((s, i) => {
       const isRefund = s.kind === 'refund' || Number(s.amount) < 0;
       const d = new Date(s.ts || Date.now());
-      const hh = new (globalThis.KiwiZoneLaw?.DateTimeFormat || Intl.DateTimeFormat)(lang === 'ar' ? 'ar-MA-u-nu-latn' : lang, { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
+      const hh = rowClock.format(d);
       const when = hh;
       const m = isRefund ? T({ fr: 'Remboursement', en: 'Refund', ar: 'استرداد' }) : (salesParts(s) ? salesMethodKeys(s).map((k) => L[k] || k).join(' + ') : (L[salesMethodKey(s)] || methodLabels[chanKey(s)] || L.unknown))
         + (!isRefund && refundedOf.get(String(s.saleId || s.id)) ? ' · ' + T({ fr: 'Remboursé', en: 'Refunded', ar: 'مسترد' }) : '');

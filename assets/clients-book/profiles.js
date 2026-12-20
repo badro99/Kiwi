@@ -10,7 +10,7 @@
       document.body.appendChild(b);
     }
     var n = KC.count();
-    b.innerHTML = ICON.users + '<span class="kcb-lbl">' + (hospitalityMode() ? 'Hospitality+' : 'Clients') + '</span>' + (n ? '<span class="kcb-badge">' + n + '</span>' : '');
+    var face = ICON.users + '<span class="kcb-lbl">' + (hospitalityMode() ? 'Hospitality+' : 'Clients') + '</span>' + (n ? '<span class="kcb-badge">' + n + '</span>' : ''); if (b.__face !== face) { b.__face = face; b.innerHTML = face; }
   }
 
   /* ── root panel ────────────────────────────────────────────────────────── */

@@ -448,7 +448,7 @@
       document.body.appendChild(b);
     }
     var n = KC.count();
-    b.innerHTML = ICON.users + '<span class="kcb-lbl">' + (hospitalityMode() ? 'Hospitality+' : 'Clients') + '</span>' + (n ? '<span class="kcb-badge">' + n + '</span>' : '');
+    var face = ICON.users + '<span class="kcb-lbl">' + (hospitalityMode() ? 'Hospitality+' : 'Clients') + '</span>' + (n ? '<span class="kcb-badge">' + n + '</span>' : ''); if (b.__face !== face) { b.__face = face; b.innerHTML = face; }
   }
 
   /* ── root panel ────────────────────────────────────────────────────────── */
@@ -1163,7 +1163,7 @@
         existing.addEventListener('click', function (e) { e.preventDefault(); e.stopImmediatePropagation(); open(existing); }, true);
       } else {
         var injected = nav.querySelector('[data-kcb-navitem]');
-        if (injected) { var label = injected.querySelector('span'); if (label) label.textContent = entryLabel; return; }
+        if (injected) { var label = injected.querySelector('span'); if (label && label.textContent !== entryLabel) label.textContent = entryLabel; return; }   // réécrire le même mot réveille l'observateur de boot(), sans fin
         var sample = buttons[0];
         var cls = sample.className.replace(/\b(on|is-on|active|is-active|sel|selected)\b/g, '').replace(/\s+/g, ' ').trim();
         nav.appendChild(makeItem(sample.tagName.toLowerCase(), cls, entryLabel));

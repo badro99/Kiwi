@@ -257,19 +257,38 @@
     cloud: true, serverWins: true, // un vieux cache ne réimpose plus l'ancien rythme (cloud-doc.js › serverWins, comme la fidélité)
     isEmpty: function (d) { return !d || (!d.settings && !d.offers && !(d.sends || []).length); },
   });
+  var shown = null;   // ce que l'écran a lu en dernier : sert à distinguer une saisie d'une valeur jamais touchée
   function readDoc() {
+    var doc = current(); shown = JSON.parse(JSON.stringify(doc)); return doc;
+  }
+  function current() {
     var d = store.get() || {};
     return { settings: cleanSettings(d.settings), offers: cleanOffers(d.offers), sends: Array.isArray(d.sends) ? d.sends.slice(-500) : [] };
   }
   function isReal() { try { return !!(window.KiwiEnv && KiwiEnv.isReal && KiwiEnv.isReal()); } catch (_) { return false; } }
   var pulled = false;
+  /* Ce document s'enregistre sans fusion. Un écran ouvert sous le verrou n'avait lu que du
+     vide : son premier enregistrement remettait les offres par défaut et vidait le journal
+     des envois (20 déc. 2026). Ce que le patron n'a pas touché garde donc la valeur du
+     serveur, et le journal des envois ne fait que s'allonger. */
+  function keepUntouched(next, was, now) {
+    var pick = function (k) {
+      var out = {};
+      Object.keys(now[k]).forEach(function (f) { out[f] = JSON.stringify(next[k][f]) === JSON.stringify(was[k][f]) ? now[k][f] : next[k][f]; });
+      return out;
+    };
+    var ids = {}; next.sends.forEach(function (s) { ids[s.id] = 1; });
+    return { settings: cleanSettings(pick('settings')), offers: cleanOffers(pick('offers')),
+      sends: now.sends.filter(function (s) { return !ids[s.id]; }).concat(next.sends).sort(function (a, b) { return (+a.sentAt || 0) - (+b.sentAt || 0); }).slice(-500) };
+  }
   async function writeDoc(next) {
-    var doc = { settings: cleanSettings(next.settings), offers: cleanOffers(next.offers), sends: (next.sends || []).slice(-500) };
+    var was = shown, doc = { settings: cleanSettings(next.settings), offers: cleanOffers(next.offers), sends: (next.sends || []).slice(-500) };
     var cloud = store.cloud && store.cloud();
     if (!cloud || !isReal()) { store.set(doc); return { ok: true, localOnly: true }; }
     /* Read the server copy first: a fresh browser has no revision yet, and a
        blind save would answer « unread » and lose the owner's choice. */
-    if (!pulled) { try { await cloud.pull(true); } catch (_) {} pulled = true; }
+    if (!pulled || (cloud.status && cloud.status().partial)) { try { await cloud.pull(true); } catch (_) {} pulled = true; }
+    if (was) doc = keepUntouched(doc, was, current());
     store.set(doc);
     try { return Object.assign({ ok: true }, await cloud.save(doc)); } catch (_) { return { ok: false }; }
   }
@@ -828,12 +847,14 @@
       rerender();
     }
 
-    /* Pull the server copy once, then repaint with it. */
-    (function () {
+    /* Pull the server copy once, then repaint with it (again once the dashboard is unlocked). */
+    function refresh() {
       var cloud = store.cloud && store.cloud();
       if (!cloud || !isReal()) return;
       Promise.resolve(cloud.pull(true)).then(function () { pulled = true; doc = readDoc(); rows.forEach(function (r) { r.group = groupOf(r, doc.settings, now); }); rerender(); }).catch(function () {});
-    })();
+    }
+    refresh();
+    window.addEventListener('kiwi:writes-open', refresh, { once: true });
 
     /* LE CARNET SUIT LA PAGE OUVERTE.
        La page lisait le carnet de CE navigateur, une fois, à l'ouverture. Un
@@ -953,5 +974,6 @@
     mobileOS: mobileOS, waAppUrl: waAppUrl, openWhatsAppApp: openWhatsAppApp, logOpened: logOpened,
     defaultSettings: defaultSettings, tradeRhythm: tradeRhythm, storeTrade: storeTrade,
     tillOfferAt: tillOfferAt, logContact: logContact,
+    store: store, readDoc: readDoc, writeDoc: writeDoc,
   };
 })();

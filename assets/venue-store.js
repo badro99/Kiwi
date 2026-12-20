@@ -62,12 +62,102 @@
   const subs = Object.create(null); // feature -> Set<fn(venueId)>
 
   function rawGet(feature, venueId) {
-    try { const r = localStorage.getItem(keyFor(feature, venueId)); return r ? JSON.parse(r) : null; }
+    const key = keyFor(feature, venueId);
+    try { const r = held[key] ? held[key].text : localStorage.getItem(key); return r ? JSON.parse(r) : null; }
     catch (e) { return null; }
   }
-  function rawSet(feature, venueId, obj) {
-    try { localStorage.setItem(keyFor(feature, venueId), JSON.stringify(obj)); } catch (e) {}
+
+  /* ── THE WRITE THAT DID NOT FIT ─────────────────────────────────────────────
+   * setItem throws when the browser's storage is full. The error used to be
+   * swallowed: the page re-read the OLD record, the mirror published it as if it
+   * were the edit, and the screen said « Enregistré » (2026-12-20). A record
+   * that does not fit now stays here, in memory, and reads go through it: the
+   * page shows the edit, and the edit is what leaves for the server. `edit` =
+   * someone typed it and neither this device nor the server has it yet, which is
+   * the only case the merchant is told about. */
+  const held = Object.create(null);     // storage key -> { text, edit, cloud, feature, vid }
+  const owners = Object.create(null);   // feature -> its define() handle's mirror
+  function put(key, text) {
+    const write = () => { localStorage.setItem(key, text); return true; }, guard = window.KiwiCloudDoc && window.KiwiCloudDoc._storage;
+    try { return guard && guard.strict ? guard.strict(write) : write(); } catch (e) { return false; }
   }
+  function rawSet(feature, venueId, obj, edit) {
+    const key = keyFor(feature, venueId), was = held[key];
+    let text;
+    try { text = JSON.stringify(obj); } catch (e) { return false; }
+    if (text === undefined) text = 'null';
+    if (put(key, text)) { delete held[key]; if (was) warn(); return true; }
+    held[key] = { text, edit: !!edit || !!(was && was.edit), cloud: !!owners[feature], feature, vid: venueId };
+    if (edit) { hushSaved(); warn(); }
+    /* storage-relief.js makes room. Not cloud-doc.js's revision marks: without its
+     * mark, an old copy passes for news and is merged back over the server's. */
+    try { window.dispatchEvent(new CustomEvent('kiwi:storage-full', { detail: { key: key.slice(0, 80) } })); } catch (e) {}
+    return false;
+  }
+  /* Room was made (assets/printer/storage-relief.js): put away what fits. A
+   * record whose store is not the one on screen waits: its « modified » mark is
+   * the mirror's, and the mirror only speaks for the active store. */
+  window.addEventListener('kiwi:storage-relieved', () => {
+    Object.keys(held).forEach((key) => {
+      const h = held[key], o = owners[h.feature];
+      if ((o && !o.speaksFor(h.vid)) || !put(key, h.text)) return;
+      delete held[key];
+      if (o) o.stored();
+    });
+    warn();
+  });
+  const LOST = {
+    fr: ['Stockage de cet appareil plein : la modification n’y est pas enregistrée.', ' Gardez cette page ouverte pendant son envoi à Kiwi.', ' Elle disparaîtra si vous fermez cette page.'],
+    en: ['This device’s storage is full: the change is not saved on it.', ' Keep this page open while it is sent to Kiwi.', ' It will be lost if you close this page.'],
+    ar: ['ذاكرة هذا الجهاز ممتلئة: لم يُحفظ التعديل عليه.', ' أبقِ هذه الصفحة مفتوحة إلى أن يصل إلى Kiwi.', ' سيضيع إن أغلقت هذه الصفحة.'],
+  };
+  /* One entry per edit that neither this device nor the server has: true when a mirror is
+   * sending it. cloud-doc.js holds the records of the modules that store their own. */
+  const unsent = () => Object.keys(held).filter((key) => held[key].edit).map((key) => held[key].cloud)
+    .concat(window.KiwiCloudDoc && window.KiwiCloudDoc._storage ? window.KiwiCloudDoc._storage.unsent() : []);
+  window.addEventListener('kiwi:copy-held', (e) => { if (e.detail && e.detail.typed) hushSaved(); warn(); });
+  let banner = null;
+  function warn() {
+    try {
+      const waiting = unsent();
+      if (!waiting.length || !document.body) { if (banner) banner.remove(); banner = null; return; }
+      if (!banner) {
+        banner = document.createElement('div');
+        banner.id = 'kiwi-unkept';
+        banner.setAttribute('role', 'alert');
+        banner.style.cssText = 'position:fixed;z-index:2147483000;inset-inline:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));margin-inline:auto;max-width:520px;padding:14px 18px;border-radius:14px;background:var(--ink,#0A0F0D);color:var(--paper,#F7F5F0);font:500 14px/1.45 "Inter Tight","IBM Plex Sans Arabic",sans-serif;text-align:start;box-shadow:0 12px 32px rgba(10,15,13,.28);pointer-events:none';
+        document.body.appendChild(banner);
+      }
+      const t = LOST[String(document.documentElement.lang || '').slice(0, 2)] || LOST.fr;
+      banner.textContent = t[0] + (waiting.every(Boolean) ? t[1] : t[2]);
+    } catch (e) {}
+  }
+  /* The screen that just wrote says « Enregistré » in the same breath: the toast
+   * (assets/interactive.js) stays quiet while this mark is up. Each till has its
+   * own toast function, but they all add to the one #toast-stack: a success added
+   * there meanwhile is taken out before it paints. Errors and notices stay. */
+  const DONE = /enregistr|sauvegard|ajout|modifi|supprim|créé|à jour|\b(saved|added|updated|deleted|created)\b|تم |حُفظ/i;
+  const NOT_DONE = /\b(non|pas|not|impossible|échec|erreur|refus|failed|error)|لم |تعذ/i;
+  let hushTimer = 0, quiet = null;
+  function hushSaved() {
+    try {
+      const root = document.documentElement, stack = document.getElementById('toast-stack');
+      root.setAttribute('data-kiwi-unkept', '');
+      if (stack && !quiet) {
+        quiet = new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach((n) => {
+          const text = String(n.textContent || ''), kind = String(n.className || '');
+          if (/is-success/.test(kind) || (!/is-/.test(kind) && DONE.test(text) && !NOT_DONE.test(text))) n.remove();
+        })));
+        quiet.observe(stack, { childList: true });
+      }
+      clearTimeout(hushTimer);
+      hushTimer = setTimeout(() => { root.removeAttribute('data-kiwi-unkept'); if (quiet) quiet.disconnect(); quiet = null; }, 1500);
+    } catch (e) {}
+  }
+  window.addEventListener('beforeunload', (e) => {
+    if (!unsent().length) return;
+    e.preventDefault(); e.returnValue = '';
+  });
   function notify(feature, venueId) {
     const set = subs[feature];
     if (!set) return;
@@ -84,6 +174,7 @@
     if (!e.key || e.key.indexOf(PREFIX) !== 0) return;
     const m = e.key.match(KEY_RE);
     if (!m) return;
+    if (held[e.key] && !held[e.key].edit) delete held[e.key];   // the other tab's copy fitted, and is newer than ours
     /* Another tab's God Mode client is not this tab's store: never hand its
      * change to our subscribers, who would publish it under our slug. */
     if (m[2] === 'scoped' || m[2].indexOf('scoped@') === 0) {
@@ -169,6 +260,7 @@
     const bound = Object.create(null);     // venue ids already handed to the mirror
     let doc = null;
     let active = null;
+    if (cloudName) owners[feature] = { speaksFor: (vid) => vid === (active || currentVenue()), stored: () => { if (doc) doc.stored(); } };
 
     function cloudDoc() {
       if (!cloudName || doc || !window.KiwiCloudDoc) return doc;
@@ -184,6 +276,8 @@
           rawSet(feature, vid, d);
           notify(feature, vid);          // the open page re-renders with the server's copy
         },
+        durable: () => !held[keyFor(feature, active || currentVenue())],
+        onHeldSent: () => { const h = held[keyFor(feature, active || currentVenue())]; if (h) { h.edit = false; warn(); } },
         merge: opts.merge, serverWins: !!opts.serverWins, // un réglage : sans saisie locale en attente, la copie serveur fait foi
         isEmpty: (d) => empty(d),
         // Le serveur a refusé la copie (document hors bornes) : la fonctionnalité
@@ -241,7 +335,7 @@
       vid = resolve(vid);
       if (!vid) return data;
       active = vid;
-      rawSet(feature, vid, data);      // the local write stays synchronous: no
+      rawSet(feature, vid, data, true); // the local write stays synchronous: no
       notify(feature, vid);            // surface ever waits on the network
       if (cloudName) { cloudBind(vid); const c = cloudDoc(); if (c) c.push(); }
       return data;
@@ -280,7 +374,7 @@
   window.KiwiStore = {
     key: keyFor,
     get: rawGet,
-    set: (f, v, o) => { rawSet(f, v, o); notify(f, v); },
+    set: (f, v, o) => { rawSet(f, v, o, true); notify(f, v); },
     subscribe,
     currentVenue,
     define,

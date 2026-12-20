@@ -193,7 +193,7 @@
       feature: FEATURE, slug: slug, localKey: localKey,
       read: function () { return safeDoc(own()); }, write: writeLocal, merge: mergeDocs,
       isEmpty: function (x) { return !x || (!(x.days || []).length && !Object.keys(x.settings || {}).length); },
-      canPush: function () { return !held(); },
+      canPush: function () { return !held(); }, durable: function () { return localKept; },
       onPulled: function () { compute(); }
     });
   }

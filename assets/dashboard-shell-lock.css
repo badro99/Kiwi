@@ -48,12 +48,12 @@
     box-shadow: none !important; border: 0 !important;
   }
   .kiwi-lock-brand i {
-    width: 8px; height: 8px; background: var(--mint); border-radius: 50%;
-    animation: kw-lock-pulse 2.4s ease-in-out infinite;
+    width: 8px; height: 8px; background: var(--mint); border-radius: 50%; position: relative;
   }
+  .kiwi-lock-brand i::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--mint); animation: kw-lock-pulse 2.4s ease-in-out infinite; }
   @keyframes kw-lock-pulse {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(125,242,176, 0.55); }
-    50%      { box-shadow: 0 0 0 8px rgba(125,242,176, 0); }
+    0%, 100% { transform: scale(1); opacity: 0.55; }
+    50%      { transform: scale(3); opacity: 0; }
   }
   .kiwi-lock-title {
     font-family: var(--serif); font-weight: 400;

@@ -91,7 +91,8 @@ function device(srv, cfg, serverWins) {
       ok(prog(srv.data) === '1000 / −12 %', `serverWins: the till no longer reverts the programme (server ${prog(srv.data)})`);
       ok(prog(till.doc) === '1000 / −12 %', `serverWins: the till takes the new programme (${prog(till.doc)})`);
     } else {
-      ok(srv.rev >= 5, `control: without serverWins the till and the dashboard keep rewriting each other, as in production (rev ${srv.rev})`);
+      /* Until 2026-12-20 the two kept rewriting each other here; tools/stale-copy-merge-test.mjs. */
+      ok(srv.rev === 2 && prog(srv.data) === '1000 / −12 %', `without serverWins either, a till that changed nothing no longer sends its old setting back (rev ${srv.rev}, ${prog(srv.data)})`);
     }
   }
 

@@ -54,6 +54,7 @@ function inventoryHtml() {
     bqKitSkin() {}, pvReal: () => false, _bqKey: K, fmtMAD: String, esc: String, icons() {}, artOf() {}, tillInventoryAllowed: () => false,
     /* pos-boutique/oversell.js : la liste sans filtre « À recompter », pas de pastille ni d'écart ici. */
     invProducts: (cat, filter, q) => cat.listProducts({ categoryId: filter, q: q || '' }), recountPill: () => '', gapLabel: () => '',
+    shown: () => 240, stockList() {}, invRow() {}, openInvProduct() {}, printProductLabels() {},   // retail-pages.js : la liste par pages
   })();
   return html;
 }

@@ -77,16 +77,9 @@
 .tr-net-dot {
   width: 8px; height: 8px; border-radius: 50%;
   background: var(--emerald);
-  box-shadow: 0 0 0 0 rgba(63,182,122,0.7);
-  animation: tr-pulse-dot 2s infinite;
   flex-shrink: 0;
 }
-@keyframes tr-pulse-dot {
-  0%   { box-shadow: 0 0 0 0 rgba(63,182,122,0.5); }
-  70%  { box-shadow: 0 0 0 7px rgba(63,182,122,0); }
-  100% { box-shadow: 0 0 0 0 rgba(63,182,122,0); }
-}
-.tr-net.is-off .tr-net-dot { background: #D99A2B; animation: none; box-shadow: none; }
+.tr-net.is-off .tr-net-dot { background: #D99A2B; }
 .tr-net.is-off { color: #E8C685; }
 .tr-net-queue {
   margin-left: auto; font-family: var(--mono); font-size: 10.5px; font-weight: 600;
@@ -826,6 +819,6 @@
 @media (prefers-reduced-motion: reduce) {
   .tr-evcard, .tr-dish, .tr-payc, .tr-bl { animation: none !important; }
   .tr-dish-tick { animation: none !important; }
-  .tr-net-dot, .tr-tl-node.today .tr-tl-dot, .tr-btn.is-urgent { animation: none !important; }
+  .tr-net-dot::after, .tr-tl-node.today .tr-tl-dot, .tr-btn.is-urgent { animation: none !important; }
   .tr-prog i { transition: none !important; }
 }

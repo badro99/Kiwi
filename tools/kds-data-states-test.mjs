@@ -233,6 +233,8 @@ const KEY = 'kiwi:kitchen-bumps-v1:' + MERCHANT;
 }
 
 /* ══ 3 · Le relevé : verrou rendu, relevé mort, lecture complète ═════════ */
+/* La vraie règle des postes, telle que l'écran la porte (tools/build-shared-rules.mjs). */
+const sidesSrc = slice('  /* GENERATED SHARED KiwiKitchenSides BEGIN */', '  /* GENERATED SHARED KiwiKitchenSides END */');
 const pullSrc = slice('  function pull() {', '  function setLive(up) {')
   + slice('  function setLive(up) {', '\n  /* Un bon qui arrive');
 function pass({ S: extra = {}, pullAll, seed = {} } = {}) {
@@ -257,7 +259,7 @@ function pass({ S: extra = {}, pullAll, seed = {} } = {}) {
     setTimeout, Date, Object, Array, Promise, JSON, Math, String, Number,
   });
   ctx.window = ctx;
-  vm.runInContext(pullSrc, ctx);
+  vm.runInContext(sidesSrc + pullSrc, ctx);
   return { ctx, S, els, ls, asked, sounds, notices };
 }
 const order = (id, extra = {}) => ({ id, status: 'accepted', created_ts: Date.now() - 60000, number: 1, lines: [], ...extra });
@@ -411,7 +413,7 @@ function painter() {
   Object.assign(p.ctx, { KiwiKitchenSides: kitchenSides, T: k => k, esc: value => String(value ?? ''), SVG: {},
     elapsed: () => 60, urgency: () => 'ok', mmss: () => '1:00', hm: () => '12:00' });
   p.ctx.window = p.ctx;
-  vm.runInContext(slice('  function matches(o) {', '  function stationBar() {'), p.ctx);
+  vm.runInContext(sidesSrc + slice('  function matches(o) {', '  function stationBar() {'), p.ctx);
   p.S.orders = {}; p.S.loaded = false; p.S.live = null;
   p.ctx.paint();
   assert.ok(p.els['s-new'].innerHTML.includes('board.wait'));

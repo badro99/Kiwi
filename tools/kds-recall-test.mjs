@@ -241,8 +241,9 @@ console.log('\n■ 6 bis. A takeaway paid first still gets its preparation time'
 
 console.log('\n■ 6 ter. A takeaway paid first stays on the kitchen tablet until « Prêt »');
 {
-  /* The rule starts on 20 Dec. 2026, 03:00 UTC: run it on a later clock. */
-  const realNow = Date.now, shift = Math.max(0, Date.UTC(2026, 11, 20, 4) - realNow());
+  /* The rule starts on 20 Dec. 2026, 03:00 UTC: always run it at 04:00 that day. On a later
+     clock the 02:59 ticket is past the kitchen's six hours and is not sent at all. */
+  const realNow = Date.now, shift = Date.UTC(2026, 11, 20, 4) - realNow();
   Date.now = () => realNow() + shift;
   const seen = async (id, role = 'kitchen', since = 0) => ((await poll(role, since)).data.orders || []).find((o) => o.id === id);
   async function paidFirst(lines) {

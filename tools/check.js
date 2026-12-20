@@ -590,7 +590,7 @@ for (const test of [
   'locale-booking-wave-n-test.mjs',
   'booking-hotel-beyond-window-test.mjs', 'booking-overdue-stay-test.mjs', 'booking-manage-hotel-copy-test.mjs', 'hotel-room-move-test.mjs',
   'hotel-dossier-safety-test.mjs',
-  'cloud-doc-quota-test.mjs',
+  'cloud-doc-quota-test.mjs', 'storage-full-edit-test.mjs', 'storage-full-modules-test.mjs', 'save-loss-log-test.mjs', // 2026-12-20 · stockage plein : la saisie reste, part, et la page le dit
   'cloud-doc-retry-test.js', 'hotel-live-test.mjs', 'online-booking-survives-test.mjs', 'field-merge-observed-test.mjs', 'hotel-overdue-room-test.mjs', 'hotel-checkout-gate-test.mjs', 'hotel-group-settle-test.mjs', 'hotel-stay-invoice-test.mjs', 'hotel-tourist-tax-test.mjs',
   /* 2026-11-08 · deux appareils, mêmes lignes, autre ordre : plus de ping-pong (Santos, returns). */
   'cloud-doc-order-loop-test.js', 'cloud-doc-settings-wins-test.js', // 2026-11-21 · un vieux cache ne réimpose plus un réglage (Amira, fidélité)
@@ -704,7 +704,7 @@ for (const test of [
   'wave-n-caps-test.mjs',
   'employee-timezone-browser-test.mjs',
   'table-visit-reuse-test.mjs',
-  'recipe-heal-test.js', 'recipe-setup-test.js', 'stock-setup-notices-test.mjs',
+  'recipe-heal-test.js', 'recipe-cost-summary-test.mjs', 'recipe-setup-test.js', 'stock-setup-notices-test.mjs',
   'sale-line-v2-test.mjs',
   'sales-centime-precision-test.mjs',
   'pin-hardening-test.mjs', 'till-shift-proof-test.mjs', 'management-discount-test.mjs', 'staff-codes-seal-test.mjs', 'staff-codes-round2-test.mjs', 'admin-pin-change-test.mjs', 'country-of-operations-test.mjs', 'country-display-test.mjs', 'shopify-operator-scope-test.mjs', 'shopify-disconnect-test.mjs', 'channel-sales-import-test.mjs', 'online-store-channel-test.mjs',
@@ -722,7 +722,7 @@ for (const test of [
   /* Un refus du serveur sur les codes (409, 429, 403…) se dit à l'écran, sans code ; une panne réseau reste muette (Mabs, 7 déc. 2026). */
   'team-code-refusal-toast-test.mjs',
   /* Le tableau de bord verrouillé n'écrit rien ; un refus ne se dit qu'à qui vient de modifier (18 déc. 2026). */
-  'locked-dashboard-silence-test.mjs',
+  'locked-dashboard-silence-test.mjs', 'partial-copy-test.mjs', 'stale-copy-merge-test.mjs', // 2026-12-20 · une copie lue sous le verrou ne remplace jamais le document
   'team-access-rules-test.mjs',
   /* Vague 14 : la connexion employé ne lit que les magasins qui portent l'adresse. */
   'employee-credential-scope-test.mjs', 'account-slug-takeover-test.mjs', 'employee-login-burst-test.mjs', 'money-void-credit-test.mjs', 'stock-sale-key-test.mjs', 'delivery-double-count-test.mjs', 'dashboard-cutoff-venue-test.mjs', 'queue-served-midnight-test.mjs', 'table-move-visit-test.mjs', 'menu-dish-name-test.mjs', 'till-ingest-delta-test.mjs', 'printer-subnet-test.mjs', 'menu-translate-loop-test.mjs', 'z-after-cutoff-test.mjs',
@@ -1524,7 +1524,7 @@ section('Whole-project regressions');
     'audit-remediation-devices-test.mjs',
     'dashboard-analytics-toggle-test.mjs',
     'vexel-startup-test.mjs',
-    'channel-percentage-test.mjs',
+    'channel-percentage-test.mjs', 'vexel-idle-test.mjs', 'idle-halo-test.mjs', 'retail-pages-test.mjs',
     'sales-day-contrast-test.mjs',
     'sales-ledger-cutoff-test.mjs',
     'home-cutoff-fallback-test.mjs',
@@ -1577,7 +1577,7 @@ section('Whole-project regressions');
     'sales-trim-test.mjs',
     'sales-scope-test.mjs',
     'ticket-141-test.mjs',
-    'kpi-card-layout-test.mjs',
+    'kpi-card-layout-test.mjs', 'kpi-five-max-test.mjs',
     'dashboard-card-truth-test.mjs',
     'install-card-icon-test.mjs',
     'caisse-menu-add-contrast-test.mjs',
@@ -1651,7 +1651,7 @@ section('Whole-project regressions');
     'print-relay-idempotency-test.mjs', 'print-relay-dead-printer-test.mjs',
     'print-relay-properties-test.mjs',
     'print-pairing-recovery-test.mjs',
-    'shared-rules-test.mjs', 'order-words-parity-test.mjs',
+    'shared-rules-test.mjs', 'plain-line-options-test.mjs', 'order-words-parity-test.mjs',
     // Les limites d'un groupe d'options (« 2 sauces au plus ») survivent à la publication (vague 11).
     'menu-option-limits-test.mjs',
     // Le prix de l'option elle-même, une fois par plat, le même sur chaque écran (Browse, 20 déc. 2026).
@@ -1683,7 +1683,7 @@ section('Whole-project regressions');
     'menu-merge-properties-test.mjs',
     'menu-catalog-boundary-test.mjs',
     'menu-pull-route-test.js',
-    'restaurant-menu-performance-test.js', 'menu-performance-theme-test.mjs',
+    'restaurant-menu-performance-test.js', 'recipe-panel-reads-test.mjs', 'menu-performance-theme-test.mjs',
     'menu-pairs-test.js',
     'ramadan-test.js',
     'restaurant-menu-ledger-reconciliation-test.js',
@@ -1747,7 +1747,7 @@ section('Whole-project regressions');
     'catalog-durable-recovery-test.mjs', 'catalog-shelf-split-test.mjs',   // gros catalogue : le rayon en local, la réserve en IndexedDB, jamais d'envoi partiel
     'catalog-cross-tab-conflict-test.mjs',
     'catalog-cross-tab-browser-test.mjs',
-    'inventory-ledger-test.mjs', 'inventory-ledger-recovery-test.mjs',
+    'inventory-ledger-test.mjs', 'inventory-balance-index-test.mjs', 'inventory-ledger-recovery-test.mjs',
     'inventory-consumption-batch-test.mjs', 'option-stock-consumption-test.mjs', 'restaurant-stock-sale-flow-test.mjs', 'packaging-stock-test.mjs', 'option-food-cost-test.mjs', 'offered-items-test.mjs', 'refund-items-test.mjs', 'till-kit-discount-label-test.mjs', 'split-alloc-parity-test.mjs',
     'inventory-queue-unblock-test.mjs', 'inventory-refused-approval-test.mjs', 'caisse-stock-approval-test.mjs',
     /* Le curseur de stock : une caisse ne saute jamais les mouvements d'une
@@ -1793,7 +1793,7 @@ section('Whole-project regressions');
     'format-vectors-test.mjs',
     'format-vectors-ios.mjs',
     'business-day-default-test.mjs',
-    'day-report-formatter-cache-test.mjs',
+    'day-report-formatter-cache-test.mjs', 'day-report-scan-test.mjs',
     'merchant-hour-test.mjs',
     'config-business-day-test.mjs',
     'takeaway-cancel-authorization-test.mjs',
@@ -2214,7 +2214,7 @@ section('Whole-project regressions');
        qui l'applique dans priceOrder, puis la caisse, Serveur et l'onglet
        « Promotions » du tableau de bord, en vrais clics sur la démo. */
     'promo-rules-properties-test.mjs', 'wave-p-money-test.mjs',
-    'menu-promos-test.mjs', 'menu-deals-test.mjs', 'menu-deals-server-test.mjs', 'caisse-deals-receipt-test.mjs', 'orders-method-labels-test.mjs', 'reports-promotions-test.mjs', 'reports-formulas-test.mjs', 'delivery-platforms-test.mjs',
+    'menu-promos-test.mjs', 'menu-deals-test.mjs', 'menu-deals-server-test.mjs', 'caisse-deals-receipt-test.mjs', 'orders-method-labels-test.mjs', 'orders-clock-test.mjs', 'reports-promotions-test.mjs', 'reports-formulas-test.mjs', 'delivery-platforms-test.mjs',
     'menu-promos-server-test.mjs',
     'menu-promos-browser-test.mjs', 'promos-studio-browser-test.mjs', 'caisse-deals-browser-test.mjs', 'serveur-deals-browser-test.mjs',
     'menu-promos-properties-test.mjs', 'formula-extra-drink-browser-test.mjs', 'jon-requests-browser-test.mjs', 'jon-feedback-browser-test.mjs', 'split-bill-browser-test.mjs', 'waiter-orders-off-inbox-test.mjs', 'empty-visit-release-test.mjs', 'empty-visit-till-browser-test.mjs', 'paid-stay-new-round-browser-test.mjs', 'outbox-stale-lock-test.mjs', 'storage-reconnect-test.mjs', 'till-verify-hiccup-test.mjs', 'stuck-guard-test.mjs', 'vision-size-run-test.mjs', 'agent-size-run-test.mjs', 'agent-size-run-browser-test.mjs', 'agent-bidi-browser-test.mjs', 'agent-doc-error-browser-test.mjs', 'ai-retired-model-test.mjs', 'inventory-scan-browser-test.mjs', 'calm-rerender-browser-test.mjs', 'stock-render-pass-browser-test.mjs', 'till-reservation-arrival-test.mjs', 'till-reservations-browser-test.mjs', 'margin-steps-test.mjs', 'margin-steps-view-test.mjs', 'margin-packaging-browser-test.mjs', 'packaging-setup-browser-test.mjs', 'reports-margin-test.mjs', 'reports-kitchen-test.mjs', 'reports-catalog-cost-test.mjs', 'reports-recipe-cost-test.mjs', 'reports-money-test.mjs', 'reports-capital-test.mjs', 'margin-math-test.mjs', 'margin-math-browser-test.mjs', 'till-salle-taps-browser-test.mjs', 'serveur-toast-tap-browser-test.mjs', 'serveur-tap-under-poll-browser-test.mjs', 'serveur-stale-visit-payment-test.mjs', 'serveur-sent-line-edit-test.mjs', 'serveur-install-button-browser-test.mjs', 'serveur-hung-request-browser-test.mjs', 'serveur-lost-answer-browser-test.mjs', 'serveur-woken-phone-browser-test.mjs', 'serveur-phone-lifecycle-browser-test.mjs', 'serveur-notice-language-browser-test.mjs', 'serveur-move-pending-browser-test.mjs', 'serveur-reopened-payment-browser-test.mjs', 'serveur-merge-pending-browser-test.mjs', 'serveur-service-continuity-browser-test.mjs', 'serveur-demo-pay-sheets-browser-test.mjs', 'serveur-accepted-edit-retry-browser-test.mjs', 'employee-punch-real-route-browser-test.mjs',

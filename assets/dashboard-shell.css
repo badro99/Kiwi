@@ -61,19 +61,23 @@
     .kiwi-confetti { display: none !important; }
     /* Ambient "live" pulses and the goal-bar shimmer · decorative loops
      * sitting on elements that stay fully visible without them. */
-    .demo-bar .live-dot, .venue-row-status i, .hero-left .live-badge .dot,
-    .block-head .t .pulse-dot, .hero-goal .g-fill::after, .fs-live-pill .dot { animation: none !important; }
+    .demo-bar .live-dot::after, .venue-row-status i::after, .hero-left .live-badge .dot::after,
+    .block-head .t .pulse-dot::after, .hero-goal .g-fill::after, .fs-live-pill .dot { animation: none !important; }
   }
 
   /* Demo banner */
   .demo-bar { background: var(--inverse-surface); color: var(--inverse-ink); font-size: 12px; padding: 9px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.06); position: sticky; top: 0; z-index: 30; }
   .demo-bar a { color: var(--mint); }
   .demo-bar .left { display: flex; align-items: center; gap: 10px; }
-  .demo-bar .live-dot { width: 7px; height: 7px; background: var(--mint); border-radius: 50%; animation: pulse-dot 2s infinite; }
-  @keyframes pulse-dot {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(125,242,176, 0.6); }
-    50% { box-shadow: 0 0 0 6px rgba(125,242,176, 0); }
-  }
+  .demo-bar .live-dot { width: 7px; height: 7px; background: var(--mint); border-radius: 50%; }
+  /* The halo is a second dot that grows and fades: transform and opacity run on
+   * the graphics chip. As a box-shadow it recalculated the page 60 times a second.
+   * ::before repaints the dot over its own halo. */
+  :is(.demo-bar .live-dot, .venue-row-status i, .hero-left .live-badge .dot, .block-head .t .pulse-dot) { position: relative; }
+  :is(.demo-bar .live-dot, .venue-row-status i, .hero-left .live-badge .dot, .block-head .t .pulse-dot)::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: #7DF2B0; opacity: 0; pointer-events: none; animation: kw-halo 2s infinite; }
+  :is(.venue-row-status i, .hero-left .live-badge .dot, .block-head .t .pulse-dot)::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: inherit; z-index: 1; }
+  .venue-row.is-pending .venue-row-status i::after { animation: none; }
+  @keyframes kw-halo { 0%, 100% { transform: scale(1); opacity: 0.6; } 50% { transform: scale(2.7); opacity: 0; } }
 
   /* App shell */
   .app { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: calc(100vh - 37px); }
@@ -133,7 +137,7 @@
   .venue-row-body { min-width: 0; }
   .venue-row-name { font-size: 13px; font-weight: 500; color: var(--ink); letter-spacing: -0.005em; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .venue-row-type { font-size: 11px; color: var(--n-500); margin-top: 2px; }
-  .venue-row-status i { width: 7px; height: 7px; background: var(--success); border-radius: 50%; display: inline-block; animation: pulse-dot 2s infinite; }
+  .venue-row-status i { width: 7px; height: 7px; background: var(--success); border-radius: 50%; display: inline-block; }
   /* Awaiting activation: a hollow, still dot. Same colour family, no pulse, so
      « sells now » and « not yet » read apart without a new accent colour. */
   .venue-row.is-pending .venue-row-status i,
@@ -476,7 +480,7 @@
 
   .hero-left .greet { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
   .hero-left .live-badge { display: inline-flex; align-items: center; gap: 7px; background: rgba(125,242,176,0.12); padding: 5px 11px; border-radius: 999px; font-size: 11px; font-family: var(--mono); color: var(--mint); letter-spacing: 0.08em; border: 1px solid rgba(125,242,176,0.2); }
-  .hero-left .live-badge .dot { width: 6px; height: 6px; background: var(--mint); border-radius: 50%; animation: pulse-dot 2s infinite; }
+  .hero-left .live-badge .dot { width: 6px; height: 6px; background: var(--mint); border-radius: 50%; }
   .hero-left .meta { font-size: 13px; color: #A8B0C8; font-family: var(--mono); letter-spacing: 0.02em; }
 
   .hero-amount { font-size: clamp(56px, 8vw, 110px); font-weight: 600; letter-spacing: -0.055em; line-height: 0.92; font-feature-settings: "tnum" 1; color: #fff; margin-top: 6px; white-space: nowrap; overflow: hidden; display: block; }
@@ -705,7 +709,7 @@
   }
   .block-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 18px; gap: 16px; flex-wrap: wrap; }
   .block-head .t { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; }
-  .block-head .t .pulse-dot { width: 7px; height: 7px; background: var(--success); border-radius: 50%; animation: pulse-dot 2s infinite; }
+  .block-head .t .pulse-dot { width: 7px; height: 7px; background: var(--success); border-radius: 50%; }
   .block-head .s { font-size: 12.5px; color: var(--n-500); margin-top: 3px; }
   .block-head .right-actions { display: flex; gap: 8px; align-items: center; }
   /* Revenue card · Robinhood-style hero readout */
@@ -873,8 +877,8 @@
   }
   .rev-live-ring.delay { animation-delay: 0.6s; }
   @keyframes rev-live-pulse {
-    0%   { r: 4; opacity: 0.55; }
-    100% { r: 16; opacity: 0;   }
+    0%   { transform: scale(1); opacity: 0.55; }
+    100% { transform: scale(4); opacity: 0;   }
   }
   /* Halo behind the primary line · a wider, semi-transparent, blurred stroke
    * that creates an Apple Stocks-style soft glow under the line. */

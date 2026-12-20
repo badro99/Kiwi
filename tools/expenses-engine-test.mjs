@@ -225,4 +225,37 @@ ok('CSV export for the accountant, safe to open in a spreadsheet');
   ok('an invoice read by the assistant prefills the sheet and is never added twice');
 }
 
+/* 20 déc. 2026 : l'identifiant d'un retrait était coupé à 96 signes et celui d'une dépense à 80.
+   Deux retraits d'un même service partagent bien plus que ça : 600 MAD comptaient pour 900. */
+{
+  const base = 'cash-term_' + 'a'.repeat(60) + '-shift-1766000000000-' + 'b'.repeat(20);
+  const ev = (k, mad, day = '2026-12-10') => ({ id: base + '-' + k, movement_kind: 'out', movement_amount_cents: mad * 100, movement_reason: 'Akajo', day });
+  const done = (e, over = {}) => ({ id: completionId(e.id), date: e.day, amountCents: e.movement_amount_cents, category: 'meat', method: 'cash', source: 'till', cashEventId: e.id, createdAt: 1, updatedAt: 1, ...over });
+  const cut = (r) => ({ ...r, cashEventId: r.cashEventId.slice(0, 96) });
+  const total = (cashOuts, expenses) => monthView({ month: '2026-12', today: '2026-12-20', cashOuts, expenses }).outCents / 100;
+  const a = ev('un', 300), b = ev('deux', 300), c = ev('trois', 50);
+  const says = (got, want, name) => { if (got !== want) { console.error('✗ ' + name + ' : ' + got + ' au lieu de ' + want); process.exitCode = 1; } };
+
+  says(total([a, b], [done(a)]), 600, 'un retrait complété sur deux');
+  says(total([a, b], [done(a), done(b)]), 600, 'les deux complétés');
+  says(total([a, b], mergeDocs({ list: [done(a)] }, { list: [done(b)] }).list), 600, 'complétés sur deux appareils');
+  says(normalize({ list: [done(a)] }).list[0].cashEventId, a.id, 'identifiant du retrait gardé entier');
+  /* Lignes déjà enregistrées avec un identifiant coupé. */
+  says(total([a, b], [cut(done(a))]), 600, 'ligne coupée, son retrait reconnu');
+  says(total([a, b, c], [cut(done(a)), cut(done(b)), cut(done(c))]), 650, 'trois lignes coupées, trois retraits');
+  says(total([a, b, c], [cut(done(b, { id: 'x_ancien' }))]), 650, 'ligne coupée à l’ancien identifiant : un seul retrait pris');
+  says(total([a, b, c], [cut(done(c, { id: 'x_ancien' }))]), 650, 'elle prend le retrait du même montant');
+  says(total([a, c], [done(a), cut(done(a, { id: 'x_ancien' }))]), 350, 'le même retrait complété deux fois compte une fois');
+  says(total([], [cut(done(a)), cut(done(b))]), 600, 'sans les retraits sous la main, deux lignes restent deux lignes');
+  says(total([c], [cut(done(a, { deleted: true }))]), 50, 'une ligne supprimée ne cache aucun retrait');
+
+  const long = 'xp-' + 'c'.repeat(90), row = (id, mad, at) => ({ id, date: '2026-12-11', amountCents: mad * 100, category: 'meat', method: 'cash', source: 'manual', createdAt: at, updatedAt: at });
+  says(total([], mergeDocs({ list: [row(long + '1', 100, 5)] }, { list: [row(long + '2', 200, 6)] }).list), 300, 'deux dépenses aux longs identifiants voisins');
+  const old = { ...row((long + '1').slice(0, 80), 100, 5), updatedAt: 9, amountCents: 12000 };
+  const merged = mergeDocs({ list: [row(long + '1', 100, 5), row(long + '2', 200, 6)] }, { list: [old] }).list;
+  says(merged.length + ':' + total([], merged), '2:320', 'la ligne coupée rejoint la sienne, la plus récente gagne');
+  says(mergeDocs({ list: [row(long + '1', 100, 5)] }, { list: [{ ...old, deleted: true }] }).list.filter((r) => !r.deleted).length, 0, 'sa suppression aussi');
+  if (!process.exitCode) ok('long ids stay whole, and rows saved with a cut id still match their withdrawal once');
+}
+
 console.log(n + ' groupes · expenses engine');
