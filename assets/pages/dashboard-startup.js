@@ -41,7 +41,7 @@
     'assets/menu-promos-studio.js?v=5',
     'assets/restaurant-menu/strings.js?v=43',
     'assets/restaurant-menu/recipes.js?v=28',
-    'assets/restaurant-menu/styles.js?v=25',
+    'assets/restaurant-menu/styles.js?v=26',
     'assets/restaurant-menu/fiche.js?v=5',
     'assets/restaurant-menu-workspace.js?v=156',
     'assets/sold-insights.js?v=26',

@@ -276,7 +276,7 @@ html body:not(#kno) .rmw-ro-empty.rmw-it-optnone{padding:18px 14px;font-size:13p
 .rmw-it-optchip .rmw-ico{width:17px;height:17px}
 @media(max-width:480px){html body:not(#kno) .rmw-it-optlist .rmw-ro-steps button{width:36px;height:40px}html body:not(#kno) .rmw-it-optlist .rmw-ro-grip{width:30px;min-width:30px!important}html body:not(#kno) .rmw-ro-steps .rmw-it-optdel{margin-inline-start:0}}
 .rmw-it-optchip:hover,.rmw-it-optchip:focus-visible{border-style:solid;border-color:var(--atlas);color:var(--atlas);background:color-mix(in srgb,var(--atlas) 7%,transparent);outline:0}
-.rmw-it-tg{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;cursor:pointer}
+.rmw-it-tg{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:14px;cursor:pointer}
 .rmw-it-tg input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
 .rmw-it-tg-txt{display:grid;gap:3px;min-width:0}
 .rmw-it-tg-txt b{font:600 13px var(--sans);color:var(--ink)}

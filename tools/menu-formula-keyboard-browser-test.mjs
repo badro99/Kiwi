@@ -225,6 +225,22 @@ await S.run('formula by keyboard · fr · desktop', async (t) => {
   await sleep(300);
   const saved = await page.evaluate(() => { const x = KiwiMenuStore.items().find((i) => i.name === 'TEST KIWI Menu midi'); return x && x.formula ? x.formula.slots.map((s) => ({ label: s.label, min: s.min, max: s.max, n: s.choices.length })) : null; });
   check(JSON.stringify(saved) === JSON.stringify([{ label: 'Entrée', min: 1, max: 3, n: 1 }, { label: 'Dessert', min: 1, max: 1, n: 1 }]), `the saved formula holds the two courses typed (${JSON.stringify(saved)})`);
+  t.step('a mouse click on the switch, in a short window, never slides the modal itself');
+  /* The hidden checkbox had no positioned parent: it sat below the modal, and the click's focus
+     scrolled the whole window up, leaving half of it empty (20 December 2026). */
+  await page.setViewport({ width: 980, height: 700, deviceScaleFactor: 1 });
+  await page.focus('.rmw-bar .rmw-add');
+  await press(page, 'Enter');
+  const sw = await page.waitForSelector(`${M} .rmw-it-formula .rmw-it-sw`, { visible: true });
+  await sleep(500);
+  await page.$eval(`${M}-body`, (b) => { b.scrollTop = b.scrollHeight; });
+  await sleep(200);
+  const box = await sw.boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await page.waitForSelector(`${M} [data-slot-label="0"]`, { visible: true });
+  await sleep(300);
+  const slid = await page.$eval(M, (m) => ({ top: m.scrollTop, extra: m.scrollHeight - m.clientHeight }));
+  check(slid.top === 0 && slid.extra <= 1, `the modal stays in place (${JSON.stringify(slid)})`);
   check(errors.length === 0, `no page error ${errors.join(' | ')}`);
 });
 
