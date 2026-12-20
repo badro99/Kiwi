@@ -47,7 +47,7 @@ function till(slug = 'chez-amira', storage = new Map()) {
     localStorage: { getItem: (k) => (storage.has(k) ? storage.get(k) : null), setItem: (k, v) => storage.set(k, String(v)) },
     $: (sel) => nodes[sel] || null, $$: () => [], TBL_SEL: '.cplan-tbl', toast: (m) => toasts.push(m),
     kdsEsc: (s) => String(s), lucide: { createIcons() {} },
-    tables: { 4: { status: 'khawya' } }, orders: {}, servers: {},
+    tables: { 4: { status: 'khawya' } }, orders: {}, servers: {}, tableSplits: new Map(), tableClosedAt: {}, tableKey: (x) => x, persistShift() {},
     tableSettlement: () => ({ project(t, patch) { Object.assign(t, patch); } }),
     resetTableTimer() {}, refreshTableNode() {}, currentOrder: () => ({ replaceTable() {} }), setMode() {},
     currentMerchantSlug: () => '', fetch: () => Promise.resolve({}),

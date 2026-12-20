@@ -584,7 +584,15 @@
     var online = typeof navigator === 'undefined' || navigator.onLine !== false;
     var m = merchant(); if (syncing || !real() || !m || !online) return false;
     syncing = true; health.lastAttemptAt = Date.now();
-    try { var d = read(); d = await push(d, m); d = await pull(d, m); d.synced = 1; write(d); return true; }
+    try {
+      var d = read(); d = await push(d, m); d = await pull(d, m);
+      /* Le réseau a pris du temps : le commerce affiché peut avoir changé, ou un
+       * autre onglet avoir écrit. write() vise la clé du commerce ACTUEL : y
+       * poser ce registre mettait le stock de la boutique A chez la B. On
+       * abandonne ce tour ; les envois sont déjà acquittés et le prochain relit. */
+      if (merchant() !== m || read() !== d) return false;
+      d.synced = 1; write(d); return true;
+    }
     catch (e) {
       if (!health.lastError) health.lastError = String((e && e.message) || 'sync-failed').slice(0, 96);
       return false;
@@ -647,6 +655,8 @@
       });
       var body = await refusal(res);
       if (!res.ok) return { ok: false, reason: String(body.error || ('http-' + res.status)).slice(0, 60) };
+      /* Commerce changé pendant l'envoi : le serveur a tout, le prochain tour de m le relira. */
+      if (merchant() !== m) return { ok: true, accepted: (body.accepted || []).length };
       var d = read(); var cursors = new Map((body.accepted || []).map(function (x) { return [x.id, +x.cursor || 0]; }));
       d.rows.forEach(function (r) { if (cursors.has(r.id)) { r.cursor = cursors.get(r.id) || 1; r.blocked = 0; r.refused = ''; } });
       write(d);

@@ -1,8 +1,8 @@
-import { tr, $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, fmtDayY, fmtValidUntil, barcode, $$, shelf, colorLabel, renderExchNote, renderGrid, rayonOf, fmtDT, clById, clientList, lookupScan, commitEan, openClientModal } from './sales.js?v=427';
+import { tr, $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, fmtDayY, fmtValidUntil, barcode, $$, shelf, colorLabel, renderExchNote, renderGrid, rayonOf, fmtDT, clById, clientList, lookupScan, commitEan, openClientModal } from './sales.js?v=429';
 import { exchangeQueue, nextExchange, exchStartToast } from '../exchange-queue.js?v=1'; import { mountExchCut, cutFields } from './exch-cut.js?v=7'; import { mzSaleDiscount } from '../pos-maison/sale-discount.js?v=3';
-import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=427';
+import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=429';
 import { ticketDayIn, isTicketScan } from './ticket-scan.js?v=1';
-import { _bqKey, syncReturnSales, saleClient, root, state, retDayKey, retShiftDay, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistAvoirs, recordReturn, refreshOps, persistStock, stockAdd, persistDay, openVeil, closeVeil, newSaleId, variantStock, IS_DEMO, colorKey, showStockIssue, queueIfOffline, renderBadges, nextStandaloneTicketNumber, releaseTicketNumber, firstName, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, merchantSlug, payExistingBalance, renderAll, creditIntent, creditRequest, creditFromServer, avoirExpired, refreshRemoteAvoirs, BY_EAN, lineUnit } from '../pos-boutique.js?v=534';
+import { _bqKey, syncReturnSales, saleClient, root, state, retDayKey, retShiftDay, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistAvoirs, recordReturn, refreshOps, persistStock, stockAdd, persistDay, openVeil, closeVeil, newSaleId, variantStock, IS_DEMO, colorKey, showStockIssue, queueIfOffline, renderBadges, nextStandaloneTicketNumber, releaseTicketNumber, firstName, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, merchantSlug, payExistingBalance, renderAll, creditIntent, creditRequest, creditFromServer, avoirExpired, refreshRemoteAvoirs, BY_EAN, lineUnit } from '../pos-boutique.js?v=536';
 import { retainDays, outsideWindow, windowSentence, reachDays, askLateExchange } from './return-window.js?v=12';
 import { ticketOwner } from './ticket-owner.js?v=10';
 import { windowHits, showMoreHits, moreHitsButton } from './ret-window.js?v=2';
@@ -15,7 +15,7 @@ import { receiptPrinterReady, receiptDocInput, waReceiptTotals } from './receipt
 import { retailModes, heldUntilText, accountOptionHtml, accountStep, avanceOptionHtml, avanceStep, dropOffMethods } from '../retail-avance.js?v=7'; import { walletCard } from '../wallet-link.js?v=1';
 const M = globalThis.KiwiMoney;
 let CX = null, CQ = null;   /* chargés à part (ils importent la caisse, pas l'inverse) : l'échange groupé (essai Amira Boutique) et le chèque reçu, qui rejoint le portefeuille (cheque-sheet.js ; absent, il s'encaisse comme avant) */
-import('./exch-combined.js?v=189').then((m) => { CX = m; }).catch(() => {});
+import('./exch-combined.js?v=191').then((m) => { CX = m; }).catch(() => {});
 import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
 
 
@@ -469,11 +469,11 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
       try { window.KiwiMaisonStock?.enable('boutique'); } catch (_) {}
       return cat.reserveSale(stockRef, [{ pid: newPid, size: newSize, color: colorKey(newPid, newColor), qty: 1, price: newUnit }]);
     };
-    const apply = (reserved) => {
+    const apply = (reserved, paid) => {   // paid : différence encaissée, la pièce sort même sous zéro
       if (applied) return true;
-      if (!reserved && !persistStock(newPid, newSize, newColor, -1, moveRef, 'vente')) {
-        showStockIssue({ pid: newPid, size: newSize, color: newColor, needed: 1, onHand: variantStock(newPid, newSize, newColor) });
-        return false;
+      if (!reserved && !persistStock(newPid, newSize, newColor, -1, moveRef, 'vente', !!paid)) {
+        if (!paid) { showStockIssue({ pid: newPid, size: newSize, color: newColor, needed: 1, onHand: variantStock(newPid, newSize, newColor) }); return false; }
+        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Échange encaissé, stock à vérifier'), 6000, 'warn', `${newP.name} · ${newSize}`);
       }
       applied = true;
       if (reserved && cat && cat.confirmSale) cat.confirmSale(stockRef, { ref: moveRef, actor: moveActor });
@@ -529,7 +529,7 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
               releaseTicketNumber(exchangeNumber);   /* fenêtre fermée sans paiement */
             },
             onPaid: (parts) => {
-              if (!apply(reserved)) return { line: 'Échange non enregistré · stock insuffisant' };
+              apply(reserved, true);
               const rec = {
                 id: exchangeNumber, syncId: newSaleId(), tenderVersion: 2, at: tillDate(), clientId: sale.clientId, by: STAFF.caissiere.name, kind: 'echange',
                 methods: parts.map((x) => x.m).join(' + '),

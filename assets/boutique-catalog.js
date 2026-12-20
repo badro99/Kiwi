@@ -1410,7 +1410,7 @@
     // util
     // Les ventes pièce par pièce (motif « vente ») : la forme des tailles que la boutique écoule (boutique-size-split.js).
     soldMoves: () => (load(), (db.moves || []).filter((m) => m && m.why === 'vente' && m.d < 0).map((m) => ({ vid: m.vid, n: -m.d, at: m.at }))),
-    stats: () => (load(), stats()), compat: () => (load(), compat()), exportCsv: () => (load(), exportCsv()),
+    deliveryMoves: (tag) => (load(), (db.moves || []).filter((m) => m && m.d < 0 && String(m.id).indexOf(tag) === 0).map((m) => ({ id: m.id, n: -m.d }))), stats: () => (load(), stats()), compat: () => (load(), compat()), exportCsv: () => (load(), exportCsv()),
     get _key() { return KEY; }, get _venue() { return VENUE; },
   };
 })();

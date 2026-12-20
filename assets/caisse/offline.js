@@ -428,6 +428,7 @@
       if (e.serverSaleId)    entry.serverSaleId = e.serverSaleId;
       if (e.reopenSnapshot && typeof e.reopenSnapshot === 'object') entry.reopenSnapshot = e.reopenSnapshot;
       if (e.visitClosed === true) entry.visitClosed = true;
+      if (e.otherTill === true) entry.otherTill = true;   // encaissée dans le tiroir de l'autre caisse (two-tills.js)
       ['orderId', 'table', 'session', 'split', 'settlementKind', 'amountCents', 'grossAmountCents',
         'discountAmountCents', 'discountReason', 'actorId', 'zeroPriced', 'saleSyncPending', 'saleSyncError', 'saleHeldLocal'].forEach((key) => {
         if (Object.prototype.hasOwnProperty.call(e, key)) entry[key] = e[key];

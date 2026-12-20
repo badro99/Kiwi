@@ -9,7 +9,7 @@
 // the server's order (this device's when only it reordered), then append what
 // only this device added.
 
-export const MENU_LISTS = ['cats', 'items', 'stations', 'opts', 'formulaTemplates', 'promos'];
+export const MENU_LISTS = ['cats', 'items', 'stations', 'opts', 'formulaTemplates', 'promos', 'deals'];
 // seq numbers new ids on each device: keep the higher one so ids never collide.
 export const MENU_COUNTERS = ['seq'];
 

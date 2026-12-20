@@ -1,7 +1,7 @@
-import { $, colorLabel, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, fmtHM, DAYS, icons, renderTicket, camSupported, $$, commitEan, openCamScan, wireSellSearch, renderCats, renderClientes, renderGrid, renderExchNote, renderScan, fmtDT, esc, useKiwiCl, pad2, fmtDay, openClientModal } from './pos-boutique/sales.js?v=427';
-import { openDrawerNoSale, tillOperatorView } from './pos-boutique/drawer.js?v=344';
-import { printReceiptNow, lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay, armScanCapture, disarmScanCapture, normScan } from './pos-boutique/checkout.js?v=427';
-import { intake, invUnseen, renderInventaire } from './pos-boutique/inventory.js?v=427';
+import { $, colorLabel, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, fmtHM, DAYS, icons, renderTicket, camSupported, $$, commitEan, openCamScan, wireSellSearch, renderCats, renderClientes, renderGrid, renderExchNote, renderScan, fmtDT, esc, useKiwiCl, pad2, fmtDay, openClientModal } from './pos-boutique/sales.js?v=429';
+import { openDrawerNoSale, tillOperatorView } from './pos-boutique/drawer.js?v=346';
+import { printReceiptNow, lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay, armScanCapture, disarmScanCapture, normScan } from './pos-boutique/checkout.js?v=429';
+import { intake, invUnseen, renderInventaire } from './pos-boutique/inventory.js?v=429';
 import { ticketOwner } from './pos-boutique/ticket-owner.js?v=10'; import { isOddPid, oddInject, mountOddBox } from './pos-boutique/odd-box.js?v=5';
 import { tillNow, tillDate } from './pos-boutique/till-clock.js?v=2'; import { repaintCalm } from './pos-boutique/calm-typing.js?v=1'; import { settleBalances } from './retail-settle.js?v=3'; import { undoCancelledReturns } from './pos-boutique/avoir-undo.js?v=1';
 import { avoirExpiryBody, localAvoirUntil, avanceExpiresAt, heldLines, askAvoirHolder } from './retail-avance.js?v=7';
@@ -189,6 +189,21 @@ import { bqRegister } from './pos-boutique/register.js?v=3'; import { packOut } 
    * fait rien et on ne prétend rien. Rendre à l'aveugle le stock d'une vente de
    * trois semaines, alors que l'inventaire a été recompté depuis, ferait plus de
    * dégâts que le décalage qu'on prétend corriger. */
+  /* { ligne: pièces } sorties par le serveur à la confirmation : ses mouvements
+     portent l'identifiant fixe `dlv-<vente>-<ligne>-<variante>` (functions/api/_delivery-stock.js). */
+  function takenByDelivery(sale) {
+    const out = {};
+    const cat = window.KiwiBoutiqueCatalog;
+    if (!cat || !cat.deliveryMoves) return out;
+    [...new Set([sale.serverId, sale.syncId, sale.id].filter(Boolean).map(String))].forEach((id) => {
+      const tag = 'dlv-' + id.replace(/[^a-zA-Z0-9_-]/g, '').slice(-40) + '-';
+      cat.deliveryMoves(tag).forEach((m) => {
+        const i = parseInt(String(m.id).slice(tag.length), 10);
+        if (Number.isSafeInteger(i)) out[i] = (out[i] || 0) + m.n;
+      });
+    });
+    return out;
+  }
   function reconcileVoids(refs, authoritative) {
     if (IS_DEMO || !pvReal()) return 0;
     const KP = window.KiwiPosSale;
@@ -199,12 +214,17 @@ import { bqRegister } from './pos-boutique/register.js?v=3'; import { packOut } 
          caisse qui a réellement décrémenté le stock répare un void God mode ;
          celle-ci marque la vente sortie mais ne rend pas la marchandise deux fois. */
       if (sale.remote) return;
-      (sale.lines || []).forEach((ln) => {
+      /* Livraison dont le stock attend la confirmation : la caisse n'a rien sorti.
+         On ne rend que ce que la confirmation a vraiment pris au catalogue
+         (takenByDelivery), et une remise ne reprend que ce qu'on a rendu. */
+      const back = sale.stockHeld ? (sign > 0 ? takenByDelivery(sale) : (sale.voidBack || {})) : null;
+      (sale.lines || []).forEach((ln, i) => {
         if (!ln) return;
-        const remaining = lineAvailableQty(ln);
+        const remaining = back ? Math.min(lineAvailableQty(ln), +back[i] || 0) : lineAvailableQty(ln);
         if (!remaining) return;                  // déjà rendue au comptoir
         persistStock(ln.pid, ln.size, ln.color, sign * remaining);
       });
+      if (back) { if (sign > 0) sale.voidBack = back; else delete sale.voidBack; }
     };
     SALES.forEach((sale) => {
       if (!sale || !sale.id) return;
@@ -680,6 +700,9 @@ import { bqRegister } from './pos-boutique/register.js?v=3'; import { packOut } 
     .map((s) => ({ ...s, lines: (s.lines || []).map((l) => (l.name || !P[l.pid] ? l : { ...l, name: P[l.pid].name })) }));
   function persistDay() {
     if (IS_DEMO) return true;
+    const hold = window.KiwiRetailSaleHold;
+    if (hold && hold.saveDay) return hold.saveDay(DAY_KEY, { v: 1, m: merchantSlug() }, SALES.filter((s) => s && withinRetention(s.at)),
+      () => toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Stockage de la tablette plein : les nouvelles ventes ne restent plus sur cette caisse. Elles continuent de partir au tableau de bord, vérifiez la connexion.'), 15000, 'warn'));
     try {
       localStorage.setItem(DAY_KEY, JSON.stringify({
         v: 1, m: merchantSlug(), s: SALES.filter((s) => s && withinRetention(s.at)),
@@ -1966,11 +1989,11 @@ import { bqRegister } from './pos-boutique/register.js?v=3'; import { packOut } 
             .reduce((sum, row) => sum + window.KiwiRetailBalances.due(row), 0);
         }
         SALES.unshift(sale);
+        sale.stockHeld = zHoldsStock(parts, window.KiwiLive && window.KiwiLive.isOn());   // avant l'écriture du journal : relu après un rechargement
         persistDay();
         bqSaveProvisional(isAcompte);      // le Z provisoire suit la vente (voir day-report.js)
         if (IS_DEMO) saleSeq++;
         // Les pièces vendues sortent du stock PARTAGÉ, sauf une livraison en Live (z-split.js › zHoldsStock).
-        sale.stockHeld = zHoldsStock(parts, window.KiwiLive && window.KiwiLive.isOn());
         const outLines = () => sale.lines.forEach((ln) => persistStock(ln.pid, ln.size, ln.color, -ln.qty, sale.id, 'vente', true)); const bc = window.KiwiBoutiqueCatalog; if (!sale.stockHeld) { if (bc && bc.batch) bc.batch(outLines); else outLines(); }   // une vente = UNE écriture du catalogue (4 déc. 2026)
         packOut(sale, (parts || []).some((x) => x && x.m === 'livraison'), { demo: IS_DEMO, real: pvReal, pid: canonicalPid, actor: () => (STAFF && STAFF.caissiere ? STAFF.caissiere.name : '') });   // le sac, le sachet d'expédition : sortent même quand la livraison tient le stock
         // Mirror the sale to the owner/operator dashboard (Live Link) so the

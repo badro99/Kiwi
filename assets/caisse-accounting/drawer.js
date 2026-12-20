@@ -213,7 +213,7 @@
           id: 'cm-' + Date.now(), time: new Date(),
           type: cmType, amount: amount, reason: finalReason,
           actorId: actorId, actorName: actorName,
-        });
+        }); try { persistShift(); } catch (_) {}   // tout de suite : un arrêt dans les 5 s perdait le mouvement
         emitCashSession({
           sessionId: cashSessionId(), eventType: 'movement', expectedCents: Math.round(drawerExpected() * 100),
           countedCents: null, gapCents: null, movementKind: cmType,
@@ -238,11 +238,11 @@
         return;
       }
       window.KiwiAuthAct?.({ kind: 'open_drawer', key: 'act.open_drawer' });
-      requireManager('Ouvrir le tiroir sans vente', () => {
+      requireManager('Ouvrir le tiroir sans vente', (actor) => {
         cashMovements.push({
           id: 'cm-' + Date.now(), time: new Date(),
-          type: 'out', amount: 0, reason: 'Ouverture sans vente',
-        });
+          type: 'out', amount: 0, reason: 'Ouverture sans vente', ...(actor && actor.name ? { actorId: String(actor.id || '').slice(0, 96), actorName: String(actor.name).slice(0, 80) } : {}),
+        }); try { persistShift(); } catch (_) {}
         emitCashSession({
           sessionId: cashSessionId(), eventType: 'movement', expectedCents: Math.round(drawerExpected() * 100),
           countedCents: null, gapCents: null, movementKind: 'no-sale', movementAmountCents: 0,

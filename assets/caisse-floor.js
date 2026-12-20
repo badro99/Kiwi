@@ -910,7 +910,7 @@
           lock: {
             table: tableId,
             action: action || 'acquire',
-            actor: (typeof cashierName !== 'undefined' && cashierName) || 'Caisse'
+            ...tableLockSelf()
           }
         })
       }).catch(() => {});
@@ -998,9 +998,9 @@
           </button>
         </div>`;
       }
-      const currentCashier = (typeof cashierName !== 'undefined' && cashierName) || 'Caisse';
+      const self = tableLockSelf();
       const activeLock = caisseTableLocks && caisseTableLocks[id];
-      const isLockedByOther = activeLock && activeLock.actor && activeLock.actor !== currentCashier && (Date.now() - Number(activeLock.ts || 0) < 60000);
+      const isLockedByOther = activeLock && activeLock.actor && (activeLock.actorId && self.actorId ? activeLock.actorId !== self.actorId : activeLock.actor !== self.actor) && (Date.now() - Number(activeLock.ts || 0) < 60000);
       /* `esc` n'a jamais existé dans cette page — une seule occurrence, aucune
          déclaration, et aucun des assets chargés n'en expose. Le littéral était
          donc évalué dès qu'un collègue tenait la table (le verrou porte SON nom,
@@ -1422,11 +1422,11 @@
       const t = tables[tableId];
       if (t && t.status === 'khawya') {  // occupy the chosen table on the floor
         tableSettlement().project(t, { status: 'a-commander' });    // seated · server still needs to take the order
-        tableSettlement().project(t, { covers: e.size });
-        resetTableTimer(t);
+        tableSettlement().project(t, { covers: e.size }, ['discount']);   // comme confirmNewTable : rien de la table d'avant
+        resetTableTimer(t); tableSplits.delete(tableId); delete tableClosedAt[tableKey(tableId)];
         delete orders[tableId];       // drop any cached/fabricated order
         currentOrder().replaceTable(tableId, []);    // fresh table, ready to take their order
-        refreshTableNode(tableId);
+        refreshTableNode(tableId); try { persistShift(); } catch (_) {}
       }
       if (idx >= 0) waitlist.splice(idx, 1);
       endSeating(true);

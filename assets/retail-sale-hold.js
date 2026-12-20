@@ -24,6 +24,39 @@
  * ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
+  /* Le journal du jour quand le stockage est plein. Le plus lourd y est la copie
+     imprimable de chaque ticket (`rc`) : on la laisse tomber sur les ventes les
+     plus anciennes avant de perdre une vente. Réimprimé, un vieux ticket se
+     reconstruit depuis ses lignes. Si même ce journal allégé ne passe pas, on
+     libère ce qui peut l'être, on réessaie, et la caisse le dit. */
+  const FULL_NOTE_MS = 10 * 60000;
+  const dayState = Object.create(null);
+  function saveDay(key, head, sales, onFull) {
+    const st = dayState[key] || (dayState[key] = { step: 0, told: 0 });
+    const light = keep => sales.map((s, i) => {
+      if (i < keep || !s || !s.rc) return s;
+      const copy = Object.assign({}, s); delete copy.rc; return copy;
+    });
+    const steps = [null, 60, 10, 0];
+    const put = step => {
+      try {
+        localStorage.setItem(key, JSON.stringify(Object.assign({}, head, { s: steps[step] === null ? sales : light(steps[step]) })));
+        st.step = step; return true;
+      } catch (_) { return false; }
+    };
+    /* On repart du dernier allègement qui passait, un cran plus large : un
+       stockage plein ne refait pas toute l'échelle à chaque vente. */
+    for (let step = Math.max(0, st.step - 1); step < steps.length; step++) if (put(step)) return true;
+    const tell = () => {
+      if (Date.now() - st.told < FULL_NOTE_MS) return;
+      st.told = Date.now();
+      try { if (onFull) onFull(); } catch (_) {}
+    };
+    /* assets/printer/storage-relief.js écoute et libère ; on réessaie après lui. */
+    try { window.dispatchEvent(new CustomEvent('kiwi:storage-full', { detail: { key: String(key).slice(0, 80) } })); } catch (_) {}
+    setTimeout(() => { if (!put(steps.length - 1)) tell(); }, 2000);
+    return false;
+  }
   function create(ctx) {
     const live = () => window.KiwiLive;
     // Même propriétaire que Live Link, après sa validation habituelle du ticket.
@@ -83,7 +116,7 @@
     }
     return { hold, replay, post };
   }
-  window.KiwiRetailSaleHold = { create };
+  window.KiwiRetailSaleHold = { saveDay, create };
 })();
 
 /* ── Ci-dessous, l'ancien assets/loyalty-reserve.js (réuni ici le 22 octobre 2026, corps inchangé). ── */

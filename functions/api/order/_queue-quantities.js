@@ -407,7 +407,7 @@ export async function editLine(ctx) {
     let draftLines = lines.map(l => ({ ...l }));
     let draftLine = draftLines[lines.indexOf(targetLine)];
     if (newQty === 0) {
-      draftLines = draftLines.filter(l => !affectedLines.some(al => (al.uid && al.uid === l.uid) || al === l));
+      draftLines = draftLines.filter((_, i) => !affectedLines.includes(lines[i]));   // par position : une partie de formule n'a pas toujours de uid
     } else {
       draftLine.qty = newQty;
       if (b.editLine.note != null) draftLine.note = newNote;
@@ -416,7 +416,7 @@ export async function editLine(ctx) {
     const nextTs = Math.max(now, (Number(targetOrder.updated_ts) || 0) + 1);
 
     const casResult = await env.DB.prepare(
-      `UPDATE orders SET lines = ?, total = ?, updated_ts = ? WHERE id = ? AND merchant = ? AND updated_ts = ?`
+      `UPDATE orders SET lines = ?, total = ?, updated_ts = ? WHERE id = ? AND merchant = ? AND paid_ts IS NULL AND updated_ts = ?`
     ).bind(JSON.stringify(draftLines), newTotal, nextTs, targetOrder.id, merchant, targetOrder.updated_ts).run();
 
     const changes = Number((casResult && (casResult.meta && casResult.meta.changes != null ? casResult.meta.changes : casResult.changes)) || 0);
@@ -442,7 +442,7 @@ export async function editLine(ctx) {
 
       // Toujours non accepté : appliquer la mutation fraîchement
       if (newQty === 0) {
-        freshLines = freshLines.filter(l => l !== freshLine);
+        freshLines = freshLines.filter(l => !freshAffected.includes(l));   // la formule part avec ses plats
       } else {
         freshLine.qty = newQty;
         if (b.editLine.note != null) freshLine.note = newNote;
@@ -450,7 +450,7 @@ export async function editLine(ctx) {
       const freshTotal = freshLines.reduce((s, l) => s + ((Number(l.unitPrice ?? l.price) || 0) * (Number(l.qty) || 0)), 0);
       const freshNextTs = Math.max(now, (Number(freshOrder.updated_ts) || 0) + 1);
       const freshWrite = await env.DB.prepare(
-        `UPDATE orders SET lines = ?, total = ?, updated_ts = ? WHERE id = ? AND merchant = ? AND updated_ts = ?`
+        `UPDATE orders SET lines = ?, total = ?, updated_ts = ? WHERE id = ? AND merchant = ? AND paid_ts IS NULL AND updated_ts = ?`
       ).bind(JSON.stringify(freshLines), freshTotal, freshNextTs, freshOrder.id, merchant, freshOrder.updated_ts).run();
       if (!Number(freshWrite?.meta?.changes)) return json({ error: 'concurrent-update', retry: true }, 409);
 

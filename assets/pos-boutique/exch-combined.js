@@ -16,9 +16,9 @@
  * l'avoir est émis AVANT que le stock bouge, la valeur reprise est ce que la
  * cliente a payé (paid-share), et chaque pièce rendue revient au stock par son
  * propre mouvement. */
-import { $, $$, esc, fmtMAD, icons, artOf, colorDot, colorLabel, renderExchNote, renderGrid, rayonOf } from './sales.js?v=427';
-import { state, root, P, toast, findSale, saleClient, openVeil, closeVeil, issueAvoir, stableCreditIssueId, creditErrorDetail, recordReturn, refreshOps, persistStock, stockAdd, persistDay, newSaleId, variantStock, IS_DEMO, colorKey, showStockIssue, queueIfOffline, renderBadges, nextStandaloneTicketNumber, releaseTicketNumber, firstName, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, merchantSlug, lineUnit, SALES, switchView } from '../pos-boutique.js?v=534';
-import { openPay, openVoucher, paidAmount, markLineReturned } from './checkout.js?v=427';
+import { $, $$, esc, fmtMAD, icons, artOf, colorDot, colorLabel, renderExchNote, renderGrid, rayonOf } from './sales.js?v=429';
+import { state, root, P, toast, findSale, saleClient, openVeil, closeVeil, issueAvoir, stableCreditIssueId, creditErrorDetail, recordReturn, refreshOps, persistStock, stockAdd, persistDay, newSaleId, variantStock, IS_DEMO, colorKey, showStockIssue, queueIfOffline, renderBadges, nextStandaloneTicketNumber, releaseTicketNumber, firstName, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, merchantSlug, lineUnit, SALES, switchView } from '../pos-boutique.js?v=536';
+import { openPay, openVoucher, paidAmount, markLineReturned } from './checkout.js?v=429';
 import { ticketOwner } from './ticket-owner.js?v=10';
 import { tillDate } from './till-clock.js?v=2';
 const M = globalThis.KiwiMoney;
@@ -255,12 +255,13 @@ function settle(sale, ex, diffCents, el) {
   };
 
   let applied = false;
-  const apply = (reserved) => {
+  const apply = (reserved, paid) => {   // paid : la différence est encaissée, rien ne peut plus refuser l'échange
     if (applied) return true;
     if (!reserved) {
       const done = [];
       for (const pk of picks) {
-        if (!persistStock(pk.pid, pk.size, pk.color, -1, moveRef, 'vente')) {
+        if (!persistStock(pk.pid, pk.size, pk.color, -1, moveRef, 'vente', !!paid)) {
+          if (paid) { toast(tr('Échange encaissé, stock à vérifier'), 6000, 'warn', `${P[pk.pid].name} · ${pk.size}`); continue; }
           done.forEach((d) => persistStock(d.pid, d.size, d.color, 1, moveRef, 'retour'));
           showStockIssue({ pid: pk.pid, size: pk.size, color: pk.color, needed: 1, onHand: variantStock(pk.pid, pk.size, pk.color) });
           return false;
@@ -314,7 +315,7 @@ function settle(sale, ex, diffCents, el) {
           releaseTicketNumber(exchangeNumber);
         },
         onPaid: (parts) => {
-          if (!apply(reserved)) return { line: 'Échange non enregistré · stock insuffisant' };
+          apply(reserved, true);
           const rec = {
             id: exchangeNumber, syncId: newSaleId(), tenderVersion: 2, at: tillDate(), clientId: sale.clientId, by: STAFF.caissiere.name, kind: 'echange',
             methods: parts.map((x) => x.m).join(' + '),

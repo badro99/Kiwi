@@ -329,6 +329,18 @@ ok(A.I.status().refused === 0 && A.I.status().pending === 0 && tillBack().every(
     'boutique and maison movements (meta.module) are never reversed here');
 }
 
+/* ── 6 bis · Un jour à plus de 5 000 mouvements ─────────────────────── */
+{
+  const ts = now0 - 40 * 86400000, add = sql.prepare(`INSERT INTO inventory_movements (id, merchant, item_id, qty_milli, reason, ref_type, ref_id, occurred_ts, meta, srv_ts, created_ts)
+    VALUES (?, ?, 'pain', -1000, 'sale', 'sale', ?, ?, ?, ?, 1)`);
+  sql.exec('BEGIN');
+  for (let i = 0; i < 6000; i++) add.run('inv-sale-busy-' + String(i).padStart(5, '0'), MERCHANT, 'B' + i, ts - 7200000 + (i >> 2), JSON.stringify({ saleId: 'busy-sale-' + i }), ts);
+  add.run('inv-sale-zz-mine', MERCHANT, 'MINE', ts, JSON.stringify({ saleId: 'busy-mine' }), ts);
+  sql.exec('COMMIT');
+  const late = await reverseSaleStock(env, MERCHANT, { id: 'busy-mine', ref: 'MINE', ts }, {});
+  ok(late.reversed === 1, 'on a day with more than 5 000 movements the void still finds its own', JSON.stringify(late));
+}
+
 /* ── 7 · Le câblage des annulations ──────────────────────────────────── */
 ok((R('functions/api/sale/cancel.js').match(/reverseSaleStock\(env, merchant, \{ id, ref: sale\.ref \|\| '', ts: sale\.ts, amount: sale\.amount \}/g) || []).length === 2,
   'both void paths of /api/sale/cancel (void, void-and-reopen) reverse stock server-side');

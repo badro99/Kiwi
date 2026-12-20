@@ -284,12 +284,12 @@
         try {
           const queued = window.KiwiLive.postSale(entry);
           if (queued && queued.ok === true && queued.queued === true && queued.id) {
+            if (entry.serverSaleId !== queued.id || !queued.duplicate) n++;
             entry.serverSaleId = queued.id;
             if (!entry.saleSyncPending) syncChanged = true;
             entry.saleSyncPending = true;
             delete entry.saleSyncError;
             if (entry.saleHeldLocal) { delete entry.saleHeldLocal; releaseHeldSale(entry.id); syncChanged = true; }
-            n++;
           } else if (queued && queued.ok === false && !entry.saleHeldLocal && !entry.serverSaleId) {
             /* Never queued: hold it. One that already has a server id was
                taken by the queue earlier; a full write-ahead on this replay
@@ -331,7 +331,7 @@
         } catch (_) {}
       });
       if (n || syncChanged) { try { persistShift(); } catch (_) {} }
-      try { window.KiwiLive.flush(true); } catch (_) {}
+      try { window.KiwiLive.flush(!onlyMissing || n > 0); } catch (_) {}   // forcer efface les pauses de reprise : pas au battement des 5 s
       return n;
     }
     function saveProvisional(force) {

@@ -69,6 +69,15 @@
       return Math.max(0, credit - visitCollectedHere(seat.session));
     }
 
+    /* Qui tient la table : cette caisse (son terminal) et la personne en poste.
+       `cashierName` n'existait pas ici : toutes les caisses signaient « Caisse »
+       et deux postes ne se voyaient jamais sur la même table. */
+    function tableLockSelf() {
+      let terminal = '';
+      try { terminal = String(localStorage.getItem('kiwi:caisse:terminal-id:v1') || '').trim(); } catch (_) {}
+      return { actor: (currentCashier && currentCashier.name) || 'Caisse', actorId: terminal ? ('till:' + terminal).slice(0, 64) : '' };
+    }
+
     /* The 2027 bill: one row « Réglé sur un autre appareil », the total less it. */
     function tillKitPaidElsewhere(b, id) {
       if (!b || b.split) return b;

@@ -158,11 +158,11 @@
       const t = tables[tableId];
       if (t && t.status === 'khawya') {  // occupy the chosen table on the floor
         tableSettlement().project(t, { status: 'a-commander' });    // seated · server still needs to take the order
-        tableSettlement().project(t, { covers: e.size });
-        resetTableTimer(t);
+        tableSettlement().project(t, { covers: e.size }, ['discount']);   // comme confirmNewTable : rien de la table d'avant
+        resetTableTimer(t); tableSplits.delete(tableId); delete tableClosedAt[tableKey(tableId)];
         delete orders[tableId];       // drop any cached/fabricated order
         currentOrder().replaceTable(tableId, []);    // fresh table, ready to take their order
-        refreshTableNode(tableId);
+        refreshTableNode(tableId); try { persistShift(); } catch (_) {}
       }
       if (idx >= 0) waitlist.splice(idx, 1);
       endSeating(true);

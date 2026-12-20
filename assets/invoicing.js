@@ -1074,7 +1074,7 @@
       if (e.target.value !== '' && c) {
         const set = (n, v) => { const el = F(n); if (el && !el.disabled) el.value = v || ''; };
         set('name', c.name); set('phone', c.phone); set('email', c.email); set('addr', c.address || c.city);
-        if (c.ice) set('ice', c.ice);
+        set('ice', c.ice);   // vide aussi : l'ICE du client d'avant ne reste jamais sur la facture d'un autre
         cmp.clientId = c.id || ''; cmp.clientName = c.name; checkIce();
       }
     }

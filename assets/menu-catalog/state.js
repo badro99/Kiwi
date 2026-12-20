@@ -791,6 +791,7 @@
     /* Les promotions font partie de la carte publiée : la reprendre sans elles
      * les effacerait du serveur à la publication suivante. */
     if (Array.isArray(raw.promos) && raw.promos.length) data.promos = raw.promos.slice();
+    if (Array.isArray(raw.formulaTemplates) && raw.formulaTemplates.length) data.formulaTemplates = raw.formulaTemplates.slice();   // modèles de formule, même règle
     if (Array.isArray(raw.deals) && raw.deals.length) data.deals = raw.deals.slice();
     applyingServer[vid || '·'] = true;
     try { store.set(data, vid); }
@@ -918,7 +919,7 @@
     // the server's order (this device's when only it reordered), then append what
     // only this device added.
 
-    const MENU_LISTS = ['cats', 'items', 'stations', 'opts', 'formulaTemplates', 'promos'];
+    const MENU_LISTS = ['cats', 'items', 'stations', 'opts', 'formulaTemplates', 'promos', 'deals'];
     // seq numbers new ids on each device: keep the higher one so ids never collide.
     const MENU_COUNTERS = ['seq'];
 

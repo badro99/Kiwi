@@ -1023,7 +1023,7 @@
 
 
 <script src="assets/invoice.js?v=31" defer></script>
-<script src="assets/invoicing.js?v=80" defer></script>
+<script src="assets/invoicing.js?v=81" defer></script>
 <script src="assets/depenses.js?v=12" defer></script>
 <script src="assets/oppo-cards.js?v=20" defer></script>
 <script src="assets/merchant-health.js?v=6" defer></script>
@@ -1145,8 +1145,8 @@
      le rayon (gros catalogues) en UN fichier, assets/boutique-catalog-till.js
      (cat boutique-catalog-parts.js boutique-catalog-shelf.js, comme la caisse :
      aucune balise de plus), AVANT le fichier principal qui les appelle. -->
-<script src="assets/boutique-catalog-till.js?v=8" defer fetchpriority="low"></script>
-<script src="assets/boutique-catalog.js?v=50" defer fetchpriority="low"></script>
+<script src="assets/boutique-catalog-till.js?v=9" defer fetchpriority="low"></script>
+<script src="assets/boutique-catalog.js?v=52" defer fetchpriority="low"></script>
 <!-- Les rayons tout prêts proposés à un magasin qui démarre (Maison / arts de
      la table). APRÈS boutique-catalog.js, dont il écrit les catégories et les
      articles ; il ne fait rien tant que personne ne l'ouvre. -->
@@ -1168,7 +1168,7 @@
 <!-- Registre de stock append-only : mouvements locaux immédiats, synchronisés
      et dédupliqués en D1. Avant stock.js, qui remplace ses anciens snapshots
      par des réceptions et ajustements traçables chez un vrai commerçant. -->
-<script src="assets/inventory-ledger.js?v=25" defer fetchpriority="low"></script>
+<script src="assets/inventory-ledger.js?v=26" defer fetchpriority="low"></script>
 <script src="assets/maison-stock-movements.js?v=12" defer fetchpriority="low"></script>
 <!-- Heures d'ouverture · LA source unique des horaires d'un établissement, et
      l'écran qui les saisit. Tout ce qui a besoin de savoir si le commerce est
@@ -1210,7 +1210,7 @@
 
 <script src="assets/clients-directory.js?v=71" defer fetchpriority="low"></script>
 <script src="assets/customer-retention.js?v=27" defer fetchpriority="low"></script>
-<script src="assets/pages/dashboard-startup.js?v=628" data-startup="menu"></script>
+<script src="assets/pages/dashboard-startup.js?v=629" data-startup="menu"></script>
 <!-- La voie d'entrée : reprendre le fichier d'articles de l'ancienne caisse au
      lieu de le retaper. Sert l'inventaire boutique ET la carte restaurant, donc
      APRÈS boutique-catalog.js et menu-catalog.js dont il écrit les données. -->
@@ -1237,7 +1237,7 @@
 <!-- Startup owners retain their classic deferred order before DOMContentLoaded.
      The explicit record also preserves critical priorities and offline URLs.
      Optional QR, channel and import/scan tools stay behind the first-use loader. -->
-<script src="assets/pages/dashboard-startup.js?v=628"></script>
+<script src="assets/pages/dashboard-startup.js?v=629"></script>
 <link rel="stylesheet" href="assets/planning-ui.css?v=29">
 <link rel="stylesheet" href="assets/briefing-items.css?v=1">
 <link rel="stylesheet" href="assets/help-centre.css?v=8">

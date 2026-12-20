@@ -507,10 +507,10 @@
       const d = (typeof offerDiscount === 'function' ? offerDiscount : (x) => x)(mode === 'vrap' ? vrapDiscount : (tId && tables[tId] && tables[tId].discount), lines);
       if (!d || !Array.isArray(lines) || !lines.length) return null;
       const gross = money(lines.reduce((sum, line) => sum + (Number(line && (line.total != null ? line.total : ((line.price || 0) * (line.qty || 0)))) || 0), 0) + (typeof offeredValue === 'function' ? offeredValue(lines) : 0));
-      const discount = money(Math.max(0, gross - money(amount)));
-      if (!(gross > 0) || !(discount > 0) || discount > gross) return null;
-      return {
-        grossAmountCents: minor(gross), discountAmountCents: minor(discount),
+      const elsewhere = mode !== 'vrap' && tId && typeof visitPaidElsewhere === 'function' ? visitPaidElsewhere(tId) / 100 : 0;   // payé sur un autre appareil : pas une remise
+      const owed = money(Math.max(0, gross - elsewhere)), discount = money(Math.max(0, owed - money(amount)));
+      if (!(owed > 0) || !(discount > 0) || discount > owed) return null; return {
+        grossAmountCents: minor(owed), discountAmountCents: minor(discount),
         discountKind: d.kind === 'pct' ? 'percent' : 'amount',
         discountPercent: d.kind === 'pct' ? Number(d.value) : null,
         discountReason: discountReasonCode(d.reason),
@@ -2228,12 +2228,12 @@
         try {
           const queued = window.KiwiLive.postSale(entry);
           if (queued && queued.ok === true && queued.queued === true && queued.id) {
+            if (entry.serverSaleId !== queued.id || !queued.duplicate) n++;
             entry.serverSaleId = queued.id;
             if (!entry.saleSyncPending) syncChanged = true;
             entry.saleSyncPending = true;
             delete entry.saleSyncError;
             if (entry.saleHeldLocal) { delete entry.saleHeldLocal; releaseHeldSale(entry.id); syncChanged = true; }
-            n++;
           } else if (queued && queued.ok === false && !entry.saleHeldLocal && !entry.serverSaleId) {
             /* Never queued: hold it. One that already has a server id was
                taken by the queue earlier; a full write-ahead on this replay
@@ -2275,7 +2275,7 @@
         } catch (_) {}
       });
       if (n || syncChanged) { try { persistShift(); } catch (_) {} }
-      try { window.KiwiLive.flush(true); } catch (_) {}
+      try { window.KiwiLive.flush(!onlyMissing || n > 0); } catch (_) {}   // forcer efface les pauses de reprise : pas au battement des 5 s
       return n;
     }
     function saveProvisional(force) {
@@ -3060,7 +3060,7 @@
           id: 'cm-' + Date.now(), time: new Date(),
           type: cmType, amount: amount, reason: finalReason,
           actorId: actorId, actorName: actorName,
-        });
+        }); try { persistShift(); } catch (_) {}   // tout de suite : un arrêt dans les 5 s perdait le mouvement
         emitCashSession({
           sessionId: cashSessionId(), eventType: 'movement', expectedCents: Math.round(drawerExpected() * 100),
           countedCents: null, gapCents: null, movementKind: cmType,
@@ -3085,11 +3085,11 @@
         return;
       }
       window.KiwiAuthAct?.({ kind: 'open_drawer', key: 'act.open_drawer' });
-      requireManager('Ouvrir le tiroir sans vente', () => {
+      requireManager('Ouvrir le tiroir sans vente', (actor) => {
         cashMovements.push({
           id: 'cm-' + Date.now(), time: new Date(),
-          type: 'out', amount: 0, reason: 'Ouverture sans vente',
-        });
+          type: 'out', amount: 0, reason: 'Ouverture sans vente', ...(actor && actor.name ? { actorId: String(actor.id || '').slice(0, 96), actorName: String(actor.name).slice(0, 80) } : {}),
+        }); try { persistShift(); } catch (_) {}
         emitCashSession({
           sessionId: cashSessionId(), eventType: 'movement', expectedCents: Math.round(drawerExpected() * 100),
           countedCents: null, gapCents: null, movementKind: 'no-sale', movementAmountCents: 0,

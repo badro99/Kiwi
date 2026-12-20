@@ -2,7 +2,7 @@
     try {
       var venue = window.KiwiVenue && KiwiVenue.getCurrentVenueData && KiwiVenue.getCurrentVenueData();
       if (venue && (venue.slug || venue.merchant)) return venue.slug || venue.merchant;
-    } catch (_) {}
+    } catch (_) {} try { var book = KC && KC.bookId && KC.bookId(); if (book) return String(book); } catch (_) {}   // caisse appairée, sans KiwiVenue (#0154)
     try { return localStorage.getItem('kiwiLiveMerchant') || ''; } catch (_) { return ''; }
   }
 

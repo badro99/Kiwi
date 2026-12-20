@@ -298,7 +298,7 @@ window.__kiwiBoutiqueCatalogParts.ledger = function (core) {
         const take = (e) => {
           if (!e || !e.id) return;
           if (gone[e.id]) return;                     // supprimé ici ou là-bas
-          if (!seen[e.id]) { seen[e.id] = 1; list.push(e); ahead.theirs = true; return; }
+          if (!seen[e.id]) { seen[e.id] = e; list.push(e); ahead.theirs = true; return; }
           /* Connu des deux côtés. L'enregistrement local est gardé — le nom, le
              prix, la couleur, les codes-barres sont de l'ÉDITION, et la dernière
              main qui a tapé est devant l'écran.

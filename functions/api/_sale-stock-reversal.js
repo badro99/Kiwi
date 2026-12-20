@@ -27,6 +27,7 @@
 const WINDOW_MS = 6 * 3600000;
 const REF_SLACK_MS = 15 * 60000;
 const ID_CHUNK = 90;
+const PAGE_ROWS = 5000, MAX_PAGES = 10;
 
 export function fnv36(text) {
   let h = 2166136261;
@@ -109,18 +110,28 @@ export async function reverseSaleStock(env, merchant, sale, opts = {}) {
     /* Un remboursement n'a rien sorti ; l'annuler ne rend rien (un plat servi
        ne revient jamais au stock, cf. le remboursement restaurant). */
     if (Number(sale.amount) < 0) return out;
-    const rs = await env.DB.prepare(
-      `SELECT id, item_id, variant_id, location_id, qty_milli, unit_cost_cents, unit_cost_rate,
-              currency, ref_type, ref_id, occurred_ts, meta
-         FROM inventory_movements
-        WHERE merchant = ? AND reason = 'sale' AND occurred_ts >= ? AND occurred_ts <= ?
-        LIMIT 5000`
-    ).bind(merchant, ts - WINDOW_MS, ts + WINDOW_MS).all();
-    const rows = ((rs && rs.results) || []).filter((row) => {
-      let meta = null;
-      try { meta = row.meta ? JSON.parse(row.meta) : null; } catch (_) { meta = null; }
-      return Number(row.qty_milli) < 0 && movementBelongsToSale(row, meta, sale);
-    });
+    /* Page par page, dans l'ordre : un LIMIT sec laissait hors de portée les
+       sorties d'un jour à plus de 5 000 mouvements, sans rien dire. */
+    const rows = [];
+    let at = ts - WINDOW_MS, after = '';
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const rs = await env.DB.prepare(
+        `SELECT id, item_id, variant_id, location_id, qty_milli, unit_cost_cents, unit_cost_rate,
+                currency, ref_type, ref_id, occurred_ts, meta
+           FROM inventory_movements
+          WHERE merchant = ? AND reason = 'sale' AND occurred_ts >= ? AND occurred_ts <= ?
+            AND (occurred_ts > ? OR id > ?)
+          ORDER BY occurred_ts, id LIMIT ${PAGE_ROWS}`
+      ).bind(merchant, at, ts + WINDOW_MS, at, after).all();
+      const got = (rs && rs.results) || [];
+      for (const row of got) {
+        let meta = null;
+        try { meta = row.meta ? JSON.parse(String(row.meta)) : null; } catch (_) { meta = null; }
+        if (Number(row.qty_milli) < 0 && movementBelongsToSale(row, meta, sale)) rows.push(row);
+      }
+      if (got.length < PAGE_ROWS) break;
+      at = Number(got[got.length - 1].occurred_ts) || 0; after = String(got[got.length - 1].id);
+    }
     out.matched = rows.length;
     if (!rows.length) return out;
     const restored = new Map();

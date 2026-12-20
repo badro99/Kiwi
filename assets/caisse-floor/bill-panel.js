@@ -30,7 +30,7 @@
           lock: {
             table: tableId,
             action: action || 'acquire',
-            actor: (typeof cashierName !== 'undefined' && cashierName) || 'Caisse'
+            ...tableLockSelf()
           }
         })
       }).catch(() => {});
@@ -118,9 +118,9 @@
           </button>
         </div>`;
       }
-      const currentCashier = (typeof cashierName !== 'undefined' && cashierName) || 'Caisse';
+      const self = tableLockSelf();
       const activeLock = caisseTableLocks && caisseTableLocks[id];
-      const isLockedByOther = activeLock && activeLock.actor && activeLock.actor !== currentCashier && (Date.now() - Number(activeLock.ts || 0) < 60000);
+      const isLockedByOther = activeLock && activeLock.actor && (activeLock.actorId && self.actorId ? activeLock.actorId !== self.actorId : activeLock.actor !== self.actor) && (Date.now() - Number(activeLock.ts || 0) < 60000);
       /* `esc` n'a jamais existé dans cette page — une seule occurrence, aucune
          déclaration, et aucun des assets chargés n'en expose. Le littéral était
          donc évalué dès qu'un collègue tenait la table (le verrou porte SON nom,

@@ -451,6 +451,11 @@ export async function depositSlip(env, merchant, body, ctx) {
     if (prior) { results.push({ id, ok: true, duplicate: true }); continue; }
     if (!canMove(c.direction, c.status, 'deposited')) { results.push({ id, ok: false, error: 'illegal-transition', status: c.status }); continue; }
     if (date < c.reception_date) { results.push({ id, ok: false, error: 'date-before-reception' }); continue; }
+    /* Même refus que le passage unitaire : la cliente paie déjà ce chèque à la caisse. */
+    if (Number(c.debt_open) === 1) {
+      const note = await debtNote(env, merchant, id);
+      if (note && note.paidCents > 0) { results.push({ id, ok: false, error: 'paid-at-till', paidCents: note.paidCents, remainingCents: note.remainingCents }); continue; }
+    }
     const histId = rid('chh');
     const plan = moveStatements(env, merchant, c, 'deposited', { histId, requestId: req, date, reason: '', actor, now, slip });
     /* Comme le passage unitaire : un plan refusé se dit sur CE chèque, il ne fait pas tomber tout le bordereau. */

@@ -42,10 +42,10 @@
       const d = (typeof offerDiscount === 'function' ? offerDiscount : (x) => x)(mode === 'vrap' ? vrapDiscount : (tId && tables[tId] && tables[tId].discount), lines);
       if (!d || !Array.isArray(lines) || !lines.length) return null;
       const gross = money(lines.reduce((sum, line) => sum + (Number(line && (line.total != null ? line.total : ((line.price || 0) * (line.qty || 0)))) || 0), 0) + (typeof offeredValue === 'function' ? offeredValue(lines) : 0));
-      const discount = money(Math.max(0, gross - money(amount)));
-      if (!(gross > 0) || !(discount > 0) || discount > gross) return null;
-      return {
-        grossAmountCents: minor(gross), discountAmountCents: minor(discount),
+      const elsewhere = mode !== 'vrap' && tId && typeof visitPaidElsewhere === 'function' ? visitPaidElsewhere(tId) / 100 : 0;   // payé sur un autre appareil : pas une remise
+      const owed = money(Math.max(0, gross - elsewhere)), discount = money(Math.max(0, owed - money(amount)));
+      if (!(owed > 0) || !(discount > 0) || discount > owed) return null; return {
+        grossAmountCents: minor(owed), discountAmountCents: minor(discount),
         discountKind: d.kind === 'pct' ? 'percent' : 'amount',
         discountPercent: d.kind === 'pct' ? Number(d.value) : null,
         discountReason: discountReasonCode(d.reason),

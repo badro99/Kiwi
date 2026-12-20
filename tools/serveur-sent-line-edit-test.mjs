@@ -142,5 +142,30 @@ const c2 = await post({ voidLine: cancel });
 check(c1.status === 200 && c1.data.directVoid && c2.status === 200 && c2.data.replayed === true, `annulation rejouée : la première réponse revient (${c1.status}/${c2.status} ${c2.data && c2.data.error || ''})`);
 check(ln9() && ln9().qty === 1, `une seule unité retirée : il reste 1 msemen (${ln9() && ln9().qty})`);
 
+/* Retirer une formule pas commencée pendant qu'un autre appareil touche la commande : la relecture
+ * retirait la seule ligne visée et laissait ses plats. Puis payée entre la lecture et l'écriture : rien ne bouge. */
+{
+  const third = await post({ create: true, mode: 'table', table: '4', ref: 'sv-banc-3', server: 'Salma Test', expectedSession: opened.data.session,
+    lines: [line('lnF', 'it_msemen', 'Msemen miel', 1, 14), line('lnP', 'it_cafe', 'Café noir', 1, 12)] });
+  const oid = third.data.id || sql.prepare("SELECT id FROM orders WHERE merchant = ? AND lines LIKE '%lnF%'").get(merchant).id;
+  const row = () => sql.prepare('SELECT lines, total FROM orders WHERE id = ?').get(oid);
+  const setMenu = [{ id: 'f', uid: 'lnF', kind: 'formula', formulaUid: 'fx', name: 'Midi', qty: 1, unitPrice: 50 }, { id: 'it_msemen', formulaUid: 'fx', name: 'Msemen miel', qty: 1, unitPrice: 0 },
+    { id: 'it_cafe', uid: 'lnP', name: 'Café noir', qty: 1, unitPrice: 12 }];
+  const reset = () => sql.prepare('UPDATE orders SET lines = ?, total = 62, paid_ts = NULL, updated_ts = updated_ts + 1 WHERE id = ?').run(JSON.stringify(setMenu), oid);
+  const clean = f.DB.prepare; let before = null;
+  f.DB.prepare = (q) => { if (before && /^\s*UPDATE orders SET lines/.test(q)) { const run = before; before = null; run(); } return clean(q); };
+  const names = () => JSON.parse(row().lines).map((l) => l.name).join(',');
+  reset();
+  let gone = await post({ editLine: { table: '4', orderId: oid, lineId: 'lnF', qty: 0, actor: 'Salma Test' } });
+  check(gone.status === 200 && names() === 'Café noir' && row().total === 12, `formule retirée avec son plat, même sans identifiant de ligne (${gone.status} ${names()})`);
+  reset(); before = () => sql.prepare('UPDATE orders SET updated_ts = updated_ts + 5 WHERE id = ?').run(oid);
+  gone = await post({ editLine: { table: '4', orderId: oid, lineId: 'lnF', qty: 0, actor: 'Salma Test' } });
+  check(gone.status === 200 && names() === 'Café noir', `même chose quand la commande a bougé entre-temps (${gone.status} ${names()})`);
+  reset(); before = () => sql.prepare('UPDATE orders SET paid_ts = 1 WHERE id = ?').run(oid);
+  gone = await post({ editLine: { table: '4', orderId: oid, lineId: 'lnP', qty: 3, actor: 'Salma Test' } });
+  check(gone.status === 404 && row().total === 62, `payée entre-temps : la commande payée ne change plus (${gone.status}, ${row().total} MAD)`);
+  f.DB.prepare = clean;
+}
+
 f.close();
 console.log(`serveur-sent-line-edit-test: ${checks} checks passed`);

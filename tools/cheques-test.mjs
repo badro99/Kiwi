@@ -414,6 +414,10 @@ const histCount = (chequeId) => db.prepare('SELECT COUNT(*) AS n FROM cheque_his
   db.prepare(`INSERT INTO retail_balance_receipts (merchant, balance_id, sale_id, amount_cents, method, status, created_ts) VALUES (?, ?, 'pay-t', 20000, 'cash', 'posted', ?)`).run(SHOP, note(t).id, now);
   const dep = await move(t, 'deposited');
   assert.equal(dep.status, 409); assert.equal(dep.data.error, 'paid-at-till', 'paid at the till: re-depositing the cheque is refused');
+  /* Le bordereau applique la même règle, et n'arrête pas les autres chèques. */
+  const alone = (await create({ amountCents: 3300, number: 'SLIP-OK' })).data.cheque.id;
+  const paidSlip = await call(moveRoute.onRequestPost, '/api/cheques/move', owner, { merchant: SHOP, action: 'deposit', ids: [t, alone], requestId: key('slip-paid') });
+  assert.deepEqual(paidSlip.data.results.map((r) => [r.id, r.ok, r.error || '']).sort(), [[t, false, 'paid-at-till'], [alone, true, '']].sort(), 'a deposit slip refuses the cheque already paid at the till, and takes the others');
   assert.equal((await move(t, 'replaced', { method: 'till' })).status, 200, '« réglé à la caisse » closes it');
   assert.equal(flowRows().filter((r) => r.id.startsWith('chqback-') && r.amount_cents === 20000).length, 0, 'nothing comes back twice');
 
