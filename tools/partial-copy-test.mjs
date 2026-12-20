@@ -38,10 +38,11 @@ run(async () => { // Une modification faite avant que la relecture n'arrive (ré
 });
 run(async () => { // La réponse demandée sous le verrou arrive après le code.
   const s = await shop(); s.put('recipes', recipes(20)); s.lock(true);
-  const p = page(s, { files: FILES, store: saved(3) }); const slow = p.window.fetch;
-  p.window.fetch = async (u, i) => { const r = await slow(u, i); if (p.window.fetch !== slow) await settle(50); return r; };
+  const p = page(s, { files: FILES, store: saved(3) }); const real = p.window.fetch;
+  let release; const held = new Promise((r) => { release = r; });
+  p.window.fetch = async (u, i) => { const r = await real(u, i); await held; return r; };
   p.window.KiwiRestaurantRecipes.all(); await settle(15);
-  s.lock(false); p.unlock(); await settle(200);
+  s.lock(false); p.unlock(); release(); await settle(200);
   ok(p.window.KiwiRestaurantRecipes.all().length === 20, 'réponse partie avant le code, arrivée après : relue en entier');
 });
 run(async () => { // Une session sans droit : sa copie reste partielle, rien n'est promis ni perdu.

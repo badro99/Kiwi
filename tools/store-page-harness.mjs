@@ -13,7 +13,10 @@ const { onRequestGet, onRequestPost } = await import('../functions/api/store.js'
 const { makeSession, sessionCookie, tillToken } = await import('../functions/auth/_lib.js');
 const SECRET = 'banc-copies-partielles-0123456789', SID = 'f'.repeat(32);
 export const SHOP = 'banc-atlas';
-export const settle = (ms = 60) => new Promise((r) => setTimeout(r, ms));
+/* Attend `ms`, puis la fin des requêtes en route : une machine chargée les rend plus tard, pas autrement. */
+let inFlight = 0;
+const tick = (ms) => new Promise((r) => setTimeout(r, ms));
+export const settle = async (ms = 60) => { await tick(ms); for (let quiet = 0; quiet < 3;) { quiet = inFlight ? 0 : quiet + 1; await tick(10); } };
 
 /* Une boutique et son serveur : `lock(true)` verrouille la session comme l'ouverture d'un tableau de bord. */
 export async function shop(type = 'restaurant') {
@@ -48,10 +51,13 @@ export async function shop(type = 'restaurant') {
     rev(feature) { return db.prepare('SELECT rev FROM store_docs WHERE merchant=? AND feature=?').get(SHOP, feature)?.rev || 0; },
     async call(url, init = {}, cookie = owner) {
       const method = init.method || 'GET';
+      inFlight++;
+      try {
       const request = new Request('https://kiwi.test' + url, { method, headers: { ...(init.headers || {}), Cookie: cookie }, body: init.body });
       const res = await (method === 'GET' ? onRequestGet : onRequestPost)({ request, env });
       s.requests.push({ method, url, status: res.status, body: init.body ? JSON.parse(init.body) : null });
       return res;
+      } finally { inFlight--; }
     },
     posts: (feature) => s.requests.filter((r) => r.method === 'POST' && r.body.feature === feature),
   };
