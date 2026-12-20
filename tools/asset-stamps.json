@@ -672,8 +672,8 @@
     "sha": "b6fd4d327285406d"
   },
   "assets/cloud-doc.js": {
-    "v": "26",
-    "sha": "097e208c9001abee"
+    "v": "27",
+    "sha": "7cb94ecb93cd15d8"
   },
   "assets/color-palette.js": {
     "v": "9",
@@ -1320,8 +1320,8 @@
     "sha": "5328fd29d491edb4"
   },
   "assets/interactive.js": {
-    "v": "86",
-    "sha": "013c6675b8c76b6a"
+    "v": "87",
+    "sha": "b4c19562bc670b83"
   },
   "assets/interactive/handlers.js": {
     "v": "34",
@@ -3472,8 +3472,8 @@
     "sha": "066bc34edfcdd4a3"
   },
   "assets/venue-store.js": {
-    "v": "7",
-    "sha": "224335f16ed46fe5"
+    "v": "8",
+    "sha": "109e612537d7792e"
   },
   "assets/venues.js": {
     "v": "86",

@@ -139,7 +139,7 @@
     var rows = [];
     docKeys(REV_PREFIX).forEach(function (k) {
       var tail = k.slice(REV_PREFIX.length);
-      if (pending(tail)) return;             // du travail attend : on garde
+      if (pending(tail) || /\|s$/.test(ls(k) || '')) return;   // du travail attend, ou la copie rangée est dépassée : on garde
       rows.push({ key: k, at: touchedAt(ls(k)) });
     });
     if (rows.length <= keep) keep = Math.max(0, Math.floor(rows.length / 2));
@@ -561,10 +561,20 @@
     var localOf = typeof opts.localKey === 'function' ? opts.localKey : null;
 
     var views = PARTIAL_VIEWS[feature] || null;
-    var st = { revs: Object.create(null), read: Object.create(null), partial: Object.create(null), sealed: Object.create(null), mark: Object.create(null), timer: null, busy: false,
+    var st = { revs: Object.create(null), read: Object.create(null), partial: Object.create(null), sealed: Object.create(null), mem: Object.create(null), have: Object.create(null), mark: Object.create(null), timer: null, busy: false,
                again: false, tries: 0, last: 0, retryN: 0, retryTimer: null, unsaved: false, edited: false, waiting: false, busyAt: 0, lastStatus: 0, lastError: '' };
 
     function on() { return !!(isReal() && feature && slugOf()); }
+
+    /* ── LA COPIE QUI N'A PAS TENU SUR L'APPAREIL ─────────────────────────────
+     * Stockage plein : la page tient la bonne copie, le disque garde une version
+     * dépassée (venue-store.js › held). `opts.durable` le dit. Tant que c'est le cas, la
+     * marque « modifié » reste en mémoire (`st.mem`) : sur le disque, elle ferait partir
+     * l'ancienne copie au prochain chargement comme si c'était la saisie. Le signet finit
+     * alors par « s » : la prochaine page prend la copie du serveur au lieu de croire la
+     * sienne à jour, ou de la lui renvoyer. `st.have` : la révision que cette page tient. */
+    function kept() { return typeof opts.durable !== 'function' || !!opts.durable(); }
+    function superseded(slug) { return !st.have[revKey(slug)] && /\|s$/.test(ls(revKey(slug)) || ''); }
 
     /* ── LE SIGNET DE RÉVISION ────────────────────────────────────────────────
      * « la copie que je tiens EST la révision N du serveur ». C'est ce signet qui
@@ -603,13 +613,17 @@
        plus anciens d'abord quand le quota se referme, plutôt qu'au hasard. */
     function writeRev(slug, r) {
       var k = revKey(slug);
-      lset(k, String(r || 0) + '|' + Date.now() + (views ? (st.partial[slug] ? '|p' : '|f') : ''));
+      var safe = kept();
+      st.have[k] = safe ? 0 : (r || 0);
+      lset(k, String(r || 0) + '|' + Date.now() + (!safe ? '|s' : views ? (st.partial[slug] ? '|p' : '|f') : ''));
       st.mark[slug] = ls(k);
     }
     /* La copie locale EST la révision `r`, entière. Un signet sans lettre vient d'une
      * version qui le posait aussi sur une copie partielle : on ne le croit plus (l'équipe
      * excepté, qui ne l'a jamais posé sous le verrou et relit ses codes à part). */
     function completeAt(slug, r) {
+      if (st.have[revKey(slug)]) return st.have[revKey(slug)] === r && !st.partial[slug];
+      if (superseded(slug)) return false;
       if (!views) return readRev(slug) === r;
       return readRev(slug) === r && /\|f$/.test(ls(revKey(slug)) || '') || (feature === 'team' && readRev(slug) === r && !/\|p$/.test(ls(revKey(slug)) || ''));
     }
@@ -655,11 +669,26 @@
     function dirtyKey(slug) { return 'kiwiDocDirty:v1:' + revKey(slug).slice(REV_PREFIX.length); }
     function markDirty(slug) {
       var token = Date.now().toString(36) + ':' + Math.random().toString(36).slice(2);
-      lset(dirtyKey(slug), token);
+      var k = dirtyKey(slug);
+      delete st.mem[k];
+      if (!kept()) {
+        st.mem[k] = token;
+        if (!ls(k) && readRev(slug)) writeRev(slug, readRev(slug));   // rien n'attend sur le disque : au prochain chargement, le serveur fait foi
+        return token;
+      }
+      if (lset(k, token)) return token;
+      /* Pas même la place de la marque : le signet, un cache, lui laisse la sienne. */
+      try { localStorage.removeItem(revKey(slug)); } catch (_) {}
+      if (!lset(k, token)) st.mem[k] = token;
       return token;
     }
-    function dirtyToken(slug) { return ls(dirtyKey(slug)); }
+    function dirtyToken(slug) { return st.mem[dirtyKey(slug)] || ls(dirtyKey(slug)); }
     function clearDirty(slug, token) {
+      var held = st.mem[dirtyKey(slug)];
+      if (held && (!token || held === token)) {
+        delete st.mem[dirtyKey(slug)]; token = null;   // elle contenait aussi ce qui attendait sur le disque
+        if (opts.onHeldSent) { try { opts.onHeldSent(); } catch (_) {} }
+      }
       try {
         if (!token || localStorage.getItem(dirtyKey(slug)) === token) {
           localStorage.removeItem(dirtyKey(slug));
@@ -692,7 +721,7 @@
           st.last = Date.now();
 
           var serverRev = +res.rev || 0;
-          var reduced = !!(views && (res.redacted || res.partial)), wasPartial = isPartial(slug) || (!!views && !!readRev(slug) && !completeAt(slug, readRev(slug)));
+          var reduced = !!(views && (res.redacted || res.partial)), wasPartial = isPartial(slug) || (!!views && !completeAt(slug, readRev(slug)));
           st.partial[slug] = reduced && !completeAt(slug, serverRev) ? 1 : 0;
           st.sealed[slug] = res.redacted ? 1 : 0;
           if (st.partial[slug] && (askedLocked || dashboardLocked())) rereadOpen(slug);
@@ -722,7 +751,7 @@
              on ne remonte rien, et les marques d'une ancienne visite tombent. */
           var operatorCache = operatorLooking(slug) && !completeAt(slug, serverRev);
           if (operatorCache) { clearDirty(slug); clearRefused(slug); }
-          var pendingTok = dirtyToken(slug), adopt = (first && mineEmpty) || operatorCache || (opts.serverWins && (mineEmpty || (!pendingTok && !isRefused(slug)))); // serverWins : un réglage (fidélité) dont la copie locale n'a pas de saisie en attente n'est qu'un vieux cache ; le fusionner rendait l'ancien seuil au serveur toutes les 30 s (Amira Boutique, 21/11/2026)
+          var pendingTok = dirtyToken(slug), adopt = (first && mineEmpty) || operatorCache || (superseded(slug) && !pendingTok && !isRefused(slug)) || (opts.serverWins && (mineEmpty || (!pendingTok && !isRefused(slug)))); // serverWins : un réglage (fidélité) dont la copie locale n'a pas de saisie en attente n'est qu'un vieux cache ; le fusionner rendait l'ancien seuil au serveur toutes les 30 s (Amira Boutique, 21/11/2026)
           if (reduced && !mineEmpty && !operatorCache) adopt = false;   // une vue ne remplace jamais ce que l'appareil a déjà
           var next = adopt ? theirs : combine(mine, theirs, wasPartial && !reduced, !!pendingTok);
           /* La fusion n'apporte rien que le serveur n'ait déjà (seul l'ordre change) :
@@ -1047,6 +1076,12 @@
       unsaved: function () { return st.unsaved; },
       save: function (data) { return pushNow({ explicit: true, noAutoMerge: true, data: snapshot(data) }); },
       flush: function () { if (st.timer) clearTimeout(st.timer); st.timer = null; return pushNow({ keepalive: true }); },
+    };
+    /* La copie tenue en mémoire vient d'être rangée : sa marque et son signet la suivent. */
+    handle.stored = function () {
+      var slug = slugOf(), d = dirtyKey(slug), r = st.have[revKey(slug)];
+      if (st.mem[d] && lset(d, st.mem[d])) delete st.mem[d];
+      if (r) writeRev(slug, r);
     };
     handle.status = function () {
       var slug = slugOf();
