@@ -80,16 +80,9 @@
 .sp-net-dot {
   width: 8px; height: 8px; border-radius: 50%;
   background: var(--emerald);
-  box-shadow: 0 0 0 0 rgba(63,182,122,0.7);
-  animation: sp-pulse-dot 2s infinite;
   flex-shrink: 0;
 }
-@keyframes sp-pulse-dot {
-  0% { box-shadow: 0 0 0 0 rgba(63,182,122,0.5); }
-  70% { box-shadow: 0 0 0 7px rgba(63,182,122,0); }
-  100% { box-shadow: 0 0 0 0 rgba(63,182,122,0); }
-}
-.sp-net.is-off .sp-net-dot { background: #D99A2B; animation: none; box-shadow: none; }
+.sp-net.is-off .sp-net-dot { background: #D99A2B; }
 .sp-net.is-off { color: #E8C685; }
 .sp-net-queue {
   margin-left: auto; font-family: var(--mono); font-size: 10.5px; font-weight: 600;
@@ -202,7 +195,7 @@
 .sp-appt-flag.due { background: var(--sp-due-bg); color: var(--danger-mute); }
 .sp-appt-flag.now { background: var(--sp-ok-bg); color: var(--forest); }
 .sp-appt-flag.cure { background: var(--mint-tint); color: var(--forest); border: 1px solid var(--mint-edge); }
-.sp-dot-now { width: 6px; height: 6px; border-radius: 50%; background: var(--emerald); animation: sp-pulse-dot 1.8s infinite; }
+.sp-dot-now { width: 6px; height: 6px; border-radius: 50%; background: var(--emerald); }
 
 .sp-nowline { position: absolute; left: 0; right: 0; height: 0; border-top: 2px solid var(--forest); z-index: 2; pointer-events: none; }
 .sp-nowline::before { content: ""; position: absolute; left: -4px; top: -5px; width: 8px; height: 8px; border-radius: 50%; background: var(--forest); }
@@ -807,5 +800,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .sp-card, .sp-line, .sp-cure, .sp-ff, .sp-cl-card { animation: none !important; }
-  .sp-punch.pop, .sp-net-dot, .sp-dot-now { animation: none !important; }
+  .sp-punch.pop, .sp-net-dot::after, .sp-dot-now::after { animation: none !important; }
 }

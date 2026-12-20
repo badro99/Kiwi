@@ -62,14 +62,30 @@
   flex: 0 0 8px;
   border-radius: 50%;
   background: #7DF2B0;
-  box-shadow: 0 0 0 0 rgba(125,242,176,.55);
-  animation: kiwi-dna-pulse 2s infinite;
 }
 
-@keyframes kiwi-dna-pulse {
-  0% { box-shadow: 0 0 0 0 rgba(125,242,176,.45); }
-  70% { box-shadow: 0 0 0 7px rgba(125,242,176,0); }
-  100% { box-shadow: 0 0 0 0 rgba(125,242,176,0); }
+/* Le halo des points « en ligne », pour toutes les caisses. Une seconde pastille
+   grandit et s'efface : transform et opacity restent sur la carte graphique.
+   L'ancien halo en box-shadow recalculait la page 60 fois par seconde. */
+.kiwi-dna-service i, [class$="-net-dot"], .topbar .live-dot, .duty-dot,
+.ft-live i, .ft-split-row .who i, .sp-dot-now, .gy-live-dot { position: relative; }
+.kiwi-dna-service i::after, [class$="-net-dot"]::after, .topbar .live-dot::after, .duty-dot::after,
+.ft-live i::after, .ft-split-row .who i::after, .sp-dot-now::after, .gy-live-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgb(63,182,122);
+  opacity: 0;
+  pointer-events: none;
+  animation: kiwi-halo 2s infinite;
+}
+.kiwi-dna-service i::after { background: #7DF2B0; }
+.is-off > [class$="-net-dot"]::after { animation: none; }
+@keyframes kiwi-halo {
+  0% { transform: scale(1); opacity: .55; }
+  70% { transform: scale(2.75); opacity: 0; }
+  100% { transform: scale(1); opacity: 0; }
 }
 
 .vx-screen.kiwi-dna .kiwi-dna-venue {
@@ -402,7 +418,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .vx-screen.kiwi-dna .kiwi-dna-service i { animation: none; }
+  .kiwi-dna-service i::after, [class$="-net-dot"]::after, .topbar .live-dot::after, .duty-dot::after { animation: none; }
   .vx-screen.kiwi-dna .kiwi-dna-nav-item { transition: none; }
 }
 

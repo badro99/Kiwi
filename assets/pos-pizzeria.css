@@ -75,16 +75,9 @@
 .pz-net-dot {
   width: 8px; height: 8px; border-radius: 50%;
   background: var(--emerald);
-  box-shadow: 0 0 0 0 rgba(63,182,122,0.7);
-  animation: pz-pulse-dot 2s infinite;
   flex-shrink: 0;
 }
-@keyframes pz-pulse-dot {
-  0%   { box-shadow: 0 0 0 0 rgba(63,182,122,0.5); }
-  70%  { box-shadow: 0 0 0 7px rgba(63,182,122,0); }
-  100% { box-shadow: 0 0 0 0 rgba(63,182,122,0); }
-}
-.pz-net.is-off .pz-net-dot { background: var(--pz-warn-dot); animation: none; box-shadow: none; }
+.pz-net.is-off .pz-net-dot { background: var(--pz-warn-dot); }
 .pz-net.is-off { color: #E8C685; }
 .pz-net-queue {
   margin-left: auto; font-family: var(--mono); font-size: 10.5px; font-weight: 600;
@@ -730,6 +723,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .pz-card, .pz-ocard, .pz-dcard, .pz-qcard, .pz-line { animation: none !important; }
-  .pz-net-dot, .pz-slot.is-done { animation: none !important; }
+  .pz-net-dot::after, .pz-slot.is-done { animation: none !important; }
   .pz-ring .rfg { transition: none !important; }
 }

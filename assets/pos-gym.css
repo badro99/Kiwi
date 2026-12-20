@@ -81,16 +81,9 @@
 .gy-net-dot {
   width: 8px; height: 8px; border-radius: 50%;
   background: var(--emerald);
-  box-shadow: 0 0 0 0 rgba(63,182,122,0.7);
-  animation: gy-pulse-dot 2s infinite;
   flex-shrink: 0;
 }
-@keyframes gy-pulse-dot {
-  0%   { box-shadow: 0 0 0 0 rgba(63,182,122,0.55); }
-  70%  { box-shadow: 0 0 0 7px rgba(63,182,122,0); }
-  100% { box-shadow: 0 0 0 0 rgba(63,182,122,0); }
-}
-.gy-net.is-off .gy-net-dot { background: #D99A2B; animation: none; box-shadow: none; }
+.gy-net.is-off .gy-net-dot { background: #D99A2B; }
 .gy-net.is-off { color: #E8C685; }
 .gy-net-queue {
   margin-left: auto; font-family: var(--mono); font-size: 10.5px; font-weight: 600;
@@ -788,8 +781,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 /* live dot — pouls emerald, réutilisé partout (cours en cours, recette live…) */
-.gy-live-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 0 0 rgba(63,182,122,0.5); animation: gy-live 1.7s ease-out infinite; vertical-align: middle; flex-shrink: 0; }
-@keyframes gy-live { 0% { box-shadow: 0 0 0 0 rgba(63,182,122,0.5); } 70% { box-shadow: 0 0 0 6px rgba(63,182,122,0); } 100% { box-shadow: 0 0 0 0 rgba(63,182,122,0); } }
+.gy-live-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--emerald); vertical-align: middle; flex-shrink: 0; }
 .gy-dot-sep { margin: 0 5px; color: var(--ink-4); }
 .gy-ci-strong { font-weight: 700; color: var(--forest); }
 
@@ -1032,7 +1024,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .gy-class-card, .gy-coach-card, .gy-kpi { animation: none !important; }
-  .gy-live-dot { animation: none !important; }
+  .gy-live-dot::after { animation: none !important; }
   .gy-class-capbar i, .gy-att-col i, .gy-kpi-bar i, .gy-rev-track i, .gy-mix-bar i { transition: none !important; }
 }
 
@@ -1048,7 +1040,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .gy-plan-card, .gy-shop-card, .gy-mem-card, .gy-cart-line, .gy-exp-row { animation: none !important; }
-  .gy-net-dot { animation: none !important; }
+  .gy-net-dot::after { animation: none !important; }
   .gy-scan-laser { animation: none !important; }
   .gy-ci-result.gy-flash { animation: none !important; }
   .gy-plus1 { animation-duration: 1ms !important; }

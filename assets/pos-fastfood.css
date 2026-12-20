@@ -75,16 +75,9 @@
 .ff-net-dot {
   width: 8px; height: 8px; border-radius: 50%;
   background: var(--emerald);
-  box-shadow: 0 0 0 0 rgba(63,182,122,0.7);
-  animation: ff-pulse-dot 2s infinite;
   flex-shrink: 0;
 }
-@keyframes ff-pulse-dot {
-  0%   { box-shadow: 0 0 0 0 rgba(63,182,122,0.55); }
-  70%  { box-shadow: 0 0 0 7px rgba(63,182,122,0); }
-  100% { box-shadow: 0 0 0 0 rgba(63,182,122,0); }
-}
-.ff-net.is-off .ff-net-dot { background: #D99A2B; animation: none; box-shadow: none; }
+.ff-net.is-off .ff-net-dot { background: #D99A2B; }
 .ff-net.is-off { color: #E8C685; }
 .ff-net-queue {
   margin-left: auto; font-family: var(--mono); font-size: 10.5px; font-weight: 600;
@@ -679,6 +672,6 @@
   .ff-card, .ff-ocard, .ff-line, .ff-duecard { animation: none !important; }
   .ff-bar, .ff-bignum { animation: none !important; }
   .ff-callbtn { animation: none !important; }
-  .ff-net-dot { animation: none !important; }
+  .ff-net-dot::after { animation: none !important; }
   .ff-mic b.pop { animation: none !important; }
 }

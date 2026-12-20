@@ -74,15 +74,8 @@
 .fl-net-dot {
   width: 8px; height: 8px; border-radius: 50%;
   background: var(--emerald);
-  box-shadow: 0 0 0 0 rgba(63,182,122,0.7);
-  animation: fl-pulse-dot 2s infinite;
   flex-shrink: 0; }
-@keyframes fl-pulse-dot {
-  0% { box-shadow: 0 0 0 0 rgba(63,182,122,0.55); }
-  70% { box-shadow: 0 0 0 7px rgba(63,182,122,0); }
-  100% { box-shadow: 0 0 0 0 rgba(63,182,122,0); }
-}
-.fl-net.is-off .fl-net-dot { background: #D99A2B; animation: none; box-shadow: none; }
+.fl-net.is-off .fl-net-dot { background: #D99A2B; }
 .fl-net.is-off { color: #E8C685; }
 .fl-net-queue {
   margin-left: auto; font-family: var(--mono); font-size: 10.5px; font-weight: 600;
@@ -815,6 +808,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .fl-card, .fl-dcard, .fl-line, .fl-card-count { animation: none !important; }
-  .fl-net-dot { animation: none !important; }
+  .fl-net-dot::after { animation: none !important; }
   .fl-bq-bar i { transition: none !important; }
 }

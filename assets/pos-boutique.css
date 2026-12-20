@@ -117,11 +117,9 @@
 .bq-net-dot {
   width: 8px; height: 8px; border-radius: 50%;
   background: var(--emerald);
-  box-shadow: 0 0 0 0 rgba(63,182,122,0.7);
-  animation: pulse-dot 2s infinite;
   flex-shrink: 0;
 }
-.bq-net.is-off .bq-net-dot { background: #D99A2B; animation: none; box-shadow: none; }
+.bq-net.is-off .bq-net-dot { background: #D99A2B; }
 .bq-net.is-off { color: #E8C685; }
 .bq-net-queue {
   margin-inline-start: auto; font-family: var(--mono); font-size: 10.5px; font-weight: 600;
@@ -1175,7 +1173,7 @@ button.bq-pill.ok {
 @media (prefers-reduced-motion: reduce) {
   .bq-card, .bq-line, .bq-sale, .bq-clcard, .bq-scan-last { animation: none !important; }
   .bq-scan-laser { animation: none !important; }
-  .bq-net-dot { animation: none !important; }
+  .bq-net-dot::after { animation: none !important; }
 }
 
 /* ── Scan caméra ────────────────────────────────────────────────────────────
