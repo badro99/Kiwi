@@ -131,16 +131,18 @@ export function commercePage(locale, h) {
   const field = (name, label, error, attrs) => `<label><span>${t(label)}</span><input name="${name}" required aria-describedby="k-err-${name}" ${attrs}><small class="k-err" id="k-err-${name}" data-err="${name}" hidden>${t(error)}</small></label>`;
 
   return `<main id="main">
-    <section class="hero hero--trade hero--commerce" aria-labelledby="hero-title">
-      <div class="wrap commerce-hero">
+    <section class="hero hero--home hero--commerce" aria-labelledby="hero-title">
+      <div class="wrap">
         <div class="hero-copy">
-          <p class="eyebrow">${t('Création de site e-commerce au Maroc')}</p>
-          <h1 class="display display--trade" id="hero-title"><span class="l">${t('Votre boutique en ligne,')}</span> <span class="l">${t('reliée à votre stock.')}</span></h1>
-          <p class="lede">${t('Nous créons et hébergeons votre site. Il vend le même stock que votre magasin, et chaque commande arrive sur votre caisse et sur votre téléphone. Nous faisons aussi votre branding, vos photos et vos publicités.')}</p>
-          <div class="hero-actions k-acts">${book('Réserver un appel', 'button--mint')}${whatsapp('Écrire sur WhatsApp')}</div>
-          <p class="hero-note">${t('Le site : un forfait unique, sans abonnement et sans commission sur vos ventes.')}</p>
+          <p class="visually-hidden">${t('Création de site e-commerce au Maroc')}</p>
+          <h1 class="display" id="hero-title">${t('Votre boutique en ligne,')} <span class="accent">${t('reliée à votre stock.')}</span></h1>
+          <p class="lede">${t('Une commande sur le site, et le stock du magasin baisse tout seul.')}</p>
+          <div class="hero-actions">${book('Réserver un appel')}<a class="button button--ghost" href="${esc(wa(copy.askMessage))}" target="_blank" rel="noreferrer">${t('Écrire sur WhatsApp')} <span class="arrow arrow--chat" aria-hidden="true">${icon('chat')}</span></a></div>
         </div>
-        <div class="commerce-stage commerce-stage--hero">${emblem('vitrine', locale, copy.heroAlt, 'fx--stage')}</div>
+      </div>
+      <div class="hero-visual">
+        <img class="hero-dome" src="/assets/site/art/horizon.webp" width="1536" height="624" alt="" aria-hidden="true" decoding="async">
+        ${emblem('scene', locale, copy.heroAlt, 'kc-scene')}${emblem('scenem', locale, copy.heroAlt, 'kc-scene kc-scene--m')}
       </div>
     </section>
 

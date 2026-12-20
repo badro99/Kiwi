@@ -26,7 +26,7 @@ export default {
     name: 'Kiwi Commerce',
     serviceType: 'Création et hébergement de site e-commerce',
     askMessage: 'Bonjour, je voudrais un site e-commerce Kiwi Commerce pour mon commerce.',
-    heroAlt: 'Dessin : une boutique en ligne sur un téléphone ; la commande arrive dans la caisse Kiwi, puis part en livraison.',
+    heroAlt: 'Dessin : un client commande sur la boutique en ligne, le stock du magasin baisse d’une pièce, la commande arrive à la caisse puis part en livraison.',
     faqTitle: 'Questions fréquentes',
     faq: [
       ['Qu’est-ce que Kiwi Commerce ?', 'C’est le service de Kiwi qui crée, héberge et fait tourner votre site de vente en ligne. Le site est relié à votre stock Kiwi, et chaque commande arrive sur votre caisse et dans votre tableau de bord. Vos clients paient à la livraison.'],
@@ -69,7 +69,7 @@ export default {
     name: 'Kiwi Commerce',
     serviceType: 'Ecommerce website design and hosting',
     askMessage: 'Hello, I would like a Kiwi Commerce online store for my business.',
-    heroAlt: 'Drawing: an online store on a phone; the order lands in the Kiwi till, then leaves for delivery.',
+    heroAlt: 'Drawing: a customer orders on the online store, the shop stock drops by one, the order reaches the till, then leaves for delivery.',
     faqTitle: 'Frequently asked questions',
     faq: [
       ['What is Kiwi Commerce?', 'It is the Kiwi service that builds, hosts and runs your online store. The website is linked to your Kiwi stock, and every order lands on your till and in your dashboard. Customers pay on delivery.'],
@@ -111,7 +111,7 @@ export default {
     name: 'Kiwi Commerce',
     serviceType: 'تصميم واستضافة المتاجر الإلكترونية',
     askMessage: 'السلام عليكم، أريد متجرا إلكترونيا Kiwi Commerce لمحلي.',
-    heroAlt: 'رسم: متجر إلكتروني على الهاتف؛ يصل الطلب إلى كاشير Kiwi ثم يخرج للتوصيل.',
+    heroAlt: 'رسم: زبون يطلب من المتجر الإلكتروني، فينقص مخزون المحل بقطعة، ويصل الطلب إلى الكاشير ثم يخرج للتوصيل.',
     faqTitle: 'أسئلة متكررة',
     faq: [
       ['ما هو Kiwi Commerce؟', 'هو خدمة Kiwi التي تصمم موقع البيع ديالك وتستضيفه وتسيّره. الموقع مربوط بمخزون Kiwi ديالك، وكل طلب يصل إلى الكاشير وإلى لوحة التحكم. وزبناؤك يدفعون عند الاستلام.'],

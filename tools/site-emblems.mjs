@@ -600,52 +600,112 @@ export function emblem(name, locale, alt, cls = '') {
       e.cap(420, 188, h.kitchen, { anchor: 'middle', size: 11.5 });
       return k.svg();
     },
-    /* Kiwi Commerce. La vitrine : le téléphone du client commande, la commande
-     * arrive dans Kiwi, passe à la caisse puis part en livraison.
-     * Au téléphone (classes q13 à q16, site.css), les mots grossissent pour
-     * rester lisibles une fois la figure réduite ; mn s'efface, ph apparaît. */
-    vitrine() {
+    /* Kiwi Commerce, la grande scène du haut de page : le site et le
+     * téléphone du client, le stock du magasin dont une case baisse, la
+     * commande, puis la caisse et la livraison. « small » : la même histoire
+     * empilée pour un téléphone. */
+    ...Object.fromEntries([['scene', false], ['scenem', true]].map(([key, small]) => [key, () => {
       const m = w.commerce;
-      const k = kit(locale, 480, 300);
+      const k = small ? kit(locale, 400, 500) : kit(locale, 1200, 424);
       const e = vocab(k);
-      e.wash(118, 170, 150, 140);
-      e.wash(344, 150, 150, 140, 0.55);
-      // Le téléphone : la pièce, son prix, ses tailles, le bouton.
-      e.halo(118, 254, 116, 0.85);
-      e.chip(50, 16, 136, 266, { r: 24 });
-      k.rect(62, 30, 112, 122, { r: 14, fill: wa(0.04), stroke: wa(0.1) });
       const d = robe(0, 0, 116);
-      k.raw(`<path d="${d}" transform="translate(118 46) scale(.74)" fill="url(#${k.id}-eoff)" stroke="${wa(0.32)}" stroke-width="1.8" stroke-linejoin="round"/><path d="${d}" transform="translate(118 46) scale(.74)" fill="url(#${k.id}-ev)"/>`);
-      e.bar(66, 164, 62, { fill: wa(0.3), cls: 'mn' });
-      k.t(66, 190, k.mad(450), { raw: true, size: 16, mono: true, op: 0.9, weight: 500, cls: 'q16' });
+      const dress = (cx, top, sc, op, lit) => k.raw(`<path d="${d}" transform="translate(${cx} ${top}) scale(${sc})" fill="url(#${k.id}-eoff)" stroke="${lit ? ma(0.7) : wa(op)}" stroke-width="${(1.5 / sc).toFixed(2)}" stroke-linejoin="round"/><path d="${d}" transform="translate(${cx} ${top}) scale(${sc})" fill="url(#${k.id}-ev)"/>`);
+
+      if (!small) {
+        // Le site, sur grand écran, derrière le téléphone.
+        e.wash(250, 190, 300, 200);
+        e.chip(24, 22, 420, 306, { r: 20 });
+        [46, 60, 74].forEach((x) => k.circ(x, 44, 3.4, { fill: wa(0.2) }));
+        k.rect(96, 34, 250, 20, { r: 10, fill: wa(0.05) });
+        e.t(221, 48, m.address, { size: 11.5, anchor: 'middle', op: 0.55 });
+        k.line(24, 66, 444, 66, { stroke: wa(0.08) });
+        e.t(46, 102, m.yours, { size: 18, weight: 500, op: 0.9 });
+        e.bar(232, 94, 40, { fill: wa(0.14) }); e.bar(284, 94, 30, { fill: wa(0.14) });
+        [[46, 0.36], [152, 0.28], [258, 0.28]].forEach(([x, op]) => {
+          k.rect(x, 122, 94, 128, { r: 13, fill: wa(0.035), stroke: wa(0.09) });
+          dress(x + 47, 142, 0.74, op);
+          e.bar(x + 2, 266, 60, { fill: wa(0.22) });
+          e.bar(x + 2, 282, 36, { h: 4, fill: wa(0.11) });
+        });
+      }
+
+      // Le téléphone du client.
+      const P = small ? { x: 10, y: 10, w: 164, h: 318 } : { x: 326, y: 62, w: 182, h: 350 };
+      const px = P.x + P.w / 2;
+      const by = P.y + P.h - 56;
+      e.halo(px, by + 20, 150, 0.9);
+      e.chip(P.x, P.y, P.w, P.h, { r: 30, fill: '#0b0f0d', stroke: wa(0.24) });
+      k.rect(px - 22, P.y + 12, 44, 5, { r: 2.5, fill: wa(0.16) });
+      k.rect(P.x + 14, P.y + 28, P.w - 28, P.h - 196, { r: 18, fill: wa(0.045), stroke: wa(0.1) });
+      dress(px, P.y + (small ? 39 : 45), small ? 0.86 : 1.04, 0.42);
+      const ty = P.y + P.h - 144;
+      e.t(P.x + 18, ty, m.piece, { size: 13.5, op: 0.75 });
+      k.t(P.x + 18, ty + 24, k.mad(450), { raw: true, size: 18, mono: true, op: 0.95, weight: 500 });
       ['S', 'M', 'L'].forEach((sz, i) => {
-        const x = 66 + i * 36;
-        k.rect(x, 204, 30, 24, { r: 8, fill: i === 1 ? wa(0.1) : 'none', stroke: wa(i === 1 ? 0.5 : 0.16) });
-        e.t(x + 15, 216.5, sz, { size: 12, anchor: 'middle', mid: true, op: i === 1 ? 0.9 : 0.5, cls: 'q13' });
+        const x = P.x + 18 + i * 42;
+        k.rect(x, ty + 38, 36, 28, { r: 9, fill: i === 1 ? wa(0.12) : 'none', stroke: wa(i === 1 ? 0.55 : 0.16) });
+        e.t(x + 18, ty + 52.5, sz, { size: 13, anchor: 'middle', mid: true, op: i === 1 ? 0.95 : 0.5 });
       });
-      e.chip(62, 240, 112, 32, { r: 12, on: true });
-      e.t(118, 256.5, m.order, { size: 13.5, anchor: 'middle', mid: true, fill: MINT, weight: 500, cls: 'q15' });
-      // Le bouton envoie la commande dans Kiwi.
-      e.link('M186 256 C 222 256 204 118 238 118', { on: true });
-      k.g('k-in', () => {
-        e.chip(238, 36, 214, 108, { r: 14 });
-        k.circ(256, 57, 3, { fill: wa(0.5) });
-        e.cap(266, 60.5, m.newOrder, { size: 10.5, cls: 'q13' });
-        e.t(256, 92, 'W-4K2QX', { size: 14, mono: true, op: 0.85, weight: 500, cls: 'q16' });
-        k.t(436, 92, k.mad(450), { raw: true, size: 15, mono: true, anchor: 'end', op: 0.9, cls: 'q16' });
-        e.t(256, 122, m.cod, { size: 12.5, op: 0.6, cls: 'q14' });
+      e.chip(P.x + 14, by, P.w - 28, 40, { r: 15, on: true });
+      k.raw(`<rect x="${P.x + 14}" y="${by}" width="${P.w - 28}" height="40" rx="15" fill="none" stroke="${MINT}" class="k-ring"/>`);
+      e.t(px, by + 20.5, m.order, { size: 15.5, anchor: 'middle', mid: true, fill: MINT, weight: 500 });
+
+      // Le stock du magasin : la case de la taille vendue baisse d'une pièce.
+      const K = small ? { x: 200, y: 10, w: 190, h: 226, cols: ['S', 'M', 'L'], cw: 46, gap: 6, left: 20 } : { x: 600, y: 40, w: 314, h: 262, cols: ['S', 'M', 'L', 'XL'], cw: 54, gap: 8, left: 54 };
+      const rows = [[6, 8, 5, 3], [4, 5, 7, 2], [3, 6, 4, 1]];
+      const cx = (i) => K.x + K.left + i * (K.cw + K.gap);
+      const ry = (r) => K.y + (small ? 78 : 84) + r * (small ? 48 : 56);
+      const ch = small ? 40 : 46;
+      const hx = cx(1);
+      const hy = ry(1);
+      e.wash(K.x + K.w / 2, K.y + K.h / 2, K.w * 0.8, K.h * 0.75);
+      // Le fil part du bouton et passe derrière la carte du stock.
+      const from = [P.x + P.w, by + 20];
+      const to = small ? [K.x + 96, K.y + K.h] : [K.x, hy + ch / 2];
+      if (small) e.link(`M${from[0]} ${from[1]} L${to[0] - 10} ${from[1]} Q${to[0]} ${from[1]} ${to[0]} ${from[1] - 10} L${to[0]} ${to[1]}`, { on: true });
+      else e.link(`M${from[0]} ${from[1]} C ${from[0] + 70} ${from[1]} ${to[0] - 64} ${to[1]} ${to[0]} ${to[1]}`, { on: true });
+      e.chip(K.x, K.y, K.w, K.h, { r: 20 });
+      k.ico('inventory_2', K.x + 30, K.y + 30, 18, wa(0.5));
+      e.t(K.x + 48, K.y + 35, small ? m.stockShort : m.stock, { size: small ? 14 : 15.5, weight: 500, op: 0.9 });
+      K.cols.forEach((c, i) => e.t(cx(i) + K.cw / 2, K.y + (small ? 68 : 72), c, { size: 12.5, anchor: 'middle', op: i === 1 ? 0.85 : 0.4 }));
+      rows.forEach((row, r) => {
+        if (!small) k.circ(K.x + 30, ry(r) + ch / 2, 8, { fill: [wa(0.75), wa(0.34), 'none'][r], stroke: wa(0.34) });
+        K.cols.forEach((c, i) => {
+          const on = r === 1 && i === 1;
+          if (on) e.halo(cx(i) + K.cw / 2, ry(r) + ch / 2, 92);
+          e.chip(cx(i), ry(r), K.cw, ch, { r: 11, on, flat: !on, fill: on ? undefined : wa(0.035), stroke: on ? undefined : wa(0.09) });
+          const o = { size: on ? 21 : 16, anchor: 'middle', mid: true, weight: on ? 600 : 400, fill: on ? MINT : undefined, op: on ? 1 : 0.55 };
+          const at = [cx(i) + K.cw / 2, ry(r) + ch / 2 + 1];
+          if (!on) e.t(at[0], at[1], String(row[i]), o);
+          else { e.t(at[0], at[1], '5', { ...o, cls: 'k-a' }); e.t(at[0], at[1], '4', { ...o, cls: 'k-b' }); }
+        });
       });
-      // Puis la caisse, puis la livraison : le fil part du milieu de la commande.
-      e.link('M345 144 L345 156 Q345 164 337 164 L304 164 Q296 164 296 172 L296 182', { on: true, cls: 'd1' });
-      e.link('M320 206 L380 206', { on: true, cls: 'd2' });
-      k.g('qn', () => e.node(296, 206, 24, 'point_of_sale'));
-      k.g('qn', () => e.node(404, 206, 24, 'local_shipping'));
-      e.cap(296, 252, m.till, { anchor: 'middle', size: 11.5, cls: 'q13' });
-      e.cap(404, 252, m.ship, { anchor: 'middle', size: 11.5, cls: 'q13' });
-      e.t(296, 271, m.held, { anchor: 'middle', size: 11, op: 0.35, cls: 'mn' });
-      e.t(404, 271, 'Ozon Express', { anchor: 'middle', size: 11, op: 0.35, cls: 'mn' });
+      k.raw(`<rect x="${hx}" y="${hy}" width="${K.cw}" height="${ch}" rx="11" fill="none" stroke="${MINT}" stroke-width="1.3" class="k-ring d1"/>`);
+
+      // La commande, puis la caisse et la livraison.
+      const O = small ? { x: 10, y: 356, w: 250, h: 112 } : { x: 962, y: 52, w: 226, h: 128 };
+      if (small) { const x = hx + K.cw + 46; e.link(`M${x} ${K.y + K.h} L${x} 342 Q${x} 356 ${x - 14} 356 L${O.x + O.w - 24} 356`, { on: true, cls: 'd1' }); }
+      else e.link(`M${K.x + K.w} ${hy + ch / 2} C ${K.x + K.w + 30} ${hy + ch / 2} ${O.x - 30} ${O.y + 64} ${O.x} ${O.y + 64}`, { on: true, cls: 'd1' });
+      k.g('k-in d1', () => {
+        e.chip(O.x, O.y, O.w, O.h, { r: 18, on: false, stroke: ma(0.34) });
+        k.circ(O.x + 22, O.y + 28, 4, { fill: MINT });
+        e.t(O.x + 35, O.y + 33, m.newOrder, { size: 14, weight: 500, op: 0.92 });
+        k.t(O.x + 20, O.y + (small ? 68 : 76), k.mad(450), { raw: true, size: 22, mono: true, op: 1, weight: 500 });
+        e.t(O.x + 20, O.y + (small ? 94 : 106), m.cod, { size: 13, op: 0.6 });
+      });
+      const N = small ? [[302, 412], [362, 412]] : [[1018, 262], [1132, 262]];
+      const R = small ? 22 : 28;
+      if (small) e.link(`M${O.x + O.w} 412 L${N[0][0] - R} 412`, { on: true, cls: 'd2' });
+      else e.link(`M${O.x + 56} ${O.y + O.h} L${N[0][0]} ${N[0][1] - R}`, { on: true, cls: 'd2' });
+      e.link(`M${N[0][0] + R} ${N[0][1]} L${N[1][0] - R} ${N[1][1]}`, { on: true, cls: 'd3' });
+      e.node(...N[0], R, 'point_of_sale');
+      e.node(...N[1], R, 'local_shipping');
+      if (!small) {
+        e.t(N[0][0], N[0][1] + 54, m.till, { anchor: 'middle', size: 13.5, op: 0.7 });
+        e.t(N[1][0], N[1][1] + 54, m.ship, { anchor: 'middle', size: 13.5, op: 0.7 });
+      }
       return k.svg();
-    },
+    }])),
 
     /* Un seul catalogue : le stock de la caisse, la vitrine qui le lit ; la
      * pièce à zéro y est marquée épuisée. La ligne et la pièce allumées sont
