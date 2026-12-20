@@ -25,12 +25,12 @@ ok(esHtml.includes('<html lang="es" dir="ltr">'), 'es/index.html declares <html 
 
 // 2. Head metadata
 ok(esHtml.includes('<title>Kiwi · El sistema operativo para los comercios marroquíes</title>'), 'es/index.html has Spanish <title>');
-ok(esHtml.includes('name="description" content="Su TPV, sala, cocina, inventario, equipo e informes en un solo sistema, en francés y árabe.'), 'es/index.html has Spanish meta description');
+ok(esHtml.includes('name="description" content="TPV en Marruecos para tiendas y restaurantes, en francés, árabe e inglés.'), 'es/index.html has Spanish meta description');
 ok(esHtml.includes('<link rel="canonical" href="https://kiwi-os.com/es/"/>'), 'es/index.html canonical points to https://kiwi-os.com/es/');
 ok(esHtml.includes('property="og:title" content="Kiwi · El sistema operativo para los comercios marroquíes"'), 'es/index.html has Spanish og:title');
 ok(esHtml.includes('property="og:locale" content="es_ES"'), 'es/index.html has og:locale es_ES');
 ok(esHtml.includes('property="og:url" content="https://kiwi-os.com/es/"'), 'es/index.html has og:url https://kiwi-os.com/es/');
-ok(/property="og:image" content="https:\/\/kiwi-os\.com\/es\/opengraph-image(?:\?[^"]*)?"/.test(esHtml), 'es/index.html has Spanish og:image URL');
+ok(/property="og:image" content="https:\/\/kiwi-os\.com\/assets\/site\/share\/home-es\.jpg"/.test(esHtml), 'es/index.html has Spanish og:image URL');
 ok(esHtml.includes('name="twitter:title" content="Kiwi · El sistema operativo para los comercios marroquíes"'), 'es/index.html has Spanish twitter:title');
 
 // 3. Reciprocal hreflangs
@@ -105,8 +105,8 @@ ok(headers.includes('/es/opengraph-image\n  Content-Type: image/png'), '_headers
 const keySpanishPhrases = [
   'El sistema operativo',
   'para los comercios marroquíes.',
-  'Su TPV, sala, cocina, inventario, equipo e informes en un solo sistema',
-  'Obtener Kiwi',
+  'TPV en Marruecos para tiendas y restaurantes, en francés, árabe e inglés',
+  'Probar gratis 15 días',
   'Ver cómo funciona',
   'Todo lo que un comercio necesita, en una sola herramienta.',
   'TPV, inventario, equipo e informes · más la pantalla adaptada a su actividad.',
@@ -345,7 +345,7 @@ ok(leaks.length === 0, 'all source-identical text, SVG captions and descriptive 
 ok(!fs.readFileSync(ogImageFile).equals(fs.readFileSync(path.join(ROOT, 'en/opengraph-image'))), 'Spanish OG card differs from English bytes');
 const png = fs.readFileSync(ogImageFile);
 ok(png.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])) && png.readUInt32BE(16) === 1200 && png.readUInt32BE(20) === 630, 'Spanish OG card is a 1200x630 PNG');
-ok(esHtml.includes('name="twitter:image" content="https://kiwi-os.com/es/opengraph-image'), 'twitter:image references the Spanish card');
+ok(esHtml.includes('name="twitter:image" content="https://kiwi-os.com/assets/site/share/home-es.jpg'), 'twitter:image references the Spanish card');
 for (const locale of ['fr','en','ar','de','it','nl','es']) {
   const page = read(locale + '/index.html');
   ok(page.includes('rel="canonical" href="https://kiwi-os.com/' + locale + '/"'), locale + ' canonical is self-referential');

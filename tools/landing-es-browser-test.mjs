@@ -92,6 +92,11 @@ function measureLayout() {
       const detail={text:n.textContent.trim(),tag:e.tagName,cls:e.className};
       if(e.closest('.kw-lang-view'))continue; // deliberate moving language strip
       if(e.closest('.visually-hidden'))continue; // read by screen readers, never painted (1 px clip)
+      { // the same 1 px clip written on the element itself (column titles of the plan table on a phone)
+        let unpainted=false;
+        for(let h=e;h&&h!==document.body;h=h.parentElement)if(getComputedStyle(h).clipPath==='inset(50%)'&&h.offsetWidth<=1&&h.offsetHeight<=1){unpainted=true;break;}
+        if(unpainted)continue;
+      }
       for(let a=e;a&&a!==document.body;a=a.parentElement){
         const s=getComputedStyle(a),p=a.getBoundingClientRect();
         if(['hidden','clip','scroll','auto'].includes(s.overflowX)&& (r.left<p.left-2||r.right>p.right+2)) {

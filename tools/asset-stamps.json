@@ -1672,12 +1672,12 @@
     "sha": "e189d519ad42f3a6"
   },
   "assets/landing-demo-funnel.css": {
-    "v": "7",
-    "sha": "961f3fedf7e0f0fa"
+    "v": "8",
+    "sha": "b47cd1900a453bdd"
   },
   "assets/landing-demo-funnel.js": {
-    "v": "11",
-    "sha": "9a2a4041679870d6"
+    "v": "13",
+    "sha": "b27a4967f3db7bb8"
   },
   "assets/landing-es.css": {
     "v": "7",
@@ -2224,8 +2224,8 @@
     "sha": "c77dd9c077691119"
   },
   "assets/phone.js": {
-    "v": "1",
-    "sha": "b26dcc02bc865757"
+    "v": "2",
+    "sha": "40803be931b38839"
   },
   "assets/plan-catalog.js": {
     "v": "5",
@@ -3192,28 +3192,36 @@
     "sha": "b08da8689e842159"
   },
   "assets/site/bands.js": {
-    "v": "2",
-    "sha": "231da56c6416ecb6"
+    "v": "4",
+    "sha": "2209742b617caef1"
+  },
+  "assets/site/buyer.css": {
+    "v": "258176043",
+    "sha": "a029b12b798c87e0"
   },
   "assets/site/globe.js": {
-    "v": "13",
-    "sha": "3cda27ac8ca20763"
+    "v": "15",
+    "sha": "d13acd3a03f891e5"
   },
   "assets/site/icons.css": {
     "v": "2",
     "sha": "7d4f696ab327c7e4"
   },
   "assets/site/legal.css": {
-    "v": "4",
-    "sha": "6bb9088894aac2c0"
+    "v": "5",
+    "sha": "cb55d44486a69bda"
+  },
+  "assets/site/light.css": {
+    "v": "2",
+    "sha": "b0a3f84f4798cdef"
   },
   "assets/site/site.css": {
-    "v": "220268",
-    "sha": "4206c31885756240"
+    "v": "220259",
+    "sha": "fe0b0fd717eb72bd"
   },
   "assets/site/site.js": {
-    "v": "412",
-    "sha": "a35d2d07dea72392"
+    "v": "413",
+    "sha": "b6fafcb91e33f892"
   },
   "assets/smart-inventory.js": {
     "v": "2",
@@ -3236,8 +3244,8 @@
     "sha": "526cd8f9e093aad1"
   },
   "assets/status-live.js": {
-    "v": "5",
-    "sha": "73174be27a023644"
+    "v": "6",
+    "sha": "646eeb2bf7ae6fb4"
   },
   "assets/stock-identity.js": {
     "v": "4",

@@ -167,6 +167,10 @@ section('Import boutique (contre le vrai catalogue)');
   freshVenue();
   eq(CAT.listProducts().length, 0, 'magasin neuf vide');
 
+  const sample = IMP.analyseBoutique(IMP.parse(fs.readFileSync(path.join(ROOT, 'assets/site/catalogue.csv'), 'utf8')));
+  truthy(sample.ok, 'le modèle public passe la revue du catalogue');
+  eq([sample.counts.newProducts, sample.counts.newVariants, CAT.listProducts().length],
+      [3, 3, 0], 'trois exemples, aucune écriture avant validation');
   const parsed = IMP.parse(IMP.templates().boutique);
   const plan = IMP.analyseBoutique(parsed);
   truthy(plan.ok, 'plan construit');

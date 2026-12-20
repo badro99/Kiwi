@@ -1,3 +1,4 @@
+import { decisions } from './decisions.mjs';
 /* L'accueil de kiwi-os.com : Kiwi pour tous les commerces, puis le choix du
  * métier. Chaque pilier et chaque épreuve porte une promesse prouvée
  * (tools/site-claims-map.json, tools/feature-claims-map.json). Les clients,
@@ -5,7 +6,7 @@
 export default {
   fr: {
     meta: {
-      title: 'Kiwi · Logiciel de caisse et de gestion au Maroc',
+      title: 'Kiwi · Logiciel de caisse au Maroc dès 150 MAD HT par mois',
       description: 'Restaurant, boutique, épicerie, déco, hôtel ou pressing : Kiwi encaisse hors ligne et suit stock, équipe et clients, en trois langues. Dès 150 MAD/mois.',
     },
     hero: {
@@ -39,22 +40,22 @@ export default {
       body: 'La caisse, le stock, l’équipe, les clients et les commandes en ligne partagent les mêmes chiffres.',
     },
     pillars: [
-      ['wifi_off', 'Une caisse qui ne s’arrête pas', 'Sans Internet, Kiwi continue d’encaisser et d’imprimer. Les ventes attendent dans l’appareil et partent dès que le réseau revient.', 'caisse.offline'],
+      ['wifi_off', 'Une caisse qui ne s’arrête pas', 'La caisse enregistre les ventes sur l’appareil sans Internet. Les ventes se synchronisent au retour de la connexion.', 'caisse.offline'],
       ['inventory_2', 'Le stock qui suit les ventes', 'Chaque vente sort l’article du stock. Au restaurant, elle sort aussi les ingrédients de la recette.', 'stock.sale'],
       ['groups', 'Une équipe, des codes', 'Chaque employé a son code. Annuler une vente encaissée demande le code d’un responsable.', 'caisse.manager'],
       ['menu_book', 'Le carnet de crédit', 'Kiwi garde ce que doit chaque client, et chaque règlement, total ou partiel. Fini le cahier sous le comptoir.', 'caisse.carnet'],
       ['qr_code_2', 'Les commandes en ligne', 'Un QR par table ou un lien à emporter. Le client commande depuis son téléphone, sans application, et la commande arrive à la caisse.', 'op.qr'],
       ['receipt_long', 'Factures ICE et TVA', 'Les factures portent l’ICE, l’IF et le RC du commerce. La TVA est celle du ticket, au centime près.', 'caisse.invoice'],
-      ['print', 'Votre imprimante, telle quelle', 'Bluetooth ou USB depuis le navigateur, le petit programme Kiwi sur l’ordinateur du comptoir, ou l’iPad qui envoie le ticket à l’imprimante du comptoir.', 'caisse.cloudprint'],
+      ['print', 'Tester votre imprimante', 'Sur iPad, le ticket passe par Internet puis par le programme Kiwi au comptoir. Testez votre modèle.', 'caisse.cloudprint'],
       ['smartphone', 'Les accords sur votre téléphone', 'Une annulation ou une sortie d’espèces peut attendre votre accord, depuis votre téléphone. Le montant affiché est celui de la vente.', 'home.approvals'],
-      ['chat', 'WhatsApp, sans copier-coller', 'Le rappel du carnet de crédit se prépare pour WhatsApp, déjà écrit dans la langue du client. Rien à recopier.', 'epicerie.wa'],
+      ['chat', 'WhatsApp, sans copier-coller', 'Kiwi prépare le rappel dans la langue du client. Vérifiez le message, puis envoyez-le vous-même sur WhatsApp.', 'epicerie.wa'],
     ],
     proof: {
       eyebrow: 'Testez-nous',
       title: 'Cinq essais.',
       body: 'Les moments où une caisse lâche d’habitude, faits devant vous pendant la démo.',
       items: [
-        ['Débranchez Internet', 'Continuez à vendre et à imprimer. Rebranchez : les ventes remontent, sans doublon.', 'caisse.offline', ['Hors ligne', 'Ventes remontées']],
+        ['Débranchez Internet', 'La caisse enregistre les ventes sur l’appareil sans Internet. Les ventes se synchronisent au retour de la connexion.', 'caisse.offline', ['Hors ligne', 'Ventes remontées']],
         ['Imprimez un ticket en arabe', 'Il sort en vraies lettres. Si l’appareil ne sait pas les dessiner, Kiwi refuse plutôt que d’imprimer des carrés.', 'caisse.arabic', ['', 'المجموع 53,00 درهم']],
         ['Partagez une addition', 'Par article ou en parts égales. Un plat que personne n’a pris ne se répartit jamais en silence.', 'op.split', ['Addition', 'Partagée']],
         ['Annulez un plat parti en cuisine', 'Un bon « ANNULÉ » sort sur le seul poste qui le préparait, pas dans toute la cuisine.', 'resto.void', ['En cuisine', 'Annulé']],
@@ -66,7 +67,7 @@ export default {
       amount: 'Essayez un montant',
       title: 'En français, en arabe ou en anglais.',
       body: 'Chaque employé choisit sa langue, et les tickets s’impriment en arabe en vraies lettres.',
-      rows: [['Total à payer · 1 850 MAD', 'Français', 'fr'], ['المبلغ المستحق · 1.850 MAD', 'العربية', 'ar'], ['Amount due · 1,850 MAD', 'English', 'en']],
+      rows: [['Total à payer · 1 850 MAD', 'Français', 'fr'], ['المبلغ المستحق · 1 850 درهم', 'العربية', 'ar'], ['Amount due · 1,850 MAD', 'English', 'en']],
       figAlt: 'Le même ticket imprimé en arabe, en français ou en anglais : le Caftan Velours, taille S, 1 850 MAD à payer.',
     },
     clients: {
@@ -83,40 +84,40 @@ export default {
       directory: {
         eyebrow: 'Annuaire Kiwi · Maroc',
         title: 'Votre commerce aussi, dans l’annuaire Kiwi.',
-        body: 'Une fiche gratuite, relue par une personne de l’équipe Kiwi avant publication. Les clients Kiwi y montrent leurs horaires, leur carte et la réservation en ligne, tirés de leur caisse.',
+        body: 'Demandez une fiche gratuite pour votre commerce au Maroc. L’équipe Kiwi la vérifie avant publication.',
         add: 'Ajouter mon commerce, gratuitement', browse: 'Découvrir l’annuaire',
         points: [
           ['volunteer_activism', 'Gratuit pour tous', 'Sans compte et sans frais.'],
           ['how_to_reg', 'Vérifié par une personne', 'Chaque demande est relue avant publication.'],
-          ['verified', 'Premium pour les clients Kiwi', 'Horaires, carte et réservation, sans rien payer de plus.'],
+          ['verified', 'Premium pour les clients Kiwi', 'Les clients Kiwi passent avant les autres fiches. Horaires, carte et réservation selon les options activées.'],
         ],
         sample: { label: 'Exemple de fiche', name: 'Votre commerce', meta: 'Café · Tanger', badge: 'Client Kiwi', open: 'Ouvert · jusqu’à {t}', rows: ['Voir la carte', 'Réserver', 'Itinéraire'] },
       },
     },
     security: {
-      title: 'Vos chiffres restent à vous.',
-      body: 'Personne d’autre ne voit vos ventes, et Kiwi ne les vend jamais.',
+      title: 'Accès et données',
+      body: decisions.fr.trust[1],
       items: [
-        ['lock', 'Chiffré en transit et au repos', 'Chaque ticket, chaque fiche client et chaque écriture sont chiffrés sur le réseau comme sur le disque.'],
-        ['shield', 'Jamais revendues', 'Vos ventes, vos clients, vos chiffres : jamais vendus, loués ni partagés. Ils ne servent qu’à vous.'],
-        ['usb', 'Votre matériel, reconnu', 'Imprimantes thermiques, tiroirs-caisses, douchettes, tablettes et écrans de cuisine : Kiwi travaille avec ce qui est déjà sur le comptoir.'],
+        ['lock', 'Accès de l’équipe', decisions.fr.access[0]],
+        ['wifi_off', 'Ventes sur l’appareil', decisions.fr.access[1]],
+        ['shield', 'Hébergement et assistance', decisions.fr.access[2]],
       ],
     },
     faqTitle: 'Questions fréquentes',
     faq: [
-      ['Kiwi fonctionne-t-il sans Internet ?', 'Oui. La caisse continue d’encaisser et d’imprimer. Les ventes attendent dans l’appareil et partent dès que le réseau revient.'],
+      ['Kiwi fonctionne-t-il sans Internet ?', 'La caisse enregistre les ventes sur l’appareil sans Internet. Les ventes se synchronisent au retour de la connexion. Sur iPad, le ticket passe par Internet puis par le programme Kiwi au comptoir. Testez votre modèle.'],
       ['Sur quel matériel tourne Kiwi ?', 'Sur un ordinateur Windows ou un Mac, une tablette ou un téléphone Android, un iPhone ou un iPad. Kiwi s’ouvre dans le navigateur, sans rien installer pour vendre. Sur iPhone et iPad, vous pouvez aussi télécharger l’application <a href="https://apps.apple.com/ma/app/kiwi-pro/id6807952061" target="_blank" rel="noreferrer">Kiwi Pro sur l’App Store</a>. Le ticket sort sur votre imprimante thermique, en Bluetooth, en USB ou par le petit programme Kiwi sur l’ordinateur du comptoir.'],
       ['Prenez-vous une commission sur les ventes ?', 'Non. Kiwi est un abonnement fixe, de 150 à 1 499 MAD par mois selon le plan. Nous ne prenons jamais une part de vos ventes.'],
       ['Les factures sont-elles conformes au Maroc ?', 'Les factures portent l’ICE, l’IF et le RC de votre commerce, et la TVA de la facture est celle du ticket, au centime près. Elles sont numérotées en série par année.'],
       ['Quel plan choisir ?', 'Basic pour une caisse simple avec stock et carnet de crédit, Plus pour la boutique (tailles, couleurs, retours, fiches clients), Pro pour le restaurant (salle, cuisine, équipe). Chaque page métier indique le plan qui lui va.'],
       ['Comment commencer ?', 'Créez votre compte : les 15 premiers jours sont gratuits, sans engagement. Le catalogue s’importe depuis un fichier CSV ou Excel. Ou demandez une démo et on vous montre votre métier.'],
     ],
-    cta: { title: '15 jours gratuits.', body: 'Tout Kiwi, sur votre matériel. Sans engagement.', receipt: { item: 'Essai Kiwi', days: '15 jours', due: 'À payer aujourd’hui', thanks: 'Sans engagement' } },
+    cta: { title: '15 jours gratuits.', body: 'Testez la caisse sur votre appareil, sans engagement.', receipt: { item: 'Essai Kiwi', days: '15 jours', due: 'À payer aujourd’hui', thanks: 'Sans engagement' } },
   },
 
   en: {
     meta: {
-      title: 'Kiwi · POS and management software for businesses in Morocco',
+      title: 'Kiwi · Morocco POS from 150 MAD per month before tax',
       description: 'Restaurant, boutique, grocery, décor, hotel or dry cleaner: Kiwi sells offline and tracks stock, staff and customers, in three languages. From 150 MAD/month.',
     },
     hero: {
@@ -150,22 +151,22 @@ export default {
       body: 'Till, stock, staff, customers and online orders share the same numbers.',
     },
     pillars: [
-      ['wifi_off', 'A till that keeps going', 'Without internet, Kiwi keeps selling and printing. Sales wait on the device and go up as soon as the network is back.', 'caisse.offline'],
+      ['wifi_off', 'A till that keeps going', 'The till records offline sales on the device. Sales sync when the connection returns.', 'caisse.offline'],
       ['inventory_2', 'Stock that follows sales', 'Every sale takes the item out of stock. In a restaurant, it also takes out the recipe’s ingredients.', 'stock.sale'],
       ['groups', 'One team, personal codes', 'Each employee has a code. Cancelling a paid sale needs a manager’s code.', 'caisse.manager'],
       ['menu_book', 'The credit book', 'Kiwi keeps what each customer owes, and every payment, full or partial. No more notebook under the counter.', 'caisse.carnet'],
       ['qr_code_2', 'Online orders', 'A QR per table or a takeaway link. Customers order from their phone, no app needed, and the order lands at the till.', 'op.qr'],
       ['receipt_long', 'ICE and VAT invoices', 'Invoices carry the business’s ICE, IF and RC. The invoice VAT matches the receipt to the cent.', 'caisse.invoice'],
-      ['print', 'Your printer, as it is', 'Bluetooth or USB from the browser, the small Kiwi program on the counter computer, or an iPad that sends the ticket to the counter printer.', 'caisse.cloudprint'],
+      ['print', 'Test your printer', 'On iPad the receipt travels online to Kiwi Printer Bridge at the counter. Test your model.', 'caisse.cloudprint'],
       ['smartphone', 'Approvals on your phone', 'A cancellation or a cash withdrawal can wait for your OK, from your phone. The amount shown is the sale’s own.', 'home.approvals'],
-      ['chat', 'WhatsApp, without copy and paste', 'The credit book reminder is drafted for WhatsApp, already written in the customer’s language. Nothing to retype.', 'epicerie.wa'],
+      ['chat', 'WhatsApp, without copy and paste', 'Kiwi prepares the reminder in the customer’s language. Review and send it yourself on WhatsApp.', 'epicerie.wa'],
     ],
     proof: {
       eyebrow: 'Test us',
       title: 'Five tests.',
       body: 'The moments a till usually gives up, done in front of you during the demo.',
       items: [
-        ['Unplug the internet', 'Keep selling and printing. Plug it back in: sales go up, with no duplicates.', 'caisse.offline', ['Offline', 'Back online']],
+        ['Unplug the internet', 'The till records offline sales on the device. Sales sync when the connection returns.', 'caisse.offline', ['Offline', 'Back online']],
         ['Print a receipt in Arabic', 'It prints in real letters. If the device can’t draw them, Kiwi refuses rather than print boxes.', 'caisse.arabic', ['', 'المجموع 53,00 درهم']],
         ['Split a bill', 'By item or in equal shares. A dish nobody took is never shared out silently.', 'op.split', ['Bill', 'Split']],
         ['Cancel a dish already in the kitchen', 'A “CANCELLED” slip prints at the one station that was cooking it, not across the kitchen.', 'resto.void', ['In the kitchen', 'Cancelled']],
@@ -177,7 +178,7 @@ export default {
       amount: 'Try an amount',
       title: 'In French, Arabic or English.',
       body: 'Each employee picks a language, and receipts print in Arabic in real letters.',
-      rows: [['Amount due · 1,850 MAD', 'English', 'en'], ['Total à payer · 1 850 MAD', 'Français', 'fr'], ['المبلغ المستحق · 1.850 MAD', 'العربية', 'ar']],
+      rows: [['Amount due · 1,850 MAD', 'English', 'en'], ['Total à payer · 1 850 MAD', 'Français', 'fr'], ['المبلغ المستحق · 1 850 درهم', 'العربية', 'ar']],
       figAlt: 'The same receipt printed in Arabic, French or English: the Caftan Velours, size S, 1,850 MAD due.',
     },
     clients: {
@@ -192,40 +193,40 @@ export default {
       directory: {
         eyebrow: 'Kiwi directory · Morocco',
         title: 'Your business belongs in the Kiwi directory too.',
-        body: 'A free listing, read by a person on the Kiwi team before it goes live. Kiwi clients show their opening hours, menu and online booking, straight from their till.',
+        body: 'Request a free listing for your business in Morocco. Kiwi reviews each listing before publication.',
         add: 'List my business for free', browse: 'Explore the directory',
         points: [
           ['volunteer_activism', 'Free for everyone', 'No account, no fee.'],
           ['how_to_reg', 'Reviewed by a person', 'Every request is read before it goes live.'],
-          ['verified', 'Premium for Kiwi clients', 'Hours, menu and booking, at no extra cost.'],
+          ['verified', 'Premium for Kiwi clients', 'Kiwi clients appear before other listings. Hours, menu and booking depend on enabled options.'],
         ],
         sample: { label: 'Sample listing', name: 'Your business', meta: 'Café · Tangier', badge: 'Kiwi client', open: 'Open · until {t}', rows: ['See the menu', 'Book', 'Directions'] },
       },
     },
     security: {
-      title: 'Your numbers stay yours.',
-      body: 'No one else sees your sales, and Kiwi never sells them.',
+      title: 'Access and data',
+      body: decisions.en.trust[1],
       items: [
-        ['lock', 'Encrypted in transit and at rest', 'Every receipt, every customer record and every entry is encrypted on the network and on disk.'],
-        ['shield', 'Never resold', 'Your sales, your customers, your numbers: never sold, rented or shared. They serve you only.'],
-        ['usb', 'Your hardware, recognised', 'Thermal printers, cash drawers, scanners, tablets and kitchen screens: Kiwi works with what is already on the counter.'],
+        ['lock', 'Staff permissions', decisions.en.access[0]],
+        ['wifi_off', 'On-device sales', decisions.en.access[1]],
+        ['shield', 'Hosting and support', decisions.en.access[2]],
       ],
     },
     faqTitle: 'Frequently asked questions',
     faq: [
-      ['Does Kiwi work without internet?', 'Yes. The till keeps selling and printing. Sales wait on the device and go up as soon as the network is back.'],
+      ['Does Kiwi work without internet?', 'The till records offline sales on the device. Sales sync when the connection returns. On iPad the receipt travels online to Kiwi Printer Bridge at the counter. Test your model.'],
       ['What hardware does Kiwi run on?', 'A Windows computer or a Mac, an Android tablet or phone, an iPhone or an iPad. Kiwi opens in the browser, with nothing to install to sell. On iPhone and iPad, you can also download the <a href="https://apps.apple.com/ma/app/kiwi-pro/id6807952061" target="_blank" rel="noreferrer">Kiwi Pro app from the App Store</a>. The receipt prints on your thermal printer, over Bluetooth, USB or the small Kiwi program on the counter computer.'],
       ['Do you take a commission on sales?', 'No. Kiwi is a fixed subscription, from 150 to 1,499 MAD a month depending on the plan. We never take a share of your sales.'],
       ['Are invoices compliant in Morocco?', 'Invoices carry your business’s ICE, IF and RC, and the invoice VAT matches the receipt to the cent. They are numbered in a series per year.'],
       ['Which plan should I choose?', 'Basic for a simple till with stock and a credit book, Plus for boutiques (sizes, colours, returns, customer records), Pro for restaurants (floor, kitchen, staff). Each business page names the plan that fits.'],
       ['How do I start?', 'Create your account: the first 15 days are free, no commitment. Your catalogue imports from a CSV or Excel file. Or book a demo and we’ll show you your trade.'],
     ],
-    cta: { title: '15 days free.', body: 'All of Kiwi, on your hardware. No commitment.', receipt: { item: 'Kiwi trial', days: '15 days', due: 'Due today', thanks: 'No commitment' } },
+    cta: { title: '15 days free.', body: 'Test the till on your own device, with no commitment.', receipt: { item: 'Kiwi trial', days: '15 days', due: 'Due today', thanks: 'No commitment' } },
   },
 
   ar: {
     meta: {
-      title: 'Kiwi · برنامج الكاشير والتسيير للتجارة في المغرب',
+      title: 'Kiwi · كاشير المغرب من 150 درهم شهرياً قبل الضريبة',
       description: 'مطعم، متجر ملابس، بقالة، ديكور، فندق أو مصبنة: Kiwi يبيع حتى دون إنترنت ويتابع المخزون والفريق والزبناء، بثلاث لغات. ابتداء من 150 درهم في الشهر.',
     },
     hero: {
@@ -259,22 +260,22 @@ export default {
       body: 'الكاشير والمخزون والفريق والزبناء والطلبات عبر الإنترنت تشتغل على نفس الأرقام.',
     },
     pillars: [
-      ['wifi_off', 'كاشير لا يتوقف', 'دون إنترنت، يواصل Kiwi البيع والطباعة. تبقى المبيعات في الجهاز وتُرسل بمجرد عودة الشبكة.', 'caisse.offline'],
+      ['wifi_off', 'كاشير لا يتوقف', 'يحفظ الكاشير المبيعات على الجهاز عند انقطاع الإنترنت. تُزامَن المبيعات عند عودة الاتصال.', 'caisse.offline'],
       ['inventory_2', 'مخزون يتبع المبيعات', 'كل بيعة تُخرج السلعة من المخزون. وفي المطعم، تُخرج أيضا مكونات الوصفة.', 'stock.sale'],
       ['groups', 'فريق برموز شخصية', 'لكل موظف رمزه. وإلغاء بيعة مُحصّلة يتطلب رمز المسؤول.', 'caisse.manager'],
       ['menu_book', 'كناش الكريدي', 'يحفظ Kiwi ما على كل زبون، وكل دفعة، كاملة كانت أو جزئية. لا حاجة بعد اليوم للكناش تحت الكونطوار.', 'caisse.carnet'],
       ['qr_code_2', 'الطلبات عبر الإنترنت', 'رمز QR لكل طاولة أو رابط للطلبات المحمولة. يطلب الزبون من هاتفه دون تطبيق، ويصل الطلب إلى الكاشير.', 'op.qr'],
       ['receipt_long', 'فواتير بالـICE والضريبة', 'تحمل الفواتير الـICE والتعريف الضريبي والسجل التجاري. والضريبة على القيمة المضافة هي نفسها التي في التذكرة، بالسنتيم.', 'caisse.invoice'],
-      ['print', 'طابعتك كما هي', 'عبر البلوتوث أو USB من المتصفح، أو برنامج Kiwi الصغير على حاسوب الكونطوار، أو الآيباد الذي يرسل التذكرة إلى طابعة الكونطوار.', 'caisse.cloudprint'],
+      ['print', 'جرّب طابعتك', 'يحتاج الآيباد إلى الإنترنت لإرسال التذكرة إلى برنامج Kiwi في المحل. جرّب طابعتك أولاً.', 'caisse.cloudprint'],
       ['smartphone', 'موافقتك من هاتفك', 'يمكن أن ينتظر إلغاء بيعة أو إخراج نقود موافقتك من هاتفك. والمبلغ المعروض هو مبلغ البيعة نفسها.', 'home.approvals'],
-      ['chat', 'واتساب دون نسخ ولصق', 'تذكير كناش الكريدي يُحضَّر لواتساب مكتوبا بلغة الزبون. لا شيء تعيد كتابته.', 'epicerie.wa'],
+      ['chat', 'واتساب دون نسخ ولصق', 'يُحضّر Kiwi رسالة تذكير بلغة الزبون. راجعها ثم أرسلها بنفسك عبر واتساب.', 'epicerie.wa'],
     ],
     proof: {
       eyebrow: 'جرّبونا',
       title: 'خمس تجارب.',
       body: 'اللحظات التي يخذلك فيها الكاشير عادة، نقوم بها أمامك خلال العرض.',
       items: [
-        ['اقطع الإنترنت', 'واصل البيع والطباعة. أعد الاتصال: تصعد المبيعات دون أي تكرار.', 'caisse.offline', ['بدون إنترنت', 'عاد الاتصال']],
+        ['اقطع الإنترنت', 'يحفظ الكاشير المبيعات على الجهاز عند انقطاع الإنترنت. تُزامَن المبيعات عند عودة الاتصال.', 'caisse.offline', ['بدون إنترنت', 'عاد الاتصال']],
         ['اطبع تذكرة بالعربية', 'تخرج بحروف حقيقية. وإذا كان الجهاز لا يعرف رسمها، يرفض Kiwi الطباعة بدل أن يطبع مربعات.', 'caisse.arabic', ['', 'المجموع 53,00 درهم']],
         ['قسّم الحساب', 'حسب الأطباق أو بالتساوي. والطبق الذي لم يأخذه أحد لا يُوزَّع أبدا في صمت.', 'op.split', ['الحساب', 'مقسوم']],
         ['ألغِ طبقا وصل إلى المطبخ', 'تخرج ورقة «ملغى» في القسم الذي يحضّره وحده، لا في المطبخ كله.', 'resto.void', ['في المطبخ', 'ملغى']],
@@ -286,8 +287,8 @@ export default {
       amount: 'جرّب مبلغا',
       title: 'بالعربية أو الفرنسية أو الإنجليزية.',
       body: 'كل موظف يختار لغته، والتذاكر تُطبع بالعربية بحروف حقيقية.',
-      rows: [['المبلغ المستحق · 1.850 MAD', 'العربية', 'ar'], ['Total à payer · 1 850 MAD', 'Français', 'fr'], ['Amount due · 1,850 MAD', 'English', 'en']],
-      figAlt: 'التذكرة نفسها مطبوعة بالعربية أو الفرنسية أو الإنجليزية: Caftan Velours، المقاس S، والمبلغ المستحق 1.850 MAD.',
+      rows: [['المبلغ المستحق · 1 850 درهم', 'العربية', 'ar'], ['Total à payer · 1 850 MAD', 'Français', 'fr'], ['Amount due · 1,850 MAD', 'English', 'en']],
+      figAlt: 'التذكرة نفسها مطبوعة بالعربية أو الفرنسية أو الإنجليزية: Caftan Velours، المقاس S، والمبلغ المستحق 1 850 درهم.',
     },
     clients: {
       title: 'يشتغلون بـKiwi اليوم.',
@@ -301,34 +302,34 @@ export default {
       directory: {
         eyebrow: 'دليل Kiwi · المغرب',
         title: 'محلك أيضا مكانه في دليل Kiwi.',
-        body: 'بطاقة مجانية، يقرؤها شخص من فريق Kiwi قبل نشرها. ويعرض فيها زبناء Kiwi مواعيد عملهم وقائمتهم والحجز عبر الإنترنت، مباشرة من صندوقهم.',
+        body: 'اطلب بطاقة مجانية لمحلك في المغرب. يراجعها فريق Kiwi قبل النشر.',
         add: 'أضف محلك مجانا', browse: 'اكتشف الدليل',
         points: [
           ['volunteer_activism', 'مجاني للجميع', 'دون حساب ودون رسوم.'],
           ['how_to_reg', 'مراجعة بشرية', 'نقرأ كل طلب قبل نشره.'],
-          ['verified', 'مزايا لزبناء Kiwi', 'المواعيد والقائمة والحجز، دون أي تكلفة إضافية.'],
+          ['verified', 'مزايا لزبناء Kiwi', 'تظهر بطاقات عملاء Kiwi أولاً. تتوفر الأوقات والقائمة والحجز حسب الخيارات المفعّلة.'],
         ],
         sample: { label: 'مثال لبطاقة', name: 'محلك', meta: 'مقهى · طنجة', badge: 'عميل Kiwi', open: 'مفتوح · حتى {t}', rows: ['اطّلع على القائمة', 'احجز', 'الاتجاهات'] },
       },
     },
     security: {
-      title: 'أرقامك تبقى لك.',
-      body: 'لا أحد غيرك يرى مبيعاتك، وKiwi لا يبيعها أبدا.',
+      title: 'من يطّلع على بياناتك؟',
+      body: decisions.ar.trust[1],
       items: [
-        ['lock', 'مشفّرة أثناء النقل والتخزين', 'كل تذكرة وكل بطاقة زبون وكل عملية مشفّرة على الشبكة وعلى القرص.'],
-        ['shield', 'لا تُباع أبدا', 'مبيعاتك وزبناؤك وأرقامك: لا تُباع ولا تُكرى ولا تُشارك. هي لك وحدك.'],
-        ['usb', 'أجهزتك، معروفة', 'الطابعات الحرارية، أدراج النقود، قارئات الباركود، اللوحات وشاشات المطبخ: يشتغل Kiwi بما هو موجود فوق الكونطوار.'],
+        ['lock', 'صلاحيات الفريق', decisions.ar.access[0]],
+        ['wifi_off', 'المبيعات على الجهاز', decisions.ar.access[1]],
+        ['shield', 'الاستضافة والدعم', decisions.ar.access[2]],
       ],
     },
     faqTitle: 'أسئلة متكررة',
     faq: [
-      ['هل يشتغل Kiwi دون إنترنت؟', 'نعم. يواصل الكاشير البيع والطباعة. تبقى المبيعات في الجهاز وتُرسل بمجرد عودة الشبكة.'],
+      ['هل يشتغل Kiwi دون إنترنت؟', 'يحفظ الكاشير المبيعات على الجهاز عند انقطاع الإنترنت. تُزامَن المبيعات عند عودة الاتصال. يحتاج الآيباد إلى الإنترنت لإرسال التذكرة إلى برنامج Kiwi في المحل. جرّب طابعتك أولاً.'],
       ['على أي جهاز يشتغل Kiwi؟', 'على حاسوب Windows أو Mac، وعلى لوحة أو هاتف Android، وعلى iPhone أو iPad. يُفتح Kiwi في المتصفح، دون تثبيت أي شيء للبيع. وعلى iPhone وiPad، يمكنك أيضا تحميل <a href="https://apps.apple.com/ma/app/kiwi-pro/id6807952061" target="_blank" rel="noreferrer">تطبيق Kiwi Pro من App Store</a>. وتُطبع التذكرة على طابعتك الحرارية عبر البلوتوث أو USB أو برنامج Kiwi الصغير على حاسوب الكونطوار.'],
       ['هل تأخذون عمولة على المبيعات؟', 'لا. Kiwi اشتراك ثابت، من 150 إلى 1 499 درهم في الشهر حسب الباقة. لا نأخذ أبدا نصيبا من مبيعاتك.'],
       ['هل الفواتير مطابقة للقانون المغربي؟', 'تحمل الفواتير الـICE والتعريف الضريبي والسجل التجاري لمحلك، والضريبة في الفاتورة هي نفسها التي في التذكرة بالسنتيم. وهي مرقّمة في سلسلة لكل سنة.'],
       ['أي باقة أختار؟', 'Basic لكاشير بسيط مع المخزون وكناش الكريدي، وPlus لمتاجر الملابس (المقاسات، الألوان، الإرجاع، بطاقات الزبناء)، وPro للمطاعم (القاعة، المطبخ، الفريق). وكل صفحة مهنة تذكر الباقة المناسبة لها.'],
       ['كيف أبدأ؟', 'أنشئ حسابك: الأيام الخمسة عشر الأولى مجانية وبلا التزام. ويُستورد الكتالوج من ملف CSV أو Excel. أو اطلب عرضا توضيحيا ونريك مهنتك.'],
     ],
-    cta: { title: '15 يوما مجانا.', body: 'Kiwi كاملا، على أجهزتك. بلا التزام.', receipt: { item: 'تجربة Kiwi', days: '15 يوما', due: 'المستحق اليوم', thanks: 'بلا التزام' } },
+    cta: { title: '15 يوما مجانا.', body: 'جرّب الكاشير على جهازك دون التزام.', receipt: { item: 'تجربة Kiwi', days: '15 يوما', due: 'المستحق اليوم', thanks: 'بلا التزام' } },
   },
 };

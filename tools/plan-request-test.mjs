@@ -28,7 +28,7 @@ const ok = (c, m) => { assert.ok(c, m); checks++; console.log('  ✓ ' + m); };
 console.log('plan-request-test');
 
 /* ── 1 · the route ── */
-ok(JSON.stringify(R.planCatalog().map((p) => [p.id, p.monthly, p.annual && p.annual.total])) === JSON.stringify([['basic', 150, 1188], ['plus', 300, 2988], ['pro', 399, 4200], ['ultra', 1499, null]]),
+ok(JSON.stringify(R.planCatalog().map((p) => [p.id, p.monthly, p.annual && p.annual.total])) === JSON.stringify([['basic', 150, 1188], ['plus', 300, 2988], ['pro', 399, 4188], ['ultra', 1499, null]]),
   'the plans and prices are the public ones (CLAUDE.md §7), Ultra has no yearly plan');
 ok(R.requestTask('shop', 'ultra', 'annual') === null && R.requestTask('shop', 'gold', 'monthly') === null, 'an unknown plan or a yearly Ultra is refused');
 ok(R.paymentReference('amira-cafe') === R.paymentReference('amira-cafe') && /^KIWI-AMIRACAF-[0-9A-Z]{7}$/.test(R.paymentReference('amira-cafe')), 'the transfer reference is stable per account');
@@ -81,7 +81,7 @@ r = await call(env, 'acc-own', 'POST', { action: 'request', plan: 'pro', cycle: 
 ok(r.status === 200 && r.body.request.status === 'open', 'the owner files the request');
 let t = tasks();
 ok(t.length === 1 && t[0].signal_key === 'plan-request' && /Activer Kiwi Pro · annuel/.test(t[0].title) && t[0].priority === 2, 'one console task: plan and cycle in the title');
-ok(/4200 MAD par an/.test(db.prepare(`SELECT detail FROM operator_tasks WHERE merchant='fin-essai'`).get().detail), 'the detail carries the price the operator will bill');
+ok(/4188 MAD par an/.test(db.prepare(`SELECT detail FROM operator_tasks WHERE merchant='fin-essai'`).get().detail), 'the detail carries the price the operator will bill');
 r = await call(env, 'acc-own', 'POST', { action: 'request', plan: 'plus', cycle: 'monthly' });
 await call(env, 'acc-own', 'POST', { action: 'request', plan: 'plus', cycle: 'monthly' });
 t = tasks();

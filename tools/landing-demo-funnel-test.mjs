@@ -41,6 +41,7 @@ function load(lang) {
 }
 
 const src = read('assets/landing-demo-funnel.js');
+const businessLink = 'https://wa.me/' + src.match(/var WA = '(\d+)'/)[1];
 async function okAsync(label, fn) {
   try { await fn(); passed++; console.log(`  ✓ ${label}`); }
   catch (e) { failed++; console.log(`  ✗ ${label}\n      ${String(e.message).split('\n')[0]}`); }
@@ -145,7 +146,7 @@ ok('the page language picks its own copy, the sheet, the payload and WhatsApp fo
     assert.equal(G._payload().lang, l, l);
     assert.ok(G._waText('').startsWith(G.STR[l].wa.hello), l);
     const chips = G._tradeChips();
-    assert.ok(chips.includes('>' + G.STR[l].families.restaurant + '<'), l + ' family heading');
+    assert.ok(chips.includes('label="' + G.STR[l].families.restaurant + '"'), l + ' family heading');
     G._state().day = '';
     assert.equal(Object.keys(G._validate()).length, 0, l);
     fill(G, {});
@@ -161,7 +162,7 @@ ok('every business type is named in all seven languages (trades.js)', () => {
     const html = load(l).KiwiDemoFunnel._tradeChips();
     for (const t of W.KiwiTrades.LIST) {
       if (t.label[l] === t.label.en) continue;
-      assert.ok(html.includes('<span>' + t.label[l].replace(/&/g, '&amp;') + '</span>'), `${l} ${t.id}`);
+      assert.ok(html.includes('>' + t.label[l].replace(/&/g, '&amp;') + '</option>'), `${l} ${t.id}`);
     }
   }
 });
@@ -202,15 +203,15 @@ ok('every business type in trades.js is offered, one tap each, grouped by family
   const ids = [...html.matchAll(/data-trade="([^"]+)" data-base="([^"]+)"/g)];
   assert.equal(ids.length, W.KiwiTrades.LIST.length);
   for (const t of W.KiwiTrades.LIST) assert.ok(ids.some((m) => m[1] === t.id && m[2] === t.base), t.id);
-  assert.equal((html.match(/class="kdf-group"/g) || []).length, 4);
-  /* One tap picks the trade and its family, a second tap clears both; « autre » files under boutique. */
+  assert.equal((html.match(/<optgroup/g) || []).length, 4);
+  assert.equal((html.match(/<option /g) || []).length, 19);
   const p = sheet('fr');
   p.F.open();
-  p.tap({ dataset: { trade: 'cafe', base: 'restaurant' } });
+  p.type('trade', 'cafe');
   assert.deepEqual([p.F._state().trade, p.F._state().family], ['cafe', 'restaurant']);
-  p.tap({ dataset: { trade: 'cafe', base: 'restaurant' } });
+  p.type('trade', '');
   assert.deepEqual([p.F._state().trade, p.F._state().family], ['', '']);
-  p.tap({ dataset: { trade: 'autre', base: 'autre' } });
+  p.type('trade', 'autre');
   assert.equal(p.F._state().family, 'boutique');
 });
 ok('nothing is sent until the four required fields are there; email and phone are checked', () => {
@@ -252,14 +253,19 @@ ok('the existing business number is kept, and only demo buttons open the sheet',
   assert.equal(wa('Demander une démo', 'https://wa.me/212600000000'), false, 'another number is left alone');
   assert.equal(wa('Essayer', '/fr/essai', { 'data-kiwi-demo': '' }), true, 'any link marked data-kiwi-demo opens it');
   p.F.close();
-  assert.equal(p.F._waText('').length > 0 && /^https:\/\/wa\.me\/212624495159\?text=/.test(p.waHref()), true, 'the sheet’s own WhatsApp link goes to the business number');
+  assert.equal(p.F._waText('').length > 0 && p.waHref() === businessLink, true, 'the sheet’s own WhatsApp link goes to the business number');
 });
 ok('a pricing link without WhatsApp opens the form with its plan in the note (owner, 6 Dec 2026)', () => {
   const p = sheet('fr');
   const note = 'Bonjour, je souhaite en savoir plus sur Kiwi Ultra.';
   const ultra = { 'data-kiwi-demo': '', 'data-note': note };
   assert.equal(p.click({ href: 'mailto:contact@kiwi-os.com?subject=Kiwi%20Ultra', text: 'Pas de WhatsApp ? Écrivez-nous par formulaire', attrs: ultra }), true, 'the mailto link opens the form instead');
-  assert.equal(p.F._state().note, note, 'the plan the visitor asked about is written into the note the team receives');
+  assert.match(p.F._payload().note, /^\[Kiwi Ultra\]/, 'the plan the visitor asked about is written into the note the team receives');
+  assert.equal(p.F._state().note, '');
+  p.F.close();
+  p.F.open('Ultimate');
+  assert.match(p.F._payload().note, /^\[Kiwi Ultimate\]/);
+  assert.doesNotMatch(p.html(), /Kiwi Ultra/);
   p.F.close();
   p.F._state().note = 'Trois boutiques à Tanger';
   p.click({ href: 'mailto:contact@kiwi-os.com', text: 'x', attrs: ultra });
@@ -267,7 +273,7 @@ ok('a pricing link without WhatsApp opens the form with its plan in the note (ow
   p.F.close();
   p.F._state().note = '';
   p.click({ href: '/fr/essai', text: 'Essayer', attrs: { 'data-kiwi-demo': '' } });
-  assert.equal(p.F._state().note, '', 'a plain demo link leaves the note empty');
+  assert.equal(p.F._payload().note, '', 'a plain demo link leaves the note empty');
 });
 ok('?demo=1 opens the sheet on arrival and closing drops it from the address', () => {
   const p = sheet('fr', { search: '?demo=1&utm=guide' });
@@ -316,7 +322,7 @@ await okAsync('a refused field sends the visitor back to it; a server refusal fa
   await p.F._send();
   assert.equal(p.F._phase(), 'failed');
   assert.match(p.html(), /id="kdf-title">Votre demande n’est pas partie/, 'the failed screen names the dialog');
-  assert.match(p.html(), /data-wa-fail href="https:\/\/wa\.me\/212624495159\?text=[^"]*Salma/);
+  assert.ok(p.html().includes('data-wa-fail href="' + businessLink + '"'));
   assert.ok(JSON.parse(p.local.getItem('kiwiDemoFunnelPending')).state.phone === '0612345678', 'kept on the device');
 });
 await okAsync('a server that never answers is cut at the deadline, and the request is not called lost', async () => {

@@ -11,7 +11,7 @@
  *     langue ;
  *   - un lien mort sans langue reste en français ;
  *   - chaque version propose Se connecter (/dashboard.html), la démo (le même
- *     lien WhatsApp que la page d'accueil de cette langue) et l'assistance ;
+ *     formulaire de rappel que la page d'accueil, dans cette langue) et l'assistance ;
  *   - les deux fichiers 404 restent identiques ; aucune erreur de script ;
  *   - la page porte l'en-tête et le pied de page du site (revue du 7 déc. 2026),
  *     un seul de chaque, dans la langue du chemin : arabe sous /ar/, anglais
@@ -24,7 +24,6 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { suite } from './browser-trace.mjs';
-import { pricingCopy } from './landing-pricing.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const html = fs.readFileSync(path.join(ROOT, '404.html'), 'utf8');
@@ -36,22 +35,16 @@ catch { console.log('○ skip: puppeteer-core unavailable — browser assertions
 const bin = process.env.KIWI_CHROMIUM_BIN || process.env.CHROME_BIN || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium', '/usr/bin/google-chrome'].find(fs.existsSync);
 if (!bin) { console.log('○ skip: Chromium unavailable — browser assertions not executed'); process.exit(process.env.CI ? 1 : 0); }
 
-/* The demo link of each locale's own homepage: the 404 must send to the same one. */
-const demoLink = (locale) => {
-  const page = fs.readFileSync(path.join(ROOT, locale, 'index.html'), 'utf8');
-  // Le lien qui porte le message de démo de la langue (content/landing-pricing.json), pas
-  // le premier venu : sur le nouveau site, le premier lien WhatsApp est celui d'Ultra.
-  const m = [...page.matchAll(/href="(https:\/\/wa\.me\/[^"]+)"/g)].map((x) => x[1].replace(/&amp;/g, '&'))
-    .find((u) => decodeURIComponent(u.split('?text=')[1] || '') === pricingCopy[locale].demoMessages.demo);
-  assert.ok(m, `${locale}/index.html has a WhatsApp demo link`);
-  return m;
-};
+/* What the callback form asks in each language (assets/landing-demo-funnel.js): the demo
+   button opens that form over the page, and its plain link is an e-mail without script. */
+const DEMO_TITLE = { fr: /démo de 20 minutes/, en: /20-minute demo/, ar: /20 دقيقة/, de: /20 Minuten/, es: /demo de 20 minutos/, it: /demo di 20 minuti/, nl: /demo van 20 minuten/ };
+const DEMO_FALLBACK = 'mailto:contact@kiwi-os.com?subject=Kiwi%20Demo';
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   const rel = url.pathname.slice(1);
   if (/^(images|assets)\//.test(rel) && !rel.includes('..') && fs.existsSync(path.join(ROOT, rel))) {
-    res.writeHead(200, { 'content-type': rel.endsWith('.svg') ? 'image/svg+xml' : rel.endsWith('.css') ? 'text/css' : 'application/octet-stream' });
+    res.writeHead(200, { 'content-type': rel.endsWith('.svg') ? 'image/svg+xml' : rel.endsWith('.css') ? 'text/css' : rel.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' });
     res.end(fs.readFileSync(path.join(ROOT, rel))); return;
   }
   res.writeHead(404, { 'content-type': 'text/html; charset=utf-8' }); res.end(html);
@@ -77,6 +70,9 @@ async function look(t, p404) {
     chrome: [...document.querySelectorAll('[data-chrome]')].map((el) => el.getAttribute('data-chrome')),
     signin: document.querySelector('.site-header .nav-signin').textContent.trim(),
   }));
+  await page.click('.actions [data-kiwi-demo]');
+  await page.waitForSelector('[role=dialog][aria-labelledby=kdf-title]', { visible: true });
+  v.demoTitle = await page.$eval('#kdf-title', (e) => e.textContent);
   v.errors = errors;
   return v;
 }
@@ -105,7 +101,8 @@ for (const c of CASES) {
     const login = has(v, '/dashboard.html');
     assert.ok(login, 'a sign-in button');
     assert.equal(login.text, c.login, 'the sign-in label matches the landing page');
-    assert.ok(has(v, demoLink(loc)), 'the demo button is the landing page’s own WhatsApp demo link');
+    assert.ok(has(v, DEMO_FALLBACK), 'the demo button still reaches Kiwi without script');
+    assert.match(v.demoTitle, DEMO_TITLE[c.lang], 'the demo button opens the callback form in that language');
     assert.ok(has(v, '/support'), 'the support button stays');
     assert.equal(v.headers, 1, 'one site header');
     assert.equal(v.footers, 1, 'one site footer');

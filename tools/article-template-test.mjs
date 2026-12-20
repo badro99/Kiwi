@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { CATEGORIES, FEATURED, GOALS, HUBS, PATHS, PUBLISHED_LOCALES, TOPIC_CARDS, TOPIC_CATEGORY, TOPICS } from '../content/guides/manifest.mjs';
 import { FEATURE_HUB, FEATURE_LOCALES, FEATURE_PAGES } from '../content/features/manifest.mjs';
+import { routes as decisions } from '../content/site/decisions.mjs';
 import { SITE_LOCALES, TRADES, COMMERCE } from '../content/site/manifest.mjs';
 import { landingFooter as frozenLandingFooter } from './site-chrome.mjs';
 import { subpageFooter, contentStamp } from './subpage-chrome.mjs';
@@ -275,7 +276,7 @@ for (const locale of PUBLISHED_LOCALES) {
 
   ok(/data-guides-search/.test(hub) && /role="search"/.test(hub), `${label} library offers an accessible search field`);
   ok(!/data-guides-sort|filter-pill|data-category="all"/.test(hub) && /<button type="button" class="goal-pill" data-goal="" aria-pressed="true">/.test(hub), `${label} library has one filter, by problem, with an "all guides" entry (audit H5)`);
-  ok(hub.includes(`<a class="button button--small" href="/${locale}/?demo=1" data-kiwi-demo>`) && hub.includes(`<script src="/assets/trades.js?v=${stamps['assets/trades.js'].v}" defer></script>`) && hub.includes(`<script src="/assets/landing-demo-funnel.js?v=${stamps['assets/landing-demo-funnel.js'].v}" defer></script>`), `${label} demo button opens the landing's demo sheet in place`);
+  ok(hub.includes(`<a class="button button--small" href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo" data-kiwi-demo>`) && hub.includes(`<script src="/assets/trades.js?v=${stamps['assets/trades.js'].v}" defer></script>`) && hub.includes(`<script src="/assets/landing-demo-funnel.js?v=${stamps['assets/landing-demo-funnel.js'].v}" defer></script>`), `${label} demo button opens the landing's demo sheet in place`);
   ok(/<details class="language-menu">/.test(hub) && PUBLISHED_LOCALES.every((code) => hub.includes(`hreflang="${code}" lang="${code}"`)) && /<details class="nav-menu">/.test(hub) && hub.includes(`href="/${locale}/#security"`), `${label} header keeps languages, Sécurité and a phone menu`);
   ok(/data-guides-empty/.test(hub) && /data-guides-reset/.test(hub), `${label} library has an empty state with a reset control`);
   ok(/data-guides-count/.test(hub) && /aria-live="polite"/.test(hub), `${label} library announces how many guides are shown`);
@@ -326,7 +327,7 @@ for (const locale of PUBLISHED_LOCALES) {
   ok(collection.some((node) => node['@type'] === 'Organization' && node.knowsAbout?.length === CATEGORIES.length), `${label} library states Kiwi's operational expertise`);
 }
 const sitemapGuideRows = (sitemap.match(/<url>[\s\S]*?<\/url>/g) || []).filter((row) => /<loc>https:\/\/kiwi-os\.com\/(?:fr|en|ar)\/guides\//.test(row));
-ok(sitemapGuideRows.length === guideClusters.length * PUBLISHED_LOCALES.length, 'sitemap has exactly one row for every manifested localized guide page');
+ok(sitemapGuideRows.length === (guideClusters.length + 1) * PUBLISHED_LOCALES.length && Object.values(decisions.move).every(r=>sitemap.includes('<loc>'+SITE+r+'</loc>')), 'sitemap has exactly one row for every manifested localized guide page');
 const sitemapRows = sitemap.match(/<url>[\s\S]*?<\/url>/g) || [];
 const sitemapLocs = sitemapRows.map((row) => row.match(/<loc>([^<]+)<\/loc>/)?.[1]).filter(Boolean);
 ok(new Set(sitemapLocs).size === sitemapLocs.length, 'sitemap has no duplicate canonical URL');
@@ -341,7 +342,7 @@ for (const locale of LANDING_LOCALES) {
 const featureRows = (FEATURE_PAGES.length + 1) * FEATURE_LOCALES.length;
 /* Les pages par métier du site (tools/build-site.mjs, tenues par tools/site-pages-test.mjs). */
 const tradeRows = [...TRADES, COMMERCE].length * SITE_LOCALES.length;
-ok(sitemapRows.length === published.length + LANDING_LOCALES.length + featureRows + tradeRows, 'sitemap contains only the manifested landings, trade pages, guide hubs, localized articles and feature pages');
+ok(sitemapRows.length === published.length + LANDING_LOCALES.length + featureRows + tradeRows + Object.values(decisions).length * SITE_LOCALES.length + 6, 'sitemap with decision and service pages contains only the manifested landings, trade pages, guide hubs, localized articles and feature pages');
 ok(!/<loc>https:\/\/kiwi-os\.com\/(?:fr|en|ar)<\/loc>/.test(sitemap), 'sitemap contains no redirecting slashless locale URL');
 
 try {

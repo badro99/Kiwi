@@ -167,3 +167,23 @@ html.kdf-lock, html.kdf-lock body { overflow: hidden; }
 .text-white\/40 { color: rgb(255 255 255 / .5); }
 .text-white\/45 { color: rgb(255 255 255 / .52); }
 .border-white\/\[0\.08\] > span[aria-hidden="true"] { color: rgb(255 255 255 / .58); }
+.kdf-field select { min-width:0; width:100%; min-height:46px; padding:8px 12px; color:var(--kdf-ink); background:var(--kdf-field); border:1px solid var(--kdf-line-strong); border-radius:12px; font:inherit; font-size:16px }
+.kdf-extra summary { padding:16px 0; cursor:pointer; color:var(--kdf-mint); font-size:16px }
+.kdf .kdf-extra .wide { grid-column:1/-1 }
+.kdf a.kdf-hint { display:block; text-decoration:underline; color:var(--kdf-sub); margin-block-start:4px }
+.kdf [data-remove-subject] { margin-top:10px }
+.kdf [data-remove-subject], .kdf .kdf-extra summary { min-height:44px }
+.kdf .kdf-wa { margin-block:12px }
+.kdf-form .kdf-actions { margin-top:16px }
+@media(max-width:620px){
+ .kdf .kdf-grid { gap:10px }
+ .kdf .kdf-field { gap:4px }
+ .kdf .kdf-lead { margin-bottom:12px; font-size:15px }
+ .kdf .kdf-scroll { padding-block-start:18px }
+ .kdf #kdf-title { font-size:24px; line-height:1.2; margin-bottom:8px }
+}
+.kdf label.kdf-hint {display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
+.kdf input[type=checkbox] {appearance:auto;accent-color:var(--kdf-mint);min-height:0;width:20px;height:20px;padding:0;flex-shrink:0}
+.kdf .kdf-clear {font:inherit;text-decoration:underline;background:transparent;color:var(--kdf-mint);cursor:pointer;padding:8px 0}
+.kdf .kdf-hint {color:var(--kdf-sub);font-size:14px;line-height:1.45}
+.kdf h2[tabindex="-1"]:focus {outline:0}

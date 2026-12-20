@@ -26,7 +26,7 @@ const phone = context.window.KiwiPhone;
 assert.ok(phone && Object.isFrozen(phone), 'one immutable phone API is published');
 assert.match(source, /input\[type="tel"\]:not\(\[inputmode="numeric"\]\)/, 'employee PIN fields are excluded from the platform phone handler');
 for (const [name, shell] of [['dashboard', dashboard], ['caisse', caisse], ['booking', booking]]) {
-  assert.match(shell, /assets\/phone\.js\?v=1/, `${name} loads the shared phone rules`);
+  assert.match(shell, /assets\/phone\.js\?v=\d+/, `${name} loads the shared phone rules`);
 }
 
 const accepted = new Map([

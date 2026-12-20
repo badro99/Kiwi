@@ -27,14 +27,16 @@
   <meta name="twitter:description" content="Stock follows every sale, counts show the variances and every correction keeps its author.">
   <meta name="twitter:image" content="https://kiwi-os.com/assets/features/og-inventory-catalog-en.png">
   <meta name="twitter:image:alt" content="The Kiwi boutique till inventory: each model with its sizes, colours and stock.">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#0A0F0D">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=1">
-  <link rel="stylesheet" href="/assets/site/site.css?v=220268">
+  <link rel="stylesheet" href="/assets/site/site.css?v=220259">
   <link rel="stylesheet" href="/assets/site/icons.css?v=2">
-  <link rel="stylesheet" href="/assets/site/editorial.css?v=259490449">
-  <script>document.documentElement.classList.add('js')</script>
+  <link rel="stylesheet" href="/assets/site/editorial.css?v=18389467">
+  <link rel="stylesheet" href="/assets/site/light.css?v=2">
+  <link rel="stylesheet" href="/assets/site/buyer.css?v=258176043">
+
   <script type="application/ld+json">{
   "@context": "https://schema.org",
   "@graph": [
@@ -57,7 +59,7 @@
         "height": 630
       },
       "about": {
-        "@id": "https://kiwi-os.com/en/features/inventory-catalog/#software"
+        "@id": "https://kiwi-os.com/#software"
       },
       "breadcrumb": {
         "@id": "https://kiwi-os.com/en/features/inventory-catalog/#breadcrumb"
@@ -68,7 +70,7 @@
     },
     {
       "@type": "SoftwareApplication",
-      "@id": "https://kiwi-os.com/en/features/inventory-catalog/#software",
+      "@id": "https://kiwi-os.com/#software",
       "name": "Kiwi · Inventory and catalogue",
       "applicationCategory": "BusinessApplication",
       "operatingSystem": "Web",
@@ -104,6 +106,8 @@
           "@type": "UnitPriceSpecification",
           "price": "150",
           "priceCurrency": "MAD",
+          "billingDuration": "P1M",
+          "valueAddedTaxIncluded": false,
           "unitCode": "MON",
           "referenceQuantity": {
             "@type": "QuantitativeValue",
@@ -238,42 +242,42 @@
 }</script>
 </head>
 <body>
-  <div class="aura" aria-hidden="true"><span class="aura-glow aura-glow--a"></span><span class="aura-glow aura-glow--b"></span><canvas class="aura-dots"></canvas></div>
+  <div class="aura" aria-hidden="true"></div>
   <a class="skip-link" href="#feature">Skip to content</a>
   <header class="site-header">
     <div class="nav-shell">
       <a class="brand" href="/en/" aria-label="Kiwi · Home"><img src="/images/kiwi-logo.svg" width="855" height="455" alt=""></a>
       <nav class="nav-center" data-lens-demo aria-label="Main navigation"><a data-lens-item class="nav-trades" href="/en/#metiers">Businesses</a><div class="menu-pop trades-pop"><a href="/en/restaurant-pos/"><i class="ms ms--restaurant" aria-hidden="true"></i>Restaurants and cafés</a><a href="/en/boutique-pos/"><i class="ms ms--checkroom" aria-hidden="true"></i>Fashion boutiques</a><a href="/en/grocery-pos/"><i class="ms ms--local_grocery_store" aria-hidden="true"></i>Grocery stores</a><a href="/en/home-decor-store-pos/"><i class="ms ms--chair" aria-hidden="true"></i>Home and décor</a><a href="/en/hotel-software/"><i class="ms ms--hotel" aria-hidden="true"></i>Hotels and riads</a><a href="/en/dry-cleaning-software/"><i class="ms ms--local_laundry_service" aria-hidden="true"></i>Dry cleaners</a><a href="/en/online-store/"><i class="ms ms--storefront" aria-hidden="true"></i>Online store</a></div><a data-lens-item href="/en/online-store/">Online store</a><a data-lens-item class="on" href="/en/features/" aria-current="page">Features</a><a data-lens-item href="/en/#pricing">Pricing</a><a data-lens-item href="/en/guides/">Guides</a></nav>
       <div class="nav-end">
-        <a class="nav-signin" href="/dashboard.html">Sign in</a>
-        <a class="button button--small" href="/en/?demo=1" data-kiwi-demo>Book a demo <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a>
-        <a class="button button--mint button--small nav-trial" href="/dashboard.html?plan=basic&amp;period=monthly">Free trial</a>
+        <a class="nav-signin" href="/dashboard.html?lang=en">Sign in</a>
+        <a class="button button--small" href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo" data-kiwi-demo>Request a demo call <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a>
+        <a class="button button--mint button--small nav-trial" href="/dashboard.html?plan=basic&amp;period=monthly&amp;lang=en">Free trial <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a>
         <details class="language-menu">
           <summary aria-label="EN, Choose language"><span>EN</span><i class="ms ms--expand_more" aria-hidden="true"></i></summary>
           <div class="menu-pop" role="group" aria-label="Choose language"><a href="/fr/fonctionnalites/stock-catalogue/" hreflang="fr" lang="fr"><b>FR</b>Français</a><a href="/en/features/inventory-catalog/" hreflang="en" lang="en" aria-current="true"><b>EN</b>English</a><a href="/ar/features/المخزون-والكتالوج/" hreflang="ar" lang="ar"><b>AR</b>العربية</a></div>
         </details>
         <details class="nav-menu">
           <summary aria-label="Menu"><i class="ms ms--menu when-closed" aria-hidden="true"></i><i class="ms ms--close when-open" aria-hidden="true"></i></summary>
-          <div class="menu-pop menu-sheet"><nav aria-label="Main navigation"><p>Businesses</p><a href="/en/restaurant-pos/"><i class="ms ms--restaurant" aria-hidden="true"></i>Restaurants and cafés</a><a href="/en/boutique-pos/"><i class="ms ms--checkroom" aria-hidden="true"></i>Fashion boutiques</a><a href="/en/grocery-pos/"><i class="ms ms--local_grocery_store" aria-hidden="true"></i>Grocery stores</a><a href="/en/home-decor-store-pos/"><i class="ms ms--chair" aria-hidden="true"></i>Home and décor</a><a href="/en/hotel-software/"><i class="ms ms--hotel" aria-hidden="true"></i>Hotels and riads</a><a href="/en/dry-cleaning-software/"><i class="ms ms--local_laundry_service" aria-hidden="true"></i>Dry cleaners</a><p>Kiwi</p><a href="/en/online-store/">Online store</a><a href="/en/features/">Features</a><a href="/en/#pricing">Pricing</a><a href="/en/guides/">Guides</a><a href="/dashboard.html">Sign in</a></nav><a class="button" href="/en/?demo=1" data-kiwi-demo>Book a demo <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a></div>
+          <div class="menu-pop menu-sheet"><nav aria-label="Main navigation"><p>Businesses</p><a href="/en/restaurant-pos/"><i class="ms ms--restaurant" aria-hidden="true"></i>Restaurants and cafés</a><a href="/en/boutique-pos/"><i class="ms ms--checkroom" aria-hidden="true"></i>Fashion boutiques</a><a href="/en/grocery-pos/"><i class="ms ms--local_grocery_store" aria-hidden="true"></i>Grocery stores</a><a href="/en/home-decor-store-pos/"><i class="ms ms--chair" aria-hidden="true"></i>Home and décor</a><a href="/en/hotel-software/"><i class="ms ms--hotel" aria-hidden="true"></i>Hotels and riads</a><a href="/en/dry-cleaning-software/"><i class="ms ms--local_laundry_service" aria-hidden="true"></i>Dry cleaners</a><p>Kiwi</p><a href="/en/online-store/">Online store</a><a href="/en/features/">Features</a><a href="/en/#pricing">Pricing</a><a href="/en/guides/">Guides</a><a href="/dashboard.html?lang=en">Sign in</a></nav><a class="button" href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo" data-kiwi-demo>Request a demo call <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a></div>
         </details>
       </div>
     </div>
-  </header>
+  </header><nav class="phone-actions" hidden aria-label="Free trial"><a href="/dashboard.html?plan=basic&amp;period=monthly&amp;lang=en">Free trial</a><a href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo" data-kiwi-demo>Request a call</a></nav>
   <main id="feature" class="ed ed--feature" data-feature="stock">
     <section class="hero hero--trade feature-hero" aria-labelledby="hero-title">
       <div class="wrap">
         <div class="hero-copy">
           <p class="eyebrow">Inventory and catalogue · from Kiwi Basic</p>
           <h1 class="display display--trade" id="hero-title">Inventory management for shops and restaurants, <span class="accent-text">linked to the till.</span></h1>
-          <p class="lede">In Kiwi, every sale moves the stock and every correction keeps its author. A count shows you where the variances are. For a boutique, the catalogue works by size and colour. For a restaurant, recipes draw down the ingredients.</p>
-          <div class="hero-actions"><a class="button button--dark" href="/dashboard.html?plan=basic&amp;period=monthly" data-feature-cta="signup">Start my 15 days <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a><a class="button button--ghost" href="https://wa.me/212624495159?text=Hello%2C%20I%20would%20like%20a%20demo%20of%20Kiwi%20inventory%20management%20for%20my%20business." target="_blank" rel="noreferrer" data-feature-cta="demo">Book a demo <span class="arrow arrow--chat" aria-hidden="true"><i class="ms ms--chat" aria-hidden="true"></i></span></a></div>
-          <p class="hero-note">Kiwi Basic · 150 MAD a month · 15-day trial</p>
+          <p class="lede">Basic tracks quantities. Plus adds sizes, colours and margins. Pro deducts recipe ingredients. <a class="buyer-link" href="/en/pricing/#plus">Plus</a> · <a class="buyer-link" href="/en/pricing/#pro">Pro</a></p>
+          <div class="hero-actions"><a class="button button--dark" href="/dashboard.html?plan=basic&amp;period=monthly&amp;lang=en" data-feature-cta="signup">Try free for 15 days <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a><a class="button button--ghost" href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo" data-kiwi-demo data-feature-cta="demo">Request a demo call <span class="arrow arrow--chat" aria-hidden="true"><i class="ms ms--edit_note" aria-hidden="true"></i></span></a><p class="trial-help">Email and a WhatsApp number are required so the Kiwi team can reach you about your trial. <a data-kiwi-demo href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo">Request a call</a></p></div>
+          <p class="hero-note">Kiwi Basic · 150 MAD a month before tax · 15-day trial</p>
         </div>
       </div>
       <div class="hero-visual" data-tilt>
         <img class="hero-dome" src="/assets/site/art/horizon.webp" width="1536" height="624" alt="" aria-hidden="true" decoding="async">
-        <div class="wrap stage"><figure class="device device--desk"><img src="/assets/features/stock-inventaire-en.webp?v=b642a43299" width="2560" height="1600" alt="The demo boutique till inventory: each model with its colours, sizes, stock and price." fetchpriority="high" decoding="async"></figure></div>
-        <p class="wrap demo-label">Screenshot of the Kiwi demo, with no customer data.</p>
+        <div class="wrap stage"><figure class="device device--desk"><img src="/assets/features/stock-inventaire-en.webp?v=b642a43299" width="2560" height="1600" alt="The demo boutique till inventory: each model with its colours, sizes, stock and price." srcset="/assets/site/responsive/feature-720-stock-inventaire-en.webp?v=b642a43299 720w, /assets/site/responsive/feature-1280-stock-inventaire-en.webp?v=b642a43299 1280w, /assets/features/stock-inventaire-en.webp?v=b642a43299 2560w" sizes="(max-width:700px) 90vw, 76vw" fetchpriority="high" decoding="async"></figure></div>
+        <p class="wrap demo-label">Screenshot of the Kiwi demo, with no customer data. <button type="button" class="buyer-link" hidden data-zoom data-close-label="Close">Enlarge screen</button></p>
       </div>
     </section>
 
@@ -285,15 +289,15 @@
       <div class="wrap rows">
         <article class="row" id="live-stock" aria-labelledby="live-stock-title" data-reveal>
           <div class="row-copy"><p class="eyebrow">01 · Live stock</p><h2 class="subtitle" id="live-stock-title">Stock moves when you sell.</h2><p class="muted">Accurate stock starts at the till. If sales and stock live in two tools, they contradict each other within the first week.</p><p class="muted">In Kiwi, the till and the stock share the same data. The dashboard shows stock value, stock-outs and what needs attention.</p><ul class="points"><li data-claim="stock.sale"><i class="ms ms--check" aria-hidden="true"></i><span>Every sale takes the item out of stock. In a restaurant, it also takes out the recipe’s ingredients.</span></li><li data-claim="stock.lowstock"><i class="ms ms--check" aria-hidden="true"></i><span>Set a threshold per item. Below it, Kiwi alerts you, and again if the item runs out.</span></li><li data-claim="stock.expiry"><i class="ms ms--check" aria-hidden="true"></i><span>Batches can carry an expiry date, and Kiwi spots the ones that have expired.</span></li></ul></div>
-          <figure class="shot"><img src="/assets/features/stock-tableau-en.webp?v=5ebaf5522f" width="2880" height="1800" alt="The Stock and purchasing page of the demo dashboard: stock value, stock-outs and items to handle." loading="lazy" decoding="async"></figure>
+          <figure class="shot"><img src="/assets/features/stock-tableau-en.webp?v=5ebaf5522f" width="2880" height="1800" alt="The Stock and purchasing page of the demo dashboard: stock value, stock-outs and items to handle." srcset="/assets/site/responsive/feature-720-stock-tableau-en.webp?v=5ebaf5522f 720w, /assets/site/responsive/feature-1280-stock-tableau-en.webp?v=5ebaf5522f 1280w, /assets/features/stock-tableau-en.webp?v=5ebaf5522f 2880w" sizes="(max-width:700px) 90vw, 45vw" loading="lazy" decoding="async"></figure>
         </article>
         <article class="row" id="stock-count" aria-labelledby="stock-count-title" data-reveal>
           <div class="row-copy"><p class="eyebrow">02 · Stock count</p><h2 class="subtitle" id="stock-count-title">A count that explains the variance.</h2><p class="muted">A variance is only useful if you know where it comes from: a loss, a breakage, a typing mistake. Kiwi keeps a record of every movement so you can trace it back.</p><ul class="points"><li data-claim="stock.count"><i class="ms ms--check" aria-hidden="true"></i><span>At a stock count, you count, Kiwi shows the variances and the owner approves.</span></li><li data-claim="stock.moves"><i class="ms ms--check" aria-hidden="true"></i><span>Every correction becomes a dated movement with its author, never a sale.</span></li><li data-claim="stock.waste"><i class="ms ms--check" aria-hidden="true"></i><span>Losses and breakage are recorded with their exact reason.</span></li></ul></div>
-          <figure class="shot"><img src="/assets/features/stock-reassort-en.webp?v=4eb7fcf4e9" width="2560" height="1600" alt="The demo grocery’s quick stock view: items about to run out, with their threshold, and the restock list." loading="lazy" decoding="async"></figure>
+          <figure class="shot"><img src="/assets/features/stock-reassort-en.webp?v=4eb7fcf4e9" width="2560" height="1600" alt="The demo grocery’s quick stock view: items about to run out, with their threshold, and the restock list." srcset="/assets/site/responsive/feature-720-stock-reassort-en.webp?v=4eb7fcf4e9 720w, /assets/site/responsive/feature-1280-stock-reassort-en.webp?v=4eb7fcf4e9 1280w, /assets/features/stock-reassort-en.webp?v=4eb7fcf4e9 2560w" sizes="(max-width:700px) 90vw, 45vw" loading="lazy" decoding="async"></figure>
         </article>
         <article class="row" id="boutique" aria-labelledby="boutique-title" data-reveal>
           <div class="row-copy"><p class="eyebrow">03 · Boutique</p><h2 class="subtitle" id="boutique-title">One model, all its sizes and colours.</h2><p class="muted">A caftan in four sizes and three colours fits on one record, with stock for each variant. Nobody wants to create twelve items.</p><ul class="points"><li data-claim="stock.variants"><i class="ms ms--check" aria-hidden="true"></i><span>From Kiwi Plus: one record per model, stock per size and per colour. Selling the black one leaves the white one untouched.</span></li><li data-claim="stock.margin"><i class="ms ms--check" aria-hidden="true"></i><span>From Kiwi Plus: the purchase price of each item, and the margin that follows.</span></li><li data-claim="stock.labels"><i class="ms ms--check" aria-hidden="true"></i><span>When goods arrive, Kiwi prepares as many barcode labels as pieces received.</span></li></ul></div>
-          <figure class="shot"><img src="/assets/features/stock-variantes-en.webp?v=3a25501b36" width="2560" height="1600" alt="A caftan’s record in the demo boutique till: stock per size, colour choice and discount." loading="lazy" decoding="async"></figure>
+          <figure class="shot"><img src="/assets/features/stock-variantes-en.webp?v=3a25501b36" width="2560" height="1600" alt="A caftan’s record in the demo boutique till: stock per size, colour choice and discount." srcset="/assets/site/responsive/feature-720-stock-variantes-en.webp?v=3a25501b36 720w, /assets/site/responsive/feature-1280-stock-variantes-en.webp?v=3a25501b36 1280w, /assets/features/stock-variantes-en.webp?v=3a25501b36 2560w" sizes="(max-width:700px) 90vw, 45vw" loading="lazy" decoding="async"></figure>
         </article>
         <article class="row row--text" id="suppliers" aria-labelledby="suppliers-title" data-reveal>
           <div class="row-copy"><p class="eyebrow">04 · Suppliers</p><h2 class="subtitle" id="suppliers-title">What comes in, and from whom.</h2><p class="muted">Stock does not only move through sales. Goods arrive, sometimes go back to the supplier, and every delivery should leave a trace.</p><ul class="points"><li data-claim="stock.suppliers"><i class="ms ms--check" aria-hidden="true"></i><span>Suppliers, goods received and supplier returns are included. Purchase orders and invoice matching are reserved for Kiwi Ultra.</span></li><li data-claim="stock.import"><i class="ms ms--check" aria-hidden="true"></i><span>The catalogue imports from a CSV file, including a French-format Excel export.</span></li></ul></div>
@@ -306,20 +310,23 @@
       </div>
     </section>
 
+    <div class="wrap buyer-info"><p><a href="/en/boutique-pos/#plan">Plus example. Swap a 320 MAD shirt from M to L at the same price. M goes from 4 to 5, L from 2 to 1. Remaining credit is 0 MAD. Staff access requires Pro.</a></p><p><a href="/en/home-decor-store-pos/#plan">Plus example. A 300 MAD vase sells for 280 MAD. Check the reason and the alert for an out-of-policy discount. Staff access requires Pro.</a></p>
+    <a href="/en/pricing/#basic">Compare plans</a>
+     · <a href="/en/guides/switch-pos/">Switching tills</a></div>
     <section class="feature-plan section" id="plan" aria-labelledby="plan-title">
       <div class="wrap"><div class="plan-box" data-plan="basic" data-reveal>
         <div class="plan-lead">
           <p class="eyebrow">Kiwi Basic</p>
           <h2 class="title" id="plan-title">Stock tracking is in Kiwi Basic.</h2>
           <p class="muted">Basic tracks stock, counts, movements and suppliers. Plus adds the size and colour catalogue and margin per item. Pro adds recipes and food cost.</p>
-          <p class="price"><span class="plan-amount">150</span><span>MAD/month</span></p>
-          <p class="muted plan-annual">or 99 MAD a month on the annual plan, 1,188 MAD a year</p>
+          <p class="price"><span class="plan-amount">150</span><span>MAD before tax/month</span></p>
+          <p class="muted plan-annual">or 99 MAD a month, paid once a year at 1,188 MAD before tax</p>
           <p class="plan-trial">15 days free, no commitment, no commission on your sales.</p>
-          <div class="actions"><a class="button button--dark" href="/dashboard.html?plan=basic&amp;period=monthly" data-feature-cta="signup">Start my 15 days <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a><a class="button button--ghost" href="https://wa.me/212624495159?text=Hello%2C%20I%20would%20like%20a%20demo%20of%20Kiwi%20inventory%20management%20for%20my%20business." target="_blank" rel="noreferrer" data-feature-cta="demo">Book a demo <span class="arrow arrow--chat" aria-hidden="true"><i class="ms ms--chat" aria-hidden="true"></i></span></a></div>
+          <div class="actions"><a class="button button--dark" href="/dashboard.html?plan=basic&amp;period=monthly&amp;lang=en" data-feature-cta="signup">Try free for 15 days <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a><a class="button button--ghost" href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo" data-kiwi-demo data-feature-cta="demo">Request a demo call <span class="arrow arrow--chat" aria-hidden="true"><i class="ms ms--edit_note" aria-hidden="true"></i></span></a><p class="trial-help">Email and a WhatsApp number are required so the Kiwi team can reach you about your trial. <a data-kiwi-demo href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo">Request a call</a></p></div>
         </div>
         <div class="plan-detail">
           <p class="plan-includes">This plan includes</p><ul class="points"><li><i class="ms ms--check" aria-hidden="true"></i><span>Customer credit book: per-customer limit, WhatsApp statement</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>Till with barcode scanning</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>Stock tracking</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>Sales receipts</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>Daily report</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>Offline till</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>One location</span></li></ul>
-          <ul class="plan-ladder"><li class="is-main" data-plan="basic"><strong>Kiwi Basic</strong><span class="ladder-price">from 150 MAD/month</span></li><li data-plan="plus"><strong>Kiwi Plus</strong><span class="ladder-price">from 300 MAD/month</span></li><li data-plan="pro"><strong>Kiwi Pro</strong><span class="ladder-price">from 399 MAD/month</span></li></ul>
+          <ul class="plan-ladder"><li class="is-main" data-plan="basic"><strong>Kiwi Basic</strong><span class="ladder-price">from 150 MAD before tax/month</span></li><li data-plan="plus"><strong>Kiwi Plus</strong><span class="ladder-price">from 300 MAD before tax/month</span></li><li data-plan="pro"><strong>Kiwi Pro</strong><span class="ladder-price">from 399 MAD before tax/month</span></li></ul>
         </div>
       </div></div>
     </section>
@@ -328,7 +335,7 @@
         <div class="section-head"><h2 class="title" id="faq-title">Frequently asked questions</h2></div>
         <div>
           <div class="faq"><details><summary>Does stock go down by itself when I sell?<i class="ms ms--add" aria-hidden="true"></i></summary><p>Yes. Every sale charged at the till takes the item out of stock. In a restaurant, a sale also takes out the recipe’s ingredients, according to their yield.</p></details><details><summary>How does a stock count work in Kiwi?<i class="ms ms--add" aria-hidden="true"></i></summary><p>You count the items, Kiwi compares them with the expected stock and shows the variances. The owner approves the count, and every correction stays in the history with its author.</p></details><details><summary>Can I manage sizes and colours?<i class="ms ms--add" aria-hidden="true"></i></summary><p>Yes, from Kiwi Plus. A model has a single record and stock for each size and each colour.</p></details><details><summary>Can I import my existing catalogue?<i class="ms ms--add" aria-hidden="true"></i></summary><p>Yes, from a CSV file. A French-format Excel export, with its semicolons, is accepted.</p></details><details><summary>How much does Kiwi inventory management cost?<i class="ms ms--add" aria-hidden="true"></i></summary><p>Stock tracking is included in Kiwi Basic, at 150 MAD a month or 99 MAD a month on the annual plan. The size and colour catalogue is in Plus, at 300 MAD a month. Recipes and food cost are in Pro, at 399 MAD a month. The first 15 days are free.</p></details></div>
-          <aside class="ask"><div><h3>Another question?</h3><p>Message us on WhatsApp and the Kiwi team will answer.</p></div><a class="button" href="https://wa.me/212624495159?text=Hello%2C%20I%20would%20like%20a%20demo%20of%20Kiwi%20inventory%20management%20for%20my%20business." target="_blank" rel="noreferrer" data-feature-cta="demo">Message us on WhatsApp <span class="arrow arrow--chat" aria-hidden="true"><i class="ms ms--chat" aria-hidden="true"></i></span></a></aside>
+          <aside class="ask"><div><h3>Another question?</h3><p>Message us on WhatsApp and the Kiwi team will answer.</p></div><a class="button" href="https://wa.me/212624495159?text=Hello%2C%20I%20would%20like%20a%20demo%20of%20Kiwi%20inventory%20management%20for%20my%20business." target="_blank" rel="noreferrer" data-feature-cta="chat">Message us on WhatsApp <span class="arrow arrow--chat" aria-hidden="true"><i class="ms ms--chat" aria-hidden="true"></i></span></a></aside>
         </div>
       </div>
     </section>
@@ -351,7 +358,7 @@
     <span class="fx-rule"></span><span class="fx-thanks">No commitment</span><span class="fx-code"></span>
   </span></span></div><h2 class="title" id="trial-title">Try it on your own business.</h2>
         <p class="lede">Create your account, load a few items and make a real sale. The first 15 days are free.</p>
-        <div class="hero-actions"><a class="button button--dark" href="/dashboard.html?plan=basic&amp;period=monthly" data-feature-cta="signup">Start my 15 days <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a><a class="button button--ghost" href="https://wa.me/212624495159?text=Hello%2C%20I%20would%20like%20a%20demo%20of%20Kiwi%20inventory%20management%20for%20my%20business." target="_blank" rel="noreferrer" data-feature-cta="demo">Book a demo <span class="arrow arrow--chat" aria-hidden="true"><i class="ms ms--chat" aria-hidden="true"></i></span></a></div>
+        <div class="hero-actions"><a class="button button--dark" href="/dashboard.html?plan=basic&amp;period=monthly&amp;lang=en" data-feature-cta="signup">Try free for 15 days <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a><a class="button button--ghost" href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo" data-kiwi-demo data-feature-cta="demo">Request a demo call <span class="arrow arrow--chat" aria-hidden="true"><i class="ms ms--edit_note" aria-hidden="true"></i></span></a><p class="trial-help">Email and a WhatsApp number are required so the Kiwi team can reach you about your trial. <a data-kiwi-demo href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo">Request a call</a></p></div>
       </div></div>
     </section>
   </main>
@@ -379,8 +386,9 @@
           <li><a href="/cookies.html">Cookies</a></li>
         </ul></nav>
         <nav aria-label="Help and contact"><p class="foot-h">Help and contact</p><ul>
-          <li><a href="/support.html">Support</a></li>
-          <li><a href="/status.html">Service status</a></li>
+          <li><a href="/en/data-and-support/">Who is Kiwi? Talk to the team</a></li>
+          <li><a href="/support?lang=en">Support</a></li>
+          <li><a href="/status?lang=en">Service status</a></li>
           <li><a href="tel:+212624495159" dir="ltr">+212 624 495 159</a></li>
           <li><a href="mailto:contact@kiwi-os.com" dir="ltr">contact@kiwi-os.com</a></li>
           <li><a href="https://wa.me/212624495159?text=Hello%2C%20I%20would%20like%20a%20demo%20of%20Kiwi%20for%20my%20business." target="_blank" rel="noreferrer">WhatsApp</a></li>
@@ -390,11 +398,10 @@
     </div>
     <div class="footer-mark" aria-hidden="true"><span></span></div>
   </footer>
+  <script src="/assets/phone.js?v=2&content=40803be931b3" defer></script>
   <script src="/assets/liquid-lens.js?v=16" defer></script>
   <script src="/assets/trades.js?v=10" defer></script>
-  <script src="/assets/landing-demo-funnel.js?v=11" defer></script>
-  <script src="/assets/site/site.js?v=412" defer></script>
-  <script src="/assets/site/globe.js?v=13" defer></script>
-  <script src="/assets/site/bands.js?v=2" defer></script>
+  <script src="/assets/landing-demo-funnel.js?v=13" defer></script>
+  <script src="/assets/site/site.js?v=413" defer></script>
 </body>
 </html>

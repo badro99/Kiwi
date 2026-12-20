@@ -19,7 +19,9 @@
  * ici (PUBLIC_COLUMNS, ./_directory.js).
  *
  * Table absente (migration pas encore appliquée) : listes vides, jamais 500. */
-import { CHROME, ASSETS } from './_directory-chrome.js';
+import { TRADES as SITE_TRADES } from '../../content/site/manifest.mjs';
+import { buyer, signup } from '../../content/site/buyer.mjs';
+import { CHROME, ASSETS, AURA, LIGHT } from './_directory-chrome.js';
 import { STR, fill } from './_directory-strings.js';
 import {
   CITIES, TRADES, PER_PAGE, cityBySlug, tradeById, tradeBySlug,
@@ -47,7 +49,7 @@ const placeLine = (address, city, lang) => (address ? `${bdi(address)}${lang ===
 const addHref = (lang) => `${BASE[lang]}${WORDS[lang].add}/`;
 /* Le bouton de l'accueil (arrowButton de tools/build-site.mjs) : libellé, puis la flèche qui tourne. */
 const arrowBtn = (href, label, cls = '', attrs = '') => `<a class="button${cls ? ' ' + cls : ''}" href="${esc(href)}"${attrs}>${esc(label)} <span class="arrow" aria-hidden="true">${icon('north_east')}</span></a>`;
-const AURA = '<div class="aura" aria-hidden="true"><span class="aura-glow aura-glow--a"></span><span class="aura-glow aura-glow--b"></span><canvas class="aura-dots"></canvas></div>';
+const tradePage = (lang, id) => SITE_TRADES.find(t=>t.id===(id==="cafe"?"restaurant":id))?.routes[lang] || "/"+lang+"/";
 
 /* Les adresses d'une même page dans les trois langues : `rel` est le chemin
  * sous la base (« casablanca/ », « cafe-atlas-casablanca/signaler/ »). */
@@ -82,7 +84,16 @@ ${canonical && !noindex ? `  <link rel="canonical" href="${esc(url)}">\n${altern
   <meta property="og:title" content="${esc(title)}">
   <meta property="og:description" content="${esc(description)}">
   <meta property="og:url" content="${esc(url)}">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="${SITE}/assets/site/share/directory-${lang}.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:alt" content="${esc(STR[lang].hubTitle)}">
+  <meta name="twitter:title" content="${esc(title)}">
+  <meta name="twitter:description" content="${esc(description)}">
+  <meta name="twitter:image" content="${SITE}/assets/site/share/directory-${lang}.jpg">
+  <meta name="twitter:image:alt" content="${esc(STR[lang].hubTitle)}">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#000000">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
@@ -90,7 +101,7 @@ ${canonical && !noindex ? `  <link rel="canonical" href="${esc(url)}">\n${altern
   <link rel="stylesheet" href="${ASSETS.siteCss}">
   <link rel="stylesheet" href="${ASSETS.iconsCss}">
   <link rel="stylesheet" href="${ASSETS.directoryCss}">
-  <script>document.documentElement.classList.add('js')</script>
+  ${LIGHT}
 ${ld.map((x) => `  <script type="application/ld+json">${ldJson(x)}</script>`).join('\n')}
 </head>
 <body class="dir-page">
@@ -101,6 +112,7 @@ ${body}
   </main>
   ${CHROME[lang].footer}
   <script src="${ASSETS.lens}" defer></script>
+  <script src="${ASSETS.phone}" defer></script>
   <script src="${ASSETS.trades}" defer></script>
   <script src="${ASSETS.demoFunnel}" defer></script>
   <script src="${ASSETS.siteJs}" defer></script>
@@ -230,13 +242,14 @@ async function hub(env, lang, url) {
   const tradeSlug = String(url.searchParams.get('metier') || '');
   const citySlug = String(url.searchParams.get('ville') || '');
   const city = cityBySlug(citySlug), trade = tradeBySlug(tradeSlug);
-  /* Un filtre sans recherche a sa propre page, indexable. */
-  if (!q && city) return redirect(BASE[lang] + city.slug + '/' + (trade ? trade.slug + '/' : ''));
+  if ((citySlug && !city) || (tradeSlug && !trade)) return notFound(lang);
   const pageNo = pageParam(url);
   const [list, f] = await Promise.all([
     listListings(env, { q, city: city ? city.slug : '', trade: trade ? trade.id : '', page: pageNo }),
     facets(env),
   ]);
+  if (pageNo > Math.max(1, Math.ceil(list.total / PER_PAGE))) return notFound(lang);
+  if (!q && city && list.total) return redirect(BASE[lang] + city.slug + '/' + (trade ? trade.slug + '/' : '') + (pageNo > 1 ? '?page=' + pageNo : ''));
   const totalAll = f.reduce((a, x) => a + x.n, 0);
   const citiesWith = cityCounts(f);
   const filtered = !!(q || trade || city);
@@ -251,6 +264,7 @@ async function hub(env, lang, url) {
     deck: s.deck, extra: searchForm(lang, { q, city: city ? city.slug : '', trade: trade ? trade.slug : '' }) + actions + facts,
   }) + `<div class="wrap dir-body">
 ${listBlock(lang, list.rows, list.total, { headingHtml: q ? (city ? fill(esc(s.resultsForIn), { q: bdi(q), city: esc(city.label[lang]) }) : fill(esc(s.resultsFor), { q: bdi(q) })) : esc(trade ? trade.label[lang] : s.allListings), launch })}
+${filtered && !list.total ? arrowBtn(BASE[lang], s.back, 'button--ghost') : ''}
 ${pager(lang, pageNo, list.total, (p) => BASE[lang] + '?' + new URLSearchParams({ ...(q ? { q } : {}), ...(city ? { ville: city.slug } : {}), ...(trade ? { metier: trade.slug } : {}), page: String(p) }).toString())}
 ${citiesWith.length ? `<section class="dir-browse" aria-labelledby="dir-cities"><h2 class="dir-h2" id="dir-cities">${esc(s.browseCities)}</h2><ul class="dir-cities">${citiesWith.map(([c, n]) => `<li><a href="${BASE[lang]}${c}/">${esc(cityName(c, lang))} <b>${num(n, lang)}</b></a></li>`).join('')}</ul></section>` : ''}
 ${steps(lang)}
@@ -288,6 +302,7 @@ async function place(env, lang, url, city, trade) {
   const title = trade ? fill(s.tradeTitle, { trade: trade.label[lang], city: cName }) : fill(s.cityTitle, { city: cName });
   const description = trade ? fill(s.tradeDescription, { trade: trade.label[lang], city: cName }) : fill(s.cityDescription, { city: cName });
   const trades = TRADES.map((t) => [t, f.filter((x) => x.city === city.slug && x.trade === t.id).reduce((a, x) => a + x.n, 0)]).filter(([, n]) => n > 0);
+  if (pageNo > Math.max(1, Math.ceil(list.total / PER_PAGE))) return notFound(lang);
   const empty = list.total === 0;
   const h1 = trade ? display(trade.label[lang], cName) : display(s.cityH1a, cName);
   const body = hero(lang, { crumbsHtml, eyebrow: s.eyebrow, h1, deck: description, extra: searchForm(lang, { city: city.slug, trade: trade ? trade.slug : '' }) })
@@ -367,13 +382,18 @@ async function listing(env, lang, slug) {
     r.website ? ['language', s.website, `<a class="dir-fact-link" href="${esc(r.website)}" rel="noopener nofollow ugc"><bdi dir="ltr">${esc(r.website.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</bdi></a>`] : null,
   ].filter((x) => x !== null).map(([ic, dt, dd]) => `<div><dt><span class="dir-tile dir-tile--sm">${icon(ic)}</span><span class="dir-sr">${esc(dt)}</span></dt><dd>${dd}</dd></div>`).join('');
   const hours = extras && extras.hours ? `<section class="dir-panel" aria-labelledby="dir-hours"><h2 id="dir-hours">${esc(s.hours)}</h2><table class="dir-hours"><tbody>${extras.hours.map((d) => `<tr><th scope="row">${esc(s.days[d.day])}</th><td>${d.periods.length ? d.periods.map((p) => `<bdi dir="ltr">${esc(p.from)} – ${esc(p.to)}</bdi>`).join(', ') : esc(s.closed)}</td></tr>`).join('')}</tbody></table><p class="dir-note">${esc(s.hoursNote)}</p></section>` : '';
-  const kiwi = r.client ? '' : `<section class="dir-panel dir-kiwi" aria-labelledby="dir-kiwi"><h2 id="dir-kiwi">${esc(s.kiwiTitle)}</h2><p>${esc(s.kiwiText)}</p>${arrowBtn(`/${lang}/`, s.kiwiBtn, 'button--small')}</section>`;
+  const publicLink = SITE + BASE[lang] + r.slug + '/';
+  const share = `<section class="dir-panel dir-share"><button type="button" class="button button--small" hidden data-copy-listing data-done="${esc(s.copied)}">${esc(s.copy)}</button>
+    <input dir="ltr" readonly aria-label="${esc(s.copy)}" value="${esc(publicLink)}">
+    <a class="dir-fact-link" href="https://wa.me/?text=${encodeURIComponent(publicLink)}" rel="noopener noreferrer">${esc(s.share)}</a>
+    <p><a class="dir-fact-link" href="${tradePage(lang, r.trade)}">${esc(s.forOwners)} · ${esc(tradeName(r.trade, lang))}</a></p></section>`;
+  const kiwi = r.client ? '' : `<section class="dir-panel dir-kiwi" aria-labelledby="dir-kiwi"><h2 id="dir-kiwi">${esc(s.kiwiTitle)}</h2><p>${esc(s.kiwiText)}</p>${arrowBtn(tradePage(lang, r.trade), s.kiwiBtn, 'button--small')}</section>`;
   const body = hero(lang, { crumbsHtml, eyebrow: `${tradeName(r.trade, lang)} · ${cName}`, h1, center: false, extra: actions.length ? `<div class="dir-hero-actions dir-hero-actions--sheet">${actions.join('')}</div>` : '' })
     + `<div class="wrap dir-body"><div class="dir-sheet"><div class="dir-sheet-main">
 ${r.description ? `<section class="dir-panel" aria-labelledby="dir-about"><h2 id="dir-about">${esc(s.about)}</h2><p class="dir-desc">${bdi(r.description)}</p></section>` : ''}
 <section class="dir-panel" aria-labelledby="dir-infos"><h2 id="dir-infos">${esc(s.infos)}</h2><dl class="dir-facts">${facts}</dl>
 <p class="dir-note">${icon(r.client ? 'verified' : 'how_to_reg')}<span>${esc(r.client ? s.sourceClient : s.sourcePublic)}</span></p>
-<a class="dir-report" href="${BASE[lang]}${esc(r.slug)}/${WORDS[lang].report}/" rel="nofollow">${icon('flag')} ${esc(s.report)}</a></section>
+<a class="dir-report" href="${BASE[lang]}${esc(r.slug)}/${WORDS[lang].report}/" rel="nofollow">${icon('flag')} ${esc(s.report)}</a></section>${share}
 </div><div class="dir-sheet-side">${hours}${kiwi}</div></div></div>`;
   const title = `${r.name} · ${tradeName(r.trade, lang)} · ${cName} · ${lang === 'ar' ? 'دليل Kiwi' : lang === 'en' ? 'Kiwi directory' : 'Annuaire Kiwi'}`;
   const description = (r.description || `${r.name}, ${tradeName(r.trade, lang)}, ${r.address ? r.address + ', ' : ''}${cName}.`).replace(/\s+/g, ' ').slice(0, 158);
@@ -414,7 +434,7 @@ export async function renderAddPage(env, lang, { values = {}, error = '', thanks
   const v = values;
   const bad = (f) => error === f;
   const form = thanks
-    ? okBox(lang, s.thanksTitle, s.thanksText)
+    ? okBox(lang, s.thanksTitle, s.thanksText) + `<p class="dir-note">${esc(s.separate)}</p>` + arrowBtn(signup('basic', lang), buyer[lang].trial, 'button--small')
     : `<form class="dir-form" method="post" action="/api/directory/submit" accept-charset="utf-8" novalidate${error ? ' aria-describedby="dir-error"' : ''}>
 ${errorBox(lang, error)}
 <input type="hidden" name="lang" value="${lang}"><input type="hidden" name="t" value="${esc(await formToken(env))}">
@@ -424,9 +444,10 @@ ${fieldText('f-name', s.name, { value: v.name, required: true, auto: 'organizati
 <div class="dir-row">${fieldSelect('f-trade', s.trade, TRADES.map((t) => [t.id, t.label[lang], t.icon]), v.trade, lang, bad('trade'))}${fieldSelect('f-city', s.city, CITIES.map((c) => [c.slug, c.label[lang]]), v.city, lang, bad('city'))}</div>
 ${fieldText('f-address', s.address2, { value: v.address, help: s.addressHelp, max: 160, auto: 'street-address', lang })}
 <div class="dir-field"><label for="f-description">${esc(s.description)}</label><textarea id="f-description" name="description" maxlength="600" aria-describedby="f-description-help"${bad('description') ? ' aria-invalid="true"' : ''}>${esc(v.description)}</textarea><small id="f-description-help">${esc(s.descriptionHelp)}</small></div>
+<p class="dir-privacy">${esc(s.visibility)}</p>
 <div class="dir-row">${fieldText('f-website', s.website2, { value: v.website, type: 'url', max: 200, auto: 'url', invalid: bad('website'), lang, dir: 'ltr' })}
 ${fieldText('f-phone', s.phone2, { value: v.phone, type: 'tel', max: 32, auto: 'tel', invalid: bad('phone') || bad('contact'), lang, dir: 'ltr' })}</div>
-<div class="dir-checks">${check('showPhone', s.showPhone, v.showPhone)}${check('whatsapp', s.waOn, v.whatsapp)}</div>
+<div class="dir-checks">${check('showPhone', s.showPhone, v.showPhone)}${check('whatsapp', s.waOn, v.showPhone && v.whatsapp)}</div>
 </fieldset>
 <fieldset>${legend(1, s.legendContact)}
 <div class="dir-row">${fieldText('f-contactName', s.contactName, { value: v.contactName, max: 60, auto: 'name', lang })}${fieldText('f-email', s.email, { value: v.email, type: 'email', max: 160, auto: 'email', invalid: bad('email') || bad('contact'), lang, dir: 'ltr' })}</div>

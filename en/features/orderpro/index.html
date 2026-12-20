@@ -27,14 +27,16 @@
   <meta name="twitter:description" content="Guests scan, order in their language, and the order goes through your till before the kitchen.">
   <meta name="twitter:image" content="https://kiwi-os.com/assets/features/og-orderpro-en.png">
   <meta name="twitter:image:alt" content="OrderPro on a phone: the menu of Café Atlas, Kiwi’s demo restaurant.">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#0A0F0D">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=1">
-  <link rel="stylesheet" href="/assets/site/site.css?v=220268">
+  <link rel="stylesheet" href="/assets/site/site.css?v=220259">
   <link rel="stylesheet" href="/assets/site/icons.css?v=2">
-  <link rel="stylesheet" href="/assets/site/editorial.css?v=259490449">
-  <script>document.documentElement.classList.add('js')</script>
+  <link rel="stylesheet" href="/assets/site/editorial.css?v=18389467">
+  <link rel="stylesheet" href="/assets/site/light.css?v=2">
+  <link rel="stylesheet" href="/assets/site/buyer.css?v=258176043">
+
   <script type="application/ld+json">{
   "@context": "https://schema.org",
   "@graph": [
@@ -57,7 +59,7 @@
         "height": 630
       },
       "about": {
-        "@id": "https://kiwi-os.com/en/features/orderpro/#software"
+        "@id": "https://kiwi-os.com/#software"
       },
       "breadcrumb": {
         "@id": "https://kiwi-os.com/en/features/orderpro/#breadcrumb"
@@ -68,7 +70,7 @@
     },
     {
       "@type": "SoftwareApplication",
-      "@id": "https://kiwi-os.com/en/features/orderpro/#software",
+      "@id": "https://kiwi-os.com/#software",
       "name": "Kiwi · OrderPro",
       "applicationCategory": "BusinessApplication",
       "operatingSystem": "Web",
@@ -108,6 +110,8 @@
           "@type": "UnitPriceSpecification",
           "price": "399",
           "priceCurrency": "MAD",
+          "billingDuration": "P1M",
+          "valueAddedTaxIncluded": false,
           "unitCode": "MON",
           "referenceQuantity": {
             "@type": "QuantitativeValue",
@@ -241,28 +245,28 @@
   ]
 }</script>
 </head>
-<body>
-  <div class="aura" aria-hidden="true"><span class="aura-glow aura-glow--a"></span><span class="aura-glow aura-glow--b"></span><canvas class="aura-dots"></canvas></div>
+<body data-trade="restaurant">
+  <div class="aura" aria-hidden="true"></div>
   <a class="skip-link" href="#feature">Skip to content</a>
   <header class="site-header">
     <div class="nav-shell">
       <a class="brand" href="/en/" aria-label="Kiwi · Home"><img src="/images/kiwi-logo.svg" width="855" height="455" alt=""></a>
       <nav class="nav-center" data-lens-demo aria-label="Main navigation"><a data-lens-item class="nav-trades" href="/en/#metiers">Businesses</a><div class="menu-pop trades-pop"><a href="/en/restaurant-pos/"><i class="ms ms--restaurant" aria-hidden="true"></i>Restaurants and cafés</a><a href="/en/boutique-pos/"><i class="ms ms--checkroom" aria-hidden="true"></i>Fashion boutiques</a><a href="/en/grocery-pos/"><i class="ms ms--local_grocery_store" aria-hidden="true"></i>Grocery stores</a><a href="/en/home-decor-store-pos/"><i class="ms ms--chair" aria-hidden="true"></i>Home and décor</a><a href="/en/hotel-software/"><i class="ms ms--hotel" aria-hidden="true"></i>Hotels and riads</a><a href="/en/dry-cleaning-software/"><i class="ms ms--local_laundry_service" aria-hidden="true"></i>Dry cleaners</a><a href="/en/online-store/"><i class="ms ms--storefront" aria-hidden="true"></i>Online store</a></div><a data-lens-item href="/en/online-store/">Online store</a><a data-lens-item class="on" href="/en/features/" aria-current="page">Features</a><a data-lens-item href="/en/#pricing">Pricing</a><a data-lens-item href="/en/guides/">Guides</a></nav>
       <div class="nav-end">
-        <a class="nav-signin" href="/dashboard.html">Sign in</a>
-        <a class="button button--small" href="/en/?demo=1" data-kiwi-demo>Book a demo <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a>
-        <a class="button button--mint button--small nav-trial" href="/dashboard.html?plan=basic&amp;period=monthly">Free trial</a>
+        <a class="nav-signin" href="/dashboard.html?lang=en">Sign in</a>
+        <a class="button button--small" href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo" data-kiwi-demo>Request a demo call <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a>
+        <a class="button button--mint button--small nav-trial" href="/dashboard.html?plan=pro&amp;period=monthly&amp;lang=en&amp;trade=restaurant">Free trial <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a>
         <details class="language-menu">
           <summary aria-label="EN, Choose language"><span>EN</span><i class="ms ms--expand_more" aria-hidden="true"></i></summary>
           <div class="menu-pop" role="group" aria-label="Choose language"><a href="/fr/fonctionnalites/orderpro/" hreflang="fr" lang="fr"><b>FR</b>Français</a><a href="/en/features/orderpro/" hreflang="en" lang="en" aria-current="true"><b>EN</b>English</a><a href="/ar/features/orderpro/" hreflang="ar" lang="ar"><b>AR</b>العربية</a></div>
         </details>
         <details class="nav-menu">
           <summary aria-label="Menu"><i class="ms ms--menu when-closed" aria-hidden="true"></i><i class="ms ms--close when-open" aria-hidden="true"></i></summary>
-          <div class="menu-pop menu-sheet"><nav aria-label="Main navigation"><p>Businesses</p><a href="/en/restaurant-pos/"><i class="ms ms--restaurant" aria-hidden="true"></i>Restaurants and cafés</a><a href="/en/boutique-pos/"><i class="ms ms--checkroom" aria-hidden="true"></i>Fashion boutiques</a><a href="/en/grocery-pos/"><i class="ms ms--local_grocery_store" aria-hidden="true"></i>Grocery stores</a><a href="/en/home-decor-store-pos/"><i class="ms ms--chair" aria-hidden="true"></i>Home and décor</a><a href="/en/hotel-software/"><i class="ms ms--hotel" aria-hidden="true"></i>Hotels and riads</a><a href="/en/dry-cleaning-software/"><i class="ms ms--local_laundry_service" aria-hidden="true"></i>Dry cleaners</a><p>Kiwi</p><a href="/en/online-store/">Online store</a><a href="/en/features/">Features</a><a href="/en/#pricing">Pricing</a><a href="/en/guides/">Guides</a><a href="/dashboard.html">Sign in</a></nav><a class="button" href="/en/?demo=1" data-kiwi-demo>Book a demo <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a></div>
+          <div class="menu-pop menu-sheet"><nav aria-label="Main navigation"><p>Businesses</p><a href="/en/restaurant-pos/"><i class="ms ms--restaurant" aria-hidden="true"></i>Restaurants and cafés</a><a href="/en/boutique-pos/"><i class="ms ms--checkroom" aria-hidden="true"></i>Fashion boutiques</a><a href="/en/grocery-pos/"><i class="ms ms--local_grocery_store" aria-hidden="true"></i>Grocery stores</a><a href="/en/home-decor-store-pos/"><i class="ms ms--chair" aria-hidden="true"></i>Home and décor</a><a href="/en/hotel-software/"><i class="ms ms--hotel" aria-hidden="true"></i>Hotels and riads</a><a href="/en/dry-cleaning-software/"><i class="ms ms--local_laundry_service" aria-hidden="true"></i>Dry cleaners</a><p>Kiwi</p><a href="/en/online-store/">Online store</a><a href="/en/features/">Features</a><a href="/en/#pricing">Pricing</a><a href="/en/guides/">Guides</a><a href="/dashboard.html?lang=en">Sign in</a></nav><a class="button" href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo" data-kiwi-demo>Request a demo call <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a></div>
         </details>
       </div>
     </div>
-  </header>
+  </header><nav class="phone-actions" hidden aria-label="Free trial"><a href="/dashboard.html?plan=pro&amp;period=monthly&amp;lang=en&amp;trade=restaurant">Free trial</a><a href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo" data-kiwi-demo>Request a call</a></nav>
   <main id="feature" class="ed ed--feature" data-feature="orderpro">
     <section class="hero hero--trade feature-hero" aria-labelledby="hero-title">
       <div class="wrap">
@@ -270,14 +274,14 @@
           <p class="eyebrow">OrderPro · Kiwi Pro</p>
           <h1 class="display display--trade" id="hero-title">QR code ordering at the table: <span class="accent-text">guests order, your till stays in charge.</span></h1>
           <p class="lede">OrderPro puts your menu on the guest’s phone. They scan the QR code on their table, pick their language, build their order and send it. The order reaches your till first, the team accepts it, then it goes to the kitchen. Payment stays with you, at the table or at the counter.</p>
-          <div class="hero-actions"><a class="button button--dark" href="/dashboard.html?plan=pro&amp;period=monthly" data-feature-cta="signup">Start my 15 days <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a><a class="button button--ghost" href="https://wa.me/212624495159?text=Hello%2C%20I%20would%20like%20a%20demo%20of%20OrderPro%2C%20Kiwi%E2%80%99s%20QR%20code%20ordering%2C%20for%20my%20restaurant." target="_blank" rel="noreferrer" data-feature-cta="demo">Book a demo <span class="arrow arrow--chat" aria-hidden="true"><i class="ms ms--chat" aria-hidden="true"></i></span></a></div>
-          <p class="hero-note">Kiwi Pro · 399 MAD a month · 15-day trial</p>
+          <div class="hero-actions"><a class="button button--dark" href="/dashboard.html?plan=pro&amp;period=monthly&amp;lang=en&amp;trade=restaurant" data-feature-cta="signup">Try free for 15 days <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a><a class="button button--ghost" href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo" data-kiwi-demo data-feature-cta="demo">Request a demo call <span class="arrow arrow--chat" aria-hidden="true"><i class="ms ms--edit_note" aria-hidden="true"></i></span></a><p class="trial-help">Email and a WhatsApp number are required so the Kiwi team can reach you about your trial. <a data-kiwi-demo href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo">Request a call</a></p></div>
+          <p class="hero-note">Kiwi Pro · 399 MAD a month before tax · 15-day trial</p>
         </div>
       </div>
       <div class="hero-visual">
         <img class="hero-dome" src="/assets/site/art/horizon.webp" width="1536" height="624" alt="" aria-hidden="true" decoding="async">
-        <div class="wrap stage stage--phone"><figure class="shot shot--phone feature-phone"><img src="/assets/features/orderpro-menu-en.webp?v=aa1c707f06" width="780" height="1688" alt="OrderPro on a phone: the menu of Café Atlas, Kiwi’s demo restaurant, with its categories and add buttons." fetchpriority="high" decoding="async"></figure></div>
-        <p class="wrap demo-label">Screenshot of the Kiwi demo, with no customer data.</p>
+        <div class="wrap stage stage--phone"><figure class="shot shot--phone feature-phone"><img src="/assets/features/orderpro-menu-en.webp?v=aa1c707f06" width="780" height="1688" alt="OrderPro on a phone: the menu of Café Atlas, Kiwi’s demo restaurant, with its categories and add buttons." srcset="/assets/site/responsive/feature-720-orderpro-menu-en.webp?v=aa1c707f06 720w, /assets/features/orderpro-menu-en.webp?v=aa1c707f06 780w" sizes="(max-width:700px) 90vw, 76vw" fetchpriority="high" decoding="async"></figure></div>
+        <p class="wrap demo-label">Screenshot of the Kiwi demo, with no customer data. <button type="button" class="buyer-link" hidden data-zoom data-close-label="Close">Enlarge screen</button></p>
       </div>
     </section>
 
@@ -289,11 +293,11 @@
       <div class="wrap rows">
         <article class="row" id="menu" aria-labelledby="menu-title" data-reveal>
           <div class="row-copy"><p class="eyebrow">01 · The menu</p><h2 class="subtitle" id="menu-title">Your menu, in the guest’s language.</h2><p class="muted">In Marrakech or Tangier, the same room can seat a family from Casablanca and tourists who do not read French. Each of them reads the menu in their own language.</p><ul class="points"><li data-claim="op.langs"><i class="ms ms--check" aria-hidden="true"></i><span>The menu shows in French, English and Arabic, and in other languages if you publish their translations.</span></li><li data-claim="op.options"><i class="ms ms--check" aria-hidden="true"></i><span>Options, extras and set menus: nothing is pre-selected, and a missing required choice is flagged before adding.</span></li><li data-claim="op.allergens"><i class="ms ms--check" aria-hidden="true"></i><span>Nutrition values and the 14 allergens come from your complete recipes, and guests can filter.</span></li></ul></div>
-          <figure class="shot shot--phone feature-phone"><img src="/assets/features/orderpro-options-en.webp?v=16dc2c3d68" width="780" height="1688" alt="A cappuccino’s sheet in OrderPro: the options to choose before adding it to the basket." loading="lazy" decoding="async"></figure>
+          <figure class="shot shot--phone feature-phone"><img src="/assets/features/orderpro-options-en.webp?v=16dc2c3d68" width="780" height="1688" alt="A cappuccino’s sheet in OrderPro: the options to choose before adding it to the basket." srcset="/assets/site/responsive/feature-720-orderpro-options-en.webp?v=16dc2c3d68 720w, /assets/features/orderpro-options-en.webp?v=16dc2c3d68 780w" sizes="(max-width:700px) 90vw, 45vw" loading="lazy" decoding="async"></figure>
         </article>
         <article class="row" id="till" aria-labelledby="till-title" data-reveal>
           <div class="row-copy"><p class="eyebrow">02 · At the till</p><h2 class="subtitle" id="till-title">Nothing goes to the kitchen without your say.</h2><p class="muted">A QR order that goes straight to the kitchen means a dish cooked for an empty table, or a teenager’s prank. OrderPro sends every order through the team.</p><ul class="points"><li data-claim="op.inbox"><i class="ms ms--check" aria-hidden="true"></i><span>The order reaches the till first. A team member accepts it, then it goes to the kitchen.</span></li><li data-claim="op.kitchen"><i class="ms ms--check" aria-hidden="true"></i><span>Once accepted, the kitchen ticket prints exactly once and the kitchen display receives the options.</span></li><li data-claim="op.price"><i class="ms ms--check" aria-hidden="true"></i><span>The price comes from your published menu, never from the phone.</span></li><li data-claim="op.retry"><i class="ms ms--check" aria-hidden="true"></i><span>A double tap or a slow network does not create a duplicate order.</span></li><li data-claim="op.cancel"><i class="ms ms--check" aria-hidden="true"></i><span>An accepted order can still be cancelled. An order already paid cannot.</span></li></ul></div>
-          <figure class="shot shot--phone feature-phone"><img src="/assets/features/orderpro-panier-en.webp?v=0e3b7aceb6" width="780" height="1688" alt="A guest’s OrderPro basket: two items, the total and the button to send the order." loading="lazy" decoding="async"></figure>
+          <figure class="shot shot--phone feature-phone"><img src="/assets/features/orderpro-panier-en.webp?v=0e3b7aceb6" width="780" height="1688" alt="A guest’s OrderPro basket: two items, the total and the button to send the order." srcset="/assets/site/responsive/feature-720-orderpro-panier-en.webp?v=0e3b7aceb6 720w, /assets/features/orderpro-panier-en.webp?v=0e3b7aceb6 780w" sizes="(max-width:700px) 90vw, 45vw" loading="lazy" decoding="async"></figure>
         </article>
         <article class="row row--text" id="table" aria-labelledby="table-title" data-reveal>
           <div class="row-copy"><p class="eyebrow">03 · At the table</p><h2 class="subtitle" id="table-title">Guests follow their order and call when they want.</h2><p class="muted">The waiter no longer has to walk by ten times to find out if the table wants the bill. The table says so itself.</p><ul class="points"><li data-claim="op.status"><i class="ms ms--check" aria-hidden="true"></i><span>Guests see where their order is, call a waiter or ask for the bill from the table.</span></li><li data-claim="op.split"><i class="ms ms--check" aria-hidden="true"></i><span>At the till, the bill splits by item or into equal shares. On their phone, guests work out their share, and payment is taken at the till.</span></li><li data-claim="op.nopay"><i class="ms ms--check" aria-hidden="true"></i><span>No online payment: guests pay at the table or at the counter, as usual.</span></li></ul></div>
@@ -306,20 +310,23 @@
       </div>
     </section>
 
+    <div class="wrap buyer-info"><p><a href="/en/restaurant-pos/#plan">Before service, test an order, an outage and an Arabic receipt. Sales wait on the till. Check connected screens and printing separately.</a></p>
+    <a href="/en/pricing/#pro">Compare plans</a>
+    </div>
     <section class="feature-plan section" id="plan" aria-labelledby="plan-title">
       <div class="wrap"><div class="plan-box" data-plan="pro" data-reveal>
         <div class="plan-lead">
           <p class="eyebrow">Kiwi Pro</p>
           <h2 class="title" id="plan-title">OrderPro is included in Kiwi Pro.</h2>
           <p class="muted">Kiwi Pro brings together OrderPro, the floor plan, waiter order taking, the kitchen display and the multilingual menu. The Kiwi team switches OrderPro on for your venue during setup.</p>
-          <p class="price"><span class="plan-amount">399</span><span>MAD/month</span></p>
-          <p class="muted plan-annual">or 349 MAD a month on the annual plan, 4,188 MAD a year</p>
+          <p class="price"><span class="plan-amount">399</span><span>MAD before tax/month</span></p>
+          <p class="muted plan-annual">or 349 MAD a month, paid once a year at 4,188 MAD before tax</p>
           <p class="plan-trial">15 days free, no commitment, no commission on your sales.</p>
-          <div class="actions"><a class="button button--dark" href="/dashboard.html?plan=pro&amp;period=monthly" data-feature-cta="signup">Start my 15 days <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a><a class="button button--ghost" href="https://wa.me/212624495159?text=Hello%2C%20I%20would%20like%20a%20demo%20of%20OrderPro%2C%20Kiwi%E2%80%99s%20QR%20code%20ordering%2C%20for%20my%20restaurant." target="_blank" rel="noreferrer" data-feature-cta="demo">Book a demo <span class="arrow arrow--chat" aria-hidden="true"><i class="ms ms--chat" aria-hidden="true"></i></span></a></div>
+          <div class="actions"><a class="button button--dark" href="/dashboard.html?plan=pro&amp;period=monthly&amp;lang=en&amp;trade=restaurant" data-feature-cta="signup">Try free for 15 days <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a><a class="button button--ghost" href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo" data-kiwi-demo data-feature-cta="demo">Request a demo call <span class="arrow arrow--chat" aria-hidden="true"><i class="ms ms--edit_note" aria-hidden="true"></i></span></a><p class="trial-help">Email and a WhatsApp number are required so the Kiwi team can reach you about your trial. <a data-kiwi-demo href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo">Request a call</a></p></div>
         </div>
         <div class="plan-detail">
           <p class="plan-includes">This plan includes</p><ul class="points"><li><i class="ms ms--check" aria-hidden="true"></i><span>Everything in Plus</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>Interactive floor plan</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>Waiter order taking</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>Kitchen display</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>QR ordering at the table (OrderPro)</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>Multilingual menu</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>Booking link</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>Recipes, ingredients and food cost</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>Employee access with permissions</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>Scheduling, time tracking and payroll</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>The Kiwi assistant that explains your numbers (advanced Kiwi IQ)</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>Priority support on WhatsApp</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>One location</span></li></ul>
-          <ul class="plan-ladder"><li class="is-main" data-plan="pro"><strong>Kiwi Pro</strong><span class="ladder-price">from 399 MAD/month</span></li></ul>
+          <ul class="plan-ladder"><li class="is-main" data-plan="pro"><strong>Kiwi Pro</strong><span class="ladder-price">from 399 MAD before tax/month</span></li></ul>
         </div>
       </div></div>
     </section>
@@ -328,7 +335,7 @@
         <div class="section-head"><h2 class="title" id="faq-title">Frequently asked questions</h2></div>
         <div>
           <div class="faq"><details><summary>Do guests have to download an app?<i class="ms ms--add" aria-hidden="true"></i></summary><p>No. The QR code opens a web page in the phone’s browser. Guests pick their language and order.</p></details><details><summary>Do orders go straight to the kitchen?<i class="ms ms--add" aria-hidden="true"></i></summary><p>No. Every order reaches the till first. A team member accepts it, and only then does the ticket go to the kitchen.</p></details><details><summary>Can guests pay from their phone?<i class="ms ms--add" aria-hidden="true"></i></summary><p>No. OrderPro takes no online payment. Guests pay at the table or at the counter, and the bill can be split at the till, by item or into equal shares.</p></details><details><summary>Which languages does the menu show in?<i class="ms ms--add" aria-hidden="true"></i></summary><p>French, English and Arabic, and other languages if you publish the translation of your dishes.</p></details><details><summary>How much does OrderPro cost?<i class="ms ms--add" aria-hidden="true"></i></summary><p>OrderPro is included in Kiwi Pro, at 399 MAD a month, or 349 MAD a month on the annual plan. The first 15 days are free with no commitment, and Kiwi takes no commission on orders.</p></details></div>
-          <aside class="ask"><div><h3>Another question?</h3><p>Message us on WhatsApp and the Kiwi team will answer.</p></div><a class="button" href="https://wa.me/212624495159?text=Hello%2C%20I%20would%20like%20a%20demo%20of%20OrderPro%2C%20Kiwi%E2%80%99s%20QR%20code%20ordering%2C%20for%20my%20restaurant." target="_blank" rel="noreferrer" data-feature-cta="demo">Message us on WhatsApp <span class="arrow arrow--chat" aria-hidden="true"><i class="ms ms--chat" aria-hidden="true"></i></span></a></aside>
+          <aside class="ask"><div><h3>Another question?</h3><p>Message us on WhatsApp and the Kiwi team will answer.</p></div><a class="button" href="https://wa.me/212624495159?text=Hello%2C%20I%20would%20like%20a%20demo%20of%20OrderPro%2C%20Kiwi%E2%80%99s%20QR%20code%20ordering%2C%20for%20my%20restaurant." target="_blank" rel="noreferrer" data-feature-cta="chat">Message us on WhatsApp <span class="arrow arrow--chat" aria-hidden="true"><i class="ms ms--chat" aria-hidden="true"></i></span></a></aside>
         </div>
       </div>
     </section>
@@ -351,7 +358,7 @@
     <span class="fx-rule"></span><span class="fx-thanks">No commitment</span><span class="fx-code"></span>
   </span></span></div><h2 class="title" id="trial-title">Try it on your own business.</h2>
         <p class="lede">Create your account, load a few items and make a real sale. The first 15 days are free.</p>
-        <div class="hero-actions"><a class="button button--dark" href="/dashboard.html?plan=pro&amp;period=monthly" data-feature-cta="signup">Start my 15 days <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a><a class="button button--ghost" href="https://wa.me/212624495159?text=Hello%2C%20I%20would%20like%20a%20demo%20of%20OrderPro%2C%20Kiwi%E2%80%99s%20QR%20code%20ordering%2C%20for%20my%20restaurant." target="_blank" rel="noreferrer" data-feature-cta="demo">Book a demo <span class="arrow arrow--chat" aria-hidden="true"><i class="ms ms--chat" aria-hidden="true"></i></span></a></div>
+        <div class="hero-actions"><a class="button button--dark" href="/dashboard.html?plan=pro&amp;period=monthly&amp;lang=en&amp;trade=restaurant" data-feature-cta="signup">Try free for 15 days <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a><a class="button button--ghost" href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo" data-kiwi-demo data-feature-cta="demo">Request a demo call <span class="arrow arrow--chat" aria-hidden="true"><i class="ms ms--edit_note" aria-hidden="true"></i></span></a><p class="trial-help">Email and a WhatsApp number are required so the Kiwi team can reach you about your trial. <a data-kiwi-demo href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo">Request a call</a></p></div>
       </div></div>
     </section>
   </main>
@@ -379,8 +386,9 @@
           <li><a href="/cookies.html">Cookies</a></li>
         </ul></nav>
         <nav aria-label="Help and contact"><p class="foot-h">Help and contact</p><ul>
-          <li><a href="/support.html">Support</a></li>
-          <li><a href="/status.html">Service status</a></li>
+          <li><a href="/en/data-and-support/">Who is Kiwi? Talk to the team</a></li>
+          <li><a href="/support?lang=en">Support</a></li>
+          <li><a href="/status?lang=en">Service status</a></li>
           <li><a href="tel:+212624495159" dir="ltr">+212 624 495 159</a></li>
           <li><a href="mailto:contact@kiwi-os.com" dir="ltr">contact@kiwi-os.com</a></li>
           <li><a href="https://wa.me/212624495159?text=Hello%2C%20I%20would%20like%20a%20demo%20of%20Kiwi%20for%20my%20business." target="_blank" rel="noreferrer">WhatsApp</a></li>
@@ -390,11 +398,10 @@
     </div>
     <div class="footer-mark" aria-hidden="true"><span></span></div>
   </footer>
+  <script src="/assets/phone.js?v=2&content=40803be931b3" defer></script>
   <script src="/assets/liquid-lens.js?v=16" defer></script>
   <script src="/assets/trades.js?v=10" defer></script>
-  <script src="/assets/landing-demo-funnel.js?v=11" defer></script>
-  <script src="/assets/site/site.js?v=412" defer></script>
-  <script src="/assets/site/globe.js?v=13" defer></script>
-  <script src="/assets/site/bands.js?v=2" defer></script>
+  <script src="/assets/landing-demo-funnel.js?v=13" defer></script>
+  <script src="/assets/site/site.js?v=413" defer></script>
 </body>
 </html>
