@@ -348,8 +348,8 @@
     "sha": "833b9fcb328b1d2a"
   },
   "assets/caisse-kitchen.js": {
-    "v": "74",
-    "sha": "46795cf86e8d5b58"
+    "v": "75",
+    "sha": "928b9de763e73cde"
   },
   "assets/caisse-lang.js": {
     "v": "259",
@@ -492,8 +492,8 @@
     "sha": "3f8bfcb28e25c512"
   },
   "assets/caisse/discounts.js": {
-    "v": "12",
-    "sha": "eabe482af11efe8e"
+    "v": "13",
+    "sha": "1369dd5cec1905cd"
   },
   "assets/caisse/dish-words.js": {
     "v": "1",
@@ -528,8 +528,8 @@
     "sha": "e0a75a3380721b15"
   },
   "assets/caisse/paid-stay.js": {
-    "v": "5",
-    "sha": "aee08d242ab226bc"
+    "v": "6",
+    "sha": "26ff94ff783cb925"
   },
   "assets/caisse/payment.js": {
     "v": "21",

@@ -247,6 +247,30 @@
         + (can ? `<button type="button" class="rp-offer${off ? ' is-on' : ''}" data-offer-uid="${kdsEsc(l.uid)}" aria-pressed="${off}" title="${kdsEsc(label)}" aria-label="${kdsEsc(label + ', ' + (l.name || ''))}"></button>` : '')
         + '</span>';
     }
+    /* Offrir une unité de « 2 × Burger » la sort sur sa propre ligne (`splitOf` =
+       la ligne d'origine). Le serveur, lui, compte toujours 2 : la ligne
+       d'origine vaut donc sa quantité MOINS les unités sorties. */
+    function splitUnits(lines, line) {
+      return (lines || []).reduce((n, l) => n + (l && l.splitOf && l.splitOf === line.uid ? +l.qty || 0 : 0), 0);
+    }
+    /* Toutes les unités payantes annulées : l'unité sortie devient la ligne. */
+    function handOverSplit(lines, line) {
+      let done = false;
+      return (lines || []).filter(l => l && l.uid !== line.uid).map(l => {
+        if (done || l.splitOf !== line.uid) return l;
+        done = true;
+        const heir = Object.assign({}, l, { uid: line.uid });
+        delete heir.splitOf;
+        return heir;
+      });
+    }
+    /* Le serveur ajoute une unité à un article offert : elle se paie, seules les
+       unités approuvées restent offertes. Une formule garde ses composants. */
+    function giftOutgrown(line, qty) { return +line.offered > 0 && !line.formulaUid && qty > +line.qty; }
+    function growPastGift(lines, line, qty) {
+      currentOrder().append(lines, Object.assign({}, line, { uid: newLineUid(), splitOf: line.uid }));
+      currentOrder().patchLine(line, { price: money(+line.offered), qty: qty - +line.qty }, ['offered', 'offeredBy']);
+    }
     function toggleLineOffer(uid) {
       const tr = (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr;
       const isVrap = mode === 'vrap';
@@ -270,7 +294,7 @@
         const gift = { price: 0, offered: money(+live.price),
           offeredBy: String(window.KiwiCaissePairing?.lastManager?.()?.id || currentCashier?.id || '').slice(0, 96) };
         if (+live.qty > 1 && !live.formulaUid) {
-          const one = Object.assign(JSON.parse(JSON.stringify(live)), gift, { uid: newLineUid(), qty: 1 });
+          const one = Object.assign(JSON.parse(JSON.stringify(live)), gift, { uid: newLineUid(), qty: 1, splitOf: live.splitOf || live.uid });
           currentOrder().patchLine(live, { qty: +live.qty - 1 });
           currentOrder().append(isVrap ? cart : tableOrders[tableId], one);
         } else currentOrder().patchLine(live, gift);

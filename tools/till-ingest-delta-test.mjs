@@ -12,7 +12,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const src = fs.readFileSync(path.join(ROOT, 'assets/caisse-kitchen/orderpro-ingest.js'), 'utf8');
+const src = ['assets/caisse/paid-stay.js', 'assets/caisse/discounts.js', 'assets/caisse-kitchen/orderpro-ingest.js']
+  .map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
 let checks = 0;
 const ok = (value, message, detail) => { assert.ok(value, message + (detail ? ' · ' + detail : '')); checks += 1; };
 
@@ -29,11 +30,12 @@ function harness() {
     archivedTakeawaySet: () => new Set(), kdsStations: () => [{ id: 'cuisine' }], kdsKitchenId: () => 'cuisine', kdsStationFor: () => 'cuisine',
     serverNameFor: () => '', kdsNowHM: () => '12:00', vrapHandoverTimestamp: () => null, vrapHandoverTime: () => null,
     printKitchenTickets: (t, items) => prints.push(items.map((i) => `${i.q}x ${i.n}`).join(', ')),
-    currentOrder: () => ({ replaceTable(id, arr) { stubs.tableOrders[id] = arr; return arr; }, patchLine(l, p) { Object.assign(l, p); }, append(lines, l) { lines.push(l); }, setEditing() {} }),
+    currentOrder: () => ({ replaceTable(id, arr) { stubs.tableOrders[id] = arr; return arr; }, patchLine(l, p, drop = []) { Object.assign(l, p); drop.forEach((k) => delete l[k]); }, append(lines, l) { lines.push(l); }, setEditing() {} }),
+    tableSplits: new Map(), money: (x) => Math.round((Number(x) || 0) * 100) / 100, requireManager: (label, run) => run(), currentCashier: { id: 'mgr' }, phoneSessionOf: () => 'tsx-1', window: {}, globalThis: {},
     console, Map, Set, Date, Math, JSON, Object, Array, String, Number, Boolean,
   };
   const scope = new Proxy(stubs, { has: () => true, get: (t, k) => (k === Symbol.unscopables ? undefined : (k in t ? t[k] : () => undefined)), set: (t, k, v) => { t[k] = v; return true; } });
-  const api = new Function('scope', `with (scope) {\n${src}\nreturn { opIngest, attachOrderProTable }; }`)(scope);
+  const api = new Function('scope', `with (scope) {\n${src}\nreturn { opIngest, attachOrderProTable, toggleLineOffer }; }`)(scope);
   return { ...api, stubs, prints };
 }
 const now = Date.now();
@@ -90,4 +92,57 @@ const kds = (h) => h.stubs.kdsOrders[0].items.filter((i) => i.q > 0).map((i) => 
   ok(left.length === 1 && left[0] === 'Café', 'only the other order stays billed', JSON.stringify(left));
   ok(h.attachOrderProTable(order([])) === false, 'an empty order already gone changes nothing');
 }
-console.log(`✓ till-ingest-delta-test : ${checks} contrôles (« + » du serveur imprimé une fois, annulation retirée du KDS et de l'addition)`);
+/* « Offrir » survit au sondage (Browse, 20 déc. 2026). Le serveur garde le prix
+   d'origine : la caisse le remettait, article par article sur une commande du
+   serveur, d'un coup quand TOUTE l'addition tapée à la caisse était offerte. */
+const bill = (h) => h.stubs.tableOrders['7'] || [];
+const due = (h) => bill(h).reduce((s, l) => s + l.price * l.qty, 0);
+const offer = (h, uid) => { h.stubs.mode = 'salle'; h.stubs.selectedId = '7'; h.toggleLineOffer(uid); };
+/* Une commande tapée à la caisse : ses lignes locales, déjà envoyées, et son bon au serveur. */
+const typedAtTill = (lines) => {
+  const h = harness();
+  h.stubs.tableOrders['7'] = lines.map((l) => ({ uid: l.uid, id: l.id, name: l.name, qty: l.qty, price: l.unitPrice, note: '', sent: true }));
+  const o = order(lines, { id: 'ord-till1', channel: 'caisse', staff: false, server: '' });
+  h.stubs.opTickets.set(o.id, { num: 1, opId: o.id, type: 'dineIn', items: [], relayLines: lines.map((l) => ({ ...l })) });
+  h.stubs.kdsOrders.push(h.stubs.opTickets.get(o.id));
+  h.opIngest(o);
+  return { h, o, poll: (next) => h.opIngest({ ...o, ...(next || {}) }) };
+};
+{
+  const { h, poll } = typedAtTill([tajine(1), { uid: 'c1', id: 'cafe', name: 'Café', qty: 1, unitPrice: 12 }]);
+  offer(h, 'u1'); offer(h, 'c1'); poll(); poll();
+  ok(due(h) === 0 && bill(h).length === 2 && bill(h).every((l) => l.offered > 0), 'a whole bill offered on the till stays at 0 after the next polls', JSON.stringify(bill(h)));
+}
+{
+  const { h, poll } = typedAtTill([tajine(1), { uid: 'f0', id: 'sans', name: 'Sans Boisson', qty: 1, unitPrice: 0 }]);
+  h.stubs.tableOrders['7'] = bill(h).filter((l) => l.uid === 'f0');   // l'addition vidée du 18 déc.
+  poll();
+  ok(due(h) === 80, 'a bill that lost its lines is still repaired from the server', JSON.stringify(bill(h)));
+}
+{
+  const { h, o, poll } = typedAtTill([tajine(2)]);
+  offer(h, 'u1'); poll(); poll();
+  ok(due(h) === 80 && bill(h).reduce((n, l) => n + l.qty, 0) === 2, 'one of two offered on the till: one is paid, still two dishes', JSON.stringify(bill(h)));
+  poll({ lines: [tajine(1)], total: 80 }); poll({ lines: [tajine(1)], total: 80 });
+  ok(due(h) === 0 && bill(h).length === 1 && bill(h)[0].offered === 80, 'the paid one voided: only the offered one is left', JSON.stringify(bill(h)));
+  void o;
+}
+{
+  const { h, poll } = typedAtTill([tajine(1)]);
+  offer(h, 'u1'); poll({ lines: [tajine(2)], total: 160 }); poll({ lines: [tajine(2)], total: 160 });
+  ok(due(h) === 80 && bill(h).reduce((n, l) => n + l.qty, 0) === 2, 'a unit added after the gift is paid', JSON.stringify(bill(h)));
+}
+{
+  const h = harness(), o = order([tajine(2), { uid: 'c1', id: 'cafe', name: 'Café', qty: 1, unitPrice: 12 }]);
+  h.attachOrderProTable(o);
+  const uid = (name) => bill(h).find((l) => l.name === name && !l.splitOf).uid;
+  offer(h, uid('Café')); h.attachOrderProTable(o); h.attachOrderProTable(o);
+  ok(due(h) === 160, 'an item offered on a waiter order stays offered', JSON.stringify(bill(h)));
+  offer(h, uid('Tajine')); h.attachOrderProTable(o); h.attachOrderProTable(o);
+  ok(due(h) === 80 && bill(h).reduce((n, l) => n + l.qty, 0) === 3, 'one of two offered on a waiter order', JSON.stringify(bill(h)));
+  offer(h, uid('Café')); h.attachOrderProTable(o);
+  ok(due(h) === 92 && !bill(h).some((l) => l.name === 'Café' && l.offered), '« Remettre au prix » puts the price back', JSON.stringify(bill(h)));
+  h.attachOrderProTable(order([tajine(2), { uid: 'c1', id: 'cafe', name: 'Café', qty: 1, unitPrice: 15 }]));
+  ok(due(h) === 95, 'a line that is not offered still follows the server price', JSON.stringify(bill(h)));
+}
+console.log(`✓ till-ingest-delta-test : ${checks} contrôles (« + » du serveur imprimé une fois, annulation retirée du KDS et de l'addition, « Offrir » tenu d'un sondage à l'autre)`);

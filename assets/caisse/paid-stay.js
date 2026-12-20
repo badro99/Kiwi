@@ -145,13 +145,15 @@
        des lignes envoyées à 0 MAD (« Sans Boisson »), alors que le serveur tient
        pour la MÊME visite un bon de caisse impayé : ces restes sortent, et le bon
        revient entier par canRecoverCaisseTable. Un vrai repas à 0 MAD a un bon à
-       0 MAD : il n'est jamais touché. */
+       0 MAD : il n'est jamais touché. Une addition offerte non plus : ses lignes
+       sont à 0 parce qu'un responsable les a offertes (Browse, 20 déc. 2026 :
+       l'addition offerte revenait au plein tarif au sondage suivant). */
     function healStrippedBill(o) {
       if (!o || o.channel !== 'caisse' || o.mode !== 'table' || o.paid || o.status === 'rejected' || !(Number(o.total) > 0)) return;
       const id = caisseTableId(o.table), seat = id && phoneSeats.get(tableKey(id));
       if (!seat || !o.session || String(seat.session) !== String(o.session)) return;
       const bill = tableOrders[id] || [], own = bill.filter((l) => l && !l.orderProLine);
-      if (!own.length || (orders[id] || []).length || own.some((l) => !l.sent || l.voidPending || Number(l.price) !== 0)) return;
+      if (!own.length || (orders[id] || []).length || own.some((l) => +l.offered > 0 || !l.sent || l.voidPending || Number(l.price) !== 0)) return;
       if (bill.some((l) => l && Number(l.price) > 0)) return;
       currentOrder().replaceTable(id, bill.filter((l) => l && l.orderProLine));
     }
