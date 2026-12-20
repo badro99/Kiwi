@@ -17,7 +17,7 @@ const src = ['caisse-kitchen/orderpro-ingest.js', 'caisse/two-tills.js'].map((f)
 function till() {
   const archived = new Set(), opTickets = new Map(), kdsOrders = [], prints = [];
   const stubs = {
-    tables: {}, tableOrders: {}, orders: {}, servers: {}, menuItems: [], menu: [], tableClosedAt: {},
+    tables: {}, tableOrders: {}, orders: {}, servers: {}, menuItems: [], menu: [], kitchenLines: (lines) => lines || [], tableClosedAt: {},
     phoneSeats: new Map(), phoneMovedVisits: new Map(), opTickets, kdsOrders, kdsOrderSeq: 0, vrapEditingNum: null,
     caisseTableId: () => null, ticketNo: (o) => String(o.opNum), kdsStations: () => [{ id: 'cuisine' }], kdsStationFor: () => 'cuisine', kitchenLines: (lines) => lines || [], kdsKitchenId: () => 'cuisine',
     archivedTakeawaySet: () => archived, rememberArchivedTakeaway: (id) => archived.add(String(id)),

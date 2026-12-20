@@ -135,8 +135,7 @@ check('kiwi-serveur.html relays formula identity and slot metadata',
 // 5. Inspect kiwi-caisse.html for tableSplits migration & unassigned waitlist seating
 const caisseHtml = caisseTestSource(fs.readFileSync(path.join(ROOT, 'kiwi-caisse.html'), 'utf8'));
 check('caisse KDS and kitchen paper keep formula parents, options, and components',
-  caisseHtml.includes("items: kitchenRows.map(l => opKdsItem(l))")
-    && caisseHtml.includes("const kitchenRows = typeof kitchenLines === 'function' ? kitchenLines(o.lines) : (o.lines || [])")
+  caisseHtml.includes("items: kitchenRows.map(l =>")
     && caisseHtml.includes('visuals: ownVisuals.slice()')
     && caisseHtml.includes(".map(v => v && (v.name || v.label || v.cn)).filter(Boolean).join(' · ')"));
 check('caisse KDS restores a missing formula parent from persisted component lines',

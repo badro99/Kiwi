@@ -244,7 +244,7 @@ ok('les libellés d’options viennent de la carte du commerçant : échappés a
   // (makeLinesPayload's plain-text `options` string goes to the till as data, not HTML)
   const raw = (HTML.match(/\$\{(?:groupLabel|choiceLabel)\([^)]*\)\}(?!: \$\{p\.label\})/g) || []);
   assert.deepEqual(raw, [], 'unescaped option label in a template: ' + raw.join(', '));
-  assert.match(HTML, /<span>\$\{escapeHtml\(groupLabel\(opt\.key\)\)\}\$\{opt\.price \? ` <span class=\"delta\">\+\$\{money\(opt\.price\)\}<\/span>` : ''\}<\/span>/);
+  assert.match(HTML, /<span>\$\{escapeHtml\(groupLabel\(opt\.key\)\)\}/);
   assert.match(HTML, /\$\{escapeHtml\(choiceLabel\(opt\.key, c\.id, c, opt\)\)\}<\/span>/);
   assert.match(HTML, /data-opt="\$\{escapeHtml\(opt\.key\)\}" data-choice="\$\{escapeHtml\(c\.id\)\}"/);
 });

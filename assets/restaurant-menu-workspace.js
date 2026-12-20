@@ -238,7 +238,7 @@
   }
   /* Les postes d'une section : on touche chacun de ceux qui la reçoivent (un, ou plusieurs). */
   const lastStation=()=>toast(ui('stationLast'),'','warn');
-  function stationChips(on,attrs){return `<div class="rmw-stations" role="group" aria-label="${esc(ui('stationLabel'))}">${D().stations.map(s=>`<button data-activation=write type="button" aria-pressed="${on.includes(s.id)}" ${attrs(s)}><span class="rmw-dot" style="background:${esc(s.color||'#1F5D3C')}" aria-hidden="true"></span>${esc(t(s.name))}${mico('check')}</button>`).join('')}</div>`;}
+  function stationChips(on,attrs){return `<div class="kpg-chips rmw-stations" role="group" aria-label="${esc(ui('stationLabel'))}">${D().stations.map(s=>`<button data-activation=write type="button" aria-pressed="${on.includes(s.id)}" ${attrs(s)}><span class="rmw-dot" style="background:${esc(s.color||'#1F5D3C')}" aria-hidden="true"></span>${esc(t(s.name))}${mico('check')}</button>`).join('')}</div>`;}
   function stationsPanel(){
     shellStyle();
     const d=D(),kid=S().kitchenId(venue()),dot=(s)=>`<span class="rmw-dot" style="background:${esc(s.color||'#1F5D3C')}" aria-hidden="true"></span>`;
