@@ -456,6 +456,14 @@
     try { return canon(a) === canon(b); } catch (_) { return false; }
   }
 
+  /* Une case vide que la fusion d'un module ajoute (`removed: {}`) n'est pas une nouvelle. */
+  function filledPart(d) {
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return d;
+    var out = {};
+    Object.keys(d).forEach(function (k) { var v = d[k]; if (v != null && !(typeof v === 'object' && !Object.keys(v).length)) out[k] = v; });
+    return out;
+  }
+
   function mergeDefault(mine, theirs) {
     if (theirs == null) return mine;
     if (mine == null) return theirs;
@@ -520,8 +528,9 @@
    *
    * La valeur : les champs que la vue VIDE et que la fusion du module remplacerait en
    * bloc. Le serveur les rend. `reservations` n'y est pas : ses lignes retirées ont
-   * leur propre règle (_reservations-view.js), vérifiée sans perte. */
-  var PARTIAL_VIEWS = { team: [], agentactions: [], briefing: [], retention: [], charges: [], recipes: [], workspaces: [], costs: ['charges', 'targets'] };
+   * leur propre règle (_reservations-view.js), vérifiée sans perte. `team` non plus : elle relit
+   * ses fiches entières elle-même après le code (_team-fields.js, 42afaafb5). */
+  var PARTIAL_VIEWS = { agentactions: [], briefing: [], retention: [], charges: [], recipes: [], workspaces: [], costs: ['charges', 'targets'] };
 
   /* ── LE MIROIR ─────────────────────────────────────────────────────────────
    * opts.feature        nom de la fonctionnalité (doit être dans FEATURES,
@@ -619,13 +628,12 @@
       st.mark[slug] = ls(k);
     }
     /* La copie locale EST la révision `r`, entière. Un signet sans lettre vient d'une
-     * version qui le posait aussi sur une copie partielle : on ne le croit plus (l'équipe
-     * excepté, qui ne l'a jamais posé sous le verrou et relit ses codes à part). */
+     * version qui le posait aussi sur une copie partielle : on ne le croit plus. */
     function completeAt(slug, r) {
       if (st.have[revKey(slug)]) return st.have[revKey(slug)] === r && !st.partial[slug];
       if (superseded(slug)) return false;
       if (!views) return readRev(slug) === r;
-      return readRev(slug) === r && /\|f$/.test(ls(revKey(slug)) || '') || (feature === 'team' && readRev(slug) === r && !/\|p$/.test(ls(revKey(slug)) || ''));
+      return readRev(slug) === r && /\|f$/.test(ls(revKey(slug)) || '');
     }
     /* Ce que cette page sait, ou ce qu'un autre onglet a rangé depuis dans la même copie. */
     function isPartial(slug) {
@@ -757,9 +765,9 @@
           /* La fusion n'apporte rien que le serveur n'ait déjà (seul l'ordre change) :
              on prend sa copie telle quelle et on ne remonte rien. Une saisie locale
              en attente (marque « modifié ») garde son ordre et part comme avant. */
-          if (!adopt && !dirtyToken(slug) && sameContent(next, theirs)) next = theirs;
+          if (!adopt && !dirtyToken(slug) && sameContent(filledPart(next), filledPart(theirs))) next = theirs;
           opts.write(next);
-          writeRev(slug, serverRev);   // avec sa lettre : entière ou partielle
+          if (views || mayPush || !dashboardLocked()) writeRev(slug, serverRev);   // avec sa lettre, entière ou partielle ; l'équipe lue sous le verrou n'en reçoit pas
           if (opts.onPulled) { try { opts.onPulled(next); } catch (_) {} }
           /* Notre fusion doit remonter — SAUF si elle n'a rien ajouté à ce que le
            * serveur porte déjà. Repousser une copie identique incrémente `rev`

@@ -102,11 +102,18 @@ run(async () => {
   ok(s.doc('costs').charges.length === 1 && s.doc('costs').items.i2.cost === 3 && s.posts('costs').length === 1, 'caisse : une seule écriture, charges gardées');
   ok(!JSON.stringify([...p.store.values()]).includes('Loyer'), 'caisse : les charges ne descendent toujours pas');
 });
+run(async () => { // Rien à dire au serveur quand la copie entière est la même, à une case vide près.
+  const s = await shop(), doc = { items: { p1: { name: 'Tajine', lines: [{ ing: 'poulet', qty: 200, unit: 'g' }] } } };
+  s.put('recipes', doc); s.lock(true);
+  const p = page(s, { files: ['restaurant-recipes.js'], store: new Map([['kiwi:recipes:v1:v1', JSON.stringify(doc)]]) });
+  p.window.KiwiStore.get('recipes', 'v1'); await settle(80); await unlock(s, p); await settle(500);
+  ok(s.posts('recipes').length === 0, 'fiches identiques après le code : aucune écriture (' + s.posts('recipes').length + ')');
+});
 run(async () => { // La liste du navigateur suit celle du serveur : un document caché de plus doit y entrer.
   const { CLOSED_DOCS, PARTIAL_DOCS } = await import('../functions/api/_access.js');
   const source = fs.readFileSync(new URL('../assets/cloud-doc.js', import.meta.url), 'utf8');
   const views = Object.keys(new Function('return ' + (source.match(/var PARTIAL_VIEWS = (\{.*\});/) || [0, '{}'])[1])());
-  ok(views.sort().join() === [...CLOSED_DOCS, ...PARTIAL_DOCS].filter((f) => f !== 'reservations').sort().join(), 'cloud-doc connaît chaque document à vue réduite (' + views + ')');
+  ok(views.sort().join() === [...CLOSED_DOCS, ...PARTIAL_DOCS].filter((f) => f !== 'reservations' && f !== 'team').sort().join(), 'cloud-doc connaît chaque document à vue réduite (' + views + ')');
 });
 await Promise.all(jobs);
 done();

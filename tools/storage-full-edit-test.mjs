@@ -2,6 +2,7 @@
  * l'envoyait au serveur comme si c'était la saisie, sous « Enregistré » (20 déc. 2026). La saisie
  * reste maintenant dans la page, c'est elle qui part, et la page dit que l'appareil ne l'a pas. */
 import fs from 'node:fs';
+import vm from 'node:vm';
 import { SHOP, settle, shop, page, score } from './store-page-harness.mjs';
 
 const { ok, done } = score('storage-full-edit-test');
@@ -87,7 +88,17 @@ run(async () => { // Un document sans copie serveur (magasin de démonstration) 
   ok(names(local.get()) === 'x=x' && p.warning() && !/Kiwi/.test(p.warning().textContent), 'sans serveur : la saisie reste, et l’alerte ne promet pas d’envoi');
 });
 
-const toast = fs.readFileSync(new URL('../assets/interactive.js', import.meta.url), 'utf8');
-ok(/function toast\([\s\S]{0,900}?'success'[^\n]*data-kiwi-unkept[^\n]*return/.test(toast), 'le toast « Enregistré » se tait quand l’écriture vient d’être refusée');
+{ // Le vrai toast du tableau de bord.
+  const source = fs.readFileSync(new URL('../assets/interactive.js', import.meta.url), 'utf8');
+  const body = source.slice(source.indexOf('  function toast(title'), source.indexOf('  /* Visible state on the button itself.'));
+  const shown = (refused, type) => {
+    let frames = 0;
+    const box = { window: {}, performance: { now: () => 0 }, requestAnimationFrame: () => { frames++; }, document: { documentElement: { hasAttribute: () => refused } } };
+    vm.runInNewContext(body + ';toast("Enregistré", { type: ' + JSON.stringify(type) + ' });', box);
+    return frames;
+  };
+  ok(shown(false, 'success') === 1 && shown(true, 'danger') === 1, 'les toasts passent en temps normal, et une erreur toujours');
+  ok(shown(true, 'success') === 0, 'le toast « Enregistré » se tait quand l’écriture vient d’être refusée');
+}
 await Promise.all(jobs);
 done();
