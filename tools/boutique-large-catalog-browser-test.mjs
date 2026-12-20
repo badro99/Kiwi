@@ -70,6 +70,26 @@ await h.S.run('4 000 déclinaisons sur un téléphone', async (t) => {
   check(paint.nodes <= BUDGET.nodes, `l'Inventaire pèse ${paint.nodes} nœuds (budget ${BUDGET.nodes})`);
   check(paint.overflow <= 1, 'pas de défilement horizontal sur le téléphone');
 
+  t.step('scroll both lists to their last article');
+  for (const [view, list, item, attr] of [['inventaire', '.bqi-list', '.bqi-row', 'data-inv-open'], ['vente', '#bq-gridwrap', '.bq-card', 'data-bq-item']]) {
+    const seen = await page.evaluate(async (u, view, list, item, attr) => {
+      (await import(u)).switchView(view);
+      const box = () => document.querySelector('#pos-boutique ' + list), all = () => [...box().querySelectorAll(item)];
+      await new Promise((r) => setTimeout(r, 300));
+      const first = all().length, ids0 = all().slice(0, 50).map((e) => e.getAttribute(attr)).join();
+      for (let i = 0, same = 0, last = first; i < 60 && same < 6; i++) { all().at(-1).scrollIntoView({ block: 'end' }); await new Promise((r) => setTimeout(r, 120)); const n = all().length; same = n === last ? same + 1 : 0; last = n; }
+      const ids = all().map((e) => e.getAttribute(attr)), end = all().at(-1).getBoundingClientRect();
+      await new Promise((r) => setTimeout(r, 700));
+      return { first, last: ids.length, unique: new Set(ids).size, kept: ids.slice(0, 50).join() === ids0, inView: end.top < innerHeight && end.bottom > 0, opacity: getComputedStyle(all().at(-1)).opacity,
+        total: view === 'inventaire' ? window.KiwiBoutiqueCatalog.listProducts().length : null };
+    }, coreUrl, view, list, item, attr);
+    console.log(`  · ${view}: ${seen.first} painted first, ${seen.last} at the bottom`);
+    check(seen.first === 240, `${view} : les 240 premiers articles d'abord`);
+    check(seen.last >= PRODUCTS && seen.unique === seen.last && (seen.total === null || seen.last === seen.total), `${view} : en descendant, tous les articles arrivent, une seule fois chacun (${seen.last})`);
+    check(seen.kept && seen.inView && seen.opacity === '1', `${view} : le haut n'est pas refait, le dernier article est visible`);
+  }
+  await page.evaluate(async (u) => (await import(u)).switchView('inventaire'), coreUrl);
+
   t.step('search');
   const search = await page.evaluate(async () => {
     const input = document.querySelector('#bqi-scan');

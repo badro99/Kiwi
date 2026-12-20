@@ -1524,7 +1524,7 @@ section('Whole-project regressions');
     'audit-remediation-devices-test.mjs',
     'dashboard-analytics-toggle-test.mjs',
     'vexel-startup-test.mjs',
-    'channel-percentage-test.mjs', 'vexel-idle-test.mjs', 'idle-halo-test.mjs',
+    'channel-percentage-test.mjs', 'vexel-idle-test.mjs', 'idle-halo-test.mjs', 'retail-pages-test.mjs',
     'sales-day-contrast-test.mjs',
     'sales-ledger-cutoff-test.mjs',
     'home-cutoff-fallback-test.mjs',
