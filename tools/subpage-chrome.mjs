@@ -13,8 +13,7 @@
  * Ce module vit à part de tools/site-chrome.mjs parce que build-site.mjs
  * importe site-chrome.mjs : l'inverse ferait un cycle d'import qui casse au
  * premier `stamp()` évalué au chargement. */
-import { header as siteHeader, footer as siteFooter, scripts as siteScripts, AURA, LIGHT, arrowButton } from './build-site.mjs';
-import { signup, requirement, callback } from '../content/site/buyer.mjs';
+import { header as siteHeader, footer as siteFooter, scripts as siteScripts, arrowButton } from './build-site.mjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -33,28 +32,28 @@ import { FEATURE_LINKS, HOME } from '../content/site/manifest.mjs';
 
 export { arrowButton };
 
-export { AURA };
+/* La couche fixe de l'accueil : deux lueurs et un champ de points (site.js). */
+export const AURA = '<div class="aura" aria-hidden="true"><span class="aura-glow aura-glow--a"></span><span class="aura-glow aura-glow--b"></span><canvas class="aura-dots"></canvas></div>';
 
 /* Les feuilles et la police, dans l'ordre de l'accueil, plus la couche de
  * lecture. `.js` sur <html> arme les apparitions (site.css, [data-reveal]). */
 export function subpageStyles() {
-  return `<meta name="theme-color" content="#0A0F0D">
+  return `<meta name="theme-color" content="#000000">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=${LEGACY_FACES_V}">
   <link rel="stylesheet" href="/assets/site/site.css?v=${stamp('assets/site/site.css')}">
   <link rel="stylesheet" href="/assets/site/icons.css?v=${stamp('assets/site/icons.css')}">
   <link rel="stylesheet" href="/assets/site/editorial.css?v=${contentStamp('assets/site/editorial.css')}">
-  ${LIGHT}
-`;
+  <script>document.documentElement.classList.add('js')</script>`;
 }
 
 /* L'en-tête de l'accueil. Deux retouches seulement : l'entrée de la barre qui
  * porte la page (« Fonctionnalités » ou « Guides ») prend la lentille et
  * aria-current, et le lien d'évitement vise le <main> de la page. */
-export function subpageHeader(locale, routes, active, mainId, plan = 'basic', trade = '') {
+export function subpageHeader(locale, routes, active, mainId) {
   const target = active === 'features' ? FEATURE_LINKS.hub[locale] : active === 'guides' ? FEATURE_LINKS.guides[locale] : null;
-  let html = siteHeader(locale, routes, null, false, null, plan, trade);
+  let html = siteHeader(locale, routes, null, false);
   if (target) {
     const plain = `<a data-lens-item href="${esc(target)}">`;
     if (!html.includes(plain)) throw new Error(`subpage-chrome: l'en-tête n'a pas de lien ${target}`);
@@ -71,14 +70,14 @@ export function subpageFooter(locale) {
 }
 
 export function subpageScripts(extra = []) {
-  return [siteScripts(false), ...extra].join('\n  ');
+  return [siteScripts(), ...extra].join('\n  ');
 }
 
 /* L'appel final de l'accueil : le ticket de l'essai sort de l'imprimante au
  * défilement (site.js règle --print sur [data-cta-receipt]), le titre, puis
  * l'essai et la démo. `copy` remplace le titre et le texte quand la page a les
  * siens ; le ticket reste celui de l'accueil. */
-export function trialCta(locale, { title, body, plan = 'basic', trade = '', actions } = {}) {
+export function trialCta(locale, { title, body, plan = 'basic', actions } = {}) {
   const c = CHROME[locale];
   const h = HOME_COPY[locale].cta;
   const r = h.receipt;
@@ -90,12 +89,12 @@ export function trialCta(locale, { title, body, plan = 'basic', trade = '', acti
     <span class="fx-row fx-big"><span>${esc(r.due)}</span><bdi dir="ltr" class="fx-mad">${zero}<small>MAD</small></bdi></span>
     <span class="fx-rule"></span><span class="fx-thanks">${esc(r.thanks)}</span><span class="fx-code"></span>
   </span></span></div>`;
-  const buttons = actions || `${arrowButton(signup(plan, locale, trade), c.start)}${arrowButton(callback, c.demo, 'button--ghost', ' data-kiwi-demo')}`;
+  const buttons = actions || `${arrowButton(`/dashboard.html?plan=${plan}&period=monthly`, c.start)}${arrowButton(`${HOME.routes[locale]}?demo=1`, c.demo, 'button--ghost', ' data-kiwi-demo')}`;
   return `<section class="section section--cta ed-cta" aria-labelledby="trial-title">
       <div class="wrap"><div class="cta" data-reveal>
         ${receipt}<h2 class="title" id="trial-title">${esc(title || h.title)}</h2>
         <p class="lede">${esc(body || h.body)}</p>
-        <div class="hero-actions">${buttons}</div>${actions ? '' : requirement(locale)}
+        <div class="hero-actions">${buttons}</div>
       </div></div>
     </section>`;
 }

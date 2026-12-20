@@ -195,24 +195,6 @@ let first = '';
   ok(/data-kept>/.test(c.html()) && held && held.state.phone === '0666666666', 'control: a working storage keeps the draft and says so');
 }
 
-{
-  const local = memoryStorage();
-  local.setItem('kiwiDemoFunnelPending',JSON.stringify({at: Date.now()-15*86400000,state:SALMA}));
-  const p = page({local});
-  ok(local.getItem('kiwiDemoFunnelPending')===null && !p.F._state().phone,'expired drafts are deleted before display');
-  fill(p.F,{...SALMA,sessionOnly:true});
-  net='down';
-  await p.F._send();
-  ok(!local.getItem('kiwiDemoFunnelPending'),'temporary mode never writes to the persistent store');
-  const id=p.F._state().submission;
-  p.F._state().note='Edited';
-  await p.F._send();
-  ok(p.F._state().submission!==id,'edited answers start a different request');
-  p.F._discard();
-  ok(!p.F._state().phone && !local.getItem('kiwiDemoFunnelPending'),'discard clears the current draft');
-  ok(p.F._clock(Date.UTC(2026,11,10,23,30)).today==='2026-12-10','the UI uses the same local day as the operator at the boundary');
-}
-
 /* ── Reload · the kept draft comes back with its identity ──────────────── */
 {
   const local = memoryStorage();
@@ -226,8 +208,6 @@ let first = '';
 
   /* The visitor closes the tab and comes back later: a new session, the same device. */
   const again = page({ local, session: memoryStorage() });
-  ok(!again.F._state().phone && /data-resume/.test(again.html()) && /data-discard/.test(again.html()),'private until explicit resume');
-  again.F._resume();
   ok(again.F._state().phone === '0677777777' && again.F._state().submission === stored[0].id, 'the draft comes back with its identity', again.F._state().submission);
   net = 'up';
   await again.F._send();

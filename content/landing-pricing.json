@@ -340,7 +340,7 @@
     "tiers": [
       {
         "name": "Basic",
-        "cta": "15 Tage kostenlos testen",
+        "cta": "Kiwi starten",
         "features": [
           "Kundenkreditbuch: Limit pro Kunde, Kontoauszug per WhatsApp",
           "Kasse mit Barcode-Scan",
@@ -354,7 +354,7 @@
       },
       {
         "name": "Plus",
-        "cta": "15 Tage kostenlos testen",
+        "cta": "Kiwi starten",
         "features": [
           "Alles aus Basic",
           "Katalog nach Größen und Farben",
@@ -369,7 +369,7 @@
       },
       {
         "name": "Pro",
-        "cta": "15 Tage kostenlos testen",
+        "cta": "Kiwi starten",
         "features": [
           "Alles aus Plus",
           "Interaktiver Tischplan",
@@ -413,8 +413,8 @@
       "contactMessage": "Hallo, ich hätte gern ein Angebot für Kiwi Ultimate."
     },
     "numberLocale": "de-DE",
-    "hero": "Kassensoftware für Geschäfte und Restaurants in Marokko. Französisch, Arabisch und Englisch. Ab 150 MAD im Monat vor Steuern, 15 Tage kostenlos testen. Konto auf Französisch, Arabisch oder Englisch. E-Mail und WhatsApp für Rückfragen zur Testphase erforderlich.",
-    "metadataDescription": "Kassensoftware für Geschäfte und Restaurants in Marokko. Französisch, Arabisch und Englisch. Ab 150 MAD im Monat vor Steuern, 15 Tage kostenlos testen.",
+    "hero": "Kasse, Gastraum, Küche, Lager, Team und Auswertungen in einem System, auf Französisch und Arabisch. Ab 150 MAD im Monat, 15 Tage kostenlos, ohne Bindung.",
+    "metadataDescription": "Kasse, Gastraum, Küche, Lager, Team und Auswertungen in einem System, auf Französisch und Arabisch. Ab 150 MAD im Monat oder 99 MAD pro Monat bei jährlicher Zahlung. 15 Tage kostenlos, ohne Bindung.",
     "ultraNoAnnual": "Ohne Jahrestarif.",
     "demoMessages": {
       "demo": "Hallo, ich möchte eine Demo von Kiwi für mein Geschäft.",
@@ -446,7 +446,7 @@
     "tiers": [
       {
         "name": "Basic",
-        "cta": "Probar gratis 15 días",
+        "cta": "Obtener Kiwi",
         "features": [
           "Libreta de crédito de clientes: límite por cliente, extracto por WhatsApp",
           "TPV con escaneo de códigos de barras",
@@ -460,7 +460,7 @@
       },
       {
         "name": "Plus",
-        "cta": "Probar gratis 15 días",
+        "cta": "Obtener Kiwi",
         "features": [
           "Todo lo incluido en Basic",
           "Catálogo por tallas y colores",
@@ -475,7 +475,7 @@
       },
       {
         "name": "Pro",
-        "cta": "Probar gratis 15 días",
+        "cta": "Obtener Kiwi",
         "features": [
           "Todo lo incluido en Plus",
           "Plano de sala interactivo",
@@ -519,8 +519,8 @@
       "contactMessage": "Hola, me gustaría un presupuesto para Kiwi Ultimate."
     },
     "numberLocale": "es-ES",
-    "metadataDescription": "TPV en Marruecos para tiendas y restaurantes, en francés, árabe e inglés. Desde 150 MAD al mes antes de impuestos. Prueba gratis de 15 días.",
-    "hero": "TPV en Marruecos para tiendas y restaurantes, en francés, árabe e inglés. Desde 150 MAD al mes antes de impuestos. Prueba gratis de 15 días. Cuenta en francés, árabe o inglés. Se necesitan correo electrónico y WhatsApp para contactar sobre la prueba.",
+    "metadataDescription": "Su TPV, sala, cocina, inventario, equipo e informes en un solo sistema, en francés y árabe. Desde 150 MAD al mes, o 99 MAD al mes con un plan anual. 15 días gratis, sin compromiso.",
+    "hero": "Su TPV, sala, cocina, inventario, equipo e informes en un solo sistema, en francés y árabe. Desde 150 MAD al mes, 15 días gratis, sin compromiso.",
     "ultraNoAnnual": "Sin plan anual.",
     "demoMessages": {
       "demo": "Hola, me gustaría una demostración de Kiwi para mi negocio.",
@@ -552,7 +552,7 @@
     "tiers": [
       {
         "name": "Basic",
-        "cta": "Prova gratis per 15 giorni",
+        "cta": "Inizia con Kiwi",
         "features": [
           "Registro dei crediti clienti: limite per cliente, estratto conto via WhatsApp",
           "Cassa con scansione dei codici a barre",
@@ -566,7 +566,7 @@
       },
       {
         "name": "Plus",
-        "cta": "Prova gratis per 15 giorni",
+        "cta": "Inizia con Kiwi",
         "features": [
           "Tutto di Basic",
           "Catalogo per taglie e colori",
@@ -581,7 +581,7 @@
       },
       {
         "name": "Pro",
-        "cta": "Prova gratis per 15 giorni",
+        "cta": "Inizia con Kiwi",
         "features": [
           "Tutto di Plus",
           "Pianta della sala interattiva",
@@ -625,8 +625,8 @@
       "contactMessage": "Buongiorno, vorrei un preventivo per Kiwi Ultimate."
     },
     "numberLocale": "it-IT",
-    "hero": "Gestionale di cassa per negozi e ristoranti in Marocco, in francese, arabo e inglese. Da 150 MAD al mese al netto delle imposte. Prova gratuita di 15 giorni. Account in francese, arabo o inglese. Servono e-mail e WhatsApp per il contatto durante la prova.",
-    "metadataDescription": "Gestionale di cassa per negozi e ristoranti in Marocco, in francese, arabo e inglese. Da 150 MAD al mese al netto delle imposte. Prova gratuita di 15 giorni.",
+    "hero": "Cassa, sala, cucina, magazzino, squadra e report in un unico sistema, in francese e arabo. Da 150 MAD al mese, 15 giorni gratuiti, senza impegno.",
+    "metadataDescription": "Cassa, sala, cucina, magazzino, squadra e report in un unico sistema, in francese e arabo. Da 150 MAD al mese, oppure 99 MAD al mese con il piano annuale. 15 giorni gratuiti, senza impegno.",
     "ultraNoAnnual": "Nessun piano annuale.",
     "demoMessages": {
       "demo": "Buongiorno, vorrei una demo di Kiwi per la mia attività.",
@@ -658,7 +658,7 @@
     "tiers": [
       {
         "name": "Basic",
-        "cta": "15 dagen gratis proberen",
+        "cta": "Start met Kiwi",
         "features": [
           "Kredietboek voor klanten: limiet per klant, overzicht via WhatsApp",
           "Kassa met barcodescanner",
@@ -672,7 +672,7 @@
       },
       {
         "name": "Plus",
-        "cta": "15 dagen gratis proberen",
+        "cta": "Start met Kiwi",
         "features": [
           "Alles van Basic",
           "Catalogus op maat en kleur",
@@ -687,7 +687,7 @@
       },
       {
         "name": "Pro",
-        "cta": "15 dagen gratis proberen",
+        "cta": "Start met Kiwi",
         "features": [
           "Alles van Plus",
           "Interactieve tafelplattegrond",
@@ -731,8 +731,8 @@
       "contactMessage": "Goedendag, ik wil graag een offerte voor Kiwi Ultimate."
     },
     "numberLocale": "nl-NL",
-    "hero": "Kassasoftware voor winkels en restaurants in Marokko, in het Frans, Arabisch en Engels. Vanaf 150 MAD per maand excl. btw. Probeer 15 dagen gratis. Account in het Frans, Arabisch of Engels. E-mail en WhatsApp zijn nodig voor contact over de proefperiode.",
-    "metadataDescription": "Kassasoftware voor winkels en restaurants in Marokko, in het Frans, Arabisch en Engels. Vanaf 150 MAD per maand excl. btw. Probeer 15 dagen gratis.",
+    "hero": "Kassa, zaal, keuken, voorraad, team en rapportage in één systeem, in het Frans en Arabisch. Vanaf 150 MAD per maand, 15 dagen gratis, zonder verplichtingen.",
+    "metadataDescription": "Kassa, zaal, keuken, voorraad, team en rapportage in één systeem, in het Frans en Arabisch. Vanaf 150 MAD per maand, of 99 MAD per maand bij jaarlijkse betaling. 15 dagen gratis, zonder verplichtingen.",
     "ultraNoAnnual": "Geen jaarplan.",
     "demoMessages": {
       "demo": "Goedendag, ik wil graag een demo van Kiwi voor mijn zaak.",

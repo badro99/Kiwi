@@ -70,7 +70,6 @@ function internalTargetExists(href) {
   const clean = decodeURI(href.split('#')[0].split('?')[0]);
   if (!clean || clean === '/') return true;
   if (routeSet.has(clean)) return true;
-  if (['/terms','/privacy','/cookies','/status','/support','/mentions-legales'].includes(clean)) return fs.existsSync(path.join(ROOT, clean + '.html'));
   const file = path.join(ROOT, clean);
   if (!file.startsWith(ROOT)) return false;
   if (fs.existsSync(file) && fs.statSync(file).isFile()) return true;
@@ -114,7 +113,7 @@ for (const { route, html } of pages) {
   let graph = [];
   try { graph = JSON.parse(ldBlocks[0]?.[1] || '{}')['@graph'] || []; } catch { ok(false, `${at} : le JSON-LD se lit`); }
   const types = graph.map((node) => node['@type']);
-  for (const type of ['Organization', family === COMMERCE ? 'Service' : 'SoftwareApplication', 'WebPage', 'FAQPage']) ok(types.includes(type), `${at} : JSON-LD ${type}`);
+  for (const type of ['Organization', 'SoftwareApplication', 'WebPage', 'FAQPage']) ok(types.includes(type), `${at} : JSON-LD ${type}`);
   if (family !== HOME) ok(types.includes('BreadcrumbList'), `${at} : JSON-LD BreadcrumbList`);
   const faqLd = graph.find((node) => node['@type'] === 'FAQPage');
   const shownQuestions = all(html, /<details[^>]*>\s*<summary[^>]*>([\s\S]*?)<\/summary>/g)
@@ -122,16 +121,7 @@ for (const { route, html } of pages) {
     .filter((q) => faqLd?.mainEntity?.some((e) => e.name === q));
   ok(faqLd && faqLd.mainEntity.length >= 4 && shownQuestions.length === faqLd.mainEntity.length, `${at} : la FAQPage est la FAQ affichée`);
   const software = graph.find((node) => node['@type'] === 'SoftwareApplication');
-  if (family === COMMERCE) {
-    const service = graph.find(n=>n['@type']==='Service');
-    ok(!software && service?.name==='Kiwi Commerce' && !service.offers && !service.price, at+' quote only');
-  } else {
-    const expected = family === HOME ? prices : [prices[PLAN_INDEX[family.plan]]];
-    ok(software?.['@id']===SITE+'/#software' && software.offers.length===expected.length && expected.every((p,i)=>{
-      const offer=software.offers[i];
-      return offer.priceCurrency==='MAD' && Number(offer.price)===p.monthly && offer.priceSpecification.billingDuration==='P1M' && offer.priceSpecification.valueAddedTaxIncluded===false;
-    }), at+' named monthly plans in MAD excluding tax');
-  }
+  ok(software?.offers?.priceCurrency === 'MAD' && Number(software.offers.highPrice) === prices[3].monthly, `${at} : offre en MAD jusqu'à Ultra`);
 
   for (const m of all(html, /data-claim="([^"]+)"/g)) {
     const id = m[1];
@@ -152,7 +142,7 @@ for (const { route, html } of pages) {
   ok(html.includes('/assets/site/icons.css?v='), `${at} : charge icons.css`);
   /* Un seul jeu de liens au pied de chaque page (point 10). */
   const foot = (html.match(/<footer class="site-footer">[\s\S]*?<\/footer>/) || [''])[0];
-  for (const href of [DIRECTORY[locale], `/support?lang=${locale}`, `/status?lang=${locale}`]) ok(foot.split(`href="${href}"`).length === 2, `${at} : le pied mène une fois à ${href}`);
+  for (const href of [DIRECTORY[locale], '/support.html', '/status.html']) ok(all(foot, new RegExp(`href="${href}"`, 'g')).length === 1, `${at} : le pied mène une fois à ${href}`);
   ok(html.includes('class="button button--mint button--small nav-trial"'), `${at} : l'en-tête porte l'essai gratuit`);
 
   for (const m of all(html, /<img\b[^>]*>/g)) {
@@ -183,8 +173,7 @@ for (const { route, html } of pages) {
     const planIdx = PLAN_INDEX[family.plan];
     ok(planIdx !== undefined, `${at} : le plan ${family.plan} est connu`);
     ok(html.includes(formatPrice(prices[planIdx].monthly, locale)), `${at} : le prix du plan conseillé (${prices[planIdx].monthly} MAD)`);
-    const links = all(html, /href="(\/dashboard.html\?plan=[^"]+)"/g);
-    ok(links.length >= (family === COMMERCE ? 1 : 4) && links.every(m => decode(m[1]).includes(`plan=${family.plan === 'any' ? 'basic' : family.plan}&period=monthly&lang=${locale}`)), `${at} : l'inscription part sur le plan conseillé`);
+    ok(html.includes(`plan=${family.plan === 'any' ? 'basic' : family.plan}`), `${at} : l'inscription part sur le plan conseillé`);
   }
 }
 

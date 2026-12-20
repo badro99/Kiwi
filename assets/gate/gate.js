@@ -143,7 +143,7 @@
     }
     if (n === 2) {
       if (!val('su-name').trim()) return invalid('su-name', 'name');
-      if (window.KiwiPhone ? !window.KiwiPhone.valid(val('su-phone')) : val('su-phone').replace(/\D/g, '').length < 9) return invalid('su-phone', 'phone');
+      if (val('su-phone').replace(/\D/g, '').length < 9) return invalid('su-phone', 'phone');
     }
     if (n === 3) {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('su-email').trim())) return invalid('su-email', 'email');
@@ -337,7 +337,7 @@
 
   /* ── Force du mot de passe ───────────────────────────────────────────── */
   var suPass = $('su-pass');
-  var suHint = fSignup.querySelector('.kg-meter + .hint');
+  var suHint = fSignup.querySelector('.hint');
   var meter = fSignup.querySelector('.kg-meter');
   var STR = T.strength || {};
   if (suPass && suHint) {
@@ -369,62 +369,8 @@
     ['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach(function (ev) { mark.addEventListener(ev, cancel); });
   }
 
-  /* ── L'offre choisie sur le site ─────────────────────────────────────── */
-  var trial = data.trial || {};
-  var offerPlan = requested.get('plan');
-  var rate = (trial.prices || [])[['basic', 'plus', 'pro'].indexOf(offerPlan)];
-  var yearly = requested.get('period') === 'annual';
-  var siteTrade = ['restaurant', 'boutique', 'epicerie', 'maison', 'hotel', 'pressing'].indexOf(requested.get('trade')) >= 0 ? requested.get('trade') : '';
-  var offer = $('trial-choice');
-  if (rate && offer) {
-    var strong = document.createElement('b');
-    strong.textContent = trial.names[offerPlan];
-    var amount = document.createElement('bdi'); amount.dir = 'ltr';
-    amount.textContent = String(yearly ? rate.total : rate.monthly);
-    var edit = document.createElement('a');
-    edit.textContent = trial.edit;
-    edit.href = trial.pricing + '?period=' + (yearly ? 'annual' : 'monthly') + (siteTrade ? '&trade=' + siteTrade : '') + '#' + offerPlan;
-    offer.append(trial.choice + ' · ', strong, ' · ', amount, ' ' + trial.tax + ' ' + (yearly ? trial.annual : trial.per) + ' ', edit);
-    offer.hidden = false;
-  }
-  var callLink = document.querySelector('#wa-help a');
-  if (callLink && siteTrade) callLink.href += '&trade=' + siteTrade;
-  /* Un métier repris du site peut vivre derrière « Autre activité » : on l'ouvre. */
-  function recall(id) {
-    pick(id);
-    var drawer = tradesEl.querySelector('.kg-trades-more');
-    if (drawer && drawer.hidden && drawer.querySelector('[data-trade="' + id + '"]')) tradesEl.querySelector('.more').click();
-  }
-  if (siteTrade) recall(siteTrade);
-
-  /* Changer de langue garde l'offre, l'onglet et ce qui est déjà tapé. Le mot de
-   * passe n'est jamais gardé, et la copie s'efface dès qu'elle est relue. */
-  var KEEP = ['su-biz', 'su-trade', 'su-city', 'su-name', 'su-phone', 'su-email'];
-  var DRAFT = 'kiwiGateDraft';
-  Array.prototype.forEach.call(document.querySelectorAll('.auth-langs a'), function (a) {
-    a.addEventListener('click', function () {
-      var to = new URL(a.href);
-      ['plan', 'period', 'trade'].forEach(function (k) { if (requested.get(k)) to.searchParams.set(k, requested.get(k)); });
-      to.searchParams.set('mode', tabs.getAttribute('data-mode'));
-      a.href = to.pathname + to.search + location.hash;
-      var kept = { step: step };
-      KEEP.forEach(function (id) { kept[id] = val(id); });
-      try { sessionStorage.setItem(DRAFT, JSON.stringify(kept)); } catch (_) {}
-    });
-  });
-
   /* Un lien de tarif (?plan=pro) ouvre directement l'inscription. */
   if (['basic', 'plus', 'pro', 'ultra', 'ultimate'].indexOf(requested.get('plan')) >= 0) setMode('signup');
   else setMode('login');
-  if (requested.get('mode') === 'signup' || requested.get('mode') === 'login') setMode(requested.get('mode'));
   showStep(1, false);
-  try {
-    var kept = JSON.parse(sessionStorage.getItem(DRAFT) || 'null');
-    sessionStorage.removeItem(DRAFT);
-    if (kept) {
-      KEEP.forEach(function (id) { if (kept[id] && id !== 'su-trade') $(id).value = kept[id]; });
-      if (kept['su-trade']) recall(kept['su-trade']);
-      showStep(Math.min(3, Math.max(1, +kept.step || 1)), false);
-    }
-  } catch (_) {}
 })();

@@ -67,8 +67,8 @@ const adminPatch = async (body, cookie = opCookie, origin = 'https://kiwi.test')
 console.log('■ demo request · the rules');
 await ok('phones: local, international and 00 forms accepted; letters and short numbers refused', () => {
   assert.equal(cleanPhone('06 12 34 56 78'), '0612345678');
-  assert.ok(cleanPhone('+212' + GOOD.phone.replace(/\D/g,'').slice(-9)) === cleanPhone(GOOD.phone));
-  assert.ok(cleanPhone('00212' + GOOD.phone.replace(/\D/g,'').slice(-9)) === cleanPhone(GOOD.phone));
+  assert.equal(cleanPhone('+212 6 12-34-56-78'), '+212612345678');
+  assert.equal(cleanPhone('00212612345678'), '00212612345678');
   assert.equal(cleanPhone('06 12 AB'), '');
   assert.equal(cleanPhone('1234567'), '');
 });
@@ -78,12 +78,11 @@ await ok('each missing or bad field is named, so the page can point at it', () =
   assert.deepEqual(sanitizeDemoRequest({ ...GOOD, phone: 'call me' }), { ok: false, field: 'phone' });
   assert.deepEqual(sanitizeDemoRequest({ ...GOOD, email: 'not-an-email' }), { ok: false, field: 'email' });
 });
-await ok('fields are bounded and typed: bound slot and language, reject invalid trades', () => {
-  for (const trade of ['', '<b>', 'unknown']) assert.deepEqual(sanitizeDemoRequest({ ...GOOD, trade }), {ok:false,field:'trade'});
-  const v = sanitizeDemoRequest({ ...GOOD, firstName: 'x'.repeat(200), day: 'yesterday', part: 'night', trade: 'cafe', lang: 'french', note: 'n'.repeat(900) }).value;
+await ok('fields are bounded and typed: an unknown slot, trade or language becomes empty', () => {
+  const v = sanitizeDemoRequest({ ...GOOD, firstName: 'x'.repeat(200), day: 'yesterday', part: 'night', trade: '<b>', lang: 'french', note: 'n'.repeat(900) }).value;
   assert.equal(v.first_name.length, 60);
   assert.equal(v.note.length, 500);
-  assert.deepEqual([v.slot_day, v.slot_part, v.trade, v.lang], ['', 'any', 'cafe', '']);
+  assert.deepEqual([v.slot_day, v.slot_part, v.trade, v.lang], ['', 'any', '', '']);
   assert.equal(slotText(v), 'à convenir');
 });
 await ok('« demain » carries its real date: the team reads a request days later', () => {

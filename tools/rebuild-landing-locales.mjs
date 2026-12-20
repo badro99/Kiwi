@@ -450,5 +450,3 @@ console.log('Rebuild complete for de, it, nl, es.');
 // changed sheet with a content hash and updates every page that names it.
 selfHostFonts('.');
 for (const locale of ['en', 'es', 'de', 'it', 'nl']) polishLocale(locale);
-import { legacyPages } from './site-legacy.mjs';
-for (const {route,html} of legacyPages()) fs.writeFileSync(route.slice(1)+'index.html',html);

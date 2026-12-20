@@ -22,19 +22,16 @@
  * téléphone ; sinon la demande est neuve. */
 import { json, limitCheck, limitFail, sendMail, mirrorLead } from '../auth/_lib.js';
 import { alertRecipients } from './_support-triage.js';
-import { cleanPhone, ensureDemoRequests, sanitizeDemoRequest, demoReference, slotText } from './_demo-requests.js';
+import { ensureDemoRequests, sanitizeDemoRequest, demoReference, slotText } from './_demo-requests.js';
 
 const SCOPE = 'demo-request';
 const SUBMISSION = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /* La demande déjà enregistrée sous cette identité, pour ce numéro. */
-async function priorRequest(env, submission, value) {
+async function priorRequest(env, submission, phone) {
   if (!submission) return null;
-  const row = await env.DB.prepare('SELECT reference, phone, first_name, business, trade, email, slot_day, slot_part, note FROM demo_requests WHERE id = ?').bind(submission).first();
-  if (!row || cleanPhone(row.phone) !== value.phone) return row ? false : null;
-  const same = ['first_name', 'business', 'trade', 'email', 'slot_day', 'slot_part', 'note']
-    .every(key => (row[key] || '') === (value[key] || ''));
-  return same ? row : { conflict: true };
+  const row = await env.DB.prepare('SELECT reference, phone FROM demo_requests WHERE id = ?').bind(submission).first();
+  return row && row.phone === phone ? row : (row ? false : null);
 }
 
 export async function onRequestPost(context) {
@@ -63,9 +60,8 @@ export async function onRequestPost(context) {
   let reference = demoReference(now);
   try {
     await ensureDemoRequests(env);
-    const prior = await priorRequest(env, submission, v);
+    const prior = await priorRequest(env, submission, v.phone);
     /* Le même envoi, déjà reçu : sa référence, rien d'écrit, personne de prévenu. */
-    if (prior?.conflict) return json({ error: 'changed-request' }, 409);
     if (prior) return json({ ok: true, reference: prior.reference, replay: true });
     if (submission && prior === null) id = submission;
     for (let attempt = 0; ; attempt++) {
@@ -80,8 +76,7 @@ export async function onRequestPost(context) {
       } catch (e) {
         if (/UNIQUE/i.test(String(e && e.message || e)) && id === submission) {
           /* Deux envois du même brouillon en même temps : le premier a écrit la ligne. */
-          const twin = await priorRequest(env, submission, v);
-          if (twin?.conflict) return json({ error: 'changed-request' }, 409);
+          const twin = await priorRequest(env, submission, v.phone);
           if (twin) return json({ ok: true, reference: twin.reference, replay: true });
           if (twin === false) { id = crypto.randomUUID(); continue; }
         }

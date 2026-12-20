@@ -27,16 +27,14 @@
   <meta name="twitter:description" content="Testable protocols, explicit formulas and worked MAD examples for restaurant operators.">
   <meta name="twitter:image" content="https://kiwi-os.com/assets/articles/guides-restaurant-morocco-en.png">
   <meta name="twitter:image:alt" content="Seven Kiwi methods for preparing, choosing, measuring, explaining, prioritising and planning in a restaurant.">
-  <meta name="theme-color" content="#0A0F0D">
+  <meta name="theme-color" content="#000000">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=1">
-  <link rel="stylesheet" href="/assets/site/site.css?v=220259">
+  <link rel="stylesheet" href="/assets/site/site.css?v=220268">
   <link rel="stylesheet" href="/assets/site/icons.css?v=2">
-  <link rel="stylesheet" href="/assets/site/editorial.css?v=18389467">
-  <link rel="stylesheet" href="/assets/site/light.css?v=2">
-  <link rel="stylesheet" href="/assets/site/buyer.css?v=258176043">
-
+  <link rel="stylesheet" href="/assets/site/editorial.css?v=259490449">
+  <script>document.documentElement.classList.add('js')</script>
   <script type="application/ld+json">{
   "@context": "https://schema.org",
   "@graph": [
@@ -211,7 +209,7 @@
 }</script>
 </head>
 <body>
-  <div class="aura" aria-hidden="true"></div>
+  <div class="aura" aria-hidden="true"><span class="aura-glow aura-glow--a"></span><span class="aura-glow aura-glow--b"></span><canvas class="aura-dots"></canvas></div>
   <div class="reading-progress" data-reading-progress aria-hidden="true"></div>
   <a class="skip-link" href="#guides">Skip to content</a>
   <header class="site-header">
@@ -219,20 +217,20 @@
       <a class="brand" href="/en/" aria-label="Kiwi · Home"><img src="/images/kiwi-logo.svg" width="855" height="455" alt=""></a>
       <nav class="nav-center" data-lens-demo aria-label="Main navigation"><a data-lens-item class="nav-trades" href="/en/#metiers">Businesses</a><div class="menu-pop trades-pop"><a href="/en/restaurant-pos/"><i class="ms ms--restaurant" aria-hidden="true"></i>Restaurants and cafés</a><a href="/en/boutique-pos/"><i class="ms ms--checkroom" aria-hidden="true"></i>Fashion boutiques</a><a href="/en/grocery-pos/"><i class="ms ms--local_grocery_store" aria-hidden="true"></i>Grocery stores</a><a href="/en/home-decor-store-pos/"><i class="ms ms--chair" aria-hidden="true"></i>Home and décor</a><a href="/en/hotel-software/"><i class="ms ms--hotel" aria-hidden="true"></i>Hotels and riads</a><a href="/en/dry-cleaning-software/"><i class="ms ms--local_laundry_service" aria-hidden="true"></i>Dry cleaners</a><a href="/en/online-store/"><i class="ms ms--storefront" aria-hidden="true"></i>Online store</a></div><a data-lens-item href="/en/online-store/">Online store</a><a data-lens-item href="/en/features/">Features</a><a data-lens-item href="/en/#pricing">Pricing</a><a data-lens-item class="on" href="/en/guides/" aria-current="page">Guides</a></nav>
       <div class="nav-end">
-        <a class="nav-signin" href="/dashboard.html?lang=en">Sign in</a>
-        <a class="button button--small" href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo" data-kiwi-demo>Request a demo call <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a>
-        <a class="button button--mint button--small nav-trial" href="/dashboard.html?plan=basic&amp;period=monthly&amp;lang=en">Free trial <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a>
+        <a class="nav-signin" href="/dashboard.html">Sign in</a>
+        <a class="button button--small" href="/en/?demo=1" data-kiwi-demo>Book a demo <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a>
+        <a class="button button--mint button--small nav-trial" href="/dashboard.html?plan=basic&amp;period=monthly">Free trial</a>
         <details class="language-menu">
           <summary aria-label="EN, Choose language"><span>EN</span><i class="ms ms--expand_more" aria-hidden="true"></i></summary>
           <div class="menu-pop" role="group" aria-label="Choose language"><a href="/fr/guides/" hreflang="fr" lang="fr"><b>FR</b>Français</a><a href="/en/guides/" hreflang="en" lang="en" aria-current="true"><b>EN</b>English</a><a href="/ar/guides/" hreflang="ar" lang="ar"><b>AR</b>العربية</a></div>
         </details>
         <details class="nav-menu">
           <summary aria-label="Menu"><i class="ms ms--menu when-closed" aria-hidden="true"></i><i class="ms ms--close when-open" aria-hidden="true"></i></summary>
-          <div class="menu-pop menu-sheet"><nav aria-label="Main navigation"><p>Businesses</p><a href="/en/restaurant-pos/"><i class="ms ms--restaurant" aria-hidden="true"></i>Restaurants and cafés</a><a href="/en/boutique-pos/"><i class="ms ms--checkroom" aria-hidden="true"></i>Fashion boutiques</a><a href="/en/grocery-pos/"><i class="ms ms--local_grocery_store" aria-hidden="true"></i>Grocery stores</a><a href="/en/home-decor-store-pos/"><i class="ms ms--chair" aria-hidden="true"></i>Home and décor</a><a href="/en/hotel-software/"><i class="ms ms--hotel" aria-hidden="true"></i>Hotels and riads</a><a href="/en/dry-cleaning-software/"><i class="ms ms--local_laundry_service" aria-hidden="true"></i>Dry cleaners</a><p>Kiwi</p><a href="/en/online-store/">Online store</a><a href="/en/features/">Features</a><a href="/en/#pricing">Pricing</a><a href="/en/guides/">Guides</a><a href="/dashboard.html?lang=en">Sign in</a></nav><a class="button" href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo" data-kiwi-demo>Request a demo call <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a></div>
+          <div class="menu-pop menu-sheet"><nav aria-label="Main navigation"><p>Businesses</p><a href="/en/restaurant-pos/"><i class="ms ms--restaurant" aria-hidden="true"></i>Restaurants and cafés</a><a href="/en/boutique-pos/"><i class="ms ms--checkroom" aria-hidden="true"></i>Fashion boutiques</a><a href="/en/grocery-pos/"><i class="ms ms--local_grocery_store" aria-hidden="true"></i>Grocery stores</a><a href="/en/home-decor-store-pos/"><i class="ms ms--chair" aria-hidden="true"></i>Home and décor</a><a href="/en/hotel-software/"><i class="ms ms--hotel" aria-hidden="true"></i>Hotels and riads</a><a href="/en/dry-cleaning-software/"><i class="ms ms--local_laundry_service" aria-hidden="true"></i>Dry cleaners</a><p>Kiwi</p><a href="/en/online-store/">Online store</a><a href="/en/features/">Features</a><a href="/en/#pricing">Pricing</a><a href="/en/guides/">Guides</a><a href="/dashboard.html">Sign in</a></nav><a class="button" href="/en/?demo=1" data-kiwi-demo>Book a demo <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a></div>
         </details>
       </div>
     </div>
-  </header><nav class="phone-actions" hidden aria-label="Free trial"><a href="/dashboard.html?plan=basic&amp;period=monthly&amp;lang=en">Free trial</a><a href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo" data-kiwi-demo>Request a call</a></nav>
+  </header>
   <main id="guides" class="ed ed--hub">
 <section class="guides-index" aria-labelledby="guides-title">
 <header class="library-hero">
@@ -293,8 +291,8 @@
     <span class="fx-row fx-big"><span>Due today</span><bdi dir="ltr" class="fx-mad">0.00<small>MAD</small></bdi></span>
     <span class="fx-rule"></span><span class="fx-thanks">No commitment</span><span class="fx-code"></span>
   </span></span></div><h2 class="title" id="trial-title">15 days free.</h2>
-        <p class="lede">Test the till on your own device, with no commitment.</p>
-        <div class="hero-actions"><a class="button" href="/dashboard.html?plan=basic&amp;period=monthly&amp;lang=en">Start my 15 days <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a><a class="button button--ghost" href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo" data-kiwi-demo>Request a demo call <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a></div><p class="trial-help">Email and a WhatsApp number are required so the Kiwi team can reach you about your trial. <a data-kiwi-demo href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo">Request a call</a></p>
+        <p class="lede">All of Kiwi, on your hardware. No commitment.</p>
+        <div class="hero-actions"><a class="button" href="/dashboard.html?plan=basic&amp;period=monthly">Start my 15 days <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a><a class="button button--ghost" href="/en/?demo=1" data-kiwi-demo>Book a demo <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a></div>
       </div></div>
     </section>
 </main>
@@ -322,9 +320,8 @@
           <li><a href="/cookies.html">Cookies</a></li>
         </ul></nav>
         <nav aria-label="Help and contact"><p class="foot-h">Help and contact</p><ul>
-          <li><a href="/en/data-and-support/">Who is Kiwi? Talk to the team</a></li>
-          <li><a href="/support?lang=en">Support</a></li>
-          <li><a href="/status?lang=en">Service status</a></li>
+          <li><a href="/support.html">Support</a></li>
+          <li><a href="/status.html">Service status</a></li>
           <li><a href="tel:+212624495159" dir="ltr">+212 624 495 159</a></li>
           <li><a href="mailto:contact@kiwi-os.com" dir="ltr">contact@kiwi-os.com</a></li>
           <li><a href="https://wa.me/212624495159?text=Hello%2C%20I%20would%20like%20a%20demo%20of%20Kiwi%20for%20my%20business." target="_blank" rel="noreferrer">WhatsApp</a></li>
@@ -334,11 +331,12 @@
     </div>
     <div class="footer-mark" aria-hidden="true"><span></span></div>
   </footer>
-  <script src="/assets/phone.js?v=2&content=40803be931b3" defer></script>
   <script src="/assets/liquid-lens.js?v=16" defer></script>
   <script src="/assets/trades.js?v=10" defer></script>
-  <script src="/assets/landing-demo-funnel.js?v=13" defer></script>
-  <script src="/assets/site/site.js?v=413" defer></script>
+  <script src="/assets/landing-demo-funnel.js?v=11" defer></script>
+  <script src="/assets/site/site.js?v=412" defer></script>
+  <script src="/assets/site/globe.js?v=13" defer></script>
+  <script src="/assets/site/bands.js?v=2" defer></script>
   <script src="/assets/articles/article.js?v=5" defer></script>
   <script src="/assets/articles/guides-library.js?v=2" defer></script>
 </body>

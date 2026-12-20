@@ -7,10 +7,6 @@
       "fr": "Sans Internet, la caisse continue d’encaisser. Les ventes attendent dans l’appareil et partent dès que le réseau revient, sans doublon.",
       "contracts": [
         {
-          "file": "tools/site-buyer-test.mjs",
-          "assertion": "Sales persist locally and sync when connected"
-        },
-        {
           "file": "tools/offline-foundation-test.mjs",
           "assertion": "live sales use the durable outbox lifecycle"
         },
@@ -118,10 +114,6 @@
       "page": "caisse",
       "fr": "Sur iPad, la caisse dépose le ticket en ligne et le petit programme Kiwi du comptoir l’imprime. Il se relie une seule fois, avec un code à 6 chiffres.",
       "contracts": [
-        {
-          "file": "tools/site-buyer-test.mjs",
-          "assertion": "Online relay is explicit before testing an iPad"
-        },
         {
           "file": "tools/print-relay-test.mjs",
           "assertion": "A2 · la caisse de Browse obtient un code à 6 chiffres"

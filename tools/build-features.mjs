@@ -24,12 +24,11 @@ import { fileURLToPath } from 'node:url';
 
 import { ROOT, SITE, UI, absolute, alternateLinks, esc, icon, json, writeOrCheck } from './site-chrome.mjs';
 import { AURA, arrowButton, subpageFooter, subpageHeader, subpageScripts, subpageStyles, trialCta } from './subpage-chrome.mjs';
-import { TRADES } from '../content/site/manifest.mjs';
-import { decisions, routes as buyerRoutes } from '../content/site/decisions.mjs';
 import CHROME from '../content/site/chrome.mjs';
 import { COMPANY } from '../content/site/company.mjs';
 import { TOPICS, TOPIC_CARDS } from '../content/guides/manifest.mjs';
 import { FEATURE_HUB, FEATURE_LOCALES, FEATURE_MORE, FEATURE_PAGES, FEATURES_MODIFIED, FEATURES_PUBLISHED, HUB_CARDS } from '../content/features/manifest.mjs';
+import { TRADES } from '../content/site/manifest.mjs';
 import hubCopy from '../content/features/pages/hub.mjs';
 import caisseCopy from '../content/features/pages/caisse.mjs';
 import stockCopy from '../content/features/pages/stock.mjs';
@@ -37,16 +36,7 @@ import orderproCopy from '../content/features/pages/orderpro.mjs';
 import { emblem } from './site-emblems.mjs';
 
 const CHECK = process.argv.includes('--check');
-const inventory = structuredClone(stockCopy);
-for (const [locale, text] of Object.entries({
-  fr:'Basic suit les quantités. Plus ajoute tailles, couleurs et marges. Pro déduit les ingrédients des recettes.',
-  en:'Basic tracks quantities. Plus adds sizes, colours and margins. Pro deducts recipe ingredients.',
-  ar:'تتبّع الكميات مع Basic. للمقاسات والألوان وهوامش الربح اختر Plus، ولخصم مكوّنات الوصفات اختر Pro.',
-})) {
-  inventory[locale].card = text;
-  inventory[locale].deck = text;
-}
-const COPY = Object.freeze({ caisse: caisseCopy, stock: inventory, orderpro: orderproCopy });
+const COPY = Object.freeze({ caisse: caisseCopy, stock: stockCopy, orderpro: orderproCopy });
 const pricingCopy = JSON.parse(fs.readFileSync(path.join(ROOT, 'content', 'landing-pricing.json'), 'utf8'));
 /* tools/landing-pricing.mjs lit le JSON par un chemin relatif : on l'importe
  * depuis la racine pour avoir les mêmes prix et le même format que l'accueil. */
@@ -62,11 +52,11 @@ export const WHATSAPP = 'https://wa.me/212624495159';
 const FEAT = Object.freeze({
   fr: {
     skip: 'Aller au contenu', breadcrumbs: 'Fil d’Ariane', essentials: 'L’essentiel',
-    start: 'Commencer mes 15 jours', demo: 'Rappel pour une démo', plan: 'Plan',
+    start: 'Commencer mes 15 jours', demo: 'Demander une démo', plan: 'Plan',
     perMonth: 'par mois', included: 'Ce plan comprend',
-    annual: (a, t) => `ou ${a} MAD HT par mois, soit ${t} MAD HT en un paiement annuel`,
+    annual: (a, t) => `ou ${a} MAD par mois en annuel, soit ${t} MAD par an`,
     trial: '15 jours gratuits, sans engagement, sans commission sur vos ventes.',
-    planLine: (name, m) => `Kiwi ${name} · ${m} MAD HT par mois · 15 jours d’essai`,
+    planLine: (name, m) => `Kiwi ${name} · ${m} MAD par mois · 15 jours d’essai`,
     ladderFrom: 'dès',
     faq: 'Questions fréquentes', related: 'Pour aller plus loin', relatedDeck: 'Les guides Kiwi qui vont avec cette fonction.',
     others: 'Les autres fonctions', allFeatures: 'Toutes les fonctionnalités', guide: 'Guide',
@@ -77,11 +67,11 @@ const FEAT = Object.freeze({
   },
   en: {
     skip: 'Skip to content', breadcrumbs: 'Breadcrumb', essentials: 'The essentials',
-    start: 'Start my 15 days', demo: 'Request a demo call', plan: 'Plan',
+    start: 'Start my 15 days', demo: 'Book a demo', plan: 'Plan',
     perMonth: 'a month', included: 'This plan includes',
-    annual: (a, t) => `or ${a} MAD a month, paid once a year at ${t} MAD before tax`,
+    annual: (a, t) => `or ${a} MAD a month on the annual plan, ${t} MAD a year`,
     trial: '15 days free, no commitment, no commission on your sales.',
-    planLine: (name, m) => `Kiwi ${name} · ${m} MAD a month before tax · 15-day trial`,
+    planLine: (name, m) => `Kiwi ${name} · ${m} MAD a month · 15-day trial`,
     ladderFrom: 'from',
     faq: 'Frequently asked questions', related: 'Go further', relatedDeck: 'The Kiwi guides that go with this feature.',
     others: 'Other features', allFeatures: 'All features', guide: 'Guide',
@@ -94,11 +84,11 @@ const FEAT = Object.freeze({
     /* L'arabe est écrit, pas calqué (revue du 7 déc. 2026, point 3) : le bouton
      * reprend la formule du reste du site, « L'essentiel » devient « باختصار ». */
     skip: 'انتقل إلى المحتوى', breadcrumbs: 'مسار التصفح', essentials: 'باختصار',
-    start: 'ابدأ تجربتي لـ15 يوما', demo: 'اطلب مكالمة للعرض', plan: 'الباقة',
+    start: 'ابدأ تجربتي لـ15 يوما', demo: 'اطلب عرضا توضيحيا', plan: 'الباقة',
     perMonth: 'في الشهر', included: 'تشمل هذه الباقة',
-    annual: (a, t) => `أو <bdi dir="ltr">${a}</bdi> درهم شهريًا قبل الضريبة، وتدفع <bdi dir="ltr">${t}</bdi> درهم قبل الضريبة دفعة واحدة في السنة`,
+    annual: (a, t) => `أو <bdi dir="ltr">${a}</bdi> درهم في الشهر في الاشتراك السنوي، أي <bdi dir="ltr">${t}</bdi> درهم في السنة`,
     trial: '15 يوما مجانا، دون التزام، ودون عمولة على مبيعاتك.',
-    planLine: (name, m) => `Kiwi ${name} · <bdi dir="ltr">${m}</bdi> درهم شهرياً قبل الضريبة · تجربة 15 يوما`,
+    planLine: (name, m) => `Kiwi ${name} · <bdi dir="ltr">${m}</bdi> درهم في الشهر · تجربة 15 يوما`,
     ladderFrom: 'ابتداء من',
     faq: 'أسئلة متكررة', related: 'للتعمق أكثر', relatedDeck: 'أدلة Kiwi المرتبطة بهذه الخاصية.',
     others: 'خصائص أخرى', allFeatures: 'كل الخصائص', guide: 'دليل',
@@ -131,13 +121,12 @@ function webpSize(file) {
   throw new Error(`${file}: en-tête WebP inconnu`);
 }
 export function shotFile(name, locale) { return path.join(ROOT, 'assets', 'features', `${name}-${locale}.webp`); }
-import { sources } from './site-pictures.mjs';
 function img(name, locale, alt, { eager = false, phone = false } = {}) {
   const file = shotFile(name, locale);
   if (!fs.existsSync(file)) throw new Error(`capture manquante : ${path.relative(ROOT, file)} (node tools/capture-feature-shots.mjs ${name})`);
   const { w, h } = webpSize(file);
   const src = `/assets/features/${name}-${locale}.webp?v=${hash(file)}`;
-  return `<img src="${src}" width="${w}" height="${h}" alt="${esc(alt)}"${sources(src, eager ? '(max-width:700px) 90vw, 76vw' : '(max-width:700px) 90vw, 45vw')}${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async"${phone ? ' class="is-phone"' : ''}>`;
+  return `<img src="${src}" width="${w}" height="${h}" alt="${esc(alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async"${phone ? ' class="is-phone"' : ''}>`;
 }
 
 function claimsOf(copy) {
@@ -156,11 +145,10 @@ function pointText(copy, point) {
 
 /* Les deux actions de chaque page, avec les boutons de l'accueil : l'essai
  * (pilule os, flèche qui pivote) et la démo WhatsApp (pilule au filet). */
-import { signup, requirement, callback, buyer } from '../content/site/buyer.mjs';
 function ctaButtons(locale, plan, demoMessage) {
   const f = FEAT[locale];
-  return arrowButton(signup(plan, locale, plan === 'pro' ? 'restaurant' : ''), buyer[locale].trial, 'button--dark', ' data-feature-cta="signup"')
-    + `<a class="button button--ghost" href="${callback}" data-kiwi-demo data-feature-cta="demo">${esc(f.demo)} <span class="arrow arrow--chat" aria-hidden="true">${icon('edit_note')}</span></a>` + requirement(locale);
+  return arrowButton(signupHref(plan), f.start, 'button--dark', ' data-feature-cta="signup"')
+    + `<a class="button button--ghost" href="${esc(demoHref(demoMessage))}" target="_blank" rel="noreferrer" data-feature-cta="demo">${esc(f.demo)} <span class="arrow arrow--chat" aria-hidden="true">${icon('chat')}</span></a>`;
 }
 
 function planLadder(entry, locale) {
@@ -170,7 +158,7 @@ function planLadder(entry, locale) {
     const price = prices[PLAN_INDEX[plan]];
     const main = plan === entry.plan;
     return `<li${main ? ' class="is-main"' : ''} data-plan="${plan}"><strong>Kiwi ${esc(planName(plan))}</strong>`
-      + `<span class="ladder-price">${esc(f.ladderFrom)} ${num(money(price.monthly, locale), locale)} ${esc(buyer[locale].tax)}${esc(p.monthlySuffix)}</span></li>`;
+      + `<span class="ladder-price">${esc(f.ladderFrom)} ${num(money(price.monthly, locale), locale)} ${esc(p.currency)}${esc(p.monthlySuffix)}</span></li>`;
   }).join('');
 }
 
@@ -189,7 +177,7 @@ function planBox(entry, copy, locale) {
           <p class="eyebrow">Kiwi ${esc(planName(plan))}</p>
           <h2 class="title" id="plan-title">${esc(copy.plan.title)}</h2>
           <p class="muted">${esc(copy.plan.body)}</p>
-          <p class="price"><span class="plan-amount">${num(money(price.monthly, locale), locale)}</span><span>${esc(buyer[locale].tax)}${esc(p.monthlySuffix)}</span></p>
+          <p class="price"><span class="plan-amount">${num(money(price.monthly, locale), locale)}</span><span>${esc(p.currency)}${esc(p.monthlySuffix)}</span></p>
           <p class="muted plan-annual">${locale === 'ar' ? annual : esc(annual)}</p>
           <p class="plan-trial">${esc(f.trial)}</p>
           <div class="actions">${ctaButtons(locale, plan, copy.plan.demo)}</div>
@@ -212,7 +200,7 @@ function faqSection(copy, locale) {
         <div class="section-head"><h2 class="title" id="faq-title">${esc(FEAT[locale].faq)}</h2></div>
         <div>
           <div class="faq">${items}</div>
-          <aside class="ask"><div><h3>${esc(c.askTitle)}</h3><p>${esc(c.askBody)}</p></div><a class="button" href="${esc(demoHref(copy.plan.demo))}" target="_blank" rel="noreferrer" data-feature-cta="chat">${esc(c.askCta)} <span class="arrow arrow--chat" aria-hidden="true">${icon('chat')}</span></a></aside>
+          <aside class="ask"><div><h3>${esc(c.askTitle)}</h3><p>${esc(c.askBody)}</p></div><a class="button" href="${esc(demoHref(copy.plan.demo))}" target="_blank" rel="noreferrer" data-feature-cta="demo">${esc(c.askCta)} <span class="arrow arrow--chat" aria-hidden="true">${icon('chat')}</span></a></aside>
         </div>
       </div>
     </section>`;
@@ -255,32 +243,10 @@ function heroVisual(copy, locale) {
   return `<div class="hero-visual"${phone ? '' : ' data-tilt'}>
         <img class="hero-dome" src="/assets/site/art/horizon.webp" width="1536" height="624" alt="" aria-hidden="true" decoding="async">
         <div class="wrap stage${phone ? ' stage--phone' : ''}">${frame}</div>
-        <p class="wrap demo-label">${esc(f.shotNote)} <button type="button" class="buyer-link" hidden data-zoom data-close-label="${decisions[locale].close}">${decisions[locale].zoom}</button></p>
+        <p class="wrap demo-label">${esc(f.shotNote)}</p>
       </div>`;
 }
 
-function hardware(locale) {
-  const d = decisions[locale];
-  const rows = [
-    ['Windows · Chrome / Edge', 'USB / Bluetooth · '+d.bridge],
-    ['Android · Chrome', 'Bluetooth / USB · '+d.bridge],
-    ['Android POS', d.integrated],
-    ['iPad · Safari', d.bridge, d.online],
-  ];
-  return `<section class="wrap buyer-article buyer-info"><h2>${d.tablet}</h2><p>${d.tabletAnswer} ${d.printing}</p>
-    <div tabindex="0" role="region" aria-label="${d.printer}" class="equipment"><table>
-    <thead><tr>${d.matrix.map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map(([device,connection,offline])=>`<tr><th scope="row">${device}</th><td>${connection}</td>
-      <td>${offline||d.check}</td><td>${d.check}</td><td>${d.check}</td></tr>`).join('')}</tbody></table></div>
-    <p><a href="${WHATSAPP}?text=${encodeURIComponent(d.printerAsk)}" rel="noreferrer">${d.printer} · WhatsApp</a></p></section>`;
-}
-function useCases(entry, locale) {
-  const related = {stock:['boutique','maison'],caisse:['epicerie'],orderpro:['restaurant']}[entry.id];
-  const d = decisions[locale];
-  return `<div class="wrap buyer-info">${related.map(id=>`<p><a href="${TRADES.find(t=>t.id===id).routes[locale]}#plan">${d.trades[id][0]}</a></p>`).join('')}
-    <a href="${buyerRoutes.price[locale]}#${entry.plan}">${buyer[locale].compare}</a>
-    ${entry.id==='stock' ? ` · <a href="${buyerRoutes.move[locale]}">${d.catalog}</a>`:''}</div>`;
-}
 function featureMain(entry, locale) {
   const copy = COPY[entry.id][locale];
   const f = FEAT[locale];
@@ -299,7 +265,7 @@ function featureMain(entry, locale) {
     return `<article class="row${shot ? '' : ' row--text'}" id="${esc(section.id)}" aria-labelledby="${esc(section.id)}-title" data-reveal>
           <div class="row-copy"><p class="eyebrow">${kicker}</p><h2 class="subtitle" id="${esc(section.id)}-title">${esc(section.title)}</h2>${body}<ul class="points">${points}</ul></div>
           ${shot}
-        </article>${['imprimantes','printers'].includes(section.id) ? hardware(locale) : ''}`;
+        </article>`;
   }).join('\n        ');
 
   return `<main id="feature" class="ed ed--feature" data-feature="${esc(entry.id)}">
@@ -308,7 +274,7 @@ function featureMain(entry, locale) {
         <div class="hero-copy">
           <p class="eyebrow">${esc(copy.eyebrow)}</p>
           <h1 class="display display--trade" id="hero-title">${esc(copy.h1[0])} <span class="accent-text">${esc(copy.h1[1])}</span></h1>
-          <p class="lede">${esc(copy.deck)}${entry.id==='stock' ? ` <a class="buyer-link" href="${buyerRoutes.price[locale]}#plus">Plus</a> · <a class="buyer-link" href="${buyerRoutes.price[locale]}#pro">Pro</a>` : ''}</p>
+          <p class="lede">${esc(copy.deck)}</p>
           <div class="hero-actions">${ctaButtons(locale, entry.plan, copy.plan.demo)}</div>
           <p class="hero-note">${f.planLine(esc(planName(entry.plan)), money(price.monthly, locale))}</p>
         </div>
@@ -326,7 +292,6 @@ function featureMain(entry, locale) {
       </div>
     </section>
 
-    ${useCases(entry, locale)}
     ${planBox(entry, copy, locale)}
     ${faqSection(copy, locale)}
     ${furtherReading(entry, locale)}
@@ -368,7 +333,7 @@ function hubMain(locale) {
   const plans = ['basic', 'plus', 'pro', 'ultra'].map((plan) => {
     const price = prices[PLAN_INDEX[plan]];
     /* Un plan cliqué ouvre les tarifs, sa carte allumée jusqu'au premier geste (assets/site/site.js). */
-    return `<li data-plan="${plan}"><a href="/${locale}/?plan=${plan}#pricing" data-plan-link="${plan}"><strong>Kiwi ${esc(planName(plan))}</strong><span>${num(money(price.monthly, locale), locale)} ${esc(buyer[locale].tax)}${esc(p.monthlySuffix)}</span></a></li>`;
+    return `<li data-plan="${plan}"><a href="/${locale}/?plan=${plan}#pricing" data-plan-link="${plan}"><strong>Kiwi ${esc(planName(plan))}</strong><span>${num(money(price.monthly, locale), locale)} ${esc(p.currency)}${esc(p.monthlySuffix)}</span></a></li>`;
   }).join('');
   return `<main id="feature" class="ed ed--features">
     <section class="hero hero--trade feature-hero feature-hero--hub" aria-labelledby="hero-title">
@@ -450,17 +415,17 @@ function structuredData(entry, locale) {
         inLanguage: ui.language, datePublished: FEATURES_PUBLISHED, dateModified: FEATURES_MODIFIED,
         isPartOf: { '@id': `${absolute(FEATURE_HUB.routes[locale])}#collection` },
         primaryImageOfPage: { '@type': 'ImageObject', url: absolute('/' + meta.image), width: 1200, height: 630 },
-        about: { '@id': `${SITE}/#software` }, breadcrumb: { '@id': `${url}#breadcrumb` },
+        about: { '@id': `${url}#software` }, breadcrumb: { '@id': `${url}#breadcrumb` },
         publisher: { '@id': `${SITE}/#organization` },
       },
       {
-        '@type': 'SoftwareApplication', '@id': `${SITE}/#software`, name: `Kiwi · ${copy.nav}`,
+        '@type': 'SoftwareApplication', '@id': `${url}#software`, name: `Kiwi · ${copy.nav}`,
         applicationCategory: 'BusinessApplication', operatingSystem: 'Web', url, inLanguage: ui.language,
         description: meta.description, featureList, publisher: { '@id': `${SITE}/#organization` },
         offers: {
           '@type': 'Offer', name: `Kiwi ${planName(entry.plan)}`, price: String(price.monthly), priceCurrency: 'MAD',
           url: absolute(signupHref(entry.plan)), category: 'subscription', availability: 'https://schema.org/InStock',
-          priceSpecification: { '@type': 'UnitPriceSpecification', price: String(price.monthly), priceCurrency: 'MAD', billingDuration: 'P1M', valueAddedTaxIncluded: false, unitCode: 'MON', referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'MON' } },
+          priceSpecification: { '@type': 'UnitPriceSpecification', price: String(price.monthly), priceCurrency: 'MAD', unitCode: 'MON', referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'MON' } },
           eligibleRegion: { '@type': 'Country', name: 'Morocco' },
         },
       },
@@ -512,9 +477,9 @@ ${alternateLinks(entry.routes, FEATURE_LOCALES)}
   ${subpageStyles()}
   <script type="application/ld+json">${json(structuredData(entry, locale))}</script>
 </head>
-<body${entry.id === 'orderpro' ? ' data-trade="restaurant"' : ''}>
+<body>
   ${AURA}
-  ${subpageHeader(locale, entry.routes, 'features', 'feature', entry.plan, entry.id === 'orderpro' ? 'restaurant' : '')}
+  ${subpageHeader(locale, entry.routes, 'features', 'feature')}
   ${main}
   ${subpageFooter(locale)}
   ${subpageScripts()}

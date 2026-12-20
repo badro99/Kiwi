@@ -279,19 +279,13 @@ await test('landing · a request the server refused to take survives closing the
   assert.equal(down.api._phase(), 'failed');
   assert.ok(down.loc.has('kiwiDemoFunnelPending'), 'kept on this device, not only in the tab');
   const back = funnel({ local: Object.fromEntries(down.loc) });          // new tab: sessionStorage is empty
-  assert.equal(back.api._state().business, '', 'do not reveal a private draft automatically');
-  assert.equal(back.api._state().note, '');
-  back.api._resume();
   assert.equal(back.api._state().business, 'Boutique Salma');
   assert.equal(back.api._state().note, 'rappel après 18h');
   const ok = funnel({ local: Object.fromEntries(down.loc), fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ ok: true, reference: 'D-1' }) }) });
-  ok.api._resume();
   await ok.api._send();
   assert.equal(ok.api._phase(), 'done'); assert.equal(ok.loc.has('kiwiDemoFunnelPending'), false);
   const old = funnel({ local: { kiwiDemoFunnelPending: JSON.stringify({ at: Date.now() - 30 * 86400000, state: { business: 'Stale' } }) } });
-  old.api._resume();
   assert.equal(old.api._state().business, '', 'a month-old request is not resurrected');
-  assert.equal(old.loc.has('kiwiDemoFunnelPending'), false, 'expired draft deleted');
   assert.ok(Object.values(down.api.STR).every((s) => s.failKept && s.failCopy && s.failCopied), 'every language has the new strings');
 });
 

@@ -9,7 +9,7 @@
  * d'œil, à 360 px de large comme à 700. Même nécessaire à dessin (kit), même
  * miroir en arabe, même horloge de 9 s ; au repos, l'image finale. */
 import { esc } from './site-chrome.mjs';
-import { kit, wa, ma, MINT, INK, PAPER, ATLAS, robe, trimRobe, vase, tw } from './site-figures.mjs';
+import { kit, wa, ma, MINT, INK, robe, vase, tw } from './site-figures.mjs';
 import WORDS from '../content/site/figures.mjs';
 
 const ARABIC = /[\u0600-\u06FF]/;
@@ -19,7 +19,19 @@ const ARABIC = /[\u0600-\u06FF]/;
  * nulle n'en dessine aucun. */
 function vocab(k) {
   const { id } = k;
-  const shadow = (shape) => k.raw(shape.replace('/>', ` fill="#0A0F0D" filter="url(#${id}-l)"/>`));
+  k.raw(`<defs>
+<radialGradient id="${id}-ew"><stop offset="0" stop-color="#0f4a32" stop-opacity=".6"/><stop offset=".5" stop-color="#0b3323" stop-opacity=".24"/><stop offset="1" stop-color="#0b3323" stop-opacity="0"/></radialGradient>
+<linearGradient id="${id}-eon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17543c"/><stop offset="1" stop-color="#05180f"/></linearGradient>
+<linearGradient id="${id}-eoff" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b211e"/><stop offset="1" stop-color="#090c0b"/></linearGradient>
+<linearGradient id="${id}-ein" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050706"/><stop offset="1" stop-color="#0d110f"/></linearGradient>
+<radialGradient id="${id}-eh"><stop offset="0" stop-color="${MINT}" stop-opacity=".3"/><stop offset=".45" stop-color="${MINT}" stop-opacity=".08"/><stop offset="1" stop-color="${MINT}" stop-opacity="0"/></radialGradient>
+<radialGradient id="${id}-ev" cx=".34" cy=".42" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset=".55" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<filter id="${id}-eb" x="-50%" y="-20%" width="200%" height="140%"><feGaussianBlur stdDeviation="2.6"/></filter>
+<linearGradient id="${id}-eg" gradientUnits="userSpaceOnUse" x1="172" y1="0" x2="254" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="${MINT}" stop-opacity=".85"/></linearGradient>
+<linearGradient id="${id}-et" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".13"/><stop offset=".36" stop-color="#fff" stop-opacity=".02"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="${id}-er" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${MINT}" stop-opacity="0"/><stop offset=".5" stop-color="${MINT}" stop-opacity=".9"/><stop offset="1" stop-color="${MINT}" stop-opacity="0"/></linearGradient>
+</defs>`);
+  const shadow = (shape) => k.raw(shape.replace('/>', ` fill="#000" filter="url(#${id}-l)"/>`));
   const e = {
     /* Le fond vert profond, sous ce qui est allumé. */
     wash(cx, cy, rx, ry, op = 1) { k.raw(`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#${id}-ew)" opacity="${op}"/>`); },
@@ -31,30 +43,26 @@ function vocab(k) {
         if (ring) k.raw(`<circle cx="${cx}" cy="${cy}" r="${r + 9}" fill="none" stroke="${ma(0.16)}"/>`);
       }
       shadow(`<circle cx="${cx}" cy="${cy}" r="${r}"/>`);
-      k.raw(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${id}-e${on ? 'on' : 'off'})" stroke="${on ? ma(.88) : k.paint('rim')}" stroke-width="${on ? 1.4 : 1.2}"/>`);
-      k.circ(cx,cy,r-.8,{fill:k.paint('pearl')});
-      if(r>=20) k.circ(cx,cy,r-4,{stroke:on?ma(.35):wa(.2),dash:'1 3'});
+      k.raw(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${id}-e${on ? 'on' : 'off'})" stroke="${on ? ma(0.85) : wa(0.13)}" stroke-width="${on ? 1.4 : 1.2}"/>`);
       const a = r - 1.2;
       k.raw(`<path d="M${(cx - a * 0.6).toFixed(1)} ${(cy - a * 0.8).toFixed(1)} A${a} ${a} 0 0 1 ${(cx + a * 0.6).toFixed(1)} ${(cy - a * 0.8).toFixed(1)}" fill="none" stroke="${on ? ma(0.55) : wa(0.22)}" stroke-linecap="round"/>`);
-      if (icon) k.ico(icon, cx, cy, size ?? Math.round(r * 0.92), on ? MINT : wa(.86));
+      if (icon) k.ico(icon, cx, cy, size ?? Math.round(r * 0.92), on ? MINT : wa(0.6));
     },
     /* Une puce : un objet plein, éclairé par le haut. */
     chip(x, y, w, h, { r = 10, on = false, flat = false, dash, fill, stroke } = {}) {
       if (!flat && !dash) shadow(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/>`);
-      k.raw(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${dash ? 'none' : fill ?? `url(#${id}-e${on ? 'on' : 'off'})`}" stroke="${stroke ?? (on ? ma(.79) : dash ? wa(.28) : k.paint('rim'))}" stroke-width="${on ? 1.3 : 1.1}"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`);
-      if (!dash && !flat && h>20) k.rect(x+1,y+1,w-2,h-2,{r:r-1,fill:k.paint('f'),op:.76});
+      k.raw(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${dash ? 'none' : fill ?? `url(#${id}-e${on ? 'on' : 'off'})`}" stroke="${stroke ?? (on ? ma(0.8) : wa(dash ? 0.22 : 0.12))}" stroke-width="${on ? 1.3 : 1.1}"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`);
       if (!dash && w > 2 * r + 6) k.raw(`<path d="M${x + r} ${y + 0.8}H${x + w - r}" stroke="${on ? ma(0.6) : wa(0.2)}" stroke-linecap="round"/>`);
     },
     /* Une barre à la place d'un mot. */
     bar(x, y, w, { h = 5, fill = wa(0.15), cls } = {}) { k.raw(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="${fill}"${cls ? ` class="${cls}"` : ''}/>`); },
     /* Une légende en petites capitales espacées. */
-    cap(x, y, s, o = {}) { const size = (o.size ?? 10.5) + (ARABIC.test(String(s)) ? 2 : 0); k.t(x, y, s, { caps: true, op: 0.76, weight: 500, ...o, size }); },
+    cap(x, y, s, o = {}) { const size = (o.size ?? 10.5) + (ARABIC.test(String(s)) ? 2 : 0); k.t(x, y, s, { caps: true, op: 0.45, weight: 500, ...o, size }); },
     /* Un mot : l'arabe un cran plus grand, sa graphie le demande. */
     t(x, y, s, o = {}) { k.t(x, y, s, { ...o, size: (o.size ?? 11) + (ARABIC.test(String(s)) ? 1.5 : 0) }); },
     /* Un fil : éteint il est pointillé, allumé il est menthe et son impulsion le parcourt. */
     link(d, { on = false, solid = on, flow = on, cls = '' } = {}) {
       k.raw(`<path d="${d}" fill="none" stroke="${on ? ma(0.42) : wa(solid ? 0.26 : 0.2)}" stroke-width="1.2"${solid ? '' : ' stroke-dasharray="2 4"'} stroke-linecap="round"/>`);
-      if (flow) k.path(d,{stroke:ma(.1),sw:5,cap:'round'});
       if (flow) k.raw(`<path d="${d}" pathLength="100" class="k-flow${cls ? ` ${cls}` : ''}" fill="none" stroke="${MINT}" stroke-width="2" stroke-linecap="round"/>`);
     },
   };
@@ -77,16 +85,16 @@ export function emblem(name, locale, alt, cls = '') {
       const e = vocab(k);
       const { id } = k;
       const RING = {
-        free: { s: 'rgba(247,245,240,0.30)', fill: 'rgba(247,245,240,0.02)', chair: 'rgba(247,245,240,0.20)', text: wa(0.5) },
-        order: { s: '#F7F5F0', fill: 'rgba(247,245,240,0.08)', chair: 'rgba(247,245,240,0.50)', text: '#F7F5F0' },
-        on: { s: '#7DF2B0', fill: 'rgba(125,242,176,0.14)', chair: 'rgba(125,242,176,0.70)', text: '#7DF2B0' },
-        bill: { s: '#0B6E4F', fill: 'rgba(11,110,79,0.12)', chair: 'rgba(11,110,79,0.60)', text: '#0B6E4F' },
-        paid: { s: 'rgba(247,245,240,0.40)', fill: 'rgba(247,245,240,0.02)', chair: 'rgba(247,245,240,0.20)', text: wa(0.4), dash: '1.5 3.5' },
+        free: { s: 'rgba(255,255,255,0.30)', fill: 'rgba(255,255,255,0.02)', chair: 'rgba(255,255,255,0.20)', text: wa(0.5) },
+        order: { s: '#E8C067', fill: 'rgba(232,192,103,0.08)', chair: 'rgba(232,192,103,0.50)', text: '#E8C067' },
+        on: { s: '#00FFAE', fill: 'rgba(0,255,174,0.14)', chair: 'rgba(0,255,174,0.70)', text: '#00FFAE' },
+        bill: { s: '#FF7DA9', fill: 'rgba(255,125,169,0.12)', chair: 'rgba(255,125,169,0.60)', text: '#FF7DA9' },
+        paid: { s: 'rgba(255,255,255,0.40)', fill: 'rgba(255,255,255,0.02)', chair: 'rgba(255,255,255,0.20)', text: wa(0.4), dash: '1.5 3.5' },
       };
-      k.raw(`<defs><radialGradient id="${id}-fm" cx=".5" cy=".46" r=".56"><stop offset=".45" stop-color="#F7F5F0"/><stop offset="1" stop-color="#F7F5F0" stop-opacity="0"/></radialGradient><mask id="${id}-fk"><rect width="480" height="260" fill="url(#${id}-fm)"/></mask>
-<radialGradient id="${id}-cm"><stop offset="0" stop-color="#7DF2B0" stop-opacity=".2"/><stop offset="1" stop-color="#7DF2B0" stop-opacity="0"/></radialGradient>
-<radialGradient id="${id}-cr"><stop offset="0" stop-color="#0B6E4F" stop-opacity=".2"/><stop offset="1" stop-color="#0B6E4F" stop-opacity="0"/></radialGradient>
-<linearGradient id="${id}-tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#053B2C"/><stop offset="1" stop-color="#0A0F0D"/></linearGradient></defs>`);
+      k.raw(`<defs><radialGradient id="${id}-fm" cx=".5" cy=".46" r=".56"><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><mask id="${id}-fk"><rect width="480" height="260" fill="url(#${id}-fm)"/></mask>
+<radialGradient id="${id}-cm"><stop offset="0" stop-color="#00FFAE" stop-opacity=".2"/><stop offset="1" stop-color="#00FFAE" stop-opacity="0"/></radialGradient>
+<radialGradient id="${id}-cr"><stop offset="0" stop-color="#FF7DA9" stop-opacity=".2"/><stop offset="1" stop-color="#FF7DA9" stop-opacity="0"/></radialGradient>
+<linearGradient id="${id}-tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101312"/><stop offset="1" stop-color="#050605"/></linearGradient></defs>`);
       // Le sol de la caisse : quadrillage de 31, qui s'efface vers les bords.
       k.raw(`<g mask="url(#${id}-fk)"><rect x="0" y="0" width="480" height="206" fill="url(#${id}-q)"/><rect x="0" y="0" width="480" height="206" fill="url(#${id}-f)"/></g>`);
       const tick = (x, y, deg, fill) => k.raw(`<rect x="-9" y="-3" width="18" height="6" rx="3" fill="${fill}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${deg.toFixed(1)})"/>`);
@@ -128,7 +136,7 @@ export function emblem(name, locale, alt, cls = '') {
       const gap = 14;
       const total = widths.reduce((a, b) => a + b, 0) + gap * (L.length - 1) + 28;
       let x = 240 - total / 2;
-      k.rect(x, 216, total, 30, { r: 15, fill: 'rgba(247,245,240,0.025)', stroke: 'rgba(247,245,240,0.10)' });
+      k.rect(x, 216, total, 30, { r: 15, fill: 'rgba(255,255,255,0.025)', stroke: 'rgba(255,255,255,0.10)' });
       x += 14;
       L.forEach(([st, t], i) => {
         const r = RING[st];
@@ -146,7 +154,7 @@ export function emblem(name, locale, alt, cls = '') {
       const e = vocab(k);
       e.wash(240, 130, 220, 130);
       k.line(30, 34, 450, 34, { stroke: wa(0.24), sw: 2, cap: 'round' });
-      [30, 450].forEach((x) => k.circ(x, 34, 4, { fill: '#0A0F0D', stroke: wa(0.3) }));
+      [30, 450].forEach((x) => k.circ(x, 34, 4, { fill: '#0b0e0d', stroke: wa(0.3) }));
       ['XS', 'S', 'M', 'L', 'XL'].forEach((sz, i) => {
         const cx = 72 + i * 84;
         const on = i === 2;
@@ -159,10 +167,10 @@ export function emblem(name, locale, alt, cls = '') {
         const tr = `translate(${cx} 58) scale(.86)`;
         if (out) k.raw(`<path d="${d}" transform="${tr}" fill="none" stroke="${wa(0.34)}" stroke-width="1.4" stroke-dasharray="3 4" stroke-linejoin="round"/>`);
         else {
-          k.raw(`<path d="${d}" transform="${tr}" fill="#0A0F0D" filter="url(#${k.id}-l)"/>`);
+          k.raw(`<path d="${d}" transform="${tr}" fill="#000" filter="url(#${k.id}-l)"/>`);
           k.raw(`<path d="${d}" transform="${tr}" fill="url(#${k.id}-e${on ? 'on' : 'off'})" stroke="${on ? ma(0.85) : wa(0.14)}" stroke-width="${on ? 1.7 : 1.4}" stroke-linejoin="round"/>`);
           k.raw(`<path d="${d}" transform="${tr}" fill="url(#${k.id}-ev)"/>`);
-          trimRobe(k,tr,on);
+          k.raw(`<path d="M${cx} 68 V158" stroke="${on ? ma(0.35) : wa(0.07)}" stroke-dasharray="1 5" stroke-linecap="round"/>`);
         }
         k.g('mn', () => {
           e.chip(cx - 19, 176, 38, 28, { r: 14, on, dash: out ? '3 3' : undefined, flat: !on });
@@ -182,7 +190,7 @@ export function emblem(name, locale, alt, cls = '') {
       e.wash(354, 136, 160, 120);
       // La brique : haute, un toit en pignon, un bouchon.
       const brick = 'M72 84 L90 56 H138 L156 84 V226 Q156 232 150 232 H78 Q72 232 72 226 Z';
-      k.raw(`<path d="${brick}" fill="#0A0F0D" filter="url(#${k.id}-l)"/><path d="${brick}" fill="url(#${k.id}-eoff)" stroke="${wa(0.15)}" stroke-width="1.2" stroke-linejoin="round"/><path d="${brick}" fill="url(#${k.id}-ev)"/><path d="${brick}" fill="url(#${k.id}-et)"/>`);
+      k.raw(`<path d="${brick}" fill="#000" filter="url(#${k.id}-l)"/><path d="${brick}" fill="url(#${k.id}-eoff)" stroke="${wa(0.15)}" stroke-width="1.2" stroke-linejoin="round"/><path d="${brick}" fill="url(#${k.id}-ev)"/><path d="${brick}" fill="url(#${k.id}-et)"/>`);
       k.raw(`<path d="M72 84 H156 M90 56 L97 84 M138 56 L131 84" stroke="${wa(0.1)}" fill="none"/><path d="M92 56.8 H136 M74 84.8 H154" stroke="${wa(0.26)}" stroke-linecap="round"/>`);
       e.chip(112, 42, 20, 14, { r: 6 });
       k.raw(`<path d="M116 46 V52 M120 46 V52 M124 46 V52 M128 46 V52" stroke="${wa(0.14)}"/>`);
@@ -217,8 +225,8 @@ export function emblem(name, locale, alt, cls = '') {
       e.wash(176 + o, 150, 150, 120, 0.6);
       e.wash(356 + o, 128, 170, 120);
       const v = vase(176 + o, 36, 1.12);
-      k.raw(`<path d="${v}" fill="#0A0F0D" filter="url(#${k.id}-l)"/><path d="${v}" fill="url(#${k.id}-eoff)" stroke="${wa(0.17)}" stroke-width="1.3" stroke-linejoin="round"/><path d="${v}" fill="url(#${k.id}-ev)"/>`);
-      k.raw(`<path d="M${155 + o} 37 Q${176 + o} 29 ${197 + o} 37 Q${199 + o} 40 ${196 + o} 41 Q${176 + o} 35 ${156 + o} 41 Q${153 + o} 40 ${155 + o} 37 Z" fill="#053B2C" stroke="${wa(0.36)}" stroke-linejoin="round"/>`);
+      k.raw(`<path d="${v}" fill="#000" filter="url(#${k.id}-l)"/><path d="${v}" fill="url(#${k.id}-eoff)" stroke="${wa(0.17)}" stroke-width="1.3" stroke-linejoin="round"/><path d="${v}" fill="url(#${k.id}-ev)"/>`);
+      k.raw(`<path d="M${155 + o} 37 Q${176 + o} 29 ${197 + o} 37 Q${199 + o} 40 ${196 + o} 41 Q${176 + o} 35 ${156 + o} 41 Q${153 + o} 40 ${155 + o} 37 Z" fill="#1d2320" stroke="${wa(0.36)}" stroke-linejoin="round"/>`);
       // Un rang de chevrons peint sur la panse, et le reflet de la lumière.
       let zig = `M${126 + o} 108`;
       for (let i = 1; i <= 13; i++) zig += ` L${(126 + o + i * 7.7).toFixed(1)} ${i % 2 ? 98 : 108}`;
@@ -230,9 +238,9 @@ export function emblem(name, locale, alt, cls = '') {
       // L'étiquette, allumée.
       e.halo(356 + o, 128, 150, 0.9);
       const tag = `M${262 + o} 128 L${288 + o} 86 H${440 + o} Q${452 + o} 86 ${452 + o} 98 V158 Q${452 + o} 170 ${440 + o} 170 H${288 + o} Z`;
-      k.raw(`<path d="${tag}" fill="#0A0F0D" filter="url(#${k.id}-l)"/><path d="${tag}" fill="url(#${k.id}-eon)" stroke="${ma(0.82)}" stroke-width="1.4" stroke-linejoin="round"/>`);
+      k.raw(`<path d="${tag}" fill="#000" filter="url(#${k.id}-l)"/><path d="${tag}" fill="url(#${k.id}-eon)" stroke="${ma(0.82)}" stroke-width="1.4" stroke-linejoin="round"/>`);
       k.raw(`<path d="M${300 + o} 86.8 H${436 + o}" stroke="${ma(0.55)}" stroke-linecap="round"/>`);
-      k.circ(284 + o, 128, 5.5, { fill: '#0A0F0D', stroke: ma(0.6) });
+      k.circ(284 + o, 128, 5.5, { fill: '#04120c', stroke: ma(0.6) });
       e.t(306 + o, 117, k.n(1200), { size: 14, mono: true, op: 0.45 });
       k.strike(304 + o, 112, 48, { stroke: wa(0.5), cls: 'k-strike' });
       k.t(306 + o, 154, k.mad(1050), { raw: true, size: 28, mono: true, fill: MINT, weight: 500 });
@@ -256,7 +264,7 @@ export function emblem(name, locale, alt, cls = '') {
           const cx = 104 + i * 68;
           const on = f === 0 && i === 2;
           if (on) e.halo(cx, 92, 110);
-          k.raw(`<path d="${arch(cx - 20, top, bottom)}" fill="${on ? `url(#${k.id}-eon)` : '#0A0F0D'}" stroke="${on ? ma(0.85) : wa(0.18)}" stroke-width="${on ? 1.5 : 1.1}"/>`);
+          k.raw(`<path d="${arch(cx - 20, top, bottom)}" fill="${on ? `url(#${k.id}-eon)` : '#121715'}" stroke="${on ? ma(0.85) : wa(0.18)}" stroke-width="${on ? 1.5 : 1.1}"/>`);
           if (on) k.ico('key', cx, top + 26, 22, MINT);
           e.t(cx, bottom - 6, `${floor}0${i + 1}`, { size: 10.5, mono: true, anchor: 'middle', fill: on ? MINT : wa(0.5), cls: on ? undefined : 'mn' });
         }
@@ -273,12 +281,12 @@ export function emblem(name, locale, alt, cls = '') {
       const e = vocab(k);
       e.wash(384, 132, 150, 130);
       k.line(24, 46, 456, 46, { stroke: wa(0.24), sw: 2, cap: 'round' });
-      [24, 456].forEach((x) => k.circ(x, 46, 6, { fill: '#0A0F0D', stroke: wa(0.3) }));
+      [24, 456].forEach((x) => k.circ(x, 46, 6, { fill: '#0b0e0d', stroke: wa(0.3) }));
       const bag = (cx, on) => {
         const st = on ? ma(0.85) : wa(0.38);
         k.path(`M${cx} 64 v-6 a6 6 0 1 1 6 -6`, { stroke: st, sw: 1.4, cap: 'round' });
         const d = `M${cx - 7} 66 L${cx - 24} 74 Q${cx - 30} 77 ${cx - 30} 85 L${cx - 30} 186 Q${cx - 30} 194 ${cx - 22} 194 H${cx + 22} Q${cx + 30} 194 ${cx + 30} 186 L${cx + 30} 85 Q${cx + 30} 77 ${cx + 24} 74 L${cx + 7} 66 Z`;
-        k.raw(`<path d="${d}" fill="#0A0F0D" filter="url(#${k.id}-l)"/><path d="${d}" fill="url(#${k.id}-e${on ? 'on' : 'off'})" stroke="${on ? ma(0.85) : wa(0.15)}" stroke-width="${on ? 1.6 : 1.3}" stroke-linejoin="round"/><path d="${d}" fill="url(#${k.id}-ev)"/>`);
+        k.raw(`<path d="${d}" fill="#000" filter="url(#${k.id}-l)"/><path d="${d}" fill="url(#${k.id}-e${on ? 'on' : 'off'})" stroke="${on ? ma(0.85) : wa(0.15)}" stroke-width="${on ? 1.6 : 1.3}" stroke-linejoin="round"/><path d="${d}" fill="url(#${k.id}-ev)"/>`);
         k.path(`M${cx - 7} 66 L${cx} 76 L${cx + 7} 66`, { stroke: st, sw: 1.2, join: 'round', cap: 'round' });
         k.path(`M${cx} 84 V184`, { stroke: on ? ma(0.3) : wa(0.07), dash: '1 5', cap: 'round' });
       };
@@ -300,6 +308,7 @@ export function emblem(name, locale, alt, cls = '') {
       return k.svg();
     },
 
+    /* Le carnet de crédit : chaque client et ce qu'il doit ; Mme Rkia règle 50, il reste 84. */
     /* La carte de fidélité dans le Wallet du téléphone : l'achat à la caisse
      * tamponne la case suivante, la dixième déclenche la récompense. */
     fidelite() {
@@ -365,140 +374,105 @@ export function emblem(name, locale, alt, cls = '') {
       });
       return k.svg();
     },
-    // Bound ledger. The selected row extends past the binding, into the
-    // two routes that can change the customer's balance.
     carnet() {
-      const c = w.carnet, k = kit(locale,480,306), e = vocab(k);
-      e.wash(246,151,240,166);
-      k.body(32,38,243,235,18,'mid');
-      k.rect(33,40,238,226,{r:15,fill:wa(.27)});
-      k.body(24,28,246,236,16,'panel');
-      k.line(43,30,43,261,{stroke:ma(.23)});
-      for (const y of [55,86,117,185,216,247]) {
-        k.circ(34,y,4,{fill:INK,stroke:wa(.25)});
-        k.rect(14,y-2.6,22,5.2,{r:2.6,fill:k.paint('metal'),stroke:wa(.35),sw:.65});
-      }
-      e.cap(60,58,c.title,{size:11.5,op:.88});
-      k.line(59,73,253,73,{stroke:wa(.22)});
-      k.path('M228 28h20v36l-10-7-10 7Z',{fill:k.paint('lit'),stroke:ma(.65)});
-      k.path('M232 30v26m12-26v26',{stroke:ma(.5),dash:'1 2'});
-      const selected = 145;
-      for (const [i,y,wd] of [[0,96,66],[1,selected,0],[2,198,84],[3,235,53]]) {
+      const c = w.carnet;
+      const k = kit(locale, 480, 240);
+      const e = vocab(k);
+      e.wash(300, 120, 220, 120, 0.8);
+      e.chip(20, 18, 270, 204, { r: 16 });
+      k.circ(42, 43, 3, { fill: wa(0.5) });
+      e.cap(52, 46.5, c.title, { size: 10 });
+      [[0, 82, 72], [1, 118, 0], [2, 154, 90], [3, 190, 58]].forEach(([i, y, wd]) => {
         const on = i === 1;
+        if (on) e.chip(30, y - 18, 250, 36, { r: 11, flat: true, fill: ma(0.06), stroke: ma(0.32) });
+        e.node(52, y, 12, null);
+        k.t(52, y + 0.5, c.clients[i][0], { size: 9, anchor: 'middle', mid: true, fill: on ? MINT : wa(0.5), weight: 600, cls: on ? undefined : 'mn' });
         if (on) {
-          e.halo(178,y,130,.56);
-          e.chip(47,y-27,240,54,{r:13,on:true});
+          e.t(74, y - 3, c.clients[i][1], { size: 13, op: 0.94 });
+          e.t(74, y + 12, c.since, { size: 9.5, op: 0.45, cls: 'mn' });
+          k.g('k-a', () => k.t(268, y + 4.5, k.mad(134), { raw: true, size: 14, mono: true, anchor: 'end', op: 0.75 }));
+          k.g('k-b', () => {
+            k.t(214, y + 4.5, k.n(134), { size: 11, mono: true, anchor: 'end', op: 0.4 });
+            k.strike(194, y + 0.5, 21, { stroke: wa(0.45) });
+            k.t(268, y + 4.5, k.mad(84), { raw: true, size: 14, mono: true, anchor: 'end', fill: MINT, weight: 500 });
+          });
+        } else {
+          e.bar(74, y - 6, wd);
+          e.bar(74, y + 4, wd * 0.55, { h: 4, fill: wa(0.07) });
+          e.bar(240, y - 2, 28);
         }
-        k.disc(72,y,13,on?'acc':'mid');
-        k.t(72,y,c.clients[i][0],{size:11,weight:600,anchor:'middle',mid:true,fill:on?PAPER:wa(.81)});
-        if (!on) {
-          e.bar(96,y-5,wd,{h:4,fill:wa(.25)});
-          e.bar(96,y+4,wd*.64,{h:3});
-          e.bar(218,y-2,28);
-          continue;
-        }
-        e.t(94,y-2,c.clients[i][1],{size:15,weight:500,op:1});
-        e.t(94,y+14,c.since,{size:11,op:.76});
-        k.g('k-a',()=>k.t(274,y+6,k.mad(134),{raw:true,size:19,mono:true,anchor:'end',op:1}));
-        k.g('k-b',()=>{
-          k.t(274,y-6,k.n(134),{size:12,mono:true,anchor:'end',op:.68});
-          k.strike(251,y-10,24,{stroke:wa(.83)});
-          k.t(274,y+15,k.mad(84),{raw:true,size:20,mono:true,anchor:'end',fill:MINT,weight:600});
-        });
-      }
-      e.link('M287 145C319 145 296 86 323 86',{on:true});
-      e.link('M287 145C319 145 296 215 323 215',{on:true,cls:'d2'});
-      k.star(287,145,2);
-      for (const [y,ic,txt] of [[86,'payments',c.pay],[215,'chat',c.wa]]) {
-        e.chip(320,y-34,154,68,{r:16});
-        e.node(344,y,16,ic,{on:y===86,size:18,ring:false});
-        e.cap(369,y-6,txt,{size:10.5,op:.86});
-        if (y === 86) k.t(369,105,k.mad(-50),{raw:true,size:18,mono:true,fill:MINT});
-      }
-      e.t(369,234,`${c.rest} ${k.n(84)}`,{size:14,op:.9});
+      });
+      // Le règlement, allumé, et le rappel, en attente. La colonne de droite
+      // commence à 400 : « RÈGLEMENT » en capitales espacées tient avant le bord.
+      e.link('M280 118 C 310 118 312 82 336 82', { on: true });
+      e.link('M280 118 C 310 118 312 158 336 158');
+      e.node(362, 82, 26, 'payments', { on: true, halo: false });
+      e.node(362, 158, 26, 'chat');
+      e.cap(400, 77, c.pay, { size: 10, op: 0.65 });
+      k.t(400, 96, `−50<tspan font-size=".7em" fill-opacity=".6" dx=".3em">MAD</tspan>`, { raw: true, size: 13, mono: true, fill: MINT });
+      e.cap(400, 153, c.wa, { size: 10 });
+      e.t(400, 171, `${c.rest} ${k.n(84)}`, { size: 10.5, op: 0.45, cls: 'mn' });
       return k.svg();
     },
 
-    // Glass gauges with a separate meniscus and foot. Equal units share
-    // the same height. A single sale takes the first gauge below its mark.
+    /* Le stock suit les ventes : la vente fait descendre le Coca jusqu'au seuil. */
     stock() {
-      const s=w.stock, k=kit(locale,480,306), e=vocab(k);
-      e.wash(240,172,226,145);
-      k.raw(`<defs><linearGradient id="${k.id}-tube"><stop stop-color="${ma(.3)}"/><stop offset=".09" stop-color="${wa(.05)}"/><stop offset=".22" stop-color="${wa(.19)}"/><stop offset=".31" stop-color="${wa(.045)}"/><stop offset=".77" stop-color="${wa(.015)}"/><stop offset="1" stop-color="${ma(.23)}"/></linearGradient></defs>`);
-      e.node(50,166,28,'point_of_sale',{size:26});
-      e.cap(50,217,s.sale,{size:12,anchor:'middle',op:.86});
-      e.link('M78 166C110 166 100 202 138 202',{on:true});
-      const ellipse=(x,y,r,fill,stroke)=>k.raw(`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.25}" fill="${fill}" stroke="${stroke}"/>`);
-      for (const [i,x,n] of [[0,162,3],[1,295,12],[2,417,6]]) {
-        const on=i===0, color=on?MINT:PAPER;
-        if(on) k.glow(x,211,91);
-        ellipse(x,233,43,INK,on?ma(.63):wa(.3));
-        ellipse(x,229,43,k.paint('b'),k.paint('rim'));
-        ellipse(x,228,33,INK,on?ma(.62):wa(.22));
-        k.path(`M${x-29} 70a29 7 0 0 1 58 0v156a29 7 0 0 1-58 0Z`,{fill:k.paint('tube'),stroke:on?ma(.51):wa(.38)});
-        const level=(quantity)=>{
-          const y=226-quantity*10;
-          k.path(`M${x-26} ${y}v${226-y}a26 6 0 0 0 52 0V${y}Z`,{fill:on?k.paint('lit'):wa(.14),stroke:on?ma(.69):wa(.24)});
-          ellipse(x,y,26,on?MINT:wa(.36),on?PAPER:wa(.55));
-        };
-        if(on) {
-          k.g('k-a',()=>level(5));
-          k.g('k-b',()=>level(n));
-          k.line(x-38,186,x+39,186,{stroke:ma(.88),dash:'2 3'});
-          k.star(x+29,186,1.8);
-          e.t(x+38,180,`${s.threshold} ${k.n(4)}`,{size:12,fill:MINT});
-        } else level(n);
-        ellipse(x,70,29,wa(.06),k.paint('rim'));
-        k.line(x-21,78,x-21,218,{stroke:wa(.31),sw:1.6});
-        k.line(x+20,87,x+20,219,{stroke:wa(.54),sw:4,dash:'1 9'});
-        k.t(x,264,k.n(n),{size:21,mono:true,weight:500,anchor:'middle',fill:color});
-        e.t(x,287,s.items[i],{size:13,anchor:'middle',op:.86});
-      }
-      k.g('k-in',()=>k.pill(162,16,s.low,{kind:'acc',anchor:'middle',size:13,h:29,caps:false,pad:15}));
+      const s = w.stock;
+      const k = kit(locale, 480, 240);
+      const e = vocab(k);
+      e.wash(220, 130, 220, 120);
+      e.node(64, 134, 27, 'point_of_sale');
+      e.cap(64, 184, s.sale, { anchor: 'middle', size: 10.5 });
+      k.line(150, 190, 456, 190, { stroke: wa(0.22), sw: 1.4, cap: 'round' });
+      const floor = 186;
+      const H = 108;
+      [[196, 0.18, 0.24, 3, true], [300, 0.7, 0.2, 12], [404, 0.48, 0.24, 6]].forEach(([cx, lvl, min, n, on], i) => {
+        const x = cx - 17;
+        if (on) e.halo(cx, 150, 110);
+        e.chip(x, floor - H, 34, H, { r: 6, flat: !on, stroke: on ? ma(0.5) : undefined });
+        const fill = (l, f) => { const h = H * l; k.raw(`<rect x="${x}" y="${(floor - h).toFixed(1)}" width="34" height="${h.toFixed(1)}" rx="${Math.min(6, h / 2).toFixed(1)}" fill="${f}"/>`); };
+        if (on) {
+          k.g('k-a', () => fill(0.34, wa(0.22)));
+          k.g('k-b', () => fill(lvl, MINT));
+          const ty = +(floor - H * min).toFixed(1);
+          k.line(x - 8, ty, x + 46, ty, { stroke: ma(0.75), dash: '3 3' });
+          e.t(x + 50, ty + 4.5, `${s.threshold} ${k.n(4)}`, { size: 12, fill: ma(0.85) });
+        } else fill(lvl, wa(0.13));
+        k.t(cx, 210, k.n(n), { size: 13, mono: true, anchor: 'middle', fill: on ? MINT : wa(0.6), weight: 500, cls: on ? 'pc' : 'mn' });
+        e.t(cx, 228, s.items[i], { size: 10.5, anchor: 'middle', op: on ? 0.8 : 0.5, cls: on ? 'pn' : 'mn' });
+      });
+      e.link('M91 134 C 134 134 140 167 179 167', { on: true });
+      k.g('k-in', () => k.pill(196, 44, s.low, { kind: 'acc', anchor: 'middle', size: 12, h: 26, caps: false, pad: 13 }));
       return k.svg();
     },
 
+    /* Hors ligne : les tickets attendent dans l'appareil, puis partent au nuage. */
     offline() {
-      const o=w.offline, k=kit(locale,480,306), e=vocab(k);
-      e.wash(274,136,208,156);
-      k.path('M110 236C261 311 409 217 439 127S311 62 231 78',{stroke:ma(.26),dash:'1 5',cap:'round'});
-      k.paper(81,66,138,196,'lo');
-      k.paper(63,50,138,196,'mid');
-      k.paper(45,34,138,196,'hi');
-      e.t(62,65,`${o.ticket} 0414`,{size:14,weight:500,op:.98});
-      k.line(61,78,167,78,{stroke:ma(.42)});
-      for(const [i,w] of [65,40,53].entries()){
-        e.bar(62,91+13*i,w,{h:4,fill:wa(.32)});
-        e.bar(147,91+13*i,19,{h:4,fill:wa(.48)});
-      }
-      k.line(53,138,175,138,{stroke:wa(.48),dash:'3 3'});
-      for(const x of [45,183]) k.circ(x,138,4,{fill:INK});
-      k.t(166,169,k.mad(86),{raw:true,size:23,mono:true,weight:500,anchor:'end',op:1});
-      k.code(62,184,104,21,.78);
-      k.g('k-a',()=>{
-        e.node(179,41,17);
-        k.t(179,41,k.n(3),{size:15,mono:true,anchor:'middle',mid:true,op:.94});
-      });
-      k.g('k-b',()=>e.node(179,41,17,'check',{on:true,size:19}));
-      const arc='M219 154C253 86 285 86 325 133';
-      e.link(arc,{solid:true});
-      k.g('k-b',()=>{
-        e.link(arc,{on:true,cls:'d3'});
-        k.star(268,104,2);
-      });
-      k.circ(219,154,4,{fill:MINT,stroke:PAPER});
-      k.circ(378,137,75,{stroke:ma(.23),dash:'1 5',sw:2});
-      k.circ(378,137,65,{stroke:ma(.21)});
-      e.node(378,137,50);
-      k.g('k-a',()=>{
-        k.ico('cloud_off',378,137,46,wa(.74));
-        e.cap(378,246,o.off,{anchor:'middle',size:13,op:.88});
-      });
-      k.g('k-b',()=>{
-        e.node(378,137,50,'cloud_done',{on:true,size:48});
-        k.star(413,101,2.4);
-        e.cap(378,246,o.on,{anchor:'middle',size:13,fill:MINT});
-      });
+      const o = w.offline;
+      const k = kit(locale, 400, 260);
+      const e = vocab(k);
+      e.wash(300, 130, 140, 130);
+      // La pile de tickets gardés.
+      e.chip(56, 70, 112, 150, { r: 12, flat: true, fill: '#0b0e0d' });
+      e.chip(46, 60, 112, 150, { r: 12, flat: true, fill: '#0e1211' });
+      e.chip(36, 50, 112, 150, { r: 12 });
+      e.t(52, 76, `${o.ticket} 0414`, { size: 11, mono: true, op: 0.62 });
+      e.bar(52, 90, 64);
+      e.bar(52, 102, 46, { fill: wa(0.1) });
+      e.bar(52, 114, 56, { fill: wa(0.1) });
+      k.line(52, 136, 132, 136, { stroke: wa(0.14), dash: '3 4' });
+      k.t(132, 170, k.mad(86), { raw: true, size: 18, mono: true, anchor: 'end', op: 0.94, weight: 500 });
+      k.code(52, 180, 80, 14, 0.42);
+      // Le chemin : en attente, puis parcouru.
+      k.g('k-a', () => e.link('M172 132 L254 132'));
+      k.g('k-b', () => { k.raw(`<path d="M172 132 L254 132" stroke="url(#${k.id}-eg)" stroke-width="2" stroke-linecap="round"/>`); k.raw(`<path d="M172 132 L254 132" pathLength="100" class="k-flow d3" fill="none" stroke="${MINT}" stroke-width="2" stroke-linecap="round"/>`); });
+      k.path('M245 125 L254 132 L245 139', { stroke: ma(0.7), sw: 1.8, cap: 'round', join: 'round' });
+      k.g('k-a', () => { e.node(144, 52, 13, null); k.t(144, 52.5, k.n(3), { size: 12, mono: true, anchor: 'middle', mid: true, op: 0.8 }); });
+      k.g('k-b', () => { e.node(144, 52, 13, 'check', { size: 15 }); });
+      // Le nuage : éteint, puis allumé ; l'état du réseau dessous.
+      e.node(314, 132, 44, null);
+      k.g('k-a', () => { k.ico('cloud_off', 314, 132, 32, wa(0.55)); e.cap(314, 206, o.off, { anchor: 'middle', size: 11 }); });
+      k.g('k-b', () => { e.node(314, 132, 44, 'cloud_done', { on: true, size: 32 }); e.cap(314, 206, o.on, { anchor: 'middle', size: 11, fill: ma(0.8) }); });
       return k.svg();
     },
     /* Les cartes du hub « Fonctionnalités ». La caisse : on encaisse sur la
@@ -515,9 +489,7 @@ export function emblem(name, locale, alt, cls = '') {
           const x = 40 + c * 70;
           const y = 52 + r * 56;
           e.chip(x, y, 62, 48, { r: 10, flat: true, fill: wa(0.04) });
-          const icon = ['soup_kitchen','water_drop','shopping_bag','checkroom','redeem','sell'][3*r+c];
-          k.ico(icon, x + 17, y + 17, 17, r+c ? wa(.62) : MINT);
-          if (!r && !c) k.star(x+50,y+11,2);
+          k.circ(x + 17, y + 17, 7, { fill: wa(0.09) });
           e.bar(x + 10, y + 33, 26 + ((r + c) % 2) * 14, { fill: wa(0.14) });
         }
       }
@@ -533,9 +505,9 @@ export function emblem(name, locale, alt, cls = '') {
       e.chip(300, 40, 156, 60, { r: 14 });
       e.bar(318, 56, 40, { fill: wa(0.12) });
       k.circ(436, 58, 3, { fill: wa(0.35) });
-      k.rect(318, 86, 120, 6, { r: 3, fill: '#0A0F0D', stroke: wa(0.1) });
+      k.rect(318, 86, 120, 6, { r: 3, fill: '#020302', stroke: wa(0.1) });
       k.g('k-in', () => {
-        k.paper(324, 92, 108, 162, 'hi');
+        e.chip(324, 92, 108, 162, { r: 4, flat: true, fill: '#101513', stroke: wa(0.16) });
         e.t(378, 112, 'KIWI', { size: 11, mono: true, anchor: 'middle', op: 0.55, weight: 500 });
         [[126, 46], [140, 34]].forEach(([y, wd]) => { e.bar(338, y, wd, { h: 4 }); e.bar(400, y, 18, { h: 4 }); });
         k.line(338, 156, 418, 156, { stroke: wa(0.16), dash: '3 3' });
@@ -558,7 +530,7 @@ export function emblem(name, locale, alt, cls = '') {
       k.ico('checkroom', 76, 47, 26, wa(0.5));
       ['S', 'M', 'L', 'XL'].forEach((c, i) => e.t(xs[i], 51, c, { size: 13, anchor: 'middle', weight: 500, op: 0.55 }));
       k.line(40, 68, 440, 68, { stroke: wa(0.1) });
-      const swatch = [PAPER, ATLAS, INK];
+      const swatch = ['#d8d4c8', '#5b615d', '#0b0e0d'];
       const counts = [[3, 5, 4, 0], [2, null, 6, 1], [4, 3, 2, 2]];
       ys.forEach((y, r) => {
         k.circ(76, y, 13, { fill: swatch[r], stroke: wa(r === 2 ? 0.34 : 0.14) });
@@ -644,8 +616,6 @@ export function emblem(name, locale, alt, cls = '') {
       k.rect(62, 30, 112, 122, { r: 14, fill: wa(0.04), stroke: wa(0.1) });
       const d = robe(0, 0, 116);
       k.raw(`<path d="${d}" transform="translate(118 46) scale(.74)" fill="url(#${k.id}-eoff)" stroke="${wa(0.32)}" stroke-width="1.8" stroke-linejoin="round"/><path d="${d}" transform="translate(118 46) scale(.74)" fill="url(#${k.id}-ev)"/>`);
-      k.path('M104 49Q118 78 132 49M118 61V131M102 129Q118 132 134 129',{stroke:ma(.63),sw:1.4});
-      k.line(116,71,116,122,{stroke:wa(.53),dash:'1 3'});
       e.bar(66, 164, 62, { fill: wa(0.3), cls: 'mn' });
       k.t(66, 190, k.mad(450), { raw: true, size: 16, mono: true, op: 0.9, weight: 500, cls: 'q16' });
       ['S', 'M', 'L'].forEach((sz, i) => {
@@ -692,8 +662,7 @@ export function emblem(name, locale, alt, cls = '') {
         const y = 72 + i * 46;
         const on = i === 0;
         e.chip(36, y, 152, 38, { r: 9, flat: true, fill: on ? ma(0.06) : wa(0.035), stroke: on ? ma(0.42) : undefined });
-        k.disc(54,y+19,8,on?'acc':'mid');
-        if(on) k.star(54,y+19,1.5);
+        k.circ(54, y + 19, 7, { fill: on ? ma(0.3) : wa(0.1) });
         e.bar(68, y + 16.5, 56 - (i % 2) * 14, { fill: on ? wa(0.3) : wa(0.16) });
         e.t(176, y + 19.5, String(n), { size: 16, anchor: 'end', mid: true, weight: 500, fill: on ? MINT : undefined, op: on ? 1 : n ? 0.7 : 0.3, cls: 'q18' });
       });
@@ -714,9 +683,7 @@ export function emblem(name, locale, alt, cls = '') {
           return;
         }
         e.chip(x + 8, y + 8, 62, 42, { r: 7, flat: true, fill: wa(on ? 0.07 : 0.045) });
-        const tr = `translate(${x+39} ${y+14}) scale(.255)`;
-        k.path(robe(0,0,116), { tr, fill:k.paint(on ? 'lit':'b'), stroke:on ? MINT:wa(.57), sw:3 });
-        k.path('M-16 3Q0 39 16 3M0 21V111', { tr, stroke:wa(.7), sw:3 });
+        k.circ(x + 39, y + 29, 9, { fill: wa(on ? 0.16 : 0.08) });
         e.bar(x + 8, y + 60, 44, { h: 4, fill: wa(on ? 0.34 : 0.14) });
         e.bar(x + 8, y + 74, 28, { h: 4, fill: on ? ma(0.6) : wa(0.1), cls: on ? undefined : 'mn' });
       };
@@ -766,7 +733,6 @@ export function emblem(name, locale, alt, cls = '') {
       k.g('mn', () => {
       e.halo(386, 266, 92, 0.9);
       e.chip(318, 18, 140, 268, { r: 24 });
-      e.bar(374,24,28,{h:3,fill:wa(.56)});
       k.rect(330, 32, 116, 10, { r: 5, fill: wa(0.05) });
       k.rect(330, 50, 32, 32, { r: 8, fill: wa(0.04), stroke: wa(0.1) });
       dress(346, 55, 0.2, 0.4);
@@ -916,109 +882,4 @@ export function emblem(name, locale, alt, cls = '') {
   const rtl = locale === 'ar' ? ' is-rtl' : '';
   const label = alt == null ? ' aria-hidden="true"' : ` role="img" aria-label="${esc(alt)}"`;
   return `<figure class="fx fx--em fx--${name}${rtl}${cls ? ' ' + cls : ''}"${label}><span class="fx-stage" aria-hidden="true">${EMB[name]()}</span></figure>`;
-}
-
-/* Each trial has a physical part and the result of the action. Its state
- * follows the matching UI label, even when scrolling back up the page. */
-export function trial(i, locale) {
-  const k = kit(locale,320,228);
-  k.glow(160,139,112,.77);
-  k.raw(`<ellipse cx="160" cy="181" rx="131" ry="31" fill="${k.paint('f')}" stroke="${ma(.3)}"/><ellipse cx="160" cy="181" rx="114" ry="23" fill="none" stroke="${ma(.52)}" stroke-dasharray="1 4"/>`);
-  const signal = (x,y,ic) => {
-    k.g('trial-result',()=>{
-      k.glow(x,y,47);
-      k.disc(x,y,23,'acc');
-      k.circ(x,y,29,{stroke:ma(.37),dash:'1 4'});
-      k.ico(ic,x,y,23,MINT);
-    });
-  };
-  const slip = (x,y,w,h,tier) => {
-    k.paper(x,y,w,h,tier);
-    k.rect(x+10,y+12,w*.42,4,{fill:ma(.88),r:2});
-    for (let j=0;j<3;j++) k.line(x+10,y+29+j*9,x+w-10-j%2*13,y+29+j*9,{stroke:wa(.53),sw:2,cap:'round'});
-    k.code(x+11,y+h-26,w-22,13,.83);
-  };
-  if(i===0) {
-    k.wire('M107 74Q143 5 208 74');
-    k.body(66,63,82,129,15,'panel');
-    k.rect(72,69,70,117,{r:10,fill:INK,stroke:wa(.22)});
-    k.line(96,76,118,76,{stroke:wa(.41),sw:3,cap:'round'});
-    slip(81,87,52,87,'mid');
-    signal(219,86,'cloud_done');
-    k.path('M185 116q34 34 68 0m-58 12q24 26 48 0m-37 12q13 13 26 0',{stroke:ma(.65),sw:1.6,cap:'round'});
-  } else if (i===1) {
-    k.body(79,48,162,94,20,'panel');
-    k.rect(90,91,140,11,{r:5,stroke:wa(.42),fill:INK});
-    k.line(101,65,136,65,{stroke:wa(.53),dash:'1 3',sw:6});
-    k.star(219,66);
-    k.g('trial-result',()=>slip(109,96,102,100,'hi'));
-    signal(232,150,'print');
-  } else if (i===2) {
-    k.wire('M159 31V52M159 31Q92 20 65 96M159 31Q226 20 253 96');
-    slip(119,51,80,119,'hi');
-    k.g('trial-result',()=>{
-      slip(41,95,51,87,'acc');
-      slip(228,95,51,87,'acc');
-    });
-    signal(159,157,'call_split');
-  } else if (i===3) {
-    k.body(46,45,228,12,6,'hi');
-    for (let j=0;j<3;j++) {
-      const x=59+71*j;
-      const y=j===1?73:63;
-      slip(x,y,59,j===1?111:89,j===1?'acc':'lo');
-      k.body(x+21,44,17,y-38,5,'panel',{flat:true});
-    }
-    signal(159,118,'cancel');
-  } else {
-    k.body(95,40,130,80,10,'panel');
-    k.rect(104,49,112,62,{r:6,fill:k.paint('q')});
-    k.path('M109 93l25-16 17 10 24-23 13 9 22-12',{stroke:MINT,sw:2,join:'round',cap:'round'});
-    k.shape('M68 153L94 119H226L252 153Z','mid');
-    k.body(67,151,186,35,7,'panel');
-    k.line(135,167,185,167,{stroke:wa(.42),sw:4,cap:'round'});
-    k.line(99,135,194,135,{stroke:wa(.31),dash:'10 3',sw:9});
-    signal(228,119,'notifications_active');
-  }
-  return `<span class="trial-art" aria-hidden="true">${k.svg()}</span>`;
-}
-
-/* Small engraved objects carried by the six photographs. */
-export function seal(id) {
-  const plates = {
-    restaurant:'M12 46h56l-6 7H18ZM17 41q5-6 13-9l7-12h6l7 12q8 3 13 9ZM36 15h8M32 36h16',
-    boutique:'M32 14l-11 5-7 26 8 3 6-14-6 30q18 5 36 0l-6-30 6 14 8-3-7-26-11-5q-8 9-16 0ZM32 15l8 13 8-13M40 28v34M30 59h20',
-    epicerie:'M24 28h27v35H24ZM51 28l7-6v35l-7 6M24 28l6-11h24l4 5M30 17v-6h24v6M51 28l3-11M24 54q13-7 27 0M38 33q-12 15 0 15t0-15',
-    maison:'M32 14q8-2 16 0l-2 11q0 4 7 9 13 14-4 30H31q-17-16-4-30 7-5 7-9ZM24 41q16 4 32 0M24 48q16 4 32 0M34 21h12',
-    hotel:'M18 64V15h44v49ZM27 64V38q0-9 13-15 13 6 13 15v26M40 37v26M32 45h2m12 0h2M14 11h52',
-    pressing:'M34 22a6 6 0 1 1 6 6v5L14 49q-4 4 2 4h48q6 0 2-4L40 33M30 46h20M25 59h30'
-  };
-  return `<svg class="trade-seal" viewBox="0 0 80 80" fill="none" aria-hidden="true"><circle cx="40" cy="40" r="37" stroke="${ma(.42)}" stroke-dasharray="1 3"/><path d="${plates[id]}" stroke="${PAPER}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
-}
-
-/* One more etched glass sheet in each successive plan. */
-export function planMark(index) {
-  const faces = Array.from({length:index+1},(_,j)=>{
-    const y=30+(index-j)*9;
-    return `<path d="M5 ${y}l34-16q3-1 6 0l34 16q3 2 0 4L45 ${y+20}q-3 1-6 0L5 ${y+4}q-3-2 0-4Z" fill="${j===index?ma(.16):INK}" stroke="${j===index?MINT:wa(.47)}"/>`;
-  }).join('');
-  return `<svg class="plan-mark" viewBox="0 0 84 80" aria-hidden="true">${faces}<path d="M18 32l24-11 24 11-24 11Z" fill="none" stroke="${ma(.58)}" stroke-dasharray="1 3"/></svg>`;
-}
-
-/* A stepped roof line and two flights over the directory's sample café. */
-export function skyline() {
-  return `<svg class="skyline" aria-hidden="true" viewBox="0 0 420 106" fill="none">
-    <defs>
-      <linearGradient id="bay" x2="0" y2="1"><stop stop-color="${ATLAS}"/><stop offset="1" stop-color="${INK}"/></linearGradient>
-      <pattern id="windows" width="12" height="13" patternUnits="userSpaceOnUse"><path d="M3 9V5q2-4 4 0v4Z" fill="${ma(.45)}"/></pattern>
-    </defs>
-    <circle cx="276" cy="65" r="43" fill="${ma(.12)}" stroke="${ma(.54)}"/>
-    <path d="M-8 87Q126-41 278 70M123 79Q255-39 437 74" stroke="${ma(.55)}"/>
-    <path d="M0 81H42V63H64V70H111V56H156V70H172V53H201V60H242V46H252V61H270V73H337V61H361V51H391V71H420V105H0Z" fill="url(#bay)" stroke="${ma(.54)}"/>
-    <defs><path id="medina" d="M0 90H30V76H82V48H88V27H94V18H98V27H104V48H110V80H137V69H163V84H186V75H215V68H232V87H282V65Q294 40 306 65V84H323V72H351V85H399V80H420V106H0Z"/></defs>
-    <use href="#medina" fill="${INK}" stroke="${ma(.83)}"/>
-    <use href="#medina" fill="url(#windows)" opacity=".72"/>
-    <path d="M88 34h16M86 46h20M82 55h28M282 68h24M304 78h36V93H0" stroke="${ma(.34)}" stroke-dasharray="2 3"/>
-    <g fill="${PAPER}"><circle cx="96" cy="16" r="1.7"/><circle cx="177" cy="22" r="2"/><circle cx="332" cy="27" r="1.8"/></g>
-  </svg>`;
 }

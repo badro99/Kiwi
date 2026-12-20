@@ -7,9 +7,8 @@
 // KiwiPhone.digits() : si l'une change, l'autre doit suivre.
 
 export function normalizePhone(value) {
-  let s = String(value == null ? '' : value).replace(/[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '')
-    .replace(/[\u0660-\u0669\u06f0-\u06f9]/g, d => String(d.charCodeAt(0) & 15)).trim();
-  if (!s || s.length > 64) return '';
+  let s = String(value == null ? '' : value).trim().slice(0, 32);
+  if (!s) return '';
   if (/[A-Za-z]/.test(s)) return '';
   s = s.replace(/^(\+|00)(\d{1,3})\s*\(0\)/, '$1$2');
   if ((s.match(/\+/g) || []).length > 1 || s.indexOf('+') > 0) return '';
@@ -19,7 +18,7 @@ export function normalizePhone(value) {
   if (/^212[567]\d{8}$/.test(digits)) digits = '0' + digits.slice(3);
   else if (/^[567]\d{8}$/.test(digits)) digits = '0' + digits;
   if (/^0[567]\d{8}$/.test(digits)) return digits.replace(/^(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/, '$1 $2 $3 $4 $5');
-  return explicit && !digits.startsWith('212') && /^[1-9]\d{6,14}$/.test(digits) ? '+' + digits : '';
+  return explicit && /^[1-9]\d{6,14}$/.test(digits) ? '+' + digits : '';
 }
 
 /* Clé d'identité : « 212612345678 » pour 0612345678, +212 6 12 34 56 78 ou

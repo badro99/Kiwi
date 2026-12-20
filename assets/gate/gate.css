@@ -158,9 +158,6 @@ html[data-theme="dark"] .forgot { color: var(--mint); }
 .err:empty { display: none; }
 .hint { margin: -6px 0 0; color: var(--muted); font-size: 12.5px; }
 .kg-terms { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
-.kg-offer { margin: 0 0 14px; color: var(--muted); font-size: 14px; line-height: 1.5; }
-.kg-offer b { color: var(--text); font-weight: 600; }
-:is(.kg-offer, #wa-help) a { display: inline-block; padding-block: 6px; color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .kg-terms a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
 /* Force du mot de passe : trois traits. */

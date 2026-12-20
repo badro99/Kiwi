@@ -30,11 +30,10 @@
  * garde celui de la langue choisie. La langue suit l'adresse (?lang=, ancre
  * #sup-xx, le chemin pour la 404), puis la page du site d'où l'on vient, sinon
  * le français ; jamais la langue du navigateur. */
-import { phoneAsset } from './build-site.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { header, footer, LIGHT } from './build-site.mjs';
+import { header, footer } from './build-site.mjs';
 import { ROOT, esc, stamp, plainText, LEGACY_FACES_V } from './site-chrome.mjs';
 import { HOME } from '../content/site/manifest.mjs';
 import CHROME from '../content/site/chrome.mjs';
@@ -86,9 +85,8 @@ function headAssets() {
 <link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=${LEGACY_FACES_V}">
 <link rel="stylesheet" href="/assets/site/site.css?v=${stamp('assets/site/site.css')}">
 <link rel="stylesheet" href="/assets/site/icons.css?v=${stamp('assets/site/icons.css')}">
-${LIGHT}
 <link rel="stylesheet" href="/assets/site/legal.css?v=${stamp('assets/site/legal.css')}">
-`;
+<script>document.documentElement.classList.add('js')</script>`;
 }
 
 /* Une page à une langue reçoit le cadre tel quel ; les pages à trois langues
@@ -173,10 +171,7 @@ function notices() {
 }
 
 function siteScripts() {
-  return `<script src="${phoneAsset}" defer></script>
-<script src="/assets/trades.js?v=${stamp('assets/trades.js')}" defer></script>
-<script src="/assets/landing-demo-funnel.js?v=${stamp('assets/landing-demo-funnel.js')}" defer></script>
-<script src="/assets/liquid-lens.js?v=${stamp('assets/liquid-lens.js')}" defer></script>
+  return `<script src="/assets/liquid-lens.js?v=${stamp('assets/liquid-lens.js')}" defer></script>
 <script src="/assets/site/site.js?v=${stamp('assets/site/site.js')}" defer></script>`;
 }
 
@@ -216,7 +211,7 @@ function aside(file, list) {
       <div class="legal-aside-inner">
         <nav class="docs-nav" aria-label="${esc(T.docs)}"><p class="aside-h" aria-hidden="true">${esc(T.docs)}</p><ul>${docs}</ul></nav>
         <nav class="toc toc--rail" aria-label="${esc(T.onPage)}"><p class="aside-h" aria-hidden="true">${esc(T.onPage)}</p><ol>${tocItems(list)}</ol></nav>
-        <p class="aside-help">${esc(T.help)} <a href="/support">${esc(T.support)}</a> · <a href="/status">${esc(T.status)}</a></p>
+        <p class="aside-help">${esc(T.help)} <a href="/support">${esc(T.support)}</a> · <a href="/status.html">${esc(T.status)}</a></p>
       </div>
     </aside>
     <details class="toc toc--sheet">
@@ -246,21 +241,14 @@ function social(page, src) {
 <meta property="og:title" content="${attr(title)}">
 <meta property="og:description" content="${desc}">
 <meta property="og:url" content="${url}">
-<meta property="og:image" content="https://kiwi-os.com/assets/site/share/${page.file.replace('.html','')}.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:type" content="image/jpeg">
-<meta property="og:image:alt" content="${attr(title)}">
-<meta name="twitter:title" content="${attr(title)}">
-<meta name="twitter:description" content="${desc}">
-<meta name="twitter:image" content="https://kiwi-os.com/assets/site/share/${page.file.replace('.html','')}.jpg">
-<meta name="twitter:image:alt" content="${attr(title)}">
+<meta property="og:image" content="https://kiwi-os.com/assets/site/shots/resto-ticket-fr.webp">
+<meta property="og:image:width" content="2560">
+<meta property="og:image:height" content="1600">
 <meta name="twitter:card" content="summary_large_image">`;
 }
 
 export function buildLegal(page, src) {
   let out = region(src, 'head', headAssets() + social(page, src), page.file);
-  out = out.replace('<meta name="theme-color" content="#000000">', '<meta name="theme-color" content="#0A0F0D">');
   const legal = page.kind === 'legal';
   const top = (l) => {
     const html = header(l, page.routes, '', page.kind === '404');

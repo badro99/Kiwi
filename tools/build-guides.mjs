@@ -10,9 +10,7 @@ import {
   icon, json, localizeFooterAnchors, plainText, sitemapRow as chromeSitemapRow, stamp, writeOrCheck as chromeWriteOrCheck,
 } from './site-chrome.mjs';
 import { FEATURE_HUB, FEATURE_LOCALES, FEATURE_PAGES, FEATURES_MODIFIED } from '../content/features/manifest.mjs';
-import { buyer, callback } from '../content/site/buyer.mjs';
-import { decisions, routes as buyerRoutes } from '../content/site/decisions.mjs';
-import { FEATURE_LINKS, SITE_LOCALES, SITE_MODIFIED, TRADES, COMMERCE } from '../content/site/manifest.mjs';
+import { SITE_LOCALES, SITE_MODIFIED, TRADES, COMMERCE } from '../content/site/manifest.mjs';
 import { prices as PRICES } from './landing-pricing.mjs';
 
 import {
@@ -262,12 +260,7 @@ const fragmentCache = new Map();
 function readFragment(cluster, locale) {
   const key = `${cluster.id}/${locale}`;
   if (fragmentCache.has(key)) return fragmentCache.get(key);
-  let value = loadFragment(cluster, locale);
-  if (cluster.id === 'pos') {
-    const example = proExample(locale);
-    value = value.replace(/(<section class="faq"[\s\S]*?<\/summary>\s*<p>[\s\S]*?)(<\/p>)/, (_, answer, end) =>
-      answer + ' <a href="' + buyerRoutes.price[locale] + '#pro">' + example + '</a>' + end);
-  }
+  const value = loadFragment(cluster, locale);
   fragmentCache.set(key, value);
   return value;
 }
@@ -507,35 +500,6 @@ function syncRelatedCards(fragment, locale) {
     .replace(LIBRARY_COUNT, (_, word) => `<strong>${TOPICS.length} ${word}</strong>`);
 }
 
-function proExample(locale) {
-  const pro = PRICES[2];
-  const annual = '<bdi dir="ltr">' + pro.total.toLocaleString(locale === 'ar' ? 'fr' : locale) + '</bdi>';
-  return {
-    fr: `Exemple pour un établissement. Kiwi Pro coûte ${pro.monthly} MAD HT par mois ou ${annual} MAD HT pour un an. Demandez séparément le coût du matériel et de l’installation.`,
-    en: `Example for one location. Kiwi Pro costs ${pro.monthly} MAD per month or ${annual} MAD per year before tax. Ask separately about equipment and setup.`,
-    ar: `مثال لمطعم واحد. ثمن Kiwi Pro قبل الضريبة هو ${pro.monthly} درهم في الشهر أو ${annual} درهم للسنة كاملة. اسأل عن تكلفة المعدات والتركيب على حدة.`,
-  }[locale];
-}
-
-function worksheet(locale) {
-  const d = decisions[locale];
-  return `<section id="worksheet"><h2>${d.costs}</h2><p>${proExample(locale)}</p>
-    <table><thead><tr><th>${d.observations}</th><th>${d.other}</th><th>Kiwi Pro</th></tr></thead>
-    <tbody>${d.worksheet.map((row,i)=>`<tr><th scope="row">${row}</th><td></td><td>${i===2?PRICES[2].total+' '+buyer[locale].tax:''}</td></tr>`).join('')}</tbody></table>
-    <button class="button" type="button" hidden data-print-sheet>${d.print}</button></section>`;
-}
-function guideAction(id, locale) {
-  const d = decisions[locale], b = buyer[locale];
-  const stock = ['food','stock'].includes(id);
-  const target = stock ? FEATURE_LINKS.stock[locale] : id==='menu' ? FEATURE_LINKS.orderpro[locale] :
-    buyerRoutes.price[locale] + (id==='loyalty' ? '#plus' : '#pro');
-  const label = stock ? {fr:'Stock et recettes',en:'Stock and recipes',ar:'المخزون والوصفات'}[locale] :
-    id==='menu' ? 'OrderPro' : id==='loyalty' ? 'Kiwi Plus · '+b.fit[1] : b.compare;
-  return `<aside class="buyer-info guide-offer">
-    <p><a href="${target}">${label}</a></p>
-    <p><a href="${TRADES[0].routes[locale]}#plan">Kiwi Pro · ${b.fit[2]}</a></p>
-    <a href="${callback}" data-kiwi-demo>${d.trades.restaurant[1]}</a></aside>`;
-}
 function enrichArticle(cluster, locale, fragment) {
   const lib = LIB[locale];
   const minutes = readingMinutes(fragment, locale);
@@ -548,24 +512,8 @@ function enrichArticle(cluster, locale, fragment) {
       + '<span class="byline-separator" aria-hidden="true"></span>'
       + `<span>${lib.minutes(minutes)}</span>$1</div>`);
   if (rebuilt === byline[0]) throw new Error(`${cluster.id}/${locale}: la durée de lecture est introuvable dans la signature`);
-  const page = cluster.pages[locale];
-  const date = page.dateModified.slice(0,10);
-  const review = page.datePublished.slice(0,10) === date ? '' : `<time datetime="${date}" itemprop="dateModified">${lib.updated(formatDate(date, locale))}</time>`;
-  const team = `<a href="${buyerRoutes.trust[locale]}">${decisions[locale].team}</a>`;
-  const action = guideAction(cluster.id, locale);
-  const targets = {
-    pos: ['cout','cost'], stock: ['mouvements','movements'], food: ['plat','dish'],
-    menu: ['matrice','matrix'], loyalty: ['kiwi','kiwi'], breakEven: ['exemple','example'],
-    openRestaurant: ['economics','economics'],
-  };
-  const target = targets[cluster.id][locale === 'fr' ? 0 : 1];
-  const anchor = fragment.indexOf('id="' + target + '"');
-  const end = fragment.indexOf('</section>', anchor);
-  if (anchor < 0 || end < 0) throw Error('Missing guide section ' + target);
-  const contextual = fragment.slice(0, end + 10) + action + fragment.slice(end + 10);
-  return readableTables(syncRelatedCards(contextual, locale)
-    .replace(/<section class="faq"/, m=>(cluster.id==='pos' ? worksheet(locale) : '')+m)
-    .replace(byline[0], rebuilt.replace('</div>', review + team + '</div>'))
+  return readableTables(syncRelatedCards(fragment, locale)
+    .replace(byline[0], rebuilt)
     .replace(/<\/main>$/, articleSequence(cluster, locale) + '</main>'));
 }
 
@@ -635,7 +583,7 @@ function dressMain(markup, id, locale) {
   const dressed = `<main id="${id}" class="ed ${kind}">` + markup.slice(open.length)
     .replace(/<h1 class="(article-title|library-title)"/, '<h1 class="$1 display"')
     .replaceAll(ARROW_TEXT, `<span class="arrow" aria-hidden="true">${icon('north_east')}</span>`)
-    .replace(/<\/main>$/, `${trialCta(locale, id === 'article' ? { plan: 'pro', trade: 'restaurant' } : {})}\n</main>`);
+    .replace(/<\/main>$/, `${trialCta(locale)}\n</main>`);
   return locale === 'fr' ? frenchSpacing(dressed) : dressed;
 }
 
@@ -767,10 +715,10 @@ ${alternateLinks(cluster.routes)}
   ${subpageStyles()}
   <script type="application/ld+json">${json(structuredData(cluster, locale))}</script>
 </head>
-<body${isArticle ? ' data-trade="restaurant"' : ''}>
+<body>
   ${AURA}
   <div class="reading-progress" data-reading-progress aria-hidden="true"></div>
-  ${subpageHeader(locale, cluster.routes, 'guides', mainId, isArticle ? 'pro' : 'basic', isArticle ? 'restaurant' : '')}
+  ${subpageHeader(locale, cluster.routes, 'guides', mainId)}
   ${pageBody(cluster, locale)}
   ${subpageFooter(locale)}
   ${subpageScripts([
@@ -801,10 +749,7 @@ function renderSitemap() {
    * accueils sont déjà dans landingRows, avec leurs sept langues. */
   const tradeRows = [...TRADES, COMMERCE].flatMap((trade) => SITE_LOCALES
     .map((locale) => sitemapRow(trade.routes[locale], trade.routes, SITE_MODIFIED.slice(0, 10), SITE_LOCALES)));
-  const decisions = Object.values(buyerRoutes).flatMap(routes => SITE_LOCALES.map(l=>sitemapRow(routes[l],routes)));
-  const services = ['support','status','privacy','terms','cookies','mentions-legales']
-    .map(name=>`  <url><loc>${SITE}/${name}</loc></url>`);
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${[...landingRows, ...tradeRows, ...guideRows, ...featureRows, ...decisions, ...services].join('\n')}\n</urlset>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${[...landingRows, ...tradeRows, ...guideRows, ...featureRows].join('\n')}\n</urlset>\n`;
 }
 
 /* llms.txt : la carte du site pour les assistants (ChatGPT, Claude,
@@ -841,7 +786,7 @@ function renderLlms() {
 
 > Kiwi is point-of-sale (POS) and management software for businesses in Morocco: restaurants and cafés, clothing boutiques, grocery stores, home and décor shops, hotels and riads, and dry cleaners. The till keeps selling without internet, and the software works in French, Arabic and English. ${pricing.body}
 
-Kiwi also runs Kiwi Commerce, an ecommerce website service for Morocco: the Kiwi team builds and hosts the merchant's online store, linked to the Kiwi stock, with orders landing on the till and in the dashboard, cash on delivery and Ozon Express shipping. It serves shops with or without the Kiwi till, online-only sellers, and restaurants with their own couriers. Basic pack: a one-off fee, no subscription and no commission on sales; on quote, the same team also does branding (naming, logo, visual identity, tone of voice), content (product photography, copywriting, video), SEO, GEO (generative engine optimization, for mentions in AI answers, with no guaranteed placement), Google Maps listings, Meta Ads and Google Ads. The site exists in French (default), English and Arabic; every page below links its other languages. Additional home pages are available in [German](${LLMS_SITE}/de/), [Spanish](${LLMS_SITE}/es/), [Italian](${LLMS_SITE}/it/) and [Dutch](${LLMS_SITE}/nl/).
+Kiwi also runs Kiwi Commerce, an ecommerce website service for Morocco: the Kiwi team builds and hosts the merchant's online store, linked to the Kiwi stock, with orders landing on the till and in the dashboard, cash on delivery and Ozon Express shipping. It serves shops with or without the Kiwi till, online-only sellers, and restaurants with their own couriers. Basic pack: a one-off fee, no subscription and no commission on sales; on quote, the same team also does branding (naming, logo, visual identity, tone of voice), content (product photography, copywriting, video), SEO, GEO (generative engine optimization, for mentions in AI answers, with no guaranteed placement), Google Maps listings, Meta Ads and Google Ads. The site exists in French (default), English and Arabic; every page below links its other languages.
 
 ## Getting started
 
@@ -855,13 +800,11 @@ Kiwi also runs Kiwi Commerce, an ecommerce website service for Morocco: the Kiwi
 
 ## Pricing
 
-Prices checked on 12 December 2026 in Moroccan dirhams (MAD), before tax. Annual totals are paid once. A 15-day trial requires an email and WhatsApp number for contact about the trial. ${buyer.en.scope} ${buyer.en.setup}
-
-${decisions.en.printing} ${decisions.en.trades.pressing[0]}
+All prices are in Moroccan dirhams (MAD). Every plan starts with a 15-day free trial.
 
 ${pricing.tiers.map(plan).join('\n')}
 - Kiwi ${pricing.ultimate.name}: priced on quote. ${pricing.ultimate.description}
-${Object.values(buyerRoutes).map(llmsEntry).join('\n')}
+- Full pricing: [EN](${absUrl('/en/#pricing')}), [FR](${absUrl('/fr/#pricing')}), [AR](${absUrl('/ar/#pricing')})
 
 ## Software by business type
 
@@ -884,8 +827,8 @@ ${guides.map((g) => llmsEntry(g.routes)).join('\n')}
 ## Company
 
 - [Support](${LLMS_SITE}/support): help, contact and account questions.
-- [Service status](${LLMS_SITE}/status): automated service checks with their scope and time.
-- [Cookies](${LLMS_SITE}/cookies), [Privacy policy](${LLMS_SITE}/privacy), [Terms](${LLMS_SITE}/terms), [Legal notice](${LLMS_SITE}/mentions-legales) (French).
+- [Service status](${LLMS_SITE}/status): live status of the till, dashboard and sync.
+- [Privacy policy](${LLMS_SITE}/privacy), [Terms](${LLMS_SITE}/terms), [Legal notice](${LLMS_SITE}/mentions-legales) (French).
 `;
 }
 
@@ -921,7 +864,7 @@ function contentStamp(rel) {
 /* Depuis le 7 déc. 2026, l'annuaire porte le cadre de l'accueil (tools/build-site.mjs) :
  * même en-tête, même pied de page, site.css et site.js. Le pied de l'accueil
  * porte lui-même le lien de l'annuaire (revue du 7 déc., point 10) : plus d'ajout ici. */
-import { LIGHT, phoneAsset, header as siteHeader, footer as siteFooter } from './build-site.mjs';
+import { header as siteHeader, footer as siteFooter } from './build-site.mjs';
 function directoryChrome() {
   const tokens = Object.fromEntries(PUBLISHED_LOCALES.map((code) => [code, `%%ROUTE_${code}%%`]));
   const chrome = Object.fromEntries(PUBLISHED_LOCALES.map((locale) => [locale, {
@@ -934,7 +877,6 @@ function directoryChrome() {
     iconsCss: `/assets/site/icons.css?v=${stamp('assets/site/icons.css')}`,
     directoryCss: `/assets/directory/directory.css?v=${contentStamp('assets/directory/directory.css')}`,
     lens: `/assets/liquid-lens.js?v=${stamp('assets/liquid-lens.js')}`,
-    phone: phoneAsset,
     trades: `/assets/trades.js?v=${stamp('assets/trades.js')}`,
     demoFunnel: `/assets/landing-demo-funnel.js?v=${stamp('assets/landing-demo-funnel.js')}`,
     siteJs: `/assets/site/site.js?v=${stamp('assets/site/site.js')}`,
@@ -944,8 +886,6 @@ function directoryChrome() {
 // \`node tools/build-guides.mjs\` (the guide pages and this chrome move together).
 // The directory pages (functions/api/_directory-page.js) wear the home page's
 // header and footer (tools/build-site.mjs), and load site.css and site.js.
-export const LIGHT = ${JSON.stringify(LIGHT)};
-export const AURA = ${JSON.stringify(AURA)};
 export const DIRECTORY_ROUTES = ${JSON.stringify(DIRECTORY_ROUTES)};
 export const ASSETS = ${JSON.stringify(assets, null, 2)};
 export const CHROME = ${JSON.stringify(chrome, null, 2)};
@@ -954,7 +894,6 @@ export const CHROME = ${JSON.stringify(chrome, null, 2)};
 
 validateManifest();
 const expectedOutputs = new Set(clusters.flatMap((cluster) => PUBLISHED_LOCALES.map((locale) => outputPath(cluster.routes[locale]))));
-for (const route of Object.values(buyerRoutes.move)) expectedOutputs.add(outputPath(route));
 const unexpected = listPublishedGuideFiles().filter((file) => !expectedOutputs.has(file));
 if (unexpected.length) throw new Error(`published guide pages missing from manifest:\n${unexpected.map((file) => '  ' + path.relative(ROOT, file)).join('\n')}`);
 
