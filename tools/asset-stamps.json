@@ -444,8 +444,8 @@
     "sha": "04f4124fc1f4a90b"
   },
   "assets/caisse-shell-payment.css": {
-    "v": "2",
-    "sha": "a85877444f15a752"
+    "v": "3",
+    "sha": "05384df93d6b0f9c"
   },
   "assets/caisse-shell.css": {
     "v": "44",
@@ -548,8 +548,8 @@
     "sha": "99f3f45415fa5cde"
   },
   "assets/caisse/shift.js": {
-    "v": "6",
-    "sha": "fad23dd15f196021"
+    "v": "7",
+    "sha": "a38d32d6fe5fb1ab"
   },
   "assets/caisse/split-tender.js": {
     "v": "19",
@@ -2320,8 +2320,8 @@
     "sha": "2e32d228af17aab1"
   },
   "assets/pos-boutique-2027.css": {
-    "v": "39",
-    "sha": "580e49fa5de09447"
+    "v": "40",
+    "sha": "7c94741014c8e552"
   },
   "assets/pos-boutique.css": {
     "v": "532",
@@ -2632,8 +2632,8 @@
     "sha": "f72aae3a34c262db"
   },
   "assets/pos-maison-2027.css": {
-    "v": "25",
-    "sha": "fe20ce653d2ce722"
+    "v": "26",
+    "sha": "d038018c116b9434"
   },
   "assets/pos-maison.css": {
     "v": "363",
@@ -2736,8 +2736,8 @@
     "sha": "409f68b09c87aa7d"
   },
   "assets/pos-mobile.js": {
-    "v": "9",
-    "sha": "40d8c180976ebb21"
+    "v": "10",
+    "sha": "a0fb95afcfbb9075"
   },
   "assets/pos-pharmacie.css": {
     "v": "12",
@@ -3220,8 +3220,8 @@
     "sha": "4387276be696878e"
   },
   "assets/staff-perms-till.js": {
-    "v": "17",
-    "sha": "e51f038bbcf0ea45"
+    "v": "18",
+    "sha": "35a5dd76b3e35f66"
   },
   "assets/staff-roles.js": {
     "v": "7",

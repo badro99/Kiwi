@@ -53,6 +53,26 @@ assert.deepEqual([pics[0].a.src, 'data-held' in pics[0].a], ['c.webp', false], '
 pics = [img('d.webp', false)]; holdPics(host, R);
 assert.equal(pics[0].a.src, 'd.webp', 'visible : on ne retient rien');
 
+/* 4 · Un :has() dont la cible est <html>, <body>, « * » ou une balise nue fait
+   recalculer toutes ces balises à chaque texte qui change : 107 ms par geste sur
+   la caisse boutique avec 3 000 articles. La cible porte une classe, un id ou un
+   attribut, ou la condition devient un attribut posé par le code. */
+const COMMON = /^(?:\*|html|body|div|span|b|i|p|a|em|small|strong|button|label|input|svg|img)?(?![a-z0-9-])(?!.*[.#\[])/i;
+const bad = [];
+const sheets = fs.readdirSync(path.join(root, 'assets'), { recursive: true }).map(String).filter((f) => /^(pos-[^/]*|pressing-caisse|caisse-[^/]*|retail-[^/]*|kit\/[^/]*)\.css$/.test(f)).map((f) => [f, read('assets/' + f)]);
+sheets.push(['staff-perms-till.js', (/textContent = '([\s\S]*?)';/.exec(read('assets/staff-perms-till.js')) || ['', ''])[1].replace(/' \+\s*'/g, '')]);
+for (const [f, css] of sheets) for (const [, head] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?:^|[{};])\s*([^{};@]*:has\([^{};]*)\{/g)) {
+  for (const sel of head.split(/,(?![^(]*\))/)) {
+    if (!sel.includes(':has(')) continue;
+    /* Seule compte la condition portée par un ANCÊTRE : sur la cible elle-même, un seul élément est relu. */
+    const cut = sel.trim().replace(/\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g, (m, at, all) => (/:(?:is|not|where)$/.test(all.slice(0, at)) ? m.replace(/[\s>+~,]/g, '') : ''));
+    const parts = cut.split(/\s*[>+~]\s*|\s+/).filter(Boolean), last = parts.at(-1) || '';
+    const onAncestor = parts.slice(0, -1).some((x) => x.includes(':has')), root = parts.length <= 2 && /^(html|body)\b/.test(last) && last.includes(':has') || /^(html|body)$/.test(last);
+    if (root || (onAncestor && COMMON.test(last))) bad.push(f + ' · ' + sel.trim().slice(0, 140));
+  }
+}
+assert.deepEqual(bad, [], 'un :has() vise une balise nue :\n' + bad.join('\n'));
+
 /* 3 · Le carnet n'écrit que ce qui change. */
 const book = read('assets/clients-book.js');
 assert.match(book, /label && label\.textContent !== entryLabel\) label\.textContent = entryLabel/);

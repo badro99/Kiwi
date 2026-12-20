@@ -318,8 +318,8 @@
        au premier affichage de la caisse il n'y a derrière lui que la page
        claire, et le fondu se lisait comme un éclair blanc (propriétaire,
        2026-10-23). Tant qu'il est là, la page sous lui prend son fond. */
-    html[data-skin-2027="till"]:has(#clockin-screen.is-visible:not(.is-leaving)),
-    html[data-skin-2027="till"]:has(#clockin-screen.is-visible:not(.is-leaving)) body { background-color: var(--k-bg); }
+    html[data-skin-2027="till"][data-clockin],
+    html[data-skin-2027="till"][data-clockin] body { background-color: var(--k-bg); }
     /* Design 2027 : l'ouverture se lisait clair, sombre, clair (le verrou, puis
        l'écran d'ouverture vert nuit, puis la caisse). Elle est maintenant sur le
        même papier que le verrou et la caisse, avec l'encre et l'accent du kit,

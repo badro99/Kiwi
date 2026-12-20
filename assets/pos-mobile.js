@@ -27,7 +27,9 @@
   function findAll(root, role) {
     var re = roleRe(role);
     var out = [];
-    var nodes = root.querySelectorAll('[class]');
+    /* The browser narrows first: this runs after every redraw, and a shop till
+       with 3 000 articles has 50 000 nodes with a class. */
+    var nodes = root.querySelectorAll('[class*="-' + role + '"]');
     for (var i = 0; i < nodes.length; i++) {
       var c = nodes[i].getAttribute('class') || '';
       if (re.test(c)) out.push(nodes[i]);
