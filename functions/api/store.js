@@ -52,7 +52,7 @@ import { tenantFor, storeSubscriptionPending } from './_private.js';
 import { authFingerprint, authSentinel, planEmployeeAuth, writeEmployeeAuth, authMoved } from './_employee-auth.js';
 import { foreignCopy, keepHistory } from './_tenant-guard.js'; import { keepMemberFields } from './_team-fields.js';
 import { freezePressingNotifications } from './_pressing-notification.js';
-import { poke } from './_live.js';
+import { poke } from './_live.js'; import { logSaveLoss } from './_save-loss.js';
 import {
   HOTEL_UNITS_FEATURE,
   isHotelMerchantType,
@@ -1174,7 +1174,7 @@ export async function onRequestPost(context) {
         try { latestData = latest?.data ? JSON.parse(latest.data) : null; } catch (_) {}
         return json({ error: 'stale', feature, rev: latest?.rev || serverRev, data: latestData }, 409);
       }
-      await poke(env, merchant, feature);
+      await poke(env, merchant, feature); await logSaveLoss(env, merchant, feature, mine, clean.value, serverRev, rev);
       return json({ ok: true, feature, merchant, rev, updated_ts: now, bytes: text.length, data: clean.value });
     }
     /* COMPARE-AND-SWAP POUR TOUS LES DOCUMENTS. Le contrôle `baseRev !== serverRev`
@@ -1251,7 +1251,7 @@ export async function onRequestPost(context) {
    * détaché — sans binding c'est un simple test de vérité, et avec binding
    * l'aller-retour reste dans le même centre de données, à côté des requêtes D1
    * qu'on vient déjà de faire. Sauf le bail du hub (renouvelé toutes les 15 s, tools/store-cas-test.mjs › P). */
-  if (feature !== PRINT_HUB_FEATURE) await poke(env, merchant, feature); await afterDocWrite(request, env);   // Équipe : journal des droits et retenue des nouvelles fiches (_permissions.js)
+  if (feature !== PRINT_HUB_FEATURE) await poke(env, merchant, feature); await logSaveLoss(env, merchant, feature, mine, clean.value, serverRev, rev); await afterDocWrite(request, env);   // Équipe : journal des droits et retenue des nouvelles fiches (_permissions.js)
   /* Téléphones : notices du planning aux employés (push/_planning.js), commandes fournisseur de la caisse au patron (push/_stock-orders.js). */
   const job = feature === 'team' ? planningPushes(env, merchant, mine, clean.value) : feature === 'procurement' ? stockOrderPushes(env, merchant, mine, clean.value) : null; if (job) { if (typeof context.waitUntil === 'function') context.waitUntil(job); else await job; }
   return json({ ok: true, feature, merchant, rev, updated_ts: now, bytes: text.length, ...(feature === 'receptionshifts' ? { data: clean.value } : {}), ...(bookSaved?.creditConflicts?.length ? { creditConflicts: bookSaved.creditConflicts } : {}) });
