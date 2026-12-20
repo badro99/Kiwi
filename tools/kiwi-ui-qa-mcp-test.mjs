@@ -111,14 +111,15 @@ try {
   const reception = await call('ui_click', { ref: refFor(body(desktop), 'Réception') });
   if (reception.isError || !body(reception).includes('hx-stay-new')) console.log('RECEPTION:', body(reception));
   ok(!reception.isError && body(reception).includes('Réception'), 'real sidebar click reaches reception');
-  let bookingClick = await call('ui_click', { ref: refFor(body(reception), 'Réservation') });
+  const canBook = s => /^q\d+ (?:a|button).* Réservation$/m.test(s);   // Réception is drawn a moment after the click
+  let bookingClick = await call('ui_click', { ref: refFor(await screenWith(reception, canBook), 'Réservation') });
   /* Réception loads its day asynchronously ("Actualisation…"); on a loaded
      machine the snapshot can land before that render and the control is then
      replaced under its q-ref. The tool says so ("call ui_snapshot again"):
      do exactly that, once, as any agent would, and still require a real click. */
   if (bookingClick.isError && /ui_snapshot again/.test(body(bookingClick))) {
     const fresh = await call('ui_snapshot');
-    bookingClick = await call('ui_click', { ref: refFor(body(fresh), 'Réservation') });
+    bookingClick = await call('ui_click', { ref: refFor(await screenWith(fresh, canBook), 'Réservation') });
   }
   if (bookingClick.isError) console.log('BOOKING CLICK:', body(bookingClick), '\n--- reception snapshot ---\n', body(reception));
   ok(!bookingClick.isError, 'reservation control accepts the real click');

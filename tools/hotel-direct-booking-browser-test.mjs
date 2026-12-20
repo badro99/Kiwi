@@ -32,6 +32,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
+import { imageOf } from './sqlite-copy.mjs';
 import { makeSession } from '../functions/auth/_lib.js';
 import { onRequestGet as meGet } from '../functions/api/me.js';
 import { onRequestPost as pinVerify } from '../functions/api/pin/verify.js';
@@ -118,7 +119,7 @@ function staticBytes(file) {
 /* The schema is built once and copied per case (it cost ~3.8 s of CPU rebuilt 23 times). */
 let schemaImage = null;
 function makeEnv(dbFile) {
-  if (!schemaImage) { const tpl = new DatabaseSync(':memory:'); tpl.exec(fs.readFileSync(path.join(ROOT, 'schema.sql'), 'utf8')); schemaImage = tpl.serialize(); tpl.close(); }
+  if (!schemaImage) { const tpl = new DatabaseSync(':memory:'); tpl.exec(fs.readFileSync(path.join(ROOT, 'schema.sql'), 'utf8')); schemaImage = imageOf(tpl); tpl.close(); }
   fs.writeFileSync(dbFile, schemaImage);
   const sql = new DatabaseSync(dbFile);
   class Statement {

@@ -50,7 +50,19 @@ attempt.start(host: "127.0.0.1", port: port, data: bytes > 0 ? payload : nil, ti
 dispatchMain()
 `);
   const bin = path.join(work, 'attempt');
-  const c = spawnSync('xcrun', ['swiftc', '-O', '-o', bin, SRC, path.join(work, 'main.swift')], { encoding: 'utf8' });
+  const build = (sdk) => spawnSync('xcrun', ['swiftc', ...(sdk ? ['-sdk', sdk] : []), '-O', '-o', bin, SRC, path.join(work, 'main.swift')], { encoding: 'utf8' });
+  let c = build();
+  /* The Command Line Tools can ship an SDK newer than their own compiler. That says
+   * nothing about our file: build against the newest installed SDK the compiler reads. */
+  if (c.status !== 0 && /this SDK is not supported by the compiler/.test(c.stderr)) {
+    const dir = path.dirname(spawnSync('xcrun', ['--show-sdk-path'], { encoding: 'utf8' }).stdout.trim());
+    const sdks = fs.readdirSync(dir).map((f) => ({ f, v: (f.match(/^MacOSX(\d+)\.(\d+)\.sdk$/) || []).slice(1).map(Number) })).filter((x) => x.v.length).sort((a, b) => b.v[0] - a.v[0] || b.v[1] - a.v[1]);
+    for (const { f } of sdks) {
+      c = build(path.join(dir, f));
+      if (c.status === 0) { console.log('  (compiled with ' + f + ': the default SDK is newer than this compiler)'); break; }
+      if (!/this SDK is not supported by the compiler/.test(c.stderr)) break;
+    }
+  }
   if (c.status !== 0) { console.error('✗ SocketAttempt.swift does not compile:\n' + c.stderr); process.exit(1); }
   const attempt = (port, bytes, timeoutMs = 4000) => new Promise((resolve) => {
     const p = spawn(bin, [String(port), String(bytes), String(timeoutMs)]);
