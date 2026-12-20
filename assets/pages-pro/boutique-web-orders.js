@@ -371,6 +371,7 @@
   const state = { tab: 'overview', filter: 'pending', orders: [], enabled: true, loaded: false, error: '', query: '', sig: '', token: '',
     settings: null, rev: 0, draft: null, dirty: false, saving: false, dlv: null };
   const WS = () => window.KiwiWebShop || null;
+  const TRK = () => window.KiwiWebParcels || null;
   const TABS = ['overview', 'orders', 'products', 'link', 'settings'];
   let poll = 0;
 
@@ -599,6 +600,7 @@
       <div class="wo-who"><b>${esc(c.name)}</b><span>${esc(c.phone)} · ${esc(c.city)}</span><span>${esc(c.address)}</span>${c.note ? `<span class="wo-meta">${esc(c.note)}</span>` : ''}</div>
       <div class="wo-lines">${lines}${extra}<div class="wo-tot"><span>${esc(L('À encaisser à la livraison', 'To collect on delivery', 'المبلغ عند التسليم'))}</span><span>${esc(mad(o.totalCents))}</span></div></div>
       ${why}
+      ${TRK() && o.status === 'confirmed' ? TRK().lineSlot(o) : ''}
       ${open ? `<div class="wo-acts"><button class="kb sm" data-action="wo-decline" data-arg="${esc(o.id)}">${esc(L('Refuser', 'Decline', 'رفض'))}</button><button data-activation=write class="kb sm" data-action="wo-confirm" data-arg="${esc(o.id)}">${esc(L('Confirmer la livraison', 'Confirm delivery', 'تأكيد التوصيل'))}</button></div>` : ''}
     </article>`;
   }
@@ -695,7 +697,7 @@
       const ov = W ? W.overview({ orders: state.orders, enabled: state.enabled, settings: state.settings || {}, products: list,
         withText: live.filter((p) => hasText(texts[p.id])).length, clashes: live.filter((p) => colourClash(p, C)).length }) : { figs: '', content: '' };
       figs = ov.figs;
-      main = deliveriesBlock() + ov.content;
+      main = deliveriesBlock() + (TRK() ? TRK().slot() : '') + ov.content;
     } else if (state.tab === 'settings') {
       main = W && state.draft ? W.settings({ draft: state.draft, shopName: shopName() }) : `<p class="wo-note">${esc(L('Chargement des réglages…', 'Loading settings…', 'جارٍ تحميل الإعدادات…'))}</p>`;
     } else if (state.tab === 'orders') {
@@ -738,14 +740,35 @@
      when an order changed, never under an open dialog, never while typing. */
   function startPoll() {
     clearInterval(poll);
+    let turn = 0;
     poll = setInterval(async () => {
       if (!document.querySelector('[data-wo-page]')) { clearInterval(poll); return; }
       if (document.hidden || document.querySelector('.kiwi-backdrop') || (state.tab !== 'orders' && state.tab !== 'overview')) return;
       const before = state.sig, dlvBefore = JSON.stringify(state.dlv);
       await Promise.all([load(), loadDeliveries()]);
       if (JSON.stringify(state.orders.map((o) => [o.id, o.status])) !== before || (state.tab === 'overview' && JSON.stringify(state.dlv) !== dlvBefore)) render();
+      /* Ozon se relit toutes les cinq minutes ; seule la carte se repeint. */
+      if (++turn % 10 === 0) trackParcels('refresh');
     }, 30000);
   }
+
+  /* Suivi des colis (Ozon Express) : dans son propre fichier, chargé à la
+     première ouverture de la page. Sans lui, la page marche comme avant. */
+  let parcelsLoading = null;
+  function loadParcelsFile() {
+    if (TRK()) return Promise.resolve();
+    if (!parcelsLoading) parcelsLoading = new Promise((resolve) => {
+      const s = document.createElement('script');
+      s.src = 'assets/pages-pro/boutique-web-parcels.js?v=2';
+      s.onload = resolve;
+      s.onerror = () => { parcelsLoading = null; resolve(); };
+      document.head.appendChild(s);
+    });
+    return parcelsLoading;
+  }
+  const parcelStores = () => { const A = apart(); return A ? A.stores(here()) : [slug()]; };
+  async function readParcels(how) { await loadParcelsFile(); if (TRK()) await TRK().load(parcelStores(), how); }
+  async function trackParcels(how) { await readParcels(how); TRK()?.paint(); }
 
   async function decide(id, action, extra) {
     const r = await fetch('/api/shop/decide', {
@@ -782,10 +805,12 @@
   handlers['wl-retry'] = (...a) => window.KiwiWebLink && window.KiwiWebLink.act['wl-retry'](...a);
   handlers['nav-weborders'] = async () => {
     state.loaded = false;
+    TRK()?.scope(parcelStores());
     render();
-    await Promise.all([load(), loadSettings(), loadDeliveries()]);
+    await Promise.all([load(), loadSettings(), loadDeliveries(), readParcels()]);
     render();
     startPoll();
+    trackParcels('refresh');
   };
   handlers['wo-tab'] = (el, arg) => {
     const k = typeof el === 'string' ? el : arg;
@@ -796,7 +821,13 @@
     render();
   };
   handlers['wo-filter'] = (el, arg) => { const k = typeof el === 'string' ? el : arg; state.filter = ['pending', 'confirmed', 'declined'].includes(k) ? k : 'pending'; render(); };
-  handlers['wo-refresh'] = async () => { await Promise.all([load(), loadDeliveries()]); render(); };
+  handlers['wo-refresh'] = async () => { await Promise.all([load(), loadDeliveries()]); render(); await trackParcels('force'); };
+  handlers['wo-trk-all'] = () => TRK()?.toggleAll();
+  handlers['wo-trk-copy'] = async (el, arg) => {
+    const code = typeof el === 'string' ? el : arg;
+    try { await navigator.clipboard.writeText(code); toast(L('Numéro copié', 'Number copied', 'تم نسخ الرقم'), { type: 'success' }); }
+    catch (_) { toast(L('La copie n’est pas possible ici. Le numéro se lit sur la ligne.', 'Copying is not possible here. The number is shown on the line.', 'النسخ غير ممكن هنا. الرقم ظاهر في السطر.'), { type: 'error' }); }
+  };
 
   handlers['wo-confirm'] = async (el, arg) => {
     const id = typeof el === 'string' ? el : arg;
