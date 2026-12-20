@@ -389,15 +389,27 @@
     return out;
   }
   function snapshot() { return Object.assign({}, snapshotFor(read())); }
+  // The snapshot changes on staged appends too, before the document identity changes.
+  // Keep the original key order within each item so floating point sums are identical.
+  var balanceIndexes = new WeakMap();
   function balance(itemId, opts) {
     opts = opts || {}; var d = read(); var snap = snapshotFor(d); var total = 0;
     var requestedLocation = opts.locationId == null ? null : effectiveLocation(d, opts.locationId);
-    Object.keys(snap).forEach(function (k) {
-      var p = k.split('|');
-      if (p[0] !== String(itemId)) return;
-      if (opts.variantId != null && p[1] !== String(opts.variantId)) return;
-      if (requestedLocation != null && p[2] !== requestedLocation) return;
-      total += +snap[k] || 0;
+    var byItem = balanceIndexes.get(snap);
+    if (!byItem) {
+      byItem = new Map();
+      Object.keys(snap).forEach(function (k) {
+        var p = k.split('|');
+        if (!byItem.has(p[0])) byItem.set(p[0], []);
+        byItem.get(p[0]).push({ variant: p[1], location: p[2], qty: +snap[k] || 0 });
+      });
+      balanceIndexes.set(snap, byItem);
+    }
+    var entries = byItem.get(String(itemId));
+    if (entries) entries.forEach(function (entry) {
+      if (opts.variantId != null && entry.variant !== String(opts.variantId)) return;
+      if (requestedLocation != null && entry.location !== requestedLocation) return;
+      total += entry.qty;
     });
     return Math.round(total * 1000) / 1000;
   }

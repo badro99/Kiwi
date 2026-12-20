@@ -38,6 +38,7 @@ export function optionChoiceIds(line, recipes) {
       if (at > 0) wanted.push({ groupName: fold(part.slice(0, at)), name: fold(part.slice(at + 1)) });
     });
   }
+  if (!wanted.length) return out;
   const keys = Object.keys(book).filter((k) => k.indexOf('opt:') === 0 && book[k]);
   wanted.forEach((w) => {
     const hits = keys.filter((k) => {

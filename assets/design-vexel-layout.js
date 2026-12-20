@@ -664,7 +664,7 @@
     var split = channelAmounts(channels);
     if (split.partial) {
       setText(card.querySelector('[data-vexel-service-sub]'), { fr: 'Chargement / indisponible hors ligne', en: 'Loading / unavailable offline', ar: 'جار التحميل / غير متاح دون اتصال' }[l] || '…');
-      var rings = card.querySelector('.vexel-rings'); if (rings) rings.textContent = '…';
+      setText(card.querySelector('.vexel-rings'), '…');
       state.goalSignature = ''; return;
     }
     var amounts = split.amounts;
@@ -953,27 +953,28 @@
     };
   }
 
-  function renderClientRing(read) {
+  function renderClientRing(read, noneSeen) {
     var arc = document.querySelector('[data-vexel-client-arc]');
     var pctNode = document.querySelector('[data-vexel-client-pct]');
     var title = document.querySelector('[data-vexel-client-chart-title]');
     if (!arc) return;
 
     var circumference = CLIENT_RING_C;
+    var share = read.known ? Math.min(1, read.current / read.total) : 0;
+    var dash = (read.known ? (share * circumference).toFixed(2) : '0') + ' ' + circumference.toFixed(2);
+    if (arc.getAttribute('stroke-dasharray') !== dash) arc.setAttribute('stroke-dasharray', dash);
+    var svg = title && title.ownerSVGElement;
     if (!read.known) {
       // Un anneau plein par defaut mentirait : sans carnet, rien n'est mesure.
-      arc.setAttribute('stroke-dasharray', '0 ' + circumference.toFixed(2));
-      setText(pctNode, '·');
+      setText(pctNode, noneSeen ? '' : '·');
       setText(title, '');
       /* An image with no name is worse than none: hide the empty ring. */
-      if (title && title.ownerSVGElement) title.ownerSVGElement.setAttribute('aria-hidden', 'true');
+      if (svg && svg.getAttribute('aria-hidden') !== 'true') svg.setAttribute('aria-hidden', 'true');
       return;
     }
-    if (title && title.ownerSVGElement) title.ownerSVGElement.removeAttribute('aria-hidden');
-
-    var share = Math.min(1, read.current / read.total);
-    arc.setAttribute('stroke-dasharray', (share * circumference).toFixed(2) + ' ' + circumference.toFixed(2));
-    arc.dataset.share = (share * 100).toFixed(1);
+    if (svg) svg.removeAttribute('aria-hidden');
+    var percent = (share * 100).toFixed(1);
+    if (arc.dataset.share !== percent) arc.dataset.share = percent;
 
     var l = lang();
     var pct = Math.round(share * 100) + ' %';
@@ -1020,12 +1021,14 @@
     /* Sans objectif, le chiffre du jour sous « OBJECTIF DU JOUR » se lisait
      * comme l'objectif lui-même (« 85,00 · Aucun objectif défini »). */
     setText(currentTarget, goalUnset ? '' : amountText);
-    setText(targetTarget, goalUnset ? '' : (targetText ? '/ ' + targetText : ''));
     /* Objectif proposé par le tableau de bord (hero.js › suggestedGoal) : on le dit. */
     var goalSuggested = !goalUnset && !!(goalLabel && goalLabel.dataset && goalLabel.dataset.goalSuggested);
     if (targetTarget) {
-      if (goalSuggested) { setText(targetTarget, '/ ' + targetText + ' · ' + (GOAL_STR[lang()] || GOAL_STR.fr).short); targetTarget.title = (GOAL_STR[lang()] || GOAL_STR.fr).suggested; }
-      else targetTarget.removeAttribute('title');
+      var copy = GOAL_STR[lang()] || GOAL_STR.fr;
+      setText(targetTarget, goalSuggested ? '/ ' + targetText + ' · ' + copy.short : (!goalUnset && targetText ? '/ ' + targetText : ''));
+      if (goalSuggested) {
+        if (targetTarget.title !== copy.suggested) targetTarget.title = copy.suggested;
+      } else targetTarget.removeAttribute('title');
     }
     if (goalUnset) {
       if (pctTarget) delete pctTarget.dataset.numericPhrase;
@@ -1099,11 +1102,10 @@
     setText(clientValue, read.known ? read.currentText : (noneSeen ? '0' : '·'));
     setText(document.querySelector('[data-vexel-client-caption]'),
       read.known ? clientCopy.of.replace('{n}', read.totalText) : (noneSeen ? clientCopy.none : ''));
-    if (clientDelta) clientDelta.dir = 'ltr';
-    if (clientValue) clientValue.dir = 'ltr';
+    if (clientDelta && clientDelta.dir !== 'ltr') clientDelta.dir = 'ltr';
+    if (clientValue && clientValue.dir !== 'ltr') clientValue.dir = 'ltr';
     setText(clientDelta, clientDeltaText);
-    renderClientRing(read);
-    if (noneSeen) setText(document.querySelector('[data-vexel-client-pct]'), '');
+    renderClientRing(read, noneSeen);
   }
 
   function scheduleRefresh() {
@@ -1166,7 +1168,7 @@
     }).observe(pool, { attributes: true, attributeFilter: ['hidden'], subtree: true });
   }
 
-  document.addEventListener('kiwi:history-ready', function () { if (state.active) scheduleBackfill(true); });
+  document.addEventListener('kiwi:history-ready', function () { if (state.active) { scheduleBackfill(true); scheduleRefresh(); } });
   function start() {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
     else init();

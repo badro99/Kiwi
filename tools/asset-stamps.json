@@ -688,8 +688,8 @@
     "sha": "6f8b6945d4e2db94"
   },
   "assets/cost.js": {
-    "v": "27",
-    "sha": "9b0378b099260c88"
+    "v": "28",
+    "sha": "34a11c6231bb88f9"
   },
   "assets/credit-book/statement.js": {
     "v": "2",
@@ -844,8 +844,8 @@
     "sha": "a2109aa389e653f3"
   },
   "assets/day-report.js": {
-    "v": "69",
-    "sha": "2e237f66a64575df"
+    "v": "70",
+    "sha": "7d4d38c639aac891"
   },
   "assets/delivery-collect.js": {
     "v": "4",
@@ -908,8 +908,8 @@
     "sha": "27ea6b1d694b5acf"
   },
   "assets/design-vexel-layout.js": {
-    "v": "2113",
-    "sha": "3db9aba3a0bac40d"
+    "v": "2114",
+    "sha": "c091c15ff7a059e7"
   },
   "assets/design-vexel-light.css": {
     "v": "3",
@@ -1332,12 +1332,12 @@
     "sha": "a00bf0db96217c09"
   },
   "assets/inventory-consumption.js": {
-    "v": "29",
-    "sha": "ee3340340816c1cb"
+    "v": "30",
+    "sha": "3c105bf0a491fd54"
   },
   "assets/inventory-ledger.js": {
-    "v": "24",
-    "sha": "271ec5afbfcda3b2"
+    "v": "25",
+    "sha": "04a4b9783e2797d5"
   },
   "assets/inventory-scan.js": {
     "v": "1",
@@ -2052,8 +2052,8 @@
     "sha": "b29f20fc14ca46ba"
   },
   "assets/pages-pro-spa-starter.js": {
-    "v": "24",
-    "sha": "7c2b0e7e55f8cec3"
+    "v": "25",
+    "sha": "5bba135566534a49"
   },
   "assets/pages-pro-spa.css": {
     "v": "1",
@@ -2188,8 +2188,8 @@
     "sha": "84877ddc05b52a9a"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "624",
-    "sha": "ec0dfb88ccadc7ff"
+    "v": "626",
+    "sha": "701b6e3c4cba03af"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -2996,16 +2996,16 @@
     "sha": "cdf85ea4b2a635dc"
   },
   "assets/restaurant-menu-workspace.js": {
-    "v": "159",
-    "sha": "dda1714cf66f04dd"
+    "v": "161",
+    "sha": "e1f51aed3e922ca3"
   },
   "assets/restaurant-menu/fiche.js": {
     "v": "5",
     "sha": "ac6e0981f20a4b25"
   },
   "assets/restaurant-menu/recipes.js": {
-    "v": "28",
-    "sha": "12ed03620cd3ddb7"
+    "v": "29",
+    "sha": "5d0015c81f24e98a"
   },
   "assets/restaurant-menu/strings.js": {
     "v": "45",
@@ -3016,8 +3016,8 @@
     "sha": "83c633a271e8a2d6"
   },
   "assets/restaurant-recipes.js": {
-    "v": "35",
-    "sha": "eee7de516aa8bf21"
+    "v": "36",
+    "sha": "bac4471adee44aea"
   },
   "assets/restaurant-units.js": {
     "v": "2",
