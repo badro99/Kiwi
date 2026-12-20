@@ -36,14 +36,19 @@
  *              le dit.
  *   enRoute    marchandise payée pas encore reçue : achetée, mais pas encore
  *              en stock. Elle compte dans les achats ET dans la valeur.
- *   value      cash + stock + en route + owed, seulement quand la période part
- *              de l'ouverture ;
+ *   value      cash + stock + en route + ce qui est dû et pas déjà compté,
+ *              seulement quand la période part de l'ouverture. Le chèque d'un
+ *              client paie une vente déjà dans `sales` (_cheques.js › L'argent) :
+ *              il est dans `cash` (`owed.inCash`) et ne s'ajoute pas une
+ *              deuxième fois (trouvé le 20 déc. 2026) ; seul le chèque d'un
+ *              fournisseur qui rembourse s'ajoute, comme les livraisons ;
  *   result     ce que le commerce a fait gagner (ou perdre) depuis
  *              l'ouverture : value − l'argent apporté net − le prêt restant. */
 import { loadParts } from './_catalog-parts.js';
 import { owedCents } from './receivables.js';
 import { capitalList, capitalIn } from './_reports-capital.js';
 import { businessDate } from './_business-day.js';
+import { MAX_DAYS, spanDays } from './_reports-period.js';
 import { GOODS_CATS, MONTH_CATS } from '../../assets/expenses/engine.js';
 import { overheadsOf, rowsFor, spentIn } from './_overheads.js';
 
@@ -140,15 +145,16 @@ async function deliveriesOwed(env, merchants) {
 }
 
 async function chequesPending(env, merchants) {
-  let cents = 0;
+  let cents = 0, inCash = 0;
   for (const m of merchants) {
     try {
-      const r = await env.DB.prepare(`SELECT COALESCE(SUM(amount_cents), 0) AS c FROM cheques
+      const r = await env.DB.prepare(`SELECT COALESCE(SUM(amount_cents), 0) AS c,
+        COALESCE(SUM(CASE WHEN party_type = 'supplier' THEN 0 ELSE amount_cents END), 0) AS sold FROM cheques
         WHERE merchant = ? AND direction = 'received' AND status IN ('received', 'deposited')`).bind(m).first();
-      cents += num(r && r.c);
+      cents += num(r && r.c); inCash += num(r && r.sold);
     } catch (_) { /* pas de table chèques */ }
   }
-  return cents;
+  return { cents, inCash };
 }
 
 async function firstSaleTs(env, buckets) {
@@ -193,6 +199,10 @@ export async function moneyOf(env, ctx, totals) {
   let supplierPaid = 0;
   GOODS.forEach((k) => { supplierPaid += byCat.get(k) || 0; });
   const sinceOpening = startsAtOpening && toDay >= today;
+  /* Le premier jour de vente, pour ouvrir « depuis l'ouverture » d'un geste :
+     null sans vente, '' quand la période dépasserait ce qu'un rapport lit. */
+  const born = shops.filter((s) => s.first != null).map((s) => businessDate(s.first, s.loaded.cutoff, s.loaded.zone)).sort()[0] || null;
+  const opened = born && spanDays(born, today) > MAX_DAYS ? '' : born;
   /* Le reste est la règle de tous les rapports (_overheads.js) : le loyer et les
      salaires du mois divisés par ses jours d'ouverture, jamais 40 000 sur le
      jour où ils sont payés (le patron, 19 déc. 2026). Depuis l'ouverture, la
@@ -222,12 +232,12 @@ export async function moneyOf(env, ctx, totals) {
     });
   }
   const listOf = (m) => [...m.entries()].filter(([, c]) => c > 0).map(([cat, cents]) => ({ cat, cents })).sort((a, b) => b.cents - a.cents);
-  const day = { fixed, staff, others: listOf(others), ...perDayOf(rates), oneDay: fromDay === toDay };
+  const day = { fixed, staff, others: listOf(others), ...perDayOf(rates), oneDay: fromDay === toDay, opened };
   const expenses = listOf(cost);
   const expensesTotal = expenses.reduce((t, x) => t + x.cents, 0);
   const merchants = sites.map((s) => s.merchant);
   const delivery = await deliveriesOwed(env, merchants), cheques = await chequesPending(env, merchants);
-  const owed = { cents: delivery + cheques, delivery, cheques };
+  const owed = { cents: delivery + cheques.cents, delivery, cheques: cheques.cents, inCash: cheques.inCash };
 
   /* Sans coût d'achat connu, pas d'argent en marchandise à chiffrer : on le dit, on n'invente pas. */
   if (goodsSold == null) {
@@ -251,7 +261,7 @@ export async function moneyOf(env, ctx, totals) {
   const cash = sales - purchases - expensesTotal + moneyIn - moneyOut;
   /* La valeur du commerce n'a de sens que depuis l'ouverture : sur un mois,
      le stock d'aujourd'hui a pu être payé bien avant. */
-  const value = sinceOpening ? cash + stock.cents + enRoute + owed.cents : null;
+  const value = sinceOpening ? cash + stock.cents + enRoute + owed.cents - owed.inCash : null;
   return {
     ...day, sales, goodsSold, stockBought, supplierPaid, unexplained, purchases, stock, expenses, expensesTotal, owed, cash, value,
     basis: sinceOpening ? 'since-opening' : 'renewed',

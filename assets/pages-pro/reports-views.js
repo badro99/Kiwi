@@ -526,7 +526,7 @@
     return `<!doctype html><html lang="${lang()}" dir="${dir}"><head><meta charset="utf-8"><title>${esc(title)}</title>
 <link rel="stylesheet" href="${esc(new URL('assets/tokens.css', document.baseURI).href)}">
 ${sheets}
-<style>${CSS}
+<style>${CSS}${window.KiwiReportMoney?.styles?.() || ''}
 body{margin:0;padding:28px 32px;background:#FDFCF9;color:#0A0F0D;font-family:'Inter Tight','IBM Plex Sans Arabic',system-ui,sans-serif}
 .pr-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:2px solid #0B6E4F;padding-bottom:12px;margin-bottom:18px}
 .pr-head h1{margin:0;font-size:22px;font-weight:600}.pr-head p{margin:4px 0 0;color:#6F6C65;font-size:13px}

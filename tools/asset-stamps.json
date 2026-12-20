@@ -628,8 +628,8 @@
     "sha": "c5cf05d454163944"
   },
   "assets/charges.js": {
-    "v": "18",
-    "sha": "8f9b3554f0c3c9a0"
+    "v": "19",
+    "sha": "cd329fb10a07d59f"
   },
   "assets/client-cheques.js": {
     "v": "1",
@@ -2064,8 +2064,8 @@
     "sha": "7a21824665cbd981"
   },
   "assets/pages-pro.js": {
-    "v": "2322",
-    "sha": "0c43df9f65414788"
+    "v": "2323",
+    "sha": "e2cd3fc448480438"
   },
   "assets/pages-pro/boutique-promos-returns.js": {
     "v": "34",
@@ -2144,20 +2144,20 @@
     "sha": "81a2c22e8951cca4"
   },
   "assets/pages-pro/reports-hub.js": {
-    "v": "7",
-    "sha": "09e2d99e7a43f98e"
+    "v": "8",
+    "sha": "566790dcf5219dae"
   },
   "assets/pages-pro/reports-kitchen.js": {
     "v": "4",
     "sha": "c2c10486ab468b5d"
   },
   "assets/pages-pro/reports-money.js": {
-    "v": "11",
-    "sha": "2002af8a6ffb233a"
+    "v": "12",
+    "sha": "3f8db0b3ad4c600f"
   },
   "assets/pages-pro/reports-views.js": {
-    "v": "21",
-    "sha": "589f96000e93361e"
+    "v": "22",
+    "sha": "8d3fdd8679a80497"
   },
   "assets/pages-pro/restaurant-stations.js": {
     "v": "3",
@@ -2192,8 +2192,8 @@
     "sha": "356da88d349e4773"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "632",
-    "sha": "366f04adf2e5e9f4"
+    "v": "633",
+    "sha": "775622b927c2018f"
   },
   "assets/pages/tables-data.js": {
     "v": "7",

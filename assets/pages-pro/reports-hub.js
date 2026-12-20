@@ -269,6 +269,8 @@
     try { DR()?.setDateRange?.(k); } catch (_) { /* l'accueil n'est pas chargé */ }
     load();
   };
+  /* Valeur du commerce : toute la période depuis la première vente, d'un geste. */
+  handlers['rp-since'] = (el, arg) => { const from = String(typeof el === 'string' ? el : arg || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) return; state.preset = 'personnalise'; state.from = from; state.to = state.data?.period?.today || new Date().toLocaleDateString('en-CA'); state.offset = 0; load(); };
   handlers['rp-custom'] = (el) => { const form = el && el.closest ? el.closest('form') : document.querySelector('[data-rp-custom]'); if (form) applyCustom(form); };
   handlers['rp-page'] = (el, arg) => { const n = Math.max(0, Number(typeof el === 'string' ? el : arg) || 0); state.offset = n; load(); };
   handlers['rp-refresh'] = () => load();

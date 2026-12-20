@@ -122,7 +122,8 @@ await ok('from the opening to today: purchases = sold + in stock, value = money 
   assert.equal(m.expensesTotal, 22000, 'the rent from before the period is not in it');
   assert.equal(m.owed.delivery, 20000); assert.equal(m.owed.cheques, 45000);
   assert.equal(m.cash, 150000 - m.purchases - 22000);
-  assert.equal(m.value, m.cash + stock + 65000);
+  assert.equal(m.owed.inCash, 45000, 'a customer cheque pays a sale already in `sales`');
+  assert.equal(m.value, m.cash + stock + 20000, 'a pending cheque is never counted twice');
 });
 
 await ok('a shorter period: stock is supposed renewed, no shop value', async () => {
@@ -157,7 +158,7 @@ await ok('« Fournisseurs » expenses are stock purchases: out of the expenses, 
     m = (await money(day(-30), today)).money;
     assert.equal(m.unexplained, 12300); assert.equal(m.purchases, explained + 12300);
     assert.equal(m.cash, 150000 - explained - 12300 - 22000);
-    assert.equal(m.value, m.cash + m.stock.cents + m.owed.cents);
+    assert.equal(m.value, m.cash + m.stock.cents + m.owed.delivery);
   } finally { put(doc.list); }
 });
 
