@@ -390,7 +390,7 @@ export async function editLine(ctx) {
       if (!requestId) return json({ error: 'update-required', reason: 'accepted-add-needs-request-id' }, 409);
       if (seenTs && seenTs !== Number(order.updated_ts)) return json({ error: 'order-changed', retry: true, orderId: order.id }, 409);
       const newLine = { ...line, uid: 'ln-' + crypto.randomUUID().slice(0, 8), qty: qtyDelta,
-        ...(line.visuals ? { visuals: freshSides(line.visuals) } : {}), stationAccepted: false, stationReady: false, voidAlert: null, ...(requestId ? { editReq: requestId } : {}) };
+        ...freshSides(line), stationAccepted: false, stationReady: false, voidAlert: null, ...(requestId ? { editReq: requestId } : {}) };
       const next = [...all, newLine];
       const total = next.reduce((s, l) => s + ((Number(l.unitPrice ?? l.price) || 0) * (Number(l.qty) || 0)), 0);
       const updatedTs = Math.max(now, (Number(order.updated_ts) || 0) + 1);

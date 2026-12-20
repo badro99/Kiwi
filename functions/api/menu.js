@@ -220,6 +220,8 @@ export function sanitizeMenu(raw, now = Date.now()) {
     // Vide = la cuisine. Le perdre au passage renverrait toute la carte au
     // même écran dès la prochaine relecture depuis un autre appareil.
     station: str(c && c.station, 40),
+    // Les postes en plus, quand la section part à plusieurs endroits (_rules-kitchen-sides.js).
+    ...(c && Array.isArray(c.also) && c.also.length ? { also: c.also.slice(0, 8).map((id) => str(id, 40)).filter(Boolean) } : {}),
     // Le service par plats (courseMenu) : 1 entrées, 2 plats, 3 desserts, 0 sans service. Absent = deviné du nom.
     ...(Number.isInteger(c && c.course) && c.course >= 0 && c.course <= 3 ? { course: c.course } : {}),
     sub: Array.isArray(c && c.sub) ? c.sub.slice(0, 40).map((s) => withI18n({

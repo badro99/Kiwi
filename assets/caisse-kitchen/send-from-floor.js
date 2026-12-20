@@ -22,7 +22,7 @@
      * le repas. Le drapeau vit sur la ligne, donc il survit au rechargement
      * avec le reste du service (persistShift). */
     function kitchenItemsFromLines(lines, all) {   /* `all` : l'addition entière, où une partie de formule réclamée plus tard retrouve sa formule (service par plats) */
-      const source = typeof kitchenLines === 'function' ? kitchenLines(lines) : (Array.isArray(lines) ? lines : []), pool = Array.isArray(all) ? all : source, courses = courseMenuOn();
+      const source = typeof kitchenLines === 'function' ? kitchenLines(lines, true) : (Array.isArray(lines) ? lines : []), pool = Array.isArray(all) ? all : source, courses = courseMenuOn();
       return source.filter(Boolean).map((l) => {
         const parent = l.kind === 'formula-part' && l.formulaUid
           ? pool.find(p => p && p.kind === 'formula' && p.formulaUid === l.formulaUid)
@@ -33,7 +33,7 @@
           : '';
         const ownVisuals = optVisuals(l.opts);
         return {
-          q: l.qty, n: l.name, p: l.side ? 0 : l.price, cmt: l.side ? '' : (l.note || '').trim(), ...(l.side ? { side: l.side } : {}),
+          q: l.qty, n: l.name, p: l.side ? 0 : l.price, cmt: l.side && !l.copy ? '' : (l.note || '').trim(), ...(l.side ? { side: l.side } : {}), ...(l.copy ? { copy: true } : {}), ...(l.twin ? { twin: l.twin } : {}),   /* `copy` : le même plat, pour un autre poste de sa section */
           note: [formulaTag, (l.note || '').trim()].filter(Boolean).join(' · '),
           paperNote: parent ? [formulaTag, kitchenNote(l)].filter(Boolean).join(' · ') : kitchenNote(l),
           visuals: ownVisuals, kind: l.kind || '',
@@ -53,7 +53,7 @@
           unitPrice: Math.max(0, +l.price || +l.unitPrice || 0),
           options: optionChoices.map(o => o.label).join(' · '), optionChoices,
           visuals: typeof kitchenVisuals === 'function' && l.opts ? kitchenVisuals(l) : optVisuals(l.opts), note: (l.note || '').trim(),
-          station: l.station || kdsStationFor(menuLineFind(x => x.id === l.id)),
+          ...(typeof lineStations === 'function' ? lineStations(l, true) : { station: l.station || kdsStationFor(menuLineFind(x => x.id === l.id)) }),
         };
         ['kind', 'formulaUid', 'formulaName', 'slotLabel', 'formulaSlotId', 'lineId'].forEach(key => {
           if (l[key]) line[key] = l[key];
@@ -195,7 +195,7 @@
           server: order.server || '', delivery: order.delivery || undefined,
           course: order.course === 'suite' ? 'suite' : undefined,
           following: Array.isArray(order.following)
-            ? order.following.map(i => (i.crs ? { name: i.n, qty: i.q, crs: i.crs, station: (i.stations && i.stations[0]) || undefined } : { name: i.n, qty: i.q })) : undefined,
+            ? order.following.filter(i => !i.copy).map(i => (i.crs ? { name: i.n, qty: i.q, crs: i.crs, station: (i.stations && i.stations[0]) || undefined } : { name: i.n, qty: i.q })) : undefined,
           lines: (order.relayLines || (order.items || []).map(i => ({
             /* Le relais doit porter la phrase d'options, pas seulement les
                emojis. Une tablette KDS distante doit encore lire « Tomates ·

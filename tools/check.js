@@ -1655,7 +1655,7 @@ section('Whole-project regressions');
     // Les limites d'un groupe d'options (« 2 sauces au plus ») survivent à la publication (vague 11).
     'menu-option-limits-test.mjs',
     // Le prix de l'option elle-même, une fois par plat, le même sur chaque écran (Browse, 20 déc. 2026).
-    'option-price-everywhere-test.mjs', 'option-menu-item-test.mjs',
+    'option-price-everywhere-test.mjs', 'option-menu-item-test.mjs', 'menu-section-stations-test.mjs',
     'day-report-model-parity-test.mjs', 'dayreport-history-guard-test.mjs',
     'shared-pricing-parity-test.mjs',
     'order-pricing-properties-test.mjs',

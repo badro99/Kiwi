@@ -88,7 +88,7 @@
       return kdsKit;
     }
     function kdsKitTicket(o, lane) {
-      const items = kdsEnsureFormulaParents(o).map(i => ({
+      const items = (typeof kdsShown === 'function' ? kdsShown(o) : kdsEnsureFormulaParents(o)).map(i => ({
         qty: String(i.q || 1),
         name: i.n,
         tag: i.kind === 'formula-part' ? (i.formulaName || '') : '',
@@ -109,7 +109,7 @@
       const tk = { id: String(o.num), number: ticketNo(o), minutes: Math.floor(kdsElapsed(o) / 60), source, chips, items }; if (o.comment) tk.note = String(o.comment); /* allergies, demandes */ if (typeof courseKdsWaiting === 'function') tk.waiting = courseKdsWaiting(o); /* service par plats : « Lancer les plats », aussi sur un bon prêt */
       if (lane === 'pass') { tk.doneAt = o.readyAt || ''; tk.serve = false; tk.recall = !o.pickedUp; }
       else if (Array.isArray(o.following) && o.following.length && !tk.waiting) {
-        tk.following = kkt('kds.following', { items: o.following.map(i => `${i.q}× ${i.n}`).join(', ') });
+        tk.following = kkt('kds.following', { items: o.following.filter(i => !i.copy).map(i => `${i.q}× ${i.n}`).join(', ') });
       }
       return tk;
     }
@@ -129,7 +129,7 @@
       else if (action === 'recall') kdsRecall(num); else if (action === 'fire') kdsFireCourse(kdsOrders.find(x => x.num === num), value && value.item, dispatchTableUnsentToKitchen);
       else if (action === 'recipe') {
         const o = kdsOrders.find(x => x.num === num);
-        const item = o && value && value.item != null ? kdsEnsureFormulaParents(o)[value.item] : null;
+        const item = o && value && value.item != null ? (typeof kdsShown === 'function' ? kdsShown(o) : kdsEnsureFormulaParents(o))[value.item] : null;
         if (item) kdsOpenRecipe(item.n);
       }
     }

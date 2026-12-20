@@ -22,7 +22,7 @@
      * le repas. Le drapeau vit sur la ligne, donc il survit au rechargement
      * avec le reste du service (persistShift). */
     function kitchenItemsFromLines(lines, all) {   /* `all` : l'addition entière, où une partie de formule réclamée plus tard retrouve sa formule (service par plats) */
-      const source = typeof kitchenLines === 'function' ? kitchenLines(lines) : (Array.isArray(lines) ? lines : []), pool = Array.isArray(all) ? all : source, courses = courseMenuOn();
+      const source = typeof kitchenLines === 'function' ? kitchenLines(lines, true) : (Array.isArray(lines) ? lines : []), pool = Array.isArray(all) ? all : source, courses = courseMenuOn();
       return source.filter(Boolean).map((l) => {
         const parent = l.kind === 'formula-part' && l.formulaUid
           ? pool.find(p => p && p.kind === 'formula' && p.formulaUid === l.formulaUid)
@@ -33,7 +33,7 @@
           : '';
         const ownVisuals = optVisuals(l.opts);
         return {
-          q: l.qty, n: l.name, p: l.side ? 0 : l.price, cmt: l.side ? '' : (l.note || '').trim(), ...(l.side ? { side: l.side } : {}),
+          q: l.qty, n: l.name, p: l.side ? 0 : l.price, cmt: l.side && !l.copy ? '' : (l.note || '').trim(), ...(l.side ? { side: l.side } : {}), ...(l.copy ? { copy: true } : {}), ...(l.twin ? { twin: l.twin } : {}),   /* `copy` : le même plat, pour un autre poste de sa section */
           note: [formulaTag, (l.note || '').trim()].filter(Boolean).join(' · '),
           paperNote: parent ? [formulaTag, kitchenNote(l)].filter(Boolean).join(' · ') : kitchenNote(l),
           visuals: ownVisuals, kind: l.kind || '',
@@ -53,7 +53,7 @@
           unitPrice: Math.max(0, +l.price || +l.unitPrice || 0),
           options: optionChoices.map(o => o.label).join(' · '), optionChoices,
           visuals: typeof kitchenVisuals === 'function' && l.opts ? kitchenVisuals(l) : optVisuals(l.opts), note: (l.note || '').trim(),
-          station: l.station || kdsStationFor(menuLineFind(x => x.id === l.id)),
+          ...(typeof lineStations === 'function' ? lineStations(l, true) : { station: l.station || kdsStationFor(menuLineFind(x => x.id === l.id)) }),
         };
         ['kind', 'formulaUid', 'formulaName', 'slotLabel', 'formulaSlotId', 'lineId'].forEach(key => {
           if (l[key]) line[key] = l[key];
@@ -195,7 +195,7 @@
           server: order.server || '', delivery: order.delivery || undefined,
           course: order.course === 'suite' ? 'suite' : undefined,
           following: Array.isArray(order.following)
-            ? order.following.map(i => (i.crs ? { name: i.n, qty: i.q, crs: i.crs, station: (i.stations && i.stations[0]) || undefined } : { name: i.n, qty: i.q })) : undefined,
+            ? order.following.filter(i => !i.copy).map(i => (i.crs ? { name: i.n, qty: i.q, crs: i.crs, station: (i.stations && i.stations[0]) || undefined } : { name: i.n, qty: i.q })) : undefined,
           lines: (order.relayLines || (order.items || []).map(i => ({
             /* Le relais doit porter la phrase d'options, pas seulement les
                emojis. Une tablette KDS distante doit encore lire « Tomates ·
@@ -732,7 +732,7 @@
       const el = kdsElapsed(o), u = kdsUrgency(el);
       const viewStatus = kdsViewStatus(o, kdsActiveStation);
       const isNew = viewStatus === 'new', isReady = viewStatus === 'ready';
-      const items = o.items.map(i => {
+      const items = (typeof kdsShown === 'function' ? kdsShown(o) : o.items).map(i => {
         const off = kdsActiveStation !== 'all' && !i.stations.includes(kdsActiveStation);
         const note = (i.note || '').trim();
         const visuals = (Array.isArray(i.visuals) ? i.visuals : []).filter(v => v && (v.name || v.label || v.cn)).map(v => ({
@@ -765,7 +765,7 @@
           <span class="kit-status">${isReady ? kkt(o.pickedUp ? 'order.served' : 'order.ready') : kkt(isNew ? 'order.new' : 'order.preparing')}</span>
         </div>
         ${o.service ? `<div class="kit-following">${o.service === 'surplace' ? 'Sur place' : 'À emporter'}</div>` : ''}<ul class="kit-items">${items}</ul>${o.comment ? `<div class="kit-item kit-comment"><span class="kit-inote">${KDS_SVG.note}<span>${kdsEsc(o.comment)}</span></span></div>` : ''}
-        ${!isReady ? (courseKdsLegacy(o, dispatchTableUnsentToKitchen) || (Array.isArray(o.following) && o.following.length ? `<div class="kit-following">À suivre · ${o.following.map(i => `${i.q}× ${kdsEsc(i.n)}`).join(', ')}</div>` : '')) : ''}
+        ${!isReady ? (courseKdsLegacy(o, dispatchTableUnsentToKitchen) || (Array.isArray(o.following) && o.following.length ? `<div class="kit-following">À suivre · ${o.following.filter(i => !i.copy).map(i => `${i.q}× ${kdsEsc(i.n)}`).join(', ')}</div>` : '')) : ''}
         ${act}`;
     }
 
@@ -932,7 +932,7 @@
       return kdsKit;
     }
     function kdsKitTicket(o, lane) {
-      const items = kdsEnsureFormulaParents(o).map(i => ({
+      const items = (typeof kdsShown === 'function' ? kdsShown(o) : kdsEnsureFormulaParents(o)).map(i => ({
         qty: String(i.q || 1),
         name: i.n,
         tag: i.kind === 'formula-part' ? (i.formulaName || '') : '',
@@ -953,7 +953,7 @@
       const tk = { id: String(o.num), number: ticketNo(o), minutes: Math.floor(kdsElapsed(o) / 60), source, chips, items }; if (o.comment) tk.note = String(o.comment); /* allergies, demandes */ if (typeof courseKdsWaiting === 'function') tk.waiting = courseKdsWaiting(o); /* service par plats : « Lancer les plats », aussi sur un bon prêt */
       if (lane === 'pass') { tk.doneAt = o.readyAt || ''; tk.serve = false; tk.recall = !o.pickedUp; }
       else if (Array.isArray(o.following) && o.following.length && !tk.waiting) {
-        tk.following = kkt('kds.following', { items: o.following.map(i => `${i.q}× ${i.n}`).join(', ') });
+        tk.following = kkt('kds.following', { items: o.following.filter(i => !i.copy).map(i => `${i.q}× ${i.n}`).join(', ') });
       }
       return tk;
     }
@@ -973,7 +973,7 @@
       else if (action === 'recall') kdsRecall(num); else if (action === 'fire') kdsFireCourse(kdsOrders.find(x => x.num === num), value && value.item, dispatchTableUnsentToKitchen);
       else if (action === 'recipe') {
         const o = kdsOrders.find(x => x.num === num);
-        const item = o && value && value.item != null ? kdsEnsureFormulaParents(o)[value.item] : null;
+        const item = o && value && value.item != null ? (typeof kdsShown === 'function' ? kdsShown(o) : kdsEnsureFormulaParents(o))[value.item] : null;
         if (item) kdsOpenRecipe(item.n);
       }
     }
@@ -1464,7 +1464,7 @@
       return min < 1 ? "à l'instant" : `il y a ${min} min`;
     }
     function vrapItemsLine(o) {
-      return o.items.map(i => `<bdi>${i.q}× ${kdsEsc(i.n)}</bdi>`).join(' · ');   // each « 2× Thé » its own island: in Arabic the first count jumped to the line's end
+      return o.items.filter(i => !i.copy).map(i => `<bdi>${i.q}× ${kdsEsc(i.n)}</bdi>`).join(' · ');   // each « 2× Thé » its own island: in Arabic the first count jumped to the line's end
     }
     function vrapFinancialItems(o) {
       return (o && Array.isArray(o.billItems) && o.billItems.length ? o.billItems : ((o && o.items) || []).filter(i => i && !i.side)).concat(typeof dlvFeeLines === 'function' ? dlvFeeLines(o) : []);   // + frais de livraison maison
@@ -2062,7 +2062,7 @@
             id: line.id || '', name: line.name || '', qty: line.qty || 1,
             unitPrice: Math.max(0, +line.price || 0), note: line.note || '',
             options: line.options || '', visuals: Array.isArray(line.visuals) ? line.visuals : [],
-            station: line.station || '', kind: line.kind || '', formulaUid: line.formulaUid || '',
+            station: line.station || '', also: Array.isArray(line.also) ? line.also : undefined, kind: line.kind || '', formulaUid: line.formulaUid || '',
             formulaName: line.formulaName || '', slotLabel: line.slotLabel || '',
             formulaSlotId: line.formulaSlotId || '', lineId: line.lineId || '',
           })),
@@ -2365,7 +2365,7 @@
           ...(l.promo && l.promo.id ? { promo: l.promo } : {}),
           qty: Math.max(1, +l.qty || 1), note: l.note || '', opts: [], optSig: '',
           options: l.options || '', visuals: Array.isArray(l.visuals) ? l.visuals.slice() : [],
-          station: l.station || (menuHit && menuHit.station) || '',
+          station: l.station || (menuHit && menuHit.station) || '', also: Array.isArray(l.also) ? l.also : undefined,
           kind: l.kind || '', formulaUid: l.formulaUid || '', formulaName: l.formulaName || '',
           slotLabel: l.slotLabel || '', formulaSlotId: l.formulaSlotId || '', lineId: l.lineId || '',
           formulaExtra: l.kind === 'formula-part' ? Math.max(0, +l.formulaExtra || 0) : undefined,
@@ -2454,7 +2454,7 @@
           kind: l.kind || '', formulaUid: l.formulaUid || '', slotLabel: l.slotLabel || '', formulaName: l.formulaName || '',
           formulaExtra: l.kind === 'formula-part' ? Math.max(0, +l.formulaExtra || 0) : 0,
           note: [formulaNote, ownVisuals.length ? '' : l.options, l.note].filter(Boolean).join(' · '),
-          visuals: ownVisuals.slice(), cmt: l.side ? '' : String(l.note || '').trim(), ...(l.side ? { side: l.side } : {}),
+          visuals: ownVisuals.slice(), cmt: l.side && !l.copy ? '' : String(l.note || '').trim(), ...(l.side ? { side: l.side } : {}), ...(l.copy ? { copy: true } : {}), ...(l.twin ? { twin: l.twin } : {}),
           /* Le poste porté PAR LA LIGNE gagne (figé à l'envoi par kitchen-relay.js) ; le repli
              par nom reste pour le téléphone, qui n'a jamais porté de poste. */
           stations: [(l.station && kdsStations().some(s => s.id === l.station))

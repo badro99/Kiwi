@@ -50,8 +50,13 @@
     (Array.isArray(input.lines) ? input.lines : []).forEach(function (raw) {
       var line = normalizeLine(raw, spec.station);
       if (!line) return;
-      if (!groups[line.station]) groups[line.station] = [];
-      groups[line.station].push({ qty: line.qty, name: line.name, note: line.note });
+      /* Une section envoyée à plusieurs postes : chacun a la ligne sur son bon. */
+      var stations = [line.station].concat((raw && Array.isArray(raw.also) ? raw.also : []).map(clean));
+      stations.forEach(function (station, at) {
+        if (!station || stations.indexOf(station) !== at) return;
+        if (!groups[station]) groups[station] = [];
+        groups[station].push({ qty: line.qty, name: line.name, note: line.note });
+      });
     });
     return Object.keys(groups).sort().map(function (station) {
       return {

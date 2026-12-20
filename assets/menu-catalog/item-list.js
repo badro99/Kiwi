@@ -4,7 +4,7 @@
   parts.item_list = function (context) {
     'use strict';
     const { injectCss, tr, T, esc, venueName, SPARK, PLUS, orderProOn } = context;
-    const { store, catById, itemsIn, optById, stationById, kitchenIdOf, fmt, fmtPct, EDIT, TRASH, LIST, BELL, DOWNLOAD } = context;
+    const { store, catById, itemsIn, optById, stationById, categoryStations, fmt, fmtPct, EDIT, TRASH, LIST, BELL, DOWNLOAD } = context;
     let { activeCat, activeSub } = context;
   function renderEmpty() {
     injectCss();
@@ -95,8 +95,8 @@
        * produit fera parler le comptoir avant d'entrer dans la note se lit d'un
        * coup d'œil, sans ouvrir la fiche. */
       const nOpt = (Array.isArray(it.opts) ? it.opts : []).filter((x) => !!optById(d, x)).length;
-      const station = itemCat && stationById(d, itemCat.station || kitchenIdOf(d));
-      const footer = [sub && sub.name, station && station.name, nOpt ? tr(T.optCount).replace('{n}', nOpt) : ''].filter(Boolean).join(' · ');
+      const station = itemCat && categoryStations(d, itemCat).map((id) => stationById(d, id).name).join(' + ');
+      const footer = [sub && sub.name, station, nOpt ? tr(T.optCount).replace('{n}', nOpt) : ''].filter(Boolean).join(' · ');
       return `
         <div class="mx-product-card ${it.avail === false ? 'off' : ''}">
           <div class="cat">${esc(itemCat ? itemCat.name : tr(T.title))}</div>

@@ -460,7 +460,7 @@
   }
 
   /* ───────────────── example template (a small café/resto starter) ───────────────── */
-  const { store, catById, itemById, itemsIn, stationsOf, stationById, cleanFormula, kitchenIdOf, ensureKitchen, optsOf, optById, OPT_EMOJIS, cleanOptEmoji, saveFormulaTemplate, deleteFormulaTemplate, addStation, renameStation, cycleStationColor, moveStation, deleteStation, setCategoryStation, addOptGroup, updateOptGroup, deleteOptGroup, addOptChoice, updateOptChoice, deleteOptChoice, setItemOpts, moveOptGroup, orderOptChoices, addCategory, renameCategory, moveCategory, orderItems, deleteCategory, addSubcategory, renameSubcategory, deleteSubcategory, addItem, updateItem, setI18n, setI18nEntry, clearI18n, setLanguages, MI, promosOf, savePromo, deletePromo, dealsOf, saveDeal, deleteDeal, saveCombo, deleteItem, publish, boot } = window.KiwiMenuCatalogParts.state({ rules, tr, T, STATION_COLORS, render: (...args) => render(...args), registerHandlers: () => registerHandlers(), createFormulas: window.KiwiMenuCatalogParts.formulas });
+  const { store, catById, itemById, itemsIn, stationsOf, stationById, cleanFormula, kitchenIdOf, ensureKitchen, optsOf, optById, OPT_EMOJIS, cleanOptEmoji, saveFormulaTemplate, deleteFormulaTemplate, addStation, renameStation, cycleStationColor, moveStation, deleteStation, categoryStations, setCategoryStation, toggleCategoryStation, addOptGroup, updateOptGroup, deleteOptGroup, addOptChoice, updateOptChoice, deleteOptChoice, setItemOpts, moveOptGroup, orderOptChoices, addCategory, renameCategory, moveCategory, orderItems, deleteCategory, addSubcategory, renameSubcategory, deleteSubcategory, addItem, updateItem, setI18n, setI18nEntry, clearI18n, setLanguages, MI, promosOf, savePromo, deletePromo, dealsOf, saveDeal, deleteDeal, saveCombo, deleteItem, publish, boot } = window.KiwiMenuCatalogParts.state({ rules, tr, T, STATION_COLORS, render: (...args) => render(...args), registerHandlers: () => registerHandlers(), createFormulas: window.KiwiMenuCatalogParts.formulas });
   /* menu-formulas: saveFormulaTemplate owned by formulas. */
   /* menu-formulas: deleteFormulaTemplate owned by formulas. */  /* menu-state: edits owned by state. */
   function injectCss() { return window.KiwiMenuCatalogParts.media({  }).injectCss(); }
@@ -500,7 +500,7 @@
 
   /* ───────────────── render ───────────────── */
   function renderLegacy() {
-    const view = window.KiwiMenuCatalogParts.item_list({ injectCss, tr, T, esc, venueName, SPARK, PLUS, orderProOn, store, catById, itemsIn, optById, stationById, kitchenIdOf, fmt, fmtPct, EDIT, TRASH, LIST, BELL, DOWNLOAD, ...editor.selection() });
+    const view = window.KiwiMenuCatalogParts.item_list({ injectCss, tr, T, esc, venueName, SPARK, PLUS, orderProOn, store, catById, itemsIn, optById, stationById, categoryStations, fmt, fmtPct, EDIT, TRASH, LIST, BELL, DOWNLOAD, ...editor.selection() });
     try { return view.renderLegacy(); }
     finally { editor.setSelection(view.selection()); }
   }
@@ -703,13 +703,13 @@
       const d = store.get();
       const kid = kitchenIdOf(d);
       const current = catById(d, catId);
-      const selected = (current && current.station) || kid;
+      const on = categoryStations(d, current);
       body.innerHTML = `<div class="mx-st-list">${stationsOf(d).map((s) => `
-        <button class="mx-st-pick ${s.id === selected ? 'on' : ''}" type="button" data-cst-pick="${esc(s.id)}">
+        <button class="mx-st-pick ${on.includes(s.id) ? 'on' : ''}" type="button" aria-pressed="${on.includes(s.id)}" data-cst-pick="${esc(s.id)}">
           <i class="mx-stdot" style="background:${esc(s.color || STATION_COLORS[0])}"></i>
           <span>${esc(s.name)}</span>
           ${s.id === kid ? `<small>${esc(tr(T.catStationD))}</small>` : ''}
-          ${s.id === selected ? '<span class="check">✓</span>' : ''}
+          ${on.includes(s.id) ? '<span class="check">✓</span>' : ''}
         </button>`).join('')}</div>
         <div class="mx-st-new">
           <input type="text" data-cst-name placeholder="${esc(tr(T.stationEx))}" aria-label="${esc(tr(T.stationNm))}" />
@@ -721,8 +721,7 @@
     body.addEventListener('click', (e) => {
       const pick = e.target.closest('[data-cst-pick]');
       if (pick) {
-        setCategoryStation(catId, pick.dataset.cstPick);
-        m.close(); render();
+        if (toggleCategoryStation(catId, pick.dataset.cstPick)) { paint(); render(); }   // plusieurs postes possibles : la fenêtre reste ouverte
         return;
       }
       if (e.target.closest('[data-cst-add]')) {
@@ -732,8 +731,8 @@
         const before = new Set(stationsOf(store.get()).map((s) => s.id));
         addStation(name);
         const created = stationsOf(store.get()).find((s) => !before.has(s.id));
-        if (created) setCategoryStation(catId, created.id);
-        m.close(); render();
+        if (created) toggleCategoryStation(catId, created.id);
+        paint(); render();
       }
     });
     body.addEventListener('keydown', (e) => {
@@ -804,11 +803,11 @@
     languages: (vid) => { const m = MI(); return m ? m.langs(store.get(vid)) : ['fr', 'ar', 'en']; },
     /* Les postes de préparation. `stations()` rend la liste DANS L'ORDRE, qui
      * est l'ordre des onglets de l'écran cuisine — plus le réglage de routage.
-     * Le routage se lit sur la catégorie (`cat.station`, vide = la cuisine) et
-     * le repli se nomme : `kitchenId()`. */
+     * Le routage se lit sur la catégorie (`categoryStations`, `cat.station` vide =
+     * la cuisine) et le repli se nomme : `kitchenId()`. */
     stations: (vid) => (store.get(vid).stations || []),
     kitchenId: (vid) => kitchenIdOf(store.get(vid)),
-    setCategoryStation,
+    categoryStations: (cat, vid) => categoryStations(store.get(vid), cat), setCategoryStation, toggleCategoryStation,
     /* Les groupes d'options. La caisse lit `optionGroups()` + `item.opts`
      * pour savoir quoi demander avant d'ajouter un produit à la note. */
     optionGroups: (vid) => (store.get(vid).opts || []),

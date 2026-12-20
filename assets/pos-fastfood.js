@@ -201,7 +201,7 @@
     });
     CATS.splice(0, CATS.length, ...cats);
     MENU.splice(0, MENU.length, ...items.map((it) => ({
-      id: it.id, label: it.name, cat: it.catId || '_autres', sub: it.desc, groups: it.groups, station: it.station,
+      id: it.id, label: it.name, cat: it.catId || '_autres', sub: it.desc, groups: it.groups, station: it.station, also: it.also,
       sizes: [{ id: 'u', label: '', price: it.price }],
     })));
     Object.keys(ITEM).forEach((k) => { delete ITEM[k]; });
@@ -964,7 +964,7 @@
           const notes = [];
           if (ln.combo) notes.push(`Menu · ${DRINK[ln.drink] ? DRINK[ln.drink].label : 'boisson'}`);
           if ((ln.sauces || []).length) notes.push(`Sauces : ${ln.sauces.join(', ')}`);
-          return { qty: ln.qty, name: lineName(ln), note: notes.join(' · '), station: pvReal() ? ((item && item.station) || 'Cuisine') : (counter ? 'Boissons' : 'Cuisine') };
+          return { qty: ln.qty, name: lineName(ln), note: notes.join(' · '), also: pvReal() && item ? item.also : [], station: pvReal() ? ((item && item.station) || 'Cuisine') : (counter ? 'Boissons' : 'Cuisine') };
         }),
       });
     } catch (_) {}

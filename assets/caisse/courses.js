@@ -28,36 +28,65 @@
     /* GENERATED SHARED KiwiKitchenSides BEGIN */
     /* Copy of functions/api/_rules-kitchen-sides.js made by tools/build-shared-rules.mjs. Edit the source, then run the tool. */
     var KiwiKitchenSides = (function () {
-      /* Un choix d'option qui est un article de la carte (un Coca choisi avec des
-       * pancakes) part au poste de CET article, pas à celui du plat.
+      /* Ce que chaque poste reçoit d'une ligne de commande. Deux réglages du patron,
+       * une seule règle (Browse, 20 déc. 2026) :
        *
-       * Browse, 20 déc. 2026 : « Boissons à volonté · 50 MAD » se prend sur
-       * n'importe quel plat, les boissons sortent au bar, et la vente reste UNE
-       * ligne : un prix, une annulation, un partage. La ligne ne se coupe donc
-       * jamais en base ni sur la note. Le choix porte seulement son poste, sur sa
-       * vignette (`visuals[].station`), quand il diffère de celui du plat.
+       * · un choix d'option qui est un article de la carte (un Coca choisi avec des
+       *   pancakes) part au poste de CET article. Il porte son poste sur sa vignette
+       *   (`visuals[].station`) quand il diffère de celui du plat ;
+       * · une section envoyée à plusieurs postes (les desserts au comptoir ET en
+       *   cuisine). La ligne garde son poste principal (`station`) et porte les
+       *   autres dans `also`, chacun avec ses drapeaux « je prends » et « prêt ».
        *
-       * openSides : ce que les postes lisent. Le plat sans ses choix envoyés
-       * ailleurs, suivi d'une ligne à 0 MAD par choix, à son poste, dans la quantité
-       * du plat. closeSides : le chemin inverse, les drapeaux « je prends » et
-       * « prêt » reposés sur les vignettes, pour écrire la commande. */
-      const sideStation = (dishStation, itemStation) => {
-        const to = String(itemStation || '');
-        return to && to !== String(dishStation || '') ? to : '';
-      };
-      const isSide = (v) => !!(v && v.station && v.name);
+       * La vente reste UNE ligne : un prix, une annulation, un partage. Rien ne se
+       * coupe en base ni sur la note.
+       *
+       * openSides : ce que les postes lisent. La ligne, suivie d'une ligne à 0 MAD par
+       * choix servi ailleurs et par poste en plus (`copy`). closeSides : le chemin
+       * inverse, les drapeaux reposés à leur place, pour écrire la commande. */
       const SIDE_FLAGS = ['stationAccepted', 'stationReady', 'recalledAt'];
+      const flagsOf = (from) => Object.fromEntries(SIDE_FLAGS.filter((k) => from[k] != null).map((k) => [k, from[k]]));
+      const bare = (from) => Object.fromEntries(Object.entries(from).filter(([k]) => !SIDE_FLAGS.includes(k)));
+      const alsoOf = (x) => (x && Array.isArray(x.also) ? x.also : []).filter((a) => a && a.station);
+      const isSide = (v) => !!(v && v.station && v.name);
+
+      /* Les postes en plus du principal, sans doublon, prêts à voyager sur la ligne. */
+      const alsoStations = (station, also) => [...new Set((Array.isArray(also) ? also : []).map((a) => String((a && a.station) || (typeof a === 'string' ? a : ''))))]
+        .filter((id) => id && id !== String(station || '')).map((id) => ({ station: id }));
+
+      /* Tous les postes d'un article ou d'une ligne, le principal d'abord. */
+      const stationsOf = (x) => [String(x.station || ''), ...alsoOf(x).map((a) => a.station)];
+
+      /* Où part un choix lié, vu les postes du plat et ceux de l'article : rien si le
+       * plat y va déjà ; `stay` quand un poste commun le prépare avec le plat. */
+      function sideStations(dish, item) {
+        const to = item.filter((id) => id && !dish.includes(id));
+        if (!to.length) return {};
+        const also = alsoStations(to[0], to);
+        return { station: to[0], ...(also.length ? { also } : {}), ...(item.some((id) => dish.includes(id)) ? { stay: true } : {}) };
+      }
+
+      /** @param {any} line */
+      const copies = ({ also, ...base }, from, key, uid, twin) => alsoOf(from).map((a, k) => ({ ...bare(base), side: key + 'c' + k, copy: true, twin,
+        unitPrice: 0, station: a.station, ...(uid ? { uid: uid + 'c' + k } : {}), ...flagsOf(a) }));
 
       function openSides(lines) {
         const out = [];
-        let held = [], formula = '';   // un menu composé reste d'un bloc : ses choix le suivent
+        let held = [], formula = '';   // un menu composé reste d'un bloc : ses lignes en plus le suivent
         const flush = () => { out.push(...held); held = []; formula = ''; };
-        for (const line of Array.isArray(lines) ? lines : []) {
+        (Array.isArray(lines) ? lines : []).forEach((line, at) => {
           if (held.length && !(line && formula && line.formulaUid === formula)) flush();
           const visuals = line && Array.isArray(line.visuals) ? line.visuals : [];
-          if (!visuals.some(isSide)) { out.push(line); continue; }
-          const kept = visuals.filter((v) => !isSide(v));
-          out.push({ ...line, visuals: kept, options: kept.length ? line.options : '', sidesOf: { visuals, options: line.options } });
+          const opened = !!line && !!(line.sidesOf || line.side);   // déjà ouverte : rien à refaire
+          const sided = !opened && visuals.some(isSide), copied = !opened && alsoOf(line).length > 0;
+          if (!sided && !copied) { out.push(line); return; }
+          const twin = String(line.uid || '#' + at), dish = { ...line };
+          if (sided) {
+            dish.visuals = visuals.filter((v) => !isSide(v) || v.stay);
+            if (!dish.visuals.length) dish.options = '';
+          }
+          if (copied) held.push(...copies(dish, line, '', line.uid && line.uid + '~', twin));
+          out.push({ ...dish, ...(copied ? { twin } : {}), sidesOf: { sided, visuals, options: line.options } });
           visuals.forEach((v, i) => {
             if (!isSide(v)) return;
             const side = { side: i + 1, name: v.name, qty: line.qty, unitPrice: 0, station: v.station,
@@ -65,14 +94,23 @@
             if (v.itemId) side.id = v.itemId;
             if (line.uid) side.uid = line.uid + '~s' + i;
             if (line.course != null) side.course = line.course;   // jamais le service (crs) : une boisson part tout de suite
-            for (const k of SIDE_FLAGS) if (v[k] != null) side[k] = v[k];
-            held.push(side);
+            const more = copies(side, v, String(i + 1), side.uid, twin + '~s' + i);
+            held.push({ ...side, ...(more.length ? { twin: twin + '~s' + i } : {}), ...flagsOf(v) }, ...more);
           });
           formula = line.formulaUid || '';
           if (!formula) flush();
-        }
+        });
         flush();
         return out;
+      }
+
+      /* La place d'une ligne ajoutée : la vignette `n`, le poste en plus `c0`, ou celui d'une vignette `2c0`. */
+      function homeOf(dish, key) {
+        const [, i, k] = /^(\d*)(?:c(\d+))?$/.exec(String(key)) || [];
+        const n = Number(i || 0), from = n ? dish.visuals && dish.visuals[n - 1] : dish;
+        if (!from || (!n && k == null)) return null;
+        return k == null ? { list: dish.visuals, at: n - 1, uid: '~s' + (n - 1) }
+          : { list: from.also, at: +k, uid: '~' + (n ? 's' + (n - 1) : '') + 'c' + k };
       }
 
       function closeSides(lines) {
@@ -80,36 +118,48 @@
         const owners = [];
         for (const line of Array.isArray(lines) ? lines : []) {
           if (line && line.side) {
-            const owner = owners.find((o) => !o.done.has(line.side) && o.wants.has(line.side) && (!line.uid || line.uid === o.line.uid + '~s' + (line.side - 1)));
-            if (owner) {
-              owner.done.add(line.side);
-              const v = { ...owner.line.visuals[line.side - 1] };
-              for (const k of SIDE_FLAGS) { if (line[k] != null) v[k] = line[k]; else delete v[k]; }
-              owner.line.visuals[line.side - 1] = v;
+            for (const owner of owners) {
+              const home = owner.done.has(String(line.side)) ? null : homeOf(owner.line, line.side);
+              if (!home || !home.list || !home.list[home.at] || !home.list[home.at].station || (line.uid && line.uid !== owner.line.uid + home.uid)) continue;
+              owner.done.add(String(line.side));
+              home.list[home.at] = { ...bare(home.list[home.at]), ...flagsOf(line) };
+              break;
             }
             continue;
           }
           if (!line || !line.sidesOf) { out.push(line); continue; }
-          const { sidesOf, ...dish } = line;
-          dish.visuals = sidesOf.visuals.slice();
-          if (sidesOf.options === undefined) delete dish.options; else dish.options = sidesOf.options;
+          const { sidesOf, twin, ...dish } = line;
+          if (sidesOf.sided) {
+            dish.visuals = sidesOf.visuals.map((v) => (v && Array.isArray(v.also) ? { ...v, also: alsoOf(v) } : v));
+            if (sidesOf.options === undefined) delete dish.options; else dish.options = sidesOf.options;
+          }
+          if (Array.isArray(dish.also)) dish.also = alsoOf(dish);
           out.push(dish);
-          owners.push({ line: dish, done: new Set(), wants: new Set(sidesOf.visuals.map((v, i) => (isSide(v) ? i + 1 : 0)).filter(Boolean)) });
+          owners.push({ line: dish, done: new Set() });
         }
         return out;
       }
 
-      /* Le bar a-t-il déjà pris le Coca d'un plat que la cuisine n'a pas touché ?
+      /* Ce qu'un écran affiche : chaque plat une seule fois. « Toutes » montre la
+       * ligne ; un poste en plus montre la sienne à la place de la ligne. */
+      function stationLines(lines, station, stationOf = (l) => l.station) {
+        if (!station || station === 'all') return lines.filter((l) => !(l && l.copy));
+        const mine = (l) => !!(l && l.copy && stationOf(l) === station);
+        const here = new Set(lines.filter(mine).map((l) => l.twin));
+        return lines.filter((l) => (l && l.copy ? mine(l) : !(l && l.twin && here.has(l.twin))));
+      }
+
+      /* Un autre poste a-t-il déjà pris sa part d'un plat que le sien n'a pas touché ?
        * Alors la ligne est en préparation, pour « + » et « − » comme ailleurs. */
-      const sideStarted = (line) => !!(line && Array.isArray(line.visuals) && line.visuals.some((v) => isSide(v) && v.stationAccepted === true));
+      const taken = (x) => x.stationAccepted === true;
+      const sideStarted = (line) => !!line && (alsoOf(line).some(taken)
+        || (Array.isArray(line.visuals) ? line.visuals : []).some((v) => isSide(v) && (taken(v) || alsoOf(v).some(taken))));
       /* Le « + » d'un plat déjà pris repart à faire partout. */
-      const freshSides = (visuals) => (Array.isArray(visuals) ? visuals : []).map((v) => {
-        if (!isSide(v)) return v;
-        const next = { ...v };
-        for (const k of SIDE_FLAGS) delete next[k];
-        return next;
+      const freshSides = (line) => ({
+        ...(Array.isArray(line.visuals) ? { visuals: line.visuals.map((v) => (isSide(v) ? { ...bare(v), ...(v.also ? { also: alsoOf(v).map(bare) } : {}) } : v)) } : {}),
+        ...(Array.isArray(line.also) ? { also: alsoOf(line).map(bare) } : {}),
       });
-      return { sideStation, openSides, closeSides, sideStarted, freshSides };
+      return { alsoStations, stationsOf, sideStations, openSides, closeSides, stationLines, sideStarted, freshSides };
     })();
     /* GENERATED SHARED KiwiKitchenSides END */
     /* Un choix d'option lié à un article de la carte (« Boisson : Coca ») sort au
@@ -119,28 +169,43 @@
       const g = o && o.c && (carteState.opts || []).find(x => x && x.id === o.g), c = g && g.choices.find(x => x.id === o.c);
       return c && c.itemId ? menuLineFind(x => String(x.id) === c.itemId) : null;
     }
+    /* Les postes d'un article : celui de sa section, puis les autres postes où elle part aussi. */
+    function itemStations(m, station) {
+      const known = (m && Array.isArray(m.also) ? m.also : []).filter(id => kdsStations().some(s => s.id === id)), main = station || kdsStationFor(m);
+      return { station: main, also: KiwiKitchenSides.alsoStations(main, known) };
+    }
+    /* Ceux d'une ligne de la note : figés si la file les a posés, sinon ceux de la carte. */
+    function lineStations(l, bare) {
+      const own = itemStations(menuLineFind(x => x.id === l.id), l.station), also = Array.isArray(l.also) ? l.also : own.also;
+      return bare && !also.length ? { station: own.station } : { station: own.station, also };
+    }
     function kitchenVisuals(l) {
-      const dish = l.station || kdsStationFor(menuLineFind(x => x.id === l.id));
+      const dish = KiwiKitchenSides.stationsOf(lineStations(l));
       return (l.opts || []).flatMap(o => optVisuals([o]).map(v => {
-        const item = optionItem(o), to = item ? KiwiKitchenSides.sideStation(dish, kdsStationFor(item)) : '';
-        return to ? { ...v, station: to, itemId: String(item.id) } : v;
+        const item = optionItem(o), to = item ? KiwiKitchenSides.sideStations(dish, KiwiKitchenSides.stationsOf(itemStations(item))) : {};
+        return to.station ? { ...v, ...to, itemId: String(item.id) } : v;
       }));
     }
     /* Les lignes telles que les postes les lisent : celles de cette caisse (opts) ou de la file (visuals). */
-    function kitchenLines(lines) {
-      return KiwiKitchenSides.openSides((Array.isArray(lines) ? lines : []).filter(Boolean).map(l => {
+    function kitchenLines(lines, own) {
+      return KiwiKitchenSides.openSides((Array.isArray(lines) ? lines : []).filter(Boolean).map(line => {
+        const also = own ? lineStations(line).also : [], l = also.length ? { ...line, also } : line;
         if (!Array.isArray(l.opts) || !l.opts.length) return l;
         const visuals = kitchenVisuals(l);
-        return visuals.some(v => v.station) ? { ...l, visuals, opts: l.opts.filter(o => kitchenVisuals({ ...l, opts: [o] }).every(v => !v.station)) } : l;
+        return visuals.some(v => v.station) ? { ...l, visuals, opts: l.opts.filter(o => kitchenVisuals({ ...l, opts: [o] }).every(v => !v.station || v.stay)) } : l;
       }));
     }
+    /* Ce qu'un poste (ou « Toutes ») affiche d'un bon : chaque plat une seule fois. */
+    function kdsShown(o, station) { return KiwiKitchenSides.stationLines(kdsEnsureFormulaParents(o), station == null ? kdsActiveStation : station, i => i.stations[0]); }
     /* Une commande à emporter rouverte : chaque plat garde ses choix du bar, dans sa nouvelle quantité. */
     function keepKitchenSides(before, items) {
       const groups = [];
       (before || []).forEach(i => { if (i && i.side) { if (groups.length) groups[groups.length - 1].sides.push(i); } else if (i && i.kind !== 'formula-part') groups.push({ dish: i, sides: [] }); });
       return items.flatMap(it => {
         const at = groups.findIndex(g => (it.formulaUid ? g.dish.formulaUid === it.formulaUid : g.dish.n === it.n));
-        return at < 0 ? [it] : [it, ...groups.splice(at, 1)[0].sides.map(s => ({ ...s, q: it.q }))];
+        if (at >= 0) { const { dish, sides } = groups.splice(at, 1)[0]; return [{ ...it, ...(dish.twin ? { twin: dish.twin } : {}) }, ...sides.map(s => ({ ...s, q: it.q }))]; }
+        const m = menuLineFind(x => x.name === it.n), also = m ? itemStations(m).also : [], twin = '+' + it.n;
+        return also.length ? [{ ...it, twin }, ...also.map((a, k) => ({ ...it, p: 0, cmt: '', side: 'c' + k, copy: true, twin, stations: [a.station] }))] : [it];
       });
     }
     /* Copie exacte de assets/serveur-app.js et du tableau de bord (tools/course-menu-test.mjs). */
@@ -267,7 +332,7 @@
     /* Ce qu'une réclame a vraiment envoyé (le bon RÉCLAME), pour le toast. */
     function courseSentQty(sent, fallback) {
       const items = sent && sent.local && sent.local.items;
-      return Array.isArray(items) && items.length ? items.reduce((s, i) => s + (Number(i.q) || 0), 0) : fallback;
+      return Array.isArray(items) && items.length ? items.filter(i => !i.side).reduce((s, i) => s + (Number(i.q) || 0), 0) : fallback;
     }
     function tableSuiteLabel(tableId, qty) {
       const n = courseMenuOn() ? courseNextWaiting(tableId) : 0;
@@ -300,7 +365,7 @@
       const tr = (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr;
       const out = [];
       [1, 2, 3].forEach(n => {
-        const its = o.following.filter(i => i && i.crs === n);
+        const its = o.following.filter(i => i && i.crs === n && !i.copy);
         if (!its.length) return;
         out.push({ crs: n, label: tr('En attente') + ' · ' + courseName(n), items: its.map(i => `${i.q}× ${i.n}`).join(', '),
           fire: tr('Lancer les ' + COURSE_NAMES[n].toLowerCase()), asked: its.some(i => Number(i.fire) > 0) ? tr('Demandé') : '' });

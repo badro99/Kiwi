@@ -47,7 +47,7 @@
             id: line.id || '', name: line.name || '', qty: line.qty || 1,
             unitPrice: Math.max(0, +line.price || 0), note: line.note || '',
             options: line.options || '', visuals: Array.isArray(line.visuals) ? line.visuals : [],
-            station: line.station || '', kind: line.kind || '', formulaUid: line.formulaUid || '',
+            station: line.station || '', also: Array.isArray(line.also) ? line.also : undefined, kind: line.kind || '', formulaUid: line.formulaUid || '',
             formulaName: line.formulaName || '', slotLabel: line.slotLabel || '',
             formulaSlotId: line.formulaSlotId || '', lineId: line.lineId || '',
           })),

@@ -525,6 +525,7 @@ if (!cardMatch) {
 } else {
   const cardHarnessCode = `
     const S = { station: 'all' };
+    const KiwiKitchenSides = { stationLines: (lines) => lines };
     const elapsed = () => 120;
     const urgency = () => 'ok';
     const mmss = () => '02:00';

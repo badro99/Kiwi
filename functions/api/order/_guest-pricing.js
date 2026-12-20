@@ -4,7 +4,7 @@ const MenuPromos = () => globalThis.KiwiMenuPromos;
 import { merchantZone } from '../_business-day.js';
 // Contrat : catalogue publié et lignes entrantes vers prix canoniques ; lit le catalogue menus, jamais les commandes ni les sessions.
 import { resolveMenu } from '../_rules-promotion-pricing.js';
-import { sideStation } from '../_rules-kitchen-sides.js';
+import { sideStations, alsoStations, stationsOf } from '../_rules-kitchen-sides.js';
 /* ── Le prix, décidé ici et nulle part ailleurs ────────────────────────────
  * Le téléphone envoyait son propre total et ses propres prix unitaires, et on
  * les écrivait tels quels. Une requête modifiée créait donc une commande à
@@ -94,7 +94,10 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
         for (const category of (Array.isArray(parsed && parsed.cats) ? parsed.cats : [])) {
           if (!category || !category.id) continue;
           const wanted = String(category.station || '').slice(0, 40);
-          categoryStations.set(String(category.id), stationIds.includes(wanted) ? wanted : fallbackStation);
+          const station = stationIds.includes(wanted) ? wanted : fallbackStation;
+          /* Une section envoyée à plusieurs postes (_rules-kitchen-sides.js). */
+          const also = alsoStations(station, category.also).filter((a) => stationIds.includes(a.station));
+          categoryStations.set(String(category.id), { station, also });
         }
         /* Un choix lié à un article épuisé ou archivé n'est plus proposé. */
         const gone = new Set(items.filter((it) => it && it.id && (it.avail === false || it.archived)).map((it) => String(it.id)));
@@ -158,7 +161,7 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
                   .map((choice) => [String(choice.itemId), price2(choice.extra)])),
               })).filter((slot) => slot.id && slot.choices.size),
             } : null,
-            station: categoryStations.get(String(it.catId || '')) || fallbackStation,
+            station: fallbackStation, ...categoryStations.get(String(it.catId || '')),
             catId: String(it.catId || ''),
           });
         }
@@ -379,8 +382,8 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
         labels.push(`${group.name}: ${choice.name}`);
         optionExtra += choice.price;
         const linked = choice.itemId && index.get(choice.itemId);
-        const elsewhere = linked ? sideStation(ref.station, linked.station) : '';
-        canonicalVisuals.push({ emoji: choice.emoji || '', name: choice.name, ...(elsewhere ? { station: elsewhere, itemId: choice.itemId } : {}) });
+        const elsewhere = linked ? sideStations(stationsOf(ref), stationsOf(linked)) : {};
+        canonicalVisuals.push({ emoji: choice.emoji || '', name: choice.name, ...(elsewhere.station ? { ...elsewhere, itemId: choice.itemId } : {}) });
       }
       if (soldOut) { unavailable.push(soldOut); continue; }
       if (valid) {
@@ -423,6 +426,7 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
     }
     const line = { id, name: ref.name, qty, unitPrice, options, note, visuals: canonicalVisuals,
                    station: ref.station || '' };
+    if (ref.also && ref.also.length) line.also = ref.also;
     if (deals.length) Object.defineProperty(line, 'catId', { value: ref.catId || '', enumerable: false, configurable: true });
     if (promo) line.promo = promo;
     if (l && l.uid) line.uid = String(l.uid).slice(0, 60);

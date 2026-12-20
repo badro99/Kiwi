@@ -348,8 +348,8 @@
     "sha": "833b9fcb328b1d2a"
   },
   "assets/caisse-kitchen.js": {
-    "v": "72",
-    "sha": "1c2864cf27d27c92"
+    "v": "73",
+    "sha": "1bd26193bbdf39e6"
   },
   "assets/caisse-lang.js": {
     "v": "257",
@@ -468,8 +468,8 @@
     "sha": "d8f34ecf01121e62"
   },
   "assets/caisse/catalogue.js": {
-    "v": "54",
-    "sha": "258a75b5f68d7373"
+    "v": "55",
+    "sha": "dded555069f2220e"
   },
   "assets/caisse/closing.js": {
     "v": "4",
@@ -480,8 +480,8 @@
     "sha": "7e673247c24dc5b1"
   },
   "assets/caisse/courses.js": {
-    "v": "5",
-    "sha": "ec12216e10bc30b9"
+    "v": "6",
+    "sha": "a7aa8c8ea35b810a"
   },
   "assets/caisse/deals.js": {
     "v": "5",
@@ -712,8 +712,8 @@
     "sha": "69dfedeb14ce0168"
   },
   "assets/cuisine/screen.js": {
-    "v": "3",
-    "sha": "f74a538b8c194e91"
+    "v": "4",
+    "sha": "1389cc3842c744df"
   },
   "assets/customer-retention.js": {
     "v": "26",
@@ -1084,8 +1084,8 @@
     "sha": "04c730b4292731cc"
   },
   "assets/food-production-print.js": {
-    "v": "2",
-    "sha": "882eee0288f15d96"
+    "v": "3",
+    "sha": "f427faa4d28e0940"
   },
   "assets/food-trade-settings.js": {
     "v": "3",
@@ -1780,8 +1780,8 @@
     "sha": "e54646d46d0ce7fd"
   },
   "assets/menu-catalog.js": {
-    "v": "49",
-    "sha": "f420e6c19eb502e3"
+    "v": "50",
+    "sha": "944c70783cad93f2"
   },
   "assets/menu-catalog/availability.js": {
     "v": "3",
@@ -1796,8 +1796,8 @@
     "sha": "ac20ce6796f6634d"
   },
   "assets/menu-catalog/item-list.js": {
-    "v": "5",
-    "sha": "d61ba49f2864dae2"
+    "v": "6",
+    "sha": "e517ae9b9cf623c6"
   },
   "assets/menu-catalog/media.js": {
     "v": "3",
@@ -1808,8 +1808,8 @@
     "sha": "2ba8d43a258f3e9d"
   },
   "assets/menu-catalog/state.js": {
-    "v": "31",
-    "sha": "a357e5614bce26f0"
+    "v": "32",
+    "sha": "6d85a394454b9c58"
   },
   "assets/menu-i18n.js": {
     "v": "10",
@@ -1820,8 +1820,8 @@
     "sha": "4bef6c0bce3d1800"
   },
   "assets/menu-option-stock.js": {
-    "v": "3",
-    "sha": "0e4faddd6506c9a5"
+    "v": "4",
+    "sha": "6501135912e67931"
   },
   "assets/menu-promos-dashboard.js": {
     "v": "13",
@@ -2188,8 +2188,8 @@
     "sha": "84877ddc05b52a9a"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "622",
-    "sha": "265344dfdca94389"
+    "v": "623",
+    "sha": "66d794bff928629d"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -2552,8 +2552,8 @@
     "sha": "2ec5eb9137ca6e3f"
   },
   "assets/pos-dispatch.js": {
-    "v": "717",
-    "sha": "f15507626569bb66"
+    "v": "718",
+    "sha": "23b3ab7a1b10d2a7"
   },
   "assets/pos-epicerie-2027.css": {
     "v": "2",
@@ -2576,12 +2576,12 @@
     "sha": "676f4962d6f0bc75"
   },
   "assets/pos-fastfood.css": {
-    "v": "17",
+    "v": "18",
     "sha": "339dff04cdb82825"
   },
   "assets/pos-fastfood.js": {
-    "v": "17",
-    "sha": "a1c5b2dd0be2e4ec"
+    "v": "18",
+    "sha": "d0d05e37d04855a5"
   },
   "assets/pos-fleuriste.css": {
     "v": "18",
@@ -2592,12 +2592,12 @@
     "sha": "e433a7626141719b"
   },
   "assets/pos-foodtruck.css": {
-    "v": "11",
+    "v": "12",
     "sha": "30250c7a8e40a516"
   },
   "assets/pos-foodtruck.js": {
-    "v": "11",
-    "sha": "a1c0df28a1207d24"
+    "v": "12",
+    "sha": "32877d0d1d632d46"
   },
   "assets/pos-gym.css": {
     "v": "12",
@@ -2748,12 +2748,12 @@
     "sha": "3f0e7adc71577a41"
   },
   "assets/pos-pizzeria.css": {
-    "v": "9",
+    "v": "10",
     "sha": "1a1795ad2525dc1c"
   },
   "assets/pos-pizzeria.js": {
-    "v": "9",
-    "sha": "0e0e3b18145f9f25"
+    "v": "10",
+    "sha": "a7877ba4bd1f2f12"
   },
   "assets/pos-reprint.js": {
     "v": "32",
@@ -2776,12 +2776,12 @@
     "sha": "f1ad796e49d5c590"
   },
   "assets/pos-traiteur.css": {
-    "v": "18",
+    "v": "19",
     "sha": "0752b11f75c3f8fc"
   },
   "assets/pos-traiteur.js": {
-    "v": "18",
-    "sha": "56fbc0b91a99269d"
+    "v": "19",
+    "sha": "f5cb201eeed54c0a"
   },
   "assets/pos-workspaces.css": {
     "v": "9",
@@ -2996,8 +2996,8 @@
     "sha": "cdf85ea4b2a635dc"
   },
   "assets/restaurant-menu-workspace.js": {
-    "v": "158",
-    "sha": "45b0bf6b08f4bab9"
+    "v": "159",
+    "sha": "dda1714cf66f04dd"
   },
   "assets/restaurant-menu/fiche.js": {
     "v": "5",
@@ -3008,12 +3008,12 @@
     "sha": "12ed03620cd3ddb7"
   },
   "assets/restaurant-menu/strings.js": {
-    "v": "44",
-    "sha": "ac1c3fdddc9100bc"
+    "v": "45",
+    "sha": "91715fc9cee19279"
   },
   "assets/restaurant-menu/styles.js": {
-    "v": "26",
-    "sha": "c0f2b778650aece2"
+    "v": "27",
+    "sha": "83c633a271e8a2d6"
   },
   "assets/restaurant-recipes.js": {
     "v": "35",
@@ -3136,8 +3136,8 @@
     "sha": "c7293fbc7ee424a5"
   },
   "assets/serveur/app.js": {
-    "v": "13",
-    "sha": "8c1bb1437ced1a7e"
+    "v": "14",
+    "sha": "55dadfa19fb97c96"
   },
   "assets/serveur/lang.js": {
     "v": "1",
@@ -3488,8 +3488,8 @@
     "sha": "602b1f41ff23eba4"
   },
   "assets/vertical-state.js": {
-    "v": "13",
-    "sha": "3197b77b79da2e7e"
+    "v": "14",
+    "sha": "1ff53b3475043c42"
   },
   "assets/vexel-neon.js": {
     "v": "2049",

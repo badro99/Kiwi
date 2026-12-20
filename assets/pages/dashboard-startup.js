@@ -6,14 +6,14 @@
   if (document.currentScript?.dataset.startup === 'menu') {
     if (document.readyState !== 'loading') throw new Error('Dashboard startup requires the HTML parser');
     const menuScripts = [
-      'assets/menu-catalog/state.js?v=31',
+      'assets/menu-catalog/state.js?v=32',
       'assets/menu-catalog/modifiers.js?v=7',
-      'assets/menu-catalog/item-list.js?v=5',
+      'assets/menu-catalog/item-list.js?v=6',
       'assets/menu-catalog/formulas.js?v=3',
       'assets/menu-catalog/item-editor.js?v=9',
       'assets/menu-catalog/media.js?v=3',
       'assets/menu-catalog/availability.js?v=3',
-      'assets/menu-catalog.js?v=49',
+      'assets/menu-catalog.js?v=50',
     ];
     document.write(menuScripts.map(url => '<script src="' + url + '" defer fetchpriority="low"><\/script>').join('\n'));
     return;
@@ -32,18 +32,18 @@
     'assets/stock-identity.js?v=4',
     'assets/menu-nutrition.js?v=4',
     'assets/restaurant-recipes.js?v=35',
-    'assets/menu-option-stock.js?v=3',
+    'assets/menu-option-stock.js?v=4',
     'assets/menu-i18n.js?v=10',
     'assets/kiwi-select.js?v=5',
     'assets/food-trade-settings.js?v=3',
     'assets/menu-promos.js?v=31',
     'assets/menu-promos-dashboard.js?v=13',
     'assets/menu-promos-studio.js?v=5',
-    'assets/restaurant-menu/strings.js?v=44',
+    'assets/restaurant-menu/strings.js?v=45',
     'assets/restaurant-menu/recipes.js?v=28',
-    'assets/restaurant-menu/styles.js?v=26',
+    'assets/restaurant-menu/styles.js?v=27',
     'assets/restaurant-menu/fiche.js?v=5',
-    'assets/restaurant-menu-workspace.js?v=158',
+    'assets/restaurant-menu-workspace.js?v=159',
     'assets/sold-insights.js?v=26',
     'assets/boutique-promos-dashboard.js?v=40',
     'assets/day-report.js?v=69',

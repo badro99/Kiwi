@@ -1270,7 +1270,7 @@ function clockOut() {
          serveur lisait it.station, qui n'existe plus : sans ce report, chaque
          commande annoncait le premier poste de la liste. */
       const catStation = {};
-      cats.forEach((c) => { labels[c.id] = c.name || 'Sans nom'; catStation[c.id] = String(c.station || ''); order.push(c.id); });
+      cats.forEach((c) => { labels[c.id] = c.name || 'Sans nom'; catStation[c.id] = { station: String(c.station || ''), also: Array.isArray(c.also) ? c.also : [] }; order.push(c.id); });
       let loose = false;
       const allRawItems = (d.items || []).concat(Array.isArray(d.formulaItems) ? d.formulaItems : []);
       const allItems = allRawItems.filter(it => it && it.id && it.name && !it.archived).map((it) => ({
@@ -1284,7 +1284,7 @@ function clockOut() {
         price: +it.price || 0,
         // Le poste de préparation, hérité de sa catégorie, pour annoncer au
         // serveur OÙ part sa commande (voir svStationNames).
-        station: catStation[(it.catId && labels[it.catId]) ? it.catId : ''] || '',
+        station: '', ...catStation[(it.catId && labels[it.catId]) ? it.catId : ''],
         opts: Array.isArray(it.opts) ? it.opts.slice() : [],
         formula: it.formula || null,
         avail: it.avail !== false,
@@ -1358,8 +1358,8 @@ function clockOut() {
       (order || []).forEach((l) => {
         const m = ((typeof svFormulaItems !== 'undefined' && svFormulaItems.length) ? svFormulaItems : menuItems).find(mm => mm.id === l.id) || menuItems.find(mm => mm.id === l.id);
         const want = m && m.station;
-        const st = svStations.find(s => s.id === want) || svStations[0];
-        if (st && seen.indexOf(st.name) === -1) seen.push(st.name);
+        const also = ((m && m.also) || []).map(id => svStations.find(s => s.id === id));   // une section peut partir à plusieurs postes
+        [svStations.find(s => s.id === want) || svStations[0], ...also].forEach((st) => { if (st && seen.indexOf(st.name) === -1) seen.push(st.name); });
       });
       // L'ordre du patron, pas celui de la saisie.
       seen.sort((a, b) => svStations.findIndex(s => s.name === a) - svStations.findIndex(s => s.name === b));

@@ -370,7 +370,7 @@
     items.forEach((it) => {
       const cid = it.catId || '_';
       if (!seen[cid]) { seen[cid] = 1; cats.push({ id: cid, label: it.catName || 'Menu' }); }
-      DISH[it.id] = { id: it.id, course: cid, label: it.name, sub: it.desc || '', price: it.price, station: it.station || '', pack: genericPack,
+      DISH[it.id] = { id: it.id, course: cid, label: it.name, sub: it.desc || '', price: it.price, station: it.station || '', also: it.also || [], pack: genericPack,
         groups: Array.isArray(it.groups) && it.groups.length ? it.groups : null };
     });
     COURSES.splice(0, COURSES.length, ...cats);
@@ -776,7 +776,7 @@
           destination: `${ev.name} · ${fmtN(ev.guests)} pers. · ${fmtDay(ev.date)}`,
           lines: ev.menu.map((id) => ({
             qty: 1, name: dishOf(ev, id).label, note: dishOf(ev, id).pack(ev.guests),
-            station: dishOf(ev, id).station || (dishOf(ev, id).course === 'entrees' ? 'Entrées'
+            also: dishOf(ev, id).also, station: dishOf(ev, id).station || (dishOf(ev, id).course === 'entrees' ? 'Entrées'
               : dishOf(ev, id).course === 'desserts' ? 'Pâtisserie'
               : dishOf(ev, id).course === 'boissons' ? 'Boissons' : 'Cuisine'),
           })),
@@ -912,7 +912,7 @@
               draft.snap = draft.snap || { dishes: {}, extras: {} };
               draft.snap.dishes = draft.snap.dishes || {};
               draft.snap.dishes[vid] = { id: vid, base: id, label: names.length ? `${dish.label} (${names.join(', ')})` : dish.label,
-                sub: dish.sub || '', course: dish.course, price: r && r.unit != null ? +r.unit : dish.price, station: dish.station || '',
+                sub: dish.sub || '', course: dish.course, price: r && r.unit != null ? +r.unit : dish.price, station: dish.station || '', also: dish.also || [],
                 o: r && r.stamp ? r.stamp(1) : [] };
               if (!draft.menu.includes(vid)) draft.menu.push(vid);
               d.classList.add('on');
@@ -1128,7 +1128,7 @@
     if (pvReal()) {
       /* Instantané : les plats et extras de CE devis, au prix de ce jour. */
       ev.snap = { dishes: {}, extras: {} };
-      ev.menu.forEach((id) => { const d = dishOf(draft, id); ev.snap.dishes[id] = { id, label: d.label, sub: d.sub || '', course: d.course, price: d.price, station: d.station || '',
+      ev.menu.forEach((id) => { const d = dishOf(draft, id); ev.snap.dishes[id] = { id, label: d.label, sub: d.sub || '', course: d.course, price: d.price, station: d.station || '', also: d.also || [],
         ...(d.base ? { base: d.base } : {}), ...(Array.isArray(d.o) && d.o.length ? { o: d.o } : {}) }; });
       ev.extras.forEach((id) => {
         const x = extraOf(draft, id);

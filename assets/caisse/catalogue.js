@@ -254,7 +254,7 @@
         labels[c.id] = c.name || 'Sans nom';
         catI18n[c.id] = c.i18n || null;
         colors[c.id] = CAT_PALETTE[i % CAT_PALETTE.length];
-        catStation[c.id] = String(c.station || '');
+        catStation[c.id] = { station: String(c.station || ''), also: Array.isArray(c.also) ? c.also : [] };   /* `also` : les autres postes de la section */
         order.push(c.id);
       });
       /* Un plat sans catégorie ne doit pas disparaître de la caisse : le patron
@@ -265,7 +265,7 @@
         const cat = (it.catId && labels[it.catId]) ? it.catId : (loose = true, '_autres');
         const parent = cats.find(c => c.id === cat);
         const sub = parent && it.subId ? (parent.sub || []).find(s => s.id === it.subId) : null;
-        return { id: it.id, cat, subId: sub ? sub.id : null, subLabel: sub ? sub.name : '', subI18n: sub ? (sub.i18n || null) : null, name: it.name, price: +it.price || 0, station: catStation[cat] || '',
+        return { id: it.id, cat, subId: sub ? sub.id : null, subLabel: sub ? sub.name : '', subI18n: sub ? (sub.i18n || null) : null, name: it.name, price: +it.price || 0, station: '', ...catStation[cat],
           /* Les traductions du patron (assets/menu-i18n.js) : lues à l'AFFICHAGE
              par menuName()/lineName() ; la ligne de la note et le ticket cuisine
              gardent `name`, le libellé canonique. */

@@ -185,7 +185,7 @@
           ...(l.promo && l.promo.id ? { promo: l.promo } : {}),
           qty: Math.max(1, +l.qty || 1), note: l.note || '', opts: [], optSig: '',
           options: l.options || '', visuals: Array.isArray(l.visuals) ? l.visuals.slice() : [],
-          station: l.station || (menuHit && menuHit.station) || '',
+          station: l.station || (menuHit && menuHit.station) || '', also: Array.isArray(l.also) ? l.also : undefined,
           kind: l.kind || '', formulaUid: l.formulaUid || '', formulaName: l.formulaName || '',
           slotLabel: l.slotLabel || '', formulaSlotId: l.formulaSlotId || '', lineId: l.lineId || '',
           formulaExtra: l.kind === 'formula-part' ? Math.max(0, +l.formulaExtra || 0) : undefined,
@@ -274,7 +274,7 @@
           kind: l.kind || '', formulaUid: l.formulaUid || '', slotLabel: l.slotLabel || '', formulaName: l.formulaName || '',
           formulaExtra: l.kind === 'formula-part' ? Math.max(0, +l.formulaExtra || 0) : 0,
           note: [formulaNote, ownVisuals.length ? '' : l.options, l.note].filter(Boolean).join(' · '),
-          visuals: ownVisuals.slice(), cmt: l.side ? '' : String(l.note || '').trim(), ...(l.side ? { side: l.side } : {}),
+          visuals: ownVisuals.slice(), cmt: l.side && !l.copy ? '' : String(l.note || '').trim(), ...(l.side ? { side: l.side } : {}), ...(l.copy ? { copy: true } : {}), ...(l.twin ? { twin: l.twin } : {}),
           /* Le poste porté PAR LA LIGNE gagne (figé à l'envoi par kitchen-relay.js) ; le repli
              par nom reste pour le téléphone, qui n'a jamais porté de poste. */
           stations: [(l.station && kdsStations().some(s => s.id === l.station))

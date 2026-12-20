@@ -255,6 +255,11 @@ const MAX_QTY = 99;
 
 function cleanLines(raw) {
   const out = [];
+  /* Les postes en plus du principal (_rules-kitchen-sides.js), sans drapeau : le bon arrive neuf. */
+  const also = (x) => {
+    const ids = [...new Set((x && Array.isArray(x.also) ? x.also.slice(0, 8) : []).map((a) => String((a && a.station) || '').slice(0, 40)))].filter((id) => id && id !== x.station);
+    return ids.length ? { also: ids.map((station) => ({ station })) } : {};
+  };
   if (!Array.isArray(raw)) return out;
   for (const l of raw.slice(0, MAX_LINES)) {
     if (!l) continue;
@@ -272,11 +277,13 @@ function cleanLines(raw) {
           emoji: String((v && (v.emoji || v.e)) || '').trim().slice(0, 16),
           name: String((v && (v.name || v.label || v.cn)) || '').trim().slice(0, 60),
           ...(v && v.station ? { station: String(v.station).slice(0, 40) } : {}),   /* un choix servi par un autre poste (_rules-kitchen-sides.js) */
+          ...(v && v.station ? { ...also(v), ...(v.stay === true ? { stay: true } : {}) } : {}),
           ...(v && v.station && v.itemId ? { itemId: String(v.itemId).slice(0, 40) } : {}),
         }))
         .filter((v) => v.name),
       station: String(l.station || '').slice(0, 40),
     };
+    Object.assign(line, also(l));
     if (l.kind) line.kind = String(l.kind).slice(0, 20);
     if (l.formulaUid) line.formulaUid = String(l.formulaUid).slice(0, 40);
     if (l.formulaName) line.formulaName = String(l.formulaName).slice(0, 80);

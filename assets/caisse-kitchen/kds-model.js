@@ -140,7 +140,7 @@
       const el = kdsElapsed(o), u = kdsUrgency(el);
       const viewStatus = kdsViewStatus(o, kdsActiveStation);
       const isNew = viewStatus === 'new', isReady = viewStatus === 'ready';
-      const items = o.items.map(i => {
+      const items = (typeof kdsShown === 'function' ? kdsShown(o) : o.items).map(i => {
         const off = kdsActiveStation !== 'all' && !i.stations.includes(kdsActiveStation);
         const note = (i.note || '').trim();
         const visuals = (Array.isArray(i.visuals) ? i.visuals : []).filter(v => v && (v.name || v.label || v.cn)).map(v => ({
@@ -173,7 +173,7 @@
           <span class="kit-status">${isReady ? kkt(o.pickedUp ? 'order.served' : 'order.ready') : kkt(isNew ? 'order.new' : 'order.preparing')}</span>
         </div>
         ${o.service ? `<div class="kit-following">${o.service === 'surplace' ? 'Sur place' : 'À emporter'}</div>` : ''}<ul class="kit-items">${items}</ul>${o.comment ? `<div class="kit-item kit-comment"><span class="kit-inote">${KDS_SVG.note}<span>${kdsEsc(o.comment)}</span></span></div>` : ''}
-        ${!isReady ? (courseKdsLegacy(o, dispatchTableUnsentToKitchen) || (Array.isArray(o.following) && o.following.length ? `<div class="kit-following">À suivre · ${o.following.map(i => `${i.q}× ${kdsEsc(i.n)}`).join(', ')}</div>` : '')) : ''}
+        ${!isReady ? (courseKdsLegacy(o, dispatchTableUnsentToKitchen) || (Array.isArray(o.following) && o.following.length ? `<div class="kit-following">À suivre · ${o.following.filter(i => !i.copy).map(i => `${i.q}× ${kdsEsc(i.n)}`).join(', ')}</div>` : '')) : ''}
         ${act}`;
     }
 

@@ -1,4 +1,4 @@
-/* Menu state. Exports: store, catById, itemById, itemsIn, stationsOf, stationById, cleanFormula, kitchenIdOf, ensureKitchen, optsOf, optById, OPT_EMOJIS, cleanOptEmoji, saveFormulaTemplate, deleteFormulaTemplate, addStation, renameStation, cycleStationColor, moveStation, deleteStation, setCategoryStation, addOptGroup, updateOptGroup, deleteOptGroup, addOptChoice, updateOptChoice, deleteOptChoice, setItemOpts, addCategory, renameCategory, moveCategory, orderItems, deleteCategory, addSubcategory, renameSubcategory, deleteSubcategory, addItem, updateItem, setI18n, setI18nEntry, clearI18n, setLanguages, MI, promosOf, savePromo, deletePromo, dealsOf, saveDeal, deleteDeal, saveCombo, deleteItem, publish, boot.
+/* Menu state. Exports: store, catById, itemById, itemsIn, stationsOf, stationById, cleanFormula, kitchenIdOf, ensureKitchen, optsOf, optById, OPT_EMOJIS, cleanOptEmoji, saveFormulaTemplate, deleteFormulaTemplate, addStation, renameStation, cycleStationColor, moveStation, deleteStation, categoryStations, setCategoryStation, toggleCategoryStation, addOptGroup, updateOptGroup, deleteOptGroup, addOptChoice, updateOptChoice, deleteOptChoice, setItemOpts, addCategory, renameCategory, moveCategory, orderItems, deleteCategory, addSubcategory, renameSubcategory, deleteSubcategory, addItem, updateItem, setI18n, setI18nEntry, clearI18n, setLanguages, MI, promosOf, savePromo, deletePromo, dealsOf, saveDeal, deleteDeal, saveCombo, deleteItem, publish, boot.
  * Reads injected: rules, tr, T, STATION_COLORS, render, registerHandlers, createFormulas. Window reads are declared in split.json. */
 (function (parts) {
   parts.state = function (context) {
@@ -110,6 +110,7 @@
       if (!c) return;
       // Un poste supprimé ne doit pas laisser une catégorie pointer dans le vide.
       if (c.station && !known(c.station)) c.station = '';
+      if (c.also) setStations(d, c, categoryStations(d, c));
       // Déjà réglée une fois — « en cuisine » EST un réglage. On n'y revient pas :
       // la reprise ci-dessous ne doit jamais écraser un choix du patron.
       if ('station' in c) return;
@@ -123,16 +124,40 @@
     });
     return d;
   }
-  /* Le seul geste de routage de toute la carte. '' = la cuisine, et c'est un
-   * choix qu'on écrit comme les autres — pas une case laissée vide. */
-  function setCategoryStation(catId, stationId) {
+  /* Les postes d'une section, le principal d'abord. Une section part à un poste
+   * ou à plusieurs (les desserts au comptoir ET en cuisine) : `station` reste le
+   * poste principal, celui qu'une caisse d'avant sait lire ; `also` les autres. */
+  function categoryStations(d, c) {
+    const kid = kitchenIdOf(d), all = [(c && c.station) || kid].concat((c && Array.isArray(c.also)) ? c.also : []);
+    const known = [...new Set(all)].filter((id) => stationById(d, id));
+    return known.length || !kid ? known : [kid];
+  }
+  function setStations(d, c, ids) {
+    const want = [...new Set(ids.map((id) => id || d.kitchenId))].filter((id) => stationById(d, id));
+    const now = c.station || d.kitchenId;
+    const main = want.includes(now) ? now : (stationsOf(d).map((s) => s.id).find((id) => want.includes(id)) || d.kitchenId);
+    c.station = main === d.kitchenId ? '' : main;
+    const also = stationsOf(d).map((s) => s.id).filter((id) => id !== main && want.includes(id));
+    if (also.length) c.also = also; else delete c.also;
+  }
+  /* Le seul geste de routage de toute la carte : un poste, ou la liste de ceux
+   * qui reçoivent la section. '' = la cuisine, et c'est un choix qu'on écrit
+   * comme les autres — pas une case laissée vide. */
+  function setCategoryStation(catId, stationIds) {
     return store.update((d) => {
       ensureKitchen(d);
       const c = catById(d, catId); if (!c) return d;
-      const ok = stationId && d.stations.some((s) => s && s.id === stationId);
-      c.station = (ok && stationId !== d.kitchenId) ? String(stationId) : '';
+      setStations(d, c, [].concat(stationIds || ''));
       return d;
     });
+  }
+  /* Touche un poste : il s'ajoute à la section ou s'en retire. Une section garde
+   * toujours un poste : false quand c'était le dernier. */
+  function toggleCategoryStation(catId, stationId) {
+    const d = store.get(), on = categoryStations(d, catById(d, catId));
+    if (on.length === 1 && on[0] === stationId) return false;
+    setCategoryStation(catId, on.includes(stationId) ? on.filter((id) => id !== stationId) : on.concat(stationId));
+    return true;
   }
   function addStation(name) {
     return store.update((d) => {
@@ -174,8 +199,9 @@
     return store.update((d) => {
       ensureKitchen(d);
       if (!id || id === d.kitchenId) return d;
+      const routes = (d.cats || []).filter(Boolean).map((c) => [c, categoryStations(d, c).filter((s) => s !== id)]);
       d.stations = d.stations.filter((s) => s && s.id !== id);
-      (d.cats || []).forEach((c) => { if (c && c.station === id) c.station = ''; });
+      routes.forEach(([c, left]) => setStations(d, c, left.length ? left : ['']));
       return d;
     });
   }
@@ -726,7 +752,7 @@
      * rechargement depuis un autre appareil — une panne silencieuse, découverte
      * au coup de feu. Cet appareil gagne ; l'autre comble un trou, jamais plus. */
     const byId = Object.create(null);
-    const mkCat = (c) => ({ id: c.id, name: c.name, station: c.station || '', ...(Number.isInteger(c.course) ? { course: c.course } : {}), sub: (c.sub || []).slice() });   /* le service (courseMenu) suit comme le poste */
+    const mkCat = (c) => ({ id: c.id, name: c.name, station: c.station || '', ...(Array.isArray(c.also) && c.also.length ? { also: c.also.slice() } : {}), ...(Number.isInteger(c.course) ? { course: c.course } : {}), sub: (c.sub || []).slice() });   /* le service (courseMenu) suit comme le poste */
     ((mine && mine.cats) || []).forEach((c) => {
       if (!c || !c.id || byId[c.id]) return;
       byId[c.id] = mkCat(c);
@@ -735,7 +761,7 @@
     ((theirs && theirs.cats) || []).forEach((c) => {
       if (!c || !c.id) return;
       if (!byId[c.id]) { byId[c.id] = mkCat(c); out.cats.push(byId[c.id]); return; }
-      if (!byId[c.id].station && c.station) byId[c.id].station = c.station;
+      if (!byId[c.id].station && c.station && !byId[c.id].also) { byId[c.id].station = c.station; if (c.also) byId[c.id].also = c.also.slice(); }
       if (!('course' in byId[c.id]) && Number.isInteger(c.course)) byId[c.id].course = c.course;
       const have = Object.create(null);
       byId[c.id].sub.forEach((s) => { if (s && s.id) have[s.id] = 1; });
@@ -1294,6 +1320,6 @@
 
 
     const { saveFormulaTemplate, deleteFormulaTemplate } = createFormulas({ store, cleanFormula, nid });
-    return { store, catById, itemById, itemsIn, stationsOf, stationById, cleanFormula, kitchenIdOf, ensureKitchen, optsOf, optById, OPT_EMOJIS, cleanOptEmoji, saveFormulaTemplate, deleteFormulaTemplate, addStation, renameStation, cycleStationColor, moveStation, deleteStation, setCategoryStation, addOptGroup, updateOptGroup, deleteOptGroup, addOptChoice, updateOptChoice, deleteOptChoice, setItemOpts, moveOptGroup, orderOptChoices, addCategory, renameCategory, moveCategory, orderItems, deleteCategory, addSubcategory, renameSubcategory, deleteSubcategory, addItem, updateItem, setI18n, setI18nEntry, clearI18n, setLanguages, MI, promosOf, savePromo, deletePromo, dealsOf, saveDeal, deleteDeal, saveCombo, deleteItem, publish, boot };
+    return { store, catById, itemById, itemsIn, stationsOf, stationById, cleanFormula, kitchenIdOf, ensureKitchen, optsOf, optById, OPT_EMOJIS, cleanOptEmoji, saveFormulaTemplate, deleteFormulaTemplate, addStation, renameStation, cycleStationColor, moveStation, deleteStation, categoryStations, setCategoryStation, toggleCategoryStation, addOptGroup, updateOptGroup, deleteOptGroup, addOptChoice, updateOptChoice, deleteOptChoice, setItemOpts, moveOptGroup, orderOptChoices, addCategory, renameCategory, moveCategory, orderItems, deleteCategory, addSubcategory, renameSubcategory, deleteSubcategory, addItem, updateItem, setI18n, setI18nEntry, clearI18n, setLanguages, MI, promosOf, savePromo, deletePromo, dealsOf, saveDeal, deleteDeal, saveCombo, deleteItem, publish, boot };
   };
 })(window.KiwiMenuCatalogParts = window.KiwiMenuCatalogParts || {});

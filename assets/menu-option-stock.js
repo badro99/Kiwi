@@ -280,9 +280,8 @@
   };
   const menu = () => { const d = window.KiwiMenuStore?.data?.(venue()) || {}; return { items: d.items || [], cats: d.cats || [], stations: d.stations || [], opts: d.opts || [] }; };
   function stationName(item, d) {
-    const cat = d.cats.find((c) => c && c.id === item.catId), kitchen = window.KiwiMenuStore?.kitchenId?.(venue());
-    const s = d.stations.find((x) => x && x.id === (cat && cat.station)) || d.stations.find((x) => x && x.id === kitchen) || d.stations[0];
-    return s ? s.name : '';
+    const cat = d.cats.find((c) => c && c.id === item.catId), ids = window.KiwiMenuStore?.categoryStations?.(cat, venue()) || [];
+    return ids.map((id) => (d.stations.find((x) => x && x.id === id) || {}).name).filter(Boolean).join(' + ');
   }
   function hint(itemId) {
     const d = menu(), item = d.items.find((i) => i && i.id === itemId);

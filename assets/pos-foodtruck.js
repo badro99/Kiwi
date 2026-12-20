@@ -109,7 +109,7 @@
     if (!pvReal()) return;
     const items = (c && c.items) || [];
     carteSkipped = c && c.skipped ? c.skipped.formulas : 0;
-    MENU.splice(0, MENU.length, ...items.map((it) => ({ id: it.id, label: it.name, price: it.price, cat: it.catName || 'carte', sub: it.desc, groups: it.groups, station: it.station })));
+    MENU.splice(0, MENU.length, ...items.map((it) => ({ id: it.id, label: it.name, price: it.price, cat: it.catName || 'carte', sub: it.desc, groups: it.groups, station: it.station, also: it.also })));
     Object.keys(ITEM).forEach((k) => { delete ITEM[k]; });
     MENU.forEach((m) => { ITEM[m.id] = m; });
     if (root && $('#ft-menu', root)) renderMenu();
@@ -699,6 +699,7 @@
         destination: `${SPOT[o.spot] ? SPOT[o.spot].label : 'Food truck'} · ${o.name}`,
         lines: o.lines.map((l) => ({
           qty: l.qty, name: nameOf(l),
+          also: pvReal() && ITEM[l.id] ? ITEM[l.id].also : [],
           station: pvReal() ? ((ITEM[l.id] && ITEM[l.id].station) || 'Cuisine') : (['jus', 'the', 'limonada'].includes(l.id) ? 'Boissons' : 'Cuisine'),
         })),
       });

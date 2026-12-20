@@ -207,7 +207,7 @@
     const sizes = [], seen = {}, pizzas = [], drinks = [];
     items.forEach((it) => {
       if (DRINK_CAT.test(it.catName || '')) {
-        drinks.push({ id: it.id, label: it.name, sub: it.desc || '', price: it.price, groups: it.groups, station: it.station });
+        drinks.push({ id: it.id, label: it.name, sub: it.desc || '', price: it.price, groups: it.groups, station: it.station, also: it.also });
         return;
       }
       const sg = it.groups.find((g) => g.kind === 'one' && SIZE_G.test(g.name));
@@ -226,7 +226,7 @@
         prices.u = it.price;
         if (!seen.u) { seen.u = 1; sizes.push({ id: 'u', label: 'Prix', cm: '' }); }
       }
-      pizzas.push({ id: it.id, label: it.name, sub: it.desc || '', prices, sizeCh, sizeG: sg || null, pateG: pg || null, pates: pg ? pg.choices : null, extra: it.groups.filter((g) => g !== sg && g !== pg), station: it.station });
+      pizzas.push({ id: it.id, label: it.name, sub: it.desc || '', prices, sizeCh, sizeG: sg || null, pateG: pg || null, pates: pg ? pg.choices : null, extra: it.groups.filter((g) => g !== sg && g !== pg), station: it.station, also: it.also });
     });
     SIZES.splice(0, SIZES.length, ...sizes);
     Object.keys(SIZE).forEach((k) => { delete SIZE[k]; }); SIZES.forEach((x) => { SIZE[x.id] = x; });
@@ -1308,7 +1308,7 @@
       if (window.KiwiFoodProductionPrint) KiwiFoodProductionPrint.enqueue({
         trade: 'pizzeria', ref: o.id, at: o.createdAt, destination: destLabel(o),
         lines: o.lines.map((ln) => ({
-          qty: ln.qty, name: lineName(ln), station: ln.kind === 'drink' ? ((pvReal() && DRINK[ln.did] && DRINK[ln.did].station) || 'Comptoir') : ((pvReal() && PIZZA[ln.pid] && PIZZA[ln.pid].station) || 'Four'),
+          qty: ln.qty, name: lineName(ln), also: pvReal() ? ((ln.kind === 'drink' ? DRINK[ln.did] : PIZZA[ln.pid]) || {}).also : [], station: ln.kind === 'drink' ? ((pvReal() && DRINK[ln.did] && DRINK[ln.did].station) || 'Comptoir') : ((pvReal() && PIZZA[ln.pid] && PIZZA[ln.pid].station) || 'Four'),
           note: ln.kind === 'pizza' && ln.unit != null
             ? [ln.sub, ln.note].filter(Boolean).join(' · ')
             : ln.kind === 'pizza'

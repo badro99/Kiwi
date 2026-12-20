@@ -130,7 +130,7 @@
     try { d = JSON.parse(raw); } catch (_) { d = null; }
     if (!d || !Array.isArray(d.items)) return out;
     out.published = true;
-    var catName = Object.create(null), catStation = Object.create(null), stationName = Object.create(null);
+    var catName = Object.create(null), catStation = Object.create(null), catAlso = Object.create(null), stationName = Object.create(null);
     (Array.isArray(d.stations) ? d.stations : []).forEach(function (st) { if (st && st.id && st.name) stationName[st.id] = String(st.name); });
     /* Le poste qui reçoit ce que la catégorie n'envoie nulle part : celui que le
      * commerçant a nommé « cuisine », sinon le premier de sa liste. */
@@ -139,6 +139,7 @@
       if (!c || !c.id) return;
       catName[c.id] = String(c.name || '');
       catStation[c.id] = stationName[c.station] ? String(c.station) : kitchen;
+      catAlso[c.id] = (Array.isArray(c.also) ? c.also : []).filter(function (id) { return stationName[id] && id !== catStation[c.id]; }).map(function (id) { return stationName[id]; });
       out.cats.push({ id: String(c.id), name: String(c.name || '') });
     });
     var groups = Object.create(null), onSale = Object.create(null);
@@ -160,7 +161,7 @@
       out.items.push({
         id: String(it.id), name: String(it.name), price: Math.max(0, +it.price || 0),
         desc: String(it.desc || ''), catId: it.catId ? String(it.catId) : '', catName: catName[it.catId] || '',
-        station: stationName[catStation[it.catId] || kitchen] || '',
+        station: stationName[catStation[it.catId] || kitchen] || '', also: catAlso[it.catId] || [],   // les autres postes de sa section
         groups: (Array.isArray(it.opts) ? it.opts : []).map(function (gid) { return groups[gid]; }).filter(Boolean),
       });
     });
