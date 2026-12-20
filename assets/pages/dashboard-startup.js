@@ -53,7 +53,7 @@
     'assets/kiwi-chime.js?v=4',
     'assets/notifications-feed.js?v=13',
     'assets/search-records.js?v=3',
-    'assets/month-report.js?v=19',
+    'assets/month-report.js?v=20',
     'assets/day-report-export.js?v=33',
     'assets/day-report-conflicts.js?v=2',
     'assets/day-report-dash.js?v=64',

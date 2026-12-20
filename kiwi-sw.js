@@ -301,7 +301,7 @@ var SHELL = [
   '/assets/design-2026.js?v=2',
   '/assets/design-vexel-layout.js?v=2113',
   '/assets/kpi-picker.js?v=4',
-  '/assets/pages/dashboard-startup.js?v=623',
+  '/assets/pages/dashboard-startup.js?v=624',
   '/assets/pages/dashboard-loader.js?v=218',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=17',
@@ -478,7 +478,7 @@ var SHELL = [
   '/assets/report.js?v=12',
   '/assets/day-report-dash.js?v=64',
   '/assets/day-report-export.js?v=33',
-  '/assets/month-report.js?v=19',
+  '/assets/month-report.js?v=20',
   /* Les horaires d'ouverture. Dans la coquille hors-ligne parce que la caisse
      s'en sert au moment le plus hors-ligne qui soit : l'ouverture du service.
      Sans eux le contrôle « ouvre-t-on maintenant ? » ne peut pas se faire, et
@@ -1366,7 +1366,7 @@ var SUMS = {
   "assets/design-2026.js": "2 4600d76604d8462a",
   "assets/design-vexel-layout.js": "2113 3db9aba3a0bac40d",
   "assets/kpi-picker.js": "4 3526aad59b84a6de",
-  "assets/pages/dashboard-startup.js": "623 66d794bff928629d",
+  "assets/pages/dashboard-startup.js": "624 ec0dfb88ccadc7ff",
   "assets/pages/dashboard-loader.js": "218 84877ddc05b52a9a",
   "assets/hotel/model.js": "13 4d4e008b2fa8fd19",
   "assets/hotel/views.js": "17 6af451ee2d63076b",
@@ -1498,7 +1498,7 @@ var SUMS = {
   "assets/report.js": "12 ce1770ce42b19e16",
   "assets/day-report-dash.js": "64 cd4c346798e0d4a8",
   "assets/day-report-export.js": "33 e6035207665e0b43",
-  "assets/month-report.js": "19 44b978fd827e562f",
+  "assets/month-report.js": "20 b4761cfd05a668a1",
   "assets/hours.js": "9 2d71a55077da31b9",
   "assets/hours-ui.js": "6 511e4e198d187b2b",
   "assets/receipt.js": "59 c48b333c89d59b92",

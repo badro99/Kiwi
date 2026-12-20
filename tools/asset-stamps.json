@@ -1876,8 +1876,8 @@
     "sha": "cb6a33db2c745ed9"
   },
   "assets/month-report.js": {
-    "v": "19",
-    "sha": "44b978fd827e562f"
+    "v": "20",
+    "sha": "b4761cfd05a668a1"
   },
   "assets/native-push.js": {
     "v": "1",
@@ -2188,8 +2188,8 @@
     "sha": "84877ddc05b52a9a"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "623",
-    "sha": "66d794bff928629d"
+    "v": "624",
+    "sha": "ec0dfb88ccadc7ff"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
