@@ -19,17 +19,20 @@ import WORDS from '../content/site/figures.mjs';
 
 const ARABIC = /[؀-ۿ]/;
 export const MINT = '#7DF2B0';
-export const INK = '#04110B';
-export const wa = (o) => `rgba(242,245,243,${o})`;
+export const INK = '#0A0F0D';
+export const PAPER = '#F7F5F0';
+export const RIAD = '#053B2C';
+export const ATLAS = '#0B6E4F';
+export const wa = (o) => `rgba(247,245,240,${o})`;
 export const ma = (o) => `rgba(125,242,176,${o})`;
 
 /* Les niveaux de trait de l'ancienne landing : allumé, posé, éteint. */
 const TIER = {
-  hi: { fill: wa(0.075), stroke: wa(0.6) },
-  mid: { fill: wa(0.035), stroke: wa(0.4) },
+  hi: { fill: wa(0.105), stroke: wa(0.63) },
+  mid: { fill: wa(0.05), stroke: wa(0.38) },
   lo: { fill: wa(0.012), stroke: wa(0.19) },
   acc: { fill: ma(0.1), stroke: ma(0.62) },
-  panel: { fill: wa(0.03), stroke: wa(0.13) },
+  panel: { fill: wa(0.045), stroke: wa(0.32) },
   ghost: { fill: 'none', stroke: wa(0.24), dash: '3 3' },
 };
 
@@ -82,6 +85,12 @@ export function kit(locale, W, H) {
 
   const k = {
     rtl, id, W, H, X,
+    paint(name) { return `url(#${id}-${name})`; },
+    star(cx, cy, r = 2) {
+      k.glow(cx, cy, 9*r);
+      k.circ(cx, cy, r, { fill: PAPER });
+      k.line(cx-6*r, cy, cx+6*r, cy, { stroke:ma(.56), cap:'round' });
+    },
     /* Un groupe animé couvre les deux calques à la fois. */
     g(cls, fn, { front = false } = {}) {
       const layers = front ? [F, T] : [S, T];
@@ -106,23 +115,27 @@ export function kit(locale, W, H) {
     body(x, y, w, h, r, tier = 'mid', o = {}) {
       const t = TIER[tier];
       if (t.fill !== 'none') {
-        if (!o.flat) S.push(`<rect${at({ x, y, width: w, height: h, rx: r, fill: '#000', filter: `url(#${id}-l)` })}/>`);
-        S.push(`<rect${at({ x, y, width: w, height: h, rx: r, fill: `url(#${id}-b)` })}/>`);
+        if (!o.flat && h>20) S.push(`<rect${at({ x, y, width: w, height: h, rx: r, fill: '#0A0F0D', filter: `url(#${id}-l)` })}/>`);
+        if (!o.flat && h>20) k.rect(x,y+3,w,h,{r,fill:INK,stroke:wa(.14)});
+        k.rect(x,y,w,h,{r,fill:k.paint(tier==='acc'?'lit':'b')});
       }
-      S.push(`<rect${at({ x, y, width: w, height: h, rx: r, fill: o.fill ?? t.fill, stroke: o.stroke ?? t.stroke, 'stroke-width': o.sw ?? 1.25, 'stroke-dasharray': t.dash })}/>`);
+      S.push(`<rect${at({ x, y, width: w, height: h, rx: r, fill: o.fill ?? t.fill, stroke: o.stroke ?? (tier==='panel' ? k.paint('rim') : t.stroke), 'stroke-width': o.sw ?? 1.1, 'stroke-dasharray': t.dash })}/>`);
+      if (tier !== 'ghost' && h>28 && w>28) k.rect(x+1.5,y+1.5,w-3,h-3,{r:Math.max(1,r-1),fill:k.paint('f'),op:.55});
       if (tier !== 'ghost' && tier !== 'lo' && w > 2 * r + 8) S.push(`<path d="M${x + r} ${y + 1.2}H${x + w - r}" stroke="${tier === 'acc' ? ma(0.5) : wa(tier === 'panel' ? 0.14 : 0.3)}" stroke-width="1" stroke-linecap="round" opacity=".8"/>`);
     },
     disc(cx, cy, r, tier = 'mid', o = {}) {
       const t = TIER[tier];
-      S.push(`<circle${at({ cx, cy, r, fill: '#000', filter: `url(#${id}-l)` })}/>`);
-      S.push(`<circle${at({ cx, cy, r, fill: `url(#${id}-b)` })}/>`);
-      S.push(`<circle${at({ cx, cy, r, fill: o.fill ?? t.fill, stroke: o.stroke ?? t.stroke, 'stroke-width': o.sw ?? 1.25, 'stroke-dasharray': t.dash })}/>`);
+      S.push(`<circle${at({ cx, cy, r, fill: '#0A0F0D', filter: `url(#${id}-l)` })}/>`);
+      k.circ(cx,cy,r,{fill:k.paint(tier==='acc'?'lit':'b')});
+      k.circ(cx,cy,r-1,{fill:k.paint('pearl')});
+      S.push(`<circle${at({ cx, cy, r, fill: o.fill ?? t.fill, stroke: o.stroke ?? (tier==='panel' ? k.paint('rim') : t.stroke), 'stroke-width': o.sw ?? 1.1, 'stroke-dasharray': t.dash })}/>`);
     },
     shape(d, tier = 'mid', o = {}) {
       const t = TIER[tier];
-      if (!o.flat) S.push(`<path${at({ d, fill: '#000', filter: `url(#${id}-l)` })}/>`);
-      S.push(`<path${at({ d, fill: `url(#${id}-b)` })}/>`);
-      S.push(`<path${at({ d, fill: o.fill ?? t.fill, stroke: o.stroke ?? t.stroke, 'stroke-width': o.sw ?? 1.25, 'stroke-dasharray': t.dash, 'stroke-linejoin': 'round' })}/>`);
+      if (!o.flat) S.push(`<path${at({ d, fill: '#0A0F0D', filter: `url(#${id}-l)` })}/>`);
+      k.path(d,{fill:k.paint(tier==='acc'?'lit':'b')});
+      k.path(d,{fill:k.paint('pearl'),op:.7});
+      S.push(`<path${at({ d, fill: o.fill ?? t.fill, stroke: o.stroke ?? (tier==='panel' ? k.paint('rim') : t.stroke), 'stroke-width': o.sw ?? 1.1, 'stroke-dasharray': t.dash, 'stroke-linejoin': 'round' })}/>`);
     },
     glow(cx, cy, r, op = 1) { S.push(`<circle${at({ cx, cy, r, fill: `url(#${id}-g)`, opacity: op })}/>`); },
     /* Le papier d'un ticket : coins hauts arrondis, bas en dents de scie. */
@@ -139,8 +152,10 @@ export function kit(locale, W, H) {
         d = `M${x} ${y + 5} Q${x} ${y} ${x + 5} ${y} L${x + w - fold} ${y} L${x + w} ${y + fold} L${x + w} ${y + h - 5} Q${x + w} ${y + h} ${x + w - 5} ${y + h} L${x + 5} ${y + h} Q${x} ${y + h} ${x} ${y + h - 5} Z`;
       }
       if (tier !== 'ghost') {
-        S.push(`<path d="${d}" fill="#000" filter="url(#${id}-l)"/>`);
-        S.push(`<path d="${d}" fill="url(#${id}-p)"/>`);
+        S.push(`<path d="${d}" fill="#0A0F0D" filter="url(#${id}-l)"/>`);
+        k.path(d,{fill:k.paint('p')});
+        k.path(d,{fill:k.paint('f')});
+        k.line(x+3,y+6,x+3,y+h-8,{stroke:ma(.28),sw:.8,dash:'1 2'});
       }
       S.push(`<path${at({ d, fill: t.fill === 'none' ? 'none' : tier === 'acc' ? ma(0.05) : 'none', stroke: t.stroke, 'stroke-width': 1.1, 'stroke-dasharray': t.dash, 'stroke-linejoin': 'round' })}/>`);
       if (fold) S.push(`<path d="M${x + w - fold} ${y} L${x + w - fold} ${y + fold - 3} Q${x + w - fold} ${y + fold} ${x + w - fold + 3} ${y + fold} L${x + w} ${y + fold}" fill="${wa(0.06)}" stroke="${t.stroke}" stroke-width="1.1" stroke-linejoin="round"/>`);
@@ -157,18 +172,21 @@ export function kit(locale, W, H) {
     },
     /* Un fil pointillé, et l'impulsion qui le parcourt sur l'horloge. */
     wire(d, cls = '') {
-      S.push(`<path d="${d}" fill="none" stroke="${wa(0.45)}" stroke-width="1.2" stroke-dasharray="3 4"/>`);
+      S.push(`<path d="${d}" fill="none" stroke="${ma(.45)}" stroke-width="1.15" stroke-dasharray="1 3" stroke-linecap="round"/>`);
       S.push(`<path d="${d}" pathLength="100" class="k-flow${cls ? ' ' + cls : ''}" fill="none" stroke="${MINT}" stroke-width="1.8" stroke-linecap="round"/>`);
     },
     /* Un mot : placé par X(), ancré au début de la lecture, à l'endroit. */
     t(x, y, s, o = {}) {
-      const { size = 11, op = 0.62, anchor = 'start', weight, mono, caps, raw, mid } = o;
+      const { size = 11, anchor = 'start', weight, mono, caps, raw, mid } = o;
+      const op = o.op < .72 ? Math.round((.216 + .7 * o.op) * 100) / 100 : o.op ?? .76;
       let str = raw ? s : String(s);
       const ar = o.ar ?? (!raw && ARABIC.test(str));
       if (caps && !ar) str = str.toLocaleUpperCase(locale === 'en' ? 'en' : 'fr');
       let a = anchor;
       if (rtl && !ar && anchor !== 'middle') a = anchor === 'start' ? 'end' : 'start';
-      const cls = [mono && !ar ? 'm' : '', ar ? 'ar' : '', o.cls || ''].filter(Boolean).join(' ');
+      // Only a number or an order reference may take the numeric face.
+      const numeric = mono && !ar && (/^[-+×−0-9]/.test(str) && !/[a-zA-Z]/.test(str.split('<')[0]) || /^W-[A-Z0-9]+$/.test(str));
+      const cls = [numeric ? 'm' : '', ar ? 'ar' : '', o.cls || ''].filter(Boolean).join(' ');
       T.push(`<text${at({ x: X(x), y, 'text-anchor': a, 'font-size': size, 'font-weight': weight, fill: o.fill ?? wa(op), 'letter-spacing': caps && !ar ? '.14em' : undefined, direction: ar ? 'rtl' : rtl ? 'ltr' : undefined, 'dominant-baseline': mid ? 'central' : undefined, class: cls || undefined, transform: o.tr })}>${raw ? s : esc(str)}</text>`);
     },
     /* Un montant : le nombre en chasse fixe, « MAD » plus petit derrière. */
@@ -190,8 +208,8 @@ export function kit(locale, W, H) {
       const K = {
         fill: [MINT, 'none', INK],
         acc: [ma(0.12), ma(0.62), MINT],
-        line: ['rgba(6,8,7,.92)', wa(0.24), wa(0.74)],
-        dim: ['rgba(6,8,7,.92)', wa(0.12), wa(0.42)],
+        line: ['rgba(10,15,13,.92)', wa(0.24), wa(0.74)],
+        dim: ['rgba(10,15,13,.92)', wa(0.12), wa(0.42)],
       }[kind];
       S.push(`<rect${at({ x: x0, y, width: w, height: h, rx: h / 2, fill: K[0], stroke: K[1] === 'none' ? undefined : K[1], 'stroke-width': K[1] === 'none' ? undefined : 1 })}/>`);
       k.t(x0 + w / 2, y + h / 2 + 0.5, label, { size, anchor: 'middle', fill: K[2], caps, mid: true, weight: kind === 'fill' ? 600 : 500 });
@@ -200,21 +218,53 @@ export function kit(locale, W, H) {
     /* Le texte barré : le trait vit dans le calque des formes. */
     strike(x, y, w, o = {}) { S.push(`<line${at({ x1: x, y1: y, x2: x + w, y2: y, stroke: o.stroke ?? wa(0.45), 'stroke-width': o.sw ?? 1, class: o.cls })}/>`); },
     svg() {
-      const defs = `<defs>
-<linearGradient id="${id}-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#121715"/><stop offset="1" stop-color="#060807"/></linearGradient>
-<linearGradient id="${id}-p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#171c1a"/><stop offset="1" stop-color="#0c0f0e"/></linearGradient>
-<filter id="${id}-l" x="-40%" y="-40%" width="180%" height="190%"><feGaussianBlur in="SourceAlpha" stdDeviation="7"/><feOffset dy="6"/><feComponentTransfer><feFuncA type="linear" slope=".85"/></feComponentTransfer></filter>
-<radialGradient id="${id}-g"><stop offset="0" stop-color="${MINT}" stop-opacity=".3"/><stop offset=".55" stop-color="${MINT}" stop-opacity=".08"/><stop offset="1" stop-color="${MINT}" stop-opacity="0"/></radialGradient>
-<radialGradient id="${id}-f" cx=".45" cy=".38" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".055"/><stop offset=".6" stop-color="#fff" stop-opacity=".015"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-<pattern id="${id}-q" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0V22H0" fill="none" stroke="#fff" stroke-opacity=".035"/></pattern>
-<pattern id="${id}-h" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="#fff" stroke-opacity=".32" stroke-width="1.4"/></pattern>
-<linearGradient id="${id}-z" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="${MINT}" stop-opacity=".34"/><stop offset="1" stop-color="${MINT}" stop-opacity="0"/></linearGradient>
-</defs>`;
+      const drawing = S.join('') + T.join('') + F.join('');
+      // Leave unused materials out of the HTML. Each SVG keeps its own paint
+      // servers, even when another figure is hidden during the pinned sequence.
+      const gradients = [];
+      const material = (name, stops, axis = 'x2=".42" y2="1"', radial = false) => {
+        if (!drawing.includes('url(#' + id + '-' + name + ')')) return;
+        const tag = radial ? 'radialGradient' : 'linearGradient';
+        const paint = stops.map(([offset, color, a]) => `<stop offset="${offset}" stop-color="${color}"${a == null ? '' : ` stop-opacity="${a}"`}/>`).join('');
+        gradients.push(`<${tag} id="${id}-${name}" ${axis}>${paint}</${tag}>`);
+      };
+      const glass = [[0,RIAD],[.39,INK],[.78,INK],[1,RIAD]];
+      const lit = [[0,ATLAS],[.46,RIAD],[1,INK]];
+      material('b',glass);
+      material('p',[[0,RIAD],[.28,INK],[.85,INK],[1,RIAD]],'x2=".16" y2="1"');
+      material('rim',[[0,PAPER,.86],[.27,MINT,.35],[.5,PAPER,.10],[.8,PAPER,.19],[1,MINT,.67]],'x2=".85" y2=".64"');
+      material('metal',[[0,INK],[.16,PAPER,.56],[.28,MINT,.26],[.54,INK],[.82,RIAD],[1,PAPER,.45]],'x2="0" y2="1"');
+      material('lit',lit);
+      material('pearl',[[0,PAPER,.27],[.22,MINT,.10],[.62,ATLAS,.11],[1,INK,.78]],'cx=".31" cy=".14" r=".87"',true);
+      material('g',[[0,MINT,.46],[.32,MINT,.14],[.68,ATLAS,.11],[1,ATLAS,0]],'',true);
+      material('f',[[0,PAPER,.17],[.53,MINT,.06],[1,ATLAS,0]],'cx=".2" cy=".1" r=".91"',true);
+      material('z',[[0,MINT,.54],[1,MINT,0]],'x1="1" y1="0" x2="0" y2="0"');
+      material('eon',lit);
+      material('eoff',glass);
+      material('ein',[[0,INK],[1,RIAD]]);
+      material('ev',[[0,PAPER,.21],[.41,PAPER,.03],[1,MINT,0]],'cx=".22" cy=".04" r=".9"',true);
+      material('ew',[[0,ATLAS,.53],[.5,RIAD,.33],[1,RIAD,0]],'',true);
+      material('eh',[[0,MINT,.37],[.47,MINT,.095],[1,ATLAS,0]],'',true);
+      material('et',[[0,PAPER,.15],[.5,MINT,0]]);
+      material('er',[[0,MINT,0],[.5,MINT,.9],[1,MINT,0]],'x2="1" y2="0"');
+      const add = (name, code) => { if (drawing.includes('url(#' + id + '-' + name + ')')) gradients.push(code); };
+      add('l', `<filter id="${id}-l" x="-35%" y="-45%" width="180%" height="210%"><feGaussianBlur stdDeviation="4"/><feOffset dy="6"/></filter>`);
+      add('eb', `<filter id="${id}-eb"><feGaussianBlur stdDeviation="2.6"/></filter>`);
+      add('q', `<pattern id="${id}-q" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r=".75" fill="${ma(.22)}"/></pattern>`);
+      add('h', `<pattern id="${id}-h" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v5" stroke="${wa(.47)}" stroke-width="2"/></pattern>`);
+      const defs = `<defs>${gradients.join('')}</defs>`;
       const flip = rtl ? ` transform="matrix(-1 0 0 1 ${W} 0)"` : '';
       return `<svg class="fx-svg" viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false">${defs}<g${flip}>${S.join('')}</g><g class="fx-t">${T.join('')}</g><g${flip}>${F.join('')}</g></svg>`;
     },
   };
   return k;
+}
+
+/* Broderie du col, des poignets et de l'ourlet du caftan. */
+export function trimRobe(k, tr, on) {
+  const thread = on ? ma(.83) : wa(.46);
+  k.path('M-17 2Q-8 22 0 25Q8 22 17 2M0 25V110M-34 108Q0 115 34 108M-40 51l11 3M40 51l-11 3', { tr, stroke:thread, sw:1.35 });
+  k.path('M-20 1Q-9 24 0 30Q9 24 20 1M-34 104Q0 111 34 104M-30 106l5-6 5 7 5-6 5 7 5-6 5 7 5-7 5 6 5-7 5 6 5-7 5 6', { tr, stroke:thread, op:.68 });
 }
 
 /* Des silhouettes reprises d'une figure à l'autre. */
@@ -263,6 +313,9 @@ export function figure(name, locale, alt, cls = '') {
         chair((182 + Math.sin(a) * 49).toFixed(2), (104 - Math.cos(a) * 49).toFixed(2), i * 60, ma(0.7));
       }
       k.disc(182, 104, 36, 'acc');
+      k.circ(182,104,31,{stroke:ma(.48),dash:'1 3'});
+      k.circ(182,104,20,{stroke:wa(.27)});
+      k.star(182,68,1.8);
       k.circ(182, 104, 36, { stroke: MINT, sw: 1.4, cls: 'k-ring' });
       k.t(182, 104.5, '04', { size: 12, mono: true, anchor: 'middle', mid: true, fill: MINT, weight: 500 });
       // L'addition de la table 4, reliée à sa table.
@@ -292,12 +345,14 @@ export function figure(name, locale, alt, cls = '') {
       k.circ(20, 19, 3, { fill: MINT });
       k.t(28, 22.5, c.screen, { size: 8.5, mono: true, caps: true, op: 0.55 });
       k.t(458, 22.5, c.station, { size: 8.5, mono: true, caps: true, op: 0.38, anchor: 'end' });
-      k.rect(14, 34, 452, 10, { r: 5, fill: wa(0.05), stroke: wa(0.17) });
+      k.rect(14, 34, 452, 10, { r: 5, fill: k.paint('metal'), stroke: wa(0.17) });
       k.line(20, 36.5, 460, 36.5, { stroke: wa(0.1) });
       const slip = (x, ht, tier, fn, cls) => k.g(cls, () => {
         if (tier === 'acc') k.glow(x + 64, 120, 120, 0.9);
         k.paper(x, 46, 128, ht, tier);
-        k.rect(x + 54, 30, 20, 20, { r: 4, fill: '#0b0e0d', stroke: wa(tier === 'lo' ? 0.2 : 0.4) });
+        k.rect(x + 54, 30, 20, 20, { r: 4, fill: k.paint('b'), stroke: wa(tier === 'lo' ? 0.2 : 0.4) });
+        k.rect(x + 58, 34, 12, 4, { r: 2, fill: k.paint('metal') });
+        k.line(x + 59, 46, x + 69, 46, { stroke: tier === 'acc' ? MINT : wa(.32), sw: 1.8, cap:'round' });
         fn();
       });
       slip(28, 186, 'acc', () => {
@@ -341,21 +396,22 @@ export function figure(name, locale, alt, cls = '') {
       const q = w.qr;
       const k = kit(locale, 480, 260);
       // Le chevalet et son QR.
-      k.path('M30 212 Q82 222 134 212', { stroke: 'rgba(0,0,0,.6)', sw: 8, cap: 'round' });
+      k.path('M30 212 Q82 222 134 212', { stroke: 'rgba(10,15,13,.6)', sw: 8, cap: 'round' });
       k.shape('M36 208 L50 66 Q50 62 54 62 L110 62 Q114 62 114 66 L128 208 Z', 'mid');
-      k.rect(56, 92, 52, 52, { r: 3, fill: wa(0.9) });
-      const bits = '1110111101010111101011011100101010111011101110101';
-      const cell = 52 / 7;
-      let d = '';
-      [...bits].forEach((b, i) => { if (b === '1') d += `M${(56 + (i % 7) * cell).toFixed(2)} ${(92 + Math.floor(i / 7) * cell).toFixed(2)}h${(cell - 0.6).toFixed(2)}v${(cell - 0.6).toFixed(2)}h${(-(cell - 0.6)).toFixed(2)}Z`; });
-      k.path(d, { fill: '#0b0f0d' });
+      k.rect(54, 90, 56, 56, { r: 6, fill: INK, stroke: wa(.37) });
+      for (const [x, y] of [[60,96],[90,96],[60,126]]) {
+        k.rect(x,y,14,14,{r:2,stroke:PAPER,sw:2});
+        k.rect(x+4,y+4,6,6,{r:1,fill:PAPER});
+      }
+      k.path('M79 97h7M82 101v7M79 111h7M59 116h7m3 0h12m4 0h6m4 0h9M63 120h9m6 0h8m5 0h9M83 125h9m5 0h7M78 129h9m4 0h8M82 133v8m5-7h9m4 0h5M89 138h5m5 0h5', { stroke:wa(.86),sw:3 });
+      k.line(49,118,115,118,{stroke:MINT,sw:1.6,cls:'k-beam'});
       k.rect(66, 160, 32, 3, { r: 1.5, fill: wa(0.16) });
       k.rect(70, 170, 24, 3, { r: 1.5, fill: wa(0.1) });
       k.t(82, 236, q.scan, { size: 8.5, mono: true, caps: true, anchor: 'middle', op: 0.5 });
       k.wire('M118 132 L150 132');
       // Le téléphone du client.
       k.body(150, 18, 138, 224, 22, 'hi');
-      k.rect(157, 25, 124, 210, { r: 16, fill: '#060807', stroke: wa(0.06) });
+      k.rect(157, 25, 124, 210, { r: 16, fill: '#0A0F0D', stroke: wa(0.06) });
       k.rect(205, 31, 28, 6, { r: 3, fill: wa(0.14) });
       k.circ(171, 57, 3, { fill: MINT });
       k.t(179, 60.5, q.table, { size: 8.5, mono: true, caps: true, op: 0.6 });
@@ -398,8 +454,9 @@ export function figure(name, locale, alt, cls = '') {
         const on = sz === 'M';
         if (on) k.glow(cx, 150, 92);
         if (n) {
-          k.shape(robe(cx, 104, 218), on ? 'acc' : 'mid', on ? { fill: '#0b0e0d', stroke: MINT, sw: 1.4 } : {});
+          k.shape(robe(cx, 104, 218), on ? 'acc' : 'mid', on ? { fill: '#0A0F0D', stroke: MINT, sw: 1.4 } : {});
           k.line(cx, 113, cx, 220, { stroke: on ? ma(0.35) : wa(0.12), dash: '1 3' });
+          trimRobe(k,`translate(${cx} 104)`,on);
           for (let y = 120; y < 210; y += 11) k.circ(cx, y, 1.3, { fill: on ? ma(0.7) : wa(0.3) });
         }
         hanger(k, cx, 83, 104, on ? ma(0.8) : n ? wa(0.5) : wa(0.24));
@@ -414,7 +471,7 @@ export function figure(name, locale, alt, cls = '') {
       k.g('k-in d1', () => k.pill(160, 50, s.sold, { kind: 'acc', size: 10, h: 20, anchor: 'middle', caps: false }));
       // Les couleurs du modèle.
       k.t(430, 100, s.colour, { size: 9.5, mono: true, caps: true, anchor: 'middle', op: 0.72 });
-      ['#131615', '#C9C4BA', '#4E4144'].forEach((hex, i) => {
+      [INK, PAPER, k.paint('h')].forEach((hex, i) => {
         const cy = 126 + i * 46;
         if (i === 0) k.circ(430, cy, 15, { stroke: wa(0.75), sw: 1.3 });
         k.circ(430, cy, 11, { fill: hex, stroke: wa(i === 0 ? 0.4 : 0.15) });
@@ -484,7 +541,7 @@ export function figure(name, locale, alt, cls = '') {
           k.raw(`<g transform="rotate(${rot} ${cx} 70)">`);
           if (on) k.glow(cx, 110, 70);
           k.body(cx - 23, 62, 46, 74, 7, on ? 'acc' : 'mid');
-          k.circ(cx, 72, 3, { fill: '#050706', stroke: on ? ma(0.6) : wa(0.4) });
+          k.circ(cx, 72, 3, { fill: '#0A0F0D', stroke: on ? ma(0.6) : wa(0.4) });
           k.code(cx - 15, 84, 30, 18, on ? 0.7 : 0.45);
           k.raw('</g>');
           k.t(cx, 124, k.n(450), { size: 11, mono: true, anchor: 'middle', fill: on ? MINT : wa(0.8), weight: 500, tr: `rotate(${r} ${k.X(cx)} 70)` });
@@ -514,7 +571,7 @@ export function figure(name, locale, alt, cls = '') {
       const k = kit(locale, 480, 260);
       const total = s.items.reduce((a, [, p]) => a + p, 0);
       // La brique de lait : face, flanc, toit en pignon et sa crête, dans une seule perspective.
-      k.path('M46 228 Q92 236 138 228', { stroke: 'rgba(0,0,0,.4)', sw: 6, cap: 'round' });
+      k.path('M46 228 Q92 236 138 228', { stroke: 'rgba(10,15,13,.4)', sw: 6, cap: 'round' });
       k.shape('M114 92 L134 80 L134 208 L114 220 Z', 'lo');
       k.shape('M114 92 L134 80 L124 58 Z', 'lo');
       k.shape('M48 92 L114 92 L124 58 L58 58 Z', 'mid');
@@ -523,10 +580,11 @@ export function figure(name, locale, alt, cls = '') {
       k.path('M54 100 V212', { stroke: wa(0.16), sw: 3, cap: 'round' });
       k.rect(60, 106, 44, 4, { r: 2, fill: wa(0.14) });
       k.rect(60, 116, 30, 4, { r: 2, fill: wa(0.09) });
-      k.ico('water_drop', 81, 137, 20, wa(0.6));
+      k.path('M48 154Q65 128 83 145T114 137V153H48Z',{fill:ma(.2)});
+      k.ico('water_drop', 81, 137, 20, MINT);
       // L'étiquette et son code, sous le faisceau.
-      k.rect(56, 156, 50, 36, { r: 2, fill: '#EDEAE3' });
-      k.code(61, 160, 40, 24, 1, '#0b0f0d');
+      k.rect(56, 156, 50, 36, { r: 2, fill: '#F7F5F0' });
+      k.code(61, 160, 40, 24, 1, '#0A0F0D');
       k.path('M156 150 L106 159 L106 189 Z', { fill: `url(#${k.id}-z)` });
       k.g('k-beam', () => {
         k.glow(81, 174, 26, 0.9);
@@ -557,7 +615,7 @@ export function figure(name, locale, alt, cls = '') {
       k.g('k-a', () => k.t(444, 175, k.mad(total - s.items[0][1], 2), { raw: true, size: 18, mono: true, anchor: 'end', op: 0.95, weight: 500 }));
       k.g('k-b', () => {
         k.t(444, 175, k.mad(total, 2), { raw: true, size: 18, mono: true, anchor: 'end', op: 0.97, weight: 500 });
-        k.t(332, 175, `+${k.n(s.items[0][1], 2)}`, { size: 11, mono: true, fill: MINT });
+        k.t(321, 175, `+${k.n(s.items[0][1], 2)}`, { size: 11, mono: true, fill: MINT });
       });
       k.pill(266, 196, s.cash, { kind: 'line', size: 10.5, h: 24, caps: false, pad: 14 });
       return k.svg();
@@ -569,12 +627,14 @@ export function figure(name, locale, alt, cls = '') {
       const k = kit(locale, 480, 260);
       const v = 110;
       const vd = vase(v, 52);
-      k.path(`M${v - 50} 226 Q${v} 234 ${v + 50} 226`, { stroke: 'rgba(0,0,0,.35)', sw: 7, cap: 'round' });
+      k.path(`M${v - 50} 226 Q${v} 234 ${v + 50} 226`, { stroke: 'rgba(10,15,13,.35)', sw: 7, cap: 'round' });
       k.shape(vd, 'hi');
       // La lumière : un reflet sur la panse, le col éclairé, l'intérieur sombre.
-      k.path(vd, { fill: `url(#${k.id}-f)` });
+      k.path(vd, { fill: k.paint('f') });
+      k.path(`M${v-45} 108Q${v} 122 ${v+45} 108M${v-51} 119Q${v} 135 ${v+51} 119`,{stroke:ma(.42),sw:1.6});
+      k.path(`M${v-49} 114Q${v} 129 ${v+49} 114`,{stroke:wa(.7),dash:'1 4',sw:2});
       k.path(`M${v - 36} 110 Q${v - 47} 140 ${v - 38} 172`, { stroke: wa(0.26), sw: 3.5, cap: 'round' });
-      k.path(`M${v - 18} 52 Q${v} 46 ${v + 18} 52 Q${v} 57 ${v - 18} 52 Z`, { fill: '#030504', stroke: wa(0.55), sw: 1.2 });
+      k.path(`M${v - 18} 52 Q${v} 46 ${v + 18} 52 Q${v} 57 ${v - 18} 52 Z`, { fill: '#0A0F0D', stroke: wa(0.55), sw: 1.2 });
       // Le décor de la panse : deux filets et un zigzag.
       k.path(`M${v - 54} 128 Q${v} 140 ${v + 54} 128`, { stroke: wa(0.3) });
       k.path(`M${v - 55} 158 Q${v} 170 ${v + 55} 158`, { stroke: wa(0.3) });
@@ -584,7 +644,7 @@ export function figure(name, locale, alt, cls = '') {
       // L'étiquette pend au col, droite ; le prix du rayon est barré d'un trait fin.
       k.path(`M${v + 14} 80 Q${v + 40} 72 ${v + 62} 98`, { stroke: wa(0.35), sw: 1 });
       k.body(v + 50, 94, 70, 56, 8, 'mid');
-      k.circ(v + 62, 106, 3, { fill: '#050706', stroke: wa(0.4) });
+      k.circ(v + 62, 106, 3, { fill: '#0A0F0D', stroke: wa(0.4) });
       const tag = k.n(1200);
       k.t(v + 60, 128, tag, { size: 14, mono: true, op: 0.6, weight: 500 });
       k.strike(v + 58, 123.5, tw(tag, 14, { mono: true }) + 4, { stroke: wa(0.6), sw: 1.2, cls: 'k-strike' });
@@ -626,7 +686,7 @@ export function figure(name, locale, alt, cls = '') {
       k.line(46, 84, 46, 236, { stroke: wa(0.14) });
       c.rows.forEach(([d, what, amt], i) => {
         const y = 102 + i * 48;
-        if (i === 0) { k.glow(46, y + 6, 22); k.circ(46, y + 6, 5, { fill: MINT }); k.circ(46, y + 6, 5, { stroke: MINT, cls: 'k-ring' }); } else k.circ(46, y + 6, 4.5, { fill: '#070908', stroke: wa(0.35), sw: 1.2 });
+        if (i === 0) { k.glow(46, y + 6, 22); k.circ(46, y + 6, 5, { fill: MINT }); k.circ(46, y + 6, 5, { stroke: MINT, cls: 'k-ring' }); } else k.circ(46, y + 6, 4.5, { fill: INK, stroke: wa(0.35), sw: 1.2 });
         k.t(64, y + 1, d, { size: 8.5, mono: true, caps: true, op: 0.42 });
         k.t(64, y + 19, what, { size: 11.5, op: i === 0 ? 0.92 : 0.72 });
         k.t(300, y + 19, k.mad(amt), { raw: true, size: 11.5, mono: true, anchor: 'end', op: i === 0 ? 0.9 : 0.62 });
@@ -648,7 +708,7 @@ export function figure(name, locale, alt, cls = '') {
     cadeau() {
       const c = w.cadeau;
       const k = kit(locale, 480, 260);
-      k.path('M32 184 Q72 192 112 184', { stroke: 'rgba(0,0,0,.6)', sw: 7, cap: 'round' });
+      k.path('M32 184 Q72 192 112 184', { stroke: 'rgba(10,15,13,.6)', sw: 7, cap: 'round' });
       k.shape(vase(72, 72, 0.62), 'mid');
       k.path('M58 108 Q72 114 86 108', { stroke: wa(0.25) });
       k.g('k-in', () => k.pill(104, 60, '+1', { kind: 'fill', size: 10, h: 18, caps: false, pad: 7 }));
@@ -660,8 +720,8 @@ export function figure(name, locale, alt, cls = '') {
       k.path('M176 134 L128 134', { stroke: wa(0.4), sw: 1.4, cap: 'round' });
       k.path('M134 128 L127 134 L134 140', { stroke: wa(0.4), sw: 1.4, cap: 'round', join: 'round' });
       // Le plateau en laiton, vu d'en haut.
-      k.path('M196 160 Q250 170 304 160', { stroke: 'rgba(0,0,0,.6)', sw: 9, cap: 'round' });
-      k.raw(`<ellipse cx="250" cy="124" rx="54" ry="26" fill="#000" filter="url(#${k.id}-l)"/><ellipse cx="250" cy="124" rx="54" ry="26" fill="url(#${k.id}-b)"/><ellipse cx="250" cy="124" rx="54" ry="26" fill="${wa(0.05)}" stroke="${wa(0.55)}" stroke-width="1.25"/><ellipse cx="250" cy="124" rx="44" ry="20" fill="none" stroke="${wa(0.2)}"/>`);
+      k.path('M196 160 Q250 170 304 160', { stroke: 'rgba(10,15,13,.6)', sw: 9, cap: 'round' });
+      k.raw(`<ellipse cx="250" cy="124" rx="54" ry="26" fill="#0A0F0D" filter="url(#${k.id}-l)"/><ellipse cx="250" cy="124" rx="54" ry="26" fill="url(#${k.id}-b)"/><ellipse cx="250" cy="124" rx="54" ry="26" fill="${wa(0.05)}" stroke="${wa(0.55)}" stroke-width="1.25"/><ellipse cx="250" cy="124" rx="44" ry="20" fill="none" stroke="${wa(0.2)}"/>`);
       let star = '';
       for (let i = 0; i < 16; i++) {
         const a = (i * Math.PI) / 8;
@@ -674,7 +734,7 @@ export function figure(name, locale, alt, cls = '') {
       k.wire('M306 124 L350 124', 'd1');
       // Le téléphone du propriétaire.
       k.body(350, 22, 106, 214, 20, 'hi');
-      k.rect(357, 29, 92, 200, { r: 14, fill: '#060807', stroke: wa(0.06) });
+      k.rect(357, 29, 92, 200, { r: 14, fill: '#0A0F0D', stroke: wa(0.06) });
       k.rect(389, 35, 28, 6, { r: 3, fill: wa(0.14) });
       k.t(366, 62, c.owner, { size: 8, mono: true, caps: true, op: 0.5 });
       k.g('k-in d2', () => {
@@ -707,7 +767,7 @@ export function figure(name, locale, alt, cls = '') {
       const style = [
         { fill: wa(0.16), stroke: wa(0.4) },
         { fill: `url(#${k.id}-h)`, stroke: wa(0.4) },
-        { fill: 'rgba(6,8,7,.9)', stroke: wa(0.5), dash: '3 3' },
+        { fill: 'rgba(10,15,13,.9)', stroke: wa(0.5), dash: '3 3' },
         { fill: ma(0.18), stroke: ma(0.65) },
       ];
       const stays = [[0, 0, 3, 0], [0, 4, 3, 3], [1, 1, 4, 1], [2, 0, 2, 2], [2, 3, 3, 0], [3, 2, 5, 3]];
@@ -739,7 +799,9 @@ export function figure(name, locale, alt, cls = '') {
       const k = kit(locale, 480, 260);
       k.line(52, 214, 464, 214, { stroke: wa(0.22), sw: 1.2 });
       k.rect(76, 54, 364, 160, { fill: `url(#${k.id}-b)`, stroke: wa(0.3), sw: 1.25 });
-      k.rect(76, 54, 364, 160, { fill: `url(#${k.id}-q)` });
+      k.rect(76, 54, 364, 160, { fill: k.paint('q') });
+      k.path('M68 54H448L442 46H74ZM74 130H442V134H74Z',{fill:k.paint('metal'),stroke:ma(.36)});
+      k.line(81,50,435,50,{stroke:ma(.64),dash:'2 5'});
       k.rect(70, 46, 376, 9, { r: 2, fill: wa(0.07), stroke: wa(0.28) });
       k.line(76, 134, 440, 134, { stroke: wa(0.22) });
       const states = { 2: ['busy', 'free', 'busy', 'out', 'clean'], 1: ['busy', 'busy', 'free', 'busy', 'clean'] };
@@ -757,6 +819,8 @@ export function figure(name, locale, alt, cls = '') {
           if (hot) k.glow(x + 36, top + 44, 70);
           const tier = hot ? 'acc' : from || st === 'free' ? 'lo' : 'mid';
           k.shape(arch, tier, { flat: true, fill: hot ? ma(0.16) : st === 'busy' ? wa(0.07) : undefined });
+          k.path(`M${x+10} ${top+68}v-37q0-14 26-24q26 10 26 24v37`, {stroke:hot ? ma(.76) : wa(.32),dash:'2 2'});
+          k.star(x+36,top+20,hot ? 3 : 1.6);
           k.line(x + 14, top + 70, x + 58, top + 70, { stroke: wa(0.3), sw: 1.4 });
           k.ico(from ? 'key' : ICON[st], x + 36, top + 40, 15, hot ? MINT : wa(st === 'busy' ? 0.6 : 0.45));
           k.t(x + 36, top + 62, String(no), { size: 9.5, mono: true, anchor: 'middle', fill: hot ? MINT : wa(0.6), weight: hot ? 600 : undefined });
@@ -843,7 +907,7 @@ export function figure(name, locale, alt, cls = '') {
           const ty = hem + 12;
           k.line(cx + 14, hem - 4, cx + 14, ty + 4, { stroke: on ? ma(0.6) : wa(0.35) });
           k.body(cx - 8, ty, 44, 20, 4, on ? 'acc' : 'mid');
-          k.circ(cx - 1, ty + 10, 2, { fill: '#050706', stroke: on ? ma(0.6) : wa(0.4) });
+          k.circ(cx - 1, ty + 10, 2, { fill: '#0A0F0D', stroke: on ? ma(0.6) : wa(0.4) });
           k.t(cx + 18, ty + 10.5, `0381-${i + 1}`, { size: 8, mono: true, anchor: 'middle', mid: true, fill: on ? MINT : wa(0.72) });
         });
       });
@@ -862,7 +926,7 @@ export function figure(name, locale, alt, cls = '') {
       k.line(444, 26, 444, 40, { stroke: wa(0.22), sw: 1.4 });
       k.rect(28, 38, 424, 7, { r: 3.5, fill: wa(0.07), stroke: wa(0.24) });
       k.line(40, 41.5, 440, 41.5, { stroke: wa(0.16), dash: '2 4' });
-      [32, 448].forEach((cx) => { k.circ(cx, 41.5, 7, { fill: '#0b0e0d', stroke: wa(0.3) }); k.circ(cx, 41.5, 2, { fill: wa(0.35) }); });
+      [32, 448].forEach((cx) => { k.circ(cx, 41.5, 7, { fill: '#0A0F0D', stroke: wa(0.3) }); k.circ(cx, 41.5, 2, { fill: wa(0.35) }); });
       // Les deux zones : à faire à gauche, le poste de retrait à droite.
       k.t(32, 24, `${f.cols[0]}`, { size: 10.5, mono: true, caps: true, op: 0.7 });
       k.rect(272, 52, 194, 206, { r: 16, fill: wa(0.02), stroke: wa(0.16) });
@@ -873,7 +937,8 @@ export function figure(name, locale, alt, cls = '') {
         const on = tier === 'acc';
         if (on) k.glow(cx, 130, 90, 0.9);
         hanger(k, cx, 45, 64, on ? ma(0.8) : wa(tier === 'lo' ? 0.3 : 0.5));
-        k.shape(bag(cx), tier, on ? { fill: '#0c1512' } : {});
+        k.shape(bag(cx), tier);
+        k.path(`M${cx-18} 94l-6 69m42-69 6 69`,{stroke:wa(.14),sw:2});
         k.path(`M${cx - 12} 70 L${cx} 86 L${cx + 12} 70`, { stroke: on ? ma(0.5) : wa(0.25) });
         k.path(`M${cx - 22} 90 V172`, { stroke: wa(on ? 0.2 : 0.1), sw: 2.5, cap: 'round' });
         // L'étiquette du ticket, agrafée au bas de la housse.
@@ -902,7 +967,7 @@ export function figure(name, locale, alt, cls = '') {
       const r = w.retrait;
       const k = kit(locale, 480, 260);
       k.body(24, 16, 128, 228, 22, 'hi');
-      k.rect(31, 23, 114, 214, { r: 16, fill: '#050706', stroke: wa(0.06) });
+      k.rect(31, 23, 114, 214, { r: 16, fill: '#0A0F0D', stroke: wa(0.06) });
       k.rect(74, 29, 28, 6, { r: 3, fill: wa(0.14) });
       k.raw('<g transform="rotate(-6 88 124)">');
       k.paper(60, 72, 56, 100, 'mid');
@@ -991,14 +1056,19 @@ export function figure(name, locale, alt, cls = '') {
       k.glow(116, 118, 60, 0.8);
       const bottle = (cx) => `M${cx - 2.5} 84 h5 v8 q6 6 6 14 q-3 8 0 16 q3 8 0 18 v7 q0 3 -3 3 h-11 q-3 0 -3 -3 v-7 q-3 -10 0 -18 q3 -8 0 -16 q0 -8 6 -14 Z`;
       [44, 68, 92, 116].forEach((cx, i) => {
-        const draw = () => { k.shape(bottle(cx), 'mid'); k.rect(cx - 3.5, 80, 7, 5, { r: 1.5, fill: wa(0.3) }); k.rect(cx - 8, 125, 16, 9, { r: 1, fill: wa(0.12) }); };
+        const draw = () => {
+          k.shape(bottle(cx), 'mid');
+          k.rect(cx - 3.5, 80, 7, 5, { r: 1.5, fill: k.paint('metal') });
+          k.rect(cx - 8, 121, 16, 12, { r: 1, fill: wa(.22) });
+          k.path(`M${cx-3} 96q-6 6-3 15v6m0 20v8m2-18q4-4 9 0`,{stroke:wa(.63),sw:1.4,cap:'round'});
+        };
         if (i === 3) { k.shape(bottle(cx), 'ghost'); k.g('k-out', draw); } else draw();
       });
       const carton = (cx) => `M${cx - 9} 150 V106 L${cx - 5} 97 H${cx + 5} L${cx + 9} 106 V150 Z`;
       [194, 218, 242, 266, 290].forEach((cx) => { k.shape(carton(cx), 'mid'); k.rect(cx - 5, 92, 10, 5, { r: 1, fill: wa(0.12) }); k.rect(cx - 6, 122, 12, 10, { r: 1, fill: wa(0.07) }); });
       const pot = (cx, base) => `M${cx - 10} ${base - 22} H${cx + 10} L${cx + 8} ${base} H${cx - 8} Z`;
       [[361, 150], [387, 150], [413, 150], [439, 150], [374, 126], [400, 126]].forEach(([cx, base]) => { k.shape(pot(cx, base), 'mid'); k.rect(cx - 11, base - 25, 22, 3, { r: 1.5, fill: wa(0.3) }); });
-      k.rect(16, 150, 448, 8, { r: 3, fill: wa(0.07), stroke: wa(0.24) });
+      k.rect(16, 150, 448, 8, { r: 3, fill: k.paint('metal'), stroke: wa(0.24) });
       [40, 440].forEach((x) => k.path(`M${x} 158 v14 l-10 -14`, { stroke: wa(0.18), join: 'round' }));
       // Sous chaque rayon : le nom, le seuil, la jauge.
       // [x, reste, avant la vente, seuil, contenance de la jauge] : la vente fait passer le Coca au seuil.
@@ -1059,7 +1129,20 @@ export function figure(name, locale, alt, cls = '') {
     /* Le ticket, imprimé dans la langue choisie à gauche (site.js le change),
      * sous une imprimante thermique dessinée. */
     langs() {
-      const printer = `<svg class="fx-printer" viewBox="0 0 320 70" aria-hidden="true" focusable="false"><defs><linearGradient id="pr-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a201d"/><stop offset="1" stop-color="#070908"/></linearGradient></defs><rect x="4" y="4" width="312" height="58" rx="16" fill="url(#pr-b)" stroke="${wa(0.4)}" stroke-width="1.25"/><rect x="18" y="14" width="200" height="4" rx="2" fill="${wa(0.08)}"/><circle cx="288" cy="22" r="4" fill="${MINT}"/><circle cx="288" cy="22" r="9" fill="${MINT}" opacity=".18"/><rect x="44" y="44" width="232" height="8" rx="4" fill="#020302" stroke="${wa(0.16)}"/></svg>`;
+      const printer = `<svg class="fx-printer" viewBox="0 0 320 70" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="pr-b" x2=".12" y2="1"><stop stop-color="${ATLAS}"/><stop offset=".24" stop-color="${RIAD}"/><stop offset=".78" stop-color="${INK}"/><stop offset="1" stop-color="${RIAD}"/></linearGradient>
+          <linearGradient id="pr-rim"><stop stop-color="${PAPER}"/><stop offset=".35" stop-color="${ma(.17)}"/><stop offset=".84" stop-color="${wa(.12)}"/><stop offset="1" stop-color="${ma(.8)}"/></linearGradient>
+        </defs>
+        <rect x="4" y="7" width="312" height="61" rx="17" fill="${INK}" stroke="${wa(.18)}"/>
+        <rect x="4" y="2" width="312" height="60" rx="17" fill="url(#pr-b)" stroke="url(#pr-rim)"/>
+        <path d="M5 31h310" stroke="${wa(.22)}"/><path d="M5 30h310" stroke="${INK}"/>
+        <rect x="24" y="14" width="68" height="6" rx="3" fill="${INK}"/>
+        <path d="M29 17h57" stroke="${ma(.43)}" stroke-width="3" stroke-dasharray="1 3"/>
+        <circle cx="292" cy="17" r="8" fill="${ma(.16)}"/><circle cx="292" cy="17" r="3" fill="${MINT}"/>
+        <rect x="24" y="41" width="272" height="12" rx="6" fill="${INK}" stroke="${wa(.25)}"/>
+        <path d="M33 47h254" stroke="url(#pr-rim)" stroke-linecap="round"/>
+      </svg>`;
       return printer + ['ar', 'fr', 'en'].map((lang) => {
         const l = WORDS[lang].langs;
         const m = `<bdi dir="ltr" class="fx-mad">${num(1850, lang)}<small>MAD</small></bdi>`;

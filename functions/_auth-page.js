@@ -6,7 +6,10 @@
 // form-login, form-signup, li-*, su-*, brand-mark, op-form, staff-toggle,
 // till-pair, .pw-toggle, .go. No innerHTML of user input, no eval.
 const SUPPORTED = new Set(['fr', 'en', 'ar']);
-const ASSET = { css: '/assets/gate/gate.css?v=1', js: '/assets/gate/gate.js?v=1', icons: '/assets/gate/icons.js?v=1', trades: '/assets/trades.js?v=10' };
+import { buyer, pricingRoutes } from '../content/site/buyer.mjs';
+import { prices, phoneScript } from './_trial-data.js';
+
+const ASSET = { css: '/assets/gate/gate.css?v=2', js: '/assets/gate/gate.js?v=2', icons: '/assets/gate/icons.js?v=1', trades: '/assets/trades.js?v=10' };
 
 const BASE = {
     fr: {
@@ -112,7 +115,11 @@ export function authPage(opts) {
   const t = Object.assign({}, BASE[lang], MORE[lang]);
   const pw = (id, auto, ph, min) => `<span class="pw-field"><input id="${id}" type="password" autocomplete="${auto}" placeholder="${attr(ph)}"${min ? ' minlength="10"' : ''} required /><button type="button" class="pw-toggle" aria-controls="${id}" aria-pressed="false" aria-label="${attr(t.showPassword)}"><span data-kg-icon="visibility"></span></button></span>`;
   /* Où aller après : le serveur le dit, la langue suit (tools/locale-handoff-test.mjs). */
-  const client = { lang, next: { login: `/dashboard?lang=${lang}`, signup: `/dashboard?onboarding=1&lang=${lang}` }, t: { errors: t.errors, strength: t.strength, passwordHint: t.passwordHint, showPassword: t.showPassword, hidePassword: t.hidePassword, stepOf: t.stepOf, tradeHint: t.tradeHint, creating: t.creating, created: t.created, moreTrades: t.moreTrades, lessTrades: t.lessTrades, pv: t.pv, chips: t.chips, create: t.create, next: t.next } };
+  /* L'offre choisie sur le site (?plan, ?period, ?trade) reste visible pendant
+   * l'inscription, dans la langue de la page ; le prix vient de la grille. */
+  const b = buyer[lang];
+  const trial = { prices, names: { basic: 'Kiwi Basic', plus: 'Kiwi Plus', pro: 'Kiwi Pro' }, pricing: pricingRoutes[lang], choice: b.choice, tax: b.tax, per: b.per, annual: b.annual, edit: b.edit };
+  const client = { lang, trial, next: { login: `/dashboard?lang=${lang}`, signup: `/dashboard?onboarding=1&lang=${lang}` }, t: { errors: t.errors, strength: t.strength, passwordHint: t.passwordHint, showPassword: t.showPassword, hidePassword: t.hidePassword, stepOf: t.stepOf, tradeHint: t.tradeHint, creating: t.creating, created: t.created, moreTrades: t.moreTrades, lessTrades: t.lessTrades, pv: t.pv, chips: t.chips, create: t.create, next: t.next } };
 
   return `<!doctype html>
 <html lang="${lang}" dir="${dir}">
@@ -168,6 +175,7 @@ try{var th=localStorage.getItem('kiwiDashTheme');document.documentElement.setAtt
 
       <form class="pane hidden kg-pane" id="form-signup" novalidate data-step="1">
         <div class="kg-progress" aria-hidden="true"><i></i><i></i><i></i></div>
+        <p class="kg-offer" id="trial-choice" hidden></p>
         <p class="kg-eyebrow" id="su-step-label">${t.stepOf.replace('{n}', '1')}</p>
 
         <fieldset class="kg-step" data-step="1">
@@ -192,6 +200,7 @@ try{var th=localStorage.getItem('kiwiDashTheme');document.documentElement.setAtt
             <input id="su-name" type="text" autocomplete="name" maxlength="80" placeholder="${attr(t.namePlaceholder)}" required />
           </label>
           <label>${t.phone}<input id="su-phone" type="tel" dir="ltr" inputmode="tel" autocomplete="tel" placeholder="06 12 34 56 78" required /></label>
+          <p class="hint" id="wa-help"><bdi dir="ltr">06… / 07… / +212…</bdi> · <a href="/${lang}/?demo=1">${b.call}</a></p>
         </fieldset>
 
         <fieldset class="kg-step" data-step="3" hidden>
@@ -257,6 +266,7 @@ try{var th=localStorage.getItem('kiwiDashTheme');document.documentElement.setAtt
   </aside>
 </div>
 <script id="kg-data" type="application/json">${inlineJson(client)}</script>
+<script src="${phoneScript}"></script>
 <script src="${ASSET.icons}"></script>
 <script src="${ASSET.trades}"></script>
 <script src="${ASSET.js}"></script>

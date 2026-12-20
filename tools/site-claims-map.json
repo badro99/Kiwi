@@ -132,7 +132,7 @@
       ]
     },
     "epicerie.wa": {
-      "fr": "Le rappel WhatsApp du carnet est préparé dans la langue du client.",
+      "fr": "Kiwi prépare un brouillon WhatsApp du rappel dans la langue du client. L’utilisateur choisit de l’envoyer.",
       "contracts": [
         {
           "file": "tools/epicerie-carnet-test.mjs",

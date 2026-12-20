@@ -8,10 +8,11 @@
 (function () {
   'use strict';
 
-  function raw(value) { return String(value == null ? '' : value).trim(); }
+  function raw(value) { return String(value == null ? '' : value).replace(/[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '')
+    .replace(/[\u0660-\u0669\u06f0-\u06f9]/g, d => String(d.charCodeAt(0) & 15)).trim(); }
   function compact(value) {
     var s = raw(value);
-    if (!s || /[A-Za-z]/.test(s)) return '';
+    if (!s || s.length > 64 || /[A-Za-z]/.test(s)) return '';
     // Common traveller notation: +33 (0)6… — the trunk zero is not dialled
     // outside the country.  Remove it only immediately after the country code.
     s = s.replace(/^(\+|00)(\d{1,3})\s*\(0\)/, '$1$2');
@@ -36,7 +37,7 @@
     if (ma) return formatMorocco(ma);
     // A bare number is interpreted only as a Moroccan national number.  This
     // prevents ambiguous tourist numbers from being saved under the wrong flag.
-    if (!explicit || !/^[1-9]\d{6,14}$/.test(digits)) return '';
+    if (!explicit || digits.indexOf('212') === 0 || !/^[1-9]\d{6,14}$/.test(digits)) return '';
     return '+' + digits;
   }
   function digits(value) {

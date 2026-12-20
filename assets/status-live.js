@@ -11,7 +11,7 @@
   var T = {
     fr: {
       operational: 'Opérationnel', degraded: 'Ralenti', down: 'Indisponible', offline: 'Mode hors ligne', queued: 'En attente', unknown: 'Non mesuré',
-      allOk: 'Tous les services mesurés sont opérationnels.', someSlow: 'Certains services sont ralentis.', someDown: 'Le serveur Kiwi rencontre un incident.',
+      partial: 'Mesure partielle', allOk: 'Le serveur et la base de données Kiwi répondent.', someSlow: 'Certains services sont ralentis.', someDown: 'Le serveur Kiwi rencontre un incident.',
       noReach: 'Kiwi ne répond pas depuis votre connexion.', noReachMeta: 'Vérifiez votre réseau. La caisse continue d’encaisser hors ligne.',
       checking: 'Vérification en cours…', measured: 'Mesuré à {time} · base de données {ms} ms', measuredNoMs: 'Mesuré à {time}',
       offlineNote: 'Les ventes restent sur la caisse et remontent au retour du serveur.',
@@ -21,14 +21,14 @@
     },
     en: {
       operational: 'Operational', degraded: 'Slow', down: 'Unavailable', offline: 'Offline mode', queued: 'Queued', unknown: 'Not measured',
-      allOk: 'All measured services are operational.', someSlow: 'Some services are slow.', someDown: 'The Kiwi server has an incident.',
+      partial: 'Partial check', allOk: 'The Kiwi server and database are responding.', someSlow: 'Some services are slow.', someDown: 'The Kiwi server has an incident.',
       noReach: 'Kiwi does not answer from your connection.', noReachMeta: 'Check your network. The till keeps selling offline.',
       checking: 'Checking…', measured: 'Measured at {time} · database {ms} ms', measuredNoMs: 'Measured at {time}',
       offlineNote: 'Sales stay on the till and sync when the server is back.',
       noIncident: 'No incident reported. The states above are measured live on every visit: do the Kiwi server and its database answer? If a service looks unavailable to you, message us on WhatsApp.',
       resolved: 'Resolved', ongoing: 'Ongoing',
       page: {
-        title: 'Service status.', checking: 'Checking…', live: 'Live check of the Kiwi server and its database', pending: 'Checking',
+        scope: 'Estimated service status. This check does not test your equipment or local network.', printerHelp: 'Troubleshoot printing', printerHref: '/support?lang=en#printer-en', title: 'Service status.', checking: 'Checking…', live: 'Live check of the Kiwi server and its database', pending: 'Checking',
         dashboard: 'Dashboard', dashboardDesc: 'Management, sales, stock, team · web and mobile',
         caisse: 'Till', caisseDesc: 'Payments and receipts · works offline',
         serveur: 'Waiter ordering', serveurDesc: 'Table orders from the waiter’s phone',
@@ -41,14 +41,14 @@
     },
     ar: {
       operational: 'يعمل', degraded: 'بطيء', down: 'غير متاح', offline: 'وضع دون اتصال', queued: 'في الانتظار', unknown: 'لم يُقَس بعد',
-      allOk: 'كل الخدمات التي فحصناها تعمل.', someSlow: 'بعض الخدمات بطيئة.', someDown: 'هناك عطل في خادم Kiwi.',
+      partial: 'الفحص غير مكتمل', allOk: 'خادم Kiwi وقاعدة البيانات يستجيبان.', someSlow: 'بعض الخدمات بطيئة.', someDown: 'هناك عطل في خادم Kiwi.',
       noReach: 'تعذّر الوصول إلى Kiwi من شبكتك.', noReachMeta: 'تحقّق من اتصالك بالإنترنت. الصندوق يواصل البيع دون اتصال.',
       checking: 'جارٍ التحقق…', measured: 'آخر فحص {time} · قاعدة البيانات {ms} ملّي ثانية', measuredNoMs: 'آخر فحص {time}',
       offlineNote: 'تُحفظ المبيعات في الصندوق وتُرسَل عند عودة الخادم.',
       noIncident: 'لا يوجد أي عطل مُعلن. الحالات أعلاه تُقاس مباشرة عند كل زيارة: هل يجيب خادم Kiwi وقاعدة بياناته؟ إذا بدت لك خدمة غير متاحة، راسلنا على واتساب.',
       resolved: 'تمّ الإصلاح', ongoing: 'قيد المعالجة',
       page: {
-        title: 'حالة الخدمات', checking: 'جارٍ التحقق…', live: 'فحص مباشر لخادم Kiwi وقاعدة بياناته', pending: 'جارٍ الفحص',
+        scope: 'حالة الخدمات تقديرية. لا يشمل الفحص أجهزتك أو شبكتك المحلية.', printerHelp: 'حل مشاكل الطابعة', printerHref: '/support?lang=ar#printer-ar', title: 'حالة الخدمات', checking: 'جارٍ التحقق…', live: 'فحص مباشر لخادم Kiwi وقاعدة بياناته', pending: 'جارٍ الفحص',
         dashboard: 'لوحة التحكم', dashboardDesc: 'الإدارة والمبيعات والمخزون والفريق · على الويب والهاتف',
         caisse: 'الصندوق', caisseDesc: 'التحصيل والتذاكر · يعمل دون اتصال',
         serveur: 'طلبات النادل', serveurDesc: 'تسجيل طلبات الطاولات من هاتف النادل',
@@ -75,8 +75,10 @@
       return { hero: 'down', text: s.noReach, meta: s.noReachMeta, rows: none, fallback: unknown };
     }
     var rows = {}, worst = 'operational';
-    Object.keys(body.components).forEach(function (k) {
-      var st = body.components[k]; if (!s[st]) st = 'unknown';
+    var partial = false;
+    KEYS.forEach(function (k) {
+      var st = body.components[k]; if (!Object.prototype.hasOwnProperty.call(ROW, st)) st = 'unknown';
+      if (st === 'unknown') partial = true;
       rows[k] = { state: st, cls: ROW[st] || '', tag: s[st] };
       if (st === 'down' || st === 'offline' || st === 'queued') worst = 'down';
       else if (st !== 'operational' && worst === 'operational') worst = 'warn';
@@ -84,7 +86,7 @@
     var time = '';
     try { time = new Date(body.at).toLocaleTimeString(lang === 'ar' ? 'ar-MA' : lang === 'en' ? 'en-GB' : 'fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Casablanca' }); } catch (_) {}
     var meta = body.dbMs == null ? s.measuredNoMs.replace('{time}', time) : s.measured.replace('{time}', time).replace('{ms}', String(body.dbMs));
-    return { hero: worst, text: worst === 'operational' ? s.allOk : worst === 'warn' ? s.someSlow : s.someDown, meta: meta, rows: rows, fallback: unknown };
+    return { hero: worst, text: worst === 'operational' ? s.allOk : worst === 'warn' ? (partial ? s.partial : s.someSlow) : s.someDown, meta: meta, rows: rows, fallback: unknown };
   }
   if (typeof module !== 'undefined' && module.exports) { module.exports = { view: view, T: T, KEYS: KEYS }; return; }
 

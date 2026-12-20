@@ -8,10 +8,28 @@
  * Aucune variable globale. */
 (function () {
   'use strict';
+  var copy = document.querySelector('[data-copy-listing]');
+  if (copy) {
+    copy.hidden = false;
+    copy.addEventListener('click', async function () {
+      var field = copy.nextElementSibling;
+      try {
+        await navigator.clipboard.writeText(field.value);
+        copy.textContent = copy.dataset.done;
+      } catch (_) { field.focus(); field.select(); }
+    });
+  }
   var card = document.querySelector('[data-dir-preview]');
   var form = document.querySelector('.dir-form');
   if (!card || !form) return;
   var F = form.elements;
+  function visibility() {
+    F.whatsapp.disabled = !F.showPhone.checked;
+    if (F.whatsapp.disabled) F.whatsapp.checked = false;
+  }
+  F.showPhone.addEventListener('change', visibility);
+  window.addEventListener('pageshow', visibility);
+  visibility();
   var slot = function (attr) { return card.querySelector('[' + attr + ']'); };
   var optionText = function (select) {
     var o = select && select.options[select.selectedIndex];

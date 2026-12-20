@@ -75,7 +75,7 @@ for (const [locale, file] of pages) {
   const p = pricing[locale];
   const ultra = p.tiers.find((t) => !t.signupPlan);
   for (const [name, message, where] of [[ultra.name, ultra.contactMessage, 'Ultra'], [p.ultimate.name, p.ultimate.contactMessage, 'Ultimate']]) {
-    const links = [...section.matchAll(/<a class="form-route" href="([^"]+)" data-kiwi-demo data-note="([^"]*)">[\s\S]*?<span>([^<]*)<\/span><\/a>/g)]
+    const links = [...section.matchAll(/<a class="form-route" href="([^"]+)" data-kiwi-demo data-subject="(?:Ultra|Ultimate)" data-note="([^"]*)">[\s\S]*?<span>([^<]*)<\/span><\/a>/g)]
       .map((m) => ({ href: decode(m[1]), note: decode(m[2]), label: decode(m[3]), hrefRaw: m[1], noteRaw: m[2] }))
       .filter((l) => l.note === message);
     ok(links.length === 1, `${file} · ${where}: one form route beside WhatsApp, carrying the plan`, links.length);
@@ -85,7 +85,7 @@ for (const [locale, file] of pages) {
     ok(links[0].label === p.formRoute, `${file} · ${where}: the label is the page's language`, links[0].label);
     const page = funnel(locale);
     ok(page.tap(links[0]) && page.isOpen(), `${file} · ${where}: a tap opens the site's form instead of the mail app`);
-    ok(page.F._state().note === message, `${file} · ${where}: the form carries the plan to the team`, page.F._state().note);
+    ok(page.F._state().subject === where && page.F._payload().note.trim() === '[Kiwi ' + where + ']', `${file} · ${where}: the form carries the plan to the team`, page.F._state().note);
     ok(section.includes(`href="https://wa.me/212624495159?text=${encodeURIComponent(message)}"`), `${file} · ${where}: WhatsApp stays, same message`);
   }
 }

@@ -27,14 +27,16 @@
   <meta name="twitter:description" content="يمسح الزبون الرمز، ويطلب بلغته، ويمر الطلب عبر الكاشير قبل المطبخ.">
   <meta name="twitter:image" content="https://kiwi-os.com/assets/features/og-orderpro-ar.png">
   <meta name="twitter:image:alt" content="OrderPro على الهاتف: قائمة Café Atlas، مطعم العرض التجريبي لدى Kiwi.">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#0A0F0D">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=1">
-  <link rel="stylesheet" href="/assets/site/site.css?v=220268">
+  <link rel="stylesheet" href="/assets/site/site.css?v=220258">
   <link rel="stylesheet" href="/assets/site/icons.css?v=2">
-  <link rel="stylesheet" href="/assets/site/editorial.css?v=259490449">
-  <script>document.documentElement.classList.add('js')</script>
+  <link rel="stylesheet" href="/assets/site/editorial.css?v=18389467">
+  <link rel="stylesheet" href="/assets/site/light.css?v=2">
+  <link rel="stylesheet" href="/assets/site/buyer.css?v=258176042">
+
   <script type="application/ld+json">{
   "@context": "https://schema.org",
   "@graph": [
@@ -57,7 +59,7 @@
         "height": 630
       },
       "about": {
-        "@id": "https://kiwi-os.com/ar/features/orderpro/#software"
+        "@id": "https://kiwi-os.com/#software"
       },
       "breadcrumb": {
         "@id": "https://kiwi-os.com/ar/features/orderpro/#breadcrumb"
@@ -68,7 +70,7 @@
     },
     {
       "@type": "SoftwareApplication",
-      "@id": "https://kiwi-os.com/ar/features/orderpro/#software",
+      "@id": "https://kiwi-os.com/#software",
       "name": "Kiwi · OrderPro",
       "applicationCategory": "BusinessApplication",
       "operatingSystem": "Web",
@@ -108,6 +110,8 @@
           "@type": "UnitPriceSpecification",
           "price": "399",
           "priceCurrency": "MAD",
+          "billingDuration": "P1M",
+          "valueAddedTaxIncluded": false,
           "unitCode": "MON",
           "referenceQuantity": {
             "@type": "QuantitativeValue",
@@ -241,28 +245,28 @@
   ]
 }</script>
 </head>
-<body>
-  <div class="aura" aria-hidden="true"><span class="aura-glow aura-glow--a"></span><span class="aura-glow aura-glow--b"></span><canvas class="aura-dots"></canvas></div>
+<body data-trade="restaurant">
+  <div class="aura" aria-hidden="true"></div>
   <a class="skip-link" href="#feature">انتقل إلى المحتوى</a>
   <header class="site-header">
     <div class="nav-shell">
       <a class="brand" href="/ar/" aria-label="Kiwi · الرئيسية"><img src="/images/kiwi-logo.svg" width="855" height="455" alt=""></a>
       <nav class="nav-center" data-lens-demo aria-label="التنقل الرئيسي"><a data-lens-item class="nav-trades" href="/ar/#metiers">المهن</a><div class="menu-pop trades-pop"><a href="/ar/كاشير-المطعم/"><i class="ms ms--restaurant" aria-hidden="true"></i>المطاعم والمقاهي</a><a href="/ar/كاشير-متجر-الملابس/"><i class="ms ms--checkroom" aria-hidden="true"></i>متاجر الملابس</a><a href="/ar/كاشير-البقالة/"><i class="ms ms--local_grocery_store" aria-hidden="true"></i>البقالة والسوبيرات</a><a href="/ar/كاشير-متجر-الديكور/"><i class="ms ms--chair" aria-hidden="true"></i>الديكور والأثاث المنزلي</a><a href="/ar/برنامج-الفندق/"><i class="ms ms--hotel" aria-hidden="true"></i>الفنادق ودور الضيافة</a><a href="/ar/برنامج-المصبنة/"><i class="ms ms--local_laundry_service" aria-hidden="true"></i>المصبنات</a><a href="/ar/متجر-إلكتروني/"><i class="ms ms--storefront" aria-hidden="true"></i>المتجر الإلكتروني</a></div><a data-lens-item href="/ar/متجر-إلكتروني/">المتجر الإلكتروني</a><a data-lens-item class="on" href="/ar/features/" aria-current="page">الخصائص</a><a data-lens-item href="/ar/#pricing">الأسعار</a><a data-lens-item href="/ar/guides/">الأدلة</a></nav>
       <div class="nav-end">
-        <a class="nav-signin" href="/dashboard.html">تسجيل الدخول</a>
-        <a class="button button--small" href="/ar/?demo=1" data-kiwi-demo>اطلب عرضا توضيحيا <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a>
-        <a class="button button--mint button--small nav-trial" href="/dashboard.html?plan=basic&amp;period=monthly">جرّب مجانا</a>
+        <a class="nav-signin" href="/dashboard.html?lang=ar">تسجيل الدخول</a>
+        <a class="button button--small" href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo" data-kiwi-demo>اطلب مكالمة للعرض <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a>
+        <a class="button button--mint button--small nav-trial" href="/dashboard.html?plan=pro&amp;period=monthly&amp;lang=ar&amp;trade=restaurant">جرّب مجانا <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a>
         <details class="language-menu">
           <summary aria-label="AR, اختر اللغة"><span>AR</span><i class="ms ms--expand_more" aria-hidden="true"></i></summary>
           <div class="menu-pop" role="group" aria-label="اختر اللغة"><a href="/fr/fonctionnalites/orderpro/" hreflang="fr" lang="fr"><b>FR</b>Français</a><a href="/en/features/orderpro/" hreflang="en" lang="en"><b>EN</b>English</a><a href="/ar/features/orderpro/" hreflang="ar" lang="ar" aria-current="true"><b>AR</b>العربية</a></div>
         </details>
         <details class="nav-menu">
           <summary aria-label="القائمة"><i class="ms ms--menu when-closed" aria-hidden="true"></i><i class="ms ms--close when-open" aria-hidden="true"></i></summary>
-          <div class="menu-pop menu-sheet"><nav aria-label="التنقل الرئيسي"><p>المهن</p><a href="/ar/كاشير-المطعم/"><i class="ms ms--restaurant" aria-hidden="true"></i>المطاعم والمقاهي</a><a href="/ar/كاشير-متجر-الملابس/"><i class="ms ms--checkroom" aria-hidden="true"></i>متاجر الملابس</a><a href="/ar/كاشير-البقالة/"><i class="ms ms--local_grocery_store" aria-hidden="true"></i>البقالة والسوبيرات</a><a href="/ar/كاشير-متجر-الديكور/"><i class="ms ms--chair" aria-hidden="true"></i>الديكور والأثاث المنزلي</a><a href="/ar/برنامج-الفندق/"><i class="ms ms--hotel" aria-hidden="true"></i>الفنادق ودور الضيافة</a><a href="/ar/برنامج-المصبنة/"><i class="ms ms--local_laundry_service" aria-hidden="true"></i>المصبنات</a><p>Kiwi</p><a href="/ar/متجر-إلكتروني/">المتجر الإلكتروني</a><a href="/ar/features/">الخصائص</a><a href="/ar/#pricing">الأسعار</a><a href="/ar/guides/">الأدلة</a><a href="/dashboard.html">تسجيل الدخول</a></nav><a class="button" href="/ar/?demo=1" data-kiwi-demo>اطلب عرضا توضيحيا <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a></div>
+          <div class="menu-pop menu-sheet"><nav aria-label="التنقل الرئيسي"><p>المهن</p><a href="/ar/كاشير-المطعم/"><i class="ms ms--restaurant" aria-hidden="true"></i>المطاعم والمقاهي</a><a href="/ar/كاشير-متجر-الملابس/"><i class="ms ms--checkroom" aria-hidden="true"></i>متاجر الملابس</a><a href="/ar/كاشير-البقالة/"><i class="ms ms--local_grocery_store" aria-hidden="true"></i>البقالة والسوبيرات</a><a href="/ar/كاشير-متجر-الديكور/"><i class="ms ms--chair" aria-hidden="true"></i>الديكور والأثاث المنزلي</a><a href="/ar/برنامج-الفندق/"><i class="ms ms--hotel" aria-hidden="true"></i>الفنادق ودور الضيافة</a><a href="/ar/برنامج-المصبنة/"><i class="ms ms--local_laundry_service" aria-hidden="true"></i>المصبنات</a><p>Kiwi</p><a href="/ar/متجر-إلكتروني/">المتجر الإلكتروني</a><a href="/ar/features/">الخصائص</a><a href="/ar/#pricing">الأسعار</a><a href="/ar/guides/">الأدلة</a><a href="/dashboard.html?lang=ar">تسجيل الدخول</a></nav><a class="button" href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo" data-kiwi-demo>اطلب مكالمة للعرض <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a></div>
         </details>
       </div>
     </div>
-  </header>
+  </header><nav class="phone-actions" hidden aria-label="جرّب مجانا"><a href="/dashboard.html?plan=pro&amp;period=monthly&amp;lang=ar&amp;trade=restaurant">جرّب مجانا</a><a href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo" data-kiwi-demo>أفضّل أن تتصلوا بي</a></nav>
   <main id="feature" class="ed ed--feature" data-feature="orderpro">
     <section class="hero hero--trade feature-hero" aria-labelledby="hero-title">
       <div class="wrap">
@@ -270,14 +274,14 @@
           <p class="eyebrow">OrderPro · Kiwi Pro</p>
           <h1 class="display display--trade" id="hero-title">الطلب عبر رمز QR من الطاولة: <span class="accent-text">الزبون يطلب، والكاشير يبقى المتحكم.</span></h1>
           <p class="lede">يضع OrderPro قائمتك على هاتف الزبون. يمسح رمز QR الموجود على طاولته، ويختار لغته، ويكوّن طلبه ويرسله. يصل الطلب أولا إلى الكاشير، فيقبله الفريق، ثم يذهب إلى المطبخ. ويبقى الدفع عندك، على الطاولة أو في الكونطوار.</p>
-          <div class="hero-actions"><a class="button button--dark" href="/dashboard.html?plan=pro&amp;period=monthly" data-feature-cta="signup">ابدأ تجربتي لـ15 يوما <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a><a class="button button--ghost" href="https://wa.me/212624495159?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D8%A7%20%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%D9%8A%D8%A7%20%D9%84%D9%80%20OrderPro%D8%8C%20%D8%A7%D9%84%D8%B7%D9%84%D8%A8%20%D8%B9%D8%A8%D8%B1%20%D8%B1%D9%85%D8%B2%20QR%20%D9%85%D9%86%20Kiwi%D8%8C%20%D9%84%D9%85%D8%B7%D8%B9%D9%85%D9%8A." target="_blank" rel="noreferrer" data-feature-cta="demo">اطلب عرضا توضيحيا <span class="arrow arrow--chat" aria-hidden="true"><i class="ms ms--chat" aria-hidden="true"></i></span></a></div>
-          <p class="hero-note">Kiwi Pro · <bdi dir="ltr">399</bdi> درهم في الشهر · تجربة 15 يوما</p>
+          <div class="hero-actions"><a class="button button--dark" href="/dashboard.html?plan=pro&amp;period=monthly&amp;lang=ar&amp;trade=restaurant" data-feature-cta="signup">جرّب مجانًا لمدة 15 يومًا <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a><a class="button button--ghost" href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo" data-kiwi-demo data-feature-cta="demo">اطلب مكالمة للعرض <span class="arrow arrow--chat" aria-hidden="true"><i class="ms ms--edit_note" aria-hidden="true"></i></span></a><p class="trial-help">للتسجيل، نحتاج إلى بريدك الإلكتروني ورقم واتساب ليتواصل معك فريق كيوي بخصوص التجربة. <a data-kiwi-demo href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo">أفضّل أن تتصلوا بي</a></p></div>
+          <p class="hero-note">Kiwi Pro · <bdi dir="ltr">399</bdi> درهم شهرياً قبل الضريبة · تجربة 15 يوما</p>
         </div>
       </div>
       <div class="hero-visual">
         <img class="hero-dome" src="/assets/site/art/horizon.webp" width="1536" height="624" alt="" aria-hidden="true" decoding="async">
-        <div class="wrap stage stage--phone"><figure class="shot shot--phone feature-phone"><img src="/assets/features/orderpro-menu-ar.webp?v=51b31decfe" width="780" height="1688" alt="OrderPro على الهاتف: قائمة Café Atlas، مطعم العرض التجريبي لدى Kiwi، بأصنافها وأزرار الإضافة." fetchpriority="high" decoding="async"></figure></div>
-        <p class="wrap demo-label">لقطة من نسخة Kiwi التجريبية، بلا بيانات زبناء.</p>
+        <div class="wrap stage stage--phone"><figure class="shot shot--phone feature-phone"><img src="/assets/features/orderpro-menu-ar.webp?v=51b31decfe" width="780" height="1688" alt="OrderPro على الهاتف: قائمة Café Atlas، مطعم العرض التجريبي لدى Kiwi، بأصنافها وأزرار الإضافة." srcset="/assets/site/responsive/feature-720-orderpro-menu-ar.webp?v=51b31decfe 720w, /assets/features/orderpro-menu-ar.webp?v=51b31decfe 780w" sizes="(max-width:700px) 90vw, 76vw" fetchpriority="high" decoding="async"></figure></div>
+        <p class="wrap demo-label">لقطة من نسخة Kiwi التجريبية، بلا بيانات زبناء. <button type="button" class="buyer-link" hidden data-zoom data-close-label="إغلاق">كبّر الشاشة</button></p>
       </div>
     </section>
 
@@ -289,11 +293,11 @@
       <div class="wrap rows">
         <article class="row" id="menu" aria-labelledby="menu-title" data-reveal>
           <div class="row-copy"><p class="eyebrow"><bdi dir="ltr">01</bdi> · القائمة</p><h2 class="subtitle" id="menu-title">قائمتك، بلغة الزبون.</h2><p class="muted">في مراكش أو طنجة، قد تستقبل القاعة نفسها عائلة من الدار البيضاء وسياحا لا يقرؤون الفرنسية. كل واحد يقرأ القائمة بلغته.</p><ul class="points"><li data-claim="op.langs"><i class="ms ms--check" aria-hidden="true"></i><span>تظهر القائمة بالفرنسية والإنجليزية والعربية، وبلغات أخرى إذا نشرت ترجماتها.</span></li><li data-claim="op.options"><i class="ms ms--check" aria-hidden="true"></i><span>الاختيارات والإضافات والوجبات المركبة: لا شيء محدد مسبقا، والاختيار الإجباري الناقص يُنبَّه إليه قبل الإضافة.</span></li><li data-claim="op.allergens"><i class="ms ms--check" aria-hidden="true"></i><span>القيم الغذائية ومسببات الحساسية الأربعة عشر تأتي من وصفاتك المكتملة، ويمكن للزبون التصفية بها.</span></li></ul></div>
-          <figure class="shot shot--phone feature-phone"><img src="/assets/features/orderpro-options-ar.webp?v=a9005bab4f" width="780" height="1688" alt="بطاقة كابتشينو في OrderPro: الاختيارات المطلوبة قبل إضافته إلى السلة." loading="lazy" decoding="async"></figure>
+          <figure class="shot shot--phone feature-phone"><img src="/assets/features/orderpro-options-ar.webp?v=a9005bab4f" width="780" height="1688" alt="بطاقة كابتشينو في OrderPro: الاختيارات المطلوبة قبل إضافته إلى السلة." srcset="/assets/site/responsive/feature-720-orderpro-options-ar.webp?v=a9005bab4f 720w, /assets/features/orderpro-options-ar.webp?v=a9005bab4f 780w" sizes="(max-width:700px) 90vw, 45vw" loading="lazy" decoding="async"></figure>
         </article>
         <article class="row" id="till" aria-labelledby="till-title" data-reveal>
           <div class="row-copy"><p class="eyebrow"><bdi dir="ltr">02</bdi> · في الكاشير</p><h2 class="subtitle" id="till-title">لا شيء يذهب إلى المطبخ دون موافقتك.</h2><p class="muted">طلب QR يذهب مباشرة إلى المطبخ قد يعني طبقا يُطهى لطاولة فارغة أو مزحة مراهق. يمرر OrderPro كل طلب عبر الفريق.</p><ul class="points"><li data-claim="op.inbox"><i class="ms ms--check" aria-hidden="true"></i><span>يصل الطلب أولا إلى الكاشير. يقبله أحد أفراد الفريق، ثم يذهب إلى المطبخ.</span></li><li data-claim="op.kitchen"><i class="ms ms--check" aria-hidden="true"></i><span>بعد القبول، تُطبع تذكرة المطبخ مرة واحدة فقط، وتستقبل شاشة المطبخ الاختيارات.</span></li><li data-claim="op.price"><i class="ms ms--check" aria-hidden="true"></i><span>السعر يأتي من قائمتك المنشورة، وليس من الهاتف أبدا.</span></li><li data-claim="op.retry"><i class="ms ms--check" aria-hidden="true"></i><span>النقر المزدوج أو الشبكة البطيئة لا يُنشئان طلبا مكررا.</span></li><li data-claim="op.cancel"><i class="ms ms--check" aria-hidden="true"></i><span>الطلب المقبول يمكن إلغاؤه بعد ذلك. أما الطلب المحصَّل فلا.</span></li></ul></div>
-          <figure class="shot shot--phone feature-phone"><img src="/assets/features/orderpro-panier-ar.webp?v=91095516df" width="780" height="1688" alt="سلة زبون في OrderPro: سلعتان، والمجموع، وزر إرسال الطلب." loading="lazy" decoding="async"></figure>
+          <figure class="shot shot--phone feature-phone"><img src="/assets/features/orderpro-panier-ar.webp?v=91095516df" width="780" height="1688" alt="سلة زبون في OrderPro: سلعتان، والمجموع، وزر إرسال الطلب." srcset="/assets/site/responsive/feature-720-orderpro-panier-ar.webp?v=91095516df 720w, /assets/features/orderpro-panier-ar.webp?v=91095516df 780w" sizes="(max-width:700px) 90vw, 45vw" loading="lazy" decoding="async"></figure>
         </article>
         <article class="row row--text" id="table" aria-labelledby="table-title" data-reveal>
           <div class="row-copy"><p class="eyebrow"><bdi dir="ltr">03</bdi> · على الطاولة</p><h2 class="subtitle" id="table-title">الزبون يتابع طلبه وينادي متى شاء.</h2><p class="muted">لم يعد النادل مضطرا للمرور عشر مرات ليعرف إن كانت الطاولة تريد الحساب. الطاولة تقول ذلك بنفسها.</p><ul class="points"><li data-claim="op.status"><i class="ms ms--check" aria-hidden="true"></i><span>يرى الزبون أين وصل طلبه، وينادي النادل أو يطلب الحساب من الطاولة.</span></li><li data-claim="op.split"><i class="ms ms--check" aria-hidden="true"></i><span>في الكاشير، يُقسَّم الحساب حسب الأطباق أو بالتساوي. وعلى هاتفه، يحسب الزبون حصته، ويتم التحصيل في الكاشير.</span></li><li data-claim="op.nopay"><i class="ms ms--check" aria-hidden="true"></i><span>لا دفع عبر الإنترنت: يدفع الزبون على الطاولة أو في الكونطوار، كالعادة.</span></li></ul></div>
@@ -306,20 +310,23 @@
       </div>
     </section>
 
+    <div class="wrap buyer-info"><p><a href="/ar/كاشير-المطعم/#plan">قبل بدء الخدمة، جرّب طلبًا وانقطاع الإنترنت وطباعة تذكرة بالعربية. تبقى المبيعات على الكاشير. اختبر الشاشات المتصلة والطابعة كلًّا على حدة.</a></p>
+    <a href="/ar/الأسعار/#pro">قارن الباقات</a>
+    </div>
     <section class="feature-plan section" id="plan" aria-labelledby="plan-title">
       <div class="wrap"><div class="plan-box" data-plan="pro" data-reveal>
         <div class="plan-lead">
           <p class="eyebrow">Kiwi Pro</p>
           <h2 class="title" id="plan-title">OrderPro مشمول في Kiwi Pro.</h2>
           <p class="muted">يجمع Kiwi Pro بين OrderPro ومخطط الصالة وأخذ الطلبات من طرف النوادل وشاشة المطبخ والقائمة متعددة اللغات. ويفعّل فريق Kiwi خدمة OrderPro لمطعمك أثناء الإعداد.</p>
-          <p class="price"><span class="plan-amount"><bdi dir="ltr">399</bdi></span><span>درهم/شهر</span></p>
-          <p class="muted plan-annual">أو <bdi dir="ltr">349</bdi> درهم في الشهر في الاشتراك السنوي، أي <bdi dir="ltr">4 188</bdi> درهم في السنة</p>
+          <p class="price"><span class="plan-amount"><bdi dir="ltr">399</bdi></span><span>درهم قبل الضريبة/شهر</span></p>
+          <p class="muted plan-annual">أو <bdi dir="ltr">349</bdi> درهم شهريًا قبل الضريبة، وتدفع <bdi dir="ltr">4 188</bdi> درهم قبل الضريبة دفعة واحدة في السنة</p>
           <p class="plan-trial">15 يوما مجانا، دون التزام، ودون عمولة على مبيعاتك.</p>
-          <div class="actions"><a class="button button--dark" href="/dashboard.html?plan=pro&amp;period=monthly" data-feature-cta="signup">ابدأ تجربتي لـ15 يوما <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a><a class="button button--ghost" href="https://wa.me/212624495159?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D8%A7%20%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%D9%8A%D8%A7%20%D9%84%D9%80%20OrderPro%D8%8C%20%D8%A7%D9%84%D8%B7%D9%84%D8%A8%20%D8%B9%D8%A8%D8%B1%20%D8%B1%D9%85%D8%B2%20QR%20%D9%85%D9%86%20Kiwi%D8%8C%20%D9%84%D9%85%D8%B7%D8%B9%D9%85%D9%8A." target="_blank" rel="noreferrer" data-feature-cta="demo">اطلب عرضا توضيحيا <span class="arrow arrow--chat" aria-hidden="true"><i class="ms ms--chat" aria-hidden="true"></i></span></a></div>
+          <div class="actions"><a class="button button--dark" href="/dashboard.html?plan=pro&amp;period=monthly&amp;lang=ar&amp;trade=restaurant" data-feature-cta="signup">جرّب مجانًا لمدة 15 يومًا <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a><a class="button button--ghost" href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo" data-kiwi-demo data-feature-cta="demo">اطلب مكالمة للعرض <span class="arrow arrow--chat" aria-hidden="true"><i class="ms ms--edit_note" aria-hidden="true"></i></span></a><p class="trial-help">للتسجيل، نحتاج إلى بريدك الإلكتروني ورقم واتساب ليتواصل معك فريق كيوي بخصوص التجربة. <a data-kiwi-demo href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo">أفضّل أن تتصلوا بي</a></p></div>
         </div>
         <div class="plan-detail">
           <p class="plan-includes">تشمل هذه الباقة</p><ul class="points"><li><i class="ms ms--check" aria-hidden="true"></i><span>كل مزايا Plus</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>مخطط القاعة التفاعلي</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>أخذ الطلبات من طرف النوادل</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>شاشة المطبخ</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>الطلب بـQR من الطاولة (OrderPro)</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>قائمة طعام متعددة اللغات</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>رابط الحجز</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>الوصفات والمكونات وتكلفة المواد</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>دخول الموظفين بصلاحيات محددة</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>الجداول وتسجيل الحضور والرواتب</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>مساعد Kiwi الذي يشرح أرقامك (Kiwi IQ المتقدم)</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>دعم ذو أولوية عبر WhatsApp</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>محل واحد</span></li></ul>
-          <ul class="plan-ladder"><li class="is-main" data-plan="pro"><strong>Kiwi Pro</strong><span class="ladder-price">ابتداء من <bdi dir="ltr">399</bdi> درهم/شهر</span></li></ul>
+          <ul class="plan-ladder"><li class="is-main" data-plan="pro"><strong>Kiwi Pro</strong><span class="ladder-price">ابتداء من <bdi dir="ltr">399</bdi> درهم قبل الضريبة/شهر</span></li></ul>
         </div>
       </div></div>
     </section>
@@ -328,7 +335,7 @@
         <div class="section-head"><h2 class="title" id="faq-title">أسئلة متكررة</h2></div>
         <div>
           <div class="faq"><details><summary>هل يجب على الزبون تحميل تطبيق؟<i class="ms ms--add" aria-hidden="true"></i></summary><p>لا. يفتح رمز QR صفحة ويب في متصفح الهاتف. يختار الزبون لغته ويطلب.</p></details><details><summary>هل تذهب الطلبات مباشرة إلى المطبخ؟<i class="ms ms--add" aria-hidden="true"></i></summary><p>لا. يصل كل طلب أولا إلى الكاشير. يقبله أحد أفراد الفريق، وعندها فقط تذهب التذكرة إلى المطبخ.</p></details><details><summary>هل يمكن للزبون الدفع من هاتفه؟<i class="ms ms--add" aria-hidden="true"></i></summary><p>لا. لا يستقبل OrderPro أي دفع عبر الإنترنت. يدفع الزبون على الطاولة أو في الكونطوار، ويمكن تقسيم الحساب في الكاشير حسب الأطباق أو بالتساوي.</p></details><details><summary>بأي لغات تظهر القائمة؟<i class="ms ms--add" aria-hidden="true"></i></summary><p>بالفرنسية والإنجليزية والعربية، وبلغات أخرى إذا نشرت ترجمة أطباقك.</p></details><details><summary>كم يكلف OrderPro؟<i class="ms ms--add" aria-hidden="true"></i></summary><p>OrderPro مشمول في Kiwi Pro، بمبلغ 399 درهما في الشهر، أو 349 درهما في الشهر في الاشتراك السنوي. الأيام الخمسة عشر الأولى مجانية ودون التزام، ولا يأخذ Kiwi أي عمولة على الطلبات.</p></details></div>
-          <aside class="ask"><div><h3>عندك سؤال آخر؟</h3><p>راسلنا على واتساب، وفريق Kiwi يجاوبك.</p></div><a class="button" href="https://wa.me/212624495159?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D8%A7%20%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%D9%8A%D8%A7%20%D9%84%D9%80%20OrderPro%D8%8C%20%D8%A7%D9%84%D8%B7%D9%84%D8%A8%20%D8%B9%D8%A8%D8%B1%20%D8%B1%D9%85%D8%B2%20QR%20%D9%85%D9%86%20Kiwi%D8%8C%20%D9%84%D9%85%D8%B7%D8%B9%D9%85%D9%8A." target="_blank" rel="noreferrer" data-feature-cta="demo">راسلنا على واتساب <span class="arrow arrow--chat" aria-hidden="true"><i class="ms ms--chat" aria-hidden="true"></i></span></a></aside>
+          <aside class="ask"><div><h3>عندك سؤال آخر؟</h3><p>راسلنا على واتساب، وفريق Kiwi يجاوبك.</p></div><a class="button" href="https://wa.me/212624495159?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D8%A7%20%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%D9%8A%D8%A7%20%D9%84%D9%80%20OrderPro%D8%8C%20%D8%A7%D9%84%D8%B7%D9%84%D8%A8%20%D8%B9%D8%A8%D8%B1%20%D8%B1%D9%85%D8%B2%20QR%20%D9%85%D9%86%20Kiwi%D8%8C%20%D9%84%D9%85%D8%B7%D8%B9%D9%85%D9%8A." target="_blank" rel="noreferrer" data-feature-cta="chat">راسلنا على واتساب <span class="arrow arrow--chat" aria-hidden="true"><i class="ms ms--chat" aria-hidden="true"></i></span></a></aside>
         </div>
       </div>
     </section>
@@ -351,7 +358,7 @@
     <span class="fx-rule"></span><span class="fx-thanks">بلا التزام</span><span class="fx-code"></span>
   </span></span></div><h2 class="title" id="trial-title">جربه في محلك.</h2>
         <p class="lede">أنشئ حسابك، أضف بعض السلع وسجّل أول بيعة حقيقية. أول 15 يوما مجانا.</p>
-        <div class="hero-actions"><a class="button button--dark" href="/dashboard.html?plan=pro&amp;period=monthly" data-feature-cta="signup">ابدأ تجربتي لـ15 يوما <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a><a class="button button--ghost" href="https://wa.me/212624495159?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D8%A7%20%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%D9%8A%D8%A7%20%D9%84%D9%80%20OrderPro%D8%8C%20%D8%A7%D9%84%D8%B7%D9%84%D8%A8%20%D8%B9%D8%A8%D8%B1%20%D8%B1%D9%85%D8%B2%20QR%20%D9%85%D9%86%20Kiwi%D8%8C%20%D9%84%D9%85%D8%B7%D8%B9%D9%85%D9%8A." target="_blank" rel="noreferrer" data-feature-cta="demo">اطلب عرضا توضيحيا <span class="arrow arrow--chat" aria-hidden="true"><i class="ms ms--chat" aria-hidden="true"></i></span></a></div>
+        <div class="hero-actions"><a class="button button--dark" href="/dashboard.html?plan=pro&amp;period=monthly&amp;lang=ar&amp;trade=restaurant" data-feature-cta="signup">جرّب مجانًا لمدة 15 يومًا <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a><a class="button button--ghost" href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo" data-kiwi-demo data-feature-cta="demo">اطلب مكالمة للعرض <span class="arrow arrow--chat" aria-hidden="true"><i class="ms ms--edit_note" aria-hidden="true"></i></span></a><p class="trial-help">للتسجيل، نحتاج إلى بريدك الإلكتروني ورقم واتساب ليتواصل معك فريق كيوي بخصوص التجربة. <a data-kiwi-demo href="mailto:contact@kiwi-os.com?subject=Kiwi%20Demo">أفضّل أن تتصلوا بي</a></p></div>
       </div></div>
     </section>
   </main>
@@ -379,8 +386,9 @@
           <li><a href="/cookies.html">ملفات تعريف الارتباط</a></li>
         </ul></nav>
         <nav aria-label="المساعدة والتواصل"><p class="foot-h">المساعدة والتواصل</p><ul>
-          <li><a href="/support.html">مركز المساعدة</a></li>
-          <li><a href="/status.html">حالة الخدمة</a></li>
+          <li><a href="/ar/البيانات-والدعم/">تعرّف على كيوي وتواصل مع الفريق</a></li>
+          <li><a href="/support?lang=ar">مركز المساعدة</a></li>
+          <li><a href="/status?lang=ar">حالة الخدمة</a></li>
           <li><a href="tel:+212624495159" dir="ltr">+212 624 495 159</a></li>
           <li><a href="mailto:contact@kiwi-os.com" dir="ltr">contact@kiwi-os.com</a></li>
           <li><a href="https://wa.me/212624495159?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D8%A7%20%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%D9%8A%D8%A7%20%D9%84%D9%80%20Kiwi%20%D9%84%D9%85%D8%AD%D9%84%D9%8A%20%D8%A7%D9%84%D8%AA%D8%AC%D8%A7%D8%B1%D9%8A." target="_blank" rel="noreferrer">WhatsApp</a></li>
@@ -390,11 +398,10 @@
     </div>
     <div class="footer-mark" aria-hidden="true"><span></span></div>
   </footer>
+  <script src="/assets/phone.js?v=2&content=40803be931b3" defer></script>
   <script src="/assets/liquid-lens.js?v=16" defer></script>
   <script src="/assets/trades.js?v=10" defer></script>
-  <script src="/assets/landing-demo-funnel.js?v=11" defer></script>
-  <script src="/assets/site/site.js?v=412" defer></script>
-  <script src="/assets/site/globe.js?v=13" defer></script>
-  <script src="/assets/site/bands.js?v=2" defer></script>
+  <script src="/assets/landing-demo-funnel.js?v=13" defer></script>
+  <script src="/assets/site/site.js?v=413" defer></script>
 </body>
 </html>

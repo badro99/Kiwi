@@ -41,8 +41,8 @@
       open: 'Demander une démo',
       close: 'Fermer',
       eyebrow: 'Démo Kiwi · 20 minutes',
-      title: 'Voyons Kiwi sur votre commerce',
-      lead: 'Laissez-nous vos coordonnées : nous vous appelons au moment choisi pour une démo de 20 minutes, sur votre métier.',
+      title: 'Une démo de 20 minutes pour votre commerce',
+      lead: 'Quand préférez-vous être rappelé ?',
       firstName: 'Prénom',
       firstNamePh: 'Salma',
       business: 'Nom du commerce',
@@ -60,20 +60,20 @@
       whenNote: 'Heure du Maroc. Nous confirmons le créneau avec vous.',
       note: 'Ce que vous aimeriez voir',
       notePh: 'La caisse, le stock, les rapports…',
-      submit: 'Envoyer ma demande',
+      submit: 'Demander un rappel',
       sending: 'Envoi…',
-      privacy: 'Vos coordonnées servent uniquement à vous rappeler pour cette démo.',
+      privacy: 'L’équipe Kiwi utilise vos coordonnées pour répondre à votre demande. WhatsApp s’ouvre sans vos réponses.',
       waAside: 'Plutôt WhatsApp ? Écrivez-nous',
       doneTitle: 'C’est noté, {name}.',
-      doneLead: 'Nous vous appelons {slot} au {phone} pour une démo de Kiwi sur {biz}.',
+      doneLead: 'Demande reçue. L’équipe Kiwi vous contactera pour confirmer le créneau.',
       doneRef: 'Référence',
       doneSteps: ['Nous préparons une démo sur votre métier.', 'Nous vous appelons pour confirmer le créneau.', 'La démo dure environ 20 minutes, sans engagement.'],
       doneWa: 'Nous écrire sur WhatsApp',
       doneClose: 'Retour au site',
       failTitle: 'Votre demande n’est pas partie',
-      failLead: 'Le serveur ne répond pas pour l’instant. Envoyez-la par WhatsApp : tout est déjà écrit, il suffit d’appuyer sur Envoyer.',
+      failLead: 'Copiez le texte si vous souhaitez le transmettre sur WhatsApp.',
       failWa: 'Envoyer par WhatsApp',
-      failRetry: 'Réessayer',
+      failRetry: 'Renvoyer la même demande',
       failKept: 'Votre demande est gardée sur cet appareil : vous pourrez la retrouver à votre retour.',
       failUncertainTitle: 'Nous ne savons pas si votre demande est arrivée',
       failUncertainLead: 'La connexion a coupé avant la réponse du serveur : elle est peut-être déjà enregistrée. Réessayer ne crée pas de doublon, la même demande est reconnue. Sinon, envoyez-la par WhatsApp.',
@@ -86,13 +86,25 @@
       emailBad: 'Vérifiez cette adresse.',
       pickFamily: 'Choisissez votre activité.',
       wa: { hello: 'Bonjour Kiwi, je souhaite une démo.', name: 'Prénom', biz: 'Commerce', trade: 'Activité', when: 'Rappel souhaité', phone: 'Téléphone', email: 'E-mail', note: 'Précisions', ref: 'Référence' },
+      data: 'Données',
+      remove: 'Retirer',
+      quote: 'Demander un devis',
+      extra: 'Créneau ou question',
+      part: 'Moment',
+      quoteDone: 'Demande de devis reçue.',
+      resume: 'Reprendre ma demande',
+      discard: 'Effacer',
+      sessionOnly: 'Sur cet onglet seulement',
+      edit: 'Modifier',
+      storage: 'Brouillon dans cet onglet. En cas d’échec, conservation sur cet appareil pendant 14 jours sauf si vous cochez la case.',
+      migration: 'Montrer l’import avec trois articles fictifs',
     },
     en: {
       open: 'Book a demo',
       close: 'Close',
       eyebrow: 'Kiwi demo · 20 minutes',
-      title: 'See Kiwi on your business',
-      lead: 'Leave your details: we call you at the time you choose for a 20-minute demo built around your trade.',
+      title: 'A 20-minute demo for your business',
+      lead: 'When would you prefer a call?',
       firstName: 'First name',
       firstNamePh: 'Salma',
       business: 'Business name',
@@ -110,20 +122,20 @@
       whenNote: 'Morocco time. We confirm the slot with you.',
       note: 'What you would like to see',
       notePh: 'The till, stock, reports…',
-      submit: 'Send my request',
+      submit: 'Request a call',
       sending: 'Sending…',
-      privacy: 'Your details are only used to call you back about this demo.',
+      privacy: 'Kiwi uses these details to respond. WhatsApp opens without your answers.',
       waAside: 'Prefer WhatsApp? Message us',
       doneTitle: 'Got it, {name}.',
-      doneLead: 'We will call you {slot} on {phone} for a demo of Kiwi for {biz}.',
+      doneLead: 'Request received. Kiwi will contact you to confirm a time.',
       doneRef: 'Reference',
       doneSteps: ['We prepare a demo around your trade.', 'We call you to confirm the slot.', 'The demo takes about 20 minutes, with no commitment.'],
       doneWa: 'Message us on WhatsApp',
       doneClose: 'Back to the site',
       failTitle: 'Your request did not go through',
-      failLead: 'Our server is not answering right now. Send it on WhatsApp instead: everything is already written, just press Send.',
+      failLead: 'Copy the text if you want to send it on WhatsApp.',
       failWa: 'Send on WhatsApp',
-      failRetry: 'Try again',
+      failRetry: 'Resend the same request',
       failKept: 'Your request is kept on this device, so it is still here when you come back.',
       failUncertainTitle: 'We don’t know whether your request arrived',
       failUncertainLead: 'The connection dropped before the server answered: it may already be saved. Trying again will not create a duplicate, the same request is recognised. Or send it on WhatsApp.',
@@ -136,13 +148,25 @@
       emailBad: 'Please check this address.',
       pickFamily: 'Choose your business.',
       wa: { hello: 'Hello Kiwi, I would like a demo.', name: 'First name', biz: 'Business', trade: 'Activity', when: 'Preferred call', phone: 'Phone', email: 'Email', note: 'Details', ref: 'Reference' },
+      data: 'Data',
+      remove: 'Remove',
+      quote: 'Request a quote',
+      extra: 'Add a preferred time or question',
+      part: 'Time',
+      quoteDone: 'Quote request received.',
+      resume: 'Resume request',
+      discard: 'Discard',
+      sessionOnly: 'This tab only',
+      edit: 'Edit',
+      storage: 'Draft saved in this tab. Failed requests stay on this device for 14 days unless you tick this box.',
+      migration: 'Show me an import with three sample products',
     },
     ar: {
       open: 'اطلب عرضا توضيحيا',
       close: 'إغلاق',
       eyebrow: 'عرض Kiwi · 20 دقيقة',
-      title: 'لنشاهد Kiwi على نشاطك',
-      lead: 'اترك بياناتك: نتصل بك في الوقت الذي تختاره لعرض توضيحي مدته 20 دقيقة يناسب نشاطك.',
+      title: 'عرض لكيفية استعمال كيوي في محلك خلال 20 دقيقة',
+      lead: 'متى يناسبك أن نتصل بك؟',
       firstName: 'الاسم',
       firstNamePh: 'سلمى',
       business: 'اسم المحل',
@@ -160,20 +184,20 @@
       whenNote: 'بتوقيت المغرب. نؤكد معك الموعد.',
       note: 'ما الذي تود رؤيته',
       notePh: 'الصندوق، المخزون، التقارير…',
-      submit: 'أرسل طلبي',
+      submit: 'أطلب اتصالًا',
       sending: 'جار الإرسال…',
-      privacy: 'نستعمل بياناتك فقط للاتصال بك بخصوص هذا العرض.',
+      privacy: 'يستعمل فريق كيوي بياناتك للرد على طلبك. يفتح واتساب دون إرسال أجوبتك.',
       waAside: 'تفضل WhatsApp؟ راسلنا',
       doneTitle: 'تم التسجيل يا {name}.',
-      doneLead: 'سنتصل بك {slot} على الرقم {phone} لعرض Kiwi على {biz}.',
+      doneLead: 'توصّلنا بطلبك. سيتواصل معك فريق كيوي لتأكيد الموعد.',
       doneRef: 'المرجع',
       doneSteps: ['نحضّر عرضا يناسب نشاطك.', 'نتصل بك لتأكيد الموعد.', 'يدوم العرض حوالي 20 دقيقة، دون أي التزام.'],
       doneWa: 'راسلنا على WhatsApp',
       doneClose: 'العودة إلى الموقع',
       failTitle: 'لم يُرسل طلبك',
-      failLead: 'الخادم لا يجيب حاليا. أرسله عبر WhatsApp: كل شيء مكتوب، يكفي الضغط على إرسال.',
+      failLead: 'انسخ النص إذا أردت إرساله عبر واتساب.',
       failWa: 'إرسال عبر WhatsApp',
-      failRetry: 'إعادة المحاولة',
+      failRetry: 'أعد إرسال الطلب نفسه',
       failKept: 'طلبك محفوظ على هذا الجهاز وستجده عند عودتك.',
       failUncertainTitle: 'لا نعرف إن كان طلبك قد وصل',
       failUncertainLead: 'انقطع الاتصال قبل أن يجيب الخادم، وربما سُجّل طلبك. إعادة المحاولة لن تُنشئ طلبا ثانيا، فنحن نتعرّف على الطلب نفسه. أو أرسله عبر WhatsApp.',
@@ -186,6 +210,18 @@
       emailBad: 'تحقق من هذا العنوان.',
       pickFamily: 'اختر نشاطك.',
       wa: { hello: 'مرحبا Kiwi، أود عرضا توضيحيا.', name: 'الاسم', biz: 'المحل', trade: 'النشاط', when: 'وقت الاتصال المفضل', phone: 'الهاتف', email: 'البريد الإلكتروني', note: 'تفاصيل', ref: 'المرجع' },
+      data: 'البيانات',
+      remove: 'حذف',
+      quote: 'اطلب عرض سعر',
+      extra: 'أضف سؤالًا أو اختر وقتًا للاتصال',
+      part: 'الفترة',
+      quoteDone: 'توصّلنا بطلب عرض السعر.',
+      resume: 'أكمل طلبي',
+      discard: 'امسح الطلب',
+      sessionOnly: 'في هذا التبويب فقط',
+      edit: 'تعديل',
+      storage: 'نحفظ المسودة في هذا التبويب. إذا تعذّر الإرسال، يبقى الطلب في الجهاز 14 يومًا ما لم تختر حفظه في التبويب فقط.',
+      migration: 'أريد تجربة استيراد ثلاثة منتجات افتراضية',
     },
     /* Les quatre autres langues de la landing reprennent les mots de
        content/landing-pricing.json : Kasse / TPV / cassa / kassa, Bestand,
@@ -196,8 +232,8 @@
       open: 'Demo anfragen',
       close: 'Schließen',
       eyebrow: 'Kiwi-Demo · 20 Minuten',
-      title: 'Sehen wir uns Kiwi in Ihrem Geschäft an',
-      lead: 'Hinterlassen Sie Ihre Kontaktdaten: Wir rufen Sie zur gewünschten Zeit an, für eine 20-minütige Demo zu Ihrer Branche.',
+      title: '20 Minuten für Ihren Betrieb',
+      lead: 'Wann passt Ihnen ein Rückruf?',
       firstName: 'Vorname',
       firstNamePh: 'Salma',
       business: 'Name des Geschäfts',
@@ -215,20 +251,20 @@
       whenNote: 'Marokkanische Zeit. Wir bestätigen den Termin mit Ihnen.',
       note: 'Was Sie gern sehen möchten',
       notePh: 'Die Kasse, den Bestand, die Berichte…',
-      submit: 'Anfrage senden',
+      submit: 'Rückruf anfordern',
       sending: 'Wird gesendet…',
-      privacy: 'Ihre Kontaktdaten dienen nur dazu, Sie wegen dieser Demo zurückzurufen.',
+      privacy: 'Kiwi nutzt Ihre Angaben für die Antwort. WhatsApp öffnet sich ohne Ihre Angaben.',
       waAside: 'Lieber WhatsApp? Schreiben Sie uns',
       doneTitle: 'Notiert, {name}.',
-      doneLead: 'Wir rufen Sie {slot} unter {phone} an, für eine Demo von Kiwi für {biz}.',
+      doneLead: 'Kiwi meldet sich zur Terminabsprache.',
       doneRef: 'Referenz',
       doneSteps: ['Wir bereiten eine Demo zu Ihrer Branche vor.', 'Wir rufen Sie an, um den Termin zu bestätigen.', 'Die Demo dauert etwa 20 Minuten und ist unverbindlich.'],
       doneWa: 'Schreiben Sie uns auf WhatsApp',
       doneClose: 'Zurück zur Website',
       failTitle: 'Ihre Anfrage wurde nicht gesendet',
-      failLead: 'Unser Server antwortet gerade nicht. Senden Sie die Anfrage über WhatsApp: Alles ist schon geschrieben, Sie müssen nur auf Senden tippen.',
+      failLead: 'Sie können den Text für WhatsApp kopieren.',
       failWa: 'Über WhatsApp senden',
-      failRetry: 'Erneut versuchen',
+      failRetry: 'Erneut senden',
       failKept: 'Ihre Anfrage bleibt auf diesem Gerät gespeichert und ist bei Ihrer Rückkehr noch da.',
       failUncertainTitle: 'Wir wissen nicht, ob Ihre Anfrage angekommen ist',
       failUncertainLead: 'Die Verbindung ist abgebrochen, bevor der Server geantwortet hat: Vielleicht ist sie schon gespeichert. Ein neuer Versuch legt keine zweite Anfrage an, dieselbe Anfrage wird erkannt. Oder senden Sie sie über WhatsApp.',
@@ -241,13 +277,25 @@
       emailBad: 'Bitte prüfen Sie diese Adresse.',
       pickFamily: 'Wählen Sie Ihre Branche.',
       wa: { hello: 'Hallo Kiwi, ich hätte gern eine Demo.', name: 'Vorname', biz: 'Geschäft', trade: 'Branche', when: 'Gewünschter Anruf', phone: 'Telefon', email: 'E-Mail', note: 'Details', ref: 'Referenz' },
+      data: 'Datenschutz',
+      remove: 'Entfernen',
+      quote: 'Angebot anfordern',
+      extra: 'Zeit oder Frage ergänzen',
+      part: 'Uhrzeit',
+      quoteDone: 'Anfrage eingegangen.',
+      resume: 'Fortsetzen',
+      discard: 'Löschen',
+      sessionOnly: 'Nur in diesem Tab',
+      edit: 'Bearbeiten',
+      storage: 'Entwurf in diesem Tab. Bei Fehlern 14 Tage auf dem Gerät, außer bei Auswahl dieser Option.',
+      migration: 'Import mit drei Musterartikeln zeigen',
     },
     es: {
       open: 'Solicitar una demo',
       close: 'Cerrar',
       eyebrow: 'Demo de Kiwi · 20 minutos',
-      title: 'Veamos Kiwi en su negocio',
-      lead: 'Déjenos sus datos: le llamamos a la hora que elija para una demo de 20 minutos pensada para su actividad.',
+      title: 'Una demo de 20 minutos para tu negocio',
+      lead: '¿Cuándo prefieres que te llamemos?',
       firstName: 'Nombre',
       firstNamePh: 'Salma',
       business: 'Nombre del negocio',
@@ -265,20 +313,20 @@
       whenNote: 'Hora de Marruecos. Confirmamos el horario con usted.',
       note: 'Lo que le gustaría ver',
       notePh: 'El TPV, el inventario, los informes…',
-      submit: 'Enviar mi solicitud',
+      submit: 'Pedir una llamada',
       sending: 'Enviando…',
-      privacy: 'Sus datos solo sirven para llamarle por esta demo.',
+      privacy: 'Kiwi usa estos datos para responder. WhatsApp se abre sin tus respuestas.',
       waAside: '¿Prefiere WhatsApp? Escríbanos',
       doneTitle: 'Anotado, {name}.',
-      doneLead: 'Le llamaremos {slot} al {phone} para una demo de Kiwi para {biz}.',
+      doneLead: 'Kiwi te contactará para confirmar el horario.',
       doneRef: 'Referencia',
       doneSteps: ['Preparamos una demo pensada para su actividad.', 'Le llamamos para confirmar el horario.', 'La demo dura unos 20 minutos, sin compromiso.'],
       doneWa: 'Escríbanos por WhatsApp',
       doneClose: 'Volver al sitio',
       failTitle: 'Su solicitud no se ha enviado',
-      failLead: 'Nuestro servidor no responde en este momento. Envíela por WhatsApp: ya está todo escrito, solo tiene que pulsar Enviar.',
+      failLead: 'Puedes copiar el texto para WhatsApp.',
       failWa: 'Enviar por WhatsApp',
-      failRetry: 'Reintentar',
+      failRetry: 'Reenviar la solicitud',
       failKept: 'Su solicitud queda guardada en este dispositivo y seguirá aquí cuando vuelva.',
       failUncertainTitle: 'No sabemos si su solicitud ha llegado',
       failUncertainLead: 'La conexión se cortó antes de que respondiera el servidor: quizá ya esté registrada. Volver a intentarlo no crea un duplicado, reconocemos la misma solicitud. O envíela por WhatsApp.',
@@ -291,13 +339,25 @@
       emailBad: 'Revise esta dirección.',
       pickFamily: 'Elija su actividad.',
       wa: { hello: 'Hola Kiwi, quisiera una demo.', name: 'Nombre', biz: 'Negocio', trade: 'Actividad', when: 'Llamada preferida', phone: 'Teléfono', email: 'Correo', note: 'Detalles', ref: 'Referencia' },
+      data: 'Datos',
+      remove: 'Quitar',
+      quote: 'Pedir presupuesto',
+      extra: 'Horario o pregunta',
+      part: 'Hora',
+      quoteDone: 'Solicitud recibida.',
+      resume: 'Continuar',
+      discard: 'Borrar',
+      sessionOnly: 'Solo en esta pestaña',
+      edit: 'Editar',
+      storage: 'Borrador en esta pestaña. Si falla el envío, se conserva 14 días en el dispositivo salvo que marques esta opción.',
+      migration: 'Mostrar la importación de tres artículos ficticios',
     },
     it: {
       open: 'Richiedi una demo',
       close: 'Chiudi',
       eyebrow: 'Demo Kiwi · 20 minuti',
-      title: 'Vediamo Kiwi nella tua attività',
-      lead: 'Lasciaci i tuoi recapiti: ti chiamiamo all’ora che scegli per una demo di 20 minuti pensata per il tuo mestiere.',
+      title: 'Una demo di 20 minuti per la tua attività',
+      lead: 'Quando preferisci essere richiamato?',
       firstName: 'Nome',
       firstNamePh: 'Salma',
       business: 'Nome dell’attività',
@@ -315,20 +375,20 @@
       whenNote: 'Ora del Marocco. Confermiamo l’orario con te.',
       note: 'Cosa ti piacerebbe vedere',
       notePh: 'La cassa, le scorte, i rapporti…',
-      submit: 'Invia la mia richiesta',
+      submit: 'Richiedi una chiamata',
       sending: 'Invio…',
-      privacy: 'I tuoi recapiti servono solo per richiamarti per questa demo.',
+      privacy: 'Kiwi usa questi dati per risponderti. WhatsApp si apre senza le risposte.',
       waAside: 'Preferisci WhatsApp? Scrivici',
       doneTitle: 'Ricevuto, {name}.',
-      doneLead: 'Ti chiamiamo {slot} al {phone} per una demo di Kiwi per {biz}.',
+      doneLead: 'Kiwi ti contatterà per confermare l’orario.',
       doneRef: 'Riferimento',
       doneSteps: ['Prepariamo una demo pensata per il tuo mestiere.', 'Ti chiamiamo per confermare l’orario.', 'La demo dura circa 20 minuti, senza impegno.'],
       doneWa: 'Scrivici su WhatsApp',
       doneClose: 'Torna al sito',
       failTitle: 'La tua richiesta non è partita',
-      failLead: 'Il server non risponde in questo momento. Inviala su WhatsApp: è già tutto scritto, basta premere Invia.',
+      failLead: 'Puoi copiare il testo per WhatsApp.',
       failWa: 'Invia su WhatsApp',
-      failRetry: 'Riprova',
+      failRetry: 'Invia di nuovo',
       failKept: 'La richiesta resta salvata su questo dispositivo e la ritroverai al ritorno.',
       failUncertainTitle: 'Non sappiamo se la tua richiesta è arrivata',
       failUncertainLead: 'La connessione si è interrotta prima della risposta del server: forse è già registrata. Riprovare non crea un doppione, riconosciamo la stessa richiesta. Oppure inviala su WhatsApp.',
@@ -341,13 +401,25 @@
       emailBad: 'Controlla questo indirizzo.',
       pickFamily: 'Scegli la tua attività.',
       wa: { hello: 'Ciao Kiwi, vorrei una demo.', name: 'Nome', biz: 'Attività', trade: 'Settore', when: 'Chiamata preferita', phone: 'Telefono', email: 'E-mail', note: 'Dettagli', ref: 'Riferimento' },
+      data: 'Dati',
+      remove: 'Rimuovi',
+      quote: 'Chiedi un preventivo',
+      extra: 'Orario o domanda',
+      part: 'Ora',
+      quoteDone: 'Richiesta ricevuta.',
+      resume: 'Riprendi',
+      discard: 'Elimina',
+      sessionOnly: 'Solo in questa scheda',
+      edit: 'Modifica',
+      storage: 'Bozza in questa scheda. Se l’invio fallisce, resta sul dispositivo per 14 giorni salvo selezione di questa opzione.',
+      migration: 'Mostra come importare tre articoli di esempio',
     },
     nl: {
       open: 'Demo aanvragen',
       close: 'Sluiten',
       eyebrow: 'Kiwi-demo · 20 minuten',
-      title: 'Bekijk Kiwi in uw zaak',
-      lead: 'Laat uw gegevens achter: we bellen u op het moment dat u kiest, voor een demo van 20 minuten rond uw vak.',
+      title: 'Een demo van 20 minuten voor uw zaak',
+      lead: 'Wanneer kunnen we u bellen?',
       firstName: 'Voornaam',
       firstNamePh: 'Salma',
       business: 'Naam van de zaak',
@@ -365,20 +437,20 @@
       whenNote: 'Marokkaanse tijd. We bevestigen het tijdstip met u.',
       note: 'Wat u graag wilt zien',
       notePh: 'De kassa, de voorraad, de rapporten…',
-      submit: 'Aanvraag versturen',
+      submit: 'Bel mij terug',
       sending: 'Versturen…',
-      privacy: 'Uw gegevens worden alleen gebruikt om u voor deze demo terug te bellen.',
+      privacy: 'Kiwi gebruikt deze gegevens voor het antwoord. WhatsApp opent zonder uw antwoorden.',
       waAside: 'Liever WhatsApp? Stuur ons een bericht',
       doneTitle: 'Genoteerd, {name}.',
-      doneLead: 'We bellen u {slot} op {phone} voor een demo van Kiwi voor {biz}.',
+      doneLead: 'Kiwi neemt contact op om een tijd af te spreken.',
       doneRef: 'Referentie',
       doneSteps: ['We bereiden een demo voor rond uw vak.', 'We bellen u om het tijdstip te bevestigen.', 'De demo duurt ongeveer 20 minuten, zonder verplichtingen.'],
       doneWa: 'Stuur ons een bericht op WhatsApp',
       doneClose: 'Terug naar de website',
       failTitle: 'Uw aanvraag is niet verstuurd',
-      failLead: 'Onze server reageert nu niet. Stuur de aanvraag via WhatsApp: alles staat er al, u hoeft alleen op Versturen te tikken.',
+      failLead: 'U kunt de tekst voor WhatsApp kopiëren.',
       failWa: 'Versturen via WhatsApp',
-      failRetry: 'Opnieuw proberen',
+      failRetry: 'Opnieuw versturen',
       failKept: 'Uw aanvraag blijft op dit toestel bewaard en staat er nog als u terugkomt.',
       failUncertainTitle: 'We weten niet of uw aanvraag is aangekomen',
       failUncertainLead: 'De verbinding viel weg voordat de server antwoordde: misschien is ze al opgeslagen. Opnieuw proberen maakt geen dubbele aanvraag, we herkennen dezelfde aanvraag. Of stuur ze via WhatsApp.',
@@ -391,6 +463,18 @@
       emailBad: 'Controleer dit adres.',
       pickFamily: 'Kies uw branche.',
       wa: { hello: 'Hallo Kiwi, ik wil graag een demo.', name: 'Voornaam', biz: 'Zaak', trade: 'Branche', when: 'Gewenst belmoment', phone: 'Telefoon', email: 'E-mail', note: 'Details', ref: 'Referentie' },
+      data: 'Gegevens',
+      remove: 'Verwijderen',
+      quote: 'Offerte aanvragen',
+      extra: 'Tijd of vraag toevoegen',
+      part: 'Tijdstip',
+      quoteDone: 'Aanvraag ontvangen.',
+      resume: 'Hervatten',
+      discard: 'Wissen',
+      sessionOnly: 'Alleen in dit tabblad',
+      edit: 'Bewerken',
+      storage: 'Concept in dit tabblad. Bij een fout 14 dagen op dit apparaat tenzij u deze optie kiest.',
+      migration: 'Import met drie voorbeelden tonen',
     },
   };
 
@@ -434,16 +518,37 @@
   /* What the last failure knows: `uncertain` when no answer came back (the request may
      be stored), `kept` when this device could not hold the draft for later. */
   var uncertain = false, kept = true;
-  try { var saved = JSON.parse(sessionStorage.getItem(STORE) || 'null'); if (saved && typeof saved === 'object') state = Object.assign(blank(), saved, { website: '' }); } catch (_) {}
-  /* A request the server could not take is also kept on this device (not only for the
-     tab): closing the page before the WhatsApp message is sent must not lose it. */
   var PENDING = 'kiwiDemoFunnelPending';
-  try {
-    var held = JSON.parse(localStorage.getItem(PENDING) || 'null');
-    if (held && held.state && typeof held.state === 'object' && Date.now() - (+held.at || 0) < 14 * 86400000 && !(saved && typeof saved === 'object')) state = Object.assign(blank(), held.state, { website: '' });
-  } catch (_) {}
+  function readDraft(storage, key) {
+    try {
+      var draft = JSON.parse(storage.getItem(key) || 'null');
+      if (draft && Date.now() - draft.at >= 0 && Date.now() - draft.at < 14 * 86400000) return draft.state || draft;
+      storage.removeItem(key);
+    } catch (_) {}
+    return null;
+  }
+  var pending, session;
+  try { pending = readDraft(localStorage, PENDING); } catch (_) {}
+  try { session = readDraft(sessionStorage, STORE); } catch (_) {}
+  var draft = session || pending;
+  function resume() {
+    if (!draft) return;
+    state = Object.assign(blank(), draft, {website:''});
+    draft = null;
+    refreshDates();
+    render('title');
+  }
+  function discard() {
+    draft = null;
+    forget();
+    state = blank();
+    phase = 'form';
+    if (document.body.dataset) chooseTrade(document.body.dataset.trade);
+    render('title');
+  }
   /* Says whether the draft is really on the device: a full or refused storage is shown, not swallowed. */
   function keepPending() {
+    if (state.sessionOnly) return save();
     try {
       var s = Object.assign({}, state); delete s.website;
       var raw = JSON.stringify({ at: Date.now(), state: s });
@@ -454,6 +559,9 @@
   /* One identity per request, kept with the draft: a retry after a lost answer is
      recognised by the server instead of creating a second request. */
   function submissionId() {
+    var version = JSON.stringify([state.firstName,state.business,state.phone,state.email,state.trade || state.family,state.day,state.part,state.note,state.subject || '']);
+    if (state.sentVersion && state.sentVersion !== version) state.submission = '';
+    state.sentVersion = version;
     if (/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(state.submission || '')) return state.submission;
     var c = typeof crypto === 'object' && crypto ? crypto : null, id = '';
     if (c && typeof c.randomUUID === 'function') id = c.randomUUID();
@@ -467,15 +575,24 @@
     state.submission = String(id).toLowerCase();
     return state.submission;
   }
-  function save() { try { var s = Object.assign({}, state); delete s.website; sessionStorage.setItem(STORE, JSON.stringify(s)); } catch (_) {} }
+  function save() {
+    try {
+      var s = Object.assign({}, state, {at:Date.now()}); delete s.website;
+      var raw = JSON.stringify(s);
+      sessionStorage.setItem(STORE,raw);
+      return sessionStorage.getItem(STORE) === raw;
+    } catch (_) { return false; }
+  }
   function forget() { try { sessionStorage.removeItem(STORE); } catch (_) {} try { localStorage.removeItem(PENDING); } catch (_) {} }
 
   /* ───────────── rules (mirror functions/api/_demo-requests.js) ───────────── */
   function phoneOk(v) {
-    var raw = String(v || '').trim();
-    if (!/^[+\d][\d\s().-]*$/.test(raw)) return false;
-    var n = raw.replace(/\D/g, '').length;
-    return n >= 8 && n <= 15;
+    // Validate before submission even on older exports without phone.js.
+    var n = String(v).replace(/[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '')
+      .replace(/[٠-٩۰-۹]/g, function(d) { return d.charCodeAt(0) & 15; }).trim();
+    if (n.length > 64 || n.indexOf('+') > 0) return false;
+    n = n.replace(/^(\+|00)(\d{1,3})\s*\(0\)/, '$1$2').replace(/[\s().-]/g, '');
+    return /^(?:(?:0|(?:\+|00)?212)?[567]\d{8}|(?:\+|00)(?!212)[1-9]\d{6,14})$/.test(n);
   }
   function emailOk(v) { var e = String(v || '').trim(); return !e || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e); }
   function validate() {
@@ -509,16 +626,16 @@
     row(W.when, slotText());
     row(W.phone, state.phone.trim());
     row(W.email, state.email.trim());
-    row(W.note, state.note.trim());
+    row(W.note, payload().note);
     return lines.join('\n');
   }
-  function waUrl(text) { return 'https://wa.me/' + WA + (text ? '?text=' + encodeURIComponent(text) : ''); }
+  function waUrl() { return 'https://wa.me/' + WA; }
 
   function payload() {
     return {
       firstName: state.firstName.trim(), business: state.business.trim(),
       trade: state.trade || state.family, phone: state.phone.trim(), email: state.email.trim(),
-      day: state.day || '', part: state.part || '', note: state.note.trim(),
+      day: state.day || '', part: state.part || '', note: (state.subject ? '[Kiwi ' + state.subject + '] ' : '') + state.note.trim(),
       lang: lang(), page: String(location.pathname || '').slice(0, 200), website: state.website,
       submission: state.submission || '',
     };
@@ -537,87 +654,107 @@
     return '<div class="kdf-field' + (opts.wide ? ' wide' : '') + '"><label for="kdf-' + key + '">' + esc(label)
       + (opts.optional ? ' <span class="kdf-opt">' + esc(t('optional')) + '</span>' : '') + '</label><input' + attrs + '>' + errorFor(key) + '</div>';
   }
-  function seg(key, values, labels) {
-    return '<div class="kdf-seg" role="radiogroup" aria-label="' + esc(t('when')) + '">' + values.map(function (v) {
-      var on = state[key] === v;
-      return '<button type="button" role="radio" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" data-seg="' + key + '" data-value="' + v + '">' + esc(labels[v]) + '</button>';
-    }).join('') + '</div>';
+  function selectField(key, label, options, required) {
+    var error = key === 'trade' ? 'family' : key;
+    return '<div class="kdf-field"><label for="kdf-' + key + '">' + esc(label) + '</label>'
+      + '<select id="kdf-' + key + '" data-field="' + key + '"' + (required ? ' required' : '')
+      + (errors[error] ? ' aria-invalid="true" aria-describedby="kdf-err-' + error + '"' : '')
+      + '><option value="">' + esc(required ? t('pickFamily') : t('slotAny')) + '</option>' + options + '</select>' + errorFor(error) + '</div>';
   }
-  /* Every business type the product knows (trades.js), grouped by family, one
-     tap each: the family is deduced from the type. Four families alone read
-     as « we only do four kinds of shop ». Without trades.js the four family
-     cards remain, so the sheet never loses the question. */
   function tradeChips() {
     var list = trades();
-    if (!list.length) return '';
-    var chip = function (x) {
-      var on = state.trade === x.id;
-      return '<button type="button" role="radio" aria-checked="' + on + '" class="kdf-chip' + (on ? ' on' : '') + '" data-trade="' + esc(x.id) + '" data-base="' + esc(x.base) + '">'
-        + '<span class="kdf-chip-ic" aria-hidden="true">' + (x.icon || '') + '</span><span>' + esc(tradeLabel(x.id)) + '</span></button>';
-    };
-    var groups = FAMILIES.map(function (f) {
-      var inFamily = list.filter(function (x) { return x.base === f.id && x.id !== 'autre'; });
-      if (!inFamily.length) return '';
-      return '<div class="kdf-group" role="group" aria-label="' + esc(S().families[f.id]) + '"><p class="kdf-group-name" aria-hidden="true">' + esc(S().families[f.id]) + '</p>'
-        + '<div class="kdf-chips">' + inFamily.map(chip).join('') + '</div></div>';
+    return FAMILIES.map(function (f) {
+      var family = esc(S().families[f.id]);
+      if (!list.length) return '<option value="' + f.id + '"' + (f.id === state.family ? ' selected' : '') + '>' + family + '</option>';
+      var items = list.filter(function (x) { return x.base === f.id; }).map(function (x) {
+        return '<option value="' + esc(x.id) + '" data-trade="' + esc(x.id) + '" data-base="' + f.id + '"' + (x.id === state.trade ? ' selected' : '') + '>' + esc(tradeLabel(x.id)) + '</option>';
+      }).join('');
+      return items ? '<optgroup label="' + family + '">' + items + '</optgroup>' : '';
     }).join('');
-    var other = list.filter(function (x) { return x.id === 'autre'; });
-    return groups + (other.length ? '<div class="kdf-chips kdf-chips-other">' + other.map(chip).join('') + '</div>' : '');
+  }
+  function chooseTrade(value) {
+    var match = trades().find(function (x) { return x.id === value; });
+    state.trade = match ? value : '';
+    state.family = match ? match.base : FAMILIES.some(function (f) { return f.id === value; }) ? value : '';
+  }
+  function casablanca(now) {
+    // Match the server's _zone-law.js rule even on a device with old time zone data.
+    var zone = now >= Date.UTC(2026,8,20,1) ? 'UTC' : 'Africa/Casablanca';
+    var parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:zone,hourCycle:'h23',hour:'2-digit',year:'numeric',month:'2-digit',day:'2-digit'})
+      .formatToParts(new Date(now)).map(function (p) {return [p.type,p.value];}));
+    var date = new Date(Date.UTC(+parts.year,+parts.month-1,+parts.day));
+    var iso = function (offset) {return new Date(+date+offset*86400000).toISOString().slice(0,10);};
+    return {today:iso(0),tomorrow:iso(1),week:iso((7-date.getUTCDay())%7),hour:+parts.hour};
+  }
+  function refreshDates() {
+    var now = casablanca(Date.now());
+    if (state.date && state.date !== now[state.day]) {
+      state.day = state.date === now.today ? 'today' : '';
+      if (!state.day) state.part = state.date = '';
+    }
+    if (state.day === 'today' && now.hour >= ({morning:12, afternoon:18, evening:24})[state.part]) state.part='';
+  }
+  function slotOptions(key, values, labels) {
+    var now = casablanca(Date.now());
+    return values.filter(function(v){return state.day !== 'today' || !({morning:12,afternoon:18})[v] || now.hour < ({morning:12,afternoon:18})[v];}).map(function (v) {
+      return '<option value="' + v + '"' + (v === state[key] ? ' selected' : '') + '>' + esc(labels[v]) + (key === 'day' ? ' · ' + now[v] : '') + '</option>';
+    }).join('');
   }
   function formHtml() {
-    var chips = tradeChips();
-    var fams = FAMILIES.map(function (f) {
-      var on = state.family === f.id;
-      return '<button type="button" role="radio" aria-checked="' + on + '" class="kdf-fam' + (on ? ' on' : '') + '" data-family="' + f.id + '">'
-        + icon(f.icon) + '<span>' + esc(S().families[f.id]) + '</span></button>';
-    }).join('');
     return '<form class="kdf-form" novalidate>'
       + '<div class="kdf-grid">'
       + textField('firstName', t('firstName'), { ph: t('firstNamePh'), auto: 'given-name', max: 60, required: true })
+      + '<div>' + textField('phone', t('phone'), { ph: t('phonePh'), type: 'tel', auto: 'tel', mode: 'tel', dir: 'ltr', max: 64, required: true })
+      + '<a href="/privacy#demo" class="kdf-hint"><bdi dir="ltr">06… / +212…</bdi> · ' + esc(t('data')) + ' (FR)</a></div>'
       + textField('business', t('business'), { ph: t('businessPh'), auto: 'organization', max: 80, required: true })
-      + '<fieldset class="kdf-field wide"><legend>' + esc(t('family')) + '</legend>'
-      + (chips
-        ? '<div class="kdf-trades" role="radiogroup" aria-label="' + esc(t('family')) + '"' + (errors.family ? ' aria-invalid="true" aria-describedby="kdf-err-family"' : '') + '>' + chips + '</div>'
-        : '<div class="kdf-fams" role="radiogroup"' + (errors.family ? ' aria-invalid="true" aria-describedby="kdf-err-family"' : '') + '>' + fams + '</div>')
-      + errorFor('family') + '</fieldset>'
-      + textField('phone', t('phone'), { ph: t('phonePh'), type: 'tel', auto: 'tel', mode: 'tel', dir: 'ltr', max: 24, required: true })
-      + textField('email', t('email'), { ph: t('emailPh'), type: 'email', auto: 'email', mode: 'email', dir: 'ltr', max: 160, optional: true })
-      + '<fieldset class="kdf-field wide"><legend>' + esc(t('when')) + '</legend>' + seg('day', DAYS, S().days) + seg('part', PARTS, S().parts)
-      + '<p class="kdf-hint">' + esc(t('whenNote')) + '</p></fieldset>'
-      + '<div class="kdf-field wide"><label for="kdf-note">' + esc(t('note')) + ' <span class="kdf-opt">' + esc(t('optional')) + '</span></label>'
-      + '<textarea id="kdf-note" data-field="note" rows="2" maxlength="500" placeholder="' + esc(t('notePh')) + '">' + esc(state.note) + '</textarea></div>'
-      + '</div>'
+      + selectField('trade', t('family'), tradeChips(), true) + '</div>'
       + '<div class="kdf-trap" aria-hidden="true"><label>Website<input tabindex="-1" autocomplete="off" data-field="website" value=""></label></div>'
+      + (state.subject ? '<button type="button" class="kdf-secondary" data-remove-subject>Kiwi ' + esc(state.subject) + ' · ' + esc(t('remove')) + '</button>' : '')
       + '<div class="kdf-actions"><button type="submit" class="kdf-primary" data-submit' + (phase === 'sending' ? ' disabled aria-busy="true"' : '') + '>'
-      + esc(phase === 'sending' ? t('sending') : t('submit')) + '</button>'
+      + esc(phase === 'sending' ? t('sending') : state.subject ? t('quote') : t('submit')) + '</button></div>'
+      + '<details class="kdf-extra"' + (errors.email || state.email || state.day || state.part || state.note ? ' open' : '') + '><summary>' + esc(t('extra')) + '</summary>'
+      + '<div class="kdf-grid">' + selectField('day', t('when'), slotOptions('day', DAYS, S().days))
+      + selectField('part', t('part'), slotOptions('part', PARTS, S().parts))
+      + '<p class="kdf-hint wide">' + esc(t('whenNote')) + '</p>'
+      + textField('email', t('email'), { ph: t('emailPh'), type: 'email', auto: 'email', mode: 'email', dir: 'ltr', max: 160, optional: true, wide:true })
+      + '<button class="kdf-clear wide" type="button" data-migration>' + esc(t('migration')) + '</button>'
+      + '<div class="kdf-field wide"><label for="kdf-note">' + esc(t('note')) + ' <span class="kdf-opt">' + esc(t('optional')) + '</span></label>'
+      + '<textarea id="kdf-note" data-field="note" rows="2" maxlength="460" placeholder="' + esc(t('notePh')) + '">' + esc(state.note) + '</textarea></div></div></details>'
+      + '<label class="kdf-hint"><input type="checkbox" data-field="sessionOnly"' + (state.sessionOnly ? ' checked' : '') + '> ' + esc(t('sessionOnly')) + '</label>'
+      + '<p class="kdf-hint">' + esc(t('storage')) + ' <button type="button" class="kdf-clear" data-discard>' + esc(t('discard')) + '</button></p>'
       + '<p class="kdf-privacy">' + esc(t('privacy')) + '</p>'
-      + '<a class="kdf-wa" data-wa-aside href="' + esc(waUrl(waText(''))) + '" target="_blank" rel="noopener">' + icon('chat') + '<span>' + esc(t('waAside')) + '</span></a></div>'
+      + '<a class="kdf-wa" data-wa-aside href="' + waUrl() + '" target="_blank" rel="noopener">' + icon('chat') + '<span>' + esc(t('waAside')) + '</span></a>'
       + '</form>';
   }
   function doneHtml() {
-    var steps = (S().doneSteps || []).map(function (s, i) { return '<li><b>' + (i + 1) + '</b><span>' + esc(s) + '</span></li>'; }).join('');
+    var steps = state.subject ? '' : (S().doneSteps || []).map(function (s, i) { return '<li><b>' + (i + 1) + '</b><span>' + esc(s) + '</span></li>'; }).join('');
     return '<div class="kdf-state" data-state="done">' + icon('check_circle')
       + '<h2 tabindex="-1" data-title id="kdf-title">' + esc(t('doneTitle', { name: state.firstName.trim() })) + '</h2>'
-      + '<p class="kdf-lead">' + esc(t('doneLead', { slot: slotText(), phone: state.phone.trim(), biz: state.business.trim() })) + '</p>'
+      + '<p class="kdf-lead">' + esc(state.subject ? 'Kiwi ' + state.subject + ' · ' + t('quoteDone') : t('doneLead', { slot: slotText(), phone: state.phone.trim(), biz: state.business.trim() })) + '</p>'
       + (reference ? '<p class="kdf-ref"><span>' + esc(t('doneRef')) + '</span><b dir="ltr">' + esc(reference) + '</b></p>' : '')
       + '<ol class="kdf-steps">' + steps + '</ol>'
       + '<div class="kdf-actions"><button type="button" class="kdf-primary" data-close>' + esc(t('doneClose')) + '</button>'
-      + '<a class="kdf-secondary" data-wa-done href="' + esc(waUrl(waText(reference))) + '" target="_blank" rel="noopener">' + icon('chat') + '<span>' + esc(t('doneWa')) + '</span></a></div></div>';
+      + '<a class="kdf-secondary" data-wa-done href="' + waUrl() + '" target="_blank" rel="noopener">' + icon('chat') + '<span>' + esc(t('doneWa')) + '</span></a></div></div>';
   }
   function failHtml() {
     return '<div class="kdf-state" data-state="failed">' + icon('chat')
       + '<h2 tabindex="-1" data-title id="kdf-title">' + esc(t(uncertain ? 'failUncertainTitle' : 'failTitle')) + '</h2>'
       + '<p class="kdf-lead"' + (uncertain ? ' data-uncertain' : '') + '>' + esc(t(uncertain ? 'failUncertainLead' : 'failLead')) + '</p>'
       + (kept ? '<p class="kdf-lead" data-kept>' + esc(t('failKept')) + '</p>' : '<p class="kdf-lead kdf-warn" role="alert" data-not-kept>' + esc(t('failNotKept')) + '</p>')
-      + '<div class="kdf-actions"><a class="kdf-primary" data-wa-fail href="' + esc(waUrl(waText(''))) + '" target="_blank" rel="noopener">' + icon('chat') + '<span>' + esc(t('failWa')) + '</span></a>'
+      + '<p class="kdf-hint">' + esc(t('privacy')) + '</p>'
+      + '<div class="kdf-actions"><a class="kdf-primary" data-wa-fail href="' + waUrl() + '" target="_blank" rel="noopener">' + icon('chat') + '<span>' + esc(t('failWa')) + '</span></a>'
       + '<button type="button" class="kdf-secondary" data-copy-request>' + esc(t('failCopy')) + '</button>'
+      + '<textarea hidden readonly data-manual aria-label="' + esc(t('failCopy')) + '"></textarea>'
+      + '<button type="button" class="kdf-secondary" data-edit>' + esc(t('edit')) + '</button>'
+      + '<button type="button" class="kdf-clear" data-discard>' + esc(t('discard')) + '</button>'
       + '<button type="button" class="kdf-secondary" data-retry>' + esc(t('failRetry')) + '</button></div></div>';
   }
   function bodyHtml() {
+    if (draft) return '<h2 id="kdf-title" tabindex="-1" data-title>' + esc(t('resume')) + '</h2><div class="kdf-actions"><button type="button" class="kdf-primary" data-resume>' + esc(t('resume')) + '</button><button type="button" class="kdf-secondary" data-discard>' + esc(t('discard')) + '</button></div>';
     if (phase === 'done') return doneHtml();
     if (phase === 'failed') return failHtml();
-    return '<p class="kdf-eyebrow">' + esc(t('eyebrow')) + '</p><h2 tabindex="-1" data-title id="kdf-title">' + esc(t('title')) + '</h2>'
-      + '<p class="kdf-lead">' + esc(t('lead')) + '</p>' + formHtml();
+    return '<p class="kdf-eyebrow">' + esc(state.subject ? 'Kiwi ' + state.subject : t('eyebrow')) + '</p><h2 tabindex="-1" data-title id="kdf-title">' + esc(t(state.subject ? 'quote' : 'title')) + '</h2>'
+      + '<p class="kdf-lead">' + esc(t(state.subject ? 'privacy' : 'lead')) + '</p>' + formHtml();
   }
 
   /* ───────────── sheet ───────────── */
@@ -651,10 +788,10 @@
     var target = first.matches('input, select, textarea') ? first : first.querySelector('button');
     if (target) { target.focus(); try { target.scrollIntoView({ block: 'center' }); } catch (_) {} }
   }
-  /* `note`: the plan a pricing link asks about (data-note), written into an empty note. */
-  function open(note) {
-    if (el) return;
-    if (typeof note === 'string' && note.trim() && !String(state.note || '').trim()) state.note = note.trim().slice(0, 500);
+  function open(subject) {
+    if (el || phase === 'sending') return;
+    state.subject = ['Ultra','Ultimate','Commerce'].includes(subject) ? subject : '';
+    if (!state.manualTrade && document.body.dataset && document.body.dataset.trade) chooseTrade(document.body.dataset.trade);
     lastFocus = document.activeElement;
     if (phase !== 'form') { phase = 'form'; reference = ''; }
     errors = {};
@@ -662,8 +799,9 @@
     document.documentElement.classList.add('kdf-lock');
     render();
     requestAnimationFrame(function () {
+      if (!el) return;
       el.classList.add('in');
-      var first = el.querySelector('#kdf-firstName');
+      var first = el.querySelector('[data-title]');
       if (first) first.focus({ preventScroll: true });
     });
   }
@@ -674,6 +812,10 @@
     node.classList.remove('in');
     document.documentElement.classList.remove('kdf-lock');
     if (phase === 'done') { state = blank(); forget(); phase = 'form'; reference = ''; }
+    if (phase !== 'sending' && !draft && (state.firstName || state.business || state.phone || state.note || state.email)) {
+      draft = state;
+      state = blank();
+    }
     /* Arrived through ?demo=1: closing drops it, so a reload does not reopen. */
     try {
       if (/[?&]demo=1(?:&|$)/.test(location.search) && history.replaceState) {
@@ -734,10 +876,11 @@
         render('title');
         return;
       }
+      if (res.status === 409) { state.submission = ''; failed(true); return; }
       if (res.status === 400 && res.body && res.body.field) {
         phase = 'form';
         errors = {};
-        errors[res.body.field] = res.body.field === 'phone' ? t('phoneBad') : (res.body.field === 'email' ? t('emailBad') : t('required'));
+        errors[res.body.field === 'trade' ? 'family' : res.body.field] = res.body.field === 'phone' ? t('phoneBad') : (res.body.field === 'email' ? t('emailBad') : t('required'));
         render('error');
         return;
       }
@@ -753,6 +896,7 @@
   function onSubmit(e) {
     e.preventDefault();
     if (phase === 'sending') return;
+    refreshDates();
     errors = validate();
     if (Object.keys(errors).length) { render('error'); return; }
     send();
@@ -762,59 +906,52 @@
     var b = e.target.closest('button, a');
     if (!b || !el.contains(b)) return;
     if (b.hasAttribute('data-close')) { close(); return; }
-    if (b.hasAttribute('data-retry')) { phase = 'form'; render('title'); return; }
+    if (b.hasAttribute('data-resume')) { resume(); return; }
+    if (b.hasAttribute('data-discard') && phase !== 'sending') { discard(); return; }
+    if (b.hasAttribute('data-retry')) { send(); return; }
+    if (b.hasAttribute('data-edit')) { phase = 'form'; render('title'); return; }
     if (b.hasAttribute('data-copy-request')) {
       var text = waText(''), mark = function () { b.textContent = t('failCopied'); };
-      try { navigator.clipboard.writeText(text).then(mark, function () {}); } catch (_) {}
+      var manual = function () {
+        var box = el && el.querySelector('[data-manual]');
+        if (box) { box.hidden=false; box.value=text; box.focus(); box.select(); }
+      };
+      try { navigator.clipboard.writeText(text).then(mark, manual); } catch (_) { manual(); }
       return;
     }
-    if (b.dataset.trade) {
-      /* Toggled in place, like the time slots: no rebuild, no jump. */
-      var picking = state.trade !== b.dataset.trade;
-      state.trade = picking ? b.dataset.trade : '';
-      state.family = picking ? (b.dataset.base === 'autre' ? 'boutique' : b.dataset.base) : '';
-      save();
-      Array.prototype.forEach.call(el.querySelectorAll('[data-trade]'), function (x) {
-        var on = x.dataset.trade === state.trade;
-        x.classList.toggle('on', on);
-        x.setAttribute('aria-checked', String(on));
-      });
-      if (errors.family) {
-        delete errors.family;
-        var box = el.querySelector('.kdf-trades');
-        if (box) box.removeAttribute('aria-invalid');
-        var msg = el.querySelector('#kdf-err-family');
-        if (msg) msg.remove();
+    if (b.hasAttribute('data-migration')) {
+      var note = el.querySelector('#kdf-note');
+      if (!note.value.includes(t('migration')) && note.value.length + t('migration').length + 1 <= note.maxLength) {
+        note.value = (t('migration') + ' ' + note.value).trim().slice(0, note.maxLength);
+        note.dispatchEvent(new Event('input',{bubbles:true}));
       }
+      note.focus();
       return;
     }
-    if (b.dataset.family) {
-      if (state.family !== b.dataset.family) state.trade = '';
-      state.family = b.dataset.family;
-      delete errors.family;
-      save(); render();
-      var picked = el.querySelector('[data-family="' + state.family + '"]');
-      if (picked) picked.focus();
-      return;
-    }
-    if (b.dataset.seg) {
-      var key = b.dataset.seg;
-      state[key] = state[key] === b.dataset.value ? '' : b.dataset.value;
-      save();
-      Array.prototype.forEach.call(el.querySelectorAll('[data-seg="' + key + '"]'), function (x) {
-        var on = state[key] === x.dataset.value;
-        x.classList.toggle('on', on);
-        x.setAttribute('aria-checked', String(on));
-      });
-      return;
-    }
-    /* The WhatsApp links carry the request as typed right now. */
-    if (b.hasAttribute('data-wa-aside') || b.hasAttribute('data-wa-fail')) b.setAttribute('href', waUrl(waText('')));
+    if (b.hasAttribute('data-remove-subject')) { state.subject = ''; save(); render('title'); }
   }
   function onInput(e) {
     var f = e.target && e.target.dataset && e.target.dataset.field;
-    if (!f) return;
-    state[f] = e.target.value;
+    if (!f || phase === 'sending') return;
+    if (f === 'sessionOnly') {
+      state.sessionOnly = e.target.checked;
+      if (state.sessionOnly) { try { localStorage.removeItem(PENDING); } catch (_) {} }
+      save(); return;
+    }
+    if (f === 'trade') { chooseTrade(e.target.value); state.manualTrade = true; f = 'family'; }
+    else state[f] = e.target.value;
+    if (f === 'day') {
+      state.date = casablanca(Date.now())[state.day] || '';
+      refreshDates();
+      var choices = el.querySelector('#kdf-part');
+      var at = casablanca(Date.now()).hour;
+      choices.replaceChildren(new Option(t('slotAny'), ''));
+      PARTS.forEach(function (part) {
+        if (state.day !== 'today' || !({morning:12,afternoon:18})[part] || at < ({morning:12,afternoon:18})[part]) {
+          choices.add(new Option(S().parts[part], part, false, state.part === part));
+        }
+      });
+    }
     if (f !== 'website') save();
     if (errors[f]) {
       delete errors[f];
@@ -826,7 +963,7 @@
   function onKey(e) {
     if (e.key === 'Escape') { e.preventDefault(); close(); return; }
     if (e.key !== 'Tab' || !ui) return;
-    var f = Array.prototype.filter.call(ui.querySelectorAll('button, a[href], input, select, textarea'), function (x) {
+    var f = Array.prototype.filter.call(ui.querySelectorAll('button, a[href], input, select, textarea, summary'), function (x) {
       return !x.disabled && x.tabIndex !== -1 && x.offsetParent !== null;
     });
     if (!f.length) return;
@@ -836,18 +973,18 @@
   }
 
   /* ───────────── the landing's demo buttons open the sheet ───────────── */
-  var DEMO = /d[ée]mo|عرض/i;
+  var DEMO = /d[ée]mo|عرض|demostración/i;
   document.addEventListener('click', function (e) {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     var a = e.target.closest && e.target.closest('a[href^="https://wa.me/' + WA + '"], a[data-kiwi-demo]');
     if (!a || (el && el.contains(a))) return;
     var href = a.getAttribute('href') || '';
     if (!a.hasAttribute('data-kiwi-demo')) {
-      if (href.indexOf('?') >= 0) return;
+      if (href.indexOf('?') >= 0 && !/^(?:de|it|es|nl)$/.test(lang())) return;
       if (!DEMO.test(a.textContent || '')) return;
     }
     e.preventDefault();
-    open(a.getAttribute('data-note'));
+    open(a.getAttribute('data-subject') || String(a.getAttribute('data-note') || '').match(/Ultimate|Ultra|Commerce/)?.[0]);
   }, true);
   /* A link to /?demo=1 (the guides use it) opens the sheet on arrival. */
   try {
@@ -867,6 +1004,7 @@
 
   window.KiwiDemoFunnel = {
     open: open, close: close, STR: STR,
+    _resume: resume, _discard: discard, _clock: casablanca,
     _state: function () { return state; }, _phase: function () { return phase; },
     _waText: waText, _keepPending: keepPending, _send: send, _payload: payload, _validate: validate, _tradeChips: tradeChips,
   };

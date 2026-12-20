@@ -22,14 +22,32 @@ const text = (v, max) => String(v == null ? '' : v)
   .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
   .replace(/\s+/g, ' ').trim().slice(0, max);
 
-/* Un numéro joignable : chiffres, au plus un « + » en tête. 06 12 34 56 78,
- * +212 6 12 34 56 78 et 00212… sont tous acceptés ; 8 à 15 chiffres. */
-export function cleanPhone(v) {
-  const raw = String(v == null ? '' : v).trim();
-  if (!/^[+\d][\d\s().-]*$/.test(raw)) return '';
-  const digits = raw.replace(/\D/g, '');
-  if (digits.length < 8 || digits.length > 15) return '';
-  return (raw.startsWith('+') ? '+' : '') + digits;
+import { normalizePhone } from './_phone.js';
+
+export const DEMO_TRADES = 'restaurant cafe fastfood bakery pizzeria traiteur foodtruck boutique epicerie pharmacie librairie fleuriste maison pressing spa coiffure sport hotel autre'.split(' ');
+export function cleanPhone(value) {
+  return normalizePhone(value).replace(/\s/g, '');
+}
+
+// Only public route families. Never store a merchant slug, query or fragment.
+import { TRADES, COMMERCE } from '../../content/site/manifest.mjs';
+import { routes } from '../../content/site/decisions.mjs';
+const publicPages = new Map([
+  ...[...TRADES,COMMERCE].flatMap(t=>Object.values(t.routes).map(route=>[route,t.id])),
+  ...Object.entries(routes).flatMap(([kind,paths])=>Object.values(paths).map(route=>[route,kind])),
+]);
+export function demoSource(input) {
+  let path;
+  try { path = decodeURI(String(input).split(/[?#]/)[0]); } catch { return ''; }
+  if (path === '/') return '/fr/';
+  const match = /^\/(fr|ar|en|de|es|it|nl)(?:\/([^/]+))?/.exec(path);
+  if (!match || !/^\/[a-z]{2}(?:\/|$)/.test(path)) return '';
+  const [, locale, section] = match;
+  const root = '/' + locale + '/';
+  if (!section) return root;
+  if (publicPages.has(path)) return path;
+  if (['guides','features','fonctionnalites','annuaire','directory','trade'].includes(section)) return root + section + '/';
+  return '';
 }
 
 export function cleanEmail(v) {
@@ -45,19 +63,20 @@ export function sanitizeDemoRequest(body) {
   const value = {
     first_name: text(b.firstName, 60),
     business: text(b.business, 80),
-    trade: /^[a-z0-9-]{1,40}$/.test(String(b.trade || '')) ? String(b.trade) : '',
+    trade: DEMO_TRADES.includes(b.trade) ? b.trade : '',
     phone: cleanPhone(b.phone),
     email: cleanEmail(b.email),
     slot_day: DEMO_DAYS.includes(b.day) ? b.day : 'any',
     slot_part: DEMO_PARTS.includes(b.part) ? b.part : 'any',
     note: text(b.note, 500),
-    lang: /^[a-z]{2}$/.test(String(b.lang || '')) ? String(b.lang) : '',
-    page: text(b.page, 200),
+    lang: ['fr','en','ar','de','it','nl','es'].includes(b.lang) ? b.lang : '',
+    page: demoSource(b.page),
   };
   if (value.slot_day === 'any') value.slot_day = '';
   if (!value.first_name) return /** @type {const} */ ({ ok: false, field: 'firstName' });
   if (!value.business) return /** @type {const} */ ({ ok: false, field: 'business' });
   if (!value.phone) return /** @type {const} */ ({ ok: false, field: 'phone' });
+  if (!value.trade) return /** @type {const} */ ({ ok: false, field: 'trade' });
   if (value.email === null) return /** @type {const} */ ({ ok: false, field: 'email' });
   return /** @type {const} */ ({ ok: true, value });
 }

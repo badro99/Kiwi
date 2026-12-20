@@ -157,10 +157,10 @@ for (const entry of [FEATURE_HUB, ...FEATURE_PAGES]) {
     /* Liens d'action : inscription au bon plan, démo WhatsApp avec un message dans la langue. */
     const plan = entry.id === 'hub' ? 'basic' : entry.plan;
     const signups = [...html.matchAll(/<a class="button button--dark" href="([^"]+)" data-feature-cta="signup">/g)].map((m) => decode(m[1]));
-    ok(signups.length >= 2 && signups.every((href) => href === `/dashboard.html?plan=${plan}&period=monthly`), `${label} : « Commencer » ouvre l'inscription au plan ${plan}`);
-    const demoMessage = entry.id === 'hub' ? hubCopy[locale].demo : COPY[entry.id][locale].plan.demo;
-    const demos = [...html.matchAll(/href="(https:\/\/wa\.me\/[^"]+)"[^>]*data-feature-cta="demo"/g)].map((m) => decode(m[1]));
-    ok(demos.length >= 2 && demos.every((href) => href === 'https://wa.me/212624495159?text=' + encodeURIComponent(demoMessage)), `${label} : la démo ouvre WhatsApp avec un message prérempli dans la langue`);
+    ok(signups.length >= 2 && signups.every((href) => href === `/dashboard.html?plan=${plan}&period=monthly&lang=${locale}${plan==='pro'?'&trade=restaurant':''}`), `${label} : « Commencer » ouvre l'inscription au plan ${plan}`);
+    const demos = [...html.matchAll(/href="([^"]+)" data-kiwi-demo data-feature-cta="demo"/g)];
+    ok(demos.length >= 2 && demos.every(m => m[1] === 'mailto:contact@kiwi-os.com?subject=Kiwi%20Demo'), label + ' callback form and fallback');
+    if (entry.id !== 'hub') ok(html.includes('?text=' + encodeURIComponent(COPY[entry.id][locale].plan.demo)) && html.includes('data-feature-cta="chat"'), label + ' separate chat');
 
     /* Captures et image de partage. */
     for (const m of html.matchAll(/<img src="(\/assets\/features\/[^"?]+)\?v=[0-9a-f]{10}" width="(\d+)" height="(\d+)" alt="([^"]*)"/g)) {
