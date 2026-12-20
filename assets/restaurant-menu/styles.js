@@ -76,8 +76,8 @@
 .kpg .rmw-dot{width:10px;height:10px;border-radius:50%;flex:none}
 .kpg .rmw-route>div:first-child{flex:1 1 160px}
 [data-stations]+.st-hint{margin:10px 0 0;font-size:13px;line-height:1.45;color:var(--n-500)}.rmw-stations{display:flex;flex-wrap:wrap;gap:8px}
-.rmw-stations button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border:1px solid var(--n-300);border-radius:999px;background:var(--surface);color:var(--n-600);font:500 14px var(--sans);cursor:pointer}
-.rmw-stations button[aria-pressed="true"]{border-color:var(--atlas);background:var(--mint-soft);color:var(--riad)}
+.rmw-stations button{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border:1px solid var(--n-200);border-radius:999px;background:transparent;color:var(--n-600);font:500 13px/1 var(--sans);cursor:pointer}
+.rmw-stations button:hover{border-color:var(--n-300);color:var(--ink)}.rmw-stations button[aria-pressed="true"]{border-color:var(--atlas);background:color-mix(in srgb,var(--atlas) 10%,transparent);color:var(--ink)}
 .rmw-stations .rmw-dot{width:10px;height:10px;border-radius:50%;flex:none}
 html body:not(#kno) .rmw-stations .rmw-ico{width:18px;height:18px;margin-inline-end:-4px}
 html body:not(#kno) .rmw-stations [aria-pressed="false"] .rmw-ico{display:none}

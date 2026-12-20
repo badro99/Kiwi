@@ -103,7 +103,7 @@ const cooked = till.items(cart), paper = (station) => till.paper(cooked, station
 eq(paper('bar'), [[2, 'Crêpe', '"sans sucre"'], [1, 'Crêpe', 'avec Tajine']], 'the counter prints the sweets');
 eq(paper('cuisine'), [[2, 'Crêpe', '"sans sucre"'], [1, 'Tajine', 'Crêpe']], 'the kitchen prints them too, once each');
 eq(cooked.reduce((s, i) => s + i.p * i.q, 0), 180, 'the tickets are worth the bill');
-eq(['all', 'bar', 'cuisine'].map((s) => till.shown({ items: cooked }, s).filter((i) => i.n === 'Crêpe' && i.q === 2).length), [1, 1, 1], 'the kitchen screen shows the dish once, on every tab');
+eq(['all', 'bar', 'cuisine'].map((s) => till.shown(cooked, s).filter((i) => i.n === 'Crêpe' && i.q === 2).length), [1, 1, 1], 'the kitchen screen shows the dish once, on every tab');
 eq(till.keep(cooked.slice(0, 2), [{ ...cooked[0], q: 3 }, { n: 'Crêpe', q: 1, p: 45, stations: ['bar'] }]).map((i) => [i.q, i.stations[0]]), [[3, 'bar'], [3, 'cuisine'], [1, 'bar'], [1, 'cuisine']],
   'a reopened takeaway keeps both tickets, and a dish added to it gets both');
 

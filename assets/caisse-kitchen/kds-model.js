@@ -140,7 +140,7 @@
       const el = kdsElapsed(o), u = kdsUrgency(el);
       const viewStatus = kdsViewStatus(o, kdsActiveStation);
       const isNew = viewStatus === 'new', isReady = viewStatus === 'ready';
-      const items = (typeof kdsShown === 'function' ? kdsShown(o) : o.items).map(i => {
+      const items = (typeof kdsShown === 'function' ? kdsShown(kdsEnsureFormulaParents(o)) : o.items).map(i => {
         const off = kdsActiveStation !== 'all' && !i.stations.includes(kdsActiveStation);
         const note = (i.note || '').trim();
         const visuals = (Array.isArray(i.visuals) ? i.visuals : []).filter(v => v && (v.name || v.label || v.cn)).map(v => ({

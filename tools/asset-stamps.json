@@ -348,8 +348,8 @@
     "sha": "833b9fcb328b1d2a"
   },
   "assets/caisse-kitchen.js": {
-    "v": "73",
-    "sha": "1bd26193bbdf39e6"
+    "v": "74",
+    "sha": "46795cf86e8d5b58"
   },
   "assets/caisse-lang.js": {
     "v": "257",
@@ -480,8 +480,8 @@
     "sha": "7e673247c24dc5b1"
   },
   "assets/caisse/courses.js": {
-    "v": "6",
-    "sha": "a7aa8c8ea35b810a"
+    "v": "7",
+    "sha": "e5d299fa487e2a2e"
   },
   "assets/caisse/deals.js": {
     "v": "5",
@@ -2188,8 +2188,8 @@
     "sha": "84877ddc05b52a9a"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "623",
-    "sha": "66d794bff928629d"
+    "v": "624",
+    "sha": "55b439e5d36ea7a9"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -2996,8 +2996,8 @@
     "sha": "cdf85ea4b2a635dc"
   },
   "assets/restaurant-menu-workspace.js": {
-    "v": "159",
-    "sha": "dda1714cf66f04dd"
+    "v": "160",
+    "sha": "80e4a67aa058aec1"
   },
   "assets/restaurant-menu/fiche.js": {
     "v": "5",
@@ -3012,8 +3012,8 @@
     "sha": "91715fc9cee19279"
   },
   "assets/restaurant-menu/styles.js": {
-    "v": "27",
-    "sha": "83c633a271e8a2d6"
+    "v": "28",
+    "sha": "6827d2b0c38735f9"
   },
   "assets/restaurant-recipes.js": {
     "v": "35",

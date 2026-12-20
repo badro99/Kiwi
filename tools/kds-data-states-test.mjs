@@ -24,6 +24,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import * as kitchenSides from '../functions/api/_rules-kitchen-sides.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const cuisine = cuisineSource();
@@ -250,6 +251,7 @@ function pass({ S: extra = {}, pullAll, seed = {} } = {}) {
       merchant: () => MERCHANT,
       pullAll: (since, role) => { asked.push(since); return pullAll(since, role, asked.length); },
     },
+    KiwiKitchenSides: kitchenSides,
     flushBumps: () => Promise.resolve([]),
     paint() {}, announce: (n) => sounds.push(n), announceVoid() {}, saveCooking() {},
     setTimeout, Date, Object, Array, Promise, JSON, Math, String, Number,
@@ -406,7 +408,7 @@ function painter() {
 // together. Only time, DOM storage and the station tab bar are test edges.
 {
   const p = painter();
-  Object.assign(p.ctx, { T: k => k, esc: value => String(value ?? ''), SVG: {},
+  Object.assign(p.ctx, { KiwiKitchenSides: kitchenSides, T: k => k, esc: value => String(value ?? ''), SVG: {},
     elapsed: () => 60, urgency: () => 'ok', mmss: () => '1:00', hm: () => '12:00' });
   p.ctx.window = p.ctx;
   vm.runInContext(slice('  function matches(o) {', '  function stationBar() {'), p.ctx);

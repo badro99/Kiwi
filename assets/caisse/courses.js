@@ -196,7 +196,7 @@
       }));
     }
     /* Ce qu'un poste (ou « Toutes ») affiche d'un bon : chaque plat une seule fois. */
-    function kdsShown(o, station) { return KiwiKitchenSides.stationLines(kdsEnsureFormulaParents(o), station == null ? kdsActiveStation : station, i => i.stations[0]); }
+    function kdsShown(items, station) { return KiwiKitchenSides.stationLines(items, station == null ? kdsActiveStation : station, i => i.stations[0]); }
     /* Une commande à emporter rouverte : chaque plat garde ses choix du bar, dans sa nouvelle quantité. */
     function keepKitchenSides(before, items) {
       const groups = [];
