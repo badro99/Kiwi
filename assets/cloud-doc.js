@@ -134,14 +134,17 @@
   }
 
   /* Rend de la place en jetant les signets les plus anciens qui ne gardent
-     aucun travail. Renvoie le nombre de clés retirées. */
-  function reclaim(keep) {
+     aucun travail. Renvoie le nombre de clés retirées. `tidy` : le ménage d'ouverture, qui ne
+     touche à rien sous le plafond. Il jetait la moitié des signets à CHAQUE ouverture, et une
+     copie sans signet passe pour une nouveauté : elle repartait par-dessus le serveur (20 déc. 2026). */
+  function reclaim(keep, tidy) {
     var rows = [];
     docKeys(REV_PREFIX).forEach(function (k) {
       var tail = k.slice(REV_PREFIX.length);
       if (pending(tail) || /\|s$/.test(ls(k) || '')) return;   // du travail attend, ou la copie rangée est dépassée : on garde
       rows.push({ key: k, at: touchedAt(ls(k)) });
     });
+    if (tidy && rows.length <= keep) return 0;
     if (rows.length <= keep) keep = Math.max(0, Math.floor(rows.length / 2));
     rows.sort(function (a, b) { return a.at - b.at; });   // les plus anciens d'abord
     var drop = rows.slice(0, Math.max(0, rows.length - keep));
@@ -172,6 +175,97 @@
     } catch (_) {}
     return false;
   }
+
+  /* ── STOCKAGE PLEIN : LES MODULES QUI RANGENT EUX-MÊMES LEUR DOCUMENT ────────
+   * Une vingtaine de modules écrivent leur copie avec setItem et avalent l'erreur. Stockage
+   * plein, l'écran relisait donc l'ANCIENNE copie, le miroir la remontait comme si c'était la
+   * saisie, et l'écran disait « Enregistré » : une ordonnance, un retour, une fiche d'équipe
+   * disparaissaient sans un mot (20 déc. 2026). La garde est ici une fois pour tous : pour ces
+   * clés seulement, ce qui ne tient pas reste en mémoire, les lectures de la page passent par
+   * là, et c'est la saisie qui part au serveur. venue-store.js tient l'alerte, et la même règle
+   * pour ses propres documents. Un document attaché ailleurs s'ajoute ici, ou donne
+   * `opts.durable` (tools/storage-full-modules-test.mjs). */
+  var STARTER = { terminaux: 'terminals', promos: 'promotions' };
+  var GUARDED = [
+    [/^kiwi:agent-actions:v1:/, 'agentactions'], [/^kiwiPlanDeSalle:/, 'floorplan'], [/^kiwiTillReservations:/, 'reservations'],
+    [/^kiwi:stockOverlay:/, 'stock'], [/^kiwiTillWaitlist:/, 'waitlist'], [/^kiwi:dayreports:v1:/, 'dayreports'],
+    [/^kiwi:hotel-rooms:v2:/, 'rooms'], [/^kiwi:bqReturns$/, 'returns'], [/^kiwi:outreach:v1:/, 'outreach'],
+    [/^kiwiTeamV2:custom$/, 'team'], [/^kiwi:pressing-catalog:v1:/, 'pressing-catalog'], [/^kiwiPressingRounds:/, 'pressing-rounds'],
+    [/^kiwi:openTickets:v1:/, 'opentickets'], [/^kiwi:retailCredit:v1:/, 'retailcredit'], [/^kiwi:workspaces:v1:/, 'workspaces'],
+  ];
+  function featureOf(key) {
+    key = String(key);
+    if (key.indexOf('kiwi') !== 0) return '';
+    var nav = /^kiwiStarter:.+:([a-z-]+)$/.exec(key);
+    if (nav) return STARTER[nav[1]] || nav[1];
+    for (var i = 0; i < GUARDED.length; i++) if (GUARDED[i][0].test(key)) return GUARDED[i][1];
+    return '';
+  }
+  var heldCopies = Object.create(null), mirrorWrites = 0;   // clé -> { text, feature, slug, edit }
+  function heldFor(feature, slug) {
+    return Object.keys(heldCopies).map(function (k) { return heldCopies[k]; })
+      .filter(function (h) { return h.feature === feature && (!h.slug || !slug || h.slug === slug); });
+  }
+  /* `durable` : ce module-là garde et annonce lui-même ce qui ne tient pas (stock.js, promos.js). */
+  function mirrorOf(feature, own) { return live.filter(function (h) { return h.feature === feature && h.durable === !!own && h.enabled(); })[0]; }
+  var strict = 0;   // venue-store.js écrit : il tient ses propres copies
+  /* `typed` : quelqu'un vient d'écrire, son « Enregistré » doit se taire. */
+  function tellHeld(typed) {
+    try { window.dispatchEvent(new CustomEvent('kiwi:copy-held', { detail: { typed: !!typed } })); } catch (_) {}
+  }
+  function dropHeld(key) { if (heldCopies[key]) { delete heldCopies[key]; tellHeld(false); } }
+  (function guardWrites() {
+    var store, host, set, remove, get = null;
+    try {
+      store = window.localStorage;
+      host = typeof Storage === 'function' && store instanceof Storage ? Storage.prototype : store;
+      set = host.setItem; remove = host.removeItem;
+    } catch (_) { return; }
+    /* Posée à la première copie tenue : tant que tout tient, une lecture ne coûte rien de plus. */
+    function readThrough() {
+      if (get) return;
+      get = host.getItem;
+      host.getItem = function (key) {
+        var h = this === store ? heldCopies[key] : null;
+        return h ? h.text : get.apply(this, arguments);
+      };
+    }
+    host.setItem = function (key, value) {
+      try { set.apply(this, arguments); } catch (error) {
+        var feature = this === store ? featureOf(key) : '';
+        if (!feature || strict) throw error;
+        var was = heldCopies[key], mirror = mirrorOf(feature), typed = !mirrorWrites;
+        if (!mirror && mirrorOf(feature, true)) throw error;
+        readThrough();
+        /* Avec un miroir, c'est sa remontée qui dit « saisie » (heldEdited) ; sans lui, rien d'autre
+         * ne la portera. */
+        heldCopies[key] = { text: String(value), feature: feature, slug: (mirror ? mirror.slug() : currentSlug()) || '', edit: !!(was && was.edit) || (typed && !mirror) };
+        tellHeld(typed);
+        try { window.dispatchEvent(new CustomEvent('kiwi:storage-full', { detail: { key: String(key).slice(0, 80) } })); } catch (_) {}
+        return;
+      }
+      if (this === store) dropHeld(key);
+    };
+    host.removeItem = function (key) {
+      remove.apply(this, arguments);
+      if (this === store) dropHeld(key);
+    };
+    /* storage-relief.js a fait de la place. La marque « modifié » appartient au miroir, qui ne
+     * parle que pour le magasin à l'écran : la copie d'un autre magasin attend. */
+    window.addEventListener('kiwi:storage-relieved', function () {
+      Object.keys(heldCopies).forEach(function (key) {
+        var h = heldCopies[key], mirror = mirrorOf(h.feature);
+        if (mirror && h.slug && mirror.slug() !== h.slug) return;
+        try { set.call(store, key, h.text); } catch (_) { return; }
+        dropHeld(key);
+        if (mirror) mirror.stored();
+      });
+    });
+    /* La copie d'un autre onglet a tenu, et elle est plus récente que la nôtre. */
+    window.addEventListener('storage', function (e) {
+      if (e.key && heldCopies[e.key] && !heldCopies[e.key].edit) dropHeld(e.key);
+    });
+  })();
 
   /* Deux documents sont-ils le même ? Sert uniquement à ne pas remonter une
    * fusion qui n'a rien changé. Prudent dans le bon sens : deux documents
@@ -499,6 +593,33 @@
     return mine;
   }
 
+  /* CE QUE CET APPAREIL N'A PAS TOUCHÉ N'EST PAS UNE SAISIE. La fusion ci-dessus donne raison à
+   * « cet appareil » : une copie en retard remettait donc son ancienne ligne par-dessus celle que
+   * le patron venait de corriger ailleurs, et une saisie sur une autre ligne suffisait à la
+   * renvoyer (une quantité de stock passée de 50 à 10, 20 déc. 2026). `base` est la copie que
+   * le serveur portait au dernier échange avec cet appareil : ce qui lui est
+   * identique prend la valeur du serveur AVANT la fusion. Rien n'est retiré : une ligne absente
+   * d'en face reste. Sans base connue, la fusion est celle d'avant. */
+  function refresh(mine, theirs, base) {
+    if (mine == null || theirs == null || base === undefined) return mine;
+    if (Array.isArray(mine)) {
+      if (!Array.isArray(theirs) || !Array.isArray(base)) return mine;
+      var T = Object.create(null), B = Object.create(null);
+      theirs.forEach(function (e) { var id = idOf(e); if (id && !T[id]) T[id] = e; });
+      base.forEach(function (e) { var id = idOf(e); if (id && !B[id]) B[id] = e; });
+      return mine.map(function (e) { var id = idOf(e); return id && T[id] && B[id] && sameContent(e, B[id]) ? T[id] : e; });
+    }
+    if (typeof mine === 'object') {
+      if (typeof theirs !== 'object' || Array.isArray(theirs) || !base || typeof base !== 'object') return mine;
+      var out = {};
+      Object.keys(mine).forEach(function (k) {
+        out[k] = Object.prototype.hasOwnProperty.call(theirs, k) ? refresh(mine[k], theirs[k], base[k]) : mine[k];
+      });
+      return out;
+    }
+    return sameContent(mine, base) ? theirs : mine;
+  }
+
   /* « Vide » = rien qui ressemble à du contenu. Un compteur ou un numéro de
    * version ne comptent pas : `{ v: 1, seq: 0 }` est un navigateur neuf, pas un
    * commerçant qui a tout supprimé. Sert à ne jamais effacer le serveur. */
@@ -564,13 +685,29 @@
         return writePlan.apply(this, arguments);
       };
     }
+    /* Ce que le miroir range n'est pas une saisie : pas d'alerte pour elle. */
+    if (typeof opts.write === 'function') {
+      var writeCopy = opts.write;
+      opts.write = function () {
+        mirrorWrites++;
+        try { return writeCopy.apply(this, arguments); } finally { mirrorWrites--; }
+      };
+    }
+    function heldEdited(edit) {
+      var rows = heldFor(feature, slugOf()).filter(function (h) { return h.edit !== edit; });
+      rows.forEach(function (h) { h.edit = edit; });
+      if (rows.length) tellHeld(edit);
+    }
     var merge = opts.merge || mergeDefault;
+    /* Les fusions qui datent chaque ligne savent déjà qui est le plus récent. Le stock date ses
+     * articles, pas ses quantités de départ (`stockOv`). */
+    var undated = !opts.merge || feature === 'stock';
     var empty = opts.isEmpty || emptyDefault;
     var slugOf = opts.slug || currentSlug;
     var localOf = typeof opts.localKey === 'function' ? opts.localKey : null;
 
     var views = PARTIAL_VIEWS[feature] || null;
-    var st = { revs: Object.create(null), read: Object.create(null), partial: Object.create(null), sealed: Object.create(null), mem: Object.create(null), have: Object.create(null), mark: Object.create(null), timer: null, busy: false,
+    var st = { revs: Object.create(null), read: Object.create(null), partial: Object.create(null), sealed: Object.create(null), mem: Object.create(null), have: Object.create(null), mark: Object.create(null), base: Object.create(null), timer: null, busy: false,
                again: false, tries: 0, last: 0, retryN: 0, retryTimer: null, unsaved: false, edited: false, waiting: false, busyAt: 0, lastStatus: 0, lastError: '' };
 
     function on() { return !!(isReal() && feature && slugOf()); }
@@ -582,7 +719,7 @@
      * l'ancienne copie au prochain chargement comme si c'était la saisie. Le signet finit
      * alors par « s » : la prochaine page prend la copie du serveur au lieu de croire la
      * sienne à jour, ou de la lui renvoyer. `st.have` : la révision que cette page tient. */
-    function kept() { return typeof opts.durable !== 'function' || !!opts.durable(); }
+    function kept() { return typeof opts.durable === 'function' ? !!opts.durable() : !heldFor(feature, slugOf()).length; }
     function superseded(slug) { return !st.have[revKey(slug)] && /\|s$/.test(ls(revKey(slug)) || ''); }
 
     /* ── LE SIGNET DE RÉVISION ────────────────────────────────────────────────
@@ -643,7 +780,10 @@
     }
     /* Fusion. Sur une copie partielle, un champ vidé par la vue n'est pas un champ effacé :
      * on garde celui du serveur, et une saisie en attente s'y ajoute. */
+    function setBase(slug, doc) { if (undated) st.base[revKey(slug)] = snapshot(doc); }
     function combine(mine, theirs, wasPartial, edited) {
+      /* Ce qui diffère de la base est à nous, marqué « modifié » ou non. */
+      if (undated) mine = refresh(mine, theirs, st.base[revKey(slugOf())]);
       var next = merge(mine, theirs);
       if (wasPartial && next && theirs) views.forEach(function (k) {
         if (theirs[k] == null) return;
@@ -695,6 +835,7 @@
       var held = st.mem[dirtyKey(slug)];
       if (held && (!token || held === token)) {
         delete st.mem[dirtyKey(slug)]; token = null;   // elle contenait aussi ce qui attendait sur le disque
+        heldEdited(false);
         if (opts.onHeldSent) { try { opts.onHeldSent(); } catch (_) {} }
       }
       try {
@@ -712,6 +853,8 @@
     function pull(first) {
       var slug = slugOf();
       if (!on()) return Promise.resolve(false);
+      /* Page rouverte : le signet dit que la copie rangée vient d'un échange, et rien n'attend. */
+      if (undated && !st.base[revKey(slug)] && readRev(slug) && !dirtyToken(slug) && !isRefused(slug)) setBase(slug, opts.read());
       var readFetch = feature === 'team' ? fetchDeadline : fetch, sentAt = Date.now(), askedLocked = dashboardLocked();
       return readFetch('/api/store?feature=' + encodeURIComponent(feature)
                    + '&merchant=' + encodeURIComponent(slug),
@@ -750,7 +893,7 @@
           /* Déjà à jour : notre dernière remontée EST ce que le serveur porte.
              Sauf si une remontée a été refusée : le signet dit alors « à jour »
              pour une copie que le serveur n'a jamais acceptée. On repropose. */
-          if (!mineEmpty && (reduced ? readRev(slug) === serverRev : completeAt(slug, serverRev))) {
+          if (!mineEmpty && (reduced ? !superseded(slug) && readRev(slug) === serverRev : completeAt(slug, serverRev))) {
             if (mayPush && (isRefused(slug) || dirtyToken(slug))) push(0, true);
             return false;
           }
@@ -761,11 +904,12 @@
           if (operatorCache) { clearDirty(slug); clearRefused(slug); }
           var pendingTok = dirtyToken(slug), adopt = (first && mineEmpty) || operatorCache || (superseded(slug) && !pendingTok && !isRefused(slug)) || (opts.serverWins && (mineEmpty || (!pendingTok && !isRefused(slug)))); // serverWins : un réglage (fidélité) dont la copie locale n'a pas de saisie en attente n'est qu'un vieux cache ; le fusionner rendait l'ancien seuil au serveur toutes les 30 s (Amira Boutique, 21/11/2026)
           if (reduced && !mineEmpty && !operatorCache) adopt = false;   // une vue ne remplace jamais ce que l'appareil a déjà
-          var next = adopt ? theirs : combine(mine, theirs, wasPartial && !reduced, !!pendingTok);
+          var next = adopt ? theirs : combine(mine, theirs, wasPartial && !reduced, !!pendingTok || isRefused(slug));
           /* La fusion n'apporte rien que le serveur n'ait déjà (seul l'ordre change) :
              on prend sa copie telle quelle et on ne remonte rien. Une saisie locale
              en attente (marque « modifié ») garde son ordre et part comme avant. */
           if (!adopt && !dirtyToken(slug) && sameContent(filledPart(next), filledPart(theirs))) next = theirs;
+          setBase(slug, theirs);
           opts.write(next);
           if (views || mayPush || !dashboardLocked()) writeRev(slug, serverRev);   // avec sa lettre, entière ou partielle ; l'équipe lue sous le verrou n'en reçoit pas
           if (opts.onPulled) { try { opts.onPulled(next); } catch (_) {} }
@@ -808,6 +952,7 @@
      * qu'à celui qui vient de modifier quelque chose. */
     function pushEdit(delay, alreadyDirty) {
       if (!alreadyDirty && !dashboardLocked()) st.edited = true;
+      if (!alreadyDirty) heldEdited(true);
       return push(delay, alreadyDirty);
     }
 
@@ -884,7 +1029,7 @@
       }
       st.busy = true;
       st.busyAt = Date.now();
-      var sentPartial = isPartial(slug);
+      var sentPartial = isPartial(slug), sentBase = undated ? snapshot(payloadData) : null;   // une saisie faite pendant le trajet n'est pas dedans
       var controller = typeof AbortController === 'function' ? new AbortController() : null;
       var timeout;
       var request = Promise.resolve().then(function () { return fetch('/api/store', {
@@ -921,6 +1066,7 @@
             st.partial[slug] = sentPartial && revOf(slug) ? 1 : 0;   // acceptée d'une vue : le serveur a gardé le reste, pas nous
             setRevOf(slug, +res.j.rev || 0);
             writeRev(slug, revOf(slug));
+            setBase(slug, sentBase);
             clearRefused(slug);
             /* Le serveur a ACCEPTÉ ce document : une fonctionnalité qui ne garde
                en local que ce que le serveur n'a pas sait désormais quoi lâcher. */
@@ -966,6 +1112,7 @@
             if (!explicit && (!o || !o.noAutoMerge) && (!res.j || res.j.error !== 'room-conflict') && res.j && res.j.data && st.tries < 3) {
               st.tries++;
               var next = combine(opts.read(), res.j.data, isPartial(slug) && !res.j.partial, true);
+              setBase(slug, res.j.data);
               opts.write(next);
               st.partial[slug] = views && res.j.partial ? 1 : 0;   // une réponse de conflit peut elle aussi n'être qu'une vue
               setRevOf(slug, +res.j.rev || 0);
@@ -1075,6 +1222,7 @@
     var handle = {
       feature: feature,
       slug: slugOf,
+      durable: typeof opts.durable === 'function',
       enabled: on,
       bind: bind,
       pull: pull,
@@ -1117,13 +1265,17 @@
      ouverture de page suffit à contenir la croissance d'une vue opérateur qui
      parcourt des centaines de commerces, et le travail en attente est
      préservé — voir reclaim(). */
-  try { reclaim(REV_KEEP); } catch (_) {}
+  try { reclaim(REV_KEEP, true); } catch (_) {}
 
   window.KiwiCloudDoc = {
     attach: attach,
     /* Exposés pour les tests et pour une surface qui voudrait afficher l'état
        du stockage. `reclaim` ne touche jamais une copie non remontée. */
-    _storage: { reclaim: reclaim, keep: REV_KEEP, pending: pending, touchedAt: touchedAt },
+    _storage: { featureOf: featureOf,
+      strict: function (write) { strict++; try { return write(); } finally { strict--; } },
+      /* Les saisies que ni cet appareil ni le serveur n'ont encore : `true` si un miroir les envoie. */
+      unsent: function () { return Object.keys(heldCopies).filter(function (k) { return heldCopies[k].edit; }).map(function (k) { return !!mirrorOf(heldCopies[k].feature); }); },
+      reclaim: reclaim, keep: REV_KEEP, pending: pending, touchedAt: touchedAt },
     pullAll: pullAll,
     /* Diagnostic en lecture seule : l'état de remontée de chaque document de la page. */
     status: function () { return live.map(function (h) { return h.status(); }); },

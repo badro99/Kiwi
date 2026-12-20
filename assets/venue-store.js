@@ -78,7 +78,8 @@
   const held = Object.create(null);     // storage key -> { text, edit, cloud, feature, vid }
   const owners = Object.create(null);   // feature -> its define() handle's mirror
   function put(key, text) {
-    try { localStorage.setItem(key, text); return true; } catch (e) { return false; }
+    const write = () => { localStorage.setItem(key, text); return true; }, guard = window.KiwiCloudDoc && window.KiwiCloudDoc._storage;
+    try { return guard && guard.strict ? guard.strict(write) : write(); } catch (e) { return false; }
   }
   function rawSet(feature, venueId, obj, edit) {
     const key = keyFor(feature, venueId), was = held[key];
@@ -110,12 +111,16 @@
     en: ['This device’s storage is full: the change is not saved on it.', ' Keep this page open while it is sent to Kiwi.', ' It will be lost if you close this page.'],
     ar: ['ذاكرة هذا الجهاز ممتلئة: لم يُحفظ التعديل عليه.', ' أبقِ هذه الصفحة مفتوحة إلى أن يصل إلى Kiwi.', ' سيضيع إن أغلقت هذه الصفحة.'],
   };
-  const unsent = () => Object.keys(held).filter((key) => held[key].edit);
+  /* One entry per edit that neither this device nor the server has: true when a mirror is
+   * sending it. cloud-doc.js holds the records of the modules that store their own. */
+  const unsent = () => Object.keys(held).filter((key) => held[key].edit).map((key) => held[key].cloud)
+    .concat(window.KiwiCloudDoc && window.KiwiCloudDoc._storage ? window.KiwiCloudDoc._storage.unsent() : []);
+  window.addEventListener('kiwi:copy-held', (e) => { if (e.detail && e.detail.typed) hushSaved(); warn(); });
   let banner = null;
   function warn() {
     try {
-      const keys = unsent();
-      if (!keys.length || !document.body) { if (banner) banner.remove(); banner = null; return; }
+      const waiting = unsent();
+      if (!waiting.length || !document.body) { if (banner) banner.remove(); banner = null; return; }
       if (!banner) {
         banner = document.createElement('div');
         banner.id = 'kiwi-unkept';
@@ -124,18 +129,29 @@
         document.body.appendChild(banner);
       }
       const t = LOST[String(document.documentElement.lang || '').slice(0, 2)] || LOST.fr;
-      banner.textContent = t[0] + (keys.every((key) => held[key].cloud) ? t[1] : t[2]);
+      banner.textContent = t[0] + (waiting.every(Boolean) ? t[1] : t[2]);
     } catch (e) {}
   }
   /* The screen that just wrote says « Enregistré » in the same breath: the toast
-   * (assets/interactive.js) stays quiet while this mark is up. */
-  let hushTimer = 0;
+   * (assets/interactive.js) stays quiet while this mark is up. Each till has its
+   * own toast function, but they all add to the one #toast-stack: a success added
+   * there meanwhile is taken out before it paints. Errors and notices stay. */
+  const DONE = /enregistr|sauvegard|ajout|modifi|supprim|créé|à jour|\b(saved|added|updated|deleted|created)\b|تم |حُفظ/i;
+  const NOT_DONE = /\b(non|pas|not|impossible|échec|erreur|refus|failed|error)|لم |تعذ/i;
+  let hushTimer = 0, quiet = null;
   function hushSaved() {
     try {
-      const root = document.documentElement;
+      const root = document.documentElement, stack = document.getElementById('toast-stack');
       root.setAttribute('data-kiwi-unkept', '');
+      if (stack && !quiet) {
+        quiet = new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach((n) => {
+          const text = String(n.textContent || ''), kind = String(n.className || '');
+          if (/is-success/.test(kind) || (!/is-/.test(kind) && DONE.test(text) && !NOT_DONE.test(text))) n.remove();
+        })));
+        quiet.observe(stack, { childList: true });
+      }
       clearTimeout(hushTimer);
-      hushTimer = setTimeout(() => root.removeAttribute('data-kiwi-unkept'), 1500);
+      hushTimer = setTimeout(() => { root.removeAttribute('data-kiwi-unkept'); if (quiet) quiet.disconnect(); quiet = null; }, 1500);
     } catch (e) {}
   }
   window.addEventListener('beforeunload', (e) => {

@@ -66,12 +66,12 @@ export async function shop(type = 'restaurant') {
 
 /* Un navigateur : `store` est son localStorage (repris d'une page à l'autre), `full()` dit si l'écriture déborde. */
 export function page(server, { files, till = false, dashboard = true, locked = dashboard, store = new Map(), cookie, type = 'restaurant', full = () => false } = {}) {
-  const on = Object.create(null), attrs = new Map(), nodes = [], toasts = [];
+  const on = Object.create(null), attrs = new Map(), nodes = [], toasts = [], observers = [];
   const listen = (t, fn, o) => { const l = on[t] = on[t] || []; const f = o && o.once ? (e) => { l.splice(l.indexOf(f), 1); fn(e); } : fn; l.push(f); };
   const el = () => {
-    const a = new Map(), n = { style: {}, dataset: {}, children: [], classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+    const a = new Map(), n = { style: {}, className: '', dataset: {}, children: [], classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
       setAttribute: (k, v) => a.set(k, v), getAttribute: (k) => a.get(k) ?? null, removeAttribute: (k) => a.delete(k), addEventListener() {}, querySelector: () => null, querySelectorAll: () => [],
-      appendChild: (c) => { n.children.push(c); nodes.push(c); c.parentNode = n; return c; }, append: (...c) => c.forEach(n.appendChild), remove: () => { const i = nodes.indexOf(n); if (i >= 0) nodes.splice(i, 1); } };
+      appendChild: (c) => { n.children.push(c); nodes.push(c); c.parentNode = n; observers.slice().forEach((o) => o.target === n && o.fn([{ addedNodes: [c] }])); return c; }, append: (...c) => c.forEach(n.appendChild), remove: () => { const i = nodes.indexOf(n); if (i >= 0) nodes.splice(i, 1); if (n.parentNode) n.parentNode.children = n.parentNode.children.filter((c) => c !== n); } };
     return n;
   };
   const localStorage = {
@@ -86,7 +86,7 @@ export function page(server, { files, till = false, dashboard = true, locked = d
     location: { search: '', href: 'https://kiwi.test/', protocol: 'https:', host: 'kiwi.test', pathname: '/' }, navigator: { onLine: true }, localStorage, sessionStorage: localStorage,
     addEventListener: listen, removeEventListener() {}, dispatchEvent(e) { (on[e.type] || []).slice().forEach((f) => f(e)); return true; },
     matchMedia: () => ({ matches: false, addEventListener() {} }), getComputedStyle: (e) => e.style, requestIdleCallback: (f) => setTimeout(f, 0), requestAnimationFrame: (f) => setTimeout(f, 0),
-    MutationObserver: class { observe() {} disconnect() {} },
+    MutationObserver: class { constructor(fn) { this.fn = fn; } observe(target) { this.target = target; observers.push(this); } disconnect() { const i = observers.indexOf(this); if (i >= 0) observers.splice(i, 1); } },
     KiwiEnv: { isReal: () => true }, KiwiI18n: { getLang: () => 'fr', apply() {} }, KiwiMe: {}, Kiwi: { handlers: {}, toast: (m, o) => toasts.push({ m, o }) },
     KiwiVenue: { isCustom: () => true, getCurrentVenueData: () => venue, getVenue: () => 'v1', getVenueData: () => null, slugOf: () => SHOP, subscribe() {}, list: () => [venue] },
     CustomEvent: class { constructor(t, o) { this.type = t; this.detail = o && o.detail; } }, Event: class { constructor(t) { this.type = t; this.preventDefault = () => { this.prevented = true; }; } },
@@ -117,4 +117,17 @@ export function score(name) {
     ok(cond, label) { if (cond) passed++; else { failed++; console.log('  ✗ ' + label); } },
     done() { console.log(`${name} · ${passed} ok, ${failed} échec(s)`); process.exit(failed ? 1 : 0); },
   };
+}
+
+/* Les documents que les modules de assets/ attachent eux-mêmes à cloud-doc.js. */
+export function attachedFeatures() {
+  const dir = path.join(root, 'assets'), found = new Set();
+  for (const f of fs.readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.js') && !/vendor/.test(f))) {
+    const text = fs.readFileSync(path.join(dir, f), 'utf8');
+    for (const m of text.matchAll(/(?:KiwiCloudDoc|\bC)\.attach\(\s*\{/g)) {
+      const n = text.slice(m.index, m.index + 400).match(/\bfeature\s*:\s*(?:'([a-z-]+)'|FEATURE\b)/);
+      if (n) found.add(n[1] || text.match(/FEATURE = '([a-z-]+)'/)[1]);
+    }
+  }
+  return [...found];
 }

@@ -296,8 +296,8 @@
     "sha": "a9dd6430cb936adf"
   },
   "assets/briefing-persistence.js": {
-    "v": "25",
-    "sha": "7300ce185adc0b81"
+    "v": "26",
+    "sha": "f6d1352292ee950d"
   },
   "assets/briefing-rules.js": {
     "v": "8",
@@ -672,8 +672,8 @@
     "sha": "b6fd4d327285406d"
   },
   "assets/cloud-doc.js": {
-    "v": "28",
-    "sha": "fb4f5d9cf75f73fd"
+    "v": "30",
+    "sha": "dc810f02501206ca"
   },
   "assets/color-palette.js": {
     "v": "9",
@@ -2188,8 +2188,8 @@
     "sha": "356da88d349e4773"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "623",
-    "sha": "66d794bff928629d"
+    "v": "625",
+    "sha": "b02f17bf02e84ebc"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -2916,8 +2916,8 @@
     "sha": "c3bb1bdfa209d9a8"
   },
   "assets/promos.js": {
-    "v": "33",
-    "sha": "df0885e687aa99c2"
+    "v": "34",
+    "sha": "871e7b135c06bffc"
   },
   "assets/pwa-update.js": {
     "v": "369",
@@ -3244,8 +3244,8 @@
     "sha": "71b2de664f6bf92e"
   },
   "assets/stock.js": {
-    "v": "176",
-    "sha": "b6d9284dbdf0da08"
+    "v": "177",
+    "sha": "2a7b670690cd594f"
   },
   "assets/stock/alerts.js": {
     "v": "9",
@@ -3472,8 +3472,8 @@
     "sha": "066bc34edfcdd4a3"
   },
   "assets/venue-store.js": {
-    "v": "8",
-    "sha": "109e612537d7792e"
+    "v": "10",
+    "sha": "7fc6de8aefc3a7aa"
   },
   "assets/venues.js": {
     "v": "86",
