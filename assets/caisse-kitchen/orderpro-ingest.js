@@ -151,17 +151,12 @@
         const marker = orderId + ':' + String(l.uid || l.lineId || index);
         const existing = lines.find(x => x.orderProLine === marker && !x.splitOf);
         if (existing) {
-          const pending = o.status === 'pending';
+          const pending = o.status === 'pending', read = typeof giftAwareLine === 'function' ? giftAwareLine(lines, existing, l) : { qty: Math.max(1, Number(l.qty) || 1), price: +l.unitPrice || 0 }, nextQty = read.qty;   /* caisse/discounts.js */
+          if (read.move) { lines = settleGifts(id, lines, [], [[existing.uid, read]]); changed = true; return; }
           const canonicalUid = l.uid || l.id || '';
           if (existing.orderProPending !== pending) { currentOrder().patchLine(existing, { ["orderProPending"]: pending }); changed = true; }
-          /* Un article offert le reste : le serveur garde son prix d'origine, et
-             le relire remettait la ligne au plein tarif (20 déc. 2026). */
-          const paid = +l.unitPrice || 0, gift = +existing.offered > 0 && paid > 0, price = gift ? 0 : paid;
-          const nextQty = Math.max(1, Number(l.qty) || 1) - ((typeof splitUnits === 'function' && splitUnits(lines, existing)) || 0);
-          if (nextQty <= 0) { lines = currentOrder().replaceTable(id, handOverSplit(lines, existing)); changed = true; return; }
-          if (gift && typeof giftOutgrown === 'function' && giftOutgrown(existing, nextQty)) { growPastGift(lines, existing, nextQty); changed = true; return; }
           if (existing.qty !== nextQty || existing.voidPending !== !!l.voidAlert
-            || existing.name !== (l.name || '') || existing.price !== price || (gift && existing.offered !== paid)
+            || existing.name !== (l.name || '') || existing.price !== read.price || (read.offered && existing.offered !== read.offered)
             /* A caisse-created line and its canonical server line normally have
              * identical display values. Identity must still converge: otherwise
              * cancellation posts the temporary local uid and the API correctly
@@ -172,9 +167,7 @@
             currentOrder().patchLine(existing, { ["voidPending"]: !!l.voidAlert });
             currentOrder().patchLine(existing, { ["canonicalUid"]: canonicalUid });
             currentOrder().patchLine(existing, { ["canonicalOrderId"]: orderId });
-            currentOrder().patchLine(existing, { ["id"]: l.id || existing.id });
-            currentOrder().patchLine(existing, { ["name"]: l.name || existing.name });
-            currentOrder().patchLine(existing, gift ? { price, offered: paid } : { price });
+            currentOrder().patchLine(existing, { id: l.id || existing.id, name: l.name || existing.name, price: read.price, ...(read.offered ? { offered: read.offered } : {}) });
             changed = true;
           }
           return;
@@ -329,24 +322,20 @@
           const owned = new Set(known.relayLines.map(line => String(line.uid || '')).filter(Boolean));
           const current = new Map((o.lines || []).filter(line => line?.uid)
             .map(line => [String(line.uid), line]));
-          let changed = false; const gone = new Set(), handed = [], grown = [];
-          let next = localBill.filter(line => {
+          let changed = false; const gone = [], moves = [];
+          const next = localBill.filter(line => {
             if (!line?.sent || line.orderProLine || !owned.has(String(line.uid || ''))) return true;
             const remote = current.get(String(line.uid));
-            if (o.status === 'rejected' || !remote) { gone.add(String(line.uid)); changed = true; return false; }
-            const qty = Math.max(1, Number(remote.qty) || 1) - ((typeof splitUnits === 'function' && splitUnits(localBill, line)) || 0);
-            if (qty <= 0) { handed.push(line); changed = true; return true; }
-            if (typeof giftOutgrown === 'function' && giftOutgrown(line, qty)) { grown.push([line.uid, qty]); changed = true; return true; }
+            if (o.status === 'rejected' || !remote) { gone.push(line.uid); changed = true; return false; }
+            const read = typeof giftAwareLine === 'function' ? giftAwareLine(localBill, line, remote) : { qty: Math.max(1, Number(remote.qty) || 1) }, qty = read.qty;
+            if (read.move) { moves.push([line.uid, read]); changed = true; return true; }
             if (line.qty !== qty || line.voidPending !== !!remote.voidAlert) {
               currentOrder().patchLine(line, { qty, voidPending: !!remote.voidAlert }); changed = true;
             }
             return true;
           });
           if (changed) {
-            next = next.filter(line => !line?.splitOf || !gone.has(String(line.splitOf)));
-            handed.forEach(line => { next = handOverSplit(next, line); });
-            currentOrder().replaceTable(tableId, next);
-            grown.forEach(([uid, qty]) => { const line = tableOrders[tableId].find(l => l.uid === uid); if (line) growPastGift(tableOrders[tableId], line, qty); });
+            if (typeof settleGifts === 'function') settleGifts(tableId, next, gone, moves); else currentOrder().replaceTable(tableId, next);
             refreshTableNode(tableId);
             if (selectedId === tableId) mode === 'order' ? renderOrderPanel(tableId) : renderRightPanel(tableId);
             try { persistShift(); } catch (_) {}

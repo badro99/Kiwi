@@ -247,29 +247,46 @@
         + (can ? `<button type="button" class="rp-offer${off ? ' is-on' : ''}" data-offer-uid="${kdsEsc(l.uid)}" aria-pressed="${off}" title="${kdsEsc(label)}" aria-label="${kdsEsc(label + ', ' + (l.name || ''))}"></button>` : '')
         + '</span>';
     }
-    /* Offrir une unité de « 2 × Burger » la sort sur sa propre ligne (`splitOf` =
-       la ligne d'origine). Le serveur, lui, compte toujours 2 : la ligne
-       d'origine vaut donc sa quantité MOINS les unités sorties. */
-    function splitUnits(lines, line) {
-      return (lines || []).reduce((n, l) => n + (l && l.splitOf && l.splitOf === line.uid ? +l.qty || 0 : 0), 0);
+    /* LA LIGNE DU SERVEUR, LUE PAR UNE ADDITION QUI PORTE DES OFFERTS (20 déc. 2026).
+       Le serveur ne sait rien d'un geste : il garde le prix d'origine, et le
+       relire remettait la ligne au plein tarif. Un article offert reste à 0.
+       Offrir une unité de « 2 × Burger » la sort sur sa propre ligne (`splitOf` =
+       la ligne d'origine) alors que le serveur compte toujours 2 : la ligne
+       d'origine vaut sa quantité MOINS les unités sorties.
+       `move` : 'hand' = toutes les unités payantes sont annulées, l'unité sortie
+       devient la ligne ; 'grow' = une unité ajoutée après le geste se paie, seules
+       les unités approuvées restent offertes (une formule garde ses composants). */
+    function giftAwareLine(lines, line, remote) {
+      const paid = +remote.unitPrice || 0, gift = +line.offered > 0;
+      const out = (lines || []).reduce((n, l) => n + (l && l.splitOf && l.splitOf === line.uid ? +l.qty || 0 : 0), 0);
+      const qty = Math.max(1, Number(remote.qty) || 1) - out;
+      return { qty, price: gift ? 0 : paid, offered: gift ? paid || +line.offered : 0,
+        move: qty <= 0 ? 'hand' : gift && !line.formulaUid && qty > +line.qty ? 'grow' : '' };
     }
-    /* Toutes les unités payantes annulées : l'unité sortie devient la ligne. */
-    function handOverSplit(lines, line) {
-      let done = false;
-      return (lines || []).filter(l => l && l.uid !== line.uid).map(l => {
-        if (done || l.splitOf !== line.uid) return l;
-        done = true;
-        const heir = Object.assign({}, l, { uid: line.uid });
-        delete heir.splitOf;
-        return heir;
+    /* Pose l'addition relue : les offerts d'une ligne disparue partent avec elle,
+       puis les mouvements ci-dessus. Rend les lignes de la table. */
+    function settleGifts(tableId, lines, gone, moves) {
+      const lost = new Set((gone || []).map(String));
+      let next = (lines || []).filter(l => l && (!l.splitOf || !lost.has(String(l.splitOf))));
+      (moves || []).forEach(([uid, read]) => {
+        const line = next.find(l => l.uid === uid);
+        if (!line) return;
+        if (read.move === 'hand') {
+          const heir = next.find(l => l.splitOf === uid);
+          next = next.filter(l => l !== line).map(l => {
+            if (l !== heir) return l;
+            const own = Object.assign({}, l, { uid });
+            delete own.splitOf;
+            return own;
+          });
+        } else {
+          const paying = Object.assign({}, line, { price: money(+line.offered), qty: read.qty - +line.qty });
+          delete paying.offered; delete paying.offeredBy;
+          next = next.map(l => l === line ? paying : l).concat(Object.assign({}, line, { uid: newLineUid(), splitOf: uid }));
+        }
       });
-    }
-    /* Le serveur ajoute une unité à un article offert : elle se paie, seules les
-       unités approuvées restent offertes. Une formule garde ses composants. */
-    function giftOutgrown(line, qty) { return +line.offered > 0 && !line.formulaUid && qty > +line.qty; }
-    function growPastGift(lines, line, qty) {
-      currentOrder().append(lines, Object.assign({}, line, { uid: newLineUid(), splitOf: line.uid }));
-      currentOrder().patchLine(line, { price: money(+line.offered), qty: qty - +line.qty }, ['offered', 'offeredBy']);
+      currentOrder().replaceTable(tableId, next);
+      return tableOrders[tableId];
     }
     function toggleLineOffer(uid) {
       const tr = (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr;
