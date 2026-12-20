@@ -117,7 +117,7 @@ check('kiwi-cuisine.html renders visuals without requiring emoji',
   !cuisineHtml.includes('filter(function (v) { return v && v.emoji && v.name; })') &&
   cuisineHtml.includes('tk-visual'));
 check('kiwi-cuisine.html renders formula parents and their component lines',
-  cuisineHtml.includes("var items = (o.lines || []).map(function (l)")
+  cuisineHtml.includes("var items = KiwiKitchenSides.stationLines(o.lines || [], S.station).map(function (l)")
     && cuisineHtml.includes("l.kind === 'formula-part'"));
 check('standalone KDS keeps formula parents in station routing and status',
   !cuisineHtml.includes("filter(function (l) { return l.kind !== 'formula'; })")
@@ -135,7 +135,8 @@ check('kiwi-serveur.html relays formula identity and slot metadata',
 // 5. Inspect kiwi-caisse.html for tableSplits migration & unassigned waitlist seating
 const caisseHtml = caisseTestSource(fs.readFileSync(path.join(ROOT, 'kiwi-caisse.html'), 'utf8'));
 check('caisse KDS and kitchen paper keep formula parents, options, and components',
-  caisseHtml.includes("items: (o.lines || []).map(l =>")
+  caisseHtml.includes("items: kitchenRows.map(l => opKdsItem(l))")
+    && caisseHtml.includes("const kitchenRows = typeof kitchenLines === 'function' ? kitchenLines(o.lines) : (o.lines || [])")
     && caisseHtml.includes('visuals: ownVisuals.slice()')
     && caisseHtml.includes(".map(v => v && (v.name || v.label || v.cn)).filter(Boolean).join(' · ')"));
 check('caisse KDS restores a missing formula parent from persisted component lines',

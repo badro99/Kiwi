@@ -19,7 +19,7 @@ function till() {
   const stubs = {
     tables: {}, tableOrders: {}, orders: {}, servers: {}, menuItems: [], menu: [], tableClosedAt: {},
     phoneSeats: new Map(), phoneMovedVisits: new Map(), opTickets, kdsOrders, kdsOrderSeq: 0, vrapEditingNum: null,
-    caisseTableId: () => null, ticketNo: (o) => String(o.opNum), kdsStations: () => [{ id: 'cuisine' }], kdsStationFor: () => 'cuisine', kdsKitchenId: () => 'cuisine',
+    caisseTableId: () => null, ticketNo: (o) => String(o.opNum), kdsStations: () => [{ id: 'cuisine' }], kdsStationFor: () => 'cuisine', kitchenLines: (lines) => lines || [], kdsKitchenId: () => 'cuisine',
     archivedTakeawaySet: () => archived, rememberArchivedTakeaway: (id) => archived.add(String(id)),
     retireRejectedKitchenTicket: (t) => { const i = kdsOrders.indexOf(t); if (i >= 0) kdsOrders.splice(i, 1); opTickets.delete(t.opId); return true; },
     printKitchenTickets: (t) => prints.push(t.opNum), vrapHandoverTimestamp: (v) => Number(v) || null, vrapHandoverTime: (v) => (v ? 'hm' : ''), kdsNowHM: () => 'hm',
