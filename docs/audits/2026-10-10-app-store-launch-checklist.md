@@ -490,3 +490,6 @@ Each closed line gets its evidence here: commit, test, query, or screenshot.
   (« Brunch it ») asked for by Browse (`c3a2332c6`). 1.0.16 (build 90) was approved, so its train was closed
   and MARKETING_VERSION moved to 1.0.17. Built by hand from the same steps as `tools/app-archive.sh`, without
   its gate, on the owner's word that main was green. Not submitted for review.
+- **Build 92 uploaded to TestFlight, version 1.0.17** (`798bb83cf`, 21 Dec 2026). « Ouvrir le tiroir » asks
+  for the owner's code every time, on the three tills (Saad, Browse). Built by hand like build 91, related
+  tests only, no full gate. Not submitted for review.
