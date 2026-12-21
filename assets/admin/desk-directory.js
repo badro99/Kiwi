@@ -17,7 +17,8 @@
   /* La fiche, telle qu'elle est ou sera en ligne. */
   function preview(l) {
     var place = [l.address, word(cities, l.city)].filter(Boolean).join(', '), web = String(l.website || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
-    return '<section class="dk-public" aria-label="' + esc(t('Ce que le public voit')) + '"><p class="dk-cap">' + D.icon('visibility') + esc(t('Ce que le public voit')) + '</p><h4><bdi>' + esc(l.name) + '</bdi></h4><p class="dk-quiet">' + esc([word(trades, l.trade), word(cities, l.city)].filter(Boolean).join(' · ')) + '</p>'
+    var logo = Number(l.logo_ts) ? '<img class="dk-dir-logo" src="/api/admin/directory?logo=' + encodeURIComponent(l.id) + '&amp;v=' + Number(l.logo_ts) + '" alt="' + esc(t('Logo envoyé')) + '" width="72" height="72">' : '';
+    return '<section class="dk-public" aria-label="' + esc(t('Ce que le public voit')) + '"><p class="dk-cap">' + D.icon('visibility') + esc(t('Ce que le public voit')) + '</p>' + logo + '<h4><bdi>' + esc(l.name) + '</bdi></h4><p class="dk-quiet">' + esc([word(trades, l.trade), word(cities, l.city)].filter(Boolean).join(' · ')) + '</p>'
       + '<p dir="auto"' + (l.description ? '' : ' class="late"') + '>' + esc(l.description || t('Aucune présentation.')) + '</p><ul>'
       + '<li>' + D.icon('location_on') + '<bdi>' + esc(place || t('Adresse manquante')) + '</bdi></li>'
       + (Number(l.show_phone) && l.contact_phone ? '<li>' + D.icon('call') + '<bdi dir="ltr">' + esc(l.contact_phone) + '</bdi></li>' : '') + (Number(l.whatsapp) ? '<li>' + D.icon('chat') + 'WhatsApp</li>' : '')
@@ -29,7 +30,8 @@
     return '<form class="dk-form" data-dk-form="edit" data-key="edit-' + esc(l.id) + '"><div class="dk-body"><div class="dk-two">' + line('name', t('Nom'), l.name)
       + (trades.length ? '<label class="op-field">' + esc(t('Métier')) + '<select name="trade">' + options(trades, l.trade) + '</select></label><label class="op-field">' + esc(t('Ville')) + '<select name="city">' + options(cities, l.city) + '</select></label>' : '')
       + line('address', t('Adresse'), l.address) + line('website', t('Site web'), l.website) + line('phone', t('Téléphone'), l.contact_phone) + '<label class="op-field wide">' + esc(t('Présentation')) + '<textarea name="description" rows="4">' + esc(l.description) + '</textarea></label>'
-      + '<label class="dk-check"><input type="checkbox" name="showPhone"' + (Number(l.show_phone) ? ' checked' : '') + '>' + esc(t('Afficher le téléphone')) + '</label><label class="dk-check"><input type="checkbox" name="whatsapp"' + (Number(l.whatsapp) ? ' checked' : '') + '>' + esc(t('Proposer WhatsApp')) + '</label></div></div>'
+      + '<label class="dk-check"><input type="checkbox" name="showPhone"' + (Number(l.show_phone) ? ' checked' : '') + '>' + esc(t('Afficher le téléphone')) + '</label><label class="dk-check"><input type="checkbox" name="whatsapp"' + (Number(l.whatsapp) ? ' checked' : '') + '>' + esc(t('Proposer WhatsApp')) + '</label>'
+      + (l.kind === 'public' ? '<label class="op-field wide">' + esc(Number(l.logo_ts) ? t('Remplacer le logo (PNG, JPEG ou WebP)') : t('Logo (PNG, JPEG ou WebP)')) + '<input type="file" name="logo" accept="image/png,image/jpeg,image/webp"></label>' + (Number(l.logo_ts) ? '<label class="dk-check"><input type="checkbox" name="dropLogo">' + esc(t('Retirer le logo')) + '</label>' : '') : '') + '</div></div>'
       + '<div class="dk-foot">' + D.button(t('Annuler'), 'edit', '', { cls: 'quiet' }) + '<button class="op-btn primary" type="submit">' + esc(label) + '</button></div></form>';
   }
   function listing(l, S) {
@@ -60,7 +62,7 @@
       S.counts = j.counts || {}; S.list = j.requests || j.listings || []; badge(S.counts);
     },
     clear: function (S) { S.list = null; S.editing = false; },
-    why: function (e) { return e.code === 'directory-not-ready' ? t('L’annuaire n’est pas encore installé sur la base.') : e.code === 'invalid' ? t('Un champ n’est pas valable. Vérifiez le nom, la ville et le téléphone.') : ''; },
+    why: function (e) { return e.code === 'logo-not-ready' ? t('Les logos attendent la migration 0047 sur la base.') : e.code === 'logo' ? t('Ce logo n’a pas pu être lu : PNG, JPEG ou WebP, 600 Ko au plus.') : e.code === 'directory-not-ready' ? t('L’annuaire n’est pas encore installé sur la base.') : e.code === 'invalid' ? t('Un champ n’est pas valable. Vérifiez le nom, la ville et le téléphone.') : ''; },
     verdict: function (S) {
       var c = S.counts; if (!c) return esc(t('Lecture en cours…')); var p = c.pending || 0, r = c.requests || 0;
       return esc(!p && !r ? t('L’annuaire est à jour') : t(p && r ? '{a} et {b} à examiner' : '{a} à examiner', { a: p ? D.many(p, '{n} inscription', '{n} inscriptions') : D.many(r, '{n} signalement', '{n} signalements'), b: D.many(r, '{n} signalement', '{n} signalements') }));
@@ -87,11 +89,15 @@
       edit: async function (S, f) {
         var x = current(S); if (!x) return; var e = f.elements, fields = {};
         ['name', 'trade', 'city', 'address', 'description', 'website', 'phone'].forEach(function (k) { if (e[k]) fields[k] = e[k].value; }); fields.showPhone = e.showPhone.checked; fields.whatsapp = e.whatsapp.checked;
+        var file = e.logo && e.logo.files && e.logo.files[0], drop = e.dropLogo && e.dropLogo.checked, id = S.filter === 'requests' ? x.listing_id : x.id;
+        if (file || drop) await patch({ id: id, action: 'logo', data: drop ? '' : await readLogo(file) });
         if (S.filter === 'requests') { await D.done(x.id, async function () { await patch({ id: x.listing_id, action: 'edit', fields: fields }); await patch({ requestId: x.id, action: 'done' }); S.editing = ''; }); D.tell(t('Fiche corrigée, signalement clos.')); return; }
         await patch({ id: x.id, action: 'edit', fields: fields }); S.editing = ''; await D.read(true); D.tell(t('Fiche enregistrée.'));
       }
     }
   });
+  /* Le logo choisi dans la console, lu en data: URL ; le serveur le vérifie (logoFromDataUrl). */
+  function readLogo(file) { return new Promise(function (ok, ko) { var r = new FileReader(); r.onload = function () { ok(String(r.result || '')); }; r.onerror = function () { ko(new Error('logo')); }; r.readAsDataURL(file); }); }
   function badge(c) { D.count('directory', (c.pending || 0) + (c.requests || 0)); }
   D.watch({ every: 600000, read: async function () { badge((await D.api('/directory?view=pending')).counts || {}); } });
 })();

@@ -221,7 +221,7 @@ const VISIBLE = `l.status = 'approved' AND (l.kind = 'public' OR EXISTS (
   SELECT 1 FROM merchant_config m WHERE m.merchant = l.merchant
     AND COALESCE(m.status, 'active') NOT IN ('suspended', 'pending') AND COALESCE(m.test_account, 0) = 0))`;
 const ORDER = `CASE l.kind WHEN 'client' THEN 0 ELSE 1 END, l.name COLLATE NOCASE, l.slug`;
-const COLS = PUBLIC_COLUMNS.split(',').map((c) => 'l.' + c.trim()).join(', ');
+const COLS = ('id, ' + PUBLIC_COLUMNS).split(',').map((c) => 'l.' + c.trim()).join(', ');
 
 /* Recherche : chaque mot doit apparaître dans le nom, l'adresse ou la
  * description. LIKE échappé ; au plus cinq mots. */
@@ -271,7 +271,7 @@ export async function sitemapRows(env) {
 function publicRow(r) {
   const show = Number(r.show_phone) === 1 && r.contact_phone;
   return {
-    slug: r.slug, client: r.kind === 'client', merchant: r.kind === 'client' ? r.merchant : '',
+    id: r.id || '', slug: r.slug, client: r.kind === 'client', merchant: r.kind === 'client' ? r.merchant : '',
     name: r.name, trade: r.trade, city: r.city, address: r.address || '', description: r.description || '',
     website: r.website || '', phone: show ? r.contact_phone : '', whatsapp: show && Number(r.whatsapp) === 1,
     updated: Number(r.updated_ts) || 0,
@@ -338,6 +338,61 @@ export function pickLogo(docs) {
   const m = LOGO.exec(String((look.logoOn === false ? profile : (look.logo || profile)) || ''));
   return m && m[2].length <= 1400000 ? { mime: m[1], b64: m[2] } : null;
 }
+/* Le logo d'une inscription publique (déc. 2026) : facultatif, envoyé avec le
+ * formulaire ou posé par l'équipe depuis la console. Il vit dans
+ * directory_logos (migrations/0047), à part de la fiche : les listes ne lisent
+ * que sa date. Reconnu à ses premiers octets, jamais à son nom ou à son type
+ * déclaré : PNG, JPEG ou WebP, jamais de SVG, LOGO_MAX au plus. Sans la table
+ * (migration pas encore appliquée), tout marche sans logo. */
+export const LOGO_MAX = 600 * 1024;
+export function sniffLogo(b) {
+  if (!b || b.length < 12) return '';
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'image/png';
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return 'image/webp';
+  return '';
+}
+export function logoFromBytes(bytes) {
+  if (!bytes || !bytes.length || bytes.length > LOGO_MAX) return null;
+  const mime = sniffLogo(bytes);
+  if (!mime) return null;
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + 0x8000)));
+  return { mime, b64: btoa(bin) };
+}
+export function logoFromDataUrl(s) {
+  const m = /^data:image\/[a-z]+;base64,([A-Za-z0-9+/=]+)$/.exec(String(s || ''));
+  if (!m || m[1].length > Math.ceil(LOGO_MAX / 3) * 4) return null;
+  try {
+    const bin = atob(m[1]), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return logoFromBytes(bytes);
+  } catch (_) { return null; }
+}
+export async function saveListingLogo(env, id, logo, now = Date.now()) {
+  await env.DB.prepare('INSERT INTO directory_logos (listing_id, mime, data, updated_ts) VALUES (?, ?, ?, ?) ON CONFLICT(listing_id) DO UPDATE SET mime = excluded.mime, data = excluded.data, updated_ts = excluded.updated_ts')
+    .bind(id, logo.mime, logo.b64, now).run();
+}
+export async function deleteListingLogo(env, id) {
+  await env.DB.prepare('DELETE FROM directory_logos WHERE listing_id = ?').bind(id).run();
+}
+export async function listingLogo(env, id) {
+  try {
+    const r = await env.DB.prepare('SELECT mime, data, updated_ts FROM directory_logos WHERE listing_id = ?').bind(id).first();
+    return r && sniffLogo(Uint8Array.from(atob(String(r.data).slice(0, 24)), (c) => c.charCodeAt(0))) ? { mime: r.mime, b64: r.data, updated: Number(r.updated_ts) || 1 } : null;
+  } catch (_) { return null; }
+}
+/* La date du logo de chaque fiche demandée ({ id: ts }), sans lire les images. */
+export async function listingLogoTimes(env, ids) {
+  const out = {}, list = (ids || []).filter(Boolean).slice(0, 300);
+  if (!list.length || !env || !env.DB) return out;
+  try {
+    const rows = (await env.DB.prepare(`SELECT listing_id, updated_ts FROM directory_logos WHERE listing_id IN (${list.map(() => '?').join(', ')})`).bind(...list).all()).results || [];
+    for (const r of rows) out[r.listing_id] = Number(r.updated_ts) || 1;
+  } catch (_) {}
+  return out;
+}
+
 export async function logoFor(env, merchant) {
   let rows = [];
   try { rows = (await env.DB.prepare("SELECT feature, data, updated_ts FROM store_docs WHERE merchant = ? AND feature IN ('receipt', 'business')").bind(merchant).all()).results || []; } catch (_) { return null; }
@@ -435,7 +490,11 @@ export async function readBody(request) {
   if (form) {
     const data = await request.formData();
     const out = {};
-    for (const [k, v] of data.entries()) if (typeof v === 'string') out[k] = v.slice(0, 2000);
+    for (const [k, v] of data.entries()) {
+      if (typeof v === 'string') out[k] = v.slice(0, 2000);
+      /* Le logo facultatif : un fichier, lu seulement s'il tient dans LOGO_MAX. */
+      else if (k === 'logo' && v && v.size > 0) out.logo = v.size > LOGO_MAX ? { tooBig: true } : { bytes: new Uint8Array(await v.arrayBuffer()) };
+    }
     return { form: true, body: out };
   }
   try { return { form: false, body: (await request.json()) || {} }; } catch (_) { return { form: false, body: null }; }

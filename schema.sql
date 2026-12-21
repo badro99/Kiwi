@@ -2922,6 +2922,15 @@ CREATE TABLE IF NOT EXISTS directory_requests (
   handled_by  TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_directory_requests_open ON directory_requests(status, created_ts);
+-- Le logo facultatif d'une inscription publique (déc. 2026) : PNG, JPEG ou
+-- WebP en base64, 600 Ko au plus, vérifié à ses premiers octets. Public
+-- seulement avec sa fiche approuvée (functions/api/directory/logo.js).
+CREATE TABLE IF NOT EXISTS directory_logos (
+  listing_id  TEXT PRIMARY KEY NOT NULL,
+  mime        TEXT NOT NULL,
+  data        TEXT NOT NULL,
+  updated_ts  INTEGER NOT NULL
+);
 
 -- ── LES TARIFS (listes de prix : détail, gros / jomla, en ligne, livraison) ──
 -- Le tarif PRINCIPAL n'est pas dupliqué ici : c'est le prix du catalogue

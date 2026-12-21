@@ -290,5 +290,9 @@
   "session_locks": [
     {"sid": "0123456789abcdef0123456789abcdef", "account_id": "acc-upgrade-1", "locked_ts": 137},
     {"sid": "fedcba9876543210fedcba9876543210", "account_id": "acc-upgrade-2", "locked_ts": 274}
+  ],
+  "directory_logos": [
+    {"listing_id": "dl-upgrade-1", "mime": "image/png", "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYPj/HwADAgH/eL9WkwAAAABJRU5ErkJggg==", "updated_ts": 137},
+    {"listing_id": "dl-upgrade-2", "mime": "image/webp", "data": "UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==", "updated_ts": 274}
   ]
 }

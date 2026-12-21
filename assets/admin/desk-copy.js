@@ -559,5 +559,11 @@ window.KiwiDeskCopy = {
   "ce matin": ["this morning", "هذا الصباح"],
   "cet après-midi": ["this afternoon", "بعد الظهر"],
   "Pas de réponse": ["No answer", "لم يرد"],
-  "Autres résultats": ["Other outcomes", "نتائج أخرى"]
+  "Autres résultats": ["Other outcomes", "نتائج أخرى"],
+  "Logo envoyé": ["Logo sent", "الشعار المرسل"],
+  "Logo (PNG, JPEG ou WebP)": ["Logo (PNG, JPEG or WebP)", "الشعار (PNG أو JPEG أو WebP)"],
+  "Remplacer le logo (PNG, JPEG ou WebP)": ["Replace the logo (PNG, JPEG or WebP)", "استبدال الشعار (PNG أو JPEG أو WebP)"],
+  "Retirer le logo": ["Remove the logo", "حذف الشعار"],
+  "Les logos attendent la migration 0047 sur la base.": ["Logos are waiting for migration 0047 on the database.", "الشعارات تنتظر تطبيق الترحيل 0047 على قاعدة البيانات."],
+  "Ce logo n’a pas pu être lu : PNG, JPEG ou WebP, 600 Ko au plus.": ["This logo could not be read: PNG, JPEG or WebP, 600 KB at most.", "تعذّرت قراءة هذا الشعار: PNG أو JPEG أو WebP، 600 كيلوبايت على الأكثر."]
 };

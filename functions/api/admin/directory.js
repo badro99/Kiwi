@@ -3,6 +3,9 @@
  *         → { listings | requests, counts } ; avec &names=1, les noms des métiers et des villes
  *   PATCH { id, action: approve|reject|remove|restore|edit, fields? } → { ok, listing }
  *   PATCH { requestId, action: done|dismiss|remove } → { ok }
+ *   GET   ?logo=<id>            → le logo d'une fiche publique, quel que soit son état
+ *   PATCH { id, action: 'logo', data: 'data:image/…;base64,…' | '' } → le pose ou l'enlève
+ *         (une fiche reçue au téléphone ou par WhatsApp ; directory_logos, migrations/0047)
  *
  * Opérateurs seulement (guard). C'est la seule route qui lit les coordonnées de
  * contact d'une fiche (nom, e-mail, téléphone de la personne qui l'a envoyée)
@@ -16,7 +19,7 @@
 import { json, operatorActor } from '../../auth/_lib.js';
 import { guard, clean } from './_workspace.js';
 import { normalizePhone } from '../_phone.js';
-import { TRADES, CITIES, sanitizeListing, baseSlug, uniqueSlug, dedupeKey, missingTable } from '../_directory.js';
+import { TRADES, CITIES, sanitizeListing, baseSlug, uniqueSlug, dedupeKey, missingTable, listingLogo, listingLogoTimes, logoFromDataUrl, saveListingLogo, deleteListingLogo } from '../_directory.js';
 
 const COLS = `id, slug, kind, merchant, status, name, trade, city, address, description, website, show_phone, whatsapp,
   contact_name, contact_email, contact_phone, lang, created_ts, updated_ts, reviewed_ts, reviewed_by`;
@@ -49,6 +52,14 @@ export async function onRequestGet(context) {
   const query = new URL(context.request.url).searchParams, view = query.get('view') || 'pending';
   const words = query.get('names') ? { trades: TRADES.map((x) => [x.id, x.label]), cities: CITIES.map((x) => [x.slug, x.label]) } : {};
   const DB = context.env.DB;
+  const logoId = query.get('logo');
+  if (logoId) {
+    const logo = await listingLogo(context.env, clean(logoId, 64));
+    if (!logo) return new Response(null, { status: 404 });
+    const bin = atob(logo.b64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Response(bytes, { headers: { 'Content-Type': logo.mime, 'Cache-Control': 'private, max-age=60', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" } });
+  }
   try {
     if (view === 'requests') {
       const rows = await DB.prepare(
@@ -62,7 +73,10 @@ export async function onRequestGet(context) {
     }
     const where = VIEWS[view] || VIEWS.pending;
     const rows = await DB.prepare(`SELECT ${COLS} FROM directory_listings WHERE ${where} ORDER BY updated_ts DESC LIMIT 300`).all();
-    return json({ listings: rows.results || [], counts: await counts(DB), ...words });
+    const listings = rows.results || [];
+    const times = await listingLogoTimes(context.env, listings.filter((l) => l.kind === 'public').map((l) => l.id));
+    for (const l of listings) l.logo_ts = times[l.id] || 0;
+    return json({ listings, counts: await counts(DB), ...words });
   } catch (e) {
     return json({ error: missingTable(e) ? 'directory-not-ready' : 'directory-unavailable' }, 503);
   }
@@ -102,6 +116,15 @@ export async function onRequestPatch(context) {
     } else if (action === 'restore') {
       await DB.prepare('UPDATE directory_listings SET status = ?, reviewed_ts = ?, reviewed_by = ?, updated_ts = ? WHERE id = ?')
         .bind(row.kind === 'client' ? 'off' : 'pending', now, by, now, id).run();
+    } else if (action === 'logo') {
+      if (row.kind !== 'public') return json({ error: 'client-listing' }, 409);
+      if (!b.data) await deleteListingLogo(context.env, id).catch(() => {});
+      else {
+        const logo = logoFromDataUrl(b.data);
+        if (!logo) return json({ error: 'logo' }, 400);
+        try { await saveListingLogo(context.env, id, logo, now); } catch (e) { return json({ error: missingTable(e) ? 'logo-not-ready' : 'directory-unavailable' }, 503); }
+      }
+      await DB.prepare('UPDATE directory_listings SET updated_ts = ? WHERE id = ?').bind(now, id).run();
     } else if (action === 'edit') {
       const f = b.fields && typeof b.fields === 'object' ? b.fields : {};
       const merged = {
@@ -120,7 +143,9 @@ export async function onRequestPatch(context) {
       ).bind(slug, x.name, x.trade, x.city, x.address, x.description, x.website, x.show_phone, x.whatsapp, x.contact_phone,
         dedupeKey(x.name, x.city), now, by, now, id).run();
     } else return json({ error: 'invalid' }, 400);
-    return json({ ok: true, listing: await DB.prepare(`SELECT ${COLS} FROM directory_listings WHERE id = ?`).bind(id).first() });
+    const fresh = await DB.prepare(`SELECT ${COLS} FROM directory_listings WHERE id = ?`).bind(id).first();
+    if (fresh) fresh.logo_ts = (await listingLogoTimes(context.env, [id]))[id] || 0;
+    return json({ ok: true, listing: fresh });
   } catch (e) {
     return json({ error: missingTable(e) ? 'directory-not-ready' : 'directory-unavailable' }, 503);
   }

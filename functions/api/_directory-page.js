@@ -23,7 +23,7 @@ import { CHROME, ASSETS } from './_directory-chrome.js';
 import { STR, fill } from './_directory-strings.js';
 import {
   CITIES, TRADES, PER_PAGE, cityBySlug, tradeById, tradeBySlug,
-  listListings, facets, listingBySlug, clientExtras, formToken, openStatus, logoFor,
+  listListings, facets, listingBySlug, clientExtras, formToken, openStatus, logoFor, listingLogoTimes,
 } from './_directory.js';
 
 export const SITE = 'https://kiwi-os.com';
@@ -153,9 +153,13 @@ function cover(r, lang, logo = 0) {
   return `<span class="dir-cover dir-cover--v${variant(r.slug)}" aria-hidden="true">${mark}${alt ? `<span class="dir-cover-city" lang="${alt.lang}">${esc(alt.text)}</span>` : ''}</span>`;
 }
 
-/* Les logos des clients d'une page de cartes : au plus une lecture par client affiché. */
+/* Les logos d'une page de cartes : au plus une lecture par client affiché, et
+ * une seule requête (les dates, pas les images) pour les inscriptions publiques. */
 async function cardLogos(env, rows) {
   const out = {};
+  const pub = rows.filter((r) => !r.client && r.id);
+  const times = await listingLogoTimes(env, pub.map((r) => r.id));
+  for (const r of pub) if (times[r.id]) out[r.slug] = times[r.id];
   await Promise.all(rows.filter((r) => r.client && r.merchant).map(async (r) => {
     const l = await logoFor(env, r.merchant).catch(() => null);
     if (l) out[r.slug] = l.updated || 1;
@@ -377,6 +381,8 @@ async function listing(env, lang, slug) {
   if (!r) return notFound(lang);
   const s = STR[lang];
   const extras = r.client ? await clientExtras(env, r.merchant) : null;
+  const ownLogo = r.client ? 0 : (await listingLogoTimes(env, [r.id]))[r.id] || 0;
+  const logoTs = (extras && extras.logo) || ownLogo;
   const t = tradeById(r.trade);
   const cName = cityName(r.city, lang);
   const { html: crumbsHtml, ld } = crumbs(lang, [[BASE[lang], s.directory], [BASE[lang] + r.city + '/', cName], [BASE[lang] + r.city + '/' + (t ? t.slug : r.trade) + '/', tradeName(r.trade, lang)], ['', r.name]],
@@ -397,8 +403,8 @@ async function listing(env, lang, slug) {
   const openPill = !st ? '' : st.open
     ? `<span class="dir-open is-open"><i class="dir-dot" aria-hidden="true"></i>${esc(s.openNow)} · ${esc(s.openUntil).replace('{t}', tm(st.until))}</span>`
     : `<span class="dir-open is-closed">${icon('schedule')}${esc(s.closedNow)} · ${esc(st.inDays === 0 ? s.opensToday : st.inDays === 1 ? s.opensTomorrow : s.opensDay).replace('{day}', esc(dayWord(st.day))).replace('{t}', tm(st.from))}</span>`;
-  const logo = extras && extras.logo
-    ? `<img class="dir-logo" src="${logoSrc(r.slug, extras.logo)}" alt="" width="112" height="112">`
+  const logo = logoTs
+    ? `<img class="dir-logo" src="${logoSrc(r.slug, logoTs)}" alt="" width="112" height="112">`
     : `<span class="dir-logo dir-logo--icon">${icon(t ? t.icon : 'storefront')}</span>`;
   const badges = (r.client ? `<span class="dir-badge">${icon('verified')}${esc(s.clientBadge)}</span>` : '') + openPill;
   const h1 = `<div class="dir-id">${logo}<div class="dir-id-text"><p class="eyebrow">${esc(`${tradeName(r.trade, lang)} · ${cName}`)}</p><h1 class="dir-name">${bdi(r.name)}</h1></div></div>${badges ? `<div class="dir-badges">${badges}</div>` : ''}`;
@@ -434,7 +440,7 @@ ${nearHtml}</div>${dockHtml}`;
   const title = `${r.name} · ${tradeName(r.trade, lang)} · ${cName} · ${lang === 'ar' ? 'دليل Kiwi' : lang === 'en' ? 'Kiwi directory' : 'Annuaire Kiwi'}`;
   const description = (r.description || `${r.name}, ${tradeName(r.trade, lang)}, ${r.address ? r.address + ', ' : ''}${cName}.`).replace(/\s+/g, ' ').slice(0, 158);
   /* Une fiche qui dit « Ouvert » se relit chaque minute ; les autres gardent cinq minutes. */
-  return html(page(lang, { title, description, rel: r.slug + '/', body, ld: [listingLd(r, extras, lang), ld] }), st ? 60 : 300);
+  return html(page(lang, { title, description, rel: r.slug + '/', body, ld: [listingLd(r, logoTs && !(extras && extras.logo) ? { ...(extras || {}), logo: logoTs } : extras, lang), ld] }), st ? 60 : 300);
 }
 
 /* ── Les formulaires ─────────────────────────────────────────────────────── */
@@ -450,6 +456,18 @@ function fieldSelect(id, label, options, value, lang, invalid) {
   const s = STR[lang];
   return `<div class="dir-field"><label for="${id}">${esc(label)} <span class="visually-hidden">(${esc(s.required)})</span><span class="dir-req" aria-hidden="true">*</span></label>
 <div class="dir-field-select"><select id="${id}" name="${id.replace(/^f-/, '')}" required${invalid ? ' aria-invalid="true"' : ''}><option value="">${esc(s.choose)}</option>${options.map(([v, l, ic]) => `<option value="${esc(v)}"${ic ? ` data-icon-key="${esc(ic)}"` : ''}${v === value ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>${icon('expand_more')}</div></div>`;
+}
+
+/* Le logo facultatif (déc. 2026) : un vrai <input type="file">, masqué mais
+ * atteignable au clavier, derrière une tuile. assets/directory/directory.js le
+ * réduit à 512 px avant l'envoi et l'affiche dans l'aperçu ; sans script, le
+ * fichier part tel quel et le serveur le vérifie (logoFromBytes). */
+function logoField(lang, invalid) {
+  const s = STR[lang];
+  return `<div class="dir-field dir-logo-field"><span class="dir-field-label" id="f-logo-label">${esc(s.logo)} <span class="dir-opt">(${esc(s.logoOptional)})</span></span>
+<input id="f-logo" class="dir-file" name="logo" type="file" accept="image/png,image/jpeg,image/webp" aria-labelledby="f-logo-label f-logo-cta" aria-describedby="f-logo-help"${invalid ? ' aria-invalid="true"' : ''} data-logo-input>
+<label class="dir-drop" for="f-logo"><span class="dir-drop-thumb" data-logo-thumb>${icon('add_photo_alternate')}</span><span class="dir-drop-text"><b id="f-logo-cta" data-logo-cta data-change="${esc(s.logoChange)}">${esc(s.logoCta)}</b><small id="f-logo-help">${esc(s.logoHelp)}</small></span></label>
+<button class="dir-drop-clear" type="button" data-logo-clear hidden>${icon('close')}<span>${esc(s.logoClear)}</span></button></div>`;
 }
 
 const check = (name, label, on) => `<label class="dir-check"><input type="checkbox" name="${name}" value="1"${on ? ' checked' : ''}><span class="dir-switch" aria-hidden="true"></span><span>${esc(label)}</span></label>`;
@@ -471,7 +489,7 @@ export async function renderAddPage(env, lang, { values = {}, error = '', thanks
   const bad = (f) => error === f;
   const form = thanks
     ? okBox(lang, s.thanksTitle, s.thanksText)
-    : `<form class="dir-form" method="post" action="/api/directory/submit" accept-charset="utf-8" novalidate${error ? ' aria-describedby="dir-error"' : ''}>
+    : `<form class="dir-form" method="post" action="/api/directory/submit" enctype="multipart/form-data" accept-charset="utf-8" novalidate${error ? ' aria-describedby="dir-error"' : ''}>
 ${errorBox(lang, error)}
 <input type="hidden" name="lang" value="${lang}"><input type="hidden" name="t" value="${esc(await formToken(env))}">
 <div class="dir-trap" aria-hidden="true"><label for="f-homepage">Homepage</label><input id="f-homepage" name="homepage" type="text" tabindex="-1" autocomplete="off"></div>
@@ -479,6 +497,7 @@ ${errorBox(lang, error)}
 ${fieldText('f-name', s.name, { value: v.name, required: true, auto: 'organization', invalid: bad('name') || bad('duplicate'), lang })}
 <div class="dir-row">${fieldSelect('f-trade', s.trade, TRADES.map((t) => [t.id, t.label[lang], t.icon]), v.trade, lang, bad('trade'))}${fieldSelect('f-city', s.city, CITIES.map((c) => [c.slug, c.label[lang]]), v.city, lang, bad('city'))}</div>
 ${fieldText('f-address', s.address2, { value: v.address, help: s.addressHelp, max: 160, auto: 'street-address', lang })}
+${logoField(lang, bad('logo'))}
 <div class="dir-field"><label for="f-description">${esc(s.description)}</label><textarea id="f-description" name="description" maxlength="600" aria-describedby="f-description-help"${bad('description') ? ' aria-invalid="true"' : ''}>${esc(v.description)}</textarea><small id="f-description-help">${esc(s.descriptionHelp)}</small></div>
 <div class="dir-row">${fieldText('f-website', s.website2, { value: v.website, type: 'url', max: 200, auto: 'url', invalid: bad('website'), lang, dir: 'ltr' })}
 ${fieldText('f-phone', s.phone2, { value: v.phone, type: 'tel', max: 32, auto: 'tel', invalid: bad('phone') || bad('contact'), lang, dir: 'ltr' })}</div>

@@ -337,6 +337,24 @@ html[lang="ar"] .dir-form legend { font-weight: 600; letter-spacing: 0; }
 .dir-field { display: grid; gap: 8px; align-content: start; min-width: 0; }
 .dir-field label { color: var(--text); font-size: 15px; font-weight: 500; }
 .dir-req { margin-inline-start: 3px; color: var(--mint); }
+.dir-field-label { color: var(--text); font-size: 15px; font-weight: 500; }
+.dir-opt { color: var(--text-faint); font-weight: 400; }
+/* Le logo facultatif : le vrai champ fichier reste atteignable au clavier, la tuile le montre. */
+.dir-field input.dir-file { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; clip-path: inset(50%); }
+.dir-drop { display: flex; align-items: center; gap: 16px; padding: 14px 16px; border: 1px dashed var(--line-strong); border-radius: 18px; background: var(--glass); cursor: pointer; transition: border-color .2s var(--ease), background-color .2s var(--ease); }
+.dir-drop:hover { border-color: var(--mint-line); background: var(--mint-wash); }
+.dir-file:focus-visible + .dir-drop { outline: 2px solid var(--mint); outline-offset: 3px; }
+.dir-file[aria-invalid="true"] + .dir-drop { border-color: var(--dir-danger); }
+.dir-drop-thumb { flex: none; display: grid; place-items: center; width: 64px; height: 64px; overflow: hidden; border: 1px solid var(--mint-line); border-radius: 16px; background: var(--mint-wash); color: var(--mint); }
+.dir-drop-thumb .ms { width: 28px; height: 28px; }
+.dir-drop-thumb img, .dir-sample-logo img { width: 100%; height: 100%; object-fit: contain; background: var(--bone); }
+.dir-drop-text { display: grid; gap: 4px; min-width: 0; }
+.dir-drop-text b { color: var(--text); font-size: 15px; font-weight: 500; }
+.dir-logo-field.has-logo .dir-drop { border-style: solid; border-color: var(--mint-line); }
+.dir-drop-clear { justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 6px 4px; border: 0; background: none; color: var(--text-soft); font: inherit; font-size: 13px; cursor: pointer; }
+.dir-drop-clear:hover { color: var(--text); }
+.dir-drop-clear .ms { width: 16px; height: 16px; }
+.dir-sample-logo.has-img { padding: 0; overflow: hidden; }
 .dir-field small { color: var(--text-faint); font-size: 13px; line-height: 1.45; }
 .dir-field input, .dir-field select, .dir-field textarea {
   width: 100%;
