@@ -1,0 +1,104 @@
+# Copie quotidienne de la base D1, chiffrée, et restaurée pour de vrai
+#
+# Jusqu'au 21 déc. 2026, rien ne copiait la base toute seule : seule une
+# procédure à la main existait (docs/ops/MIGRATIONS.md). Le « Time Travel » de
+# Cloudflare remonte quelques jours, mais il vit dans le même compte que la base :
+# un compte perdu ou une base supprimée emporte les deux.
+#
+# Chaque nuit : export, chiffrement, déchiffrement, puis rechargement dans une
+# base neuve (tools/d1-backup-verify.mjs). La copie n'est gardée que si elle se
+# restaure. Elle va dans une release privée « db-backup » de ce dépôt, 30 jours.
+#
+# Ce dépôt seulement, jamais badro99/Kiwi : il est public.
+#
+# Mise en service (propriétaire, une fois) · docs/ops/BACKUP.md :
+#   CLOUDFLARE_API_TOKEN    jeton limité à D1:Edit (l'export l'exige)
+#   CLOUDFLARE_ACCOUNT_ID   identifiant du compte
+#   BACKUP_PASSPHRASE       phrase longue, gardée AUSSI hors de GitHub : sans
+#                           elle, aucune copie ne s'ouvre
+#
+# Heure : 04:10 au Maroc. L'export bloque la base quelques secondes ; les
+# caisses continuent hors ligne et rattrapent.
+
+name: Sauvegarde de la base
+
+on:
+  schedule:
+    - cron: '10 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    if: github.repository == 'zaka33333-hash/Kiwi'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Le dépôt est-il bien privé ?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = "true" || { echo "::error::Dépôt public : aucune sauvegarde ici."; exit 1; }
+
+      - name: Les trois secrets sont-ils posés ?
+        id: ready
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$ACCOUNT" ] || [ -z "$PASSPHRASE" ]; then
+            echo "::warning::AUCUNE sauvegarde : il manque un secret (docs/ops/BACKUP.md)."
+          else
+            echo "ok=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.ok == '1'
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        if: steps.ready.outputs.ok == '1'
+        with:
+          node-version: '24.18.0'
+
+      - name: Exporter, chiffrer, restaurer
+        if: steps.ready.outputs.ok == '1'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP"
+          npx --yes wrangler@4 d1 export kiwi-sales --remote --output export.sql -c "$GITHUB_WORKSPACE/wrangler.d1.toml" > export.log 2>&1 \
+            || { echo "::error::L'export D1 a échoué."; grep -iE 'error|code:' export.log | head -5 || true; exit 1; }
+          NAME="kiwi-sales-$(date -u +%F).sql.gz.gpg"
+          sh "$GITHUB_WORKSPACE/tools/d1-backup-seal.sh" export.sql "$NAME"
+          rm -f export.sql
+          sh "$GITHUB_WORKSPACE/tools/d1-backup-open.sh" "$NAME" restored.sql
+          node "$GITHUB_WORKSPACE/tools/d1-backup-verify.mjs" restored.sql
+          rm -f restored.sql
+          echo "NAME=$NAME" >> "$GITHUB_ENV"
+
+      - name: Garder la copie, retirer celles de plus de 30 jours
+        if: steps.ready.outputs.ok == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          R=(--repo "$GITHUB_REPOSITORY")
+          gh release view db-backup "${R[@]}" >/dev/null 2>&1 || gh release create db-backup "${R[@]}" --prerelease --title "Sauvegardes de la base (chiffrées)" --notes "Copies quotidiennes, chiffrées. Pour restaurer : docs/ops/BACKUP.md."
+          gh release upload db-backup "$RUNNER_TEMP/$NAME" "${R[@]}" --clobber
+          LIMIT="kiwi-sales-$(date -u -d '30 days ago' +%F)"
+          gh release view db-backup "${R[@]}" --json assets --jq '.assets[].name' | grep '^kiwi-sales-' | while read -r old; do
+            if [ "$old" \< "$LIMIT" ]; then gh release delete-asset db-backup "$old" "${R[@]}" --yes; fi
+          done
