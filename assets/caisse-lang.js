@@ -519,7 +519,7 @@
       'Utiliser': 'Use', 'Annuler': 'Cancel', 'Ajouter au ticket': 'Add to the sale',
       'Quantité': 'Quantity', 'Couleur': 'Colour', 'Taille': 'Size', 'Sans': 'None',
       'accord gérante': 'manager approval', 'en stock': 'in stock',
-      'habituelle': 'usual', 'Choisir cet article': 'Choose this item',
+      'habituelle': 'usual', 'Choisir cet article': 'Choose this item', 'Pack': 'Pack', 'Ajouter le pack': 'Add the pack', 'Pack ajouté': 'Pack added',
       /* ── promotions ── */
       'de remise': 'off', 'prix fixe': 'fixed price',
       '{n} article concerné': '{n} item covered', '{n} articles concernés': '{n} items covered',
@@ -1171,7 +1171,7 @@
       'article': 'منتج', 'articles': 'منتجات',
       'Récompense appliquée': 'المكافأة مطبَّقة', 'Récompense prête': 'المكافأة جاهزة',
       'Points débités à l’encaissement': 'تُخصم النقاط عند الأداء',
-      'Utiliser': 'استعمال', 'Annuler': 'إلغاء', 'Ajouter au ticket': 'أضف إلى التذكرة',
+      'Utiliser': 'استعمال', 'Annuler': 'إلغاء', 'Ajouter au ticket': 'أضف إلى التذكرة', 'Pack': 'باك', 'Ajouter le pack': 'أضف الباك', 'Pack ajouté': 'تمت إضافة الباك',
       'Quantité': 'الكمية', 'Couleur': 'اللون', 'Taille': 'المقاس', 'Sans': 'بدون',
       'accord gérante': 'بموافقة المسؤولة', 'en stock': 'في المخزون',
       'habituelle': 'المعتاد', 'Choisir cet article': 'اختر هذا المنتج',

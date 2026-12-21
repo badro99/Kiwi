@@ -205,7 +205,8 @@ export function sanitizeMenu(raw, now = Date.now()) {
   // le comptoir qui les pose au moment de la vente, donc les perdre ici ne se
   // verrait pas au tableau de bord — seulement au comptoir, où le produit
   // entrerait dans la note sans qu'on ait demandé quoi que ce soit.
-  const opts = Array.isArray(raw.opts) ? raw.opts.slice(0, 40) : [];
+  /* 80, not 40: a pack (_rules-packs.js) takes one group plus one per step. */
+  const opts = Array.isArray(raw.opts) ? raw.opts.slice(0, 80) : [];
   out.opts = opts.map((g) => withI18n({
     ...normalizeOptionGroup(g),
     choices: (Array.isArray(g && g.choices) ? g.choices.slice(0, 40) : []).map((c) => withI18n({
@@ -264,6 +265,10 @@ export function sanitizeMenu(raw, now = Date.now()) {
       video: mediaUrl(it && it.video),
     };
     if (until != null && !expired) item.availUntil = until;
+    // Les packs du plat (_rules-packs.js), des identifiants comme `opts`. Absent
+    // quand il n'y en a pas : une carte sans pack garde sa forme d'avant.
+    const packs = [...new Set((Array.isArray(it && it.packs) ? it.packs.slice(0, 6) : []).map((x) => str(x, 40)).filter(Boolean))];
+    if (packs.length) item.packs = packs;
     // Les traductions du plat (nom + description), voir sanitizeI18n.
     withI18n(item, it, 120, 400);
     withNutrition(item, it);

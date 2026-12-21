@@ -216,7 +216,8 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
              le client recevoir un sucre qu'il n'a jamais lu. Un groupe laissé
              vide n'est pas un choix : rien à écrire. */
           if (!sel) continue;
-          parts.push(choiceLabel(opt.key, sel));
+          /* Un pack écrit son nom seul (« Brunch it »), comme packLabel. */
+          parts.push(opt.pack ? groupLabel(opt.key) : choiceLabel(opt.key, sel));
         } else if (opt.type === 'multi' && Array.isArray(sel) && sel.length) {
           const labels = sel.map(id => choiceLabel(opt.key, id)).filter(Boolean);
           if (labels.length) {
@@ -238,7 +239,11 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
         const ids = opt.type === 'multi' ? (Array.isArray(sel) ? sel : []) : (!sel ? [] : [sel]);
         ids.forEach(id => {
           if (!id) return;
-          out.push({ group: opt.key, choiceId: id, label: choiceLabel(opt.key, id) });
+          const entry = { group: opt.key, choiceId: id, label: choiceLabel(opt.key, id) };
+          /* Un pack se dit par son nom. « pack » non énumérable : le texte
+             d'options le lit, le JSON envoyé ne le porte pas. */
+          if (opt.pack) { entry.label = groupLabel(opt.key); Object.defineProperty(entry, 'pack', { value: true }); }
+          out.push(entry);
         });
       }
       return out;
@@ -255,7 +260,7 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
         ids.forEach(id => {
           if (!id) return;
           const emoji = choiceEmoji(opt.key, id);
-          const name = choiceLabel(opt.key, id);
+          const name = opt.pack ? groupLabel(opt.key) : choiceLabel(opt.key, id);
           if (name) out.push({ emoji: emoji || '', name });
         });
       }
@@ -319,9 +324,24 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
       const opts = $('#custom-options');
       const manyWords = opt => t('opt_choose_many') + (!opt.formulaSlotId && opt.max ? ` · max. ${opt.max}` : '');
       opts.innerHTML = (item.options || []).map(opt => {
+        /* Le pack : une case à cocher, son nom et son prix. Ses étapes suivent,
+           cachées tant qu'il n'est pas pris (syncPackSteps). */
+        if (opt.pack) {
+          const take = opt.choices[0];
+          return `
+        <div class="option-group is-pack" data-opt="${escapeHtml(opt.key)}">
+          <button class="option-chip pack-toggle" type="button" role="switch" aria-checked="false"
+                  data-opt="${escapeHtml(opt.key)}" data-choice="${escapeHtml(take.id)}" data-type="single">
+            <span class="pack-copy"><span class="pack-kicker">${escapeHtml(t('pack_kicker'))}</span>
+              <span class="pack-name">${escapeHtml(groupLabel(opt.key))}</span></span>
+            ${opt.price ? `<span class="delta">+${money(opt.price)}</span>` : ''}
+            <span class="pack-switch" aria-hidden="true"></span>
+          </button>
+        </div>`;
+        }
         const showChoiceImages = !!opt.formulaSlotId && opt.choices.some(choice => choice.photo);
         return `
-        <div class="option-group${showChoiceImages ? ' has-choice-images' : ''}" data-opt="${escapeHtml(opt.key)}">
+        <div class="option-group${showChoiceImages ? ' has-choice-images' : ''}${opt.packOf ? ' is-pack-step' : ''}" data-opt="${escapeHtml(opt.key)}"${opt.packOf ? ` data-pack-of="${escapeHtml(opt.packOf)}" hidden` : ''}>
           <div class="option-group-label">
             <span>${escapeHtml(groupLabel(opt.key))}${opt.price ? ` <span class="delta">+${money(opt.price)}</span>` : ''}</span>
             <span class="opt-type">${(opt.required || (opt.formulaSlotId && Math.max(0, Number(opt.min) || 0) > 0))
@@ -349,6 +369,7 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
         const k = chip.dataset.opt, c = chip.dataset.choice, t = chip.dataset.type;
         if (t === 'single' && customizerSelections[k] === c) chip.classList.add('is-active');
       });
+      syncPackSteps();
 
       // Reset note
       $('#custom-note-input').value = '';
@@ -385,8 +406,31 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
           c.classList.toggle('is-active', customizerSelections[optKey].includes(c.dataset.choice));
         });
       }
+      syncPackSteps();
       refreshCustomizerPrice();
       syncCustomizerGate();
+    }
+
+    /* Un pack coché montre ses étapes ; décoché, il les cache, et leurs choix
+       sont déjà effacés (draft.selectChoice). */
+    function syncPackSteps() {
+      const sheet = $('#custom-options');
+      if (!sheet || !customizerItem) return;
+      (customizerItem.options || []).forEach(opt => {
+        if (!opt.pack && !opt.packOf) return;
+        const el = Array.from(sheet.querySelectorAll('.option-group')).find(g => g.dataset.opt === opt.key);
+        if (!el) return;
+        const on = !!customizerSelections[opt.pack ? opt.key : opt.packOf];
+        if (opt.pack) {
+          el.classList.toggle('is-on', on);
+          const toggle = el.querySelector('.pack-toggle');
+          if (toggle) toggle.setAttribute('aria-checked', on ? 'true' : 'false');
+          return;
+        }
+        el.hidden = !on;
+        if (!on) { el.classList.remove('is-invalid'); el.removeAttribute('aria-invalid'); }
+        $$('.option-chip', el).forEach(c => c.classList.toggle('is-active', customizerSelections[opt.key] === c.dataset.choice));
+      });
     }
 
     function customizerUnitPrice() { return draft.customizerUnitPrice(); }
@@ -398,6 +442,7 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
     function confirmCustomizer() {
       if (!customizerItem) return;
       const invalidRequiredOption = (customizerItem.options || []).find((opt) => {
+        if (opt.packOf && !customizerSelections[opt.packOf]) return false;
         const selected = customizerSelections[opt.key];
         const count = Array.isArray(selected) ? selected.length : (selected ? 1 : 0);
         const minimum = opt.formulaSlotId ? Math.max(0, Number(opt.min) || 0) : (opt.required ? 1 : 0);
@@ -459,7 +504,10 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
           label: String(g.name || ''),
           type: g.kind === 'many' ? 'multi' : 'single',
           default: '',
-          required: !!g.required,
+          /* Un pack (_rules-packs.js) : une case facultative ; ses étapes, un choix obligatoire. */
+          pack: g.pack === true,
+          packOf: g.pack !== true && g.packOf ? String(g.packOf) : '',
+          required: g.pack === true ? false : (!!g.required || !!g.packOf),
           price: Math.max(0, Number(g.price) || 0),
           max: g.kind === 'many' ? Math.max(0, Number(g.max) || 0) : 0,
           _src: g,
@@ -488,6 +536,21 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
         });
       }
 
+      /* Les questions d'un plat, dans l'ordre de _rules-packs.js › dishGroups :
+         ses options, ses packs prêts, chacun suivi de ses étapes (cachées tant
+         que le pack n'est pas coché). Un choix lié à un article épuisé n'est
+         pas proposé (même filtre que les groupes ci-dessus) ; une étape sans
+         choix retire son pack. */
+      const offered = c => !!(c && c.id && c.name && (!c.itemId || onSale.has(String(c.itemId))));
+      const packRule = globalThis.KiwiOrderMenu && KiwiOrderMenu.packs;
+      const dishOptions = (it) => {
+        const isFormula = !!(it.formula && Array.isArray(it.formula.slots));
+        const ids = packRule
+          ? packRule.dishGroups(isFormula ? { opts: it.opts } : it, data.opts, () => true, offered).map(g => String(g.id))
+          : (Array.isArray(it.opts) ? it.opts : []).map(String);
+        const asked = ids.map(id => groups.get(id)).filter(g => g && (packRule || (!g.pack && !g.packOf)));
+        return asked.filter(g => !g.packOf || asked.some(p => p.pack && p.key === g.packOf));
+      };
       for (const it of items) {
         const formulaOptions = it.formula && Array.isArray(it.formula.slots) ? it.formula.slots.map(s => {
           const g = { key: 'formula_' + String(it.id) + '_' + String(s.id), formulaSlotId: String(s.id), label: String(s.label || ''), type: (+s.max || 1) > 1 ? 'multi' : 'single', default: '', required: (+s.min || 0) > 0, min: Math.max(0, +s.min || 0), max: Math.max(1, +s.max || 1), _src: s,
@@ -517,7 +580,7 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
           /* Publiés seulement quand la fiche est complète (functions/api/menu.js) :
              null = « on ne sait pas », jamais « sans allergène ». */
           allergens: Array.isArray(it.allergens) ? it.allergens.slice() : null,
-          options: (Array.isArray(it.opts) ? it.opts : []).map(id => groups.get(String(id))).filter(Boolean).concat(formulaOptions),
+          options: dishOptions(it).concat(formulaOptions),
           formula: formulaOptions.length > 0,
           nutrition: it.nutritionComplete === true && it.nutrition ? { ...it.nutrition } : null,
           allergens: it.nutritionComplete === true && Array.isArray(it.allergens) ? it.allergens.slice() : [],

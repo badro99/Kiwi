@@ -596,6 +596,13 @@
     .opt-pill .opt-pr { font-size: 11px; color: var(--ink-4); font-feature-settings: "tnum" 1; }
     .opt-pill.on { background: var(--mint-tint); border-color: var(--forest-edge); color: var(--forest-ink); font-weight: 600; }
     .opt-pill.on .opt-pr { color: var(--forest-ink); }
+    /* Un pack (« Brunch it · +50 MAD ») : une case de la même famille ; ses
+       étapes, cochée, se rangent juste dessous, rattachées par un liseré. */
+    .opt-group[hidden] { display: none; }
+    .opt-group.opt-pack-step {
+      margin-inline-start: 6px; padding-inline-start: 12px;
+      border-inline-start: 2px solid var(--forest-edge);
+    }
     .opt-foot {
       position: sticky; bottom: -24px;
       background: var(--surface); padding: 12px 0 0;

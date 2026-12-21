@@ -617,8 +617,10 @@ KiwiOrderMenu.orderProParts.run('guest', function (scope) {
     Object.keys(options || {}).forEach((key) => {
       const group = OPT[key];
       if (!group) return;
-      const ids = Array.isArray(options[key]) ? options[key] : [options[key]];
-      ids.filter(Boolean).forEach((id) => {
+      const ids = (Array.isArray(options[key]) ? options[key] : [options[key]]).filter(Boolean);
+      /* Le prix de l'option elle-même (un pack : +50), une fois par plat. */
+      if (ids.length) p += Number(group.price) || 0;
+      ids.forEach((id) => {
         const c = (group.choices || []).find((x) => x.id === String(id));
         if (c) p += Number(c.delta) || 0;
       });

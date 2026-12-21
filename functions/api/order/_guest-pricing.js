@@ -5,6 +5,7 @@ import { merchantZone } from '../_business-day.js';
 // Contrat : catalogue publié et lignes entrantes vers prix canoniques ; lit le catalogue menus, jamais les commandes ni les sessions.
 import { resolveMenu } from '../_rules-promotion-pricing.js';
 import { sideStations, alsoStations, stationsOf } from '../_rules-kitchen-sides.js';
+import { dishGroups, packLabel } from '../_rules-packs.js';
 /* ── Le prix, décidé ici et nulle part ailleurs ────────────────────────────
  * Le téléphone envoyait son propre total et ses propres prix unitaires, et on
  * les écrivait tels quels. Une requête modifiée créait donc une commande à
@@ -66,6 +67,8 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
 
   let index = null;
   let optionIndex = new Map();
+  /* La bibliothèque telle que _rules-packs.js la lit : quelles étapes suivent un pack pris. */
+  let optionLibrary = [];
   let menuRev = null;
   let promos = [];
   let deals = [];
@@ -124,8 +127,12 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
               choicesById.set(cObj.id, cObj);
             }
           }
+          optionLibrary.push({ id: String(group.id), pack: group.pack === true,
+            steps: Array.isArray(group.steps) ? group.steps.map(String) : [], packOf: String(group.packOf || ''),
+            choices: [...choicesById.values()] });
           optionIndex.set(String(group.id), {
             name: String(group.name || '').trim(),
+            pack: group.pack === true,
             kind: group.kind === 'many' ? 'many' : 'one',
             required: group.required === true,
             /* Older published menus only carried `required` and `kind`. Keep
@@ -150,6 +157,8 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
             formulaOnly: it.formulaOnly === true,
             archived: it.archived === true,
             opts: new Set((Array.isArray(it.opts) ? it.opts : []).map(String)),
+            optList: (Array.isArray(it.opts) ? it.opts : []).map(String),
+            packs: (Array.isArray(it.packs) ? it.packs : []).map(String),
             formula: it.formula && Array.isArray(it.formula.slots) ? {
               slots: it.formula.slots.map((slot) => ({
                 id: String((slot && slot.id) || ''),
@@ -353,6 +362,13 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
       const groupChoices = new Map();
       let valid = true;
       let soldOut = '';
+      /* Les groupes que ce plat peut recevoir : ses options, ses packs, et les
+       * étapes d'un pack seulement quand ce pack est coché (_rules-packs.js).
+       * Une boisson de pack sans le pack, c'est une boisson offerte : refusée. */
+      const pickedGroups = new Set(selected.map((p) => String((p && p.group) || '').slice(0, 40)));
+      const asked = dishGroups({ opts: ref.optList || [], packs: ref.packs || [] }, optionLibrary,
+        (pack) => pickedGroups.has(pack.id), (c) => !c.gone).map((g) => g.id);
+      const askedSet = new Set(asked);
       for (const picked of selected) {
         if (!picked) continue;
         const groupId = String((picked && picked.group) || '').slice(0, 40);
@@ -364,7 +380,7 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
           (choiceId && group.choicesById && group.choicesById.get(choiceId)) ||
           (labelKey && group.choices && group.choices.get(labelKey))
         );
-        if (!group || !ref.opts || !ref.opts.has(groupId) || !choice
+        if (!group || !askedSet.has(groupId) || !choice
             || (group.kind === 'one' && oneSeen.has(groupId))) {
           valid = false;
           break;
@@ -379,7 +395,7 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
         pickedChoices.add(choice.id);
         groupChoices.set(groupId, pickedChoices);
         groupCounts.set(groupId, (groupCounts.get(groupId) || 0) + 1);
-        labels.push(`${group.name}: ${choice.name}`);
+        labels.push(packLabel(group, choice));
         optionExtra += choice.price;
         const linked = choice.itemId && index.get(choice.itemId);
         const elsewhere = linked ? sideStations(stationsOf(ref), stationsOf(linked)) : {};
@@ -387,7 +403,7 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
       }
       if (soldOut) { unavailable.push(soldOut); continue; }
       if (valid) {
-        for (const groupId of ref.opts) {
+        for (const groupId of asked) {
           const group = optionIndex.get(groupId);
           if (!group) { valid = false; break; }
           const count = groupCounts.get(groupId) || 0;

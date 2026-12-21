@@ -47,6 +47,8 @@ KiwiOrderMenu.orderProParts.run('draft', function () {
 
     function unansweredRequiredOption(item, selections) {
       return (item && item.options || []).find((opt) => {
+        /* Une étape de pack n'est demandée que quand son pack est coché. */
+        if (opt.packOf && !selections[opt.packOf]) return false;
         const selected = selections[opt.key];
         const count = Array.isArray(selected) ? selected.length : (selected ? 1 : 0);
         const minimum = opt.formulaSlotId ? Math.max(0, Number(opt.min) || 0) : (opt.required ? 1 : 0);
@@ -62,7 +64,8 @@ KiwiOrderMenu.orderProParts.run('draft', function () {
         const formulaUid = formulaSlots.length ? `${ref}-${lineIndex}`.slice(0, 40) : '';
         const parent = {
           id: l.id, qty: l.qty,
-          options: describeOptionChoices(l).map(p => `${groupLabel(p.group)}: ${p.label}`).join(' · '),
+          /* Un pack écrit son nom seul (packLabel, _rules-packs.js). */
+          options: describeOptionChoices(l).map(p => p.pack ? p.label : `${groupLabel(p.group)}: ${p.label}`).join(' · '),
           optionChoices: describeOptionChoices(l),
           visuals: describeOptionVisuals(l, true),
           note: l.note || '',
@@ -120,6 +123,10 @@ KiwiOrderMenu.orderProParts.run('draft', function () {
         const definition = (customizerItem.options || []).find(opt => opt.key === optKey);
         const mayClear = !definition || (!definition.required && !(definition.formulaSlotId && Math.max(0, Number(definition.min) || 0) > 0));
         customizerSelections[optKey] = mayClear && customizerSelections[optKey] === choiceId ? '' : choiceId;
+        /* Un pack décoché emporte les choix de ses étapes. */
+        if (definition && definition.pack && !customizerSelections[optKey]) {
+          (customizerItem.options || []).forEach(opt => { if (opt.packOf === optKey) customizerSelections[opt.key] = ''; });
+        }
       } else {
         const arr = customizerSelections[optKey] || [];
         const i = arr.indexOf(choiceId);

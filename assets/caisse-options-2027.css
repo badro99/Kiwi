@@ -258,3 +258,16 @@ html[data-skin-2027="till"] .opt-veil .clo-actions .clo-btn.primary[disabled] {
   html[data-skin-2027="till"] .opt-veil .opt-c { min-height: 58px; padding: 8px 14px; font-size: 15px; }
   html[data-skin-2027="till"] .opt-veil .opt-c.on { padding-inline-end: 40px; }
 }
+
+/* Les packs (caisse/packs.js) : la case du pack est une tuile pleine largeur
+   qui dit ce qu'il contient ; ses étapes suivent, rattachées par un filet. */
+html[data-skin-2027="till"] .opt-veil .opt-pack .opt-g-c { grid-template-columns: 1fr; }
+html[data-skin-2027="till"] .opt-veil .opt-pack-c small {
+  font-size: var(--k-fs-footnote); font-weight: var(--k-fw-footnote); color: var(--k-ink-2);
+  overflow-wrap: break-word;
+}
+html[data-skin-2027="till"] .opt-veil .opt-pack-c.on small { color: var(--k-accent-ink); }
+html[data-skin-2027="till"] .opt-veil .opt-step {
+  margin-block-start: -12px; padding-inline-start: 16px;
+  border-inline-start: 2px solid color-mix(in srgb, var(--k-accent) 40%, transparent);
+}

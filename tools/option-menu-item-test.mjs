@@ -105,7 +105,7 @@ vm.runInContext(`
   ${between(catalogue, '      const onSale = new Set(', '      const stIds')}
   ${between(catalogue, '    function menuLineFind(', '    function carteSlug(')}
   ${between(catalogue, '    const optText', '    /* Le nom tel')}
-  ${between(catalogue, '    function itemOptGroups(item) {', '    const optText')}
+  ${between(catalogue, '    function itemOptGroups(', '    const optText')}
   ${between(model, '    function kdsStationFor(m) {', '\n    }\n')}\n    }
   ${between(read('assets/caisse/courses.js'), '    /* GENERATED SHARED KiwiKitchenSides BEGIN', '    /* Copie exacte')}
   ${between(send, '    function kitchenItemsFromLines(', '    /* ═══════ À SUIVRE')}
@@ -137,7 +137,7 @@ eq([recalled.recalled, row(id).status, !!row(id).lines[0].visuals[0].stationRead
 /* ── sold out: hidden everywhere ── */
 const tillOff = vm.createContext({ d: soldOut, carteState: {} });
 vm.runInContext(`${between(catalogue, '      const onSale = new Set(', '      const stIds')}
-  ${between(catalogue, '    function itemOptGroups(item) {', '    const optText')}; this.groups = itemOptGroups;`, tillOff);
+  ${between(catalogue, '    function itemOptGroups(', '    const optText')}; this.groups = itemOptGroups;`, tillOff);
 eq(tillOff.groups({ opts: ['boissons'] })[0].choices.map((c) => c.name), ['Jus', 'Yaourt', 'Sans glaçons'], 'the till hides the sold-out drink');
 const carte = vm.createContext({ d: soldOut, allItems: soldOut.items, optionGroups: {} });
 vm.runInContext(`${between(read('assets/serveur/carte.js'), '      const lib = {}', '      optionGroups = lib;')} optionGroups = lib;`, carte);

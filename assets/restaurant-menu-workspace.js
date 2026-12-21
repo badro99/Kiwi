@@ -10,9 +10,9 @@
   const isRestaurant=()=>{const KV=window.KiwiVenue,v=KV?.getCurrentVenueData?.()||{},t=String(KV?.getVenueType?.()||v.type||v.subtype||'').toLowerCase();return ['restaurant','cafe','café','restauration'].includes(t);};
   const S=()=>window.KiwiMenuStore;
   // An older or example document can miss a list; the page must still open.
-  const D=()=>{const d=S()?.data(venue())||{};for(const k of ['cats','items','stations','opts'])if(!Array.isArray(d[k]))d[k]=[];return d;};
+  const D=(all)=>{const d=S()?.data(venue())||{};for(const k of ['cats','items','stations','opts'])if(!Array.isArray(d[k]))d[k]=[];return all?d:{...d,opts:d.opts.filter(g=>!(g&&(g.pack===true||g.packOf)))};}; // D(1) : la bibliothèque entière, packs compris (assets/restaurant-menu/packs.js)
   const find=(key,id)=>(D()[key]||[]).find(x=>x.id===id);
-  const cat=(id)=>find('cats',id), item=(id)=>find('items',id), station=(id)=>find('stations',id), group=(id)=>find('opts',id);
+  const cat=(id)=>find('cats',id), item=(id)=>find('items',id), station=(id)=>find('stations',id), group=(id)=>find('opts',id);let pkv;const pk=()=>pkv||(pkv=window.KiwiMenuWorkspaceParts?.packs?.({esc,S,D:()=>D(1),t:(s)=>t(s),cash:(n)=>cash(n),K:()=>K(),lang:()=>lang(),ui:(k,p)=>ui(k,p),modal:(o)=>modal(o),confirm:(...a)=>confirm(...a),render:()=>render(),sb:(...a)=>sb(...a),ib:(...a)=>ib(...a),itSvg:(k)=>itSvg(k),recipeStyle:()=>recipeStyle(),itemStyle:()=>itemStyle(),groupStyle:()=>groupStyle()}));
   const {UI_I18N} = window.KiwiMenuWorkspaceParts.strings();
   const lang=()=>{
     try{
@@ -202,7 +202,7 @@
     const state=x.archived?K().badge('neutral',ui('archived')):off?K().badge('warn',ui('unavailableBadge')):'';
     if(x.desc)meta.push(esc(t(x.desc)));
     if(x.formula)meta.push(`${esc(ui('formula'))} · ${esc(ui('stepCount',{n:(x.formula.slots||[]).length}))}`);
-    if(x.formulaOnly)meta.push(esc(ui('formulaOnlyBadge')));
+    if(x.formulaOnly)meta.push(esc(ui('formulaOnlyBadge')));const packs=(typeof pk==='function'?pk():null)?.cardMeta(x);if(packs)meta.push(packs);
     const nutri=nutritionCardPill(x).replace(/^ · /,'');if(nutri)meta.push(nutri);
     const thumb=x.photo?`<img class="rmw-row-thumb" src="${esc(x.photo)}" alt="" loading="lazy"/>`:'';
     const mods=esc(ui('optGroupCount',{n}));
@@ -224,7 +224,7 @@
     shellStyle();
     if(filter!=='all'&&!cat(filter)){filter='all';subFilter=null;}
     const d=D(),list=shownItems(),selected=filter==='all'?null:cat(filter);
-    const groups=K().card(ui('modAndOpts'),`<div class="st-acts">${d.opts.length?sb('rmw-opts-reorder','swap_vert',ui('reorderOpts')):''}${sb('rmw-group-add','add',ui('newGroupBtn'))}</div>`,d.opts.map(groupLine).join('')||K().empty('tune',ui('noOptGroups'),ui('noOptGroupsDesc')));
+    const groups=K().card(ui('modAndOpts'),`<div class="st-acts">${d.opts.length?sb('rmw-opts-reorder','swap_vert',ui('reorderOpts')):''}${sb('rmw-group-add','add',ui('newGroupBtn'))}${(typeof pk==='function'?pk():null)?.addButton()||''}</div>`,d.opts.map(groupLine).join('')||K().empty('tune',ui('noOptGroups'),ui('noOptGroupsDesc')));
     /* Une carte vide : un seul écran, un seul bouton. Les sections déjà créées gardent leur rail. */
     const blank=(title,desc,action,label)=>K().empty('restaurant',title,desc,`<button type="button" data-activation=write class="kb atlas" data-action="${action}">${K().ic('add')}${esc(label)}</button>`);
     const pill=(id,label,n)=>`<button class="mi-pill${filter===id?' on':''}" data-action="rmw-cat-filter" data-cat="${esc(id)}"><span class="rmw-cat-name">${esc(label)}</span><small>${n}</small></button>`;
@@ -234,7 +234,7 @@
     const bar=d.items.length?`<div class="kpg-toolbar rmw-bar">${K().search('autocomplete="off" data-rmw-search',query,ui('searchPlaceholder'))}${ib('rmw-item-add','add',plain(ui('newItem')),'').replace('kb-icon sm','kb-icon sm rmw-add').replace(' data-arg=""','')}</div>`:'';
     const head=`<div class="kpg-card-head rmw-list-head"><h2>${esc(selected?t(selected.name):ui('all'))}</h2><span aria-live="polite">${searching?`${list.length} / ${d.items.length} ${catalogLabel(list.length>1?'results':'result',list.length>1?'résultats':'résultat')}`:esc(countLabel(list.length))}</span></div>`;
     if(!d.cats.length&&!d.items.length)return `<div class="rmw-layout">${rail}${blank(ui('emptyMenuTitle'),ui('emptyMenuDesc'),'rmw-cat-add',ui('createSectionBtn'))}</div>${d.opts.length?groups:''}`;
-    return `<div class="rmw-layout">${rail}<section class="kpg-card rmw-shell rmw-main">${bar}${head}${subChips()}${body}</section></div>${groups}`;
+    return `<div class="rmw-layout">${rail}<section class="kpg-card rmw-shell rmw-main">${bar}${head}${subChips()}${body}</section></div>${groups}${pk()?.card()||''}`;
   }
   /* Les postes d'une section : on touche chacun de ceux qui la reçoivent (un, ou plusieurs). */
   const lastStation=()=>toast(ui('stationLast'),'','warn');
@@ -871,7 +871,7 @@
             <label class="rmw-it-f rmw-it-full"><span>${esc(ui('descLabel'))}</span><textarea class="rmw-rx-in" data-desc rows="3" placeholder="${esc(ui('itDescPh'))}">${esc(x?.desc||'')}</textarea></label>
           </div>
         </section>
-        <section class="rmw-rx-sec"><div class="rmw-rx-sec-head"><div><h4>${esc(ui('itemOptionsLabel'))}</h4><p>${esc(ui('itSecOptionsHelp'))}</p></div></div>${optsHtml}</section>
+        <section class="rmw-rx-sec"><div class="rmw-rx-sec-head"><div><h4>${esc(ui('itemOptionsLabel'))}</h4><p>${esc(ui('itSecOptionsHelp'))}</p></div></div>${optsHtml}</section>${pk()?.itemSection(x)||''}
         <section class="rmw-rx-sec rmw-it-formula"><div class="rmw-rx-sec-head"><div><h4>${esc(ui('itSecFormula'))}</h4><p>${esc(ui('isFormulaHelp'))}</p></div><label class="rmw-it-tg bare"><input type="checkbox" role="switch" data-is-formula aria-label="${esc(ui('isFormulaLabel'))}"${formulaSlots.length?' checked':''}/><span class="rmw-it-sw" aria-hidden="true"></span></label></div>
           <div class="rmw-formula-builder rmw-it-builder" data-formula-wrap${formulaSlots.length?'':' hidden'}>${tplHtml}<div data-slots-wrap class="rmw-it-steps"></div>
             <div class="rmw-it-formula-foot"><button data-activation=write type="button" class="rmw-rx-add" data-add-slot>${itSvg('add')}<span>${esc(ui('addStepBtn'))}</span></button><button data-activation=write type="button" class="rmw-rx-link" data-save-formula-template>${esc(ui('itSaveTpl'))}</button></div>
@@ -952,7 +952,7 @@
       if(!name){nameErr.hidden=false;nameInput.setAttribute('aria-invalid','true');nameInput.focus();return;}
       if(isFormulaCb.checked){const bad=formulaSlots.findIndex(slotProblem);if(bad>=0){if(expandedFormulaSlot!==bad){expandedFormulaSlot=bad;renderSlots();}const problem=showSlotError(bad);const target=problem.fields.length?$(`[data-slot-min="${bad}"]`,slotsWrap):($(`[data-rmw-picker-toggle="${bad}"]`,slotsWrap)||$('[data-f-save-and-create]',slotsWrap)||$(`[data-slot-label="${bad}"]`,slotsWrap));target?.scrollIntoView?.({block:'center'});target?.focus();return;}}
       const validSlots=isFormulaCb.checked?formulaSlots.filter(s=>(s.label||'').trim()||(s.choices&&s.choices.length)).map(s=>({id:s.id||'sl_'+Math.random().toString(36).slice(2,6),label:s.label||ui('itDefaultStep'),min:s.min!=null?s.min:1,max:s.max!=null?s.max:1,choices:(s.choices||[]).map(c=>({itemId:c.itemId,extra:window.KiwiMenuRules.nonnegative(c.extra)}))})):[];
-      const p={name,price:+$('[data-price]',m.el).value||0,catId:catSel.value,subId:subSel.value||null,desc:$('[data-desc]',m.el).value,avail:!!$('[data-avail]',m.el).checked,formulaOnly:!$('[data-standalone]',m.el).checked,showPhotoInFormulas:!!$('[data-formula-choice-photo]',m.el)?.checked,archived:!!x?.archived,photo,video,opts:$$('[data-opt]:checked',m.el).map(e=>e.dataset.opt),formula:validSlots.length?{slots:validSlots}:null};
+      const p={name,price:+$('[data-price]',m.el).value||0,catId:catSel.value,subId:subSel.value||null,desc:$('[data-desc]',m.el).value,avail:!!$('[data-avail]',m.el).checked,formulaOnly:!$('[data-standalone]',m.el).checked,showPhotoInFormulas:!!$('[data-formula-choice-photo]',m.el)?.checked,archived:!!x?.archived,photo,video,opts:$$('[data-opt]:checked',m.el).map(e=>e.dataset.opt),formula:validSlots.length?{slots:validSlots}:null,...(typeof pk==='function'?pk():null)?.itemPatch(m.el)};
       x?S().updateItem(x.id,p):S().addItem(p);m.close();render();toast(ui('itSaved'),name);
       if(typeof onSuccess==='function')onSuccess();
     };
@@ -1121,7 +1121,7 @@ html[data-theme="dark"] .rmw-emoji-pop{background:#151C18!important;border-color
     const M=window.KiwiMenuI18n;if(!M||i18nBusy)return;
     if(!realSession()){if(!o.silent)toast(ui('i18nDemo'),'','info');return;}
     if(o.silent&&Date.now()<i18nCooldown)return;
-    const d=D();
+    const d=D(1);
     if(!d.items.length&&!d.cats.length){if(!o.silent)toast(ui('i18nEmpty'),'','info');return;}
     const targets=(o.langs&&o.langs.length?o.langs:(menuLangFeature()?M.langs(d):M.LANGS)).map(M.asLang).filter(Boolean);
     const need=M.needs(d,targets,{force:o.force||false});
@@ -1161,7 +1161,7 @@ html[data-theme="dark"] .rmw-emoji-pop{background:#151C18!important;border-color
   }
   function i18nPanel(){
     i18nStyle();
-    const M=window.KiwiMenuI18n,d=D();
+    const M=window.KiwiMenuI18n,d=D(1);
     if(!M)return K().empty('translate',ui('reloadPage'));
     const L=menuLangFeature()?M.langs(d):M.LANGS,sum=M.summary(d,L);
     const available=M.EXTRA.filter(l=>!L.includes(l));
@@ -1182,7 +1182,7 @@ html[data-theme="dark"] .rmw-emoji-pop{background:#151C18!important;border-color
     if(d.cats.length){section(ui('i18nSections'));d.cats.forEach(c=>{rows.push(row('cat',c.id,'',c,''));(c.sub||[]).forEach(s=>rows.push(row('sub',c.id,s.id,s,'↳')));});}
     const items=d.items.filter(x=>!x.archived);
     if(items.length){section(ui('i18nItems'));items.forEach(it=>{rows.push(row('item',it.id,'',it,''));if(it.desc)rows.push(row('item',it.id,'',it,ui('i18nDesc'),'desc'));if(it.allergens?.length)rows.push(`<tr><td>${esc(it.allergens.map(k=>UI_I18N.fr['allergen_'+k]||k).join(' · '))}</td>${L.map(l=>`<td data-l="${esc(M.NAMES[l]||l)}">${esc(it.allergens.map(k=>(UI_I18N[l]||UI_I18N.en)['allergen_'+k]||k).join(' · '))}</td>`).join('')}</tr>`);});}
-    if((d.opts||[]).length){section(ui('i18nOptions'));d.opts.forEach(g=>{rows.push(row('opt',g.id,'',g,''));(g.choices||[]).forEach(c=>rows.push(row('choice',g.id,c.id,c,'↳')));});}
+    const og=(d.opts||[]).filter(g=>!(g&&(g.pack===true||g.packOf)));if(og.length){section(ui('i18nOptions'));og.forEach(g=>{rows.push(row('opt',g.id,'',g,''));(g.choices||[]).forEach(c=>rows.push(row('choice',g.id,c.id,c,'↳')));});}pk()?.i18nRows(d,{rows,row,section:(s)=>section(s)});
     if(!rows.length)return K().empty('translate',ui('i18nEmpty'));
     return head+K().card(ui('i18nTitle'),'',`<p class="st-hint" role="note">${esc(ui('i18nReview'))}</p><div class="rmw-i18n-wrap" tabindex="0" role="region" aria-label="${esc(ui('i18nTitle'))}"><table class="st-table rmw-i18n"><thead><tr><th>${esc(ui('i18nOriginal'))}</th>${L.map(l=>`<th>${esc(M.NAMES[l]||l)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`);
   }
@@ -1242,7 +1242,7 @@ html[data-theme="dark"] .rmw-emoji-pop{background:#151C18!important;border-color
     H['rmw-item-archive']=(_e,id)=>{const x=item(id);openItemMenu=null;if(x)S().updateItem(id,{archived:!x.archived});};
     H['rmw-item-delete']=(_e,id)=>{const x=item(id);openItemMenu=null;if(x)confirm(ui('deleteItemConfirm', { name: x.name }),()=>S().deleteItem(id));};
     H['rmw-group-add']=()=>openGroup(null);H['rmw-opts-reorder']=(_e,gid)=>openSectionReorder({gid:gid||''});
-    H['rmw-group-edit']=(_e,id)=>openGroup(group(id));
+    H['rmw-group-edit']=(_e,id)=>openGroup(group(id));pk()?.handlers(H);
     H['rmw-group-move']=(_e,arg)=>{const k=String(arg).lastIndexOf(':');S().moveOptGroup(String(arg).slice(0,k),+String(arg).slice(k+1));render();};
     H['rmw-group-delete']=(_e,id)=>{const g=group(id);if(g)confirm(ui('deleteGroupConfirm', { name: g.name }),()=>S().deleteOptGroup(id));};
     H['rmw-promo-new']=()=>window.KiwiMenuPromosPanel?.create?.();

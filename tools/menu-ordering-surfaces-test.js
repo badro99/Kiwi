@@ -31,7 +31,7 @@ ok('OrderPro publishes nested filters on a separate row',
     && /MENU_SUBTABS\.set\(String\(c\.id\), subtabs\)/.test(orderpro)
     && /m\.subId === subFilter/.test(orderpro));
 ok('OrderPro maps composed formula slots into customer choices', /const formulaOptions =/.test(orderpro) && /OPT\[g\.key\] = g/.test(orderpro));
-ok('OrderPro combines regular options with formula stages', /filter\(Boolean\)\.concat\(formulaOptions\)/.test(orderpro));
+ok('OrderPro combines regular options with formula stages', /(?:filter\(Boolean\)|dishOptions\(it\))\.concat\(formulaOptions\)/.test(orderpro));
 
 if (failed) process.exit(1);
 console.log('Menu ordering surfaces regression checks passed.');

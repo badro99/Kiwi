@@ -20,7 +20,7 @@
        addItem(), quand l'identifiant existe. */
     const KC = window.KiwiCost;
     const costVal = (existing && KC && KC.itemCost(existing.id) != null) ? KC.itemCost(existing.id) : '';
-    const groups = optsOf(d);
+    const groups = optsOf(d).filter((g) => g && g.pack !== true && !g.packOf);   // un pack et ses étapes ne sont pas des options
     const itOpts = Array.isArray(it.opts) ? it.opts : [];
     // Live media state for this modal — mutated by the picker, read on save.
     const media = { photo: it.photo || '', video: it.video || '' };

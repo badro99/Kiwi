@@ -150,7 +150,7 @@ function svResetSheets() {
 function svSheetSig() {
   try { if (!optDraft && !fmlDraft) return null; } catch (_) { return null; }   // aucune feuille ouverte (ou noyau pas encore chargé)
   const groupsOf = (ids) => (ids || []).map((g) => [g, optionGroups[g] || null]);
-  const dish = (id) => { const it = menuItems.find((m) => m.id === id); return it ? [it, groupsOf(itemOptions[id])] : null; };
+  const dish = (id) => { const it = menuItems.find((m) => m.id === id); return it ? [it, groupsOf(svDishGroups(id, null, true))] : null; };   // ses packs et leurs étapes aussi
   const formula = (id) => {
     const it = menuItems.find((m) => m.id === id);
     if (!it || !it.formula) return null;
@@ -186,7 +186,7 @@ function svOptReserve() {
   const sub = document.querySelector('#opt-modal-body .modal-subtle');
   const item = optDraft && menuItems.find((m) => m.id === optDraft.itemId);
   if (!sub || !item || !sub.offsetHeight) return;
-  const most = (itemOptions[optDraft.itemId] || []).reduce((sum, g) => {
+  const most = svDishGroups(optDraft.itemId, null, true).reduce((sum, g) => {   // packs et étapes compris : le plus long sous-titre possible
     const def = optionGroups[g], prices = ((def && def.vals) || []).map((v) => Number(v.p) || 0);
     return sum + (+(def && def.price) || 0) + (def && def.kind === 'multi' ? prices.reduce((a, b) => a + b, 0) : Math.max(0, ...prices));
   }, 0);
@@ -202,6 +202,8 @@ function svOptSync() {
   const body = document.getElementById('opt-modal-body');
   const item = optDraft && menuItems.find((m) => m.id === optDraft.itemId);
   if (!body || !item) return;
+  svPackStaleSteps(optDraft.itemId, optDraft.sel).forEach((g) => { optDraft.sel[g] = null; });   // un pack décoché oublie ses étapes…
+  svPackSync(body, optDraft.itemId, optDraft.sel);   // …et les cache, coché il les montre (assets/serveur/packs.js)
   body.querySelectorAll('.opt-pill').forEach((pill) => {
     const g = pill.dataset.optGroup, def = optionGroups[g], sel = optDraft.sel[g];
     const on = !def ? false : def.kind === 'multi' ? !!(sel && sel.has(pill.dataset.optVal)) : def.kind === 'toggle' ? sel === true : sel === pill.dataset.optVal;
@@ -1209,7 +1211,7 @@ function clockOut() {
     /* Build the chosen-options array (and €) from a draft selection. */
     function optsFromSel(itemId, sel) {
       const opts = [];
-      const formulaOptionIds = typeof itemOptions !== 'undefined' ? (itemOptions[itemId] || []) : [];
+      const formulaOptionIds = typeof svDishGroups === 'function' ? svDishGroups(itemId, sel) : (typeof itemOptions !== 'undefined' ? (itemOptions[itemId] || []) : []);   // packs compris (assets/serveur/packs.js)
       formulaOptionIds.forEach(g => {
         const def = optionGroups[g], s = sel[g], first = opts.length;
         if (def.kind === 'radio' && s) {
@@ -1286,6 +1288,7 @@ function clockOut() {
         // serveur OÙ part sa commande (voir svStationNames).
         station: '', ...catStation[(it.catId && labels[it.catId]) ? it.catId : ''],
         opts: Array.isArray(it.opts) ? it.opts.slice() : [],
+        packs: Array.isArray(it.packs) && !(it.formula && Array.isArray(it.formula.slots) && it.formula.slots.length) ? it.packs.map(String) : [],   // ses packs (« Brunch it »), jamais sur une formule (assets/serveur/packs.js)
         formula: it.formula || null,
         avail: it.avail !== false,
         formulaOnly: it.formulaOnly === true,
@@ -1310,6 +1313,7 @@ function clockOut() {
           name: String(g.name),
           kind: g.kind === 'many' ? 'multi' : 'radio',
           required: !!g.required, price: Math.max(0, +g.price || 0), max: g.kind === 'many' ? Math.max(0, +g.max || 0) : 0,
+          pack: g.pack === true, steps: Array.isArray(g.steps) ? g.steps.map(String) : [], packOf: g.packOf && g.pack !== true ? String(g.packOf) : '',   // un pack et ses étapes (assets/serveur/packs.js)
           vals: choices.map(c => ({
             n: String(c.name), p: Math.max(0, +c.price || 0), emoji: String(c.emoji || ''),
           })),
@@ -1318,7 +1322,7 @@ function clockOut() {
       optionGroups = lib;
       const attach = {};
       items.forEach((m) => {
-        const ids = (m.opts || []).filter(id => !!lib[id]);
+        const ids = m.packs.length ? svPackQuestions(m, lib, null) : (m.opts || []).filter(id => !!lib[id] && !lib[id].pack && !lib[id].packOf);   // puis ses packs prêts ; une étape n'est jamais posée seule
         if (ids.length) attach[m.id] = ids;
       });
       itemOptions = attach;

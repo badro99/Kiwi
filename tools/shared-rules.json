@@ -183,6 +183,16 @@
         "assets/caisse/courses.js",
         "assets/cuisine/screen.js"
       ]
+    },
+    {
+      "name": "KiwiPacks",
+      "source": "functions/api/_rules-packs.js",
+      "targets": [
+        "assets/caisse/packs.js",
+        "assets/serveur/packs.js",
+        "assets/serveur/lang.js",
+        "assets/orderpro-menu.js"
+      ]
     }
   ]
 }

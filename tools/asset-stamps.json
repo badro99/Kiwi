@@ -352,8 +352,8 @@
     "sha": "5fe4fcc59f9e90ae"
   },
   "assets/caisse-lang.js": {
-    "v": "259",
-    "sha": "7587133683cdfb32"
+    "v": "260",
+    "sha": "fc709e0f8c0a4a04"
   },
   "assets/caisse-link.js": {
     "v": "29",
@@ -376,8 +376,8 @@
     "sha": "bc4e39b2ec83412d"
   },
   "assets/caisse-options-2027.css": {
-    "v": "3",
-    "sha": "db328ceac6762adb"
+    "v": "4",
+    "sha": "52a61317bd9f8f65"
   },
   "assets/caisse-pairing.js": {
     "v": "94",
@@ -468,8 +468,8 @@
     "sha": "d8f34ecf01121e62"
   },
   "assets/caisse/catalogue.js": {
-    "v": "55",
-    "sha": "dded555069f2220e"
+    "v": "56",
+    "sha": "2206f801d49f5f56"
   },
   "assets/caisse/closing.js": {
     "v": "4",
@@ -526,6 +526,10 @@
   "assets/caisse/orders.js": {
     "v": "3",
     "sha": "e0a75a3380721b15"
+  },
+  "assets/caisse/packs.js": {
+    "v": "1",
+    "sha": "735dbbe6a1bd2c36"
   },
   "assets/caisse/paid-stay.js": {
     "v": "6",
@@ -1780,8 +1784,8 @@
     "sha": "e54646d46d0ce7fd"
   },
   "assets/menu-catalog.js": {
-    "v": "50",
-    "sha": "944c70783cad93f2"
+    "v": "51",
+    "sha": "e9dce90b96ea6880"
   },
   "assets/menu-catalog/availability.js": {
     "v": "3",
@@ -1792,8 +1796,8 @@
     "sha": "b8a694a0ddd35743"
   },
   "assets/menu-catalog/item-editor.js": {
-    "v": "9",
-    "sha": "ac20ce6796f6634d"
+    "v": "10",
+    "sha": "3a3a7ea207d495d7"
   },
   "assets/menu-catalog/item-list.js": {
     "v": "6",
@@ -1804,12 +1808,12 @@
     "sha": "d736f082c2b50fe3"
   },
   "assets/menu-catalog/modifiers.js": {
-    "v": "7",
-    "sha": "2ba8d43a258f3e9d"
+    "v": "8",
+    "sha": "a70a473410d79415"
   },
   "assets/menu-catalog/state.js": {
-    "v": "33",
-    "sha": "ccc44dc7394bb0f4"
+    "v": "34",
+    "sha": "7d400a1924aef8d9"
   },
   "assets/menu-i18n.js": {
     "v": "10",
@@ -1940,28 +1944,28 @@
     "sha": "1b7c1dd4715177b3"
   },
   "assets/orderpro-demo.js": {
-    "v": "3",
-    "sha": "7314ae685d1f7541"
+    "v": "4",
+    "sha": "be5feb414701de4e"
   },
   "assets/orderpro-guest.js": {
-    "v": "12",
-    "sha": "fb3382257132cbd0"
+    "v": "13",
+    "sha": "06c40ebb15a4149f"
   },
   "assets/orderpro-inbox.js": {
     "v": "57",
     "sha": "d864449748be88fe"
   },
   "assets/orderpro-menu.js": {
-    "v": "12",
-    "sha": "ef19e3f4c9917eae"
+    "v": "13",
+    "sha": "7697caa77a03444f"
   },
   "assets/orderpro-page-boot.css": {
     "v": "2",
     "sha": "0b55c760305207e0"
   },
   "assets/orderpro-page-sheets.css": {
-    "v": "3",
-    "sha": "58d36f86bef816d7"
+    "v": "5",
+    "sha": "7b7d7f41a98abb82"
   },
   "assets/orderpro-page-success.css": {
     "v": "3",
@@ -1972,8 +1976,8 @@
     "sha": "1250734ea871dfb8"
   },
   "assets/orderpro-page.js": {
-    "v": "55",
-    "sha": "535130b49d4038ed"
+    "v": "56",
+    "sha": "fe737cadf0d476ba"
   },
   "assets/orderpro-panel.js": {
     "v": "8",
@@ -1988,12 +1992,12 @@
     "sha": "33f48e19a23de128"
   },
   "assets/orderpro/draft.js": {
-    "v": "6",
-    "sha": "85f944c00e9b7a83"
+    "v": "7",
+    "sha": "08118e0f7ff42bf4"
   },
   "assets/orderpro/menu.js": {
-    "v": "13",
-    "sha": "20cb3cfcfc1dcd38"
+    "v": "14",
+    "sha": "dd1e082e292888e4"
   },
   "assets/orderpro/money.js": {
     "v": "4",
@@ -2192,8 +2196,8 @@
     "sha": "356da88d349e4773"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "634",
-    "sha": "9875fab8fd0c9b6f"
+    "v": "636",
+    "sha": "107d4acfca70ae2f"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3000,12 +3004,16 @@
     "sha": "cdf85ea4b2a635dc"
   },
   "assets/restaurant-menu-workspace.js": {
-    "v": "162",
-    "sha": "0a843ffe2bada909"
+    "v": "164",
+    "sha": "734a7ec86be07b80"
   },
   "assets/restaurant-menu/fiche.js": {
     "v": "5",
     "sha": "ac6e0981f20a4b25"
+  },
+  "assets/restaurant-menu/packs.js": {
+    "v": "2",
+    "sha": "d2313bb496b04837"
   },
   "assets/restaurant-menu/recipes.js": {
     "v": "29",
@@ -3136,20 +3144,20 @@
     "sha": "2d7214110baf348c"
   },
   "assets/serveur-shell-table.css": {
-    "v": "2",
-    "sha": "7926ec9d5845788d"
+    "v": "3",
+    "sha": "de7dd5feb47f26cc"
   },
   "assets/serveur-shell.css": {
     "v": "18",
     "sha": "c7293fbc7ee424a5"
   },
   "assets/serveur/app.js": {
-    "v": "14",
-    "sha": "55dadfa19fb97c96"
+    "v": "15",
+    "sha": "9f5c1769597d7145"
   },
   "assets/serveur/lang.js": {
-    "v": "1",
-    "sha": "bfd31f30a5334aaf"
+    "v": "2",
+    "sha": "80af9568c3c08851"
   },
   "assets/serveur/my-commission.js": {
     "v": "1",
@@ -3164,8 +3172,8 @@
     "sha": "8b9d4169cbf65676"
   },
   "assets/serveur/service.js": {
-    "v": "101",
-    "sha": "ad6c0b534aace302"
+    "v": "102",
+    "sha": "4092c895bda7bc30"
   },
   "assets/service-requests.js": {
     "v": "8",

@@ -272,7 +272,7 @@
           i18n: it.i18n || null,
           /* Les groupes d'options que ce produit demande. Des identifiants : le
              libellé vit une seule fois, dans carteState.opts. */
-          opts: Array.isArray(it.opts) ? it.opts.slice() : [], formula: it.formula || null,
+          opts: Array.isArray(it.opts) ? it.opts.slice() : [], packs: Array.isArray(it.packs) ? it.packs.map(String) : [], formula: it.formula || null,   /* packs : caisse/packs.js */
           /* Sa photo de carte (nos médias, une image) passe avant la bibliothèque. */
           photo: /^\/api\/media\/[A-Za-z0-9/_-]{1,200}\.(?:jpe?g|png|webp|avif|gif)$/i.test(it.photo || '') ? it.photo : '',
           avail: it.avail !== false, formulaOnly: it.formulaOnly === true, archived: it.archived === true };
@@ -317,7 +317,7 @@
         .map(g => ({
           id: String(g.id), name: String(g.name),
           kind: g.kind === 'many' ? 'many' : 'one',
-          required: !!g.required, price: Math.max(0, +g.price || 0), max: g.kind === 'many' ? Math.max(0, +g.max || 0) : 0,
+          required: !!g.required, price: Math.max(0, +g.price || 0), max: g.kind === 'many' ? Math.max(0, +g.max || 0) : 0, ...(g.pack === true ? { pack: true, steps: (Array.isArray(g.steps) ? g.steps : []).map(String) } : g.packOf ? { packOf: String(g.packOf) } : {}),
           choices: g.choices.filter(c => c && c.id && c.name)
             .map(c => ({ id: String(c.id), name: String(c.name), emoji: String(c.emoji || ''), price: Math.max(0, +c.price || 0),
               ...(c.itemId ? { itemId: String(c.itemId), off: !onSale.has(String(c.itemId)) } : {}) })),   // un article de la carte : épuisé, il n'est plus proposé (itemOptGroups)
@@ -685,10 +685,11 @@
        Un groupe « obligatoire » bloque l'ajout tant qu'il n'a pas de réponse :
        une entrecôte sans cuisson n'est pas une commande, c'est une question
        posée au cuisinier au moment où il n'a plus le temps d'y répondre. */
-    function itemOptGroups(item) {
+    function itemOptGroups(item, picked) {
       const ids = (item && Array.isArray(item.opts)) ? item.opts : [];
-      if (!ids.length) return [];
+      if (!ids.length && !(item && Array.isArray(item.packs) && item.packs.length)) return [];
       const lib = carteState.opts || [];
+      if (typeof tillDishGroups === 'function') return tillDishGroups(item, lib.map(g => typeof dlvGroups === 'function' ? dlvGroups([g])[0] : g).map(g => (g.choices.some(c => c.off) ? { ...g, choices: g.choices.filter(c => !c.off) } : g)).filter(g => g.choices.length), picked);   /* options, packs et étapes d'un pack coché (caisse/packs.js) */
       /* Un identifiant orphelin · groupe supprimé au bureau pendant que la
          caisse tournait · est écarté ici. Demander un choix qui n'existe plus
          ouvrirait une fenêtre sans réponse possible, et bloquerait la vente. */
@@ -843,18 +844,18 @@
         optVeil.setAttribute('aria-modal', 'true');
         document.body.appendChild(optVeil);
       }
-      const picked = Object.create(null);
-      groups.forEach(g => { picked[g.id] = []; }); (preset || []).forEach(o => { const g = o && groups.find(x => x.id === o.g); if (g && g.choices.some(c => c.id === o.c) && picked[g.id].indexOf(o.c) < 0) picked[g.id].push(o.c); }); // « Modifier les options » : les choix de la ligne
+      const picked = Object.create(null), live = () => (typeof tillSheetGroups === 'function' ? tillSheetGroups(item, groups, picked) : groups);   // un pack coché amène ses étapes (caisse/packs.js)
+      groups.forEach(g => { picked[g.id] = []; }); [0, 1].forEach(() => (preset || []).forEach(o => { const g = o && live().find(x => x.id === o.g); if (g && g.choices.some(c => c.id === o.c) && picked[g.id].indexOf(o.c) < 0) picked[g.id].push(o.c); })); // « Modifier les options » : les choix de la ligne, deux passes pour les étapes d'un pack
 
       function paint() {
-        const missing = groups.filter(g => g.required && !picked[g.id].length);
+        const groups = live(), missing = groups.filter(g => g.required && !picked[g.id].length);
         const extra = optPicks(groups, picked).reduce((s, x) => s + x.p, 0);
         optVeil.innerHTML = `
           <div class="cloture-card opt-card">
             <div class="clo-eyebrow">${kdsEsc(item.name)}</div>
             <div class="clo-title">Options</div>
-            <div class="opt-groups">${groups.map(g => `
-              <div class="opt-g">
+            <div class="opt-groups">${groups.map(g => g.pack && typeof tillPackHTML === 'function' ? tillPackHTML(g, picked, kdsEsc, fmtMAD) : `
+              <div class="opt-g${g.packOf ? ' opt-step' : ''}">
                 <div class="opt-g-h">${optHead(g)}</div>
                 <div class="opt-g-c">${g.choices.map(c => `
                   <button type="button" class="opt-c${picked[g.id].indexOf(c.id) >= 0 ? ' on' : ''}"
@@ -875,13 +876,14 @@
         const btn = e.target.closest('[data-oc]');
         if (btn) {
           const gid = btn.getAttribute('data-og'), cid = btn.getAttribute('data-oc');
-          const g = groups.find(x => x.id === gid); if (!g) return;
+          const g = live().find(x => x.id === gid); if (!g) return;
           const cur = picked[gid], at = cur.indexOf(cid);
           /* « Plusieurs choix » cumule ; « un seul » remplace. Et re-toucher le
              choix déjà pris le retire · sans quoi un groupe facultatif
              deviendrait impossible à laisser vide une fois effleuré. */
           if (g.kind === 'many') { if (at >= 0) cur.splice(at, 1); else if (optRoom(g, cur.length)) cur.push(cid); }
           else picked[gid] = (at >= 0) ? [] : [cid];
+          if (typeof tillPackUntick === 'function') tillPackUntick(g, picked);
           repaintOpt(paint, `[data-og="${optQ(gid)}"][data-oc="${optQ(cid)}"]`); return;
         }
         if (e.target === optVeil || e.target.closest('[data-opt-cancel]')) { closeOptSheet(); return; }
@@ -889,7 +891,7 @@
           /* Les choix partent dans l'ordre des groupes du patron, pas dans
              l'ordre où le vendeur a tapé : le ticket de cuisine se lit toujours
              de la même façon, quel que soit le doigt qui l'a composé. */
-          const chosen = optPicks(groups, picked);
+          const chosen = optPicks(live(), picked);
           closeOptSheet();
           /* La feuille sert aux deux prises de commande : à emporter ET table.
              L'appelant choisit seulement où ranger la ligne une fois les
@@ -986,7 +988,7 @@
     function openCaisseFormula(item, onChosen, initial) {
       const slots = (fs => typeof dlvSlots === 'function' ? dlvSlots(item, fs) : fs)(item.formula.slots.filter(s => s && Array.isArray(s.choices) && s.choices.length));
       if (!slots.length) return;
-      const groups = itemOptGroups(item);
+      const groups = itemOptGroups(item).filter(g => !g.pack);   // une formule ne propose pas de pack
       if (!optVeil) { optVeil = document.createElement('div'); optVeil.className = 'cloture-veil opt-veil'; document.body.appendChild(optVeil); }
       const initialSelections = formulaInitialSelections(slots, groups, initial);
       const picked = initialSelections.picked;

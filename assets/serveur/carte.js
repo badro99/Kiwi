@@ -1,7 +1,7 @@
     /* Build the chosen-options array (and €) from a draft selection. */
     function optsFromSel(itemId, sel) {
       const opts = [];
-      const formulaOptionIds = typeof itemOptions !== 'undefined' ? (itemOptions[itemId] || []) : [];
+      const formulaOptionIds = typeof svDishGroups === 'function' ? svDishGroups(itemId, sel) : (typeof itemOptions !== 'undefined' ? (itemOptions[itemId] || []) : []);   // packs compris (assets/serveur/packs.js)
       formulaOptionIds.forEach(g => {
         const def = optionGroups[g], s = sel[g], first = opts.length;
         if (def.kind === 'radio' && s) {
@@ -78,6 +78,7 @@
         // serveur OÙ part sa commande (voir svStationNames).
         station: '', ...catStation[(it.catId && labels[it.catId]) ? it.catId : ''],
         opts: Array.isArray(it.opts) ? it.opts.slice() : [],
+        packs: Array.isArray(it.packs) && !(it.formula && Array.isArray(it.formula.slots) && it.formula.slots.length) ? it.packs.map(String) : [],   // ses packs (« Brunch it »), jamais sur une formule (assets/serveur/packs.js)
         formula: it.formula || null,
         avail: it.avail !== false,
         formulaOnly: it.formulaOnly === true,
@@ -102,6 +103,7 @@
           name: String(g.name),
           kind: g.kind === 'many' ? 'multi' : 'radio',
           required: !!g.required, price: Math.max(0, +g.price || 0), max: g.kind === 'many' ? Math.max(0, +g.max || 0) : 0,
+          pack: g.pack === true, steps: Array.isArray(g.steps) ? g.steps.map(String) : [], packOf: g.packOf && g.pack !== true ? String(g.packOf) : '',   // un pack et ses étapes (assets/serveur/packs.js)
           vals: choices.map(c => ({
             n: String(c.name), p: Math.max(0, +c.price || 0), emoji: String(c.emoji || ''),
           })),
@@ -110,7 +112,7 @@
       optionGroups = lib;
       const attach = {};
       items.forEach((m) => {
-        const ids = (m.opts || []).filter(id => !!lib[id]);
+        const ids = m.packs.length ? svPackQuestions(m, lib, null) : (m.opts || []).filter(id => !!lib[id] && !lib[id].pack && !lib[id].packOf);   // puis ses packs prêts ; une étape n'est jamais posée seule
         if (ids.length) attach[m.id] = ids;
       });
       itemOptions = attach;

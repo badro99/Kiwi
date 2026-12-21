@@ -2,7 +2,7 @@
   {
     "file": "functions/api/order/_lib.js",
     "fixture": "_lib.js.gz",
-    "sha256": "ed5fcf7dca7c05f0cdcb634ec5ba7ac8c590c44315ea7c3a443ceea62ecc0e99",
+    "sha256": "0822ad532ad167e913416a87ae58016ff21f1ed20311d8685670384eb2860a3b",
     "prefix": "export { startOfDay, startOfWeek, nextOrderNumber } from './_guest-clock.js';\nexport { normTable, tableKey, planTableKey, floorPlanTables, KNOWN_TABLES_DAYS, servedTables } from './_guest-tables.js';\nexport { newSessionId, SESSION_ID, DESK_FRESH_MS, DESK_AWAY_MS, deskTouch, deskAway, deskOpen } from './_guest-sessions.js';\nexport { hoursOpenAt, hoursOpenNow, hoursClosed } from './_guest-hours.js';\nexport { priceOrder } from './_guest-pricing.js';\n",
     "segments": [
       {
@@ -94,7 +94,7 @@
       {
         "file": "functions/api/order/_guest-pricing.js",
         "start": 19201,
-        "end": 45023,
+        "end": 46173,
         "header": "import '../../../assets/promo-rules.js';\nimport '../../../assets/menu-promos.js';\nconst MenuPromos = () => globalThis.KiwiMenuPromos;\nimport { merchantZone } from '../_business-day.js';\n// Contrat : catalogue publié et lignes entrantes vers prix canoniques ; lit le catalogue menus, jamais les commandes ni les sessions.\n",
         "footer": "",
         "marker": "/* Extraction privée : _guest-pricing */\n",
@@ -103,7 +103,8 @@
           "import '../../../assets/menu-promos.js';",
           "import { merchantZone } from '../_business-day.js';",
           "import { resolveMenu } from '../_rules-promotion-pricing.js';",
-          "import { sideStations, alsoStations, stationsOf } from '../_rules-kitchen-sides.js';"
+          "import { sideStations, alsoStations, stationsOf } from '../_rules-kitchen-sides.js';",
+          "import { dishGroups, packLabel } from '../_rules-packs.js';"
         ],
         "exports": [
           "priceOrder"

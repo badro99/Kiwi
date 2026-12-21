@@ -127,6 +127,7 @@
       if (max !== null) group.max = max;
       const price = modifierAmount(raw && raw.price); // the option's own price, added ONCE per dish; absent = free
       if (price > 0) group.price = price;
+      if (raw && raw.pack === true) Object.assign(group, { pack: true, kind: 'one', required: false, min: undefined, max: undefined, steps: [...new Set((Array.isArray(raw.steps) ? raw.steps : []).map((id) => str(id, 40)).filter(Boolean))].slice(0, 6) }); else if (raw && raw.packOf && str(raw.packOf, 40)) Object.assign(group, { packOf: str(raw.packOf, 40), kind: 'one', required: true, min: 1, max: undefined, price: undefined }); Object.keys(group).forEach((k) => { if (group[k] === undefined) delete group[k]; }); // Packs (_rules-packs.js): an optional single box; its steps, one required choice each
       return group;
     };
     return { OPTION_EMOJIS, optionEmoji, modifierAmount, normalizeModifier, validModifier, normalizeOptionGroup };

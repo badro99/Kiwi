@@ -69,7 +69,7 @@ till.document.querySelector = () => null;
 vm.runInContext(`let optVeil = null;
   const currentOrder = () => ({ patchLine: (l, p) => Object.assign(l, p), append: (list, ...lines) => list.push(...lines) });
   ${between(catalogue, '      carteState.opts = (Array.isArray(d.opts)', '      const stIds')}
-  ${between(catalogue, '    function itemOptGroups(item) {', '    const optText')}
+  ${between(catalogue, '    function itemOptGroups(', '    const optText')}
   ${between(catalogue, '    function pushCartLine(item, opts) {', '    function standaloneMenuItem(')}
   ${between(catalogue, '    function formulaInitialSelections(', '    function openCaisseFormula(')}
   ${between(catalogue, '    function openCaisseFormula(', '    /* Slice B')}

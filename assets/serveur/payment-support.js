@@ -150,7 +150,7 @@ function svResetSheets() {
 function svSheetSig() {
   try { if (!optDraft && !fmlDraft) return null; } catch (_) { return null; }   // aucune feuille ouverte (ou noyau pas encore chargé)
   const groupsOf = (ids) => (ids || []).map((g) => [g, optionGroups[g] || null]);
-  const dish = (id) => { const it = menuItems.find((m) => m.id === id); return it ? [it, groupsOf(itemOptions[id])] : null; };
+  const dish = (id) => { const it = menuItems.find((m) => m.id === id); return it ? [it, groupsOf(svDishGroups(id, null, true))] : null; };   // ses packs et leurs étapes aussi
   const formula = (id) => {
     const it = menuItems.find((m) => m.id === id);
     if (!it || !it.formula) return null;
@@ -186,7 +186,7 @@ function svOptReserve() {
   const sub = document.querySelector('#opt-modal-body .modal-subtle');
   const item = optDraft && menuItems.find((m) => m.id === optDraft.itemId);
   if (!sub || !item || !sub.offsetHeight) return;
-  const most = (itemOptions[optDraft.itemId] || []).reduce((sum, g) => {
+  const most = svDishGroups(optDraft.itemId, null, true).reduce((sum, g) => {   // packs et étapes compris : le plus long sous-titre possible
     const def = optionGroups[g], prices = ((def && def.vals) || []).map((v) => Number(v.p) || 0);
     return sum + (+(def && def.price) || 0) + (def && def.kind === 'multi' ? prices.reduce((a, b) => a + b, 0) : Math.max(0, ...prices));
   }, 0);
@@ -202,6 +202,8 @@ function svOptSync() {
   const body = document.getElementById('opt-modal-body');
   const item = optDraft && menuItems.find((m) => m.id === optDraft.itemId);
   if (!body || !item) return;
+  svPackStaleSteps(optDraft.itemId, optDraft.sel).forEach((g) => { optDraft.sel[g] = null; });   // un pack décoché oublie ses étapes…
+  svPackSync(body, optDraft.itemId, optDraft.sel);   // …et les cache, coché il les montre (assets/serveur/packs.js)
   body.querySelectorAll('.opt-pill').forEach((pill) => {
     const g = pill.dataset.optGroup, def = optionGroups[g], sel = optDraft.sel[g];
     const on = !def ? false : def.kind === 'multi' ? !!(sel && sel.has(pill.dataset.optVal)) : def.kind === 'toggle' ? sel === true : sel === pill.dataset.optVal;

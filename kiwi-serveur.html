@@ -126,7 +126,7 @@
 
   <link rel="stylesheet" href="assets/serveur-shell.css?v=18">
   <link rel="stylesheet" href="assets/serveur-shell-entry.css?v=3">
-  <link rel="stylesheet" href="assets/serveur-shell-table.css?v=2">
+  <link rel="stylesheet" href="assets/serveur-shell-table.css?v=3">
   <link rel="stylesheet" href="assets/serveur-shell-account.css?v=2">
   <link rel="stylesheet" href="assets/serveur-shell-payment.css?v=2">
   <link rel="stylesheet" href="assets/serveur-shell-motion.css?v=3">
@@ -966,11 +966,11 @@
   <!-- Auth guard: redirects to the auth page the moment the server signals
        the account has been deleted / suspended (see assets/auth-guard.js). -->
   <script src="assets/auth-guard.js?v=2" defer></script>
-  <script src="assets/serveur/lang.js?v=1"></script>
+  <script src="assets/serveur/lang.js?v=2"></script>
 
-  <script src="assets/serveur/app.js?v=14"></script>
+  <script src="assets/serveur/app.js?v=15"></script>
   <!-- Paquets exacts (tools/fixtures/serveur/split.json › bundles) : app.js = payment-support.js + identité, session, carte, commandes, équipe ; service.js = file, salle, table, menu, paiements, rapport de service. -->
-  <script src="assets/serveur/service.js?v=101"></script>
+  <script src="assets/serveur/service.js?v=102"></script>
   <script src="assets/serveur-app.js?v=60"></script>
   <!-- Service par plats (God mode › courseMenu) : entrées, plats, desserts. Chargé à la demande, la page est à son plafond de scripts ; éteint, il ne fait rien. -->
   <script>(function () { var s = document.createElement('script'); s.src = 'assets/serveur-courses.js?v=1'; document.head.appendChild(s); })();</script>

@@ -241,6 +241,30 @@
       .option-choice-media { aspect-ratio: 16 / 9; }
     }
 
+    /* Un pack (« Brunch it · +50 ») : une carte avec son nom, son prix et un
+       interrupteur ; ses étapes (une par question) s'ouvrent dessous. */
+    .option-group.is-pack .pack-toggle {
+      width: 100%; padding: 12px 14px; gap: 12px; border-radius: 14px;
+      background: var(--surface); border-color: var(--line); color: var(--ink); text-align: start;
+    }
+    .option-group.is-pack.is-on .pack-toggle { background: var(--mint-tint); border-color: var(--forest); color: var(--forest); }
+    .pack-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .pack-kicker { font-size: 12px; color: var(--ink-4); }
+    .pack-name { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+    .pack-switch {
+      position: relative; flex: 0 0 auto; width: 40px; height: 24px;
+      border-radius: 999px; background: var(--line); transition: background 180ms ease;
+    }
+    .pack-switch::after {
+      content: ''; position: absolute; top: 3px; inset-inline-start: 3px; width: 18px; height: 18px;
+      border-radius: 50%; background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      transition: transform 310ms cubic-bezier(0.34, 1.45, 0.5, 1);
+    }
+    .option-group.is-pack.is-on .pack-switch { background: var(--forest); }
+    .option-group.is-pack.is-on .pack-switch::after { transform: translateX(16px); }
+    [dir="rtl"] .option-group.is-pack.is-on .pack-switch::after { transform: translateX(-16px); }
+    .option-group.is-pack-step { margin-inline-start: 6px; padding-inline-start: 12px; border-inline-start: 2px solid var(--mint-edge); }
+
     .custom-note-section { margin-top: 18px; }
     .custom-note-label {
       font-family: var(--sans);

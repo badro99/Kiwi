@@ -91,7 +91,7 @@ vm.runInContext(`
   ${between(catalogue, '      const onSale = new Set(', '      const stIds')}
   ${between(catalogue, '    function menuLineFind(', '    function carteSlug(')}
   ${between(catalogue, '    const optText', '    /* Le nom tel')}
-  ${between(catalogue, '    function itemOptGroups(item) {', '    const optText')}
+  ${between(catalogue, '    function itemOptGroups(', '    const optText')}
   ${between(model, '    function kdsStationFor(m) {', '\n    }\n')}\n    }
   ${between(model, '    function kdsEnsureFormulaParents(o) {', '    function kdsMatches(')}
   ${between(read('assets/caisse/courses.js'), '    /* GENERATED SHARED KiwiKitchenSides BEGIN', '    /* Copie exacte')}

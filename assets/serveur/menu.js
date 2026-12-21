@@ -180,7 +180,7 @@ function openOptionsSheet(itemId) {
       const item = menuItems.find(m => m.id === itemId);
       if (!item || !itemHasOptions(itemId)) return;
       optDraft = { itemId, sel: {} };
-      itemOptions[itemId].forEach(g => {
+      svDishGroups(itemId, null, true).forEach(g => {   // étapes des packs comprises, vides tant que la case n'est pas cochée
         const kind = optionGroups[g].kind;
         optDraft.sel[g] = kind === 'multi' ? new Set() : (kind === 'toggle' ? false : null);
       });
@@ -196,9 +196,9 @@ function closeOptionsSheet() {
 function renderOptionsSheet(showMissing) {
       if (!optDraft) return;
       const item = menuItems.find(m => m.id === optDraft.itemId);
-      const groupsHTML = itemOptions[optDraft.itemId].map(g => {
-        const def = optionGroups[g], sel = optDraft.sel[g], required = isReq(def);
-        const unmet = showMissing && required && sel == null;
+      const groupsHTML = svDishGroups(optDraft.itemId, optDraft.sel, true).map(g => {   // étapes des packs comprises, cachées tant que la case n'est pas cochée (assets/serveur/packs.js)
+        const def = optionGroups[g], sel = optDraft.sel[g], required = isReq(def); if (def.pack) return svPackCardHTML(g, def, sel);
+        const stepHidden = !!def.packOf && !svPackTaken(def.packOf, optDraft.sel), unmet = showMissing && required && sel == null && !stepHidden;
         const pills = def.vals.map(v => {
           const on = def.kind === 'multi' ? sel.has(v.n)
                    : def.kind === 'toggle' ? sel === true
@@ -208,7 +208,7 @@ function renderOptionsSheet(showMissing) {
         }).join('');
         const grpLabel = window.KiwiMenuI18n ? window.KiwiMenuI18n.t(def.name, employeeLanguage) : def.name;
         return `
-          <div class="opt-group ${unmet ? 'missing' : ''}">
+          <div class="opt-group ${def.packOf ? 'opt-pack-step' : ''} ${unmet ? 'missing' : ''}"${def.packOf ? ` data-pack-step-of="${esc(def.packOf)}"${stepHidden ? ' hidden' : ''}` : ''}>
             <div class="opt-group-head">
               <span class="opt-group-name">${esc(grpLabel)}${def.price ? ` · <span class="opt-pr">+${fmtMAD(def.price)}</span>` : ''}${def.max ? ` · max. ${def.max}` : ''}</span>
               <span class="opt-group-tag ${required ? 'req' : 'opt'}">${EMPLOYEE_TRANSLATIONS.word(employeeLanguage, required ? 'opt_required' : 'custom_note_optional')}</span>
@@ -225,13 +225,13 @@ function renderOptionsSheet(showMissing) {
         ${groupsHTML}
         <div class="opt-foot">
           <button class="td-btn ghost" id="opt-cancel">${employeeLanguage === 'ar' ? 'إلغاء' : (employeeLanguage === 'en' ? 'Cancel' : 'Annuler')}</button>
-          <button class="td-btn primary" id="opt-confirm">${EMPLOYEE_TRANSLATIONS.word(employeeLanguage, 'btn_add')} · ${fmtMAD(total)}</button>
+          <button class="td-btn primary" id="opt-confirm"${svPackStepsMissing(optDraft.itemId, optDraft.sel) ? ' disabled' : ''}>${EMPLOYEE_TRANSLATIONS.word(employeeLanguage, 'btn_add')} · ${fmtMAD(total)}</button>
         </div>`; svOptReserve();
     }
 
 function confirmOptions() {
       if (!optDraft || !menuContextId) return;
-      const missing = itemOptions[optDraft.itemId].some(g => isReq(optionGroups[g]) && optDraft.sel[g] == null);
+      const missing = svDishGroups(optDraft.itemId, optDraft.sel).some(g => isReq(optionGroups[g]) && optDraft.sel[g] == null);
       if (missing) { renderOptionsSheet(true); toast('Choisissez les options obligatoires'); return; }
       const item = menuItems.find(m => m.id === optDraft.itemId);
       const opts = optsFromSel(optDraft.itemId, optDraft.sel);

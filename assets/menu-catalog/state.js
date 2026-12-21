@@ -220,6 +220,12 @@
    *
    * Un choix peut porter un supplément (`price`, en MAD, 0 = compris). */
   const { optsOf, optById, OPT_EMOJIS, cleanOptEmoji } = rules;
+  /* Les packs (functions/api/_rules-packs.js) vivent dans la même bibliothèque :
+   * le pack `{ pack: true, steps }`, ses étapes `{ packOf }`. Un plat les porte
+   * dans `item.packs`, jamais dans `item.opts`. */
+  const packFamily = (g) => !!(g && (g.pack === true || g.packOf));
+  const packIdsOf = (d, ids) => { const want = (Array.isArray(ids) ? ids : []).map(String); return optsOf(d).filter((g) => g && g.pack === true && want.indexOf(String(g.id)) >= 0).map((g) => g.id).slice(0, 6); };
+  const setPacks = (d, it, ids) => { const p = packIdsOf(d, ids); if (p.length) it.packs = p; else delete it.packs; };
 
   function addOptGroup(name) {
     return store.update((d) => {
@@ -231,7 +237,12 @@
   function updateOptGroup(id, patch) {
     return store.update((d) => {
       const g = optById(d, id); if (!g) return d;
-      const next = rules.patchGroup(g, patch);
+      /* pack, steps, packOf : posés ici, la règle du schéma les fige (un seul choix, étapes obligatoires). */
+      const base = { ...g };
+      if (patch.pack === true && !g.packOf) base.pack = true;
+      if (Array.isArray(patch.steps) && base.pack === true) base.steps = patch.steps.map(String);
+      if (patch.packOf && !g.pack) base.packOf = String(patch.packOf);
+      const next = rules.patchGroup(base, patch);
       // A cleared limit or price leaves the group: Object.assign alone would keep the old one.
       ['min', 'max', 'price'].forEach((k) => { if (!(k in next)) delete g[k]; });
       Object.assign(g, next);
@@ -241,11 +252,16 @@
   /* Supprimer un groupe le retire AUSSI des produits qui le portaient : un
    * produit qui pointe un groupe disparu demanderait au comptoir un choix que
    * personne ne peut faire, et bloquerait la vente. */
+  /* Un pack part avec ses étapes ; une étape supprimée quitte la liste de son pack. */
   function deleteOptGroup(id) {
     return store.update((d) => {
-      d.opts = optsOf(d).filter((g) => g && g.id !== id);
+      const g = optById(d, id), gone = new Set([id]);
+      if (g && g.pack === true) optsOf(d).forEach((s) => { if (s && s.packOf === id) gone.add(s.id); });
+      d.opts = optsOf(d).filter((x) => x && !gone.has(x.id));
+      d.opts.forEach((p) => { if (p.pack === true && Array.isArray(p.steps)) p.steps = p.steps.filter((x) => !gone.has(x)); });
       (d.items || []).forEach((it) => {
-        if (it && Array.isArray(it.opts)) it.opts = it.opts.filter((x) => x !== id);
+        if (it && Array.isArray(it.opts)) it.opts = it.opts.filter((x) => !gone.has(x));
+        if (it && Array.isArray(it.packs)) setPacks(d, it, it.packs.filter((x) => !gone.has(x)));
       });
       return d;
     });
@@ -284,8 +300,11 @@
   function moveOptGroup(id, delta) {
     return store.update((d) => {
       d.opts = optsOf(d);
-      const i = d.opts.findIndex((g) => g && g.id === id), j = i + delta;
-      if (i < 0 || j < 0 || j >= d.opts.length) return d;
+      const i = d.opts.findIndex((g) => g && g.id === id);
+      /* `delta` compte les groupes de la même famille : options entre elles, packs entre eux. */
+      let j = i, k = Math.abs(Math.round(+delta || 0));
+      while (i >= 0 && k > 0) { j += delta < 0 ? -1 : 1; if (j < 0 || j >= d.opts.length) return d; if (packFamily(d.opts[j]) === packFamily(d.opts[i])) k--; }
+      if (i < 0 || j === i) return d;
       const was = d.opts.map((g) => g && g.id), follows = (ids) => ids.every((x, k) => k === 0 || was.indexOf(x) > was.indexOf(ids[k - 1]));
       d.opts.splice(j, 0, d.opts.splice(i, 1)[0]);
       const at = (gid) => d.opts.findIndex((g) => g && g.id === gid);
@@ -311,7 +330,7 @@
     return store.update((d) => {
       const it = itemById(d, itemId); if (!it) return d;
       const want = Array.isArray(ids) ? ids : [];
-      it.opts = optsOf(d).filter((g) => want.indexOf(g.id) >= 0).map((g) => g.id);
+      it.opts = optsOf(d).filter((g) => want.indexOf(g.id) >= 0 && !packFamily(g)).map((g) => g.id);
       return d;
     });
   }
@@ -392,6 +411,7 @@
   function addItem(data) {
     return store.update((d) => {
       const item = rules.normalizeItem(data, d, nid(d, 'it'), tr(T.productDefault));
+      if (data && Array.isArray(data.packs)) setPacks(d, item, data.packs);
       d.items.push(item);
       return d;
     });
@@ -405,6 +425,7 @@
       if (!('formula' in next)) delete it.formula;
       if (!('nutrition' in next)) delete it.nutrition;
       Object.assign(it, next);
+      if ('packs' in patch) setPacks(d, it, patch.packs);
       if ('archived' in patch) {
         (d.items || []).forEach((candidate) => {
           if (!candidate || !candidate.formula) return;

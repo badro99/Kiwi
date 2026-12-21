@@ -16,7 +16,7 @@
     const body = m.el.querySelector('[data-og-body]');
 
     function paint(focusSel) {
-      const list = optsOf(store.get());
+      const list = optsOf(store.get()).filter((g) => g && g.pack !== true && !g.packOf);   // les packs ont leur propre carte (carte du restaurant)
       const cards = list.map((g) => {
         const choices = (g.choices || []).map((c) => {
           const emoji = cleanOptEmoji(c.emoji);

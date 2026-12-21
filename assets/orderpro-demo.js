@@ -106,7 +106,11 @@
   var byId = {};
   items.forEach(function (it) { byId[it.id] = it; });
   var choice = {};
-  opts.forEach(function (g) { g.choices.forEach(function (c) { choice[g.id + ':' + c.id] = c.price || 0; }); });
+  var groupPrice = {};
+  opts.forEach(function (g) {
+    groupPrice[g.id] = g.price || 0;
+    g.choices.forEach(function (c) { choice[g.id + ':' + c.id] = c.price || 0; });
+  });
 
   var seq = 41;
   var orders = {};
@@ -118,7 +122,12 @@
   function placeOrder(body) {
     var lines = (Array.isArray(body && body.lines) ? body.lines : []).filter(function (l) { return l && byId[l.id]; }).map(function (l) {
       var unit = byId[l.id].price;
-      (Array.isArray(l.optionChoices) ? l.optionChoices : []).forEach(function (p) { unit += choice[p.group + ':' + p.choiceId] || 0; });
+      /* Like the server: an option's own price (a pack's +50) once per dish, then each choice. */
+      var picked = {};
+      (Array.isArray(l.optionChoices) ? l.optionChoices : []).forEach(function (p) {
+        if (!picked[p.group]) { picked[p.group] = 1; unit += groupPrice[p.group] || 0; }
+        unit += choice[p.group + ':' + p.choiceId] || 0;
+      });
       return { id: l.id, qty: Math.max(1, Number(l.qty) || 1), unitPrice: unit };
     });
     if (!lines.length) return later({ ok: false, error: 'empty' });
