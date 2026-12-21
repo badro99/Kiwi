@@ -486,3 +486,7 @@ Each closed line gets its evidence here: commit, test, query, or screenshot.
   tomorrow (in the evening today has no slot left); the test now waits for the time slots first. What's New
   in French, English and Arabic, automatic release to all users at once, keep the existing rating. Submitted
   about 22:00 local: "1 Item Submitted".
+- **Build 91 uploaded to TestFlight, version 1.0.17** (`4e6f397b6`, 21 Dec 2026). Carries the packs
+  (« Brunch it ») asked for by Browse (`c3a2332c6`). 1.0.16 (build 90) was approved, so its train was closed
+  and MARKETING_VERSION moved to 1.0.17. Built by hand from the same steps as `tools/app-archive.sh`, without
+  its gate, on the owner's word that main was green. Not submitted for review.
