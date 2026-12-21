@@ -492,4 +492,9 @@ Each closed line gets its evidence here: commit, test, query, or screenshot.
   its gate, on the owner's word that main was green. Not submitted for review.
 - **Build 92 uploaded to TestFlight, version 1.0.17** (`798bb83cf`, 21 Dec 2026). « Ouvrir le tiroir » asks
   for the owner's code every time, on the three tills (Saad, Browse). Built by hand like build 91, related
-  tests only, no full gate. Not submitted for review.
+  tests only, no full gate. Not submitted for review. **Do not submit it**: it carries
+  the owner-only drawer rule, replaced by build 93.
+- **Build 93 uploaded to TestFlight, version 1.0.17** (`68013568d`, 21 Dec 2026). « Ouvrir le tiroir » accepts the
+  code of an employee allowed to open the drawer again, and the owner on shift types nothing (`ae1f82df5`).
+  Built by hand like build 91, on the owner's word; the drawer, staff code and permission tests pass on that
+  commit, no gate in this session. Not submitted for review.
