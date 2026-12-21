@@ -1,16 +1,15 @@
 #!/usr/bin/env node
-/* tools/drawer-always-pin-test.mjs · « Ouvrir le tiroir » : toujours le code du propriétaire.
+/* tools/drawer-always-pin-test.mjs · « Ouvrir le tiroir » : le code de la personne, à chaque fois.
  *
- * Browse et Saad, 21 déc. 2026 : le tiroir demandait le code tantôt oui,
- * tantôt non. Non quand un gérant ou un propriétaire avait ouvert la caisse
- * avec son code : sa preuve de poste (assets/staff-perms-till.js ›
- * shiftApprove, 27 nov.) remplaçait le pavé. Désormais le tiroir sans vente
- * ouvre TOUJOURS le pavé, et seul un code de propriétaire l'ouvre, sur les
- * trois caisses (restaurant, boutique, maison) : chacune passe au portier les
- * options de KiwiCaissePairing.ownerGate() ({ noShift, validate, hint }). Le
- * portier (assets/caisse/settings.js › openAuthorization) n'essaie alors pas
- * la preuve de poste, et le pavé refuse un code de gérant ou de caissier.
- * Les autres gestes protégés gardent la règle du 27 nov.
+ * Règle du patron (21 déc. 2026, après Pasta Corner) :
+ *  - le PROPRIÉTAIRE qui a ouvert la caisse avec son code ouvre le tiroir sans
+ *    pavé (sa preuve de poste, jugée par le serveur) ;
+ *  - toute autre personne tape SON code à chaque clic, même un gérant en poste ;
+ *    un employé qui a le droit « tiroir » l'ouvre avec son code (pas seulement
+ *    le propriétaire : c'est ce que 798bb83cf avait cassé) ;
+ *  - une vente en espèces ouvre le tiroir seule, sans aucun code.
+ * Les trois caisses (restaurant, boutique, maison) passent { ownerOnly } au
+ * portier, qui lit KiwiCaissePairing.ownerGate().
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -40,60 +39,63 @@ function gate(opts, P = {}) {
 {
   const strict = gate({ noShift: true });
   ok(strict.shift === 0 && strict.pad === 1, 'noShift: the shift pass is not tried, the PIN pad opens');
-  const v = () => 'non';
-  const owner = gate({ ownerOnly: true }, { ownerGate: () => ({ noShift: true, strict: true, validate: v, hint: 'Code du propriétaire requis' }) });
-  ok(owner.shift === 0 && owner.pad === 1 && owner.opts.validate === v && owner.opts.strict === true && owner.opts.hint === 'Code du propriétaire requis',
-    'ownerOnly: the pad opens with the owner gate (its check and its hint)');
+  const cashier = gate({ ownerOnly: true }, { ownerGate: () => ({ noShift: true }) });
+  ok(cashier.shift === 0 && cashier.pad === 1 && !cashier.opts.strict && typeof cashier.opts.validate !== 'function',
+    'ownerOnly, someone else on shift: the pad opens and judges the code by its rights, not owner-only');
+  const boss = gate({ ownerOnly: true }, { ownerGate: () => ({ noShift: false }) });
+  ok(boss.shift === 1 && boss.pad === 0, 'ownerOnly, the owner on shift: no pad, the shift proof opens the drawer');
   const bare = gate({ ownerOnly: true });
-  ok(bare.shift === 0 && bare.pad === 1, 'ownerOnly without the rights module: still never without the pad');
+  ok(bare.shift === 0 && bare.pad === 1, 'ownerOnly without the rights module: never without the pad');
   const usual = gate(undefined);
   ok(usual.shift === 1 && usual.pad === 0, 'other protected acts still accept the manager on shift (27 Nov rule kept)');
 }
 
-/* Le module des droits de la caisse : ownerGate() et son juge. */
-function loadPerms({ paired = true, lang = 'fr' } = {}) {
-  const P = { isPaired: () => paired };
-  const win = { KiwiCaissePairing: P, KiwiEnv: { isReal: () => paired }, KiwiCaisseLang: { lang: () => lang }, navigator: { onLine: true },
-    localStorage: { getItem: () => null, setItem() {} }, addEventListener() {}, setInterval: () => 0 };
-  const doc = { readyState: 'loading', addEventListener() {}, documentElement: { lang } };
+/* Le module des droits de la caisse : ownerGate() dit si le pavé s'ouvre. */
+function loadPerms(staff) {
+  const P = { isPaired: () => true };
+  const win = { KiwiCaissePairing: P, KiwiEnv: { isReal: () => true }, KiwiCaisseLang: { lang: () => 'fr' }, navigator: { onLine: true },
+    localStorage: { getItem: () => null, setItem() {} }, addEventListener() {}, setInterval: () => 0, KiwiStaff: staff || null };
+  const doc = { readyState: 'loading', addEventListener() {}, documentElement: { lang: 'fr' } };
   win.window = win; win.document = doc;
   vm.runInNewContext(read('assets/staff-perms-till.js'), Object.assign(win, { console, JSON, Date, Math, String, Object, Array }));
   return P;
 }
 {
-  const gate = loadPerms().ownerGate();
-  ok(gate.noShift === true && gate.strict === true, 'owner gate: the manager on shift does not skip the pad, and the gate is strict');
-  ok(gate.validate({ name: 'Rachid O.', role: 'Propriétaire' }) === null && gate.validate({ name: 'B', role: 'owner' }) === null
-    && gate.validate({ name: 'P', role: 'Patron' }) === null, 'owner gate: an owner code opens the drawer');
-  ok(typeof gate.validate({ name: 'Karim B.', role: 'Manager' }) === 'string' && typeof gate.validate({ name: 'Samira', role: 'Caissier' }) === 'string'
-    && typeof gate.validate(null) === 'string', 'owner gate: a manager or cashier code is refused on the pad');
-  ok(/propriétaire/i.test(gate.hint), 'owner gate: the pad says it needs the owner code');
-  ok(/owner/i.test(loadPerms({ lang: 'en' }).ownerGate().hint) && /مول/.test(loadPerms({ lang: 'ar' }).ownerGate().hint), 'owner gate: the hint is in English and Arabic too');
-  ok(loadPerms({ paired: false }).ownerGate().validate({ role: 'Caissier' }) === null, 'owner gate: the local demo (no store) keeps any code');
+  const proof = 'ks1.abc';
+  ok(loadPerms({ name: 'Rachid', role: 'Propriétaire', shiftProof: proof }).ownerGate().noShift === false
+    && loadPerms({ name: 'B', role: 'owner', shiftProof: proof }).ownerGate().noShift === false, 'owner on shift: the drawer opens without the pad');
+  ok(loadPerms({ name: 'Karim', role: 'Manager', shiftProof: proof }).ownerGate().noShift === true, 'manager on shift: types the code every time');
+  ok(loadPerms({ name: 'Samira', role: 'Caissier', shiftProof: proof }).ownerGate().noShift === true, 'cashier on shift: types the code every time');
+  ok(loadPerms({ name: 'Rachid', role: 'Propriétaire' }).ownerGate().noShift === true, 'owner without a shift proof (offline): the pad');
+  ok(loadPerms(null).ownerGate().noShift === true, 'nobody on shift: the pad');
+  const g = loadPerms({ name: 'Samira', role: 'Caissier', shiftProof: proof }).ownerGate();
+  ok(!g.strict && typeof g.validate !== 'function', 'the drawer pad no longer refuses every code but the owner\'s (employees with the drawer right pass)');
   const catalog = read('assets/permissions-catalog.js').match(/OWNER_TITLE_LIST = (\[[^\]]*\])/)[1];
   const till = read('assets/staff-perms-till.js').match(/OWNER_TITLES = (\[[^\]]*\])/)[1];
-  ok(catalog === till, 'owner gate: the till knows the same owner titles as the permissions catalogue');
+  ok(catalog === till, 'the till knows the same owner titles as the permissions catalogue');
 }
 
-/* Le pavé 2027 (assets/kit/pin-flow.js) : la porte du propriétaire passe AVANT
-   le droit accordé par le patron. Un gérant qui a le droit « tiroir » reste refusé. */
+/* Le pavé 2027 (assets/kit/pin-flow.js) : sans porte stricte, un employé qui a
+   le droit « tiroir » passe avec son code ; un code sans le droit est refusé. */
 {
   const ctx = { console, JSON, Object, Array, String, Number, Math, Date, Promise };
   ctx.window = ctx;
   vm.runInNewContext(read('assets/kit/pin-flow.js'), ctx, { filename: 'assets/kit/pin-flow.js' });
   const F = ctx.KiwiPinFlow;
   const reply = (staff, permission) => ({ kind: 'answer', status: 200, json: true, body: { ok: true, staff, ...(permission ? { permission } : {}) } });
-  const owner = (who) => (/^propri/i.test(String(who && who.role)) ? null : false);
-  const drawer = { act: { kind: 'open_drawer' }, owner };
-  const granted = { id: 'sales.drawer', granted: true, configured: true };
-  ok(F.classify('manager', reply({ id: 'm', name: 'Karim', role: 'Manager' }, granted), drawer).key === 'pin.manager.owner_only',
-    '2027 pad: a manager holding the drawer right is still refused, with the owner-only message');
-  ok(F.classify('manager', reply({ id: 'm', name: 'Karim', role: 'Manager' }), drawer).key === 'pin.manager.owner_only', '2027 pad: a manager without configured rights is refused too');
-  ok(!!F.classify('manager', reply({ id: 'o', name: 'Rachid', role: 'Proprietaire' }, granted), drawer).success, '2027 pad: the owner code opens the drawer');
-  ok(!!F.classify('manager', reply({ id: 'm', name: 'Karim', role: 'Manager' }, granted), { act: { kind: 'cash_out' } }).success, '2027 pad: other acts keep their rule');
-  const till = read('assets/kit/till-pin.js');
-  ok(/owner: o\.strict && typeof o\.validate === 'function'/.test(till), '2027 pad: the till pad hands a strict gate to the flow as its owner check');
-  for (const l of ['fr', 'en', 'ar']) ok(/"pin\.manager\.owner_only":/.test(read(`assets/kit/strings/kit.${l}.js`)), `2027 pad: the owner-only refusal is written in ${l}`);
+  const drawer = { act: { kind: 'open_drawer' }, owner: null };
+  ok(!!F.classify('manager', reply({ id: 's', name: 'Samira', role: 'Caissier' }, { id: 'sales.drawer', granted: true, configured: true }), drawer).success,
+    '2027 pad: an employee holding the drawer right opens it with her code');
+  ok(!F.classify('manager', reply({ id: 's', name: 'Samira', role: 'Caissier' }, { id: 'sales.drawer', granted: false, configured: true }), drawer).success,
+    '2027 pad: a code without the drawer right is refused');
+  ok(!!F.classify('manager', reply({ id: 'o', name: 'Rachid', role: 'Proprietaire' }), drawer).success, '2027 pad: the owner code opens the drawer');
+}
+
+/* Une vente en espèces ouvre le tiroir seule : aucun pavé, aucun code. */
+{
+  const src = read('assets/caisse-accounting.js');
+  const body = src.slice(src.indexOf('function openCashDrawer()'), src.indexOf('function openCashDrawer()') + 400);
+  ok(/H\.openDrawer\(\)/.test(body) && !/requireManager|openAuthorization/.test(body), 'cash sale: the drawer kick never asks for a code');
 }
 
 /* Les trois boutons « Ouvrir le tiroir » passent la porte du propriétaire. */
@@ -107,16 +109,16 @@ function asked(src, name, extra, call) {
 }
 for (const file of ['assets/caisse-accounting.js', 'assets/caisse-accounting/drawer.js']) {
   const seen = asked(read(file), 'openDrawerNoSale', {}, (fn) => fn());
-  ok(seen.length === 1 && seen[0].opts && seen[0].opts.ownerOnly === true, 'restaurant (' + file + '): the drawer asks for the owner code');
+  ok(seen.length === 1 && seen[0].opts && seen[0].opts.ownerOnly === true, 'restaurant (' + file + '): the drawer goes through the drawer gate');
 }
 {
   const seen = asked(read('assets/pos-boutique/drawer.js'), 'openDrawerNoSale', { pvReal: () => true }, (fn) => fn(() => {}));
-  ok(seen.length === 1 && seen[0].opts && seen[0].opts.ownerOnly === true, 'boutique: the drawer asks for the owner code');
+  ok(seen.length === 1 && seen[0].opts && seen[0].opts.ownerOnly === true, 'boutique: the drawer goes through the drawer gate');
 }
 {
   const seen = asked(read('assets/pos-maison/drawer.js'), 'mzOpenDrawerNoSale', { switchedOff: () => false, tr: (s) => s, mzKick: () => Promise.resolve({ ok: true }) },
     (fn) => fn({ real: () => true, record() {}, toast() {} }));
-  ok(seen.length === 1 && seen[0].opts && seen[0].opts.ownerOnly === true, 'maison: the drawer asks for the owner code');
+  ok(seen.length === 1 && seen[0].opts && seen[0].opts.ownerOnly === true, 'maison: the drawer goes through the drawer gate');
 }
 
-console.log(`\n✓ ${passed} checks: opening the drawer without a sale always asks for the owner code.`);
+console.log(`\n✓ ${passed} checks: the drawer asks each person their own code, the owner on shift opens it directly, sales never ask.`);

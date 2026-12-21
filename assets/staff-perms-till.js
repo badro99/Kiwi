@@ -226,26 +226,23 @@
     }, function () { fallback(); });
     return true;
   }
-  /* Le tiroir sans vente : le code du PROPRIÉTAIRE, toujours (Browse et Saad,
-     21 déc. 2026). Toujours le pavé (pas de preuve de poste, même pour le
-     gérant ou le patron en poste), et le pavé refuse tout autre code. Mêmes
-     intitulés que assets/permissions-catalog.js › OWNER_TITLE_LIST, que la
-     caisse ne charge pas (tools/drawer-always-pin-test.mjs les garde égaux).
-     Démo locale sans magasin : n'importe quel code, comme le reste du pavé. */
+  /* Le tiroir sans vente (« Ouvrir le tiroir »), règle du patron, 21 déc. 2026 :
+     - le PROPRIÉTAIRE qui a ouvert la caisse avec son code l'ouvre sans pavé
+       (sa preuve de poste, jugée par le serveur comme pour les autres gestes) ;
+     - tout autre personne tape SON code à chaque fois, même en poste (jamais
+       de preuve de poste pour un gérant ou un caissier) ; un employé à qui le
+       patron a donné le droit « tiroir » l'ouvre avec son code, comme avant
+       (forAct et le serveur jugent ce droit) ;
+     - une vente n'est jamais concernée : le tiroir s'ouvre seul à l'encaissement.
+     Mêmes intitulés que assets/permissions-catalog.js › OWNER_TITLE_LIST, que la
+     caisse ne charge pas (tools/drawer-always-pin-test.mjs les garde égaux). */
   var OWNER_TITLES = ['proprietaire', 'owner', 'patron', 'direction'];
-  function ownerCode(who) {
-    var guarded = false;
-    try { guarded = !!((window.KiwiEnv && window.KiwiEnv.isReal && window.KiwiEnv.isReal()) || (window.KiwiCaissePairing && window.KiwiCaissePairing.isPaired && window.KiwiCaissePairing.isPaired())); } catch (_) {}
-    if (!guarded || (who && OWNER_TITLES.indexOf(nameKey(who.role)) !== -1)) return null;
-    var l = String(lang()).slice(0, 2);
-    if (l === 'en') return 'Only the owner\u2019s code opens the drawer.';
-    if (l === 'ar') return 'غير الكود ديال مول المحل اللي كيحلّ الكاشة.';
-    return 'Seul le code du propriétaire ouvre le tiroir.';
+  function ownerOnShift() {
+    var s = window.KiwiStaff;
+    return !!(s && shiftCode() && OWNER_TITLES.indexOf(nameKey(s.role)) !== -1);
   }
   function ownerGate() {
-    var l = String(lang()).slice(0, 2);
-    return { noShift: true, strict: true, validate: ownerCode,
-      hint: l === 'en' ? 'Owner code required' : l === 'ar' ? 'خاص الكود ديال مول المحل' : 'Code du propriétaire requis' };
+    return { noShift: !ownerOnShift() };
   }
   /* Les pavés qui envoient eux-mêmes un code à leur route (annulation de vente,
      pressing, plafond de crédit, Glovo) demandent la preuve par un

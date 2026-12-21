@@ -78,8 +78,8 @@
     }
 
     function openAuthorization(actionLabel, onApprove, access, authContext, opts) {
-      /* ownerOnly (le tiroir sans vente, Browse 21 déc.) : toujours le pavé, le code du propriétaire seul
-         (assets/staff-perms-till.js › ownerGate). Sans le module, au moins jamais sans pavé. */
+      /* ownerOnly (le tiroir sans vente, 21 déc.) : le propriétaire en poste passe sans pavé, toute autre
+         personne tape son code à chaque fois (assets/staff-perms-till.js › ownerGate). Sans le module : le pavé. */
       if (opts && opts.ownerOnly) opts = Object.assign({ noShift: true }, window.KiwiCaissePairing?.ownerGate?.(), opts);
       const act = nextAuthAct && Date.now() - nextAuthAct.at < 1000 ? nextAuthAct.act : null;
       nextAuthAct = null;

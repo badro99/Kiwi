@@ -548,8 +548,8 @@
     "sha": "6aaa065885704ab5"
   },
   "assets/caisse/settings.js": {
-    "v": "7",
-    "sha": "026bc6bdddbf464e"
+    "v": "8",
+    "sha": "1cd00cc56b9a529b"
   },
   "assets/caisse/shift.js": {
     "v": "8",
@@ -3236,8 +3236,8 @@
     "sha": "4387276be696878e"
   },
   "assets/staff-perms-till.js": {
-    "v": "19",
-    "sha": "d499b0fac0d2a334"
+    "v": "20",
+    "sha": "ea85d2f90837d18d"
   },
   "assets/staff-roles.js": {
     "v": "7",
