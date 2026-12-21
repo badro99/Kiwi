@@ -1,0 +1,150 @@
+/* Les figures « objet réel » de l'accueil (tools/site-objects.mjs).
+ *
+ * Une scène = un objet photographié + l'écran Kiwi devant. Tout est posé dans
+ * une unité, --u : un pixel du dessin, à l'échelle de la colonne. Sous 440 px
+ * la scène change de plan au lieu de rapetisser, le texte reste lisible.
+ * Trois matières, jamais mélangées : le papier (os), le verre Kiwi (nuit), la
+ * photo. La menthe ne marque qu'une chose par scène, ce que Kiwi vient de faire. */
+.ob { container-type: inline-size; width: min(100%, 560px); margin-inline: auto; }
+.ob-in { --u: calc(100cqw / 560); position: relative; isolation: isolate; font-size: calc(var(--u) * 14); line-height: 1.3; color: var(--text); }
+.ob p, .ob ul { max-width: none; margin: 0; padding: 0; color: inherit; font-size: inherit; line-height: inherit; list-style: none; }
+.ob img { display: block; }
+.ob b { font-weight: 550; }
+.ob bdi, .ob-flip { font-variant-numeric: tabular-nums lining-nums; }
+
+/* Le verre Kiwi : un panneau plein, une arête claire en haut, une ombre longue. */
+.ob-order, .ob-account, .ob-stock, .ob-ship {
+  position: absolute;
+  background: linear-gradient(170deg, #1C2521, #0D1210 62%);
+  box-shadow: inset 0 0 0 1px rgba(242, 245, 243, .1), inset 0 1px 0 rgba(242, 245, 243, .16), 0 calc(var(--u) * 30) calc(var(--u) * 60) calc(var(--u) * -14) rgba(0, 0, 0, .85);
+}
+
+/* Un nombre qui change : l'ancien reste, barré et pâle, à côté du nouveau. */
+.ob-flip { display: inline-flex; align-items: baseline; gap: .4em; }
+.ob-flip s { color: var(--text-faint); font-size: .6em; font-weight: 450; text-decoration-thickness: .07em; }
+
+/* ── Kiwi Commerce ─────────────────────────────────────────────────────── */
+.ob--shop .ob-in { height: calc(var(--u) * 640); }
+.ob--shop .ob-in::before {
+  content: ""; position: absolute; z-index: -1; inset: 8% -6% 0 10%;
+  background: radial-gradient(closest-side, rgba(11, 110, 79, .5), rgba(5, 59, 44, .2) 60%, transparent);
+}
+.ob-phone {
+  position: absolute; inset-block-start: 0; inset-inline-start: 0; width: calc(var(--u) * 302); height: calc(var(--u) * 632); padding: calc(var(--u) * 9);
+  border-radius: calc(var(--u) * 50); background: #050706;
+  box-shadow: inset 0 0 0 calc(var(--u) * 1.5) #59605C, inset 0 0 0 calc(var(--u) * 4) #121614, 0 0 0 1px #000, calc(var(--u) * 24) calc(var(--u) * 40) calc(var(--u) * 80) calc(var(--u) * -20) #000;
+}
+.ob-screen { position: relative; height: 100%; overflow: hidden; display: flex; flex-direction: column; border-radius: calc(var(--u) * 41); background: var(--bone); color: #0A0F0D; }
+.ob-bar { position: relative; flex: none; display: flex; align-items: center; gap: calc(var(--u) * 7); padding: calc(var(--u) * 47) calc(var(--u) * 18) calc(var(--u) * 12); font-size: calc(var(--u) * 15); letter-spacing: -.01em; }
+.ob-bar .ms { width: calc(var(--u) * 18); height: calc(var(--u) * 18); }
+.ob-bar .ob-bag { display: flex; margin-inline-start: auto; }
+.ob-bar::before { content: ""; position: absolute; inset-block-start: calc(var(--u) * 11); left: 50%; width: calc(var(--u) * 84); height: calc(var(--u) * 24); margin-left: calc(var(--u) * -42); border-radius: 99px; background: #050706; }
+.ob-screen > img { flex: 1; min-height: 0; width: 100%; object-fit: cover; object-position: 50% 20%; }
+.ob-sheet { padding: calc(var(--u) * 16) calc(var(--u) * 18) calc(var(--u) * 20); }
+.ob .ob-line { display: flex; justify-content: space-between; gap: calc(var(--u) * 10); font-size: calc(var(--u) * 17); letter-spacing: -.02em; white-space: nowrap; }
+.ob .ob-sub { color: #59615D; font-size: calc(var(--u) * 13); }
+.ob .ob-sizes { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(var(--u) * 6); margin-block: calc(var(--u) * 13); }
+.ob-sizes span { display: grid; place-items: center; height: calc(var(--u) * 34); border-radius: calc(var(--u) * 10); box-shadow: inset 0 0 0 1px rgba(10, 15, 13, .16); font-size: calc(var(--u) * 13); }
+.ob-sizes .on { background: #0A0F0D; color: var(--bone); box-shadow: none; }
+.ob-sizes .out { color: #6B726E; text-decoration: line-through; }
+.ob-buy { display: grid; place-items: center; height: calc(var(--u) * 46); border-radius: 99px; background: #0A0F0D; color: var(--bone); font-size: calc(var(--u) * 13); font-weight: 550; white-space: nowrap; }
+
+.ob-order { inset-block-start: calc(var(--u) * 92); inset-inline-end: 0; width: calc(var(--u) * 284); padding: calc(var(--u) * 16); border-radius: calc(var(--u) * 24); display: grid; }
+.ob .ob-app { display: flex; align-items: center; gap: calc(var(--u) * 8); margin-block-end: calc(var(--u) * 10); color: var(--text-soft); font-size: calc(var(--u) * 13); }
+.ob-app img { width: calc(var(--u) * 24); height: calc(var(--u) * 24); border-radius: calc(var(--u) * 6); }
+.ob-order > b { font-size: calc(var(--u) * 19); letter-spacing: -.02em; }
+.ob-what { margin-block-start: calc(var(--u) * 3); color: var(--text-soft); white-space: nowrap; }
+.ob-ok { display: grid; place-items: center; height: calc(var(--u) * 42); margin-block-start: calc(var(--u) * 14); border-radius: 99px; background: var(--mint); color: #04130C; font-weight: 600; }
+.ob-stock { inset-block-start: calc(var(--u) * 296); inset-inline-end: 0; width: calc(var(--u) * 238); display: flex; align-items: center; justify-content: space-between; padding: calc(var(--u) * 12) calc(var(--u) * 18); border-radius: calc(var(--u) * 20); color: var(--text-soft); }
+.ob-stock b { color: var(--text); font-size: calc(var(--u) * 30); line-height: 1; letter-spacing: -.03em; text-align: end; }
+.ob-parcel { position: absolute; inset-block-start: calc(var(--u) * 384); inset-inline-end: calc(var(--u) * -26); width: calc(var(--u) * 400); transform: rotate(-4deg); filter: drop-shadow(0 calc(var(--u) * 26) calc(var(--u) * 26) rgba(0, 0, 0, .7)); }
+.ob-parcel img { width: 100%; height: auto; }
+/* L'étiquette tombe exactement sur l'étiquette vierge de la photo. */
+.ob-label { position: absolute; left: 36.8%; top: 25.8%; width: 57.2%; height: 49.6%; display: grid; grid-template: auto 1fr auto / 1fr auto; align-items: end; gap: calc(var(--u) * 6) calc(var(--u) * 8); padding: calc(var(--u) * 10) calc(var(--u) * 13); color: #0A0F0D; }
+.ob-carrier { grid-column: 1 / -1; font-size: calc(var(--u) * 13); font-weight: 650; }
+.ob-code { grid-column: 1 / -1; width: 100%; height: 100%; min-height: 0; fill: #0A0F0D; }
+.ob-due { font-size: calc(var(--u) * 19); font-weight: 650; line-height: 1; letter-spacing: -.02em; white-space: nowrap; }
+.ob-cod { width: min-content; min-width: calc(var(--u) * 74); font-size: calc(var(--u) * 10.5); line-height: 1.15; text-align: end; }
+.ob-ship { inset-block-start: calc(var(--u) * 596); inset-inline-end: calc(var(--u) * 20); display: flex; align-items: center; gap: calc(var(--u) * 8); padding: calc(var(--u) * 9) calc(var(--u) * 16) calc(var(--u) * 9) calc(var(--u) * 13); border-radius: 99px; font-weight: 500; }
+.ob-ship .ms { width: calc(var(--u) * 18); height: calc(var(--u) * 18); color: var(--mint); }
+
+/* En arabe la scène se retourne, et la photo du colis avec elle : l'étiquette reste visible. */
+[dir="rtl"] .ob-parcel { transform: rotate(4deg); }
+[dir="rtl"] .ob-parcel img { transform: scaleX(-1); }
+[dir="rtl"] .ob-label { left: 6%; }
+
+/* ── Le carnet de crédit ───────────────────────────────────────────────── */
+.ob--carnet .ob-in { height: calc(var(--u) * 560); }
+.ob-book { position: absolute; inset-block-start: calc(var(--u) * 26); left: calc(var(--u) * -46); width: calc(var(--u) * 610); max-width: none; height: auto; transform: rotate(-5deg); }
+.ob-account { inset-block-start: calc(var(--u) * 78); right: 0; width: calc(var(--u) * 318); padding: calc(var(--u) * 22); border-radius: calc(var(--u) * 30); }
+.ob .ob-who { display: flex; align-items: center; gap: calc(var(--u) * 12); font-size: calc(var(--u) * 18); letter-spacing: -.015em; }
+.ob-who b, .ob-who small { display: block; }
+.ob-who small { color: var(--text-soft); font-size: calc(var(--u) * 13); letter-spacing: 0; }
+.ob-face { display: grid; place-items: center; width: calc(var(--u) * 42); height: calc(var(--u) * 42); border-radius: 50%; background: var(--bone); color: #0A0F0D; font-size: calc(var(--u) * 14); font-weight: 600; letter-spacing: 0; }
+.ob .ob-cap { margin-block-start: calc(var(--u) * 20); color: var(--text-soft); }
+.ob .ob-sum { display: flex; align-items: baseline; gap: calc(var(--u) * 8); font-size: calc(var(--u) * 84); font-weight: 500; line-height: .98; letter-spacing: -.055em; color: var(--text); }
+.ob-sum .ob-new { font-variant-numeric: tabular-nums lining-nums; }
+.ob-sum s { color: var(--text-faint); margin-inline-start: auto; font-size: calc(var(--u) * 24); letter-spacing: -.02em; }
+.ob-sum small { color: var(--text-soft); font-size: calc(var(--u) * 20); letter-spacing: 0; }
+.ob-paid { display: block; height: calc(var(--u) * 6); margin-block: calc(var(--u) * 16) calc(var(--u) * 10); border-radius: 9px; background: rgba(242, 245, 243, .14); overflow: hidden; }
+.ob-paid i { display: block; width: 37.3%; height: 100%; border-radius: inherit; background: var(--mint); transform-origin: left; }
+[dir="rtl"] .ob-paid i { transform-origin: right; }
+.ob-account li { display: flex; justify-content: space-between; padding-block: calc(var(--u) * 9); font-size: calc(var(--u) * 15); }
+.ob-account li + li { border-block-start: 1px solid rgba(242, 245, 243, .09); }
+.ob-account li span { color: var(--text-soft); }
+.ob-account .ob-pay, .ob-account .ob-pay span { color: var(--mint); }
+.ob-msg { position: absolute; inset-block-start: calc(var(--u) * 416); left: calc(var(--u) * 20); width: calc(var(--u) * 316); padding: calc(var(--u) * 13) calc(var(--u) * 16) calc(var(--u) * 15); border-radius: calc(var(--u) * 22) calc(var(--u) * 22) calc(var(--u) * 6); background: var(--bone); color: #0A0F0D; box-shadow: 0 calc(var(--u) * 26) calc(var(--u) * 50) calc(var(--u) * -12) #000; }
+.ob-via { display: flex; align-items: center; gap: calc(var(--u) * 6); margin-block-end: calc(var(--u) * 4); color: var(--atlas); font-size: calc(var(--u) * 12.5); font-weight: 600; }
+.ob-via .ms { width: calc(var(--u) * 15); height: calc(var(--u) * 15); }
+.ob .ob-msg p { font-size: calc(var(--u) * 14); line-height: 1.38; }
+/* La place : la figure prend la hauteur qu'il lui faut, sans cadre. */
+.feat-fig .pillar-shot--ob, .feat-pin.is-pinned .feat-fig .pillar-shot--ob { height: auto; aspect-ratio: auto; border: 0; background: none; }
+
+html[lang="ar"] .ob :is(b, p, span) { letter-spacing: 0; }
+html[lang="ar"] .ob-in { line-height: 1.45; }
+
+/* ── Le téléphone : un autre plan, pas une réduction ───────────────────── */
+@container (max-width: 440px) {
+  .ob-in { --u: calc(100cqw / 390); }
+  .ob--shop .ob-in { height: calc(var(--u) * 768); }
+  .ob-phone { width: calc(var(--u) * 276); height: calc(var(--u) * 560); }
+  .ob-buy { font-size: calc(var(--u) * 12); }
+  .ob .ob-line { font-size: calc(var(--u) * 15.5); }
+  .ob-order { inset-block-start: calc(var(--u) * 158); width: calc(var(--u) * 234); padding: calc(var(--u) * 14); }
+  .ob-order > b { font-size: calc(var(--u) * 17); }
+  .ob-what { font-size: calc(var(--u) * 13); }
+  .ob-stock { inset-block-start: calc(var(--u) * 326); width: calc(var(--u) * 190); padding: calc(var(--u) * 10) calc(var(--u) * 15); }
+  .ob-parcel { inset-block-start: calc(var(--u) * 532); inset-inline-end: calc(var(--u) * -6); width: calc(var(--u) * 326); z-index: 1; }
+  .ob-ship { z-index: 2; inset-block-start: calc(var(--u) * 716); }
+  .ob-carrier { font-size: calc(var(--u) * 12); }
+  .ob-due { font-size: calc(var(--u) * 17); }
+  .ob--carnet .ob-in { height: calc(var(--u) * 614); }
+  .ob-book { left: calc(var(--u) * -40); inset-block-start: 0; width: calc(var(--u) * 520); }
+  .ob-account { inset-block-start: calc(var(--u) * 172); right: calc(var(--u) * 14); width: calc(var(--u) * 262); padding: calc(var(--u) * 18); }
+  .ob .ob-sum { font-size: calc(var(--u) * 68); }
+  .ob-msg { inset-block-start: calc(var(--u) * 486); left: calc(var(--u) * 14); width: calc(var(--u) * 318); }
+}
+
+/* ── Le mouvement : l'histoire se joue une fois, puis la scène se pose ─── */
+@media (prefers-reduced-motion: no-preference) {
+  .ob.is-live .ob-order { animation: ob-drop 760ms var(--spring) 900ms both; }
+  .ob.is-live .ob-buy { animation: ob-press 420ms var(--ease) 560ms both; }
+  .ob.is-live .ob-ok { animation: ob-press 420ms var(--ease) 2100ms both; }
+  .ob.is-live .ob-stock { animation: ob-rise 620ms var(--ease) 1300ms both; }
+  .ob.is-live .ob-parcel { animation: ob-parcel 1000ms cubic-bezier(.16, 1, .3, 1) 2700ms both; }
+  .ob.is-live .ob-ship { animation: ob-drop 620ms var(--spring) 3300ms both; }
+  .ob.is-live :is(.ob-flip, .ob-sum) s { animation: ob-old 520ms var(--ease) var(--at, 2350ms) both; }
+  .ob.is-live :is(.ob-flip, .ob-sum) .ob-new { animation: ob-num 620ms var(--ease) var(--at, 2350ms) both; }
+  .ob--carnet { --at: 1500ms; }
+  .ob.is-live .ob-account { animation: ob-rise 900ms cubic-bezier(.16, 1, .3, 1) 260ms both; }
+  .ob.is-live .ob-pay { animation: ob-rise 520ms var(--ease) 1250ms both; }
+  .ob.is-live .ob-paid i { animation: ob-fill 900ms cubic-bezier(.16, 1, .3, 1) 1500ms both; }
+  .ob.is-live .ob-msg { animation: ob-drop 680ms var(--spring) 2300ms both; }
+}
+@keyframes ob-drop { from { opacity: 0; transform: translate3d(0, calc(var(--u) * 22), 0) scale(.96); } }
+@keyframes ob-rise { from { opacity: 0; transform: translate3d(0, calc(var(--u) * 18), 0); } }
+@keyframes ob-press { 45% { transform: scale(.965); filter: brightness(.86); } }
+@keyframes ob-parcel { from { opacity: 0; transform: translate3d(0, calc(var(--u) * 44), 0) rotate(0deg); } }
+@keyframes ob-old { from { opacity: 0; transform: translate3d(.5em, 0, 0); } }
+@keyframes ob-num { from { opacity: 0; transform: translate3d(0, .35em, 0); } }
+@keyframes ob-fill { from { transform: scaleX(0); } }
