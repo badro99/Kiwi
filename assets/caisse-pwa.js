@@ -44,7 +44,7 @@
   /* L'écran tourné vers le client (kiwi-ecran-client.html), sur un deuxième
      moniteur. Chargé d'ici pour la même raison. */
   var cs = document.createElement('script');
-  cs.src = '/assets/client-screen/till.js?v=5';
+  cs.src = '/assets/client-screen/till.js?v=6';
   cs.defer = true;
   document.head.appendChild(cs);
 

@@ -69,6 +69,13 @@ const meMenu = (page) => async () => {
   await page.click('k-popover[open] k-list >>> [data-id="client-screen"]');
 };
 
+/* Les couleurs de l'écran client sont celles de la palette, mot pour mot. */
+{
+  const palette = fs.readFileSync(new URL('../assets/color-palette.js', import.meta.url), 'utf8'), till = fs.readFileSync(new URL('../assets/client-screen/till.js', import.meta.url), 'utf8');
+  const start = palette.indexOf('FAMILIES = ['), rows = [...palette.slice(start, palette.indexOf('];', start)).matchAll(/label: '([^']+)',\s*en: '([^']+)',\s*ar: '([^']+)'/g)].map((m) => m.slice(1).join(','));
+  ok(rows.length > 10 && till.includes("'" + rows.join('|') + "'"), `les ${rows.length} couleurs sont celles de color-palette.js`);
+}
+
 try {
   await S.run('restaurant · comptoir, paiement, monnaie, et jamais la table qu’on consulte', async (t) => {
     // coverage: surface=caisse-entry locale=fr viewport=desktop
@@ -128,7 +135,8 @@ try {
     const [a, b] = [num(await page.$eval('.bq-tk-total .val', (e) => e.textContent)), num(await c.win.$eval('.total', (e) => e.textContent))]; ok(a === b, `même total des deux côtés (${b})`);
     t.step('la caisse passe en arabe');
     await page.evaluate(() => window.KiwiCaisseLang.set('ar')); await c.win.waitForFunction(() => document.documentElement.dir === 'rtl', { timeout: 5000 });
-    const ar = await c.text(); ok(/المجموع/.test(ar) && !/Total|Votre/.test(ar), 'l’écran suit, sans mot français'); ok(await c.fits(), 'rien ne déborde en arabe'); await c.shoot('4-arabe');
+    const ar = await c.text(); ok(/المجموع/.test(ar) && !/Total|Votre/.test(ar), 'l’écran suit, sans mot français'); ok(await c.fits(), 'rien ne déborde en arabe');
+    const subs = await c.win.$$eval('.sub', (l) => l.map((e) => e.textContent).join(' ')); ok(subs && !/Vert|Beige|Noir|Blanc|Bleu|Rouge/.test(subs) && /[\u0600-\u06ff]/.test(subs), `la couleur se lit en arabe (${subs})`); await c.shoot('4-arabe');
     await page.evaluate(() => window.KiwiCaisseLang.set('fr'));
     t.step('payé en espèces');
     await tkAct(page, 'pay', '#bq-validate:not([disabled])'); await sleep(400);

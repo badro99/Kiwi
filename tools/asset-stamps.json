@@ -404,8 +404,8 @@
     "sha": "d302e0a4ff56062c"
   },
   "assets/caisse-pwa.js": {
-    "v": "653",
-    "sha": "31657c031a186b13"
+    "v": "654",
+    "sha": "b8696f451c1bae4e"
   },
   "assets/caisse-refresh.js": {
     "v": "12",
@@ -660,8 +660,8 @@
     "sha": "96aa4dab535b903d"
   },
   "assets/client-screen/till.js": {
-    "v": "5",
-    "sha": "1bd95b3945f2b933"
+    "v": "6",
+    "sha": "b42f481f2e014ce2"
   },
   "assets/clients-audit.js": {
     "v": "10",

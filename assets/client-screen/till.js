@@ -23,6 +23,11 @@
   if (!window.BroadcastChannel || window.Capacitor || window.__kiwiPublicDemo || single) return;
 
   var LABEL = { fr: 'Écran client', en: 'Customer screen', ar: 'شاشة الزبون' };
+  /* Les noms de couleurs de color-palette.js, que la caisse ne charge pas (français, anglais, arabe).
+     Pour la ligne taille et couleur seulement : « Orange » à l'épicerie est un article. */
+  var COLORS = {};
+  'Noir,Black,أسود|Blanc,White,أبيض|Gris,Grey,رمادي|Marron,Brown,بني|Beige,Beige,بيج|Rouge,Red,أحمر|Orange,Orange,برتقالي|Jaune,Yellow,أصفر|Vert,Green,أخضر|Bleu,Blue,أزرق|Violet,Purple,بنفسجي|Rose,Pink,وردي|Multicolore,Multicolour,متعدد|Transparent,Transparent,شفاف'
+    .split('|').forEach(function (r) { r = r.split(','); COLORS[r[0].toLowerCase()] = { fr: r[0], en: r[1], ar: r[2] }; });
   var HOLD_MS = 12000;
   var chan = new BroadcastChannel('kiwi-client-screen');
   var cart = { lines: [], cut: '', total: '' }, cartSig = '', paid = null, paidSig = '', timer = 0, last = '', win = null;
@@ -42,7 +47,7 @@
   /* Les tailles et couleurs suivent la langue de la caisse, au moment de l'envoi ;
      les noms d'articles restent ceux du commerçant. */
   function said(c) {
-    var L = window.KiwiCaisseLang, tr = function (x) { return L && L.tr ? L.tr(x) : x; };
+    var L = window.KiwiCaisseLang, tr = function (x) { var k = COLORS[x.trim().toLowerCase()]; return k ? k[lang()] || x : L && L.tr ? L.tr(x) : x; };
     return Object.assign({}, c, { lines: c.lines.map(function (l) { return Object.assign({}, l, { s: l.s.split(' · ').map(tr).join(' · ') }); }) });
   }
   function send(force) {
