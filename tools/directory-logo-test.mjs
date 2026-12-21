@@ -47,7 +47,10 @@ ok(!isPublicDirectoryRequest('POST', '/api/directory/logo'), 'not for writing');
 /* The page */
 const page = async (slug, lang = 'fr') => (await (await directoryPage({ env: { DB }, request: new Request('https://kiwi-os.com' + BASE[lang] + slug + '/') }, lang)).text());
 let html = await page('cafe-atlas-casablanca');
-ok(/<img class="dir-logo" src="\/api\/directory\/logo\?slug=cafe-atlas-casablanca&amp;v=\d+" alt="" width="72" height="72"/.test(html), 'the listing shows it');
+ok(/<img class="dir-logo" src="\/api\/directory\/logo\?slug=cafe-atlas-casablanca&amp;v=\d+" alt="" width="112" height="112"/.test(html), 'the listing shows it');
+/* December 2026: the client's card on the hub carries the logo on its zellige cover. */
+const hub = await (await directoryPage({ env: { DB }, request: new Request('https://kiwi-os.com' + BASE.fr) }, 'fr')).text();
+ok(/<span class="dir-cover-logo"><img src="\/api\/directory\/logo\?slug=cafe-atlas-casablanca&amp;v=\d+" alt=""/.test(hub), 'the hub card shows it');
 ok(/"logo":"https:\/\/kiwi-os\.com\/api\/directory\/logo\?slug=cafe-atlas-casablanca/.test(html), 'and names it in its structured data');
 sql.prepare("DELETE FROM store_docs WHERE merchant = 'fixture-cafe-atlas' AND feature IN ('receipt','business')").run();
 html = await page('cafe-atlas-casablanca');

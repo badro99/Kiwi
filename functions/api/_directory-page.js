@@ -23,7 +23,7 @@ import { CHROME, ASSETS } from './_directory-chrome.js';
 import { STR, fill } from './_directory-strings.js';
 import {
   CITIES, TRADES, PER_PAGE, cityBySlug, tradeById, tradeBySlug,
-  listListings, facets, listingBySlug, clientExtras, formToken, openStatus,
+  listListings, facets, listingBySlug, clientExtras, formToken, openStatus, logoFor,
 } from './_directory.js';
 
 export const SITE = 'https://kiwi-os.com';
@@ -61,7 +61,7 @@ function count(n, lang) {
 
 /* ── Le document ─────────────────────────────────────────────────────────── */
 /** @param {string} lang @param {{ title: string, description: string, rel: string, canonical?: boolean, noindex?: boolean, ld?: any[], body: string, query?: string }} opts */
-function page(lang, { title, description, rel, canonical = true, noindex = false, ld = [], body, query = '' }) {
+function page(lang, { title, description, rel, canonical = true, noindex = false, ld = [], body, query = '', globe = false }) {
   const rts = routes(rel);
   const url = SITE + rts[lang] + query;
   let header = CHROME[lang].header;
@@ -104,7 +104,7 @@ ${body}
   <script src="${ASSETS.trades}" defer></script>
   <script src="${ASSETS.demoFunnel}" defer></script>
   <script src="${ASSETS.siteJs}" defer></script>
-  <script src="${ASSETS.directoryJs}" defer></script>
+${globe ? `  <script src="${ASSETS.globe}" defer></script>\n` : ''}  <script src="${ASSETS.directoryJs}" defer></script>
 </body>
 </html>
 `;
@@ -137,15 +137,42 @@ function searchForm(lang, { q = '', city = '', trade = '' } = {}) {
 </form>`;
 }
 
-function card(r, lang) {
+/* La couverture d'une fiche, sans photo inventée : le zellige de l'annuaire
+ * (assets/directory/zellige.svg) décalé par fiche (six variantes tirées du
+ * slug), l'icône du métier ou le logo du client Kiwi, et le nom de la ville
+ * dans l'autre écriture (l'arabe sur les pages latines, le latin sur la page arabe). */
+export const variant = (key) => { let h = 0; for (const ch of String(key)) h = (h * 31 + ch.codePointAt(0)) >>> 0; return h % 6; };
+const otherScript = (city, lang) => { const c = cityBySlug(city); return c ? { text: lang === 'ar' ? c.label.fr : c.label.ar, lang: lang === 'ar' ? 'fr' : 'ar' } : null; };
+const logoSrc = (slug, v) => `/api/directory/logo?slug=${esc(slug)}&amp;v=${Number(v)}`;
+function cover(r, lang, logo = 0) {
+  const t = tradeById(r.trade);
+  const alt = otherScript(r.city, lang);
+  const mark = logo
+    ? `<span class="dir-cover-logo"><img src="${logoSrc(r.slug, logo)}" alt="" width="64" height="64" loading="lazy" decoding="async"></span>`
+    : `<span class="dir-cover-mark">${icon(t ? t.icon : 'storefront')}</span>`;
+  return `<span class="dir-cover dir-cover--v${variant(r.slug)}" aria-hidden="true">${mark}${alt ? `<span class="dir-cover-city" lang="${alt.lang}">${esc(alt.text)}</span>` : ''}</span>`;
+}
+
+/* Les logos des clients d'une page de cartes : au plus une lecture par client affiché. */
+async function cardLogos(env, rows) {
+  const out = {};
+  await Promise.all(rows.filter((r) => r.client && r.merchant).map(async (r) => {
+    const l = await logoFor(env, r.merchant).catch(() => null);
+    if (l) out[r.slug] = l.updated || 1;
+  }));
+  return out;
+}
+
+function card(r, lang, logos = {}) {
   const s = STR[lang];
   const t = tradeById(r.trade);
   const summary = r.description ? r.description.replace(/\s+/g, ' ').slice(0, 180) : '';
   return `<li class="dir-card${r.client ? ' dir-card--client' : ''}"><article aria-labelledby="dir-${esc(r.slug)}"><a class="dir-card-link" href="${BASE[lang]}${esc(r.slug)}/">
-<span class="dir-card-top"><span class="dir-tile">${icon(t ? t.icon : 'storefront')}</span><span class="dir-card-trade">${esc(tradeName(r.trade, lang))}</span>${r.client ? `<span class="dir-badge">${icon('verified')}${esc(s.clientBadge)}</span>` : ''}</span>
+${cover(r, lang, logos[r.slug] || 0)}<span class="dir-card-body">
+<span class="dir-card-top"><span class="dir-card-trade">${icon(t ? t.icon : 'storefront')}<span>${esc(tradeName(r.trade, lang))}</span></span>${r.client ? `<span class="dir-badge">${icon('verified')}${esc(s.clientBadge)}</span>` : ''}</span>
 <h3 class="card-title" id="dir-${esc(r.slug)}">${bdi(r.name)}</h3>${summary ? `<span class="dir-card-summary">${bdi(summary)}</span>` : ''}
 <span class="dir-card-meta">${icon('location_on')}<span class="dir-card-place">${placeLine(r.address, cityName(r.city, lang), lang)}</span><span class="dir-card-go">${icon('arrow_forward', 'flip')}</span></span>
-</a></article></li>`;
+</span></a></article></li>`;
 }
 
 /* Une fiche d'exemple, dessinée comme une vraie, et dite « exemple » : aucun
@@ -156,7 +183,7 @@ function card(r, lang) {
 function sampleCard(lang, { tag, name, meta, tile = 'local_cafe', badges = '', desc = '', rows = [], cls = '', attrs = '' }) {
   return `<figure class="dir-sample${cls ? ' ' + cls : ''}"${attrs}>
 <figcaption class="dir-sample-tag">${icon('visibility')}${esc(tag)}</figcaption>
-<div class="dir-sample-card">
+<div class="dir-sample-card"><span class="dir-cover dir-cover--v2 dir-sample-cover" aria-hidden="true"></span>
 <div class="dir-sample-head"><span class="dir-sample-logo" data-p-tile>${icon(tile)}</span><div><p class="dir-sample-name"><bdi data-p-name>${esc(name)}</bdi></p><p class="dir-sample-meta" data-p-meta>${esc(meta)}</p></div></div>
 ${badges ? `<div class="dir-sample-badges">${badges}</div>` : ''}<p class="dir-sample-desc" data-p-desc${desc ? '' : ' hidden'}>${bdi(desc)}</p>
 <ul class="dir-sample-rows">${rows.map(([ic, label, a = '']) => `<li${a}>${icon(ic)}<span>${label && label.html ? label.html : esc(label)}</span>${icon('chevron_right', 'flip dir-sample-chev')}</li>`).join('')}</ul>
@@ -171,8 +198,8 @@ function exampleCard(lang) {
   return sampleCard(lang, { tag: s.sampleLabel, name: s.sampleName, meta: s.sampleMeta, badges, rows: [['menu_book', s.menu], ['calendar_month', s.booking], ['location_on', s.directions]] });
 }
 
-/** @param {string} lang @param {any[]} rows @param {number} total @param {{ heading?: string, headingHtml?: string, emptyCity?: string, launch?: boolean }} [opts] */
-function listBlock(lang, rows, total, { heading, headingHtml = '', emptyCity = '', launch = false } = {}) {
+/** @param {string} lang @param {any[]} rows @param {number} total @param {{ heading?: string, headingHtml?: string, emptyCity?: string, launch?: boolean, logos?: Record<string, number> }} [opts] */
+function listBlock(lang, rows, total, { heading, headingHtml = '', emptyCity = '', launch = false, logos = {} } = {}) {
   const s = STR[lang];
   /* L'annuaire sans aucune fiche : on le dit, et on montre le chemin. */
   if (launch && !rows.length) {
@@ -192,7 +219,7 @@ function listBlock(lang, rows, total, { heading, headingHtml = '', emptyCity = '
     return `<section class="dir-list" aria-labelledby="dir-list-title">${head}<div class="dir-empty"><span class="dir-tile dir-tile--lg">${icon('search_off')}</span><div><h3>${esc(emptyCity || s.emptyTitle)}</h3><p>${esc(s.emptyText)}</p><p class="dir-hint">${icon('verified')}<span>${esc(s.clientHint)}</span></p>
 <div class="dir-actions">${arrowBtn(addHref(lang), s.addCta, 'button--mint')}</div></div></div></section>`;
   }
-  return `<section class="dir-list" aria-labelledby="dir-list-title">${head}<ol class="dir-grid">${rows.map((r) => card(r, lang)).join('')}</ol></section>`;
+  return `<section class="dir-list" aria-labelledby="dir-list-title">${head}<ol class="dir-grid">${rows.map((r) => card(r, lang, logos)).join('')}</ol></section>`;
 }
 
 function pager(lang, pageNo, total, hrefFor) {
@@ -211,13 +238,13 @@ function steps(lang) {
 }
 
 /* Le haut de page : centré comme l'accueil (`center`), ou aligné au début pour une fiche. */
-function hero(lang, { crumbsHtml, eyebrow = '', eyebrowHtml = '', h1, deck = '', extra = '', center = true }) {
-  return `<header class="dir-hero library-hero${center ? ' dir-hero--center' : ''}"><div class="wrap dir-hero-inner">${crumbsHtml}
-<p class="eyebrow">${eyebrowHtml || esc(eyebrow)}</p>
+function hero(lang, { crumbsHtml, eyebrow = '', eyebrowHtml = '', h1, deck = '', extra = '', center = true, before = '', after = '', cls = '' }) {
+  return `<header class="dir-hero library-hero${center ? ' dir-hero--center' : ''}${cls ? ' ' + cls : ''}"><div class="wrap dir-hero-inner">${crumbsHtml}${before}
+${eyebrowHtml || eyebrow ? `<p class="eyebrow">${eyebrowHtml || esc(eyebrow)}</p>` : ''}
 ${h1}
 ${deck ? `<p class="lede">${esc(deck)}</p>` : ''}
 ${extra}
-</div></header>`;
+</div>${after}</header>`;
 }
 const display = (a, b = '') => `<h1 class="display dir-display">${esc(a)}${b ? ` <span class="accent">${esc(b)}</span>` : ''}</h1>`;
 
@@ -246,21 +273,34 @@ async function hub(env, lang, url) {
   const facts = totalAll ? `<dl class="dir-stats"><div><dt>${esc(s.factListings)}</dt><dd>${num(totalAll, lang)}</dd></div><div><dt>${esc(s.factCities)}</dt><dd>${num(citiesWith.length, lang)}</dd></div><div><dt>${esc(s.factPrice)}</dt><dd>${esc(s.free)}</dd></div></dl>` : '';
   /* L'annuaire vide porte déjà son appel, plus fort, juste sous la recherche : pas de doublon. */
   const actions = launch ? '' : `<div class="dir-hero-actions">${arrowBtn(addHref(lang), s.addCta, 'button--ghost')}</div>`;
+  const logos = await cardLogos(env, list.rows);
+  /* Les métiers qui ont des fiches, en tuiles : on parcourt avant de chercher. */
+  const tradesWith = TRADES.map((t) => [t, f.filter((x) => x.trade === t.id).reduce((a, x) => a + x.n, 0)]).filter(([, n]) => n > 0);
+  const tradeTiles = !filtered && tradesWith.length > 1 ? `<section class="dir-browse dir-browse--trades" aria-labelledby="dir-trades-all"><h2 class="dir-h2" id="dir-trades-all">${esc(s.browseAllTrades)}</h2><ul class="dir-trades">${tradesWith.map(([t, n]) => `<li><a href="${BASE[lang]}?metier=${t.slug}"><span class="dir-trade-ic">${icon(t.icon)}</span><span class="dir-trade-name">${esc(t.label[lang])}</span><span class="dir-trade-n">${count(n, lang)}</span></a></li>`).join('')}</ul></section>` : '';
+  /* L'horizon du globe de l'accueil (assets/site/globe.js), sous la recherche ; l'image fixe sans WebGL. */
+  const horizon = filtered ? '' : `<div class="hero-visual dir-horizon" aria-hidden="true"><img class="hero-dome" src="/assets/site/art/horizon.webp" width="1536" height="624" alt="" decoding="async"></div>`;
   const body = hero(lang, {
-    crumbsHtml, eyebrow: s.eyebrow, h1: display(s.h1a, s.h1b),
-    deck: s.deck, extra: searchForm(lang, { q, city: city ? city.slug : '', trade: trade ? trade.slug : '' }) + actions + facts,
+    crumbsHtml, eyebrow: s.eyebrow, h1: display(s.h1a, s.h1b), cls: filtered ? '' : 'dir-hero--globe',
+    deck: s.deck, extra: searchForm(lang, { q, city: city ? city.slug : '', trade: trade ? trade.slug : '' }) + actions + facts, after: horizon,
   }) + `<div class="wrap dir-body">
-${listBlock(lang, list.rows, list.total, { headingHtml: q ? (city ? fill(esc(s.resultsForIn), { q: bdi(q), city: esc(city.label[lang]) }) : fill(esc(s.resultsFor), { q: bdi(q) })) : esc(trade ? trade.label[lang] : s.allListings), launch })}
+${tradeTiles}
+${listBlock(lang, list.rows, list.total, { headingHtml: q ? (city ? fill(esc(s.resultsForIn), { q: bdi(q), city: esc(city.label[lang]) }) : fill(esc(s.resultsFor), { q: bdi(q) })) : esc(trade ? trade.label[lang] : s.allListings), launch, logos })}
 ${pager(lang, pageNo, list.total, (p) => BASE[lang] + '?' + new URLSearchParams({ ...(q ? { q } : {}), ...(city ? { ville: city.slug } : {}), ...(trade ? { metier: trade.slug } : {}), page: String(p) }).toString())}
-${citiesWith.length ? `<section class="dir-browse" aria-labelledby="dir-cities"><h2 class="dir-h2" id="dir-cities">${esc(s.browseCities)}</h2><ul class="dir-cities">${citiesWith.map(([c, n]) => `<li><a href="${BASE[lang]}${c}/">${esc(cityName(c, lang))} <b>${num(n, lang)}</b></a></li>`).join('')}</ul></section>` : ''}
+${citiesWith.length ? `<section class="dir-browse" aria-labelledby="dir-cities"><h2 class="dir-h2" id="dir-cities">${esc(s.browseCities)}</h2><ul class="dir-citygrid">${citiesWith.map(([c, n]) => cityTile(c, n, lang)).join('')}</ul></section>` : ''}
 ${steps(lang)}
 ${launch ? '' : closing(lang)}
 </div>`;
   const query = !filtered && pageNo > 1 ? `?page=${pageNo}` : '';
   return html(page(lang, {
     title: s.hubTitle, description: s.hubDescription, rel: '', noindex: filtered, query, body,
-    ld: [ld, { '@context': 'https://schema.org', '@type': 'CollectionPage', name: s.hubTitle, description: s.hubDescription, url: SITE + BASE[lang], inLanguage: lang }],
+    ld: [ld, { '@context': 'https://schema.org', '@type': 'CollectionPage', name: s.hubTitle, description: s.hubDescription, url: SITE + BASE[lang], inLanguage: lang }], globe: !filtered,
   }), filtered ? 60 : 300);
+}
+
+/* Une ville en tuile : son nom, le même dans l'autre écriture, et ses fiches. */
+function cityTile(c, n, lang) {
+  const alt = otherScript(c, lang);
+  return `<li><a class="dir-city dir-cover--v${variant(c)}" href="${BASE[lang]}${c}/"><span class="dir-city-name">${esc(cityName(c, lang))}</span>${alt ? `<span class="dir-city-alt" lang="${alt.lang}">${esc(alt.text)}</span>` : ''}<span class="dir-city-n">${count(n, lang)}${icon('arrow_forward', 'flip')}</span></a></li>`;
 }
 
 /* L'appel de fin de page, quand des fiches sont déjà là. */
@@ -280,6 +320,7 @@ async function place(env, lang, url, city, trade) {
   const s = STR[lang];
   const pageNo = pageParam(url);
   const [list, f] = await Promise.all([listListings(env, { city: city.slug, trade: trade ? trade.id : '', page: pageNo }), facets(env)]);
+  const logos = await cardLogos(env, list.rows);
   const cName = city.label[lang];
   const rel = city.slug + '/' + (trade ? trade.slug + '/' : '');
   const trail = [[BASE[lang], s.directory], [trade ? BASE[lang] + city.slug + '/' : '', cName]];
@@ -292,9 +333,9 @@ async function place(env, lang, url, city, trade) {
   const h1 = trade ? display(trade.label[lang], cName) : display(s.cityH1a, cName);
   const body = hero(lang, { crumbsHtml, eyebrow: s.eyebrow, h1, deck: description, extra: searchForm(lang, { city: city.slug, trade: trade ? trade.slug : '' }) })
     + `<div class="wrap dir-body">
-${listBlock(lang, list.rows, list.total, { heading: trade ? trade.label[lang] : cName, emptyCity: fill(s.cityEmpty, { city: cName }) })}
+${listBlock(lang, list.rows, list.total, { heading: trade ? trade.label[lang] : cName, emptyCity: fill(s.cityEmpty, { city: cName }), logos })}
 ${pager(lang, pageNo, list.total, (p) => `${BASE[lang]}${rel}?page=${p}`)}
-${!trade && trades.length > 1 ? `<section class="dir-browse" aria-labelledby="dir-trades"><h2 class="dir-h2" id="dir-trades">${esc(fill(s.browseTrades, { city: cName }))}</h2><ul class="dir-cities">${trades.map(([t, n]) => `<li><a href="${BASE[lang]}${city.slug}/${t.slug}/">${icon(t.icon)}${esc(t.label[lang])} <b>${num(n, lang)}</b></a></li>`).join('')}</ul></section>` : ''}
+${!trade && trades.length > 1 ? `<section class="dir-browse" aria-labelledby="dir-trades"><h2 class="dir-h2" id="dir-trades">${esc(fill(s.browseTrades, { city: cName }))}</h2><ul class="dir-trades">${trades.map(([t, n]) => `<li><a href="${BASE[lang]}${city.slug}/${t.slug}/"><span class="dir-trade-ic">${icon(t.icon)}</span><span class="dir-trade-name">${esc(t.label[lang])}</span><span class="dir-trade-n">${count(n, lang)}</span></a></li>`).join('')}</ul></section>` : ''}
 ${closing(lang)}
 </div>`;
   /* Une page de ville sans fiche n'existe pas pour les moteurs : 404, noindex. */
@@ -357,10 +398,10 @@ async function listing(env, lang, slug) {
     ? `<span class="dir-open is-open"><i class="dir-dot" aria-hidden="true"></i>${esc(s.openNow)} · ${esc(s.openUntil).replace('{t}', tm(st.until))}</span>`
     : `<span class="dir-open is-closed">${icon('schedule')}${esc(s.closedNow)} · ${esc(st.inDays === 0 ? s.opensToday : st.inDays === 1 ? s.opensTomorrow : s.opensDay).replace('{day}', esc(dayWord(st.day))).replace('{t}', tm(st.from))}</span>`;
   const logo = extras && extras.logo
-    ? `<img class="dir-logo" src="/api/directory/logo?slug=${esc(r.slug)}&amp;v=${Number(extras.logo)}" alt="" width="72" height="72">`
+    ? `<img class="dir-logo" src="${logoSrc(r.slug, extras.logo)}" alt="" width="112" height="112">`
     : `<span class="dir-logo dir-logo--icon">${icon(t ? t.icon : 'storefront')}</span>`;
   const badges = (r.client ? `<span class="dir-badge">${icon('verified')}${esc(s.clientBadge)}</span>` : '') + openPill;
-  const h1 = `<div class="dir-id">${logo}<h1 class="dir-name">${bdi(r.name)}</h1></div>${badges ? `<div class="dir-badges">${badges}</div>` : ''}`;
+  const h1 = `<div class="dir-id">${logo}<div class="dir-id-text"><p class="eyebrow">${esc(`${tradeName(r.trade, lang)} · ${cName}`)}</p><h1 class="dir-name">${bdi(r.name)}</h1></div></div>${badges ? `<div class="dir-badges">${badges}</div>` : ''}`;
   const facts = [
     ['location_on', s.address, placeLine(r.address, cName, lang)],
     r.phone ? ['call', s.phone, `<a class="dir-fact-link" href="${esc(telHref(r.phone))}"><bdi dir="ltr">${esc(r.phone)}</bdi></a>`] : null,
@@ -368,13 +409,28 @@ async function listing(env, lang, slug) {
   ].filter((x) => x !== null).map(([ic, dt, dd]) => `<div><dt><span class="dir-tile dir-tile--sm">${icon(ic)}</span><span class="dir-sr">${esc(dt)}</span></dt><dd>${dd}</dd></div>`).join('');
   const hours = extras && extras.hours ? `<section class="dir-panel" aria-labelledby="dir-hours"><h2 id="dir-hours">${esc(s.hours)}</h2><table class="dir-hours"><tbody>${extras.hours.map((d) => `<tr><th scope="row">${esc(s.days[d.day])}</th><td>${d.periods.length ? d.periods.map((p) => `<bdi dir="ltr">${esc(p.from)} – ${esc(p.to)}</bdi>`).join(', ') : esc(s.closed)}</td></tr>`).join('')}</tbody></table><p class="dir-note">${esc(s.hoursNote)}</p></section>` : '';
   const kiwi = r.client ? '' : `<section class="dir-panel dir-kiwi" aria-labelledby="dir-kiwi"><h2 id="dir-kiwi">${esc(s.kiwiTitle)}</h2><p>${esc(s.kiwiText)}</p>${arrowBtn(`/${lang}/`, s.kiwiBtn, 'button--small')}</section>`;
-  const body = hero(lang, { crumbsHtml, eyebrow: `${tradeName(r.trade, lang)} · ${cName}`, h1, center: false, extra: actions.length ? `<div class="dir-hero-actions dir-hero-actions--sheet">${actions.join('')}</div>` : '' })
+  /* La bannière : le zellige de la fiche, et la ville en grand dans l'autre écriture. */
+  const alt = otherScript(r.city, lang);
+  const banner = `<div class="dir-banner dir-cover--v${variant(r.slug)}${r.client ? ' dir-banner--client' : ''}" aria-hidden="true">${alt ? `<span class="dir-banner-city" lang="${alt.lang}">${esc(alt.text)}</span>` : ''}</div>`;
+  /* Sur téléphone, appeler, écrire et y aller restent sous le pouce. */
+  const dock = [
+    r.phone ? [telHref(r.phone), 'call', s.call, ''] : null,
+    r.whatsapp ? [`https://wa.me/${waNumber(r.phone)}`, 'chat', s.whatsapp, 'noopener'] : null,
+    r.address ? [mapHref(r, lang), 'location_on', s.directions, 'noopener'] : null,
+  ].filter((x) => x !== null);
+  const dockHtml = dock.length ? `<nav class="dir-dock" aria-label="${esc(s.quickActions)}">${dock.map(([href, ic, label, rel], i) => `<a class="dir-dock-btn${i === 0 ? ' is-main' : ''}" href="${esc(href)}"${rel ? ` rel="${rel}"` : ''}>${icon(ic)}<span>${esc(label)}</span></a>`).join('')}</nav>` : '';
+  /* D'autres adresses de la même ville, pour continuer à parcourir. */
+  const near = (await listListings(env, { city: r.city }).catch(() => ({ rows: [] }))).rows.filter((x) => x.slug !== r.slug).slice(0, 3);
+  const nearLogos = await cardLogos(env, near);
+  const nearHtml = near.length ? `<section class="dir-list dir-near" aria-labelledby="dir-near"><div class="dir-list-head"><h2 class="dir-h2" id="dir-near">${esc(fill(s.nearbyTitle, { city: cName }))}</h2><a class="dir-near-all" href="${BASE[lang]}${esc(r.city)}/">${esc(s.seeCity)}${icon('arrow_forward', 'flip')}</a></div><ol class="dir-grid">${near.map((x) => card(x, lang, nearLogos)).join('')}</ol></section>` : '';
+  const body = hero(lang, { crumbsHtml, before: banner, cls: 'dir-hero--sheet', h1, center: false, extra: actions.length ? `<div class="dir-hero-actions dir-hero-actions--sheet">${actions.join('')}</div>` : '' })
     + `<div class="wrap dir-body"><div class="dir-sheet"><div class="dir-sheet-main">
 ${r.description ? `<section class="dir-panel" aria-labelledby="dir-about"><h2 id="dir-about">${esc(s.about)}</h2><p class="dir-desc">${bdi(r.description)}</p></section>` : ''}
 <section class="dir-panel" aria-labelledby="dir-infos"><h2 id="dir-infos">${esc(s.infos)}</h2><dl class="dir-facts">${facts}</dl>
 <p class="dir-note">${icon(r.client ? 'verified' : 'how_to_reg')}<span>${esc(r.client ? s.sourceClient : s.sourcePublic)}</span></p>
 <a class="dir-report" href="${BASE[lang]}${esc(r.slug)}/${WORDS[lang].report}/" rel="nofollow">${icon('flag')} ${esc(s.report)}</a></section>
-</div><div class="dir-sheet-side">${hours}${kiwi}</div></div></div>`;
+</div><div class="dir-sheet-side">${hours}${kiwi}</div></div>
+${nearHtml}</div>${dockHtml}`;
   const title = `${r.name} · ${tradeName(r.trade, lang)} · ${cName} · ${lang === 'ar' ? 'دليل Kiwi' : lang === 'en' ? 'Kiwi directory' : 'Annuaire Kiwi'}`;
   const description = (r.description || `${r.name}, ${tradeName(r.trade, lang)}, ${r.address ? r.address + ', ' : ''}${cName}.`).replace(/\s+/g, ' ').slice(0, 158);
   /* Une fiche qui dit « Ouvert » se relit chaque minute ; les autres gardent cinq minutes. */

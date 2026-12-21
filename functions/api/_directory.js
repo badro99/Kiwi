@@ -73,6 +73,14 @@ export const CITIES = [
  * libellés, vérifiés par tools/directory-api-test.mjs) : un client Kiwi
  * retrouve dans l'annuaire le métier qu'il a choisi à l'inscription
  * (merchant_config.type). `slug` est le segment d'URL, `ld` le type schema.org. */
+const EXTRA_TRADES = [
+  ['location', 'location-voitures', 'Location de voitures', 'Car rental', 'كراء السيارات', 'AutoRental', 'key'],
+  ['immobilier', 'immobilier', 'Immobilier', 'Real estate', 'العقار', 'RealEstateAgent', 'apartment'],
+  ['services', 'services', 'Services aux entreprises', 'Business services', 'خدمات المقاولات', 'ProfessionalService', 'business_center'],
+  ['agence', 'agence', 'Agence web / Marketing', 'Web / Marketing agency', 'وكالة رقمية وتسويق', 'ProfessionalService', 'campaign'],
+  ['industrie', 'industrie', 'Industrie / Grossiste', 'Manufacturer / Wholesale', 'صناعة وبيع بالجملة', 'Store', 'inventory_2'],
+  ['parapharmacie', 'parapharmacie', 'Parapharmacie / Beauté', 'Parapharmacy / Beauty', 'شبه صيدلية وتجميل', 'HealthAndBeautyBusiness', 'medication'],
+].map(([id, slug, fr, en, ar, ld, icon]) => ({ id, slug, label: { fr, en, ar }, ld, icon, extra: true }));
 export const TRADES = [
   ['restaurant', 'restaurant', 'Restaurant', 'Restaurant', 'مطعم', 'Restaurant', 'restaurant'],
   ['cafe', 'cafe', 'Café / Salon de thé', 'Café / Tea room', 'مقهى', 'CafeOrCoffeeShop', 'local_cafe'],
@@ -93,7 +101,14 @@ export const TRADES = [
   ['sport', 'sport', 'Salle de sport', 'Gym', 'قاعة رياضية', 'ExerciseGym', 'fitness_center'],
   ['hotel', 'hotel', 'Hôtel / Riad', 'Hotel / Riad', 'فندق / رياض', 'Hotel', 'hotel'],
   ['autre', 'autre', 'Autre activité', 'Something else', 'نشاط آخر', 'LocalBusiness', 'category'],
-].map(([id, slug, fr, en, ar, ld, icon]) => ({ id, slug, label: { fr, en, ar }, ld, icon }));
+].map(([id, slug, fr, en, ar, ld, icon]) => ({ id, slug, label: { fr, en, ar }, ld, icon }))
+  /* Des métiers propres à l'annuaire (déc. 2026) : les premières demandes
+   * (location de voitures, immobilier, agences…) tombaient toutes dans « Autre
+   * activité ». Ils ne sont pas des métiers de la caisse (assets/trades.js) ;
+   * `extra` les distingue, et tools/directory-api-test.mjs vérifie qu'aucun ne
+   * double un métier Kiwi. Rangés avant « Autre activité ». */
+  .flatMap((t) => (t.id === 'autre' ? [...EXTRA_TRADES, t] : [t]));
+
 
 export const cityBySlug = (s) => CITIES.find((c) => c.slug === s) || null;
 export const tradeById = (id) => TRADES.find((t) => t.id === id) || null;

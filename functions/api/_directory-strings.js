@@ -19,6 +19,7 @@ export const STR = {
     emptyText: 'Aucune fiche ne correspond pour l’instant. Inscrivez votre commerce, c’est gratuit : il apparaîtra ici dès que l’équipe Kiwi l’aura vérifié.',
     clientHint: 'Déjà client Kiwi ? Activez votre fiche premium depuis votre tableau de bord, dans Paramètres.',
     browseCities: 'Parcourir par ville', browseTrades: 'Par métier à {city}',
+    browseAllTrades: 'Parcourir par métier', nearbyTitle: 'Autres adresses à {city}', seeCity: 'Toute la ville', quickActions: 'Contacter ce commerce',
     howTitle: 'Comment ça marche',
     steps: [
       ['Gratuit pour tous', 'Tout commerce marocain peut demander sa fiche, sans compte et sans frais.'],
@@ -89,6 +90,7 @@ export const STR = {
     emptyText: 'Nothing matches yet. List your business, it is free: it will show up here as soon as the Kiwi team has reviewed it.',
     clientHint: 'Already a Kiwi client? Turn on your premium listing from your dashboard, under Settings.',
     browseCities: 'Browse by city', browseTrades: 'By trade in {city}',
+    browseAllTrades: 'Browse by trade', nearbyTitle: 'More places in {city}', seeCity: 'The whole city', quickActions: 'Contact this business',
     howTitle: 'How it works',
     steps: [
       ['Free for everyone', 'Any business in Morocco can ask for a listing, with no account and no fee.'],
@@ -159,6 +161,7 @@ export const STR = {
     emptyText: 'لا توجد بطاقة مطابقة حاليا. سجّل محلك مجانا، وسيظهر هنا بمجرد أن يراجعه فريق Kiwi.',
     clientHint: 'أنت عميل Kiwi؟ فعّل بطاقتك المميزة من لوحة التحكم، في الإعدادات.',
     browseCities: 'تصفح حسب المدينة', browseTrades: 'حسب النشاط في {city}',
+    browseAllTrades: 'تصفح حسب النشاط', nearbyTitle: 'عناوين أخرى في {city}', seeCity: 'كل المدينة', quickActions: 'تواصل مع هذا المحل',
     howTitle: 'كيف يعمل الدليل',
     steps: [
       ['مجاني للجميع', 'يمكن لأي محل في المغرب طلب بطاقته، دون حساب ودون أي رسوم.'],

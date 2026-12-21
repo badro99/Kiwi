@@ -98,6 +98,8 @@ await ok('the trades are assets/trades.js trades, same ids and same FR/EN/AR lab
   vm.runInNewContext(fs.readFileSync(path.join(root, 'assets/trades.js'), 'utf8'), { window: w, localStorage: { getItem: () => null } });
   const byId = Object.fromEntries(w.KiwiTrades.LIST.map((t) => [t.id, t]));
   for (const t of TRADES) {
+    /* The directory's own trades (car rental, real estate…) must not shadow a Kiwi trade. */
+    if (t.extra) { assert.ok(!byId[t.id], t.id + ' is directory-only, not a Kiwi trade'); assert.ok(fs.existsSync(path.join(root, 'assets/icons/material', t.icon + '.svg')), t.icon + '.svg is vendored'); continue; }
     assert.ok(byId[t.id], t.id + ' is a Kiwi trade');
     for (const l of ['fr', 'en', 'ar']) assert.equal(t.label[l], byId[t.id].label[l], `${t.id} ${l}`);
     assert.ok(fs.existsSync(path.join(root, 'assets/icons/material', t.icon + '.svg')), t.icon + '.svg is vendored');

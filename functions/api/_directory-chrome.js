@@ -7,11 +7,12 @@ export const ASSETS = {
   "legacyFaces": "/assets/fonts/legacy-faces.css?v=1",
   "siteCss": "/assets/site/site.css?v=220274",
   "iconsCss": "/assets/site/icons.css?v=2",
-  "directoryCss": "/assets/directory/directory.css?v=14740456",
+  "directoryCss": "/assets/directory/directory.css?v=148881950",
   "lens": "/assets/liquid-lens.js?v=16",
   "trades": "/assets/trades.js?v=10",
   "demoFunnel": "/assets/landing-demo-funnel.js?v=11",
   "siteJs": "/assets/site/site.js?v=414",
+  "globe": "/assets/site/globe.js?v=17",
   "directoryJs": "/assets/directory/directory.js?v=70081170"
 };
 export const CHROME = {

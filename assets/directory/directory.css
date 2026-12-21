@@ -89,6 +89,13 @@ html[lang="ar"] :is(.dir-search input, .dir-search select, .dir-field input, .di
 .dir-stats dt { color: var(--text-faint); font-size: 13px; }
 .dir-stats dd { margin: 0; color: var(--text); font-size: 28px; font-weight: 450; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 
+/* L'horizon du globe de l'accueil, sous la recherche du hub. */
+.dir-hero--globe { padding-block-end: 0; }
+.dir-horizon { height: clamp(170px, 17vw, 250px); margin-block-start: 0; padding: 0; pointer-events: none; }
+.dir-horizon .hero-dome { inset-block-start: 0; transform: translate(-50%, -30%); }
+[dir="rtl"] .dir-horizon .hero-dome { transform: translate(50%, -30%); }
+.dir-hero--globe + .dir-body { position: relative; margin-block-start: clamp(-90px, -6vw, -48px); }
+
 /* ── Le corps ────────────────────────────────────────────────────────────── */
 .dir-body { display: grid; gap: clamp(72px, 9vw, 120px); padding-block: clamp(40px, 5vw, 72px) clamp(40px, 6vw, 88px); }
 .dir-body > *, .dir-launch > *, .dir-onboard > *, .dir-closing > * { min-width: 0; }
@@ -134,47 +141,107 @@ html[lang="ar"] :is(.dir-h2, .dir-launch-title, .dir-closing-title, .dir-name, .
 .dir-empty .dir-actions { margin-block-start: 6px; }
 
 /* ── Cartes ──────────────────────────────────────────────────────────────── */
-.dir-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.dir-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 .dir-card, .dir-card article { min-width: 0; height: 100%; }
 .dir-card-link {
   height: 100%;
-  min-height: 240px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 22px;
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--card);
   box-shadow: var(--card-edge);
-  transition: border-color 310ms var(--ease), background-color 310ms var(--ease);
+  transition: border-color 310ms var(--ease), background-color 310ms var(--ease), box-shadow 310ms var(--ease);
 }
-.dir-card-link:hover { border-color: var(--mint-line); background-color: rgba(16, 24, 20, .72); }
-.dir-card--client .dir-card-link { border-color: var(--mint-line); background-image: radial-gradient(90% 70% at 50% 0%, rgba(125, 242, 176, .09), transparent 70%); }
+.dir-card-link:hover { border-color: var(--mint-line); background-color: rgba(16, 24, 20, .72); box-shadow: var(--card-edge), 0 30px 80px -40px rgba(125, 242, 176, .28); }
+.dir-card--client .dir-card-link { border-color: var(--mint-line); }
+.dir-card-body { flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 18px 22px 20px; }
 .dir-card-top { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.dir-card-trade { min-width: 0; color: var(--text-soft); font-size: 14px; line-height: 1.3; }
+.dir-card-trade { display: inline-flex; align-items: center; gap: 7px; min-width: 0; color: var(--text-faint); font-size: 13px; line-height: 1.3; }
+.dir-card-trade .ms { flex: none; width: 16px; height: 16px; color: var(--mint); }
 .dir-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px 5px 8px; border-radius: 999px; background: var(--mint); color: var(--night); font-size: 12px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
 .dir-badge .ms { width: 16px; height: 16px; }
 .dir-card-top .dir-badge { margin-inline-start: auto; }
-.dir-card .card-title { margin-block-start: 6px; color: var(--text); font-size: 22px; font-weight: 500; letter-spacing: -.02em; line-height: 1.2; overflow-wrap: anywhere; }
+.dir-card .card-title { color: var(--text); font-size: 22px; font-weight: 500; letter-spacing: -.02em; line-height: 1.2; overflow-wrap: anywhere; }
 html[lang="ar"] .dir-card .card-title { font-weight: 600; letter-spacing: 0; }
-.dir-card-summary { display: -webkit-box; overflow: hidden; color: var(--text-soft); font-size: 15px; line-height: 1.5; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
-.dir-card-meta { display: flex; align-items: center; gap: 8px; margin-block-start: auto; padding-block-start: 16px; border-block-start: 1px solid var(--line); color: var(--text-faint); font-size: 14px; line-height: 1.4; }
-.dir-card-meta .ms { width: 18px; height: 18px; }
+.dir-card-summary { display: -webkit-box; overflow: hidden; color: var(--text-soft); font-size: 15px; line-height: 1.5; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.dir-card-meta { display: flex; align-items: center; gap: 8px; margin-block-start: auto; padding-block-start: 14px; border-block-start: 1px solid var(--line); color: var(--text-faint); font-size: 14px; line-height: 1.4; }
+.dir-card-meta .ms { flex: none; width: 18px; height: 18px; }
 .dir-card-place { min-width: 0; overflow-wrap: anywhere; }
 .dir-card-go { margin-inline-start: auto; color: var(--mint); transition: transform 310ms var(--spring); }
 .dir-card-link:hover .dir-card-go { transform: translateX(4px); }
 [dir="rtl"] .dir-card-link:hover .dir-card-go { transform: translateX(-4px); }
 
+/* Le zellige : la couverture des cartes, les tuiles de ville et la bannière
+ * d'une fiche. Une étoile à huit branches (assets/directory/zellige.svg) posée
+ * en masque sur un dégradé menthe ; six variantes déplacent la lueur et le
+ * motif (dir-cover--v0 à v5, tirées du slug côté serveur). */
+:is(.dir-cover, .dir-city, .dir-banner) {
+  --cx: 16%; --cy: 0%; --zx: 0px; --zy: 0px; --zs: 96px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: radial-gradient(75% 130% at var(--cx) var(--cy), rgba(11, 110, 79, .9), rgba(5, 59, 44, .35) 55%, transparent 80%), linear-gradient(180deg, color-mix(in srgb, var(--riad) 62%, var(--night)), var(--night-2));
+}
+:is(.dir-cover, .dir-city, .dir-banner)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(90% 120% at var(--cx) var(--cy), rgba(125, 242, 176, .75), rgba(125, 242, 176, .14) 70%);
+  -webkit-mask: url(/assets/directory/zellige.svg) var(--zx) var(--zy) / var(--zs) var(--zs) repeat;
+  mask: url(/assets/directory/zellige.svg) var(--zx) var(--zy) / var(--zs) var(--zs) repeat;
+  opacity: .3;
+  transition: opacity 420ms var(--ease);
+}
+.dir-cover--v1 { --cx: 86%; --cy: 0%; --zx: 24px; --zy: 12px; --zs: 84px; }
+.dir-cover--v2 { --cx: 50%; --cy: -20%; --zx: 48px; --zy: 48px; --zs: 112px; }
+.dir-cover--v3 { --cx: 4%; --cy: 100%; --zx: 12px; --zy: 30px; --zs: 96px; }
+.dir-cover--v4 { --cx: 96%; --cy: 100%; --zx: 60px; --zy: 6px; --zs: 84px; }
+.dir-cover--v5 { --cx: 32%; --cy: 60%; --zx: 36px; --zy: 72px; --zs: 112px; }
+
+.dir-cover { display: block; flex: none; height: 128px; border-block-end: 1px solid var(--line); }
+.dir-card-link:hover .dir-cover::before { opacity: .55; }
+.dir-card--client .dir-cover::before { opacity: .48; }
+.dir-cover-mark, .dir-cover-logo { position: absolute; inset-block-end: 16px; inset-inline-start: 20px; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; }
+.dir-cover-mark { border: 1px solid var(--mint-line); background: rgba(3, 11, 8, .6); color: var(--mint); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 12px 30px -12px rgba(0, 0, 0, .8); }
+.dir-cover-mark .ms { width: 28px; height: 28px; }
+.dir-cover-logo { width: 64px; height: 64px; padding: 8px; background: var(--bone); box-shadow: 0 14px 34px -12px rgba(0, 0, 0, .85); }
+.dir-cover-logo img { width: 100%; height: 100%; object-fit: contain; }
+.dir-cover-city { position: absolute; inset-block-start: 14px; inset-inline-end: 18px; color: rgba(242, 245, 243, .5); font-size: 14px; font-weight: 500; letter-spacing: .01em; }
+.dir-cover-city[lang="ar"], .dir-city-alt[lang="ar"], .dir-banner-city[lang="ar"] { font-family: var(--font-ar); letter-spacing: 0; }
+
+/* Les métiers, en tuiles. */
+.dir-trades { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 12px; }
+.dir-trades a { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; column-gap: 14px; min-height: 76px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--card); box-shadow: var(--card-edge); transition: border-color 310ms var(--ease), background-color 310ms var(--ease); }
+.dir-trades a:hover { border-color: var(--mint-line); background-color: rgba(16, 24, 20, .72); }
+.dir-trade-ic { grid-row: span 2; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--mint-line); border-radius: 14px; background: var(--mint-wash); color: var(--mint); transition: background-color 310ms var(--ease), color 310ms var(--ease); }
+.dir-trades a:hover .dir-trade-ic { background: var(--mint); color: var(--night); }
+.dir-trade-ic .ms { width: 22px; height: 22px; }
+.dir-trade-name { color: var(--text); font-size: 15px; font-weight: 500; line-height: 1.25; }
+.dir-trade-n { color: var(--text-faint); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+/* Les villes, en tuiles de zellige, le nom dans les deux écritures. */
+.dir-citygrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.dir-city { display: grid; align-content: end; gap: 2px; min-height: 196px; padding: 24px; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--card-edge); transition: border-color 310ms var(--ease); }
+.dir-city:hover { border-color: var(--mint-line); }
+.dir-city:hover::before { opacity: .55; }
+.dir-city-name { color: var(--text); font-size: clamp(26px, 2.4vw, 32px); font-weight: 450; letter-spacing: -.03em; line-height: 1.1; }
+html[lang="ar"] .dir-city-name { font-weight: 600; letter-spacing: 0; }
+.dir-city-alt { color: rgba(242, 245, 243, .55); font-size: 17px; line-height: 1.4; }
+.dir-city-n { display: flex; align-items: center; gap: 8px; margin-block-start: 14px; color: var(--mint); font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.dir-city-n .ms { width: 18px; height: 18px; transition: transform 310ms var(--spring); }
+.dir-city:hover .dir-city-n .ms { transform: translateX(4px); }
+[dir="rtl"] .dir-city:hover .dir-city-n .ms { transform: translateX(-4px); }
+
+/* La suite d'une fiche : d'autres adresses de la ville. */
+.dir-near-all { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--mint); font-size: 15px; font-weight: 500; }
+.dir-near-all .ms { width: 18px; height: 18px; }
+
 .dir-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin-block-start: -40px; color: var(--text-faint); font-size: 14px; font-variant-numeric: tabular-nums; }
 
 .dir-browse .dir-h2, .dir-how .dir-h2 { margin-block-end: 28px; }
-.dir-cities { display: flex; flex-wrap: wrap; gap: 10px; }
-.dir-cities a { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding-inline: 18px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--text); font-size: 15px; transition: border-color 180ms var(--ease), color 180ms var(--ease); }
-.dir-cities a:hover { border-color: var(--mint-line); color: var(--mint); }
-.dir-cities .ms { width: 18px; height: 18px; color: var(--mint); }
-.dir-cities b { color: var(--text-faint); font-weight: 500; font-variant-numeric: tabular-nums; }
-
 .dir-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .dir-steps li { display: grid; align-content: start; gap: 12px; padding: clamp(22px, 2.4vw, 30px); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: var(--card-edge); }
 .dir-step-top { display: flex; align-items: center; justify-content: space-between; margin-block-end: 10px; }
@@ -189,6 +256,19 @@ html[lang="ar"] .dir-steps h3 { font-weight: 600; letter-spacing: 0; }
 .dir-closing p { max-width: 620px; color: var(--text-soft); font-size: 17px; line-height: 1.55; }
 
 /* ── La fiche ────────────────────────────────────────────────────────────── */
+/* La bannière de zellige ; le logo s'y pose à cheval, puis le nom. */
+.dir-banner { width: 100%; height: clamp(168px, 19vw, 260px); border: 1px solid var(--line); border-radius: 32px; box-shadow: var(--card-edge); }
+.dir-banner::before { opacity: .34; }
+.dir-banner--client::before { opacity: .5; }
+.dir-banner::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, transparent 45%, rgba(3, 11, 8, .7)); }
+.dir-banner-city { position: absolute; inset-block-end: -.16em; inset-inline-end: 3%; color: rgba(242, 245, 243, .08); font-size: clamp(64px, 10.5vw, 164px); font-weight: 600; line-height: 1; letter-spacing: -.04em; white-space: nowrap; }
+.dir-hero--sheet .dir-hero-inner { gap: 18px; }
+.dir-hero--sheet .dir-id { flex-direction: column; align-items: flex-start; gap: 22px; }
+.dir-hero--sheet .dir-logo { position: relative; z-index: 1; width: 112px; height: 112px; margin-block-start: -76px; margin-inline-start: clamp(16px, 3vw, 40px); border-radius: 28px; box-shadow: 0 0 0 6px var(--night), 0 24px 60px -20px rgba(0, 0, 0, .9); }
+.dir-hero--sheet img.dir-logo { padding: 12px; background: var(--bone); border-color: transparent; }
+.dir-hero--sheet .dir-logo--icon { background: color-mix(in srgb, var(--riad) 40%, var(--night)); }
+.dir-hero--sheet .dir-logo--icon .ms { width: 48px; height: 48px; }
+.dir-id-text { display: grid; gap: 10px; min-width: 0; }
 .dir-id { display: flex; align-items: center; gap: clamp(16px, 2vw, 24px); min-width: 0; }
 .dir-logo { flex: none; width: 72px; height: 72px; padding: 8px; border: 1px solid var(--line); border-radius: 20px; background: rgba(242, 245, 243, .06); object-fit: contain; }
 .dir-logo--icon { display: grid; place-items: center; padding: 0; border-color: var(--mint-line); background: var(--mint-wash); color: var(--mint); }
@@ -239,6 +319,8 @@ html[lang="ar"] .dir-panel h2 { font-weight: 600; letter-spacing: 0; }
 .dir-onboard--single { width: min(100%, 780px); margin-inline: auto; }
 .dir-onboard-main { min-width: 0; }
 .dir-onboard-side { display: grid; gap: 18px; min-width: 0; }
+.dir-page .dir-sample-card { overflow: hidden; }
+.dir-sample-cover { height: 92px; margin: calc(-1 * clamp(20px, 2.2vw, 26px)) calc(-1 * clamp(20px, 2.2vw, 26px)) 0; }
 .dir-preview-note { margin-block-start: -6px; color: var(--text-faint); font-size: 13px; line-height: 1.5; text-align: center; }
 .dir-preview .dir-sample-tag { transition: border-color 180ms var(--ease), color 180ms var(--ease); }
 .dir-preview.is-live .dir-sample-tag { border-color: var(--mint-line); color: var(--mint); }
@@ -370,6 +452,25 @@ html[lang="ar"] .dir-form legend { font-weight: 600; letter-spacing: 0; }
   .dir-submit { justify-self: stretch; }
   .dir-card-link { min-height: 0; }
   .dir-page main .button { min-width: 0; white-space: normal; text-align: center; line-height: 1.25; padding-block: 10px; }
+}
+
+/* La barre du pouce, sur téléphone : appeler, WhatsApp, itinéraire. */
+.dir-dock { display: none; }
+@media (max-width: 600px) {
+  .dir-dock { position: fixed; inset-inline: 12px; inset-block-end: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 40; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; padding: 6px; border: 1px solid var(--line-strong); border-radius: 999px; background: rgba(6, 10, 8, .84); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 24px 60px -12px rgba(0, 0, 0, .8); }
+  .dir-dock-btn { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; min-height: 48px; padding-inline: 8px; border-radius: 999px; color: var(--text); font-size: 14px; font-weight: 500; white-space: nowrap; }
+  .dir-dock-btn .ms { flex: none; width: 19px; height: 19px; }
+  .dir-dock-btn span { overflow: hidden; text-overflow: ellipsis; }
+  .dir-dock-btn.is-main { background: var(--mint); color: var(--night); }
+  .dir-page:has(.dir-dock) .site-footer { padding-block-end: 92px; }
+  .dir-cover { height: 112px; }
+  .dir-banner { border-radius: var(--radius); }
+  .dir-hero--sheet .dir-logo { width: 88px; height: 88px; margin-block-start: -60px; border-radius: 24px; }
+  .dir-trades { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 74%; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; margin-inline: -20px; padding-inline: 20px; scrollbar-width: none; }
+  .dir-trades::-webkit-scrollbar { display: none; }
+  .dir-trades li { scroll-snap-align: start; }
+  .dir-citygrid { grid-template-columns: minmax(0, 1fr); }
+  .dir-city { min-height: 150px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
