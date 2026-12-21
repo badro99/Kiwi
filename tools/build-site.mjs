@@ -630,7 +630,9 @@ function renderHome(locale) {
           <span class="logo logo--mono logo--mix-restaurant"><img src="/images/clients/mix-restaurant.png" width="184" height="186" alt="MIX Restaurant" loading="lazy"></span>
           <span class="logo logo--mono logo--pasta-corner"><img src="/images/clients/pasta-corner.png" width="206" height="168" alt="Pasta Corner" loading="lazy"></span>
           <span class="logo logo--wide"><img src="/images/clients/startoner.png" width="462" height="114" alt="Startoner" loading="lazy"></span>
-          <span class="logo logo--wide"><img src="/images/clients/claro.png" width="126" height="38" alt="Claro" loading="lazy"></span>
+          <span class="logo logo--mono logo--mabs"><img src="/images/clients/mabs.png" width="420" height="239" alt="Mabs Outfitters" loading="lazy"></span>
+          <span class="logo logo--mono logo--santos"><img src="/images/clients/santos.png" width="420" height="248" alt="Santos Store" loading="lazy"></span>
+          <span class="logo logo--mono logo--vogue-home"><img src="/images/clients/vogue-home.png" width="300" height="300" alt="Vogue Home" loading="lazy"></span>
         </div>
         ${directoryIntro(locale, h.clients.directory)}
         <blockquote class="quote" id="testimonials" data-reveal><p data-qwords>${h.clients.quote.split(/\s+/).map((w) => `<span class="qw">${esc(w)}</span>`).join(' ')}</p><footer><b>${esc(h.clients.author)}</b><span>${esc(h.clients.place)}</span></footer></blockquote>
