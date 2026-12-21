@@ -234,8 +234,10 @@ import * as r228 from './auth/reset.js';
 import * as r229 from './auth/signup.js';
 import * as r230 from './auth/totp.js';
 import * as r231 from './auth/verify-email.js';
-import * as r232 from './order/basic.js';
-import * as r233 from './sitemap-annuaire.xml.js';
+import * as r232 from './demo/index.js';
+import * as r233 from './demo/till.js';
+import * as r234 from './order/basic.js';
+import * as r235 from './sitemap-annuaire.xml.js';
 
 // Nested middlewares, outermost first, with the path each one covers.
 export const FAST_MIDDLEWARES = [
@@ -476,6 +478,8 @@ export const FAST_ROUTES = new Map(/** @type {Array<[string, Record<string, any>
   ["/auth/signup", r229],
   ["/auth/totp", r230],
   ["/auth/verify-email", r231],
-  ["/order/basic", r232],
-  ["/sitemap-annuaire.xml", r233],
+  ["/demo", r232],
+  ["/demo/till", r233],
+  ["/order/basic", r234],
+  ["/sitemap-annuaire.xml", r235],
 ]));

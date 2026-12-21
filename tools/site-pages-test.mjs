@@ -74,6 +74,8 @@ function internalTargetExists(href) {
   if (!file.startsWith(ROOT)) return false;
   if (fs.existsSync(file) && fs.statSync(file).isFile()) return true;
   if (fs.existsSync(path.join(file, 'index.html'))) return true;
+  // La caisse d'essai (/demo) : functions/demo/index.js.
+  if (fs.existsSync(path.join(ROOT, 'functions', clean, 'index.js'))) return true;
   // A page rendered by a Pages Function (the Annuaire): a catch-all route
   // file at the path or one of its parents serves it.
   const parts = clean.split('/').filter(Boolean);

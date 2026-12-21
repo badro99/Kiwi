@@ -86,6 +86,11 @@ export function arrowButton(href, label, cls = '', attrs = '') {
   return `<a class="button${cls ? ' ' + cls : ''}" href="${esc(href)}"${attrs}>${esc(label)} <span class="arrow" aria-hidden="true">${icon('north_east')}</span></a>`;
 }
 
+/* La caisse d'essai, ouverte sans compte sur le métier de la page (functions/demo/). */
+function tryLink(locale, trade) {
+  return `<p class="hero-try"><a class="form-route" href="/demo?trade=${trade}&amp;lang=${locale}" data-track="demo-till">${icon('point_of_sale')}<span>${esc(CHROME[locale].tryTill)}</span></a></p>`;
+}
+
 /* A WhatsApp enquiry: the chat glyph instead of the arrow (Kiwi Commerce, 6 Dec 2026). */
 function chatButton(href, label, cls = '', attrs = ' target="_blank" rel="noreferrer"') {
   return `<a class="button${cls ? ' ' + cls : ''}" href="${esc(href)}"${attrs}>${esc(label)} <span class="arrow arrow--chat" aria-hidden="true">${icon('chat')}</span></a>`;
@@ -571,7 +576,7 @@ function renderHome(locale) {
           <p class="visually-hidden">${esc(h.hero.eyebrow)}</p>
           <h1 class="display" id="hero-title">${h.hero.title}</h1>
           <p class="lede">${esc(h.hero.deck)}</p>
-          <div class="hero-actions">${arrowButton(signup('basic'), c.start)}${chatButton(wa(pricingCopy[locale].demoMessages.demo), c.heroChat, 'button--ghost')}</div>
+          <div class="hero-actions">${arrowButton(signup('basic'), c.start)}${chatButton(wa(pricingCopy[locale].demoMessages.demo), c.heroChat, 'button--ghost')}</div>${tryLink(locale, 'restaurant')}
         </div>
       </div>
       ${heroVisual(locale, [TRADE_COPY.restaurant.shots.dash, TRADE_COPY.restaurant[locale].dashAlt], [TRADE_COPY.restaurant.shots.hero, TRADE_COPY.restaurant[locale].heroAlt, { href: TRADES[0].routes[locale], icon: TRADES[0].icon, name: TRADE_COPY.restaurant[locale].name }], h.hero.demoLabel, tradeSwitch(locale))}
@@ -720,7 +725,7 @@ function renderTrade(trade, locale) {
           <p class="eyebrow">${esc(tc.eyebrow)}</p>
           <h1 class="display display--trade" id="hero-title">${esc(tc.h1)}</h1>
           <p class="lede">${esc(tc.deck)}</p>
-          <div class="hero-actions">${arrowButton(signup(signupPlan), c.start)}${chatButton(wa(pricingCopy[locale].demoMessages.demo), c.heroChat, 'button--ghost')}</div>
+          <div class="hero-actions">${arrowButton(signup(signupPlan), c.start)}${chatButton(wa(pricingCopy[locale].demoMessages.demo), c.heroChat, 'button--ghost')}</div>${tryLink(locale, trade.id)}
           <p class="hero-note">${esc(planName ? c.heroPlan.replace('{plan}', `Kiwi ${planName}`).replace('{price}', formatPrice(planPrice.monthly, locale)) : c.heroAny.replace('{price}', formatPrice(prices[0].monthly, locale)))}</p>
         </div>
       </div>

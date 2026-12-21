@@ -27,6 +27,12 @@
     h === 'localhost' || h === '127.0.0.1' || h === '::1' || h === '0.0.0.0' ||
     h === '' || /\.local$/.test(h);
 
+  /* La caisse d'essai du site (functions/demo/till.js) : sa page est servie dans
+   * un bac à sable, le navigateur lui donne l'origine « null ». Elle ne peut lire
+   * ni la mémoire ni la session d'un vrai commerce, donc la démo y est permise.
+   * Une page normale de kiwi-os.com n'a jamais cette origine, drapeau ou pas. */
+  if (window.__kiwiPublicDemo === true && window.origin === 'null') local = true;
+
   var forced = null;
   try {
     var f = localStorage.getItem('kiwiDemos');

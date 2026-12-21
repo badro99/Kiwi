@@ -10,10 +10,13 @@
  * (tools/file-size-ratchet-test.mjs). Test : tools/public-404-test.mjs. */
 
 /* /api/status : la mesure en direct que lit la page de statut (functions/api/status.js), sans donnée marchande. */
+/* /demo et /demo/till : la caisse d'essai, sans compte, dans son bac à sable
+ * (functions/demo/, tools/public-demo-browser-test.mjs). */
+const DEMO_PATHS = new Set(['/demo', '/demo/', '/demo/till']);
 const UTILITY_PATHS = new Set(['/status.html', '/status', '/api/status', '/404.html', '/404', '/404/']);
 
 export function isPublicUtilityPath(path) {
-  return UTILITY_PATHS.has(path);
+  return UTILITY_PATHS.has(path) || DEMO_PATHS.has(path);
 }
 
 /* Un lien mort (faute de frappe, ancienne URL, lien partagé tronqué) reçoit la

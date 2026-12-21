@@ -48,6 +48,9 @@
 # some of these same files are still loaded without stamps.
 /assets/*
   Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+  # La caisse d'essai (/demo/till) vit sans origine : ses modules et ses polices
+  # viennent d'« ailleurs ». Fichiers publics, sans donnée ni cookie.
+  Access-Control-Allow-Origin: *
 
 # Vendored fonts and icons do not carry merchant data. Detach the inherited
 # Cache-Control before assigning a new value (Pages joins duplicate headers).

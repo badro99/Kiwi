@@ -1428,8 +1428,8 @@
     "sha": "c871f522a8ee8d39"
   },
   "assets/kit/core.js": {
-    "v": "4",
-    "sha": "728a819625f1c895"
+    "v": "5",
+    "sha": "443fefbf49ebd040"
   },
   "assets/kit/dashboard.js": {
     "v": "8",
@@ -1644,8 +1644,8 @@
     "sha": "11612511deeed35c"
   },
   "assets/kiwi-env.js": {
-    "v": "15",
-    "sha": "0bfdc83440cd3bef"
+    "v": "16",
+    "sha": "7a18aaffe1963927"
   },
   "assets/kiwi-report.css": {
     "v": "2",
