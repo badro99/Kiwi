@@ -350,7 +350,7 @@ function prefetch(opts) {
     if (!files.length) return;
     fs.writeFileSync(records, files.map((f) => JSON.stringify({ key: keyOf(process.execPath, [f], {}), args: [f], cwd: '' })).join('\n'));
     const pool = real.call(cp, process.execPath, [path.join(__dirname, 'check-pool.js'), records, results, String(jobs), String(browserJobs)], {
-      stdio: ['ignore', 'inherit', 'inherit'], timeout: 60 * 60 * 1000,
+      stdio: ['ignore', 'inherit', 'inherit'], timeout: Number(process.env.KIWI_CHECK_POOL_TIMEOUT_MS) || 60 * 60 * 1000,
     });
     if (pool.error) throw pool.error;
     replay = JSON.parse(fs.readFileSync(results, 'utf8'));

@@ -186,8 +186,11 @@ try {
       const rev = teamRev();
       let release; hold = { re: at === 'auth' ? /employee_auth_versions/ : /INSERT INTO store_docs[\s\S]*employee-access/, used: false, gate: new Promise((r) => { release = r; }) };
       const run = (route, list) => route === 'config' ? publish(list) : saveTeam(list, rev);
-      const pa = run(ra, a);
-      for (let i = 0; i < 200 && !hold.used; i++) await new Promise((r) => setImmediate(r));
+      // Wait until A reaches the hold, or ends without it. A fixed number of turns let a slow
+      // machine start B first: B then took the hold and nobody was left to release it (nightly run, Dec 2026).
+      let ended = false;
+      const pa = run(ra, a).finally(() => { ended = true; });
+      while (!hold.used && !ended) await new Promise((r) => setImmediate(r));
       const rB = await run(rb, b);
       release(); const rA = await pa; hold = null;
       for (const r of [rA, rB]) assert.ok([200, 409].includes(r.status), JSON.stringify(r.body));

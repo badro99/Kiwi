@@ -122,7 +122,7 @@ await ok('a current browser: nothing is added, nothing hidden', async () => {
 await ok('the code screen covers the whole viewport even where `inset` is unknown', async () => {
   let puppeteer;
   try { puppeteer = createRequire(path.join(ROOT, 'app/package.json'))('puppeteer-core'); } catch (_) {}
-  const bin = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+  const bin = process.env.KIWI_CHROMIUM_BIN || process.env.CHROME_BIN || process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
   assert.ok(puppeteer, 'puppeteer-core (npm --prefix app ci)');
   /* What EdgeHTML / Chrome < 87 sees: every `inset` declaration dropped. */
   const shell = readStylesheet('assets/dashboard-shell.css').replace(/(^|[;{\s])inset\s*:/g, '$1x-inset:');

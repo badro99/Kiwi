@@ -25,8 +25,15 @@
 # code dans les mêmes conditions que le portail du Mac : un rouge de nuit doit
 # vouloir dire une régression, pas une heure que personne n'a jamais testée.
 #
-# Minutes : un seul dépôt (le miroir badro99 ne dépense rien), et une nuit sans
-# nouveau commit sur main depuis le dernier vert ne relance rien.
+# Où : sur le miroir PUBLIC badro99/Kiwi depuis le 21 déc. 2026. GitHub n'y compte
+# pas les minutes et y prête quatre cœurs. Sur zaka33333-hash (privé, deux cœurs,
+# minutes comptées), le portail ne finissait pas en 90 minutes : treize nuits de
+# suite annulées depuis le 9 décembre, donc aucun verdict et des minutes perdues.
+# Les deux dépôts portent le même main. Une nuit sans nouveau commit depuis le
+# dernier vert ne relance rien.
+#
+# KIWI_CHECK_POOL_TIMEOUT_MS : la passe parallèle est coupée à une heure sur le
+# Mac ; coupée ici, elle rejoue tout en série et double la durée.
 
 name: Portail complet nocturne
 
@@ -45,15 +52,16 @@ concurrency:
 
 jobs:
   gate:
-    if: github.repository == 'zaka33333-hash/Kiwi'
+    if: github.repository == 'badro99/Kiwi'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 300
     env:
       TZ: Europe/Berlin
       KIWI_CHROMIUM_BIN: /usr/bin/google-chrome
       CHROME_BIN: /usr/bin/google-chrome
       PUPPETEER_SKIP_DOWNLOAD: 'true'
       FORCE_COLOR: '0'
+      KIWI_CHECK_POOL_TIMEOUT_MS: '12600000'
     steps:
       - uses: actions/checkout@v4
 

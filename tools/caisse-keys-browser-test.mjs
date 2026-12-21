@@ -14,7 +14,7 @@ const server = http.createServer((req, res) => {
   fs.readFile(p, (err, data) => { res.writeHead(err ? 404 : 200, { 'Content-Type': ({'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml'})[path.extname(p)] || 'application/octet-stream' }); res.end(err ? '' : data); });
 });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
-const browser = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--no-sandbox'] });
+const browser = await puppeteer.launch({ executablePath: process.env.KIWI_CHROMIUM_BIN || process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--no-sandbox'] });
 const S = suite('caisse-keys', { browser });
 try {
   await S.run('physical keys and payment controls', async t => {
