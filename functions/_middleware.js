@@ -31,7 +31,7 @@ import {
 } from './auth/_lib.js';
 import { metadataResponse, protectedResourceMetadata, authorizationServerMetadata } from './api/agent/_oauth.js';
 import { withFastNext } from './_fast-next.js';
-import { isPublicUtilityPath, notFoundFor, isPublicDirectoryRequest } from './_public-pages.js';
+import { isPublicUtilityPath, notFoundFor, isPublicDirectoryRequest, publicSiteAnswer } from './_public-pages.js';
 import { visitorRedirect, recordOldOrigin } from './_origin-move.js';
 import { tierBlock } from './auth/_session-tier.js';
 import { DASHBOARD_PAGES, lockedMayPass, sessionLockState, lockSession, withoutSession, lockedResponse } from './auth/_dashboard-lock.js';
@@ -303,6 +303,8 @@ async function routeRequest(context) {
   if (method === 'POST' && path === '/api/origin-move') return next();
   if ((method === 'GET' || method === 'HEAD') && (path === '/origin-move.html' || path === '/origin-move')) return next();
   const isRead = method === 'GET' || method === 'HEAD';
+  const siteAnswer = isRead && publicSiteAnswer(path, env);
+  if (siteAnswer) return siteAnswer;
 
   // Search engines reach these files without a merchant session. The landing
   // was public already, but sitemap.xml still fell through to the account gate

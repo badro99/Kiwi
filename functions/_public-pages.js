@@ -49,3 +49,46 @@ export function isPublicDirectoryRequest(method, path) {
   if (method === 'POST') return DIRECTORY_POSTS.has(path);
   return (method === 'GET' || method === 'HEAD') && (path === '/sitemap-annuaire.xml' || path === '/api/directory/logo');
 }
+
+/* Les adresses retirées du site public et leur remplaçante (21 déc. 2026).
+ * Cloudflare Pages sert encore pendant une semaine, depuis son cache, un
+ * fichier qui a quitté le dépôt : seule la porte peut le retirer vraiment.
+ * Test : tools/retired-pages-test.mjs. */
+export const RETIRED = Object.freeze({
+  '/fr/clients/': '/fr/annuaire/',
+  '/fr/donnees-et-assistance/': '/support',
+  '/fr/guides/changer-logiciel-caisse/': '/fr/guides/logiciel-caisse-restaurant-maroc/',
+  '/en/customers/': '/en/directory/',
+  '/en/data-and-support/': '/support',
+  '/en/guides/switch-pos/': '/en/guides/restaurant-pos-software-morocco/',
+});
+
+/* Le lien entre le site et l'app Kiwi Pro : un lien du tableau de bord ouvert
+ * depuis un e-mail ouvre l'app, et le téléphone propose le mot de passe déjà
+ * enregistré. L'identifiant d'équipe Apple n'entre jamais dans Git
+ * (app/ios/ExportOptions.plist) : on lit celui des notifications. */
+const APP_ID = 'com.kiwios.pro';
+const ANDROID_UPLOAD_CERT = 'E7:C6:2A:AF:89:53:38:0E:EC:67:A1:5A:EC:18:00:24:AE:80:B9:E2:65:4D:F7:38:CE:E8:54:E2:45:2E:49:79';
+const wellKnown = (status, body) => new Response(JSON.stringify(body), {
+  status, headers: { 'Content-Type': 'application/json', 'Cache-Control': status === 200 ? 'public, max-age=3600' : 'no-store' },
+});
+
+/* Ce que la porte répond elle-même, sans fichier ni session ; null sinon. */
+export function publicSiteAnswer(path, env) {
+  const to = RETIRED[path.replace(/index\.html$/, '').replace(/\/?$/, '/')];
+  if (to) return new Response(null, { status: 301, headers: { Location: to, 'Cache-Control': 'public, max-age=3600' } });
+  if (path === '/.well-known/apple-app-site-association') {
+    const team = String((env && env.APNS_TEAM_ID) || '').trim();
+    if (!/^[A-Z0-9]{10}$/.test(team)) return wellKnown(404, {});
+    const app = `${team}.${APP_ID}`;
+    return wellKnown(200, {
+      applinks: { details: [{ appIDs: [app], components: [{ '/': '/dashboard' }, { '/': '/dashboard.html' }] }] },
+      webcredentials: { apps: [app] },
+    });
+  }
+  if (path === '/.well-known/assetlinks.json') return wellKnown(200, [{
+    relation: ['delegate_permission/common.handle_all_urls', 'delegate_permission/common.get_login_creds'],
+    target: { namespace: 'android_app', package_name: APP_ID, sha256_cert_fingerprints: [ANDROID_UPLOAD_CERT] },
+  }]);
+  return null;
+}
