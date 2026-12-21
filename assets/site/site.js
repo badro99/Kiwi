@@ -187,6 +187,22 @@
     el.scrollBy({ left: (r.left + r.width / 2) - (box.left + box.width / 2), behavior: reduce ? 'auto' : 'smooth' });
   };
 
+  /* Une capture et ses petites tailles, la même liste que tools/build-site.mjs
+   * (shotSet) : un téléphone ne télécharge que ce qu'il affiche. */
+  var shot = function (el, src) {
+    if (src && src.indexOf('/assets/site/shots/') === 0) {
+      var small = function (w) { return src.replace('/shots/', '/shots/sm/').replace('.webp', '-' + w + '.webp') + ' ' + w + 'w, '; };
+      el.srcset = small(750) + small(1200) + src + ' 2560w';
+    } else el.removeAttribute('srcset');
+    el.src = src;
+    return el;
+  };
+  var fetchShot = function (like, src) {
+    var p = new Image();
+    if (like) p.sizes = like.sizes;
+    return shot(p, src);
+  };
+
   /* ── Sélecteur de métier ────────────────────────────────────────────── */
   var picker = document.querySelector('[data-switch]');
   var till = document.getElementById('hero-till');
@@ -225,14 +241,12 @@
        * la lueur glisse au-dessus du bouton. */
       lean(index);
       var mine = ++token;
-      var next = new Image();
-      next.src = b.getAttribute('data-src');
-      var nextBack = new Image();
-      if (backImg) nextBack.src = b.getAttribute('data-desk');
+      var next = fetchShot(img, b.getAttribute('data-src'));
+      var nextBack = backImg ? fetchShot(backImg, b.getAttribute('data-desk')) : new Image();
       var swap = function () {
         if (mine !== token) return;
-        if (backImg) { backImg.src = nextBack.src; backImg.alt = b.getAttribute('data-desk-alt'); back.classList.remove('is-swapping'); }
-        img.src = next.src;
+        if (backImg) { shot(backImg, b.getAttribute('data-desk')); backImg.alt = b.getAttribute('data-desk-alt'); back.classList.remove('is-swapping'); }
+        shot(img, b.getAttribute('data-src'));
         img.alt = b.getAttribute('data-alt');
         if (tag) {
           tag.href = b.getAttribute('data-href');
@@ -277,10 +291,17 @@
       el.addEventListener('focusout', release);
     });
     if (!reduce) {
-      /* Les autres captures se chargent quand la page est au calme. */
-      var preload = function () { buttons.forEach(function (b) { ['data-src', 'data-desk'].forEach(function (k) { new Image().src = b.getAttribute(k); }); }); };
-      if ('requestIdleCallback' in window) requestIdleCallback(preload, { timeout: 4000 }); else setTimeout(preload, 2500);
-      timer = setInterval(tick, 9000);
+      /* Seule la capture du métier suivant se charge d'avance, page au calme :
+         les douze d'un coup pesaient 1,2 Mo sur un téléphone. */
+      var ahead = function () {
+        if (!inView || chosen) return;
+        var b = buttons[(current + 1) % buttons.length];
+        fetchShot(img, b.getAttribute('data-src'));
+        if (backImg) fetchShot(backImg, b.getAttribute('data-desk'));
+      };
+      var calm = function (fn) { if ('requestIdleCallback' in window) requestIdleCallback(fn, { timeout: 4000 }); else setTimeout(fn, 2500); };
+      calm(ahead);
+      timer = setInterval(function () { tick(); calm(ahead); }, 9000);
     }
   }
 
@@ -299,9 +320,8 @@
       bring(tabs, b);
       tabButtons.forEach(function (o, i) { o.classList.toggle('on', i === index); o.setAttribute('aria-pressed', String(i === index)); });
       var mine = ++tabToken;
-      var next = new Image();
-      next.src = b.getAttribute('data-src');
-      var put = function () { if (mine !== tabToken) return; deskImg.src = next.src; deskImg.alt = b.getAttribute('data-alt'); desk.classList.remove('is-swapping'); };
+      var next = fetchShot(deskImg, b.getAttribute('data-src'));
+      var put = function () { if (mine !== tabToken) return; shot(deskImg, b.getAttribute('data-src')); deskImg.alt = b.getAttribute('data-alt'); desk.classList.remove('is-swapping'); };
       if (reduce) { put(); return; }
       desk.classList.add('is-swapping');
       Promise.all([(next.decode ? next.decode() : Promise.resolve()).catch(function () {}), new Promise(function (r) { setTimeout(r, 280); })]).then(put);
@@ -314,9 +334,9 @@
       el.addEventListener('focusout', function () { tabHeld = false; });
     });
     if (!reduce) {
-      var preTabs = function () { tabButtons.forEach(function (b) { var p = new Image(); p.src = b.getAttribute('data-src'); }); };
-      if ('requestIdleCallback' in window) requestIdleCallback(preTabs, { timeout: 4000 }); else setTimeout(preTabs, 2500);
-      tabTimer = setInterval(function () { if (!tabHeld && !tabChosen && !document.hidden) showTab((at + 1) % tabButtons.length); }, 9000);
+      var tabAhead = function () { if (!tabChosen) fetchShot(deskImg, tabButtons[(at + 1) % tabButtons.length].getAttribute('data-src')); };
+      if ('requestIdleCallback' in window) requestIdleCallback(tabAhead, { timeout: 4000 }); else setTimeout(tabAhead, 2500);
+      tabTimer = setInterval(function () { if (!tabHeld && !tabChosen && !document.hidden) { showTab((at + 1) % tabButtons.length); setTimeout(tabAhead, 1500); } }, 9000);
     }
   }
 

@@ -62,6 +62,15 @@ const shotSrc = (name, locale) => {
   if (!shotHash.has(src)) shotHash.set(src, createHash('sha256').update(fs.readFileSync(path.join(ROOT, src))).digest('hex').slice(0, 8));
   return `${src}?v=${shotHash.get(src)}`;
 };
+/* Les petites tailles de la même capture (tools/build-shot-sizes.mjs) : le
+ * téléphone prend 750 px au lieu de 2560. site.js refait la même liste quand
+ * une capture en remplace une autre. */
+const shotSet = (name, locale) => {
+  if (/-phone$/.test(name)) return '';
+  const src = shotSrc(name, locale);
+  const small = (w) => src.replace('/shots/', '/shots/sm/').replace('.webp', `-${w}.webp`);
+  return ` srcset="${esc(`${small(750)} 750w, ${small(1200)} 1200w, ${src} 2560w`)}"`;
+};
 const PLAN_NAMES = ['Basic', 'Plus', 'Pro', 'Ultra'];
 /* Les deux fichiers propres au site portent l'estampille du manifeste, comme le
  * reste de assets/ : après une retouche, `node tools/bump-stamp.js assets/site/site.css`
@@ -114,13 +123,14 @@ function art(name, cls) {
 /* Le héros : la vraie capture sur le dôme, avec la caisse posée devant.
  * `desk` et `till` sont des captures de assets/site/shots/. */
 function heroVisual(locale, desk, till, label, picker = '') {
-  const img = (name, alt, eager) => `<img src="${esc(shotSrc(name, locale))}" width="1280" height="800" alt="${esc(alt)}"${eager ? ' fetchpriority="high"' : ' decoding="async"'}>`;
+  // Au téléphone la caisse passe devant (site.css, 720 px) : c'est elle, la première image.
+  const img = (name, alt, sizes) => `<img${shotSet(name, locale)} sizes="${sizes}" src="${esc(shotSrc(name, locale))}" width="1280" height="800" alt="${esc(alt)}" fetchpriority="high">`;
   const tag = till && till[2] ? `<a class="till-tag" href="${esc(till[2].href)}">${icon(till[2].icon)}<span>${esc(till[2].name)}</span>${icon('arrow_forward', 'flip')}</a>` : '';
   return `<div class="hero-visual" data-tilt>
         ${art('horizon', 'hero-dome').replace(' loading="lazy"', '')}
         ${picker.includes('data-switch') ? '<span class="dome-light" aria-hidden="true"></span>' : ''}${picker}<div class="wrap stage${till ? ' stage--pair' : ''}">
-          <figure class="device device--desk" id="hero-desk">${img(desk[0], desk[1], true)}</figure>
-          ${till ? `<figure class="device device--till" id="hero-till">${img(till[0], till[1], false)}${tag}</figure>` : ''}
+          <figure class="device device--desk" id="hero-desk">${img(desk[0], desk[1], '(max-width: 1100px) 92vw, 1040px')}</figure>
+          ${till ? `<figure class="device device--till" id="hero-till">${img(till[0], till[1], '(max-width: 720px) 92vw, 46vw')}${tag}</figure>` : ''}
         </div>
         <p class="wrap demo-label">${esc(label)}</p>
       </div>`;
@@ -468,8 +478,8 @@ function statementScreens(locale, text) {
   const clock = '<span class="dev-bar" aria-hidden="true"><b>15:00</b>' + icon('wifi_off') + icon('battery_5_bar') + '</span>';
   const devs = DEVICES.map((d, i) => {
     const [, alt] = names[i];
-    const photo = `<img class="dev-photo" src="/assets/site/devices/${d.kind}.webp" width="${d.photo[0]}" height="${d.photo[1]}" alt="" aria-hidden="true" loading="lazy" decoding="async">`;
-    const img = `<img src="${esc(shotSrc(d.shot, locale))}" width="${d.w}" height="${d.h}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
+    const photo = `<img class="dev-photo"${d.photo[0] < 1200 ? '' : ` srcset="/assets/site/devices/sm/${d.kind}-600.webp 600w, /assets/site/devices/${d.kind}.webp 1200w" sizes="(max-width: 720px) 80vw, 600px"`} src="/assets/site/devices/${d.kind}.webp" width="${d.photo[0]}" height="${d.photo[1]}" alt="" aria-hidden="true" loading="lazy" decoding="async">`;
+    const img = `<img${shotSet(d.shot, locale)}${/-phone$/.test(d.shot) ? '' : ' sizes="(max-width: 720px) 80vw, 560px"'} src="${esc(shotSrc(d.shot, locale))}" width="${d.w}" height="${d.h}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
     return `<div class="dev dev--${d.kind}${i ? '' : ' is-on'}" data-dev data-at="${at[i].toFixed(3)}">${photo}<div class="dev-screen">${d.kind === 'tablet' ? clock : ''}${img}</div></div>`;
   }).join('');
   const caption = names.map(([name], i) => `<span${i ? '' : ' class="is-on"'}><b>${String(i + 1).padStart(2, '0')}</b>${esc(name)}</span>`).join('');

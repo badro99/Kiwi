@@ -55,6 +55,10 @@ const featureMap = JSON.parse(read('tools/feature-claims-map.json')).claims;
 const usedSiteClaims = new Set();
 const titles = new Map();
 const descriptions = new Map();
+{
+  const { staleShots, SETS } = await import('./build-shot-sizes.mjs');
+  for (const set of Object.keys(SETS)) ok(staleShots(set).length === 0, `les petites tailles suivent les images (node tools/build-shot-sizes.mjs) : ${staleShots(set).join(', ')}`);
+}
 const routeSet = new Set(pages.map((p) => p.route));
 
 const { iconsCss } = await import('./build-icons.mjs');
@@ -162,6 +166,8 @@ for (const { route, html } of pages) {
     }
   }
 
+  // Chaque taille proposée au navigateur existe (tools/build-shot-sizes.mjs).
+  for (const m of all(html, /\ssrcset="([^"]*)"/g)) for (const one of decode(m[1]).split(', ')) ok(fs.existsSync(path.join(ROOT, one.split(/[?\s]/)[0])), `${at} : ${one} existe`);
   for (const m of all(html, /\shref="(\/[^"]*)"/g)) {
     const href = decode(m[1]);
     if (href.startsWith('//')) continue;
