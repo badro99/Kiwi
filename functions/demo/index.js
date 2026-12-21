@@ -63,8 +63,10 @@ export function demoPage(lang, trade) {
 
 export function onRequestGet({ request }) {
   const q = new URL(request.url).searchParams;
-  const lang = LANGS.includes(q.get('lang')) ? q.get('lang') : 'fr';
-  const trade = Object.hasOwn(DEMO_TRADES, q.get('trade') || '') ? q.get('trade') : 'restaurant';
+  const wanted = q.get('lang') || '';
+  const lang = LANGS.includes(wanted) ? wanted : 'fr';
+  const asked = q.get('trade') || '';
+  const trade = Object.hasOwn(DEMO_TRADES, asked) ? asked : 'restaurant';
   return new Response(demoPage(lang, trade), {
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'X-Robots-Tag': 'noindex' },
   });

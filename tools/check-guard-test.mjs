@@ -342,6 +342,9 @@ ok('check.js: the full run refuses to start without a working browser; the fast 
     assert.equal(r.over.length, 0, 'within the margins');
     r = guard.cpuRatchet({ file, update: false, times: { 'a-test.mjs': 190000, 'c-test.mjs': guard.CPU_BUDGET_MS + 1 } });
     assert.deepEqual(r.over.map((o) => o.name).sort(), ['a-test.mjs', 'c-test.mjs']);
+    const times = { 'a-test.mjs': 190000, 'c-test.mjs': guard.CPU_BUDGET_MS + 1 };
+    assert.equal(guard.cpuRatchet({ file, update: false, times, scale: 2 }).over.length, 0, 'a machine half as fast gets twice the time');
+    assert.equal(guard.cpuRatchet({ file, update: false, times, scale: 50 }).over.length, 2, 'an absurd scale is ignored, not obeyed');
   });
   ok('the update lowers a pin, drops one that fell under the budget, and never raises or adds', () => {
     guard.cpuRatchet({ file, update: true, times: { 'a-test.mjs': 50000, 'z-test.mjs': 25000 } });

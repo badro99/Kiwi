@@ -60,7 +60,7 @@ function count(n, lang) {
 }
 
 /* ── Le document ─────────────────────────────────────────────────────────── */
-/** @param {string} lang @param {{ title: string, description: string, rel: string, canonical?: boolean, noindex?: boolean, ld?: any[], body: string, query?: string }} opts */
+/** @param {string} lang @param {{ title: string, description: string, rel: string, canonical?: boolean, noindex?: boolean, ld?: any[], body: string, query?: string, globe?: boolean }} opts */
 function page(lang, { title, description, rel, canonical = true, noindex = false, ld = [], body, query = '', globe = false }) {
   const rts = routes(rel);
   const url = SITE + rts[lang] + query;
@@ -141,7 +141,7 @@ function searchForm(lang, { q = '', city = '', trade = '' } = {}) {
  * (assets/directory/zellige.svg) décalé par fiche (six variantes tirées du
  * slug), l'icône du métier ou le logo du client Kiwi, et le nom de la ville
  * dans l'autre écriture (l'arabe sur les pages latines, le latin sur la page arabe). */
-export const variant = (key) => { let h = 0; for (const ch of String(key)) h = (h * 31 + ch.codePointAt(0)) >>> 0; return h % 6; };
+export const variant = (key) => { let h = 0; for (const ch of String(key)) h = (h * 31 + Number(ch.codePointAt(0))) >>> 0; return h % 6; };
 const otherScript = (city, lang) => { const c = cityBySlug(city); return c ? { text: lang === 'ar' ? c.label.fr : c.label.ar, lang: lang === 'ar' ? 'fr' : 'ar' } : null; };
 const logoSrc = (slug, v) => `/api/directory/logo?slug=${esc(slug)}&amp;v=${Number(v)}`;
 function cover(r, lang, logo = 0) {
@@ -156,6 +156,7 @@ function cover(r, lang, logo = 0) {
 /* Les logos d'une page de cartes : au plus une lecture par client affiché, et
  * une seule requête (les dates, pas les images) pour les inscriptions publiques. */
 async function cardLogos(env, rows) {
+  /** @type {Record<string, number>} */
   const out = {};
   const pub = rows.filter((r) => !r.client && r.id);
   const times = await listingLogoTimes(env, pub.map((r) => r.id));

@@ -379,7 +379,9 @@ const reusedCount = () => reused;
  *   · any other suite gets CPU_BUDGET_MS. A new suite that needs more is made
  *     faster (one browser, one page per locale, a fixture built once), not pinned.
  * CPU time, not wall time: wall time doubles when the machine is busy, CPU
- * time barely moves. Only suites the parallel pool ran are measured. */
+ * time barely moves. Only suites the parallel pool ran are measured.
+ * The pins are this Mac's: a slower machine (the nightly runner) says by how
+ * much with KIWI_CPU_SCALE, from 1 to 3. The pins themselves do not move. */
 const CPU_BUDGET_MS = 30000;
 const cpu = {};
 const cpuTimes = () => cpu;
@@ -391,10 +393,12 @@ function cpuRatchet(opts) {
   let base = null;
   try { base = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (_) { base = null; }
   const pins = (base && base.pins) || {};
+  const asked = Number(opts.scale != null ? opts.scale : process.env.KIWI_CPU_SCALE);
+  const scale = asked >= 1 && asked <= 3 ? asked : 1;
   const over = [], lower = [];
   for (const [name, ms] of Object.entries(base ? times : {})) {   // no baseline yet: measure, judge nothing
     const pin = pins[name];
-    const limit = pin ? Math.max(pin * 2, pin + 15000) : CPU_BUDGET_MS;
+    const limit = scale * (pin ? Math.max(pin * 2, pin + 15000) : CPU_BUDGET_MS);
     if (ms > limit) over.push({ name, ms, pin: pin || 0, limit });
     else if (pin && ms < pin * 0.6) lower.push({ name, ms, pin });
   }

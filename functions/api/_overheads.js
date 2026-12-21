@@ -101,12 +101,16 @@ export async function spentIn(env, merchant, fromDay, toDay, loaded) {
 /* o.today, o.now    la journée commerciale en cours ne porte que sa part écoulée
    o.packagingInMargin  l'emballage est déjà retiré de la marge : ses achats sont
                         alors de la marchandise, sinon une dépense comme une autre
-   o.loaded          le rowsFor() déjà lu par l'appelant, réutilisé s'il couvre les mêmes mois
+   o.loaded          le rowsFor() déjà lu par l'appelant, réutilisé s'il couvre ces mois
    Rend { list: [{cat, cents}], total, goods, fixed, staff, extras,
           perDay: { month, fixed, staff, days, open, cents }, today: part écoulée ou null } */
 export async function overheadsOf(env, merchant, fromDay, toDay, o = {}) {
-  const same = o.loaded && o.loaded.a === firstOf(fromDay) && o.loaded.b === lastOf(toDay);
-  const { rows, team, zone, cutoff } = same ? o.loaded : await rowsFor(env, merchant, fromDay, toDay);
+  const a = firstOf(fromDay), b = lastOf(toDay);
+  /* Une lecture plus large suffit (période ouverte avant la première vente) :
+     on n'en garde que les mois demandés, sans relire la base. */
+  const covers = o.loaded && o.loaded.a <= a && o.loaded.b >= b;
+  const { rows: read, team, zone, cutoff } = covers ? o.loaded : await rowsFor(env, merchant, fromDay, toDay);
+  const rows = covers ? read.filter((r) => r.date >= a && r.date <= b) : read;
   /** @type {any} */
   const doc = Engine.normalize(await docOf(env, merchant, 'charges') || {});
   const days = [];

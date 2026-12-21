@@ -61,8 +61,9 @@ var nav=Object.getPrototypeOf(navigator);
 
 export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
-  const lang = LANGS.has(url.searchParams.get('lang')) ? url.searchParams.get('lang') : 'fr';
-  const trade = Object.hasOwn(TRADES, url.searchParams.get('trade')) ? url.searchParams.get('trade') : 'restaurant';
+  const wanted = url.searchParams.get('lang') || '', asked = url.searchParams.get('trade') || '';
+  const lang = LANGS.has(wanted) ? wanted : 'fr';
+  const trade = Object.hasOwn(TRADES, asked) ? asked : 'restaurant';
   const asset = (path) => env.ASSETS.fetch(new Request(new URL(path, url), { method: 'GET' }));
   const [page, sprite] = await Promise.all([asset('/kiwi-caisse'), asset('/assets/icons/material/sprite.till.svg')]);
   if (!page || !page.ok) return new Response('', { status: 503, headers: { 'Cache-Control': 'no-store' } });

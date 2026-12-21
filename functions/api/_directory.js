@@ -384,7 +384,9 @@ export async function listingLogo(env, id) {
 }
 /* La date du logo de chaque fiche demandée ({ id: ts }), sans lire les images. */
 export async function listingLogoTimes(env, ids) {
-  const out = {}, list = (ids || []).filter(Boolean).slice(0, 300);
+  /** @type {Record<string, number>} */
+  const out = {};
+  const list = (ids || []).filter(Boolean).slice(0, 300);
   if (!list.length || !env || !env.DB) return out;
   try {
     const rows = (await env.DB.prepare(`SELECT listing_id, updated_ts FROM directory_logos WHERE listing_id IN (${list.map(() => '?').join(', ')})`).bind(...list).all()).results || [];

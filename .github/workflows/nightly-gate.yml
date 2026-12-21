@@ -17,7 +17,15 @@
 #     KIWI_CHROMIUM_BIN / CHROME_BIN. Le runner Ubuntu fournit Google Chrome ;
 #   · un JDK : android-bridge-jvm-test imprime « ○ skip: jdk unavailable » sans
 #     lui, et check-guard compte ce skip comme un rouge ;
-#   · sqlite3 (d1-schema-test) et un Python avec pypdf (month-report-browser).
+#   · sqlite3 (d1-schema-test) et un Python avec pypdf (month-report-browser) ;
+#   · ffmpeg (la fausse caméra de till-card-scan) et pdftotext (les pages d'une
+#     facture) : sans eux ces suites se sautent, et un saut compte comme un rouge ;
+#   · un Chrome qui ressemble à celui du Mac (/usr/local/bin/kiwi-chrome) : WebGL
+#     logiciel pour le globe, une souris (sinon « survolez » devient « touchez »),
+#     et des largeurs de texte non arrondies, sinon des lignes débordent ici seules.
+#
+# KIWI_CPU_SCALE : les limites de temps de calcul sont mesurées sur le Mac ; ce
+# runner est plus lent, il a droit au double. Aucune limite n'est relevée.
 #
 # Heure : le jour de commerce de la caisse coupe à 5 h (CLAUDE.md §5, « Two
 # clocks »). Le portail a toujours tourné de jour, à l'heure de Berlin (le fuseau
@@ -57,11 +65,12 @@ jobs:
     timeout-minutes: 300
     env:
       TZ: Europe/Berlin
-      KIWI_CHROMIUM_BIN: /usr/bin/google-chrome
-      CHROME_BIN: /usr/bin/google-chrome
+      KIWI_CHROMIUM_BIN: /usr/local/bin/kiwi-chrome
+      CHROME_BIN: /usr/local/bin/kiwi-chrome
       PUPPETEER_SKIP_DOWNLOAD: 'true'
       FORCE_COLOR: '0'
       KIWI_CHECK_POOL_TIMEOUT_MS: '12600000'
+      KIWI_CPU_SCALE: '2'
     steps:
       - uses: actions/checkout@v4
 
@@ -96,10 +105,12 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Outils du portail (sqlite3, pypdf)
+      - name: Outils du portail (sqlite3, ffmpeg, poppler, pypdf, Chrome réglé comme sur le Mac)
         if: steps.seen.outputs.skip != '1'
         run: |
-          command -v sqlite3 >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q sqlite3; }
+          sudo apt-get update -q && sudo apt-get install -y -q sqlite3 ffmpeg poppler-utils
+          printf '%s\n' '#!/bin/sh' 'exec /usr/bin/google-chrome --enable-unsafe-swiftshader --font-render-hinting=none --blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2 "$@"' | sudo tee /usr/local/bin/kiwi-chrome >/dev/null
+          sudo chmod 755 /usr/local/bin/kiwi-chrome
           python3 -m pip install --quiet pypdf
           python3 -c 'import pypdf'
           node --version
