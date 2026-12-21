@@ -327,7 +327,9 @@ for (const locale of PUBLISHED_LOCALES) {
   ok(collection.some((node) => node['@type'] === 'Organization' && node.knowsAbout?.length === CATEGORIES.length), `${label} library states Kiwi's operational expertise`);
 }
 const sitemapGuideRows = (sitemap.match(/<url>[\s\S]*?<\/url>/g) || []).filter((row) => /<loc>https:\/\/kiwi-os\.com\/(?:fr|en|ar)\/guides\//.test(row));
-ok(sitemapGuideRows.length === guideClusters.length * PUBLISHED_LOCALES.length, 'sitemap has exactly one row for every manifested localized guide page');
+const tradeGuides = SITE_TOPICS.filter((t) => t.guide);
+for (const locale of PUBLISHED_LOCALES) for (const t of tradeGuides) ok(read(`${locale}/guides/index.html`).includes(`href="${t.routes[locale]}"`), `${locale} guide index links to ${t.id}`);
+ok(sitemapGuideRows.length === (guideClusters.length + tradeGuides.length) * PUBLISHED_LOCALES.length, 'sitemap has exactly one row for every manifested localized guide page');
 const sitemapRows = sitemap.match(/<url>[\s\S]*?<\/url>/g) || [];
 const sitemapLocs = sitemapRows.map((row) => row.match(/<loc>([^<]+)<\/loc>/)?.[1]).filter(Boolean);
 ok(new Set(sitemapLocs).size === sitemapLocs.length, 'sitemap has no duplicate canonical URL');

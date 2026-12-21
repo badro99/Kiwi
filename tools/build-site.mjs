@@ -185,7 +185,7 @@ export function header(locale, routes, active, isHome, ask) {
     [COMMERCE.routes[locale], c.commerce, active === 'commerce'],
     [FEATURE_LINKS.hub[locale], c.features],
     [TOPIC.pricing.routes[locale], c.pricing, active === 'pricing'],
-    [FEATURE_LINKS.guides[locale], c.guides],
+    [FEATURE_LINKS.guides[locale], c.guides, active === 'guides'],
   ];
   const tradeLinks = TRADES.map((t) => `<a href="${esc(t.routes[locale])}">${icon(t.icon)}${esc(TRADE_COPY[t.id][locale].name)}</a>`).join('');
   /* Sur ordinateur, « Métiers » ouvre au survol (ou au clavier) la liste des
@@ -728,7 +728,9 @@ function renderTrade(trade, locale) {
         <div><p class="muted plan-why">${esc(tc.planWhy)}</p><ul class="points">${(tc.planPoints ?? tierFeatures).map((f) => `<li>${icon('check')}<span>${esc(f)}</span></li>`).join('')}</ul></div>
       </div></div>
     </section>`;
-  const related = tc.related.map(([href, label]) => `<li><a href="${esc(href)}">${icon('arrow_forward', 'flip')}${esc(label)}</a></li>`).join('');
+  /* Le guide du métier d'abord (content/site/topics/guides.mjs) ; le restaurant a les siens dans tc.related. */
+  const own = TOPICS.find((x) => x.guide === trade.id);
+  const related = [...(own ? [[own.routes[locale], TOPIC_COPY[own.id][locale].crumb]] : []), ...tc.related].map(([href, label]) => `<li><a href="${esc(href)}">${icon('arrow_forward', 'flip')}${esc(label)}</a></li>`).join('');
 
   return `${head(locale, page)}
 <body>
@@ -876,6 +878,7 @@ function renderCommerce(locale) {
 
 /* ── Pages de fond : tarifs, caisse au Maroc, facture électronique, outils ── */
 const TOPIC_KIT = {
+  GUIDES_HUB: FEATURE_LINKS.guides,
   esc, icon, absolute, hashed, wa, signup, CHROME, HOME, HOME_COPY, TRADES, TRADE_COPY, ORG, AURA, prices, formatPrice, pricingCopy,
   head, header, footer, scripts, arrowButton, chatButton, tryLink, points, heroVisual, pricingSection, faqBlock, faqLd, ctaBlock, software,
   TRADE_TIER: (trade) => ({ name: PLAN_NAMES[PLAN_INDEX[trade.plan]], monthly: prices[PLAN_INDEX[trade.plan]].monthly }),

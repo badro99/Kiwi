@@ -11,8 +11,8 @@ const TR = 'https://europe.thomsonreuters.com/compliance/regulatory-updates/moro
 export default {
   fr: {
     crumb: 'Facture électronique au Maroc',
-    meta: { title: 'Facture électronique au Maroc : où en est-on ? · Kiwi', description: 'Ce que dit la loi de finances 2027 sur la facture électronique au Maroc, ce qui n’est pas encore publié, et comment préparer votre commerce sans vous presser.' },
-    eyebrow: 'Vérifié le 21 décembre 2026', h1: 'Facture électronique au Maroc : ce que l’on sait.',
+    meta: { title: 'Facture électronique au Maroc : où en est-on ? · Kiwi', description: 'Ce que dit la loi de finances 2027 sur la facture électronique au Maroc, ce qui n’est pas encore publié, et comment préparer votre commerce sans vous presser.' },
+    eyebrow: 'Vérifié le 21 décembre 2026', h1: 'Facture électronique au Maroc : ce que l’on sait.',
     deck: 'La loi de finances 2027 ouvre la facture électronique, d’abord au choix de l’entreprise, avec une mise en place progressive. Nous n’avons trouvé aucun texte publié qui fixe les dates, les seuils ou le format. Méfiez-vous de qui vous vend une échéance.',
     sections: [
       { kind: 'cards', title: 'Ce qui est publié', items: [
@@ -40,18 +40,18 @@ export default {
       { kind: 'more', title: 'Pour vous aider', links: [['ice', 'Vérifier un ICE'], ['vat', 'Calculer la TVA d’un montant'], ['pricing', 'Les tarifs de Kiwi']] },
       { kind: 'sources', title: 'Nos sources', items: [
         ['Code général des impôts 2026, article 145-IX (DGI)', CGI],
-        ['Médias24, 2 décembre 2026 : la facturation électronique sera d’abord facultative', M24_PLF],
-        ['Médias24, 16 avril 2026 : les détails donnés par le directeur général des impôts', M24_DGI],
-        ['Thomson Reuters, 17 décembre 2026 : la loi de finances 2027 introduit la facture électronique', TR],
+        ['Médias24, 2 décembre 2026 : la facturation électronique sera d’abord facultative', M24_PLF],
+        ['Médias24, 16 avril 2026 : les détails donnés par le directeur général des impôts', M24_DGI],
+        ['Thomson Reuters, 17 décembre 2026 : la loi de finances 2027 introduit la facture électronique', TR],
       ], note: 'Cette page informe. Elle ne remplace pas l’avis de votre comptable ni celui de l’administration.' },
     ],
     faqTitle: 'Questions fréquentes',
     faq: [
-      ['La facture électronique est-elle obligatoire au Maroc en 2027 ?', 'D’après la presse économique, elle commence au choix des entreprises concernées, puis s’étend par étapes. Au 21 décembre 2026, nous n’avons trouvé aucun texte publié qui fixe une date d’obligation pour les petits commerces.'],
-      ['Mon logiciel doit-il être « certifié DGI » ?', 'Nous n’avons trouvé aucune liste officielle de logiciels de caisse certifiés. Demandez à tout vendeur qui l’affirme le texte et la date sur lesquels il s’appuie.'],
-      ['Un PDF est-il une facture électronique ?', 'Au sens de ces réformes, non : on parle d’un fichier structuré, que les logiciels lisent sans ressaisie. Le PDF reste utile à votre client.'],
-      ['Que doit porter une facture au Maroc ?', 'Entre autres, l’identité et l’ICE du vendeur, l’ICE du client professionnel, un numéro dans une série continue, la date, les articles, la TVA par taux et le total. Le détail est à l’article 145 du Code général des impôts.'],
-      ['Kiwi suivra-t-il le format officiel ?', 'C’est notre intention dès qu’il sera publié. D’ici là, vos factures sont déjà numérotées, complètes et exportables.'],
+      ['La facture électronique est-elle obligatoire au Maroc en 2027 ?', 'D’après la presse économique, elle commence au choix des entreprises concernées, puis s’étend par étapes. Au 21 décembre 2026, nous n’avons trouvé aucun texte publié qui fixe une date d’obligation pour les petits commerces.'],
+      ['Mon logiciel doit-il être « certifié DGI » ?', 'Nous n’avons trouvé aucune liste officielle de logiciels de caisse certifiés. Demandez à tout vendeur qui l’affirme le texte et la date sur lesquels il s’appuie.'],
+      ['Un PDF est-il une facture électronique ?', 'Au sens de ces réformes, non : on parle d’un fichier structuré, que les logiciels lisent sans ressaisie. Le PDF reste utile à votre client.'],
+      ['Que doit porter une facture au Maroc ?', 'Entre autres, l’identité et l’ICE du vendeur, l’ICE du client professionnel, un numéro dans une série continue, la date, les articles, la TVA par taux et le total. Le détail est à l’article 145 du Code général des impôts.'],
+      ['Kiwi suivra-t-il le format officiel ?', 'C’est notre intention dès qu’il sera publié. D’ici là, vos factures sont déjà numérotées, complètes et exportables.'],
     ],
     cta: { title: 'Des factures en ordre dès aujourd’hui.', body: '15 jours gratuits pour essayer avec vos vrais articles.' },
   },

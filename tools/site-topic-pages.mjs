@@ -8,8 +8,9 @@ import PRICING from '../content/site/topics/pricing.mjs';
 import MOROCCO from '../content/site/topics/morocco.mjs';
 import EINVOICING from '../content/site/topics/einvoicing.mjs';
 import TOOLS from '../content/site/topics/tools.mjs';
+import GUIDES from '../content/site/topics/guides.mjs';
 
-export const TOPIC_COPY = { pricing: PRICING, morocco: MOROCCO, einvoicing: EINVOICING, ...TOOLS };
+export const TOPIC_COPY = { pricing: PRICING, morocco: MOROCCO, einvoicing: EINVOICING, ...TOOLS, ...GUIDES };
 export { TOPICS };
 
 /* k : les blocs de build-site.mjs, passés tels quels. */
@@ -19,7 +20,7 @@ export function renderTopic(topic, locale, k) {
   const id = absolute(topic.routes[locale]);
   const hrefOf = (key) => (TOPIC[key] || TRADES.find((x) => x.id === key)).routes[locale];
   const parent = topic.parent ? TOPIC[topic.parent] : null;
-  const trail = [[c.home, HOME.routes[locale]], ...(parent ? [[TOPIC_COPY[parent.id][locale].crumb, parent.routes[locale]]] : []), [tc.crumb, topic.routes[locale]]];
+  const trail = [[c.home, HOME.routes[locale]], ...(topic.guide ? [[c.guides, k.GUIDES_HUB[locale]]] : []), ...(parent ? [[TOPIC_COPY[parent.id][locale].crumb, parent.routes[locale]]] : []), [tc.crumb, topic.routes[locale]]];
   const more = (key, label, cls = 'button--ghost') => `<div class="hero-actions topic-next">${k.arrowButton(hrefOf(key), label, cls)}</div>`;
   let n = 0;
   const section = (s, inner, cls = '') => {
@@ -54,6 +55,12 @@ export function renderTopic(topic, locale, k) {
         <div class="row-copy"><h2 class="title" id="s${n}-title">${esc(s.title)}</h2></div>
         <div class="topic-text">${s.paras.map((p) => `<p>${p}</p>`).join('')}${s.link ? more(...s.link) : ''}</div>
       </div></section>`; },
+    /* Un calcul posé : les nombres se lisent de gauche à droite, même en arabe. */
+    table: (s) => section(s, `<div class="cmp sums" tabindex="0" role="region" aria-label="${esc(s.title)}"><table>
+          <thead><tr>${s.head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead>
+          <tbody>${s.rows.map((r) => `<tr>${r.map((v, i) => (i ? `<td><bdi>${esc(v)}</bdi></td>` : `<th scope="row">${esc(v)}</th>`)).join('')}</tr>`).join('')}</tbody>
+          <tfoot><tr>${s.foot.map((v, i) => (i ? `<td><bdi>${esc(v)}</bdi></td>` : `<th scope="row">${esc(v)}</th>`)).join('')}</tr></tfoot>
+        </table></div><p class="muted topic-note">${esc(s.note)}</p>`),
     steps: (s) => section(s, `<ol class="day" data-reveal>${s.items.map(([num, title, text]) => `<li><time>${esc(num)}</time><h3>${esc(title)}</h3><p>${esc(text)}</p></li>`).join('')}</ol>`),
     trades: (s) => section(s, `<ul class="topic-trades">${TRADES.map((x) => {
       const tier = TRADE_TIER(x);
@@ -64,11 +71,12 @@ export function renderTopic(topic, locale, k) {
   };
 
   const page = {
-    routes: topic.routes, meta: tc.meta, ogShot: t.shot || 'epicerie-caisse', styles: [k.hashed('/assets/site/tools.css')],
+    routes: topic.routes, meta: tc.meta, ogShot: t.shot || (topic.guide && TRADE_COPY[topic.guide].shots.hero) || 'epicerie-caisse', styles: [k.hashed('/assets/site/tools.css')],
     ld: { '@context': 'https://schema.org', '@graph': [
       k.ORG,
       { '@type': 'WebPage', '@id': `${id}#webpage`, url: id, name: tc.meta.title, description: tc.meta.description, inLanguage: c.language, about: { '@id': topic.tool ? `${id}#tool` : `${id}#software` }, breadcrumb: { '@id': `${id}#breadcrumb` }, datePublished: TOPICS_PUBLISHED, dateModified: TOPICS_PUBLISHED },
       { '@type': 'BreadcrumbList', '@id': `${id}#breadcrumb`, itemListElement: trail.map(([name, route], i) => ({ '@type': 'ListItem', position: i + 1, name, item: absolute(route) })) },
+      ...(topic.guide ? [{ '@type': 'Article', '@id': `${id}#article`, headline: tc.h1, description: tc.meta.description, inLanguage: c.language, mainEntityOfPage: { '@id': `${id}#webpage` }, author: { '@id': k.ORG['@id'] }, publisher: { '@id': k.ORG['@id'] }, datePublished: TOPICS_PUBLISHED, dateModified: TOPICS_PUBLISHED }] : []),
       ...(topic.tool ? [{ '@type': 'WebApplication', '@id': `${id}#tool`, name: tc.crumb, url: id, description: tc.meta.description, applicationCategory: 'BusinessApplication', operatingSystem: 'Web', isAccessibleForFree: true, inLanguage: c.language, publisher: { '@id': k.ORG['@id'] }, offers: { '@type': 'Offer', price: '0', priceCurrency: 'MAD' } }] : []),
       k.software(locale, id, tc.meta.description, prices[0].monthly),
       k.faqLd(id, tc.faq),
@@ -83,7 +91,7 @@ export function renderTopic(topic, locale, k) {
   return `${k.head(locale, page)}
 <body>
   ${k.AURA}
-  ${k.header(locale, topic.routes, topic.id === 'pricing' ? 'pricing' : 'topic', false)}
+  ${k.header(locale, topic.routes, topic.id === 'pricing' ? 'pricing' : topic.guide ? 'guides' : 'topic', false)}
   <main id="main">
     <section class="hero hero--trade hero--topic" aria-labelledby="hero-title">
       <div class="wrap">
@@ -92,8 +100,8 @@ export function renderTopic(topic, locale, k) {
           <p class="eyebrow">${esc(tc.eyebrow)}</p>
           <h1 class="display display--trade" id="hero-title">${esc(tc.h1)}</h1>
           <p class="lede">${esc(tc.deck)}</p>
-          ${topic.tool || tc.items || topic.id === 'pricing' ? '' : `${actions}${k.tryLink(locale, 'epicerie')}`}
-          ${topic.tool || tc.items ? '' : heroNote}
+          ${topic.tool || tc.items || topic.guide || topic.id === 'pricing' ? '' : `${actions}${k.tryLink(locale, 'epicerie')}`}
+          ${topic.tool || tc.items || topic.guide ? '' : heroNote}
         </div>
       </div>
       ${t.shot ? k.heroVisual(locale, [t.shot, tc.alt], null, k.HOME_COPY[locale].hero.demoLabel) : ''}

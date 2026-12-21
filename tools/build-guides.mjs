@@ -12,6 +12,7 @@ import {
 import { FEATURE_HUB, FEATURE_LOCALES, FEATURE_PAGES, FEATURES_MODIFIED } from '../content/features/manifest.mjs';
 import { SITE_LOCALES, SITE_MODIFIED, TRADES, COMMERCE } from '../content/site/manifest.mjs';
 import { TOPICS as SITE_TOPICS, TOPICS_PUBLISHED } from '../content/site/topics/manifest.mjs';
+import TRADE_GUIDES from '../content/site/topics/guides.mjs';
 import { prices as PRICES } from './landing-pricing.mjs';
 
 import {
@@ -557,6 +558,14 @@ function readableTables(fragment) {
   });
 }
 
+/* Les guides des autres métiers (tools/site-topic-pages.mjs), sous la
+ * bibliothèque du restaurant : les mêmes liens que sur les pages du site. */
+const TRADE_GUIDES_TITLE = { fr: 'Pour les autres commerces', en: 'For other businesses', ar: 'لباقي المحلات' };
+function tradeGuides(locale) {
+  const items = SITE_TOPICS.filter((t) => t.guide).map((t) => `<li><a href="${esc(t.routes[locale])}">${icon('arrow_forward', 'flip')}${esc(TRADE_GUIDES[t.id][locale].h1)}</a></li>`).join('');
+  return `\n<section class="section" aria-labelledby="trade-guides"><h2 class="title" id="trade-guides">${esc(TRADE_GUIDES_TITLE[locale])}</h2><div class="links"><ul>${items}</ul></div></section>`;
+}
+
 function pageBody(cluster, locale) {
   const fragment = readFragment(cluster, locale);
   if (cluster.type === 'article') return dressMain(enrichArticle(cluster, locale, fragment), 'article', locale);
@@ -568,7 +577,7 @@ function pageBody(cluster, locale) {
   return dressMain(fragment
     .replace(SEARCH_PLACEHOLDER, searchMarkup(locale))
     .replace(FACTS_PLACEHOLDER, heroFacts(locale))
-    .replace(LIBRARY_PLACEHOLDER, libraryMarkup(locale)), 'guides', locale);
+    .replace(LIBRARY_PLACEHOLDER, libraryMarkup(locale) + tradeGuides(locale)), 'guides', locale);
 }
 
 /* L'habillage du nouveau site (décembre 2026), posé sur les fragments sans
@@ -851,7 +860,9 @@ function listPublishedGuideFiles() {
     }
   };
   for (const locale of PUBLISHED_LOCALES) walk(path.join(ROOT, locale, 'guides'));
-  return results;
+  /* Les guides par métier viennent de tools/site-topic-pages.mjs, avec leur propre manifeste. */
+  const ours = new Set(SITE_TOPICS.flatMap((t) => Object.values(t.routes)).map((r) => outputPath(r)));
+  return results.filter((file) => !ours.has(file));
 }
 
 const writeOrCheck = (file, expected, drift) => chromeWriteOrCheck(file, expected, drift, CHECK);

@@ -3,7 +3,7 @@
 export default {
   fr: {
     crumb: 'Tarifs',
-    meta: { title: 'Prix d’un logiciel de caisse au Maroc · Tarifs Kiwi', description: 'De 150 à 1 499 MAD par mois, sans commission sur vos ventes. Ce que comprend chaque plan Kiwi, ce qui reste à votre charge, et 15 jours gratuits.' },
+    meta: { title: 'Prix d’un logiciel de caisse au Maroc · Tarifs Kiwi', description: 'De 150 à 1 499 MAD par mois, sans commission sur vos ventes. Ce que comprend chaque plan Kiwi, ce qui reste à votre charge, et 15 jours gratuits.' },
     eyebrow: 'Tarifs', h1: 'Le prix d’une caisse, affiché en entier.',
     deck: 'Quatre plans, de l’épicerie de quartier au groupe de restaurants. Vous payez un abonnement fixe. Nous ne prenons jamais une part de vos ventes.',
     sections: [
@@ -18,25 +18,25 @@ export default {
         ['phonelink', 'L’appareil que vous avez déjà', 'PC, Mac, tablette Android ou iPad, dans le navigateur.', 'caisse.devices'],
       ] },
       { kind: 'text', title: 'Ce qui n’est pas dans le prix', paras: [
-        'Nos prix sont hors taxes. L’abonnement couvre le logiciel, pas le matériel : l’imprimante à tickets, le tiroir et la douchette sont à vous. Si vous en avez déjà, gardez-les. Une imprimante de 58 ou 80 mm en ESC/POS convient, et un ticket test pendant l’essai suffit pour en être sûr.',
+        'Nos prix sont hors taxes. L’abonnement couvre le logiciel, pas le matériel : l’imprimante à tickets, le tiroir et la douchette sont à vous. Si vous en avez déjà, gardez-les. Une imprimante de 58 ou 80 mm en ESC/POS convient, et un ticket test pendant l’essai suffit pour en être sûr.',
         'Il n’y a pas de frais pour arrêter. Vous résiliez depuis votre profil, sans préavis.',
       ], link: ['cost', 'Calculer le coût d’une caisse sur 2 ans'] },
-      { kind: 'trades', title: 'Quel plan pour votre commerce ?' },
+      { kind: 'trades', title: 'Quel plan pour votre commerce ?' },
     ],
     faqTitle: 'Les questions sur le prix',
     faq: [
-      ['Combien coûte un logiciel de caisse au Maroc ?', 'Chez Kiwi, de 150 MAD par mois pour une caisse simple à 1 499 MAD pour un groupe de plusieurs établissements, hors taxes. En payant l’année, Basic revient à 99 MAD par mois, Plus à 249 et Pro à 349. Demandez toujours à un éditeur le prix sur deux ans, matériel et maintenance compris.'],
-      ['Y a-t-il une commission sur les ventes ?', 'Non. L’abonnement est le même quel que soit votre chiffre d’affaires.'],
-      ['Que se passe-t-il après les 15 jours gratuits ?', 'Rien n’est prélevé tout seul. Vous choisissez votre plan. En attendant, la caisse continue de vendre, vos données restent là et le tableau de bord passe en lecture seule.'],
-      ['Puis-je changer de plan ?', 'Oui. Vous commencez avec le plan qui couvre votre commerce aujourd’hui et vous en changez quand il grandit. Vos articles, vos clients et vos ventes restent en place.'],
-      ['L’annuel se paie-t-il en une fois ?', 'Oui, en un seul paiement : 1 188 MAD pour Basic, 2 988 pour Plus, 4 188 pour Pro. Ultra n’a pas de formule annuelle.'],
-      ['Faut-il acheter une caisse enregistreuse ?', 'Non. Kiwi s’ouvre sur un ordinateur Windows ou un Mac, une tablette ou un téléphone Android, un iPhone ou un iPad.'],
+      ['Combien coûte un logiciel de caisse au Maroc ?', 'Chez Kiwi, de 150 MAD par mois pour une caisse simple à 1 499 MAD pour un groupe de plusieurs établissements, hors taxes. En payant l’année, Basic revient à 99 MAD par mois, Plus à 249 et Pro à 349. Demandez toujours à un éditeur le prix sur deux ans, matériel et maintenance compris.'],
+      ['Y a-t-il une commission sur les ventes ?', 'Non. L’abonnement est le même quel que soit votre chiffre d’affaires.'],
+      ['Que se passe-t-il après les 15 jours gratuits ?', 'Rien n’est prélevé tout seul. Vous choisissez votre plan. En attendant, la caisse continue de vendre, vos données restent là et le tableau de bord passe en lecture seule.'],
+      ['Puis-je changer de plan ?', 'Oui. Vous commencez avec le plan qui couvre votre commerce aujourd’hui et vous en changez quand il grandit. Vos articles, vos clients et vos ventes restent en place.'],
+      ['L’annuel se paie-t-il en une fois ?', 'Oui, en un seul paiement : 1 188 MAD pour Basic, 2 988 pour Plus, 4 188 pour Pro. Ultra n’a pas de formule annuelle.'],
+      ['Faut-il acheter une caisse enregistreuse ?', 'Non. Kiwi s’ouvre sur un ordinateur Windows ou un Mac, une tablette ou un téléphone Android, un iPhone ou un iPad.'],
     ],
     cta: { title: 'Essayez avant de payer.', body: '15 jours gratuits, avec votre matériel et vos vrais produits.' },
   },
   en: {
     crumb: 'Pricing',
-    meta: { title: 'POS software prices in Morocco · Kiwi pricing', description: 'From 150 to 1,499 MAD a month, with no commission on your sales. What each Kiwi plan includes, what you pay for yourself, and a 15-day free trial.' },
+    meta: { title: 'POS software prices in Morocco · Kiwi pricing', description: 'From 150 to 1,499 MAD a month, with no commission on your sales. What each Kiwi plan includes, what you pay for yourself, and a 15-day free trial.' },
     eyebrow: 'Pricing', h1: 'What a till costs, with nothing left out.',
     deck: 'Four plans, from the corner grocery to the restaurant group. You pay a fixed subscription. We never take a share of your sales.',
     sections: [
@@ -58,11 +58,11 @@ export default {
     ],
     faqTitle: 'Questions about price',
     faq: [
-      ['How much does POS software cost in Morocco?', 'With Kiwi, from 150 MAD a month for a simple till to 1,499 MAD for a group with several locations, before tax. Paid yearly, Basic comes to 99 MAD a month, Plus to 249 and Pro to 349. Ask any vendor for the price over two years, with hardware and maintenance included.'],
+      ['How much does POS software cost in Morocco?', 'With Kiwi, from 150 MAD a month for a simple till to 1,499 MAD for a group with several locations, before tax. Paid yearly, Basic comes to 99 MAD a month, Plus to 249 and Pro to 349. Ask any vendor for the price over two years, with hardware and maintenance included.'],
       ['Do you take a commission on sales?', 'No. The subscription is the same whatever your turnover.'],
       ['What happens after the 15 free days?', 'Nothing is charged on its own. You choose your plan. Until then the till keeps selling, your data stays put and the dashboard becomes read-only.'],
       ['Can I change plan?', 'Yes. Start with the plan that covers your business today and move when it grows. Your products, customers and sales stay in place.'],
-      ['Is the annual plan a single payment?', 'Yes, one payment: 1,188 MAD for Basic, 2,988 for Plus, 4,188 for Pro. Ultra has no annual plan.'],
+      ['Is the annual plan a single payment?', 'Yes, one payment: 1,188 MAD for Basic, 2,988 for Plus, 4,188 for Pro. Ultra has no annual plan.'],
       ['Do I have to buy a cash register?', 'No. Kiwi opens on a Windows computer or a Mac, an Android tablet or phone, an iPhone or an iPad.'],
     ],
     cta: { title: 'Try it before you pay.', body: '15 days free, with your own hardware and your real products.' },

@@ -34,6 +34,12 @@
 .cmp td .ms { vertical-align: middle; color: var(--mint); }
 .cmp-no { display: inline-block; width: 12px; height: 1.5px; background: var(--line-strong); vertical-align: middle; }
 
+/* Un calcul dans un guide : le résultat en vert, sur la dernière ligne. */
+.sums { max-width: 860px; }
+.sums td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sums thead th:first-child, .sums th[scope="row"] { min-width: 150px; }
+.sums tfoot > tr > * { border-block-start: 1px solid var(--line-strong); color: var(--mint); font-weight: 500; }
+
 /* Les quatre outils. */
 .topic-tools, .topic-tool { padding-block-start: clamp(8px, 2vw, 24px); }
 .tool-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
@@ -130,7 +136,12 @@ html[lang="ar"] .tf-in input { font-family: var(--font-ar); }
   .topic-trades a { grid-template-columns: 24px minmax(0, 1fr); gap: 6px 14px; }
   .topic-plan { grid-column: 2; display: flex; gap: 10px; align-items: baseline; }
   .cmp th, .cmp td { padding: 12px; }
+  .sums th, .sums td { padding: 12px 6px; font-size: 14px; }
+  .sums td { letter-spacing: -.02em; }
+  .cmp.sums thead th { font-size: 13px; }
+  .cmp.sums :is(th, td):not(:first-child) { padding-inline: 4px; }
   .cmp th[scope="row"], .cmp thead th:first-child { min-width: 150px; font-size: 15px; }
+  .sums th[scope="row"], .sums thead th:first-child { min-width: 84px; padding-inline-start: 12px; font-size: 14px; }
   .ice-parts { gap: 8px; }
   .ice-parts p { gap: 2px; }
   .ice-parts span { border-radius: 5px; }
