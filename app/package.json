@@ -33,7 +33,12 @@
     "@capacitor/cli": "^8.5.3",
     "axe-core": "^4.14.0",
     "fast-check": "^4.10.2",
-    "puppeteer-core": "^24.43.1",
+    "puppeteer-core": "^26.3.0",
     "typescript": "^5.9.0"
+  },
+  "overrides": {
+    "plist": "^5.0.1",
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.8"
   }
 }
