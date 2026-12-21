@@ -65,7 +65,7 @@ await page.evaluate(() => { try { localStorage.removeItem('kiwiSmartInventory');
 await setSmart(false);
 await page.waitForSelector('#bqi-new', { visible: true, timeout: 10000 });
 
-const type = async (sel, value) => { await page.waitForSelector(sel, { visible: true, timeout: 5000 }); await page.click(sel, { clickCount: 3 }); await page.type(sel, value); };
+const type = async (sel, value) => { await page.waitForSelector(sel, { visible: true, timeout: 5000 }); await page.click(sel, { count: 3 }); await page.type(sel, value); };
 const click = async (sel) => { await page.waitForSelector(sel, { visible: true, timeout: 5000 }); await page.click(sel); await sleep(350); };
 const close = async () => { await page.evaluate(() => { const b = [...document.querySelectorAll('[data-inv-x]')].find((x) => x.offsetParent); if (b) b.click(); }); await sleep(500); };
 const nameVal = () => page.$eval('[data-bqx-name]', (i) => i.value);

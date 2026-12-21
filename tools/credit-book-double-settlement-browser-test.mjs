@@ -158,7 +158,7 @@ await S.run('le lien de l’alerte ouvre l’avance exacte, un rechargement la g
   s = await state(page);
   check(s.dialog && /42[,.]50/.test(s.available) && /deux fois/i.test(s.alert), 'after a reload the alert and the exact advance are still there (they live on the server)', s);
 
-  await page.click('#tw-refund-amount', { clickCount: 3 });
+  await page.click('#tw-refund-amount', { count: 3 });
   await page.keyboard.type('42.50');
   await page.click('[role=dialog] [type=submit]');
   await page.waitForFunction(() => !document.querySelector('[role=dialog]'), { timeout: 8000 });

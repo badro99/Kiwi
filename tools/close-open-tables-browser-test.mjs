@@ -116,9 +116,9 @@ try {
     check(new RegExp('Table ' + table + '\\b').test(listed), `it names table ${table} (${listed})`);
     const expected = await page.evaluate(() => drawerExpected());
     const card = await page.evaluate(() => journalTotals().card || 0);
-    await page.click('#clo-count', { clickCount: 3 });
+    await page.click('#clo-count', { count: 3 });
     await page.type('#clo-count', String(expected));
-    await page.click('#clo-card-z', { clickCount: 3 });
+    await page.click('#clo-card-z', { count: 3 });
     await page.type('#clo-card-z', String(card));
     await page.click('#clo-close');
     await sleep(1200);

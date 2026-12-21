@@ -157,7 +157,7 @@ for (const width of [390, 1280]) {
     const target = await page.evaluate((cid) => KiwiMenuStore.items().find((x) => x.catId === cid).id, plats);
     await tap(page, `.rmw-row[data-rmw-row="${target}"] .rmw-row-main`);
     await page.waitForSelector('.kiwi-modal [data-price]', { visible: true });
-    await page.click('.kiwi-modal [data-price]', { clickCount: 3 });
+    await page.click('.kiwi-modal [data-price]', { count: 3 });
     await page.keyboard.type('99');
     await tap(page, '.kiwi-modal [data-save]');
     await page.waitForSelector('.kiwi-backdrop', { hidden: true, timeout: 5000 }).catch(() => {});
@@ -196,7 +196,7 @@ for (const width of [390, 1280]) {
     await page.waitForSelector('.kiwi-modal [data-name]', { visible: true });
     await tap(page, '.kiwi-modal [data-name]');
     await page.keyboard.type(name);
-    await page.click('.kiwi-modal [data-price]', { clickCount: 3 });
+    await page.click('.kiwi-modal [data-price]', { count: 3 });
     await page.keyboard.type('14.50');
     await tap(page, '.kiwi-modal [data-save]');
     await page.waitForSelector('.kiwi-backdrop', { hidden: true, timeout: 5000 }).catch(() => {});

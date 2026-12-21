@@ -115,7 +115,7 @@ await tests.run('seven labels of the grey M, nothing else, and the delivery is m
   t.step('none, then 7 on the grey M');
   await page.click('[data-blp-preset="none"]');
   assert.deepEqual(await go(page), { text: 'Aucune étiquette choisie', disabled: true });
-  await page.click('[data-blp-n="v-gris-m"]', { clickCount: 3 });
+  await page.click('[data-blp-n="v-gris-m"]', { count: 3 });
   await page.keyboard.type('7');
   assert.match((await go(page)).text, /Imprimer 7 étiquette/);
   await page.click('[data-blp-go]');

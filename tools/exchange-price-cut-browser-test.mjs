@@ -58,7 +58,7 @@ try {
 
     t.step('type what the customer pays');
     const pay = diff - 19;
-    await page.click('[data-bq-xc-in]', { clickCount: 3 });
+    await page.click('[data-bq-xc-in]', { count: 3 });
     await page.type('[data-bq-xc-in]', String(pay));
     assert.equal(num(await page.$eval('.bq-exch-diff .amt', (el) => el.lastChild.textContent)), pay, 'the shown difference follows');
     assert.equal(num(await page.$eval('.bq-exch-diff .amt s', (el) => el.textContent)), diff, 'with the old difference struck through');
@@ -69,13 +69,13 @@ try {
 
     t.step('with an owner maximum of 5 %, a deep cut is said, not blocked');
     await page.evaluate(() => { const P = window.KiwiDiscountPolicy; window.__policy = P; window.KiwiDiscountPolicy = { ...P, configured: () => true, percentages: () => [5] }; });
-    await page.click('[data-bq-xc-in]', { clickCount: 3 });
+    await page.click('[data-bq-xc-in]', { count: 3 });
     await page.type('[data-bq-xc-in]', String(Math.floor(diff / 2)));
     assert.equal(await page.$eval('[data-bq-xc-msg]', (m) => m.classList.contains('is-warn')), true, 'the message turns to a warning');
     assert.match(await page.$eval('[data-bq-xc-msg]', (m) => m.textContent), /Au-delà du maximum de 5 % : signalée au tableau de bord/);
     assert.equal(await page.$eval('#bq-exch-go', (b) => b.disabled), false, 'Encaisser stays available');
     await page.screenshot({ path: process.env.KIWI_SHOT || '/dev/null' }).catch(() => {});
-    await page.click('[data-bq-xc-in]', { clickCount: 3 });
+    await page.click('[data-bq-xc-in]', { count: 3 });
     await page.type('[data-bq-xc-in]', String(pay));
     assert.equal(await page.$eval('[data-bq-xc-msg]', (m) => m.classList.contains('is-warn')), false, 'a cut inside the maximum: no warning');
     await page.evaluate(() => { window.KiwiDiscountPolicy = window.__policy; });

@@ -164,7 +164,7 @@ async function review(t, cell, locale, viewport, document = false, photo = image
   t.step('correct the first line quantity using typing and verify the editable value');
   const qty = '[data-stock-receive-qty]';
   await click(cell.page, qty);
-  await cell.page.click(qty, {clickCount:3});
+  await cell.page.click(qty, {count:3});
   await cell.page.keyboard.press('Backspace');
   await cell.page.type(qty, '2');
   await cell.page.keyboard.press('Tab');

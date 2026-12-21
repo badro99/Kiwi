@@ -128,7 +128,7 @@ try {
     await page.click('[data-tps-save]');
     await page.waitForFunction(() => /1 à 100/.test(document.querySelector('[data-tps-presets] [data-tps-err]')?.textContent || ''));
     check(true, 'a percentage above 100 is refused with a sentence');
-    await page.click('[data-tps-row]:last-child [data-tps-pct]', { clickCount: 3 });
+    await page.click('[data-tps-row]:last-child [data-tps-pct]', { count: 3 });
     await page.type('[data-tps-row]:last-child [data-tps-pct]', '20');
     await page.click('[data-tps-save]');
     await page.waitForFunction(() => window.KiwiDiscountPolicy.presets().length === 2, { timeout: 10000 });

@@ -62,7 +62,7 @@ const browser = await puppeteer.launch({ executablePath: bin, headless: true, ar
 const T = suite('tourist-tax-card', { browser });
 const text = (p) => p.$eval('[data-hx-tax]', (e) => e.innerText.replace(/\s+/g, ' '));
 /* Real keys: select what is there, delete it, type the new value (an emptied field fires its input event). */
-const setValue = async (p, sel, v) => { await p.click(sel, { clickCount: 3 }); await p.keyboard.press('Backspace'); if (v) await p.type(sel, v); };
+const setValue = async (p, sel, v) => { await p.click(sel, { count: 3 }); await p.keyboard.press('Backspace'); if (v) await p.type(sel, v); };
 
 await T.run('the owner reads and sets the rate, and opens a month', async (t) => {
   const ctx = await browser.createBrowserContext(); t.defer(() => ctx.close());

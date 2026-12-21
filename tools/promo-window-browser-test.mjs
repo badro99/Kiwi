@@ -136,7 +136,7 @@ try {
   await open();
   await page.click(`[data-prd="${other}"]`);
   await page.waitForSelector(`[data-prd="${other}"][aria-pressed="true"]`, { timeout: 3000 });
-  await page.click('#bpd-name', { clickCount: 3 });
+  await page.click('#bpd-name', { count: 3 });
   await page.keyboard.type('Jour calme');
   await page.click('#bpd-save');
   await page.waitForFunction(() => KiwiPromos.list().length === 2, { timeout: 3000 });

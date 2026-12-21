@@ -80,7 +80,7 @@ try {
     await h.tap(page, '#pay-choice-modal [data-pay="cash"]');
     await page.waitForSelector('#cash-modal.is-open #cash-received', { visible: true, timeout: 4000 });
     const total = await page.evaluate(() => getTableTotal('T2'));
-    const type = async (text) => { await h.tap(page, '#cash-received'); await page.click('#cash-received', { clickCount: 3 }); await page.keyboard.press('Backspace'); await page.keyboard.type(text, { delay: 20 }); };
+    const type = async (text) => { await h.tap(page, '#cash-received'); await page.click('#cash-received', { count: 3 }); await page.keyboard.press('Backspace'); await page.keyboard.type(text, { delay: 20 }); };
     await type('1e3');
     check(await page.evaluate(() => document.getElementById('cash-confirm').disabled), '« 1e3 » n’est pas un montant : « Confirmer » reste grisé');
     await type(String(total) + ',50');

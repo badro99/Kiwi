@@ -31,7 +31,7 @@ async function view(page, selector) {
 }
 async function type(page, selector, value) {
   await click(page, selector);
-  await page.click(selector, { clickCount: 3 });
+  await page.click(selector, { count: 3 });
   await page.keyboard.press('Backspace');
   await page.type(selector, value);
   await page.keyboard.press('Tab');

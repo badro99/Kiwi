@@ -92,7 +92,7 @@ const deliveryOn = (page) => page.evaluate(() => {
 });
 const visibleRows = (page, scope) => page.$$eval(`${scope} [data-find-row]`, (els) => els.filter((e) => e.offsetParent).map((e) => e.getAttribute('data-find-text')));
 async function typeInto(page, sel, text) {
-  await page.click(sel, { clickCount: 3 });
+  await page.click(sel, { count: 3 });
   await page.keyboard.press('Backspace');
   if (text) await page.type(sel, text);
 }

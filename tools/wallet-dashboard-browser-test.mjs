@@ -135,7 +135,7 @@ try {
     t.step('save posts the document with the revision read; a stale answer rereads and the next save wins');
     await page.$eval('.kiwi-modal .kw-wd input:not([type="checkbox"])', (i) => i.scrollIntoView({ block: 'center' }));
     const nameInput = await page.evaluateHandle(() => [...document.querySelectorAll('.kiwi-modal .kw-wd input')].find((i) => i.value === 'Matrix Café'));
-    await nameInput.click({ clickCount: 3 });
+    await nameInput.click({ count: 3 });
     await page.keyboard.type('Matrix Kitchen');
     await click(page, '.kiwi-modal .kw-wd-btn.main');
     await page.waitForFunction(() => document.querySelector('.kiwi-modal .kw-wd-btn.main ~ .kw-wd-say.bad'));

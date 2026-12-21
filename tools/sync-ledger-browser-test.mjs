@@ -609,7 +609,7 @@ async function restoRefund(t, page, m, nthFromTop, amountText) {
   const ids = await page.$$eval('[data-rf-id]', (els) => els.map((e) => e.getAttribute('data-rf-id')));
   await clickSel(page, `[data-rf-id="${ids[nthFromTop]}"]`);
   const amt = await page.waitForSelector('#rf-amount', { visible: true });
-  await amt.click({ clickCount: 3 }); await amt.type(amountText);
+  await amt.click({ count: 3 }); await amt.type(amountText);
   await clickSel(page, '[data-rf-reason="Plat retourné"]');
   await clickSel(page, '#rf-confirm');
   await managerCode(page, m);
@@ -1038,9 +1038,9 @@ async function bqAttachClient(t, page, client, create) {
   if (create) {
     await clickSel(page, '#bq-cl-new');
     const name = await page.waitForSelector('#bq-cl-name', { visible: true });
-    await name.click({ clickCount: 3 }); await name.type(client.name);
+    await name.click({ count: 3 }); await name.type(client.name);
     const tel = await page.waitForSelector('#bq-cl-tel', { visible: true });
-    await tel.click({ clickCount: 3 }); await tel.type(client.phone);
+    await tel.click({ count: 3 }); await tel.type(client.phone);
     await clickSel(page, '#bq-cl-create');
   } else {
     const q = await page.waitForSelector('#bq-cl-q', { visible: true });

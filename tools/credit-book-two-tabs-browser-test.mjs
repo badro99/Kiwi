@@ -190,7 +190,7 @@ try {
     await openLedger(A);
     await A.click('#ep-ard-add');
     await A.waitForSelector('#ep-qd-in', { visible: true, timeout: 10000 });
-    await A.click('#ep-qd-in', { clickCount: 3 }); await A.keyboard.type('20');
+    await A.click('#ep-qd-in', { count: 3 }); await A.keyboard.type('20');
     await A.click('#ep-qd-ok'); await sleep(500);
     check(/\b70(?:[,.]00)?\b/.test(await balanceText(A)), 'A hors ligne affiche 70,00 dus');
     await settleFull(A);
@@ -255,7 +255,7 @@ try {
     await openLedger(A);
     await A.click('#ep-ard-add');
     await A.waitForSelector('#ep-qd-in', { visible: true, timeout: 10000 });
-    await A.click('#ep-qd-in', { clickCount: 3 }); await A.keyboard.type('20');
+    await A.click('#ep-qd-in', { count: 3 }); await A.keyboard.type('20');
     await A.click('#ep-qd-ok'); await sleep(500);
     check(book()[0].hist.length === 1, 'le serveur ne sait encore rien de la ligne de A');
 

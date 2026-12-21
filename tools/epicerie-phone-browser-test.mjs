@@ -105,7 +105,7 @@ try {
       if (await click('#ep-pay')) {
         await click('[data-ep-m="especes"]');
         check(await page.$eval('#ep-cash-ard', (b) => b.hidden && !b.offsetWidth), `${lang} ${width}: enough cash, no tab button`);
-        await page.click('#ep-cash-in', { clickCount: 3 }); await page.keyboard.type('1'); await sleep(300);
+        await page.click('#ep-cash-in', { count: 3 }); await page.keyboard.type('1'); await sleep(300);
         check(await page.$eval('#ep-cash-ard', (b) => !b.hidden && b.offsetWidth > 0 && b.getBoundingClientRect().bottom <= innerHeight + 1), `${lang} ${width}: short cash offers « le reste à l'ardoise », on screen`);
         await look('cash short');
         await page.click('#ep-cash-ard'); await sleep(700);
@@ -121,7 +121,7 @@ try {
       if (await click('#ep-pay')) { await click('[data-ep-m="ardoise"]'); await look('tab picker'); if (await click('#ep-cp-new')) await look('new neighbour'); await close(); await close(); await close(); }
       await page.evaluate(() => { const c = [...document.querySelectorAll('.ep-card')].find((b) => b.querySelector('.ep-card-flag.weigh, .ep-card-flag') && /kg/.test(b.textContent)); if (c) c.click(); }); await sleep(700); await look('weighing');
       tr.step('weighing: the exact weight read on the scale, typed in grams (scorecard 403)');
-      if (await page.$('#ep-weigh-g')) { await page.click('#ep-weigh-g', { clickCount: 3 }); await page.keyboard.type('740'); await sleep(250); }
+      if (await page.$('#ep-weigh-g')) { await page.click('#ep-weigh-g', { count: 3 }); await page.keyboard.type('740'); await sleep(250); }
       check(await page.evaluate(() => /0,740/.test(document.querySelector('#ep-scale-kg')?.textContent || '') && /0,740/.test(document.querySelector('#ep-weigh-calc')?.textContent || '')), `${lang} ${width}: 740 g typed: the scale and the price read 0,740 kg`);
       await page.keyboard.press('Enter'); await sleep(500);
       check(await page.evaluate(() => !document.querySelector('#ep-weigh-veil.is-open') && [...document.querySelectorAll('.ep-line')].some((l) => /0,740/.test(l.textContent))), `${lang} ${width}: Enter puts 0,740 kg on the ticket`);
@@ -135,14 +135,14 @@ try {
       assert.ok(carnetLink,'navigation du carnet visible');await carnetLink.click();await sleep(300);
       await page.click('[data-ep-ard="k6"]'); await sleep(300);
       await page.click('#ep-ard-add'); await sleep(300);
-      await page.click('#ep-qd-in',{clickCount:3}); await page.keyboard.type('12.5');
+      await page.click('#ep-qd-in',{count:3}); await page.keyboard.type('12.5');
       await page.click('#ep-qd-ok'); await sleep(300);
       check(await page.$eval('#ep-ardm .ep-dt-bal .amt',e=>/12[,.]50/.test(e.textContent)), `${lang} ${width}: dette de 12,50 MAD réellement ajoutée`);
       check(await page.$eval('#ep-ardm .ep-dt-hist',e=>e.textContent.includes('Achat à crédit')), `${lang} ${width}: nouvelle ligne dans l’historique`);
       /* Notation 14 : un voisin peut régler son ardoise par carte (la démo ne tient pas de journal ; credit-book-test vérifie la méthode). */
       await page.click('#ep-ard-settle'); await sleep(300);
       await page.click('[data-ep-settle="partial"]'); await sleep(300);
-      await page.click('#ep-settle-amt', { clickCount: 3 }); await page.keyboard.type('10');
+      await page.click('#ep-settle-amt', { count: 3 }); await page.keyboard.type('10');
       await page.click('#ep-settle-card'); await sleep(400);
       check(await page.$eval('#ep-ardm .ep-dt-hist', (e) => /Règlement partiel par carte|Partial card repayment|أداء جزئي بالبطاقة/.test(e.textContent)), `${lang} ${width}: règlement par carte noté au carnet, traduit`);
       await close();

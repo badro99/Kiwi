@@ -171,7 +171,7 @@ try {
        the field, so the value is confirmed and typed again once if needed. */
     const typeInto = async (sel, value) => {
       for (let attempt = 0; attempt < 2; attempt++) {
-        await page.click(sel, { clickCount: 3 });
+        await page.click(sel, { count: 3 });
         await page.type(sel, value, { delay: 15 });
         const ok = await page.waitForFunction((s, v) => document.querySelector(s)?.value === v, { timeout: 3000 }, sel, value).then(() => true, () => false);
         if (ok) return;

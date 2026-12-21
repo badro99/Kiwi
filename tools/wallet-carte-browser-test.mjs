@@ -115,7 +115,7 @@ await tests.run('fr · stand: a new number gets its card, the same number again 
   const [nameIn] = await page.$$('#wc-panel form input:not([type=checkbox])');
   await nameIn.type('Salma Idrissi');
   assert.equal(await text(page, '#wc-first'), 'Salma', 'the first name, alone, on the card');
-  await nameIn.click({ clickCount: 3 }); await page.keyboard.press('Backspace');
+  await nameIn.click({ count: 3 }); await page.keyboard.press('Backspace');
 
   t.step('sign up');
   await signUp(page, 'Salma', '0677889900');

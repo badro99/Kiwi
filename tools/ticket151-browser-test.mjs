@@ -131,7 +131,7 @@ try {
       await page.screenshot({path:path.join(evidence,`${width}-${lang}-${theme}-stock-cards.png`)});
       await page.type('[data-stock-search-input]','zzzz');await sleep(200);
       check(await page.evaluate(()=>document.activeElement.matches('[data-stock-search-input]')&&document.activeElement.value==='zzzz'),lang+': stock search focus survives four real keystrokes');
-      await click('[data-stock-search-input]',{clickCount:3});await page.keyboard.press('Backspace');await sleep(200);
+      await click('[data-stock-search-input]',{count:3});await page.keyboard.press('Backspace');await sleep(200);
       await click('[data-action="stock-subview"][data-subview="waste"]');await sleep(200);
       check(await page.evaluate(()=>document.querySelector('[data-subview="waste"]').getAttribute('aria-pressed')==='true'),lang+': waste tab selection and accessibility state');
       await click('[data-action="stock-subview"][data-subview="counts"]');await sleep(200);

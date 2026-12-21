@@ -130,7 +130,7 @@ async function openEditor(page, how) {
 async function typeIn(page, rowIndex, field, value) {
   const rows = await page.$$('[data-charges-editor] [data-row]');
   const el = await rows[rowIndex].$(`[data-c="${field}"]`);
-  await el.click({ clickCount: 3 });
+  await el.click({ count: 3 });
   await el.type(value);
 }
 

@@ -468,7 +468,7 @@ async function interact(kind, args) {
     if (typeof args.value !== 'string' || args.value.length > 2000) throw new Error('value must be a string under 2000 chars.');
     const tag = await h.evaluate(el => el.tagName);
     if (tag !== 'INPUT' && tag !== 'TEXTAREA') throw new Error('ui_fill targets an input or textarea only.');
-    await h.click({ clickCount: 3 });
+    await h.click({ count: 3 });
     const modifier = process.platform === 'darwin' ? 'Meta' : 'Control';
     await s.page.keyboard.down(modifier);
     await s.page.keyboard.press('A');

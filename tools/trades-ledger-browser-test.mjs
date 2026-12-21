@@ -660,7 +660,7 @@ RING.traiteurDeposit = async function (t, page, sale, m) {
     if (vc && await vc.isVisible()) { await clickSel(page, '[data-vc-ok]'); await sleep(400); }
   }
   const client = await page.waitForSelector('#tr-q-client', { visible: true });
-  await client.click({ clickCount: 3 }); await client.type('TEST KIWI Client');
+  await client.click({ count: 3 }); await client.type('TEST KIWI Client');
   /* The quote is a column beside the dishes, not a 330 px box under them, and
    * the till's background repaint (every 30 s, on wake, after a payment)
    * leaves the field being typed in alone: it used to rebuild the whole form. */
@@ -677,7 +677,7 @@ RING.traiteurDeposit = async function (t, page, sale, m) {
   if (!held.beside) throw new Error(`${m.label}: the quote is not a column beside the dishes (${JSON.stringify(held)})`);
   if (!held.same || !held.focused || held.value !== 'TEST KIWI Client') throw new Error(`${m.label}: a repaint rebuilt the quote form under the cursor (${JSON.stringify(held)})`);
   const phone = await page.waitForSelector('#tr-q-phone', { visible: true });
-  await phone.click({ clickCount: 3 }); await phone.type('0611223344');
+  await phone.click({ count: 3 }); await phone.type('0611223344');
   await clickSel(page, '#tr-q-send'); await clickSel(page, '#tr-wa-send'); await sleep(900);
   t.step(`${m.label}: the event, confirmed, then its first deposit`);
   await clickSel(page, '[data-tr-view="events"]').catch(() => {});

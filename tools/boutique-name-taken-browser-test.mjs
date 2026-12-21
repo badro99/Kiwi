@@ -44,7 +44,7 @@ await page.waitForSelector('#bqi-new', { visible: true, timeout: 10000 });
 const ONE = 'TEST KIWI CHE0001', TWO = 'TEST KIWI CHE0002';
 const type = async (sel, value) => {
   await page.waitForSelector(sel, { visible: true, timeout: 5000 });
-  await page.click(sel, { clickCount: 3 });
+  await page.click(sel, { count: 3 });
   await page.keyboard.press('Backspace');
   await page.type(sel, value);
 };

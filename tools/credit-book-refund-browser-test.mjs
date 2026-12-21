@@ -138,7 +138,7 @@ for (const width of [390, 820]) await S.run(`FR · ${width} px · avance, refus 
  // coverage: surface=credit-book locale=fr viewport=tablet
  const page=await open(t,{width,lang:'fr'});
  const click=async selector=>{await page.waitForSelector(selector,{visible:true});await page.click(selector);};
- const amount=async value=>{await page.click('#tw-refund-amount',{clickCount:3});await page.keyboard.type(value);};
+ const amount=async value=>{await page.click('#tw-refund-amount',{count:3});await page.keyboard.type(value);};
  check(await page.$eval('.tw-till',el=>el.textContent.includes('Avance')),'avance distincte de la dette');
  check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'carnet sans débordement de la page');
  await click('[data-tw-refund="advance"]');

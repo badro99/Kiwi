@@ -400,7 +400,7 @@ try {
     await page.type('[data-f="ice"]', '001561191000065');
     let msg = await text(page, '[data-ice-msg]');
     check(/ne passe pas le contrôle/.test(msg) && await page.$eval('[data-f="ice"]', (n) => n.getAttribute('aria-invalid')) === 'true', 'un ICE faux est refusé à la saisie : ' + msg);
-    await page.click('[data-f="ice"]', { clickCount: 3 }); await page.keyboard.press('Backspace');
+    await page.click('[data-f="ice"]', { count: 3 }); await page.keyboard.press('Backspace');
     await page.type('[data-f="ice"]', '0015 6119 1000 066');
     msg = await text(page, '[data-ice-msg]');
     check(/ICE valide/.test(msg) && await page.$eval('[data-f="ice"]', (n) => !n.hasAttribute('aria-invalid')), 'un ICE juste (espaces tolérés) passe : ' + msg);

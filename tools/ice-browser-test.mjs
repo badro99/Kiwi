@@ -86,7 +86,7 @@ async function openEditor(page) {
   await sleep(350);
 }
 async function typeIce(page, value) {
-  await page.click('[data-f="ice"]', { clickCount: 3 });
+  await page.click('[data-f="ice"]', { count: 3 });
   await page.keyboard.press('Backspace');
   await page.type('[data-f="ice"]', value);
 }

@@ -101,7 +101,7 @@ try {
     check(true, 'la feuille s’ouvre depuis la page des retours');
 
     const find = async (name) => {
-      await page.click('#mz-gx-q', { clickCount: 3 });
+      await page.click('#mz-gx-q', { count: 3 });
       await page.keyboard.press('Backspace');
       /* La référence tapée sans tirets, espaces ni accents, comme on la lit vite. */
       await page.type('#mz-gx-q', name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]/g, '').slice(0, 14));
@@ -152,7 +152,7 @@ try {
     check(new RegExp(String(want).replace('.', '[.,]')).test(flat(await page.$eval('#mz-paym', (e) => e.textContent)).replace(/\s/g, '')), 'la feuille de paiement demande la différence');
     await page.click('#mz-paym [data-mz-m="especes"]');
     await page.waitForSelector('#mz-cash-in', { visible: true, timeout: 5000 });
-    await page.click('#mz-cash-in', { clickCount: 3 });
+    await page.click('#mz-cash-in', { count: 3 });
     await page.type('#mz-cash-in', String(Math.ceil(want)));
     await page.click('#mz-cash-ok');
     await page.waitForFunction(async (rev, pid, before) => {

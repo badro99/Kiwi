@@ -58,7 +58,7 @@ const product = (name) => page.evaluate((name) => {
 }, name);
 const type = async (sel, value) => {
   await page.waitForSelector(sel, { visible: true, timeout: 5000 });
-  await page.click(sel, { clickCount: 3 });
+  await page.click(sel, { count: 3 });
   await page.type(sel, value);
 };
 const click = async (sel) => { await page.waitForSelector(sel, { visible: true, timeout: 5000 }); await page.click(sel); await sleep(450); };
@@ -79,7 +79,7 @@ const sizeBox = (size) => page.evaluateHandle((size) => [...document.querySelect
 const fill = async (size, value) => {
   const box = (await sizeBox(size)).asElement();
   if (!box) return false;
-  await box.click({ clickCount: 3 });
+  await box.click({ count: 3 });
   await box.type(value);
   return true;
 };

@@ -139,7 +139,7 @@ try {
     await page.waitForFunction(()=>!document.querySelector('#acct-err').textContent);
     assert.equal(resetWrites,1);refuseLegacy=true;
     await act('#acct-body .mailrow .mini');
-    await page.click('#mail-editor input[type=email]',{clickCount:3});await page.keyboard.type('updated@example.test');
+    await page.click('#mail-editor input[type=email]',{count:3});await page.keyboard.type('updated@example.test');
     await fill('#mail-editor input:not([type])','Correction synthétique');
     await page.keyboard.press('Enter');
     await page.waitForFunction(()=>document.querySelector('#mail-editor .err').textContent.length>0);

@@ -46,7 +46,7 @@ try {
       await tap(M + '[data-ing-name]', row);
       await page.keyboard.type(name);
       const q = await at(M + '[data-ing-qty]', row);
-      await page.mouse.click(q.x, q.y, { clickCount: 3 });
+      await page.mouse.click(q.x, q.y, { count: 3 });
       await page.keyboard.type(String(qty));
     };
     t.step('three lines, the second and third without a unit');

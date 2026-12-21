@@ -55,7 +55,7 @@ await page.waitForSelector('#bqi-new', { visible: true, timeout: 10000 });
 
 const type = async (p, sel, value) => {
   await p.waitForSelector(sel, { visible: true, timeout: 5000 });
-  await p.click(sel, { clickCount: 3 });
+  await p.click(sel, { count: 3 });
   await p.keyboard.press('Backspace');
   await p.type(sel, value);
 };
