@@ -57,14 +57,24 @@ C'est délibéré, pour trois raisons :
   de la page de confidentialité, décisions qui appartiennent au propriétaire ;
 - la règle « aucun chiffre inventé » de ce document vaut aussi pour l'audience.
 
-Brancher un collecteur first-party est donc une décision à prendre, pas une
-dette technique : un écouteur de quelques lignes sur `kiwi:guides` suffirait à
-poster vers un endpoint du domaine. Tant qu'aucun collecteur n'existe, les
-impressions et les clics restent mesurés par Search Console, et les événements
-ci-dessus ne servent qu'au diagnostic dans la console du navigateur.
+### Le compteur du site · 21 décembre 2026
+
+Le propriétaire a demandé de savoir quelle page amène des commerçants. Le compteur
+est maison et anonyme : `assets/landing-demo-funnel.js` envoie un mot par visite et
+par bouton à `POST /api/site-event`, qui ajoute 1 au total du jour de cette page
+(table `site_counts`, migration 0048). Ni cookie, ni adresse IP, ni identifiant ;
+un navigateur en « ne pas me suivre » n'est pas compté.
+
+- mots : `view`, `whatsapp`, `trial` (essai gratuit), `demo` (bouton), `demo-sent`
+  (demande enregistrée), `try` (caisse d'essai), `app` (App Store), `call` ;
+- lecture : console opérateur, page « Site », sur 7, 30 ou 90 jours ;
+- sous vingt visites, le rapport clics sur visites reste vide ;
+- les robots qui lancent les scripts sont comptés comme les autres : lire les
+  écarts entre pages, pas le nombre absolu ;
+- les événements `kiwi:guides` ci-dessus restent locaux à la page.
 
 ## Conversion et AEO
 
-Pour les guides, la conversion utile est un clic vers la démonstration WhatsApp ou une autre prise de contact confirmée. Aucun nouveau traceur n’est ajouté par ce chantier. Si une mesure consentie existe déjà, nommer l’événement une seule fois et conserver la page, la locale et le placement du CTA.
+Pour les guides, la conversion utile est un clic vers la démonstration WhatsApp ou une autre prise de contact confirmée. La page « Site » de la console donne ces clics par guide.
 
 La revue AEO mensuelle reste manuelle : tester les questions principales en français, anglais et arabe, noter si Kiwi est cité, quelle URL est reprise et si la réponse respecte les limites du guide. Une citation isolée n’est pas une tendance ; conserver la date, le moteur, la question exacte et une capture.

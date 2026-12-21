@@ -294,5 +294,9 @@
   "directory_logos": [
     {"listing_id": "dl-upgrade-1", "mime": "image/png", "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYPj/HwADAgH/eL9WkwAAAABJRU5ErkJggg==", "updated_ts": 137},
     {"listing_id": "dl-upgrade-2", "mime": "image/webp", "data": "UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==", "updated_ts": 274}
+  ],
+  "site_counts": [
+    {"day": "2026-12-21", "page": "/fr/", "event": "view", "n": 41},
+    {"day": "2026-12-21", "page": "/ar/كاشير-البقالة/", "event": "whatsapp", "n": 3}
   ]
 }

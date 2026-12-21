@@ -907,6 +907,9 @@ for (const cluster of clusters) {
 writeOrCheck(path.join(ROOT, 'sitemap.xml'), renderSitemap(), drift);
 writeOrCheck(path.join(ROOT, 'llms.txt'), renderLlms(), drift);
 writeOrCheck(path.join(ROOT, 'functions', 'api', '_directory-chrome.js'), directoryChrome(), drift);
+// Les pages que le compteur du site accepte : celles du sitemap, et rien d'autre.
+const sitePages = [...renderSitemap().matchAll(/<loc>https:\/\/[^/]+([^<]*)<\/loc>/g)].map((m) => decodeURI(m[1]));
+writeOrCheck(path.join(ROOT, 'functions', 'api', '_site-pages.js'), `/* Généré par tools/build-guides.mjs, ne pas modifier à la main. */\nexport const SITE_PAGES = new Set(${JSON.stringify(sitePages, null, 1)});\n`, drift);
 
 if (drift.length) {
   console.error('generated guide files are stale:');

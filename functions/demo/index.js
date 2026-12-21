@@ -56,7 +56,7 @@ export function demoPage(lang, trade) {
     <p class="wait" role="status">${esc(c.wait)}</p>
     <iframe src="/demo/till?trade=${trade}&amp;lang=${lang}" title="${esc(c.frame)}" allow="fullscreen"></iframe>
   </main>
-  <script>document.querySelector('form').addEventListener('change',function(){this.submit()});document.querySelector('iframe').addEventListener('load',function(){document.querySelector('.wait').hidden=true})</script>
+  <script>document.querySelector('form').addEventListener('change',function(){this.submit()});document.querySelector('iframe').addEventListener('load',function(){document.querySelector('.wait').hidden=true});(function(n){if(n.globalPrivacyControl||n.doNotTrack==='1'||!n.sendBeacon||!/(^|\\.)kiwi-os\\.com$/.test(location.hostname))return;var c=function(e){n.sendBeacon('/api/site-event',JSON.stringify({e:e,p:'/demo'}))};c('view');document.querySelector('.start').addEventListener('click',function(){c('trial')})})(navigator)</script>
 </body>
 </html>`;
 }

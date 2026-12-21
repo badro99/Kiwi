@@ -730,6 +730,7 @@
       if (res.ok && res.body && res.body.ok) {
         reference = String(res.body.reference || '');
         phase = 'done';
+        count('demo-sent');
         forget();
         render('title');
         return;
@@ -834,6 +835,33 @@
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   }
+
+  /* ───────────── what the page is worth: anonymous counts ─────────────
+     One word per visit and per button, for this page, today. No cookie, nothing
+     stored on the device, no identifier (functions/api/site-event.js). A browser
+     that asks not to be tracked is not counted, nor are the mirror, a preview
+     build or a local copy: only kiwi-os.com has the counter. */
+  var nav = window.navigator || {};
+  var quiet = !nav.sendBeacon || nav.globalPrivacyControl || nav.doNotTrack === '1' || !/(^|\.)kiwi-os\.com$/.test(location.hostname);
+  function count(event) {
+    if (quiet) return;
+    try { nav.sendBeacon('/api/site-event', JSON.stringify({ e: event, p: location.pathname })); } catch (_) {}
+  }
+  function kindOf(a) {
+    var href = a.getAttribute('href') || '';
+    if (a.hasAttribute('data-kiwi-demo')) return 'demo';
+    if (/^https:\/\/(wa\.me|api\.whatsapp\.com)\//.test(href)) return 'whatsapp';
+    if (/^\/dashboard\.html\?plan=/.test(href)) return 'trial';
+    if (/^\/demo(\?|$)/.test(href)) return 'try';
+    if (/^https:\/\/apps\.apple\.com\//.test(href)) return 'app';
+    if (/^tel:/.test(href)) return 'call';
+    return '';
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href]'), kind = a && kindOf(a);
+    if (kind) count(kind);
+  }, true);
+  count('view');
 
   /* ───────────── the landing's demo buttons open the sheet ───────────── */
   var DEMO = /d[ée]mo|عرض/i;

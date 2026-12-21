@@ -49,7 +49,8 @@ export async function notFoundFor(request, env, path) {
  * Test : tools/directory-api-test.mjs. */
 const DIRECTORY_POSTS = new Set(['/api/directory/submit', '/api/directory/report']);
 export function isPublicDirectoryRequest(method, path) {
-  if (method === 'POST') return DIRECTORY_POSTS.has(path);
+  // Le compte des clics du site, sans rien sur le visiteur (functions/api/site-event.js).
+  if (method === 'POST') return DIRECTORY_POSTS.has(path) || path === '/api/site-event';
   return (method === 'GET' || method === 'HEAD') && (path === '/sitemap-annuaire.xml' || path === '/api/directory/logo');
 }
 

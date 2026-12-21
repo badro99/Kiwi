@@ -56,8 +56,8 @@
     "sha": "7c22e167f1504571"
   },
   "assets/admin-workspace.js": {
-    "v": "56",
-    "sha": "0bbbee4b0e5285a1"
+    "v": "57",
+    "sha": "37beb4067b14fa5c"
   },
   "assets/admin/console-board.js": {
     "v": "1",
@@ -96,8 +96,8 @@
     "sha": "91c9dbad9c8e7273"
   },
   "assets/admin/desk-copy.js": {
-    "v": "4",
-    "sha": "ccce38bdb29bcbea"
+    "v": "5",
+    "sha": "ae025254fd83c364"
   },
   "assets/admin/desk-demos.js": {
     "v": "2",
@@ -119,6 +119,10 @@
     "v": "3",
     "sha": "5299cbedce0a5868"
   },
+  "assets/admin/desk-site.js": {
+    "v": "2",
+    "sha": "7b2f54f11adb23b6"
+  },
   "assets/admin/desk-support.js": {
     "v": "3",
     "sha": "5fc1b03e9adc36b8"
@@ -128,8 +132,8 @@
     "sha": "e138d44a7cf26bcc"
   },
   "assets/admin/desk.css": {
-    "v": "4",
-    "sha": "f53f86dfbdb7f41a"
+    "v": "5",
+    "sha": "d86545de85c599c5"
   },
   "assets/admin/desk.js": {
     "v": "3",
@@ -1680,8 +1684,8 @@
     "sha": "961f3fedf7e0f0fa"
   },
   "assets/landing-demo-funnel.js": {
-    "v": "11",
-    "sha": "9a2a4041679870d6"
+    "v": "14",
+    "sha": "b05c857adafcb478"
   },
   "assets/landing-es.css": {
     "v": "7",

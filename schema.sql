@@ -2932,6 +2932,16 @@ CREATE TABLE IF NOT EXISTS directory_logos (
   updated_ts  INTEGER NOT NULL
 );
 
+-- Site public : le compte du jour par page et par bouton (functions/api/site-event.js).
+-- Rien sur le visiteur : ni adresse IP, ni identifiant, ni heure précise.
+CREATE TABLE IF NOT EXISTS site_counts (
+  day    TEXT NOT NULL,
+  page   TEXT NOT NULL,
+  event  TEXT NOT NULL,
+  n      INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, page, event)
+);
+
 -- ── LES TARIFS (listes de prix : détail, gros / jomla, en ligne, livraison) ──
 -- Le tarif PRINCIPAL n'est pas dupliqué ici : c'est le prix du catalogue
 -- (catalogs, priceMAD). Une ligne is_main = 1 ne porte que son nom affiché.

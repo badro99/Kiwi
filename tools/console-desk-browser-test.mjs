@@ -13,7 +13,7 @@ import { fillSecret, secret } from './browser-trace.mjs';
 
 const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : '';
 const SHOPS = [['cafe-essai', 'Café Essai', 'cafe', 'Tanger'], ['boutique-essai', 'Boutique Essai', 'boutique', 'Rabat'], ['forno-essai', 'Forno Essai', 'pizzeria', 'Casablanca']];
-const PAGES = ['support', 'articles', 'demos', 'directory', 'glovo', 'onboarding', 'operators', 'health'];
+const PAGES = ['support', 'articles', 'demos', 'directory', 'glovo', 'onboarding', 'operators', 'health', 'site'];
 const table = (rows) => ({ available: true, rows });
 const h = await harness('console-desk');
 
@@ -43,6 +43,7 @@ function world() {
     'PATCH /api/admin/support': write((d) => { const x = w.tickets.find((k) => k.id === d.id); if (d.action === 'status') x.status = d.status; if (d.action === 'assign') x.assignee = d.assignee; if (d.action === 'reply' || d.action === 'note') { x.messages.push({ id: 'r' + w.sent.length, kind: d.action, channel: 'app', author: 'Zoé Essai', body: d.body, delivery: '', ts: w.now }); if (d.action === 'reply') x.status = 'waiting-client'; } return { delivery: { ok: true } }; }),
     'GET /api/admin/support-articles': (req) => ({ body: query(req).get('id') ? { versions: [] } : { articles: [{ id: 'a1', slug: 'imprimante', category: 'caisse', store_types: ['all'], feature_key: '', status: 'published', revision: 2, stale: true, title_fr: 'L’imprimante', title_en: 'The printer', title_ar: 'الطابعة', body_fr: '1.', body_en: '1.', body_ar: '1.' }] } }),
     'GET /api/admin/demo-requests': () => ({ body: { requests: w.demos, counts: w.demos.reduce((c, r) => ({ ...c, [r.status]: (c[r.status] || 0) + 1 }), {}) } }),
+    'GET /api/admin/site-counts': (req) => ({ body: { ready: true, days: Number(query(req).get('days')), since: '2026-12-21', pages: { '/fr/': { view: 200, whatsapp: 9, trial: 4, try: 11, demo: 3, 'demo-sent': 2 }, '/ar/كاشير-البقالة/': { view: 12, whatsapp: 2 }, autre: { view: 3 } } } }),
     'PATCH /api/admin/demo-requests': write((d) => { w.demos.find((r) => r.id === d.id).status = d.status; return {}; }),
     'GET /api/admin/directory': (req) => { const v = query(req).get('view'); return { body: { listings: w.listings.filter((l) => l.status === v), counts: { approved: w.listings.filter((l) => l.status === 'approved').length, removed: w.listings.filter((l) => l.status === 'removed').length }, trades: [['restaurant', 'Restaurant']], cities: [['meknes', 'Meknès']] } }; },
     'PATCH /api/admin/directory': write((d) => { w.listings.find((l) => l.id === d.id).status = d.action === 'remove' ? 'removed' : 'approved'; return {}; }),
@@ -62,10 +63,10 @@ async function open(t, locale, viewport) {
 }
 
 try {
-  for (const locale of forLocales(['fr', 'en', 'ar'])) for (const viewport of ['desktop', 'tablet', 'phone']) await h.S.run(`${locale} · ${viewport} · les huit pages`, async (t) => {
+  for (const locale of forLocales(['fr', 'en', 'ar'])) for (const viewport of ['desktop', 'tablet', 'phone']) await h.S.run(`${locale} · ${viewport} · les neuf pages`, async (t) => {
     const { page, go } = await open(t, locale, viewport);
     for (const route of PAGES) {
-      t.step(route); await go(route); await page.waitForFunction(() => document.querySelector('#op-desk :is(.dk-row,.dk-issue,.dk-matrix,.dk-empty)'), { timeout: 8000 });
+      t.step(route); await go(route); await page.waitForFunction(() => document.querySelector('#op-desk :is(.dk-row,.dk-issue,.dk-matrix,.dk-visits,.dk-empty)'), { timeout: 8000 });
       if (shots) await page.screenshot({ path: `${shots}/${route}-${viewport}-${locale}.png` });
       const key = `console-desk-${route}-${locale}-${viewport}`; await verify({ ...h, baseline: { ...h.baseline, [key]: {} } }, t, { page, region: '#op-desk' }, key, locale);
       assert.deepEqual(await page.evaluate(() => [...window.KiwiDesk.untranslated(), ...window.KiwiOperatorWorkspace.untranslated()]), [], route + ' : tout est traduit');

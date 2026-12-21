@@ -285,6 +285,7 @@ function ctaBlock(locale, copy, plan = 'basic') {
         ${copy.receipt ? ctaReceipt(locale, copy.receipt) : ''}<h2 class="title" id="cta-title">${esc(copy.title)}</h2>
         <p class="lede">${esc(copy.body)}</p>
         <div class="hero-actions">${arrowButton(signup(plan), c.start)}${arrowButton(`${HOME.routes[locale]}?demo=1`, c.demo, 'button--ghost', ' data-kiwi-demo')}</div>
+        <p class="cta-talk"><a class="form-route" href="${esc(wa(pricingCopy[locale].demoMessages.demo))}" target="_blank" rel="noreferrer">${icon('chat')}<span>${esc(c.talkLangs)}</span></a></p>
       </div></div>
     </section>`;
 }
