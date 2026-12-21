@@ -28,7 +28,7 @@ const { onRequestGet: configGet, onRequestPost: configPost } = await imp('functi
 const { onRequestGet: meGet } = await imp('functions/api/me.js');
 const { storeSubscriptionPending, storeOperationalState } = await imp('functions/api/_private.js');
 const { onRequestPost: morningPost } = await imp('functions/api/push/morning.js');
-const { runTrialReminders } = await imp('functions/api/_trial-reminders.js');
+const { runTrialReminders, trialReminder } = await imp('functions/api/_trial-reminders.js');
 const { makeSession, sessionCookie } = await imp('functions/auth/_lib.js');
 
 let checks = 0;
@@ -144,7 +144,7 @@ eq(mails.length, 1, 'J-3: one e-mail');
 eq(mails[0].to, 'contact@trial.test', 'to the contact address when the owner set one');
 ok(/3 jours/.test(mails[0].subject + mails[0].text), 'it says three days');
 ok(!/Nom Saisi|Commerce Saisi|Neuve/.test(mails[0].subject + mails[0].text), 'no text typed at signup');
-ok(/https:\/\/kiwi-os\.com\/#pricing/.test(mails[0].text) && /wa\.me\/212624495159/.test(mails[0].text), 'plan link and Kiwi WhatsApp');
+ok(/https:\/\/kiwi-os\.com\/fr\/#pricing/.test(mails[0].text) && /wa\.me\/212624495159/.test(mails[0].text), 'plan link and Kiwi WhatsApp');
 ok(!/—/.test(mails[0].subject + mails[0].text), 'no em dash');
 ok(/caisse/.test(mails[0].text), 'it says the till keeps selling');
 eq(out.sent, 1);
@@ -158,6 +158,25 @@ db.prepare('UPDATE merchant_config SET trial_end = ? WHERE merchant = ?').run(da
 db.prepare("UPDATE merchant_config SET trial_end = ? WHERE merchant = 'hand-trial'").run(day(2));
 await runTrialReminders(mailEnv, now);
 eq(mails.length, 2, 'nothing on other days, nothing for an operator-managed active store');
+/* La langue choisie à l'inscription, le français sinon. */
+const profile = (data) => db.prepare("INSERT OR REPLACE INTO store_docs (merchant, feature, data, rev, updated_ts) VALUES ('account:acc-new', 'signup-profile', ?, 1, ?)").run(data, now);
+const reminderIn = async (data, when) => {
+  if (data) profile(data);
+  db.prepare("DELETE FROM push_morning_sent").run();
+  db.prepare('UPDATE merchant_config SET trial_end = ? WHERE merchant = ?').run(day(when), 'neuve');
+  const before = mails.length;
+  await runTrialReminders(mailEnv, now);
+  return mails.splice(before)[0];
+};
+ok(/3 days/.test((await reminderIn('{"lang":"en"}', 2)).subject), 'English signup: English reminder');
+const arabic = await reminderIn('{"lang":"ar"}', 0);
+ok(/آخر يوم/.test(arabic.subject) && /\/ar\/#pricing/.test(arabic.text), 'Arabic signup: Arabic reminder and Arabic prices');
+ok(/dernier jour/i.test((await reminderIn('not json', 0)).subject), 'an unreadable profile still gets its reminder, in French');
+db.prepare("DELETE FROM store_docs WHERE merchant = 'account:acc-new'").run();
+for (const lang of ['fr', 'en', 'ar']) for (const kind of ['j3', 'j0']) {
+  const m = trialReminder(kind, '2026-12-01', lang);
+  ok(m.subject && m.text.includes(`kiwi-os.com/${lang}/#pricing`) && m.text.includes('wa.me/212624495159') && !/—|undefined/.test(m.subject + m.text), `${lang} ${kind}: complete`);
+}
 /* le cron du matin les envoie même sans passerelle iOS */
 db.prepare('UPDATE merchant_config SET trial_end = ? WHERE merchant = ?').run(day(2), 'neuve');
 db.prepare("DELETE FROM push_morning_sent").run();
