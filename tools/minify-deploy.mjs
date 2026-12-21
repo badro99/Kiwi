@@ -9,6 +9,8 @@
  * Règles :
  *  - jamais dans une copie de travail : sans CF_PAGES=1 ou --dir, elle refuse ;
  *  - les noms ne changent pas (les écrans se parlent par des globales) ;
+ *  - les empreintes de kiwi-sw.js suivent les octets publiés, sinon rien ne
+ *    resterait hors ligne ;
  *  - un fichier qui ne passe pas reste tel quel ; si esbuild ne s'installe pas,
  *    rien n'est touché et le déploiement continue avec les originaux ;
  *  - la version d'esbuild et ses empreintes viennent de app/package-lock.json.
@@ -19,6 +21,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -47,20 +50,39 @@ export const optionsFor = (file) => file.endsWith('.css')
   ? { loader: 'css', minifyWhitespace: true, legalComments: 'inline', charset: 'utf8', logLevel: 'silent' }
   : { loader: 'js', minifyWhitespace: true, minifySyntax: true, minifyIdentifiers: false, keepNames: false, legalComments: 'inline', charset: 'utf8', logLevel: 'silent' };
 
+const sum = (text) => createHash('sha256').update(text).digest('hex').slice(0, 16);
+
+/* kiwi-sw.js ne garde hors ligne qu'un fichier dont l'empreinte est la sienne
+ * (bloc SUMS, tools/bump-stamp.js). Les octets changent, donc les empreintes
+ * aussi : sans ce pas, aucune caisse ne garderait plus rien pour travailler
+ * sans réseau. Une empreinte qui ne correspondait déjà pas à l'original n'est
+ * pas réparée en douce : tout s'arrête et le site part tel quel. */
+export function resealWorker(sw, originals, outputs) {
+  const open = sw.indexOf('/* SUMS:begin'), close = sw.indexOf('/* SUMS:end */');
+  if (open < 0 || close < open) throw new Error('kiwi-sw.js : bloc SUMS introuvable');
+  const block = sw.slice(open, close).replace(/"([^"\n]+)": "(\w+) ([0-9a-f]{16})"/g, (all, rel, rev, was) => {
+    if (!outputs.has(rel)) return all;
+    if (sum(originals.get(rel)) !== was) throw new Error('empreinte périmée avant réduction : ' + rel);
+    return `"${rel}": "${rev} ${sum(outputs.get(rel))}"`;
+  });
+  return sw.slice(0, open) + block + sw.slice(close);
+}
+
 export async function minifyAll(root, transform) {
   const files = targets(root), report = { files: files.length, before: 0, after: 0, kept: [] };
+  const originals = new Map(), outputs = new Map();
   let next = 0;
+  /* Tout se calcule en mémoire ; le disque ne change qu'une fois tout prêt. */
   await Promise.all(Array.from({ length: 8 }, async () => {
     while (next < files.length) {
-      const rel = files[next++], full = path.join(root, rel), source = fs.readFileSync(full, 'utf8');
-      const size = Buffer.byteLength(source);
+      const rel = files[next++], source = fs.readFileSync(path.join(root, rel), 'utf8'), size = Buffer.byteLength(source);
       report.before += size;
       try {
         const { code } = await transform(source, { ...optionsFor(rel), sourcefile: rel });
         const small = Buffer.byteLength(code);
         if (!code.trim() && source.trim() && /[{}();]/.test(source.replace(/\/\*[\s\S]*?\*\//g, ''))) throw new Error('sortie vide');
         if (small >= size) { report.after += size; continue; }
-        fs.writeFileSync(full, code);
+        originals.set(rel, source); outputs.set(rel, code);
         report.after += small;
       } catch (e) {
         report.after += size;
@@ -68,6 +90,17 @@ export async function minifyAll(root, transform) {
       }
     }
   }));
+  const worker = path.join(root, 'kiwi-sw.js'), sw = fs.existsSync(worker) ? fs.readFileSync(worker, 'utf8') : null;
+  const sealed = sw === null ? null : resealWorker(sw, originals, outputs);
+  const written = [];
+  try {
+    for (const [rel, code] of outputs) { written.push(rel); fs.writeFileSync(path.join(root, rel), code); }
+    if (sealed !== null) fs.writeFileSync(worker, sealed);
+  } catch (e) {
+    for (const rel of written) fs.writeFileSync(path.join(root, rel), originals.get(rel));
+    if (sw !== null) fs.writeFileSync(worker, sw);
+    throw e;
+  }
   return report;
 }
 

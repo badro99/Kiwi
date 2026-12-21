@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -35,6 +36,22 @@ await ok('un fichier qui échoue ou sort vide reste tel quel, les autres passent
   assert.equal(read('assets/bad.js'), 'var a = ;'); assert.equal(read('assets/empty.js'), 'var kept = 1;'); assert.equal(read('assets/ok.js'), 'var b=1;');
   for (const f of ['assets/vendor/x.js', 'assets/y.min.js', 'autre.js']) assert.match(read(f), / {3}/, f + ' n’est pas touché');
   assert.equal(r.kept.length, 2);
+});
+
+const h16 = (t) => createHash('sha256').update(t).digest('hex').slice(0, 16);
+const worker = (sums) => `var CACHE = 'x';\n/* SUMS:begin · essai */\nvar SUMS = {\n${Object.entries(sums).map(([k, v]) => `  "${k}": "${v}"`).join(',\n')}\n};\n/* SUMS:end */\n`;
+await ok('le service worker garde l’empreinte des octets publiés, sinon plus rien hors ligne', async () => {
+  const src = 'var b   =   1;', d = copy({ 'assets/ok.js': src, 'assets/bad.js': 'var a = ;', 'kiwi-sw.js': worker({ 'assets/ok.js': '7 ' + h16(src), 'assets/bad.js': '2 ' + h16('var a = ;') }) });
+  await minifyAll(d, async (s, o) => { if (o.sourcefile.includes('bad')) throw new Error('syntaxe'); return { code: 'var b=1;' }; });
+  const sw = fs.readFileSync(path.join(d, 'kiwi-sw.js'), 'utf8');
+  for (const f of ['assets/ok.js', 'assets/bad.js']) assert.ok(sw.includes(`"${f}": "${f.includes('ok') ? 7 : 2} ${h16(fs.readFileSync(path.join(d, f), 'utf8'))}"`), f);
+});
+await ok('une empreinte déjà fausse, ou un bloc absent, laisse tout tel quel', async () => {
+  for (const sw of [worker({ 'assets/ok.js': '7 0000000000000000' }), 'var CACHE = 1;']) {
+    const d = copy({ 'assets/ok.js': 'var b   =   1;', 'kiwi-sw.js': sw });
+    await assert.rejects(minifyAll(d, async () => ({ code: 'var b=1;' })));
+    assert.equal(fs.readFileSync(path.join(d, 'assets/ok.js'), 'utf8'), 'var b   =   1;'); assert.equal(fs.readFileSync(path.join(d, 'kiwi-sw.js'), 'utf8'), sw);
+  }
 });
 
 await ok('le lockfile réduit porte la version et les empreintes de app/', () => {
@@ -76,4 +93,13 @@ else {
     console.log(`    ${(before / 1e6).toFixed(1)} → ${(after / 1e6).toFixed(1)} Mo`);
   });
 }
+if (esbuild) await ok('sur le vrai site, chaque empreinte du service worker est celle du fichier publié', async () => {
+  const d = fs.mkdtempSync(path.join(tmp, 'site-'));
+  fs.cpSync(path.join(ROOT, 'assets'), path.join(d, 'assets'), { recursive: true, filter: (f) => fs.statSync(f).isDirectory() || /\.(js|mjs|css)$/.test(f) });
+  fs.copyFileSync(path.join(ROOT, 'kiwi-sw.js'), path.join(d, 'kiwi-sw.js'));
+  await minifyAll(d, esbuild.transform);
+  const sums = [...fs.readFileSync(path.join(d, 'kiwi-sw.js'), 'utf8').matchAll(/^ {2}"([^"]+)": "\w+ ([0-9a-f]{16})"/gm)];
+  assert.ok(sums.length > 600, 'bloc SUMS relu');
+  assert.deepEqual(sums.filter(([, f, h]) => fs.existsSync(path.join(d, f)) && createHash('sha256').update(fs.readFileSync(path.join(d, f))).digest('hex').slice(0, 16) !== h).map((m) => m[1]), []);
+});
 console.log(`minify-deploy: ${n} vérifications`);
