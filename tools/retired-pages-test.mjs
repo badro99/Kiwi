@@ -49,6 +49,8 @@ const body = await aasa.json();
 ok(body.applinks.details[0].appIDs[0] === 'ABCDE12345.com.kiwios.pro', 'app iPhone : la bonne app');
 ok(body.webcredentials.apps[0] === 'ABCDE12345.com.kiwios.pro', 'app iPhone : mots de passe enregistrés proposés');
 const paths = JSON.stringify(body.applinks);
+const rules = body.applinks.details[0].components;
+ok(['/dashboard', '/dashboard.html'].every((p) => rules.findIndex((r) => r['/'] === p && r.exclude && r['?'] === '?*') < rules.findIndex((r) => r['/'] === p && !r.exclude) && rules.some((r) => r['/'] === p && r.exclude)), 'app iPhone : une adresse avec des paramètres reste au navigateur');
 ok(paths.includes('/dashboard') && !paths.includes('reset') && !paths.includes('"/*"'), 'app iPhone : le tableau de bord seulement, jamais tout le site');
 
 const links = publicSiteAnswer('/.well-known/assetlinks.json', {});

@@ -1,6 +1,7 @@
 import AVFoundation
 import Capacitor
 import SafariServices
+import StoreKit
 import SwiftUI
 import UIKit
 import UserNotifications
@@ -351,6 +352,10 @@ final class KiwiNativeShellCoordinator: NSObject, WKScriptMessageHandler {
             handlePush(push)
             return
         }
+        if let body = message.body as? [String: Any], body["review"] != nil {
+            askForReview()
+            return
+        }
         if let body = message.body as? [String: Any], let sheet = body["sheet"] {
             presentNativeSheet(sheet)
             return
@@ -368,6 +373,14 @@ final class KiwiNativeShellCoordinator: NSObject, WKScriptMessageHandler {
             return
         }
         model.accept(message.body)
+    }
+
+    /// L'avis App Store, après une clôture sans écart (app/src/native-review.js).
+    /// iOS décide de montrer ou non sa propre feuille, et rien ne revient ici.
+    private func askForReview() {
+        guard let scene = model.bridge?.view.window?.windowScene, scene.activationState == .foregroundActive,
+              model.bridge?.presentedViewController == nil else { return }
+        if #available(iOS 16.0, *) { AppStore.requestReview(in: scene) } else { SKStoreReviewController.requestReview(in: scene) }
     }
 
     // MARK: Le point du matin (notifications push)

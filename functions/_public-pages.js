@@ -86,7 +86,11 @@ export function publicSiteAnswer(path, env) {
     if (!/^[A-Z0-9]{10}$/.test(team)) return wellKnown(404, {});
     const app = `${team}.${APP_ID}`;
     return wellKnown(200, {
-      applinks: { details: [{ appIDs: [app], components: [{ '/': '/dashboard' }, { '/': '/dashboard.html' }] }] },
+      applinks: { details: [{ appIDs: [app], components: [
+        // Une adresse avec des paramètres (retour Shopify, offre choisie, langue) reste au navigateur : l'app les perdrait.
+        { '/': '/dashboard', '?': '?*', exclude: true }, { '/': '/dashboard.html', '?': '?*', exclude: true },
+        { '/': '/dashboard' }, { '/': '/dashboard.html' },
+      ] }] },
       webcredentials: { apps: [app] },
     });
   }
