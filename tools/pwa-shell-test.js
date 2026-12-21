@@ -89,7 +89,7 @@ shell.forEach((url) => ok(`${url} exists`, onDisk(url.split('?')[0].slice(1))));
    script au premier chargement après un déploiement.
    reset.html (mot de passe oublié, derrière kiwiSkin2027:access) est le
    document qui demande sprite.access.svg et access-reset.js : même règle. */
-const docs = ['dashboard.html', 'kiwi-caisse.html', 'kiwi-serveur.html', 'kiwi-cuisine.html', 'booking.html', 'reset.html', 'OrderPro.html']
+const docs = ['dashboard.html', 'kiwi-caisse.html', 'kiwi-serveur.html', 'kiwi-cuisine.html', 'kiwi-ecran-client.html', 'booking.html', 'reset.html', 'OrderPro.html']
   .map(read).join('\n');
 /* Files a shell script loads only when needed (the iPhone barcode decoder,
    fetched by retail-scan.js when the camera opens) keep their stamp there. */

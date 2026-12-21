@@ -21,6 +21,7 @@ Disallow: /dashboard
 Disallow: /kiwi-caisse
 Disallow: /kiwi-serveur
 Disallow: /kiwi-cuisine
+Disallow: /kiwi-ecran-client
 Disallow: /kiwi-order
 Disallow: /kiwi-report
 Disallow: /kiwi-health

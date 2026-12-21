@@ -424,6 +424,7 @@
           <button class="ep-net" id="ep-net" title="${pvReal() ? 'État du réseau et des ventes en attente d’envoi' : 'Simuler une coupure réseau (démo)'}">
             <i class="ep-net-dot"></i><span class="ep-net-label">En ligne</span>
           </button>
+          ${document.documentElement.dataset.clientScreen ? `<button class="ep-lock" id="ep-client-screen"><i data-icon="monitor"></i><span>${esc(document.documentElement.dataset.clientScreen)}</span></button>` : ''}
           <button class="ep-lock" id="ep-lock"><i data-icon="lock"></i><span>Verrouiller</span></button>
         </div>
       </aside>
@@ -466,6 +467,7 @@
       if (b) switchView(b.dataset.epView);
     });
     $('#ep-lock', root).addEventListener('click', () => window.KiwiPosDispatch.lock());
+    $('#ep-client-screen', root)?.addEventListener('click', () => window.dispatchEvent(new CustomEvent('kiwi:client-screen')));
     $('#ep-net', root).addEventListener('click', toggleOffline);
     if (pvReal() && window.KiwiVerticalNet) { window.KiwiVerticalNet.watch(syncNet); syncNet(); }
     $$('.modal-veil', root).forEach((v) => {
@@ -709,6 +711,9 @@
     const total = ticketTotal(t);
     const count = ticketCount(t);
     const el = $('#ep-ticket', root);
+    /* L'écran client (client-screen/till.js) : les mêmes montants que ce ticket. */
+    window.dispatchEvent(new CustomEvent('kiwi:cart', { detail: { total, lines: t.lines.map((ln) => ({
+      name: ITEMS[ln.itemId].label, qty: ln.qty, weight: ln.weight != null ? fmtKg(ln.weight) + ' kg' : '', price: lineTotal(ln) })) } }));
     el.innerHTML = `
       <div class="ep-tk-head">
         <div><span class="ep-tk-title">Ticket</span> <span class="ep-tk-num">· ${t.num}</span></div>
@@ -1039,6 +1044,7 @@
       renderTicket(); renderGrid(); renderBadges(); icons();
       queueIfOffline('Vente');
       toast(method === 'offert' ? `${KiwiPosSale.offer.tr('Ticket offert')} · ${fmtMAD2(total)}` : `Encaissé · ${fmtMAD2(total)} · ${label}${rendu > 0.0001 ? ` · rendu ${fmtMAD2(rendu)}` : ''}`);
+      window.dispatchEvent(new CustomEvent('kiwi:client-paid', { detail: { total, change: rendu } }));
       focusScan();
     };
 

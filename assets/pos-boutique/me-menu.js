@@ -61,6 +61,9 @@ function posMeMenu(o) {
     list.setAttribute('label', heading);
     const rows = [];
     if (o.root.querySelector(o.lockSel)) rows.push({ id: 'switch', icon: 'lock', title: kt('till.me.switch', 'Changer de caissier') });
+    /* Posé par client-screen/till.js là où une deuxième fenêtre existe. */
+    const clientScreen = document.documentElement.dataset.clientScreen;
+    if (clientScreen) rows.push({ id: 'client-screen', icon: 'monitor', title: clientScreen });
     /* Fichiers mélangés après un déploiement (Santos Rabat, 15 déc. 2026) : vider le cache et recharger (assets/till-repair.js). */
     rows.push({ id: 'repair', icon: 'refresh', title: kt('till.me.repair', 'Réparer la caisse') });
     list.rows = rows;
@@ -97,6 +100,12 @@ function posMeMenu(o) {
         pop.removeAttribute('open');
         const b = o.root.querySelector(o.lockSel);
         if (b) b.click();
+        return;
+      }
+      if (d.action === 'k.list.select' && d.id === 'client-screen') {
+        e.stopPropagation();
+        pop.removeAttribute('open');
+        window.dispatchEvent(new CustomEvent('kiwi:client-screen'));
         return;
       }
       if (d.action === 'k.list.select' && d.id === 'repair') {

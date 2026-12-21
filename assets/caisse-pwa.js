@@ -6,7 +6,7 @@
   if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) return;
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('/kiwi-sw.js?v=682').then(function (reg) {
+      navigator.serviceWorker.register('/kiwi-sw.js?v=683').then(function (reg) {
         try { reg.update(); } catch (_) {}
         if (window.KiwiPWAUpdate) window.KiwiPWAUpdate.watch(reg);
         /* La caisse se recharge seule sur la nouvelle version quand rien n'est
@@ -41,6 +41,12 @@
   ch.src = '/assets/kiwi-chime.js?v=4';
   ch.defer = true;
   document.head.appendChild(ch);
+  /* L'écran tourné vers le client (kiwi-ecran-client.html), sur un deuxième
+     moniteur. Chargé d'ici pour la même raison. */
+  var cs = document.createElement('script');
+  cs.src = '/assets/client-screen/till.js?v=5';
+  cs.defer = true;
+  document.head.appendChild(cs);
 
   var deferred = null;
   window.addEventListener('beforeinstallprompt', function (e) {

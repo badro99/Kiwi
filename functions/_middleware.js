@@ -63,7 +63,7 @@ const CANONICAL_HOST = 'kiwi-os.com';
  * la porte ne lui donne aucun droit de plus. tools/till-gate-test.mjs tient la
  * liste : une route ajoutée ici dont le handler ignore les caisses fait échouer
  * le contrôle. */
-const TILL_PAGES = new Set(['/kiwi-caisse', '/kiwi-caisse.html', '/kiwi-cuisine', '/kiwi-cuisine.html']);
+const TILL_PAGES = new Set(['/kiwi-caisse', '/kiwi-caisse.html', '/kiwi-cuisine', '/kiwi-cuisine.html', '/kiwi-ecran-client', '/kiwi-ecran-client.html']);
 export const TILL_PATHS = new Set([
   '/api/config', '/api/store', '/api/menu/availability', '/api/catalog', '/api/clients',
   '/api/operations', '/api/order/queue', '/api/feed', '/api/service/events', '/api/team/live',

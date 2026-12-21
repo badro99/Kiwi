@@ -286,7 +286,7 @@
       resetPayTip();
       const lang = window.KiwiCaisseLang, billName = $('#rp-table').textContent || '';
       window.KiwiTillFrame.openPay({ bill: lang && lang.tr ? lang.tr(billName) : billName, due: currentTotal(), method: null, tipPct: 0, client: tillKitClientLabel(), reward: tillKitRewardLabel() });
-      tillKitWatchClient();
+      tillKitWatchClient(); tillKitClientCart();
     }
     /* The loyalty reward (assets/caisse-loyalty-reward.js) sits under
        « Client & fidélité » on the shipped bill as #rp-reward: the payment
@@ -563,6 +563,7 @@
       cashAmountOverride = part.base;
       resetPayTip();
       window.KiwiTillFrame.openPay({ bill: (splitState.sourceLabel || '') + ' · ' + kkt('split.share_n', { n: idx + 1 }), due: part.base, method: null, tipPct: 0 });
+      tillKitClientCart();
     }
     /* « Enregistrer le partage » : the shares are set, nothing is taken. */
     function tillKitSaveSplit() {
@@ -1102,6 +1103,8 @@
       list.setAttribute('label', who.name ? who.name + (document.documentElement.dir === 'rtl' ? '\u200e' : '') : kkt('till.me.title'));   // LRM: « Othmane N. » kept its dot on the wrong side in Arabic (audit 7)
       const rows = [{ id: 'switch', icon: 'lock', title: kkt('till.me.switch') }];
       if (tillKitLive('#theme-toggle')) rows.push({ id: 'night', icon: 'dark_mode', title: kkt('till.me.night'), trailing: 'switch', checked: tillKitNight() });
+      const clientScreen = document.documentElement.dataset.clientScreen;   /* posé par client-screen/till.js là où une deuxième fenêtre existe */
+      if (clientScreen) rows.push({ id: 'client-screen', icon: 'monitor', title: clientScreen });
       rows.push({ id: 'repair', icon: 'refresh', title: kkt('till.me.repair') });   // fichiers mélangés après un déploiement : vider le cache et recharger (assets/till-repair.js)
       list.rows = rows;
       list.style.marginBlockEnd = '12px';
@@ -1139,6 +1142,7 @@
           const host = e.composedPath().find((n) => n && n.getAttribute && n.hasAttribute('data-me'));
           const me = host ? host.getAttribute('data-me') : '';
           if (d.action === 'k.list.select' && d.id === 'switch') { e.stopPropagation(); tillKitMePop.removeAttribute('open'); tillKitLockCashier(); return; }
+          if (d.action === 'k.list.select' && d.id === 'client-screen') { e.stopPropagation(); tillKitMePop.removeAttribute('open'); window.dispatchEvent(new CustomEvent('kiwi:client-screen')); return; }
           if (d.action === 'k.list.select' && d.id === 'repair') { e.stopPropagation(); tillKitMeAsk = 'repair'; tillKitMePaint(); tillKitMePop.place(); return; }
           if (d.action === 'k.list.toggle' && d.id === 'night') { e.stopPropagation(); const b = tillKitLive('#theme-toggle'); if (b && !!(d.value && d.value.checked) !== tillKitNight()) b.click(); return; }
           if (d.action === 'k.segmented.select' && me === 'lang') {
@@ -1288,6 +1292,18 @@
         }
       }
     }
+    /* L'écran tourné vers le client (client-screen/till.js) : la commande au
+       comptoir, ou l'addition en train d'être payée. Une table qu'on ne fait que
+       consulter n'y paraît jamais, ce serait l'addition d'un autre. Une part de
+       partage montre ce qui est dû, sans la liste de toute la table. */
+    function tillKitClientCart(bill) {
+      const paying = !!window.KiwiTillFrame.paying();
+      const b = bill || tillKitBill(), share = paying && !!tillKitShare;
+      window.dispatchEvent(new CustomEvent('kiwi:cart', { detail: {
+        show: mode === 'vrap' || paying, due: paying,
+        lines: share ? [] : (b.lines || []).map((l) => ({ name: l.name, sub: (l.mods || []).join(' · '), qty: l.qty, price: l.price, was: l.was })),
+        cut: share || !b.discount ? 0 : -b.discount.amount, total: paying ? currentTotal() : b.total } }));
+    }
     function tillKitPaint() {
       if (!tillKitOn()) return;
       tillKitWatchClient();
@@ -1307,7 +1323,9 @@
         if (!tillKitFlowHere()) cashAmountOverride = null;
       }
       const dealt = globalThis.KiwiCaisseDeals ? globalThis.KiwiCaisseDeals.bill : (b) => b;   /* « Promotions −45 MAD » au-dessus du total */
-      window.KiwiTillFrame.paint({ sections: tillKitSections(), bill: dealt(tillKitBill(), (mode !== 'vrap' && selectedId) ? (tableOrders[selectedId] || []) : cart), rail: tillKitRail() });
+      const bill = dealt(tillKitBill(), (mode !== 'vrap' && selectedId) ? (tableOrders[selectedId] || []) : cart);
+      window.KiwiTillFrame.paint({ sections: tillKitSections(), bill, rail: tillKitRail() });
+      tillKitClientCart(bill);
       /* La barre d'addition du téléphone dit le total comme l'addition du kit
          (« 35,00 MAD »), pas comme le volet livré (« 35 MAD »). */
       const peek = document.getElementById('rp-peek-total');
