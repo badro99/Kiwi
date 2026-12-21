@@ -27,12 +27,12 @@ const siteMap = JSON.parse(read('tools/site-claims-map.json')).claims;
 const gate = read('tools/check.js');
 
 /* Les sources : ni tiret cadratin ni italique. */
-const css = read('assets/site/site.css');
+const css = read('assets/site/site.css') + read('assets/site/tools.css');
 ok(!/font-style:\s*italic/i.test(css.replace(/\/\*[\s\S]*?\*\//g, '')), 'site.css : aucun italique');
 const cssRules = css.replace(/\/\*[\s\S]*?\*\//g, '');
 ok(!cssRules.includes('!important'), 'site.css : aucun !important');
 ok(!/transition:\s*all/.test(cssRules), 'site.css : aucune transition sur all');
-for (const dir of ['content/site', 'content/site/trades']) {
+for (const dir of ['content/site', 'content/site/trades', 'content/site/topics']) {
   for (const name of fs.readdirSync(path.join(ROOT, dir)).filter((n) => n.endsWith('.mjs'))) {
     ok(!read(`${dir}/${name}`).includes('—'), `${dir}/${name} : aucun tiret cadratin`);
   }

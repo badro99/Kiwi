@@ -34,6 +34,8 @@ import CHROME from '../content/site/chrome.mjs';
 import { COMPANY, APP_STORE } from '../content/site/company.mjs';
 import { figure } from './site-figures.mjs';
 import { emblem } from './site-emblems.mjs';
+import { TOPICS, TOPIC } from '../content/site/topics/manifest.mjs';
+import { renderTopic, TOPIC_COPY } from './site-topic-pages.mjs';
 
 /* Le logo Kiwi Commerce, en haut à gauche de la page Boutique en ligne,
  * dessiné dans la page (pas en <img>) : le navigateur
@@ -182,7 +184,7 @@ export function header(locale, routes, active, isHome, ask) {
     [`${home}#metiers`, c.trades, active === 'trade'],
     [COMMERCE.routes[locale], c.commerce, active === 'commerce'],
     [FEATURE_LINKS.hub[locale], c.features],
-    [`${home}#pricing`, c.pricing],
+    [TOPIC.pricing.routes[locale], c.pricing, active === 'pricing'],
     [FEATURE_LINKS.guides[locale], c.guides],
   ];
   const tradeLinks = TRADES.map((t) => `<a href="${esc(t.routes[locale])}">${icon(t.icon)}${esc(TRADE_COPY[t.id][locale].name)}</a>`).join('');
@@ -226,7 +228,10 @@ export function footer(locale) {
           <li><a href="${esc(FEATURE_LINKS.caisse[locale])}">${esc(c.featureCaisse)}</a></li>
           <li><a href="${esc(FEATURE_LINKS.stock[locale])}">${esc(c.featureStock)}</a></li>
           <li><a href="${esc(FEATURE_LINKS.orderpro[locale])}">OrderPro</a></li>
-          <li><a href="${esc(home)}#pricing">${esc(c.pricing)}</a></li>
+          <li><a href="${esc(TOPIC.pricing.routes[locale])}">${esc(c.pricing)}</a></li>
+          <li><a href="${esc(TOPIC.morocco.routes[locale])}">${esc(TOPIC_COPY.morocco[locale].crumb)}</a></li>
+          <li><a href="${esc(TOPIC.einvoicing.routes[locale])}">${esc(TOPIC_COPY.einvoicing[locale].crumb)}</a></li>
+          <li><a href="${esc(TOPIC.tools.routes[locale])}">${esc(TOPIC_COPY.tools[locale].crumb)}</a></li>
           <li><a href="${esc(home)}#security">${esc(c.security)}</a></li>
           <li><a href="${esc(FEATURE_LINKS.guides[locale])}">${esc(c.guides)}</a></li>
           <li><a href="${esc(DIRECTORY_HOME[locale])}">${esc(c.directory)}</a></li>
@@ -718,7 +723,7 @@ function renderTrade(trade, locale) {
           <h2 class="title" id="plan-title">${planName ? c.planTitle.split('{plan}').map(esc).join(`<bdi>Kiwi ${esc(planName)}</bdi>`) : esc(c.planAnyTitle)}</h2>
           <p class="price"><b>${formatPrice(planPrice.monthly, locale)}</b><span>${esc(pricingCopy[locale].currency)} ${esc(pricingCopy[locale].monthlySuffix)}</span></p>
           <p class="muted">${esc(planName && planPrice.annual ? c.planYearly.replace('{yearly}', formatPrice(planPrice.annual, locale)) : c.planFrom)}</p>
-          <div class="actions">${arrowButton(signup(signupPlan), c.start, 'button--mint')}${arrowButton(`${HOME.routes[locale]}#pricing`, c.allPlans, 'button--ghost')}</div>
+          <div class="actions">${arrowButton(signup(signupPlan), c.start, 'button--mint')}${arrowButton(TOPIC.pricing.routes[locale], c.allPlans, 'button--ghost')}</div>
         </div>
         <div><p class="muted plan-why">${esc(tc.planWhy)}</p><ul class="points">${(tc.planPoints ?? tierFeatures).map((f) => `<li>${icon('check')}<span>${esc(f)}</span></li>`).join('')}</ul></div>
       </div></div>
@@ -869,6 +874,13 @@ function renderCommerce(locale) {
 `;
 }
 
+/* ── Pages de fond : tarifs, caisse au Maroc, facture électronique, outils ── */
+const TOPIC_KIT = {
+  esc, icon, absolute, hashed, wa, signup, CHROME, HOME, HOME_COPY, TRADES, TRADE_COPY, ORG, AURA, prices, formatPrice, pricingCopy,
+  head, header, footer, scripts, arrowButton, chatButton, tryLink, points, heroVisual, pricingSection, faqBlock, faqLd, ctaBlock, software,
+  TRADE_TIER: (trade) => ({ name: PLAN_NAMES[PLAN_INDEX[trade.plan]], monthly: prices[PLAN_INDEX[trade.plan]].monthly }),
+};
+
 /* ── Sortie ───────────────────────────────────────────────────────────── */
 export function sitePages() {
   const pages = [];
@@ -876,6 +888,7 @@ export function sitePages() {
     pages.push({ route: HOME.routes[locale], html: renderHome(locale) });
     for (const trade of TRADES) pages.push({ route: trade.routes[locale], html: renderTrade(trade, locale) });
     pages.push({ route: COMMERCE.routes[locale], html: renderCommerce(locale) });
+    for (const topic of TOPICS) pages.push({ route: topic.routes[locale], html: renderTopic(topic, locale, TOPIC_KIT) });
   }
   return pages;
 }

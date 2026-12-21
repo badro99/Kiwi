@@ -1,0 +1,103 @@
+/* Les tarifs, sur leur propre adresse. Les prix et les plans viennent de
+ * content/landing-pricing.json : rien n'est recopié ici. */
+export default {
+  fr: {
+    crumb: 'Tarifs',
+    meta: { title: 'Prix d’un logiciel de caisse au Maroc · Tarifs Kiwi', description: 'De 150 à 1 499 MAD par mois, sans commission sur vos ventes. Ce que comprend chaque plan Kiwi, ce qui reste à votre charge, et 15 jours gratuits.' },
+    eyebrow: 'Tarifs', h1: 'Le prix d’une caisse, affiché en entier.',
+    deck: 'Quatre plans, de l’épicerie de quartier au groupe de restaurants. Vous payez un abonnement fixe. Nous ne prenons jamais une part de vos ventes.',
+    sections: [
+      { kind: 'pricing' },
+      { kind: 'compare', title: 'Ce que comprend chaque plan', lede: 'Chaque plan reprend tout ce que contient le précédent.', feature: 'Fonction', shops: 'Établissements', one: '1', many: 'Illimités', yes: 'Inclus', no: 'Non inclus' },
+      { kind: 'cards', title: 'Ce qui est compris partout', items: [
+        ['cloud_off', 'La vente sans Internet', 'Les ventes attendent dans l’appareil et partent quand le réseau revient.', 'caisse.offline'],
+        ['translate', 'Le ticket en arabe', 'Imprimé en vraies lettres, sur votre imprimante thermique.', 'caisse.arabic'],
+        ['lock', 'Un code par employé', 'Annuler une vente encaissée demande le code d’un manager.', 'caisse.manager'],
+        ['bar_chart', 'Le rapport du jour', 'Les ventes par moyen de paiement, remboursements déduits.', 'caisse.dayreport'],
+        ['receipt_long', 'La facture avec ICE, IF et RC', 'Sa TVA est celle du ticket, au centime près.', 'caisse.invoice'],
+        ['phonelink', 'L’appareil que vous avez déjà', 'PC, Mac, tablette Android ou iPad, dans le navigateur.', 'caisse.devices'],
+      ] },
+      { kind: 'text', title: 'Ce qui n’est pas dans le prix', paras: [
+        'Nos prix sont hors taxes. L’abonnement couvre le logiciel, pas le matériel : l’imprimante à tickets, le tiroir et la douchette sont à vous. Si vous en avez déjà, gardez-les. Une imprimante de 58 ou 80 mm en ESC/POS convient, et un ticket test pendant l’essai suffit pour en être sûr.',
+        'Il n’y a pas de frais pour arrêter. Vous résiliez depuis votre profil, sans préavis.',
+      ], link: ['cost', 'Calculer le coût d’une caisse sur 2 ans'] },
+      { kind: 'trades', title: 'Quel plan pour votre commerce ?' },
+    ],
+    faqTitle: 'Les questions sur le prix',
+    faq: [
+      ['Combien coûte un logiciel de caisse au Maroc ?', 'Chez Kiwi, de 150 MAD par mois pour une caisse simple à 1 499 MAD pour un groupe de plusieurs établissements, hors taxes. En payant l’année, Basic revient à 99 MAD par mois, Plus à 249 et Pro à 349. Demandez toujours à un éditeur le prix sur deux ans, matériel et maintenance compris.'],
+      ['Y a-t-il une commission sur les ventes ?', 'Non. L’abonnement est le même quel que soit votre chiffre d’affaires.'],
+      ['Que se passe-t-il après les 15 jours gratuits ?', 'Rien n’est prélevé tout seul. Vous choisissez votre plan. En attendant, la caisse continue de vendre, vos données restent là et le tableau de bord passe en lecture seule.'],
+      ['Puis-je changer de plan ?', 'Oui. Vous commencez avec le plan qui couvre votre commerce aujourd’hui et vous en changez quand il grandit. Vos articles, vos clients et vos ventes restent en place.'],
+      ['L’annuel se paie-t-il en une fois ?', 'Oui, en un seul paiement : 1 188 MAD pour Basic, 2 988 pour Plus, 4 188 pour Pro. Ultra n’a pas de formule annuelle.'],
+      ['Faut-il acheter une caisse enregistreuse ?', 'Non. Kiwi s’ouvre sur un ordinateur Windows ou un Mac, une tablette ou un téléphone Android, un iPhone ou un iPad.'],
+    ],
+    cta: { title: 'Essayez avant de payer.', body: '15 jours gratuits, avec votre matériel et vos vrais produits.' },
+  },
+  en: {
+    crumb: 'Pricing',
+    meta: { title: 'POS software prices in Morocco · Kiwi pricing', description: 'From 150 to 1,499 MAD a month, with no commission on your sales. What each Kiwi plan includes, what you pay for yourself, and a 15-day free trial.' },
+    eyebrow: 'Pricing', h1: 'What a till costs, with nothing left out.',
+    deck: 'Four plans, from the corner grocery to the restaurant group. You pay a fixed subscription. We never take a share of your sales.',
+    sections: [
+      { kind: 'pricing' },
+      { kind: 'compare', title: 'What each plan includes', lede: 'Each plan has everything in the one before it.', feature: 'Feature', shops: 'Locations', one: '1', many: 'Unlimited', yes: 'Included', no: 'Not included' },
+      { kind: 'cards', title: 'Included in every plan', items: [
+        ['cloud_off', 'Selling without internet', 'Sales wait on the device and leave when the network returns.', 'caisse.offline'],
+        ['translate', 'Receipts in Arabic', 'Printed in real letters on your thermal printer.', 'caisse.arabic'],
+        ['lock', 'A code for each employee', 'Cancelling a paid sale takes a manager’s code.', 'caisse.manager'],
+        ['bar_chart', 'The daily report', 'Sales by payment method, with refunds taken off.', 'caisse.dayreport'],
+        ['receipt_long', 'Invoices with ICE, IF and RC', 'Their VAT is the receipt’s VAT, to the centime.', 'caisse.invoice'],
+        ['phonelink', 'The device you already own', 'PC, Mac, Android tablet or iPad, in the browser.', 'caisse.devices'],
+      ] },
+      { kind: 'text', title: 'What the price leaves out', paras: [
+        'Our prices exclude tax. The subscription covers the software, not the hardware: the receipt printer, the cash drawer and the scanner are yours. If you already have them, keep them. Any 58 or 80 mm ESC/POS printer will do, and one test receipt during the trial will tell you for sure.',
+        'Leaving costs nothing. You cancel from your profile, with no notice period.',
+      ], link: ['cost', 'Work out what a till costs over 2 years'] },
+      { kind: 'trades', title: 'Which plan for your business?' },
+    ],
+    faqTitle: 'Questions about price',
+    faq: [
+      ['How much does POS software cost in Morocco?', 'With Kiwi, from 150 MAD a month for a simple till to 1,499 MAD for a group with several locations, before tax. Paid yearly, Basic comes to 99 MAD a month, Plus to 249 and Pro to 349. Ask any vendor for the price over two years, with hardware and maintenance included.'],
+      ['Do you take a commission on sales?', 'No. The subscription is the same whatever your turnover.'],
+      ['What happens after the 15 free days?', 'Nothing is charged on its own. You choose your plan. Until then the till keeps selling, your data stays put and the dashboard becomes read-only.'],
+      ['Can I change plan?', 'Yes. Start with the plan that covers your business today and move when it grows. Your products, customers and sales stay in place.'],
+      ['Is the annual plan a single payment?', 'Yes, one payment: 1,188 MAD for Basic, 2,988 for Plus, 4,188 for Pro. Ultra has no annual plan.'],
+      ['Do I have to buy a cash register?', 'No. Kiwi opens on a Windows computer or a Mac, an Android tablet or phone, an iPhone or an iPad.'],
+    ],
+    cta: { title: 'Try it before you pay.', body: '15 days free, with your own hardware and your real products.' },
+  },
+  ar: {
+    crumb: 'الأسعار',
+    meta: { title: 'ثمن برنامج الكاشير في المغرب · أسعار Kiwi', description: 'من 150 إلى 1 499 درهم في الشهر، بلا عمولة على مبيعاتك. ماذا تجد في كل باقة من Kiwi، وماذا يبقى عليك، مع 15 يوما مجانا للتجربة.' },
+    eyebrow: 'الأسعار', h1: 'ثمن الكاشير كاملا، أمامك.',
+    deck: 'أربع باقات، من بقالة الحومة إلى مجموعة مطاعم. تدفع اشتراكا ثابتا، ولا نأخذ أبدا نصيبا من مبيعاتك.',
+    sections: [
+      { kind: 'pricing' },
+      { kind: 'compare', title: 'ماذا تجد في كل باقة', lede: 'كل باقة فيها كل ما في الباقة التي قبلها.', feature: 'الخاصية', shops: 'عدد المحلات', one: '1', many: 'بلا حد', yes: 'موجودة', no: 'غير موجودة' },
+      { kind: 'cards', title: 'موجود في كل الباقات', items: [
+        ['cloud_off', 'البيع بلا إنترنت', 'تنتظر المبيعات في الجهاز وتُرسل حين تعود الشبكة.', 'caisse.offline'],
+        ['translate', 'التذكرة بالعربية', 'بحروف حقيقية، على طابعتك الحرارية.', 'caisse.arabic'],
+        ['lock', 'رمز لكل مستخدم', 'إلغاء بيعة مؤداة يحتاج رمز المسؤول.', 'caisse.manager'],
+        ['bar_chart', 'تقرير اليوم', 'المبيعات حسب طريقة الأداء، بعد خصم المبالغ المُرجَعة.', 'caisse.dayreport'],
+        ['receipt_long', 'فاتورة عليها ICE وIF وRC', 'والضريبة فيها هي ضريبة التذكرة بالسنتيم.', 'caisse.invoice'],
+        ['phonelink', 'الجهاز الذي عندك', 'حاسوب PC أو Mac أو لوحة Android أو iPad، في المتصفح.', 'caisse.devices'],
+      ] },
+      { kind: 'text', title: 'ما لا يدخل في الثمن', paras: [
+        'أسعارنا دون احتساب الضرائب. الاشتراك ثمن البرنامج لا ثمن الأجهزة: طابعة التذاكر والدرج وقارئ الباركود ملك لك. وإن كانت عندك فاحتفظ بها. تكفي طابعة 58 أو 80 ملم بنظام ESC/POS، وتذكرة واحدة أثناء التجربة تعطيك الجواب.',
+        'والتوقف لا يكلفك شيئا. تلغي الاشتراك من ملفك الشخصي، بلا مهلة.',
+      ], link: ['cost', 'احسب كم يكلفك الكاشير في سنتين'] },
+      { kind: 'trades', title: 'أي باقة تناسب محلك؟' },
+    ],
+    faqTitle: 'أسئلة عن الثمن',
+    faq: [
+      ['كم ثمن برنامج الكاشير في المغرب؟', 'عند Kiwi، من 150 درهم في الشهر لكاشير بسيط إلى 1 499 درهم لمجموعة فيها عدة محلات، دون احتساب الضرائب. ومع الأداء السنوي تصبح Basic بـ99 درهم في الشهر، وPlus بـ249، وPro بـ349. واسأل دائما أي بائع عن الثمن في سنتين، مع الأجهزة والصيانة.'],
+      ['هل تأخذون عمولة على المبيعات؟', 'لا. الاشتراك هو نفسه مهما كان رقم معاملاتك.'],
+      ['ماذا يقع بعد 15 يوما المجانية؟', 'لا نقتطع منك شيئا من تلقاء أنفسنا. تختار باقتك، وإلى ذلك الحين يبقى الكاشير يبيع وبياناتك في مكانها، وتصبح لوحة التحكم للقراءة فقط.'],
+      ['هل يمكنني تغيير الباقة؟', 'نعم. ابدأ بالباقة التي تكفيك اليوم وغيّرها حين يكبر محلك. منتجاتك وزبناؤك ومبيعاتك تبقى في مكانها.'],
+      ['هل يؤدى الاشتراك السنوي دفعة واحدة؟', 'نعم، دفعة واحدة: 1 188 درهم لـBasic، و2 988 لـPlus، و4 188 لـPro. ولا توجد صيغة سنوية لـUltra.'],
+      ['هل يجب أن أشتري آلة كاشير؟', 'لا. يُفتح Kiwi على حاسوب Windows أو Mac، أو لوحة أو هاتف Android، أو iPhone أو iPad.'],
+    ],
+    cta: { title: 'جرّب قبل أن تدفع.', body: '15 يوما مجانا، على أجهزتك وبمنتجاتك الحقيقية.' },
+  },
+};

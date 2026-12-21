@@ -430,6 +430,33 @@
           "assertion": "jamais « 0 » à préparer pour un article de la liste"
         }
       ]
+    },
+    "invoice.series": {
+      "fr": "Des numéros qui se suivent, dans une seule série pour la caisse et le bureau.",
+      "contracts": [
+        {
+          "file": "tools/invoices-v2-test.mjs",
+          "assertion": "puis la caisse prend 0005 (la série est partagée)"
+        }
+      ]
+    },
+    "invoice.credit": {
+      "fr": "Un avoir garde le numéro de la facture qu’il corrige.",
+      "contracts": [
+        {
+          "file": "tools/invoices-v2-test.mjs",
+          "assertion": "l’émission donne AV-AAAA-0001 (série propre)"
+        }
+      ]
+    },
+    "invoice.ubl": {
+      "fr": "Un export XML UBL 2.1 de chaque facture émise.",
+      "contracts": [
+        {
+          "file": "tools/invoice-ubl-test.mjs",
+          "assertion": "textOf(doc, 'cbc:UBLVersionID'), '2.1'"
+        }
+      ]
     }
   }
 }

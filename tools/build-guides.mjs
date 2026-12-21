@@ -11,6 +11,7 @@ import {
 } from './site-chrome.mjs';
 import { FEATURE_HUB, FEATURE_LOCALES, FEATURE_PAGES, FEATURES_MODIFIED } from '../content/features/manifest.mjs';
 import { SITE_LOCALES, SITE_MODIFIED, TRADES, COMMERCE } from '../content/site/manifest.mjs';
+import { TOPICS as SITE_TOPICS, TOPICS_PUBLISHED } from '../content/site/topics/manifest.mjs';
 import { prices as PRICES } from './landing-pricing.mjs';
 
 import {
@@ -749,7 +750,10 @@ function renderSitemap() {
    * accueils sont déjà dans landingRows, avec leurs sept langues. */
   const tradeRows = [...TRADES, COMMERCE].flatMap((trade) => SITE_LOCALES
     .map((locale) => sitemapRow(trade.routes[locale], trade.routes, SITE_MODIFIED.slice(0, 10), SITE_LOCALES)));
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${[...landingRows, ...tradeRows, ...guideRows, ...featureRows].join('\n')}\n</urlset>\n`;
+  /* Tarifs, caisse au Maroc, facture électronique, outils (tools/site-topic-pages.mjs). */
+  const topicRows = SITE_TOPICS.flatMap((topic) => SITE_LOCALES
+    .map((locale) => sitemapRow(topic.routes[locale], topic.routes, TOPICS_PUBLISHED.slice(0, 10), SITE_LOCALES)));
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${[...landingRows, ...tradeRows, ...topicRows, ...guideRows, ...featureRows].join('\n')}\n</urlset>\n`;
 }
 
 /* llms.txt : la carte du site pour les assistants (ChatGPT, Claude,
@@ -804,12 +808,16 @@ All prices are in Moroccan dirhams (MAD). Every plan starts with a 15-day free t
 
 ${pricing.tiers.map(plan).join('\n')}
 - Kiwi ${pricing.ultimate.name}: priced on quote. ${pricing.ultimate.description}
-- Full pricing: [EN](${absUrl('/en/#pricing')}), [FR](${absUrl('/fr/#pricing')}), [AR](${absUrl('/ar/#pricing')})
+${llmsEntry(SITE_TOPICS.find((t) => t.id === 'pricing').routes)}
 
 ## Software by business type
 
 ${TRADES.map((t) => llmsEntry(t.routes)).join('\n')}
 ${llmsEntry(COMMERCE.routes)}
+
+## Morocco: choosing a till, e-invoicing, free tools
+
+${SITE_TOPICS.filter((t) => t.id !== 'pricing').map((t) => llmsEntry(t.routes)).join('\n')}
 
 ## Features
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* Le site vitrine par métier (tools/build-site.mjs) : l'accueil et une page
- * par commerce, en FR, EN et AR.
+ * par commerce, les tarifs, la caisse au Maroc, la facture électronique et les
+ * outils gratuits (content/site/topics), en FR, EN et AR.
  *
  * Ce que la suite tient, sur chaque page que le générateur produit :
  *   · une seule h1, la langue et le sens d'écriture, l'adresse canonique et
@@ -30,6 +31,7 @@ process.chdir(ROOT);
 
 const { sitePages } = await import('./build-site.mjs');
 const { HOME, TRADES, COMMERCE, SITE_LOCALES, OTHER_HOMES, PLAN_INDEX } = await import('../content/site/manifest.mjs');
+const { TOPICS } = await import('../content/site/topics/manifest.mjs');
 const { prices, formatPrice } = await import('./landing-pricing.mjs');
 
 let failures = 0;
@@ -46,7 +48,7 @@ const attr = (tag, name) => (tag.match(new RegExp(`\\s${name}="([^"]*)"`)) || []
 const decode = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 
 const pages = sitePages();
-const expected = SITE_LOCALES.length * (2 + TRADES.length);
+const expected = SITE_LOCALES.length * (2 + TRADES.length + TOPICS.length);
 ok(pages.length === expected, `le générateur produit ${expected} pages (${pages.length})`);
 ok(new Set(pages.map((p) => p.route)).size === pages.length, 'chaque page a sa propre adresse');
 
@@ -68,7 +70,7 @@ const iconRules = new Set(all(ICONS, /^\.ms--([a-z0-9_]+)\{--ms:url\(\/assets\/i
 ok(iconRules.size > 0 && [...iconRules].every((n) => fs.existsSync(path.join(ROOT, 'assets/icons/material', `${n}.svg`))), 'icons.css : chaque règle vise un dessin vendu');
 const DIRECTORY = { fr: '/fr/annuaire/', en: '/en/directory/', ar: '/ar/annuaire/' };
 
-const familyOf = (route) => [HOME, ...TRADES, COMMERCE].find((page) => Object.values(page.routes).includes(route));
+const familyOf = (route) => [HOME, ...TRADES, COMMERCE, ...TOPICS].find((page) => Object.values(page.routes).includes(route));
 
 function internalTargetExists(href) {
   const clean = decodeURI(href.split('#')[0].split('?')[0]);
@@ -136,7 +138,7 @@ for (const { route, html } of pages) {
   }
   /* Kiwi Commerce parle surtout des services de l'équipe depuis le 20 déc. 2026 :
    * moins de phrases sur le logiciel, chacune toujours prouvée. */
-  ok(all(html, /data-claim=/g).length >= (family === HOME || family === COMMERCE ? 9 : 15), `${at} : les phrases sur le logiciel portent leur promesse`);
+  ok(all(html, /data-claim=/g).length >= (TOPICS.includes(family) ? family.claims || 0 : family === HOME || family === COMMERCE ? 9 : 15), `${at} : les phrases sur le logiciel portent leur promesse`);
 
   ok(!html.includes('—'), `${at} : aucun tiret cadratin`);
   // Kiwi Commerce se présente seul (propriétaire, 6 déc. 2026) : aucun concurrent nommé.
@@ -180,10 +182,11 @@ for (const { route, html } of pages) {
     ok(html.includes('id="pricing"'), `${at} : l'accueil porte les tarifs`);
   } else {
     for (const other of TRADES) if (other !== family) ok(html.includes(`href="${other.routes[locale]}"`), `${at} : mène à ${other.id}`);
-    const planIdx = PLAN_INDEX[family.plan];
-    ok(planIdx !== undefined, `${at} : le plan ${family.plan} est connu`);
+    const plan = family.plan || 'any'; // une page de fond ne conseille aucun plan : le premier prix
+    const planIdx = PLAN_INDEX[plan];
+    ok(planIdx !== undefined, `${at} : le plan ${plan} est connu`);
     ok(html.includes(formatPrice(prices[planIdx].monthly, locale)), `${at} : le prix du plan conseillé (${prices[planIdx].monthly} MAD)`);
-    ok(html.includes(`plan=${family.plan === 'any' ? 'basic' : family.plan}`), `${at} : l'inscription part sur le plan conseillé`);
+    ok(html.includes(`plan=${plan === 'any' ? 'basic' : plan}`), `${at} : l'inscription part sur le plan conseillé`);
   }
 }
 
