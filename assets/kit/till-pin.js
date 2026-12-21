@@ -95,6 +95,8 @@
       incoming: o.incoming ? { name: o.incoming.name, match: function (who) { return typeof o.validate === 'function' ? !o.validate(who) : true; } } : null,
       /* Les droits de l'équipe, une fois activés : ce code couvre-t-il l'acte ? (false refuse ; null laisse la règle d'avant). */
       permits: !o.incoming && typeof o.validate === 'function' ? function (who) { return o.validate(who) ? false : null; } : null,
+      /* o.strict (le tiroir sans vente, staff-perms-till.js › ownerGate) : jugé avant tout droit accordé. */
+      owner: o.strict && typeof o.validate === 'function' ? function (who) { return o.validate(who) ? false : null; } : null,
       venue: (P().pairedVenue && (P().pairedVenue() || {}).name) || '',
       request: function (code) {
         if (!protectedTill()) return demoReply();

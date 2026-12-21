@@ -193,9 +193,9 @@
         /* Les caisses boutique et maison sur le kit (§18.3) : peinture seule, sous html[data-skin-2027="till"] #pos-boutique / #pos-maison (même feuille, préfixe mz-). */
         '<link rel="stylesheet" href="assets/pos-boutique-2027.css?v=40">' +
         '<link rel="stylesheet" href="assets/pos-maison-2027.css?v=26">' + '<link rel="stylesheet" href="assets/pos-epicerie-2027.css?v=2">' + '<link rel="stylesheet" href="assets/caisse-more-2027.css?v=6">' + '<link rel="stylesheet" href="assets/caisse-options-2027.css?v=4">' + '<link rel="stylesheet" href="assets/caisse-phone.css?v=30">' +
-        js("assets/kit/strings/kit.fr.js?v=2") +
-        js("assets/kit/strings/kit.en.js?v=2") +
-        js("assets/kit/strings/kit.ar.js?v=3") +
+        js("assets/kit/strings/kit.fr.js?v=3") +
+        js("assets/kit/strings/kit.en.js?v=3") +
+        js("assets/kit/strings/kit.ar.js?v=4") +
         js("assets/kit/strings/till.fr.js?v=34") +
         js("assets/kit/strings/till.en.js?v=32") +
         js("assets/kit/strings/till.ar.js?v=32") +
@@ -208,8 +208,8 @@
         js("assets/kit/core.js?v=4") +
         js("assets/kit/overlays.js?v=7") +
         js("assets/kit/pin.js?v=7") +
-        js("assets/kit/pin-flow.js?v=14") +
-        js("assets/kit/till-pin.js?v=11") +
+        js("assets/kit/pin-flow.js?v=15") +
+        js("assets/kit/till-pin.js?v=12") +
         js("assets/kit/controls/button.js?v=2") +
         js("assets/kit/controls/chip.js?v=1") +
         js("assets/kit/controls/keypad.js?v=7") +
@@ -237,7 +237,7 @@
        each (assets/pos-<id>.{js,css}, assets/pressing-caisse.{js,css} pour le
        pressing). Tap the pin-foot note for the code legend.
        Any unlisted code still opens the restaurant caisse below. -->
-  <script src="assets/pos-dispatch.js?v=723" defer></script>
+  <script src="assets/pos-dispatch.js?v=727" defer></script>
   <link rel="stylesheet" href="assets/caisse-dna.css?v=11" />
   <link rel="stylesheet" href="assets/print-paper.css?v=1" />
   <script src="assets/caisse-dna.js?v=3" defer></script>
@@ -1930,8 +1930,8 @@
   </div>
 
   <!-- Caisse declarations: parser-ordered classic scripts, before shared state. -->
-  <link rel="preload" as="script" href="assets/caisse-strings.js?v=6" data-caisse-script><link rel="preload" as="script" href="assets/day-report-archive.js?v=7" data-caisse-script><link rel="preload" as="script" href="assets/wallet-till.js?v=7" data-caisse-script><link rel="preload" as="script" href="assets/caisse/dish-words.js?v=1" data-caisse-script><link rel="preload" as="script" href="assets/caisse/table-settlement.js?v=4" data-caisse-script><link rel="preload" as="script" href="assets/staff-perms-till.js?v=18" data-caisse-script><link rel="preload" as="script" href="assets/owner-approval.js?v=1" data-caisse-script><link rel="preload" as="script" href="assets/caisse/deals.js?v=5" data-caisse-script>
-  <link rel="preload" as="script" href="assets/caisse-accounting.js?v=83" data-caisse-script>
+  <link rel="preload" as="script" href="assets/caisse-strings.js?v=6" data-caisse-script><link rel="preload" as="script" href="assets/day-report-archive.js?v=7" data-caisse-script><link rel="preload" as="script" href="assets/wallet-till.js?v=7" data-caisse-script><link rel="preload" as="script" href="assets/caisse/dish-words.js?v=1" data-caisse-script><link rel="preload" as="script" href="assets/caisse/table-settlement.js?v=4" data-caisse-script><link rel="preload" as="script" href="assets/staff-perms-till.js?v=19" data-caisse-script><link rel="preload" as="script" href="assets/owner-approval.js?v=1" data-caisse-script><link rel="preload" as="script" href="assets/caisse/deals.js?v=5" data-caisse-script>
+  <link rel="preload" as="script" href="assets/caisse-accounting.js?v=86" data-caisse-script>
   <link rel="preload" as="script" href="assets/caisse-floor.js?v=44" data-caisse-script>
   <link rel="preload" as="script" href="assets/caisse-kitchen.js?v=76" data-caisse-script>
   <link rel="preload" as="script" href="assets/caisse/catalogue.js?v=56" data-caisse-script>
@@ -1940,7 +1940,7 @@
   <link rel="preload" as="script" href="assets/caisse/payment.js?v=21" data-caisse-script>
   <link rel="preload" as="script" href="assets/caisse/split-tender.js?v=19" data-caisse-script>
   <link rel="preload" as="script" href="assets/caisse/shift.js?v=8" data-caisse-script>
-  <link rel="preload" as="script" href="assets/caisse/settings.js?v=6" data-caisse-script>
+  <link rel="preload" as="script" href="assets/caisse/settings.js?v=7" data-caisse-script>
   <link rel="preload" as="script" href="assets/caisse/held-sales.js?v=9" data-caisse-script>
   <link rel="preload" as="script" href="assets/caisse/discounts.js?v=14" data-caisse-script>
   <link rel="preload" as="script" href="assets/caisse/returns.js?v=7" data-caisse-script>

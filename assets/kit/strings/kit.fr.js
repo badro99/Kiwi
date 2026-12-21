@@ -65,6 +65,7 @@
   "pin.manager.sub": "{act} nécessite le code personnel d'un responsable.",
   "pin.manager.wrong": "Ce code ne fonctionne pas. Trop de codes incorrects mettent en pause tous les codes des caisses de ce commerce.",
   "pin.manager.not_manager": "Ce code n'est pas celui d'un responsable. Demandez à un responsable de saisir le sien.",
+  "pin.manager.owner_only": "Seul le code du propriétaire ouvre le tiroir.",
   "pin.manager.offline": "L'autorisation nécessite une connexion. Rien n'a changé.",
   "pin.till.needs_connection": "{act} nécessite une connexion pour vérifier le code. Rien n'a changé.",
   "pin.connection_back": "La connexion est revenue. Saisissez le code.",

@@ -1,6 +1,6 @@
 /* Le tiroir sans vente de la caisse boutique, sorti de sales.js (plafond de
  * taille, tools/file-size-ratchet-test.mjs). Mêmes octets de logique qu'avant. */
-import { toast, pvReal, pvPaired } from '../pos-boutique.js?v=536';
+import { toast, pvReal, pvPaired } from '../pos-boutique.js?v=540';
 
 /* Ouvrir le tiroir sans vente, le geste du restaurant
    (caisse-accounting/drawer.js) porté à la boutique : code manager validé
@@ -32,5 +32,5 @@ export function openDrawerNoSale(record) {
   /* Un vrai magasin n'ouvre jamais le tiroir sans le portier. */
   if (typeof window.requireManager !== 'function') return;
   if (window.KiwiAuthAct) window.KiwiAuthAct({ kind: 'open_drawer', key: 'act.open_drawer' });
-  window.requireManager('Ouvrir le tiroir sans vente', kick);
+  window.requireManager('Ouvrir le tiroir sans vente', kick, undefined, { ownerOnly: true });   // le code du propriétaire, toujours (Browse, 21 déc.)
 }

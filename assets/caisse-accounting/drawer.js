@@ -255,7 +255,7 @@
           if (res && res.ok) toast(res.mock ? (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Tiroir ouvert (démo)') : (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Tiroir ouvert'));
           else toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Tiroir injoignable · vérifiez l\'imprimante du comptoir'));
         }, () => toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Tiroir injoignable · vérifiez l\'imprimante du comptoir')));
-      });
+      }, undefined, { ownerOnly: true });   // le code du propriétaire, toujours (Browse, 21 déc.)
     }
 
     /* ── Clock-in : le fond d'ouverture ───────────────────────────────────────

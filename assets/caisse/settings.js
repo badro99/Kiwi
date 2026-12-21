@@ -78,6 +78,9 @@
     }
 
     function openAuthorization(actionLabel, onApprove, access, authContext, opts) {
+      /* ownerOnly (le tiroir sans vente, Browse 21 déc.) : toujours le pavé, le code du propriétaire seul
+         (assets/staff-perms-till.js › ownerGate). Sans le module, au moins jamais sans pavé. */
+      if (opts && opts.ownerOnly) opts = Object.assign({ noShift: true }, window.KiwiCaissePairing?.ownerGate?.(), opts);
       const act = nextAuthAct && Date.now() - nextAuthAct.at < 1000 ? nextAuthAct.act : null;
       nextAuthAct = null;
       const asked = { onApprove, authContext, opts };
@@ -113,7 +116,7 @@
         window.KiwiTillPin.approve({
           level: access === 'till' ? 'till' : 'manager', act, label: actionLabel,
           onApprove, onCancel: opts && opts.onCancel, needsServer: !!(opts && opts.needsServer),
-          authContext: authContext || null, incoming: opts && opts.incoming, validate: opts && opts.validate, hint: opts && opts.hint,
+          authContext: authContext || null, incoming: opts && opts.incoming, validate: opts && opts.validate, hint: opts && opts.hint, strict: !!(opts && opts.strict),
           log: (e) => authorizations.push({ id: 'auth-' + Date.now(), time: new Date(), action: e.label, level: e.level,
             who: { id: e.id, name: e.name, role: e.role }, verdict: e.verdict, provenAt: e.provenAt }),
         });

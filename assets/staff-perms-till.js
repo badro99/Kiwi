@@ -226,6 +226,27 @@
     }, function () { fallback(); });
     return true;
   }
+  /* Le tiroir sans vente : le code du PROPRIÉTAIRE, toujours (Browse et Saad,
+     21 déc. 2026). Toujours le pavé (pas de preuve de poste, même pour le
+     gérant ou le patron en poste), et le pavé refuse tout autre code. Mêmes
+     intitulés que assets/permissions-catalog.js › OWNER_TITLE_LIST, que la
+     caisse ne charge pas (tools/drawer-always-pin-test.mjs les garde égaux).
+     Démo locale sans magasin : n'importe quel code, comme le reste du pavé. */
+  var OWNER_TITLES = ['proprietaire', 'owner', 'patron', 'direction'];
+  function ownerCode(who) {
+    var guarded = false;
+    try { guarded = !!((window.KiwiEnv && window.KiwiEnv.isReal && window.KiwiEnv.isReal()) || (window.KiwiCaissePairing && window.KiwiCaissePairing.isPaired && window.KiwiCaissePairing.isPaired())); } catch (_) {}
+    if (!guarded || (who && OWNER_TITLES.indexOf(nameKey(who.role)) !== -1)) return null;
+    var l = String(lang()).slice(0, 2);
+    if (l === 'en') return 'Only the owner\u2019s code opens the drawer.';
+    if (l === 'ar') return 'غير الكود ديال مول المحل اللي كيحلّ الكاشة.';
+    return 'Seul le code du propriétaire ouvre le tiroir.';
+  }
+  function ownerGate() {
+    var l = String(lang()).slice(0, 2);
+    return { noShift: true, strict: true, validate: ownerCode,
+      hint: l === 'en' ? 'Owner code required' : l === 'ar' ? 'خاص الكود ديال مول المحل' : 'Code du propriétaire requis' };
+  }
   /* Les pavés qui envoient eux-mêmes un code à leur route (annulation de vente,
      pressing, plafond de crédit, Glovo) demandent la preuve par un
      événement : { code, name } rempli ici, vide quand il faut le pavé. */
@@ -301,6 +322,7 @@
       if (P && !P.permits) P.permits = can;
       if (P && !P.permsProofs) P.permsProofs = proofs;
       if (P && !P.shiftApprove) P.shiftApprove = shiftApprove;
+      if (P && !P.ownerGate) P.ownerGate = ownerGate;
     } catch (_) {}
   }
   attach();

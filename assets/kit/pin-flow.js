@@ -91,6 +91,9 @@
   }
   function managerRole(who, ctx) {
     var kind = ctx && ctx.act && ctx.act.kind;
+    /* Le code du propriétaire seul (ctx.owner : le tiroir sans vente, Browse 21 déc.) : jugé AVANT
+       tout droit accordé, un gérant qui a le droit « tiroir » reste refusé. */
+    if (ctx && typeof ctx.owner === 'function' && ctx.owner(who) === false) return refused('pin.manager.owner_only', null, { shake: false });
     /* Les droits de l'équipe activés : le verdict du serveur pour CET acte
        (pin/verify › permission), puis la copie de la caisse (ctx.permits) ;
        le rôle ne décide plus que lorsqu'aucun des deux ne sait. */
@@ -278,7 +281,7 @@
       return b;
     }
     function ctx(extra) {
-      return assign({ act: opts.act, actLabel: actLabel, incoming: opts.incoming, permits: opts.permits, venue: opts.venue || '',
+      return assign({ act: opts.act, actLabel: actLabel, incoming: opts.incoming, permits: opts.permits, owner: opts.owner, venue: opts.venue || '',
         pinUnlock: !!opts.pinUnlock, roles: opts.roles, tier: opts.tier,
         online: !(typeof navigator !== 'undefined' && navigator.onLine === false) }, extra);
     }

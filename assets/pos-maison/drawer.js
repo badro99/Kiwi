@@ -54,6 +54,6 @@ export function mzOpenDrawerNoSale(t) {
   /* Un vrai magasin n'ouvre jamais le tiroir sans le portier (fermé s'il manque). */
   if (typeof window.requireManager !== 'function') { t.toast(tr('Code manager ou propriétaire requis')); return false; }
   if (window.KiwiAuthAct) window.KiwiAuthAct({ kind: 'open_drawer', key: 'act.open_drawer' });
-  window.requireManager('Ouvrir le tiroir sans vente', kick);
+  window.requireManager('Ouvrir le tiroir sans vente', kick, undefined, { ownerOnly: true });   // le code du propriétaire, toujours (Browse, 21 déc.)
   return true;
 }

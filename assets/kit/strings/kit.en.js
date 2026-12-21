@@ -65,6 +65,7 @@
   "pin.manager.sub": "{act} needs a manager's personal code.",
   "pin.manager.wrong": "That code didn't work. Too many wrong codes pause every code on this store's tills.",
   "pin.manager.not_manager": "This code isn't a manager's. Ask a manager to enter theirs.",
+  "pin.manager.owner_only": "Only the owner's code opens the drawer.",
   "pin.manager.offline": "Approval needs a connection. Nothing has changed.",
   "pin.till.needs_connection": "{act} needs a connection to check the code. Nothing has changed.",
   "pin.connection_back": "Connection is back. Enter the code.",
