@@ -27,11 +27,25 @@ D1 backend (`functions/`, `schema.sql`). Concretely:
 2. Pick the `badro99/Kiwi` repo.
 3. Build settings:
    - **Framework preset:** None
-   - **Build command:** *(leave empty)*
+   - **Build command:** `node tools/minify-deploy.mjs` (see « Smaller files » below;
+     empty also works, the site is then served with its comments and spaces)
    - **Build output directory:** `/`
 4. **Save and Deploy.** Done — every push to the branch auto-redeploys.
 
 Cloudflare serves it worldwide with unlimited bandwidth on the free tier.
+
+### Smaller files
+
+The repo has no build: `assets/` holds the files people edit. The build command above
+runs in Cloudflare's throwaway checkout and rewrites `assets/**/*.{js,mjs,css}` there,
+without comments and spaces. URLs, `?v=` stamps and every global keep their names, and
+nothing is merged. If esbuild cannot be installed, or one file does not parse, the
+original is published: the command always ends in success. It refuses to run in a
+working copy.
+
+To turn it on: Pages project → **Settings → Build → Build configuration → Edit**, paste
+the command, save, then create a new deployment. The build log ends with
+`minify-deploy : N fichiers, X → Y Mo`. To turn it off, empty the field again.
 
 ## 2. Turn on the passcode gate
 
