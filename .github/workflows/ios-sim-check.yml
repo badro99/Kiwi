@@ -1,0 +1,44 @@
+name: iOS simulator zoom check
+on: { push: { branches: [ci/ios-sim-check] } }
+permissions: { contents: read }
+jobs:
+  zoom:
+    runs-on: macos-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [{ name: before, ref: 27381731f26ad55c9707c2024c834ea33daddaae }, { name: after, ref: main }]
+        device: [iPhone, iPad]
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: harness }
+      - uses: actions/checkout@v4
+        with: { path: kiwi, ref: "${{ matrix.version.ref }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: '24.18.0' }
+      - name: Simulator
+        run: |
+          xcodebuild -version; git -C kiwi log --oneline -1
+          brew install xcodegen >/dev/null
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d,key=lambda s:[int(n) for n in s.split('iOS-')[-1].split('-')] if 'iOS-' in s else [0]) if 'iOS' in k for x in d[k] if x['name'].startswith('${{ matrix.device }}')][-1])")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b | tail -1
+          xcrun simctl list devices booted; xcrun simctl spawn "$UDID" defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false || true
+      - name: Kiwi app for the simulator
+        run: |
+          cd kiwi/app && npm ci --no-audit --no-fund >/dev/null && npm run build | tail -3
+          node ../../harness/inject-app.mjs www
+          npx --no-install cap sync ios | tail -4
+          /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true' ios/App/App/Info.plist
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO KIWI_DEVELOPMENT_TEAM= build > "$RUNNER_TEMP/app.log" 2>&1 || { grep -E "error:" "$RUNNER_TEMP/app.log" | head; tail -20 "$RUNNER_TEMP/app.log"; exit 1; }
+          xcrun simctl install "$UDID" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
+      - name: Double-tap and type, for real
+        run: |
+          mkdir -p out; node harness/server.mjs kiwi out/results.ndjson & sleep 1
+          cd harness && xcodegen -q && (xcodebuild test -project ZoomCheck.xcodeproj -scheme UITests -destination "id=$UDID" -resultBundlePath ../out/r.xcresult > ../out/test.log 2>&1 || true); cd ..
+          grep -E "Test Case.*(passed|failed)|error:|HTTP " out/test.log | sort | uniq -c | head -40
+          xcrun xcresulttool export attachments --path out/r.xcresult --output-path out/shots || true; rm -rf out/r.xcresult
+          cat out/results.ndjson
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "zoom-${{ matrix.version.name }}-${{ matrix.device }}", path: out, retention-days: 7 }
