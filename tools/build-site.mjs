@@ -33,6 +33,7 @@ import { commercePage, commerceAsk, hashed } from './commerce-page.mjs';
 import CHROME from '../content/site/chrome.mjs';
 import { COMPANY, APP_STORE } from '../content/site/company.mjs';
 import { figure } from './site-figures.mjs';
+import { hasScene, pillarScene, tradeScene } from './site-scenes.mjs';
 import { emblem } from './site-emblems.mjs';
 import { shopScene, carnetScene } from './site-objects.mjs';
 import { TOPICS, TOPIC } from '../content/site/topics/manifest.mjs';
@@ -541,7 +542,7 @@ function renderHome(locale) {
   };
   /* Les piliers en bento : trois portent leur figure dessinée (carnet, stock,
    * caisse hors ligne), les autres forment une liste réglée. */
-  const PILLAR_LAYOUT = { 'caisse.carnet': ['span-7 pillar--shot', 'carnet'], 'stock.sale': ['span-5 pillar--shot', 'stock'], 'caisse.offline': ['span-4 pillar--shot pillar--tall', 'offline'] };
+  const PILLAR_LAYOUT = { 'caisse.carnet': ['span-7 pillar--shot', 'carnet'], 'stock.sale': ['span-5 pillar--shot', 'rayon'], 'caisse.offline': ['span-4 pillar--shot pillar--tall', 'horsligne'] };
   const PILLAR_ORDER = ['caisse.carnet', 'stock.sale', 'caisse.offline', 'caisse.manager', 'caisse.invoice', 'op.qr', 'caisse.cloudprint', 'home.approvals', 'epicerie.wa'];
   const byClaim = Object.fromEntries(h.pillars.map((p) => [p[3], p]));
   // Les piliers sans capture ne refont pas une grille de cartes : ils forment
@@ -551,11 +552,10 @@ function renderHome(locale) {
   const cards = ordered.filter((id) => PILLAR_LAYOUT[id]).map((id) => {
     const [ic, title, text, claim] = byClaim[id];
     const [cls, img] = PILLAR_LAYOUT[claim];
-    const shotImg = img ? `<span class="pillar-shot" aria-hidden="true">${emblem(img, locale, title, 'fx--pillar')}</span>` : '';
     void cls;
-    // Le carnet a sa scène photographiée (tools/site-objects.mjs), pas un emblème.
-    if (img === 'carnet') return `<article class="feat" data-claim="${esc(claim)}" data-reveal><div class="feat-copy"><h3>${esc(title)}</h3><p>${text}</p></div><div class="feat-fig"><div class="pillar-shot pillar-shot--ob">${carnetScene(locale)}</div></div></article>`;
-    return `<article class="feat" data-claim="${esc(claim)}" data-reveal><div class="feat-copy"><h3>${esc(title)}</h3><p>${text}</p></div><div class="feat-fig">${shotImg}</div></article>`;
+    // Chaque pilier a sa scène photographiée (tools/site-objects.mjs, tools/site-scenes.mjs).
+    const scene = img === 'carnet' ? carnetScene(locale) : pillarScene(img, locale);
+    return `<article class="feat" data-claim="${esc(claim)}" data-reveal><div class="feat-copy"><h3>${esc(title)}</h3><p>${text}</p></div><div class="feat-fig"><div class="pillar-shot pillar-shot--ob">${scene}</div></div></article>`;
   });
   const list = `<ol class="feat-more" data-reveal data-stagger>${listed.map((id) => {
     const [, title, text, claim] = byClaim[id];
@@ -696,7 +696,7 @@ function renderTrade(trade, locale) {
   const planName = trade.plan === 'any' ? null : PLAN_NAMES[planIdx];
   const signupPlan = trade.plan === 'any' ? 'basic' : trade.plan;
   const page = {
-    routes: trade.routes, meta: tc.meta, ogShot: t.shots.hero,
+    routes: trade.routes, meta: tc.meta, ogShot: t.shots.hero, styles: t.figures.some(hasScene) ? [hashed('/assets/site/objects.css')] : undefined,
     ld: { '@context': 'https://schema.org', '@graph': [
       ORG,
       { '@type': 'WebPage', '@id': `${id}#webpage`, url: id, name: tc.meta.title, description: tc.meta.description, inLanguage: c.language, about: { '@id': `${id}#software` }, breadcrumb: { '@id': `${id}#breadcrumb` }, datePublished: SITE_PUBLISHED, dateModified: SITE_MODIFIED },
@@ -712,7 +712,7 @@ function renderTrade(trade, locale) {
   const day = tc.day.map(([time, title, text]) => `<li><time>${esc(time)}</time><h3>${esc(title)}</h3><p>${esc(text)}</p></li>`).join('');
   const rows = tc.rows.map((row, i) => `<article class="row" data-reveal>
           <div class="row-copy"><h2 class="subtitle">${esc(row.title)}</h2><p class="muted">${esc(row.body)}</p>${points(row.points)}</div>
-          ${figure(t.figures[i], locale, row.alt)}
+          ${hasScene(t.figures[i]) ? tradeScene(t.figures[i], locale, row.alt) : figure(t.figures[i], locale, row.alt)}
         </article>`).join('');
   const also = tc.also.map(([ic, title, text, claim]) => `<li${claim ? ` data-claim="${esc(claim)}"` : ''}>${icon(ic)}<h3>${esc(title)}</h3><p>${esc(text)}</p></li>`).join('');
   // Une page métier peut lister ce que SON plan lui apporte (planPoints) ;

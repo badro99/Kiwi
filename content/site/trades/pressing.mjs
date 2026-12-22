@@ -26,7 +26,7 @@ export default {
       {
         title: 'Le dépôt, pièce par pièce.',
         body: 'Chemise, costume, couette, caftan : chaque article a son prix, chaque pièce son étiquette, et le ticket dit quand revenir.',
-        alt: 'Le comptoir de dépôt : les articles par famille et le ticket en cours.',
+        alt: 'Une chemise, une veste et un caftan sur la tringle, chacun avec son étiquette numérotée ; devant, le ticket de dépôt 0381 à 185 MAD.',
         points: [
           ['pressing.labels', '<b>Une étiquette par pièce,</b> rattachée à son ticket.'],
           ['pressing.b2b', '<b>Tarif par client</b> pour les hôtels et les entreprises.'],
@@ -36,7 +36,7 @@ export default {
       {
         title: 'La file de travail, dans l’ordre.',
         body: 'À faire, prête, historique. Les commandes en retard remontent en tête, et chaque client prévenu l’est noir sur blanc.',
-        alt: 'La file de travail du pressing, commande par commande.',
+        alt: 'Quatre commandes sous housse, numérotées ; la file de Kiwi met celle en retard en tête et note le client prévenu.',
         points: [
           ['pressing.notify', '<b>« Client prévenu »</b> dit qui l’a prévenu, quand et par quel canal.'],
           ['pressing.rounds', '<b>Collectes et livraisons</b> regroupées en tournées par jour et par créneau.'],
@@ -98,7 +98,7 @@ export default {
       {
         title: 'Drop-off, piece by piece.',
         body: 'Shirt, suit, duvet, kaftan: each item has its price, each piece its tag, and the ticket says when to come back.',
-        alt: 'The drop-off counter: items by family and the current ticket.',
+        alt: 'A shirt, a jacket and a caftan on the rail, each with its numbered tag; in front, drop-off ticket 0381 for 185 MAD.',
         points: [
           ['pressing.labels', '<b>One tag per piece,</b> tied to its ticket.'],
           ['pressing.b2b', '<b>Per-customer rates</b> for hotels and businesses.'],
@@ -108,7 +108,7 @@ export default {
       {
         title: 'The work queue, in order.',
         body: 'To do, ready, history. Overdue orders rise to the top, and every customer who was told is on record.',
-        alt: 'The dry cleaner’s work queue, order by order.',
+        alt: 'Four numbered orders in garment covers; the Kiwi queue puts the late one first and notes the customer who was told.',
         points: [
           ['pressing.notify', '<b>“Customer notified”</b> says who told them, when and through which channel.'],
           ['pressing.rounds', '<b>Collections and deliveries</b> grouped into rounds by day and time slot.'],
@@ -170,7 +170,7 @@ export default {
       {
         title: 'الإيداع، قطعة بقطعة.',
         body: 'قميص، بذلة، لحاف، قفطان: لكل صنف ثمنه، ولكل قطعة ملصقها، والتذكرة تقول متى ترجع.',
-        alt: 'شباك الإيداع: الأصناف حسب الفئات والتذكرة الجارية.',
+        alt: 'قميص وسترة وقفطان على العلاقة، لكل قطعة ملصق برقمها، وأمامها تذكرة الإيداع 0381 بمبلغ 185 درهما.',
         points: [
           ['pressing.labels', '<b>ملصق لكل قطعة،</b> مربوط بتذكرتها.'],
           ['pressing.b2b', '<b>ثمن خاص لكل زبون</b> للفنادق والشركات.'],
@@ -180,7 +180,7 @@ export default {
       {
         title: 'قائمة العمل، بالترتيب.',
         body: 'للإنجاز، جاهزة، السجل. الطلبات المتأخرة تصعد إلى الأعلى، وكل زبون أُخبر يبقى ذلك مكتوبا.',
-        alt: 'قائمة العمل في المصبنة، طلبا بطلب.',
+        alt: 'أربع طلبات في أغطيتها وعليها أرقامها، وقائمة Kiwi تضع المتأخرة في الأعلى وتسجل الزبون الذي تم إخباره.',
         points: [
           ['pressing.notify', '<b>«تم إخبار الزبون»</b> يقول من أخبره، ومتى، وعبر أي وسيلة.'],
           ['pressing.rounds', '<b>الجمع والتوصيل</b> مجمّعان في جولات حسب اليوم والوقت.'],

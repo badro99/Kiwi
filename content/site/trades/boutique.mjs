@@ -26,7 +26,7 @@ export default {
       {
         title: 'Le modèle, ses tailles, ses couleurs.',
         body: 'Une seule fiche par modèle, et le stock exact de chaque déclinaison. Vendre le noir en M ne touche pas au beige en S.',
-        alt: 'La fiche du Caftan Velours à la caisse : le stock de chaque taille, de S à XL, et la couleur à choisir.',
+        alt: 'Trois caftans en velours bordeaux et un cintre vide ; devant, la fiche Kiwi : 2 en S, 2 en M après une vente, 1 en L, XL épuisé.',
         points: [
           ['stock.variants', '<b>Un stock par taille et par couleur,</b> sur une seule fiche modèle.'],
           ['boutique.allsizes', '<b>Vente en gros :</b> « Toutes les tailles » ajoute S, M et L en un geste.'],
@@ -46,7 +46,7 @@ export default {
       {
         title: 'Le stock, à la pièce près.',
         body: 'À la réception, chaque pièce reçoit son étiquette. Ensuite, Kiwi vous dit ce qui part, ce qui reste et ce que ça vous rapporte.',
-        alt: 'L’inventaire de la boutique : modèles, déclinaisons et quantités.',
+        alt: 'Deux jeans pliés avec leur étiquette code-barres à 450 MAD ; Kiwi affiche l’achat, la vente, la marge de 240 et le stock bas.',
         points: [
           ['stock.labels', '<b>Une étiquette code-barres par pièce reçue,</b> prête à imprimer.'],
           ['stock.lowstock', '<b>Alerte de stock bas</b> par article, et de nouveau à zéro.'],
@@ -98,7 +98,7 @@ export default {
       {
         title: 'The style, its sizes, its colours.',
         body: 'One record per style, and exact stock for every variant. Selling black in M doesn’t touch beige in S.',
-        alt: 'The Caftan Velours sheet at the till: stock for each size, S to XL, and the colour to pick.',
+        alt: 'Three burgundy velvet caftans and an empty hanger; in front, the Kiwi sheet: 2 in S, 2 in M after a sale, 1 in L, XL sold out.',
         points: [
           ['stock.variants', '<b>Stock per size and colour,</b> on a single style record.'],
           ['boutique.allsizes', '<b>Wholesale:</b> “All sizes” adds S, M and L in one tap.'],
@@ -118,7 +118,7 @@ export default {
       {
         title: 'Stock, down to the piece.',
         body: 'At delivery, every piece gets its label. After that, Kiwi tells you what sells, what stays and what it earns you.',
-        alt: 'The boutique inventory: styles, variants and quantities.',
+        alt: 'Two folded pairs of jeans with a barcode tag at 450 MAD; Kiwi shows the cost, the price, the 240 margin and the low stock.',
         points: [
           ['stock.labels', '<b>One barcode label per piece received,</b> ready to print.'],
           ['stock.lowstock', '<b>Low-stock alert</b> per item, and again at zero.'],
@@ -170,7 +170,7 @@ export default {
       {
         title: 'الموديل، بمقاساته وألوانه.',
         body: 'بطاقة واحدة لكل موديل، والمخزون الدقيق لكل نسخة منه. بيع الأسود بمقاس M لا يمسّ البيج بمقاس S.',
-        alt: 'بطاقة Caftan Velours في الكاشير: مخزون كل مقاس من S إلى XL، واللون المطلوب.',
+        alt: 'ثلاثة قفاطين قطيفة خمرية وعلاقة فارغة، وأمامها بطاقة Kiwi: 2 في S، و2 في M بعد البيع، و1 في L، ومقاس XL نفد.',
         points: [
           ['stock.variants', '<b>مخزون لكل مقاس ولكل لون،</b> في بطاقة موديل واحدة.'],
           ['boutique.allsizes', '<b>البيع بالجملة:</b> زر «كل المقاسات» يضيف S وM وL بلمسة.'],
@@ -190,7 +190,7 @@ export default {
       {
         title: 'المخزون، قطعة بقطعة.',
         body: 'عند الاستلام، تأخذ كل قطعة ملصقها. وبعدها يخبرك Kiwi بما يُباع، وما يبقى، وما يربحك.',
-        alt: 'جرد المتجر: الموديلات والنسخ والكميات.',
+        alt: 'سروالا جينز مطويان بملصق باركود وثمن 450 درهم، وKiwi يعرض الشراء والبيع وهامش 240 والمخزون المنخفض.',
         points: [
           ['stock.labels', '<b>ملصق باركود لكل قطعة مستلمة،</b> جاهز للطباعة.'],
           ['stock.lowstock', '<b>تنبيه عند نقص المخزون</b> لكل سلعة، ومرة أخرى عند نفادها.'],

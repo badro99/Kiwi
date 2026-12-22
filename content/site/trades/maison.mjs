@@ -26,7 +26,7 @@ export default {
       {
         title: 'Le prix affiché, le prix convenu.',
         body: 'La négociation fait partie du métier. Kiwi la rend lisible : la remise est en pourcentage, en dirhams ou au prix convenu, et le ticket dit tout.',
-        alt: 'Le catalogue du magasin de décoration et le ticket de vente.',
+        alt: 'Un vase en céramique étiqueté 1 200 MAD ; dans Kiwi, le prix convenu, 150 de remise et 1 050 MAD à payer.',
         points: [
           ['maison.bargain', '<b>Sur la fiche,</b> une remise en %, au prix convenu ou en dirhams.'],
           ['maison.shelfprice', '<b>Le ticket encaisse le prix du rayon,</b> au centime, jamais plus.'],
@@ -46,7 +46,7 @@ export default {
       {
         title: 'L’échange de cadeau, sans ticket.',
         body: 'Le client qui a reçu le vase n’a pas le ticket. Kiwi reprend la pièce et la remet en stock, et le propriétaire voit l’échange.',
-        alt: 'L’écran des échanges du magasin.',
+        alt: 'Le vase revient dans sa boîte cadeau, un plateau en laiton repart ; le stock suit, et le propriétaire voit l’échange.',
         points: [
           ['maison.gift', '<b>Le cadeau remonte en stock,</b> la nouvelle pièce sort.'],
           ['caisse.returns', '<b>Retours, échanges et bons d’achat (avoirs),</b> remboursement partiel compris.'],
@@ -99,7 +99,7 @@ export default {
       {
         title: 'The shelf price, the agreed price.',
         body: 'Bargaining is part of the trade. Kiwi makes it readable: the discount is a percentage, an amount or the agreed price, and the ticket says it all.',
-        alt: 'The décor store catalogue and the sales ticket.',
+        alt: 'A ceramic vase tagged 1,200 MAD; in Kiwi, the agreed price, 150 off and 1,050 MAD to pay.',
         points: [
           ['maison.bargain', '<b>On the item card,</b> a discount in %, at the agreed price or in dirhams.'],
           ['maison.shelfprice', '<b>The ticket charges the shelf price,</b> to the cent, never more.'],
@@ -119,7 +119,7 @@ export default {
       {
         title: 'Gift exchanges, no receipt.',
         body: 'The customer who received the vase doesn’t have the receipt. Kiwi takes the piece back and returns it to stock, and the owner sees the exchange.',
-        alt: 'The store’s exchanges screen.',
+        alt: 'The vase comes back in its gift box and a brass tray leaves; stock follows, and the owner sees the exchange.',
         points: [
           ['maison.gift', '<b>The gift goes back into stock,</b> the new piece goes out.'],
           ['caisse.returns', '<b>Returns, exchanges and store credit,</b> partial refunds included.'],
@@ -172,7 +172,7 @@ export default {
       {
         title: 'الثمن المعروض، والثمن المتفق عليه.',
         body: 'المساومة جزء من المهنة. وKiwi يجعلها واضحة: التخفيض بالنسبة المئوية أو بالدرهم أو بالثمن المتفق عليه، والتذكرة تقول كل شيء.',
-        alt: 'كتالوج متجر الديكور وتذكرة البيع.',
+        alt: 'مزهرية خزفية ثمنها 1.200 درهم على الملصق، وفي Kiwi الثمن المتفق عليه: تخفيض 150 والمجموع 1.050 درهم.',
         points: [
           ['maison.bargain', '<b>في بطاقة السلعة،</b> تخفيض بالنسبة المئوية أو بالثمن المتفق عليه أو بالدرهم.'],
           ['maison.shelfprice', '<b>التذكرة تحصّل ثمن الرف،</b> بالسنتيم، وليس أكثر أبدا.'],
@@ -192,7 +192,7 @@ export default {
       {
         title: 'تبديل الهدية، دون تذكرة.',
         body: 'الزبون الذي تلقّى المزهرية هدية لا يملك التذكرة. يسترجع Kiwi القطعة ويعيدها إلى المخزون، وصاحب المحل يرى التبديل.',
-        alt: 'شاشة التبديل في المتجر.',
+        alt: 'المزهرية ترجع في علبة الهدية وصينية نحاسية تخرج، والمخزون يتبع، والمالك يرى التبديل.',
         points: [
           ['maison.gift', '<b>الهدية ترجع إلى المخزون،</b> والقطعة الجديدة تخرج.'],
           ['caisse.returns', '<b>الإرجاع والتبديل وبونات الشراء (avoir)،</b> بما فيها الاسترداد الجزئي.'],

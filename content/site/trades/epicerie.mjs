@@ -26,7 +26,7 @@ export default {
       {
         title: 'Scanner, encaisser, rendre la monnaie.',
         body: 'La caisse va à la vitesse du comptoir. Les produits fréquents sont à un geste, les autres au bout de la douchette.',
-        alt: 'Le comptoir de l’épicerie : boissons et épicerie sèche, ticket de 53 MAD.',
+        alt: 'Une douchette lit le code-barres d’une brique de lait ; la caisse ajoute la ligne et affiche 39 MAD, tiroir ouvert.',
         points: [
           ['caisse.scan', '<b>Douchette USB ou caméra du téléphone,</b> zéros de tête compris.'],
           ['caisse.drawer', '<b>Le tiroir s’ouvre</b> à l’encaissement en espèces.'],
@@ -36,7 +36,7 @@ export default {
       {
         title: 'Le carnet de crédit, sans le cahier.',
         body: 'Ce que doit chaque client, depuis quand, et chaque règlement. Le même compte, à la caisse comme sur votre téléphone.',
-        alt: 'Le carnet de crédit de l’épicerie : les clients et ce qu’ils doivent.',
+        alt: 'Un vieux cahier de crédit écrit à la main ; devant, le compte de Mme Rkia dans Kiwi, 84 MAD restants, et son rappel WhatsApp.',
         points: [
           ['caisse.carnet', '<b>Chaque dette et chaque règlement,</b> total ou partiel.'],
           ['epicerie.creditlimit', '<b>Un plafond par client.</b> Sans réseau, la caisse vend encore sous le dernier plafond connu.'],
@@ -46,7 +46,7 @@ export default {
       {
         title: 'Le stock suit chaque vente.',
         body: 'Ce qui sort au comptoir sort du stock. Kiwi vous dit ce qui manque avant que le client le demande.',
-        alt: 'La liste de réassort : les produits sous leur seuil.',
+        alt: 'Une caisse de six yaourts ; Kiwi signale leur date limite dans deux jours et le lait sous son seuil.',
         points: [
           ['stock.sale', '<b>Chaque vente sort le stock</b> de l’article vendu.'],
           ['stock.lowstock', '<b>Un seuil par article,</b> et une alerte en dessous.'],
@@ -98,7 +98,7 @@ export default {
       {
         title: 'Scan, take payment, give change.',
         body: 'The till keeps pace with the counter. Frequent products are one tap away, the rest at the end of the scanner.',
-        alt: 'The grocery counter: drinks and dry goods, a 53 MAD ticket.',
+        alt: 'A scanner reads the barcode on a milk carton; the till adds the line and shows 39 MAD, drawer open.',
         points: [
           ['caisse.scan', '<b>USB scanner or phone camera,</b> leading zeros included.'],
           ['caisse.drawer', '<b>The drawer opens</b> on cash payment.'],
@@ -108,7 +108,7 @@ export default {
       {
         title: 'The credit book, without the notebook.',
         body: 'What each customer owes, since when, and every payment. The same account at the till and on your phone.',
-        alt: 'The grocery credit book: customers and what they owe.',
+        alt: 'An old handwritten credit notebook; in front, Mrs Rkia’s account in Kiwi, 84 MAD left, and her WhatsApp reminder.',
         points: [
           ['caisse.carnet', '<b>Every debt and every payment,</b> full or partial.'],
           ['epicerie.creditlimit', '<b>A limit per customer.</b> Offline, the till still sells under the last known limit.'],
@@ -118,7 +118,7 @@ export default {
       {
         title: 'Stock follows every sale.',
         body: 'What leaves the counter leaves the stock. Kiwi tells you what’s running out before a customer asks.',
-        alt: 'The restock list: products under their threshold.',
+        alt: 'A crate of six yogurts; Kiwi flags their expiry in two days and the milk under its threshold.',
         points: [
           ['stock.sale', '<b>Every sale takes stock out</b> of the item sold.'],
           ['stock.lowstock', '<b>A threshold per item,</b> and an alert below it.'],
@@ -170,7 +170,7 @@ export default {
       {
         title: 'امسح، حصّل، ردّ الصرف.',
         body: 'الكاشير يمشي بسرعة الكونطوار. المنتجات الكثيرة البيع على بعد لمسة، والباقي على رأس قارئ الباركود.',
-        alt: 'كونطوار البقالة: المشروبات والمواد الجافة، وتذكرة بـ53 درهم.',
+        alt: 'قارئ الباركود يمسح علبة حليب، فيضيف الكاشير السطر ويعرض 39 درهما والدرج مفتوح.',
         points: [
           ['caisse.scan', '<b>قارئ USB أو كاميرا الهاتف،</b> بما فيها الأصفار في بداية الرمز.'],
           ['caisse.drawer', '<b>الدرج يُفتح</b> عند الأداء نقدا.'],
@@ -180,7 +180,7 @@ export default {
       {
         title: 'كناش الكريدي، دون الكناش.',
         body: 'ما على كل زبون، ومنذ متى، وكل دفعة. نفس الحساب في الكاشير وفي هاتفك.',
-        alt: 'كناش الكريدي في البقالة: الزبناء وما عليهم.',
+        alt: 'كناش كريدي قديم مكتوب باليد، وأمامه حساب السيدة رقية في Kiwi: الباقي 84 درهما، مع تذكير واتساب.',
         points: [
           ['caisse.carnet', '<b>كل دَين وكل دفعة،</b> كاملة أو جزئية.'],
           ['epicerie.creditlimit', '<b>سقف لكل زبون.</b> ودون شبكة، يواصل الكاشير البيع تحت آخر سقف معروف.'],
@@ -190,7 +190,7 @@ export default {
       {
         title: 'المخزون يتبع كل بيعة.',
         body: 'ما يخرج من الكونطوار يخرج من المخزون. ويخبرك Kiwi بما ينقص قبل أن يطلبه الزبون.',
-        alt: 'لائحة التعويض: المنتجات التي نزلت تحت الحد.',
+        alt: 'صندوق فيه ستة ياغورت، وKiwi ينبه إلى أنها تنتهي بعد يومين وإلى أن الحليب نزل تحت الحد.',
         points: [
           ['stock.sale', '<b>كل بيعة تُخرج من المخزون</b> السلعة المبيعة.'],
           ['stock.lowstock', '<b>حد أدنى لكل سلعة،</b> وتنبيه حين تنزل تحته.'],

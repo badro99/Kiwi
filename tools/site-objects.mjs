@@ -14,7 +14,7 @@ const art = (name) => hashed(`/assets/site/art/${name}`);
 
 /* Des barres fixes, à l'allure d'un code-barres ; il ne code rien. */
 const BARS = '2113122131121321122311213212112312211321312112213';
-function barcode() {
+export function barcode() {
   let x = 0;
   let out = '';
   [...BARS].forEach((c, i) => { const w = Number(c); if (i % 2 === 0) out += `<rect x="${x}" width="${w}" height="20"/>`; x += w; });
@@ -59,14 +59,13 @@ const REMIND = {
 
 /* Le carnet de crédit : le cahier où l'on ne sait plus qui a payé, et le compte
  * de la même cliente dans Kiwi, au dirham près. */
-export function carnetScene(locale) {
+export function carnetScene(locale, inner = false) {
   const c = WORDS[locale].carnet;
   const [initials, name] = c.clients[1];
   const row = (label, n, cls = '') => `<li${cls ? ` class="${cls}"` : ''}><span>${esc(label)}</span><bdi dir="ltr">${n}</bdi></li>`;
   // L'application écrit ses rappels en français, en arabe et en darija : la page anglaise montre le français.
   const lang = locale === 'ar' ? 'ar' : 'fr';
-  return `<div class="fx ob ob--carnet" aria-hidden="true"><div class="ob-in">
-      <img class="ob-book" src="${art('cahier.webp')}" width="1280" height="866" alt="${esc(c.title)}" loading="lazy" decoding="async">
+  const scene = `<img class="ob-book" src="${art('cahier.webp')}" width="1280" height="866" alt="${esc(c.title)}" loading="lazy" decoding="async">
       <div class="ob-account">
         <p class="ob-who"><span class="ob-face">${esc(initials)}</span><span><b>${esc(name)}</b><small>${esc(c.since)}</small></span></p>
         <p class="ob-cap">${esc(c.rest)}</p>
@@ -74,6 +73,6 @@ export function carnetScene(locale) {
         <span class="ob-paid"><span></span></span>
         <ul>${row(c.notes[2], 96)}${row(c.notes[3], 38)}${row(c.pay, '−50', 'ob-pay')}</ul>
       </div>
-      <div class="ob-msg"${lang === locale ? '' : ` lang="${lang}"`}><span class="ob-via">${icon('chat')}${esc(c.wa)}</span><p>${REMIND[lang]}</p></div>
-    </div></div>`;
+      <div class="ob-msg"${lang === locale ? '' : ` lang="${lang}"`}><span class="ob-via">${icon('chat')}${esc(c.wa)}</span><p>${REMIND[lang]}</p></div>`;
+  return inner ? scene : `<div class="fx ob ob--carnet" aria-hidden="true"><div class="ob-in">${scene}</div></div>`;
 }

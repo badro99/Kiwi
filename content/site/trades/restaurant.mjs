@@ -42,7 +42,7 @@ export default {
       {
         title: 'La cuisine reçoit juste.',
         body: 'Le ticket part au bon poste, et une erreur se corrige sans semer la confusion derrière le passe.',
-        alt: 'L’écran cuisine : la commande de la table 9 vient d’arriver, celle de la table 4 est signalée en retard.',
+        alt: 'Deux tajines de poulet et une harira prêts au passe ; au-dessus, les bons de l’écran cuisine : table 9 nouveau, table 4 en retard, table 2 annulé.',
         points: [
           ['resto.void', '<b>Plat annulé après l’envoi :</b> un bon « ANNULÉ » sort sur le seul poste qui le cuisine.'],
           ['resto.recall', '<b>Bon clôturé par erreur</b> sur l’écran cuisine : il revient en préparation.'],
@@ -53,7 +53,7 @@ export default {
       {
         title: 'La carte sur le téléphone du client.',
         body: 'OrderPro met votre carte derrière un QR par table. Le client commande sans application, l’équipe garde la main.',
-        alt: 'Un cappuccino ouvert sur OrderPro : le client choisit le sucre, le lait et l’intensité, puis l’ajoute à sa commande.',
+        alt: 'Le QR de la table 7 sur son chevalet, à côté d’un thé à la menthe ; sur le téléphone, la carte et un tajine kefta à 70 MAD, commande acceptée à la caisse.',
         points: [
           ['op.qr', '<b>Un QR par table :</b> le client scanne et commande, sans rien installer.'],
           ['op.inbox', '<b>La commande arrive à la caisse,</b> un membre de l’équipe l’accepte, puis elle part en cuisine.'],
@@ -115,7 +115,7 @@ export default {
       {
         title: 'The kitchen gets it right.',
         body: 'Each ticket goes to the right station, and a mistake gets fixed without confusion at the pass.',
-        alt: 'The kitchen screen: table 9’s order has just come in, table 4’s is flagged as late.',
+        alt: 'Two chicken tagines and a harira ready at the pass; above, the kitchen screen tickets: table 9 new, table 4 late, table 2 cancelled.',
         points: [
           ['resto.void', '<b>Dish cancelled after sending:</b> a “CANCELLED” slip prints at the one station that cooks it.'],
           ['resto.recall', '<b>Ticket closed by mistake</b> on the kitchen screen: it goes back into preparation.'],
@@ -126,7 +126,7 @@ export default {
       {
         title: 'The menu on the guest’s phone.',
         body: 'OrderPro puts your menu behind a QR per table. Guests order with no app, your team stays in charge.',
-        alt: 'A cappuccino opened in OrderPro: the guest picks sugar, milk and strength, then adds it to the order.',
+        alt: 'Table 7’s QR on its stand beside a mint tea; on the phone, the menu and a kefta tagine at 70 MAD, order accepted at the till.',
         points: [
           ['op.qr', '<b>A QR per table:</b> the guest scans and orders, nothing to install.'],
           ['op.inbox', '<b>The order lands at the till,</b> a team member accepts it, then it goes to the kitchen.'],
@@ -188,7 +188,7 @@ export default {
       {
         title: 'المطبخ يتوصّل بالصحيح.',
         body: 'تذهب التذكرة إلى القسم الصحيح، ويُصحَّح الخطأ دون أن يربك من في المطبخ.',
-        alt: 'شاشة المطبخ: طلب الطاولة 9 وصل للتو، وطلب الطاولة 4 ظاهر عليه أنه متأخر.',
+        alt: 'طاجينان بالدجاج وحريرة جاهزة، وفوقها طلبات شاشة المطبخ: الطاولة 9 جديد، والطاولة 4 متأخر، والطاولة 2 ملغى.',
         points: [
           ['resto.void', '<b>طبق أُلغي بعد إرساله:</b> تخرج ورقة «ملغى» في القسم الذي يطبخه وحده.'],
           ['resto.recall', '<b>طلب أُغلق خطأ</b> على شاشة المطبخ: يعود إلى التحضير.'],
@@ -199,7 +199,7 @@ export default {
       {
         title: 'القائمة في هاتف الزبون.',
         body: 'يضع OrderPro قائمتك خلف رمز QR لكل طاولة. يطلب الزبون دون تطبيق، ويبقى القرار لفريقك.',
-        alt: 'كابتشينو مفتوح في OrderPro: يختار الزبون السكر ونوع الحليب ودرجة التركيز، ثم يضيفه إلى طلبه.',
+        alt: 'رمز QR للطاولة 7 على حامله بجانب كأس شاي بالنعناع، وعلى الهاتف القائمة وطاجين كفتة بـ70 درهما، والطلب مقبول في الصندوق.',
         points: [
           ['op.qr', '<b>رمز QR لكل طاولة:</b> يمسحه الزبون ويطلب دون تثبيت أي شيء.'],
           ['op.inbox', '<b>الطلب يصل إلى الكاشير،</b> يقبله أحد أفراد الفريق، ثم يذهب إلى المطبخ.'],
