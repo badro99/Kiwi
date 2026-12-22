@@ -59,12 +59,13 @@ async function screen(t, ctx, page, press) {
   const api = []; win.on('request', (q) => { if (/\/api\//.test(q.url())) api.push(q.url()); });
   await win.setViewport({ width: 1280, height: 720 });
   await page.bringToFront();   // l'écran client s'ouvre devant : le caissier reprend sa caisse
+  await page.waitForFunction(() => !document.querySelector('k-popover[data-shown]'), { timeout: 20000 });   // son menu se ferme en 160 ms et garde les appuis jusque-là
   await win.waitForFunction(() => document.body.dataset.view && document.body.dataset.view !== 'wait', { timeout: 20000 });
   return { win, api, text: () => win.$eval('#screen', (e) => e.innerText.replace(/[\s\u00a0\u202f]+/g, ' ').trim()), view: (v) => win.waitForFunction((x) => document.body.dataset.view === x, { timeout: 20000 }, v),
     shoot: async (name) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await sleep(1300); for (const [w, h, k] of [[1280, 720, ''], [768, 1024, '-portrait']]) { await win.setViewport({ width: w, height: h }); await sleep(200); await win.screenshot({ path: path.join(SHOTS, name + k + '.png') }); } await win.setViewport({ width: 1280, height: 720 }); },
     fits: () => win.evaluate(() => { const e = document.documentElement; const over = [...document.querySelectorAll('#screen .total,#screen h1,#screen li,#screen aside')].filter((n) => { const r = n.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1; }).length; return e.scrollWidth <= innerWidth + 1 && !over; }) };
 }
-/* Juste après un paiement ou une ouverture, la caisse ignore un appui trop rapide : on appuie de nouveau, comme un caissier. */
+/* Un volet qui se ferme garde les appuis un instant : on appuie de nouveau, comme un caissier. */
 async function pressUntil(press, done) {
   for (const end = Date.now() + 20000; ;) {
     await press(); if (await done().then(() => true, () => false)) return;
