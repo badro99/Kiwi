@@ -30,4 +30,6 @@ for (const f of ['dashboard.html', 'kiwi-caisse.html', 'kiwi-serveur.html', 'kiw
 }
 assert.match(read('assets/platform-ops.css'), /html,:where\(\*\)\{touch-action:manipulation\}/);
 assert.match(read('assets/kit/core.js'), /'\*,\*::before,\*::after\{box-sizing:border-box;touch-action:manipulation\}'/, 'the 2027 till: same rule inside its components');
+assert.match(read('app/src/index.html'), /viewport-fit=cover, maximum-scale=1"/, 'the app login screen, which only the app opens');
+assert.match(read('app/src/native-shell.css'), /^\* \{[^}]*touch-action: manipulation/m);
 console.log('✓ ios zoom: iPhone and iPad pages keep their size, Android and Mac unchanged');
