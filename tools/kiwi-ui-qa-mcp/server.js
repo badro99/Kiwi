@@ -214,16 +214,17 @@ async function startRetailFixture(args) {
     const context = await browser.createBrowserContext();
     const page = await context.newPage();
     /* The demo till seeds today's five sales 24 to 170 minutes before now and
-     * counts « today » on the 05:00 business day: between 05:00 and 07:50 some
-     * seeds land on yesterday and the baseline is no longer five. The retail
-     * pages read the clock as at least 08:00, so a proof does not depend on
-     * the hour it is run. Outside that window the clock is untouched. */
+     * counts « today » on the store's 05:00 business day (Morocco, UTC+0):
+     * between 05:00 and 07:50 there, some seeds land on yesterday and the
+     * baseline is no longer five. The window is read in UTC, with two hours of
+     * margin before it: this machine may be in Paris, and the browser's Morocco
+     * data an hour late. Inside it the pages read 11:00 UTC. */
     if (scenario.startsWith('maison') || scenario.startsWith('boutique')) await page.evaluateOnNewDocument(() => {
       const RealDate = Date;
       const at = new RealDate();
-      const mins = at.getHours() * 60 + at.getMinutes();
-      if (mins < 300 || mins >= 480) return;
-      const shift = (480 - mins) * 60000;
+      const mins = at.getUTCHours() * 60 + at.getUTCMinutes();
+      if (mins < 180 || mins >= 540) return;
+      const shift = (660 - mins) * 60000;
       class FixtureDate extends RealDate {
         constructor(...args) { if (args.length) super(...args); else super(RealDate.now() + shift); }
         static now() { return RealDate.now() + shift; }

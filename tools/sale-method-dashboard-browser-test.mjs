@@ -17,6 +17,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { suite } from './browser-trace.mjs';
+import { pinTradingHour } from './demo-clock.mjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let puppeteer;
@@ -63,6 +64,7 @@ async function openDashboard(t, lang) {
   t.defer(() => ctx.close());
   const page = t.watch(await ctx.newPage());
   await page.setViewport({ width: 1440, height: 900 });
+  await pinTradingHour(page);   // à 5 h 30, les ventes de la dernière heure sont celles d'hier
   await page.evaluateOnNewDocument((venueId, lang) => {
     const venue = { id: venueId, name: 'Boutique banc', slug: 'method-fix', type: 'boutique', custom: true, status: 'En service', txCount: 0, staffCount: 0 };
     localStorage.setItem('kiwiCustomVenues', JSON.stringify([venue]));

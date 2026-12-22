@@ -21,6 +21,7 @@ import http from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { suite } from './browser-trace.mjs';
+import { pinTradingHour } from './demo-clock.mjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let puppeteer;
@@ -45,6 +46,7 @@ const check = (yes, msg) => { assert.ok(yes, msg); checks++; console.log('  ✓ 
 
 async function open(tr, ctx, { flag, lang }) {
   const page = tr.watch(await ctx.newPage());
+  await pinTradingHour(page);   // before the demo's first sale of the day, its pages are empty and have fewer sheets
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e.message));
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
