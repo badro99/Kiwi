@@ -1084,8 +1084,8 @@
     "sha": "77fefe8ca19b9f69"
   },
   "assets/fonts/legacy-faces.css": {
-    "v": "1",
-    "sha": "31b46676cb291364"
+    "v": "2",
+    "sha": "f0c10a24fa7503b2"
   },
   "assets/fonts/plex-arabic-400.woff2": {
     "v": "1",
@@ -2068,8 +2068,8 @@
     "sha": "3249e19ad7af7617"
   },
   "assets/pages-pro-office.js": {
-    "v": "49",
-    "sha": "b29f20fc14ca46ba"
+    "v": "50",
+    "sha": "6cf3917c99c4a0da"
   },
   "assets/pages-pro-spa-starter.js": {
     "v": "25",
@@ -2212,8 +2212,8 @@
     "sha": "356da88d349e4773"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "636",
-    "sha": "107d4acfca70ae2f"
+    "v": "637",
+    "sha": "3fe05cbc06efb125"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -2288,8 +2288,8 @@
     "sha": "feacf32cd635cf1b"
   },
   "assets/planning/pay-statement.js": {
-    "v": "37",
-    "sha": "41274c3b775d5ce1"
+    "v": "38",
+    "sha": "4c34a4fed2cc4542"
   },
   "assets/planning/payroll-view.js": {
     "v": "29",

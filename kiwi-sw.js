@@ -123,7 +123,7 @@ var SHELL = [
   '/assets/planning/optimiser.js?v=15',
   '/assets/planning/payroll-view.js?v=29',
   '/assets/planning/seller-commissions.js?v=4',
-  '/assets/planning/pay-statement.js?v=37',
+  '/assets/planning/pay-statement.js?v=38',
   '/assets/planning/pay-statement-archive.js?v=8',
   '/assets/planning/corrections.js?v=4',
   '/assets/orderpro/draft.js?v=7',
@@ -295,7 +295,7 @@ var SHELL = [
   '/assets/hotel-housekeeping.js?v=3',
   '/assets/hotel-folio.js?v=15',
   '/assets/hotel-channels.js?v=11',
-  '/assets/pages-pro-office.js?v=49',
+  '/assets/pages-pro-office.js?v=50',
   '/assets/pages-pro-boutique.js?v=87',
   '/assets/boutique-sourcing.js?v=3',
   '/assets/inventory-scan.js?v=1',
@@ -308,7 +308,7 @@ var SHELL = [
   '/assets/design-2026.js?v=2',
   '/assets/design-vexel-layout.js?v=2114',
   '/assets/kpi-picker.js?v=4',
-  '/assets/pages/dashboard-startup.js?v=636',
+  '/assets/pages/dashboard-startup.js?v=637',
   '/assets/pages/dashboard-loader.js?v=219',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=17',
@@ -829,7 +829,7 @@ var SHELL = [
      figurer dans une coquille (pwa-shell-test), et aucune ne le précharge ; ils
      se mettent en cache à la première utilisation (URL estampillée, donc
      immuable, voir le gestionnaire fetch). */
-  '/assets/fonts/legacy-faces.css?v=1',
+  '/assets/fonts/legacy-faces.css?v=2',
   '/assets/kiwi-favicon-new.svg',
   '/assets/kiwi-newlogo.svg',
   '/assets/kiwi-newlogo.svg?v=2',
@@ -1186,7 +1186,7 @@ var SUMS = {
   "assets/planning/optimiser.js": "15 7f34addb5db767f5",
   "assets/planning/payroll-view.js": "29 46cb6db71fa333fc",
   "assets/planning/seller-commissions.js": "4 0a073895e0970b1d",
-  "assets/planning/pay-statement.js": "37 41274c3b775d5ce1",
+  "assets/planning/pay-statement.js": "38 4c34a4fed2cc4542",
   "assets/planning/pay-statement-archive.js": "8 feacf32cd635cf1b",
   "assets/planning/corrections.js": "4 422650e8ad3810b9",
   "assets/orderpro/draft.js": "7 08118e0f7ff42bf4",
@@ -1366,7 +1366,7 @@ var SUMS = {
   "assets/hotel-housekeeping.js": "3 4582e9ae0b30bb61",
   "assets/hotel-folio.js": "15 33ef0cbd0db8bf5c",
   "assets/hotel-channels.js": "11 8da8ca00b35451a1",
-  "assets/pages-pro-office.js": "49 b29f20fc14ca46ba",
+  "assets/pages-pro-office.js": "50 6cf3917c99c4a0da",
   "assets/pages-pro-boutique.js": "87 57be191898dc898f",
   "assets/boutique-sourcing.js": "3 100c10883de248a6",
   "assets/inventory-scan.js": "1 c1cc956607940807",
@@ -1379,7 +1379,7 @@ var SUMS = {
   "assets/design-2026.js": "2 4600d76604d8462a",
   "assets/design-vexel-layout.js": "2114 c091c15ff7a059e7",
   "assets/kpi-picker.js": "4 3526aad59b84a6de",
-  "assets/pages/dashboard-startup.js": "636 107d4acfca70ae2f",
+  "assets/pages/dashboard-startup.js": "637 3fe05cbc06efb125",
   "assets/pages/dashboard-loader.js": "219 356da88d349e4773",
   "assets/hotel/model.js": "13 4d4e008b2fa8fd19",
   "assets/hotel/views.js": "17 6af451ee2d63076b",
@@ -1805,6 +1805,6 @@ var SUMS = {
   "assets/pressing-caisse.js": "142 0e52c50ba6733937",
   "assets/pressing-caisse.css": "142 b3de1fa3340d0712",
   "assets/material-icons.js": "10 b4c88aaa8a822914",
-  "assets/fonts/legacy-faces.css": "1 31b46676cb291364"
+  "assets/fonts/legacy-faces.css": "2 f0c10a24fa7503b2"
 };
 /* SUMS:end */

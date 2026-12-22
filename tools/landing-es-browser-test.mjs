@@ -52,8 +52,10 @@ let checks=0;const failures=[];const results={matrix:[],navigation:[],interactio
 const ok=(condition,label)=>{checks++;if(!condition)failures.push(label);};
 async function open(locale,width=1440) {
   const page=await browser.newPage();const errors=[];
-  page.on('pageerror',e=>errors.push(e.message));
-  page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+  /* Une machine sans carte graphique (le portail de nuit) n'a pas de WebGL : le globe reste éteint, la page doit tenir. */
+  const add=x=>{if(!/WebGL context/.test(x))errors.push(x);};
+  page.on('pageerror',e=>add(e.message));
+  page.on('console',m=>{if(m.type()==='error')add(m.text());});
   await page.setViewport({width,height:900});
   await page.setCacheEnabled(false);
   await page.goto(origin+'/'+locale+'/',{waitUntil:'domcontentloaded',timeout:60000});

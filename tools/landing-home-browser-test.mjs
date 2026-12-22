@@ -41,8 +41,10 @@ async function open(t, locale, width, height = 900, hash = '') {
   const page = t.watch(await browser.newPage());
   t.defer(() => page.close());
   const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
-  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  /* Une machine sans carte graphique (le portail de nuit) n'a pas de WebGL : le globe reste éteint, la page doit tenir. */
+  const add = x => { if (!/WebGL context/.test(x)) errors.push(x); };
+  page.on('pageerror', e => add(e.message));
+  page.on('console', m => { if (m.type() === 'error') add(m.text()); });
   await page.setViewport({ width, height });
   await page.goto(`${origin}/${locale}/${hash}`, { waitUntil: 'networkidle0', timeout: 60000 });
   await delay(900);

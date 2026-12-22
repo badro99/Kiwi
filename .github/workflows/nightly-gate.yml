@@ -20,9 +20,9 @@
 #   · sqlite3 (d1-schema-test) et un Python avec pypdf (month-report-browser) ;
 #   · ffmpeg (la fausse caméra de till-card-scan) et pdftotext (les pages d'une
 #     facture) : sans eux ces suites se sautent, et un saut compte comme un rouge ;
-#   · un Chrome qui ressemble à celui du Mac (/usr/local/bin/kiwi-chrome) : WebGL
-#     logiciel pour le globe, une souris (sinon « survolez » devient « touchez »),
-#     et des largeurs de texte non arrondies, sinon des lignes débordent ici seules.
+#   · un Chrome avec une souris (/usr/local/bin/kiwi-chrome), sinon « survolez »
+#     devient « touchez ». Pas de WebGL logiciel : il triplait le temps de l'accueil
+#     et faisait expirer des suites sans rapport (essai du 22 déc. 2026).
 #
 # KIWI_CPU_SCALE : les limites de temps de calcul sont mesurées sur le Mac ; ce
 # runner est plus lent, il a droit au double. Aucune limite n'est relevée.
@@ -109,7 +109,7 @@ jobs:
         if: steps.seen.outputs.skip != '1'
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q sqlite3 ffmpeg poppler-utils
-          printf '%s\n' '#!/bin/sh' 'exec /usr/bin/google-chrome --enable-unsafe-swiftshader --font-render-hinting=none --blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2 "$@"' | sudo tee /usr/local/bin/kiwi-chrome >/dev/null
+          printf '%s\n' '#!/bin/sh' 'exec /usr/bin/google-chrome --blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2 "$@"' | sudo tee /usr/local/bin/kiwi-chrome >/dev/null
           sudo chmod 755 /usr/local/bin/kiwi-chrome
           python3 -m pip install --quiet pypdf
           python3 -c 'import pypdf'
