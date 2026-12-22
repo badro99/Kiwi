@@ -19,7 +19,7 @@ import serveurSource from './serveur-source.cjs';
 
 let checks = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); checks++; console.log('  ✓ ' + msg); };
-const src = serveurSource.functions(['ingestServiceOrders', 'ingestServiceEvents', 'reconcileCanonicalServiceBill', 'serviceTableId', 'serviceNorm', 'svStartTableVisit', 'svDropTableVisit', 'svSetTable', 'markDirty', 'svAddLine']);
+const src = serveurSource.functions(['ingestServiceOrders', 'ingestServiceEvents', 'reconcileCanonicalServiceBill', 'svShedReadLines', 'serviceTableId', 'serviceNorm', 'svStartTableVisit', 'svDropTableVisit', 'svSetTable', 'markDirty', 'svAddLine']);
 const OLD = Date.now() - 60_000;   // the previous party left a minute ago (server time)
 
 function phone() {

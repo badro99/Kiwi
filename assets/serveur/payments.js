@@ -41,8 +41,9 @@
     }
 
     function keepServiceBillOpen(tableId, saved) {
-      (Array.isArray(saved.settledOrders) ? saved.settledOrders : [])
-        .forEach((orderId) => serviceCanonicalOrders.delete(String(orderId)));
+      const settled = (Array.isArray(saved.settledOrders) ? saved.settledOrders : []).map(String);
+      settled.forEach((orderId) => serviceCanonicalOrders.delete(orderId));
+      svShedReadLines(tableId, 0, settled);
       employeePaymentRefForget(tableId);
       employeePaymentsInFlight.delete(tableId);
       svForgetSplit(tableId);

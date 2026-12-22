@@ -3168,12 +3168,12 @@
     "sha": "c7293fbc7ee424a5"
   },
   "assets/serveur/app.js": {
-    "v": "15",
-    "sha": "9f5c1769597d7145"
+    "v": "16",
+    "sha": "ab7cee7619219e9d"
   },
   "assets/serveur/lang.js": {
-    "v": "3",
-    "sha": "cf56aa44ab244562"
+    "v": "4",
+    "sha": "92806184b02cca16"
   },
   "assets/serveur/my-commission.js": {
     "v": "1",
@@ -3188,8 +3188,8 @@
     "sha": "8b9d4169cbf65676"
   },
   "assets/serveur/service.js": {
-    "v": "103",
-    "sha": "5c24709ce0270c6c"
+    "v": "104",
+    "sha": "4204fe4c36f0648d"
   },
   "assets/service-requests.js": {
     "v": "8",

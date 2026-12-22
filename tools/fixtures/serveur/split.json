@@ -4,7 +4,8 @@
     "assets/serveur/lang.js": [
       "assets/serveur-lang.js",
       "assets/serveur/packs.js",
-      "assets/serveur/pay-seen.js"
+      "assets/serveur/pay-seen.js",
+      "assets/serveur/sent-lines.js"
     ],
     "assets/serveur/app.js": [
       "assets/serveur/payment-support.js",
@@ -27,6 +28,7 @@
   "parts": [
     "assets/serveur/packs.js",
     "assets/serveur/pay-seen.js",
+    "assets/serveur/sent-lines.js",
     "assets/serveur/payment-support.js",
     "assets/serveur/basics.js",
     "assets/serveur/session.js",

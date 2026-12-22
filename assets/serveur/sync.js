@@ -245,6 +245,7 @@ function ingestServiceOrders(data, asked) {
          Ready/accepted notifications are status changes only; they cannot
          append items. This also removes any old fabricated snapshot that was
          already stored in service-events but has no KDS/order counterpart. */
+      Object.keys(tableOrders).forEach((table) => svShedReadLines(table, asked));
       Object.keys(tables).forEach((table) => reconcileCanonicalServiceBill(table));
       svWhenIdle('all', () => { try { renderAll(); } catch (_) {} }); import('./open-table-follow.mjs?v=2').then((m) => m.followOpenTable()).catch(() => {});   // la salle sous le doigt, puis l'écran de table ouvert (fermé ailleurs, addition changée)
     }
@@ -281,10 +282,12 @@ function reconcileCanonicalServiceBill(table) {
       });
       /* Keep only THIS phone's not-yet-sent draft. A line hydrated from caisse
          is never a local draft (`sourceCaisse`), so an orphan 373 MAD snapshot
-         cannot survive merely because its quantities look sent. */
+         cannot survive merely because its quantities look sent. A dish the
+         kitchen accepted stays until the queue shows it (svShedReadLines). */
+      svShedReadLines(table);
       const localDraft = (tableOrders[table] || []).filter((line) =>
         line.sourceLocal === true
-        && Number(line.sentQty || 0) < Number(line.qty || 0));
+        && (Number(line.sentQty || 0) < Number(line.qty || 0) || (Number(line.qty) > 0 && (line.unread || []).length > 0)));
       tableOrders[table] = canonical.concat(localDraft);
       if (!canonical.length && !localDraft.length && tables[table].status === 'ka-yaklo') {
         /* Occupancy may still be real (clients seated), only the invented bill

@@ -22,7 +22,7 @@ import serveurSource from './serveur-source.cjs';
 let checks = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); checks++; console.log('  ✓ ' + msg); };
 
-const src = serveurSource.functions(['ingestServiceOrders', 'ingestServiceEvents', 'reconcileCanonicalServiceBill', 'serviceTableId', 'serviceNorm']);
+const src = serveurSource.functions(['ingestServiceOrders', 'ingestServiceEvents', 'reconcileCanonicalServiceBill', 'svShedReadLines', 'serviceTableId', 'serviceNorm']);
 const T1 = Date.now() - 10 * 60_000;   // la tablée d'avant, réglée il y a dix minutes (heure du serveur ; plus de 12 h, l'instantané expire)
 
 function phone(tables) {

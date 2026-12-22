@@ -234,8 +234,9 @@
               const baseSentQty = pending.baseSentQty && Object.prototype.hasOwnProperty.call(pending.baseSentQty, sentLine.uid)
                 ? Number(pending.baseSentQty[sentLine.uid]) || 0
                 : Math.max(0, (Number(local.sentQty) || 0) - (Number(sentLine.qty) || 0));
-              local.sentQty = Math.max(Number(local.sentQty) || 0,
-                Math.min(Number(local.qty) || 0, baseSentQty + qty));
+              const wasSent = Number(local.sentQty) || 0;
+              local.sentQty = Math.max(wasSent, Math.min(Number(local.qty) || 0, baseSentQty + qty));
+              if (local.sentQty > wasSent) (local.unread || (local.unread = [])).push({ order: String(j.id || ''), qty: local.sentQty - wasSent, at: Date.now() });
             });
             const knownState = serviceStateVersion.get(tableId);
             serviceBillAwaiting.set(tableId, {
