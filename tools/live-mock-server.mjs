@@ -164,6 +164,9 @@ const ROUTES = {
   '/api/pair/create': await import(pathToFileURL(path.join(ROOT, 'functions/api/pair/create.js')).href),
   '/api/pair/redeem': await import(pathToFileURL(path.join(ROOT, 'functions/api/pair/redeem.js')).href),
   '/api/admin/config': await import(pathToFileURL(path.join(ROOT, 'functions/api/admin/config.js')).href),
+  /* « Introductions » : le God mode envoie, le patron voit une fois (functions/api/_news-campaigns.js). */
+  '/api/admin/introductions': await import(pathToFileURL(path.join(ROOT, 'functions/api/admin/introductions.js')).href),
+  '/api/whats-new': await import(pathToFileURL(path.join(ROOT, 'functions/api/whats-new.js')).href),
   '/api/admin/audit': await import(pathToFileURL(path.join(ROOT, 'functions/api/admin/audit.js')).href),
   '/api/admin/pins': await import(pathToFileURL(path.join(ROOT, 'functions/api/admin/pins.js')).href),
   '/api/admin/clients': await import(pathToFileURL(path.join(ROOT, 'functions/api/admin/clients.js')).href),
@@ -508,6 +511,9 @@ const server = http.createServer(async (rq, rs) => {
         else if (value != null) headers.set(key, String(value));
       });
       headers.set('Cookie', cookie);
+      /* La page du banc écrit depuis http://localhost:PORT, la fonction se croit sur https://kiwi.test :
+         sans ceci, toute écriture de la console (guard › cross-origin) répondait 403 ici, et seulement ici. */
+      if (headers.get('Origin') === 'http://' + rq.headers.host) headers.set('Origin', 'https://kiwi.test');
       const out = await fn({ env, request: new Request('https://kiwi.test' + rq.url, {
         method: rq.method,
         headers,

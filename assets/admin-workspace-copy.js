@@ -460,6 +460,7 @@
     "Quitter": {"fr": "Quitter", "en": "Sign out", "ar": "خروج"},
     "Agir": {"fr": "Agir", "en": "Act", "ar": "إجراءات"},
     "Glovo": {"fr": "Glovo", "en": "Glovo", "ar": "Glovo"},
+    "Introductions": {"fr": "Introductions", "en": "Introductions", "ar": "التعريفات"},
     "Rechercher ou agir": {"fr": "Rechercher ou agir", "en": "Search or act", "ar": "ابحث أو نفّذ"},
     "Rien ne correspond": {"fr": "Rien ne correspond", "en": "Nothing matches", "ar": "لا نتيجة مطابقة"},
     "vente aujourd’hui": {"fr": "vente aujourd’hui", "en": "sale today", "ar": "عملية بيع اليوم"},

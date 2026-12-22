@@ -405,15 +405,16 @@
     el = target(back);
     if (!el || !back.isConnected) return;
     chimeRow(back); phoneRow(back);
-    if (st.error === 'denied') { el.innerHTML = zNotif ? listHtml({ items: [] }, zNotif) : note(S().deniedT, S().deniedD, false); return; }
+    /* « Nouveautés » : la campagne envoyée depuis le God mode se revoit d'ici (assets/whats-new.js),
+       même quand le reste des notifications ne répond pas : elle a sa propre route. */
+    const news = (window.KiwiWhatsNew && window.KiwiWhatsNew.bellHtml()) || '';
+    if (st.error === 'denied') { el.innerHTML = (zNotif ? listHtml({ items: [] }, zNotif) : note(S().deniedT, S().deniedD, false)) + news; return; }
     if (st.error) {
       const stale = last && last.items ? `<div class="n-desc" role="status" style="padding:10px 4px 0">${esc(fill(S().stale, { t: when(lastAt, Date.now()) }))}</div>` : '';
-      el.innerHTML = stale ? stale + listHtml(last, zNotif) + note('', '', true, true) : (zNotif ? listHtml({ items: [] }, zNotif) : '') + note(S().errorT, S().errorD, true);
+      el.innerHTML = (stale ? stale + listHtml(last, zNotif) + note('', '', true, true) : (zNotif ? listHtml({ items: [] }, zNotif) : '') + note(S().errorT, S().errorD, true)) + news;
       return;
     }
     const html = listHtml(st, zNotif);
-    /* « Nouveautés » : la vidéo déjà proposée se revoit d'ici (assets/whats-new.js). */
-    const news = (window.KiwiWhatsNew && window.KiwiWhatsNew.bellHtml()) || '';
     el.innerHTML = (html || note(S().emptyT, S().emptyD, false, !!news)) + news;
     count = 0; paintBadge();
     markSeen(st);

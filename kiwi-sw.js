@@ -18,7 +18,7 @@
 'use strict';
 var CACHE = 'kiwi-app-v683';
 var SHELL = [
-  '/assets/whats-new.js?v=2',
+  '/assets/whats-new.js?v=5',
   '/assets/recipe-import/engine.mjs?v=1',
   '/assets/recipe-import/ui.mjs?v=1',
   '/assets/pos-boutique/pack-out.js?v=2',
@@ -32,7 +32,7 @@ var SHELL = [
   '/assets/icons/material/check.svg',
   '/assets/kiwi-chime.js?v=4',
   '/assets/search-records.js?v=3',
-  '/assets/notifications-feed.js?v=14',
+  '/assets/notifications-feed.js?v=15',
   '/assets/pos-boutique/register.js?v=3',
   '/assets/pos-maison/register.js?v=3',
   '/assets/retail-cam-scan.js?v=2',
@@ -311,8 +311,8 @@ var SHELL = [
   '/assets/design-2026.js?v=2',
   '/assets/design-vexel-layout.js?v=2114',
   '/assets/kpi-picker.js?v=4',
-  '/assets/pages/dashboard-startup.js?v=641',
-  '/assets/pages/dashboard-loader.js?v=221',
+  '/assets/pages/dashboard-startup.js?v=642',
+  '/assets/pages/dashboard-loader.js?v=224',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=17',
   '/assets/hotel/reception-shift.js?v=4',
@@ -1088,7 +1088,7 @@ self.addEventListener('fetch', function (e) {
 
 /* SUMS:begin · généré par tools/bump-stamp.js depuis tools/asset-stamps.json, ne pas éditer à la main */
 var SUMS = {
-  "assets/whats-new.js": "2 01ced10e49a0f079",
+  "assets/whats-new.js": "5 ea6203b89b29ff5b",
   "assets/recipe-import/engine.mjs": "1 199089377e75dff5",
   "assets/recipe-import/ui.mjs": "1 04ec14e347368fb1",
   "assets/pos-boutique/pack-out.js": "2 3fc59bfa9e7b4951",
@@ -1098,7 +1098,7 @@ var SUMS = {
   "assets/client-screen/screen.css": "3 f8ad81e86eb8e83d",
   "assets/kiwi-chime.js": "4 cfe2d3bdfe0d0b53",
   "assets/search-records.js": "3 6d844b117c6d7062",
-  "assets/notifications-feed.js": "14 024a44e8af2321cc",
+  "assets/notifications-feed.js": "15 b749ce187343fdae",
   "assets/pos-boutique/register.js": "3 8d5f6c7286a00e53",
   "assets/pos-maison/register.js": "3 ab89f42cdb727922",
   "assets/retail-cam-scan.js": "2 8ba9150f530112c6",
@@ -1388,8 +1388,8 @@ var SUMS = {
   "assets/design-2026.js": "2 4600d76604d8462a",
   "assets/design-vexel-layout.js": "2114 c091c15ff7a059e7",
   "assets/kpi-picker.js": "4 3526aad59b84a6de",
-  "assets/pages/dashboard-startup.js": "641 7f8cf10281572797",
-  "assets/pages/dashboard-loader.js": "221 9ef5a5828c9ff6d5",
+  "assets/pages/dashboard-startup.js": "642 9b21acfb7e6827ed",
+  "assets/pages/dashboard-loader.js": "224 3b5b4f2919bf6dde",
   "assets/hotel/model.js": "13 4d4e008b2fa8fd19",
   "assets/hotel/views.js": "17 6af451ee2d63076b",
   "assets/hotel/reception-shift.js": "4 53c8cbe7ff234935",

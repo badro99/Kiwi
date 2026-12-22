@@ -18,229 +18,230 @@ import * as r12 from './api/admin/directory.js';
 import * as r13 from './api/admin/errors.js';
 import * as r14 from './api/admin/glovo-stores.js';
 import * as r15 from './api/admin/health.js';
-import * as r16 from './api/admin/notes.js';
-import * as r17 from './api/admin/operators.js';
-import * as r18 from './api/admin/origin-devices.js';
-import * as r19 from './api/admin/overview.js';
-import * as r20 from './api/admin/pins.js';
-import * as r21 from './api/admin/report.js';
-import * as r22 from './api/admin/reset.js';
-import * as r23 from './api/admin/roster.js';
-import * as r24 from './api/admin/sales.js';
-import * as r25 from './api/admin/site-counts.js';
-import * as r26 from './api/admin/support.js';
-import * as r27 from './api/admin/support-articles.js';
-import * as r28 from './api/admin/tasks.js';
-import * as r29 from './api/admin/workspace.js';
-import * as r30 from './api/agent/action.js';
-import * as r31 from './api/agent/keys.js';
-import * as r32 from './api/agent/mcp.js';
-import * as r33 from './api/agent/oauth/authorize.js';
-import * as r34 from './api/agent/oauth/register.js';
-import * as r35 from './api/agent/oauth/token.js';
-import * as r36 from './api/agent/query.js';
-import * as r37 from './api/ai/ask.js';
-import * as r38 from './api/ai/audio-order.js';
-import * as r39 from './api/ai/expense-ocr.js';
-import * as r40 from './api/ai/intake.js';
-import * as r41 from './api/ai/intake-archive.js';
-import * as r42 from './api/ai/invoice.js';
-import * as r43 from './api/ai/invoice-match.js';
-import * as r44 from './api/ai/loss-watchdog.js';
-import * as r45 from './api/ai/menu-import.js';
-import * as r46 from './api/ai/menu-operations.js';
-import * as r47 from './api/ai/menu-rank.js';
-import * as r48 from './api/ai/menu-translate.js';
-import * as r49 from './api/ai/prep-forecast.js';
-import * as r50 from './api/ai/pressing-defect.js';
-import * as r51 from './api/ai/product-enhance.js';
-import * as r52 from './api/ai/product-scan.js';
-import * as r53 from './api/ai/recipe-suggest.js';
-import * as r54 from './api/ai/reservation-parse.js';
-import * as r55 from './api/ai/salle-import.js';
-import * as r56 from './api/ai/tpe-reconcile.js';
-import * as r57 from './api/ai/vision-inspect.js';
-import * as r58 from './api/ai/voice.js';
-import * as r59 from './api/ai/whatsapp-campaign.js';
-import * as r60 from './api/approvals.js';
-import * as r61 from './api/bestsellers.js';
-import * as r62 from './api/booking.js';
-import * as r63 from './api/cash-sessions.js';
-import * as r64 from './api/cashbook.js';
-import * as r65 from './api/catalog.js';
-import * as r66 from './api/catalog/batch.js';
-import * as r67 from './api/channel/glovo/cancelled.js';
-import * as r68 from './api/channel/glovo/dispatched.js';
-import * as r69 from './api/channel/glovo/menu.js';
-import * as r70 from './api/channel/glovo/menu-feed.js';
-import * as r71 from './api/channel/glovo/picked_up.js';
-import * as r72 from './api/channel/glovo/till.js';
-import * as r73 from './api/channel/keys.js';
-import * as r74 from './api/channel/order.js';
-import * as r75 from './api/cheques/index.js';
-import * as r76 from './api/cheques/detail.js';
-import * as r77 from './api/cheques/edit.js';
-import * as r78 from './api/cheques/move.js';
-import * as r79 from './api/clients.js';
-import * as r80 from './api/commissions.js';
-import * as r81 from './api/comptable/access.js';
-import * as r82 from './api/comptable/books.js';
-import * as r83 from './api/comptable/session.js';
-import * as r84 from './api/config.js';
-import * as r85 from './api/cost-variance.js';
-import * as r86 from './api/credit/book.js';
-import * as r87 from './api/credit/till.js';
-import * as r88 from './api/day-reports.js';
-import * as r89 from './api/demo-request.js';
-import * as r90 from './api/directory/listing.js';
-import * as r91 from './api/directory/logo.js';
-import * as r92 from './api/directory/report.js';
-import * as r93 from './api/directory/submit.js';
-import * as r94 from './api/employee.js';
-import * as r95 from './api/employee-clients.js';
-import * as r96 from './api/error.js';
-import * as r97 from './api/expenses/receipt.js';
-import * as r98 from './api/expenses/summary.js';
-import * as r99 from './api/feed.js';
-import * as r100 from './api/floor/live.js';
-import * as r101 from './api/foodcost.js';
-import * as r102 from './api/forecast.js';
-import * as r103 from './api/hotel/billing-draft.js';
-import * as r104 from './api/hotel/channels.js';
-import * as r105 from './api/hotel/commercial.js';
-import * as r106 from './api/hotel/cron.js';
-import * as r107 from './api/hotel/declarations.js';
-import * as r108 from './api/hotel/ical.js';
-import * as r109 from './api/hotel/performance.js';
-import * as r110 from './api/hotel/production.js';
-import * as r111 from './api/hotel/room-charges.js';
-import * as r112 from './api/hotel/rooms-bulk.js';
-import * as r113 from './api/hotel/stay-payments.js';
-import * as r114 from './api/hotel/stays.js';
-import * as r115 from './api/hotel/tourist-tax.js';
-import * as r116 from './api/inventory/counts.js';
-import * as r117 from './api/inventory/department-catalogue.js';
-import * as r118 from './api/inventory/hotel-reports.js';
-import * as r119 from './api/inventory/internal-requests.js';
-import * as r120 from './api/inventory/movements.js';
-import * as r121 from './api/invoice.js';
-import * as r122 from './api/invoices.js';
-import * as r123 from './api/live/socket.js';
-import * as r124 from './api/live/ticket.js';
-import * as r125 from './api/loyalty-stats.js';
-import * as r126 from './api/me.js';
-import * as r127 from './api/menu.js';
-import * as r128 from './api/menu/availability.js';
-import * as r129 from './api/merchant-health.js';
-import * as r130 from './api/month-report.js';
-import * as r131 from './api/notifications.js';
-import * as r132 from './api/operations.js';
-import * as r133 from './api/order/index.js';
-import * as r134 from './api/order-course.js';
-import * as r135 from './api/order/activity.js';
-import * as r136 from './api/order/game.js';
-import * as r137 from './api/order/guest.js';
-import * as r138 from './api/order/queue.js';
-import * as r139 from './api/order/session.js';
-import * as r140 from './api/origin-move.js';
-import * as r141 from './api/ozon/account.js';
-import * as r142 from './api/ozon/cities.js';
-import * as r143 from './api/ozon/exchange.js';
-import * as r144 from './api/ozon/notes.js';
-import * as r145 from './api/ozon/parcels.js';
-import * as r146 from './api/pair/create.js';
-import * as r147 from './api/pair/devices.js';
-import * as r148 from './api/pair/recover.js';
-import * as r149 from './api/pair/redeem.js';
-import * as r150 from './api/pair/revoke.js';
-import * as r151 from './api/pair/state.js';
-import * as r152 from './api/pairs.js';
-import * as r153 from './api/past-cash.js';
-import * as r154 from './api/past-sales.js';
-import * as r155 from './api/pay-statements.js';
-import * as r156 from './api/permissions.js';
-import * as r157 from './api/pin/face.js';
-import * as r158 from './api/pin/lock.js';
-import * as r159 from './api/pin/verify.js';
-import * as r160 from './api/pressing/cancel.js';
-import * as r161 from './api/price-lists/index.js';
-import * as r162 from './api/price-lists/clients.js';
-import * as r163 from './api/price-lists/prices.js';
-import * as r164 from './api/price-lists/resolve.js';
-import * as r165 from './api/price-lists/sales.js';
-import * as r166 from './api/price-lists/snapshot.js';
-import * as r167 from './api/print/bridges.js';
-import * as r168 from './api/print/heartbeat.js';
-import * as r169 from './api/print/jobs.js';
-import * as r170 from './api/push/morning.js';
-import * as r171 from './api/push/register.js';
-import * as r172 from './api/quarantine.js';
-import * as r173 from './api/receivables.js';
-import * as r174 from './api/reports.js';
-import * as r175 from './api/reservations/arrival.js';
-import * as r176 from './api/retail-balances.js';
-import * as r177 from './api/sale.js';
-import * as r178 from './api/sale/cancel.js';
-import * as r179 from './api/sale/method.js';
-import * as r180 from './api/sale/refund.js';
-import * as r181 from './api/sales-summary.js';
-import * as r182 from './api/search.js';
-import * as r183 from './api/sellers.js';
-import * as r184 from './api/service/events.js';
-import * as r185 from './api/shop/catalog.js';
-import * as r186 from './api/shop/decide.js';
-import * as r187 from './api/shop/orders.js';
-import * as r188 from './api/shop/status.js';
-import * as r189 from './api/shopify/callback.js';
-import * as r190 from './api/shopify/connect.js';
-import * as r191 from './api/shopify/connect-direct.js';
-import * as r192 from './api/shopify/cron.js';
-import * as r193 from './api/shopify/status.js';
-import * as r194 from './api/sister-stock.js';
-import * as r195 from './api/site-event.js';
-import * as r196 from './api/status.js';
-import * as r197 from './api/stock-transfers.js';
-import * as r198 from './api/stock/lookup.js';
-import * as r199 from './api/store.js';
-import * as r200 from './api/store-credits.js';
-import * as r201 from './api/suppliers/index.js';
-import * as r202 from './api/suppliers/entry.js';
-import * as r203 from './api/suppliers/expense.js';
-import * as r204 from './api/suppliers/ranking.js';
-import * as r205 from './api/suppliers/scorecard.js';
-import * as r206 from './api/suppliers/statement.js';
-import * as r207 from './api/support/articles.js';
-import * as r208 from './api/support/attachments.js';
-import * as r209 from './api/support/inbound.js';
-import * as r210 from './api/support/plan-request.js';
-import * as r211 from './api/support/tickets.js';
-import * as r212 from './api/table-time.js';
-import * as r213 from './api/team/live.js';
-import * as r214 from './api/ticket-sequence.js';
-import * as r215 from './api/tickets/index.js';
-import * as r216 from './api/till-payees.js';
-import * as r217 from './api/timezone.js';
-import * as r218 from './api/wallet/card.js';
-import * as r219 from './api/wallet/enroll.js';
-import * as r220 from './api/wallet/repush.js';
-import * as r221 from './api/wallet/stats.js';
-import * as r222 from './api/wallet/till-token.js';
-import * as r223 from './api/weather.js';
-import * as r224 from './api/whats-new.js';
-import * as r225 from './api/z-reconciliation.js';
-import * as r226 from './auth/forgot.js';
-import * as r227 from './auth/login.js';
-import * as r228 from './auth/logout.js';
-import * as r229 from './auth/operator.js';
-import * as r230 from './auth/password.js';
-import * as r231 from './auth/reset.js';
-import * as r232 from './auth/signup.js';
-import * as r233 from './auth/totp.js';
-import * as r234 from './auth/verify-email.js';
-import * as r235 from './demo/index.js';
-import * as r236 from './demo/till.js';
-import * as r237 from './order/basic.js';
-import * as r238 from './sitemap-annuaire.xml.js';
+import * as r16 from './api/admin/introductions.js';
+import * as r17 from './api/admin/notes.js';
+import * as r18 from './api/admin/operators.js';
+import * as r19 from './api/admin/origin-devices.js';
+import * as r20 from './api/admin/overview.js';
+import * as r21 from './api/admin/pins.js';
+import * as r22 from './api/admin/report.js';
+import * as r23 from './api/admin/reset.js';
+import * as r24 from './api/admin/roster.js';
+import * as r25 from './api/admin/sales.js';
+import * as r26 from './api/admin/site-counts.js';
+import * as r27 from './api/admin/support.js';
+import * as r28 from './api/admin/support-articles.js';
+import * as r29 from './api/admin/tasks.js';
+import * as r30 from './api/admin/workspace.js';
+import * as r31 from './api/agent/action.js';
+import * as r32 from './api/agent/keys.js';
+import * as r33 from './api/agent/mcp.js';
+import * as r34 from './api/agent/oauth/authorize.js';
+import * as r35 from './api/agent/oauth/register.js';
+import * as r36 from './api/agent/oauth/token.js';
+import * as r37 from './api/agent/query.js';
+import * as r38 from './api/ai/ask.js';
+import * as r39 from './api/ai/audio-order.js';
+import * as r40 from './api/ai/expense-ocr.js';
+import * as r41 from './api/ai/intake.js';
+import * as r42 from './api/ai/intake-archive.js';
+import * as r43 from './api/ai/invoice.js';
+import * as r44 from './api/ai/invoice-match.js';
+import * as r45 from './api/ai/loss-watchdog.js';
+import * as r46 from './api/ai/menu-import.js';
+import * as r47 from './api/ai/menu-operations.js';
+import * as r48 from './api/ai/menu-rank.js';
+import * as r49 from './api/ai/menu-translate.js';
+import * as r50 from './api/ai/prep-forecast.js';
+import * as r51 from './api/ai/pressing-defect.js';
+import * as r52 from './api/ai/product-enhance.js';
+import * as r53 from './api/ai/product-scan.js';
+import * as r54 from './api/ai/recipe-suggest.js';
+import * as r55 from './api/ai/reservation-parse.js';
+import * as r56 from './api/ai/salle-import.js';
+import * as r57 from './api/ai/tpe-reconcile.js';
+import * as r58 from './api/ai/vision-inspect.js';
+import * as r59 from './api/ai/voice.js';
+import * as r60 from './api/ai/whatsapp-campaign.js';
+import * as r61 from './api/approvals.js';
+import * as r62 from './api/bestsellers.js';
+import * as r63 from './api/booking.js';
+import * as r64 from './api/cash-sessions.js';
+import * as r65 from './api/cashbook.js';
+import * as r66 from './api/catalog.js';
+import * as r67 from './api/catalog/batch.js';
+import * as r68 from './api/channel/glovo/cancelled.js';
+import * as r69 from './api/channel/glovo/dispatched.js';
+import * as r70 from './api/channel/glovo/menu.js';
+import * as r71 from './api/channel/glovo/menu-feed.js';
+import * as r72 from './api/channel/glovo/picked_up.js';
+import * as r73 from './api/channel/glovo/till.js';
+import * as r74 from './api/channel/keys.js';
+import * as r75 from './api/channel/order.js';
+import * as r76 from './api/cheques/index.js';
+import * as r77 from './api/cheques/detail.js';
+import * as r78 from './api/cheques/edit.js';
+import * as r79 from './api/cheques/move.js';
+import * as r80 from './api/clients.js';
+import * as r81 from './api/commissions.js';
+import * as r82 from './api/comptable/access.js';
+import * as r83 from './api/comptable/books.js';
+import * as r84 from './api/comptable/session.js';
+import * as r85 from './api/config.js';
+import * as r86 from './api/cost-variance.js';
+import * as r87 from './api/credit/book.js';
+import * as r88 from './api/credit/till.js';
+import * as r89 from './api/day-reports.js';
+import * as r90 from './api/demo-request.js';
+import * as r91 from './api/directory/listing.js';
+import * as r92 from './api/directory/logo.js';
+import * as r93 from './api/directory/report.js';
+import * as r94 from './api/directory/submit.js';
+import * as r95 from './api/employee.js';
+import * as r96 from './api/employee-clients.js';
+import * as r97 from './api/error.js';
+import * as r98 from './api/expenses/receipt.js';
+import * as r99 from './api/expenses/summary.js';
+import * as r100 from './api/feed.js';
+import * as r101 from './api/floor/live.js';
+import * as r102 from './api/foodcost.js';
+import * as r103 from './api/forecast.js';
+import * as r104 from './api/hotel/billing-draft.js';
+import * as r105 from './api/hotel/channels.js';
+import * as r106 from './api/hotel/commercial.js';
+import * as r107 from './api/hotel/cron.js';
+import * as r108 from './api/hotel/declarations.js';
+import * as r109 from './api/hotel/ical.js';
+import * as r110 from './api/hotel/performance.js';
+import * as r111 from './api/hotel/production.js';
+import * as r112 from './api/hotel/room-charges.js';
+import * as r113 from './api/hotel/rooms-bulk.js';
+import * as r114 from './api/hotel/stay-payments.js';
+import * as r115 from './api/hotel/stays.js';
+import * as r116 from './api/hotel/tourist-tax.js';
+import * as r117 from './api/inventory/counts.js';
+import * as r118 from './api/inventory/department-catalogue.js';
+import * as r119 from './api/inventory/hotel-reports.js';
+import * as r120 from './api/inventory/internal-requests.js';
+import * as r121 from './api/inventory/movements.js';
+import * as r122 from './api/invoice.js';
+import * as r123 from './api/invoices.js';
+import * as r124 from './api/live/socket.js';
+import * as r125 from './api/live/ticket.js';
+import * as r126 from './api/loyalty-stats.js';
+import * as r127 from './api/me.js';
+import * as r128 from './api/menu.js';
+import * as r129 from './api/menu/availability.js';
+import * as r130 from './api/merchant-health.js';
+import * as r131 from './api/month-report.js';
+import * as r132 from './api/notifications.js';
+import * as r133 from './api/operations.js';
+import * as r134 from './api/order/index.js';
+import * as r135 from './api/order-course.js';
+import * as r136 from './api/order/activity.js';
+import * as r137 from './api/order/game.js';
+import * as r138 from './api/order/guest.js';
+import * as r139 from './api/order/queue.js';
+import * as r140 from './api/order/session.js';
+import * as r141 from './api/origin-move.js';
+import * as r142 from './api/ozon/account.js';
+import * as r143 from './api/ozon/cities.js';
+import * as r144 from './api/ozon/exchange.js';
+import * as r145 from './api/ozon/notes.js';
+import * as r146 from './api/ozon/parcels.js';
+import * as r147 from './api/pair/create.js';
+import * as r148 from './api/pair/devices.js';
+import * as r149 from './api/pair/recover.js';
+import * as r150 from './api/pair/redeem.js';
+import * as r151 from './api/pair/revoke.js';
+import * as r152 from './api/pair/state.js';
+import * as r153 from './api/pairs.js';
+import * as r154 from './api/past-cash.js';
+import * as r155 from './api/past-sales.js';
+import * as r156 from './api/pay-statements.js';
+import * as r157 from './api/permissions.js';
+import * as r158 from './api/pin/face.js';
+import * as r159 from './api/pin/lock.js';
+import * as r160 from './api/pin/verify.js';
+import * as r161 from './api/pressing/cancel.js';
+import * as r162 from './api/price-lists/index.js';
+import * as r163 from './api/price-lists/clients.js';
+import * as r164 from './api/price-lists/prices.js';
+import * as r165 from './api/price-lists/resolve.js';
+import * as r166 from './api/price-lists/sales.js';
+import * as r167 from './api/price-lists/snapshot.js';
+import * as r168 from './api/print/bridges.js';
+import * as r169 from './api/print/heartbeat.js';
+import * as r170 from './api/print/jobs.js';
+import * as r171 from './api/push/morning.js';
+import * as r172 from './api/push/register.js';
+import * as r173 from './api/quarantine.js';
+import * as r174 from './api/receivables.js';
+import * as r175 from './api/reports.js';
+import * as r176 from './api/reservations/arrival.js';
+import * as r177 from './api/retail-balances.js';
+import * as r178 from './api/sale.js';
+import * as r179 from './api/sale/cancel.js';
+import * as r180 from './api/sale/method.js';
+import * as r181 from './api/sale/refund.js';
+import * as r182 from './api/sales-summary.js';
+import * as r183 from './api/search.js';
+import * as r184 from './api/sellers.js';
+import * as r185 from './api/service/events.js';
+import * as r186 from './api/shop/catalog.js';
+import * as r187 from './api/shop/decide.js';
+import * as r188 from './api/shop/orders.js';
+import * as r189 from './api/shop/status.js';
+import * as r190 from './api/shopify/callback.js';
+import * as r191 from './api/shopify/connect.js';
+import * as r192 from './api/shopify/connect-direct.js';
+import * as r193 from './api/shopify/cron.js';
+import * as r194 from './api/shopify/status.js';
+import * as r195 from './api/sister-stock.js';
+import * as r196 from './api/site-event.js';
+import * as r197 from './api/status.js';
+import * as r198 from './api/stock-transfers.js';
+import * as r199 from './api/stock/lookup.js';
+import * as r200 from './api/store.js';
+import * as r201 from './api/store-credits.js';
+import * as r202 from './api/suppliers/index.js';
+import * as r203 from './api/suppliers/entry.js';
+import * as r204 from './api/suppliers/expense.js';
+import * as r205 from './api/suppliers/ranking.js';
+import * as r206 from './api/suppliers/scorecard.js';
+import * as r207 from './api/suppliers/statement.js';
+import * as r208 from './api/support/articles.js';
+import * as r209 from './api/support/attachments.js';
+import * as r210 from './api/support/inbound.js';
+import * as r211 from './api/support/plan-request.js';
+import * as r212 from './api/support/tickets.js';
+import * as r213 from './api/table-time.js';
+import * as r214 from './api/team/live.js';
+import * as r215 from './api/ticket-sequence.js';
+import * as r216 from './api/tickets/index.js';
+import * as r217 from './api/till-payees.js';
+import * as r218 from './api/timezone.js';
+import * as r219 from './api/wallet/card.js';
+import * as r220 from './api/wallet/enroll.js';
+import * as r221 from './api/wallet/repush.js';
+import * as r222 from './api/wallet/stats.js';
+import * as r223 from './api/wallet/till-token.js';
+import * as r224 from './api/weather.js';
+import * as r225 from './api/whats-new.js';
+import * as r226 from './api/z-reconciliation.js';
+import * as r227 from './auth/forgot.js';
+import * as r228 from './auth/login.js';
+import * as r229 from './auth/logout.js';
+import * as r230 from './auth/operator.js';
+import * as r231 from './auth/password.js';
+import * as r232 from './auth/reset.js';
+import * as r233 from './auth/signup.js';
+import * as r234 from './auth/totp.js';
+import * as r235 from './auth/verify-email.js';
+import * as r236 from './demo/index.js';
+import * as r237 from './demo/till.js';
+import * as r238 from './order/basic.js';
+import * as r239 from './sitemap-annuaire.xml.js';
 
 // Nested middlewares, outermost first, with the path each one covers.
 export const FAST_MIDDLEWARES = [
@@ -265,227 +266,228 @@ export const FAST_ROUTES = new Map(/** @type {Array<[string, Record<string, any>
   ["/api/admin/errors", r13],
   ["/api/admin/glovo-stores", r14],
   ["/api/admin/health", r15],
-  ["/api/admin/notes", r16],
-  ["/api/admin/operators", r17],
-  ["/api/admin/origin-devices", r18],
-  ["/api/admin/overview", r19],
-  ["/api/admin/pins", r20],
-  ["/api/admin/report", r21],
-  ["/api/admin/reset", r22],
-  ["/api/admin/roster", r23],
-  ["/api/admin/sales", r24],
-  ["/api/admin/site-counts", r25],
-  ["/api/admin/support", r26],
-  ["/api/admin/support-articles", r27],
-  ["/api/admin/tasks", r28],
-  ["/api/admin/workspace", r29],
-  ["/api/agent/action", r30],
-  ["/api/agent/keys", r31],
-  ["/api/agent/mcp", r32],
-  ["/api/agent/oauth/authorize", r33],
-  ["/api/agent/oauth/register", r34],
-  ["/api/agent/oauth/token", r35],
-  ["/api/agent/query", r36],
-  ["/api/ai/ask", r37],
-  ["/api/ai/audio-order", r38],
-  ["/api/ai/expense-ocr", r39],
-  ["/api/ai/intake", r40],
-  ["/api/ai/intake-archive", r41],
-  ["/api/ai/invoice", r42],
-  ["/api/ai/invoice-match", r43],
-  ["/api/ai/loss-watchdog", r44],
-  ["/api/ai/menu-import", r45],
-  ["/api/ai/menu-operations", r46],
-  ["/api/ai/menu-rank", r47],
-  ["/api/ai/menu-translate", r48],
-  ["/api/ai/prep-forecast", r49],
-  ["/api/ai/pressing-defect", r50],
-  ["/api/ai/product-enhance", r51],
-  ["/api/ai/product-scan", r52],
-  ["/api/ai/recipe-suggest", r53],
-  ["/api/ai/reservation-parse", r54],
-  ["/api/ai/salle-import", r55],
-  ["/api/ai/tpe-reconcile", r56],
-  ["/api/ai/vision-inspect", r57],
-  ["/api/ai/voice", r58],
-  ["/api/ai/whatsapp-campaign", r59],
-  ["/api/approvals", r60],
-  ["/api/bestsellers", r61],
-  ["/api/booking", r62],
-  ["/api/cash-sessions", r63],
-  ["/api/cashbook", r64],
-  ["/api/catalog", r65],
-  ["/api/catalog/batch", r66],
-  ["/api/channel/glovo/cancelled", r67],
-  ["/api/channel/glovo/dispatched", r68],
-  ["/api/channel/glovo/menu", r69],
-  ["/api/channel/glovo/menu-feed", r70],
-  ["/api/channel/glovo/picked_up", r71],
-  ["/api/channel/glovo/till", r72],
-  ["/api/channel/keys", r73],
-  ["/api/channel/order", r74],
-  ["/api/cheques", r75],
-  ["/api/cheques/detail", r76],
-  ["/api/cheques/edit", r77],
-  ["/api/cheques/move", r78],
-  ["/api/clients", r79],
-  ["/api/commissions", r80],
-  ["/api/comptable/access", r81],
-  ["/api/comptable/books", r82],
-  ["/api/comptable/session", r83],
-  ["/api/config", r84],
-  ["/api/cost-variance", r85],
-  ["/api/credit/book", r86],
-  ["/api/credit/till", r87],
-  ["/api/day-reports", r88],
-  ["/api/demo-request", r89],
-  ["/api/directory/listing", r90],
-  ["/api/directory/logo", r91],
-  ["/api/directory/report", r92],
-  ["/api/directory/submit", r93],
-  ["/api/employee", r94],
-  ["/api/employee-clients", r95],
-  ["/api/error", r96],
-  ["/api/expenses/receipt", r97],
-  ["/api/expenses/summary", r98],
-  ["/api/feed", r99],
-  ["/api/floor/live", r100],
-  ["/api/foodcost", r101],
-  ["/api/forecast", r102],
-  ["/api/hotel/billing-draft", r103],
-  ["/api/hotel/channels", r104],
-  ["/api/hotel/commercial", r105],
-  ["/api/hotel/cron", r106],
-  ["/api/hotel/declarations", r107],
-  ["/api/hotel/ical", r108],
-  ["/api/hotel/performance", r109],
-  ["/api/hotel/production", r110],
-  ["/api/hotel/room-charges", r111],
-  ["/api/hotel/rooms-bulk", r112],
-  ["/api/hotel/stay-payments", r113],
-  ["/api/hotel/stays", r114],
-  ["/api/hotel/tourist-tax", r115],
-  ["/api/inventory/counts", r116],
-  ["/api/inventory/department-catalogue", r117],
-  ["/api/inventory/hotel-reports", r118],
-  ["/api/inventory/internal-requests", r119],
-  ["/api/inventory/movements", r120],
-  ["/api/invoice", r121],
-  ["/api/invoices", r122],
-  ["/api/live/socket", r123],
-  ["/api/live/ticket", r124],
-  ["/api/loyalty-stats", r125],
-  ["/api/me", r126],
-  ["/api/menu", r127],
-  ["/api/menu/availability", r128],
-  ["/api/merchant-health", r129],
-  ["/api/month-report", r130],
-  ["/api/notifications", r131],
-  ["/api/operations", r132],
-  ["/api/order", r133],
-  ["/api/order-course", r134],
-  ["/api/order/activity", r135],
-  ["/api/order/game", r136],
-  ["/api/order/guest", r137],
-  ["/api/order/queue", r138],
-  ["/api/order/session", r139],
-  ["/api/origin-move", r140],
-  ["/api/ozon/account", r141],
-  ["/api/ozon/cities", r142],
-  ["/api/ozon/exchange", r143],
-  ["/api/ozon/notes", r144],
-  ["/api/ozon/parcels", r145],
-  ["/api/pair/create", r146],
-  ["/api/pair/devices", r147],
-  ["/api/pair/recover", r148],
-  ["/api/pair/redeem", r149],
-  ["/api/pair/revoke", r150],
-  ["/api/pair/state", r151],
-  ["/api/pairs", r152],
-  ["/api/past-cash", r153],
-  ["/api/past-sales", r154],
-  ["/api/pay-statements", r155],
-  ["/api/permissions", r156],
-  ["/api/pin/face", r157],
-  ["/api/pin/lock", r158],
-  ["/api/pin/verify", r159],
-  ["/api/pressing/cancel", r160],
-  ["/api/price-lists", r161],
-  ["/api/price-lists/clients", r162],
-  ["/api/price-lists/prices", r163],
-  ["/api/price-lists/resolve", r164],
-  ["/api/price-lists/sales", r165],
-  ["/api/price-lists/snapshot", r166],
-  ["/api/print/bridges", r167],
-  ["/api/print/heartbeat", r168],
-  ["/api/print/jobs", r169],
-  ["/api/push/morning", r170],
-  ["/api/push/register", r171],
-  ["/api/quarantine", r172],
-  ["/api/receivables", r173],
-  ["/api/reports", r174],
-  ["/api/reservations/arrival", r175],
-  ["/api/retail-balances", r176],
-  ["/api/sale", r177],
-  ["/api/sale/cancel", r178],
-  ["/api/sale/method", r179],
-  ["/api/sale/refund", r180],
-  ["/api/sales-summary", r181],
-  ["/api/search", r182],
-  ["/api/sellers", r183],
-  ["/api/service/events", r184],
-  ["/api/shop/catalog", r185],
-  ["/api/shop/decide", r186],
-  ["/api/shop/orders", r187],
-  ["/api/shop/status", r188],
-  ["/api/shopify/callback", r189],
-  ["/api/shopify/connect", r190],
-  ["/api/shopify/connect-direct", r191],
-  ["/api/shopify/cron", r192],
-  ["/api/shopify/status", r193],
-  ["/api/sister-stock", r194],
-  ["/api/site-event", r195],
-  ["/api/status", r196],
-  ["/api/stock-transfers", r197],
-  ["/api/stock/lookup", r198],
-  ["/api/store", r199],
-  ["/api/store-credits", r200],
-  ["/api/suppliers", r201],
-  ["/api/suppliers/entry", r202],
-  ["/api/suppliers/expense", r203],
-  ["/api/suppliers/ranking", r204],
-  ["/api/suppliers/scorecard", r205],
-  ["/api/suppliers/statement", r206],
-  ["/api/support/articles", r207],
-  ["/api/support/attachments", r208],
-  ["/api/support/inbound", r209],
-  ["/api/support/plan-request", r210],
-  ["/api/support/tickets", r211],
-  ["/api/table-time", r212],
-  ["/api/team/live", r213],
-  ["/api/ticket-sequence", r214],
-  ["/api/tickets", r215],
-  ["/api/till-payees", r216],
-  ["/api/timezone", r217],
-  ["/api/wallet/card", r218],
-  ["/api/wallet/enroll", r219],
-  ["/api/wallet/repush", r220],
-  ["/api/wallet/stats", r221],
-  ["/api/wallet/till-token", r222],
-  ["/api/weather", r223],
-  ["/api/whats-new", r224],
-  ["/api/z-reconciliation", r225],
-  ["/auth/forgot", r226],
-  ["/auth/login", r227],
-  ["/auth/logout", r228],
-  ["/auth/operator", r229],
-  ["/auth/password", r230],
-  ["/auth/reset", r231],
-  ["/auth/signup", r232],
-  ["/auth/totp", r233],
-  ["/auth/verify-email", r234],
-  ["/demo", r235],
-  ["/demo/till", r236],
-  ["/order/basic", r237],
-  ["/sitemap-annuaire.xml", r238],
+  ["/api/admin/introductions", r16],
+  ["/api/admin/notes", r17],
+  ["/api/admin/operators", r18],
+  ["/api/admin/origin-devices", r19],
+  ["/api/admin/overview", r20],
+  ["/api/admin/pins", r21],
+  ["/api/admin/report", r22],
+  ["/api/admin/reset", r23],
+  ["/api/admin/roster", r24],
+  ["/api/admin/sales", r25],
+  ["/api/admin/site-counts", r26],
+  ["/api/admin/support", r27],
+  ["/api/admin/support-articles", r28],
+  ["/api/admin/tasks", r29],
+  ["/api/admin/workspace", r30],
+  ["/api/agent/action", r31],
+  ["/api/agent/keys", r32],
+  ["/api/agent/mcp", r33],
+  ["/api/agent/oauth/authorize", r34],
+  ["/api/agent/oauth/register", r35],
+  ["/api/agent/oauth/token", r36],
+  ["/api/agent/query", r37],
+  ["/api/ai/ask", r38],
+  ["/api/ai/audio-order", r39],
+  ["/api/ai/expense-ocr", r40],
+  ["/api/ai/intake", r41],
+  ["/api/ai/intake-archive", r42],
+  ["/api/ai/invoice", r43],
+  ["/api/ai/invoice-match", r44],
+  ["/api/ai/loss-watchdog", r45],
+  ["/api/ai/menu-import", r46],
+  ["/api/ai/menu-operations", r47],
+  ["/api/ai/menu-rank", r48],
+  ["/api/ai/menu-translate", r49],
+  ["/api/ai/prep-forecast", r50],
+  ["/api/ai/pressing-defect", r51],
+  ["/api/ai/product-enhance", r52],
+  ["/api/ai/product-scan", r53],
+  ["/api/ai/recipe-suggest", r54],
+  ["/api/ai/reservation-parse", r55],
+  ["/api/ai/salle-import", r56],
+  ["/api/ai/tpe-reconcile", r57],
+  ["/api/ai/vision-inspect", r58],
+  ["/api/ai/voice", r59],
+  ["/api/ai/whatsapp-campaign", r60],
+  ["/api/approvals", r61],
+  ["/api/bestsellers", r62],
+  ["/api/booking", r63],
+  ["/api/cash-sessions", r64],
+  ["/api/cashbook", r65],
+  ["/api/catalog", r66],
+  ["/api/catalog/batch", r67],
+  ["/api/channel/glovo/cancelled", r68],
+  ["/api/channel/glovo/dispatched", r69],
+  ["/api/channel/glovo/menu", r70],
+  ["/api/channel/glovo/menu-feed", r71],
+  ["/api/channel/glovo/picked_up", r72],
+  ["/api/channel/glovo/till", r73],
+  ["/api/channel/keys", r74],
+  ["/api/channel/order", r75],
+  ["/api/cheques", r76],
+  ["/api/cheques/detail", r77],
+  ["/api/cheques/edit", r78],
+  ["/api/cheques/move", r79],
+  ["/api/clients", r80],
+  ["/api/commissions", r81],
+  ["/api/comptable/access", r82],
+  ["/api/comptable/books", r83],
+  ["/api/comptable/session", r84],
+  ["/api/config", r85],
+  ["/api/cost-variance", r86],
+  ["/api/credit/book", r87],
+  ["/api/credit/till", r88],
+  ["/api/day-reports", r89],
+  ["/api/demo-request", r90],
+  ["/api/directory/listing", r91],
+  ["/api/directory/logo", r92],
+  ["/api/directory/report", r93],
+  ["/api/directory/submit", r94],
+  ["/api/employee", r95],
+  ["/api/employee-clients", r96],
+  ["/api/error", r97],
+  ["/api/expenses/receipt", r98],
+  ["/api/expenses/summary", r99],
+  ["/api/feed", r100],
+  ["/api/floor/live", r101],
+  ["/api/foodcost", r102],
+  ["/api/forecast", r103],
+  ["/api/hotel/billing-draft", r104],
+  ["/api/hotel/channels", r105],
+  ["/api/hotel/commercial", r106],
+  ["/api/hotel/cron", r107],
+  ["/api/hotel/declarations", r108],
+  ["/api/hotel/ical", r109],
+  ["/api/hotel/performance", r110],
+  ["/api/hotel/production", r111],
+  ["/api/hotel/room-charges", r112],
+  ["/api/hotel/rooms-bulk", r113],
+  ["/api/hotel/stay-payments", r114],
+  ["/api/hotel/stays", r115],
+  ["/api/hotel/tourist-tax", r116],
+  ["/api/inventory/counts", r117],
+  ["/api/inventory/department-catalogue", r118],
+  ["/api/inventory/hotel-reports", r119],
+  ["/api/inventory/internal-requests", r120],
+  ["/api/inventory/movements", r121],
+  ["/api/invoice", r122],
+  ["/api/invoices", r123],
+  ["/api/live/socket", r124],
+  ["/api/live/ticket", r125],
+  ["/api/loyalty-stats", r126],
+  ["/api/me", r127],
+  ["/api/menu", r128],
+  ["/api/menu/availability", r129],
+  ["/api/merchant-health", r130],
+  ["/api/month-report", r131],
+  ["/api/notifications", r132],
+  ["/api/operations", r133],
+  ["/api/order", r134],
+  ["/api/order-course", r135],
+  ["/api/order/activity", r136],
+  ["/api/order/game", r137],
+  ["/api/order/guest", r138],
+  ["/api/order/queue", r139],
+  ["/api/order/session", r140],
+  ["/api/origin-move", r141],
+  ["/api/ozon/account", r142],
+  ["/api/ozon/cities", r143],
+  ["/api/ozon/exchange", r144],
+  ["/api/ozon/notes", r145],
+  ["/api/ozon/parcels", r146],
+  ["/api/pair/create", r147],
+  ["/api/pair/devices", r148],
+  ["/api/pair/recover", r149],
+  ["/api/pair/redeem", r150],
+  ["/api/pair/revoke", r151],
+  ["/api/pair/state", r152],
+  ["/api/pairs", r153],
+  ["/api/past-cash", r154],
+  ["/api/past-sales", r155],
+  ["/api/pay-statements", r156],
+  ["/api/permissions", r157],
+  ["/api/pin/face", r158],
+  ["/api/pin/lock", r159],
+  ["/api/pin/verify", r160],
+  ["/api/pressing/cancel", r161],
+  ["/api/price-lists", r162],
+  ["/api/price-lists/clients", r163],
+  ["/api/price-lists/prices", r164],
+  ["/api/price-lists/resolve", r165],
+  ["/api/price-lists/sales", r166],
+  ["/api/price-lists/snapshot", r167],
+  ["/api/print/bridges", r168],
+  ["/api/print/heartbeat", r169],
+  ["/api/print/jobs", r170],
+  ["/api/push/morning", r171],
+  ["/api/push/register", r172],
+  ["/api/quarantine", r173],
+  ["/api/receivables", r174],
+  ["/api/reports", r175],
+  ["/api/reservations/arrival", r176],
+  ["/api/retail-balances", r177],
+  ["/api/sale", r178],
+  ["/api/sale/cancel", r179],
+  ["/api/sale/method", r180],
+  ["/api/sale/refund", r181],
+  ["/api/sales-summary", r182],
+  ["/api/search", r183],
+  ["/api/sellers", r184],
+  ["/api/service/events", r185],
+  ["/api/shop/catalog", r186],
+  ["/api/shop/decide", r187],
+  ["/api/shop/orders", r188],
+  ["/api/shop/status", r189],
+  ["/api/shopify/callback", r190],
+  ["/api/shopify/connect", r191],
+  ["/api/shopify/connect-direct", r192],
+  ["/api/shopify/cron", r193],
+  ["/api/shopify/status", r194],
+  ["/api/sister-stock", r195],
+  ["/api/site-event", r196],
+  ["/api/status", r197],
+  ["/api/stock-transfers", r198],
+  ["/api/stock/lookup", r199],
+  ["/api/store", r200],
+  ["/api/store-credits", r201],
+  ["/api/suppliers", r202],
+  ["/api/suppliers/entry", r203],
+  ["/api/suppliers/expense", r204],
+  ["/api/suppliers/ranking", r205],
+  ["/api/suppliers/scorecard", r206],
+  ["/api/suppliers/statement", r207],
+  ["/api/support/articles", r208],
+  ["/api/support/attachments", r209],
+  ["/api/support/inbound", r210],
+  ["/api/support/plan-request", r211],
+  ["/api/support/tickets", r212],
+  ["/api/table-time", r213],
+  ["/api/team/live", r214],
+  ["/api/ticket-sequence", r215],
+  ["/api/tickets", r216],
+  ["/api/till-payees", r217],
+  ["/api/timezone", r218],
+  ["/api/wallet/card", r219],
+  ["/api/wallet/enroll", r220],
+  ["/api/wallet/repush", r221],
+  ["/api/wallet/stats", r222],
+  ["/api/wallet/till-token", r223],
+  ["/api/weather", r224],
+  ["/api/whats-new", r225],
+  ["/api/z-reconciliation", r226],
+  ["/auth/forgot", r227],
+  ["/auth/login", r228],
+  ["/auth/logout", r229],
+  ["/auth/operator", r230],
+  ["/auth/password", r231],
+  ["/auth/reset", r232],
+  ["/auth/signup", r233],
+  ["/auth/totp", r234],
+  ["/auth/verify-email", r235],
+  ["/demo", r236],
+  ["/demo/till", r237],
+  ["/order/basic", r238],
+  ["/sitemap-annuaire.xml", r239],
 ]));
