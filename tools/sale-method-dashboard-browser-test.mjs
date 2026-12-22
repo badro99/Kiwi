@@ -155,7 +155,8 @@ await S.run('le propriétaire corrige une vente carte en espèces', async (t) =>
 await S.run('en arabe, la fenêtre est en arabe et de droite à gauche', async (t) => {
   const page = await openDashboard(t, 'ar');
   await seed(page, { real: true });
-  await page.click('[data-sale-method-fix="901"]');
+  /* La liste se redessine une fois la langue posée : un bouton remplacé sous le clic se retouche. */
+  for (let i = 0; ; i++) { try { await page.click('[data-sale-method-fix="901"]'); break; } catch (e) { if (i >= 4) throw e; await new Promise((r) => setTimeout(r, 200)); } }
   await page.waitForSelector('[data-sale-method-sheet]', { visible: true });
   const ar = await page.$eval('.kiwi-modal', (m) => ({ title: m.querySelector('h3').textContent, dir: getComputedStyle(m).direction, opt: m.querySelector('[data-smf-m="cash"]').textContent }));
   assert.equal(ar.title, 'تصحيح طريقة الأداء');

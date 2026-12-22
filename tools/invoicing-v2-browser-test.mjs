@@ -369,6 +369,7 @@ try {
     await page.waitForSelector('[data-inv-compose]:not([hidden]) [data-f="name"]', { visible: true });
     check(await page.$eval('[data-f="name"]', (n) => n.value) === 'Dar Lina' && (await page.$$('[data-inv-compose] .inv-line-row')).length === 2 && await page.$$eval('[data-inv-compose] [data-l="desc"]', (n) => n[1].value) === 'Coussin', '« Refaire » ouvre une nouvelle facture avec le client et les deux lignes');
     check(/Ligne 2 : prix illisible.*« abc »/.test(await toastText(page)), 'le message dit quelle ligne corriger, et ce que l’ancienne facture portait');
+    await page.waitForFunction(() => document.activeElement === document.querySelectorAll('[data-inv-compose] .inv-line-row')[1]?.querySelector('[data-l="unit"]'), { timeout: 4000 }).catch(() => {});   // le focus arrive après l'ouverture
     check(await page.$$eval('[data-inv-compose] .inv-line-row', (r) => r[1].classList.contains('is-held-bad') && document.activeElement === r[1].querySelector('[data-l="unit"]')), 'la ligne à corriger est marquée et son prix a le focus');
     /* La raison est écrite sous la ligne (pas seulement dans un toast), et un enregistrement à 0,00 est arrêté. */
     check(await page.$$eval('[data-inv-compose] .inv-line-row', (r) => { const n = r[1].querySelector('.inv-held-why'), i = r[1].querySelector('[data-l="unit"]'); return !!n && /prix illisible \(« abc »\)/.test(n.textContent) && i.getAttribute('aria-describedby') === n.id && n.getBoundingClientRect().height > 0; }), 'la raison est écrite sous la ligne et reliée au champ');

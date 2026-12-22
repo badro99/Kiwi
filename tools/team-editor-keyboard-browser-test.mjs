@@ -175,6 +175,7 @@ await S.run('fiche d\'un membre · création et correction au clavier seul', asy
     }, job);
     check(focused, 'le poste existe dans la liste accessible');
     await page.keyboard.press('Enter');
+    await page.waitForFunction((job) => document.querySelector('.kt-ed-modal [name="function"]')?.value === job, { timeout: 5000 }, job).catch(() => {});   // l'égalité plus bas dit ce qui est resté
     fnVal = await page.$eval('.kt-ed-modal [name="function"]', e => e.value);
     deptVal = await page.$eval('.kt-ed-modal [name="department"]', e => e.value);
     assert.equal(fnVal, job); assert.equal(deptVal, department);

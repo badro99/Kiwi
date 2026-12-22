@@ -43,7 +43,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const editor = async (page) => {
   await page.evaluate(() => window.KiwiCharges.open());
   await page.waitForSelector('[data-charges-editor]', { visible: true, timeout: 5000 });
-  await page.waitForFunction(() => { const d = document.querySelector('[data-charges-editor]')?.closest('.kiwi-drawer') || document.querySelector('.kiwi-drawer'); if (!d) return false; const r = d.getBoundingClientRect(); const ok = window.__pkLast === r.left; window.__pkLast = r.left; return ok; }, { polling: 150, timeout: 5000 });
+  await page.waitForFunction(() => { const d = document.querySelector('[data-charges-editor]')?.closest('.kiwi-drawer') || document.querySelector('.kiwi-drawer'); if (!d) return false; const r = d.getBoundingClientRect(); const ok = r.right <= innerWidth + 1 && r.left >= -1 && window.__pkLast === r.left; /* hors champ, il est immobile aussi */ window.__pkLast = r.left; return ok; }, { polling: 150, timeout: 5000 });
 };
 
 async function open(t, { lang = 'fr', width = 1366, height = 900, mobile = false } = {}) {

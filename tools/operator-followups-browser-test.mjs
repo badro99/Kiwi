@@ -69,6 +69,7 @@ try {
     await page.waitForFunction(() => !document.querySelector('#op-desk .dk-list .dk-row'));
     assert.equal(task.status, 'resolved'); assert.equal(patches.length, 2); assert.equal(patches[1].version, 2);
     t.step('note : une réponse perdue ne fait pas deux notes');
+    await page.waitForFunction(() => location.hash === '#followups' || !matchMedia('(max-width:720px)').matches, { timeout: 5000 }).catch(() => {});   // au téléphone, la page finit de revenir à la liste
     await page.evaluate((m) => { location.hash = 'followups/shop/' + m; }, merchant); await page.waitForFunction(() => document.querySelector('.dk-compose [name=body]')?.getClientRects().length);
     await page.focus('.dk-compose [name=body]'); await page.keyboard.type('Synthetic internal note');
     await tabTo(page, '.dk-compose [type=submit]'); await page.keyboard.press('Enter');

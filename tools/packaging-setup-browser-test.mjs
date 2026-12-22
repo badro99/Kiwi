@@ -37,7 +37,7 @@ const base = `http://127.0.0.1:${server.address().port}`;
 const browser = await puppeteer.launch({ executablePath: bin, headless: true, args: ['--no-sandbox'] });
 const S = suite('packaging-setup', { browser });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const settled = (page, sel) => page.waitForFunction((sel) => { const d = document.querySelector(sel)?.closest('.kiwi-drawer'); if (!d) return false; const r = d.getBoundingClientRect(); const ok = window.__pkLast === r.left; window.__pkLast = r.left; return ok; }, { polling: 150, timeout: 5000 }, sel);
+const settled = (page, sel) => page.waitForFunction((sel) => { const d = document.querySelector(sel)?.closest('.kiwi-drawer'); if (!d) return false; const r = d.getBoundingClientRect(); const ok = r.right <= innerWidth + 1 && r.left >= -1 && window.__pkLast === r.left; /* hors champ, il est immobile aussi */ window.__pkLast = r.left; return ok; }, { polling: 150, timeout: 5000 }, sel);
 
 async function open(t, { lang = 'fr', width = 1366, height = 900, mobile = false } = {}) {
   const ctx = await browser.createBrowserContext();

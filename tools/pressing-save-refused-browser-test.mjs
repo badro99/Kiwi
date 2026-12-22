@@ -53,7 +53,7 @@ async function deposit(page) {
   await page.waitForSelector('#px-client-veil.is-open #px-cl-q', wait);
   await click(page, '#px-cl-new');
   await click(page, '#px-cl-name'); await page.type('#px-cl-name', 'Client Réserve');
-  await click(page, '#px-cl-tel'); await page.type('#px-cl-tel', '0612 34 56 7' + Math.floor(Math.random() * 10));
+  await click(page, '#px-cl-tel'); await page.type('#px-cl-tel', '0612 34 56 7' + (deposit.n = ((deposit.n ?? -1) + 1) % 10));
   await click(page, '#px-cl-create');
   await page.waitForSelector('#px-date-veil.is-open [data-px-d]', wait);
   await click(page, '#px-date-veil.is-open [data-px-d="0"]');

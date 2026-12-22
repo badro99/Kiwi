@@ -286,6 +286,7 @@ async function payActualTicket(w, amount) {
   w.$('#bq-cash-in').oninput({target:w.$('#bq-cash-in')});
   w.click('#bq-cash-ok');
   for(let i=0;i<30;i++) await new Promise(setImmediate);
+  for(let i=0;i<200 && w.c.state.checkoutBusy;i++) await new Promise(r=>setTimeout(r,10));   // a loaded machine answers later
   return { sales: JSON.parse(JSON.stringify(w.c.SALES)), busy: w.c.state.checkoutBusy,
     reward: w.c.state.ticket.reward };
 }

@@ -112,6 +112,8 @@ async function till(tr, { flag = true, lang = 'fr', configDelay = 0, record = fa
 }
 
 async function press(page, hostSel, code) {
+  /* After a refusal the pad stays shut while its dots clear: a slow machine lost the first digit of the next code. */
+  await page.waitForFunction((s) => document.querySelector(s)?.shadowRoot?.querySelector('[data-key="1"]')?.getAttribute('aria-disabled') !== 'true', { timeout: 3000 }, hostSel).catch(() => {});
   for (const d of code) {
     const h = await page.evaluateHandle((s, x) => document.querySelector(s).shadowRoot.querySelector('[data-key="' + x + '"]'), hostSel, d);
     const b = await h.asElement().boundingBox();

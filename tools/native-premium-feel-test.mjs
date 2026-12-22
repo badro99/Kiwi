@@ -143,6 +143,7 @@ try {
   check(pressed > 0.95 && pressed < 0.99, 'a control shrinks the moment the finger lands (' + pressed + ')');
   const before = await page.evaluate(() => window.__hap.filter((h) => h === 'selectionChanged').length);
   await page.touchscreen.touchEnd(); await sleep(320);
+  await page.waitForFunction(() => { const s = getComputedStyle(document.querySelector('.dr-pill[data-range="hier"]')).scale; return s === 'none' || parseFloat(s) === 1; }, { timeout: 3000 }).catch(() => {});
   const released = await page.$eval('.dr-pill[data-range="hier"]', (e) => getComputedStyle(e).scale);
   check(released === 'none' || parseFloat(released) === 1, 'and springs back on release');
   check(await page.$eval('.dr-pill[data-range="hier"]', (e) => e.classList.contains('on')), 'the tap still selects the period');

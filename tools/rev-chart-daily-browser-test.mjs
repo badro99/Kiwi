@@ -83,6 +83,8 @@ async function hoverAt(page, fx) {
   });
   await page.mouse.move(box.x + box.w * fx, box.y + box.h * 0.6, { steps: 4 });
   await sleep(220);
+  /* The card fades in: read it once it has, a slow machine is still mid-fade after 220 ms. */
+  await page.waitForFunction(() => +getComputedStyle(document.querySelector('[data-rev-svg] .rev-tip')).opacity > 0.99, { timeout: 3000 }).catch(() => {});
   return page.evaluate(() => {
     const svg = document.querySelector('[data-rev-svg]');
     const tip = svg.querySelector('.rev-tip');

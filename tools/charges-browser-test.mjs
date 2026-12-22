@@ -125,7 +125,7 @@ async function openEditor(page, how) {
   await sleep(500);
   await page.click(sel);
   await page.waitForSelector('[data-charges-editor]', { visible: true, timeout: 5000 });
-  await page.waitForFunction(() => { const d = document.querySelector('.kiwi-drawer'); if (!d) return false; const r = d.getBoundingClientRect(); const ok = window.__chgLast === r.left; window.__chgLast = r.left; return ok; }, { polling: 150, timeout: 5000 });
+  await page.waitForFunction(() => { const d = document.querySelector('.kiwi-drawer'); if (!d) return false; const r = d.getBoundingClientRect(); const ok = r.right <= innerWidth + 1 && r.left >= -1 && window.__chgLast === r.left; /* hors champ, il est immobile aussi */ window.__chgLast = r.left; return ok; }, { polling: 150, timeout: 5000 });
 }
 async function typeIn(page, rowIndex, field, value) {
   const rows = await page.$$('[data-charges-editor] [data-row]');
