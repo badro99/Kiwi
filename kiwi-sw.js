@@ -541,7 +541,7 @@ var SHELL = [
      annonce −30 % · et c'est la caissière qui doit s'en expliquer. */
   '/assets/promo-rules.js?v=26',
   '/assets/promos.js?v=34',
-  '/assets/boutique-promos-dashboard.css?v=10',
+  '/assets/boutique-promos-dashboard.css?v=11',
   '/assets/boutique-promos-dashboard.js?v=40',
   /* La langue du comptoir. Dans la coquille : une caissière arabophone hors
      ligne ne doit pas retrouver son écran en français au premier creux réseau. */
@@ -1551,7 +1551,7 @@ var SUMS = {
   "assets/store-templates.js": "4 3cb977732d0c9fb3",
   "assets/promo-rules.js": "26 c3bb1bdfa209d9a8",
   "assets/promos.js": "34 871e7b135c06bffc",
-  "assets/boutique-promos-dashboard.css": "10 0a8fa4dbfe18adb3",
+  "assets/boutique-promos-dashboard.css": "11 35eaa8fe22e80395",
   "assets/boutique-promos-dashboard.js": "40 f1d1ed0fd4b41f5d",
   "assets/caisse-lang.js": "260 fc709e0f8c0a4a04",
   "assets/venue-store.js": "11 55725ec97c6cb4c3",

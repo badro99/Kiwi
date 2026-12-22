@@ -64,6 +64,13 @@ async function screen(t, ctx, page, press) {
     shoot: async (name) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await sleep(1300); for (const [w, h, k] of [[1280, 720, ''], [768, 1024, '-portrait']]) { await win.setViewport({ width: w, height: h }); await sleep(200); await win.screenshot({ path: path.join(SHOTS, name + k + '.png') }); } await win.setViewport({ width: 1280, height: 720 }); },
     fits: () => win.evaluate(() => { const e = document.documentElement; const over = [...document.querySelectorAll('#screen .total,#screen h1,#screen li,#screen aside')].filter((n) => { const r = n.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1; }).length; return e.scrollWidth <= innerWidth + 1 && !over; }) };
 }
+/* Juste après un paiement ou une ouverture, la caisse ignore un appui trop rapide : on appuie de nouveau, comme un caissier. */
+async function pressUntil(press, done) {
+  for (const end = Date.now() + 20000; ;) {
+    await press(); if (await done().then(() => true, () => false)) return;
+    if (Date.now() > end) throw new Error('la caisse n’a pas répondu aux appuis');
+  }
+}
 const meMenu = (page) => async () => {
   await page.evaluate(() => document.querySelector('k-rail').shadowRoot.querySelector('[data-r="cashier"]').click());
   await page.waitForFunction(() => [...document.querySelectorAll('k-popover[open] k-list')].some((l) => l.shadowRoot.querySelector('[data-id="client-screen"]')), { timeout: 20000 });
@@ -109,7 +116,7 @@ try {
     await c.view('paid'); await sleep(600);
     const paid = await c.text(); ok(/Merci/.test(paid) && paid.includes(total), 'il remercie et rappelle le montant payé'); ok(/Votre monnaie/.test(paid), 'il dit la monnaie'); await c.shoot('3-merci');
     t.step('une table occupée, seulement consultée');
-    await page.click('k-rail >>> [data-id="floor"]'); await page.waitForFunction(() => mode === 'salle', { timeout: 20000 }); await sleep(300);
+    await pressUntil(() => page.click('k-rail >>> [data-id="floor"]'), () => page.waitForFunction(() => mode === 'salle', { timeout: 2000 })); await sleep(300);
     const table = await page.evaluate(() => { const e = [...document.querySelectorAll('.cplan-tbl')].find((x) => x.offsetParent && tables[x.dataset.table] && tables[x.dataset.table].status !== 'khawya' && generateOrder(x.dataset.table, tables[x.dataset.table]).some((l) => l.total > 0)); return e && e.dataset.table; });
     ok(!!table, `une table occupée sur le plan (${table})`);
     await page.click(`.cplan-tbl[data-table="${table}"]`); await page.waitForFunction((x) => String(selectedId) === x && !document.querySelector('#rp-active').hidden, { timeout: 20000 }, table);
@@ -127,8 +134,7 @@ try {
     });
     const c = await screen(t, ctx, page, meMenu(page));
     t.step('un article');
-    const box = await (await page.$('.bq-card')).boundingBox(); await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    await page.waitForSelector('#bq-sheet-add', { visible: true, timeout: 20000 }); await sleep(250); await page.click('#bq-sheet-add'); await sleep(400);
+    await pressUntil(() => page.click('.bq-card'), () => page.waitForSelector('#bq-sheet-add', { visible: true, timeout: 2000 })); await sleep(250); await page.click('#bq-sheet-add'); await sleep(400);
     if (await page.$eval('#bq-sheet-veil', (v) => v.classList.contains('is-open'))) { await page.mouse.click(6, 6); await sleep(300); }
     await c.view('cart');
     const name = await page.$eval('.bq-line-name', (e) => e.textContent), num = (s) => s.replace(/[^\d,]/g, '').replace(/,00$/, '');

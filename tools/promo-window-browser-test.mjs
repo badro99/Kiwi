@@ -191,6 +191,8 @@ try {
   await page.setViewport({ width: 375, height: 812, isMobile: true, hasTouch: true });
   await page.evaluate(() => KiwiI18n.setLang('ar'));
   await sleep(500);
+  /* Des téléphones dessinent les champs date et heure plus larges que d'autres. */
+  await page.addStyleTag({ content: '.bpd-input[type="date"],.bpd-input[type="time"]{min-width:min(371px,100%)}.bpd-input[type="date"]::-webkit-datetime-edit{min-width:340px}' });
   await open();
   const ar = await valueBox();
   check(ar && ar.dir === 'rtl' && ar.uR < (ar.iL + ar.iR) / 2 && ar.uL >= ar.iL && ar.uR <= ar.iL + ar.padL,
