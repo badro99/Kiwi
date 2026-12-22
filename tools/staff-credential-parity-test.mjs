@@ -30,7 +30,7 @@ const save = ui.slice(start < 0 ? ui.indexOf('    const member = {', ui.indexOf(
 const accessRules = createRequire(import.meta.url)('../assets/team/access-rules.js');
 const openedAs = { data: { firstName: 'Fake', lastName: 'Fixture', function: 'cashier' }, languages: [] };
 for (const [entered, edit] of [['', {}], [pin, {}], ['', { editing: true, opened: openedAs }], [pin, { editing: true, opened: openedAs }]]) {
-  const saved = vm.runInNewContext(save + '\nmember', { code: entered, prev: member, data: { firstName: 'Fake', lastName: 'Fixture', function: 'cashier' }, core: { accessRules }, AVATAR_TONES: ['fake'], st: { memberId: member.id, languages: [], avatarTone: 'fake', origCreatedAt: 1, ...edit }, venueType: 'fake', teamSlug: () => 'fake-shop', makeCode: () => 'FAKE_GENERATED', memberCode: canonicalCode, KiwiStaffCredential: browser });
+  const saved = vm.runInNewContext(save + '\nmember', { code: entered, prev: member, data: { firstName: 'Fake', lastName: 'Fixture', function: 'cashier' }, core: { accessRules }, members: [], AVATAR_TONES: ['fake'], st: { memberId: member.id, languages: [], avatarTone: 'fake', origCreatedAt: 1, ...edit }, venueType: 'fake', teamSlug: () => 'fake-shop', makeCode: () => 'FAKE_GENERATED', memberCode: canonicalCode, KiwiStaffCredential: browser });
   assert.ok(saved.pinCode === pin && saved.password === pin, 'editor save keeps canonical credential in both fields');
 }
 const f = await fixture(new URL('..', import.meta.url).pathname);
