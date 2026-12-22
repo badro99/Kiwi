@@ -393,6 +393,7 @@ await S.run('native feel: press, pull a sheet down, flick the bill', async (t) =
     const b = document.querySelector('#mlibre-toggle'), r = b.getBoundingClientRect();
     b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', clientX: r.left + 4, clientY: r.top + 4 }));
     await new Promise((res) => setTimeout(res, 150));
+    for (let i = 0; i < 40 && getComputedStyle(b).scale !== '0.97'; i++) await new Promise((res) => setTimeout(res, 50));   // un appareil chargé finit la pression plus tard
     const scale = getComputedStyle(b).scale;
     b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch' }));
     return { scale, overscroll: getComputedStyle(document.documentElement).overscrollBehaviorY };

@@ -61,7 +61,11 @@ try {
     await page.waitForFunction(() => !!window.KiwiPoll);
     assert.equal(await page.evaluate(() => window.KiwiPoll.mode()), 'off');
     /* The assistant's word index loads once, when the page is first idle (up to 10 s on a busy machine): not periodic. */
-    if (await page.evaluate(() => !!document.querySelector('script[src*="assets/agent-data.js"]'))) await page.waitForFunction(() => performance.getEntriesByType('resource').some((e) => e.name.includes('/assets/agent/near.json')), { timeout: 15000 });
+    if (await page.evaluate(() => !!document.querySelector('script[src*="assets/agent-data.js"]'))) {
+      const seen = () => requests.some((u) => u.includes('/assets/agent/near.json'));   // not the page's own resource list: it stops at 250 entries
+      for (let i = 0; i < 200 && !seen(); i++) await new Promise((r) => setTimeout(r, 100));
+      assert.ok(seen(), 'the assistant index loads once');
+    }
     requests.length = 0;
     await page.evaluate(() => window.quietHour());
     await new Promise(resolve => setTimeout(resolve, 100));

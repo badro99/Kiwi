@@ -81,10 +81,12 @@ async function hoverAt(page, fx) {
     const r = document.querySelector('[data-rev-svg] .rev-hit').getBoundingClientRect();
     return { x: r.left, y: r.top, w: r.width, h: r.height };
   });
-  await page.mouse.move(box.x + box.w * fx, box.y + box.h * 0.6, { steps: 4 });
-  await sleep(220);
-  /* The card fades in: read it once it has, a slow machine is still mid-fade after 220 ms. */
-  await page.waitForFunction(() => +getComputedStyle(document.querySelector('[data-rev-svg] .rev-tip')).opacity > 0.99, { timeout: 3000 }).catch(() => {});
+  /* The card fades in, and a chart still settling redraws without its hover: point again until the card is there. */
+  for (let i = 0, up = false; i < 5 && !up; i++) {
+    await page.mouse.move(box.x + box.w * fx, box.y + box.h * (0.6 - i * 0.02), { steps: 4 });
+    await sleep(220);
+    up = await page.waitForFunction(() => { const tip = document.querySelector('[data-rev-svg].is-hover .rev-tip'); return !!tip && +getComputedStyle(tip).opacity > 0.99; }, { timeout: 1500 }).then(() => true, () => false);
+  }
   return page.evaluate(() => {
     const svg = document.querySelector('[data-rev-svg]');
     const tip = svg.querySelector('.rev-tip');

@@ -231,6 +231,7 @@ async function purchaseJourney(t, page) {
   assert.equal(await page.$eval('[data-po-qty="matrix-flour"]', el => el.value), '2', 'failed receipt retains entered quantity');
   await click(page, '[data-po-run="receive-po"]');
   await page.waitForSelector('[data-po-run="receive-po"]', { hidden: true });
+  await page.waitForFunction(() => document.querySelectorAll('[data-po-card="BC-MATRIX"] tbody td')[3]?.textContent.trim() === '2', { timeout: 8000 }).catch(() => {});   // the row repaints after the button goes
   const row = await page.$$eval('[data-po-card="BC-MATRIX"] tbody td', els => els.map(el => el.textContent.trim()));
   assert.deepEqual(row.slice(2), ['2', '2', '0', '0'], 'ordered 2, received 2, returned 0, remaining 0');
 }

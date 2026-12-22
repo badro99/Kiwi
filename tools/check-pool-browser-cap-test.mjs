@@ -30,7 +30,7 @@ fs.appendFileSync(${JSON.stringify(log)}, 'end ${name} ' + Date.now() + '\\n');
   };
   const files = [
     ...[1, 2, 3].map((i) => make(`fast-${i}-test.mjs`, 1500, false)),
-    ...[1, 2, 3, 4, 5, 6, 7, 8].map((i) => make(`page-${i}-browser-test.mjs`, 500, true)),
+    ...[1, 2, 3, 4, 5, 6, 7, 8].map((i) => make(`page-${i}-browser-test.mjs`, 2000, true)),
   ];
   const records = path.join(dir, 'records.jsonl');
   fs.writeFileSync(records, files.map((f) => JSON.stringify({ key: f, args: [f] })).join('\n') + '\n');
