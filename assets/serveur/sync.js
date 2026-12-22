@@ -385,9 +385,11 @@ function ingestServiceEvents(data, asked) {
         if (event.guestRequest) { serviceEventSeen.add(event.id); return; } const quiet = catchUp || Date.now() - (Number(event.ts) || 0) > 300000;
         const id = serviceTableId(event.table) || event.table;
         if (event.type === 'table-seated' && tables[id]) {
-          tables[id].status = 'a-commander';
-          tables[id].covers = event.covers || tables[id].covers;
-          tables[id].elapsed = 0;
+          /* Une app rouverte relit aussi les avis passés : « installé » d'une tablée partie depuis ne rouvre pas sa table
+             (22 déc. 2026). L'état de la table, plus récent que l'avis, a déjà parlé. */
+          if (!Object.entries(data.states || {}).some(([k, s]) => s && (serviceTableId(s.table || k) || String(s.table || k)) === id && Number(s.ts) > Number(event.ts))) {
+            tables[id].status = 'a-commander'; tables[id].covers = event.covers || tables[id].covers; tables[id].elapsed = 0;
+          }
           serviceNotify(`Table ${id}`, `${event.customer || 'Clients'} installé${event.covers ? ` · ${event.covers} pers.` : ''} · menus à apporter`, { table: id, type: event.type, id: event.id, ts: event.ts, quiet });
           return;
         }

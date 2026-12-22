@@ -59,7 +59,8 @@ try {
       await tap(page, '.table-card[data-table="5"]');
       await onTable(page);
     }
-    await tap(page, '[data-action="lancer"]');
+    /* Le réseau est revenu : la synchro peut avoir relancé le lot avant le doigt, et « Lancer » n'est alors plus là. */
+    if (!h.db.tickets().length) await page.click('[data-action="lancer"]').catch(() => {});
     await h.until(() => h.db.tickets().length > 0, 'un bon en cuisine', 10000).catch(() => {});
 
     t.step('le réseau revient : les lots en attente repartent');

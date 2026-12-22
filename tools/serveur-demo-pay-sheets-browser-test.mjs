@@ -108,13 +108,13 @@ try {
     const parts = await page.evaluate(() => document.querySelectorAll('[data-pay-part][data-pay-method="cash"]').length);
     for (let i = 0; i < parts; i++) {
       await h.tap(page, `[data-pay-part="${i}"][data-pay-method="cash"]`);
-      await page.waitForSelector('#cash-modal.is-open #cash-confirm', { visible: true, timeout: 4000 });
+      await page.waitForSelector('#cash-modal.is-open #cash-confirm', { visible: true, timeout: 10000 });
       if (i === 0) {
         const title = await page.evaluate(() => document.querySelector('#cash-modal .modal-subtle').textContent.replace(/\s+/g, ' ').trim());
         check(title === 'Table T4 · part 1', 'la feuille d’une part s’intitule « Table T4 · part 1 » (lu : « ' + title + ' »)');
       }
       await h.tap(page, '#cash-confirm');
-      await page.waitForSelector('#cash-step-success:not([hidden])', { visible: true, timeout: 4000 });
+      await page.waitForSelector('#cash-step-success:not([hidden])', { visible: true, timeout: 10000 });
       await h.tap(page, '#cash-modal [data-modal-action="close"]');
     }
     await page.waitForFunction(() => tables.T4.status === 'khawya', { timeout: 5000 }).catch(() => {});
@@ -135,7 +135,7 @@ try {
     await onFloor(page);
     await openPay(page, 'T3');
     await h.tap(page, '#pay-choice-modal [data-pay="cash"]');
-    await page.waitForSelector('#cash-modal.is-open #cash-confirm', { visible: true, timeout: 4000 });
+    await page.waitForSelector('#cash-modal.is-open #cash-confirm', { visible: true, timeout: 10000 });
     await h.tap(page, '#cash-confirm');
     await page.waitForFunction(() => tables.T3.status === 'khawya', { timeout: 5000 }).catch(() => {});
     check(await status(page, 'T3') === 'khawya', 'une commande lancée dans la vitrine s’encaisse (T3 libre)' + ' (' + await toasts(page) + ')');

@@ -331,7 +331,7 @@ function payer({ fetch, offline = false }) {
     AbortController, setTimeout: timers.setTimeout, clearTimeout: timers.clearTimeout,
     fetch, JSON, Math, Number, Date: PaymentDate, String, Array, Object, Error, Promise,
   });
-  vm.runInContext(deadlineVmSource(fn('    async function markTablePaid(') + '\n' + serveurSource.functions(['svSetTable'])), ctx);
+  vm.runInContext(deadlineVmSource(fn('    async function markTablePaid(') + '\n' + serveurSource.functions(['svSetTable', 'svPaySeen', 'svBillMoved'])), ctx);
   return { ctx, t, toasts, timers };
 }
 {

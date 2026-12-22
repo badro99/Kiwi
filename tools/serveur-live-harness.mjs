@@ -99,6 +99,7 @@ export async function harness({ menu = DEFAULT_MENU, plan = DEFAULT_PLAN, browse
   const calls = [];
   /* `hold` : une route qu'on retient (réseau lent) jusqu'à release(). */
   const holds = new Map();
+  const flying = new Map();   // réponses en route, par route : `quiet` attend qu'il n'y en ait plus
   function wire(page, who, cookie) {
     page.on('request', (r) => {
       const u = r.url();
@@ -114,15 +115,16 @@ export async function harness({ menu = DEFAULT_MENU, plan = DEFAULT_PLAN, browse
           method: r.method(), body: post ? r.postData() : undefined,
           headers: Object.assign({ Cookie: cookie, Origin: 'https://kiwi-os.com' }, post ? { 'Content-Type': 'application/json' } : {}),
         });
-        const pending = [];
+        const pending = []; flying.set(key, (flying.get(key) || 0) + 1);
+        const landed = () => flying.set(key, flying.get(key) - 1);
         Promise.resolve(handler({ request, env, waitUntil: (p) => pending.push(p) })).then(async (res) => {
           const body = await res.text();
           await Promise.allSettled(pending);
           calls.push({ who, method: r.method(), path: url.pathname, status: res.status, body: post ? body.slice(0, 200) : undefined, sent: post ? r.postData() : undefined });
-          r.respond({ status: res.status, contentType: 'application/json', body }).catch(() => {});
+          r.respond({ status: res.status, contentType: 'application/json', body }).catch(() => {}).then(landed);
         }).catch((e) => {
           calls.push({ who, method: r.method(), path: url.pathname, status: 500, body: 'THROWN ' + String(e && e.stack || e).slice(0, 400), sent: post ? r.postData() : undefined });
-          r.respond({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: String(e && e.message) }) }).catch(() => {});
+          r.respond({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: String(e && e.message) }) }).catch(() => {}).then(landed);
         });
       };
       if (drops.some((fn) => fn(key, post ? r.postData() || '' : ''))) {
@@ -134,6 +136,9 @@ export async function harness({ menu = DEFAULT_MENU, plan = DEFAULT_PLAN, browse
     });
   }
   const hold = (key) => { if (!holds.has(key)) holds.set(key, []); };
+  /* `quiet` : `hold`, puis la fin des réponses déjà parties. Sans cela une relecture en route lisait la base
+     APRÈS la suite du scénario, et le téléphone « resté sur l'ancienne note » voyait la nouvelle. */
+  const quiet = async (key) => { hold(key); await until(() => !flying.get(key), key + ' au repos'); await sleep(150); };
   /* `tap` : un doigt tape ce qu'il voit, une fois l'élément immobile (une feuille qui glisse encore est
      hors champ) ; un nœud que le plan vient de repeindre se retape un instant plus tard. */
   const still = (page, sel) => page.waitForFunction((q) => new Promise((done) => { const at = () => JSON.stringify(document.querySelector(q)?.getBoundingClientRect());
@@ -219,5 +224,5 @@ export async function harness({ menu = DEFAULT_MENU, plan = DEFAULT_PLAN, browse
     server.close();
     f.close();
   }
-  return { f, sql, env, merchant, base, browser, calls, hold, release, drop, tap, still, openWaiter, openTill, db, sleep, until, close, waiterCookie, tillCookie };
+  return { f, sql, env, merchant, base, browser, calls, hold, quiet, release, drop, tap, still, openWaiter, openTill, db, sleep, until, close, waiterCookie, tillCookie };
 }

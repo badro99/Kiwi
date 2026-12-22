@@ -385,9 +385,11 @@ function ingestServiceEvents(data, asked) {
         if (event.guestRequest) { serviceEventSeen.add(event.id); return; } const quiet = catchUp || Date.now() - (Number(event.ts) || 0) > 300000;
         const id = serviceTableId(event.table) || event.table;
         if (event.type === 'table-seated' && tables[id]) {
-          tables[id].status = 'a-commander';
-          tables[id].covers = event.covers || tables[id].covers;
-          tables[id].elapsed = 0;
+          /* Une app rouverte relit aussi les avis passés : « installé » d'une tablée partie depuis ne rouvre pas sa table
+             (22 déc. 2026). L'état de la table, plus récent que l'avis, a déjà parlé. */
+          if (!Object.entries(data.states || {}).some(([k, s]) => s && (serviceTableId(s.table || k) || String(s.table || k)) === id && Number(s.ts) > Number(event.ts))) {
+            tables[id].status = 'a-commander'; tables[id].covers = event.covers || tables[id].covers; tables[id].elapsed = 0;
+          }
           serviceNotify(`Table ${id}`, `${event.customer || 'Clients'} installé${event.covers ? ` · ${event.covers} pers.` : ''} · menus à apporter`, { table: id, type: event.type, id: event.id, ts: event.ts, quiet });
           return;
         }
@@ -2569,20 +2571,7 @@ function changeMenuQty(tableId, itemId, delta) {
         splitState.flow = null;
         closeSplitModal({ skipRevert: true });
       }
-      if (method === 'card') {
-        // Le terminal a pu débiter la carte avant le refus : la repasser la débiterait deux fois.
-        toast(employeePick(
-          `Table ${tableId} · la note a changé. La carte a pu être débitée : ne la repassez pas, vérifiez le ticket du terminal avant de réessayer`,
-          `Table ${tableId} · the bill changed. The card may already have been charged: do not run it again, check the terminal slip before retrying`,
-          `الطاولة ${tableId} · تغيّرت الفاتورة. ربما خُصم المبلغ من البطاقة: لا تمرّرها مجدداً، تحقّق من وصل الجهاز قبل إعادة المحاولة`,
-        ), 9000);
-      } else {
-        toast(employeePick(
-          `Table ${tableId} · la note a changé, vérifiez le total puis réessayez`,
-          `Table ${tableId} · the bill changed, check the total then try again`,
-          `الطاولة ${tableId} · تغيّرت الفاتورة، تحقّق من المجموع ثم أعد المحاولة`,
-        ), 6000);
-      }
+      svBillChangedToast(tableId, method);   // pay-seen.js
       try { pollServiceSync(); } catch (_) {}
     }
 
@@ -2706,6 +2695,7 @@ cardModal.addEventListener('click', (e) => {
       $$('[data-bind="table"]').forEach(el => el.textContent = tableId);
       const amount = currentPayAmount(tableId);
       $('#card-amount').textContent = fmtMADcents(amount);
+      svPaySeen(tableId);
 
       // Reset reader state
       reader.disc.classList.remove('is-success', 'flash');
@@ -2816,6 +2806,7 @@ cardModal.addEventListener('click', (e) => {
       const total = currentPayAmount(tableId);
       cashInput.value = svMoneyText(total);
       $('#cash-amount').textContent = fmtMADcents(total);
+      svPaySeen(tableId);
       updateRendu();
       // mark ka-tkhdam if applicable
       if (tableId && !splitPayCallback && tables[tableId]) {
@@ -2905,6 +2896,7 @@ cashModal.addEventListener('click', (e) => {
         return false;
       }
       if (SV_DEMO && !serviceTableSessions.get(id)) return svDemoSettle(id);   // vitrine, aucune visite côté serveur : pas de vente à écrire (payment-support.js)
+      if (svBillMoved(id, method)) return false;   // la note de la feuille n'est plus celle de la table (pay-seen.js)
       const paidAmount = getTableTotal(id), paidClient = tableClients.get(id);
       let carteOpts = null; const svPaidOptionIds = (opts) => { if (!Array.isArray(opts) || !opts.length) return []; if (!carteOpts) { try { const c = typeof svCarteText === 'string' && svCarteText ? JSON.parse(svCarteText) : null; carteOpts = c && Array.isArray(c.opts) ? c.opts : []; } catch (_) { carteOpts = []; } } return [...new Set(opts.map((o) => { const g = o && o.label && carteOpts.find((x) => x && (String(x.id) === String(o.group) || String(x.name || '') === String(o.group))); const ch = g && Array.isArray(g.choices) ? g.choices.find((c) => c && c.id && String(c.name || '') === String(o.label)) : null; return ch ? String(ch.id).slice(0, 80) : ''; }).filter(Boolean))].slice(0, 16); };   // l'id de chaque option, retrouvé dans la carte (/api/menu) par groupe et nom ; introuvable, rien n'est deviné
       const paidLines = (tableOrders[id] || []).map((line) => {
@@ -3033,6 +3025,7 @@ cashModal.addEventListener('click', (e) => {
         parts: state.flow.parts,
         paidCount: state.flow.paidCount,
         id: state.flow.id,
+        visit: state.flow.visit,
       };
       tableSplits.set(state.tableId, saved);
       if (SV_DEMO) return true;
@@ -3065,6 +3058,7 @@ cashModal.addEventListener('click', (e) => {
         parts: saved.parts,
         paidCount: saved.paidCount,
         id: saved.id,
+        visit: saved.visit,
       };
       return true;
     }
@@ -3111,7 +3105,7 @@ cashModal.addEventListener('click', (e) => {
       // Le reste dû : un acompte déjà encaissé sur la visite n'est pas repartagé.
       const totalCents = Math.round(getTableTotal(tableId) * 100);
       Object.assign(splitState, {
-        tableId, totalCents, itemTotals,
+        tableId, totalCents, itemTotals, visit: serviceTableSessions.get(tableId) || '',
         splitMode: 'egal',
         numParts: Math.max(2, t.covers || 2),
         tipMode: '0', customTipPct: 0,
@@ -3412,7 +3406,7 @@ cashModal.addEventListener('click', (e) => {
           });
         }
       }
-      splitState.flow = { parts, paidCount: 0, id: 'split-' + (window.crypto && window.crypto.randomUUID
+      splitState.flow = { parts, paidCount: 0, visit: splitState.visit, id: 'split-' + (window.crypto && window.crypto.randomUUID
         ? window.crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)) };
       $('#split-setup').hidden = true;
       $('#split-flow').hidden = false;
@@ -3521,6 +3515,8 @@ cashModal.addEventListener('click', (e) => {
         toast(employeePick('Session de service expirée · reconnectez-vous', 'Service session expired · sign in again', 'انتهت جلسة الخدمة · أعد تسجيل الدخول'), 5200);
         return false;
       }
+      /* Partage fait sur une autre visite : ses parts ne valent rien pour la tablée assise maintenant. */
+      if (!SV_DEMO && flow.visit && flow.visit !== session) { svDropReopenedBill(tableId, payMethod); return false; }
       const orderRef = tableId ? serviceTableOrderRef(tableId) : '';
       const partPaymentId = p.saleId || (tableId ? employeePaymentId(tableId + ':split:' + partIdx) : '');
 

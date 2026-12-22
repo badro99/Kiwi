@@ -129,7 +129,8 @@ try {
     const visitA = await sends(page, '4', 'it_msemen', 1);
 
     t.step('la caisse solde la table et une nouvelle tablée s’installe ; le téléphone n’a pas relu');
-    h.hold('GET /api/order/queue');
+    t.defer(() => h.release('GET /api/order/queue'));   // un scénario rouge ne bloque pas le suivant
+    await h.quiet('GET /api/order/queue');
     await tillPays('till-a-4', '4', visitA, 1400);
     check(status(visitA) === 'closed', 'la visite A est soldée à la caisse');
     await newParty('tsx-reopen-b-table4', '4', 'it_omelette', 'Omelette', 2, 25);
@@ -175,7 +176,8 @@ try {
     await page.waitForSelector('#split-modal.is-open', { visible: true, timeout: 5000 });
 
     t.step('la caisse prend les 14,00 restants et clôt A ; une tablée de 56,00 s’installe ; le téléphone reste sur sa feuille');
-    h.hold('GET /api/order/queue');
+    t.defer(() => h.release('GET /api/order/queue'));   // un scénario rouge ne bloque pas le suivant
+    await h.quiet('GET /api/order/queue');
     await tillPays('till-a-5', '5', visitA, 1400);
     check(status(visitA) === 'closed', 'la visite A est soldée à la caisse');
     await newParty('tsx-reopen-b-table5', '5', 'it_msemen', 'Msemen miel', 4, 14);
