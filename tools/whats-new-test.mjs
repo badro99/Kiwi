@@ -181,4 +181,16 @@ await ok('the owner only, and God mode never answers for the owner', async () =>
   assert.equal((await get('../x')).status, 400);
   assert.equal(await tell({ merchant: 'rival', id: ID, event: 'shown' }), 403);
 });
+await ok('an owner also signed in to God mode in the same browser is the owner on their own shop, God mode on the others', async () => {
+  await send({ id: ID, merchants: ['shop', 'rival'], action: 'send' });
+  const both = owner + '; ' + op, doc = (m) => db.prepare("SELECT data FROM store_docs WHERE merchant = ? AND feature = 'news-seen'").get(m).data;
+  const mine = await get('shop', both);
+  assert.deepEqual([mine.body.operator, mine.body.campaigns[0].due], [false, true], 'the window opens on their own dashboard');
+  assert.equal(await tell({ merchant: 'shop', id: ID, event: 'shown' }, both), 200);
+  assert.equal((await get('shop', both)).body.campaigns[0].due, false, 'and it counts as seen');
+  const before = doc('rival'), theirs = await get('rival', both);
+  assert.equal(theirs.body.operator, true, 'a client’s shop opened from God mode stays a look');
+  assert.equal(await tell({ merchant: 'rival', id: ID, event: 'shown' }, both), 200);
+  assert.equal(doc('rival'), before, 'and does not use up the client’s send');
+});
 console.log(`whats-new: ${n} ok`);

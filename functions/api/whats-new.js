@@ -22,8 +22,20 @@ async function guard(request, env, asked) {
   const merchant = await entitledMerchant(request, env, asked);
   if (!merchant || merchant !== asked) return { error: json({ error: 'forbidden' }, 403) };
   let operator = false;
-  try { operator = !!env.AUTH_SECRET && await isOperator(request, env); } catch (_) {}
+  try { operator = !!env.AUTH_SECRET && await isOperator(request, env) && !(await ownerToo(request, env, asked)); } catch (_) {}
   return { merchant, operator };
+}
+
+/* Le patron est souvent AUSSI connecté au God mode dans le même navigateur (la console
+   ouverte dans un autre onglet) : son cookie opérateur faisait de lui un visiteur, et la
+   fenêtre ne s'ouvrait jamais sur son propre tableau de bord (22 déc. 2026, Amira Boutique).
+   Même règle qu'entitledMerchant, sans les cookies opérateur : si sa session de patron
+   suffit à ouvrir ce commerce, c'est le patron qui regarde. */
+async function ownerToo(request, env, asked) {
+  const cookie = String(request.headers.get('Cookie') || '').split(/;\s*/).filter((c) => c && !/^kiwi_op(_id)?=/.test(c)).join('; ');
+  const headers = new Headers(request.headers);
+  headers.set('Cookie', cookie);
+  return (await entitledMerchant(new Request(request.url, { headers }), env, asked)) === asked;
 }
 
 export async function onRequestGet({ request, env }) {
