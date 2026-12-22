@@ -112,7 +112,9 @@ await S.run('D1 · D6 · the margin reads refunds and the sale date, the takings
   assert.equal(st.goods.returned, 15);
   assert.equal(st.margin, 105);
   assert.ok(!st.byChannel.some((c) => c.channel === 'glovo'), 'the Glovo order sold 8 days ago is not in this week’s margin');
-  const rev = await tileText(page, 'revenue');
+  /* La tuile compte jusqu'à sa valeur : lue en chemin sur une machine chargée, elle disait 185,19. On attend deux lectures égales. */
+  let rev = await tileText(page, 'revenue');
+  for (let i = 0; i < 25; i++) { await sleep(200); const next = await tileText(page, 'revenue'); if (next && next === rev) break; rev = next; }
   /* 100 + 100 + 200 − 50 = 350, moins ce que delivery.js retient sur la plateforme : bien au-dessus des 150 de la marge. */
   const revN = +String(rev || '').replace(/[^\d,]/g, '').replace(',', '.');
   assert.ok(revN > 300 && revN <= 350, 'the takings tile still counts the Glovo payout of this week: ' + rev);
