@@ -247,7 +247,7 @@
     /* Commit at the payment truth boundary, not when a decorative success modal
        is later dismissed. A reload/Escape after cash was accepted or the reader
        approved must never leave the order due and invite a second charge. */
-    async function finalizeTender(method) {
+    async function finalizeTender(method, shown = null) {
       if (typeof dlvMethod === 'function') method = dlvMethod(method);   /* une plateforme a encaissé (caisse/delivery.js) */
       if (!splitPayCallback && typeof refuseWholeBillMidSplit == 'function') refuseWholeBillMidSplit(method);
       /* The loyalty reward approves first (caisse-loyalty-reward.js). */
@@ -266,6 +266,7 @@
          till counter was the source of the #74 / #14 disagreement. */
       await awaitCanonicalTicketNumber(tenderOrder);
       const tenderBase = currentTotal();
+      if (shown != null && !splitPayCallback && Math.round((tenderBase - shown) * 100)) return 'bill-moved';   // un plat arrivé pendant l'attente
       /* Une commande plateforme ne passe par aucun écran de paiement : un pourboire
          choisi puis abandonné sur la carte ne doit pas s'y poser (audit du 26 nov.). */
       const tenderTip = method === 'platform' ? 0 : payTipAmount();

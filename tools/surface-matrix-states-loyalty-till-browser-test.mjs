@@ -169,6 +169,9 @@ async function open(t, locale, viewport) {
         await page.waitForSelector('k-pay >>> [data-method="cash"]', { visible: true, timeout: 3000 });
         await page.click('k-pay >>> [data-method="cash"]');
         await page.waitForSelector('k-pay >>> [data-chip]', { visible: true, timeout: 3000 });
+        /* The phone's pane slides up: a tap aimed mid-slide lands on the « 3 » under the chip. */
+        await page.waitForFunction(() => { const y = document.querySelector('k-pay').shadowRoot.querySelector('[data-chip]').getBoundingClientRect().top, same = window.__chipY === y;
+          window.__chipY = y; return same; }, { polling: 120, timeout: 3000 });
         await page.click('k-pay >>> [data-chip]');
         /* A second confirm on the same spot within 400 ms is a double tap to
            KiwiTapOnce (kit/calm-repaint.js); a cashier reads the screen first. */

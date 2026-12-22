@@ -356,8 +356,8 @@
     "sha": "5fe4fcc59f9e90ae"
   },
   "assets/caisse-lang.js": {
-    "v": "260",
-    "sha": "fc709e0f8c0a4a04"
+    "v": "261",
+    "sha": "1604c72d6bd98486"
   },
   "assets/caisse-link.js": {
     "v": "29",
@@ -540,8 +540,8 @@
     "sha": "26ff94ff783cb925"
   },
   "assets/caisse/payment.js": {
-    "v": "21",
-    "sha": "515fe79f52d61a00"
+    "v": "22",
+    "sha": "d4960dcebbf3fe72"
   },
   "assets/caisse/receipts.js": {
     "v": "13",
@@ -572,8 +572,8 @@
     "sha": "5c6725efbe2d4956"
   },
   "assets/caisse/till-frame.js": {
-    "v": "65",
-    "sha": "afb80995ffffc225"
+    "v": "66",
+    "sha": "1c45431d94b69673"
   },
   "assets/caisse/two-tills.js": {
     "v": "5",

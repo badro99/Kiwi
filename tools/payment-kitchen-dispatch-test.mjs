@@ -150,7 +150,7 @@ lateRelay.resolveRelay({ ok: true, session: 'visit-table-13' });
 await lateRelay.wait;
 assert.equal(relayFinished, true, 'cashier tender continues once the canonical visit is known');
 
-assert.match(source, /async function finalizeTender\(method\)\s*\{[\s\S]{0,900}?const tenderOrder = dispatchUnsentKitchenBeforePayment\(\);[\s\S]{0,500}?await awaitCanonicalTicketNumber\(tenderOrder\);[\s\S]{0,160}?const tenderBase = currentTotal\(\)/,
+assert.match(source, /async function finalizeTender\(method(?:, shown = null)?\)\s*\{[\s\S]{0,900}?const tenderOrder = dispatchUnsentKitchenBeforePayment\(\);[\s\S]{0,500}?await awaitCanonicalTicketNumber\(tenderOrder\);[\s\S]{0,160}?const tenderBase = currentTotal\(\)/,
   'every confirmed tender dispatches and resolves its canonical number before sale settlement');
 assert.match(source, /tableKitchenPending[\s\S]{0,220}?kitchenBtn\.hidden = !tableKitchenPending/,
   'the table bill exposes a kitchen button while anything is pending');

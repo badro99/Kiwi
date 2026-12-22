@@ -285,7 +285,7 @@
       if (mode === 'order' && selectedId && orderInProgressCount() > 0) validateOrder(selectedId);
       resetPayTip();
       const lang = window.KiwiCaisseLang, billName = $('#rp-table').textContent || '';
-      window.KiwiTillFrame.openPay({ bill: lang && lang.tr ? lang.tr(billName) : billName, due: currentTotal(), method: null, tipPct: 0, client: tillKitClientLabel(), reward: tillKitRewardLabel() });
+      window.KiwiTillFrame.openPay({ bill: lang && lang.tr ? lang.tr(billName) : billName, due: currentTotal(), gross: tillKitBillGross(), method: null, tipPct: 0, client: tillKitClientLabel(), reward: tillKitRewardLabel() });
       tillKitWatchClient(); tillKitClientCart();
     }
     /* The loyalty reward (assets/caisse-loyalty-reward.js) sits under
@@ -314,6 +314,27 @@
       const b = $('#rp-reward');
       if (!b || b.hidden) return '';
       return (($('#rp-reward-label') || {}).textContent || '').trim();
+    }
+    /* The bill moved under an open payment: a waiter's dish, a cancelled line, a
+       share taken on another till. The screen asked for 45 MAD, 80 were written
+       as paid (22 Dec. 2026). The amount follows, and the till says so; a reward
+       or a remise the cashier just set changes it without a word. */
+    function tillKitBillGross() {
+      if (mode === 'vrap' || !selectedId) return null;
+      return Math.round(generateOrder(selectedId, tables[selectedId]).reduce((s, l) => s + l.total, 0) * 100) - (typeof visitPaidElsewhere === 'function' ? visitPaidElsewhere(selectedId) : 0);
+    }
+    function tillKitBillMoved() {
+      const pay = window.KiwiTillFrame.pay && window.KiwiTillFrame.pay();
+      if (!pay || pay.hidden || !pay.p || tillKitShare || tenderInFlight || pay.getAttribute('state') === 'paid') return false;
+      const p = pay.p(), now = currentTotal(), gross = tillKitBillGross();
+      const said = p.gross !== undefined && p.gross !== gross;
+      if (Math.round(p.due * 100) === Math.round(now * 100)) { p.gross = gross; return false; }
+      p.due = now; p.gross = gross;
+      pay.render();
+      const tr = (x) => (window.KiwiCaisseLang && window.KiwiCaisseLang.tr ? window.KiwiCaisseLang.tr(x) : x);
+      if (said) toast(tr('L’addition a changé · à encaisser') + ' : ' + fmtMADcents(now)
+        + (p.method === 'card' ? ' · ' + tr('Carte déjà passée ? Notez-la avec « Diviser », par montant') : ''));
+      return true;
     }
     function tillKitPayRefresh() {
       const pay = window.KiwiTillFrame.pay();
@@ -362,6 +383,7 @@
       /* Une part de division : son propre montant et son propre pourboire
          (§10.30) ; payTipAmount() vaut 0 pendant une division. */
       const share = tillKitShare && splitState.flow ? splitState.flow.parts[tillKitShare.idx] : null;
+      if (!share && tillKitBillMoved()) return;   // l'écran vient de changer : le caissier lit, puis valide
       const tipNow = share ? money(pay.tip()) : payTipAmount();
       const total = share ? money(share.base + tipNow) : Math.round((currentTotal() + payTipAmount()) * 100) / 100;
       const got = kind === 'cash' ? Math.round((+value.received || 0) * 100) / 100 : total;
@@ -379,10 +401,11 @@
       }
       tenderInFlight = true;
       let settled;
-      try { settled = await finalizeTender(method); }
+      try { settled = await finalizeTender(method, share ? null : currentTotal()); }
       catch (_) { tenderInFlight = false; pay.notRecorded(); toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Encaissement à vérifier dans le journal avant de réessayer')); return; }
       tenderInFlight = false;
       if (settled === 'reward-refused') { tillKitPayRefresh(); return; }
+      if (settled === 'bill-moved') { tillKitBillMoved(); return; }
       if (share && !share.paid) { pay.notRecorded(); return; }   // markSplitPartPaid a dit pourquoi
       const sale = settled === 'split' ? null : lastSaleEntry();
       /* §10.26 : la ligne du moment payé lit la sauvegarde du service telle
@@ -1323,6 +1346,7 @@
         if (!tillKitFlowHere()) cashAmountOverride = null;
       }
       const dealt = globalThis.KiwiCaisseDeals ? globalThis.KiwiCaisseDeals.bill : (b) => b;   /* « Promotions −45 MAD » au-dessus du total */
+      tillKitBillMoved();
       const bill = dealt(tillKitBill(), (mode !== 'vrap' && selectedId) ? (tableOrders[selectedId] || []) : cart);
       window.KiwiTillFrame.paint({ sections: tillKitSections(), bill, rail: tillKitRail() });
       tillKitClientCart(bill);
