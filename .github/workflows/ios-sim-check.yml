@@ -12,9 +12,9 @@ jobs:
         device: [iPhone, iPad]
     steps:
       - uses: actions/checkout@v4
-        with: { path: harness }
+        with: { path: harness, persist-credentials: false }
       - uses: actions/checkout@v4
-        with: { path: kiwi, ref: "${{ matrix.version.ref }}" }
+        with: { path: kiwi, persist-credentials: false, ref: "${{ matrix.version.ref }}" }
       - uses: actions/setup-node@v4
         with: { node-version: '24.18.0' }
       - name: Simulator
