@@ -51,7 +51,7 @@ async function till(tr, { flag = true, lang = 'fr', configDelay = 0, record = fa
      (split stylesheets and modules), and a full buffer drops later entries: the
      lazy-load checks below count resources, so give them room to be recorded. */
   await page.evaluateOnNewDocument(() => { try { performance.setResourceTimingBufferSize(2000); } catch {} });
-  const net = { offline: false, verify: [], held: null, redeem: [], pairHold: false };
+  const net = { offline: false, verify: [], held: null, redeem: [], pairHold: false, holdConfig: 0, heldConfig: 0 };
   await page.setViewport({ width: 1180, height: 820 });
   await page.setRequestInterception(true);
   page.on('request', (r) => {
@@ -59,6 +59,7 @@ async function till(tr, { flag = true, lang = 'fr', configDelay = 0, record = fa
     if (!u.pathname.startsWith('/api/') && !u.pathname.startsWith('/auth/')) return r.continue();
     if (net.offline) return r.abort('internetdisconnected');
     const json = (status, body) => r.respond({ status, contentType: 'application/json', body: JSON.stringify(body) });
+    if (u.pathname === '/api/config' && net.holdConfig > 0) { net.holdConfig--; net.heldConfig++; return; }   /* never answered */
     if (u.pathname === '/api/config' && configDelay) { setTimeout(() => json(200, { pins: Object.values(STAFF).map((s) => ({ name: s.name, role: s.role })), pinGateConfigured: true, timezone: 'Africa/Casablanca' }), configDelay); return; }
     if (u.pathname === '/api/config') return json(200, { pins: Object.values(STAFF).map((s) => ({ name: s.name, role: s.role })), pinGateConfigured: true, timezone: 'Africa/Casablanca' });
     if (u.pathname === '/api/pin/verify') {
@@ -242,6 +243,27 @@ await S.run('offline verifier: rows proven here decide, nothing else', async (tr
   m = await msg(page, SHEET);
   const keys = await page.evaluate((s) => [...document.querySelector(s).shadowRoot.querySelectorAll('[data-key]')].filter((k) => /\d/.test(k.dataset.key)).every((k) => k.getAttribute('aria-disabled') === 'true'), SHEET);
   check(m.ass === await tt(page, 'pin.manager.offline') && keys && !(await page.evaluate(() => window.__refund)), 'offline, a refund: pin.manager.offline, keys disabled, nothing approved');
+});
+
+/* A store with no trade type on record: the unlock asks the server for it, 2.5 s
+   at most, then finishes. A lock pressed meanwhile was undone by that late
+   finish: the till reopened by itself, with nobody signed in (22 Dec 2026). */
+await S.run('locked again while the store type is still asked: stays locked', async (tr) => {
+  const { page, net } = await till(tr);
+  net.holdConfig = 1;
+  await press(page, LOCK, '1111');
+  await page.waitForFunction(() => document.getElementById('cp-pin-screen').style.display === 'none', { timeout: 5000 });
+  await page.waitForFunction(() => window.KiwiStaff && window.KiwiStaff.name === 'Salma Idrissi', { timeout: 5000 });
+  for (let i = 0; i < 40 && !net.heldConfig; i++) await settle(page, 50);
+  check(net.heldConfig === 1, 'the unlock is waiting for the store type');
+  await page.evaluate(() => window.__kiwiPinReset());
+  await settle(page, 3500);
+  const s = await page.evaluate(() => ({ up: document.getElementById('cp-pin-screen').style.display !== 'none' && !!document.querySelector('#cp-pin-screen k-pin-pad'), staff: window.KiwiStaff }));
+  check(s.up && !s.staff, 'the type arrives late: the till stays locked, nobody signed in');
+  await press(page, LOCK, '1111');
+  await page.waitForFunction(() => document.getElementById('cp-pin-screen').style.display === 'none' && window.KiwiStaff, { timeout: 5000 });
+  await settle(page, 1200);
+  check(await page.evaluate(() => document.getElementById('cp-pin-screen').style.display === 'none' && document.getElementById('pin-screen').style.display === 'none'), 'the next code opens the till as usual');
 });
 
 await S.run('needs a connection: gated before any code', async (tr) => {

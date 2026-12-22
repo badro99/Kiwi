@@ -813,7 +813,7 @@ var SHELL = [
   '/assets/refund-split.js?v=2',
   '/assets/pos-maison/inventory.js?v=282',
   '/assets/pos-maison.js?v=370',
-  '/assets/caisse-pairing.js?v=94',
+  '/assets/caisse-pairing.js?v=95',
   '/assets/caisse-doctor.js?v=2',
   /* Réimprimer un ticket. Dans la coquille hors-ligne parce que c'est un geste
      de panne : le rouleau bourre, le réseau est tombé, et c'est précisément là
@@ -1799,7 +1799,7 @@ var SUMS = {
   "assets/refund-split.js": "2 422d6def67a58025",
   "assets/pos-maison/inventory.js": "282 c03f5ff2858ab795",
   "assets/pos-maison.js": "370 c732a299f0ab16ae",
-  "assets/caisse-pairing.js": "94 f4fb40ff0c119320",
+  "assets/caisse-pairing.js": "95 bfd5264efd55b7be",
   "assets/caisse-doctor.js": "2 3941d34fdbd98f09",
   "assets/pos-reprint.js": "32 5902cd4009474ebe",
   "assets/pressing-caisse.js": "142 0e52c50ba6733937",

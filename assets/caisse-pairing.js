@@ -257,7 +257,7 @@
     return { kind: 'app' };
   }
   function bootVertical(v) {
-    var pc = window.KiwiPairingCommit; if (pc && pc.typeFirst && pc.typeFirst(v, bootVertical)) return; /* no type on record: the server's first */
+    var pc = window.KiwiPairingCommit, locks = bootVertical.locks || 0; if (pc && pc.typeFirst && pc.typeFirst(v, function (t) { if ((bootVertical.locks || 0) === locks) bootVertical(t); })) return; /* no type on record: the server's first, up to 2.5 s later; a lock pressed meanwhile wins, the late answer must not reopen the till */
     var gate = document.getElementById('till-boot-gate');
     if (gate) gate.remove();
     hidePad();
@@ -864,7 +864,7 @@ var fetchDeadline = function (url, options, readBody, controller) { controller =
       var pv = pairedVenue();
       if (typeof native === 'function') { try { native.apply(this, arguments); } catch (_) {} }
       if (!pv) return;
-      setStaff(null);
+      bootVertical.locks = (bootVertical.locks || 0) + 1; setStaff(null);   // an unlock still waiting for the store type is void
       askStaff(pv, null);
     };
   }

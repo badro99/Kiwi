@@ -153,7 +153,7 @@
       var pv = pairedVenue();
       if (typeof native === 'function') { try { native.apply(this, arguments); } catch (_) {} }
       if (!pv) return;
-      setStaff(null);
+      bootVertical.locks = (bootVertical.locks || 0) + 1; setStaff(null);   // an unlock still waiting for the store type is void
       askStaff(pv, null);
     };
   }
