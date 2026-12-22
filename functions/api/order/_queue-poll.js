@@ -316,6 +316,8 @@ export async function pollQueue({ env, url, merchant, role, service }) {
       ...(followingById.has(r.id) ? { following: followingById.get(r.id) } : {}),
     };
   });
+  /* Remise au comptoir (_queue-create.js) : la cuisine n'a rien à préparer. */
+  if (role === 'kitchen') orders = orders.filter((order) => !(order.lines[0] && order.lines[0].handNow === true));
   if (!service && !pageCursor) orders = orders.concat(await closedTombstones(env, merchant, close, since, now));
   if (service) {
     orders = orders.filter((order) => {

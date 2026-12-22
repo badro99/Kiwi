@@ -461,7 +461,7 @@
   }
 
   /* ───────────────── example template (a small café/resto starter) ───────────────── */
-  const { store, catById, itemById, itemsIn, stationsOf, stationById, cleanFormula, kitchenIdOf, ensureKitchen, optsOf, optById, OPT_EMOJIS, cleanOptEmoji, saveFormulaTemplate, deleteFormulaTemplate, addStation, renameStation, cycleStationColor, moveStation, deleteStation, categoryStations, setCategoryStation, toggleCategoryStation, addOptGroup, updateOptGroup, deleteOptGroup, addOptChoice, updateOptChoice, deleteOptChoice, setItemOpts, moveOptGroup, orderOptChoices, addCategory, renameCategory, moveCategory, orderItems, deleteCategory, addSubcategory, renameSubcategory, deleteSubcategory, addItem, updateItem, setI18n, setI18nEntry, clearI18n, setLanguages, MI, promosOf, savePromo, deletePromo, dealsOf, saveDeal, deleteDeal, saveCombo, deleteItem, publish, boot } = window.KiwiMenuCatalogParts.state({ rules, tr, T, STATION_COLORS, render: (...args) => render(...args), registerHandlers: () => registerHandlers(), createFormulas: window.KiwiMenuCatalogParts.formulas });
+  const { store, catById, itemById, itemsIn, stationsOf, stationById, cleanFormula, kitchenIdOf, ensureKitchen, optsOf, optById, OPT_EMOJIS, cleanOptEmoji, saveFormulaTemplate, deleteFormulaTemplate, addStation, renameStation, cycleStationColor, moveStation, deleteStation, categoryStations, setCategoryStation, toggleCategoryStation, setCategoryHandNow, addOptGroup, updateOptGroup, deleteOptGroup, addOptChoice, updateOptChoice, deleteOptChoice, setItemOpts, moveOptGroup, orderOptChoices, addCategory, renameCategory, moveCategory, orderItems, deleteCategory, addSubcategory, renameSubcategory, deleteSubcategory, addItem, updateItem, setI18n, setI18nEntry, clearI18n, setLanguages, MI, promosOf, savePromo, deletePromo, dealsOf, saveDeal, deleteDeal, saveCombo, deleteItem, publish, boot } = window.KiwiMenuCatalogParts.state({ rules, tr, T, STATION_COLORS, render: (...args) => render(...args), registerHandlers: () => registerHandlers(), createFormulas: window.KiwiMenuCatalogParts.formulas });
   /* menu-formulas: saveFormulaTemplate owned by formulas. */
   /* menu-formulas: deleteFormulaTemplate owned by formulas. */  /* menu-state: edits owned by state. */
   function injectCss() { return window.KiwiMenuCatalogParts.media({  }).injectCss(); }
@@ -808,7 +808,7 @@
      * la cuisine) et le repli se nomme : `kitchenId()`. */
     stations: (vid) => (store.get(vid).stations || []),
     kitchenId: (vid) => kitchenIdOf(store.get(vid)),
-    categoryStations: (cat, vid) => categoryStations(store.get(vid), cat), setCategoryStation, toggleCategoryStation,
+    categoryStations: (cat, vid) => categoryStations(store.get(vid), cat), setCategoryStation, toggleCategoryStation, setCategoryHandNow,
     /* Les groupes d'options. La caisse lit `optionGroups()` + `item.opts`
      * pour savoir quoi demander avant d'ajouter un produit à la note. */
     optionGroups: (vid) => (store.get(vid).opts || []),

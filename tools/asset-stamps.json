@@ -352,12 +352,12 @@
     "sha": "833b9fcb328b1d2a"
   },
   "assets/caisse-kitchen.js": {
-    "v": "76",
-    "sha": "5fe4fcc59f9e90ae"
+    "v": "77",
+    "sha": "e49ca33cc61d9286"
   },
   "assets/caisse-lang.js": {
-    "v": "261",
-    "sha": "1604c72d6bd98486"
+    "v": "262",
+    "sha": "0ba5cdad7b00e151"
   },
   "assets/caisse-link.js": {
     "v": "29",
@@ -472,16 +472,16 @@
     "sha": "d8f34ecf01121e62"
   },
   "assets/caisse/catalogue.js": {
-    "v": "56",
-    "sha": "2206f801d49f5f56"
+    "v": "57",
+    "sha": "489ee68cf4d6ffe6"
   },
   "assets/caisse/closing.js": {
     "v": "4",
     "sha": "266cbefa6d93521c"
   },
   "assets/caisse/counter-flow.js": {
-    "v": "10",
-    "sha": "7e673247c24dc5b1"
+    "v": "11",
+    "sha": "dad601e3cb2df324"
   },
   "assets/caisse/courses.js": {
     "v": "7",
@@ -1800,8 +1800,8 @@
     "sha": "e54646d46d0ce7fd"
   },
   "assets/menu-catalog.js": {
-    "v": "51",
-    "sha": "e9dce90b96ea6880"
+    "v": "52",
+    "sha": "c1185589bd5efd9d"
   },
   "assets/menu-catalog/availability.js": {
     "v": "3",
@@ -1828,8 +1828,8 @@
     "sha": "a70a473410d79415"
   },
   "assets/menu-catalog/state.js": {
-    "v": "34",
-    "sha": "7d400a1924aef8d9"
+    "v": "35",
+    "sha": "be87b57c3955bc3c"
   },
   "assets/menu-i18n.js": {
     "v": "10",
@@ -2212,8 +2212,8 @@
     "sha": "356da88d349e4773"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "638",
-    "sha": "eda1a7dfaf26b3d5"
+    "v": "639",
+    "sha": "989ecd5e5e12a832"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3020,8 +3020,8 @@
     "sha": "cdf85ea4b2a635dc"
   },
   "assets/restaurant-menu-workspace.js": {
-    "v": "164",
-    "sha": "734a7ec86be07b80"
+    "v": "165",
+    "sha": "b2a471834037e9e4"
   },
   "assets/restaurant-menu/fiche.js": {
     "v": "5",
@@ -3036,8 +3036,8 @@
     "sha": "5d0015c81f24e98a"
   },
   "assets/restaurant-menu/strings.js": {
-    "v": "45",
-    "sha": "91715fc9cee19279"
+    "v": "46",
+    "sha": "867fc383383998f7"
   },
   "assets/restaurant-menu/styles.js": {
     "v": "28",

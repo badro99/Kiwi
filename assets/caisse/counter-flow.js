@@ -27,6 +27,10 @@
  *    kitchen ticket, shown on the board and the kitchen screen, free again at
  *    « Remettre au client »;
  *  · the kitchen ticket prints after the customer's receipt (mallKitchenHolds);
+ *  · an order made only of products handed over at the counter (a section's
+ *    `handNow`: the drinks in the fridge) takes no bipeur and never reaches the
+ *    kitchen: it is ready when it is born and served when it is paid. One dish
+ *    in the order, or a menu, and the whole order is an ordinary one;
  *  · the board keeps every paid order until it is handed over (vrapIsCounterSale).
  * Off, none of this runs and the till is the one it was.
  */
@@ -73,6 +77,22 @@ function mallTakePager() {
   return 0;
 }
 function mallPagerLabel(n) { return counterTr('Bipeur') + ' ' + n; }
+/* Only products handed over at the counter? The section says it (`handNow`,
+   dashboard › Carte › modifier la section). A menu, a pack, an option that is a
+   dish of another section or a line the carte does not know: the kitchen. */
+function mallHandNow(lines) {
+  if (!mallOn()) return false;
+  const real = (Array.isArray(lines) ? lines : []).filter((l) => l && +l.qty > 0);
+  const now = (m) => !!m && m.handNow === true && !m.formula;
+  const optionStays = (o) => {
+    const g = o && (carteState.opts || []).find((x) => x && x.id === o.g);
+    if (g && (g.pack || g.packOf)) return false;
+    const item = typeof optionItem === 'function' ? optionItem(o) : null;
+    return !item || now(item);
+  };
+  return real.length > 0 && real.every((l) => l.kind !== 'formula' && l.kind !== 'formula-part'
+    && now(menuLineFind((m) => m.id === l.id)) && (l.opts || []).every(optionStays));
+}
 /* The board card, in the card's own type (owner, 28 Nov 2026: the dark mint
    pill read as a foreign sticker). The bipeur follows the order number in the
    same size, in --atlas; « Sur place / À emporter » joins the status chips. */
@@ -86,6 +106,7 @@ function mallCardTag(o, part) {
    few seconds if no receipt comes (a split share, an error), never lost. */
 /* true: held, it prints later · false: the caller prints it now. */
 function mallKitchenHolds(order, items) {
+  if (order && order.handNow) return true;   /* handed over at the counter: no kitchen ticket at all */
   if (!mallOn() || !(Date.now() - MALL.tenderAt < 60000)) return false;
   const job = { done: false };
   job.go = () => {
@@ -102,6 +123,7 @@ function mallKitchenHolds(order, items) {
 if (typeof window !== 'undefined' && window.addEventListener) {
   window.addEventListener('kiwi:sale-paid', () => {
     MALL.tenderAt = 0;
+    if (MALL.hand) { MALL.hand = false; toast(counterTr('À remettre tout de suite · sans bipeur')); }
     const jobs = MALL.held.slice();
     if (jobs.length) setTimeout(() => jobs.forEach((j) => j.go()), 300);
   });
@@ -143,7 +165,7 @@ function counterCommentGet() {
   const S = counterState();
   if (mode === 'vrap') {
     /* A new counter order starts blank: nothing on the bill, nothing kept. */
-    if (!cart.length && vrapEditingNum == null) { S.comment = ''; S.type = ''; S.pager = 0; }
+    if (!cart.length && vrapEditingNum == null) { S.comment = ''; S.type = ''; S.pager = 0; S.hand = false; }
     if (vrapEditingNum != null) {
       const o = kdsOrders.find((x) => x && x.num === vrapEditingNum);
       if (o && o.comment && !S.comment) S.comment = o.comment;
@@ -267,6 +289,14 @@ function counterStampOrder(order) {
   if (order.type === 'takeaway' && !order.delivery) {
     if (S.comment) order.comment = S.comment;
     if (S.type) { order.service = S.type; S.type = ''; }
+    const hand = S.hand && mallHandNow(cart);   /* read again: the bill may have changed since the gate */
+    S.hand = false;
+    if (hand) {
+      order.handNow = true; order.status = 'ready'; order.readyAt = new Date().toTimeString().slice(0, 5);
+      (order.items || []).forEach((i) => { i.stationAccepted = true; i.stationReady = true; });
+      if (Array.isArray(order.relayLines) && order.relayLines[0]) order.relayLines[0].handNow = true;
+      S.pager = 0; MALL.hand = true;
+    }
     if (S.pager) { order.pager = S.pager; S.pager = 0; }
   } else if (order.type === 'dineIn' && order.table) {
     const c = S.tables[order.table];
@@ -287,8 +317,9 @@ function counterTicketFields(order) {
 }
 /* The other screens learn the comment and the answer from the queue. */
 function counterFromQueue(target, lines) {
-  const first = Array.isArray(lines) ? lines.find((l) => l && (l.orderNote || l.service || l.pager)) : null;
+  const first = Array.isArray(lines) ? lines.find((l) => l && (l.orderNote || l.service || l.pager || l.handNow)) : null;
   if (!first || !target) return;
+  if (first.handNow === true) target.handNow = true;
   if (Number.isInteger(+first.pager) && +first.pager >= 1 && +first.pager <= 20 && !target.pager) target.pager = +first.pager;
   if (first.orderNote && !target.comment) target.comment = String(first.orderNote).slice(0, 200);
   if ((first.service === 'surplace' || first.service === 'emporter') && !target.service) target.service = first.service;
@@ -341,6 +372,12 @@ async function counterTenderGate(method) {
   const S = counterState();
   if (vrapEditingNum != null) {
     const o = kdsOrders.find((x) => x && x.num === vrapEditingNum);
+    /* Its payment failed or is being split, and a dish was added since: the
+       kitchen has never seen this order and would not see the dish. */
+    if (o && o.handNow && cart.some((l) => !(o.items || []).some((i) => i.n === l.name))) {
+      toast(counterTr('Encaissez les boissons, puis faites une nouvelle commande'), 5200, 'warn');
+      return false;
+    }
     if (o && (o.service || (o.status !== 'held' && o.sentAt && o.kitchenDispatchedAt))) return true;   /* déjà en cuisine : on ne redemande pas */
   }
   if (!S.type) {
@@ -349,7 +386,9 @@ async function counterTenderGate(method) {
     S.type = answer;
   }
   if (mallOn()) {
-    MALL.tenderAt = Date.now();
+    MALL.tenderAt = Date.now(); MALL.hand = false;
+    S.hand = vrapEditingNum == null && mallHandNow(cart);
+    if (S.hand) { S.pager = 0; return true; }
     if (!S.pager) S.pager = mallTakePager();
     if (!S.pager) toast(counterTr('Aucun bipeur libre · commande sans bipeur'), 5200, 'warn');
   }

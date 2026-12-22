@@ -299,6 +299,7 @@ function cleanLines(raw) {
     if (l.orderNote) line.orderNote = String(l.orderNote).slice(0, 200);
     if (l.service === 'surplace' || l.service === 'emporter') line.service = l.service;
     if (Number.isInteger(l.pager) && l.pager >= 1 && l.pager <= 20) line.pager = l.pager;   /* bipeur d'un restaurant de centre commercial */
+    if (l.handNow === true) line.handNow = true;   /* remis au comptoir, sans la cuisine (createTicket) */
     out.push(line);
   }
   return out;
@@ -392,6 +393,13 @@ export async function createTicket(context, env, merchant, c, now) {
 
   const mode = c.mode === 'takeout' ? 'takeout' : 'table';
   const table = mode === 'table' ? normTable(c.table) : '';
+  /* Une boisson seule dans un centre commercial (counter-flow.js › mallHandNow) :
+   * elle prend son numéro et naît prête. La cuisine ne la voit pas
+   * (_queue-poll.js) et elle ne compte pas dans ses temps (aucun `sent_ts`). Le
+   * paiement la remet, par le chemin de toutes les autres. */
+  const handNow = mode === 'takeout' && lines[0].handNow === true;
+  if (handNow) lines.forEach((l) => { l.stationAccepted = true; l.stationReady = true; });
+  const born = handNow ? 'ready' : 'accepted';
   const server = String(c.server || '').trim().slice(0, 40);
 
   /* ── LE BON DE CAISSE APPARTIENT À LA VISITE, LUI AUSSI ────────────────────
@@ -476,7 +484,7 @@ export async function createTicket(context, env, merchant, c, now) {
   catch (_) { return json({ error: 'number-allocation-failed' }, 503); }
   const RETURN_NUMBER = 'RETURNING number';
   const BASE_COLS = 'id, merchant, number, mode, table_no, total, lines, status, created_ts, updated_ts';
-  const BASE_VALS = `?, ?, ?, ?, ?, ?, ?, 'accepted', ?, ?`;
+  const BASE_VALS = `?, ?, ?, ?, ?, ?, ?, '${born}', ?, ?`;
   const head = [id, merchant, orderNumber, mode, table, total, linesJson, now, now];
 
   /* Les colonnes se sont ajoutées par vagues, et toutes les bases n'ont pas reçu
@@ -556,8 +564,8 @@ export async function createTicket(context, env, merchant, c, now) {
   }
   deferCourse(context, recordOrderCourse(env, {
     merchant, orderId: id, orderNumber: (row && row.number) || 1,
-    acceptedAt: now, sentAt: now,
+    acceptedAt: now, ...(handNow ? {} : { sentAt: now }),
   }));
-  return json({ ok: true, id, number: (row && row.number) || 1, status: 'accepted', total,
+  return json({ ok: true, id, number: (row && row.number) || 1, status: born, total,
     session: (row && storedSession) || undefined });
 }

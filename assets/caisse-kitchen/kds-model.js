@@ -106,7 +106,7 @@
       });
       return o.items;
     }
-    function kdsMatches(o, sid) { return sid === 'all' || kdsEnsureFormulaParents(o).some(i => i.stations.includes(sid)); }
+    function kdsMatches(o, sid) { if (o.handNow) return false; /* remis au comptoir : jamais en cuisine */ return sid === 'all' || kdsEnsureFormulaParents(o).some(i => i.stations.includes(sid)); }
     function kdsViewStatus(o, sid) {
       if (o.status === 'ready') return 'ready';
       const allItems = kdsEnsureFormulaParents(o);

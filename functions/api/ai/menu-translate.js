@@ -145,7 +145,7 @@ export function validateTranslation(raw, original) {
     outCats.push({
       id: c.id,
       name: (t && t.name ? String(t.name).slice(0, 60).trim() : c.name),
-      station: c.station || '', ...(Array.isArray(c.also) ? { also: c.also } : {}),
+      station: c.station || '', ...(Array.isArray(c.also) ? { also: c.also } : {}), ...(typeof c.handNow === 'boolean' ? { handNow: c.handNow } : {}),
       sub: (c.sub || []).map(s => {
         const ts = subMap.get(String(s.id)) || subNameMap.get(String(s.name).trim().toLowerCase());
         return { id: s.id, name: (ts && ts.name ? String(ts.name).slice(0, 60).trim() : s.name) };

@@ -207,7 +207,7 @@
           /* #0064 · voir tooLongForKitchen. */
           if (r && r.error === 'too-many-lines') tooLongForKitchen(r);
           // #0163 · queue only in memory (disk full): a reload would lose it.
-          if (r && r.full) toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Cuisine injoignable et file pleine · annoncez ce bon à la cuisine'), 'danger');
+          if (r && r.full && !order.handNow) toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Cuisine injoignable et file pleine · annoncez ce bon à la cuisine'), 'danger');
           else if (r && r.queued === false) toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Bon en attente du réseau · ne rechargez pas la caisse'), 'danger');
           /* Le numéro du serveur devient le numéro affiché. C'est le SEUL que
              les deux écrans puissent connaître : la cuisine ne voit pas le
@@ -698,7 +698,7 @@
       });
       return o.items;
     }
-    function kdsMatches(o, sid) { return sid === 'all' || kdsEnsureFormulaParents(o).some(i => i.stations.includes(sid)); }
+    function kdsMatches(o, sid) { if (o.handNow) return false; /* remis au comptoir : jamais en cuisine */ return sid === 'all' || kdsEnsureFormulaParents(o).some(i => i.stations.includes(sid)); }
     function kdsViewStatus(o, sid) {
       if (o.status === 'ready') return 'ready';
       const allItems = kdsEnsureFormulaParents(o);
@@ -1484,7 +1484,7 @@
      * reste = ce comptoir. Une commande purement locale (pas encore de numéro
      * de file) est forcément du comptoir elle aussi. */
     function vrapIsCounterSale(o) {
-      if (!o) return false; if (o.delivery) return false; if (typeof mallOn === 'function' && mallOn()) return false;   /* centre commercial : le client attend son bipeur, la carte reste jusqu'à la remise */   /* livraison : elle attend son livreur */
+      if (!o) return false; if (o.delivery) return false; if (o.handNow) return true; if (typeof mallOn === 'function' && mallOn()) return false;   /* centre commercial : le client attend son bipeur, la carte reste jusqu'à la remise */   /* livraison : elle attend son livreur */
       if (o.opChannel) return o.opChannel !== 'kiwi';
       return o.opNum == null;
     }

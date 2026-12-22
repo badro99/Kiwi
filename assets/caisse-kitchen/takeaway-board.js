@@ -35,7 +35,7 @@
      * reste = ce comptoir. Une commande purement locale (pas encore de numéro
      * de file) est forcément du comptoir elle aussi. */
     function vrapIsCounterSale(o) {
-      if (!o) return false; if (o.delivery) return false; if (typeof mallOn === 'function' && mallOn()) return false;   /* centre commercial : le client attend son bipeur, la carte reste jusqu'à la remise */   /* livraison : elle attend son livreur */
+      if (!o) return false; if (o.delivery) return false; if (o.handNow) return true; if (typeof mallOn === 'function' && mallOn()) return false;   /* centre commercial : le client attend son bipeur, la carte reste jusqu'à la remise */   /* livraison : elle attend son livreur */
       if (o.opChannel) return o.opChannel !== 'kiwi';
       return o.opNum == null;
     }

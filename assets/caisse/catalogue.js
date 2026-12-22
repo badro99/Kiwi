@@ -254,7 +254,7 @@
         labels[c.id] = c.name || 'Sans nom';
         catI18n[c.id] = c.i18n || null;
         colors[c.id] = CAT_PALETTE[i % CAT_PALETTE.length];
-        catStation[c.id] = { station: String(c.station || ''), also: Array.isArray(c.also) ? c.also : [] };   /* `also` : les autres postes de la section */
+        catStation[c.id] = { station: String(c.station || ''), also: Array.isArray(c.also) ? c.also : [], handNow: c.handNow === true };   /* `also` : les autres postes de la section ; handNow : remis au comptoir (counter-flow.js) */
         order.push(c.id);
       });
       /* Un plat sans catégorie ne doit pas disparaître de la caisse : le patron
