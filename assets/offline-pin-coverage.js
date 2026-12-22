@@ -1,4 +1,9 @@
 /* Identity-only coverage notice. Never receives verifier material. */
+/* « 25 décembre à 07:52 », in the till's language: the device's own format read « 12/25/2026, 7:52:46 AM ». */
+function until(ts) {
+  const lang = String((typeof document !== 'undefined' && document.documentElement.lang) || 'fr').slice(0, 2);
+  return new Date(ts).toLocaleString({ ar: 'ar-MA', en: 'en-GB' }[lang] || 'fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+}
 export function coverageText(names, tr, available = true, endsAt = null) {
   if (!available) return tr('Ouverture sans internet indisponible sur ce navigateur. Une connexion est nécessaire.');
   /* Plain words (owner, 2026-10-27): who can open this till without internet,
@@ -8,7 +13,7 @@ export function coverageText(names, tr, available = true, endsAt = null) {
       tr('Les autres doivent entrer leur code une fois avec internet.')
     : tr('Sans internet, personne ne peut encore ouvrir cette caisse.') + ' ' +
       tr('Chaque employé doit d’abord entrer son code une fois avec internet.')) +
-    (endsAt ? ' ' + tr('Jusqu’au') + ' ' + new Date(endsAt).toLocaleString() : '');
+    (endsAt ? ' ' + tr('Jusqu’au') + ' ' + until(endsAt) : '');
 }
 export function showCoverage(screen, names, tr, available = true, endsAt = null) {
   if (!screen) return;
