@@ -23,6 +23,9 @@
  *      sans département ;
  *  6 · roster vide : « Aucun membre pour l'instant » (pas « aucun ne correspond
  *      aux filtres ») et son bouton ouvre la fiche ;
+ *  8 · une fiche ouverte pendant qu'un autre appareil la complète n'enregistre
+ *      que ce qui y a été tapé : le téléphone et le salaire de l'autre restent
+ *      (Jon's Burgers, 22 déc. 2026) ;
  *  7 · en anglais, contrat et langues s'écrivent en anglais au profil. */
 import assert from 'node:assert/strict';
 import { randomInt } from 'node:crypto';
@@ -40,15 +43,18 @@ const member = (id, first, code, extra = {}) => ({ id, firstName: first, lastNam
 const ROSTER = () => [member('m1', 'Sara', SARA, { startDate: '2026-10-12', contract: 'CDI', languages: ['Français', 'Arabe'] }), member('m2', 'Omar', OMAR, { department: '' })];
 
 let lastDoc = null;
+/* Un autre appareil enregistre l'équipe pendant que cette page est ouverte. */
+let otherDevice = null;
 async function open(t, { members = ROSTER(), lang = 'fr' } = {}) {
   let doc = { members, removed: [], hours: {}, shifts: {}, planning: {}, locks: {} }, rev = 5;
   lastDoc = null;
+  otherDevice = (change) => { doc = JSON.parse(JSON.stringify(doc)); change(doc); rev += 1; };
   const routes = {
     'GET /api/me': { authenticated: true, onboarded: true, name: 'TEST KIWI', business: 'Matrix Boutique', type: 'boutique', stores: [{ merchant, name: 'Matrix Boutique', type: 'boutique' }] },
     'GET /api/config': { name: 'Matrix Boutique', type: 'boutique', plan: 'pro', planExplicit: true, features: {}, pins: [{ name: 'TEST KIWI', role: 'owner' }] },
     'POST /api/pin/verify': (req) => ({ status: JSON.parse(req.postData()).pin === OWNER ? 200 : 401, body: { ok: true, staff: { id: 'st_owner', name: 'TEST KIWI', role: 'owner' }, merchant } }),
     'GET /api/store': (req) => new URL(req.url()).searchParams.get('feature') === 'team' ? { body: { rev, data: doc } } : { body: { rev: 0, data: null } },
-    'POST /api/store': (req) => { try { const body = JSON.parse(req.postData() || '{}'); if (body.feature === 'team' && body.data) { doc = body.data; lastDoc = doc; rev += 1; } } catch (_) {} return { body: { ok: true, rev } }; },
+    'POST /api/store': (req) => { try { const body = JSON.parse(req.postData() || '{}'); if (body.feature === 'team' && body.baseRev !== rev) return { status: 409, body: { error: 'stale', feature: 'team', rev, data: doc } }; if (body.feature === 'team' && body.data) { doc = body.data; lastDoc = doc; rev += 1; } } catch (_) {} return { body: { ok: true, rev } }; },
     'POST /api/config': { ok: true, pins: [] },
   };
   const { ctx, page } = await realPage(h, lang, 'desktop', routes);
@@ -159,6 +165,23 @@ await S.run('fiche neuve · rien n\'est rempli à la place de personne, erreurs 
   let again = null;
   for (let i = 0; i < 40; i++) { again = (lastDoc?.members || []).find((m) => m.id === nadia.id); if (again && again.contract === 'CDD') break; await sleep(200); }
   check(again && again.contract === 'CDD' && again.languages.includes('Arabe') && again.languages.length === 1, `le contrat et la langue choisis arrivent tels quels (${again && again.contract}, ${again && again.languages})`);
+});
+
+await S.run('deux appareils · la fiche n\'enregistre que ce qui y a été tapé', async (t) => {
+  const page = await open(t);
+  await page.evaluate(() => window.Kiwi.handlers['kt-edit-member'](null, 'm1'));
+  await page.waitForSelector(form, { visible: true, timeout: 10000 });
+  await sleep(300);
+  check(await page.$eval(`${form} [name="phone"]`, (e) => e.value) === '', 'la fiche est ouverte, téléphone encore vide');
+  /* Cette page ne le sait pas encore : son enregistrement est refusé (409), fusionné, puis renvoyé. */
+  otherDevice((doc) => Object.assign(doc.members.find((m) => m.id === 'm1'), { phone: '0600000001', baseSalary: 4200, email: 'sara.autre@example.test' }));
+  await setField(page, 'cin', 'AB123456');
+  await submit(page);
+  await page.waitForFunction((form) => !document.querySelector(form), { timeout: 8000 }, form);
+  let saved = null;
+  for (let i = 0; i < 40; i++) { saved = (lastDoc?.members || []).find((m) => m.id === 'm1'); if (saved && saved.cin) break; await sleep(200); }
+  check(saved && saved.cin === 'AB123456', 'le champ tapé est enregistré');
+  check(saved.phone === '0600000001' && saved.baseSalary === 4200 && saved.email === 'sara.autre@example.test', `les champs de l'autre appareil restent (téléphone ${saved.phone ? 'gardé' : 'effacé'}, salaire ${saved.baseSalary ? 'gardé' : 'effacé'})`);
 });
 
 await S.run('profil · dit ce qui est enregistré, rien d\'autre', async (t) => {

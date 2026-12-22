@@ -56,7 +56,7 @@ function realm(source, lang) {
     setAttribute() {}, removeAttribute() {}, addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; }, contains() { return false; } });
   const root = element();
   const venue = { type: 'boutique', name: 'Test', custom: false };
-  const context = vm.createContext({ console, Intl, Date, Math: Object.assign(Object.create(Math), { random: () => 0.25 }),
+  const context = vm.createContext({ console, FormData: class { entries() { return []; } }, Intl, Date, Math: Object.assign(Object.create(Math), { random: () => 0.25 }),
     localStorage: { getItem() { return null; }, setItem() {} }, navigator: {},
     document: { readyState: 'loading', documentElement: { lang }, body: { classList },
       querySelector: sel => sel === '[data-equipe-root]' ? root : null,

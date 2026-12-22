@@ -95,6 +95,21 @@
     else if (prev && prev.jobLabels && prev.function === member.function) member.jobLabels = prev.jobLabels;
     return member;
   }
+  /* On n'enregistre que ce qui a été changé. La fiche écrivait tous ses champs : ouverte avant
+     l'arrivée de ses détails, ou pendant qu'un autre appareil la complétait, elle remettait du
+     vide sur un e-mail, un téléphone ou un salaire déjà enregistrés (Jon's Burgers, déc. 2026).
+     Un champ resté tel qu'à l'ouverture garde donc la valeur actuelle du membre ; jamais
+     montré, il reste absent, et le serveur garde la sienne (functions/api/_team-fields.js). */
+  const NOT_FIELDS = ['id', 'password', 'pinCode', 'hasCode', 'avatarTone', 'venueType', 'venueSlug', 'createdAt'];
+  function keepUntouched(member, data, st, prev, members, venueType, deps) {
+    if (!st.editing || !prev || !st.opened) return member;
+    const shown = buildMember(st.opened.data, { ...st, languages: st.opened.languages }, '', prev, members, venueType, deps);
+    Object.keys(member).forEach((k) => {
+      if (NOT_FIELDS.includes(k) || JSON.stringify(member[k]) !== JSON.stringify(shown[k])) return;
+      if (Object.hasOwn(prev, k)) member[k] = prev[k]; else delete member[k];
+    });
+    return member;
+  }
   /* « Gérer les articles depuis la caisse » une fois Équipe › Droits activé :
      le droit catalog.till du catalogue, plus la case de la fiche. Lit la réponse
      de /api/permissions ; 'on' | 'off' | 'later' (personne pas encore dans
@@ -105,5 +120,5 @@
     if (!row) return 'later';
     return Array.isArray(row.perms) && row.perms.indexOf('catalog.till') !== -1 ? 'on' : 'off';
   }
-  return Object.freeze({ validate, buildMember, tillRight });
+  return Object.freeze({ validate, buildMember, keepUntouched, tillRight });
 });

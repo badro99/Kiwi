@@ -1179,6 +1179,7 @@
       avatarTone: m.avatarTone,
       venueType,
       origCreatedAt: m.createdAt,
+      opened: { data: Object.fromEntries(new FormData(mdl.el.querySelector('[data-kt-form]')).entries()), languages: (m.languages || []).slice() },
     };
     window.__kiwiTeamModal = mdl;
     tillInvMirror(mdl.el, m.id);
@@ -1355,6 +1356,7 @@
     const member = core.accessRules.buildMember(data, st, code, prev, members, venueType, {
       makeCode, memberCode, credentialRules: KiwiStaffCredential, teamSlug, AVATAR_TONES, Date, Math,
     });
+    core.accessRules.keepUntouched(member, data, st, prev, members, venueType, { makeCode, memberCode, credentialRules: KiwiStaffCredential, teamSlug, AVATAR_TONES, Date, Math });
 
     if (st.editing) {
       const idx = members.findIndex(x => x.id === st.memberId);

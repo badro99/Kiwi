@@ -473,7 +473,7 @@
         persistTeams();                       // ce que le serveur a confirmé quitte le disque
         if (!rosterHasUnresolved(applied.members) && heldPush) { heldPush = false; c.push(0, true); }
         if (pageActive) { try { render(); } catch (_) {} }
-        return true;
+        return !res.redacted;   // l'équipe réduite (verrou, session expirée) n'est pas la fiche entière : l'éditeur ne s'ouvre pas dessus
       })
       .catch((error) => { teamReadTimedOut(error); return false; });
   }

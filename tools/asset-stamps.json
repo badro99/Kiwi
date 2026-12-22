@@ -2212,8 +2212,8 @@
     "sha": "356da88d349e4773"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "637",
-    "sha": "3fe05cbc06efb125"
+    "v": "638",
+    "sha": "eda1a7dfaf26b3d5"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3352,12 +3352,12 @@
     "sha": "20e636bb10e313d9"
   },
   "assets/team.js": {
-    "v": "379",
-    "sha": "72fab8abd6929f07"
+    "v": "380",
+    "sha": "ef79a53734679b56"
   },
   "assets/team/access-rules.js": {
-    "v": "11",
-    "sha": "c2c345f4cf2c4152"
+    "v": "12",
+    "sha": "7a1450c53299b596"
   },
   "assets/team/advances.js": {
     "v": "1",
@@ -3376,16 +3376,16 @@
     "sha": "f3b1cfe419a2e92c"
   },
   "assets/team/member-state.js": {
-    "v": "21",
-    "sha": "b83db2894bb6ee29"
+    "v": "22",
+    "sha": "0133ec94446c6a24"
   },
   "assets/team/merge.js": {
     "v": "2",
     "sha": "5fa184b6eea75f72"
   },
   "assets/team/profile-ui.js": {
-    "v": "42",
-    "sha": "10b00f8f203d10f6"
+    "v": "43",
+    "sha": "ff442f6a3e0fdf52"
   },
   "assets/team/roster-list.js": {
     "v": "10",
