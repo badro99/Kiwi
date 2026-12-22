@@ -52,6 +52,7 @@ function moduleClosure(file) {
   }
 }
 entries.forEach(({base}) => moduleClosure('assets/' + base + '.js'));
+moduleClosure('assets/recipe-import/ui.mjs');   // loaded by the Recipes tab, its engine with it
 // Live Link is a module in every shell: its imports must be precached at the stamp it imports.
 moduleClosure('assets/live-link.js');
 // L'app serveur importe à la demande (request-deadline, reopened-bill) : précachés à l'estampille importée.

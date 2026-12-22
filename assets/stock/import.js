@@ -221,7 +221,7 @@ window.KiwiStockInternal.install('import', (S) => {
         const item = {
           id: 'usr-' + stamp + i.toString(36),
           name: r.name, category: category || 'epicerie', unit: r.unit || 'unité', supplier: supName(r.sup),
-          currentStock, parLevel: par, reorderLevel, costPerUnit: r.cost != null ? r.cost : 0,
+          currentStock, parLevel: par, reorderLevel, costPerUnit: r.cost === null ? null : r.cost != null ? r.cost : 0,
           nutrition: null, gramsPerUnit: null, lastDelivery: null, deliveryFrequency: '·', usageThisWeek: 0, theoreticalUsage: 0,
           status: currentStock <= 0 ? 'out' : (currentStock < reorderLevel ? 'low' : 'ok'), updatedAt: Date.now(),
         };
@@ -319,6 +319,10 @@ window.KiwiStockInternal.install('import', (S) => {
     paint();
     return m;
   }
+
+  /* Les ingrédients d'un fichier de recettes absents du stock (assets/recipe-import/ui.mjs) :
+     créés à zéro ; un coût que le fichier ne donne pas reste vide, jamais 0. */
+  if (window.KiwiRestaurantStock) window.KiwiRestaurantStock.addMissing = (rows) => apply({ rows: rows.map((r) => ({ ...r, cost: r.cost == null ? null : r.cost, existing: null })), newCats: [] });
 
   return { open, analyse, apply };
 });

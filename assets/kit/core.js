@@ -36,7 +36,7 @@
     '-webkit-text-size-adjust:inherit;-webkit-tap-highlight-color:inherit;-webkit-touch-callout:inherit;',
     '-webkit-user-select:inherit;user-select:inherit;font-family:var(--k-font);color:var(--k-ink-1);display:block}',
     ':host([hidden]){display:none}',
-    '*,*::before,*::after{box-sizing:border-box}',
+    '*,*::before,*::after{box-sizing:border-box;touch-action:manipulation}',
     'button,input,select,textarea,label,a{font:inherit;color:inherit;letter-spacing:inherit;margin:0;',
     '-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}',
     'button,label,a,[role="button"],[role="radio"],[role="switch"]{-webkit-user-select:none;user-select:none}',

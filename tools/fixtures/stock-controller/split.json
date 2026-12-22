@@ -590,6 +590,7 @@
         "Kiwi",
         "KiwiInventory",
         "KiwiRestaurantRecipes",
+        "KiwiRestaurantStock",
         "KiwiStockInternal"
       ],
       "state": [

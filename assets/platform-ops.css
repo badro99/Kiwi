@@ -9,5 +9,9 @@
 /* Pas de zoom involontaire sur tablette et téléphone (Jon's Burgers, 26 nov. 2026).
    Safari agrandit la page dès qu'un champ de moins de 16 px prend le focus et ne
    la rend pas ; deux appuis rapides zooment aussi. Le pincement reste permis. */
-html{touch-action:manipulation}
+/* Sur chaque élément et pas seulement html : Safari oublie la règle dès qu'une
+   zone défile (carte, tableau, panneau), et deux appuis y agrandissaient encore
+   la page (Jon's Burgers, 17 déc. 2026). :where() ne pèse rien : une zone qui
+   glisse (touch-action:none ou pan-y) garde sa propre règle. */
+html,:where(*){touch-action:manipulation}
 @media (hover:none) and (pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{font-size:max(16px,1em)!important}}

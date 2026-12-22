@@ -73,7 +73,7 @@
     const main={
       menu:()=>d.items.length?hb('rmw-item-add','add',ui('newItem'),{main:1}):'',
       stations:()=>hb('rmw-station-add','add',ui('addStation'),{main:1}),
-      recipes:()=>window.KiwiRestaurantRecipes?.preps?hb('rmw-prep-new','add',ui('prepNew'),{main:1}):'',
+      recipes:()=>window.KiwiRestaurantRecipes?.preps?(d.items.length?hb('rmw-recipe-import','upload',({en:'Import recipes',ar:'استيراد الوصفات'})[lang()]||'Importer les recettes'):'')+hb('rmw-prep-new','add',ui('prepNew'),{main:1}):'',
       promos:()=>window.KiwiMenuPromosPanel.count?.()?hb('rmw-promo-new','add',window.KiwiMenuPromosPanel.addLabel(),{main:1}).replace('data-action','data-mp-act="new" data-action'):'',
       caisse:()=>hb('rmw-caisse-save','check',window.KiwiFoodTradeSettings.saveLabel(),{main:1}).replace('data-action','data-fts-save data-action'),
       i18n:()=>d.items.length||d.cats.length?hb('rmw-i18n-fill','translate',ui('i18nFill'),{main:1,free:1,off:i18nBusy}):'',
@@ -1251,7 +1251,7 @@ html[data-theme="dark"] .rmw-emoji-pop{background:#151C18!important;border-color
     H['rmw-station-add']=()=>ask(ui('addStationTitle'),ui('stationNameLabel'),'',v=>S().addStation(v));
     H['rmw-station-edit']=(_e,id)=>ask(ui('renameStationTitle'),ui('stationNameLabel'),station(id)?.name,v=>S().renameStation(id,v));
     H['rmw-station-delete']=(_e,id)=>confirm(ui('deleteStationConfirm', { name: station(id)?.name||ui('stationDefault') }),()=>S().deleteStation(id));
-    H['rmw-recipe-edit']=(_e,id)=>{const x=item(id);if(x)openRecipe(x);};H['rmw-prep-new']=()=>openPrep();H['rmw-prep-edit']=(_e,id)=>openPrep(id);
+    H['rmw-recipe-edit']=(_e,id)=>{const x=item(id);if(x)openRecipe(x);};H['rmw-prep-new']=()=>openPrep();H['rmw-recipe-import']=()=>import('/assets/recipe-import/ui.mjs?v=1').then(m=>m.open({venue:venue(),items:D().items.map(x=>({id:x.id,name:x.name})),lang:lang(),done:render}),()=>window.Kiwi?.toast?.(ui('reloadPage'),{type:'warn'}));H['rmw-prep-edit']=(_e,id)=>openPrep(id);
     H['rmw-nutrition-filter']=(_e,k)=>{nutriFilter=k||'all';render();};
     H['rmw-nutrition-hide']=(_e,id)=>{const x=item(id);if(!x)return;S().updateItem(id,{hideNutrition:x.hideNutrition!==true});render();toast(ui('nutritionTitle'),x.hideNutrition?ui('nutritionVisibleToggle'):ui('nutritionHiddenToggle'));};
     H['rmw-reactivate']=(_e,id)=>{S().updateItem(id,{avail:true});render();};

@@ -80,7 +80,7 @@
   <!-- Client error reporter & observability (fail-soft telemetry) -->
   <script src="assets/err-reporter.js?v=2"></script>
   <!-- ENV first: separates the owner's local demo copy from the hosted app. -->
-  <script src="assets/kiwi-env.js?v=16"></script><!-- must run FIRST (before the inline app script), so KiwiEnv.isReal() is ready when demo data is seeded -->
+  <script src="assets/kiwi-env.js?v=17"></script><!-- must run FIRST (before the inline app script), so KiwiEnv.isReal() is ready when demo data is seeded -->
   <!-- À qui appartient le service en mémoire. Sans defer, avant le script en
        ligne : une caisse dépairée ou réappairée en plein service se verrouille,
        et aucun appel /api/* ne part ailleurs avec les données du service
@@ -152,7 +152,7 @@
 <script src="assets/promos.js?v=34" defer></script>
   <link rel="stylesheet" href="assets/retail-scan.css?v=13" />
   <link rel="stylesheet" href="assets/retail-balances.css?v=8" />
-  <link rel="stylesheet" href="assets/platform-ops.css?v=3" />
+  <link rel="stylesheet" href="assets/platform-ops.css?v=4" />
   <!-- Design 2027, stage 3a (spec §21.1): the till's code doors on the kit's pad,
        always (owner, 1 Dec 2026: the classic till is gone, no flag, no store
        switch). The shipped pads stay underneath only as the fail-soft path if
@@ -205,7 +205,7 @@
         js("assets/kit/strings.js?v=2") +
         js("assets/kit/format.js?v=3") +
         js("assets/kit/business-day.js?v=4") +
-        js("assets/kit/core.js?v=6") +
+        js("assets/kit/core.js?v=7") +
         js("assets/kit/overlays.js?v=7") +
         js("assets/kit/pin.js?v=7") +
         js("assets/kit/pin-flow.js?v=15") +

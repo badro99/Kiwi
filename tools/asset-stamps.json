@@ -1444,8 +1444,8 @@
     "sha": "c871f522a8ee8d39"
   },
   "assets/kit/core.js": {
-    "v": "6",
-    "sha": "20f11faa9b2260d6"
+    "v": "7",
+    "sha": "dd8d71a4b186be1a"
   },
   "assets/kit/dashboard.js": {
     "v": "8",
@@ -1660,8 +1660,8 @@
     "sha": "11612511deeed35c"
   },
   "assets/kiwi-env.js": {
-    "v": "16",
-    "sha": "7a18aaffe1963927"
+    "v": "17",
+    "sha": "989bea95b8159434"
   },
   "assets/kiwi-report.css": {
     "v": "2",
@@ -2212,8 +2212,8 @@
     "sha": "356da88d349e4773"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "639",
-    "sha": "989ecd5e5e12a832"
+    "v": "640",
+    "sha": "5a53420b4f6a09b5"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -2308,8 +2308,8 @@
     "sha": "a35283cba9340ffc"
   },
   "assets/platform-ops.css": {
-    "v": "3",
-    "sha": "66ddec4fc5c7d57f"
+    "v": "4",
+    "sha": "e5be035fc8ce664e"
   },
   "assets/platform-ops.js": {
     "v": "6",
@@ -2991,6 +2991,14 @@
     "v": "4",
     "sha": "db8fadb1911e1052"
   },
+  "assets/recipe-import/engine.mjs": {
+    "v": "1",
+    "sha": "199089377e75dff5"
+  },
+  "assets/recipe-import/ui.mjs": {
+    "v": "1",
+    "sha": "04ec14e347368fb1"
+  },
   "assets/refund-split.js": {
     "v": "2",
     "sha": "422d6def67a58025"
@@ -3020,8 +3028,8 @@
     "sha": "cdf85ea4b2a635dc"
   },
   "assets/restaurant-menu-workspace.js": {
-    "v": "165",
-    "sha": "b2a471834037e9e4"
+    "v": "166",
+    "sha": "52274d17f36b45ab"
   },
   "assets/restaurant-menu/fiche.js": {
     "v": "5",
@@ -3280,8 +3288,8 @@
     "sha": "71b2de664f6bf92e"
   },
   "assets/stock.js": {
-    "v": "177",
-    "sha": "2a7b670690cd594f"
+    "v": "178",
+    "sha": "0e64ed86189065d8"
   },
   "assets/stock/alerts.js": {
     "v": "9",
@@ -3300,8 +3308,8 @@
     "sha": "cd91f5e0aaca5242"
   },
   "assets/stock/import.js": {
-    "v": "4",
-    "sha": "5edfc0bb8011baa4"
+    "v": "5",
+    "sha": "0c84fc4bbff04cf3"
   },
   "assets/stock/intake.js": {
     "v": "24",

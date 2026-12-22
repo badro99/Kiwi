@@ -2246,7 +2246,7 @@
   };
   /* URLs littérales : tools/stamps.js les découvre et remonte au chargeur. */
   const stockUrls = [
-    'assets/stock/import.js?v=4',
+    'assets/stock/import.js?v=5',
     'assets/stock/movements.js?v=3',
     'assets/stock/overview.js?v=5',
     'assets/stock/alerts.js?v=9',

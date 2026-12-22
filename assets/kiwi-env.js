@@ -18,6 +18,19 @@
  * honoured only when already local; it can never turn a real domain into a demo.
  * Later this tightens to the authenticated session once /api/me exists.
  * ═══════════════════════════════════════════════════════════════════════════ */
+/* iPhone et iPad : la page ne s'agrandit plus toute seule (Jon's Burgers, 17 déc.
+ * 2026 : tableau de bord et caisse restaient ~10 % trop grands et glissaient de
+ * côté, sans retour possible dans l'app, où le pincement est coupé). La balise
+ * reste sans plafond dans le HTML ; ici, sur iOS seulement, le plafond empêche
+ * l'agrandissement automatique (champ, double appui). Safari laisse quand même
+ * pincer pour agrandir, quel que soit le plafond : la loupe reste permise. */
+(function () {
+  try {
+    var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    var v = ios && document.querySelector('meta[name="viewport"]');
+    if (v && !/maximum-scale/.test(v.content)) v.content += ', maximum-scale=1';
+  } catch (_) {}
+})();
 (function () {
   'use strict';
   var h = '';
