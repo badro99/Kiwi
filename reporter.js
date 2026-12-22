@@ -20,6 +20,7 @@
   function click(sel) { var e = document.querySelector(sel); if (e) e.click(); return !!e; }
   function poke(e) { ['pointerdown', 'pointerup'].forEach(function (t) { e.dispatchEvent(new PointerEvent(t, { bubbles: true, composed: true })); }); e.click(); }
   function until(test, act, then, n) { if (test() || n > 40) return then(); act(); setTimeout(function () { until(test, act, then, (n || 0) + 1); }, 400); }
+  if (q.get('small')) setInterval(function () { document.querySelectorAll('input').forEach(function (e) { e.style.setProperty('font-size', '13px', 'important'); }); }, 300);
   function done(ms) { setTimeout(function () { ready = true; }, ms); }
   function run() {
     if (/dashboard/.test(location.pathname)) {

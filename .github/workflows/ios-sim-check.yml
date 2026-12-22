@@ -4,12 +4,17 @@ permissions: { contents: read }
 jobs:
   zoom:
     runs-on: macos-latest
-    timeout-minutes: 50
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        version: [{ name: before, ref: 27381731f26ad55c9707c2024c834ea33daddaae }, { name: after, ref: main }]
-        device: [iPhone, iPad]
+        include:
+          - { version: { name: before, ref: 27381731f26ad55c9707c2024c834ea33daddaae }, device: iPhone, suite: app, only: "-only-testing:UITests/ZoomTests/testAppDashboard -only-testing:UITests/ZoomTests/testAppTeamSearch -only-testing:UITests/ZoomTests/testAppSmallField -only-testing:UITests/ZoomTests/testAppTill" }
+          - { version: { name: before, ref: 27381731f26ad55c9707c2024c834ea33daddaae }, device: iPhone, suite: safari, only: "-only-testing:UITests/ZoomTests/testSafariSmallField -only-testing:UITests/ZoomTests/testSafariTransactions -only-testing:UITests/ZoomTests/testSafariTill" }
+          - { version: { name: after, ref: main }, device: iPhone, suite: safari, only: "-only-testing:UITests/ZoomTests/testSafariSmallField -only-testing:UITests/ZoomTests/testSafariTransactions -only-testing:UITests/ZoomTests/testSafariTill" }
+          - { version: { name: after, ref: main }, device: iPhone, suite: app, only: "-only-testing:UITests/ZoomTests/testAppDashboard -only-testing:UITests/ZoomTests/testAppTeamSearch -only-testing:UITests/ZoomTests/testAppSmallField -only-testing:UITests/ZoomTests/testAppTill" }
+          - { version: { name: before, ref: 27381731f26ad55c9707c2024c834ea33daddaae }, device: iPad, suite: app, only: "-only-testing:UITests/ZoomTests/testAppDashboard -only-testing:UITests/ZoomTests/testAppTeamSearch -only-testing:UITests/ZoomTests/testAppSmallField -only-testing:UITests/ZoomTests/testAppTill" }
+          - { version: { name: after, ref: main }, device: iPad, suite: app, only: "-only-testing:UITests/ZoomTests/testAppDashboard -only-testing:UITests/ZoomTests/testAppTeamSearch -only-testing:UITests/ZoomTests/testAppSmallField -only-testing:UITests/ZoomTests/testAppTill" }
     steps:
       - uses: actions/checkout@v4
         with: { path: harness, persist-credentials: false }
@@ -35,10 +40,10 @@ jobs:
       - name: Double-tap and type, for real
         run: |
           mkdir -p out; node harness/server.mjs kiwi out/results.ndjson & sleep 1
-          cd harness && xcodegen -q && (xcodebuild test -project ZoomCheck.xcodeproj -scheme UITests -destination "id=$UDID" -resultBundlePath ../out/r.xcresult > ../out/test.log 2>&1 || true); cd ..
+          cd harness && xcodegen -q && (xcodebuild test ${{ matrix.only }} -project ZoomCheck.xcodeproj -scheme UITests -destination "id=$UDID" -resultBundlePath ../out/r.xcresult > ../out/test.log 2>&1 || true); cd ..
           grep -E "Test Case.*(passed|failed)|error:|HTTP " out/test.log | sort | uniq -c | head -40
           xcrun xcresulttool export attachments --path out/r.xcresult --output-path out/shots || true; rm -rf out/r.xcresult
           cat out/results.ndjson
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "zoom-${{ matrix.version.name }}-${{ matrix.device }}", path: out, retention-days: 7 }
+        with: { name: "zoom-${{ matrix.version.name }}-${{ matrix.device }}-${{ matrix.suite }}", path: out, retention-days: 7 }

@@ -16,6 +16,8 @@ final class ZoomTests: XCTestCase {
       s.signal() }.resume()
     _ = s.wait(timeout: .now() + 6); return o
   }
+  /* A slow runner sometimes misses a read: scale 0 is "no answer", never a zoom. */
+  func state() -> [String: Any] { var s: [String: Any] = [:]; for _ in 0..<8 { s = http("/__state"); if num(s["scale"]) > 0 { return s }; usleep(500_000) }; return s }
   func shot(_ name: String) { let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a) }
   func num(_ v: Any?) -> Double { (v as? NSNumber)?.doubleValue ?? 0 }
 
@@ -47,10 +49,10 @@ final class ZoomTests: XCTestCase {
       let sx = W * p.0, sy = H * p.1
       app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: sx, dy: sy)).doubleTap()
       usleep(1_200_000)
-      let s = http("/__state"), t = s["touch"] as? [String: Any] ?? [:]
+      let s = state(), t = s["touch"] as? [String: Any] ?? [:]
       if !calibrated, t["x"] != nil, num(s["scale"]) == 1 { offX = sx - num(t["x"]); offY = sy - num(t["y"]); calibrated = true }
       _ = http("/__result", ["where": where_, "page": name, "test": "double-tap", "at": "\(Int(p.0*100)),\(Int(p.1*100))", "touched": t["n"] != nil, "scale": num(s["scale"]), "vw": num(s["vw"]), "iw": num(s["iw"]), "el": t["el"] ?? "", "scroller": t["scroller"] ?? ""])
-      if num(s["scale"]) != 1 { shot("\(where_)-\(name)-doubletap-\(i)-ZOOMED") }
+      if num(s["scale"]) > 0 && num(s["scale"]) != 1 { shot("\(where_)-\(name)-doubletap-\(i)-ZOOMED") }
     }
     guard open(where_, page) else { return }
     let list = http("/__state")["inputs"] as? [[String: Any]] ?? []
@@ -59,9 +61,9 @@ final class ZoomTests: XCTestCase {
       if !calibrated { break }
       app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: num(f["x"]) + offX, dy: num(f["y"]) + offY)).tap()
       usleep(2_000_000)
-      let s = http("/__state")
+      let s = state()
       _ = http("/__result", ["where": where_, "page": name, "test": "focus", "field": f["id"] ?? "", "font": num(f["font"]), "focused": s["focus"] ?? "", "scale": num(s["scale"]), "vw": num(s["vw"]), "iw": num(s["iw"])])
-      shot("\(where_)-\(name)-focus\(num(s["scale"]) != 1 ? "-ZOOMED" : "")")
+      shot("\(where_)-\(name)-focus\(num(s["scale"]) > 0 && num(s["scale"]) != 1 ? "-ZOOMED" : "")")
     }
   }
 
@@ -70,6 +72,9 @@ final class ZoomTests: XCTestCase {
   func testSafariTransactions() { surface("safari", "dashboard-transactions", "dashboard.html?plan=transactions", points: grid) }
   func testSafariTeamSearch() { surface("safari", "dashboard-team", "dashboard.html?plan=equipe", points: [(0.5, 0.35)]) }
   func testAppTeamSearch() { surface("app", "dashboard-team", "dashboard.html?plan=equipe", points: [(0.5, 0.35)]) }
+  /* Control: the same field in small text, which iOS zooms on unless it is capped. */
+  func testSafariSmallField() { surface("safari", "small-field", "dashboard.html?plan=equipe&small=1", points: [(0.5, 0.35)]) }
+  func testAppSmallField() { surface("app", "small-field", "dashboard.html?plan=equipe&small=1", points: [(0.5, 0.35)]) }
   func testSafariTill() { surface("safari", "till", "kiwi-caisse.html?demo=restaurant&skin=2027", points: grid) }
   func testAppLogin() { surface("app", "login", "shell", points: [(0.5, 0.3), (0.5, 0.6)]) }
   func testAppDashboard() { surface("app", "dashboard-transactions", "dashboard.html?plan=transactions", points: grid) }
