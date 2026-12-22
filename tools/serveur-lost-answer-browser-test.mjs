@@ -108,9 +108,9 @@ try {
     t.step('il réessaie comme le message le dit : la même vente, rien de plus');
     await page.evaluate(() => document.querySelectorAll('.modal-veil.is-open [data-modal-action="close"]').forEach((b) => b.click()));
     if (await page.evaluate(() => document.getElementById('screen-table')?.classList.contains('is-active'))) await h.tap(page, '#td-back');
-    await page.evaluate(() => pollServiceSync());
-    await h.sleep(900);
-    const free = await page.evaluate(() => tables['5'] && tables['5'].status === 'khawya');
+    /* La vente est écrite : une ou deux relectures plus tard la table est libre. Lu trop tôt, « pas encore libre » faisait
+       chercher un « Encaisser » qui disparaissait sous le doigt (machine chargée, 22 déc. 2026). */
+    const free = await page.waitForFunction(() => { pollServiceSync(); return tables['5'] && tables['5'].status === 'khawya'; }, { timeout: 15000, polling: 700 }).then(() => true, () => false);
     if (!free) {
       await h.tap(page, '.table-card[data-table="5"]');
       await h.tap(page, '#td-footer [data-action="pay"]');

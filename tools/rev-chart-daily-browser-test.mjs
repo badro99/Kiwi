@@ -77,12 +77,16 @@ async function dashboard(t, { theme, range }) {
 
 /* Real pointer moves over the chart, at a fraction of its plot width. */
 async function hoverAt(page, fx) {
-  const box = await page.evaluate(() => {
-    const r = document.querySelector('[data-rev-svg] .rev-hit').getBoundingClientRect();
+  const measure = () => page.evaluate(() => {
+    const hit = document.querySelector('[data-rev-svg] .rev-hit');
+    if (hit.getBoundingClientRect().top < 80 || hit.getBoundingClientRect().bottom > innerHeight) document.querySelector('[data-rev-svg]').scrollIntoView({ block: 'center', behavior: 'instant' });
+    const r = hit.getBoundingClientRect();
     return { x: r.left, y: r.top, w: r.width, h: r.height };
   });
-  /* The card fades in, and a chart still settling redraws without its hover: point again until the card is there. */
+  /* The card fades in, and a chart still settling redraws without its hover: point again until the card is there.
+     Measured each time: a page that finishes loading late slides the chart, and the old point is on the card below. */
   for (let i = 0, up = false; i < 5 && !up; i++) {
+    const box = await measure();
     await page.mouse.move(box.x + box.w * fx, box.y + box.h * (0.6 - i * 0.02), { steps: 4 });
     await sleep(220);
     up = await page.waitForFunction(() => { const tip = document.querySelector('[data-rev-svg].is-hover .rev-tip'); return !!tip && +getComputedStyle(tip).opacity > 0.99; }, { timeout: 1500 }).then(() => true, () => false);

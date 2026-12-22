@@ -28,12 +28,14 @@ function fakeClock() {
     clearTimeout(id) { if (timers[id - 1]) timers[id - 1].live = false; },
     fire(ms) { timers.filter((t) => t.live && t.ms === ms).forEach((t) => { t.live = false; t.fn(); }); },
     timers,
+    /* The deadline is set a few microtasks after the call; on a busy machine firing first left the request pending. */
+    async armed(ms) { for (let i = 0; i < 400 && !timers.some((t) => t.live && t.ms === ms); i++) await new Promise((r) => setTimeout(r, 5)); },
   };
 }
 /* Resolves with the settled value, or the marker when it is still pending. */
 const STILL = Symbol('still-pending');
 async function settled(promise) {
-  const result = await Promise.race([promise.then((v) => ({ v }), (e) => ({ e })), tick().then(tick).then(() => STILL)]);
+  const result = await Promise.race([promise.then((v) => ({ v }), (e) => ({ e })), new Promise((r) => setTimeout(r, 80)).then(() => STILL)]);
   return result;
 }
 
@@ -58,6 +60,7 @@ await test('dayreport#0 · une requête de caisse muette libère le verrou et la
   api._test.flush();
   await tick();
   assert.equal(pending.length, 1, 'tant que la requête est en vol, pas de second envoi');
+  await clock.armed(12000);
   clock.fire(12000);
   await tick(); await tick();
   api._test.flush();
@@ -85,6 +88,7 @@ await test('print#0 / kitchen#0 · le sondage des bons non imprimés a une éch�
   vm.runInNewContext(deadlineVmSource(read('assets/kitchen-print-queue.js')), context, { filename: 'assets/kitchen-print-queue.js' });
   const first = context.KiwiKitchenPrint.pollUnprinted();
   assert.equal((await settled(first)) === STILL, true, 'avant l\'échéance le sondage est encore en cours');
+  await clock.armed(10000);
   clock.fire(10000);
   const out = await settled(first);
   assert.ok(out !== STILL && Array.isArray(out.v) && out.v.length === 0, 'à l\'échéance le sondage rend la main');
@@ -123,6 +127,7 @@ await test('pairing#1 · un code vérifié sur un transport muet retombe sur la 
   }));
   const attempt = verifyCode('2468');
   assert.equal((await settled(attempt)) === STILL, true, 'la requête est en vol');
+  await clock.armed(12000);
   clock.fire(12000);
   const out = await settled(attempt);
   assert.ok(out !== STILL && out.v && out.v.id === 'offline-staff', 'à l\'échéance le code est jugé hors ligne');
@@ -153,6 +158,7 @@ await test('boutiquetill#0 · une liste de notes qui ne répond pas rend quand m
   }));
   const listing = window.KiwiRetailBalances.list('r18-shop', '');
   assert.equal((await settled(listing)) === STILL, true, 'la requête est en vol');
+  await clock.armed(6000);
   clock.fire(6000);
   const out = await settled(listing);
   assert.ok(out !== STILL && out.v.length === 1 && out.v[0].id === 'n1', 'à l\'échéance la note locale est rendue');

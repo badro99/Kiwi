@@ -328,7 +328,8 @@ for (const locale of LOCALES.filter(l => l === 'fr')) for (const [device, width,
         await el.evaluate(e => e.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })).catch(() => {});
         box = await el.boundingBox().catch(() => null);
         hit = await el.evaluate((e, sel) => { if (!e.isConnected) return { ok: false, obstacle: 'detached' }; const r=e.getBoundingClientRect(), target=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2); return { ok: e === target || e.contains(target), same: !!(target && target.closest && target.closest(sel)) || (!!target && target.contains(e) && getComputedStyle(e).pointerEvents === 'none'), obstacle: (target?.className || target?.tagName) + ' ' + (target?.getAttribute?.('data-action') || '') + ' « ' + (target?.textContent || '').trim().slice(0, 40) + ' » at ' + JSON.stringify({x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)}) }; }, selector).catch(() => ({ ok: false, obstacle: 'detached' }));
-        if (hit.ok || (!hit.same && hit.obstacle !== 'detached')) break;
+        const sliding = selector.startsWith('[data-nav=') && box && box.x < 0;   // the menu drawer is still coming in (or was just closed): look again
+        if (hit.ok || (!sliding && !hit.same && hit.obstacle !== 'detached')) break;
         await new Promise(r => setTimeout(r, 150));
       }
       assert(box && box.x >= 0 && box.x + box.width <= width + 1, `Commande accessible : ${selector} ${JSON.stringify(box)}`);

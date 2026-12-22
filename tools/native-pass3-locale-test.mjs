@@ -94,7 +94,8 @@ try {
     await page.waitForSelector('[data-kiwi-skip]',{visible:true});await page.click('[data-kiwi-skip]');
     await page.evaluate(()=>Kiwi.handlers['clients-directory']());
     await page.waitForSelector('[data-cd-id]');
-    await page.click('[data-cd-id]');
+    // A list still filling redraws its rows, and a tap on the old row opens nothing: tap again until the card is there.
+    for(let i=0;i<8&&!await page.evaluate(()=>!!document.querySelector('.cd-drow'));i++) { await page.click('[data-cd-id]').catch(()=>{}); await page.waitForSelector('.cd-drow',{timeout:2500}).catch(()=>{}); }
     const gender={fr:'Femme',en:'Woman',ar:'أنثى'}[lang];
     await page.waitForFunction(g=>[...document.querySelectorAll('.cd-drow .v')].some(n=>n.textContent===g),{},gender);
     check(true,lang+': customer gender translated without altering stored value');
