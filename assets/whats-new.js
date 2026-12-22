@@ -20,9 +20,9 @@
   if (typeof document === 'undefined' || window.KiwiWhatsNew) return;
 
   const STR = {
-    fr: { head: 'Nouveautés', close: 'Fermer', end: 'À vous d’essayer', again: 'Revoir', play: 'Regarder', look: 'Voir', busy: 'Chargement', fail: 'Indisponible pour le moment. Réessayez.' },
-    en: { head: 'What’s new', close: 'Close', end: 'Your turn', again: 'Watch again', play: 'Watch', look: 'View', busy: 'Loading', fail: 'Unavailable right now. Try again.' },
-    ar: { head: 'الجديد', close: 'إغلاق', end: 'دابا نوبتك', again: 'عاود شوف', play: 'شوف', look: 'شوف', busy: 'كيتحمّل', fail: 'ما متوفرش دابا. عاود من بعد.' },
+    fr: { tag: 'Nouveauté', head: 'Nouveautés', close: 'Fermer', end: 'À vous d’essayer', again: 'Revoir', play: 'Regarder', look: 'Voir', busy: 'Chargement', fail: 'Indisponible pour le moment. Réessayez.' },
+    en: { tag: 'New', head: 'What’s new', close: 'Close', end: 'Your turn', again: 'Watch again', play: 'Watch', look: 'View', busy: 'Loading', fail: 'Unavailable right now. Try again.' },
+    ar: { tag: 'جديد', head: 'الجديد', close: 'إغلاق', end: 'دابا نوبتك', again: 'عاود شوف', play: 'شوف', look: 'شوف', busy: 'كيتحمّل', fail: 'ما متوفرش دابا. عاود من بعد.' },
   };
   const EXT = { video: 'mp4', image: 'webp' };
 
@@ -95,11 +95,14 @@
   const CSS = `
 .kw-news{--k:calc(1728/1188);--cap:9.1%;position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:transparent;color:#0A0F0D;font-family:var(--sans,'Inter Tight',system-ui);color-scheme:light}
 .kw-news[open]{display:grid;place-items:center}
-.kw-news::backdrop{background:rgba(247,245,240,.86);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.kw-news .nw-box{position:relative;width:min(1240px,94vw,calc((100vh - 48px)*var(--k)));width:min(1240px,94vw,calc((100dvh - 48px)*var(--k)));aspect-ratio:var(--k);border-radius:20px;overflow:hidden;background:#FFFDFA;box-shadow:0 0 0 1px rgba(10,15,13,.08),0 40px 90px -30px rgba(10,15,13,.42);animation:nw-in 420ms cubic-bezier(.2,.9,.3,1)}
+.kw-news::backdrop{background:rgba(10,15,13,.3);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);animation:nw-fade 480ms ease-out both}
+.kw-news.out::backdrop{animation:nw-fade 260ms ease-in reverse both}
+.kw-news.out .nw-box{animation:nw-in 260ms ease-in reverse both}
+@keyframes nw-fade{from{opacity:0}to{opacity:1}}
+.kw-news .nw-box{position:relative;width:min(1080px,84vw,calc((100vh - 120px)*var(--k)));width:min(1080px,84vw,calc((100dvh - 120px)*var(--k)));aspect-ratio:var(--k);border-radius:20px;overflow:hidden;background:#FFFDFA;box-shadow:0 0 0 1px rgba(10,15,13,.08),0 40px 90px -30px rgba(10,15,13,.42);animation:nw-in 480ms cubic-bezier(.22,.8,.3,1) both}
 .kw-news.tall{--k:calc(900/1920);--cap:9.6%}
 .kw-news.tall .nw-box{width:min(94vw,calc((100vh - 24px)*var(--k)));width:min(94vw,calc((100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))*var(--k)));border-radius:26px}
-@keyframes nw-in{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes nw-in{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
 .kw-news video,.kw-news .nw-img{display:block;width:100%;height:100%;object-fit:cover;background:#FFFDFA}
 .kw-news .nw-img[hidden],.kw-news video[hidden]{display:none}
 .kw-news .nw-bar{position:absolute;inset-inline:0;bottom:var(--cap);height:3px;background:rgba(10,15,13,.08);pointer-events:none}
@@ -110,6 +113,10 @@
 .kw-news button:focus-visible{outline:3px solid #7DF2B0;outline-offset:2px}
 .kw-news button.go{background:#0B6E4F;border-color:#0B6E4F;color:#F7F5F0}
 .kw-news .nw-x{position:absolute;z-index:2;top:10px;right:10px;width:28px;height:28px;min-height:0;padding:0;display:grid;place-items:center;border-radius:50%;border:0;background:rgba(255,253,250,.62);color:rgba(10,15,13,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:color 160ms,background 160ms}
+.kw-news .nw-tag{position:absolute;z-index:2;top:10px;left:10px;display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 11px 0 9px;border-radius:999px;background:rgba(255,253,250,.9);box-shadow:0 0 0 1px rgba(10,15,13,.06);font-size:12.5px;font-weight:600;color:#0B6E4F;pointer-events:none}
+.kw-news .nw-tag img{height:14px;width:auto;display:block}
+.kw-news .nw-tag span{padding-inline-start:7px;border-inline-start:1px solid rgba(10,15,13,.14);line-height:13px}
+.kw-news.tall .nw-tag{top:max(10px,env(safe-area-inset-top,0px))}
 .kw-news .nw-x::before{content:'';position:absolute;inset:-8px}
 .kw-news .nw-x:hover,.kw-news .nw-x:focus-visible{color:#0A0F0D;background:rgba(255,253,250,.95)}
 .kw-news .nw-x i{width:16px;height:16px;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
@@ -127,7 +134,7 @@
 .kw-news .nw-play[hidden]{display:none}
 .kw-news .nw-wait{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;color:#4c5551}
 .kw-news .nw-wait[hidden]{display:none}
-@media (prefers-reduced-motion:reduce){.kw-news .nw-box,.kw-news .nw-end{animation:none}}
+@media (prefers-reduced-motion:reduce){.kw-news .nw-box,.kw-news .nw-end,.kw-news::backdrop,.kw-news.out::backdrop,.kw-news.out .nw-box{animation:none}}
 @media print{.kw-news{display:none!important}}
 `;
   let box = null;
@@ -154,6 +161,7 @@
         + `<button type="button" class="go nw-play" data-nw="play" hidden>${window.KiwiIcon ? window.KiwiIcon.svg('play_arrow', 24) : ''}<span>${esc(s.play)}</span></button>`)
       + `<div class="nw-wait" role="status" hidden>${esc(s.busy)}</div>`
       + `<div class="nw-end" hidden><strong>${esc(pic ? w.t : s.end)}</strong><div>${pic ? '' : `<button type="button" data-nw="again">${esc(s.again)}</button>`}${go}</div></div>`
+      + `<div class="nw-tag" aria-hidden="true"><img src="/assets/kiwi-newlogo.svg?v=2" alt=""><span>${esc(s.tag)}</span></div>`
       + `<button type="button" class="nw-x" data-nw="close" aria-label="${esc(s.close)}" title="${esc(s.close)}"><i style="--ic:url(/assets/icons/material/close.svg)" aria-hidden="true"></i></button></div>`;
     const $ = (q) => d.querySelector(q), v = $('video'), img = $('.nw-img'), end = $('.nw-end'), play = $('.nw-play'), bar = $('.nw-bar i'), wait = $('.nw-wait');
     const back = document.activeElement, scroll = document.documentElement.style.overflow;
@@ -175,9 +183,15 @@
     const close = () => {
       if (box !== d) return;
       box = null; force = null; cancelAnimationFrame(raf);
-      try { if (v) { v.pause(); v.removeAttribute('src'); v.load(); } } catch (_) {}
-      try { d.close(); } catch (_) {}
-      d.remove();
+      try { if (v) v.pause(); } catch (_) {}
+      /* Elle s'efface en un quart de seconde au lieu de disparaître d'un coup. */
+      const gone = () => {
+        try { if (v) { v.removeAttribute('src'); v.load(); } } catch (_) {}
+        try { d.close(); } catch (_) {}
+        d.remove();
+      };
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) gone();
+      else { d.classList.add('out'); setTimeout(gone, 270); }
       document.documentElement.style.overflow = scroll;
       try { if (back && back.isConnected && back !== document.body) back.focus({ preventScroll: true }); } catch (_) {}
     };
@@ -211,7 +225,8 @@
       wait.hidden = true;
       if (pic) { img.src = f.src; img.hidden = false; finish(); done(); return; }
       v.src = f.src;
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { play.hidden = false; play.focus(); } else start();
+      /* La fenêtre apparaît d'abord (480 ms), le film part ensuite : rien ne bouge pendant qu'elle arrive. */
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { play.hidden = false; play.focus(); } else setTimeout(() => { if (box === d) start(); }, 450);
     };
     if (o.film) roll(o.film);
     else {

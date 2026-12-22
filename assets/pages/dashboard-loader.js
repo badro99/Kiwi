@@ -62,7 +62,7 @@
     dayShare: { dependencies: [], scripts: ['assets/day-report-share.js?v=2'] },
     kpiDrill: { dependencies: [], scripts: ['assets/kpi-drill.js?v=2'] },
     /* « Nouveautés » : quinze secondes de vidéo au patron, une fois ; se tait hors d'une vraie session. */
-    whatsNew: { dependencies: [], scripts: ['assets/whats-new.js?v=5'] },
+    whatsNew: { dependencies: [], scripts: ['assets/whats-new.js?v=7'] },
     /* PIN 0505 on the demo gate: the keynote-style preview, fetched only when asked for. */
     tease: { dependencies: [], scripts: ['assets/marketing-suite-tease.js?v=2'] },
   });

@@ -18,7 +18,7 @@
 'use strict';
 var CACHE = 'kiwi-app-v683';
 var SHELL = [
-  '/assets/whats-new.js?v=5',
+  '/assets/whats-new.js?v=7',
   '/assets/recipe-import/engine.mjs?v=1',
   '/assets/recipe-import/ui.mjs?v=1',
   '/assets/pos-boutique/pack-out.js?v=2',
@@ -312,7 +312,7 @@ var SHELL = [
   '/assets/design-vexel-layout.js?v=2114',
   '/assets/kpi-picker.js?v=4',
   '/assets/pages/dashboard-startup.js?v=642',
-  '/assets/pages/dashboard-loader.js?v=224',
+  '/assets/pages/dashboard-loader.js?v=227',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=17',
   '/assets/hotel/reception-shift.js?v=4',
@@ -1088,7 +1088,7 @@ self.addEventListener('fetch', function (e) {
 
 /* SUMS:begin · généré par tools/bump-stamp.js depuis tools/asset-stamps.json, ne pas éditer à la main */
 var SUMS = {
-  "assets/whats-new.js": "5 ea6203b89b29ff5b",
+  "assets/whats-new.js": "7 6a9ea58471b088ee",
   "assets/recipe-import/engine.mjs": "1 199089377e75dff5",
   "assets/recipe-import/ui.mjs": "1 04ec14e347368fb1",
   "assets/pos-boutique/pack-out.js": "2 3fc59bfa9e7b4951",
@@ -1389,7 +1389,7 @@ var SUMS = {
   "assets/design-vexel-layout.js": "2114 c091c15ff7a059e7",
   "assets/kpi-picker.js": "4 3526aad59b84a6de",
   "assets/pages/dashboard-startup.js": "642 9b21acfb7e6827ed",
-  "assets/pages/dashboard-loader.js": "224 3b5b4f2919bf6dde",
+  "assets/pages/dashboard-loader.js": "227 4e69667809fde438",
   "assets/hotel/model.js": "13 4d4e008b2fa8fd19",
   "assets/hotel/views.js": "17 6af451ee2d63076b",
   "assets/hotel/reception-shift.js": "4 53c8cbe7ff234935",

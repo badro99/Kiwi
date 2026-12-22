@@ -67,8 +67,9 @@ await ok('the bell keeps what was sent, in three languages, and nothing else', a
     }
   }
 });
-await ok('the window: a small cross, top right in every language; a file served as octet-stream still plays', () => {
-  assert.ok(/class="nw-x" data-nw="close"/.test(src) && /\.nw-x\{position:absolute;z-index:2;top:10px;right:10px;/.test(src) && src.includes('/^text\\//.test(b.type)') && !/SKIP_MS|const NEWS = \[|goodsSold/.test(src));
+await ok('the window: a small cross, top right in every language; a light dim that fades; a file served as octet-stream still plays', () => {
+  assert.ok(/class="nw-x" data-nw="close"/.test(src) && /\.nw-x\{position:absolute;z-index:2;top:10px;right:10px;/.test(src) && src.includes('/^text\\//.test(b.type)') && !/SKIP_MS|const NEWS = \[|goodsSold/.test(src)
+    && /::backdrop\{background:rgba\(10,15,13,\.3\);[^}]*blur\(2px\);animation:nw-fade/.test(src) && /\.kw-news\.out::backdrop/.test(src) && /class="nw-tag"/.test(src), 'a light dim that fades in and out, the Kiwi label; never the old fog');
 });
 await ok('the bell keeps « Nouveautés » when the other notifications fail', () => {
   const feed = fs.readFileSync('assets/notifications-feed.js', 'utf8');

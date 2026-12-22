@@ -11,7 +11,7 @@
   var D = window.KiwiDesk; if (!D) return;
   var t = D.t, esc = D.esc;
   var MODULE = { expenses: 'Dépenses' };
-  var POPUP = '/assets/whats-new.js?v=5';
+  var POPUP = '/assets/whats-new.js?v=7';
 
   function plain(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
   function words(c) { return c[D.lang()] || c.fr; }
