@@ -18,6 +18,7 @@
 'use strict';
 var CACHE = 'kiwi-app-v683';
 var SHELL = [
+  '/assets/whats-new.js?v=2',
   '/assets/recipe-import/engine.mjs?v=1',
   '/assets/recipe-import/ui.mjs?v=1',
   '/assets/pos-boutique/pack-out.js?v=2',
@@ -31,7 +32,7 @@ var SHELL = [
   '/assets/icons/material/check.svg',
   '/assets/kiwi-chime.js?v=4',
   '/assets/search-records.js?v=3',
-  '/assets/notifications-feed.js?v=13',
+  '/assets/notifications-feed.js?v=14',
   '/assets/pos-boutique/register.js?v=3',
   '/assets/pos-maison/register.js?v=3',
   '/assets/retail-cam-scan.js?v=2',
@@ -310,8 +311,8 @@ var SHELL = [
   '/assets/design-2026.js?v=2',
   '/assets/design-vexel-layout.js?v=2114',
   '/assets/kpi-picker.js?v=4',
-  '/assets/pages/dashboard-startup.js?v=640',
-  '/assets/pages/dashboard-loader.js?v=219',
+  '/assets/pages/dashboard-startup.js?v=641',
+  '/assets/pages/dashboard-loader.js?v=221',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=17',
   '/assets/hotel/reception-shift.js?v=4',
@@ -972,6 +973,9 @@ self.addEventListener('fetch', function (e) {
   // le client voyait le formulaire, saisissait son mot de passe, et se faisait
   // refuser à l'envoi. Observé pendant la recette de la console opérateur.
   if (url.pathname.indexOf('/auth/') === 0) return;
+  // Les vidéos « Nouveautés » (assets/whats-new.js) : 3 à 4 Mo vus une fois ou deux,
+  // jamais gardés ici ni relus en arrière-plan.
+  if (url.pathname.indexOf('/assets/media/nouveautes/') === 0) return;
 
   // NAVIGATIONS: NETWORK-FIRST. Always fetch the live document; fall back to the
   // cached shell only when the network fails. A cached HTML document must never be
@@ -1084,6 +1088,7 @@ self.addEventListener('fetch', function (e) {
 
 /* SUMS:begin · généré par tools/bump-stamp.js depuis tools/asset-stamps.json, ne pas éditer à la main */
 var SUMS = {
+  "assets/whats-new.js": "2 01ced10e49a0f079",
   "assets/recipe-import/engine.mjs": "1 199089377e75dff5",
   "assets/recipe-import/ui.mjs": "1 04ec14e347368fb1",
   "assets/pos-boutique/pack-out.js": "2 3fc59bfa9e7b4951",
@@ -1093,7 +1098,7 @@ var SUMS = {
   "assets/client-screen/screen.css": "3 f8ad81e86eb8e83d",
   "assets/kiwi-chime.js": "4 cfe2d3bdfe0d0b53",
   "assets/search-records.js": "3 6d844b117c6d7062",
-  "assets/notifications-feed.js": "13 6e3d99de9a50b3f4",
+  "assets/notifications-feed.js": "14 024a44e8af2321cc",
   "assets/pos-boutique/register.js": "3 8d5f6c7286a00e53",
   "assets/pos-maison/register.js": "3 ab89f42cdb727922",
   "assets/retail-cam-scan.js": "2 8ba9150f530112c6",
@@ -1383,8 +1388,8 @@ var SUMS = {
   "assets/design-2026.js": "2 4600d76604d8462a",
   "assets/design-vexel-layout.js": "2114 c091c15ff7a059e7",
   "assets/kpi-picker.js": "4 3526aad59b84a6de",
-  "assets/pages/dashboard-startup.js": "640 5a53420b4f6a09b5",
-  "assets/pages/dashboard-loader.js": "219 356da88d349e4773",
+  "assets/pages/dashboard-startup.js": "641 7f8cf10281572797",
+  "assets/pages/dashboard-loader.js": "221 9ef5a5828c9ff6d5",
   "assets/hotel/model.js": "13 4d4e008b2fa8fd19",
   "assets/hotel/views.js": "17 6af451ee2d63076b",
   "assets/hotel/reception-shift.js": "4 53c8cbe7ff234935",

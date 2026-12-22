@@ -226,20 +226,21 @@ import * as r220 from './api/wallet/repush.js';
 import * as r221 from './api/wallet/stats.js';
 import * as r222 from './api/wallet/till-token.js';
 import * as r223 from './api/weather.js';
-import * as r224 from './api/z-reconciliation.js';
-import * as r225 from './auth/forgot.js';
-import * as r226 from './auth/login.js';
-import * as r227 from './auth/logout.js';
-import * as r228 from './auth/operator.js';
-import * as r229 from './auth/password.js';
-import * as r230 from './auth/reset.js';
-import * as r231 from './auth/signup.js';
-import * as r232 from './auth/totp.js';
-import * as r233 from './auth/verify-email.js';
-import * as r234 from './demo/index.js';
-import * as r235 from './demo/till.js';
-import * as r236 from './order/basic.js';
-import * as r237 from './sitemap-annuaire.xml.js';
+import * as r224 from './api/whats-new.js';
+import * as r225 from './api/z-reconciliation.js';
+import * as r226 from './auth/forgot.js';
+import * as r227 from './auth/login.js';
+import * as r228 from './auth/logout.js';
+import * as r229 from './auth/operator.js';
+import * as r230 from './auth/password.js';
+import * as r231 from './auth/reset.js';
+import * as r232 from './auth/signup.js';
+import * as r233 from './auth/totp.js';
+import * as r234 from './auth/verify-email.js';
+import * as r235 from './demo/index.js';
+import * as r236 from './demo/till.js';
+import * as r237 from './order/basic.js';
+import * as r238 from './sitemap-annuaire.xml.js';
 
 // Nested middlewares, outermost first, with the path each one covers.
 export const FAST_MIDDLEWARES = [
@@ -472,18 +473,19 @@ export const FAST_ROUTES = new Map(/** @type {Array<[string, Record<string, any>
   ["/api/wallet/stats", r221],
   ["/api/wallet/till-token", r222],
   ["/api/weather", r223],
-  ["/api/z-reconciliation", r224],
-  ["/auth/forgot", r225],
-  ["/auth/login", r226],
-  ["/auth/logout", r227],
-  ["/auth/operator", r228],
-  ["/auth/password", r229],
-  ["/auth/reset", r230],
-  ["/auth/signup", r231],
-  ["/auth/totp", r232],
-  ["/auth/verify-email", r233],
-  ["/demo", r234],
-  ["/demo/till", r235],
-  ["/order/basic", r236],
-  ["/sitemap-annuaire.xml", r237],
+  ["/api/whats-new", r224],
+  ["/api/z-reconciliation", r225],
+  ["/auth/forgot", r226],
+  ["/auth/login", r227],
+  ["/auth/logout", r228],
+  ["/auth/operator", r229],
+  ["/auth/password", r230],
+  ["/auth/reset", r231],
+  ["/auth/signup", r232],
+  ["/auth/totp", r233],
+  ["/auth/verify-email", r234],
+  ["/demo", r235],
+  ["/demo/till", r236],
+  ["/order/basic", r237],
+  ["/sitemap-annuaire.xml", r238],
 ]));

@@ -61,6 +61,8 @@
     kitchenLive: { dependencies: [], scripts: ['assets/kitchen-live.js?v=5'] },
     dayShare: { dependencies: [], scripts: ['assets/day-report-share.js?v=2'] },
     kpiDrill: { dependencies: [], scripts: ['assets/kpi-drill.js?v=2'] },
+    /* « Nouveautés » : quinze secondes de vidéo au patron, une fois ; se tait hors d'une vraie session. */
+    whatsNew: { dependencies: [], scripts: ['assets/whats-new.js?v=2'] },
     /* PIN 0505 on the demo gate: the keynote-style preview, fetched only when asked for. */
     tease: { dependencies: [], scripts: ['assets/marketing-suite-tease.js?v=2'] },
   });
@@ -100,7 +102,7 @@
      first waits for it, then plays again (lock-till.js takes it from there,
      or leaves the plain link on the demo). */
   if (document.querySelector?.('.kiwi-lock-caisse')) load('lock').catch(() => {});
-  window.addEventListener('load', () => { load('tillNewcomers').catch(() => {}); load('goto').catch(() => {}); load('kitchenLive').catch(() => {}); load('dayShare').catch(() => {}); load('kpiDrill').catch(() => {}); load('reservationsDeposit').catch(() => {}); }, { once: true });
+  window.addEventListener('load', () => { load('tillNewcomers').catch(() => {}); load('goto').catch(() => {}); load('kitchenLive').catch(() => {}); load('dayShare').catch(() => {}); load('kpiDrill').catch(() => {}); load('reservationsDeposit').catch(() => {}); load('whatsNew').catch(() => {}); }, { once: true });
   window.addEventListener('click', event => {
     if (ready.has('lock')) return;
     const a = event.target.closest?.('.kiwi-lock-caisse');

@@ -137,6 +137,7 @@ const MIN_TIER = new Map([
   ['/api/sales-summary', 'manager'],
   ['/api/loyalty-stats', 'manager'],
   ['/api/notifications', 'manager'],
+  ['/api/whats-new', 'owner'],        // la vidéo « Nouveautés » : le patron seul
   ['/api/search', 'manager'],
   ['/api/reports', 'manager'],       // coûts et marges : le patron seul, tranché dans la route
   ['/api/invoices', 'manager'],

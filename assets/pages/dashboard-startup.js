@@ -52,7 +52,7 @@
     'assets/plan-request.js?v=2',
     'assets/z-reconciliation.js?v=42',
     'assets/kiwi-chime.js?v=4',
-    'assets/notifications-feed.js?v=13',
+    'assets/notifications-feed.js?v=14',
     'assets/search-records.js?v=3',
     'assets/month-report.js?v=20',
     'assets/day-report-export.js?v=33',

@@ -1904,8 +1904,8 @@
     "sha": "b1f3397513b77a93"
   },
   "assets/notifications-feed.js": {
-    "v": "13",
-    "sha": "6e3d99de9a50b3f4"
+    "v": "14",
+    "sha": "024a44e8af2321cc"
   },
   "assets/offline-db.js": {
     "v": "14",
@@ -2208,12 +2208,12 @@
     "sha": "3a501b91755af161"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "219",
-    "sha": "356da88d349e4773"
+    "v": "221",
+    "sha": "9ef5a5828c9ff6d5"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "640",
-    "sha": "5a53420b4f6a09b5"
+    "v": "641",
+    "sha": "7f8cf10281572797"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3574,6 +3574,10 @@
   "assets/weather.js": {
     "v": "1",
     "sha": "e586c803c9e3e1e2"
+  },
+  "assets/whats-new.js": {
+    "v": "2",
+    "sha": "01ced10e49a0f079"
   },
   "assets/z-reconciliation.js": {
     "v": "42",

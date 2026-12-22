@@ -412,7 +412,9 @@
       return;
     }
     const html = listHtml(st, zNotif);
-    el.innerHTML = html || note(S().emptyT, S().emptyD, false);
+    /* « Nouveautés » : la vidéo déjà proposée se revoit d'ici (assets/whats-new.js). */
+    const news = (window.KiwiWhatsNew && window.KiwiWhatsNew.bellHtml()) || '';
+    el.innerHTML = (html || note(S().emptyT, S().emptyD, false, !!news)) + news;
     count = 0; paintBadge();
     markSeen(st);
   }
