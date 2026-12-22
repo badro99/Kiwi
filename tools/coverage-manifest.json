@@ -2218,6 +2218,608 @@
         "desktop"
       ],
       "state": "Mon compte · formule : the served shell names no demo shop, the plan cards, annual and monthly comparison, change of plan"
+    },
+    {
+      "id": "shell-ar-guides-تحديد-ثمن-البيع-محل-الديكور-index",
+      "shells": [
+        "ar/guides/تحديد-ثمن-البيع-محل-الديكور/index.html"
+      ],
+      "locales": [
+        "ar"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-ar-guides-ثمن-القطعة-المصبنة-index",
+      "shells": [
+        "ar/guides/ثمن-القطعة-المصبنة/index.html"
+      ],
+      "locales": [
+        "ar"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-ar-guides-حساب-هامش-ربح-البقالة-index",
+      "shells": [
+        "ar/guides/حساب-هامش-ربح-البقالة/index.html"
+      ],
+      "locales": [
+        "ar"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-ar-guides-مخزون-متجر-الملابس-حسب-المقاس-index",
+      "shells": [
+        "ar/guides/مخزون-متجر-الملابس-حسب-المقاس/index.html"
+      ],
+      "locales": [
+        "ar"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-ar-guides-نسبة-الملء-revpar-رياض-index",
+      "shells": [
+        "ar/guides/نسبة-الملء-revpar-رياض/index.html"
+      ],
+      "locales": [
+        "ar"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-ar-أدوات-index",
+      "shells": [
+        "ar/أدوات/index.html"
+      ],
+      "locales": [
+        "ar"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-ar-أدوات-التحقق-من-ice-index",
+      "shells": [
+        "ar/أدوات/التحقق-من-ice/index.html"
+      ],
+      "locales": [
+        "ar"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-ar-أدوات-تكلفة-الكاشير-index",
+      "shells": [
+        "ar/أدوات/تكلفة-الكاشير/index.html"
+      ],
+      "locales": [
+        "ar"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-ar-أدوات-حساب-الضريبة-index",
+      "shells": [
+        "ar/أدوات/حساب-الضريبة/index.html"
+      ],
+      "locales": [
+        "ar"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-ar-أدوات-كناش-الكريدي-index",
+      "shells": [
+        "ar/أدوات/كناش-الكريدي/index.html"
+      ],
+      "locales": [
+        "ar"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-ar-الأسعار-index",
+      "shells": [
+        "ar/الأسعار/index.html"
+      ],
+      "locales": [
+        "ar"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-ar-الفاتورة-الإلكترونية-المغرب-index",
+      "shells": [
+        "ar/الفاتورة-الإلكترونية-المغرب/index.html"
+      ],
+      "locales": [
+        "ar"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-ar-برنامج-كاشير-المغرب-index",
+      "shells": [
+        "ar/برنامج-كاشير-المغرب/index.html"
+      ],
+      "locales": [
+        "ar"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-en-e-invoicing-morocco-index",
+      "shells": [
+        "en/e-invoicing-morocco/index.html"
+      ],
+      "locales": [
+        "en"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-en-guides-clothing-boutique-stock-by-size-index",
+      "shells": [
+        "en/guides/clothing-boutique-stock-by-size/index.html"
+      ],
+      "locales": [
+        "en"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-en-guides-dry-cleaning-price-per-item-index",
+      "shells": [
+        "en/guides/dry-cleaning-price-per-item/index.html"
+      ],
+      "locales": [
+        "en"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-en-guides-grocery-store-margin-index",
+      "shells": [
+        "en/guides/grocery-store-margin/index.html"
+      ],
+      "locales": [
+        "en"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-en-guides-home-decor-pricing-index",
+      "shells": [
+        "en/guides/home-decor-pricing/index.html"
+      ],
+      "locales": [
+        "en"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-en-guides-riad-occupancy-revpar-index",
+      "shells": [
+        "en/guides/riad-occupancy-revpar/index.html"
+      ],
+      "locales": [
+        "en"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-en-pos-software-morocco-index",
+      "shells": [
+        "en/pos-software-morocco/index.html"
+      ],
+      "locales": [
+        "en"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-en-pricing-index",
+      "shells": [
+        "en/pricing/index.html"
+      ],
+      "locales": [
+        "en"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-en-tools-credit-book-index",
+      "shells": [
+        "en/tools/credit-book/index.html"
+      ],
+      "locales": [
+        "en"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-en-tools-ice-checker-index",
+      "shells": [
+        "en/tools/ice-checker/index.html"
+      ],
+      "locales": [
+        "en"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-en-tools-index",
+      "shells": [
+        "en/tools/index.html"
+      ],
+      "locales": [
+        "en"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-en-tools-pos-cost-calculator-index",
+      "shells": [
+        "en/tools/pos-cost-calculator/index.html"
+      ],
+      "locales": [
+        "en"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-en-tools-vat-calculator-index",
+      "shells": [
+        "en/tools/vat-calculator/index.html"
+      ],
+      "locales": [
+        "en"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-fr-facturation-electronique-maroc-index",
+      "shells": [
+        "fr/facturation-electronique-maroc/index.html"
+      ],
+      "locales": [
+        "fr"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-fr-guides-calculer-marge-epicerie-index",
+      "shells": [
+        "fr/guides/calculer-marge-epicerie/index.html"
+      ],
+      "locales": [
+        "fr"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-fr-guides-fixer-prix-vente-magasin-decoration-index",
+      "shells": [
+        "fr/guides/fixer-prix-vente-magasin-decoration/index.html"
+      ],
+      "locales": [
+        "fr"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-fr-guides-prix-piece-pressing-index",
+      "shells": [
+        "fr/guides/prix-piece-pressing/index.html"
+      ],
+      "locales": [
+        "fr"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-fr-guides-stock-boutique-vetements-taille-couleur-index",
+      "shells": [
+        "fr/guides/stock-boutique-vetements-taille-couleur/index.html"
+      ],
+      "locales": [
+        "fr"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-fr-guides-taux-occupation-revpar-riad-index",
+      "shells": [
+        "fr/guides/taux-occupation-revpar-riad/index.html"
+      ],
+      "locales": [
+        "fr"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-fr-logiciel-de-caisse-maroc-index",
+      "shells": [
+        "fr/logiciel-de-caisse-maroc/index.html"
+      ],
+      "locales": [
+        "fr"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-fr-outils-calcul-tva-index",
+      "shells": [
+        "fr/outils/calcul-tva/index.html"
+      ],
+      "locales": [
+        "fr"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-fr-outils-carnet-de-credit-index",
+      "shells": [
+        "fr/outils/carnet-de-credit/index.html"
+      ],
+      "locales": [
+        "fr"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-fr-outils-cout-caisse-2-ans-index",
+      "shells": [
+        "fr/outils/cout-caisse-2-ans/index.html"
+      ],
+      "locales": [
+        "fr"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-fr-outils-index",
+      "shells": [
+        "fr/outils/index.html"
+      ],
+      "locales": [
+        "fr"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-fr-outils-verifier-ice-index",
+      "shells": [
+        "fr/outils/verifier-ice/index.html"
+      ],
+      "locales": [
+        "fr"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-fr-tarifs-index",
+      "shells": [
+        "fr/tarifs/index.html"
+      ],
+      "locales": [
+        "fr"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-kiwi-ecran-client",
+      "shells": [
+        "kiwi-ecran-client.html"
+      ],
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
     }
   ],
   "excludedHtml": [

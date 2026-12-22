@@ -192,18 +192,13 @@
     spriteUrl = (m && m.getAttribute('content')) || '';
     return spriteUrl;
   }
-  /* §8: the referencing svg has NO viewBox; the <use> spans the whole box.
-     Mirrored glyphs (§9.5) carry k-mir and flip only in RTL. */
+  /* §8: no viewBox, the <use> spans the box. Mirrored glyphs (§9.5) flip only in RTL. */
   var MIRROR = { chevron_left: 1, chevron_right: 1, arrow_back: 1, arrow_forward: 1, send: 1, backspace: 1, undo: 1, redo: 1, logout: 1, open_in_new: 1, reply: 1 };
   function icon(name, size, extra) {
     if (!name) return '';
-    /* The public demo till runs in a sandbox, where an external sprite is another origin
-       and stays blank: its page brings the glyphs along (functions/demo/till.js). */
-    var own = root.__kiwiIcons && root.__kiwiIcons[name];
     var cls = 'k-ic' + (size && size !== 24 ? ' k-ic' + size : '') + (MIRROR[name] ? ' k-mir' : '') + (extra ? ' ' + extra : '');
     return '<svg class="' + cls + '" width="1em" height="1em" aria-hidden="true" focusable="false" data-i="' + esc(name) + '">' +
-      (own ? '<svg viewBox="0 -960 960 960" width="100%" height="100%">' + own + '</svg>'
-        : '<use href="' + esc(sprite()) + '#' + esc(name) + '" width="100%" height="100%"></use>') + '</svg>';
+      ((root.__kiwiIcons || {})[name] || '<use href="' + esc(sprite()) + '#' + esc(name) + '" width="100%" height="100%"></use>') + '</svg>';
   }
 
   function emit(host, action, id, value) {

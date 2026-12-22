@@ -32,7 +32,11 @@ const heldBlock = (() => {
   assert.ok(start >= 0 && end > start, 'held-sales block exists');
   return caisseTestSource.declarations('heldSalesKey','heldSaleRows','saveHeldSales','holdSaleLocally','releaseHeldSale','adoptHeldSalesIntoJournal','retryHeldSales','retryHeldSalesSafely','paintHeldSales','saleRecordConfirmed','warnSaleHeld') + '\n' + page.slice(start,end);
 })();
-const drain = async () => { for (let i = 0; i < 40; i++) await new Promise(r => setImmediate(r)); };
+/* Sur une machine lente, la signature d'une requête dure plus longtemps que les tours de boucle :
+   on attend aussi les requêtes en route (deux secondes au plus). */
+let inflight = 0;
+const turns = async () => { for (let i = 0; i < 40; i++) await new Promise(r => setImmediate(r)); };
+const drain = async () => { await turns(); for (const end = Date.now() + 2000; inflight && Date.now() < end;) { await new Promise(r => setTimeout(r, 1)); if (!inflight) await turns(); } };
 const merchant = 'receipt-upload-test';
 const shiftKey = 'kiwi-caisse-shift:' + merchant;
 
@@ -74,9 +78,12 @@ async function fixture(t, opts = {}) {
     });
     const deferred = [];
     const context = { env, request, waitUntil: p => deferred.push(p) };
-    const response = await gate({ ...context, next: () => (path === '/api/sale' ? salePost : orderPost)(context) });
-    await Promise.all(deferred);
-    return response;
+    inflight++;
+    try {
+      const response = await gate({ ...context, next: () => (path === '/api/sale' ? salePost : orderPost)(context) });
+      await Promise.all(deferred);
+      return response;
+    } finally { inflight--; }
   };
   // Controlled outbox boundary, not an IndexedDB implementation: lets us stop
   // before commit or reject it. Actual Live Link owns write-ahead/fallback logic.

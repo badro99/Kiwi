@@ -46,11 +46,12 @@
     },
     cost: function () {
       var n = function (k) { return num(val(k)); };
-      var theirs = n('upfront') + n('hardware') + n('monthly') * 24 + n('upkeep') * 2 + n('fee') / 100 * n('sales') * 24;
+      var theirs, kiwi;
+      theirs = n('upfront') + n('hardware') + n('monthly') * 24 + n('upkeep') * 2 + n('fee') / 100 * n('sales') * 24;
       var plan = val('plan').split(':').map(Number), yearly = plan[1] > 0;
       var year = $('[name="billing"][value="year"]'); year.disabled = !yearly;
       if (!yearly && year.checked) $('[name="billing"][value="month"]').checked = true;
-      var kiwi = (val('billing') === 'year' && yearly ? plan[1] * 2 : plan[0] * 24) + n('extra');
+      kiwi = (val('billing') === 'year' && yearly ? plan[1] * 2 : plan[0] * 24) + n('extra');
       theirs = Math.round(theirs); kiwi = Math.round(kiwi);
       var top = Math.max(theirs, kiwi, 1), diff = theirs - kiwi;
       $('[data-out="theirs"]').textContent = fmt(theirs * 100, 0); $('[data-out="kiwi"]').textContent = fmt(kiwi * 100, 0);

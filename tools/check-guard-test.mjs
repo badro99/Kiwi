@@ -337,6 +337,7 @@ ok('check.js: the full run refuses to start without a working browser; the fast 
     assert.equal(r.wrote, true);
     assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')).pins, { 'a-test.mjs': 90000 });
   });
+  delete process.env.KIWI_CPU_SCALE;   // the night runner sets it; these cases are the plain rule
   ok('a pinned suite fails past twice its pin; a new one fails past the budget', () => {
     let r = guard.cpuRatchet({ file, update: false, times: { 'a-test.mjs': 170000, 'c-test.mjs': guard.CPU_BUDGET_MS - 1 } });
     assert.equal(r.over.length, 0, 'within the margins');

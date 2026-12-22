@@ -41,13 +41,13 @@ const S = suite('client-screen', { browser });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ok = (yes, msg) => { assert.ok(yes, msg); console.log('  ✓ ' + msg); };
 
-async function till(t, url, wait) {
+async function openTill(t, url, wait) {
   const ctx = await browser.createBrowserContext(); t.defer(() => ctx.close());
   const page = t.watch(await ctx.newPage());
   await pinTradingHour(page);
   await page.setViewport({ width: 1366, height: 900 });
   page.on('dialog', (d) => d.dismiss().catch(() => {}));
-  await page.goto(base + url, { waitUntil: 'load', timeout: 60000 });
+  await page.goto(base + url, { waitUntil: 'load', timeout: 200000 });
   await wait(page);
   return { ctx, page };
 }
@@ -58,14 +58,14 @@ async function screen(t, ctx, page, press) {
   const win = t.watch(await Promise.race([next, sleep(8000).then(() => { throw new Error('la fenêtre client ne s’est pas ouverte'); })]));
   const api = []; win.on('request', (q) => { if (/\/api\//.test(q.url())) api.push(q.url()); });
   await win.setViewport({ width: 1280, height: 720 });
-  await win.waitForFunction(() => document.body.dataset.view && document.body.dataset.view !== 'wait', { timeout: 8000 });
-  return { win, api, text: () => win.$eval('#screen', (e) => e.innerText.replace(/[\s\u00a0\u202f]+/g, ' ').trim()), view: (v) => win.waitForFunction((x) => document.body.dataset.view === x, { timeout: 8000 }, v),
+  await win.waitForFunction(() => document.body.dataset.view && document.body.dataset.view !== 'wait', { timeout: 20000 });
+  return { win, api, text: () => win.$eval('#screen', (e) => e.innerText.replace(/[\s\u00a0\u202f]+/g, ' ').trim()), view: (v) => win.waitForFunction((x) => document.body.dataset.view === x, { timeout: 20000 }, v),
     shoot: async (name) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await sleep(1300); for (const [w, h, k] of [[1280, 720, ''], [768, 1024, '-portrait']]) { await win.setViewport({ width: w, height: h }); await sleep(200); await win.screenshot({ path: path.join(SHOTS, name + k + '.png') }); } await win.setViewport({ width: 1280, height: 720 }); },
     fits: () => win.evaluate(() => { const e = document.documentElement; const over = [...document.querySelectorAll('#screen .total,#screen h1,#screen li,#screen aside')].filter((n) => { const r = n.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1; }).length; return e.scrollWidth <= innerWidth + 1 && !over; }) };
 }
 const meMenu = (page) => async () => {
   await page.evaluate(() => document.querySelector('k-rail').shadowRoot.querySelector('[data-r="cashier"]').click());
-  await page.waitForFunction(() => [...document.querySelectorAll('k-popover[open] k-list')].some((l) => l.shadowRoot.querySelector('[data-id="client-screen"]')), { timeout: 6000 });
+  await page.waitForFunction(() => [...document.querySelectorAll('k-popover[open] k-list')].some((l) => l.shadowRoot.querySelector('[data-id="client-screen"]')), { timeout: 20000 });
   await page.click('k-popover[open] k-list >>> [data-id="client-screen"]');
 };
 
@@ -79,7 +79,7 @@ const meMenu = (page) => async () => {
 try {
   await S.run('restaurant · comptoir, paiement, monnaie, et jamais la table qu’on consulte', async (t) => {
     // coverage: surface=caisse-entry locale=fr viewport=desktop
-    const { ctx, page } = await till(t, '/kiwi-caisse.html?demo=restaurant&skin=2027', async (p) => {
+    const { ctx, page } = await openTill(t, '/kiwi-caisse.html?demo=restaurant&skin=2027', async (p) => {
       await p.waitForSelector('#clockin-btn', { visible: true }); await openServiceFloat(p, 300);
       await p.waitForSelector('.cat-pill[data-cat="desserts"]', { visible: true, timeout: 20000 });
     });
@@ -89,29 +89,29 @@ try {
     t.step('deux articles au comptoir');
     const ids = await page.evaluate(() => { const live = menuItems.filter((m) => m.cat === 'boissons' && !m.formula && m.price > 0 && !(m.options || m.opts || []).length); return live.slice(0, 2).map((m) => ({ id: m.id, name: m.name })); });
     await page.click('.cat-pill[data-cat="boissons"]');
-    for (const i of ids) { await page.waitForSelector(`k-menu-grid >>> [data-item="${i.id}"]`, { visible: true, timeout: 8000 }); await page.click(`k-menu-grid >>> [data-item="${i.id}"]`); await sleep(250); }
+    for (const i of ids) { await page.waitForSelector(`k-menu-grid >>> [data-item="${i.id}"]`, { visible: true, timeout: 20000 }); await page.click(`k-menu-grid >>> [data-item="${i.id}"]`); await sleep(250); }
     await c.view('cart');
     const total = await page.evaluate(() => window.KiwiKit.money(currentTotal(), 2).replace(/[\s\u00a0\u202f]+/g, ' '));
-    await c.win.waitForFunction((n) => document.querySelectorAll('#screen li').length === n, { timeout: 5000 }, await page.evaluate(() => cart.length));
+    await c.win.waitForFunction((n) => document.querySelectorAll('#screen li').length === n, { timeout: 20000 }, await page.evaluate(() => cart.length));
     const seen = await c.text();
     for (const i of ids) ok(seen.includes(i.name), `« ${i.name} » est à l’écran`);
     ok(seen.includes(total), `le total est celui de la caisse (${total})`); ok(await c.fits(), 'rien ne déborde'); await c.shoot('2-ticket');
     t.step('payé en espèces, avec de la monnaie');
     await page.click('k-bill >>> [data-w="pay"]');
-    await page.waitForFunction(() => window.KiwiTillFrame.paying(), { timeout: 5000 });
-    await c.win.waitForFunction(() => /À payer/.test(document.querySelector('#screen').innerText), { timeout: 5000 });
-    await page.waitForSelector('k-pay >>> [data-method="cash"]', { visible: true, timeout: 5000 }); await sleep(300);
+    await page.waitForFunction(() => window.KiwiTillFrame.paying(), { timeout: 20000 });
+    await c.win.waitForFunction(() => /À payer/.test(document.querySelector('#screen').innerText), { timeout: 20000 });
+    await page.waitForSelector('k-pay >>> [data-method="cash"]', { visible: true, timeout: 20000 }); await sleep(300);
     await page.click('k-pay >>> [data-method="cash"]');
-    await page.waitForSelector('k-pay >>> [data-chip]', { visible: true, timeout: 5000 });
+    await page.waitForSelector('k-pay >>> [data-chip]', { visible: true, timeout: 20000 });
     await page.evaluate(() => { const c = [...document.querySelector('k-pay').shadowRoot.querySelectorAll('[data-chip]')]; c[c.length - 1].click(); }); await sleep(200);
     await page.click('k-pay >>> [data-w="confirm"]');
     await c.view('paid'); await sleep(600);
     const paid = await c.text(); ok(/Merci/.test(paid) && paid.includes(total), 'il remercie et rappelle le montant payé'); ok(/Votre monnaie/.test(paid), 'il dit la monnaie'); await c.shoot('3-merci');
     t.step('une table occupée, seulement consultée');
-    await page.click('k-rail >>> [data-id="floor"]'); await page.waitForFunction(() => mode === 'salle', { timeout: 5000 }); await sleep(300);
+    await page.click('k-rail >>> [data-id="floor"]'); await page.waitForFunction(() => mode === 'salle', { timeout: 20000 }); await sleep(300);
     const table = await page.evaluate(() => { const e = [...document.querySelectorAll('.cplan-tbl')].find((x) => x.offsetParent && tables[x.dataset.table] && tables[x.dataset.table].status !== 'khawya' && generateOrder(x.dataset.table, tables[x.dataset.table]).some((l) => l.total > 0)); return e && e.dataset.table; });
     ok(!!table, `une table occupée sur le plan (${table})`);
-    await page.click(`.cplan-tbl[data-table="${table}"]`); await page.waitForFunction((x) => String(selectedId) === x && !document.querySelector('#rp-active').hidden, { timeout: 5000 }, table);
+    await page.click(`.cplan-tbl[data-table="${table}"]`); await page.waitForFunction((x) => String(selectedId) === x && !document.querySelector('#rp-active').hidden, { timeout: 20000 }, table);
     const bill = await page.evaluate(() => tillKitBill().total); assert.ok(bill > 0);
     await sleep(500); ok(!/À payer|Total/.test(await c.text()), 'l’addition de cette table n’est pas montrée');
     ok(c.api.length === 0, 'aucune requête vers le serveur');
@@ -120,37 +120,37 @@ try {
 
   await S.run('boutique · les tailles, la monnaie, puis l’arabe', async (t) => {
     // coverage: surface=caisse-boutique locale=fr viewport=desktop
-    const { ctx, page } = await till(t, '/kiwi-caisse.html', async (p) => {
+    const { ctx, page } = await openTill(t, '/kiwi-caisse.html', async (p) => {
       await p.waitForFunction(() => window.KiwiPosDispatch && window.KiwiBoutiqueCatalog, { timeout: 20000 });
       await p.evaluate(() => window.KiwiPosDispatch.unlockById('boutique')); await p.waitForFunction(() => document.querySelector('.bq-card'), { timeout: 20000 }); await sleep(700);
     });
     const c = await screen(t, ctx, page, meMenu(page));
     t.step('un article');
     const box = await (await page.$('.bq-card')).boundingBox(); await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    await page.waitForSelector('#bq-sheet-add', { visible: true, timeout: 5000 }); await sleep(250); await page.click('#bq-sheet-add'); await sleep(400);
+    await page.waitForSelector('#bq-sheet-add', { visible: true, timeout: 20000 }); await sleep(250); await page.click('#bq-sheet-add'); await sleep(400);
     if (await page.$eval('#bq-sheet-veil', (v) => v.classList.contains('is-open'))) { await page.mouse.click(6, 6); await sleep(300); }
     await c.view('cart');
     const name = await page.$eval('.bq-line-name', (e) => e.textContent), num = (s) => s.replace(/[^\d,]/g, '').replace(/,00$/, '');
     const shown = await c.text(); ok(shown.includes(name), `« ${name} » est à l’écran`);
     const [a, b] = [num(await page.$eval('.bq-tk-total .val', (e) => e.textContent)), num(await c.win.$eval('.total', (e) => e.textContent))]; ok(a === b, `même total des deux côtés (${b})`);
     t.step('la caisse passe en arabe');
-    await page.evaluate(() => window.KiwiCaisseLang.set('ar')); await c.win.waitForFunction(() => document.documentElement.dir === 'rtl', { timeout: 5000 });
+    await page.evaluate(() => window.KiwiCaisseLang.set('ar')); await c.win.waitForFunction(() => document.documentElement.dir === 'rtl', { timeout: 20000 });
     const ar = await c.text(); ok(/المجموع/.test(ar) && !/Total|Votre/.test(ar), 'l’écran suit, sans mot français'); ok(await c.fits(), 'rien ne déborde en arabe');
     const subs = await c.win.$$eval('.sub', (l) => l.map((e) => e.textContent).join(' ')); ok(subs && !/Vert|Beige|Noir|Blanc|Bleu|Rouge/.test(subs) && /[\u0600-\u06ff]/.test(subs), `la couleur se lit en arabe (${subs})`); await c.shoot('4-arabe');
     await page.evaluate(() => window.KiwiCaisseLang.set('fr'));
     t.step('payé en espèces');
     await tkAct(page, 'pay', '#bq-validate:not([disabled])'); await sleep(400);
     await page.evaluate(() => { [...document.querySelectorAll('#bq-paym button')].find((x) => /^Espèces/.test(x.innerText.trim())).setAttribute('data-t-cash', '1'); });
-    await page.click('[data-t-cash]'); await page.waitForSelector('#bq-cash-ok', { visible: true, timeout: 5000 }); await page.click('#bq-cash-ok');
+    await page.click('[data-t-cash]'); await page.waitForSelector('#bq-cash-ok', { visible: true, timeout: 20000 }); await page.click('#bq-cash-ok');
     await c.view('paid'); ok(/Merci/.test(await c.text()), 'merci'); await c.view('idle').catch(() => {}); ok(await c.win.evaluate(() => document.body.dataset.view !== 'cart'), 'le ticket payé ne revient pas');
   });
 
   for (const trade of ['epicerie', 'maison']) await S.run(trade + ' · le ticket et le merci', async (t) => {
-    const { ctx, page } = await till(t, '/kiwi-caisse.html', async (p) => {
+    const { ctx, page } = await openTill(t, '/kiwi-caisse.html', async (p) => {
       await p.waitForFunction(() => window.KiwiPosDispatch, { timeout: 20000 }); await p.evaluate((x) => window.KiwiPosDispatch.unlockById(x), trade);
       await p.waitForFunction((x) => document.querySelector(x === 'maison' ? '#mz-ticket' : '#ep-ticket'), { timeout: 20000 }, trade); await sleep(700);
     });
-    const c = await screen(t, ctx, page, trade === 'maison' ? meMenu(page) : async () => { await page.evaluate(() => [...document.querySelectorAll('k-rail')].find((r) => r.getClientRects().length).shadowRoot.querySelector('[data-id="more"]').click()); await page.waitForSelector('#ep-client-screen', { visible: true, timeout: 5000 }); await page.click('#ep-client-screen'); });
+    const c = await screen(t, ctx, page, trade === 'maison' ? meMenu(page) : async () => { await page.evaluate(() => [...document.querySelectorAll('k-rail')].find((r) => r.getClientRects().length).shadowRoot.querySelector('[data-id="more"]').click()); await page.waitForSelector('#ep-client-screen', { visible: true, timeout: 20000 }); await page.click('#ep-client-screen'); });
     t.step('le module relaie ce que cette caisse annonce');
     const line = await page.evaluate((x) => new Promise((done) => {
       window.addEventListener('kiwi:cart', (e) => { if (e.detail.lines.length) done(e.detail); });

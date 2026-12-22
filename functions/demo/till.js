@@ -38,7 +38,7 @@ if(trade)window.KiwiPosDispatch.unlockById(trade);
 /* Les dessins de la feuille d'icônes, par nom : un bac à sable ne peut pas
  * les prendre dans un fichier (assets/kit/core.js › icon). */
 export function glyphs(sprite) {
-  return Object.fromEntries([...sprite.matchAll(/<symbol id="([a-z0-9_]+)"[^>]*>([\s\S]*?)<\/symbol>/g)].map((m) => [m[1], m[2]]));
+  return Object.fromEntries([...sprite.matchAll(/<symbol id="([a-z0-9_]+)"[^>]*>([\s\S]*?)<\/symbol>/g)].map((m) => [m[1], '<svg viewBox="0 -960 960 960">' + m[2] + '</svg>']));
 }
 
 function boot(lang, icons) {

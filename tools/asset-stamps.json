@@ -96,8 +96,8 @@
     "sha": "91c9dbad9c8e7273"
   },
   "assets/admin/desk-copy.js": {
-    "v": "5",
-    "sha": "ae025254fd83c364"
+    "v": "6",
+    "sha": "f6365f5226668e71"
   },
   "assets/admin/desk-demos.js": {
     "v": "2",
@@ -1444,8 +1444,8 @@
     "sha": "c871f522a8ee8d39"
   },
   "assets/kit/core.js": {
-    "v": "5",
-    "sha": "443fefbf49ebd040"
+    "v": "6",
+    "sha": "20f11faa9b2260d6"
   },
   "assets/kit/dashboard.js": {
     "v": "8",
