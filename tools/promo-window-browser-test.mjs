@@ -201,9 +201,9 @@ try {
       if (e.closest('.bpd-seg')) return false; // la rangée d'onglets défile d'elle-même
       const r = e.getBoundingClientRect();
       return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1);
-    }).map((e) => String(e.className || e.tagName).slice(0, 30));
+    }).map((e) => { const r = e.getBoundingClientRect(); return `${String(e.className || e.tagName).slice(0, 30)} [${Math.round(r.left)}…${Math.round(r.right)}] ${[...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data.trim()).join(' ').slice(0, 40)}`; });
   });
-  check(arWide.length === 0, 'nothing in the Arabic composer runs past a 375 px screen' + (arWide.length ? ' (' + arWide.slice(0, 5).join(', ') + ')' : ''));
+  check(arWide.length === 0, 'nothing in the Arabic composer runs past a 375 px screen' + (arWide.length ? ' (' + arWide.slice(-12).join(', ') + ')' : ''));
   await page.click('[data-bpd-cancel]');
   await page.evaluate(() => KiwiI18n.setLang('fr'));
 

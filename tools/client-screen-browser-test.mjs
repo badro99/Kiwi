@@ -58,6 +58,7 @@ async function screen(t, ctx, page, press) {
   const win = t.watch(await Promise.race([next, sleep(8000).then(() => { throw new Error('la fenêtre client ne s’est pas ouverte'); })]));
   const api = []; win.on('request', (q) => { if (/\/api\//.test(q.url())) api.push(q.url()); });
   await win.setViewport({ width: 1280, height: 720 });
+  await page.bringToFront();   // l'écran client s'ouvre devant : le caissier reprend sa caisse
   await win.waitForFunction(() => document.body.dataset.view && document.body.dataset.view !== 'wait', { timeout: 20000 });
   return { win, api, text: () => win.$eval('#screen', (e) => e.innerText.replace(/[\s\u00a0\u202f]+/g, ' ').trim()), view: (v) => win.waitForFunction((x) => document.body.dataset.view === x, { timeout: 20000 }, v),
     shoot: async (name) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await sleep(1300); for (const [w, h, k] of [[1280, 720, ''], [768, 1024, '-portrait']]) { await win.setViewport({ width: w, height: h }); await sleep(200); await win.screenshot({ path: path.join(SHOTS, name + k + '.png') }); } await win.setViewport({ width: 1280, height: 720 }); },
@@ -89,7 +90,7 @@ try {
     t.step('deux articles au comptoir');
     const ids = await page.evaluate(() => { const live = menuItems.filter((m) => m.cat === 'boissons' && !m.formula && m.price > 0 && !(m.options || m.opts || []).length); return live.slice(0, 2).map((m) => ({ id: m.id, name: m.name })); });
     await page.click('.cat-pill[data-cat="boissons"]');
-    for (const i of ids) { await page.waitForSelector(`k-menu-grid >>> [data-item="${i.id}"]`, { visible: true, timeout: 20000 }); await page.click(`k-menu-grid >>> [data-item="${i.id}"]`); await sleep(250); }
+    for (const i of ids) { await page.waitForSelector(`k-menu-grid >>> [data-item="${i.id}"]`, { visible: true, timeout: 20000 }); const had = await page.evaluate(() => cart.length); await page.click(`k-menu-grid >>> [data-item="${i.id}"]`); await page.waitForFunction((n) => cart.length > n, { timeout: 20000 }, had); await sleep(250); }
     await c.view('cart');
     const total = await page.evaluate(() => window.KiwiKit.money(currentTotal(), 2).replace(/[\s\u00a0\u202f]+/g, ' '));
     await c.win.waitForFunction((n) => document.querySelectorAll('#screen li').length === n, { timeout: 20000 }, await page.evaluate(() => cart.length));
