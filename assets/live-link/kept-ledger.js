@@ -24,10 +24,14 @@ const SHAPE = 1;
 const WEEK = 7 * 86400000;
 const KEY = 'kiwiFeedMark:';
 const READY_MS = 1500;
+/* Aujourd'hui, hier, et le même jour la semaine d'avant : ce que l'accueil compare. */
+const RECENT = 8.5 * 86400000;
 
 let proven = null;        // le repère que le serveur a confirmé pendant cette ouverture
 let replay = null;        // le commerce à relire, la preuve ne valant plus
 let tip = null;           // où s'est terminée la lecture complète de cette ouverture
+let link = null;          // ce que live-link.js prête : merchant(), read(adresse), place(lignes, commerce)
+let first = null;         // les derniers jours, demandés avant toute l'histoire : { tenant, done }
 
 const whole = (n) => Number.isSafeInteger(n) && n > 0;
 const cents = (row) => Math.abs(row.amountCents != null
@@ -63,6 +67,28 @@ export const keptLedger = {
           !whole(mark.cursor) || !whole(mark.fence) || !tally(venue, mark.cursor).n) return null;
       return { scope: at, venue, tenant, cursor: mark.cursor, fence: mark.fence, at: mark.at, n: 0 };
     } catch (_) { return null; }
+  },
+  /* La semaine part dès que le serveur a accepté le code de ce commerce, pendant le bonjour. */
+  connect(lent) {
+    link = lent;
+    if (window.addEventListener) window.addEventListener('kiwi:shop-open', () => { this.recent(link.merchant()); });
+  },
+  /* Pas de repère : toute l'histoire va être relue, la plus vieille vente d'abord, et la
+     journée d'aujourd'hui arriverait la dernière (4 s pour 10 000 ventes en 4G : la courbe
+     disait 0 MAD sous un chiffre juste). Les derniers jours passent devant, en une demande
+     faite une fois ; la relecture repasse dessus ensuite. Rend le point du journal des
+     modifications lu AVANT ces lignes (tout ce qui a changé depuis se relit), ou null.
+     Un appareil qui ne garde qu'une partie de l'histoire (sales-history.js) n'en a pas besoin. */
+  recent(tenant) {
+    if (!link || !tenant || !window.KiwiSales || (window.KiwiSalesReconcile && window.KiwiSalesReconcile.coverage() != null)) return Promise.resolve(null);
+    if (!first || first.tenant !== tenant) first = { tenant, done: this.open(tenant, window.KiwiVenue && window.KiwiVenue.getVenue()).then(async (mark) => {
+      if (mark) return null;
+      const page = await link.read('/api/feed?merchant=' + encodeURIComponent(tenant) + '&from=' + Math.floor(Date.now() - RECENT) + '&cf=1');
+      if (!page || page.error || page.merchant !== tenant || !Array.isArray(page.sales) || !Number.isSafeInteger(page.changeFence)) return null;
+      link.place(page.sales.slice().reverse(), tenant);
+      return page.changeFence;
+    }).catch(() => null) };
+    return first.done;
   },
   /* La preuve du serveur contre ce registre : `place` range d'abord les lignes
      modifiées, puis nombre et total doivent tomber juste. `mark.n` > 0 : prouvé. */

@@ -214,11 +214,14 @@
       ]);
       if (data.merchant !== m || !Array.isArray(data.days) || !Array.isArray(data.splits)) throw new Error('scope');
       if (generation !== generations.get(m)) return;
+      const dayOf = b => data.days.find(d => d.from === b.from && d.to === b.to);
+      // Aucun jour ne coupe à la même heure : le réglage du commerce n'est pas encore arrivé ici, chercher jour par jour n'y changerait rien.
+      if (!bounds.some(dayOf)) throw new Error('clock');
       for (const b of bounds) {
-        const day = data.days.find(d => d.from === b.from && d.to === b.to);
+        const day = dayOf(b);
         if (!day || !day.methods || !day.whole || !day.refunds || !day.hours) throw new Error('shape');
       }
-      bounds.forEach(b => s.days.set(b.from, { day: data.days.find(d => d.from === b.from),
+      bounds.forEach(b => s.days.set(b.from, { day: dayOf(b),
         splits: data.splits.filter(r => r.ts >= b.from && r.ts < b.to), at: Date.now() }));
       persist(m, s, stable);
       if (merchant() === m) listeners.forEach(fn => { try { fn(); } catch (_) {} });
@@ -313,7 +316,7 @@
   }
   /* Le code vient d'être accepté : les trente jours de l'accueil partent pendant le bonjour, et
      la page s'ouvre sur ses chiffres au lieu de les demander une fois affichée. */
-  if (window.addEventListener) window.addEventListener('kiwi:server-unlocked', () => {
+  if (window.addEventListener) window.addEventListener('kiwi:shop-open', () => {
     const m = merchant(), R = clock();
     if (m && R) try { get(R.dayBounds(R.businessDay(Date.now() - 30 * 86400000, m), m).from, R.dayBounds(R.today(m), m).to); } catch (_) {}
   });

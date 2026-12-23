@@ -84,6 +84,8 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
     else boot();
   }
+  /* Un appareil neuf : les ventes de la semaine avant toute l'histoire (kept-ledger.js › recent). */
+  if (kept) kept.connect({ merchant: merchant, read: readFeed, place: function (rows, tenant) { if (merchant() === tenant && !feedComplete[tenant]) { accumulateFeed(rows, tenant); bridgeToStore(); } } });
   if (window.KiwiDashboardBoot?.whenUnlocked) window.KiwiDashboardBoot.whenUnlocked(startBoot);
   else startBoot();
   document.addEventListener('kiwi:clock-skew', function (e) { var v = Number(e && e.detail && e.detail.skewMs); if (Number.isFinite(v) && window.KiwiLive) window.KiwiLive.skewMs = v; }); /* heure de confiance de la caisse (assets/pairing-commit.js) : KiwiLive.now() */

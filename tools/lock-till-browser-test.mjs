@@ -37,14 +37,14 @@ const lockHtml = dash.slice(lockStart, lockEnd);
 const head = dash.slice(dash.indexOf('<head>'), dash.indexOf('</head>'));
 const styles = [...head.matchAll(/<link rel="stylesheet"[^>]*>|<style[\s\S]*?<\/style>/g)].map((m) => m[0].replace(/href="(?!https?:|\/)/, 'href="/')).join('\n');
 const asset = (name) => { const m = dash.match(new RegExp('(assets/' + name.replace(/[.]/g, '\\.') + '\\?v=[^"]+)"')); return m ? m[1] : 'assets/' + name; };
-for (const f of ['caisse-link.js', 'pages/dashboard-loader.js']) assert.ok(dash.includes('src="' + asset(f) + '"'), f + ' is loaded by dashboard.html');
-/* No tag of its own (the dashboard's script count is pinned): the first-use
-   loader fetches it while the lock is on screen, at the stamp the offline
-   shell precaches. */
+for (const f of ['caisse-link.js', 'pages/dashboard-startup.js', 'dashboard-startup-gate.js']) assert.ok(dash.includes('src="' + asset(f) + '"'), f + ' is loaded by dashboard.html');
+/* No tag of its own (the dashboard's script count is pinned): it rides in the
+   first wave of assets/pages/dashboard-startup.js, so it is there while the lock
+   is on screen, at the stamp the offline shell precaches. */
 assert.ok(!/src="assets\/lock-till\.js/.test(dash), 'lock-till.js has no script tag of its own');
-const loaderSrc = fs.readFileSync(path.join(root, 'assets/pages/dashboard-loader.js'), 'utf8');
+const loaderSrc = fs.readFileSync(path.join(root, 'assets/pages/dashboard-startup.js'), 'utf8');
 const lockUrl = (loaderSrc.match(/'(assets\/lock-till\.js\?v=\d+)'/) || [])[1];
-assert.ok(lockUrl, 'the dashboard loader names lock-till.js');
+assert.ok(lockUrl, 'the dashboard startup list names lock-till.js');
 assert.ok(fs.readFileSync(path.join(root, 'kiwi-sw.js'), 'utf8').includes("'/" + lockUrl + "'"), 'the offline shell precaches the same stamp');
 
 const STORES = [
@@ -52,7 +52,7 @@ const STORES = [
   { merchant: 'amira-boutique', name: 'Amira Boutique', type: 'boutique', city: 'Casablanca' },
   { merchant: 'amira-cafe', name: 'Amira Cafe', type: 'cafe', city: 'Casablanca' },
 ];
-const fixture = (lang, stores) => `<!doctype html><html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8">
+const fixture = (lang, stores, slow) => `<!doctype html><html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 ${styles}
 <script>
@@ -60,10 +60,10 @@ ${styles}
   window.KiwiEnv = { isReal: () => true, demosAllowed: false };
   window.KiwiMe = { business: 'Amira Boutique', type: 'boutique', stores: ${JSON.stringify(stores)} };
   window.Kiwi = { handlers: {} };
-</script></head><body class="design-vexel" data-vexel-mode="light">${lockHtml}
+</script><script src="/${asset('dashboard-startup-gate.js')}"></script></head><body class="design-vexel" data-vexel-mode="light">${lockHtml}
 <script src="/${asset('kit/lens.js')}"></script>
 <script src="/${asset('caisse-link.js')}"></script>
-<script src="/${asset('pages/dashboard-loader.js')}"></script>
+<script src="/${lockUrl}${slow ? '&slow=1' : ''}" defer></script>
 </body></html>`;
 
 let puppeteer;
@@ -73,14 +73,15 @@ const bin = process.env.KIWI_CHROMIUM_BIN || ['/Applications/Google Chrome.app/C
 if (!bin) { console.log('○ skip: Chromium unavailable — browser assertions not executed'); process.exit(process.env.CI ? 1 : 0); }
 
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json' };
-const server = http.createServer((rq, rs) => {
+const server = http.createServer(async (rq, rs) => {
   const u = new URL(rq.url, 'http://local');
   if (u.pathname === '/lock') {
     const one = u.searchParams.get('one') === '1';
     rs.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    rs.end(fixture(u.searchParams.get('lang') || 'fr', one ? [STORES[1]] : STORES));
+    rs.end(fixture(u.searchParams.get('lang') || 'fr', one ? [STORES[1]] : STORES, u.searchParams.get('slow') === '1'));
     return;
   }
+  if (u.searchParams.get('slow') === '1') await new Promise((r) => setTimeout(r, 1500));
   if (u.pathname === '/kiwi-caisse.html') { rs.writeHead(200, { 'Content-Type': 'text/html' }); rs.end('<!doctype html><title>till</title>'); return; }
   if (u.pathname.startsWith('/api/')) { rs.writeHead(401, { 'Content-Type': 'application/json' }); rs.end('{}'); return; }
   const p = path.resolve(root, '.' + decodeURIComponent(u.pathname));
@@ -186,6 +187,24 @@ for (const lang of forLocales(['fr', 'en', 'ar'])) {
     await page.keyboard.press('Enter');
     await page.waitForSelector('.klt-ticket');
     assert.equal((await view(page)).handoff.merchant, 'amira-pressing', 'Enter opens the chosen till');
+  });
+
+  await tests.run(`${lang} · tapped before its script has arrived: it waits, then asks`, async (t) => {
+    /* The bare link opens the till this browser was last paired with, maybe
+       another business. The gate in <head> holds the tap. */
+    const ctx = await browser.createBrowserContext();
+    t.defer(() => ctx.close());
+    const page = t.watch(await ctx.newPage());
+    await page.setViewport({ width: 1280, height: 860 });
+    const landed = page.goto(`${base}/lock?lang=${lang}&slow=1`, { waitUntil: 'load' }).catch(() => {});
+    await page.waitForSelector('.kiwi-lock-caisse', { visible: true });
+    await page.click('.kiwi-lock-caisse');
+    assert.equal(await page.$('.klt-row'), null, 'the list is not there yet');
+    await page.waitForSelector('.klt-row', { timeout: 6000 });
+    const v = await view(page);
+    assert.equal(v.path, `/lock?lang=${lang}&slow=1`, 'the till did not open by itself');
+    assert.equal(v.mode, 'choose'); assert.equal(v.handoff, null);
+    await landed;
   });
 
   await tests.run(`${lang} · a digit or a click opens that store at once`, async (t) => {

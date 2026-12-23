@@ -393,8 +393,7 @@ function renderRevChart() {
         // The group space is U+202F; at the hero's tight tracking it closed up
         // and 944 489,70 read as 944489,70. It gets its own untracked span.
         const fmtV = (v) => `${String(__state.frMoney(v)).replace(/[\u202F\u00A0 ]/g, '<span class="rev-hero-sep">\u202F</span>')}<span class="rev-hero-cur">${__state.curUnit()}</span>`;
-        if (animate) __state.animateNumber(vEl, __state.parseAmountFromEl(vEl), val, { duration: 720, format: fmtV });
-        else vEl['inner' + 'HTML'] = fmtV(val);
+        __state.animateNumber(vEl, __state.parseAmountFromEl(vEl), val, { duration: animate ? 720 : 0, format: fmtV });
       }
       if (dEl) {
         if (prev != null && prev > 0) {

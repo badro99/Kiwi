@@ -166,7 +166,7 @@
           return readFeed('/api/feed?merchant=' + encodeURIComponent(tenant) + '&since=' + since + (backfill || oneShot ? '&limit=2000' : '') + (oneShot ? '' : '&cf=1')
             + (mark && !mark.n ? '&have=' + mark.fence : '') + (!since && options && options.from ? '&sinceTs=' + options.from() : ''));
         };
-        if (kept && !oneShot && !looked) { looked = true; request = kept.open(tenant, venue).then(function (m) { if (m && !since) { mark = m; since = m.cursor; } return ask(); }); }
+        if (kept && !oneShot && !looked) { looked = true; request = kept.recent(tenant).then(function (at) { if (at != null && changeSeen == null) changeSeen = opened = at; return kept.open(tenant, venue); }).then(function (m) { if (m && !since) { mark = m; since = m.cursor; } return ask(); }); }
         else request = ask();
       }
       request

@@ -30,7 +30,7 @@ function world(zone='UTC'){
  // Named copies are checked against the actual exported closure, never substituted.
  for(const [index,namespace,names]of [[0,'KiwiSalesMath',['statsFromSales','statsFromSummary']],[1,'KiwiSalesSummary',['coverageStart','get','stats']],[2,'KiwiSalesWindow',['fetchRaw']],[3,'KiwiSalesReconcile',['retain','reconcile','verify']]])
    for(const name of names){const named=declaration(body('assets/sales-history.js',index),name);if(window[namespace][name].toString()!==named)throw Error('Named source mismatch '+namespace+'.'+name);}
- const bridge=vm.createContext({...common,merchant:()=> 'property-shop',feedSales:[],feedSeen:{},feedComplete:{},moneySignal:no,voidedRefs:[],voidedIds:[],voidedEvents:[]});
+ const bridge=vm.createContext({...common,merchant:()=> 'property-shop',kept:null,feedSales:[],feedSeen:{},feedComplete:{},moneySignal:no,voidedRefs:[],voidedIds:[],voidedEvents:[]});
  load(bridge,'assets/live-link.js',['accumulateFeed','bridgeToStore','applyVoids']);
  const c=vm.createContext({...common,getCurrentVenue:()=> 'scoped',currentRange:'septJours',customRange:null,
    frInt:String,getLang:()=> 'fr',getSim:()=>null,ownData:()=>true,isLiveDemo:()=>false,guardOperatorFigures:()=>false,operatorLedgerPending:()=>false,

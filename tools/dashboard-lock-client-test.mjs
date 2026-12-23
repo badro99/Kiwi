@@ -72,13 +72,15 @@ function page({ href = 'https://kiwi-os.com/dashboard.html', native = false, ses
     dispatchEvent(ev) { (listeners[ev.type] || []).forEach((fn) => fn(ev)); return true; },
     Capacitor: native ? { isNativePlatform: () => true } : undefined,
   };
+  const heard = {}, document = { addEventListener(type, fn) { (heard[type] = heard[type] || []).push(fn); } };
   /* Un délai nul part tout de suite ; un délai réel est noté, pas attendu. */
   const timer = (fn, ms) => { if (ms > 0) { delays.push(ms); return 0; } return setTimeout(fn, 0); };
-  const ctx = vm.createContext({ window, location, URL, URLSearchParams, Headers, Response, Promise, AbortSignal, setTimeout: timer, sessionStorage: session, Date, console, Event });
+  const ctx = vm.createContext({ window, document, location, URL, URLSearchParams, Headers, Response, Promise, AbortSignal, setTimeout: timer, sessionStorage: session, Date, console, Event });
   vm.runInContext(SRC, ctx, { filename: 'assets/dashboard-startup-gate.js' });
   return {
     window, calls, session, delays,
     reloads: () => reloads,
+    identity: () => (heard['kiwi-identity'] || []).forEach((fn) => fn({ type: 'kiwi-identity' })),
     relockServer() { state = 'locked'; },
     fetch: (...a) => window.fetch(...a),
   };
@@ -212,6 +214,16 @@ function page({ href = 'https://kiwi-os.com/dashboard.html', native = false, ses
   ok('un mauvais code n\'annonce rien', opened === 0);
   await p.fetch('/api/pin/verify', { method: 'POST', body: JSON.stringify({ pin: '4821' }) }); await settle();
   ok('le bon code annonce « kiwi:server-unlocked », une fois', opened === 1, String(opened));
+}
+{
+  const p = page(); let ahead = 0;
+  p.window.addEventListener('kiwi:shop-open', () => { ahead++; });
+  p.identity(); await settle();
+  ok('commerce connu, code pas encore tapé : rien ne part d\'avance', ahead === 0, String(ahead));
+  await p.fetch('/api/pin/verify', { method: 'POST', body: JSON.stringify({ pin: '4821' }) }); await settle();
+  ok('code accepté : « kiwi:shop-open »', ahead === 1, String(ahead));
+  p.identity(); await settle();
+  ok('… et de nouveau quand le commerce n\'est connu qu\'après (première visite)', ahead === 2, String(ahead));
 }
 
 /* ── G · l'accueil part avec la page, le reste attend la fin du bonjour ── */

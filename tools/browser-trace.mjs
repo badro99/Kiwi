@@ -150,7 +150,26 @@ function watchPage(page, steps) {
     const status = r.status();
     if (status >= 400) push(rec.requests, LIMITS.requests, { status, method: r.request().method(), url: r.url(), step: at() });
   });
+  loadedMeansLoaded(page);
   return rec;
+}
+
+/* « load » d'une page veut dire tout son code. Le tableau de bord charge en deux vagues
+ * (assets/pages/dashboard-startup.js) : pour lui-même il ne se dit chargé qu'à la fin de la
+ * seconde, et une suite qui appelle `Kiwi.handlers[…]` juste après `goto` en dépend aussi. Ce qui
+ * se passe avant est l'affaire de dashboard-second-wave-browser-test.mjs, qui attend
+ * « domcontentloaded ». */
+function loadedMeansLoaded(page) {
+  if (page.__loadedMeansLoaded) return;
+  page.__loadedMeansLoaded = true;
+  for (const name of ['goto', 'reload']) {
+    const go = page[name].bind(page);
+    page[name] = async (...args) => {
+      const response = await go(...args), until = [].concat((args[args.length - 1] || {}).waitUntil || 'load');
+      if (!until.includes('domcontentloaded')) await page.waitForFunction(() => !document.documentElement.hasAttribute('data-kiwi-later'), { timeout: 20000, polling: 50 }).catch(() => {});
+      return response;
+    };
+  }
 }
 
 /* ── Error classes ─────────────────────────────────────────────────────── */

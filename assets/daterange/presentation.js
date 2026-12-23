@@ -42,6 +42,9 @@ function paintNumber(el, html) {
 
 function animateNumber(el, from, to, { duration = 800, format } = {}) {
     if (!el) return;
+    /* Un seul compte à la fois sur un chiffre, le dernier demandé : deux rendus à moins d'une
+     * seconde d'écart faisaient défiler deux montants l'un sur l'autre, image par image. */
+    const run = el.__kiwiNumRun = (el.__kiwiNumRun || 0) + 1;
     /* Pendant la relecture du journal, seuls les chiffres comptés par le serveur
      * (bande, montant du hero, objectif) s'animent ; le reste garde « … ». */
     const pendingFor = (n) => operatorLedgerPending(n.closest && n.closest('[data-kpi-band], [data-hero-amount], .hero-breakdown, [data-goal-label], [data-goal-pct]') ? 'served' : undefined);
@@ -52,6 +55,7 @@ function animateNumber(el, from, to, { duration = 800, format } = {}) {
     const start = performance.now();
     const ease = t => 1 - Math.pow(1 - t, 3);
     function tick(now) {
+      if (el.__kiwiNumRun !== run || el.isConnected === false) return;
       if (pendingFor(el)) { el.textContent = '…'; return; }
       const p = Math.min(1, (now - start) / duration);
       const v = from + (to - from) * ease(p);

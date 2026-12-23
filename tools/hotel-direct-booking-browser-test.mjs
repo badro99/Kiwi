@@ -286,6 +286,8 @@ async function unlock(page) {
     const l = document.querySelector('[data-kiwi-lock]');
     return !l || getComputedStyle(l).display === 'none';
   }, { timeout: 15000 });
+  // Hotel pages ride in the second wave (assets/pages/dashboard-startup.js); this driver calls handlers directly.
+  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-kiwi-later'), { timeout: 15000 });
   // Select our store through the real venue switcher when it is not active:
   // the reservation engine keys rooms, slugs and caches off this venue.
   await page.evaluate(() => document.querySelector('[data-action="venue-toggle"]')?.click());

@@ -109,6 +109,22 @@
     var field = lock.querySelector('[data-kiwi-pin-input]');
     if (field) field.focus();
   });
+  /* « Ouvrir la caisse » : tant que lock-till.js n'est pas là, c'est un lien nu, qui ouvre la
+     dernière caisse de ce navigateur, peut-être celle d'un autre commerce. Le doigt attend la fin
+     de la première vague (assets/pages/dashboard-startup.js), puis joue. */
+  var till = null, arrived = false;
+  window.addEventListener('click', function (e) {
+    var link = !arrived && e.target && e.target.closest && e.target.closest('.kiwi-lock-caisse');
+    if (!link) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    till = link;
+  }, true);
+  document.addEventListener('DOMContentLoaded', function () {
+    arrived = true;
+    if (till && till.isConnected) till.click();
+    till = null;
+  }, { once: true });
   document.addEventListener('input', function (e) {
     var lock = early(e);
     if (!lock) return;
@@ -155,6 +171,7 @@
   var waiting = [];
   var shared = {};
   var open = false;
+  var served = false;
   var reloading = false;
 
   function scoped() {
@@ -202,9 +219,15 @@
     waiting = [];
     shared = {};
     for (var i = 0; i < q.length; i++) { try { q[i](); } catch (_) {} }
-    /* Le serveur répond de nouveau : ce que l'accueil va demander peut partir pendant l'accueil. */
+    served = true;
     try { w.dispatchEvent(new Event('kiwi:server-unlocked')); } catch (_) {}
+    shopOpen();
   }
+  /* Le serveur répond : ce que l'accueil va montrer part pendant le bonjour (sales-history.js,
+     live-link.js). À la première visite, le code est accepté avant que la page sache quel commerce
+     elle ouvre ; l'annonce repart quand identity.js l'a installé, juste après son événement. */
+  function shopOpen() { try { w.dispatchEvent(new Event('kiwi:shop-open')); } catch (_) {} }
+  document.addEventListener('kiwi-identity', function () { if (served) setTimeout(shopOpen, 0); });
   /* Un rechargement au plus par minute et par onglet : un écran qui se lèverait
      tout seul à chaque chargement (l'assistant d'installation passait par-dessus
      la porte) rechargerait sinon en boucle. Dans la minute, le rechargement

@@ -1,6 +1,6 @@
 import {} from './live-link/queue-store.js?v=37';
 import {} from './live-link/sale-identity.js?v=4'; import {} from './live-link/recovery-loader.js?v=3';
-import { keptLedger } from './live-link/kept-ledger.js?v=5';
+import { keptLedger } from './live-link/kept-ledger.js?v=7';
 /* Kiwi Live Link — le pont ventes ↔ serveur (Cloudflare Pages Functions + D1).
  *
  * ALLUMÉ dès qu'il s'agit d'un vrai commerçant (KiwiEnv.isReal()), comme le

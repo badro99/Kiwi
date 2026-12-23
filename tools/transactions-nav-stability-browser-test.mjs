@@ -60,6 +60,7 @@ try {
     localStorage.setItem('kiwiCustomVenues', JSON.stringify([venue]));
     localStorage.setItem('kiwiVenue', venue.id);
     localStorage.setItem('kiwiOnboarded', '1');
+    performance.setResourceTimingBufferSize(3000);
   });
   // coverage: surface=dashboard locale=fr viewport=desktop
   await page.goto(`http://127.0.0.1:${server.address().port}/dashboard.html`, { waitUntil: 'load', timeout: 30000 });
@@ -68,6 +69,7 @@ try {
     for (const key of await caches.keys()) await caches.delete(key);
   });
   await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-kiwi-later'));   // the second wave (assets/pages/dashboard-startup.js)
   assert.equal(await page.evaluate((asset) => performance.getEntriesByType('resource').some((entry) => entry.name.includes(asset)), pagesProAsset), true, 'the freshly stamped pages-pro.js was loaded');
   await page.waitForFunction(() => window.KiwiVenue?.getCurrentVenueData?.()?.id === 'v-nav-stability');
   await page.waitForSelector('.kiwi-lock-skip', { visible: true });

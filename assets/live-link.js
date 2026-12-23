@@ -1,6 +1,6 @@
 import {} from './live-link/queue-store.js?v=37';
 import {} from './live-link/sale-identity.js?v=4'; import {} from './live-link/recovery-loader.js?v=3';
-import { keptLedger } from './live-link/kept-ledger.js?v=5';
+import { keptLedger } from './live-link/kept-ledger.js?v=7';
 /* Kiwi Live Link — le pont ventes ↔ serveur (Cloudflare Pages Functions + D1).
  *
  * ALLUMÉ dès qu'il s'agit d'un vrai commerçant (KiwiEnv.isReal()), comme le
@@ -731,7 +731,7 @@ import { keptLedger } from './live-link/kept-ledger.js?v=5';
           return readFeed('/api/feed?merchant=' + encodeURIComponent(tenant) + '&since=' + since + (backfill || oneShot ? '&limit=2000' : '') + (oneShot ? '' : '&cf=1')
             + (mark && !mark.n ? '&have=' + mark.fence : '') + (!since && options && options.from ? '&sinceTs=' + options.from() : ''));
         };
-        if (kept && !oneShot && !looked) { looked = true; request = kept.open(tenant, venue).then(function (m) { if (m && !since) { mark = m; since = m.cursor; } return ask(); }); }
+        if (kept && !oneShot && !looked) { looked = true; request = kept.recent(tenant).then(function (at) { if (at != null && changeSeen == null) changeSeen = opened = at; return kept.open(tenant, venue); }).then(function (m) { if (m && !since) { mark = m; since = m.cursor; } return ask(); }); }
         else request = ask();
       }
       request
@@ -1466,6 +1466,8 @@ import { keptLedger } from './live-link/kept-ledger.js?v=5';
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
     else boot();
   }
+  /* Un appareil neuf : les ventes de la semaine avant toute l'histoire (kept-ledger.js › recent). */
+  if (kept) kept.connect({ merchant: merchant, read: readFeed, place: function (rows, tenant) { if (merchant() === tenant && !feedComplete[tenant]) { accumulateFeed(rows, tenant); bridgeToStore(); } } });
   if (window.KiwiDashboardBoot?.whenUnlocked) window.KiwiDashboardBoot.whenUnlocked(startBoot);
   else startBoot();
   document.addEventListener('kiwi:clock-skew', function (e) { var v = Number(e && e.detail && e.detail.skewMs); if (Number.isFinite(v) && window.KiwiLive) window.KiwiLive.skewMs = v; }); /* heure de confiance de la caisse (assets/pairing-commit.js) : KiwiLive.now() */

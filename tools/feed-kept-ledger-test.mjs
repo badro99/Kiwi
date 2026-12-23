@@ -64,7 +64,7 @@ const store = "const TRANSIENT_IDS = ['own', 'scoped']; let currentVenue = null;
   + cut('  const salesSubs = new Set();', '  // Keep the sidebar "Commandes" badge');
 
 /* Une ouverture du tableau de bord : une page neuve sur le stockage de l'appareil. */
-async function openDashboard(db, storage, { venue = 'custom-riad', slug = M, now = NOW, answer = (data) => data } = {}) {
+async function openDashboard(db, storage, { venue = 'custom-riad', slug = M, now = NOW, answer = (data) => data, door } = {}) {
   const timers = [], requests = [], events = []; let inflight = 0;
   const target = () => { const on = new Map(); return {
     addEventListener: (type, fn) => on.set(type, (on.get(type) || []).concat(fn)),
@@ -94,14 +94,14 @@ async function openDashboard(db, storage, { venue = 'custom-riad', slug = M, now
       requests.push(url); inflight++;
       try {
         const { status, data } = await ask(db, url);
-        return { ok: status === 200, status, json: async () => plain(answer(data, url)) };
+        return { ok: status === 200, status, json: async () => plain(answer(data, url, (id = shown.id) => plain(window.KiwiSales.list(id)))) };
       } finally { inflight--; }
     },
     setTimeout: (fn, ms) => { const timer = { fn, ms: ms || 0 }; timers.push(timer); return timer; },
     clearTimeout: (timer) => { const i = timers.indexOf(timer); if (i >= 0) timers.splice(i, 1); },
   });
   vm.runInContext('(function () {\n' + store + '\n})();', context, { filename: 'assets/venues.js (magasin de ventes)' });
-  vm.runInContext(bridge, context, { filename: 'assets/live-link.js' });
+  if (!door) vm.runInContext(bridge, context, { filename: 'assets/live-link.js' });
   /* Calme : plus aucune requête en vol depuis dix tours de boucle. */
   const settle = async () => { for (let calm = 0; calm < 10; calm = inflight ? 0 : calm + 1) await new Promise((resolve) => setImmediate(resolve)); };
   const next = async () => {
@@ -110,6 +110,12 @@ async function openDashboard(db, storage, { venue = 'custom-riad', slug = M, now
     await settle();
   };
   const drain = async () => { let guard = 0; do { await settle(); if (!timers.some((t) => t.ms === 0)) break; await next(); } while (++guard < 60); };
+  if (door) {                                            // la page attend encore son code : le tableau de bord n'a rien démarré
+    const held = []; window.KiwiDashboardBoot = { whenUnlocked: (fn) => held.push(fn) };
+    vm.runInContext(bridge, context, { filename: 'assets/live-link.js' });
+    await door({ served: async () => { window.dispatchEvent({ type: 'kiwi:shop-open' }); await drain(); }, requests, ledger: () => plain(window.KiwiSales.list(shown.id)) });
+    held.forEach((fn) => fn());
+  }
   document.dispatchEvent({ type: 'DOMContentLoaded' });
   await drain();
   const page = {
@@ -148,8 +154,9 @@ db.sell('chez-un-autre', { merchant: OTHER, cents: 999900 });
 db.sqlite.prepare("INSERT INTO sales (id, merchant, amount, method, label, ts) VALUES ('sans-centimes', ?, 12.35, 'cash', 'Ancienne caisse', ?)").run(M, NOW - 20 * DAY);
 
 const first = await openDashboard(db, device);
-assert.equal(first.requests.length, 3, 'trois pages de 2 000 pour 4 301 ventes');
-assert.ok(first.requests.every((url) => /&limit=2000(&|$)/.test(url) && !url.includes('have=')));
+assert.match(first.requests[0], /&from=\d+&cf=1$/, 'les derniers jours passent devant');
+assert.equal(first.requests.length, 4, 'puis trois pages de 2 000 pour 4 301 ventes');
+assert.ok(first.requests.slice(1).every((url) => /&limit=2000(&|$)/.test(url) && !url.includes('have=')));
 assert.equal(first.ledger().sales.length, 4301);
 assert.ok(device.has(MARK), 'une lecture complète laisse un repère');
 assert.equal(first.events.filter((type) => type === 'kiwi:live-backfill-complete').length, 1);
@@ -160,6 +167,47 @@ assert.equal(second.requests.length, 1, 'une seule requête');
 assert.match(second.requests[0], /&since=\d+&limit=2000&cf=1&have=\d+$/);
 assert.equal(second.events.filter((type) => type === 'kiwi:live-backfill-complete').length, 1, 'l’historique est annoncé complet');
 passed('deuxième ouverture : une requête, le même registre au centime près');
+
+/* ── Un appareil neuf : la semaine d'abord ───────────────────────────────── */
+{
+  const shop = base(), fresh = () => new Map([['kiwiLive', '1']]), early = (url) => url.includes('&from=');
+  for (let i = 1; i <= 4300; i++) shop.sell('h' + i, { cents: 1000 + i, ts: NOW - 90 * DAY + i * 60000 });
+  for (let i = 1; i <= 40; i++) shop.sell('j' + i, { cents: 2000 + i, ts: NOW - i * 5 * 3600000, method: i % 2 ? 'cash' : 'card' });
+  const week = shop.sqlite.prepare('SELECT id FROM sales WHERE ts >= ? ORDER BY id').all(NOW - 8.5 * DAY).map((row) => row.id);
+  const rows = (page) => { const { sales, refunds } = byCursor(page.ledger()); return { sales: sales.map(({ id, ...row }) => row), refunds }; };
+  let before = null;
+  const page = await openDashboard(shop, fresh(), { answer: (data, url, ledger) => {
+    if (url.includes('&since=0&')) before = ledger().map((row) => row.saleId).sort();
+    if (early(url)) {                                    // tout ce qui peut arriver juste après cette lecture
+      shop.run("UPDATE sales SET method = 'transfer', tip_cents = 700 WHERE id = 'j3'"); shop.run("UPDATE sales SET void_ts = ? WHERE id = 'j4'", NOW);
+      shop.sell('j-remb', { cents: -2003, ts: NOW - 1000 }); shop.sell('j-neuve', { ts: NOW - 500 }); shop.run("UPDATE sales SET tip_cents = 300 WHERE id = 'h9'");
+    }
+    return data;
+  } });
+  assert.deepEqual(before, week, 'la semaine est dans le registre avant la première page de l’histoire');
+  const without = await openDashboard(shop, fresh(), { answer: (data, url) => (early(url) ? { error: 'db' } : data) });
+  const log = page.requests.filter((url) => url.includes('changes=1'));
+  assert.equal(log.length, 1, 'ce qui a changé depuis la lecture de la semaine se relit, en une demande');
+  assert.equal(without.requests.length, page.requests.length - 1); assert.equal(without.status().backfillComplete, true);
+  assert.deepEqual(rows(page), rows(without), 'le registre final est celui d’un appareil sans cette avance');
+  assert.equal(page.ledger().sales.find((row) => row.saleId === 'j3').method, 'transfer'); assert.equal(page.ledger().sales.some((row) => row.saleId === 'j4'), false);
+  assert.deepEqual(rows(await openDashboard(shop, page.storage)), rows(page), 'et la preuve de l’ouverture suivante tient');
+  passed('appareil neuf : la semaine d’abord, puis toute l’histoire ; corrigée, annulée ou remboursée entre les deux, rien ne se perd ni ne double');
+
+  let ahead = null;
+  const early2 = await openDashboard(shop, fresh(), { door: async ({ served, requests, ledger }) => {
+    assert.equal(requests.length, 0, 'code pas encore accepté : rien ne part'); await served(); await served();
+    ahead = [requests.length, ledger().length];
+  } });
+  assert.deepEqual(ahead, [1, shop.sqlite.prepare('SELECT COUNT(*) AS n FROM sales WHERE ts >= ? AND void_ts IS NULL AND amount >= 0').get(NOW - 8.5 * DAY).n], 'code accepté : la semaine part, une fois');
+  assert.equal(early2.requests.filter(early).length, 1); assert.deepEqual(rows(early2), rows(page));
+  passed('elle part dès que le serveur a accepté le code, avant que la page soit ouverte');
+
+  const switched = await openDashboard(shop, fresh(), { door: async ({ served }) => { await served(); } });
+  shop.sell('autre-1', { merchant: OTHER }); await switched.show('custom-autre', OTHER); await switched.poll();
+  assert.deepEqual(switched.ledger('custom-autre').sales.map((row) => row.saleId), ['autre-1']);
+  passed('un autre magasin : sa semaine à lui, sans mélange');
+}
 
 /* ── Tout ce qui peut arriver entre deux ouvertures ──────────────────────── */
 const between = [
@@ -208,7 +256,7 @@ for (const [label, mark] of [
 ]) {
   device.set(MARK, JSON.stringify({ ...JSON.parse(device.get(MARK)), ...mark }));
   const page = await reopen(db, device);
-  assert.ok(page.requests.every((url) => !url.includes('have=')) && page.requests.length === 3, label);
+  assert.ok(page.requests.every((url) => !url.includes('have=')) && page.requests.length === 4, label);
   passed('relecture complète : ' + label);
 }
 const weekly = JSON.parse(device.get(MARK)).at;

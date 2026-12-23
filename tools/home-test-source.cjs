@@ -22,6 +22,11 @@ function source() {
 function live() { return metadata().parts.map(p => read(p.file)).join('\n') + '\n' + read('assets/daterange/renderers.js'); }
 function normalize(text) {
   return text.replace(/try \{ return c \? c\.derive\(data, ctx\) : \(data\[k\] \|\| null\); \}\n      catch \(_\) \{ return \{text: '·', unit: '', delta: null\}; \}/g, 'return c ? c.derive(data, ctx) : (data[k] || null);')
-    .replaceAll(".catch(() => { e.data = null; e.error = 'unavailable'; e.changed = true; })", ".catch(() => { if (!e.data) { e.error = 'unavailable'; e.changed = true; } })");
+    .replaceAll(".catch(() => { e.data = null; e.error = 'unavailable'; e.changed = true; })", ".catch(() => { if (!e.data) { e.error = 'unavailable'; e.changed = true; } })")
+    /* 23 déc. 2026 · un seul compte à la fois sur un chiffre (dark-startup-browser-test.mjs). */
+    .replace(/ *\/\* Un seul compte à la fois[\s\S]*?const run = el\.__kiwiNumRun = \(el\.__kiwiNumRun \|\| 0\) \+ 1;\n/, '')
+    .replace('      if (el.__kiwiNumRun !== run || el.isConnected === false) return;\n', '')
+    .replace(/( *)((?:__state\.)?)animateNumber\(vEl, (?:__state\.)?parseAmountFromEl\(vEl\), val, \{ duration: animate \? 720 : 0, format: fmtV \}\);\n/,
+      "$1if (animate) $2animateNumber(vEl, $2parseAmountFromEl(vEl), val, { duration: 720, format: fmtV });\n$1else vEl['inner' + 'HTML'] = fmtV(val);\n");
 }
 module.exports = { source, live, metadata, normalize };

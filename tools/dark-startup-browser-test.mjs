@@ -149,5 +149,38 @@ await S.run('paintNumber never leaves a stale figure', async (t) => {
   console.log('  ✓ digits update in place; foreign rewrites, placeholders and shape changes always repaint');
 });
 
+await S.run('one count at a time on a figure: the last one asked wins', async (t) => {
+  const src = coreTestSource.readFileSync(path.join(root, 'assets/dateRange.js'), 'utf8');
+  const a = src.indexOf('  const numberShape = '), b = src.indexOf('  function fitHeroAmount(el');
+  if (a < 0 || b < 0) throw new Error('animateNumber not found in assets/dateRange.js');
+  const ctx = await browser.createBrowserContext();
+  t.defer(() => ctx.close());
+  const page = t.watch(await ctx.newPage());
+  await page.setContent('<!doctype html><html><body></body></html>');
+  const out = await page.evaluate(async (code) => {
+    const animateNumber = new Function('operatorLedgerPending', code + '\nreturn animateNumber;')(() => false);
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms)), format = (v) => String(Math.round(v));
+    const el = document.body.appendChild(document.createElement('div'));
+    let seen = [];
+    new MutationObserver(() => seen.push(Number(el.textContent))).observe(el, { childList: true, characterData: true, subtree: true });
+    animateNumber(el, 0, 1000, { duration: 600, format });
+    await wait(120);
+    animateNumber(el, 100000, 200000, { duration: 300, format });
+    await wait(0); seen = [];
+    await wait(900);
+    const r = { frames: seen.length > 3, mixed: seen.filter((v) => v < 100000).length, last: el.textContent };
+    /* Un rendu sans animation pendant un compte : sa valeur reste. */
+    animateNumber(el, 0, 500, { duration: 300, format });
+    await wait(100);
+    animateNumber(el, 0, 7, { duration: 0, format });
+    await wait(500);
+    r.still = el.textContent;
+    return r;
+  }, src.slice(a, b));
+  const expect = { frames: true, mixed: 0, last: '200000', still: '7' };
+  for (const [k, v] of Object.entries(expect)) if (out[k] !== v) throw new Error(`${k}: expected ${JSON.stringify(v)}, got ${JSON.stringify(out[k])}`);
+  console.log('  ✓ two renders in a row: the figure never jumps back to the first one');
+});
+
 server.close();
 await S.finish();

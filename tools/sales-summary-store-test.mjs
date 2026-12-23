@@ -114,10 +114,10 @@ assert.ok(oneByOne.store.get(boundary(0), boundary(30)));
 // The code is accepted: the home's thirty days leave at once, in one request, and the first
 // render finds them there. Nobody signed in: nothing leaves.
 const doorOpens = setup(); const clock = Date.now; Date.now = () => boundary(200) + 9 * 3600000;
-try { doorOpens.c.Date = Date; doorOpens.heard['kiwi:server-unlocked'](); await settle(); } finally { Date.now = clock; }
+try { doorOpens.c.Date = Date; doorOpens.heard['kiwi:shop-open'](); await settle(); } finally { Date.now = clock; }
 assert.deepEqual(doorOpens.windows, [[boundary(170), boundary(201)]]);
 assert.ok(doorOpens.store.get(boundary(171), boundary(199))); assert.equal(doorOpens.calls(), 1);
-const nobody = setup(); nobody.tenant(''); nobody.heard['kiwi:server-unlocked'](); await settle(); assert.equal(nobody.calls(), 0);
+const nobody = setup(); nobody.tenant(''); nobody.heard['kiwi:shop-open'](); await settle(); assert.equal(nobody.calls(), 0);
 // Days that do not touch keep their own request: the gap is never downloaded.
 const apart = setup(); apart.store.get(boundary(0), boundary(2)); apart.store.get(boundary(9), boundary(11)); await settle();
 assert.deepEqual(apart.windows, [[boundary(0), boundary(2)], [boundary(9), boundary(11)]]);

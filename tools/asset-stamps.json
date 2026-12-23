@@ -796,16 +796,16 @@
     "sha": "f1c3868602255bb0"
   },
   "assets/dashboard-startup-gate.js": {
-    "v": "9",
-    "sha": "2cec772d6b9374ff"
+    "v": "11",
+    "sha": "8fa631efd46ef129"
   },
   "assets/data-export.js": {
     "v": "1",
     "sha": "66ffc0473aec4d93"
   },
   "assets/dateRange.js": {
-    "v": "179",
-    "sha": "61400061bf87d48a"
+    "v": "180",
+    "sha": "f6a0585174035437"
   },
   "assets/daterange/activity.js": {
     "v": "10",
@@ -832,16 +832,16 @@
     "sha": "27b861f459322c82"
   },
   "assets/daterange/presentation.js": {
-    "v": "7",
-    "sha": "2f6f1c0df02cd4c9"
+    "v": "8",
+    "sha": "7ba1f364112ef475"
   },
   "assets/daterange/renderers.js": {
-    "v": "73",
-    "sha": "98827c6738ab4f4c"
+    "v": "74",
+    "sha": "b10cfa3b6de45143"
   },
   "assets/daterange/revenue.js": {
-    "v": "8",
-    "sha": "cbd564e4149b4abc"
+    "v": "9",
+    "sha": "04585b453f199265"
   },
   "assets/day-report-archive.js": {
     "v": "7",
@@ -1752,12 +1752,12 @@
     "sha": "d35ec858c772f626"
   },
   "assets/live-link.js": {
-    "v": "160",
-    "sha": "ac68ff6885398f18"
+    "v": "162",
+    "sha": "c4d0c6833c6e7536"
   },
   "assets/live-link/kept-ledger.js": {
-    "v": "5",
-    "sha": "3589d228eb69b3d2"
+    "v": "7",
+    "sha": "b18a48597e50dd60"
   },
   "assets/live-link/queue-store.js": {
     "v": "37",
@@ -3252,8 +3252,8 @@
     "sha": "bf11ff10f087fc7e"
   },
   "assets/sales-history.js": {
-    "v": "22",
-    "sha": "7f9924faf4703666"
+    "v": "23",
+    "sha": "c6b43194c54d055c"
   },
   "assets/salle-scan.js": {
     "v": "16",
