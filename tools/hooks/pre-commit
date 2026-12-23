@@ -1,7 +1,8 @@
 #!/bin/sh
 # Kiwi · garde-fou pre-commit : refuse un commit dont les estampilles ?v= ont dérivé,
 # ou dont la table de routes directes (functions/_fast-routes.js) ne suit plus functions/,
-# ou qui interroge une table que la base de prod n'a pas encore, sans l'avoir déclarée.
+# ou qui interroge une table que la base de prod n'a pas encore, sans l'avoir déclarée,
+# ou dont une suite de tests relit des fichiers au lieu d'appeler le code.
 #
 # Installé par `sh tools/install-hooks.sh` (le .git/hooks local n'est pas
 # versionné). Il ne MODIFIE rien et ne `git add` rien : plusieurs sessions
@@ -33,8 +34,12 @@ git diff --cached --name-only --diff-filter=ACMR | grep -qE '^(assets/.*\.(js|cs
 SCHEMA=0
 git diff --cached --name-only --diff-filter=ACDMR | grep -qE '^(functions/.*\.(m?js|ts)|migrations/[^/]+\.sql|tools/schema-fallback-baseline\.json)$' && SCHEMA=1
 
-# Rien d'estampillable, ni route, ni requête dans ce commit → rien à vérifier (commits de docs…).
-[ "$ROUTES" = 0 ] && [ "$STAMPS" = 0 ] && [ "$SCHEMA" = 0 ] && exit 0
+# Une suite qui grep des fichiers au lieu d'appeler le code est refusée par le portail
+# (ios-zoom-test, 23 déc. 2026, vu la nuit seulement) : quatre secondes, ici.
+SUITES="$(git diff --cached --name-only --diff-filter=ACMR | sed -nE 's#^tools/([A-Za-z0-9_.-]+-test\.(mjs|cjs|js))$#\1#p')"
+
+# Rien d'estampillable, ni route, ni requête, ni suite dans ce commit → rien à vérifier (commits de docs…).
+[ "$ROUTES" = 0 ] && [ "$STAMPS" = 0 ] && [ "$SCHEMA" = 0 ] && [ -z "$SUITES" ] && exit 0
 
 TMP="$(mktemp -d 2>/dev/null || mktemp -d -t kiwi-hook)"
 trap 'rm -rf "$TMP"' EXIT
@@ -48,15 +53,35 @@ if [ "$ROUTES" = 1 ] && [ -f "$TMP/tools/build-fast-routes.mjs" ] \
   exit 1
 fi
 
-if [ "$SCHEMA" = 1 ] && [ -f "$TMP/tools/schema-minimum-test.mjs" ] && [ -d app/node_modules/typescript ]; then
+# Les deux contrôles suivants lisent le code avec TypeScript ; sans lui, ils laissent passer.
+if [ -d app/node_modules/typescript ]; then
   mkdir -p "$TMP/app/node_modules"
   ln -s "$PWD/app/node_modules/typescript" "$TMP/app/node_modules/typescript" 2>/dev/null
+fi
+
+if [ "$SCHEMA" = 1 ] && [ -f "$TMP/tools/schema-minimum-test.mjs" ] && [ -d "$TMP/app/node_modules/typescript" ]; then
   node "$TMP/tools/schema-minimum-test.mjs" >"$TMP/.schema-hook.log" 2>&1
   # Seul son verdict bloque (ses lignes « ✗ ») : un Node trop ancien n'arrête personne.
   if grep -q '^✗ ' "$TMP/.schema-hook.log"; then
     echo "✗ Ce commit interroge une table ou une colonne que la base de prod n'a pas : refusé (tools/hooks/pre-commit)."
     grep '^✗ ' "$TMP/.schema-hook.log" | head -8
     echo "  → la déclarer « en attente », épingle et section du registre : docs/ops/SCHEMA-FALLBACKS.md"
+    echo "    KIWI_SKIP_STAMP_HOOK=1 pour passer outre."
+    exit 1
+  fi
+fi
+
+if [ -n "$SUITES" ] && [ -d "$TMP/app/node_modules/typescript" ]; then
+  for g in assertion-mix source-assertion-ratchet; do
+    [ -f "$TMP/tools/$g-test.mjs" ] && node "$TMP/tools/$g-test.mjs" >"$TMP/.suites-$g.log" 2>&1 &
+  done
+  wait
+  # Seules les suites de CE commit bloquent : un rouge déjà sur main n'arrête personne d'autre.
+  BAD="$(for s in $SUITES; do cat "$TMP"/.suites-*.log 2>/dev/null | grep -F "✗ $s"; done)"
+  if [ -n "$BAD" ]; then
+    echo "✗ Une suite de ce commit relit des fichiers au lieu d'appeler le code : refusé (tools/hooks/pre-commit)."
+    echo "$BAD" | head -8
+    echo "  → appeler le code à la place, puis node tools/assertion-mix-test.mjs && node tools/source-assertion-ratchet-test.mjs"
     echo "    KIWI_SKIP_STAMP_HOOK=1 pour passer outre."
     exit 1
   fi

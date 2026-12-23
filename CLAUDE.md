@@ -205,8 +205,9 @@ bans `background:var(--ink)` and secret-shaped strings — then runs every test 
 it names (about 900: i18n, live-link, agent, stock, orderpro, KPI ledger, RTL
 numbers, PWA shell, D1 schema, …). **A test file on disk that `check.js` doesn't name guards
 nothing.** If you add a suite, wire it in, and put it in `tools/` (a test anywhere else
-is refused). On the full gate, naming is not enough: every `tools/*test*` file must
-actually be started by that run (or replayed from a pass with the same inputs), and every
+is refused). A suite that greps files instead of calling the code is refused too, at the
+commit (`tools/hooks/pre-commit`, 2026-12-23). On the full gate, naming is not enough:
+every `tools/*test*` file must actually be started by that run (or replayed from a pass with the same inputs), and every
 mandatory French coverage cell must be *reached*: `tools/coverage-probe.mjs` turns each
 `// coverage:` annotation into a run-time record (2026-10-27). And a red run isn't automatically yours —
 prove a failure is pre-existing by running it in a detached worktree at the untouched

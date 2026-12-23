@@ -233,6 +233,33 @@ const rd = (dir, rel) => fs.readFileSync(path.join(dir, rel), 'utf8');
   fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 }
 
+/* B3 · une suite qui relit des fichiers au lieu d'appeler le code est refusée au commit,
+   pas la nuit (portail rouge le 23 déc. 2026) ; celle d'un autre commit n'arrête personne. */
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiwi-hook-suites-'));
+  const put = (rel, text) => { fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); fs.writeFileSync(path.join(dir, rel), text); };
+  for (const f of ['tools/hooks/pre-commit', 'tools/assertion-mix-test.mjs', 'tools/assertion-mix.cjs', 'tools/source-assertion-ratchet-test.mjs', 'tools/source-assertion-classifier.cjs']) put(f, fs.readFileSync(path.join(ROOT, f), 'utf8'));
+  fs.chmodSync(path.join(dir, 'tools/hooks/pre-commit'), 0o755);
+  put('tools/assertion-mix-baseline.json', '{ "suites": {} }\n');
+  put('tools/source-assertion-manifest.json', '{ "structure": {}, "style": {}, "twin": {}, "unbacked": [], "pin": 0 }\n');
+  put('tools/check.js', "['calls-test.mjs', 'mostly-test.mjs', 'only-test.mjs', 'later-test.mjs']\n");
+  put('.gitignore', 'node_modules\n');
+  fs.mkdirSync(path.join(dir, 'app/node_modules'), { recursive: true });
+  fs.symlinkSync(fs.realpathSync(path.join(ROOT, 'app/node_modules/typescript')), path.join(dir, 'app/node_modules/typescript'), 'junction');
+  const git = (...a) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=tools/hooks', ...a], { cwd: dir, encoding: 'utf8' });
+  const commit = (file, text, ...flags) => { put(file, text); git('add', '-A'); return git('commit', '-q', ...flags, '-m', 'x'); };
+  const calls = "import assert from 'node:assert/strict';\nimport { price } from '../assets/price.mjs';\nassert.equal(price(2), 4);\nassert.equal(price(3), 6);\n";
+  const greps = "import fs from 'node:fs';\nconst html = fs.readFileSync('till.html', 'utf8');\n" + 'abcdef'.split('').map((c) => `assert.ok(html.includes('${c}'));\n`).join('');
+  git('init', '-q');
+  ok(commit('tools/calls-test.mjs', calls).status === 0, 'suites · une suite qui appelle le code passe');
+  const mostly = commit('tools/mostly-test.mjs', calls + greps), said = mostly.stdout + mostly.stderr;
+  ok(mostly.status !== 0 && /mostly-test\.mjs: 6 of 8/.test(said) && /node tools\/assertion-mix-test\.mjs/.test(said), 'suites · une suite qui relit surtout des fichiers est refusée, nommée, avec la marche à suivre');
+  ok(commit('tools/mostly-test.mjs', calls + greps, '--no-verify').status === 0 && commit('tools/later-test.mjs', calls).status === 0, 'suites · le rouge d’un autre commit n’arrête pas celui-ci');
+  const only = commit('tools/only-test.mjs', "import assert from 'node:assert/strict';\n" + greps);
+  ok(only.status !== 0 && /only-test\.mjs reads source text and runs nothing/.test(only.stdout + only.stderr), 'suites · une suite qui n’appelle rien du tout est refusée aussi');
+  fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+}
+
 /* C · cascade : bumper une verticale réécrit son rev DANS pos-dispatch.js ;
    si le dispatcher est lui-même estampillé, il doit suivre dans le même run
    (sinon il change de contenu en gardant son URL, et `--all` dit « rien »). */
