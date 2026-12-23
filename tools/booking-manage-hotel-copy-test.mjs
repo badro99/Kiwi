@@ -32,6 +32,7 @@ const hotelPage = await openManage(stay);
 assert.match(hotelPage, /Votre séjour commence ici\./, 'a stay keeps the hotel copy on its manage page');
 assert.doesNotMatch(hotelPage, /Réservez sans appeler/, 'never the appointment copy');
 assert.match(hotelPage, /H-CF2F6C4B/, 'the stay itself is shown');
+assert.match(hotelPage, /1\u00a0700 MAD/, 'the total reads « 1 700 », with a gap the page font really draws');
 
 const appointment = { id: 'bk-2', code: 'R-12345678', status: 'confirmed', customer: { name: 'Salma' }, startAt: Date.now() + 864e5, endAt: Date.now() + 864e5 + 36e5 };
 assert.match(await openManage(appointment), /Réservez sans appeler, sans attendre\./, 'an appointment keeps its own copy');

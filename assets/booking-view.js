@@ -100,7 +100,7 @@ export function createBookingView(context) {
   }
 
   function money(n) {
-    return Number(n||0).toLocaleString(state.lang==='ar'? 'ar-MA':state.lang==='en'? 'en-GB':'fr-FR')+' MAD'
+    return Number(n||0).toLocaleString(state.lang==='ar'? 'ar-MA':state.lang==='en'? 'en-GB':'fr-FR').replace(/\u202f/g,'\u00a0')+' MAD'
   }
 
   /* Les créneaux sont calculés à l'heure de l'établissement (Casablanca).

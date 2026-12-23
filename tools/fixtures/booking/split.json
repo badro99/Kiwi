@@ -612,77 +612,77 @@
           "start": 9356,
           "end": 9464,
           "offset": 9566,
-          "length": 136,
+          "length": 164,
           "replacement": "\n  function money(...args) { return parts.view.money(...args); }",
           "was": 108
         },
         {
           "start": 10334,
           "end": 10781,
-          "offset": 9702,
+          "offset": 9730,
           "length": 447,
           "replacement": "\n  /* booking view declaration 10 */"
         },
         {
           "start": 10781,
           "end": 10857,
-          "offset": 10150,
+          "offset": 10178,
           "length": 76,
           "replacement": "\n  function vtz(...args) { return parts.view.vtz(...args); }"
         },
         {
           "start": 10857,
           "end": 10991,
-          "offset": 10227,
+          "offset": 10255,
           "length": 134,
           "replacement": "\n  function ymd(...args) { return parts.view.ymd(...args); }"
         },
         {
           "start": 10991,
           "end": 11264,
-          "offset": 10362,
+          "offset": 10390,
           "length": 273,
           "replacement": "\n  function fmt(...args) { return parts.view.fmt(...args); }"
         },
         {
           "start": 11264,
           "end": 11556,
-          "offset": 10636,
+          "offset": 10664,
           "length": 292,
           "replacement": "\n  function venueToday(...args) { return parts.view.venueToday(...args); }"
         },
         {
           "start": 12051,
           "end": 12340,
-          "offset": 10929,
+          "offset": 10957,
           "length": 289,
           "replacement": "\n  function venueHour(...args) { return parts.view.venueHour(...args); }"
         },
         {
           "start": 12340,
           "end": 12424,
-          "offset": 11219,
+          "offset": 11247,
           "length": 84,
           "replacement": "\n  function isHotel(...args) { return parts.view.isHotel(...args); }"
         },
         {
           "start": 12424,
           "end": 14211,
-          "offset": 11304,
+          "offset": 11332,
           "length": 1787,
           "replacement": "\n  function layout(...args) { return parts.view.layout(...args); }"
         },
         {
           "start": 14211,
           "end": 14366,
-          "offset": 13092,
+          "offset": 13120,
           "length": 155,
           "replacement": "\n  function head(...args) { return parts.view.head(...args); }"
         },
         {
           "start": 55903,
           "end": 56970,
-          "offset": 13248,
+          "offset": 13276,
           "length": 1103,
           "replacement": "\n  function wireGlobal(...args) { return parts.view.wireGlobal(...args); }",
           "was": 1067
@@ -690,7 +690,7 @@
         {
           "start": 56970,
           "end": 58474,
-          "offset": 14352,
+          "offset": 14380,
           "length": 1504,
           "replacement": "\n  function closed(...args) { return parts.view.closed(...args); }"
         }

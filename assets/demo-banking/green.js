@@ -69,7 +69,7 @@
   const app = $('#app');
   const fmt = (v, d=2) => {
     const n = parseFloat(v) || 0;
-    return n.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+    return n.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/\u202f/g, '\u00a0');
   };
   const parseAmt = (s) => parseFloat(String(s).replace(/[^\d.,-]/g,'').replace(/\s/g,'').replace(',', '.')) || 0;
 
