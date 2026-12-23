@@ -32,7 +32,6 @@
   const DAYS   = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
   const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   const pad2   = (n) => String(n).padStart(2, '0');
-  const fmtDT  = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} · ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
   const fmtTime = (d) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
   const fmtDay  = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
   const MIN = 60 * 1000;
@@ -105,8 +104,6 @@
      (fin de journée) ; démo : 40 %. */
   let commissionRate = pvReal() ? null : 0.40;
   const comPct = () => (commissionRate == null ? null : Math.round(commissionRate * 1000) / 10);
-  const comOf = (ca) => (commissionRate == null ? null : Math.round(ca * commissionRate));
-  const comTxt = (ca) => (commissionRate == null ? 'à définir' : fmtMAD(comOf(ca)));
   /* La commission d'UNE personne : le taux de sa fiche (« Commission (%) » du
      tableau de bord) s'il existe, sinon le taux du salon, sinon aucun. */
   const rateOfStaff = (staffId) => { const s = SF[staffId]; return s && s.commission != null ? s.commission : commissionRate; };

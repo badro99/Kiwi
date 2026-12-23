@@ -1184,7 +1184,6 @@
     }).join('');
     const voidRows = renderActivityRows(voids.filter(v => v.kind !== 'takeout-handover'));
     const handoverRows = renderActivityRows(voids.filter(v => v.kind === 'takeout-handover'));
-    const lensBtn = (action, arg, on, label) => `<button type="button" role="tab" data-kpg-item data-activation=write class="${on ? 'on' : ''}" data-action="${action}" data-arg="${escS(arg)}" aria-pressed="${on}">${escS(label)}</button>`;
     const cancelCount = voids.filter(v => v.kind !== 'restore' && v.kind !== 'takeout-handover').length;
     const emptyList = rows || cancelAuditLoading || cancelAuditError ? rows : `<div class="kx-empty"><div class="ico"><i data-icon="receipt_long" aria-hidden="true"></i></div><h3>${escS(T({ fr: 'Aucune activité pour ces filtres.', en: 'No activity for these filters.', ar: 'لا يوجد نشاط لهذه الفلاتر.' }))}</h3></div>`;
     const figs = [

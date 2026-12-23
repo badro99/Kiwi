@@ -43,10 +43,6 @@
    * "read page by page" côté serveur). items/next survivent aux re-rendus. */
   let older = { items: [], next: null, opened: false, busy: false, failed: false };
 
-  function resetOlderNotices() {
-    older = { items: [], next: null, opened: false, busy: false, failed: false };
-  }
-
   const css = `
     /* Une accolade manquante après « .kep-count{…font-weight:700 » avalait TOUT
        ce qui suivait : le parseur lisait la fin du fichier comme un bloc imbriqué

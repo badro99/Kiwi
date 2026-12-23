@@ -12,8 +12,6 @@
 (() => {
   'use strict';
 
-  const BRAND_LOGO = '<img src="assets/kiwi-newlogo.svg" width="886" height="486" alt="Kiwi">';
-
   function esc(v) {
     return String(v ?? '').replace(/[&<>'"]/g, (c) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;',

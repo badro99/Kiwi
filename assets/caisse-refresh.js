@@ -58,17 +58,6 @@ try { (function () {
     document.head.appendChild(st);
   }
 
-  function toast(msg) {
-    var stack = document.getElementById('toast-stack');
-    if (!stack) return;
-    var el = document.createElement('div');
-    el.className = 'toast';
-    el.textContent = msg;
-    stack.appendChild(el);
-    setTimeout(function () { el.classList.add('fade'); }, 3000);
-    setTimeout(function () { el.remove(); }, 3300);
-  }
-
   /* Une caisse APPAIRÉE est un vrai commerce, par définition : le code à six
    * chiffres l'a liée à un établissement nommé. KiwiEnv.isReal() ne connaît que
    * le domaine et la session marchande — il ignore l'appairage, et c'est le seul

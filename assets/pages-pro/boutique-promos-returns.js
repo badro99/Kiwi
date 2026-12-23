@@ -55,7 +55,6 @@
 
   /* ═══════════════════ Number formatters ═══════════════════ */
   const fmtMAD = (n, dec = 2) => (window.KiwiNumber?.format(n, { minimumFractionDigits: dec, maximumFractionDigits: dec }) ?? n.toLocaleString(document.documentElement?.lang === 'en' ? 'en-GB' : 'fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec }));
-  const fmtInt = (n) => (window.KiwiNumber?.format(n, {}) ?? n.toLocaleString(document.documentElement?.lang === 'en' ? 'en-GB' : 'fr-FR', {}));
 
   /* Les promotions vivent dans assets/boutique-promos-dashboard.js (nav-promos et bpd-*).
    * La page de démonstration « Maison Mansour » qui était ici (chiffres inventés,

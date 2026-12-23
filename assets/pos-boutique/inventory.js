@@ -1,12 +1,12 @@
-import { RAYONS, P, stockOf, root, salesToday, toast, renderBadges, openVeil, closeVeil, _bqKey, BY_EAN, state, bqMoney, switchView, rebuildCatalog, pruneTicket, STAFF, promoFor, variantStock, bqKitSkin, pvReal } from '../pos-boutique.js?v=548';
-import { fmtDay, fmtHM, $, icons, fmtMAD, esc, $$, renderGrid, lens, pad2, shelf, artOf, variantColor, colorDot, variantSource, KC, camSupported, openCamScan, colorLabel } from './sales.js?v=441';
-import { openStockMoves } from './stock-move.js?v=114';
+import { RAYONS, P, stockOf, root, salesToday, toast, renderBadges, openVeil, closeVeil, _bqKey, BY_EAN, state, bqMoney, switchView, rebuildCatalog, pruneTicket, STAFF, promoFor, variantStock, bqKitSkin, pvReal } from '../pos-boutique.js?v=549';
+import { fmtDay, fmtHM, $, icons, fmtMAD, esc, $$, renderGrid, lens, pad2, shelf, artOf, variantColor, colorDot, variantSource, KC, camSupported, openCamScan, colorLabel } from './sales.js?v=442';
+import { openStockMoves } from './stock-move.js?v=115';
 import * as SZ from '../boutique-sizes.js?v=42';
 import { openLabelPicker } from './label-picker.js?v=18';
 import { tillInventoryAllowed, tillInventoryRefusal } from '../till-inventory-access.js?v=2'; import { shown, stockList } from '../retail-pages.js?v=1';
 import { invSearch, invUnseenCount, invMarkSeen, invCountAsks, invPaint, lowAt } from './inv-tools.js?v=38';
 import { sisterStock } from './sister-stock.js?v=1'; import { fieldErr } from '../field-error.js?v=2'; import { invProducts, recountPill, gapLabel } from './oversell.js?v=5';
-import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normScan, openScannerTest } from './checkout.js?v=441';
+import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normScan, openScannerTest } from './checkout.js?v=442';
 
 
   /* ═══════════════════════ PROMOTIONS ═══════════════════════
@@ -749,7 +749,7 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
     const ib = $('#bqi-intake', panel); if (ib) ib.onclick = () => openIntake();
     const nb = $('#bqi-new', panel); if (nb) nb.onclick = () => openNewProduct();
     const mv = $('#bqi-moves', panel); if (mv) mv.onclick = () => openStockMoves({ setModal: invSetModal, esc, icons, catDB, toast, armScanCapture, disarmScanCapture, normScan });   // consulter (inv-moves.js) ou faire (stock-move.js)
-    import('./avance-restock.js?v=200').then((m) => m.mountAvanceButton(panel, () => renderInventaire())).catch(() => {});   // avances expirées : scanner, remettre en stock, avoir (avance-restock.js)
+    import('./avance-restock.js?v=201').then((m) => m.mountAvanceButton(panel, () => renderInventaire())).catch(() => {});   // avances expirées : scanner, remettre en stock, avoir (avance-restock.js)
     const pills = $('#bqi-pills', panel);
     if (pills) pills.addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) { state.invFilter = b.dataset.f; renderInventaire(); } });
     stockList(panel, $('.bqi-list', panel), invKey, products, invRow, { open: openInvProduct, print: printProductLabels, icons });   // par pages (retail-pages.js)
@@ -1076,34 +1076,6 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
     });
   }
 
-  /* Changer la couleur d'une variante existante. La variante garde son stock,
-     ses codes-barres et son identité : seule la famille affichée change. */
-  function openVariantColor(vid, pid) {
-    if (!tillInventoryAllowed()) { catalogDashboardOnly(); return; }
-    const cat = catDB(); const d = cat.getProduct(pid); if (!d) return;
-    const v = d.variants.find((x) => x.id === vid); if (!v) return;
-    const html = `
-      <button class="bq-modal-x" data-inv-x aria-label="Fermer"><i data-lucide="x"></i></button>
-      <div class="bqi-modh"><div><h3>Couleur de la variante</h3><span>${esc(d.product.name)} · taille ${esc(v.size)}${v.colorSource ? ` · saisie à l'origine « ${esc(v.colorSource)} »` : ''}</span></div></div>
-      <div class="bqi-form">
-        <div class="bqi-fg"><label>Couleur</label>${colorPicker(variantColor(v))}</div>
-        <div class="bqi-fg"><label for="bqi-vc-note">Précision (facultatif)</label><input id="bqi-vc-note" maxlength="60" value="${esc(v.note || '')}" placeholder="Ex. rayé, délavé, motif · pour distinguer deux variantes de même couleur" /></div>
-      </div>
-      <div class="bqi-modfoot"><button class="bq-btn secondary" data-inv-back>Retour</button><button class="bq-btn primary" id="bqi-vc-save">Enregistrer</button></div>`;
-    invSetModal(html, (el) => {
-      $('[data-inv-back]', el).addEventListener('click', () => openInvProduct(pid));
-      $('#bqi-vc-save', el).addEventListener('click', () => {
-        const k = KC();
-        const colorId = k ? k.value(el) : '';
-        cat.updateVariant(vid, {
-          colorId: colorId || undefined,
-          note: $('#bqi-vc-note', el).value.trim(),
-        });
-        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Couleur mise à jour'));
-        openInvProduct(pid);
-      });
-    });
-  }
   /* ─── register an EXISTING barcode on a variant (old POS code, no reprint) ─── */
   function openRegisterOnVariant(vid, pid) {
     const html = `
@@ -1926,15 +1898,6 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
       was: pr ? fmtNum(pr.was) : null,
       code, format: window.KiwiBarcode.isValidEan13(code) ? 'ean13' : 'code128',
     };
-  }
-  function printVariantLabel(vid) {
-    const cat = catDB();
-    let pid = null, v = null;
-    for (const p of cat.listProducts({ includeArchived: true })) { const found = cat.listVariants(p.id).find((x) => x.id === vid); if (found) { pid = p.id; v = found; break; } }
-    if (!v) return;
-    const label = labelForVariant(pid, v);
-    if (!label) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Générez d\'abord un EAN-13')); return; }
-    labelToast(window.KiwiBarcode.printLabels([label], { copies: 1 }), 'Étiquette');
   }
   /* Le choix des étiquettes (pos-boutique/label-picker.js, Santos 2 nov.) :
      chaque couleur × taille, préremplie avec la réception pas encore

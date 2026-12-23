@@ -4,6 +4,7 @@
  * merge and through the /api/menu allowlist the till and the waiter app read. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { mergeMenu } from '../functions/api/_rules-menu-merge.js';
 
 const read = (f) => fs.readFileSync(f, 'utf8');
 let n = 0;
@@ -48,11 +49,14 @@ ok(/dispatchEvent\(new CustomEvent\('kiwi-feature-nodes'\)\)/.test(catalog), 'th
 ok(/addEventListener\('kiwi-feature-nodes', function \(\) \{ applyFeatures\(\); \}\)/.test(config), 'late modal nodes get applied on request');
 
 // 4. The merge between devices keeps it, like the station.
-{ /* the real mkCat, run: a service survives the copy, a missing one stays missing */
-  const mk = new Function(state.match(/const mkCat = \(c\) => \(\{[^\n]*?\}\);/)[0] + ' return mkCat;')();
-  ok(mk({ id: 'c', name: 'Plats', course: 2 }).course === 2 && mk({ id: 'b', name: 'Boissons', course: 0 }).course === 0 && !('course' in mk({ id: 'x', name: 'X' })), 'mkCat keeps course');
+{ /* the live merge (functions/api/_rules-menu-merge.js, copied into the dashboard), run */
+  const base = { cats: [{ id: 'p', name: 'Plats' }, { id: 'b', name: 'Boissons', course: 0 }, { id: 'x', name: 'X' }] };
+  const mine = { cats: [{ id: 'p', name: 'Nos plats' }, { id: 'b', name: 'Boissons', course: 0 }, { id: 'x', name: 'X' }] };
+  const theirs = { cats: [{ id: 'p', name: 'Plats', course: 2 }, { id: 'b', name: 'Boissons', course: 0 }, { id: 'x', name: 'X' }] };
+  const { value, conflicts } = mergeMenu(base, mine, theirs);
+  ok(value.cats[0].course === 2 && value.cats[0].name === 'Nos plats' && !conflicts.length, 'a service set on the other device joins the name changed on this one');
+  ok(value.cats[1].course === 0 && !('course' in value.cats[2]), 'a service already set survives, a missing one stays missing');
 }
-ok(/if \(!\('course' in byId\[c\.id\]\) && Number\.isInteger\(c\.course\)\) byId\[c\.id\]\.course = c\.course;/.test(state), 'the other device fills a missing course');
 
 // 5. /api/menu keeps it (allowlist), clamped to 0..3.
 const { sanitizeMenu } = await import('../functions/api/menu.js');

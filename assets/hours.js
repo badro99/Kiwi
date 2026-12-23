@@ -117,7 +117,6 @@
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '').trim());
     return m ? new Date(+m[1], +m[2] - 1, +m[3], 0, 0, 0, 0) : null;
   }
-  function clone(o) { try { return JSON.parse(JSON.stringify(o)); } catch (_) { return o; } }
   /* L'heure du commerce, pas celle de l'appareil. Tout le moteur raisonne en
    * heure locale (minuit, getDay, getHours) ; c'était l'heure du téléphone.
    * Un client dont le téléphone est resté à l'heure de Paris voyait la page

@@ -242,7 +242,7 @@
        each (assets/pos-<id>.{js,css}, assets/pressing-caisse.{js,css} pour le
        pressing). Tap the pin-foot note for the code legend.
        Any unlisted code still opens the restaurant caisse below. -->
-  <script src="assets/pos-dispatch.js?v=737" defer></script>
+  <script src="assets/pos-dispatch.js?v=738" defer></script>
   <link rel="stylesheet" href="assets/caisse-dna.css?v=11" />
   <link rel="stylesheet" href="assets/print-paper.css?v=2" />
   <script src="assets/caisse-dna.js?v=3" defer></script>
@@ -309,7 +309,7 @@
   <script src="assets/vertical-state.js?v=14" defer></script>
   <script src="assets/image-proof.js?v=2" defer></script>
   <script src="assets/inventory-ledger.js?v=26" defer></script>
-  <script src="assets/maison-stock-movements.js?v=12" defer></script>
+  <script src="assets/maison-stock-movements.js?v=13" defer></script>
   <!-- Catalogue, seuils, coûts et quantités : exactement le même stock que le
        tableau de bord. Les quantités passent par le registre append-only ; ce
        pont ne maintient jamais un second snapshot propre à la caisse. -->
@@ -320,7 +320,7 @@
        dérogation nommée, et la journée commerciale du Z suit l'heure de
        fermeture réelle au lieu d'un seuil fixe. Après venue-store.js, dont il
        tient sa fiche par établissement. -->
-  <script src="assets/hours.js?v=9" defer></script>
+  <script src="assets/hours.js?v=10" defer></script>
   <!-- Le reçu. La caisse ne fabrique plus le sien : elle demande celui que le
        propriétaire a réglé sur le tableau de bord · mentions légales comprises,
        qu'elle n'avait aucun moyen de connaître avant (elle imprimait un ICE de
@@ -328,12 +328,12 @@
        (receipt-ui.js) n'est PAS chargé ici : un réglage à deux endroits, ce sont
        deux vérités. Après venue-store.js, dont il tient sa fiche par
        établissement. -->
-  <script src="assets/receipt.js?v=60" defer></script>
+  <script src="assets/receipt.js?v=61" defer></script>
   <!-- Coûts privés + recettes : nécessaires pour transformer une vente de
        produit en sorties d'ingrédients sans exposer les prix d'achat. -->
   <script src="assets/cost.js?v=28" defer></script>
   <script src="assets/inventory-consumption.js?v=31" defer></script>
-  <script src="assets/procurement.js?v=9" defer></script>
+  <script src="assets/procurement.js?v=10" defer></script>
   <!-- Tenant-scoped operational outbox: receipt delivery and device health are
        server-confirmed or explicitly blocked, never presentation-only. -->
   <script src="assets/operations.js?v=18" defer></script>
@@ -354,17 +354,17 @@
   <script src="assets/caisse-pairs.js?v=4" defer></script>
   <script src="assets/caisse-doctor.js?v=2" defer></script>
   <!-- Operator feature flags + managed PINs. Fail-safe: no backend ⇒ no change. -->
-  <script src="assets/merchant-config.js?v=316" defer></script>
+  <script src="assets/merchant-config.js?v=317" defer></script>
   <!-- « Rafraîchir » · un bouton commun à toutes les caisses (restaurant,
        pressing, et les seize métiers de pos-dispatch) : il redemande au serveur
        l'inventaire, les documents du magasin, les commandes en ligne et les
        modules, sans jamais recharger la page. -->
-  <script src="assets/caisse-refresh.js?v=15" defer></script>
+  <script src="assets/caisse-refresh.js?v=16" defer></script>
   <!-- « Réimprimer » · même pied de rail, même raison : le rouleau bourre sur
        les seize métiers, pas seulement au restaurant. Ressort un ticket de la
        journée avec son numéro d'origine et la mention de duplicata, sans jamais
        réencaisser. Après receipt.js, dont il compose les documents. -->
-  <script src="assets/invoice.js?v=31" defer></script> <script src="assets/pos-reprint.js?v=32" defer></script>
+  <script src="assets/invoice.js?v=32" defer></script> <script src="assets/pos-reprint.js?v=32" defer></script>
   <!-- Global operator access · long-press any Kiwi logo to open the console. -->
   <script src="assets/operator-access.js?v=5" defer></script>
   <!-- Auth guard: redirects to the auth page the moment the server signals

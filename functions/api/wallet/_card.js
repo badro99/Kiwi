@@ -26,11 +26,6 @@ export function cardView({ fidelity, client }) {
     text: `${Math.min(balance, target)} / ${target}`, firstName };
 }
 
-function rgbOf(hex, fallback) {
-  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
-  const n = m ? parseInt(m[1], 16) : fallback;
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
 const css = (c) => `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
 function lum(c) {
   const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };

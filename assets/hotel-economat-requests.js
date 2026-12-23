@@ -219,11 +219,6 @@
   function staleNote(at) {
     return at == null ? '' : '<p class="hx-req-stock" role="status" data-stale>' + esc(T().cached.replace('{t}', at ? when(at) : '-')) + '</p>';
   }
-  function staleOf(list) {
-    var at = null;
-    list.forEach(function (r) { if (r && r._stale) at = at == null ? r._stale.at : Math.min(at, r._stale.at); });
-    return at;
-  }
 
   function listHtml() {
     var t = T();

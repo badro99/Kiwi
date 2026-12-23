@@ -134,7 +134,6 @@
   function staff() {
     try { return window.KiwiStaff || null; } catch (_) { return null; }
   }
-  function role() { var p = staff(); return p && p.role ? String(p.role).toLowerCase() : ''; }
   function actorName() {
     var p = staff();
     if (p && p.name) return String(p.name).slice(0, 64);

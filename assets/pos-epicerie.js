@@ -50,7 +50,6 @@
   const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   const pad2   = (n) => String(n).padStart(2, '0');
   const fmtDT  = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} · ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
-  const fmtDay = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
   const DAY = 86400 * 1000;
   /* Le tarif du ticket (gros, jomla) : assets/till-price-list.js, posé sur le service de vente. */
   const TPL = () => (window.KiwiPosSale && window.KiwiPosSale.priceList) || null;

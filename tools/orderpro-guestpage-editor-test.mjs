@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import menuCatalogSource from './menu-catalog-test-source.cjs';
 import dashboardDependencies from './dashboard-dependencies.cjs';
 // OrderPro · ce que le propriétaire règle de la page client
 // (assets/orderpro-guestpage.js), confronté au serveur qui la nettoie
@@ -21,7 +20,8 @@ import { CITIES, nickKey, cleanGuestDoc } from '../functions/api/order/_guest.js
 // L'éditeur vit à la suite de orderpro-panel.js depuis le 22 octobre 2026 (tools/merged-source.cjs).
 const src = mergedPart('assets/orderpro-panel.js', 'assets/orderpro-guestpage.js');
 const gate = fs.readFileSync(new URL('../assets/merchant-config.js', import.meta.url), 'utf8');
-const menu = menuCatalogSource();
+const panel = fs.readFileSync(new URL('../assets/orderpro-panel.js', import.meta.url), 'utf8');
+const workspace = fs.readFileSync(new URL('../assets/restaurant-menu-workspace.js', import.meta.url), 'utf8');
 const dash = dashboardDependencies(fs.readFileSync(new URL('../dashboard.html', import.meta.url), 'utf8'));
 const sw = fs.readFileSync(new URL('../kiwi-sw.js', import.meta.url), 'utf8');
 
@@ -104,7 +104,8 @@ ok('ce que le panneau envoie passe le nettoyage du serveur sans rien perdre', ()
 ok('le panneau s’ouvre par un gestionnaire couvert par la porte « orderpro », et il est chargé', () => {
   assert.equal(typeof handlers['orderpro-guestpage'], 'function');
   assert.match(gate, /orderpro:\s*\[[^\]]*'orderpro-guestpage'/, 'merchant-config gate names the handler');
-  assert.match(menu, /data-action="orderpro-guestpage"/, 'the menu has a « Page client » tab');
+  assert.match(panel, /data-action="orderpro-guestpage"/, 'the OrderPro panel has a « Page client » button');
+  assert.match(workspace, /KiwiOrderProPanel\?\.mount\?\.\(/, 'the menu page mounts that panel in its NFC tab');
   const tag = dash.match(/<script src="assets\/orderpro-panel\.js\?v=(\d+)"/);
   assert.ok(tag, 'dashboard.html loads the module');
   assert.ok(sw.includes("'/assets/orderpro-panel.js?v=" + tag[1] + "'"), 'kiwi-sw.js precaches the same stamp');

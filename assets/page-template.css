@@ -14,7 +14,7 @@
  * A page whose button class is not in the list below should be added to it,
  * not given its own rule: that is how ten different button heights happened.
  * ─────────────────────────────────────────────────────────────────────────── */
-.kpg .kb:not(.kb-icon):not(.kpg-btn-raw), .kpg .btn-slim:not(.kb-icon):not(.kpg-btn-raw), .kpg .st-btn:not(.kb-icon):not(.kpg-btn-raw), .kpg .kr-btn:not(.kb-icon):not(.kpg-btn-raw), .kpg .xp-btn:not(.kb-icon):not(.kpg-btn-raw), .kpg .sfc-btn:not(.kb-icon):not(.kpg-btn-raw), .kpg .ks-btn:not(.kb-icon):not(.kpg-btn-raw), .kpg .hx-btn:not(.kb-icon):not(.kpg-btn-raw), .kpg .px-btn:not(.kb-icon):not(.kpg-btn-raw), .kpg .cq-btn:not(.kb-icon):not(.kpg-btn-raw), .kpg .kdr-btn:not(.kb-icon):not(.kpg-btn-raw) {
+.kpg .kb:not(.kb-icon):not(.kpg-btn-raw), .kpg .btn-slim:not(.kb-icon):not(.kpg-btn-raw), .kpg .st-btn:not(.kb-icon):not(.kpg-btn-raw), .kpg .kr-btn:not(.kb-icon):not(.kpg-btn-raw), .kpg .xp-btn:not(.kb-icon):not(.kpg-btn-raw), .kpg .ks-btn:not(.kb-icon):not(.kpg-btn-raw), .kpg .hx-btn:not(.kb-icon):not(.kpg-btn-raw), .kpg .px-btn:not(.kb-icon):not(.kpg-btn-raw), .kpg .cq-btn:not(.kb-icon):not(.kpg-btn-raw) {
   height: auto; /* large text (Dynamic Type) may wrap: grow, never cut */
   min-height: 44px;
   padding-block: 0;

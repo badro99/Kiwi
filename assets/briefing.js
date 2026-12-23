@@ -463,11 +463,6 @@
     }
     return rules.planningGapRule(Object.assign({}, input, { day: day, plan: plan, periods: periods }));
   }
-  /* Le seuil que la règle vient d'appliquer, réglage du commerçant compris. */
-  function shareThreshold(L) {
-    var share = num(limit('share'), L), multiple = num(limit('multiple'), L);
-    return { fr: ' Seuil : au moins ' + share + ' % et ' + multiple + '× la référence.', en: ' Threshold: at least ' + share + '% and ' + multiple + '× baseline.', ar: ' العتبة: ' + share + '٪ على الأقل و' + multiple + '× المرجع.' }[L];
-  }
   function cancellationRateRule(input) {
     input = input || {};
     var current = input.current, baselineRates = input.baselineRates, day = input.day;

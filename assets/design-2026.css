@@ -74,8 +74,7 @@ body.design-2026 .sidebar nav a.active {
 
 /* ── 4 · Glass card system (curated surfaces) ── */
 body.design-2026 .acc-card:not(._), body.design-2026 .acc-biz:not(._), body.design-2026 .acc-contact-card:not(._), body.design-2026 .acc-topic:not(._), body.design-2026 .integ-card:not(._), body.design-2026 .kpi-m:not(._), body.design-2026 .kpi-band:not(._),
-body.design-2026 .kpi-customize:not(._), body.design-2026 .cf-card:not(._), body.design-2026 .p-card:not(._), body.design-2026 .sh-section:not(._), body.design-2026 .dkfix-card:not(._), body.design-2026 .venue-dropdown:not(._), body.design-2026 .pay-card:not(._), body.design-2026 .tile:not(._), body.design-2026 .glass-card:not(._), body.design-2026 .kdr-id:not(._), body.design-2026 .kdr-kpi:not(.is-lead), body.design-2026 .kdr-strip:not(._),
-body.design-2026 .kdr-top-c:not(._), body.design-2026 .kdr-cat:not(._), body.design-2026 .dep-card:not(._), body.design-2026 .dep-site:not(._), body.design-2026 .bk-choice:not(._), body.design-2026 .bk-summary:not(._) {
+body.design-2026 .kpi-customize:not(._), body.design-2026 .cf-card:not(._), body.design-2026 .p-card:not(._), body.design-2026 .sh-section:not(._), body.design-2026 .dkfix-card:not(._), body.design-2026 .venue-dropdown:not(._), body.design-2026 .pay-card:not(._), body.design-2026 .tile:not(._), body.design-2026 .glass-card:not(._), body.design-2026 .kdr-id:not(._), body.design-2026 .kdr-cat:not(._), body.design-2026 .dep-card:not(._), body.design-2026 .dep-site:not(._), body.design-2026 .bk-choice:not(._), body.design-2026 .bk-summary:not(._) {
   background: var(--g-fill) !important;
   -webkit-backdrop-filter: blur(var(--g-blur)) saturate(1.35); backdrop-filter: blur(var(--g-blur)) saturate(1.35);
   border: 1px solid var(--g-edge) !important;

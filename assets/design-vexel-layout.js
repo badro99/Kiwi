@@ -60,18 +60,6 @@
     state.moves = [];
   }
 
-  function conceal(node) {
-    if (!node) return;
-    state.concealed.push({
-      node: node,
-      display: node.style.getPropertyValue('display'),
-      priority: node.style.getPropertyPriority('display'),
-      ariaHidden: node.getAttribute('aria-hidden')
-    });
-    node.style.setProperty('display', 'none', 'important');
-    node.setAttribute('aria-hidden', 'true');
-  }
-
   function restoreConcealed() {
     state.concealed.forEach(function (item) {
       if (item.display) item.node.style.setProperty('display', item.display, item.priority);

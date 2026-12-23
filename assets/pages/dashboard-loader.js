@@ -9,7 +9,7 @@
     workspace: { dependencies: [], scripts: [
       'assets/order-qr.js?v=6',
       'assets/ramadan.js?v=3',
-      'assets/catalog-import.js?v=30',
+      'assets/catalog-import.js?v=31',
       'assets/past-sales.js?v=5',
       'assets/ai-image-import.js?v=10',
       'assets/menu-scan-reader.js?v=9',
@@ -24,7 +24,7 @@
       'assets/hotel-rates.js?v=2',
       'assets/hotel-folio.js?v=15',
       'assets/hotel-channels.js?v=11',
-      'assets/hotel/views.js?v=17',
+      'assets/hotel/views.js?v=19',
       'assets/hotel/forecast.js?v=2',
       'assets/hotel/rack-toolbar.js?v=1',
       'assets/hotel/head-actions.js?v=1',
@@ -38,7 +38,7 @@
       'assets/hotel-paper.js?v=4',
     ] },
     groups: { dependencies: ['hotel'], scripts: ['assets/hotel/groups.js?v=12'] },
-    economat: { dependencies: ['hotel'], scripts: ['assets/hotel-economat.js?v=69'] },
+    economat: { dependencies: ['hotel'], scripts: ['assets/hotel-economat.js?v=70'] },
     /* Paramètres → « Annuaire Kiwi »: the opt-in sheet, fetched on first open. */
     directory: { dependencies: [], scripts: ['assets/directory-optin.js?v=2'] },
     /* « Dépenses » (interrupteur par commerçant) : un module ES, ouvert au premier clic. */

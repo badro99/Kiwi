@@ -127,76 +127,6 @@
     });
   }
 
-  /* ─── 6. Live transaction feed simulation (dashboard) ─── */
-  function bindLiveFeed() {
-    const feed = document.querySelector('.feed');
-    if (!feed) return;
-    const pool = [
-      { time: '', method: 'visa', mask: '•• 8124', country: 'ma', country_name: 'Carte marocaine · CIH', ctx: 'Hind M. · T5', amt: 128, tip: 12 },
-      { time: '', method: 'tap', mask: 'NFC', country: 'ma', country_name: 'Kiwi Tap · contactless', ctx: 'Client #4127 · terrasse', amt: 45, tip: 0 },
-      { time: '', method: 'mc', mask: '•• 2039', country: 'es', country_name: 'Carte espagnole · Santander', ctx: 'Marco L. · T2', amt: 210, tip: 20 },
-      { time: '', method: 'qr', mask: 'QR', country: 'ma', country_name: 'Kiwi Wallet · régulier', ctx: 'Rachid B. · comptoir', amt: 32, tip: 0 },
-      { time: '', method: 'visa', mask: '•• 9102', country: 'fr', country_name: 'Carte française · Société Générale', ctx: 'Julie M. · T1', amt: 185, tip: 18 },
-      { time: '', method: 'mc', mask: '•• 6670', country: 'ma', country_name: 'Carte marocaine · BOA', ctx: 'Fadoua K. · T4', amt: 96, tip: 10 },
-      { time: '', method: 'tap', mask: 'NFC', country: 'ma', country_name: 'Kiwi Tap · mobile', ctx: 'Client #4128 · terrasse', amt: 68, tip: 6 },
-    ];
-    const iconMap = { visa: 'ci visa', mc: 'ci mc', tap: 'ci tap', qr: 'ci qr' };
-    const flagClass = { ma: 'flag ma', fr: 'flag fr', es: 'flag es', us: 'flag us' };
-
-    function addRow() {
-      if (document.hidden) return;
-      // Live ticks only on the "today" range — historical ranges are static snapshots.
-      const range = window.KiwiDateRange?.getDateRange?.();
-      if (range && range !== 'aujourdhui' && range !== 'personnalise') return;
-      const item = pool[Math.floor(Math.random() * pool.length)];
-      const now = new Date();
-      const hh = String(now.getHours()).padStart(2, '0');
-      const mm = String(now.getMinutes()).padStart(2, '0');
-      const ss = String(now.getSeconds()).padStart(2, '0');
-      const row = document.createElement('div');
-      row.className = 'feed-row live-new';
-      row.innerHTML = `
-        <div class="t">${hh}:${mm}:${ss}</div>
-        <div class="method">
-          <div class="${iconMap[item.method]}">${item.method === 'tap' ? 'NFC' : item.method === 'qr' ? 'QR' : ''}</div>
-          <div class="desc">
-            <div class="primary">${item.method === 'tap' ? 'Kiwi Tap' : item.method === 'qr' ? 'Kiwi Wallet QR' : (item.method === 'visa' ? 'Visa ' : 'Mastercard ') + item.mask}</div>
-            <div class="sub"><span class="${flagClass[item.country]}"></span>${item.country_name}</div>
-          </div>
-        </div>
-        <div class="ctx">${item.ctx}</div>
-        <div class="amt">${(window.KiwiNumber?.number(item.amt, 2) ?? new Intl.NumberFormat(document.documentElement?.lang === 'en' ? 'en-GB' : 'fr-FR', {minimumFractionDigits:2,maximumFractionDigits:2}).format(item.amt))}</div>
-        <div class="tip">${item.tip > 0 ? '+' + (window.KiwiNumber?.number(item.tip, 2) ?? new Intl.NumberFormat(document.documentElement?.lang === 'en' ? 'en-GB' : 'fr-FR', {minimumFractionDigits:2,maximumFractionDigits:2}).format(item.tip)) : '·'}</div>
-        <div class="more"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></div>
-      `;
-      feed.insertBefore(row, feed.firstChild);
-      // Keep max 6 rows
-      while (feed.children.length > 6) feed.removeChild(feed.lastChild);
-      // Bump KPI counts
-      bumpKpi(item.amt, item.tip);
-    }
-
-    // Schedule random additions every 9-16 seconds
-    function schedule() {
-      const delay = 9000 + Math.random() * 7000;
-      setTimeout(() => { addRow(); schedule(); }, delay);
-    }
-    schedule();
-  }
-
-  /* ─── 7. Ticking KPIs · defer to dateRange.js (single source of truth) ─── */
-  function bumpKpi(amt, tip) {
-    // Route through the date-range module so hero amount, goal bar, and KPIs stay in sync.
-    // Falls through silently if the user is on a historical range.
-    window.KiwiDateRange?.tickLiveRevenue?.({ amount: amt, tip: tip });
-    // Subtle flash on the hero amount as a visual cue
-    const heroAmt = document.querySelector('[data-hero-amount]');
-    if (heroAmt) {
-      heroAmt.classList.add('flash');
-      setTimeout(() => heroAmt.classList.remove('flash'), 500);
-    }
-  }
-
   /* ─── 8. Current-time live badge updater ─── */
   function bindLiveBadge() {
     const el = document.querySelector('.live-badge');
@@ -217,10 +147,6 @@
     observeCounters();
     bindMagnetic();
     bindTilt();
-    // bindLiveFeed() removed — dateRange.js now owns the live feed and
-    // drives it from KiwiDemoClock.cumTx instead of random wall-clock
-    // insertions. Calling both would cause duplicate rows with
-    // mismatching time formats.
     bindLiveBadge();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

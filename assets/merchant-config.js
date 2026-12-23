@@ -302,7 +302,6 @@
   var FRESH_KEY = 'kiwiFreshStores';
   function freshList() { try { return JSON.parse(localStorage.getItem(FRESH_KEY)) || []; } catch (_) { return []; } }
   function freshSave(a) { try { localStorage.setItem(FRESH_KEY, JSON.stringify(a.slice(-8))); } catch (_) {} }
-  function freshAdd(slug) { var a = freshList(); if (a.indexOf(slug) < 0) { a.push(slug); freshSave(a); } }
   function freshDrop(slug) { var a = freshList(); var i = a.indexOf(slug); if (i >= 0) { a.splice(i, 1); freshSave(a); } }
   function isFresh(slug) { return !!slug && freshList().indexOf(slug) >= 0; }
 

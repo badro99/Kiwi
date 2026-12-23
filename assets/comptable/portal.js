@@ -114,7 +114,6 @@
   function fmtInt(n) { return new Intl.NumberFormat(LOCALES[lang]).format(n || 0).replace(/\u202f/g, '\u00a0'); }
   function dayFr(day) { var p = String(day).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : String(day); }
   function dateCell(day) { return '<span class="num">' + esc(dayFr(day)) + '</span>'; }
-  function timeOf(ts) { return ts ? new Date(ts).toLocaleString(LOCALES[lang], { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : ''; }
   function table(head, rows, foot) {
     return '<div class="cp-scroll"><table><thead><tr>' + head.map(function (h) { return '<th' + (h.n ? ' class="n"' : '') + '>' + esc(h.t) + '</th>'; }).join('') + '</tr></thead><tbody>'
       + rows.join('') + '</tbody>' + (foot ? '<tfoot>' + foot + '</tfoot>' : '') + '</table></div>';

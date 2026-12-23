@@ -677,9 +677,8 @@ body.design-vexel .dash-standard > .dash-more-clip {
  * Floor-plan tables, country flags and status chips are deliberately excluded.
  * ───────────────────────────────────────────────────────────────────────── */
 body.design-vexel .p-card, body.design-vexel .sh-section, body.design-vexel .comp-score, body.design-vexel .comp-item, body.design-vexel .pr-card,
-body.design-vexel .resv-card, body.design-vexel .resv-section, body.design-vexel .kds-ticket, body.design-vexel .kds-side,
-body.design-vexel .b-inv-card, body.design-vexel .b-promo-card, body.design-vexel .b-ret-row, body.design-vexel .kw-cat-card, body.design-vexel .kw-item,
-body.design-vexel .kw-st-card, body.design-vexel .kx-pane, body.design-vexel .kx-sku-row, body.design-vexel .gp-starter,
+body.design-vexel .resv-card, body.design-vexel .resv-section, body.design-vexel .kds-ticket, body.design-vexel .kds-side, body.design-vexel .kw-cat-card, body.design-vexel .kw-item,
+body.design-vexel .kw-st-card, body.design-vexel .gp-starter,
 body.design-vexel .s-kpi, body.design-vexel .s-detail-hero, body.design-vexel .s-cal-shell, body.design-vexel .s-heat-shell,
 body.design-vexel .pds-wiz-card, body.design-vexel .pds-strat-card {
   background: var(--surface);
@@ -691,7 +690,7 @@ body.design-vexel .pds-wiz-card, body.design-vexel .pds-strat-card {
   backdrop-filter: blur(2px);
 }
 
-body.design-vexel .p-card:hover, body.design-vexel .sh-section:hover, body.design-vexel .pr-card:hover, body.design-vexel .resv-card:hover, body.design-vexel .kw-cat-card:hover, body.design-vexel .kx-sku-row:hover {
+body.design-vexel .p-card:hover, body.design-vexel .sh-section:hover, body.design-vexel .pr-card:hover, body.design-vexel .resv-card:hover, body.design-vexel .kw-cat-card:hover {
   border-color: var(--vx-card-hover-border);
   box-shadow: 0 0 40px -14px var(--vx-accent-22);
 }
@@ -731,7 +730,7 @@ body.design-vexel :is(
 }
 
 body.design-vexel .kiwi-drawer-head, body.design-vexel .kiwi-drawer-foot, body.design-vexel .kiwi-modal-head, body.design-vexel .kiwi-modal-foot,
-body.design-vexel .sh-section-head, body.design-vexel .p-toolbar, body.design-vexel .kx-tree-bar, body.design-vexel .kw-menu-toolbar,
+body.design-vexel .sh-section-head, body.design-vexel .p-toolbar, body.design-vexel .kw-menu-toolbar,
 body.design-vexel .kds-toolbar {
   border-color: var(--n-200);
 }
@@ -752,7 +751,7 @@ body.design-vexel .sh-section-head .sub, body.design-vexel :where(.genpage-head 
   color: var(--n-500);
 }
 
-body.design-vexel input:not(._), body.design-vexel select:not(._), body.design-vexel textarea:not(._), body.design-vexel .p-search:not(_), body.design-vexel .kx-ios:not(_), body.design-vexel .pds-input:not(_), body.design-vexel .bqx-stk input {
+body.design-vexel input:not(._), body.design-vexel select:not(._), body.design-vexel textarea:not(._), body.design-vexel .p-search:not(_), body.design-vexel .pds-input:not(_), body.design-vexel .bqx-stk input {
   background: var(--paper-muted);
   border-color: var(--n-200);
   color: var(--ink);
@@ -769,7 +768,7 @@ body.design-vexel :is(.p-search, .kpg-search, .bqcv-search, .bpd-search, .km-sea
   box-shadow: none;
   outline: 0;
 }
-body.design-vexel .p-search:focus-within, body.design-vexel .kpg-search:focus-within, body.design-vexel .bqcv-search:focus-within, body.design-vexel .bpd-search:focus-within, body.design-vexel .km-search:focus-within, body.design-vexel .cf-doc-search:focus-within, body.design-vexel .hx-room-search:focus-within, body.design-vexel .mx-formula-picker-search:focus-within, body.design-vexel .rx-search:focus-within, body.design-vexel .bq-search:focus-within, body.design-vexel .ep-carnet-search:focus-within, body.design-vexel .ep-search-in:focus-within, body.design-vexel .gy-pick-search:focus-within, body.design-vexel .gy-search:focus-within, body.design-vexel .kcnt-search:focus-within, body.design-vexel .lb-search:focus-within, body.design-vexel .mz-casse-search:focus-within, body.design-vexel .mz-search:focus-within, body.design-vexel .ph-search:focus-within, body.design-vexel .kx-rp-search:focus-within, body.design-vexel .sp-search:focus-within, body.design-vexel .tr-search:focus-within, body.design-vexel .px-catalog-search:focus-within, body.design-vexel .px-search:focus-within, body.design-vexel .rmw-formula-picker-search:focus-within, body.design-vexel .search-field:focus-within, body.design-vexel .jr-search:focus-within, body.design-vexel .rf-search:focus-within, body.design-vexel .kiwi-select-search:focus-within, body.design-vexel .kw-menu-search:focus-within, body.design-vexel .cq-search:focus-within {
+body.design-vexel .p-search:focus-within, body.design-vexel .kpg-search:focus-within, body.design-vexel .bpd-search:focus-within, body.design-vexel .km-search:focus-within, body.design-vexel .cf-doc-search:focus-within, body.design-vexel .hx-room-search:focus-within, body.design-vexel .mx-formula-picker-search:focus-within, body.design-vexel .rx-search:focus-within, body.design-vexel .bq-search:focus-within, body.design-vexel .ep-carnet-search:focus-within, body.design-vexel .ep-search-in:focus-within, body.design-vexel .gy-pick-search:focus-within, body.design-vexel .gy-search:focus-within, body.design-vexel .kcnt-search:focus-within, body.design-vexel .lb-search:focus-within, body.design-vexel .mz-casse-search:focus-within, body.design-vexel .mz-search:focus-within, body.design-vexel .ph-search:focus-within, body.design-vexel .kx-rp-search:focus-within, body.design-vexel .sp-search:focus-within, body.design-vexel .tr-search:focus-within, body.design-vexel .px-catalog-search:focus-within, body.design-vexel .px-search:focus-within, body.design-vexel .rmw-formula-picker-search:focus-within, body.design-vexel .search-field:focus-within, body.design-vexel .jr-search:focus-within, body.design-vexel .rf-search:focus-within, body.design-vexel .kiwi-select-search:focus-within, body.design-vexel .kw-menu-search:focus-within, body.design-vexel .cq-search:focus-within {
   border-color: var(--atlas);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--atlas) 16%, transparent);
 }

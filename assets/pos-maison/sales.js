@@ -1,7 +1,7 @@
-import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, isConsignedProduct, findSale, P, toast, ticketTotals, ticketCount, isOfflineRef, STAFF, assignTicketNumber, freshTicket, renderBadges, checkout, lineUnit, linePromo, merchantSlug, stockAdd, sizesOf, pieceUnitPrice, promoForLine, ticketClient, firstFree, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, IS_DEMO, AVOIRS, creditRequest, creditFromServer, SALES, switchView, firstName, ensureStockJournal, rebuildCatalog, renderAll, BY_EAN } from '../pos-maison.js?v=376';
+import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, isConsignedProduct, findSale, P, toast, ticketTotals, ticketCount, isOfflineRef, STAFF, assignTicketNumber, freshTicket, renderBadges, checkout, lineUnit, linePromo, merchantSlug, stockAdd, sizesOf, pieceUnitPrice, promoForLine, ticketClient, firstFree, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, IS_DEMO, AVOIRS, creditRequest, creditFromServer, SALES, switchView, firstName, ensureStockJournal, rebuildCatalog, renderAll, BY_EAN } from '../pos-maison.js?v=377';
 import { camSupported, camScanner } from '../retail-cam-scan.js?v=2';
-import { bqReal, openExchSummary, openVoucher, catDB, openScannerTest, normScan } from './checkout.js?v=288';
-import { invSetModal, offerRegister } from './inventory.js?v=288';
+import { bqReal, openExchSummary, openVoucher, catDB, openScannerTest, normScan } from './checkout.js?v=289';
+import { invSetModal, offerRegister } from './inventory.js?v=289';
 import '../money-cents.js?v=8';
 import { photoImg } from '../retail-photos.js?v=8'; import { bestItems, bestOpen, bestTouched, BEST_LABEL } from '../retail-bestsellers.js?v=2';
 import { mzKitTicketFoot, mzSellSearch, mzSkinOn, mzClientLabel } from './kit-2027.js?v=24'; import { openTickets } from '../retail-open-tickets.js?v=3';
@@ -2078,90 +2078,6 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
   }
 
   /* ═══════════════════════ LIVRAISON FRAGILE & BONS DE LIVRAISON ═══════════════════ */
-  function openDeliveryModal() {
-    const el = $('#mz-deliverym', root);
-    const d = state.ticket.delivery || {
-      name: ticketClient() ? ticketClient().name : '',
-      phone: ticketClient() ? ticketClient().phone : '',
-      address: '',
-      quartier: 'Marshan',
-      slot: 'Aujourd’hui (15h - 19h)',
-      reinforcedWrap: state.ticket.lines.some((l) => l.fragile || (P[l.pid] && P[l.pid].fragile)),
-      instructions: 'Manipuler avec précaution (céramique & cristal).',
-    };
-    const QUARTIERS_TANGER = [
-      'Marshan', 'Malabata', 'Centre-Ville / Boulevard', 'Iberia',
-      'California / Vieille Montagne', 'Achakar / Cap Spartel', 'Val Fleuri',
-      'Mesnana / Boukhalef', 'Gzenaya', 'Zone Franche'
-    ];
-    el.innerHTML = `
-      <button class="mz-modal-x" data-mz-close aria-label="Fermer"><i data-icon="close"></i></button>
-      <h3 class="modal-title">Livraison Fragile · Tanger</h3>
-      <p class="modal-subtle">Bon de livraison et emballage sécurisé</p>
-      <div class="mz-delivery-form">
-        <label><span>Nom du destinataire</span>
-          <input id="mz-del-name" placeholder="Nom et prénom" value="${esc(d.name)}" />
-        </label>
-        <label><span>Téléphone (WhatsApp livreur)</span>
-          <input id="mz-del-tel" inputmode="tel" placeholder="06… ou 07…" value="${esc(d.phone)}" />
-        </label>
-        <label><span>Quartier de Tanger</span>
-          <select id="mz-del-quartier">
-            ${QUARTIERS_TANGER.map((q) => `<option value="${esc(q)}" ${d.quartier === q ? 'selected' : ''}>${esc(q)}</option>`).join('')}
-          </select>
-        </label>
-        <label><span>Adresse précise (Rue, Résidence, Étage)</span>
-          <input id="mz-del-addr" placeholder="Ex: Résidence Al Andalous, Imm B, Apt 14" value="${esc(d.address)}" />
-        </label>
-        <label><span>Créneau de livraison souhaité</span>
-          <select id="mz-del-slot">
-            <option value="Matin (10h - 13h)">Matin (10h - 13h)</option>
-            <option value="Après-midi (15h - 19h)" selected>Après-midi (15h - 19h)</option>
-            <option value="Demain matin">Demain matin</option>
-            <option value="Sur rendez-vous">Sur rendez-vous client</option>
-          </select>
-        </label>
-        <label style="flex-direction:row; align-items:center; gap:8px; margin-top:4px;">
-          <input type="checkbox" id="mz-del-wrap" ${d.reinforcedWrap ? 'checked' : ''} />
-          <span style="font-size:12.5px; font-weight:600; color:var(--riad,#053B2C);">Emballage renforcé requis (Protection bulle + calage)</span>
-        </label>
-        <label><span>Instructions de transport</span>
-          <input id="mz-del-inst" placeholder="Instructions chauffeur" value="${esc(d.instructions)}" />
-        </label>
-      </div>
-      <div class="modal-actions is-visible" style="margin-top:16px;">
-        <button class="ma-btn secondary" id="mz-del-cancel">Annuler</button>
-        ${state.ticket.delivery ? '<button class="ma-btn secondary" id="mz-del-remove" style="color:var(--danger,#BA1A1A);">Supprimer livraison</button>' : ''}
-        <button class="ma-btn primary" id="mz-del-save"><i data-lucide="check"></i>Enregistrer la livraison</button>
-      </div>`;
-    icons();
-    $$('[data-mz-close]', el).forEach((b) => { b.onclick = () => closeVeil('#mz-delivery-veil'); });
-    const cancel = $('#mz-del-cancel', el);
-    if (cancel) cancel.onclick = () => closeVeil('#mz-delivery-veil');
-    const remove = $('#mz-del-remove', el);
-    if (remove) remove.onclick = () => {
-      state.ticket.delivery = null;
-      closeVeil('#mz-delivery-veil');
-      renderTicket(); icons();
-      toast('Livraison retirée du ticket');
-    };
-    const save = $('#mz-del-save', el);
-    if (save) save.onclick = () => {
-      const name = $('#mz-del-name', el).value.trim();
-      const phone = $('#mz-del-tel', el).value.trim();
-      const quartier = $('#mz-del-quartier', el).value;
-      const address = $('#mz-del-addr', el).value.trim();
-      const slot = $('#mz-del-slot', el).value;
-      const reinforcedWrap = $('#mz-del-wrap', el).checked;
-      const instructions = $('#mz-del-inst', el).value.trim();
-      if (!name) { toast('Le nom du destinataire est requis'); return; }
-      state.ticket.delivery = { name, phone, quartier, address, slot, reinforcedWrap, instructions };
-      closeVeil('#mz-delivery-veil');
-      renderTicket(); icons();
-      toast(`Livraison enregistrée · ${quartier}`);
-    };
-    openVeil('#mz-delivery-veil');
-  }
 
   function printDeliveryNoteNow(opts, parts) {
     const sale = opts.sale || {};

@@ -69,8 +69,6 @@
     return Number.isFinite(n) ? n : NaN;
   }
 
-  const intOr = (s, d) => { const n = num(s); return isFinite(n) ? Math.max(0, Math.round(n)) : d; };
-
   /* Prices go BACK to the merchant in the format they typed them in: 340,50 —
      not the 340.5 a raw JS number stringifies to. Whole dirhams stay whole. */
   function mad(n) {

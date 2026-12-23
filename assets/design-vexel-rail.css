@@ -980,8 +980,6 @@ body.design-vexel .integ-card .logo[style*="#E7611A"] {
  * becomes bright mint in dark mode, where white no longer has enough
  * contrast. The Vexel paired tokens preserve the intended primary emphasis
  * in both themes. */
-body.design-vexel .crm-chip.on:not(._),
-body.design-vexel .gft-amt.on:not(._),
 body.design-vexel .chl-copy:not(._):not(._),
 body.design-vexel .cd-exp.cd-new:not(._),
 body.design-vexel .kr-btn.on:not(._),
@@ -993,9 +991,7 @@ body.design-vexel .fa-llm-btn:not(._):not(._),
 body.design-vexel .bpd-btn.primary:not(._),
 body.design-vexel :where(.bpd-seg button.on):is(.bpd-seg button.on, ._._._),
 body.design-vexel .bpd-choice.on:not(._),
-body.design-vexel .bpd-card.active .bpd-ribbon,
 body.design-vexel .ac-btn.primary:not(._),
-body.design-vexel .rtx-method.on:not(._),
 body.design-vexel .mx-sub.on:not(._),
 body.design-vexel .mx-pane-add:not(._):not(._),
 body.design-vexel .ord-o-st.new:not(._),

@@ -79,7 +79,6 @@
     let editing = null;                      // { r, c, input, row }
     const undoStack = [];
     const rendered = new Map();              // view index → row element
-    const lang = () => (window.KiwiI18n && window.KiwiI18n.getLang && window.KiwiI18n.getLang()) || 'fr';
 
     const template = SEL_W + 'px ' + cols.map((c) => (c.width || 140) + 'px').join(' ');
     host.innerHTML = `<div class="cbg" role="grid" tabindex="0" aria-multiselectable="true" aria-colcount="${cols.length + 1}" aria-label="${esc(o.label || '')}">

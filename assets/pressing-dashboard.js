@@ -43,7 +43,6 @@
   }
   var PAGE_IDS = ['pressing-orders', 'pressing-workshop', 'pressing-pickup', 'pressing-services', 'pressing-quality', 'pressing-delivery'];
 
-  var MATERIAL_ICONS = { shirt:'shirt', play:'play', scan:'scan-line', clock:'clock', rack:'inventory-2', alert:'alert-triangle', money:'banknote', workflow:'account-tree', bell:'bell', van:'truck', droplet:'droplets', check:'check', tag:'tag', message:'message-circle', list:'list', settings:'settings' };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
   function num(n) { return (window.KiwiNumber?.format(Math.round(Number(n) || 0), {}) ?? Math.round(Number(n) || 0).toLocaleString(document.documentElement?.lang === 'en' ? 'en-GB' : 'fr-FR', {})); }
   /* Un montant : « 14,50 MAD » dès qu'il a des centimes, « 226 MAD » sinon.
@@ -494,16 +493,6 @@
   function openTill(view) {
     try { sessionStorage.setItem('kiwiPressingStartView', view || 'comptoir'); } catch (_) {}
     window.location.href = 'kiwi-caisse.html';
-  }
-  function ensureHost() {
-    if (host && host.isConnected) return host;
-    var container = document.querySelector('.container');
-    if (!container) return null;
-    host = document.createElement('section');
-    host.className = 'pressing-home';
-    host.setAttribute('aria-label', 'Tableau de bord pressing');
-    container.insertBefore(host, container.querySelector('.status-bar') || null);
-    return host;
   }
   function activate() {
     current = isPressing();

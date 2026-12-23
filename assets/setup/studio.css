@@ -274,7 +274,6 @@ html[data-theme="dark"] .ks-done.partial .ks-done-mark { color: var(--warning, #
 .ks-results li > p { margin: 0; flex: 1; min-width: 0; }
 .ks-results li.warn { border-color: color-mix(in srgb, var(--danger) 35%, var(--line)); }
 .ks-results li.warn > span { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
-.ks-imports { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* L'espace, à droite */
 .ks-space { position: relative; overflow: hidden; isolation: isolate; border-radius: 28px; color: var(--paper); padding: clamp(24px, 3vw, 44px);

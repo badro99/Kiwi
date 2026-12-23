@@ -176,19 +176,10 @@
   function currentSales() {
     try { return window.KiwiSales?.list?.(venueId()) || []; } catch (_) { return []; }
   }
-  function dayKey(value) {
-    if (!value) return '';
-    const d = new Date(value.length === 10 ? value + 'T12:00:00' : value);
-    return Number.isNaN(d.getTime()) ? '' : [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
-  }
   /* Les centimes comptent : 330,50 MAD ne devient pas « 331 » (un prix réel n'est plus un entier de démo). */
   function money(n) {
     const v = Math.round((+n || 0) * 100) / 100, frac = Math.abs(v - Math.round(v)) > 0.004;
     try { return v.toLocaleString(lang()==='ar'?'ar-MA':'fr-FR', { minimumFractionDigits: frac ? 2 : 0, maximumFractionDigits: frac ? 2 : 0 }); } catch (_) { return String(v); }
-  }
-  function displayDate(v) {
-    if (!v) return pick(UI.noDate);
-    try { return new Date(v + 'T12:00:00').toLocaleDateString(lang()==='ar'?'ar-MA':lang(), { day:'numeric', month:'short', year:'numeric' }); } catch (_) { return v; }
   }
   function schema(cfg) { return window.KiwiTradeSchema?.get?.(cfg.trade, cfg.nav) || null; }
   function statusList(cfg) { return schema(cfg)?.stages || STATUS[cfg.kind] || STATUS.queue; }

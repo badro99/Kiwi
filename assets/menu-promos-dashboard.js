@@ -22,10 +22,6 @@
     try { return (window.KiwiI18n?.getLang?.()) || (window.KiwiMenuI18n?.lang?.()) || localStorage.getItem('kiwiLang') || 'fr'; }
     catch (_) { return 'fr'; }
   };
-  const cash = (n) => {
-    const v = +n || 0, o = { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 };
-    return (window.KiwiNumber?.format(v, o) ?? new Intl.NumberFormat(lang() === 'en' ? 'en-GB' : 'fr-FR', o).format(v)) + ' MAD';
-  };
 
   const T = {
     fr: {

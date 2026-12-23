@@ -75,7 +75,6 @@
 
 @media(max-width:680px) {
   .hx-req-actions { width:100%; }
-  .hx-req .hx-eco-card-head { flex-direction:column; }
   .hx-req-row { grid-template-columns:1fr; gap:6px; }
   .hx-req-meta { justify-content:space-between; flex-wrap:wrap; gap:6px 10px; } .hx-req-meta small, .hx-req-who small { white-space:normal; text-overflow:clip; }
   .hx-req-steps { gap:8px; grid-template-columns:repeat(2,minmax(0,1fr)); }

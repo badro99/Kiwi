@@ -446,9 +446,8 @@ html[data-theme="dark"] .sup-card { background: var(--paper-muted); }
 /* ═══════════════ 1 · LAYOUT HELPERS ═══════════════ */
 
 .p-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.p-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 @media (max-width: 760px) {
-  .p-grid-2, .p-grid-3 { grid-template-columns: 1fr; }
+  .p-grid-2 { grid-template-columns: 1fr; }
 }
 
 /* ═══════════════ 2 · BOUTIQUE · INVENTORY ═══════════════ */

@@ -265,7 +265,6 @@ em, i, cite, dfn, var { font-style: normal; }
   .type-lbl{font:600 12px/1.2 var(--sans); letter-spacing:0; color:var(--muted); white-space:nowrap}
   .type-select{flex:1; font:500 14px/1.4 var(--sans); padding:9px 11px; border:1px solid var(--line); border-radius:var(--r); background:var(--surface); color:var(--ink); cursor:pointer; transition:border-color var(--dur) var(--ease)}
   .type-select:focus{outline:none; border-color:var(--accent-lit)}
-  .type-chip{display:inline-block; margin-top:2px; font:600 12px/1 var(--sans); letter-spacing:0; color:var(--ink); background:var(--sel); border-radius:6px; padding:3px 7px}
   /* La ville, à côté du métier. Sans fond : le métier est une catégorie fermée,
      la ville est une saisie libre — deux pastilles pleines côte à côte se
      liraient comme deux étiquettes de même nature. */
@@ -275,8 +274,6 @@ em, i, cite, dfn, var { font-style: normal; }
   .danger-zone{margin-top:22px; padding-top:18px; border-top:1px solid var(--line)}
   .danger-zone .dz-desc{font-size:14px; color:var(--muted); margin:0 0 12px; max-width:660px}
   .danger-zone .dz-desc b{color:var(--ink)}
-  .danger-zone .dz-input{font:400 14px/1.4 var(--sans); padding:9px 11px; border:1px solid var(--line); border-radius:var(--r); background:var(--surface); color:var(--ink); min-width:260px; transition:border-color var(--dur) var(--ease)}
-  .danger-zone .dz-input:focus{outline:none; border-color:var(--warn)}
   .row-actions{display:flex; gap:8px; justify-content:flex-end}
   .panel{padding:18px}
   .panel .grid2{display:grid; grid-template-columns:1fr 1fr; gap:20px}
@@ -531,11 +528,6 @@ body{min-height:100vh;padding:0;background:var(--paper)}
   background:rgba(5,59,44,.97); border-bottom:1px solid rgba(125,242,176,.18);
   backdrop-filter:blur(18px); box-shadow:0 16px 42px -30px rgba(5,59,44,.75);
 }
-.top-brand{display:flex;align-items:center;gap:12px;min-width:260px}
-.top-brand img{width:72px;height:40px;object-fit:contain;object-position:left center}
-.top-title{display:flex;flex-direction:column;gap:2px}
-.top-title h1{font-size:16px}
-.top-title small{color:rgba(234,255,244,.62);font-size:12px}
 .top-actions{display:flex;align-items:center;gap:7px;margin-left:auto}
 .top .top-actions button{display:inline-flex;align-items:center;gap:7px;min-height:38px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.09)}
 .top .top-actions button:hover{background:rgba(255,255,255,.16)}
@@ -562,5 +554,4 @@ section{margin-bottom:22px;border-radius:12px}
 .ov-bar{height:4px}.ov-rows{gap:13px}
 .ov-top{grid-column:1;margin-top:30px}
 .ov-body>.ov-note{grid-column:1;border:0;padding:0;margin-top:22px;font-size:12px}
-
 

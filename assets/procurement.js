@@ -36,11 +36,6 @@
     var cost = Math.round(Math.max(0, +(x?.unitCost || 0)) * 10000) / 10000;
     return { itemId: String(x?.itemId || '').slice(0, 80), variantId: String(x?.variantId || '').slice(0, 80), name: String(x?.name || '').slice(0, 120), qty: qty, unit: String(x?.unit || 'unité').slice(0, 24), unitCost: cost };
   }
-  function next(prefix) {
-    var out = '';
-    store.update(function (d) { d.seq = (+d.seq || 0) + 1; out = id(prefix, d.seq); return d; });
-    return out;
-  }
   function addSupplier(input) {
     input = input || {}; var now = Date.now(); var row;
     /* input.id honore un identifiant déterministe (guichet unique : même

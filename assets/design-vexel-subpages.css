@@ -23,15 +23,11 @@
 /* H1 · Neutral sub-page panels — the full card recipe. */
 body.design-vexel[data-vexel-mode] .p-hero:not(._), body.design-vexel[data-vexel-mode] .p-card:not(._), body.design-vexel[data-vexel-mode] .team-mem:not(._),
 body.design-vexel[data-vexel-mode] .eq-section:not(._),
-body.design-vexel[data-vexel-mode] .cf-card:not(._), body.design-vexel[data-vexel-mode] .cf-z-history:not(._),
-body.design-vexel[data-vexel-mode] .kdr-strip:not(._), body.design-vexel[data-vexel-mode] .kdr-id:not(._), body.design-vexel[data-vexel-mode] .kdr-kpi:not(.is-lead), body.design-vexel[data-vexel-mode] .kdr-top-c:not(._), body.design-vexel[data-vexel-mode] .kdr-cat:not(._),
+body.design-vexel[data-vexel-mode] .cf-card:not(._), body.design-vexel[data-vexel-mode] .cf-z-history:not(._), body.design-vexel[data-vexel-mode] .kdr-id:not(._), body.design-vexel[data-vexel-mode] .kdr-cat:not(._),
 body.design-vexel[data-vexel-mode] .resv-section:not(._), body.design-vexel[data-vexel-mode] .resv-builder:not(._),
-body.design-vexel[data-vexel-mode] .sh-section:not(._), body.design-vexel[data-vexel-mode] .sh-tip-cfg:not(._), body.design-vexel[data-vexel-mode] .sh-lvs:not(._), body.design-vexel[data-vexel-mode] .wk:not(._),
-body.design-vexel[data-vexel-mode] .dep-ledger:not(._), body.design-vexel[data-vexel-mode] .dep-card:not(._),
+body.design-vexel[data-vexel-mode] .sh-section:not(._), body.design-vexel[data-vexel-mode] .sh-tip-cfg:not(._), body.design-vexel[data-vexel-mode] .sh-lvs:not(._), body.design-vexel[data-vexel-mode] .wk:not(._), body.design-vexel[data-vexel-mode] .dep-card:not(._),
 body.design-vexel[data-vexel-mode] .cd-tblwrap:not(._), body.design-vexel[data-vexel-mode] .cd-kpi:not(._), body.design-vexel[data-vexel-mode] .cd-exp:not(._),
-body.design-vexel[data-vexel-mode] .crm-tbl:not(._), body.design-vexel[data-vexel-mode] .crm-comp:not(._),
 body.design-vexel[data-vexel-mode] .ord-feed:not(._), body.design-vexel[data-vexel-mode] .ord-keep:not(._),
-body.design-vexel[data-vexel-mode] .gft-stat:not(._), body.design-vexel[data-vexel-mode] .gft-tbl:not(._),
 body.design-vexel[data-vexel-mode] .kt-plan-wrap:not(._), body.design-vexel[data-vexel-mode] .kt-h-tablewrap:not(._),
 body.design-vexel[data-vexel-mode] .pr-card:not(._), body.design-vexel[data-vexel-mode] .sc-bday-panel:not(._) {
   box-sizing: border-box;
@@ -49,8 +45,7 @@ body.design-vexel[data-vexel-mode] .pr-card:not(._), body.design-vexel[data-vexe
 /* H2 · Surfaces that carry their own meaning in colour — status tickets,
  * phase markers, approval states. They get the edge, the rim and the
  * hover, but keep whatever background the component painted. */
-body.design-vexel[data-vexel-mode] .kds-ticket, body.design-vexel[data-vexel-mode] .resv-card, body.design-vexel[data-vexel-mode] .re-tile,
-body.design-vexel[data-vexel-mode] .dep-phase, body.design-vexel[data-vexel-mode] .dep-appr, body.design-vexel[data-vexel-mode] .gft-amt, body.design-vexel[data-vexel-mode] .ord-ch {
+body.design-vexel[data-vexel-mode] .kds-ticket, body.design-vexel[data-vexel-mode] .resv-card, body.design-vexel[data-vexel-mode] .re-tile, body.design-vexel[data-vexel-mode] .dep-appr, body.design-vexel[data-vexel-mode] .ord-ch {
   box-sizing: border-box;
   border: 1px solid var(--vx-card-border) !important;
   box-shadow: var(--vx-card-shadow) !important;
@@ -98,19 +93,14 @@ body.design-vexel[data-vexel-mode="dark"] {
 
 body.design-vexel[data-vexel-mode] .p-hero:not(._):hover, body.design-vexel[data-vexel-mode] .p-card:not(._):hover, body.design-vexel[data-vexel-mode] .team-mem:not(._):hover,
 body.design-vexel[data-vexel-mode] .eq-section:not(._):hover,
-body.design-vexel[data-vexel-mode] .cf-card:not(._):hover, body.design-vexel[data-vexel-mode] .cf-z-history:not(._):hover,
-body.design-vexel[data-vexel-mode] .kdr-strip:not(._):hover, body.design-vexel[data-vexel-mode] .kdr-id:not(._):hover, body.design-vexel[data-vexel-mode] .kdr-kpi:not(.is-lead):hover, body.design-vexel[data-vexel-mode] .kdr-top-c:not(._):hover, body.design-vexel[data-vexel-mode] .kdr-cat:not(._):hover,
+body.design-vexel[data-vexel-mode] .cf-card:not(._):hover, body.design-vexel[data-vexel-mode] .cf-z-history:not(._):hover, body.design-vexel[data-vexel-mode] .kdr-id:not(._):hover, body.design-vexel[data-vexel-mode] .kdr-cat:not(._):hover,
 body.design-vexel[data-vexel-mode] .resv-section:not(._):hover, body.design-vexel[data-vexel-mode] .resv-builder:not(._):hover,
-body.design-vexel[data-vexel-mode] .sh-section:not(._):hover, body.design-vexel[data-vexel-mode] .sh-tip-cfg:not(._):hover, body.design-vexel[data-vexel-mode] .sh-lvs:not(._):hover, body.design-vexel[data-vexel-mode] .wk:not(._):hover,
-body.design-vexel[data-vexel-mode] .dep-ledger:not(._):hover, body.design-vexel[data-vexel-mode] .dep-card:not(._):hover,
+body.design-vexel[data-vexel-mode] .sh-section:not(._):hover, body.design-vexel[data-vexel-mode] .sh-tip-cfg:not(._):hover, body.design-vexel[data-vexel-mode] .sh-lvs:not(._):hover, body.design-vexel[data-vexel-mode] .wk:not(._):hover, body.design-vexel[data-vexel-mode] .dep-card:not(._):hover,
 body.design-vexel[data-vexel-mode] .cd-tblwrap:not(._):hover, body.design-vexel[data-vexel-mode] .cd-kpi:not(._):hover, body.design-vexel[data-vexel-mode] .cd-exp:not(._):hover,
-body.design-vexel[data-vexel-mode] .crm-tbl:not(._):hover, body.design-vexel[data-vexel-mode] .crm-comp:not(._):hover,
 body.design-vexel[data-vexel-mode] .ord-feed:not(._):hover, body.design-vexel[data-vexel-mode] .ord-keep:not(._):hover,
-body.design-vexel[data-vexel-mode] .gft-stat:not(._):hover, body.design-vexel[data-vexel-mode] .gft-tbl:not(._):hover,
 body.design-vexel[data-vexel-mode] .kt-plan-wrap:not(._):hover, body.design-vexel[data-vexel-mode] .kt-h-tablewrap:not(._):hover,
 body.design-vexel[data-vexel-mode] .pr-card:not(._):hover, body.design-vexel[data-vexel-mode] .sc-bday-panel:not(._):hover,
-body.design-vexel[data-vexel-mode] .kds-ticket:not(._):hover, body.design-vexel[data-vexel-mode] .resv-card:not(._):hover, body.design-vexel[data-vexel-mode] .re-tile:not(._):hover,
-body.design-vexel[data-vexel-mode] .dep-phase:not(._):hover, body.design-vexel[data-vexel-mode] .dep-appr:not(._):hover, body.design-vexel[data-vexel-mode] .gft-amt:not(._):hover, body.design-vexel[data-vexel-mode] .ord-ch:not(._):hover,
+body.design-vexel[data-vexel-mode] .kds-ticket:not(._):hover, body.design-vexel[data-vexel-mode] .resv-card:not(._):hover, body.design-vexel[data-vexel-mode] .re-tile:not(._):hover, body.design-vexel[data-vexel-mode] .dep-appr:not(._):hover, body.design-vexel[data-vexel-mode] .ord-ch:not(._):hover,
 body.design-vexel[data-vexel-mode] .st-alert:not(._):hover {
   z-index: 1;
   /* !important is load-bearing: several sub-page panels enter with a
@@ -126,15 +116,11 @@ body.design-vexel[data-vexel-mode] .st-alert:not(._):hover {
  * it painted, which is the whole reason the tiers are split. */
 body.design-vexel[data-vexel-mode] .p-hero:not(._):hover, body.design-vexel[data-vexel-mode] .p-card:not(._):hover, body.design-vexel[data-vexel-mode] .team-mem:not(._):hover,
 body.design-vexel[data-vexel-mode] .eq-section:not(._):hover,
-body.design-vexel[data-vexel-mode] .cf-card:not(._):hover, body.design-vexel[data-vexel-mode] .cf-z-history:not(._):hover,
-body.design-vexel[data-vexel-mode] .kdr-strip:not(._):hover, body.design-vexel[data-vexel-mode] .kdr-id:not(._):hover, body.design-vexel[data-vexel-mode] .kdr-kpi:not(.is-lead):hover, body.design-vexel[data-vexel-mode] .kdr-top-c:not(._):hover, body.design-vexel[data-vexel-mode] .kdr-cat:not(._):hover,
+body.design-vexel[data-vexel-mode] .cf-card:not(._):hover, body.design-vexel[data-vexel-mode] .cf-z-history:not(._):hover, body.design-vexel[data-vexel-mode] .kdr-id:not(._):hover, body.design-vexel[data-vexel-mode] .kdr-cat:not(._):hover,
 body.design-vexel[data-vexel-mode] .resv-section:not(._):hover, body.design-vexel[data-vexel-mode] .resv-builder:not(._):hover,
-body.design-vexel[data-vexel-mode] .sh-section:not(._):hover, body.design-vexel[data-vexel-mode] .sh-tip-cfg:not(._):hover, body.design-vexel[data-vexel-mode] .sh-lvs:not(._):hover, body.design-vexel[data-vexel-mode] .wk:not(._):hover,
-body.design-vexel[data-vexel-mode] .dep-ledger:not(._):hover, body.design-vexel[data-vexel-mode] .dep-card:not(._):hover,
+body.design-vexel[data-vexel-mode] .sh-section:not(._):hover, body.design-vexel[data-vexel-mode] .sh-tip-cfg:not(._):hover, body.design-vexel[data-vexel-mode] .sh-lvs:not(._):hover, body.design-vexel[data-vexel-mode] .wk:not(._):hover, body.design-vexel[data-vexel-mode] .dep-card:not(._):hover,
 body.design-vexel[data-vexel-mode] .cd-tblwrap:not(._):hover, body.design-vexel[data-vexel-mode] .cd-kpi:not(._):hover, body.design-vexel[data-vexel-mode] .cd-exp:not(._):hover,
-body.design-vexel[data-vexel-mode] .crm-tbl:not(._):hover, body.design-vexel[data-vexel-mode] .crm-comp:not(._):hover,
 body.design-vexel[data-vexel-mode] .ord-feed:not(._):hover, body.design-vexel[data-vexel-mode] .ord-keep:not(._):hover,
-body.design-vexel[data-vexel-mode] .gft-stat:not(._):hover, body.design-vexel[data-vexel-mode] .gft-tbl:not(._):hover,
 body.design-vexel[data-vexel-mode] .kt-plan-wrap:not(._):hover, body.design-vexel[data-vexel-mode] .kt-h-tablewrap:not(._):hover,
 body.design-vexel[data-vexel-mode] .pr-card:not(._):hover, body.design-vexel[data-vexel-mode] .sc-bday-panel:not(._):hover {
   background: var(--vx-sub-hover-bg) !important;
@@ -162,11 +148,9 @@ body.design-vexel[data-vexel-mode="dark"] .kiwi-drawer,
 body.design-vexel[data-vexel-mode="dark"] .dash-genpage, body.design-vexel[data-vexel-mode="dark"] .dash-equipe,
 body.design-vexel[data-vexel-mode="dark"] .p-hero, body.design-vexel[data-vexel-mode="dark"] .p-card,
 body.design-vexel[data-vexel-mode="dark"] .eq-section, body.design-vexel[data-vexel-mode="dark"] .cf-card,
-body.design-vexel[data-vexel-mode="dark"] .resv-section, body.design-vexel[data-vexel-mode="dark"] .sh-section,
-body.design-vexel[data-vexel-mode="dark"] .dep-ledger, body.design-vexel[data-vexel-mode="dark"] .dep-card,
-body.design-vexel[data-vexel-mode="dark"] .cd-tblwrap, body.design-vexel[data-vexel-mode="dark"] .cd-kpi, body.design-vexel[data-vexel-mode="dark"] .crm-tbl, body.design-vexel[data-vexel-mode="dark"] .crm-comp,
-body.design-vexel[data-vexel-mode="dark"] .kt-plan-wrap, body.design-vexel[data-vexel-mode="dark"] .kt-h-tablewrap,
-body.design-vexel[data-vexel-mode="dark"] .kdr-strip, body.design-vexel[data-vexel-mode="dark"] .kdr-top-c, body.design-vexel[data-vexel-mode="dark"] .kdr-cat {
+body.design-vexel[data-vexel-mode="dark"] .resv-section, body.design-vexel[data-vexel-mode="dark"] .sh-section, body.design-vexel[data-vexel-mode="dark"] .dep-card,
+body.design-vexel[data-vexel-mode="dark"] .cd-tblwrap, body.design-vexel[data-vexel-mode="dark"] .cd-kpi,
+body.design-vexel[data-vexel-mode="dark"] .kt-plan-wrap, body.design-vexel[data-vexel-mode="dark"] .kt-h-tablewrap, body.design-vexel[data-vexel-mode="dark"] .kdr-cat {
   /* Colours, all three. --n-100 and --n-300 were bare numbers (0.06, 0.18),
    * which no colour property accepts: every var(--n-100) fill and
    * var(--n-300) dot, border or track inside these scopes painted nothing,
@@ -205,7 +189,7 @@ body.design-vexel[data-vexel-mode="dark"] :is(
   box-shadow: inset 2px 0 0 rgba(0, 255, 174, 0.55);
 }
 
-body.design-vexel[data-vexel-mode="dark"] .rr:hover, body.design-vexel[data-vexel-mode="dark"] .dep-row:hover, body.design-vexel[data-vexel-mode="dark"] .dep-supp:hover, body.design-vexel[data-vexel-mode="dark"] .kdr-r:hover, body.design-vexel[data-vexel-mode="dark"] .kit-hrow:hover, body.design-vexel[data-vexel-mode="dark"] .resv-wait:hover {
+body.design-vexel[data-vexel-mode="dark"] .rr:hover, body.design-vexel[data-vexel-mode="dark"] .dep-row:hover, body.design-vexel[data-vexel-mode="dark"] .kdr-r:hover, body.design-vexel[data-vexel-mode="dark"] .kit-hrow:hover, body.design-vexel[data-vexel-mode="dark"] .resv-wait:hover {
   background: rgba(255, 255, 255, 0.075);
   box-shadow: inset 2px 0 0 rgba(0, 255, 174, 0.55);
 }
@@ -232,7 +216,7 @@ body.design-vexel[data-vexel-mode] .dash-genpage div:not([class]):has(> table) {
 
 /* Row separators inside the ledger hard-code their hairline instead of
  * reading --n-200, so H4's rescope cannot lift them. Name them. */
-body.design-vexel[data-vexel-mode="dark"] .dep-row, body.design-vexel[data-vexel-mode="dark"] .dep-supp {
+body.design-vexel[data-vexel-mode="dark"] .dep-row {
   border-color: rgba(255, 255, 255, 0.1);
 }
 
@@ -264,36 +248,26 @@ body.design-vexel[data-vexel-mode] .kit-order:hover {
 
   body.design-vexel[data-vexel-mode] .p-hero:not(._), body.design-vexel[data-vexel-mode] .p-card:not(._), body.design-vexel[data-vexel-mode] .team-mem:not(._),
   body.design-vexel[data-vexel-mode] .eq-section:not(._),
-  body.design-vexel[data-vexel-mode] .cf-card:not(._), body.design-vexel[data-vexel-mode] .cf-z-history:not(._),
-  body.design-vexel[data-vexel-mode] .kdr-strip:not(._), body.design-vexel[data-vexel-mode] .kdr-id:not(._), body.design-vexel[data-vexel-mode] .kdr-kpi:not(.is-lead), body.design-vexel[data-vexel-mode] .kdr-top-c:not(._), body.design-vexel[data-vexel-mode] .kdr-cat:not(._),
+  body.design-vexel[data-vexel-mode] .cf-card:not(._), body.design-vexel[data-vexel-mode] .cf-z-history:not(._), body.design-vexel[data-vexel-mode] .kdr-id:not(._), body.design-vexel[data-vexel-mode] .kdr-cat:not(._),
   body.design-vexel[data-vexel-mode] .resv-section:not(._), body.design-vexel[data-vexel-mode] .resv-builder:not(._),
-  body.design-vexel[data-vexel-mode] .sh-section:not(._), body.design-vexel[data-vexel-mode] .sh-tip-cfg:not(._), body.design-vexel[data-vexel-mode] .sh-lvs:not(._), body.design-vexel[data-vexel-mode] .wk:not(._),
-  body.design-vexel[data-vexel-mode] .dep-ledger:not(._), body.design-vexel[data-vexel-mode] .dep-card:not(._),
+  body.design-vexel[data-vexel-mode] .sh-section:not(._), body.design-vexel[data-vexel-mode] .sh-tip-cfg:not(._), body.design-vexel[data-vexel-mode] .sh-lvs:not(._), body.design-vexel[data-vexel-mode] .wk:not(._), body.design-vexel[data-vexel-mode] .dep-card:not(._),
   body.design-vexel[data-vexel-mode] .cd-tblwrap:not(._), body.design-vexel[data-vexel-mode] .cd-kpi:not(._), body.design-vexel[data-vexel-mode] .cd-exp:not(._),
-  body.design-vexel[data-vexel-mode] .crm-tbl:not(._), body.design-vexel[data-vexel-mode] .crm-comp:not(._),
   body.design-vexel[data-vexel-mode] .ord-feed:not(._), body.design-vexel[data-vexel-mode] .ord-keep:not(._),
-  body.design-vexel[data-vexel-mode] .gft-stat:not(._), body.design-vexel[data-vexel-mode] .gft-tbl:not(._),
   body.design-vexel[data-vexel-mode] .kt-plan-wrap:not(._), body.design-vexel[data-vexel-mode] .kt-h-tablewrap:not(._),
   body.design-vexel[data-vexel-mode] .pr-card:not(._), body.design-vexel[data-vexel-mode] .sc-bday-panel:not(._),
-  body.design-vexel[data-vexel-mode] .kds-ticket:not(._), body.design-vexel[data-vexel-mode] .resv-card:not(._), body.design-vexel[data-vexel-mode] .re-tile:not(._),
-  body.design-vexel[data-vexel-mode] .dep-phase:not(._), body.design-vexel[data-vexel-mode] .dep-appr:not(._), body.design-vexel[data-vexel-mode] .gft-amt:not(._), body.design-vexel[data-vexel-mode] .ord-ch:not(._) {
+  body.design-vexel[data-vexel-mode] .kds-ticket:not(._), body.design-vexel[data-vexel-mode] .resv-card:not(._), body.design-vexel[data-vexel-mode] .re-tile:not(._), body.design-vexel[data-vexel-mode] .dep-appr:not(._), body.design-vexel[data-vexel-mode] .ord-ch:not(._) {
     transition: none;
   }
   body.design-vexel[data-vexel-mode] .p-hero:not(._):hover, body.design-vexel[data-vexel-mode] .p-card:not(._):hover, body.design-vexel[data-vexel-mode] .team-mem:not(._):hover,
   body.design-vexel[data-vexel-mode] .eq-section:not(._):hover,
-  body.design-vexel[data-vexel-mode] .cf-card:not(._):hover, body.design-vexel[data-vexel-mode] .cf-z-history:not(._):hover,
-  body.design-vexel[data-vexel-mode] .kdr-strip:not(._):hover, body.design-vexel[data-vexel-mode] .kdr-id:not(._):hover, body.design-vexel[data-vexel-mode] .kdr-kpi:not(.is-lead):hover, body.design-vexel[data-vexel-mode] .kdr-top-c:not(._):hover, body.design-vexel[data-vexel-mode] .kdr-cat:not(._):hover,
+  body.design-vexel[data-vexel-mode] .cf-card:not(._):hover, body.design-vexel[data-vexel-mode] .cf-z-history:not(._):hover, body.design-vexel[data-vexel-mode] .kdr-id:not(._):hover, body.design-vexel[data-vexel-mode] .kdr-cat:not(._):hover,
   body.design-vexel[data-vexel-mode] .resv-section:not(._):hover, body.design-vexel[data-vexel-mode] .resv-builder:not(._):hover,
-  body.design-vexel[data-vexel-mode] .sh-section:not(._):hover, body.design-vexel[data-vexel-mode] .sh-tip-cfg:not(._):hover, body.design-vexel[data-vexel-mode] .sh-lvs:not(._):hover, body.design-vexel[data-vexel-mode] .wk:not(._):hover,
-  body.design-vexel[data-vexel-mode] .dep-ledger:not(._):hover, body.design-vexel[data-vexel-mode] .dep-card:not(._):hover,
+  body.design-vexel[data-vexel-mode] .sh-section:not(._):hover, body.design-vexel[data-vexel-mode] .sh-tip-cfg:not(._):hover, body.design-vexel[data-vexel-mode] .sh-lvs:not(._):hover, body.design-vexel[data-vexel-mode] .wk:not(._):hover, body.design-vexel[data-vexel-mode] .dep-card:not(._):hover,
   body.design-vexel[data-vexel-mode] .cd-tblwrap:not(._):hover, body.design-vexel[data-vexel-mode] .cd-kpi:not(._):hover, body.design-vexel[data-vexel-mode] .cd-exp:not(._):hover,
-  body.design-vexel[data-vexel-mode] .crm-tbl:not(._):hover, body.design-vexel[data-vexel-mode] .crm-comp:not(._):hover,
   body.design-vexel[data-vexel-mode] .ord-feed:not(._):hover, body.design-vexel[data-vexel-mode] .ord-keep:not(._):hover,
-  body.design-vexel[data-vexel-mode] .gft-stat:not(._):hover, body.design-vexel[data-vexel-mode] .gft-tbl:not(._):hover,
   body.design-vexel[data-vexel-mode] .kt-plan-wrap:not(._):hover, body.design-vexel[data-vexel-mode] .kt-h-tablewrap:not(._):hover,
   body.design-vexel[data-vexel-mode] .pr-card:not(._):hover, body.design-vexel[data-vexel-mode] .sc-bday-panel:not(._):hover,
-  body.design-vexel[data-vexel-mode] .kds-ticket:not(._):hover, body.design-vexel[data-vexel-mode] .resv-card:not(._):hover, body.design-vexel[data-vexel-mode] .re-tile:not(._):hover,
-  body.design-vexel[data-vexel-mode] .dep-phase:not(._):hover, body.design-vexel[data-vexel-mode] .dep-appr:not(._):hover, body.design-vexel[data-vexel-mode] .gft-amt:not(._):hover, body.design-vexel[data-vexel-mode] .ord-ch:not(._):hover {
+  body.design-vexel[data-vexel-mode] .kds-ticket:not(._):hover, body.design-vexel[data-vexel-mode] .resv-card:not(._):hover, body.design-vexel[data-vexel-mode] .re-tile:not(._):hover, body.design-vexel[data-vexel-mode] .dep-appr:not(._):hover, body.design-vexel[data-vexel-mode] .ord-ch:not(._):hover {
     transform: none !important;
   }
 }

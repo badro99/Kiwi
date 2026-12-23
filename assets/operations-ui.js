@@ -550,10 +550,6 @@
       }
       Kiwi.toast(c.draft, { type:'success', desc:c.draftD });
     }
-    function fail(error) {
-      var c = text(), code = error && (error.code || error.message) || 'operation-failed';
-      Kiwi.toast(code === 'permission-denied' || code === 'owner-session-required' ? 'Accès refusé' : c.blocked, { type:'warning', desc:code });
-    }
 
     var legacyPo = H['supplier-new-po'];
     H['supplier-new-po'] = function () {

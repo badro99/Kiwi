@@ -177,13 +177,6 @@
     if (panel && panel.setCode) panel.setCode(serverCode);
   }
 
-  function codeExp(code) { var e = readMap()[code]; return (e && e.exp) || 0; }
-  function fmtCountdown(ms) {
-    if (ms <= 0) return '00:00';
-    var s = Math.floor(ms / 1000), mm = Math.floor(s / 60), ss = s % 60;
-    return (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss;
-  }
-
   /* ── The side panel ─────────────────────────────────────────────────────── */
   var panel = null;
   // Last outcome of /api/pair/create, so the panel can be honest about whether a
@@ -616,7 +609,6 @@
     b.setAttribute('aria-label', label);
   }
 
-  function dismissed() { try { return sessionStorage.getItem(SS_DISMISS) === '1'; } catch (_) { return false; } }
   function markDismissed() { try { sessionStorage.setItem(SS_DISMISS, '1'); } catch (_) {} }
   /* #0147 · offsetParent is ALWAYS null for position:fixed overlays, so the
      old `lock.offsetParent !== null` test never saw the visible lock and the

@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { DatabaseSync } from 'node:sqlite';
 import { sanitizeMenu } from '../functions/api/menu.js';
+import { mergeMenu } from '../functions/api/_rules-menu-merge.js';
 import { tillToken, TILL_COOKIE } from '../functions/auth/_lib.js';
 import * as queue from '../functions/api/order/queue.js';
 
@@ -32,8 +33,9 @@ dash.set('b', false);
 eq(data.cats[0].handNow, false, 'off stays written');
 eq(sanitizeMenu({ cats: [{ id: 'b', name: 'B', handNow: true }, { id: 't', name: 'T', handNow: 'yes' }, { id: 'o', name: 'O', handNow: false }], items: [] }).cats.map((c) => c.handNow ?? null),
   [true, null, false], 'publishing keeps the switch, and only a real yes or no');
-const mkCat = new Function('return ' + /const mkCat = (.*?);   \/\*/.exec(state)[1])();
-eq([mkCat({ id: 'b', name: 'B', handNow: false }).handNow, 'handNow' in mkCat({ id: 'b', name: 'B' })], [false, false], 'merging two devices carries it');
+const joined = mergeMenu({ cats: [{ id: 'b', name: 'B' }, { id: 'c', name: 'C' }] }, { cats: [{ id: 'b', name: 'Bar' }, { id: 'c', name: 'C' }] },
+  { cats: [{ id: 'b', name: 'B', handNow: false }, { id: 'c', name: 'C' }] }).value.cats;
+eq([joined[0].name, joined[0].handNow, 'handNow' in joined[1]], ['Bar', false, false], 'merging two devices carries it');
 
 /* ── the till ── */
 const item = (id, handNow, more = {}) => ({ id, name: id, handNow, ...more });

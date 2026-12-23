@@ -31,11 +31,6 @@
  * 1 · ACCUEIL · return to the main dashboard view
  *     Closes any open drawer/modal and scrolls back to top. No drawer.
  * ─────────────────────────────────────────────────────────────────────────── */
-const NAV_ACCUEIL_STR = {
-    fr: 'Accueil · tableau de bord',
-    en: 'Home · Dashboard',
-    ar: 'الرئيسية · لوحة التحكم'
-};
 handlers['nav-accueil'] = () => {
   // Dismiss any open drawer / modal so the dashboard underneath is fully visible.
   document.querySelectorAll('.kiwi-drawer-backdrop, .kiwi-backdrop').forEach(el => {
@@ -650,19 +645,6 @@ const TERMINAUX_STR = {
  * Terminaux drawer being closed & re-opened within a session. A full page
  * reload re-seeds the demo fleet. */
 let TERM_FLEET = null;
-/* Stable pseudo-random demo values. These cards are illustrative, but figures
- * that change on every open look like a live-data defect. The key gives each
- * terminal/day its own repeatable value without touching IDs or real data. */
-function demoUnit(key) {
-  let h = 2166136261;
-  const text = String(key);
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  h += h << 13; h ^= h >>> 7; h += h << 3; h ^= h >>> 17; h += h << 5;
-  return (h >>> 0) / 4294967295;
-}
 function termFleetSeed() {
   return [
     { id: 'KP-PRO-2831', model: 'KiwiPad pro',     loc: 'comptoir', net: 'wifi', img: 'assets/media/hardware/Hardware_gamefication4.webp',    state: 'on',  batt: 87,  battStart: 96,  fw: '4.2.1', fwUpdate: false, txDay: 87,  life: 'loaned',      pulse: 0.70 },
@@ -691,22 +673,6 @@ handlers['nav-terminaux'] = () => {
   const netName = (n) => (n === '4g' ? T.fourG : n === 'wifi' ? T.wifi : n);
   const activeCount = () => fleet.filter((t) => t.state === 'on').length;
   const byId = (id) => fleet.find((t) => t.id === id);
-
-  /* sparkline + battery-curve helpers */
-  const spark = (arr, color = 'var(--atlas)') => {
-    const max = Math.max(...arr, 1);
-    const w = 120, h = 28;
-    const pts = arr.map((v, i) => `${(i / (arr.length - 1)) * w},${h - (v / max) * h}`).join(' ');
-    /* The trace fills its column: a fixed 120px line left two thirds of every
-       diagnostics cell empty on a wide screen. The stroke keeps its weight. */
-    return `<svg width="100%" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="display:block;"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
-  };
-  const battCurve = (start, end) => {
-    const pts = [];
-    for (let i = 0; i <= 12; i++) pts.push(start + ((end - start) * i / 12));
-    return spark(pts, 'var(--atlas)');
-  };
-  const beat = (id, n) => Array.from({ length: 30 }, (_, i) => Math.max(0.4, n + (demoUnit(`${id}:beat:${i}`) - 0.5) * 0.5));
 
   /* ── fleet markup · re-rendered in place after every mutation ───────── */
   const XT = ({

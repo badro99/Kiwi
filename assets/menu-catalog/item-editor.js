@@ -1,4 +1,4 @@
-/* Menu item-editor. Exports: itemModal, registerHandlers, selection, setSelection.
+/* Menu item-editor. Exports: itemModal, registerHandlers.
  * Reads injected: store, tr, T, esc, catById, itemById, optsOf, optById, cleanFormula, fmt, fmtPct, venueName, promptText, render, addCategory, renameCategory, deleteCategory, addSubcategory, deleteItem, addItem, updateItem, confirmThen, categoryStationModal, stationsModal, optsModal, PLUS, TRASH, PICKER_SEARCH, PICKER_CHEVRON. Window reads are declared in split.json. */
 (function (parts) {
   parts.item_editor = function (context) {
@@ -584,8 +584,6 @@
     H['mx-load-example'] = () => { store.loadExample(); activeCat = null; activeSub = null; render(); if (window.Kiwi.toast) window.Kiwi.toast(tr(T.example), { type: 'success', force: true }); try { window.Kiwi.confetti && window.Kiwi.confetti(); } catch (_) {} };
   }
 
-    const selection = () => ({ activeCat, activeSub });
-    const setSelection = (next) => { activeCat = next.activeCat; activeSub = next.activeSub; };
-    return { itemModal, registerHandlers, selection, setSelection };
+    return { itemModal, registerHandlers };
   };
 })(window.KiwiMenuCatalogParts = window.KiwiMenuCatalogParts || {});
