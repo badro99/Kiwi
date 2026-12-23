@@ -72,7 +72,7 @@ async function scenario(total, pageSize, echoLimit) {
   for (let i = 0; i < historyPages; i++) {
     if (i) await runNextTimer();
     assert.equal(seen[i].backfill, true, 'every historical page suppresses notifications');
-    assert.match(requests[i], /&limit=500(&|$)/, 'backfill opts in');
+    assert.match(requests[i], /&limit=2000(&|$)/, 'backfill opts in');
     assert.equal(window.KiwiLive.status().backfillComplete, i === historyPages - 1);
     if (i < historyPages - 1) assert.equal(timers[0]?.ms, 0, 'full page drains immediately');
   }
@@ -83,7 +83,8 @@ async function scenario(total, pageSize, echoLimit) {
   assert.equal(seen.at(-1).cursors[0], total + 1);
   assert.ok(!requests.at(-1).includes('limit='), 'live polling omits opt-in');
 }
-await scenario(2848, 500, true); // Six round trips.
+await scenario(10000, 2000, true); // Six round trips for ten thousand sales (twenty-one at 500 a page).
+await scenario(2848, 500, true); // A server that still caps a page at 500.
 await scenario(2848, 50, false); // Old server: 57 round trips.
 await scenario(1000, 500, true); // Exact final page requires an empty proof.
 console.log('live-feed-backfill-test: negotiated and legacy pagination passed');

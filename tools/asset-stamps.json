@@ -316,8 +316,8 @@
     "sha": "f3ffbff952ccce15"
   },
   "assets/caisse-accounting.js": {
-    "v": "86",
-    "sha": "54f64b34bb814d15"
+    "v": "87",
+    "sha": "16c826c311b9779c"
   },
   "assets/caisse-app.js": {
     "v": "77",
@@ -496,8 +496,8 @@
     "sha": "8e39706191fe5d0d"
   },
   "assets/caisse/delivery.js": {
-    "v": "23",
-    "sha": "3f8bfcb28e25c512"
+    "v": "24",
+    "sha": "1d6397660571fc03"
   },
   "assets/caisse/discounts.js": {
     "v": "14",
@@ -632,8 +632,8 @@
     "sha": "ff7ca2ff3938df46"
   },
   "assets/channel-sales.js": {
-    "v": "15",
-    "sha": "948a72d529d900b8"
+    "v": "17",
+    "sha": "c5500152805156c9"
   },
   "assets/charges-engine.js": {
     "v": "12",
@@ -880,8 +880,8 @@
     "sha": "588f776036317544"
   },
   "assets/delivery.js": {
-    "v": "22",
-    "sha": "3be4bd5fb8e69f9a"
+    "v": "23",
+    "sha": "cf542d930793b9a5"
   },
   "assets/demo-banking/blue.css": {
     "v": "1",
@@ -1368,8 +1368,8 @@
     "sha": "a00bf0db96217c09"
   },
   "assets/inventory-consumption.js": {
-    "v": "30",
-    "sha": "3c105bf0a491fd54"
+    "v": "31",
+    "sha": "2ee427df3fd5fd4b"
   },
   "assets/inventory-ledger.js": {
     "v": "26",
@@ -1752,8 +1752,12 @@
     "sha": "d35ec858c772f626"
   },
   "assets/live-link.js": {
-    "v": "154",
-    "sha": "c56ee2e23c526e58"
+    "v": "159",
+    "sha": "e0c794892ef6002d"
+  },
+  "assets/live-link/kept-ledger.js": {
+    "v": "5",
+    "sha": "3589d228eb69b3d2"
   },
   "assets/live-link/queue-store.js": {
     "v": "37",
@@ -2228,8 +2232,8 @@
     "sha": "876d131b7005a208"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "645",
-    "sha": "13b475ed9f3eca60"
+    "v": "646",
+    "sha": "e90a71cce5811f34"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3536,8 +3540,8 @@
     "sha": "6e987f641cf76d80"
   },
   "assets/tenant-purge.js": {
-    "v": "20",
-    "sha": "dff7460865ef9222"
+    "v": "21",
+    "sha": "81d7253d0286c1a3"
   },
   "assets/theme.css": {
     "v": "5",

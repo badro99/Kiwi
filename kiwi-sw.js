@@ -18,6 +18,7 @@
 'use strict';
 var CACHE = 'kiwi-app-v683';
 var SHELL = [
+  '/assets/live-link/kept-ledger.js?v=5',
   '/assets/whats-new.js?v=7',
   '/assets/recipe-import/engine.mjs?v=1',
   '/assets/recipe-import/ui.mjs?v=1',
@@ -209,12 +210,12 @@ var SHELL = [
   '/assets/dashboard-shell.css?v=30', '/assets/dashboard-shell-lock.css?v=3', '/assets/dashboard-shell-ultra.css?v=1', '/assets/dashboard-shell-fusion.css?v=1', '/assets/dashboard-shell-melt.css?v=1', '/assets/dashboard-shell-pages.css?v=2', '/assets/dashboard-shell-stock.css?v=2',
   '/kiwi-caisse.html',
   '/assets/caisse/table-settlement.js?v=4',
-  '/assets/caisse-accounting.js?v=86',
+  '/assets/caisse-accounting.js?v=87',
   '/assets/caisse-floor.js?v=44', '/assets/caisse-reservations.js?v=5', '/assets/caisse-waitlist-sync.js?v=2',
   '/assets/caisse-kitchen.js?v=77',
   '/assets/caisse/receipts.js?v=13',
   '/assets/caisse/closing.js?v=4',
-  '/assets/caisse/delivery.js?v=23', '/assets/caisse/counter-flow.js?v=11', '/assets/kds-pair.js?v=4', '/assets/caisse/courses.js?v=7', '/assets/caisse/packs.js?v=1', '/assets/kitchen-table-void.js?v=1', '/assets/caisse/paid-stay.js?v=6', '/assets/caisse-cash-recovery.js?v=1', '/assets/caisse-cash-refund.js?v=2',
+  '/assets/caisse/delivery.js?v=24', '/assets/caisse/counter-flow.js?v=11', '/assets/kds-pair.js?v=4', '/assets/caisse/courses.js?v=7', '/assets/caisse/packs.js?v=1', '/assets/kitchen-table-void.js?v=1', '/assets/caisse/paid-stay.js?v=6', '/assets/caisse-cash-recovery.js?v=1', '/assets/caisse-cash-refund.js?v=2',
   '/assets/caisse/workflows-loader.js?v=6',
   '/assets/caisse/dish-words.js?v=1',
   '/assets/caisse/catalogue.js?v=57',
@@ -311,7 +312,7 @@ var SHELL = [
   '/assets/design-2026.js?v=2',
   '/assets/design-vexel-layout.js?v=2114',
   '/assets/kpi-picker.js?v=4',
-  '/assets/pages/dashboard-startup.js?v=645',
+  '/assets/pages/dashboard-startup.js?v=646',
   '/assets/pages/dashboard-loader.js?v=228',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=17',
@@ -470,7 +471,7 @@ var SHELL = [
   '/assets/live-link/queue-store.js?v=37',
   '/assets/live-link/sale-identity.js?v=4',
   '/assets/live-link/recovery-loader.js?v=3',
-  '/assets/live-link.js?v=154',
+  '/assets/live-link.js?v=159',
   '/assets/expenses/index.js?v=28',
   '/assets/expenses/engine.js?v=12',
   '/assets/expenses/strings.js?v=6',
@@ -478,7 +479,7 @@ var SHELL = [
   '/assets/expenses/sheet.js?v=16',
   '/assets/expenses/style.js?v=8',
   '/assets/queue-recovery.js?v=18',
-  '/assets/channel-sales.js?v=15',
+  '/assets/channel-sales.js?v=17',
   '/assets/first-sale.js?v=1',
   /* Le rapport journalier. Dans la coquille hors-ligne parce qu'une clôture ne
      peut pas dépendre du réseau : un commerçant ferme sa caisse le soir, parfois
@@ -509,7 +510,7 @@ var SHELL = [
   /* Ce qui appartient à un commerçant. Dans la coquille parce que la purge se
      déclenche au ré-appairage, et qu'un ré-appairage se fait souvent dans un
      réseau douteux : absente, la caisse s'ouvrirait chez B avec les ventes de A. */
-  '/assets/tenant-purge.js?v=20',
+  '/assets/tenant-purge.js?v=21',
   /* La porte du dashboard hors ligne : des lignes salées que le serveur a prouvées,
      jamais un code. Absent de la coquille, un patron hors ligne ne rentrerait plus. */
   '/assets/dashboard-pin-vault.js?v=7',
@@ -583,7 +584,7 @@ var SHELL = [
      sans lui hors ligne, elles retomberaient sur un tiret alors que le
      commerçant a bel et bien saisi ses coûts. */
   '/assets/cost.js?v=28',
-  '/assets/delivery.js?v=22',
+  '/assets/delivery.js?v=23',
   '/assets/find-bar.mjs?v=2',
   '/assets/charges-engine.js?v=12',
   '/assets/charges.js?v=20',
@@ -1094,6 +1095,7 @@ self.addEventListener('fetch', function (e) {
 
 /* SUMS:begin · généré par tools/bump-stamp.js depuis tools/asset-stamps.json, ne pas éditer à la main */
 var SUMS = {
+  "assets/live-link/kept-ledger.js": "5 3589d228eb69b3d2",
   "assets/whats-new.js": "7 6a9ea58471b088ee",
   "assets/recipe-import/engine.mjs": "1 199089377e75dff5",
   "assets/recipe-import/ui.mjs": "1 04ec14e347368fb1",
@@ -1287,14 +1289,14 @@ var SUMS = {
   "assets/dashboard-shell-pages.css": "2 09a14fa04776a7c1",
   "assets/dashboard-shell-stock.css": "2 956083bcb50f7583",
   "assets/caisse/table-settlement.js": "4 5c6725efbe2d4956",
-  "assets/caisse-accounting.js": "86 54f64b34bb814d15",
+  "assets/caisse-accounting.js": "87 16c826c311b9779c",
   "assets/caisse-floor.js": "44 4df5da13ea1ed604",
   "assets/caisse-reservations.js": "5 dc6593e6e05641aa",
   "assets/caisse-waitlist-sync.js": "2 d8f34ecf01121e62",
   "assets/caisse-kitchen.js": "77 e49ca33cc61d9286",
   "assets/caisse/receipts.js": "13 3dec1b18bcfd338e",
   "assets/caisse/closing.js": "4 266cbefa6d93521c",
-  "assets/caisse/delivery.js": "23 3f8bfcb28e25c512",
+  "assets/caisse/delivery.js": "24 1d6397660571fc03",
   "assets/caisse/counter-flow.js": "11 dad601e3cb2df324",
   "assets/kds-pair.js": "4 aecbca5ad4aff67d",
   "assets/caisse/courses.js": "7 e5d299fa487e2a2e",
@@ -1394,7 +1396,7 @@ var SUMS = {
   "assets/design-2026.js": "2 4600d76604d8462a",
   "assets/design-vexel-layout.js": "2114 c091c15ff7a059e7",
   "assets/kpi-picker.js": "4 3526aad59b84a6de",
-  "assets/pages/dashboard-startup.js": "645 13b475ed9f3eca60",
+  "assets/pages/dashboard-startup.js": "646 e90a71cce5811f34",
   "assets/pages/dashboard-loader.js": "228 876d131b7005a208",
   "assets/hotel/model.js": "13 4d4e008b2fa8fd19",
   "assets/hotel/views.js": "17 6af451ee2d63076b",
@@ -1538,7 +1540,7 @@ var SUMS = {
   "assets/live-link/queue-store.js": "37 060e9e032ec25b82",
   "assets/live-link/sale-identity.js": "4 7bf93e8c87e3b057",
   "assets/live-link/recovery-loader.js": "3 13213346c72931d9",
-  "assets/live-link.js": "154 c56ee2e23c526e58",
+  "assets/live-link.js": "159 e0c794892ef6002d",
   "assets/expenses/index.js": "28 e4ca9f0648047ab5",
   "assets/expenses/engine.js": "12 9eb24c4c46c33ff0",
   "assets/expenses/strings.js": "6 a10cd75290d6fc7b",
@@ -1546,7 +1548,7 @@ var SUMS = {
   "assets/expenses/sheet.js": "16 22e562aac2322ffb",
   "assets/expenses/style.js": "8 d31952fabb27f19d",
   "assets/queue-recovery.js": "18 bf6debaf64b7316f",
-  "assets/channel-sales.js": "15 948a72d529d900b8",
+  "assets/channel-sales.js": "17 c5500152805156c9",
   "assets/first-sale.js": "1 fb84d8e47bd3a410",
   "assets/day-report.js": "70 7d4d38c639aac891",
   "assets/day-report-archive.js": "7 eb02342d012f22ad",
@@ -1569,7 +1571,7 @@ var SUMS = {
   "assets/entitlements.css": "10 c0d4054937ed9ba4",
   "assets/entitlements-v2.js": "9 4c41948240d2d79c",
   "assets/staff-roles.js": "7 3b07f9fae8b6845f",
-  "assets/tenant-purge.js": "20 dff7460865ef9222",
+  "assets/tenant-purge.js": "21 81d7253d0286c1a3",
   "assets/dashboard-pin-vault.js": "7 c65ff3684a189b46",
   "assets/pairing-commit.js": "15 6de061c7ee12b006",
   "assets/till-tenant.js": "9 06e443c1e70cad4f",
@@ -1625,7 +1627,7 @@ var SUMS = {
   "assets/stock/suppliers.js": "8 908c3a1180101e4c",
   "assets/stock/forecast.js": "3 cd91f5e0aaca5242",
   "assets/cost.js": "28 34a11c6231bb88f9",
-  "assets/delivery.js": "22 3be4bd5fb8e69f9a",
+  "assets/delivery.js": "23 cf542d930793b9a5",
   "assets/find-bar.mjs": "2 10383d3bd066575a",
   "assets/charges-engine.js": "12 c5cf05d454163944",
   "assets/charges.js": "20 81d313d83b2641bf",

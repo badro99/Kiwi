@@ -222,10 +222,10 @@
       }
       employeeSaleFeedStarted = true;
       employeeSaleFeedMerchant = merchant;
-      /* `watchFeed` starts at the merchant's first-ever row and pages forward.
-         A busy restaurant could therefore wait minutes before today's OP sale
-         appeared. Seed the journal from the bounded business-day endpoint,
-         then keep the normal cursor feed for live updates. */
+      /* Seed the journal from the bounded business-day endpoint, then keep the
+         normal cursor feed for live updates. The till only owns THIS service
+         (and 48 h of stock movements): the feed starts there, not at the
+         merchant's first-ever sale (26 requests at every opening). */
       syncSettledBusinessDay();
-      KiwiLive.watchFeed(ingestSettledCloudSales);
+      KiwiLive.watchFeed(ingestSettledCloudSales, null, { from: () => Math.min(+shiftOpenedAt || Infinity, Date.now() - 48 * 3600000) });
     }   // { id, name, phone, ctx } · attaché à la note en cours

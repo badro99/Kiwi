@@ -65,6 +65,23 @@ async function reconcileLinkedTestRefunds(env, merchant, legacy) {
   ).bind(ts, merchant, legacy || merchant).run();
 }
 
+/* Les colonnes de détail d'une vente (parts du paiement, pourboire, cliente,
+ * vendeur, appareil) se lisent AVEC sa ligne. Elles se relisaient par paquets de
+ * 75 : trente-cinq allers-retours vers la base pour une page de 500 ventes. Si
+ * cette lecture échoue, on revient au chemin d'avant, colonne par colonne ; une
+ * vraie panne de la base échoue alors une seconde fois, et se dit. */
+const DETAILS = ['payment_parts', 'tip_cents', 'client_id', 'seller_name', 'written_by'];
+async function withDetails(read) {
+  try { return { rows: await read(DETAILS), inline: true }; }
+  catch (_) { return { rows: await read([]), inline: false }; }
+}
+const listed = (columns, prefix = '') => columns.map((c) => ', ' + prefix + c).join('');
+
+/* Une page du flux par curseur : 50 ventes par défaut, 2 000 au plus pour une
+ * première lecture (`limit`, renvoyé dans la réponse : c'est lui que le client
+ * compare). Les lectures signées (fenêtre, modifications, annulations) restent à 500. */
+const PAGE_MAX = 2000;
+
 /* Signed, scoped routing state. Entitlement is still checked on every page. */
 const encode64 = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const decode64 = raw => Uint8Array.from(atob(raw.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
@@ -128,20 +145,20 @@ async function changePage(env, params, merchant, legacy, limit) {
     after = a[4];
   }
   if (after > maximum) throw new RangeError('afterChange');
-  const rs = await env.DB.prepare(
+  const read = await withDetails(async (details) => (await env.DB.prepare(
     'SELECT c.seq, c.sale_rowid AS changedCursor, c.sale_id AS changedId, s.rowid AS cursor,' +
     ' s.id, s.amount, s.amount_cents, s.gross_amount_cents, s.discount_amount_cents, s.discount_reason, s.discount_actor_id,' +
-    ' s.method, s.label, s.ref, s.ts, s.lines, s.channel, s.void_ts AS changeVoidTs' +
+    ' s.method, s.label, s.ref, s.ts, s.lines, s.channel, s.void_ts AS changeVoidTs' + listed(details, 's.') +
     ' FROM (SELECT seq, sale_rowid, sale_id FROM sale_changes WHERE merchant IN (?, ?) AND seq > ? ORDER BY seq ASC' +
     ` LIMIT ${limit + 1}) c LEFT JOIN sales s ON s.rowid = c.sale_rowid AND s.id IS c.sale_id AND s.merchant IN (?, ?)` +
     ' ORDER BY c.seq ASC'
-  ).bind(merchant, legacy || merchant, after, merchant, legacy || merchant).all();
-  const entries = rs.results || [], more = entries.length > limit, consumed = entries.slice(0, limit);
+  ).bind(merchant, legacy || merchant, after, merchant, legacy || merchant).all()).results || []);
+  const entries = read.rows, more = entries.length > limit, consumed = entries.slice(0, limit);
   const latest = new Map();
   for (const row of consumed) latest.set(JSON.stringify([row.changedCursor, row.changedId]), row);
   const position = consumed.length ? consumed[consumed.length - 1].seq : after;
   const checkpoint = await signCursor(env, [1, 'changes', merchant, legacy, position]);
-  return { entries: [...latest.values()].sort((a, b) => a.seq - b.seq), next: more ? checkpoint : null, complete: !more, checkpoint };
+  return { entries: [...latest.values()].sort((a, b) => a.seq - b.seq), inline: read.inline, next: more ? checkpoint : null, complete: !more, checkpoint };
 }
 async function voidPage(env, params, merchant, legacy, limit) {
   const raw = params.get('afterVoid');
@@ -179,8 +196,9 @@ async function voidPage(env, params, merchant, legacy, limit) {
 }
 async function windowRows(env, merchant, legacy, from, to, after, fence, limit) {
   const optional = ['amount_cents', 'gross_amount_cents', 'discount_amount_cents', 'discount_reason', 'discount_actor_id', 'lines', 'channel'];
-  for (let attempt = 0; attempt <= 7; attempt++) {
-    const cols = optional.join(', ');
+  let details = DETAILS;
+  for (let attempt = 0; attempt <= 8; attempt++) {
+    const cols = optional.concat(details).join(', ');
     try {
       const rs = await env.DB.prepare(
         'SELECT rowid AS cursor, id, amount, method, label, ref, ts' + (cols ? ', ' + cols : '') +
@@ -188,16 +206,48 @@ async function windowRows(env, merchant, legacy, from, to, after, fence, limit) 
         ' AND (ts > ? OR (ts = ? AND rowid > ?))' +
         ` ORDER BY ts ASC, rowid ASC LIMIT ${limit + 1}`
       ).bind(merchant, legacy || merchant, from, to, fence, after[0], after[0], after[1]).all();
-      return rs.results || [];
+      return { rows: rs.results || [], inline: details.length > 0 };
     } catch (e) {
       // Unlike legacy modes, never claim completeness without void exclusion.
       const missing = /no such column: ([a-z_]+)\b/.exec(String(e?.message || e));
+      if (missing && details.includes(missing[1])) { details = []; continue; }
       const index = missing ? optional.indexOf(missing[1]) : -1;
       if (index < 0) throw e;
       optional.splice(index, 1);
     }
   }
   throw new Error('window-schema');
+}
+
+/* `have=<repère>` avec `since=<curseur>` · le registre déjà sur l'appareil.
+ *
+ * Le tableau de bord garde les ventes qu'il a reçues. Il relisait pourtant toute
+ * l'histoire du commerce à chaque ouverture, pour être sûr de n'avoir rien
+ * manqué : 22 requêtes pour 10 000 ventes. Il annonce maintenant jusqu'où il est
+ * à jour, et le serveur répond par une preuve : le nombre de ventes jusqu'à ce
+ * curseur, leur total (en valeur absolue, un remboursement compte), et les
+ * lignes que le journal des modifications a touchées depuis son repère. Compte
+ * et total identiques : le registre fait foi. Sinon, ou au-delà de AGAIN_MAX
+ * lignes touchées, l'appareil relit tout, comme avant.
+ * Rend null quand rien ne peut être prouvé ; jamais une erreur. */
+const AGAIN_MAX = 500;
+async function keptProof(env, merchant, legacy, cursor, have, changeFence, columns) {
+  try {
+    const mark = fenceParam(have);
+    if (mark > changeFence) return null;                 // un repère d'une autre base
+    const again = (await env.DB.prepare(columns + listed(DETAILS) +
+      ' FROM sales WHERE merchant IN (?, ?) AND void_ts IS NULL AND rowid IN' +
+      ' (SELECT sale_rowid FROM sale_changes WHERE merchant IN (?, ?) AND seq > ? AND sale_rowid <= ?)' +
+      ` ORDER BY rowid ASC LIMIT ${AGAIN_MAX + 1}`
+    ).bind(merchant, legacy || merchant, merchant, legacy || merchant, mark, cursor).all()).results || [];
+    if (again.length > AGAIN_MAX) return null;
+    const sum = await env.DB.prepare(
+      'SELECT COUNT(*) AS n, COALESCE(SUM(ABS(COALESCE(amount_cents, CAST(ROUND(amount * 100) AS INTEGER)))), 0) AS cents' +
+      ' FROM sales WHERE merchant IN (?, ?) AND rowid <= ? AND void_ts IS NULL'
+    ).bind(merchant, legacy || merchant, cursor).first();
+    if (!Number.isSafeInteger(sum && sum.n) || !Number.isSafeInteger(sum && sum.cents)) return null;
+    return { n: sum.n, cents: sum.cents, again };
+  } catch (_) { return null; }
 }
 
 export async function onRequestGet({ request, env }) {
@@ -210,7 +260,7 @@ export async function onRequestGet({ request, env }) {
       windowTo <= windowFrom || windowTo - windowFrom > 400 * 86400000 + 2 * 3600000)) return json({ error: 'range' }, 400);
   if (!env || !env.DB) return windowRead || voidRead || changeRead ? json({ error: 'db' }, 503) : json({ sales: [], cursor: 0 });
   const asked = String(url.searchParams.get('merchant') || '').slice(0, 64);
-  const since = Number(url.searchParams.get('since')) || 0;
+  let since = Number(url.searchParams.get('since')) || 0;
 
   /* `allowTill` — une caisse appairée lit les ventes de SA boutique.
    *
@@ -295,7 +345,8 @@ export async function onRequestGet({ request, env }) {
   const dayMoreBinds = paged ? [beforeTs, beforeTs, beforeRow] : [];
   let truncated = false;
   const requestedLimit = Number(url.searchParams.get('limit'));
-  const limit = Number.isInteger(requestedLimit) ? Math.max(50, Math.min(500, requestedLimit)) : 50;
+  const limit = Number.isInteger(requestedLimit)
+    ? Math.max(50, Math.min(windowRead || voidRead || changeRead ? 500 : PAGE_MAX, requestedLimit)) : 50;
   let replay, changeResult;
   if (windowRead || voidRead || changeRead) {
     try {
@@ -335,9 +386,29 @@ export async function onRequestGet({ request, env }) {
     } catch (_) { changeFence = null; }
   }
 
+  /* `sinceTs=<ms>` · un appareil qui n'a besoin que des ventes RÉCENTES (la
+   * caisse : son service en cours, et 48 h de stock) part de la première vente
+   * datée d'alors au lieu de remonter toute l'histoire du commerce. Toute vente
+   * plus récente a un rowid au moins égal à celui-ci, même arrivée en retard. */
+  const sinceTs = Number(url.searchParams.get('sinceTs')) || 0;
+  const cursorRead = !windowRead && !changeRead && !voidsOnly && !byDay;
+  if (cursorRead && since === 0 && sinceTs > 0) {
+    try {
+      const first = await env.DB.prepare('SELECT MIN(rowid) AS c FROM sales WHERE merchant IN (?, ?) AND ts >= ?')
+        .bind(merchant, legacy || merchant, sinceTs).first();
+      if (Number.isSafeInteger(first && first.c) && first.c > 0) since = first.c - 1;
+      else {                                              // rien depuis : partir de la dernière vente, pas de la première
+        const last = await env.DB.prepare('SELECT MAX(rowid) AS c FROM sales WHERE merchant IN (?, ?)').bind(merchant, legacy || merchant).first();
+        if (Number.isSafeInteger(last && last.c) && last.c > 0) since = last.c;
+      }
+    } catch (_) { /* le flux entier, comme avant */ }
+  }
+
   let rows = [];
   let next = null;
   let voided = [];
+  let inline = false;      // les colonnes de détail sont-elles déjà sur les lignes ?
+  let kept = null;
   /* Une seule tentative par forme de schéma, de la plus récente à la plus
    * ancienne. Chaque `catch` ne rattrape QUE la colonne qui manque et retombe
    * d'un cran ; tout le reste remonte en 500, parce qu'un flux vide servi en
@@ -346,25 +417,32 @@ export async function onRequestGet({ request, env }) {
     /* changeResult n'existe que pour une lecture des modifications, replay que pour une fenêtre (les deux sont lus plus haut). */
     if (changeResult) {
       rows = changeResult.entries.filter(row => row.cursor !== null);
+      inline = changeResult.inline;
     } else if (replay) {
-      rows = await windowRows(env, merchant, legacy, windowFrom, windowTo, replay.after, replay.fence, limit);
+      ({ rows, inline } = await windowRows(env, merchant, legacy, windowFrom, windowTo, replay.after, replay.fence, limit));
       if (rows.length > limit) {
         rows = rows.slice(0, limit);
         const last = rows[rows.length - 1];
         next = await signCursor(env, [3, 'window', merchant, legacy, windowFrom, windowTo, replay.fence, replay.changeFence, last.ts, last.cursor]);
       }
     } else if (!voidsOnly) {
-      const rs = byDay
-        ? await env.DB.prepare(
-          'SELECT rowid AS cursor, id, amount, amount_cents, gross_amount_cents, discount_amount_cents, discount_reason, discount_actor_id, method, label, ref, ts, lines, channel ' +
-          `FROM sales WHERE merchant IN (?, ?) AND ts >= ? AND void_ts IS NULL${dayMore} ` +
-          `ORDER BY ts DESC, rowid DESC LIMIT ${DAY_LIMIT + 1}`
-        ).bind(merchant, legacy || merchant, from, ...dayMoreBinds).all()
-        : await env.DB.prepare(
-          'SELECT rowid AS cursor, id, amount, amount_cents, gross_amount_cents, discount_amount_cents, discount_reason, discount_actor_id, method, label, ref, ts, lines, channel ' +
-          `FROM sales WHERE merchant IN (?, ?) AND rowid > ? AND void_ts IS NULL ORDER BY rowid ASC LIMIT ${limit}`
-        ).bind(merchant, legacy || merchant, since).all();
-      rows = (rs && rs.results) || [];
+      const columns = 'SELECT rowid AS cursor, id, amount, amount_cents, gross_amount_cents, discount_amount_cents, discount_reason, discount_actor_id, method, label, ref, ts, lines, channel';
+      const read = await withDetails(async (details) => {
+        const rs = byDay
+          ? await env.DB.prepare(columns + listed(details) +
+            ` FROM sales WHERE merchant IN (?, ?) AND ts >= ? AND void_ts IS NULL${dayMore} ` +
+            `ORDER BY ts DESC, rowid DESC LIMIT ${DAY_LIMIT + 1}`
+          ).bind(merchant, legacy || merchant, from, ...dayMoreBinds).all()
+          : await env.DB.prepare(columns + listed(details) +
+            ` FROM sales WHERE merchant IN (?, ?) AND rowid > ? AND void_ts IS NULL ORDER BY rowid ASC LIMIT ${limit}`
+          ).bind(merchant, legacy || merchant, since).all();
+        return (rs && rs.results) || [];
+      });
+      rows = read.rows; inline = read.inline;
+      if (cursorRead && inline && since > 0 && changeFence !== null && url.searchParams.has('have')) {
+        kept = await keptProof(env, merchant, legacy, since, url.searchParams.get('have'), changeFence, columns);
+        if (kept) rows = kept.again.concat(rows);
+      }
     }
     if (!windowRead && !changeRead) {
       const vs = await env.DB.prepare(
@@ -378,6 +456,7 @@ export async function onRequestGet({ request, env }) {
     }
   } catch (e) {
     if (windowRead || changeRead) return json({ error: 'db' }, 500);
+    inline = false; kept = null;                         // les lignes sont relues ci-dessous, sans ces colonnes
     const msg = String((e && e.message) || e);
     const noVoid = msg.includes('void_ts');
     const noLines = msg.includes('lines');
@@ -454,10 +533,28 @@ export async function onRequestGet({ request, env }) {
 
   await enrichRecipeRefunds(env, merchant, rows, legacy);
 
+  /* Les colonnes lues avec la ligne deviennent les champs du flux (jamais
+     servies telles quelles : written_by nomme un appareil). */
+  const writers = new Map();
+  if (inline) {
+    rows = rows.map(({ payment_parts: parts, tip_cents: tip, client_id: client, seller_name: seller, written_by: writer, ...row }) => {
+      if (parts != null) {
+        try { const list = JSON.parse(parts); if (Array.isArray(list)) row.paymentParts = list; }
+        catch (_) { /* Corrupt attribution cannot hide a receipt. */ }
+      }
+      const cents = Math.round(Number(tip));
+      if (Number(tip) > 0 && Number.isSafeInteger(cents) && cents > 0) row.tipCents = cents;
+      if (client != null && client !== '') row.clientId = String(client);
+      if (seller != null && seller !== '') row.seller = String(seller).slice(0, 80);
+      if (writer) writers.set(String(row.id), String(writer));
+      return row;
+    });
+  }
+
   // The receipt cursor remains one sale. Tender detail lives on that row and
   // can be absent on old deployments/receipts without hiding the money feed.
   // Batch optional receipt details within D1's bound-parameter budget.
-  for (let offset = 0; offset < rows.length; offset += 75) {
+  for (let offset = 0; offset < rows.length && !inline; offset += 75) {
     const detailRows = rows.slice(offset, offset + 75);
     try {
       const ids = detailRows.map(row => String(row.id || '')).filter(Boolean);
@@ -508,21 +605,21 @@ export async function onRequestGet({ request, env }) {
       const byId = new Map((sellers.results || []).map(row => [String(row.id), String(row.seller_name).slice(0, 80)]));
       detailRows.forEach(row => { const n = byId.get(String(row.id)); if (n) row.seller = n; });
     } catch (_) { /* Old schema without sales.seller_name. */ }
-    /* Qui a remboursé : le journal sale_audit garde l'auteur de chaque
-       remboursement (note = id de la ligne de remboursement). Le tableau de
-       bord le montre sans attendre le journal d'activité. */
-    try {
-      const refundIds = detailRows.filter(row => Number(row.amount_cents ?? row.amount) < 0).map(row => String(row.id || '')).filter(Boolean);
-      if (refundIds.length) {
-        const marks = refundIds.map(() => '?').join(',');
-        const authors = await env.DB.prepare(
-          `SELECT note, actor FROM sale_audit WHERE merchant IN (?, ?) AND action = 'refund' AND note IN (${marks}) AND actor IS NOT NULL AND actor <> ''`
-        ).bind(merchant, legacy || merchant, ...refundIds).all();
-        const byId = new Map((authors.results || []).map(row => [String(row.note), String(row.actor).slice(0, 80)]));
-        detailRows.forEach(row => { const n = byId.get(String(row.id)); if (n) row.refundBy = n; });
-      }
-    } catch (_) { /* Old schema without sale_audit: the activity log still tells. */ }
   }
+  /* Qui a remboursé : le journal sale_audit garde l'auteur de chaque
+     remboursement (note = id de la ligne de remboursement). Le tableau de
+     bord le montre sans attendre le journal d'activité. */
+  try {
+    const refundIds = rows.filter(row => Number(row.amount_cents ?? row.amount) < 0).map(row => String(row.id || '')).filter(Boolean);
+    if (refundIds.length) {
+      const authors = await env.DB.prepare(
+        "SELECT note, actor FROM sale_audit WHERE merchant IN (?, ?) AND action = 'refund'" +
+        " AND note IN (SELECT value FROM json_each(?)) AND actor IS NOT NULL AND actor <> ''"
+      ).bind(merchant, legacy || merchant, JSON.stringify(refundIds)).all();
+      const byId = new Map((authors.results || []).map(row => [String(row.note), String(row.actor).slice(0, 80)]));
+      rows.forEach(row => { const n = byId.get(String(row.id)); if (n) row.refundBy = n; });
+    }
+  } catch (_) { /* Old schema without sale_audit: the activity log still tells. */ }
 
   /* Restaurant sales use the visit id as their durable payment identity. Join
    * that identity back to the canonical order queue so the owner sees the same
@@ -539,15 +636,15 @@ export async function onRequestGet({ request, env }) {
   };
   const visitIds = Array.from(new Set(rows.map((r) => visitFromSaleId(r && r.id)).filter(Boolean)));
   const orderByVisit = new Map();
-  for (let offset = 0; offset < visitIds.length; offset += 75) {
-    const batch = visitIds.slice(offset, offset + 75);
+  if (visitIds.length) {
     try {
-      const marks = batch.map(() => '?').join(',');
+      /* `+merchant` : la base cherche par visite (idx_orders_session). Sans ce
+         signe elle relisait TOUS les bons du restaurant, à chaque paquet. */
       const rs = await env.DB.prepare(
         `SELECT session_id, number, channel, server_name, created_ts FROM orders
-          WHERE merchant IN (?, ?) AND session_id IN (${marks})
+          WHERE session_id IN (SELECT value FROM json_each(?)) AND +merchant IN (?, ?)
           ORDER BY created_ts ASC`
-      ).bind(merchant, legacy || merchant, ...batch).all();
+      ).bind(JSON.stringify(visitIds), merchant, legacy || merchant).all();
       (rs.results || []).forEach((order) => {
         if (order && order.session_id && !orderByVisit.has(String(order.session_id))) {
           orderByVisit.set(String(order.session_id), order);
@@ -571,8 +668,9 @@ export async function onRequestGet({ request, env }) {
     try {
       const reader = await tillVerification(request, env, merchant);
       const own = reader && reader.ok && reader.deviceId ? String(reader.deviceId) : '';
-      const ids = own ? rows.filter((r) => r && r.id).map((r) => String(r.id)) : [];
+      const ids = own && !inline ? rows.filter((r) => r && r.id).map((r) => String(r.id)) : [];
       const byOther = new Map();   // sale id → { device, ts }
+      if (own && inline) rows.forEach((r) => { const m = /^(?:till|shared):(.+)$/.exec(writers.get(String(r.id)) || ''); if (m && m[1] !== own) byOther.set(String(r.id), { device: m[1], ts: Number(r.ts) || 0 }); });
       for (let offset = 0; offset < ids.length; offset += 75) {
         const batch = ids.slice(offset, offset + 75);
         const rs = await env.DB.prepare(`SELECT id, ts, written_by FROM sales WHERE merchant IN (?, ?) AND id IN (${batch.map(() => '?').join(',')})`)
@@ -660,6 +758,11 @@ export async function onRequestGet({ request, env }) {
     return json({ merchant, changes, next: changeResult.next, complete: changeResult.complete, checkpoint: changeResult.checkpoint });
   }
   if (replay) return json({ merchant, from: windowFrom, to: windowTo, sales: rows, next, complete: next === null, fence: replay.fence, changeFence: replay.changeFence });
+  if (kept) {
+    const count = kept.again.length;
+    kept = { n: kept.n, cents: kept.cents, again: rows.slice(0, count) };
+    rows = rows.slice(count);
+  }
   const cursor = (!byDay && rows.length) ? rows[rows.length - 1].cursor : since;
   /* The till's heartbeat (order_desk, stamped by its authenticated queue poll
      every few seconds; kitchen and service screens excluded). The dashboard
@@ -675,5 +778,5 @@ export async function onRequestGet({ request, env }) {
      answer for an ordinary day stays byte for byte what it was. */
   const tail = truncated && rows.length ? rows[rows.length - 1] : null;
   const capped = tail ? { truncated: true, before: { ts: Number(tail.ts), cursor: Number(tail.cursor) } } : {};
-  return json({ sales: rows, cursor, merchant, voided, tillSeen, now: Date.now(), ...capped, ...(changeFence !== null ? { changeFence } : {}), ...(!byDay ? { limit } : {}) });
+  return json({ sales: rows, cursor, merchant, voided, tillSeen, now: Date.now(), ...capped, ...(changeFence !== null ? { changeFence } : {}), ...(kept ? { kept } : {}), ...(!byDay ? { limit } : {}) });
 }

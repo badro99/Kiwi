@@ -32,7 +32,7 @@ async function get(params = '') {
   assert.equal(response.status, 200);
   return response.json();
 }
-for (const [param, expected] of [['', 50], ['10', 50], ['9999', 500], ['abc', 50], ['50.5', 50], ['500', 500]]) {
+for (const [param, expected] of [['', 50], ['10', 50], ['9999', 2000], ['abc', 50], ['50.5', 50], ['500', 500], ['2000', 2000]]) {
   const data = await get(param ? `&limit=${param}` : '');
   assert.equal(data.limit, expected); assert.equal(data.sales.length, expected);
   for (const row of [data.sales[0], ...(expected === 500 ? [data.sales.at(-1)] : [])]) {

@@ -76,6 +76,10 @@
     var drainBackfill = false, idleDelay = intervalMs || FAST_MS, lastPollSignature = null;
     var lastTenant = null, covered = null, coveredKey = null;
     var changeSeen = null;                 // dernier repère de modification lu (journal du flux), par commerce
+    /* Registre gardé (kept-ledger.js) : `mark` = d'où cet appareil dit être à
+       jour, `mark.n` > 0 une fois le serveur d'accord ; `opened` = où en était le
+       journal à la première réponse, le repère à garder pour la prochaine fois. */
+    var mark = null, looked = false, opened = null;
     var bound = [];
     var state = { phase: 'loading', merchant: merchant(), pages: 0, rows: 0, cursor: 0,
       startedAt: Date.now(), lastPageAt: 0, completedAt: 0, error: null };
@@ -113,7 +117,10 @@
               if (c && Number.isSafeInteger(c.seq) && c.seq > pos) pos = c.seq;
               if (!c || c.deleted || c.voided) return; if (c.id && FIX.test(c.method || '')) moved.push({ id: c.id, ref: c.ref, ts: c.ts, method: c.method });
               var cur = Number(c.cursor) || 0;
-              if (!cur || !feedSeen[tenant + '#' + cur]) return;       // inconnue ici : le curseur la servira
+              if (!cur || !feedSeen[tenant + '#' + cur]) {             // inconnue ici : le curseur la servira
+                if (cur && kept && kept.covers(tenant, cur)) { accumulateFeed([c], tenant); touched = true; }   // sauf dans le registre prouvé : la ligne entière, le pont compare
+                return;
+              }
               feedSales.forEach(function (row) {
                 if (!(row && row.tenant === tenant && row.s && Number(row.s.cursor) === cur)) return;
                 if (c.tipCents > 0 && !(Number(row.s.tipCents) >= c.tipCents)) { row.s.tipCents = c.tipCents; touched = true; }
@@ -139,7 +146,8 @@
        * cursor carried over from the previous one would skip the new store's
        * whole history — it starts again from the beginning of its own feed. */
       var tenant = merchant();
-      if (tenant !== lastTenant) { lastTenant = tenant; since = 0; backfill = true; changeSeen = null; }
+      if (tenant !== lastTenant) { lastTenant = tenant; since = 0; backfill = true; changeSeen = mark = opened = null; looked = false; if (kept) kept.drop(); }
+      if (kept && kept.replays(tenant)) { mark = null; since = 0; backfill = true; looked = false; }
       if (!tenant) { busy = false; arm(); return; }
       var helper = window.KiwiSalesReconcile;
       var venue = window.KiwiVenue && window.KiwiVenue.getVenue && window.KiwiVenue.getVenue();
@@ -154,7 +162,12 @@
         }
         request = covered.cycle().then(function (replay) { return { covered: replay }; });
       } else { if (covered) { since = 0; backfill = true; } covered = null; coveredKey = null;
-        request = readFeed('/api/feed?merchant=' + encodeURIComponent(tenant) + '&since=' + since + (backfill || oneShot ? '&limit=500' : '') + (oneShot ? '' : '&cf=1'));
+        var ask = function () {
+          return readFeed('/api/feed?merchant=' + encodeURIComponent(tenant) + '&since=' + since + (backfill || oneShot ? '&limit=2000' : '') + (oneShot ? '' : '&cf=1')
+            + (mark && !mark.n ? '&have=' + mark.fence : '') + (!since && options && options.from ? '&sinceTs=' + options.from() : ''));
+        };
+        if (kept && !oneShot && !looked) { looked = true; request = kept.open(tenant, venue).then(function (m) { if (m && !since) { mark = m; since = m.cursor; } return ask(); }); }
+        else request = ask();
       }
       request
         .then(function (data) {
@@ -187,7 +200,7 @@
           // store's cursor or be described as a fresh successful read.
           if (merchant() !== tenant || (data && data.merchant && data.merchant !== tenant)) throw new Error('scope');
           if (!data || data.error || !Array.isArray(data.sales)) throw new Error('invalid-feed');
-          var pageSize = (Number.isInteger(data.limit) && data.limit >= 50 && data.limit <= 500) ? data.limit : 50;
+          var pageSize = (Number.isInteger(data.limit) && data.limit >= 50 && data.limit <= 2000) ? data.limit : 50;
           lastFeedError = '';
           if (oneShot) {
             if (tenant !== state.merchant || merchant() !== tenant) throw new Error('scope');
@@ -213,9 +226,13 @@
             });
             applyVoids(data.voided, tenant);
           }
+          if (opened == null && Number.isSafeInteger(data.changeFence)) opened = data.changeFence;
+          if (mark && !mark.n && !kept.accept(mark, data.kept, function (rows) { accumulateFeed(rows, tenant); bridgeToStore(); })) {
+            mark = null; since = 0; drainBackfill = true; return;          // non prouvé : tout relire
+          }
           var followed = null;
           if (Array.isArray(data.sales)) {
-            if (data.sales.length) since = data.cursor || since;
+            if (data.sales.length || !since) since = data.cursor || since;
             /* /api/feed echoes its effective page size. A shorter page proves the complete
                entitled history has arrived, so local reconciliation is safe. */
             if (data.sales.length < pageSize) {
@@ -230,6 +247,7 @@
               if (applied && applied.venue) state.venue = applied.venue;
             }
             else { try { onSales(data.sales, backfill, tenant); } catch (_) { console.warn("[live-link] tick failed"); } }
+            if (firstComplete && kept && !oneShot) kept.complete(tenant, window.KiwiVenue && window.KiwiVenue.getVenue && window.KiwiVenue.getVenue(), since, opened, mark && mark.at);
             if (!oneShot) followed = followChanges(tenant, data.changeFence);
             /* The feed is paginated at the negotiated page size. A full first page does NOT end
                startup history: every following page is still old ledger data
@@ -240,7 +258,7 @@
             drainBackfill = data.sales.length === pageSize;
             if (backfill && !drainBackfill) backfill = false;
             // Une restauration garde son rowid : relire le flux, sans fabriquer de vente.
-            if (restored) { since = 0; backfill = true; feedComplete[tenant] = false; drainBackfill = true; }
+            if (restored) { if (kept) kept.drop(); mark = null; since = 0; backfill = true; feedComplete[tenant] = false; drainBackfill = true; }
             if (oneShot) {
               state.pages++; state.rows += data.sales.length; state.cursor = since;
               state.lastPageAt = Date.now();
@@ -310,12 +328,8 @@
   }
 
   /* ─── announce a sale that just landed ───
-   * All this module paints now. It used to own a green "En direct · ventes" card
-   * pinned above the hero, which said the same thing twice: the hero already
-   * reads "Encaissé aujourd'hui" off the same total, and the transactions feed
-   * already lists the same rows off the same store. The card is gone; the toast
-   * stays, because a sale rung on a till in the next room should announce itself
-   * on the owner's screen. Backfill never toasts — see `backfill` in watchFeed. */
+   * A sale rung on a till in the next room announces itself on the owner's
+   * screen. Backfill never toasts, see `backfill` in watchFeed. */
   function notifySale(s) {
     if (!s || !window.Kiwi || typeof window.Kiwi.toast !== 'function') return;
     var lang = 'fr';

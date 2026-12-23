@@ -36,7 +36,8 @@ function trace(h) { return { requests: h.requests.map(r => ({ url: r.url, creden
 let count = 0;
 function pass(label) { count++; console.log('  ✓ ' + label); }
 
-// Recorded from untouched e79d3637 before editing live-link.js.
+// Recorded from untouched e79d3637 before editing live-link.js. Since then only the page size moved
+// (limit=500 -> 2000, 23 Dec 2026): the ledger and every other byte are the recorded ones.
 const noMarkerPages = [tail(Array.from({ length: 50 }, (_, i) => row(i + 1)), 50), tail([], 50)];
 // Legacy negotiates 50 when limit is omitted from its response.
 delete noMarkerPages[0].limit; delete noMarkerPages[1].limit;

@@ -1565,7 +1565,7 @@ section('Whole-project regressions');
     'sale-return-race-properties-test.mjs',
     'operating-day-sync-status-test.mjs',
     'live-feed-backfill-test.mjs',
-    'feed-limit-test.mjs',
+    'feed-limit-test.mjs', 'feed-kept-ledger-test.mjs', 'home-ledger-cost-test.mjs',
     'feed-day-client-test.mjs',
     'feed-window-test.mjs',
     'feed-voids-test.mjs',

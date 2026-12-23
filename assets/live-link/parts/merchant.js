@@ -1,5 +1,6 @@
 import {} from './live-link/queue-store.js?v=37';
 import {} from './live-link/sale-identity.js?v=4'; import {} from './live-link/recovery-loader.js?v=3';
+import { keptLedger } from './live-link/kept-ledger.js?v=5';
 /* Kiwi Live Link — le pont ventes ↔ serveur (Cloudflare Pages Functions + D1).
  *
  * ALLUMÉ dès qu'il s'agit d'un vrai commerçant (KiwiEnv.isReal()), comme le
@@ -45,24 +46,10 @@ import {} from './live-link/sale-identity.js?v=4'; import {} from './live-link/r
     catch (_) { return false; }
   }
 
-  /* ALLUMÉ par défaut chez un vrai commerçant — et c'était le dernier endroit
-   * où ça ne l'était pas.
-   *
-   * Le stock passe par /api/catalog, le carnet client par /api/clients, la
-   * carte par /api/menu, les horaires et les rapports Z par /api/store. Tous
-   * s'activent sur `isReal()`, sans rien demander. Les VENTES, elles,
-   * attendaient un drapeau que personne ne pose : sans `?live=1`, le journal du
-   * comptoir ne quittait jamais le navigateur.
-   *
-   * Ce que ça coûtait n'est pas une fonctionnalité en moins, c'est la seule
-   * donnée irremplaçable du commerce posée dans le stockage d'un onglet. Un
-   * iPad qu'on remplace, un « effacer les données du site » pour régler un
-   * affichage, une fenêtre privée, iOS qui purge le stockage d'un site laissé
-   * de côté sept jours : la caisse repart à zéro et le chiffre d'affaires n'est
-   * nulle part ailleurs. Le stock, lui, revenait tout seul.
-   *
-   * Le refus explicite reste possible et prioritaire (`kiwiLive = '0'`) — on ne
-   * retire pas l'interrupteur, on change ce que fait l'absence de choix. */
+  /* ALLUMÉ par défaut chez un vrai commerçant, comme le stock, les clients et la
+   * carte : sans envoi, le journal du comptoir ne quitterait pas le navigateur,
+   * et un iPad remplacé ou un stockage effacé emporterait le chiffre d'affaires.
+   * Le refus explicite reste possible et prioritaire (`kiwiLive = '0'`). */
   function on() {
     try {
       if (urlFlag()) { localStorage.setItem(LS, '1'); return true; }

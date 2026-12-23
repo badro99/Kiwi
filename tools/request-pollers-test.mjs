@@ -65,7 +65,7 @@ async function pacing(name, h, start, { cap = 120000, first = true, quietCap = 6
 }
 {
   const h = harness({ on: () => true, merchant: () => 'test', FAST_MS: 2500, SLOW_MS: 60000,
-    flushQueue() {}, feedComplete: {}, feedSeen: {}, voidedEvents: [], applyVoids() {}, publishTill() {}, PING_KEY: 'ping', chan: null });
+    flushQueue() {}, feedComplete: {}, feedSeen: {}, kept: null, voidedEvents: [], applyVoids() {}, publishTill() {}, PING_KEY: 'ping', chan: null });
   h.ctx.readFeed = async () => { h.hit(); return { merchant: 'test', sales: [], voided: [], cursor: 0, changeFence: 0 }; };
   const src = read('assets/live-link.js');
   h.run(src.slice(src.indexOf('  function watchFeed('), src.indexOf('  /* ─── announce a sale')));

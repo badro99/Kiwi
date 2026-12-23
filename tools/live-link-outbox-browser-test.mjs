@@ -13,6 +13,7 @@ if (!puppeteer || !fs.existsSync(bin)) {
 const allowed = new Map([
   ['/assets/live-link/sale-identity.js', new URL('../assets/live-link/sale-identity.js', import.meta.url)],
   ['/assets/live-link/recovery-loader.js', new URL('../assets/live-link/recovery-loader.js', import.meta.url)],
+  ['/assets/live-link/kept-ledger.js', new URL('../assets/live-link/kept-ledger.js', import.meta.url)],
 
   ['/test', new URL('./live-link-outbox-browser-test.html', import.meta.url)],
   ['/assets/vendor/dexie.min.js', new URL('../assets/vendor/dexie.min.js', import.meta.url)],

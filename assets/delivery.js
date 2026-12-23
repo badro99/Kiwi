@@ -957,22 +957,35 @@
    * chiffre brut de la période. Le net, après commission et frais, est sur la
    * page Marges. Rien tant qu'aucune option n'est allumée et qu'aucune vente de
    * livraison n'existe. */
+  /* Les livraisons de la période et les versements à venir. L'accueil repasse
+   * ici à chaque image qui change (86 fois pendant une ouverture) et relisait
+   * toute l'histoire du commerce. KiwiSales.list rend le même tableau figé tant
+   * que rien n'a bougé : le compte n'est refait que si le registre, la période,
+   * les réglages ou la minute ont changé. */
+  let split = null;
+  subs.add(() => { split = null; });
+  function splitOf(all, from, until) {
+    const now = Date.now(), key = [from, until, Math.floor(now / 60000)].join('|');
+    if (split && split.all === all && split.key === key) return split;
+    const to = until === Infinity ? now + 1 : until, by = {};
+    /* Une commande payée par la plateforme compte au jour de son versement. */
+    all.filter((x) => { const t = revenueTs(x); return x && !x.voided && +x.amount > 0 && t >= from && t < to && isChannel(x.channel); })
+      .forEach((x) => { const k = String(x.channel).toLowerCase(); by[k] = (by[k] || 0) + Math.round(+x.amount * 100); });
+    const out = { all, key, by, due: pending(all, now) };
+    if (Object.isFrozen(all)) split = out;
+    return out;
+  }
   function homeSplit() {
     const host = document.querySelector('.vexel-goals-card .vexel-rings');
     const old = document.querySelector('.vexel-goals-card .kdl-split');
     if (!host) return;
-    let rows = [], due = [];
+    let by = {}, due = [];
     try {
       const V = window.KiwiVenue, S = window.KiwiSales, R = window.KiwiDateRange;
       const b = R && R.bounds ? R.bounds() : null;
-      const from = b ? b[0] : -Infinity, to = b && b[1] !== Infinity ? b[1] : Date.now() + 1;
       const all = S && S.list ? S.list(V && V.getVenue ? V.getVenue() : undefined) || [] : [];
-      /* Une commande payée par la plateforme compte au jour de son versement. */
-      rows = all.filter((x) => { const t = revenueTs(x); return x && !x.voided && +x.amount > 0 && t >= from && t < to && isChannel(x.channel); });
-      due = pending(all, Date.now());
-    } catch (_) { rows = []; }
-    const by = {};
-    rows.forEach((x) => { const k = String(x.channel).toLowerCase(); by[k] = (by[k] || 0) + Math.round(+x.amount * 100); });
+      ({ by, due } = splitOf(all, b ? b[0] : -Infinity, b ? b[1] : Infinity));
+    } catch (_) { by = {}; }
     const ids = Object.keys(by).sort((a, b) => by[b] - by[a]);
     const mad = (c) => esc(Math.round(c / 100).toLocaleString('fr-FR')) + '\u00a0MAD';
     const dueHTML = due.length ? `<span class="kdl-due">${due.map((x) => `<span>${esc(tr(SP.due))} · <b>${esc(labelOf(x.id) || x.id)}</b> ${mad(x.cents)} · ${esc(tr(SP.on).replace('{d}', fmtDay(x.at)))}</span>`).join('')}</span>` : '';

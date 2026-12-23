@@ -55,7 +55,7 @@
   }
   function moneySignal(body, state, status, serverId) {
     if (!body || !body.id) return;
-    if (state === 'accepted' && body.kind !== 'refund') {
+    if (state === 'accepted' && body.kind !== 'refund' && body.merchant) {
       try { localStorage.setItem('kiwi:sale-ack:' + body.merchant, String(Date.now())); } catch (_) { console.warn("[live-link] moneySignal failed"); }
     }
     if (state === 'accepted' && body.kind !== 'refund' && serverId && serverId !== body.id) {

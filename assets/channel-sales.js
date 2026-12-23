@@ -10,9 +10,16 @@
 (function (root) {
   'use strict';
 
+  /* Dix mille ventes portent les mêmes quelques dizaines de mots : chacun n'est
+   * nettoyé qu'une fois (une demi-seconde à chaque ouverture sur un téléphone). */
+  var cleaned = new Map();
   function text(value) {
-    return String(value == null ? '' : value).toLowerCase().normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+    var raw = String(value == null ? '' : value), known = cleaned.get(raw);
+    if (known !== undefined) return known;
+    known = raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+    if (cleaned.size >= 4000) cleaned.clear();
+    cleaned.set(raw, known);
+    return known;
   }
 
   var DIRECT = {
@@ -229,21 +236,37 @@
    * Comptoir dès qu'une vente en ligne est dans les livres ; hors du Maroc,
    * « Chèque » s'en va (aucun commerce espagnol n'est réglé par chèque). Les
    * autres métiers ne bougent pas. */
+  /* Ce qu'un registre contient (plateformes vues, ventes en ligne) ne change
+   * qu'avec lui : KiwiSales.list rend le même tableau, figé, tant qu'il n'a pas bougé. */
+  var ledgers = new WeakMap();
+  function facts(rows, name, read) {
+    if (!Array.isArray(rows)) return read([]);
+    if (!Object.isFrozen(rows)) return read(rows);
+    var all = ledgers.get(rows);
+    if (!all) ledgers.set(rows, all = {});
+    return name in all ? all[name] : (all[name] = read(rows));
+  }
+  function appsIn(rows) {
+    var apps = [];
+    rows.forEach(function (sale) {
+      var app = sale && +sale.amount > 0 ? appOf(sale) : '';
+      if (app && apps.indexOf(app) < 0) apps.push(app);
+    });
+    return apps;
+  }
+  function sellsOnline(rows) { return rows.some(onlineStore); }
   function rings(ids, rows, country, tradeRegistry, tradeId) {
     var out = Array.isArray(ids) ? ids.slice() : [];
     var place = out.indexOf('delivery');
     if (place >= 0 && out.indexOf('takeaway') >= 0 && foodTrade(tradeRegistry, tradeId)) {
       /* Les plateformes allumées, puis toute autre qui a déjà vendu. */
       var shown = delivery ? delivery.platforms().filter(function (p) { return p.on; }).map(function (p) { return p.id; }) : [];
-      (Array.isArray(rows) ? rows : []).forEach(function (sale) {
-        var app = sale && +sale.amount > 0 ? appOf(sale) : '';
-        if (app && shown.indexOf(app) < 0) shown.push(app);
-      });
+      facts(rows, 'apps', appsIn).forEach(function (app) { if (shown.indexOf(app) < 0) shown.push(app); });
       out.splice.apply(out, [place, 1].concat(shown));
     }
     var at = out.indexOf('counter');
     if (at < 0 || out.indexOf('cheque') < 0) return out;
-    if (out.indexOf('eshop') < 0 && (Array.isArray(rows) ? rows : []).some(onlineStore)) out.splice(at + 1, 0, 'eshop');
+    if (out.indexOf('eshop') < 0 && facts(rows, 'online', sellsOnline)) out.splice(at + 1, 0, 'eshop');
     var c = String(country || '').toUpperCase();
     if (c && c !== 'MA') out = out.filter(function (id) { return id !== 'cheque'; });
     return out;

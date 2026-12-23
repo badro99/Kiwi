@@ -199,11 +199,11 @@ for (const total of [2848, 1000]) {
   assert.equal(h.state().phase, 'complete');
   assert.equal(h.state().rows, total);
   assert.equal(h.state().pages, Math.floor(total / 500) + 1);
-  assert.ok(h.requests.every(r => r.url.endsWith('&limit=500')));
+  assert.ok(h.requests.every(r => r.url.endsWith('&limit=2000')));
   h.assertReadOnly(); cases++;
 }
 await terminalFailure('oversized negotiated page', [{ ...page(Array.from({ length: 501 }, (_, i) => sale(i + 1))), limit: 500 }], 'error', 'invalid-feed');
-for (const limit of [undefined, '500', 49, 501, 50.5]) {
+for (const limit of [undefined, '500', 49, 2001, 50.5]) {
   await terminalFailure('invalid page size falls back to 50', [{ ...page(Array.from({ length: 51 }, (_, i) => sale(i + 1))), limit }], 'error', 'invalid-feed');
 }
 
@@ -245,7 +245,7 @@ for (const pages of [[page()], [page([sale(1)])], [page(full()), page([sale(51)]
   /* One check, three conditions: plain words, no technical terms, and the link back to this client's file in the console. */
   assert.ok(/Chiffres du serveur à \d{2}:\d{2} · pas en direct/.test(said) && !/api\/feed|Client :|page\(s\)|écriture/.test(said)
     && back && back.attrs.href === '/kiwi-admin#merchant/santos-store/summary', said + ' · ' + (back && back.attrs.href));
-  assert.ok(h.requests.at(-1).url.endsWith('since=' + (pages.length > 1 ? 50 : 0) + '&limit=500'));
+  assert.ok(h.requests.at(-1).url.endsWith('since=' + (pages.length > 1 ? 50 : 0) + '&limit=2000'));
   const copy = h.state(); copy.phase = 'error'; assert.equal(h.state().phase, 'complete', 'status is a copy');
   h.window.KiwiVenue.getVenue = () => 'other-venue'; assert.equal(r.pending(), true, 'different venue stays guarded');
   h.assertReadOnly(); cases++;

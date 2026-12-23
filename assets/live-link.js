@@ -1,5 +1,6 @@
 import {} from './live-link/queue-store.js?v=37';
 import {} from './live-link/sale-identity.js?v=4'; import {} from './live-link/recovery-loader.js?v=3';
+import { keptLedger } from './live-link/kept-ledger.js?v=5';
 /* Kiwi Live Link — le pont ventes ↔ serveur (Cloudflare Pages Functions + D1).
  *
  * ALLUMÉ dès qu'il s'agit d'un vrai commerçant (KiwiEnv.isReal()), comme le
@@ -45,24 +46,10 @@ import {} from './live-link/sale-identity.js?v=4'; import {} from './live-link/r
     catch (_) { return false; }
   }
 
-  /* ALLUMÉ par défaut chez un vrai commerçant — et c'était le dernier endroit
-   * où ça ne l'était pas.
-   *
-   * Le stock passe par /api/catalog, le carnet client par /api/clients, la
-   * carte par /api/menu, les horaires et les rapports Z par /api/store. Tous
-   * s'activent sur `isReal()`, sans rien demander. Les VENTES, elles,
-   * attendaient un drapeau que personne ne pose : sans `?live=1`, le journal du
-   * comptoir ne quittait jamais le navigateur.
-   *
-   * Ce que ça coûtait n'est pas une fonctionnalité en moins, c'est la seule
-   * donnée irremplaçable du commerce posée dans le stockage d'un onglet. Un
-   * iPad qu'on remplace, un « effacer les données du site » pour régler un
-   * affichage, une fenêtre privée, iOS qui purge le stockage d'un site laissé
-   * de côté sept jours : la caisse repart à zéro et le chiffre d'affaires n'est
-   * nulle part ailleurs. Le stock, lui, revenait tout seul.
-   *
-   * Le refus explicite reste possible et prioritaire (`kiwiLive = '0'`) — on ne
-   * retire pas l'interrupteur, on change ce que fait l'absence de choix. */
+  /* ALLUMÉ par défaut chez un vrai commerçant, comme le stock, les clients et la
+   * carte : sans envoi, le journal du comptoir ne quitterait pas le navigateur,
+   * et un iPad remplacé ou un stockage effacé emporterait le chiffre d'affaires.
+   * Le refus explicite reste possible et prioritaire (`kiwiLive = '0'`). */
   function on() {
     try {
       if (urlFlag()) { localStorage.setItem(LS, '1'); return true; }
@@ -261,7 +248,7 @@ import {} from './live-link/sale-identity.js?v=4'; import {} from './live-link/r
   }
   function moneySignal(body, state, status, serverId) {
     if (!body || !body.id) return;
-    if (state === 'accepted' && body.kind !== 'refund') {
+    if (state === 'accepted' && body.kind !== 'refund' && body.merchant) {
       try { localStorage.setItem('kiwi:sale-ack:' + body.merchant, String(Date.now())); } catch (_) { console.warn("[live-link] moneySignal failed"); }
     }
     if (state === 'accepted' && body.kind !== 'refund' && serverId && serverId !== body.id) {
@@ -654,6 +641,10 @@ import {} from './live-link/sale-identity.js?v=4'; import {} from './live-link/r
     var drainBackfill = false, idleDelay = intervalMs || FAST_MS, lastPollSignature = null;
     var lastTenant = null, covered = null, coveredKey = null;
     var changeSeen = null;                 // dernier repère de modification lu (journal du flux), par commerce
+    /* Registre gardé (kept-ledger.js) : `mark` = d'où cet appareil dit être à
+       jour, `mark.n` > 0 une fois le serveur d'accord ; `opened` = où en était le
+       journal à la première réponse, le repère à garder pour la prochaine fois. */
+    var mark = null, looked = false, opened = null;
     var bound = [];
     var state = { phase: 'loading', merchant: merchant(), pages: 0, rows: 0, cursor: 0,
       startedAt: Date.now(), lastPageAt: 0, completedAt: 0, error: null };
@@ -691,7 +682,10 @@ import {} from './live-link/sale-identity.js?v=4'; import {} from './live-link/r
               if (c && Number.isSafeInteger(c.seq) && c.seq > pos) pos = c.seq;
               if (!c || c.deleted || c.voided) return; if (c.id && FIX.test(c.method || '')) moved.push({ id: c.id, ref: c.ref, ts: c.ts, method: c.method });
               var cur = Number(c.cursor) || 0;
-              if (!cur || !feedSeen[tenant + '#' + cur]) return;       // inconnue ici : le curseur la servira
+              if (!cur || !feedSeen[tenant + '#' + cur]) {             // inconnue ici : le curseur la servira
+                if (cur && kept && kept.covers(tenant, cur)) { accumulateFeed([c], tenant); touched = true; }   // sauf dans le registre prouvé : la ligne entière, le pont compare
+                return;
+              }
               feedSales.forEach(function (row) {
                 if (!(row && row.tenant === tenant && row.s && Number(row.s.cursor) === cur)) return;
                 if (c.tipCents > 0 && !(Number(row.s.tipCents) >= c.tipCents)) { row.s.tipCents = c.tipCents; touched = true; }
@@ -717,7 +711,8 @@ import {} from './live-link/sale-identity.js?v=4'; import {} from './live-link/r
        * cursor carried over from the previous one would skip the new store's
        * whole history — it starts again from the beginning of its own feed. */
       var tenant = merchant();
-      if (tenant !== lastTenant) { lastTenant = tenant; since = 0; backfill = true; changeSeen = null; }
+      if (tenant !== lastTenant) { lastTenant = tenant; since = 0; backfill = true; changeSeen = mark = opened = null; looked = false; if (kept) kept.drop(); }
+      if (kept && kept.replays(tenant)) { mark = null; since = 0; backfill = true; looked = false; }
       if (!tenant) { busy = false; arm(); return; }
       var helper = window.KiwiSalesReconcile;
       var venue = window.KiwiVenue && window.KiwiVenue.getVenue && window.KiwiVenue.getVenue();
@@ -732,7 +727,12 @@ import {} from './live-link/sale-identity.js?v=4'; import {} from './live-link/r
         }
         request = covered.cycle().then(function (replay) { return { covered: replay }; });
       } else { if (covered) { since = 0; backfill = true; } covered = null; coveredKey = null;
-        request = readFeed('/api/feed?merchant=' + encodeURIComponent(tenant) + '&since=' + since + (backfill || oneShot ? '&limit=500' : '') + (oneShot ? '' : '&cf=1'));
+        var ask = function () {
+          return readFeed('/api/feed?merchant=' + encodeURIComponent(tenant) + '&since=' + since + (backfill || oneShot ? '&limit=2000' : '') + (oneShot ? '' : '&cf=1')
+            + (mark && !mark.n ? '&have=' + mark.fence : '') + (!since && options && options.from ? '&sinceTs=' + options.from() : ''));
+        };
+        if (kept && !oneShot && !looked) { looked = true; request = kept.open(tenant, venue).then(function (m) { if (m && !since) { mark = m; since = m.cursor; } return ask(); }); }
+        else request = ask();
       }
       request
         .then(function (data) {
@@ -765,7 +765,7 @@ import {} from './live-link/sale-identity.js?v=4'; import {} from './live-link/r
           // store's cursor or be described as a fresh successful read.
           if (merchant() !== tenant || (data && data.merchant && data.merchant !== tenant)) throw new Error('scope');
           if (!data || data.error || !Array.isArray(data.sales)) throw new Error('invalid-feed');
-          var pageSize = (Number.isInteger(data.limit) && data.limit >= 50 && data.limit <= 500) ? data.limit : 50;
+          var pageSize = (Number.isInteger(data.limit) && data.limit >= 50 && data.limit <= 2000) ? data.limit : 50;
           lastFeedError = '';
           if (oneShot) {
             if (tenant !== state.merchant || merchant() !== tenant) throw new Error('scope');
@@ -791,9 +791,13 @@ import {} from './live-link/sale-identity.js?v=4'; import {} from './live-link/r
             });
             applyVoids(data.voided, tenant);
           }
+          if (opened == null && Number.isSafeInteger(data.changeFence)) opened = data.changeFence;
+          if (mark && !mark.n && !kept.accept(mark, data.kept, function (rows) { accumulateFeed(rows, tenant); bridgeToStore(); })) {
+            mark = null; since = 0; drainBackfill = true; return;          // non prouvé : tout relire
+          }
           var followed = null;
           if (Array.isArray(data.sales)) {
-            if (data.sales.length) since = data.cursor || since;
+            if (data.sales.length || !since) since = data.cursor || since;
             /* /api/feed echoes its effective page size. A shorter page proves the complete
                entitled history has arrived, so local reconciliation is safe. */
             if (data.sales.length < pageSize) {
@@ -808,6 +812,7 @@ import {} from './live-link/sale-identity.js?v=4'; import {} from './live-link/r
               if (applied && applied.venue) state.venue = applied.venue;
             }
             else { try { onSales(data.sales, backfill, tenant); } catch (_) { console.warn("[live-link] tick failed"); } }
+            if (firstComplete && kept && !oneShot) kept.complete(tenant, window.KiwiVenue && window.KiwiVenue.getVenue && window.KiwiVenue.getVenue(), since, opened, mark && mark.at);
             if (!oneShot) followed = followChanges(tenant, data.changeFence);
             /* The feed is paginated at the negotiated page size. A full first page does NOT end
                startup history: every following page is still old ledger data
@@ -818,7 +823,7 @@ import {} from './live-link/sale-identity.js?v=4'; import {} from './live-link/r
             drainBackfill = data.sales.length === pageSize;
             if (backfill && !drainBackfill) backfill = false;
             // Une restauration garde son rowid : relire le flux, sans fabriquer de vente.
-            if (restored) { since = 0; backfill = true; feedComplete[tenant] = false; drainBackfill = true; }
+            if (restored) { if (kept) kept.drop(); mark = null; since = 0; backfill = true; feedComplete[tenant] = false; drainBackfill = true; }
             if (oneShot) {
               state.pages++; state.rows += data.sales.length; state.cursor = since;
               state.lastPageAt = Date.now();
@@ -888,12 +893,8 @@ import {} from './live-link/sale-identity.js?v=4'; import {} from './live-link/r
   }
 
   /* ─── announce a sale that just landed ───
-   * All this module paints now. It used to own a green "En direct · ventes" card
-   * pinned above the hero, which said the same thing twice: the hero already
-   * reads "Encaissé aujourd'hui" off the same total, and the transactions feed
-   * already lists the same rows off the same store. The card is gone; the toast
-   * stays, because a sale rung on a till in the next room should announce itself
-   * on the owner's screen. Backfill never toasts — see `backfill` in watchFeed. */
+   * A sale rung on a till in the next room announces itself on the owner's
+   * screen. Backfill never toasts, see `backfill` in watchFeed. */
   function notifySale(s) {
     if (!s || !window.Kiwi || typeof window.Kiwi.toast !== 'function') return;
     var lang = 'fr';
@@ -912,40 +913,26 @@ import {} from './live-link/sale-identity.js?v=4'; import {} from './live-link/r
   }
 
   /* ─── bridge: real feed sales → the dashboard's sales store ───
-   * Every dashboard surface —
-   * "Encaissé aujourd'hui", the objectif bar, "Net après Kiwi", the vs-hier/
-   * semaine/mois deltas, the sidebar order/revenue counts, the revenue chart —
-   * recomputes from window.KiwiSales (see dateRange.js). So a Live-Link sale must
-   * land in that store or it reaches no surface at all — which was exactly the bug
-   * (a real cashier sale, dashboard numbers frozen at zero).
-   * Only custom (onboarded, real) venues read KiwiSales for their KPIs, so gate on
-   * that — mirrors the local-caisse quick-sale path in interactive.js.
-   * Dedup against the sales ALREADY in the store, keyed by the feed's monotonic
-   * rowid cursor (persisted on each entry), NOT a standalone counter: watchFeed
-   * replays from since=0 on every load, so we must skip sales the store already
-   * holds — but reading that fact FROM the store means a cleared or re-keyed store
-   * re-ingests, and the dashboard total can never silently fall behind the feed.
+   * Every dashboard surface (hero, objectif, deltas, sidebar counts, chart)
+   * recomputes from window.KiwiSales, see dateRange.js: a sale that does not land
+   * there reaches no surface at all. Dedup reads the store itself, by the feed's
+   * rowid cursor kept on each entry, never a separate counter: a cleared or
+   * re-keyed store re-ingests, and the total cannot silently fall behind.
    *
-   * Self-healing against a venue-resolution RACE: the real venue id settles
-   * ASYNCHRONOUSLY after boot — operator scoped view via applyScopedVenue() and a
-   * real signed-in merchant via ensureOwnEmptyVenue() are both wired by identity.js
-   * only after a server round-trip, i.e. AFTER the first feed poll has already
-   * advanced its cursor. If we bridged only at poll time, that first batch would
-   * land in whatever venue was current then (a demo venue ⇒ isCustom() false ⇒
-   * dropped, or a stale/other id) and never reach the venue the dashboard reads.
-   * So we accumulate every feed sale for the session and re-run the (idempotent,
-   * cursor-deduped) bridge BOTH on each poll AND on every KiwiVenue change — the
+   * The real venue id settles AFTER boot (applyScopedVenue, ensureOwnEmptyVenue,
+   * each behind a server round-trip). So every feed sale of the session is kept
+   * here, and the bridge runs on each poll AND on every KiwiVenue change: the
    * moment the venue becomes the real one, the whole backlog lands in its store.
    *
-   * The backlog is TENANT-STAMPED. On a multi-store account the merchant slug
-   * changes when the owner switches store, and this accumulator outlives the
-   * switch — replaying it blind poured the boutique's whole day into the
-   * restaurant's store the moment the restaurant was opened. Each entry now
-   * carries the merchant it was polled from, and only matching entries bridge. */
+   * Each entry carries the merchant it was polled from. This list outlives a
+   * store switch: replayed blind, the boutique's day poured into the restaurant. */
   var lastSync = 0;     // when the server last answered a poll (0 = never)
   var feedSales = [];   // every sale the feed has returned this session
   var feedSeen = {};    // merchant + '#' + cursor -> 1 (dedup across polls)
   var feedComplete = {}; // tenant -> authoritative replay reached its last page
+  /* Le registre déjà sur l'appareil, quand le serveur l'a prouvé : ces ventes-là
+     ne repassent pas par feedSales (live-link/kept-ledger.js). */
+  var kept = typeof keptLedger === 'undefined' ? null : keptLedger;
 
   /* ─── une vente sortie des livres s'en va d'ici aussi ───
    * Trois endroits gardent une copie d'une vente sur cet appareil, et les trois
@@ -1067,6 +1054,7 @@ import {} from './live-link/sale-identity.js?v=4'; import {} from './live-link/r
     var vid = (KV.getVenue && KV.getVenue()) || null;
     var tenant = merchant();
     if (!tenant) return;                            // identity unresolved → bridge nothing
+    if (kept && kept.displaced(tenant, vid)) { feedComplete[tenant] = false; requestWake(); }   // preuve d'un autre registre : tout relire
     var have = {};
     try { (window.KiwiSales.list(vid) || []).forEach(function (e) { if (e && e.cursor) have[e.cursor] = e; }); } catch (_) { import('./live-consumer-errors.js').then(function (m) { m.reportConsumerFailure(window, 'KiwiSales', 'list', tenant); }).catch(function () { /* next feed retries */ }); }
     var haveRefund = {};
@@ -1146,13 +1134,14 @@ import {} from './live-link/sale-identity.js?v=4'; import {} from './live-link/r
        local row absent from it is foreign (or voided), including rows copied by
        the former shared-placeholder migration. */
     if (feedComplete[tenant] && window.KiwiSales.retainCursors) {
+      var before = kept ? kept.cursors(tenant) : { sales: [], refunds: [] };
       var allowed = feedSales.filter(function (row) {
         if (!row || row.tenant !== tenant) return false;
         var cents = row.s && row.s.amountCents != null
           ? Number(row.s.amountCents) : Number(row.s && row.s.amount || 0) * 100;
         return cents >= 0;
       })
-        .map(function (row) { return Number(row.s && row.s.cursor) || 0; }).filter(Boolean);
+        .map(function (row) { return Number(row.s && row.s.cursor) || 0; }).filter(Boolean).concat(before.sales);
       try { window.KiwiSales.retainCursors(vid, allowed); } catch (_) { import('./live-consumer-errors.js').then(function (m) { m.reportConsumerFailure(window, 'KiwiSales', 'retainCursors', tenant); }).catch(function () { /* next feed retries */ }); }
       if (window.KiwiRefunds && window.KiwiRefunds.retainCursors) {
         var refundAllowed = feedSales.filter(function (row) {
@@ -1160,9 +1149,10 @@ import {} from './live-link/sale-identity.js?v=4'; import {} from './live-link/r
           var cents = row.s && row.s.amountCents != null
             ? Number(row.s.amountCents) : Number(row.s && row.s.amount || 0) * 100;
           return cents < 0;
-        }).map(function (row) { return Number(row.s && row.s.cursor) || 0; }).filter(Boolean);
+        }).map(function (row) { return Number(row.s && row.s.cursor) || 0; }).filter(Boolean).concat(before.refunds);
         try { window.KiwiRefunds.retainCursors(vid, refundAllowed); } catch (_) { import('./live-consumer-errors.js').then(function (m) { m.reportConsumerFailure(window, 'KiwiRefunds', 'retainCursors', tenant); }).catch(function () { /* next feed retries */ }); }
       }
+      if (kept) kept.follow(tenant, vid);
     }
   }
 
@@ -1385,13 +1375,10 @@ import {} from './live-link/sale-identity.js?v=4'; import {} from './live-link/r
   }
 
   function boot() {
-    // The feed pump belongs to the DASHBOARD — it is the only page with a sales
-    // store to fill (KiwiSales lives in venues.js, which the tills don't load).
-    // A till still runs everything else here: postSale, the offline queue, the
-    // ping that wakes the owner's dashboard. It used to mount the "En direct"
-    // card and poll the feed on the caisse and the serveur too, purely because
-    // those pages happen to have a <main> — a card the cashier had no use for
-    // and a poll for data the page never read.
+    // The feed pump belongs to the DASHBOARD, the only page with a sales store
+    // to fill (KiwiSales lives in venues.js, which the tills don't load). A till
+    // still runs everything else here: postSale, the offline queue, the ping
+    // that wakes the owner's dashboard.
     var tillPage = /\/kiwi-caisse(?:\.html)?\/?$/.test(location.pathname || '');
     if (opMode() && !tillPage) {
       /* Query parameters request a scope; /api/me authorizes it. A confirmed God
@@ -1510,7 +1497,7 @@ import {} from './live-link/sale-identity.js?v=4'; import {} from './live-link/r
     status: function () {
       return {
         on: on(), merchant: merchant(), lastSync: lastSync, feedError: lastFeedError,
-        bridged: feedSales.length, backfillComplete: !!feedComplete[merchant()], queued: queueStatus().total,
+        bridged: kept ? kept.count(merchant(), feedSales) : feedSales.length, backfillComplete: !!feedComplete[merchant()], queued: queueStatus().total,
         queue: queueStatus(),
         snapshot: operatorSnapshot ? Object.assign({}, operatorSnapshot) : null,
       };

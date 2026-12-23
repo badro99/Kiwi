@@ -53,7 +53,7 @@
     'kiwiAiCloud:', 'kiwiAiAutoAct:',
     /* Remboursements (le pendant de kiwiSales:), totaux journaliers du serveur
        et début de l'historique local (sales-history.js) : données d'un magasin. */
-    'kiwiRefunds:', 'kiwiSalesSummary:', 'kiwiSalesCoverage:',
+    'kiwiRefunds:', 'kiwiSalesSummary:', 'kiwiSalesCoverage:', 'kiwiFeedMark:',
     /* Point de reprise du flux de changements et état de l'allègement du
        registre : propres au magasin, comme sa couverture. L'interrupteur
        kiwiSalesTrim, lui, est un réglage du navigateur et reste. */

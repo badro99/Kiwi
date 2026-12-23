@@ -83,8 +83,8 @@ test('sync#2 real bridge continues to the other consumer and records both failur
   localStorage:{setItem:(k,v)=>stored.set(k,v)},
   document:{documentElement:{lang:'en'},dispatchEvent:e=>events.push(e)},
   CustomEvent:class {constructor(name,o){this.detail=o.detail;}}};
- const bridge=new Function('window','merchant','feedSales','feedComplete','reportConsumerFailure', section+';return bridgeToStore;')(
-  host,()=> 'fixture',[{tenant:'fixture',s:{cursor:1,amountCents:100}},{tenant:'fixture',s:{cursor:2,amountCents:-100}}],{},reportConsumerFailure);
+ const bridge=new Function('window','merchant','feedSales','feedComplete','reportConsumerFailure','kept', section+';return bridgeToStore;')(
+  host,()=> 'fixture',[{tenant:'fixture',s:{cursor:1,amountCents:100}},{tenant:'fixture',s:{cursor:2,amountCents:-100}}],{},reportConsumerFailure,null);
  bridge(); await new Promise(r=>setTimeout(r,0));
  assert.deepEqual(events.map(e=>e.detail.consumer).sort(),['KiwiRefunds','KiwiSales']);
  assert.equal(stored.size,2);

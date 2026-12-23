@@ -833,7 +833,7 @@
    * (une vente relue deux fois ne sort qu'une fois). Appelé par la caisse
    * (caisse-accounting/cloud-sales.js › ingestSettledCloudSales). */
   function recordFeed(rows, merchantSlug) {
-    if (!Array.isArray(rows) || !rows.length) return 0;
+    if (!Array.isArray(rows)) return 0;            // une page vide pose quand même le repère d'un appareil neuf
     var key = 'kiwiStockFeedFrom:' + String(merchantSlug || '');
     var now = Date.now(), from = 0, newest = 0, count = 0;
     try { from = Number(localStorage.getItem(key)) || 0; } catch (_) { return 0; }

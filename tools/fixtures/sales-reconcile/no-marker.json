@@ -1,14 +1,14 @@
 {
   "requests": [
     {
-      "url": "/api/feed?merchant=santos-store&since=0&limit=500",
+      "url": "/api/feed?merchant=santos-store&since=0&limit=2000",
       "credentials": "include",
       "headers": {
         "Accept": "application/json"
       }
     },
     {
-      "url": "/api/feed?merchant=santos-store&since=50&limit=500",
+      "url": "/api/feed?merchant=santos-store&since=50&limit=2000",
       "credentials": "include",
       "headers": {
         "Accept": "application/json"

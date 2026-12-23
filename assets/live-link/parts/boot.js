@@ -1,12 +1,9 @@
 
   function boot() {
-    // The feed pump belongs to the DASHBOARD — it is the only page with a sales
-    // store to fill (KiwiSales lives in venues.js, which the tills don't load).
-    // A till still runs everything else here: postSale, the offline queue, the
-    // ping that wakes the owner's dashboard. It used to mount the "En direct"
-    // card and poll the feed on the caisse and the serveur too, purely because
-    // those pages happen to have a <main> — a card the cashier had no use for
-    // and a poll for data the page never read.
+    // The feed pump belongs to the DASHBOARD, the only page with a sales store
+    // to fill (KiwiSales lives in venues.js, which the tills don't load). A till
+    // still runs everything else here: postSale, the offline queue, the ping
+    // that wakes the owner's dashboard.
     var tillPage = /\/kiwi-caisse(?:\.html)?\/?$/.test(location.pathname || '');
     if (opMode() && !tillPage) {
       /* Query parameters request a scope; /api/me authorizes it. A confirmed God
@@ -125,7 +122,7 @@
     status: function () {
       return {
         on: on(), merchant: merchant(), lastSync: lastSync, feedError: lastFeedError,
-        bridged: feedSales.length, backfillComplete: !!feedComplete[merchant()], queued: queueStatus().total,
+        bridged: kept ? kept.count(merchant(), feedSales) : feedSales.length, backfillComplete: !!feedComplete[merchant()], queued: queueStatus().total,
         queue: queueStatus(),
         snapshot: operatorSnapshot ? Object.assign({}, operatorSnapshot) : null,
       };

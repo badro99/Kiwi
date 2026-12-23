@@ -11,7 +11,7 @@
           "concern": "allumage, mode et commerçant résolu",
           "lines": [
             1,
-            206
+            193
           ],
           "declares": [
             "LS",
@@ -29,8 +29,8 @@
           "file": "assets/live-link/parts/signals.js",
           "concern": "affichage, réveil entre onglets, signal d'argent",
           "lines": [
-            207,
-            277
+            194,
+            264
           ],
           "declares": [
             "SALE_COPY",
@@ -48,8 +48,8 @@
           "file": "assets/live-link/parts/outbox.js",
           "concern": "file d'envoi des ventes : statut, identité, reprise, requêtes d'argent",
           "lines": [
-            278,
-            578
+            265,
+            565
           ],
           "declares": [
             "saleQueue",
@@ -86,8 +86,8 @@
           "file": "assets/live-link/parts/feed.js",
           "concern": "lecture du flux et instantanés",
           "lines": [
-            579,
-            912
+            566,
+            913
           ],
           "declares": [
             "FAST_MS",
@@ -106,14 +106,15 @@
           "file": "assets/live-link/parts/ledger-bridge.js",
           "concern": "annulations, cumul du flux, pont vers les ventes du tableau de bord",
           "lines": [
-            913,
-            1165
+            914,
+            1157
           ],
           "declares": [
             "lastSync",
             "feedSales",
             "feedSeen",
             "feedComplete",
+            "kept",
             "voidedRefs",
             "voidedIds",
             "voidedEvents",
@@ -129,8 +130,8 @@
           "file": "assets/live-link/parts/operator.js",
           "concern": "pompe et bandeau de la vue opérateur, surveillance des annulations",
           "lines": [
-            1166,
-            1383
+            1158,
+            1375
           ],
           "declares": [
             "pumping",
@@ -148,8 +149,8 @@
           "file": "assets/live-link/parts/boot.js",
           "concern": "démarrage et interface publique",
           "lines": [
-            1384,
-            1567
+            1376,
+            1556
           ],
           "declares": [
             "boot",

@@ -1,39 +1,25 @@
 
   /* ─── bridge: real feed sales → the dashboard's sales store ───
-   * Every dashboard surface —
-   * "Encaissé aujourd'hui", the objectif bar, "Net après Kiwi", the vs-hier/
-   * semaine/mois deltas, the sidebar order/revenue counts, the revenue chart —
-   * recomputes from window.KiwiSales (see dateRange.js). So a Live-Link sale must
-   * land in that store or it reaches no surface at all — which was exactly the bug
-   * (a real cashier sale, dashboard numbers frozen at zero).
-   * Only custom (onboarded, real) venues read KiwiSales for their KPIs, so gate on
-   * that — mirrors the local-caisse quick-sale path in interactive.js.
-   * Dedup against the sales ALREADY in the store, keyed by the feed's monotonic
-   * rowid cursor (persisted on each entry), NOT a standalone counter: watchFeed
-   * replays from since=0 on every load, so we must skip sales the store already
-   * holds — but reading that fact FROM the store means a cleared or re-keyed store
-   * re-ingests, and the dashboard total can never silently fall behind the feed.
+   * Every dashboard surface (hero, objectif, deltas, sidebar counts, chart)
+   * recomputes from window.KiwiSales, see dateRange.js: a sale that does not land
+   * there reaches no surface at all. Dedup reads the store itself, by the feed's
+   * rowid cursor kept on each entry, never a separate counter: a cleared or
+   * re-keyed store re-ingests, and the total cannot silently fall behind.
    *
-   * Self-healing against a venue-resolution RACE: the real venue id settles
-   * ASYNCHRONOUSLY after boot — operator scoped view via applyScopedVenue() and a
-   * real signed-in merchant via ensureOwnEmptyVenue() are both wired by identity.js
-   * only after a server round-trip, i.e. AFTER the first feed poll has already
-   * advanced its cursor. If we bridged only at poll time, that first batch would
-   * land in whatever venue was current then (a demo venue ⇒ isCustom() false ⇒
-   * dropped, or a stale/other id) and never reach the venue the dashboard reads.
-   * So we accumulate every feed sale for the session and re-run the (idempotent,
-   * cursor-deduped) bridge BOTH on each poll AND on every KiwiVenue change — the
+   * The real venue id settles AFTER boot (applyScopedVenue, ensureOwnEmptyVenue,
+   * each behind a server round-trip). So every feed sale of the session is kept
+   * here, and the bridge runs on each poll AND on every KiwiVenue change: the
    * moment the venue becomes the real one, the whole backlog lands in its store.
    *
-   * The backlog is TENANT-STAMPED. On a multi-store account the merchant slug
-   * changes when the owner switches store, and this accumulator outlives the
-   * switch — replaying it blind poured the boutique's whole day into the
-   * restaurant's store the moment the restaurant was opened. Each entry now
-   * carries the merchant it was polled from, and only matching entries bridge. */
+   * Each entry carries the merchant it was polled from. This list outlives a
+   * store switch: replayed blind, the boutique's day poured into the restaurant. */
   var lastSync = 0;     // when the server last answered a poll (0 = never)
   var feedSales = [];   // every sale the feed has returned this session
   var feedSeen = {};    // merchant + '#' + cursor -> 1 (dedup across polls)
   var feedComplete = {}; // tenant -> authoritative replay reached its last page
+  /* Le registre déjà sur l'appareil, quand le serveur l'a prouvé : ces ventes-là
+     ne repassent pas par feedSales (live-link/kept-ledger.js). */
+  var kept = typeof keptLedger === 'undefined' ? null : keptLedger;
 
   /* ─── une vente sortie des livres s'en va d'ici aussi ───
    * Trois endroits gardent une copie d'une vente sur cet appareil, et les trois
@@ -155,6 +141,7 @@
     var vid = (KV.getVenue && KV.getVenue()) || null;
     var tenant = merchant();
     if (!tenant) return;                            // identity unresolved → bridge nothing
+    if (kept && kept.displaced(tenant, vid)) { feedComplete[tenant] = false; requestWake(); }   // preuve d'un autre registre : tout relire
     var have = {};
     try { (window.KiwiSales.list(vid) || []).forEach(function (e) { if (e && e.cursor) have[e.cursor] = e; }); } catch (_) { import('./live-consumer-errors.js').then(function (m) { m.reportConsumerFailure(window, 'KiwiSales', 'list', tenant); }).catch(function () { /* next feed retries */ }); }
     var haveRefund = {};
@@ -234,13 +221,14 @@
        local row absent from it is foreign (or voided), including rows copied by
        the former shared-placeholder migration. */
     if (feedComplete[tenant] && window.KiwiSales.retainCursors) {
+      var before = kept ? kept.cursors(tenant) : { sales: [], refunds: [] };
       var allowed = feedSales.filter(function (row) {
         if (!row || row.tenant !== tenant) return false;
         var cents = row.s && row.s.amountCents != null
           ? Number(row.s.amountCents) : Number(row.s && row.s.amount || 0) * 100;
         return cents >= 0;
       })
-        .map(function (row) { return Number(row.s && row.s.cursor) || 0; }).filter(Boolean);
+        .map(function (row) { return Number(row.s && row.s.cursor) || 0; }).filter(Boolean).concat(before.sales);
       try { window.KiwiSales.retainCursors(vid, allowed); } catch (_) { import('./live-consumer-errors.js').then(function (m) { m.reportConsumerFailure(window, 'KiwiSales', 'retainCursors', tenant); }).catch(function () { /* next feed retries */ }); }
       if (window.KiwiRefunds && window.KiwiRefunds.retainCursors) {
         var refundAllowed = feedSales.filter(function (row) {
@@ -248,8 +236,9 @@
           var cents = row.s && row.s.amountCents != null
             ? Number(row.s.amountCents) : Number(row.s && row.s.amount || 0) * 100;
           return cents < 0;
-        }).map(function (row) { return Number(row.s && row.s.cursor) || 0; }).filter(Boolean);
+        }).map(function (row) { return Number(row.s && row.s.cursor) || 0; }).filter(Boolean).concat(before.refunds);
         try { window.KiwiRefunds.retainCursors(vid, refundAllowed); } catch (_) { import('./live-consumer-errors.js').then(function (m) { m.reportConsumerFailure(window, 'KiwiRefunds', 'retainCursors', tenant); }).catch(function () { /* next feed retries */ }); }
       }
+      if (kept) kept.follow(tenant, vid);
     }
   }
