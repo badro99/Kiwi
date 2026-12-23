@@ -1173,9 +1173,9 @@ window.__kiwiBoutiqueCatalogParts.sync = function (core, ledger) {
   // copie serveur une fois.
   function cloudBind() {
     const slug = core.VENUE;
-    if (!cloudOn() || cloud.read[slug]) return;
-    cloud.dirty = !!dirtyToken(slug);
-    pull(true);
+    if (!cloudOn() || cloud.read[slug] || cloud.asking === slug) return;   // deux réveils à l'ouverture ne téléchargent pas deux fois le catalogue (2,8 Mo chez Vogue)
+    cloud.dirty = !!dirtyToken(slug); cloud.asking = slug;
+    pull(true).finally(() => { if (cloud.asking === slug) cloud.asking = ''; });
   }
 
   /* Revenir sur l'onglet est le moment où l'on veut voir ce que l'AUTRE appareil

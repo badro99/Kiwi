@@ -287,45 +287,87 @@ function itemRowRaw(S, it, o, lead, H, ctx) {
 
 function mulberry(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
-function leafValue(res, rows, l1) {
-  if (!l1) { let s = 0; for (const i of rows) s += res[i]; return s / rows.length; }
-  const v = rows.map((i) => res[i]).sort((a, b) => a - b);
-  const m = v.length >> 1;
-  return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+/* La médiane sans trier la liste : seul le rang du milieu compte (sélection de Hoare).
+ * a est un brouillon, réordonné sur ses n premières cases. */
+function median(a, n) {
+  const m = n >> 1;
+  let lo = 0, hi = n - 1;
+  while (lo < hi) {
+    const p = a[(lo + hi) >> 1];
+    let i = lo, j = hi;
+    while (i <= j) {
+      while (a[i] < p) i += 1;
+      while (a[j] > p) j -= 1;
+      if (i <= j) { const t = a[i]; a[i] = a[j]; a[j] = t; i += 1; j -= 1; }
+    }
+    if (m <= j) hi = j; else if (m >= i) lo = i; else break;
+  }
+  if (n % 2) return a[m];
+  let below = -Infinity;
+  for (let i = 0; i < m; i += 1) if (a[i] > below) below = a[i];
+  return (below + a[m]) / 2;
+}
+
+function leafValue(res, rows, from, to, l1, draft) {
+  const n = to - from;
+  if (!l1) { let s = 0; for (let q = from; q < to; q += 1) s += res[rows[q]]; return s / n; }
+  for (let q = from; q < to; q += 1) draft[q - from] = res[rows[q]];
+  return median(draft, n);
 }
 
 /* r : le gradient qui choisit les coupes ; res : les résidus bruts qui donnent la valeur
  * d'une feuille (leur moyenne en L2, leur médiane en L1 : LAD-TreeBoost, Friedman 2001).
- * La médiane minimise l'erreur absolue, celle que mesure le WAPE. */
-function buildTree(X, r, rows, depth, opts, thresholds, res) {
-  let sum = 0; for (const i of rows) sum += r[i];
-  const leaf = { v: leafValue(res, rows, opts.loss === 'l1') };
-  if (depth >= opts.depth || rows.length < 2 * opts.minLeaf) return leaf;
-  let best = null;
-  const total = sum, n = rows.length;
+ * La médiane minimise l'erreur absolue, celle que mesure le WAPE.
+ *
+ * Le même arbre qu'en relisant chaque valeur à chaque nœud, sans le travail répété
+ * (90 jours d'un restaurant chargé : 14 s de calcul, et la caisse attendait derrière) :
+ *   · la case de chaque valeur se cherche une fois par apprentissage (T.bins), pas à chaque nœud ;
+ *   · une feuille calcule sa médiane, un nœud coupé n'en a pas besoin ;
+ *   · en L1 le gradient vaut -1, 0 ou 1 : les sommes sont des entiers exacts, l'histogramme
+ *     du grand enfant est donc celui du parent moins celui du petit. En L2 on relit tout,
+ *     une soustraction n'y donnerait pas les mêmes arrondis. */
+function countRows(T, r, from, to) {
+  const { bins, start, size, rows } = T;
+  const hs = new Float64Array(size), hc = new Int32Array(size);
+  for (let f = 0; f < bins.length; f += 1) {
+    const b = bins[f];
+    if (!b) continue;
+    const at = start[f];
+    for (let q = from; q < to; q += 1) { const i = rows[q], k = at + b[i]; hs[k] += r[i]; hc[k] += 1; }
+  }
+  return { hs, hc };
+}
+function buildTree(T, r, res, from, to, depth, opts, hist) {
+  const { thresholds, start, rows, draft } = T;
+  const n = to - from, l1 = opts.loss === 'l1';
+  if (depth >= opts.depth || n < 2 * opts.minLeaf) return { v: leafValue(res, rows, from, to, l1, draft) };
+  let total = 0; for (let q = from; q < to; q += 1) total += r[rows[q]];
+  const { hs, hc } = hist || countRows(T, r, from, to);
+  let bestF = -1, bestK = 0, bestGain = 0;
   for (let f = 0; f < thresholds.length; f += 1) {
-    const th = thresholds[f];
-    if (!th.length) continue;
-    const bs = new Float64Array(th.length + 1), bc = new Int32Array(th.length + 1);
-    for (const i of rows) {
-      const x = X[i][f];
-      let lo = 0, hi = th.length;
-      while (lo < hi) { const mid = (lo + hi) >> 1; if (x <= th[mid]) hi = mid; else lo = mid + 1; }
-      bs[lo] += r[i]; bc[lo] += 1;
-    }
+    const cuts = thresholds[f].length, at = start[f];
     let ls = 0, lc = 0;
-    for (let k = 0; k < th.length; k += 1) {
-      ls += bs[k]; lc += bc[k];
+    for (let k = 0; k < cuts; k += 1) {
+      ls += hs[at + k]; lc += hc[at + k];
       const rc = n - lc;
       if (lc < opts.minLeaf || rc < opts.minLeaf) continue;
       const gain = ls * ls / lc + (total - ls) ** 2 / rc - total * total / n;
-      if (!best || gain > best.gain) best = { f, th: th[k], gain };
+      if (bestF < 0 || gain > bestGain) { bestF = f; bestK = k; bestGain = gain; }
     }
   }
-  if (!best || best.gain <= 1e-9) return leaf;
-  const L = [], R = [];
-  for (const i of rows) (X[i][best.f] <= best.th ? L : R).push(i);
-  return { f: best.f, th: best.th, l: buildTree(X, r, L, depth + 1, opts, thresholds, res), r: buildTree(X, r, R, depth + 1, opts, thresholds, res) };
+  if (bestF < 0 || bestGain <= 1e-9) return { v: leafValue(res, rows, from, to, l1, draft) };
+  // La coupe garde l'ordre des lignes de chaque côté.
+  const b = T.bins[bestF], spare = T.spare;
+  let mid = from, right = 0;
+  for (let q = from; q < to; q += 1) { const i = rows[q]; if (b[i] <= bestK) { rows[mid] = i; mid += 1; } else { spare[right] = i; right += 1; } }
+  for (let q = 0; q < right; q += 1) rows[mid + q] = spare[q];
+  let hl = null, hr = null;
+  if (l1 && depth + 1 < opts.depth) {
+    const small = mid - from <= to - mid ? countRows(T, r, from, mid) : countRows(T, r, mid, to);
+    for (let k = 0; k < hs.length; k += 1) { hs[k] -= small.hs[k]; hc[k] -= small.hc[k]; }
+    if (mid - from <= to - mid) { hl = small; hr = { hs, hc }; } else { hr = small; hl = { hs, hc }; }
+  }
+  return { f: bestF, th: thresholds[bestF][bestK], l: buildTree(T, r, res, from, mid, depth + 1, opts, hl), r: buildTree(T, r, res, mid, to, depth + 1, opts, hr) };
 }
 const treeOut = (node, x) => { while (node.f !== undefined) node = x[node.f] <= node.th ? node.l : node.r; return node.v; };
 
@@ -334,26 +376,42 @@ export function trainGbt(X, y, opts = {}) {
   const n = X.length;
   if (n < 2 * o.minLeaf) return null;
   const nf = X[0].length;
-  const thresholds = [];
+  const thresholds = [], bins = [], start = [];
+  let size = 0;
   for (let f = 0; f < nf; f += 1) {
-    const vals = X.map((x) => x[f]).sort((a, b) => a - b);
-    const th = new Set();
-    for (let k = 1; k < o.bins; k += 1) th.add(vals[Math.floor(k * (n - 1) / o.bins)]);
-    th.delete(vals[n - 1]);
-    thresholds.push([...th].sort((a, b) => a - b));
+    const vals = new Float64Array(n);
+    for (let i = 0; i < n; i += 1) vals[i] = X[i][f];
+    vals.sort();
+    const picked = new Set();
+    for (let k = 1; k < o.bins; k += 1) picked.add(vals[Math.floor(k * (n - 1) / o.bins)]);
+    picked.delete(vals[n - 1]);
+    const th = [...picked].sort((a, b) => a - b);
+    thresholds.push(th); start.push(size);
+    if (!th.length) { bins.push(null); continue; }
+    size += th.length + 1;
+    const b = new Uint16Array(n);
+    for (let i = 0; i < n; i += 1) {
+      const x = X[i][f];
+      let lo = 0, hi = th.length;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (x <= th[mid]) hi = mid; else lo = mid + 1; }
+      b[i] = lo;
+    }
+    bins.push(b);
   }
-  const all = Array.from({ length: n }, (_, i) => i);
-  const base = leafValue(y, all, o.loss === 'l1');
+  const l1 = o.loss === 'l1';
+  const T = { thresholds, bins, start, size, rows: new Int32Array(n), spare: new Int32Array(n), draft: new Float64Array(n) };
+  for (let i = 0; i < n; i += 1) T.rows[i] = i;
+  const base = leafValue(y, T.rows, 0, n, l1, T.draft);
   const pred = new Float64Array(n).fill(base);
   const r = new Float64Array(n), res = new Float64Array(n);
   const rand = mulberry(o.seed);
   const trees = [];
   for (let k = 0; k < o.trees; k += 1) {
-    for (let i = 0; i < n; i += 1) { res[i] = y[i] - pred[i]; r[i] = o.loss === 'l1' ? Math.sign(res[i]) : res[i]; }
-    const rows = [];
-    for (let i = 0; i < n; i += 1) if (rand() < o.sub) rows.push(i);
-    if (rows.length < 2 * o.minLeaf) continue;
-    const tree = buildTree(X, r, rows, 0, o, thresholds, res);
+    for (let i = 0; i < n; i += 1) { res[i] = y[i] - pred[i]; r[i] = l1 ? Math.sign(res[i]) : res[i]; }
+    let taken = 0;
+    for (let i = 0; i < n; i += 1) if (rand() < o.sub) { T.rows[taken] = i; taken += 1; }
+    if (taken < 2 * o.minLeaf) continue;
+    const tree = buildTree(T, r, res, 0, taken, 0, o, null);
     trees.push(tree);
     for (let i = 0; i < n; i += 1) pred[i] += o.lr * treeOut(tree, X[i]);
   }

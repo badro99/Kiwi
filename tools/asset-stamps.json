@@ -232,8 +232,8 @@
     "sha": "a9d8cec7b8694178"
   },
   "assets/boutique-catalog-till.js": {
-    "v": "9",
-    "sha": "999d23ad76c07fc7"
+    "v": "10",
+    "sha": "03209662cb8cee4b"
   },
   "assets/boutique-catalog.js": {
     "v": "52",
@@ -576,8 +576,8 @@
     "sha": "5c6725efbe2d4956"
   },
   "assets/caisse/till-frame.js": {
-    "v": "66",
-    "sha": "1c45431d94b69673"
+    "v": "67",
+    "sha": "cca0f7c20d568aa6"
   },
   "assets/caisse/two-tills.js": {
     "v": "5",
@@ -796,16 +796,16 @@
     "sha": "f1c3868602255bb0"
   },
   "assets/dashboard-startup-gate.js": {
-    "v": "6",
-    "sha": "47b5fb2295f688dd"
+    "v": "7",
+    "sha": "3f1b51efb6aa2163"
   },
   "assets/data-export.js": {
     "v": "1",
     "sha": "66ffc0473aec4d93"
   },
   "assets/dateRange.js": {
-    "v": "177",
-    "sha": "48eeb363b2a9dffc"
+    "v": "178",
+    "sha": "085a5dddfd11ab81"
   },
   "assets/daterange/activity.js": {
     "v": "10",
@@ -836,8 +836,8 @@
     "sha": "2f6f1c0df02cd4c9"
   },
   "assets/daterange/renderers.js": {
-    "v": "72",
-    "sha": "0db8b9fec6e84951"
+    "v": "73",
+    "sha": "98827c6738ab4f4c"
   },
   "assets/daterange/revenue.js": {
     "v": "8",
@@ -1940,8 +1940,8 @@
     "sha": "1f4bd976116639a0"
   },
   "assets/oppo-cards.js": {
-    "v": "20",
-    "sha": "5395f1a61e5d166d"
+    "v": "21",
+    "sha": "ceb35f78ba3c3173"
   },
   "assets/order-qr.js": {
     "v": "6",
@@ -2216,8 +2216,8 @@
     "sha": "876d131b7005a208"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "642",
-    "sha": "9b21acfb7e6827ed"
+    "v": "643",
+    "sha": "7e9a4aa8428e01c8"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -2820,8 +2820,8 @@
     "sha": "8435d121c093a074"
   },
   "assets/prep-forecast.js": {
-    "v": "1",
-    "sha": "38285da3b7a83168"
+    "v": "2",
+    "sha": "3b22505619fca12c"
   },
   "assets/pressing-b2b-card.js": {
     "v": "5",
@@ -3124,8 +3124,8 @@
     "sha": "bf11ff10f087fc7e"
   },
   "assets/sales-history.js": {
-    "v": "20",
-    "sha": "478d0edbeaf87f96"
+    "v": "21",
+    "sha": "1ca09fd190eb78f3"
   },
   "assets/salle-scan.js": {
     "v": "16",
@@ -3584,7 +3584,7 @@
     "sha": "6a9ea58471b088ee"
   },
   "assets/z-reconciliation.js": {
-    "v": "42",
-    "sha": "478b81fcb2475169"
+    "v": "43",
+    "sha": "d2f0179988d0c30c"
   }
 }

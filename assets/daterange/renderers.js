@@ -15,7 +15,7 @@
     'assets/daterange/presentation.js?v=7',
   ];
   if (typeof document !== 'undefined' && document.readyState === 'loading' && typeof document.write === 'function' && !window.__kiwiHomeRenderers) {
-    document.write(scripts.map(url => '<script src="' + url + '"><\/script>').join('\n'));
+    document.write(scripts.map(url => '<script src="' + url + '" defer><\/script>').join('\n'));
   }
   window.__kiwiDateRangeParts = function (__state) {
     const registry = window.__kiwiHomeRenderers;

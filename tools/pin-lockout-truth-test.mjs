@@ -72,7 +72,7 @@ await okAsync('a reserved attempt during a pause is refused with the same 429 co
 console.log('dashboard lock');
 /* La porte du tableau de bord, telle que livrée : paintCells (la décision) et
  * rejectPin (ce qui s'affiche), sur une réponse du serveur au choix. */
-async function gate(reply, { lang = 'fr', demo = false, configured = true, online = true } = {}) {
+async function gate(reply, { lang = 'fr', demo = false, configured = true, online = true, built = true } = {}) {
   const help = { textContent: '', innerHTML: '', classList: { contains: () => false, add() {}, remove() {}, toggle() {} } };
   const unlocked = [];
   const ctx = vm.createContext({
@@ -81,6 +81,7 @@ async function gate(reply, { lang = 'fr', demo = false, configured = true, onlin
     window: { KiwiConfig: {} }, demosOn: () => demo, serverRosterSize: () => 2, isConfiguredAccount: () => configured,
     askServer: async () => reply, vaultNote() {}, offlineWait: () => 0, localVerify: async () => null,
     finishUnlock: (val, hit, matched) => unlocked.push({ hit, matched }), Math, Number, String, Promise,
+    setTimeout, built, whenBuilt: built ? Promise.resolve() : new Promise(() => {}),
   });
   vm.runInContext(fromLive(dash, 'rejectPin') + '\n' + fromLive(dash, 'paintCells'), ctx);
   ctx.paintCells();
@@ -103,6 +104,16 @@ await okAsync('« appareil hors ligne » only when the browser is offline; other
   assert.equal((await gate(null, { online: false })).text, 'Connexion requise pour vérifier le code · appareil hors ligne');
   const wrong = await gate('no');
   assert.equal(wrong.text, 'Code incorrect, réessayez.'); assert.equal(wrong.unlocked.length, 0);
+});
+
+await okAsync('a code typed before the page is built is judged at once; a demo and a silent server wait for the page', async () => {
+  const owner = { id: 'o', name: 'Patron', role: 'owner', access: 'owner' };
+  assert.equal((await gate(owner, { built: false })).unlocked.length, 1, 'the right code opens');
+  const wrong = await gate('no', { built: false });
+  assert.equal(wrong.text, 'Code incorrect, réessayez.'); assert.equal(wrong.unlocked.length, 0);
+  assert.equal((await gate(owner, { built: false, demo: true })).unlocked.length, 0, 'four early digits are never taken for a demo');
+  const silent = await gate(null, { built: false });
+  assert.equal(silent.text, ''); assert.equal(silent.unlocked.length, 0);
 });
 
 console.log('till PIN pad');
@@ -149,7 +160,7 @@ console.log('dashboard lock · run');
 async function asked(reply, { online = true } = {}) {
   const ctx = {
     navigator: { onLine: online }, ASK_TIMEOUT_MS: 1000, AbortController, setTimeout, clearTimeout, JSON, Number, Math, String, Promise,
-    accessTier: (role) => (role === 'cashier' ? 'staff' : 'owner'),
+    accessTier: (role) => (role === 'cashier' ? 'staff' : 'owner'), built: true, whenBuilt: Promise.resolve(),
     fetch: async () => { if (reply === 'network') throw new TypeError('Failed to fetch');
       const body = reply.body;
       return { status: reply.status, ok: reply.status >= 200 && reply.status < 300,

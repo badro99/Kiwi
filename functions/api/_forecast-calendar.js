@@ -79,8 +79,18 @@ export function nextRamadan(day) {
 
 export const schoolHoliday = (day) => SCHOOL.some(([a, b]) => day >= a && day <= b);
 
-/* Le jour vu par la prévision : tout ce qui est connu d'avance. */
+/* Le jour vu par la prévision : tout ce qui est connu d'avance. Le banc d'essai relit
+ * les mêmes jours des milliers de fois : une journée se calcule une fois (figée). */
+const seenDays = new Map();
 export function calendarFeatures(day) {
+  let c = seenDays.get(day);
+  if (!c) {
+    if (seenDays.size > 1500) seenDays.clear();
+    seenDays.set(day, c = Object.freeze(readDay(day)));
+  }
+  return c;
+}
+function readDay(day) {
   const dt = new Date(at(day));
   const dow = dt.getUTCDay();
   const dom = dt.getUTCDate();

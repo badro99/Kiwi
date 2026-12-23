@@ -20,8 +20,8 @@ for (let d = 0; d < 200; d++) {
   }
 }
 const source = name => coreTestSource.readFileSync(new URL('../assets/' + name, import.meta.url), 'utf8');
-function setup({ fail = false, status = 200, storage = new Map() } = {}) {
-  let tenant = 'alpha', calls = 0;
+function setup({ fail = false, status = 200, storage = new Map(), broken = null } = {}) {
+  let tenant = 'alpha', calls = 0; const windows = [];
   const R = { businessDay: ts => businessDate(ts, cutoff, zone), today: () => businessDate(boundary(200), cutoff, zone),
     dayBounds: day => ({ from: businessBoundary(day, cutoff, zone), to: businessBoundary(addBusinessDays(day, 1), cutoff, zone) }) };
   const c = vm.createContext({ window: { KiwiLive: { merchant: () => tenant }, KiwiDayReport: R },
@@ -33,7 +33,10 @@ function setup({ fail = false, status = 200, storage = new Map() } = {}) {
       const q = new URL(url, 'https://test.invalid').searchParams;
       const from = +q.get('from'), to = +q.get('to');
       assert.ok(to - from <= 400 * 86400000 + 7200000);
-      return { ok: true, json: async () => ({ merchant: q.get('merchant'), ...summarize(rows, from, to, cutoff, zone) }) };
+      windows.push([from, to]);
+      const answer = summarize(rows, from, to, cutoff, zone);
+      if (broken !== null) answer.days = answer.days.filter(d => d.from !== broken);
+      return { ok: true, json: async () => ({ merchant: q.get('merchant'), ...answer }) };
     } });
   vm.runInContext(source('sales-history.js'), c);
   // Execute the actual production realWindowStats body, including lazy fallback.
@@ -43,7 +46,7 @@ function setup({ fail = false, status = 200, storage = new Map() } = {}) {
   vm.runInContext('function realWindowStats(from, to) {' + body + '\n}', c);
   c.localSales = sales; c.localRefunds = refunds;
   return { c, storage, store: c.window.KiwiSalesSummary, math: c.window.KiwiSalesMath,
-    calls: () => calls, tenant: v => { tenant = v; } };
+    calls: () => calls, windows, tenant: v => { tenant = v; } };
 }
 const settle = () => new Promise(resolve => setImmediate(resolve));
 let assertions = 0;
@@ -93,11 +96,30 @@ for (const status of [401, 404, 400]) {
   assert.equal(denied.store.get(boundary(0), boundary(80)), null);
   assert.equal(denied.storage.has('kiwiSalesSummary:v1:alpha'), false);
 }
-// An overlapping request fetches only the newly missing days.
+// Overlapping windows of one pass leave together, each day asked for once…
 const overlap = setup();
 overlap.store.get(boundary(0), boundary(50));
 overlap.store.get(boundary(20), boundary(80));
-await settle(); assert.equal(overlap.calls(), 2);
+await settle(); assert.equal(overlap.calls(), 1);
+// …and a later window fetches only the newly missing days.
+overlap.store.get(boundary(60), boundary(90)); await settle();
+assert.deepEqual(overlap.windows, [[boundary(0), boundary(80)], [boundary(80), boundary(90)]]);
+// The home chart asks for its thirty days one by one: one request, one repaint
+// (it was thirty of each, and every answer redrew the whole page).
+const oneByOne = setup(); let repaints = 0; oneByOne.store.subscribe(() => { repaints++; });
+for (const d of [3, 0, 7, ...Array.from({ length: 30 }, (_, i) => i)]) oneByOne.store.get(boundary(d), boundary(d + 1));
+await settle(); assert.equal(oneByOne.calls(), 1); assert.equal(repaints, 1);
+assert.deepEqual(oneByOne.windows, [[boundary(0), boundary(30)]]);
+assert.ok(oneByOne.store.get(boundary(0), boundary(30)));
+// Days that do not touch keep their own request: the gap is never downloaded.
+const apart = setup(); apart.store.get(boundary(0), boundary(2)); apart.store.get(boundary(9), boundary(11)); await settle();
+assert.deepEqual(apart.windows, [[boundary(0), boundary(2)], [boundary(9), boundary(11)]]);
+// One day the server cannot place never hides its neighbours.
+const oneBad = setup({ broken: boundary(12) });
+for (let d = 0; d < 30; d++) oneBad.store.get(boundary(d), boundary(d + 1));
+for (let i = 0; i < 12; i++) await settle();
+for (let d = 0; d < 30; d++) assert.equal(!!oneBad.store.get(boundary(d), boundary(d + 1)), d !== 12);
+const settled = oneBad.calls(); await settle(); assert.equal(oneBad.calls(), settled);   // no retry storm on the bad day
 assert.equal(overlap.store.get(boundary(0), boundary(80)).days.length, 80);
 // Yesterday and today must be fetched again after a reload.
 const mutable = setup();

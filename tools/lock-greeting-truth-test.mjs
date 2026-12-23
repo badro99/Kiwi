@@ -122,14 +122,14 @@ ok('EN/AR dash.day are sentences, not « good day? »', () => {
 console.log('greeting · timing and motion');
 ok('the greeting ends by 0.8 s and is gone at 1.1 s (it was 1.25 s / 1.65 s)', () => {
   const u = ctl.slice(ctl.indexOf('  function unlock() {'), ctl.indexOf('  function showApp() {'));
-  assert.ok(/\}, 800\);/.test(u) && /\}, 1100\);/.test(u) && !/\}, 1250\);|\}, 1650\);|\}, 1900\);|\}, 2500\);|\}, 2600\);|\}, 3200\);/.test(u), 'the 0.8 s / 1.1 s timeline, not an old, slower one');
+  assert.ok(/setTimeout\(\(\) => whenBuilt\.then\(\(\) => \{[\s\S]*\}, 300\);\s*\}\), 800\);/.test(u) && !/\}, 1250\);|\}, 1650\);|\}, 1900\);|\}, 2500\);|\}, 2600\);|\}, 3200\);/.test(u), 'the 0.8 s / 1.1 s timeline, not an old, slower one');
 });
 ok('once a day: the first unlock of the business day is greeted, every later one goes straight in, in under half a second, with no words', () => {
   const u = ctl.slice(ctl.indexOf('  function unlock() {'), ctl.indexOf('  function showApp() {'));
   const q = ctl.slice(ctl.indexOf('  function enterQuietly() {'), ctl.indexOf('  /* ── Goodbye'));
   assert.ok(/if \(!isDemoSession\(\) && greetedToday\(greetName\)\) \{ enterQuietly\(\); return; \}/.test(u)
     && /if \(!isDemoSession\(\)\) markGreeted\(greetName\);/.test(u)
-    && /\}, 200\);/.test(q) && /\}, 480\);/.test(q) && !/renderGreeting|is-visible/.test(q),
+    && /setTimeout\(\(\) => whenBuilt\.then\(\(\) => \{[\s\S]*\}, 280\);\s*\}\), 200\);/.test(q) && !/renderGreeting|is-visible/.test(q),
     'unlock() asks greetedToday() first, and the quiet entry opens at 200 / 480 ms without the greeting');
   mem.clear(); mem.set('kiwiAccountKey', 'Elham-Brand');
   const morning = new Date(2026, 10, 22, 9, 0), evening = new Date(2026, 10, 22, 23, 30), lateNight = new Date(2026, 10, 23, 1, 10), next = new Date(2026, 10, 23, 8, 0);

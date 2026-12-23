@@ -203,7 +203,7 @@
   async function load(m, s, bounds, stable) {
     const generation = generations.get(m);
     bounds.forEach(b => s.pending.add(b.from));
-    let timer;
+    let timer, halves = null;
     const controller = typeof AbortController === 'function' ? new AbortController() : null;
     try {
       const data = await Promise.race([
@@ -222,12 +222,33 @@
         splits: data.splits.filter(r => r.ts >= b.from && r.ts < b.to), at: Date.now() }));
       persist(m, s, stable);
       if (merchant() === m) listeners.forEach(fn => { try { fn(); } catch (_) {} });
-    } catch (_) {
-      bounds.forEach(b => s.retry.set(b.from, Date.now() + 30000));
+    } catch (error) {
+      // Un seul jour illisible ne prive pas les autres : la plage se coupe en deux jusqu'à lui.
+      if (error?.message === 'shape' && bounds.length > 1) halves = [bounds.slice(0, bounds.length >> 1), bounds.slice(bounds.length >> 1)];
+      else bounds.forEach(b => s.retry.set(b.from, Date.now() + 30000));
     } finally {
       clearTimeout(timer);
       bounds.forEach(b => s.pending.delete(b.from));
     }
+    if (halves) halves.forEach(half => load(m, s, half, stable));
+  }
+  /* L'accueil demande ses jours un par un (la courbe, l'objectif, la comparaison) : trente
+     requêtes, puis trente réponses qui redessinaient chacune toute la page. Les jours manquants
+     d'un même passage attendent sa fin et partent ensemble, une requête par plage continue. */
+  function want(m, s, b, stable) {
+    s.pending.add(b.from);
+    if (s.wanted) { s.wanted.push(b); return; }
+    s.wanted = [b];
+    Promise.resolve().then(() => {
+      const list = s.wanted.sort((a, c) => a.from - c.from);
+      s.wanted = null;
+      let run = [];
+      list.forEach(day => {
+        if (run.length && (run[run.length - 1].to !== day.from || run.length === 400)) { load(m, s, run, stable); run = []; }
+        run.push(day);
+      });
+      load(m, s, run, stable);
+    });
   }
   function get(from, to) {
     const m = merchant(), R = clock();
@@ -242,20 +263,15 @@
       b = next;
     }
     if (!bounds.length || bounds[bounds.length - 1].to < to) return null;
-    let missing = false, batch = [];
-    function flush() { if (batch.length) load(m, s, batch, stable); batch = []; }
+    let missing = false;
     bounds.forEach(b => {
       const row = s.days.get(b.from);
       // Today's and yesterday's buckets are never persisted and refresh each minute.
       const fresh = row && (b.to <= stable || Date.now() - row.at < 60000);
-      if (!fresh) {
-        missing = true;
-        if (!s.pending.has(b.from) && !(s.retry.get(b.from) > Date.now())) batch.push(b);
-        else flush();
-        if (batch.length === 400) flush();
-      } else flush();
+      if (fresh) return;
+      missing = true;
+      if (!s.pending.has(b.from) && !(s.retry.get(b.from) > Date.now())) want(m, s, b, stable);
     });
-    flush();
     if (missing) return null;
     return { days: bounds.map(b => s.days.get(b.from).day), splits: bounds.flatMap(b => s.days.get(b.from).splits) };
   }

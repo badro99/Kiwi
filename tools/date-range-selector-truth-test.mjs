@@ -47,7 +47,7 @@ window.__unlock = () => { __boot.splice(0).forEach((cb) => { try { cb(); } catch
 </script>
 <script src="/assets/interactive/helpers.js"></script><script src="/assets/interactive/handlers.js"></script><script src="/assets/interactive.js"></script>
 <script src="/assets/sales-history.js"></script>
-<script src="/assets/daterange/renderers.js"></script><script src="/assets/dateRange.js"></script>
+<script src="/assets/daterange/renderers.js"></script><script defer src="/assets/dateRange.js"></script>
 <script src="/assets/liquid-lens.js"></script>
 </body></html>`;
 

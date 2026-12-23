@@ -199,8 +199,14 @@ export function mountDashboard(win = globalThis.window) {
   }
   const refresh = (force) => load(force).then((d) => { last = d; paint(); });
   win.addEventListener('kiwi:langchange', paint);
-  doc.addEventListener('kiwi-config', () => refresh(true));
-  refresh(false);
+  /* La prévision se calcule à la première demande du jour (une à deux secondes de serveur) : elle
+     part une fois l'accueil ouvert, jamais devant le code qu'on est en train de taper. Les réglages
+     qui arrivent ensuite repeignent la carte ; seul un autre commerce la redemande. */
+  let open = false;
+  const start = () => { open = true; refresh(false); };
+  doc.addEventListener('kiwi-config', () => { if (open) refresh(false); });
+  const boot = win.KiwiDashboardBoot;
+  if (boot && typeof boot.whenUnlocked === 'function') boot.whenUnlocked(start); else start();
 }
 
 /* ── Caisse 2027 ────────────────────────────────────────────────────────── */

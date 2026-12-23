@@ -85,6 +85,31 @@
   } catch (_) {}
 })();
 
+/* L'écran de code se voit avant que son script (dashboard.html) soit arrivé : deux secondes en 4G,
+ * la première fois. Ce qu'on tapait alors tombait dans un champ caché : aucun point à l'écran, et
+ * retaper ne faisait rien, le champ étant plein. D'ici là, un doigt sur l'écran ouvre le clavier et
+ * chaque chiffre se voit ; le script reprend la saisie où elle en est. */
+(function () {
+  'use strict';
+  function early(e) { return !window.__kiwiLock && e.target && e.target.closest && e.target.closest('[data-kiwi-lock]'); }
+  document.addEventListener('click', function (e) {
+    var lock = early(e);
+    if (!lock || e.target.closest('a,button')) return;
+    var field = lock.querySelector('[data-kiwi-pin-input]');
+    if (field) field.focus();
+  });
+  document.addEventListener('input', function (e) {
+    var lock = early(e);
+    if (!lock) return;
+    var n = String(e.target.value || '').replace(/\D/g, '').length;
+    lock.querySelectorAll('.kiwi-pin-cell').forEach(function (cell, i) {
+      cell.classList.toggle('is-filled', i < n);
+      cell.classList.toggle('is-active', i === n);
+      cell.textContent = i < n ? '•' : '';
+    });
+  });
+})();
+
 /* Kiwi · le tableau de bord face à son verrou serveur (ici plutôt que dans son
  * propre fichier : le tableau de bord est à son plafond de balises <script>).
  *

@@ -278,14 +278,25 @@
       Kiwi.toast(word('title'),{type:'warn',desc:word('detail'),action:{label:word('view'),onClick:viewSales}});
     }
   }
+  /* Chaque total reçu repeint l'accueil et repassait ici : trente fois la même question en deux
+     secondes. Un repeint du même jour attend donc cinq secondes et ne repose la question qu'une
+     fois ; un autre jour, un autre commerce ou un échec la repose tout de suite. */
+  var askedKey = '', askedAt = 0, againTimer = 0;
+  function repainted() {
+    var left = askedKey && askedKey === merchant() + '|' + selectedDay() ? askedAt + 5000 - Date.now() : 0;
+    if (left <= 0) { showDashboard(); return; }
+    if (!againTimer) againTimer = setTimeout(showDashboard, left);
+  }
   function showDashboard() {
+    clearTimeout(againTimer); againTimer = 0;
     if (!document.getElementById('kw-main')) return;
     var day = selectedDay(), slug = merchant(), sequence = ++requestSequence;
     if (!dashboardUnlocked || (window.__kiwiRole && window.__kiwiRole !== 'owner') || !day || !slug) {
-      dayReference = null;
+      dayReference = null; askedKey = '';
       updateBell();
       return;
     }
+    askedKey = slug + '|' + day; askedAt = Date.now();
     return fetch('/api/z-reconciliation?merchant=' + encodeURIComponent(slug) + '&day=' + encodeURIComponent(day),
       { credentials: 'same-origin', cache: 'no-store' })
       .then(function (response) { if (!response.ok) throw new Error('comparison-unavailable'); return response.json(); })
@@ -297,7 +308,7 @@
         updateBell();
       }).catch(function () {
         if (sequence !== requestSequence) return;
-        dayReference = null;
+        dayReference = null; askedKey = '';
         window.dispatchEvent(new CustomEvent('kiwi:z-reference'));
         updateBell();
       });
@@ -311,12 +322,12 @@
   var dashboardUnlocked = false;
   function start() {
     if (location.pathname.indexOf('dashboard') >= 0) {
-      function unlocked() { dashboardUnlocked = true; showDashboard(); }
+      function unlocked() { if (dashboardUnlocked) return; dashboardUnlocked = true; showDashboard(); }
       window.addEventListener('kiwi:dashboard-unlocked', unlocked);
       if (window.KiwiDashboardBoot && KiwiDashboardBoot.whenUnlocked) KiwiDashboardBoot.whenUnlocked(unlocked);
-      if (window.KiwiDateRange && KiwiDateRange.subscribe) KiwiDateRange.subscribe(showDashboard);
-      document.addEventListener('kiwi:operator-snapshot', showDashboard);
-      document.addEventListener('kiwi-config', showDashboard);
+      if (window.KiwiDateRange && KiwiDateRange.subscribe) KiwiDateRange.subscribe(repainted);
+      document.addEventListener('kiwi:operator-snapshot', repainted);
+      document.addEventListener('kiwi-config', repainted);
       setInterval(showDashboard, 60000);
     } else {
       flush();

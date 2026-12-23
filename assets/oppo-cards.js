@@ -248,7 +248,7 @@
   }
   document.addEventListener('kiwi-config', loadTopSellers);
   /* « À préparer demain » (assets/prep-forecast.js) : sa carte se range devant cette rangée, et se tait sans liste. */
-  import('./prep-forecast.js?v=1').then((m) => m.mountDashboard(window)).catch(() => {});
+  import('./prep-forecast.js?v=2').then((m) => m.mountDashboard(window)).catch(() => {});
   setTimeout(loadTopSellers, 0);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render);
   else render();

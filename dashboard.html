@@ -122,7 +122,7 @@
 <link rel="stylesheet" href="assets/invoicing.css?v=25" />
 <!-- Read the persisted Vexel climate while the document is still in <head>.
      The first line after <body> applies it before any visible markup exists. -->
-<script src="assets/dashboard-startup-gate.js?v=6"></script>
+<script src="assets/dashboard-startup-gate.js?v=7"></script>
 <script src="assets/design-vexel.js?v=2079"></script>
 <!-- Vitrine skin · the marketing site's COMPOSITION on the product's paper ·
      solid-set type at -0.06em, the +0.16em micro-label, real glass over a still
@@ -1025,7 +1025,7 @@
 <script src="assets/invoice.js?v=31" defer></script>
 <script src="assets/invoicing.js?v=81" defer></script>
 <script src="assets/depenses.js?v=12" defer></script>
-<script src="assets/oppo-cards.js?v=20" defer></script>
+<script src="assets/oppo-cards.js?v=21" defer></script>
 <script src="assets/merchant-health.js?v=6" defer></script>
 <script src="assets/insights.js?v=3" defer></script>
 <script src="assets/qrcode.js?v=2" defer></script>
@@ -1061,9 +1061,9 @@
 <script src="assets/pressing-catalog.js?v=11" defer></script>
 <script src="assets/pressing-dashboard.js?v=39" defer></script>
 <script src="assets/demoClock.js?v=5" defer></script>
-<script src="assets/sales-history.js?v=20" defer></script>
-<script src="assets/daterange/renderers.js?v=72"></script>
-<script src="assets/dateRange.js?v=177" defer></script>
+<script src="assets/sales-history.js?v=21" defer></script>
+<script src="assets/daterange/renderers.js?v=73"></script>
+<script src="assets/dateRange.js?v=178" defer></script>
 <script src="assets/mobile-nav.js?v=11" defer></script>
 <script defer src="assets/pwa-update.js?v=369"></script>
 <script defer src="assets/dashboard-pwa.js?v=633"></script>
@@ -1145,7 +1145,7 @@
      le rayon (gros catalogues) en UN fichier, assets/boutique-catalog-till.js
      (cat boutique-catalog-parts.js boutique-catalog-shelf.js, comme la caisse :
      aucune balise de plus), AVANT le fichier principal qui les appelle. -->
-<script src="assets/boutique-catalog-till.js?v=9" defer fetchpriority="low"></script>
+<script src="assets/boutique-catalog-till.js?v=10" defer fetchpriority="low"></script>
 <script src="assets/boutique-catalog.js?v=52" defer fetchpriority="low"></script>
 <!-- Les rayons tout prêts proposés à un magasin qui démarre (Maison / arts de
      la table). APRÈS boutique-catalog.js, dont il écrit les catégories et les
@@ -1210,7 +1210,7 @@
 
 <script src="assets/clients-directory.js?v=71" defer fetchpriority="low"></script>
 <script src="assets/customer-retention.js?v=27" defer fetchpriority="low"></script>
-<script src="assets/pages/dashboard-startup.js?v=642" data-startup="menu"></script>
+<script src="assets/pages/dashboard-startup.js?v=643" data-startup="menu"></script>
 <!-- La voie d'entrée : reprendre le fichier d'articles de l'ancienne caisse au
      lieu de le retaper. Sert l'inventaire boutique ET la carte restaurant, donc
      APRÈS boutique-catalog.js et menu-catalog.js dont il écrit les données. -->
@@ -1237,7 +1237,7 @@
 <!-- Startup owners retain their classic deferred order before DOMContentLoaded.
      The explicit record also preserves critical priorities and offline URLs.
      Optional QR, channel and import/scan tools stay behind the first-use loader. -->
-<script src="assets/pages/dashboard-startup.js?v=642"></script>
+<script src="assets/pages/dashboard-startup.js?v=643"></script>
 <link rel="stylesheet" href="assets/planning-ui.css?v=29">
 <link rel="stylesheet" href="assets/briefing-items.css?v=1">
 <link rel="stylesheet" href="assets/help-centre.css?v=8">
@@ -1314,8 +1314,15 @@
    * (0000 · 0505 · 0909 · 1111) and the no-code "Entrer dans la démo" bypass
    * are all dead, and a wrong code is simply wrong. Demos live on localhost.
    * KiwiEnv is a DEFERRED script, so it may not have run yet when this inline
-   * script initialises · always read it at call time, never capture it now. */
-  function demosOn() { return !(window.KiwiEnv && window.KiwiEnv.demosAllowed === false); }
+   * script initialises · always read it at call time, never capture it now.
+   * Until it runs, html.kiwi-hosted (the head script, same rule) answers: on a
+   * slow line, four digits typed before KiwiEnv read as a demo and opened the
+   * door without asking anyone (23 Dec 2026). */
+  function demosOn() { return window.KiwiEnv ? window.KiwiEnv.demosAllowed !== false : !document.documentElement.classList.contains('kiwi-hosted'); }
+  /* The page is built once its deferred scripts have run. The code is asked as
+     soon as it is typed; only what needs those scripts waits for them. */
+  let built = false;
+  const whenBuilt = new Promise((r) => document.addEventListener('DOMContentLoaded', () => { built = true; r(); }, { once: true }));
   const pinRow   = document.querySelector('[data-kiwi-pin]');
   const helpEl   = document.querySelector('.kiwi-lock-help');
   /* What the help line said before an error replaced it. Captured at the
@@ -1464,6 +1471,10 @@
       if (!r.ok) return null;
       return r.json().then((d) => {
         if (!(d && d.ok && d.staff)) return 'no';
+        /* A role only staff-roles.js can spell (réception…) waits for it. */
+        return !built && !window.KiwiRoles && accessTier(d.staff.role) === 'staff' ? whenBuilt.then(() => d) : d;
+      }).then((d) => {
+        if (d === 'no') return d;
         const access = accessTier(d.staff.role);
         /* Ceinture et bretelles : verifyAccountPin ne renvoie plus que des rôles
          * habilités au dashboard, mais un déploiement décalé ne doit jamais
@@ -1499,6 +1510,7 @@
   /* Le serveur a répondu : une identité prouvée s'inscrit (sauf sur une vue
    * portée), un NON efface toute ligne qui reconnaîtrait ce code. */
   function vaultNote(code, answer) {
+    if (!built) { whenBuilt.then(() => vaultNote(code, answer)); return; }
     const v = vault();
     if (!v) return;
     try {
@@ -1913,7 +1925,7 @@
        Safe, because the door is already open (unlocked). Modifier keys alone
        don't count, or Cmd-Tab away would skip it. */
     if (unlocked && !done && greet.classList.contains('is-visible')) {
-      if (!/^(Shift|Control|Alt|Meta|CapsLock)$/.test(e.key)) skipToApp();
+      if (!/^(Shift|Control|Alt|Meta|CapsLock)$/.test(e.key)) whenBuilt.then(skipToApp);
       return;
     }
     /* While the onboarding wizard is up, the lock is hidden · let it own the keyboard. */
@@ -1942,13 +1954,8 @@
       c.textContent = filled ? '•' : '';
     });
     if (val.length === 4) {
-      /* The owner's PIN may live under a different establishment. Do not judge
-       * four digits against the active store while that account-wide owner list
-       * is still loading; retry this same entry when the list is complete. */
-      if (!demosOn() && window.KiwiConfig && window.KiwiConfig.accountPinsReady === false) {
-        document.addEventListener('kiwi-account-pins-ready', paintCells, { once: true });
-        return;
-      }
+      /* A demo is told apart by scripts that may still be on their way. */
+      if (!built && demosOn()) { whenBuilt.then(paintCells); return; }
       /* Hosted product gate · reject any code that isn't one this account may
        * open the dashboard with. A fresh, never-configured session (no codes at
        * all) is never rejected: it still has to reach setup. Only an already-
@@ -2002,14 +2009,17 @@
         vaultNote(val, answer);
         if (answer && answer !== 'no') { finishUnlock(val, answer, true); return; }
         if (answer === null) {
-          /* Hors ligne le pavé compte lui-même les essais (le coffre, 5 refus puis
-             5 minutes) : le serveur, lui, ne les voit pas. */
-          const wait = offlineWait();
-          if (wait > 0) { rejectPin('busy', wait); return; }
-          localVerify(val).then((hit) => {
+          whenBuilt.then(() => {
             if (!current()) return;
-            if (hit) finishUnlock(val, hit, true);
-            else settle(null);
+            /* Hors ligne le pavé compte lui-même les essais (le coffre, 5 refus puis
+               5 minutes) : le serveur, lui, ne les voit pas. */
+            const wait = offlineWait();
+            if (wait > 0) { rejectPin('busy', wait); return; }
+            localVerify(val).then((hit) => {
+              if (!current()) return;
+              if (hit) finishUnlock(val, hit, true);
+              else settle(null);
+            });
           });
           return;
         }
@@ -2209,16 +2219,17 @@
       document.documentElement.style.overflow = '';
     }, 420);
 
-    setTimeout(() => {
+    /* The greeting stays up until the page behind it is built. */
+    setTimeout(() => whenBuilt.then(() => {
+      if (done) return;
       greet.classList.remove('is-visible');
       greet.setAttribute('aria-hidden', 'true');
       showApp();
-    }, 800);
-
-    setTimeout(() => {
-      if (greet.parentNode) greet.remove();
-      announceDashboardReady();
-    }, 1100);
+      setTimeout(() => {
+        if (greet.parentNode) greet.remove();
+        announceDashboardReady();
+      }, 300);
+    }), 800);
   }
   function showApp() {
     if (app)     app.classList.remove('kw-app-hidden');
@@ -2236,17 +2247,17 @@
   /* Already greeted today: no words, the door opens onto the dashboard. */
   function enterQuietly() {
     done = true;
-    setTimeout(() => {
+    setTimeout(() => whenBuilt.then(() => {
       lock.classList.add('is-unlocking');
       swallowTapThrough();
       document.documentElement.style.overflow = '';
       showApp();
-    }, 200);
-    setTimeout(() => {
-      if (lock.parentNode) lock.remove();
-      if (greet.parentNode) greet.remove();
-      announceDashboardReady();
-    }, 480);
+      setTimeout(() => {
+        if (lock.parentNode) lock.remove();
+        if (greet.parentNode) greet.remove();
+        announceDashboardReady();
+      }, 280);
+    }), 200);
   }
 
   /* ── Goodbye ─────────────────────────────────────────────────────────
@@ -2320,7 +2331,7 @@
   else hideDemoBypass();
   /* Once the greeting is on screen, a click anywhere on it skips ahead. */
   greet.addEventListener('click', () => {
-    if (greet.classList.contains('is-visible')) skipToApp();
+    if (greet.classList.contains('is-visible')) whenBuilt.then(skipToApp);
   });
 
   pinInput.addEventListener('input', paintCells);
@@ -2332,6 +2343,8 @@
   pinInput.addEventListener('focus', markFocus);
   pinInput.addEventListener('blur', markFocus);
   markFocus();
+  /* Digits typed before this script ran (dashboard-startup-gate.js paints them) count. */
+  if (pinInput.value) setTimeout(paintCells, 0);
 
 })();
 </script>
