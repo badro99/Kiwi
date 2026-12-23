@@ -105,6 +105,17 @@ check(singlePart({ method: 'cash', amount_cents: 24000, payment_parts: null })?.
 check(singlePart({ method: 'split', amount_cents: 30000, payment_parts: '[{"method":"cash","amountCents":1},{"method":"card","amountCents":2}]' }) === null, 'two paid parts are a split payment');
 check(singlePart({ method: 'cash', amount_cents: 100, payment_parts: '[{"method":"card","amountCents":100}]' }) === null, 'a part that contradicts the method is not trusted');
 
+/* Le concentrateur apprend la correction et l'annulation par leur nom : les autres caisses relisent leurs ventes tout de suite. */
+{
+  const w = world(); const pokes = [];
+  w.env.LIVE = { idFromName: (n) => n, get: () => ({ fetch: async (_u, init) => { pokes.push(JSON.parse(init.body).feature); return new Response('ok'); } }) };
+  const asked = await fix(w, { merchant: SHOP, id: 's-card', method: 'cash', pin: CODES.manager }, shopTill);
+  check(asked.status === 200 && pokes.join() === 'sale-method', 'a corrected payment method is announced');
+  const before = pokes.length;
+  await fix(w, { merchant: SHOP, id: 'nope', method: 'cash', pin: CODES.manager }, shopTill);
+  check(pokes.length === before, 'a refused correction announces nothing');
+}
+
 /* 1 · Qui ne peut pas corriger */
 {
   const w = world();

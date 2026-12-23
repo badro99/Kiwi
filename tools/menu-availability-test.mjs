@@ -45,7 +45,9 @@ const DB = {
     catch (e) { sql.exec('ROLLBACK'); throw e; }
   },
 };
-const env = { DB, AUTH_SECRET: 'availability-fixture-secret' };
+const pokes = [];   // what the live hub is told (functions/api/_live.js): the tills read the menu again only on that name
+const LIVE = { idFromName: (n) => n, get: () => ({ fetch: async (_u, init) => { pokes.push(JSON.parse(init.body).feature); return new Response('ok'); } }) };
+const env = { DB, AUTH_SECRET: 'availability-fixture-secret', LIVE };
 const now = Date.now();
 sql.prepare(`INSERT INTO accounts (id,email,name,business,salt,hash,created_ts,status,session_epoch)
  VALUES ('account-availability','availability@example.test','Owner','availability-fixture',?,?,?,'active',0)`)
@@ -74,6 +76,7 @@ assert.equal(savedMenu().items.find(i => i.id === 'two').price, 8, 'run: neighbo
 assert.notEqual(savedMenu().items.find(i => i.id === 'two').avail, false);
 result = await availability({ available: true });
 assert.equal(result.status, 200); assert.equal(savedMenu().items.find(i => i.id === 'one').avail, true);
+assert.deepEqual(pokes, ['menu', 'menu'], 'each saved change tells the open tills by name');
 assert.equal((await availability({}, false)).status, 401, 'run: unpaired browser refused');
 assert.equal((await availability({ merchant: 'another-merchant' })).status, 401, 'run: paired till cannot write another tenant');
 assert.equal((await availability({ itemId: 'absent' })).status, 404);
@@ -85,6 +88,7 @@ DB.prepare = statement => statement.startsWith('UPDATE menus')
   ? { bind() { return this; }, run() { return { meta: { changes: 0 } }; } } : prepare(statement);
 result = await availability({});
 assert.equal(result.status, 409); assert.equal(result.body.error, 'menu-busy');
+assert.equal(pokes.length, 2, 'refused writes announce nothing');
 assert.equal(savedMenu().items.find(i => i.id === 'one').avail, true, 'run: conflict preserves persisted availability');
 sql.close();
 

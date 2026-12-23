@@ -35,6 +35,28 @@ assert.ok(await mutateDoc(env, M, 'x', { n: 0 }, (d) => ({ n: d.n + 1 })));
 assert.ok(await mutateDoc(env, M, 'x', { n: 0 }, (d) => ({ n: d.n + 1 })));
 assert.equal((await readDoc(env, M, 'x', {})).data.n, 2);
 assert.equal(await mutateDoc(env, M, 'x', {}, () => null), null, 'nothing to write, nothing written');
+{
+  // A clock-in from a phone is announced by name: the till reads its team then, not every five seconds.
+  const pokes = [], live = { ...env, LIVE: { idFromName: (n) => n, get: () => ({ fetch: async (_u, init) => { pokes.push(JSON.parse(init.body).feature); return new Response('ok'); } }) } };
+  await mutateDoc(live, M, 'attendance', { entries: [] }, (d) => ({ entries: [...d.entries, { inTs: 1 }] }));
+  await mutateDoc(live, M, 'attendance', { entries: [] }, () => null);
+  await mutateDoc(live, M, 'employee-progress', { members: {} }, (d) => ({ ...d, n: 1 }));
+  assert.deepEqual(pokes, ['attendance'], 'one announcement for the clock-in, none for an unchanged or unrelated document');
+  sql.prepare("DELETE FROM store_docs WHERE merchant = ? AND feature IN ('attendance','employee-progress')").run(M);
+}
+{
+  // The dashboard republishes its settings at every opening, almost always unchanged: only a real change is announced.
+  const { watchConfig } = await import('../functions/api/_config-moved.js');
+  const pokes = [], live = { ...env, LIVE: { idFromName: (n) => n, get: () => ({ fetch: async (_u, init) => { pokes.push(JSON.parse(init.body).feature); return new Response('ok'); } }) } };
+  const staff = (role) => { sql.prepare('DELETE FROM staff_pins WHERE merchant = ?').run(M); sql.prepare('INSERT INTO staff_pins (id, merchant, pin, name, role, created_ts) VALUES (?,?,?,?,?,?)').run('p' + Math.random(), M, '', 'Sami', role, Date.now()); };
+  const save = async (body, write) => { pokes.length = 0; const announce = await watchConfig(live, M, body); write(); await announce(); return pokes.join(); };
+  staff('Caisse');
+  assert.equal(await save({}, () => {}), '', 'a dashboard that only says hello announces nothing');
+  assert.equal(await save({ pins: [{}] }, () => staff('Caisse')), '', 'the same team written again announces nothing');
+  assert.equal(await save({ pins: [{}] }, () => staff('Manager')), 'config', 'a changed role is announced');
+  assert.equal(await save({ type: 'boutique' }, () => {}), 'config', 'a changed trade is announced');
+  sql.prepare('DELETE FROM staff_pins WHERE merchant = ?').run(M);
+}
 const racing = { ...env, DB: { prepare(s) { const q = DB.prepare(s); const run = q.run; q.run = () => { if (/^UPDATE store_docs/.test(s)) return { meta: { changes: 0 } }; return run(); }; return q; } } };
 assert.equal(await mutateDoc(racing, M, 'x', {}, (d) => ({ n: d.n + 1 })), null, 'a lost race gives up after its tries');
 const src = (f) => fs.readFileSync(new URL('../functions/api/' + f, import.meta.url), 'utf8');

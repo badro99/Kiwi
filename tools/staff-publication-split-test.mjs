@@ -137,7 +137,7 @@ const routeBase = routeNow.replace(reservationsOff, '  orderpro: false,\n').repl
   .replace(pinsReadNow, pinsReadThen)
   .replace(slugReserved, '')
   /* 23 déc. 2026 : la configuration changée s'annonce aux caisses ouvertes (_live.js). */
-  .replace("import { poke } from './_live.js';\n", '').replace(/  await poke\(env, merchant, 'config'\);[^\n]*\n/, '')
+  .replace("import { watchConfig } from './_config-moved.js';\n", '').replace('  const announce = await watchConfig(env, merchant, body);\n', '').replace(/  await announce\(\);[^\n]*\n/, '')
   .replace(doorImport, '').replace(doorGuard, '').replace("    if (body.fresh === true && !bornNow) { const full = await withExistingTeam(env, merchant, body.pins); if (!full) return json({ error: 'staff-unavailable' }, 503); body.pins = full; }   // assistant relancé : l'équipe garde ses codes (Mabs, 7 déc.)\n", '');
 
 /* The function body, moved two spaces left, with `result` its own local. */

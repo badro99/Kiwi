@@ -41,7 +41,7 @@ import { codeWriteRefusal } from './_access.js';
 import { Countries, merchantCountry } from './_country.js';   // pays d'exploitation (owner, 24/11/2026)
 import { subscriptionContract } from './_subscription-contract.js';
 import { trialOf, readTrial, moroccoDay, startTrial } from './_trial.js';
-import { poke } from './_live.js';
+import { watchConfig } from './_config-moved.js';
 
 /* ── Ce qu'un établissement TOUT NEUF reçoit ────────────────────────────────
  * Quatre modules qui ne servent qu'à une partie des clients : un snack de quartier
@@ -627,6 +627,7 @@ export async function onRequestPost(context) {
   }
 
   const result = { ok: true, merchant };
+  const announce = await watchConfig(env, merchant, body);
 
   // ── PINs (only when the client actually sent a list) ───────────────────────
   if (Array.isArray(body && body.pins)) {
@@ -659,6 +660,6 @@ export async function onRequestPost(context) {
     } catch (_) { return json({ error: 'write-failed' }, 500); }
   }
 
-  await poke(env, merchant, 'config');   // modules, équipe ou type changés : les caisses ouvertes relisent leur configuration
+  await announce();   // un métier ou une équipe changés : les caisses ouvertes relisent leur configuration
   return json(result);
 }
