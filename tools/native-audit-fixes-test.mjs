@@ -187,7 +187,7 @@ await apiBaseAbort();
 /* ── 8. Paquet ──────────────────────────────────────────────────────────── */
 {
   check('ni la mascotte ni les illustrations des guides dans le paquet de l’app', /rel\.startsWith\('assets\/mascot\/'\) \|\| rel\.startsWith\('assets\/articles\/'\)/.test(build));
-  check('JetBrains Mono embarquée (le web la charge par Google Fonts, que le paquet retire)', /'native-fonts\/jetbrains-mono-latin\.woff2'/.test(build) && /font-family:"JetBrains Mono";src:url\("native-fonts\/jetbrains-mono-latin\.woff2"\)/.test(runtimeCss));
+  check('JetBrains Mono embarquée, une seule copie (assets/fonts)', /font-family:"JetBrains Mono";src:url\("assets\/fonts\/jetbrains-mono-latin\.woff2\?v=\d+"\)/.test(runtimeCss));
   check('l’archive installe exactement le lockfile avant de construire', /npm ci --no-audit --no-fund/.test(read('tools/app-archive.sh')));
 }
 

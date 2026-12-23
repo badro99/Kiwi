@@ -43,7 +43,7 @@ export async function consoleDoor(request, env, rawPath) {
 
 function doorPage() {
   return new Response('<!doctype html><html lang="fr" data-operator-door><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
-    + '<meta name="robots" content="noindex, nofollow"><title>Kiwi</title><link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet"><style>body{margin:0;min-height:100vh;background:#0A0F0D}</style></head>'
+    + '<meta name="robots" content="noindex, nofollow"><title>Kiwi</title><link rel="stylesheet" href="/assets/fonts/legacy-faces.css"><style>body{margin:0;min-height:100vh;background:#0A0F0D}</style></head>'
     + '<body><script src="/assets/operator-access.js?door=1"></script></body></html>',
   { status: 401, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 }

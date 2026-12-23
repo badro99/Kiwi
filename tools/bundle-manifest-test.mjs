@@ -18,10 +18,8 @@
  *       part pendant qu'une règle la nomme retombe sur la face système, ce qui se
  *       voit ;
  *   4 · assets/fonts/ (bundledFolders) est dans le bundle, fichier pour fichier ;
- *   5 · NATIVE_FONTS ne garde aucune face qu'assets/fonts/ livre ; JetBrains Mono
- *       garde son entrée ET sa règle jusqu'à l'étape 7 ; une face ne quitte la
- *       liste que dans le commit qui repointe chaque règle qui la nomme, dans les
- *       DEUX feuilles natives ;
+ *   5 · les feuilles natives prennent toutes leurs fontes dans assets/fonts/ : une
+ *       seule copie, une seule URL ;
  *   6 · l'outil d'estampilles voit ces url() : un woff2 d'assets/fonts/ nommé par
  *       les deux feuilles natives est UNE clé, avec UNE estampille ;
  *
@@ -118,19 +116,10 @@ if (built) {
     check(srcFiles.length > 0 && !absent.length, `${folder} est dans le bundle, ${srcFiles.length} fichiers${absent.length ? ' (absent : ' + absent.join(', ') + ')' : ''}`);
   }
 
-  /* 5 · NATIVE_FONTS */
-  const nf = buildSrc.match(/const NATIVE_FONTS = \{([\s\S]*?)\n\};/);
-  const nfKeys = nf ? [...nf[1].matchAll(/^\s*'(native-fonts\/[^']+)'\s*:/gm)].map((m) => m[1]) : [];
-  check(!!nf, 'NATIVE_FONTS est lisible dans build-app-www.mjs');
-  const shipped = walk(path.join(ROOT, 'assets/fonts')).filter((f) => f.endsWith('.woff2'));
-  const faceKey = (n) => (/inter-tight/.test(n) ? 'inter-tight' : /plex/.test(n) ? 'plex' : n);
-  const dup = nfKeys.filter((k) => shipped.some((s) => faceKey(s) === faceKey(k.split('/').pop())));
-  check(!dup.length, `NATIVE_FONTS ne garde aucune face qu'assets/fonts/ livre${dup.length ? ' (en double : ' + dup.join(', ') + ')' : ''}`);
-  check(nfKeys.length === 1 && nfKeys[0] === 'native-fonts/jetbrains-mono-latin.woff2', `JetBrains Mono garde son entrée jusqu'à l'étape 7 (reste : ${nfKeys.join(', ') || 'rien'})`);
-  const named = new Set();
-  for (const f of rootCss) for (const m of fs.readFileSync(path.join(www, f), 'utf8').matchAll(/url\(\s*["']?(native-fonts\/[^"')?\s]+)/g)) named.add(m[1]);
-  check([...named].every((n) => nfKeys.includes(n)), `chaque url("native-fonts/…") d'une feuille est servie par une entrée de NATIVE_FONTS (nommées : ${[...named].join(', ') || 'aucune'})`);
-  check(nfKeys.every((k) => named.has(k)), 'chaque entrée restante de NATIVE_FONTS est nommée par une règle : une fonte copiée que personne ne nomme est un octet mort');
+  /* 5 · les fontes : une seule copie, dans assets/fonts/ */
+  const elsewhere = [];
+  for (const f of rootCss) for (const m of fs.readFileSync(path.join(www, f), 'utf8').matchAll(/url\(\s*["']?([^"')]+\.woff2)/g)) if (!m[1].startsWith('assets/fonts/')) elsewhere.push(`${f} : ${m[1]}`);
+  check(!elsewhere.length, `les feuilles natives prennent toutes leurs fontes dans assets/fonts/${elsewhere.length ? ' (sinon : ' + elsewhere.join(', ') + ')' : ''}`);
   for (const f of ['native-runtime.css', 'native-shell.css']) {
     const css = fs.readFileSync(path.join(www, f), 'utf8');
     const fams = [...css.matchAll(/@font-face\s*\{[^}]*font-family:\s*["']([^"']+)["'][^}]*src:\s*url\(\s*["']?([^"')]+)/g)].map((m) => `${m[1]}=${m[2].split('?')[0]}`);

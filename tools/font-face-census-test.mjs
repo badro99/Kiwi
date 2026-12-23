@@ -106,6 +106,26 @@ check(publicPages.every((p) => (p.cls === 3 || p.cls === 4) && !viaGoogle(p)), `
   }
   check(seenCss.size > 0 && !dirty.length, `aucune page d'accueil ni de guide, aucune de leurs feuilles (${seenCss.size}) ne nomme fonts.googleapis.com ou fonts.gstatic.com${dirty.length ? ' : ' + dirty.join(', ') : ''}`);
 }
+{
+  /* Aucune page de Kiwi n'attend Google : sa feuille bloquait le premier affichage (23 déc. 2026,
+     internet coupé derrière un Wi-Fi debout : caisse et tableau de bord blancs plus de 25 s).
+     Et chaque page qui écrit en Inter Tight lie une feuille qui la déclare. */
+  const INTERNAL = /^(?:brand|Kiwi-Brand-Identity|demoBanking|demoBankingBlue)\.html$|^(?:docs|tools|app)\//;
+  const waits = [], undeclared = [];
+  for (const p of c.pages.filter((x) => !INTERNAL.test(x.page))) {
+    const html = fs.readFileSync(path.join(ROOT, p.page), 'utf8');
+    if (/<link\b[^>]*fonts\.(?:googleapis|gstatic)\.com/i.test(html)) waits.push(p.page);
+    const css = stylesheetTags(p.page).map((tag) => {
+      const m = tag.match(/\bhref=(["'])([^"'?#]+)/); if (!m) return tag;
+      const f = path.join(ROOT, m[2].startsWith('/') ? m[2].slice(1) : path.posix.join(path.posix.dirname(p.page), m[2]));
+      return fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
+    }).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+    const viaKit = /kit\/tokens-2027\.css/.test(html);   // printer.html l'écrit par script
+    if (/Inter Tight/.test(css) && !viaKit && !/@font-face\s*\{[^}]*Inter Tight/.test(css)) undeclared.push(p.page);
+  }
+  check(!waits.length, `aucune page n'attend une feuille de Google${waits.length ? ' : ' + waits.join(', ') : ''}`);
+  check(!undeclared.length, `chaque page qui écrit en Inter Tight la déclare${undeclared.length ? ' ; sinon : ' + undeclared.join(', ') : ''}`);
+}
 const badWeights = c.named.map((p) => ({ p, w: weightProblems(p) })).filter((x) => x.w.length);
 check(!badWeights.length, `chaque graisse demandée est déclarée (${DECLARED_WEIGHTS.join(', ')}), encore servie par Google, ou remplacée (${Object.entries(MAPPED_WEIGHTS).map(([a, b]) => `${a}→${b}`).join(', ')})${badWeights.length ? ' ; sinon : ' + badWeights.map((x) => `${x.p.page} ${x.w}`).join(', ') : ''}`);
 {
@@ -281,7 +301,8 @@ for (const p of pages) {
     const origin_of = (w) => (seen[w] && seen[w].length ? where(seen[w][0]) : null);
     if (p.cls === 4) {
       for (const w of [400, 500, 600]) check(origin_of(w) === 'assets/fonts', `${p.page} (sans Plex) · l'arabe à ${w} vient de assets/fonts/ (${seen[w].join() || 'rien'})`);
-      check(origin_of(700) === 'assets/fonts' && /plex-arabic-600/.test(seen[700][0] || '') || seen[700].length === 0, `${p.page} · l'arabe à 700 prend la face 600 (graisse la plus proche, jamais de gras synthétique)`);
+      if (p.bold) check(/plex-arabic-700/.test(seen[700][0] || ''), `${p.page} · l'arabe à 700 a sa vraie face (plex-arabic-700.css)`);
+      else check(origin_of(700) === 'assets/fonts' && /plex-arabic-600/.test(seen[700][0] || '') || seen[700].length === 0, `${p.page} · l'arabe à 700 prend la face 600 (graisse la plus proche, jamais de gras synthétique)`);
     } else {
       /* classe 1 et pages des guides : Google, plus tardif, doit gagner ; le fichier local ne part pas */
       for (const w of weights) if (seen[w].length) check(where(seen[w][0]) === 'gstatic', `${p.page} · l'arabe à ${w} vient de Google (la règle la plus tardive gagne) : ${seen[w][0]}`);

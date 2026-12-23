@@ -437,8 +437,8 @@ runAll();
   const faces = sheet.fontFaces.map((f) => Object.fromEntries(f.decls.map((d) => [d.prop, d.value])));
   const byFamily = (fam) => faces.filter((f) => f['font-family'] === `"${fam}"`);
   const inter = byFamily('Inter Tight'), plex = byFamily('Kiwi Arabic'), fb = byFamily('Inter Tight Fallback');
-  ok('polices · 2 faces Inter Tight, 4 faces Kiwi Arabic, 1 visage de secours', inter.length === 2 && plex.length === 4 && fb.length === 1, `${inter.length} / ${plex.length} / ${fb.length}`);
-  ok('polices · rien d\'autre : toute @font-face est de l\'une de ces trois familles', faces.length === 7);
+  ok('polices · 3 faces Inter Tight (étendue, latine, « 1ʳᵉ »), 4 faces Kiwi Arabic, 1 visage de secours', inter.length === 3 && plex.length === 4 && fb.length === 1, `${inter.length} / ${plex.length} / ${fb.length}`);
+  ok('polices · rien d\'autre : toute @font-face est de l\'une de ces trois familles', faces.length === 8);
   ok('polices · Inter Tight : variable 100 à 900, roman, swap', inter.every((f) => f['font-weight'] === '100 900' && f['font-style'] === 'normal' && f['font-display'] === 'swap'));
   ok('polices · Inter Tight : latin étendu AVANT latin, comme fontsource', /latin-ext\.woff2/.test(inter[0] && inter[0].src) && /inter-tight-latin\.woff2/.test(inter[1] && inter[1].src));
   ok('polices · Kiwi Arabic : 400, 500, 600 et 700, size-adjust 108 %, swap',

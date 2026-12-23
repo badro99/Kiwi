@@ -60,17 +60,8 @@ const NATIVE_RUNTIME = BUNDLE_MANIFEST.nativeRuntime;
 if (!NATIVE_RUNTIME_SCRIPTS.length || NATIVE_RUNTIME_SCRIPTS[0] !== 'native-runtime.js' || NATIVE_RUNTIME_SCRIPTS.some((name) => !NATIVE_RUNTIME.includes(name))) {
   throw new Error('app-bundle-manifest.json : runtimeScripts commence par native-runtime.js et chaque script est aussi dans nativeRuntime');
 }
-/* Inter Tight et IBM Plex Sans Arabic ne sont plus ici : leurs fichiers vivent
- * dans assets/fonts/ (dossier de BUNDLE_MANIFEST.bundledFolders, copié avec
- * assets/), et les @font-face de native-runtime.css et native-shell.css y
- * pointent (docs/specs/kiwi-design-2027.md §6.5, §21.1). Une fonte ne sort de
- * cette liste que dans le commit qui repointe chaque règle qui la nomme.
- * JetBrains Mono garde son entrée et sa règle jusqu'à l'étape 7. */
-const NATIVE_FONTS = {
-  // Codes and tabular readouts (kitchen tickets, Team, dashboard). The web
-  // loads it from Google Fonts, which the bundle strips (NETWORK_FONT_RE).
-  'native-fonts/jetbrains-mono-latin.woff2': 'node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2',
-};
+/* Les fontes vivent toutes dans assets/fonts/ (dossier de BUNDLE_MANIFEST.bundledFolders) : les
+ * @font-face de native-runtime.css, native-shell.css et legacy-faces.css y pointent. */
 
 /* Ce qui ne part pas dans le bundle : le site vitrine (assets/landing/, sauf
  * l'icône d'app et les icônes de navigation qu'une surface référence), les
@@ -181,13 +172,6 @@ export function build(options) {
     const src = path.join(shellDir, name);
     if (!fs.existsSync(src)) { errors.push(`app/src/${name} introuvable`); continue; }
     fs.copyFileSync(src, path.join(out, name));
-  }
-  for (const [target, source] of Object.entries(NATIVE_FONTS)) {
-    const src = path.join(ROOT, 'app', source);
-    const dst = path.join(out, target);
-    if (!fs.existsSync(src)) { errors.push(`${source} introuvable ; lance npm install dans app/`); continue; }
-    fs.mkdirSync(path.dirname(dst), { recursive: true });
-    fs.copyFileSync(src, dst);
   }
 
   // 2. les pages

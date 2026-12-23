@@ -42,6 +42,8 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = process.env.KIWI_CENSUS_ROOT ? path.resolve(process.env.KIWI_CENSUS_ROOT) : path.resolve(HERE, '..');
 export const LEGACY = 'assets/fonts/legacy-faces.css';
+/* Le gras 700, pour la carte du client et la cuisine : une graisse de plus du remède, pas une route. */
+export const BOLD = 'assets/fonts/plex-arabic-700.css';
 export const FAMILY = 'IBM Plex Sans Arabic';
 /* Les graisses que legacy-faces.css déclare, et ce que devient chaque graisse
    demandée mais non déclarée quand la source Google d'une page disparaît
@@ -186,6 +188,7 @@ export function classifyPage(page) {
   const sheets = [];      // {path, at}  feuilles locales liées, dans l'ordre
   const missing = [];
   let legacy = null;      // {at}
+  let bold = false;       // plex-arabic-700.css liée
   /* « Nomme la famille » : une règle de style de la page (un <style>, un attribut
      style="") ou une feuille liée et ses @import. Ni la prose d'une page (la
      maquette de la direction 2027 nomme la famille dans un paragraphe), ni le JS
@@ -219,6 +222,7 @@ export function classifyPage(page) {
     const local = resolveLocal(page, it.href);
     if (!local) continue;
     if (local === LEGACY) { legacy = { at: it.at }; continue; }
+    if (local === BOLD) { bold = true; continue; }
     const acc = { sheets: [], missing: [] };
     loadSheet(local, 0, new Set([LEGACY]), acc);
     if (acc.missing.length) missing.push(...acc.missing);
@@ -262,7 +266,7 @@ export function classifyPage(page) {
     page, cls, via: routes[0] ? routes[0].via : null, link: routes[0] ? routes[0].link || null : null,
     routes: routes.map((r) => ({ cls: r.cls, via: r.via })),
     weights: [...weights].sort((a, b) => a - b),
-    legacy: !!legacy, order, missing,
+    legacy: !!legacy, bold, order, missing,
   };
 }
 
