@@ -598,11 +598,12 @@
   var PALETTE = ['#1F5D3C', '#3FB67A', '#D99A2B', '#3677A6', '#164A2F', '#C24A2E', '#C97A4A'];
   function loadStations() {
     // Le commerce appairé, comme la file (kitchen-relay.js) · voir ticket #0142.
-    var m = (window.KiwiKitchenRelay && KiwiKitchenRelay.merchant && KiwiKitchenRelay.merchant()) || ((venue() || {}).merchant) || '';
+    var asked = function () { return (window.KiwiKitchenRelay && KiwiKitchenRelay.merchant && KiwiKitchenRelay.merchant()) || ((venue() || {}).merchant) || ''; }, m = asked();
     if (!m) return;
     S.stationsAt = Date.now();
     fetchTimed('/api/menu?merchant=' + encodeURIComponent(m))
       .then(function (j) {
+        if (asked() !== m) return;   // la tablette a changé de commerce pendant la question
         /* Injoignable : on garde ce qu'on a, et le sondage retentera. */
         S.stationsOk = !!j;
         if (!j) return;
@@ -615,6 +616,7 @@
         });
         if (j && j.name) { $('store-name').textContent = j.name; }
         if (S.station !== 'all' && !S.stations.some(function (s) { return s.id === S.station; })) S.station = 'all';
+        if (S.loaded) saveBoard();
         paint();
       })
       .catch(function () {});
@@ -945,7 +947,9 @@
      vides : exactement l'image d'un service calme. On garde donc le dernier
      tableau reçu, par commerce appairé (la clé porte le commerce, rien n'est
      jamais effacé chez un autre), et il revient au démarrage, daté de sa
-     dernière synchro. */
+     dernière synchro. Les postes l'accompagnent : la barre est là dès la
+     première image au lieu de pousser les colonnes quand la carte répond, et
+     le filtre sert encore après un redémarrage sans réseau. */
   var BOARD_SAVE_MS = 30000;
   function boardKey() {
     var m = (window.KiwiKitchenRelay && KiwiKitchenRelay.merchant && KiwiKitchenRelay.merchant()) || '';
@@ -953,7 +957,7 @@
   }
   function saveBoard() {
     var k = boardKey(); if (!k) return;
-    var body = JSON.stringify(Object.keys(S.orders).map(function (id) { return S.orders[id]; }));
+    var body = JSON.stringify(Object.keys(S.orders).map(function (id) { return S.orders[id]; })) + ',"stations":' + JSON.stringify(S.stations || []);
     var now = Date.now();
     /* Écrit quand le tableau change, et au moins toutes les 30 s pour que
        l'heure de synchro annoncée au redémarrage reste juste. */
@@ -969,6 +973,7 @@
     try {
       var snap = JSON.parse(localStorage.getItem(k) || 'null');
       if (!snap || !Array.isArray(snap.orders)) return false;
+      if (!(S.stations || []).length && Array.isArray(snap.stations)) S.stations = snap.stations.filter(function (s) { return s && s.id && s.name; });
       var now = clockNow(), n = 0;
       snap.orders.forEach(function (o) {
         if (!o || !o.id || S.orders[o.id]) return;
@@ -1004,7 +1009,9 @@
       var at = S.lastOkAt || S.snapshotAt;
       var msg = '';
       if (S.live === false) msg = at ? T('stale.since').replace('{t}', hm(at)) : T('stale.never');
-      else if (!S.loaded && S.snapshotAt) msg = T('stale.snapshot').replace('{t}', hm(S.snapshotAt));
+      /* La réponse arrive presque toujours dans la demi-seconde : le bandeau ne parle que si elle tarde,
+         sinon il poussait tout le tableau à chaque ouverture pour disparaître aussitôt. */
+      else if (!S.loaded && S.snapshotAt && Date.now() - (S.openedAt || 0) >= 1200) msg = T('stale.snapshot').replace('{t}', hm(S.snapshotAt));
       el.textContent = msg;
       el.hidden = !msg;
     }
@@ -1400,7 +1407,9 @@
     else if (action === 'void-reject') kitVoidAck(id, 'reject');
   }
   function mountKit() {
-    if (S.kit || !window.KiwiKdsBoard || !window.KiwiKit) return;
+    if (S.kit) return;
+    /* La page pose la taille du mur avant de peindre ; sans le kit, les cartes livrées gardent la leur. */
+    if (!window.KiwiKdsBoard || !window.KiwiKit) { document.documentElement.removeAttribute('data-k-surface'); return; }
     S.kit = !!window.KiwiKdsBoard.mount({ stacks: { 'new': $('s-new'), cook: $('s-cook'), pass: $('s-pass') }, act: kitAct });
     if (S.kit) { S.paintSig = ''; paint(); }
   }
@@ -1446,6 +1455,7 @@
     S.paintSig = sig;
     S.paintPending = false;
     $('bar').innerHTML = stationBar();
+    $('bar').className = 'bar';   // sa place n'est plus tenue, ce qu'elle porte décide
     var n = group('new'), c = group('cook'), p = group('pass');
     /* Un compteur à 0 avant la première réponse serait la même affirmation
        que « Rien de neuf » : il attend lui aussi. */
@@ -1779,6 +1789,7 @@
     S.pulling = null;
     S.loaded = false; S.lastOkAt = 0; S.snapshotAt = 0; S.fails = 0;
     S.paintSig = ''; S.boardSaved = '';
+    S.stations = []; S.station = 'all'; S.stationsOk = false;   // les postes sont ceux d'un commerce
     S.live = null;
     $('link').className = 'link';
     $('link-txt').textContent = linkText();
@@ -1794,6 +1805,7 @@
     /* Redémarrage sans réseau : le dernier tableau connu, daté, plutôt que
        trois colonnes vides. Le premier relevé réussi le remplace. */
     if (!S.loaded && !Object.keys(S.orders).length) loadBoard();
+    S.openedAt = Date.now(); setTimeout(paintStatus, 1250);
     loadStations();
     paint();
     tickTimers();

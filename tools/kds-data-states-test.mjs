@@ -340,7 +340,9 @@ const order = (id, extra = {}) => ({ id, status: 'accepted', created_ts: Date.no
     pullAll: () => Promise.resolve(null) });
   ok('au démarrage à froid, le dernier tableau revient', cold.ctx.loadBoard() === true && cold.S.orders['ord-5']);
   ok('il est daté de sa synchro', cold.S.snapshotAt === snap.at);
-  cold.ctx.paintStatus();
+  cold.S.openedAt = Date.now(); cold.ctx.paintStatus();
+  ok('tout juste ouvert, il ne parle pas encore : la réponse arrive d’ordinaire avant lui', cold.els.stale.hidden === true);
+  cold.S.openedAt = Date.now() - 1300; cold.ctx.paintStatus();
   ok('le bandeau dit « bons de la dernière synchro, à HH:MM »', cold.els.stale.textContent === 'stale.snapshot' && cold.els.stale.hidden === false);
   await cold.ctx.pull();
   ok('hors ligne, la pastille donne l’heure de la dernière synchro', cold.els['link-txt'].textContent === 'link.down.since');

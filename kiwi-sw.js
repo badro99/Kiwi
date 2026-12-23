@@ -259,8 +259,8 @@ var SHELL = [
   '/kiwi-cuisine.html',
   /* Ses styles et son code, sortis de la page tels quels : sans eux, la page
      rouverte hors ligne serait nue et morte. */
-  '/assets/cuisine/screen.css?v=1',
-  '/assets/cuisine/screen.js?v=5',
+  '/assets/cuisine/screen.css?v=2',
+  '/assets/cuisine/screen.js?v=7',
   /* La page publique de réservation. Elle vit sur le même domaine, donc CE
      service worker la sert : sans elle dans la coquille, une cliente hors
      ligne recevait le tableau de bord du patron. Elle est légère (une page,
@@ -646,7 +646,7 @@ var SHELL = [
   /* Le relais cuisine · la caisse pose ses bons, la tablette du passe les lit.
      Dans la coquille pour les deux pages : c'est lui qui porte la file de
      secours hors ligne, donc il doit exister QUAND le réseau n'existe pas. */
-  '/assets/kitchen-relay.js?v=27',
+  '/assets/kitchen-relay.js?v=28',
   /* File locale durable et dédupliquée des bons cuisine. Sans ce module hors
      ligne, une commande prise pendant une coupure pourrait atteindre la
      cuisine à l'écran sans jamais sortir sur la thermique. */
@@ -1340,8 +1340,8 @@ var SUMS = {
   "assets/serveur/app.js": "17 bed4320368e5fda8",
   "assets/serveur/service.js": "104 4204fe4c36f0648d",
   "assets/serveur-app.js": "60 b78833bb0917921a",
-  "assets/cuisine/screen.css": "1 69dfedeb14ce0168",
-  "assets/cuisine/screen.js": "5 b9f980cd9932984a",
+  "assets/cuisine/screen.css": "2 b34dcb1f81fee0f4",
+  "assets/cuisine/screen.js": "7 2f74eaa7815e0026",
   "assets/booking.js": "81 a9d8cec7b8694178",
   "assets/booking-recover.js": "9 79ad791c7589ab7c",
   "assets/booking.css": "27 15c4bac330950f1a",
@@ -1681,7 +1681,7 @@ var SUMS = {
   "assets/orderpro-inbox.js": "58 50e4608ba248fa5c",
   "assets/service-requests.js": "8 21b48f502453846b",
   "assets/owner-ask.js": "4 7dc486a08291a1a5",
-  "assets/kitchen-relay.js": "27 6bccb1dc2980a212",
+  "assets/kitchen-relay.js": "28 a54bce710c03a2f7",
   "assets/kitchen-print-queue.js": "52 52ec1a2e6dab02df",
   "assets/food-production-print.js": "3 f427faa4d28e0940",
   "assets/pos-sale.js": "46 3fecc96183b2110d",

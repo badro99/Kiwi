@@ -435,8 +435,11 @@
    * tablette, c'est se tromper de l'écart de cette horloge, et imprimer son
    * heure avec le fuseau de la tablette plutôt que celui du magasin.
    * now() = l'heure du serveur ; hm(ts) = HH:MM dans le fuseau du magasin.
-   * Rien appris (hors ligne depuis le départ) : l'horloge et le fuseau de la tablette. */
-  var clockOffset = 0, clockZone = '', hmFormats = {};
+   * Rien appris (hors ligne, ou avant le premier relevé) : l'horloge et le fuseau de la
+   * tablette, lu avec la loi du Maroc, car une table de fuseaux ancienne affichait une
+   * heure de trop puis se corrigeait sous les yeux de la brigade. */
+  var clockOffset = 0, clockZone = '', deviceZone = '', hmFormats = {};
+  try { if (globalThis.KiwiZoneLaw) deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_) {}
   function learnClock(j) {
     if (!j || j.ok === false) return;
     var sn = Number(j.serverNow);
@@ -445,12 +448,12 @@
   }
   function serverNow() { return Date.now() + clockOffset; }
   function hm(ts) {
-    var t = ts || serverNow();
-    if (clockZone) {
+    var t = ts || serverNow(), zone = clockZone || deviceZone;
+    if (zone) {
       try {
-        var f = hmFormats[clockZone] || (hmFormats[clockZone] = new (globalThis.KiwiZoneLaw && globalThis.KiwiZoneLaw.DateTimeFormat || Intl.DateTimeFormat)('en-GB', { timeZone: clockZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }));
+        var f = hmFormats[zone] || (hmFormats[zone] = new (globalThis.KiwiZoneLaw && globalThis.KiwiZoneLaw.DateTimeFormat || Intl.DateTimeFormat)('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }));
         return f.format(t);
-      } catch (_) { clockZone = ''; }
+      } catch (_) { clockZone = deviceZone = ''; }
     }
     var d = new Date(t);
     return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');

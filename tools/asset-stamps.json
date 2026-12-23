@@ -736,12 +736,12 @@
     "sha": "1f0f711b328b2cce"
   },
   "assets/cuisine/screen.css": {
-    "v": "1",
-    "sha": "69dfedeb14ce0168"
+    "v": "2",
+    "sha": "b34dcb1f81fee0f4"
   },
   "assets/cuisine/screen.js": {
-    "v": "5",
-    "sha": "b9f980cd9932984a"
+    "v": "7",
+    "sha": "2f74eaa7815e0026"
   },
   "assets/customer-retention.js": {
     "v": "28",
@@ -1664,8 +1664,8 @@
     "sha": "52ec1a2e6dab02df"
   },
   "assets/kitchen-relay.js": {
-    "v": "27",
-    "sha": "6bccb1dc2980a212"
+    "v": "28",
+    "sha": "a54bce710c03a2f7"
   },
   "assets/kitchen-table-void.js": {
     "v": "1",

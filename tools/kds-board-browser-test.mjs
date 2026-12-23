@@ -105,7 +105,7 @@ const S = suite('kds-board', { browser });
 let checks = 0;
 const check = (yes, msg) => { assert.ok(yes, msg); checks++; console.log('  ✓ ' + msg); };
 
-let disconnected = false, stationFixture = false, failedBumps = 0;
+let disconnected = false, stationFixture = false, failedBumps = 0, menuHold = null;
 async function route(r, kitFetched) {
   const u = r.url();
   if (!u.startsWith(base)) return u.startsWith('data:') ? r.continue() : r.abort();
@@ -115,6 +115,7 @@ async function route(r, kitFetched) {
   if (/^\/assets\/kit\//.test(url.pathname) && !/\/(?:haptics|calm-repaint)\.js$/.test(url.pathname)) kitFetched.push(url.pathname);   // haptics and the calm-repaint it loads run on every page, flag or not, and draw nothing
   if (url.pathname === '/kiwi-sw.js') return r.respond({ status: 404, contentType: 'text/javascript', body: '' });
   if (!url.pathname.startsWith('/api/')) return r.continue();
+  if (menuHold && url.pathname === '/api/menu') await menuHold;
   if (stationFixture && url.pathname === '/api/menu') return r.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ name: 'TEST KIWI', menu: { stations: [{ id: 'bar', name: 'Bar' }, { id: 'cuisine', name: 'Cuisine' }] } }) });
   if (disconnected && url.pathname === '/api/order/queue') {
     if (r.method() === 'POST') failedBumps++;
@@ -136,7 +137,7 @@ async function route(r, kitFetched) {
   }
 }
 
-async function open(tr, ctx, { flag = true, lang = 'fr', width = 1920, height = 1080, isPaired = true } = {}) {
+async function open(tr, ctx, { flag = true, lang = 'fr', width = 1920, height = 1080, isPaired = true, before = null } = {}) {
   const page = tr.watch(await ctx.newPage());
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -152,6 +153,7 @@ async function open(tr, ctx, { flag = true, lang = 'fr', width = 1920, height = 
     localStorage.setItem('kiwiCuisineLang', lang);
     if (flag) localStorage.setItem('kiwiSkin2027:kds', '1');
   }, MERCHANT, flag, lang, isPaired);
+  if (before) await page.evaluateOnNewDocument(before);
   // coverage: surface=kitchen locale=fr viewport=desktop
   // coverage: surface=kitchen locale=ar viewport=desktop
   await page.goto(base + '/kiwi-cuisine.html', { waitUntil: 'load' });
@@ -297,6 +299,31 @@ try {
     assert.ok(!JSON.parse(row(id).lines).find(l => l.station === 'cuisine').stationAccepted, 'other station remains untouched');
     await printRecovery(tr, locale, width, height);
     check(true, `${locale} ${device}: station selection, disconnect and print recovery`);
+  });
+  await S.run('opening · the wall is drawn at its size and the station bar comes back with it', async (tr) => {
+    clearOrders(); addOrder({ id: 'ord-board-open', table: '4', ageMs: 60000, lines: [line('Harira')] });
+    const ctx = await browser.createBrowserContext(); tr.defer(() => ctx.close());
+    const look = () => {   // before any line of the page
+      window.__moved = 0; new PerformanceObserver((l) => l.getEntries().forEach((e) => { window.__moved += e.value; })).observe({ type: 'layout-shift', buffered: true });
+      const first = () => { const h = document.querySelector('.col-head'); if (h) window.__root = getComputedStyle(document.documentElement).fontSize; else requestAnimationFrame(first); }; requestAnimationFrame(first);
+    };
+    const one = await open(tr, ctx, { width: 1180, height: 820, before: look });
+    await waitIn(one, 'new', 'ord-board-open', 20000);
+    await one.waitForSelector('#bar [data-st="bar"]');
+    check(await one.evaluate(() => window.__root) === '24px', 'the first image already has the wall\'s own type size (24 px root)');
+    check(await one.evaluate(() => JSON.parse(localStorage.getItem('kiwi:kitchen-board-v1:kds-board-browser-bistro') || '{}').stations?.length === 2), 'the stations are kept with the last known board');
+    await one.close();
+    tr.step('second opening, the menu does not answer');
+    let answer; menuHold = new Promise((ok) => { answer = ok; });
+    try {
+      const two = await open(tr, ctx, { width: 1180, height: 820, before: look });
+      await waitIn(two, 'new', 'ord-board-open', 20000); await sleep(400);
+      check(await two.$$eval('#bar [data-st]', (b) => b.length) === 3, 'the station bar is there before the menu answers');
+      answer(); await sleep(600);
+      const moved = await two.evaluate(() => window.__moved);
+      check(moved < 0.02, `nothing moves under the brigade (layout shift ${moved.toFixed(4)})`);
+      await two.close();
+    } finally { answer(); menuHold = null; }
   });
   stationFixture = false;
   await S.run('flag on · lanes, tones, and the four gestures against the real queue', async (tr) => {
