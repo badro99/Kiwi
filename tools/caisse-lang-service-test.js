@@ -10,6 +10,7 @@
  * sur une ligne de assets/caisse-lang.js (serviceCopy), comme creditCopy. */
 
 const fs = require('fs');
+const tillLanguage = require('./caisse-lang-source.cjs');
 const vm = require('vm');
 const path = require('path');
 const root = path.join(__dirname, '..');
@@ -36,7 +37,7 @@ const context = {
   WeakMap, Map, Set, Array, Object, String, Number, JSON, Math, RegExp,
   setTimeout: () => 0, clearTimeout: () => {}, requestAnimationFrame: () => 0,
 };
-vm.runInNewContext(read('assets/caisse-lang.js'), context, { filename: 'caisse-lang.js' });
+vm.runInNewContext(tillLanguage(), context, { filename: 'caisse-lang.js' });
 const L = window.KiwiCaisseLang;
 
 let failed = 0;

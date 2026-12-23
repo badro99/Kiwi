@@ -777,6 +777,14 @@
 "  const {recipeUnitOptions, recipeIngredientRow, recipeLineInfo, recipeNutrition, recipeSummary, recipeDraft, openRecipe, prepsSection, openPrep} = window.KiwiMenuWorkspaceParts.recipes({$, $$, esc, ui, venue, cash, cat, t, modal, recipeStyle: (...args)=>recipeStyle(...args), toast, S, render, pct1, confirm: (...args)=>confirm(...args)});\n"
 ],
 [
+"const slug=venue()||'';if(o.silent&&M.triedInVain(slug,need))return;\n    i18nBusy=true;let written=0,failed='';\n",
+"i18nBusy=true;let written=0,failed='';\n    const slug=venue()||'';\n"
+],
+[
+"M.triedInVain(slug,need,true);/* rien de neuf",
+"/* rien de neuf"
+],
+[
 "    if(!M)return K().empty('translate',ui('reloadPage'));\n",
 "    if(!M)return `<div class=\"rmw-empty\"><p>${esc(ui('reloadPage'))}</p></div>`;\n"
 ],

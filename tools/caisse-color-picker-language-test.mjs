@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import tillLanguage from './caisse-lang-source.cjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 let checks = 0;
@@ -32,7 +33,7 @@ check(calls.every((c) => !/\bhint\s*:\s*['"`]/.test(c.opts)), 'no register force
 
 const palette = maisonSource(fs.readFileSync(path.join(root, 'assets/color-palette.js'), 'utf8'));
 check(/document\.documentElement\.getAttribute\('lang'\)/.test(palette), 'the palette names itself from <html lang>');
-const lang = maisonSource(fs.readFileSync(path.join(root, 'assets/caisse-lang.js'), 'utf8'));
+const lang = maisonSource(tillLanguage());
 check(/el\.setAttribute\('lang', cur\)/.test(lang), 'and the caisse sets <html lang> to the register language');
 
 console.log(`\ncaisse-color-picker-language: ${checks} passed, 0 failed`);

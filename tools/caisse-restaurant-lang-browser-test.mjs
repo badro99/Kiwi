@@ -17,6 +17,10 @@
  *   · ع au toucher : la page passe de droite à gauche, le rail passe à
  *     droite, et le choix survit à un rechargement ;
  *   · FR au toucher : tout revient en français.
+ * Les mots anglais et arabes (assets/caisse-lang-words.js, 130 Ko) ne voyagent
+ * que pour qui les lit : jamais pour une caisse en français, une seule fois au
+ * premier changement de langue, avec la page ensuite. Et s'ils n'arrivent pas,
+ * la caisse vend quand même, et le choix suivant les redemande.
  * Aucun code saisi. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -85,8 +89,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let checks = 0;
 const check = (yes, msg) => { assert.ok(yes, msg); checks++; console.log('  ✓ ' + msg); };
 
+let words = 0, wordsFail = false;   // demandes des mots de la caisse, et la panne qu'on leur fait
 async function route(r) {
   const u = r.url();
+  if (u.includes('/assets/caisse-lang-words.js')) { words++; if (wordsFail) return r.abort(); }
   if (!u.startsWith(base + '/api/')) return u.startsWith(base) || u.startsWith('data:') ? r.continue() : r.abort();
   const url = new URL(u);
   if (url.pathname !== '/api/menu' || r.method() !== 'GET') return r.respond({ status: 404, contentType: 'application/json', body: '{"error":"not-found"}' });
@@ -211,10 +217,22 @@ try {
     check(s.lang === 'fr' && s.dir === 'ltr', 'the till starts in French');
     check(s.floor === 'Salle' && s.takeaway === 'À emporter', `the rail reads in French (« ${s.floor} », « ${s.takeaway} »)`);
     const frTile = s.tile;
+    check(words === 0, 'a French till never downloads the English and Arabic words');
 
-    tr.step('tap EN');
+    tr.step('the words do not arrive: the till keeps selling, the choice is kept');
+    wordsFail = true;
     let on = await tapLang(page, 'en');
     s = await read(page);
+    check(words === 1 && s.saved === 'en' && on.join() === 'en', 'EN tapped with the words out of reach: the choice is saved and shown');
+    check(s.tile && s.railLeft < s.billLeft && errors.length === 0, 'the menu, the rail and the bill are still there, no page error');
+    wordsFail = false;
+    await tapLang(page, 'fr');
+    check(words === 1, 'coming back to French asks for nothing');
+
+    tr.step('tap EN');
+    on = await tapLang(page, 'en');
+    s = await read(page);
+    check(words === 2, 'the next choice asks for the words again');
     check(s.lang === 'en' && s.dir === 'ltr' && !s.rtl && on.join() === 'en', 'EN tapped: lang=en, left to right, EN pressed');
     check(s.saved === 'en', 'the choice is saved as the till preference (kiwiCaisseLang)');
     check(s.floor === 'Floor' && s.takeaway === 'Takeaway', `the rail is in English (« ${s.floor} », « ${s.takeaway} »)`);
@@ -228,8 +246,12 @@ try {
     check(/1[\s  .,]?450/.test(s.cartPrice), `an amount on the bill keeps its digits in reading order (« ${s.cartPrice} »)`);
     check(s.railLeft > s.billLeft, 'the rail moves to the right side, the way Arabic reads');
 
+    check(words === 2, 'one download serves both languages');
+
     tr.step('reload: the choice holds');
+    await page.evaluateOnNewDocument(() => document.addEventListener('DOMContentLoaded', () => { window.__wordsWithPage = !!window.KiwiCaisseLang.dict(); }));
     await page.reload({ waitUntil: 'load' });
+    check(words === 3 && await page.evaluate(() => window.__wordsWithPage), 'an Arabic till has its words before the page is ready');
     await openService(page);
     await sleep(800);
     s = await read(page);

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
+import tillLanguage from './caisse-lang-source.cjs';
 const require = createRequire(import.meta.url);
 const business = require('../assets/kit/business-day.js');
 const window = { KiwiCloudDoc: { currentSlug: () => 'hotel' }, KiwiDayReport: { businessDay: (t) => business.businessDate(t, 5, 'UTC') } };
@@ -58,7 +59,7 @@ const demoMeta = {}; await refresh({ demo: true, meta: demoMeta }); assert.equal
 const hotel = fs.readFileSync(new URL('../assets/pos-hotel.js', import.meta.url), 'utf8');
 assert.equal((hotel.match(/meta: BOARD_READ, onChange/g) || []).length, 3, 'every board refresh carries the stamp holder');
 assert.match(hotel, /BOARD_READ\.fresh \? BOARD_READ\.fresh\(BOARD_READ, Date\.now\(\)\) : ''/, 'the reception head prints it');
-const lang = fs.readFileSync(new URL('../assets/caisse-lang.js', import.meta.url), 'utf8');
+const lang = tillLanguage();
 /* Load the real caisse-lang dictionary: a phrase is covered when the Arabic till gives something else back. */
 const caisseLang = (() => {
   const el = () => ({ style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, attributes: [], childNodes: [], children: [],

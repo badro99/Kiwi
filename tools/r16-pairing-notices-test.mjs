@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import tillLanguage from './caisse-lang-source.cjs';
 const source = fs.readFileSync('assets/caisse-pairing/offline-codes.js', 'utf8');
-const langSource = fs.readFileSync('assets/caisse-lang.js', 'utf8');
+const langSource = tillLanguage();
 for (const lang of ['fr', 'en', 'ar']) {
   const memory = new Map(), notices = [];
   const ctx = { console, Date, TextEncoder, Uint8Array, localStorage: { getItem: k => memory.get(k), setItem: (k,v) => memory.set(k,v) },

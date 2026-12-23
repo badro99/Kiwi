@@ -1127,8 +1127,8 @@ html[data-theme="dark"] .rmw-emoji-pop{background:#151C18!important;border-color
     const need=M.needs(d,targets,{force:o.force||false});
     const total=targets.reduce((n,l)=>n+(need[l]?need[l].count:0),0);
     if(!total){if(!o.silent)toast(ui('i18nUpToDate'),'','success');return;}
+    const slug=venue()||'';if(o.silent&&M.triedInVain(slug,need))return;
     i18nBusy=true;let written=0,failed='';
-    const slug=venue()||'';
     i18nProgress=ui('i18nBusy',{n:total});i18nRefreshPanel();
     try{
       for(const lang of targets){
@@ -1151,7 +1151,7 @@ html[data-theme="dark"] .rmw-emoji-pop{background:#151C18!important;border-color
     if(failed){
       i18nCooldown=Date.now()+(failed==='quota'?6*3600e3:10*60e3);
       if(!o.silent)toast(failed==='quota'?ui('i18nQuota'):ui('i18nError'),'','warn');
-    }else if(!written&&o.silent){i18nCooldown=Date.now()+6*3600e3;/* rien de neuf (ex. « Espresso » gardé en latin) : la notification du store relançait l'IA en boucle (audit du 26 nov.) */
+    }else if(!written&&o.silent){i18nCooldown=Date.now()+6*3600e3;M.triedInVain(slug,need,true);/* rien de neuf (ex. « Espresso » gardé en latin) : la notification du store relançait l'IA en boucle (audit du 26 nov.) */
     }else if(!o.silent){toast(ui('i18nDone',{n:written}),'','success');}
     if(document.body.classList.contains('page-menu'))render();
   }

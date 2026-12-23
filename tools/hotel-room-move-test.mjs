@@ -10,6 +10,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { makeSession, SESS_COOKIE, tillToken, TILL_COOKIE, OP_COOKIE, OPID_COOKIE, operatorToken, operatorIdToken } from '../functions/auth/_lib.js';
 import { onRequestPost as stays } from '../functions/api/hotel/stays.js';
+import { DateTimeFormat } from '../functions/api/_zone-law.js';   // le jour du Maroc selon la loi (UTC+0), pas selon la table de ce Node
 const ROOT = path.resolve(import.meta.dirname, '..');
 const sql=new DatabaseSync(':memory:');sql.exec(fs.readFileSync(path.join(ROOT,'schema.sql'),'utf8'));
 // D1 executes each batch atomically. Do not yield between SQLite statements:
@@ -52,7 +53,7 @@ async function create(p=payload()){const r=await call(stays,p);ok(r);return r.bo
 
 
 const iso = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
-const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const today = new DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 reset();
 const made = await create({ ...payload(0, 0, 3, 1), checkIn: iso(-1), checkOut: iso(2) });
 ok(await call(stays, { action: 'status', id: made.id, status: 'checked_in' }));

@@ -9,9 +9,10 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
+import tillLanguage from './caisse-lang-source.cjs';
 
 const read = (p) => fs.readFileSync(p, 'utf8');
-const language = read('assets/caisse-lang.js'), carnet = read('assets/pos-epicerie/carnet.js'), till = read('assets/pos-epicerie.js');
+const language = tillLanguage(), carnet = read('assets/pos-epicerie/carnet.js'), till = read('assets/pos-epicerie.js');
 let checks = 0;
 const ok = (c, m) => { assert.ok(c, m); checks++; };
 

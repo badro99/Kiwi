@@ -3,11 +3,12 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import tillLanguage from './caisse-lang-source.cjs';
 const require = createRequire(import.meta.url);
 const { world } = require('./retail-money-harness.cjs');
 const fixture = fs.readFileSync('tools/caisse-lang-test.js', 'utf8');
 const setup = fixture.slice(fixture.indexOf('const store ='), fixture.indexOf('let failed ='));
-const lang = vm.createContext({ require, __dirname: new URL('.', import.meta.url).pathname, source: fs.readFileSync('assets/caisse-lang.js', 'utf8'), console, vm });
+const lang = vm.createContext({ require, __dirname: new URL('.', import.meta.url).pathname, source: tillLanguage(), console, vm });
 vm.runInContext(setup + '\nthis.L = L;', lang);
 const copy = fs.readFileSync('assets/caisse-strings.js', 'utf8');
 for (const locale of ['en', 'ar']) {

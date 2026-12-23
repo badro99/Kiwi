@@ -14,6 +14,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import tillLanguage from './caisse-lang-source.cjs';
 
 const ROOT = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -41,7 +42,7 @@ try {
     };
     window.KiwiPosDispatch = { register: (d) => { window.__def = d; }, lock: () => { window.__locked++; } };
   });
-  await page.addScriptTag({ content: read('assets/caisse-lang.js') });
+  await page.addScriptTag({ content: tillLanguage() });
   await page.addScriptTag({ content: read('assets/pos-autre.js') });
   await page.evaluate(() => window.__def.mount(document.getElementById('root')));
 
@@ -151,7 +152,7 @@ try {
   ok('the sale keeps the product id on its line', s2 && s2.total === 150 && s2.lines[0].itemId === 'pr1');
   const sold = await page2.evaluate(() => window.__sold);
   ok('the stock is drawn for that product, with the ticket number', sold.length === 1 && sold[0][0] === 'pr1' && sold[0][1] === 1 && sold[0][2] === s2.ref);
-  const CL = read('assets/caisse-lang.js');
+  const CL = tillLanguage();
   ok('the unpriced note reads EN and AR', /'Articles sans prix, pas encore en vente': \['Items without a price, not on sale yet', 'منتجات بلا سعر، ليست للبيع بعد'\]/.test(CL));
 } finally {
   await browser.close();

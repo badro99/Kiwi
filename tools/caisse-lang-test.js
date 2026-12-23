@@ -16,10 +16,11 @@
  */
 
 const fs = require('fs');
+const tillLanguage = require('./caisse-lang-source.cjs');
 const vm = require('vm');
 const path = require('path');
 
-const source = fs.readFileSync(path.join(__dirname, '..', 'assets', 'caisse-lang.js'), 'utf8');
+const source = tillLanguage();
 
 /* Un décor minimal : le module greffe un sélecteur et observe le document, mais
    la logique qu'on teste est purement textuelle. */

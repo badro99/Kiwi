@@ -9,6 +9,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import tillLanguage from './caisse-lang-source.cjs';
 
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('  ✓ ' + name); };
@@ -82,7 +83,7 @@ ok('the 2027 bill offers « Commentaire du plat » on a dish not yet sent', () =
   assert.match(frame, /comment: sent \|\| l\.kind === 'formula-part' \? null : \{ label:/);
   assert.match(frame, /case 'line-note': if \(line && !line\.sent\) counterCommentEdit\(line\.uid\)/);
   assert.match(kit, /data-w="line-note"/);
-  const lang = read('assets/caisse-lang.js');
+  const lang = tillLanguage();
   for (const s of ['Commentaire du plat', 'Commentaire pour ce plat', 'Commentaire pour toute la commande'])
     assert.equal(lang.split("'" + s + "'").length - 1, 2, s + ' in EN and AR');
 });

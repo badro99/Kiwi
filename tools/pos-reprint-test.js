@@ -22,6 +22,7 @@
 'use strict';
 
 const caisseTestSource = require('./caisse-test-source.cjs');
+const tillLanguage = require('./caisse-lang-source.cjs');
 
 const fs = require('fs');
 const path = require('path');
@@ -323,7 +324,7 @@ const SALE = {
   const at0 = html.indexOf("a === 'cancel-sale'");
   const seg = html.slice(at0, at0 + 1200);
   ok('kiwi-caisse.html : cancel-sale ouvre le panneau en mode cancel', /KiwiPosReprint\?\.open\?\.\('restaurant', \{ mode: 'cancel' \}\)/.test(seg));
-  const lang = fs.readFileSync(path.join(__dirname, '..', 'assets', 'caisse-lang.js'), 'utf8');
+  const lang = tillLanguage();
   ok('caisse-lang : titre et intro d\'annulation traduits en EN et AR',
     /'Annuler une vente': 'Cancel a sale'/.test(lang) && /'Annuler une vente': 'إلغاء بيع'/.test(lang)
     && lang.includes("'Choisissez la vente à annuler. Un code manager à 4 chiffres est demandé, et l’annulation est journalisée.'")

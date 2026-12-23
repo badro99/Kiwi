@@ -8,13 +8,14 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
+import tillLanguage from './caisse-lang-source.cjs';
 
 /* La tablette est ailleurs que le magasin : ses heures ne doivent jamais passer. */
 process.env.TZ = 'Asia/Tokyo';
 
 const src = fs.readFileSync(new URL('../assets/pos-hotel/stays-board.js', import.meta.url), 'utf8');
 const dayReport = fs.readFileSync(new URL('../assets/day-report.js', import.meta.url), 'utf8');
-const langSrc = fs.readFileSync(new URL('../assets/caisse-lang.js', import.meta.url), 'utf8');
+const langSrc = tillLanguage();
 let passed = 0;
 const ok = (c, l) => { assert.ok(c, l); passed++; console.log('✓ ' + l); };
 

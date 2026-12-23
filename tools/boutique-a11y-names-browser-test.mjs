@@ -50,7 +50,7 @@ ok(!!urls.core && !!urls.inv, 'the till loaded its boutique modules');
 for (const [lang, want] of [['en', ['Remove one piece', 'Add one piece']], ['ar', ['إزالة قطعة', 'إضافة قطعة']]]) {
   const seen = await page.evaluate(async (u, lang) => {
     const m = await import(u);
-    window.KiwiCaisseLang.set(lang);
+    await window.KiwiCaisseLang.set(lang);
     const base = m.SALES.find((s) => s.id === '1207');
     if (!m.SALES.some((s) => s.id === 'a11y-2')) {
       m.SALES.unshift({ ...base, id: 'a11y-2', at: new Date(), lines: [{ ...base.lines[0], qty: 2, returned: false }] });

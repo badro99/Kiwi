@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { deadlineVmSource } from './deadline-vm-source.mjs';
 import vm from 'node:vm';
+import tillLanguage from './caisse-lang-source.cjs';
 const read = f => f === 'assets/invoicing.js' ? invoicingSourceHelper.invoicingTestSource() : fs.readFileSync(f, 'utf8');
 const section = (s, a, b) => s.slice(s.indexOf(a), s.indexOf(b, s.indexOf(a)));
 let failures = 0;
@@ -22,7 +23,7 @@ await test('clients#0 hotel#1 authoritative failure, malformed body, retry and r
   response={ok:true,json:async()=>({credits:[]})}; button.onclick(); await settle(); assert.match(host.innerHTML,/solde 9/); assert.equal(calls,3);
 });
 await test('clients#1 financial labels use caisse dictionary in EN and AR',()=>{
-  const source=read('assets/clients-book.js'), dict=read('assets/caisse-lang.js');
+  const source=read('assets/clients-book.js'), dict=tillLanguage();
   for(const key of ['Avoirs · solde','Aucun avoir','Les crédits boutique émis à ce client apparaîtront ici.']) {
     assert.ok(source.includes("tr('"+key+"')"));
     for(const lang of ['en','ar']) assert.ok(dict.slice(dict.indexOf('    '+lang+': {')).includes(JSON.stringify(key)+':'));

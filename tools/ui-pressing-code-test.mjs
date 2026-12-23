@@ -3,11 +3,12 @@ import vm from 'node:vm';
 import split from './split-functions.cjs';
 import {read,esc} from './ui-runtime-harness.mjs';
 import {deadlineVmSource} from './deadline-vm-source.mjs';
+import tillLanguage from './caisse-lang-source.cjs';
 for(const lang of ['fr','en','ar']) {
  const docLang={readyState:'loading',documentElement:{lang},addEventListener(){},querySelectorAll:()=>[],querySelector:()=>null};
  const langWindow={};
  // Use the actual till translator, which owns credential labels and errors.
- vm.runInNewContext(read('assets/caisse-lang.js'),{window:langWindow,document:docLang,localStorage:{getItem:()=>lang},MutationObserver:class{observe(){}},setTimeout(){}});
+ vm.runInNewContext(tillLanguage(),{window:langWindow,document:docLang,localStorage:{getItem:()=>lang},MutationObserver:class{observe(){}},setTimeout(){}});
  let sheets=[],requests=[],toasts=[];
  const node=tag=>({tag,attrs:{},listeners:{},children:[],setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];},appendChild(n){this.children.push(n);},remove(){this.removed=true;},addEventListener(k,f){this.listeners[k]=f;}});
  const cancel={focus(){}};const detail={innerHTML:''};

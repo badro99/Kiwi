@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import tillLanguage from './caisse-lang-source.cjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
@@ -77,7 +78,7 @@ test('no client book on this till: the pill is hidden and no note is shown', () 
   assert.equal(t.nodes['rp-client-note'], undefined);
 });
 test('the label is translated in EN and AR; the shipped bundle is its parts', () => {
-  assert.match(read('assets/caisse-lang.js'), /'Note équipe': \['Team note', 'ملاحظة الفريق'\]/);
+  assert.match(tillLanguage(), /'Note équipe': \['Team note', 'ملاحظة الفريق'\]/);
   const map = JSON.parse(read('tools/fixtures/caisse-accounting/split.json'));
   assert.equal(read('assets/caisse-accounting.js'), map.bundles[0].parts.map((p) => read(p.file)).join(''));
   assert.ok(!/—/.test(SRC));

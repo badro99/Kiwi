@@ -1,7 +1,7 @@
 /* The printer window's words, for pages without the till dictionary.
  *
  * assets/printer/pairing-lang.js carries the English and Arabic of every
- * phrase of assets/caisse-lang.js that the printer setup window can show
+ * phrase of assets/caisse-lang-words.js that the printer setup window can show
  * (assets/printer/pairing-ui.js, and say() in assets/printer-bridge.js). The
  * till dictionary stays the one source: this tool copies the matching entries
  * between the two GENERATED PRINTER WORDS markers. `--check` changes nothing
@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import tillLanguage from './caisse-lang-source.cjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
@@ -27,7 +28,7 @@ export function tillDictionary(lang) {
     document: { readyState: 'loading', addEventListener() {} } };
   context.window = context;
   vm.createContext(context);
-  vm.runInContext(read('assets/caisse-lang.js'), context, { filename: 'assets/caisse-lang.js' });
+  vm.runInContext(tillLanguage(), context, { filename: 'assets/caisse-lang.js' });
   return context.KiwiCaisseLang.dict();
 }
 
@@ -63,7 +64,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const stale = next !== read(TARGET);
   if (process.argv.includes('--check')) {
     if (stale) { console.error('✗ ' + TARGET + ' is stale: run node tools/build-printer-lang.mjs'); process.exit(1); }
-    console.log('✓ ' + TARGET + ' matches assets/caisse-lang.js');
+    console.log('✓ ' + TARGET + ' matches assets/caisse-lang-words.js');
   } else {
     if (stale) fs.writeFileSync(path.join(ROOT, TARGET), next);
     console.log((stale ? 'wrote ' : 'unchanged ') + TARGET);

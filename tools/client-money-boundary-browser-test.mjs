@@ -10,6 +10,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { readStylesheet } from './stylesheet-source.cjs';
+import tillLanguage from './caisse-lang-source.cjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const require = createRequire(import.meta.url);
@@ -94,7 +95,7 @@ try {
   ok(!back.failed && back.html > 0, 'Retry loads the module and the money panel paints (' + back.text.replace(/\s+/g, ' ').slice(0, 60) + ')');
   ok(moneyAsked.length >= 2 && moneyAsked.some((u) => /retry=1/.test(u)), 'the retry asks the server again (a failed module is not stuck in the module cache)');
   await page.evaluate(() => { window.KiwiCaisseLang = window.KiwiCaisseLang || null; });
-  const lang = fs.readFileSync(path.join(ROOT, 'assets/caisse-lang.js'), 'utf8');
+  const lang = tillLanguage();
   ok(lang.includes('"Argent en cours indisponible, le panneau n’a pas chargé. Les soldes ne sont pas affichés.": ["Money outstanding unavailable'), 'the till dictionary carries the English and Arabic lines');
   ok(!errors.length, 'no page errors: ' + errors.join(' | '));
 } finally {

@@ -48,7 +48,7 @@
     "assets/boutique-catalog-parts.js": 1131,
     "assets/pos-foodtruck.js": 1284,
     "assets/menu-catalog.js": 799,
-    "assets/caisse-lang.js": 4187,
+    "assets/caisse-lang-words.js": 3640,
     "assets/floorplan-core.js": 1280,
     "assets/hotel-language.js": 1413,
     "assets/pos-librairie.js": 1981,
@@ -135,7 +135,6 @@
     "assets/caisse-pairing.js": 1284,
     "assets/day-report.js": 1495,
     "assets/boutique-catalog-parts.js": 1315,
-    "assets/caisse-lang.js": 4247,
     "assets/floorplan-core.js": 1428,
     "assets/caisse-accounting.js": 3202
   },

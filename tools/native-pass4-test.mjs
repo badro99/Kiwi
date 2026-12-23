@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { readNativeRuntime } from './native-runtime-source.mjs';
 import { readStylesheet } from './stylesheet-source.cjs';
+import tillLanguage from './caisse-lang-source.cjs';
 
 const read = (p) => coreTestSource.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 let checks = 0;
@@ -24,7 +25,7 @@ const shellHtml = read('app/src/index.html');
 const swift = read('app/ios/App/App/KiwiNativeShell.swift');
 const clients = read('assets/clients-directory.js');
 const caisse = caisseTestSource(read('kiwi-caisse.html'));
-const caisseLang = read('assets/caisse-lang.js');
+const caisseLang = tillLanguage();
 const cuisine = cuisineSource();
 const serveur = serveurTestSource(read('kiwi-serveur.html'));
 const printQueue = read('assets/kitchen-print-queue.js');

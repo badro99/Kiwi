@@ -8,10 +8,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import tillLanguage from './caisse-lang-source.cjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const source = fs.readFileSync(path.join(ROOT, 'assets/kitchen-print-queue.js'), 'utf8');
-const langSource = fs.readFileSync(path.join(ROOT, 'assets/caisse-lang.js'), 'utf8');
+const langSource = tillLanguage();
 let pass = 0; const fail = [];
 function ok(label, condition, detail = '') {
   if (condition) pass += 1;

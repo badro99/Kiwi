@@ -23,6 +23,7 @@ import assert from 'node:assert/strict';
 import { server } from './customer-balance-harness.mjs';
 import { declarations, named } from './invoice-vat-harness.mjs';
 import { deadlineVmSource, deadlineVmContext } from './deadline-vm-source.mjs';
+import tillLanguage from './caisse-lang-source.cjs';
 
 const read = (p) => retailSource(fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8'));
 let passed = 0, failed = 0;
@@ -34,7 +35,7 @@ async function ok(label, fn) {
 const pm = read('assets/pos-mobile.js');
 const bq = read('assets/pos-boutique.js');
 const cb = read('assets/clients-book.js');
-const lang = read('assets/caisse-lang.js');
+const lang = tillLanguage();
 
 await ok('#0166 the boutique announces the end of a paid sale', () => {
   assert.match(bq, /freshTicket\(\);[\s\S]{0,260}dispatchEvent\(new CustomEvent\('vx-ticket-done', \{ bubbles: true \}\)\)/);

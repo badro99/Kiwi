@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import tillLanguage from './caisse-lang-source.cjs';
 const require = createRequire(import.meta.url), ts = require('../app/node_modules/typescript');
 const read = file => process.env.KIWI_COPY_HEAD ? execFileSync('git', ['show', 'HEAD:' + file], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }) : fs.readFileSync(file, 'utf8');
 function fn(file, name) {
@@ -13,7 +14,7 @@ function fn(file, name) {
   visit(ast); assert.ok(result, name); return result.replace(/^export /, '');
 }
 const fixture = fs.readFileSync('tools/caisse-lang-test.js', 'utf8');
-const realm = vm.createContext({ source: read('assets/caisse-lang.js'), vm, console });
+const realm = vm.createContext({ source: tillLanguage(), vm, console });
 vm.runInContext(fixture.slice(fixture.indexOf('const store ='), fixture.indexOf('let failed =')) + '\nthis.L = L;', realm);
 const L = realm.L;
 const i18nSrc = read('assets/i18n.js');

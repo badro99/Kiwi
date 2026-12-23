@@ -15,9 +15,10 @@
  */
 import fs from 'node:fs';
 import vm from 'node:vm';
+import tillLanguage from './caisse-lang-source.cjs';
 
 const source = fs.readFileSync(new URL('../assets/printer/transports.js', import.meta.url), 'utf8');
-const lang = fs.readFileSync(new URL('../assets/caisse-lang.js', import.meta.url), 'utf8');
+const lang = tillLanguage();
 let pass = 0, fail = 0;
 const ok = (v, label) => { if (v) pass++; else { fail++; console.error('  ✗ ' + label); } };
 

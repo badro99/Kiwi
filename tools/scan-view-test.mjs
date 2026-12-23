@@ -2,6 +2,7 @@
 // Mutation vérifiée : renderScan() retourne avant le choix du message caméra.
 // Anciennes assertions vertes, exécution rouge ; octets livrés restaurés ensuite.
 import { createRequire as text2Require } from 'node:module';
+import tillLanguage from './caisse-lang-source.cjs';
 text2Require(import.meta.url)('./text2-runtime.cjs').run('scan-view');
 import retailSource from './pos-retail-test-source.cjs';
 /* Ticket #0157 · Boutique scan view keeps phone clearance + honest camera note.
@@ -25,7 +26,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const bq = retailSource(readFileSync(path.join(ROOT, 'assets/pos-boutique.js'), 'utf8'));
-const lang = retailSource(readFileSync(path.join(ROOT, 'assets/caisse-lang.js'), 'utf8'));
+const lang = retailSource(tillLanguage());
 
 let passed = 0, failed = 0;
 function ok(label, fn) {

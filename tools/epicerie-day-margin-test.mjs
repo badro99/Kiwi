@@ -13,6 +13,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
+import tillLanguage from './caisse-lang-source.cjs';
 
 let checks = 0;
 const ok = (c, m) => { assert.ok(c, m); checks++; };
@@ -68,7 +69,7 @@ const card = (src.match(/<div class="ep-jr-stat[^"]*" id="ep-jr-margin">[\s\S]*?
 ok(/Marge du jour/.test(card) && /dayMargin\(\)/.test(src.slice(src.indexOf('function renderJournee'))), 'Journée draws a « Marge du jour » card from dayMargin()');
 ok(!/—/.test(card), 'no em dash in the card');
 ok(/data-icon="percent"/.test(card) && fs.existsSync('assets/icons/material/percent.svg'), 'its icon is a vendored Material symbol');
-const lang = fs.readFileSync('assets/caisse-lang.js', 'utf8');
+const lang = tillLanguage();
 for (const k of ['Marge du jour', "{n} % sur {n} MAD vendus au prix d\\'achat connu", "{n} MAD sans prix d\\'achat", "Posez le prix d\\'achat dans l\\'inventaire", 'Aucune vente encore', 'Inconnue']) ok(lang.includes(`'${k}': [`), 'caisse-lang translates ' + k);
 ok(/\.ep-jr-stats \{ display: grid; grid-template-columns: repeat\(4, 1fr\);/.test(fs.readFileSync('assets/pos-epicerie.css', 'utf8')), 'four cards across on a wide screen (two by two on a phone)');
 

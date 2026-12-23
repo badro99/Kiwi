@@ -19,6 +19,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { TILL_COOKIE, TILL_STORE_COOKIE, tillDeviceToken } from '../functions/auth/_lib.js';
 import * as route from '../functions/api/bestsellers.js';
 import { TILL_PATHS } from '../functions/_middleware.js';
+import tillLanguage from './caisse-lang-source.cjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let n = 0;
@@ -118,7 +119,7 @@ for (const f of ['assets/pos-boutique/sales.js', 'assets/pos-maison/sales.js']) 
   check(/from '\.\.\/retail-bestsellers\.js\?v=\d+'/.test(src) && /data-(bq|mz)-cat="_best"/.test(src) && /bestOpen\(state/.test(src) && /bestTouched\(/.test(src),
     f + ' : onglet, ouverture et choix de la caissière');
 }
-const lang = fs.readFileSync(path.join(ROOT, 'assets/caisse-lang.js'), 'utf8');
+const lang = tillLanguage();
 check(/'Meilleures ventes': 'Best sellers'/.test(lang) && /'Meilleures ventes': '[^']*[؀-ۿ]/.test(lang), 'traduit en anglais et en arabe');
 
 console.log(`\n${n} checks green.`);

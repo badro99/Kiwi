@@ -5,8 +5,9 @@ import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
 import { unionBook } from '../functions/api/_credit-book-store.js';
 import { creditRefundEdit } from '../functions/api/_credit-book-refund.js';
+import tillLanguage from './caisse-lang-source.cjs';
 const read = p => fs.readFileSync(p, 'utf8');
-const language = read('assets/caisse-lang.js'), source = read('assets/pos-epicerie/carnet.js');
+const language = tillLanguage(), source = read('assets/pos-epicerie/carnet.js');
 const epoch = Date.parse('2026-11-04T12:00:00Z');
 class Clock extends Date { constructor(...args) { super(...(args.length ? args : [epoch])); } static now() { return epoch; } }
 function runtime(lang, code = source) {

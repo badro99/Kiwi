@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { readNativeRuntime } from './native-runtime-source.mjs';
 import pagesProSource from './pages-pro-test-source.cjs'; // pages-pro.js en quatre fichiers depuis le 22 octobre 2026
+import tillLanguage from './caisse-lang-source.cjs';
 const read = p => coreTestSource.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 let checks = 0;
 const ok = (value, label) => { assert.ok(value, label); checks++; console.log('  ✓ ' + label); };
@@ -33,7 +34,7 @@ context.window.KiwiNativeLocale.set('fr');
 ok(['kiwiNativeLocale','kiwiLang','kiwiCaisseLang','kiwiCuisineLang'].every(k=>data.get(k)==='fr'), 'a picker change updates all four compatibility keys');
 root.lang='en';localeChanged();
 ok(data.get('kiwiNativeLocale')==='en', 'Team and Kitchen locale changes persist for relaunch');
-ok(read('assets/caisse-lang.js').includes('window.KiwiNativeLocale.set(id)') && read('assets/i18n.js').includes('window.KiwiNativeLocale.set(lang)'), 'till and dashboard setters use the same native source');
+ok(tillLanguage().includes('window.KiwiNativeLocale.set(id)') && read('assets/i18n.js').includes('window.KiwiNativeLocale.set(lang)'), 'till and dashboard setters use the same native source');
 const vexel = read('assets/design-vexel-layout.js');
 ok(vexel.includes('window.KiwiNumber.number(current)') && vexel.includes('window.KiwiNumber.number(total)'), 'regulars format both values through KiwiNumber');
 ok(vexel.includes("clientDelta.dir = 'ltr'") && vexel.includes("cleaned.replace(/,/g, '')"), 'regulars isolate signed deltas and parse English grouped values without losing magnitude');

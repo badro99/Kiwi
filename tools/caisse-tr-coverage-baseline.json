@@ -1,4 +1,4 @@
 {
-  "note": "Untranslated till phrases per file (caisse-tr-coverage-test.mjs). Pins only go down; KIWI_UPDATE_TR_BASELINE=1 after adding translations to assets/caisse-lang.js.",
+  "note": "Untranslated till phrases per file (caisse-tr-coverage-test.mjs). Pins only go down; KIWI_UPDATE_TR_BASELINE=1 after adding translations to assets/caisse-lang-words.js.",
   "files": {}
 }

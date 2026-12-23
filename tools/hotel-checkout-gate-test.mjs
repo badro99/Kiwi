@@ -20,13 +20,14 @@ import { resetTableStateCacheForTests } from '../functions/api/hotel/_stay-event
 import { draftSource } from '../functions/api/hotel/_billing-draft.js';
 import { quote } from '../functions/api/hotel/_commercial.js';
 import { carryInput } from '../functions/api/hotel/billing-draft.js';
+import { DateTimeFormat } from '../functions/api/_zone-law.js';   // le jour du Maroc selon la loi (UTC+0), pas selon la table de ce Node
 
 const sql = new DatabaseSync(':memory:');
 sql.exec(fs.readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
 const now = Date.now(), secret = 'hotel-checkout-gate-test-secret-01';
 sql.prepare('INSERT INTO accounts (id,email,name,business,salt,hash,created_ts) VALUES (?,?,?,?,?,?,?)').run('acc-hotel', 'owner@test.ma', 'Owner', 'Riad Test', 's', 'h', now);
 sql.prepare('INSERT INTO merchant_config (merchant,features,type,account_id,name,status,updated_ts) VALUES (?,?,?,?,?,?,?)').run('riad-test', '{}', 'hotel', 'acc-hotel', 'Riad Test', 'active', now);
-const zoneDay = (n) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now + n * 86400000));
+const zoneDay = (n) => new DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now + n * 86400000));
 const at = (n, hh) => Date.parse(zoneDay(n) + 'T' + hh + ':00Z');
 const stay = (id, code, room, from, to, extra = {}) => {
   const nights = to - from, total = 500 * nights;

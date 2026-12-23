@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import tillLanguage from './caisse-lang-source.cjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -189,7 +190,7 @@ console.log('station-backup-resilience-test');
   server(t, {}, () => 'down');
   t.save(ROUTING); await settle();
   ok(t.toasts[0] === 'Printer routing backup not confirmed, retrying automatically', 'the warning reads in the till language');
-  const lang = read('assets/caisse-lang.js');
+  const lang = tillLanguage();
   ok(lang.includes('"Copie du routage des imprimantes non confirmée, nouvel essai automatique": ["Printer routing backup not confirmed, retrying automatically", "'),
     'the till dictionary has the English and Arabic lines');
 }

@@ -138,7 +138,7 @@ for (const file of files) {
   if (visible.length) fail(file, 'U+2014 em dash remains in user-facing content');
 }
 
-for (const name of ['assets/i18n.js', 'assets/caisse-lang.js', 'assets/menu-i18n.js']) {
+for (const name of ['assets/i18n.js', 'assets/caisse-lang.js', 'assets/caisse-lang-words.js', 'assets/menu-i18n.js']) {
   const file = path.join(ROOT, name);
   if (jsVisibleDashes(fs.readFileSync(file, 'utf8')).length) fail(file, 'U+2014 remains in a language string table');
 }
@@ -156,4 +156,4 @@ console.log(`✓ Instrument Serif absent from ${files.length} shipped files`);
 console.log('✓ Google Fonts imports exclude Instrument Serif');
 console.log(`✓ ${aliasCount} serif/editorial/display aliases resolve to upright Inter Tight`);
 console.log('✓ visible HTML, SVG, CSS and generated chunks contain no U+2014 em dash');
-console.log('✓ i18n.js, caisse-lang.js and menu-i18n.js contain no U+2014 string');
+console.log('✓ i18n.js, caisse-lang.js, caisse-lang-words.js and menu-i18n.js contain no U+2014 string');

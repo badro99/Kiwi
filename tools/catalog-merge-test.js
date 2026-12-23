@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 const retailSource = require('./pos-retail-test-source.cjs');
+const tillLanguage = require('./caisse-lang-source.cjs');
 /* ═════════════════════════════════════════════════════════════════════════════
  * Kiwi · GARDE-FOU de la fusion du catalogue boutique
  * ---------------------------------------------------------------------------
@@ -524,7 +525,7 @@ async function storageFailureIsSaid() {
   /* Et les surfaces l'entendent : les deux caisses (traduites par
      caisse-lang.js) et l'inventaire du tableau de bord (FR / EN / AR). */
   const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
-  const lang = read('assets/caisse-lang.js');
+  const lang = tillLanguage();
   for (const f of ['assets/pos-boutique.js', 'assets/pos-maison.js']) {
     const s = read(f);
     ok(/addEventListener\('kiwi:local-save'[\s\S]{0,400}d\.store !== 'catalog'[\s\S]{0,600}toast\('Stock non enregistré sur cette caisse', 9000, 'warn'/.test(s),

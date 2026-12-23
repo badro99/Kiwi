@@ -17,6 +17,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
+import tillLanguage from './caisse-lang-source.cjs';
 const require = createRequire(import.meta.url);
 const ts = require('../app/node_modules/typescript');
 const read = (f) => fs.readFileSync(f, 'utf8');
@@ -74,7 +75,7 @@ const tillCtx = vm.createContext({
   NodeFilter: { SHOW_TEXT: 4, SHOW_ELEMENT: 1 }, WeakMap, Map, Set, Array, Object, String, Number, JSON, Math, RegExp,
   setTimeout: () => 0, clearTimeout: () => {}, requestAnimationFrame: () => 0,
 });
-vm.runInContext(read('assets/caisse-lang.js'), tillCtx, { filename: 'caisse-lang.js' });
+vm.runInContext(tillLanguage(), tillCtx, { filename: 'caisse-lang.js' });
 const tillLang = tillWindow.KiwiCaisseLang;
 const splitSrc = read('assets/caisse/split-tender.js');
 const at = splitSrc.indexOf('function splitPartLabel(');

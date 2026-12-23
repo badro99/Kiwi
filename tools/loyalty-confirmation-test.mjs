@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import tillLanguage from './caisse-lang-source.cjs';
 
 const source = fs.readFileSync('assets/clients-book.js', 'utf8');
 /* Le bouton manuel ne s'affiche plus que LOIN d'une vente : les douze comptoirs
@@ -8,7 +9,7 @@ const source = fs.readFileSync('assets/clients-book.js', 'utf8');
  * la caisse restaurant la posent sur leur ticket (assets/loyalty-reward.js). Son
  * flux — réservation, refus, mise en file — est celui que ce banc tient. */
 const handler = source.match(/if \(rewardReady && !onSale && !ownedByTill\) sh\.querySelector\('#kcb-redeem'\)\.onclick = (function \(\) \{[\s\S]*?\n    \});/)[1];
-const languageSource = fs.readFileSync('assets/caisse-lang.js', 'utf8');
+const languageSource = tillLanguage();
 const element = () => ({ style: {}, dataset: {}, classList: { add() {}, toggle() {}, contains() { return false; } },
   attributes: [], childNodes: [], children: [], setAttribute() {}, getAttribute() { return null; },
   hasAttribute() { return false; }, appendChild() {}, insertBefore() {}, addEventListener() {},

@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import tillLanguage from './caisse-lang-source.cjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
@@ -100,7 +101,7 @@ const app = read('assets/caisse-app.js');
 ok(/setInterval\(\(\) => \{ if \(mode === 'waitlist'\) renderWaitlist\(true\); \}, 30000\)/.test(app), 'the till\'s 30 s timer is that clock');
 ok(/id="wl-phone"[^>]*type="tel"|type="tel"[^>]*id="wl-phone"/.test(read('kiwi-caisse.html')), 'the form asks for an optional phone');
 ok(/#waitlist-modal #wl-size-chips \{ display: grid; grid-template-columns: repeat\(8/.test(read('assets/caisse-screens.css')), 'the form puts the eight sizes on one row');
-const lang = read('assets/caisse-lang.js');
+const lang = tillLanguage();
 const keys = ['Attabler', 'Peu importe', 'Intérieur', 'Nom du client', "à l'instant", 'groupe', 'groupes', 'personne', 'personnes',
   'attente la plus longue', 'table libre', 'tables libres', 'Prévenir', 'Téléphone (facultatif)', 'Bonjour {x}, votre table est prête. Nous vous attendons à l’accueil.', 'Ajoutez un groupe dès qu’il arrive sans réservation. La file garde son ordre et son temps d’attente.'];
 ok(keys.every((k) => lang.includes('DICT.en[' + JSON.stringify(k) + ']') && lang.includes('DICT.ar[' + JSON.stringify(k) + ']')), 'every new word has English and Arabic');

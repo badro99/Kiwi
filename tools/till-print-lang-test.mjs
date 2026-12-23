@@ -23,6 +23,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
+import tillLanguage from './caisse-lang-source.cjs';
 
 const require = createRequire(import.meta.url);
 const ts = require('../app/node_modules/typescript');
@@ -34,7 +35,7 @@ function dictionary(lang) {
   const context = { console, localStorage: { getItem: () => lang, setItem() {} }, document: { readyState: 'loading', addEventListener() {} } };
   context.window = context;
   vm.createContext(context);
-  vm.runInContext(read('assets/caisse-lang.js'), context, { filename: 'assets/caisse-lang.js' });
+  vm.runInContext(tillLanguage(), context, { filename: 'assets/caisse-lang.js' });
   return context.KiwiCaisseLang.tr;
 }
 function dashboardWords(lang) {

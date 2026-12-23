@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* The till translates by looking a French phrase up in assets/caisse-lang.js.
+/* The till translates by looking a French phrase up in assets/caisse-lang-words.js.
  * A phrase missing from the dictionary does not fail: it silently stays
  * French under EN and AR. This suite runs the real dictionary over every
  * string literal the till code hands to its translator (tr, say, t,
@@ -13,6 +13,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import tillLanguage from './caisse-lang-source.cjs';
 const require = createRequire(import.meta.url);
 const ts = require('../app/node_modules/typescript');
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -26,7 +27,7 @@ const context = { window, console, localStorage: window.localStorage,
   document: { readyState: 'complete', documentElement: el(), body: el(), head: el(), createElement: el, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, createTreeWalker: () => ({ nextNode: () => null }) },
   MutationObserver: function () { this.observe = () => {}; this.disconnect = () => {}; }, NodeFilter: { SHOW_TEXT: 4, SHOW_ELEMENT: 1 },
   setTimeout: () => 0, clearTimeout: () => {}, requestAnimationFrame: () => 0 };
-vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'assets/caisse-lang.js'), 'utf8'), context, { filename: 'caisse-lang.js' });
+vm.runInNewContext(tillLanguage(), context, { filename: 'caisse-lang.js' });
 const L = window.KiwiCaisseLang;
 L.set('ar');
 
@@ -81,14 +82,14 @@ if (process.env.KIWI_UPDATE_TR_BASELINE === '1' || !fs.existsSync(BASE)) {
   const old = fs.existsSync(BASE) ? JSON.parse(fs.readFileSync(BASE, 'utf8')).files : null;
   const next = Object.fromEntries(Object.entries(counts).filter(([f, n]) => !old || (old[f] != null && n <= old[f])).sort());
   if (old) for (const [f, n] of Object.entries(counts)) assert.ok(old[f] != null && n <= old[f], f + ': cannot raise a pin while lowering');
-  fs.writeFileSync(BASE, JSON.stringify({ note: 'Untranslated till phrases per file (caisse-tr-coverage-test.mjs). Pins only go down; KIWI_UPDATE_TR_BASELINE=1 after adding translations to assets/caisse-lang.js.', files: next }, null, 2) + '\n');
+  fs.writeFileSync(BASE, JSON.stringify({ note: 'Untranslated till phrases per file (caisse-tr-coverage-test.mjs). Pins only go down; KIWI_UPDATE_TR_BASELINE=1 after adding translations to assets/caisse-lang-words.js.', files: next }, null, 2) + '\n');
   console.log('caisse-tr-coverage baseline written');
 }
 const pins = JSON.parse(fs.readFileSync(BASE, 'utf8')).files;
 const problems = [];
 for (const [file, n] of Object.entries(counts)) {
   const pin = pins[file] ?? 0;
-  if (n > pin) problems.push(`${file}: ${n} phrases stay French under AR, pinned at ${pin}. Add them to assets/caisse-lang.js: ${missing[file].slice(0, 4).map((p) => JSON.stringify(p)).join(', ')}`);
+  if (n > pin) problems.push(`${file}: ${n} phrases stay French under AR, pinned at ${pin}. Add them to assets/caisse-lang-words.js: ${missing[file].slice(0, 4).map((p) => JSON.stringify(p)).join(', ')}`);
 }
 for (const [file, pin] of Object.entries(pins)) if ((counts[file] || 0) < pin) console.log(`  ↓ ${file}: ${counts[file] || 0} < pin ${pin}, lower it with KIWI_UPDATE_TR_BASELINE=1`);
 if (problems.length) { console.error('✗ caisse-tr-coverage\n  ' + problems.join('\n  ')); process.exit(1); }

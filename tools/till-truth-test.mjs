@@ -28,6 +28,7 @@ import declarations from './js-declarations.cjs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import tillLanguage from './caisse-lang-source.cjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const R = (p) => maisonSource(fs.readFileSync(path.join(ROOT, p), 'utf8'));
@@ -122,7 +123,7 @@ ok('2 · la confirmation est présente dans le gabarit', /id="card-confirm"/.tes
   const document = { readyState: 'loading', addEventListener() {} };
   for (const [locale, expected] of [['fr', 'Ticket moyen'], ['en', 'Average ticket'], ['ar', 'متوسط التذكرة']]) {
     const window = {};
-    vm.runInNewContext(R('assets/caisse-lang.js'), { window, document,
+    vm.runInNewContext(tillLanguage(), { window, document,
       localStorage: { getItem: () => locale } });
     ok('5 · le ticket moyen est traduit en ' + locale, window.KiwiCaisseLang.tr('Ticket moyen') === expected);
   }

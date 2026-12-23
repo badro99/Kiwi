@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import tillLanguage from './caisse-lang-source.cjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -68,6 +69,6 @@ check(notices.length === 3, 'retrying the same bytes does not stack a second not
 const r4 = await P.printBytes(latin);
 check(!(r4 && r4.reason === 'text-not-drawable'), 'a Latin ticket goes on to the transports as before');
 
-const lang = read('assets/caisse-lang.js');
+const lang = tillLanguage();
 check(lang.includes("'Impression arrêtée · cet appareil ne sait pas dessiner l’arabe de ce ticket. Rien n’est sorti en « ? ».': ['Printing stopped"), 'the till translates the notice (EN, AR)');
 console.log(`escpos-unsupported: ${checks} passed`);

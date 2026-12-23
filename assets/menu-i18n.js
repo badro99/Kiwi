@@ -499,6 +499,20 @@
     return out;
   }
 
+  /* triedInVain(magasin, needs(…), noter) : la traduction automatique ne redemande
+     pas une liste que l'IA vient de rendre telle quelle. « Popcorn Latte » reste
+     sans une lettre arabe, donc « à traduire » pour toujours, et chaque ouverture
+     du tableau de bord le lui redemandait. Retenu par magasin sur l'appareil, une
+     semaine, ou jusqu'à ce que la liste change. */
+  function triedInVain(shop, need, note) {
+    const key = 'kiwiMenuI18nTried:' + shop, mark = hash(JSON.stringify(need));
+    try {
+      if (note) localStorage.setItem(key, JSON.stringify({ h: mark, at: Date.now() }));
+      const seen = JSON.parse(localStorage.getItem(key));
+      return !!seen && seen.h === mark && Date.now() - seen.at < 7 * 864e5;
+    } catch (_) { return false; }
+  }
+
   /* apply(d, lang, res, {manual, force}) — écrit les traductions reçues dans
      le dataset (muté, à appeler dans store.update) et renvoie le nombre écrit.
      Une correction manuelle n'est jamais écrasée par la machine. Une « traduction »
@@ -578,7 +592,7 @@
     hash, fresh, status, hasArabic,
     t: translate, name, dish, desc,
     item: localizeItem, category: localizeCategory, optGroup: localizeOptGroup, dataset: localizeDataset,
-    index, needs, apply, setManual, clear, summary,
+    index, needs, triedInVain, apply, setManual, clear, summary,
     DICT: DICTIONARY,
   };
 })();

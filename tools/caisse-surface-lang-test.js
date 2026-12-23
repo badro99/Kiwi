@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 const printerTestSource = require('./printer-test-source.cjs');
+const tillLanguage = require('./caisse-lang-source.cjs');
 'use strict';
 
 const caisseTestSource = require('./caisse-test-source.cjs');
@@ -48,7 +49,7 @@ const document = {
   addEventListener() {}, createTreeWalker: () => ({ nextNode: () => null }),
 };
 const window = { localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) } };
-vm.runInNewContext(read('assets/caisse-lang.js'), {
+vm.runInNewContext(tillLanguage(), {
   window, document, localStorage: window.localStorage,
   MutationObserver: function () { this.observe = function () {}; this.disconnect = function () {}; },
   NodeFilter: { SHOW_TEXT: 4, SHOW_ELEMENT: 1 }, WeakMap, setTimeout: () => 0,

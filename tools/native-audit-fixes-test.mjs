@@ -19,6 +19,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { readNativeRuntime } from './native-runtime-source.mjs';
 import { readStylesheet } from './stylesheet-source.cjs';
+import tillLanguage from './caisse-lang-source.cjs';
 
 const read = (rel) => coreTestSource.readFileSync(new URL('../' + rel, import.meta.url), 'utf8');
 let controls = 0;
@@ -169,7 +170,7 @@ await apiBaseAbort();
   /* 18 déc. 2026 · Stock montre ses chiffres dans la bande commune (.kx-kpi-strip) : plus d'animation st-rise, et aucune règle du tableau de bord ne la cache au repos. */
   check('les statistiques Équipe et Stock sont visibles au repos (l’entrée remplit vers l’arrière)', /@keyframes eq-rise \{ from \{ opacity: 0;/.test(dashboard) && !/\.(?:st-stat|kx-kpi)\b[^{}]*\{[^}]*opacity: ?0[;}]/.test(dashboard) && !/\.eq-stat \{[^}]*opacity: 0;/.test(dashboard));
   {
-    const lang = read('assets/caisse-lang.js');
+    const lang = tillLanguage();
     check('mouvement de caisse : « Entrée » ne devient plus la touche « Enter »',
       (caisse.match(/<span class="cm-type-label" data-nolang>/g) || []).length === 2
       && /en: \{ out: 'Cash out', in: 'Cash in' \}/.test(caisse) && /function paintCmTypeLabels\(\)/.test(caisse)

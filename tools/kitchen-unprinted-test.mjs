@@ -10,6 +10,7 @@ import vm from 'node:vm';
 import { deadlineVmSource, deadlineVmContext } from './deadline-vm-source.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import tillLanguage from './caisse-lang-source.cjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -135,7 +136,7 @@ const inert = () => ({ style: {}, dataset: {}, classList: { add() {}, remove() {
 const langContext = { window: langWindow, document: { readyState: 'complete', documentElement: inert(), body: inert(), head: inert(), createElement: inert, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, createTreeWalker: () => ({ nextNode: () => null }) },
   localStorage: langWindow.localStorage, console, MutationObserver: function () { this.observe = function () {}; this.disconnect = function () {}; }, NodeFilter: { SHOW_TEXT: 4, SHOW_ELEMENT: 1 },
   WeakMap, Map, Set, Array, Object, String, Number, JSON, Math, RegExp, setTimeout: () => 0, clearTimeout: () => {}, requestAnimationFrame: () => 0 };
-vm.runInNewContext(read('assets/caisse-lang.js'), langContext, { filename: 'caisse-lang.js' });
+vm.runInNewContext(tillLanguage(), langContext, { filename: 'caisse-lang.js' });
 for (const [lang, kind, locale] of [['fr', 'Bon de cuisine', /27 oct/], ['en', 'Kitchen ticket', /27 Oct/], ['ar', 'بون المطبخ', /27/]]) {
   langWindow.KiwiCaisseLang.set(lang);
   const sandbox = { window: { KiwiCaisseLang: langWindow.KiwiCaisseLang, KiwiKitchenPrint: K }, Date, String, Array, say: (fr) => langWindow.KiwiCaisseLang.tr(fr) };

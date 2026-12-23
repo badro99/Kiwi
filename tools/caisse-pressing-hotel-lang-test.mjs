@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Source coverage for the specialist tills. No browser or network required.
 import { createRequire } from 'node:module';
+import tillLanguage from './caisse-lang-source.cjs';
 const require = createRequire(import.meta.url);
 const __dirname = require('path').dirname(require('url').fileURLToPath(import.meta.url));
 const fs = require('fs');
@@ -24,7 +25,7 @@ const document = {
   addEventListener() {}, createTreeWalker: () => ({ nextNode: () => null }),
 };
 const window = { localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) } };
-vm.runInNewContext(read('assets/caisse-lang.js'), {
+vm.runInNewContext(tillLanguage(), {
   window, document, localStorage: window.localStorage,
   MutationObserver: function () { this.observe = function () {}; this.disconnect = function () {}; },
   NodeFilter: { SHOW_TEXT: 4, SHOW_ELEMENT: 1 }, WeakMap, setTimeout: () => 0,
@@ -195,8 +196,8 @@ for (const k of Object.keys(EN)) {
 }
 // Exercise the real engine with rendered values, rather than accepting a
 // dictionary key that cannot match an interpolated label at runtime.
-const specialistSource = read('assets/caisse-lang.js').split('  /* Pressing till:')[1].split('  /* ───────────────────────── état')[0];
-// caisse-lang.js is frozen at its size (file-size ratchet): several entries may share one line.
+const specialistSource = tillLanguage().split('  /* Pressing till:')[1].split('  (function () { var carnet')[0];
+// Several entries may share one line.
 const rows = [...specialistSource.matchAll(/("(?:[^"\\]|\\.)*"): (\[(?:"(?:[^"\\]|\\.)*"(?:, )?)+\])/g)]
   .map(m => [JSON.parse(m[1]), JSON.parse(m[2])]);
 for (const id of ['pressing', 'hotel']) {

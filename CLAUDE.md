@@ -477,8 +477,10 @@ Changing a label never changes the `name` of a form field or the key that reads 
 
 - `assets/i18n.js` · captured-originals i18n (FR captured from DOM, EN/AR in the `T`
   dict). `data-i18n="key"`; `data-i18n-attr="placeholder:key"` for attributes.
-  **The caisse does not use this.** `kiwi-caisse.html` has its own
-  `assets/caisse-lang.js` covering the boutique register only.
+  **The caisse does not use this.** `kiwi-caisse.html` has its own engine,
+  `assets/caisse-lang.js`, and its English and Arabic words live in
+  `assets/caisse-lang-words.js` (add a phrase there): a French till never loads
+  them, tests read both through `tools/caisse-lang-source.cjs`.
 - `assets/interactive.js` · global click delegation on `[data-action="..."]`, routed
   through `Kiwi.handlers[name]`. Modals/drawers via `Kiwi.modal/drawer/toast`.
   A guard keyed to named handlers protects only what it names — sweep the whole

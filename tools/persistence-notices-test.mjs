@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
+import tillLanguage from './caisse-lang-source.cjs';
 const read = p => fs.readFileSync(p, 'utf8');
 function world(surface = 'till', lang = 'en', initialData = []) {
   const listeners = {}, events = [], notices = [], data = new Map(initialData);
@@ -14,9 +15,9 @@ function world(surface = 'till', lang = 'en', initialData = []) {
     getItem: k => data.get(k) || null, setItem: (k,v) => data.set(k,v)
   }, CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init.detail; } }, setInterval() {} });
   // Read the actual language dictionaries, using their own translation APIs.
-  const tillSource = read('assets/caisse-lang.js');
+  const tillSource = tillLanguage();
   const en = {}, ar = {};
-  const translations = tillSource.slice(tillSource.indexOf('  DICT.en["Une modification de promotion'), tillSource.indexOf("window.KiwiCaisseLang ="));
+  const translations = tillSource.slice(tillSource.indexOf('  DICT.en["Une modification de promotion'), tillSource.indexOf("window.KiwiCaisseLang.words("));
   vm.runInNewContext(translations, { DICT: { en, ar } });
   if (surface === 'till') window.KiwiCaisseLang = { tr: s => ({ en, ar }[lang] || {})[s] || s };
   else {

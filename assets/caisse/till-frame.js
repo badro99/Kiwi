@@ -1171,13 +1171,12 @@
           if (d.action === 'k.segmented.select' && me === 'lang') {
             e.stopPropagation();
             const v = d.value && d.value.value;
-            if (v && window.KiwiCaisseLang) window.KiwiCaisseLang.set(v);
-            /* Le rail se repeint dans la nouvelle langue : le menu se raccroche à la pastille neuve. */
-            requestAnimationFrame(() => {
+            /* Le rail se repeint dans la nouvelle langue, une fois ses mots arrivés : le menu se raccroche à la pastille neuve. */
+            Promise.resolve(v && window.KiwiCaisseLang ? window.KiwiCaisseLang.set(v) : null).then(() => requestAnimationFrame(() => {
               window.KiwiTillFrame.paint({ rail: tillKitRail() });
               tillKitMePop.anchor = tillKitMeAnchor(tillKitMePop.anchor);
               tillKitMePaint(); tillKitMePop.place();
-            });
+            }));
             return;
           }
           if (d.action !== 'k.button.press') return;

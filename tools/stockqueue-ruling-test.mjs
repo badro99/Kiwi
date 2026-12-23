@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import catalogKit from './catalog-kit.cjs';
 import split from './split-functions.cjs';
+import tillLanguage from './caisse-lang-source.cjs';
 const read = f => fs.readFileSync(f, 'utf8');
 const data = new Map([['kiwiSaleQueue', '{unsent']]);
 const localStorage = { getItem:k=>data.get(k)??null, setItem:(k,v)=>data.set(k,String(v)), removeItem:k=>data.delete(k), key:i=>[...data.keys()][i], get length(){return data.size;} };
@@ -99,7 +100,7 @@ assert.equal(queue.recoveryCopies('kiwiSaleQueue',true),null);
 assert.equal(data.get('kiwiSaleQueue'),'[{"id":"safe"}]');
 for(const lang of ['en','ar']){
  const context={localStorage:{getItem:()=>lang},document:{readyState:'loading',addEventListener(){}},console};context.window=context;
- vm.runInNewContext(read('assets/caisse-lang.js'),context);
+ vm.runInNewContext(tillLanguage(),context);
  for(const phrase of ['stock à vérifier · écart','Copies de ventes à vérifier','Exporter','Accuser réception et supprimer','Stockage des copies presque plein. Exportez et vérifiez les copies avant de les supprimer.']) assert.notEqual(context.KiwiCaisseLang.tr(phrase),phrase,lang+' till dictionary: '+phrase);
  assert.ok(I.T[lang]['queueRecovery.4'],lang+' dashboard warning');
 }

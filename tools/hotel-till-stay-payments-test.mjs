@@ -16,6 +16,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
+import tillLanguage from './caisse-lang-source.cjs';
 const require = createRequire(import.meta.url);
 const business = require('../assets/kit/business-day.js');
 
@@ -97,7 +98,7 @@ check(hotel.includes('`Acompte réservation · Ch. ${a.room} · ${a.guest}`') &&
 const msg = 'Séjour soldé · la facture numérotée se fait à la réception';
 check(hotel.includes(`toast(KiwiPosSale.offer.tr('${msg}')`), 'a settled departure points to reception for the numbered invoice');
 check(!/F-\$\{factureSeq\}[^\n]*stay-payments/.test(hotel), 'the till issues no numbered stay invoice of its own here');
-const lang = fs.readFileSync(new URL('../assets/caisse-lang.js', import.meta.url), 'utf8');
+const lang = tillLanguage();
 for (const k of ['Séjour soldé', 'la facture numérotée se fait à la réception']) check(new RegExp(JSON.stringify(k) + ': \\["[^"]+", "[^"]*[\\u0600-\\u06FF][^"]*"\\]').test(lang), 'caisse-lang has « ' + k + ' » in EN and AR');
 
 console.log(`✓ hotel-till-stay-payments-test · ${n} checks`);
