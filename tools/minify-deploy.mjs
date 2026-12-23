@@ -30,6 +30,7 @@ const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 /* Déjà réduits, ou tenus octet pour octet par leur licence. */
 const LEAVE = /(^|\/)(vendor|icons)\/|\.min\.(js|css)$/;
+export const shrinkable = (rel) => /\.(js|mjs|css)$/.test(rel) && !LEAVE.test(rel);
 
 export function targets(root) {
   const out = [];

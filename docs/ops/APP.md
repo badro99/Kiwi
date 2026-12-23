@@ -23,7 +23,10 @@ functions/_middleware.js      CORS réfléchi pour les origines de l'app sur /ap
 ```
 
 **L'app n'a pas de deuxième base de code.** Le build copie `kiwi-caisse.html`,
-`kiwi-serveur.html`, `kiwi-cuisine.html`, `dashboard.html` et `assets/` tels quels,
+`kiwi-serveur.html`, `kiwi-cuisine.html`, `dashboard.html` et ce que ces pages utilisent de `assets/`
+(le reste est listé, avec sa raison, dans `tools/app-bundle-manifest.json` › `leftOut` ; le build
+refuse un fichier embarqué qui nommerait un de ceux-là). Scripts et feuilles partent sans
+commentaires ni blancs, sans changer un nom (`--plain` pour les garder tels quels). Le build
 injecte `assets/api-base.js` en tête de chaque page, retire les `<link rel=manifest>`
 et refuse le bundle si un asset référencé manque. Une fonctionnalité se livre
 d'abord sur le web ; l'app la récupère à la release suivante.
@@ -33,7 +36,7 @@ d'abord sur le web ; l'app la récupère à la release suivante.
 ```bash
 cd app
 npm ci                                  # une fois par clone
-npm run build                           # → app/www (~36 Mo, taille exacte et empreinte affichées par le build)
+npm run build                           # → app/www (~34 Mo, taille exacte et empreinte affichées par le build)
 npx cap sync                            # copie www dans ios/ et android/, met à jour les plugins
 ```
 

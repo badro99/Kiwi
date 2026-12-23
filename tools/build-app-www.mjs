@@ -21,8 +21,15 @@
  * Déterministe : mêmes entrées → même bundle, même empreinte (.kiwi-bundle.json,
  * trié, sans horodatage). tools/app-bundle-test.mjs s'en sert.
  *
+ * Ce que l'app n'ouvre jamais reste dehors (app-bundle-manifest.json › leftOut :
+ * site public, console, morceaux déjà joints dans un autre fichier), et le build
+ * ÉCHOUE si un fichier embarqué nomme l'un d'eux. Les scripts et les feuilles
+ * partent sans commentaires ni blancs, par les règles de tools/minify-deploy.mjs :
+ * aucun nom ne change (23 déc. 2026 : 82 Mo → 36 Mo).
+ *
  *   node tools/build-app-www.mjs                 → app/www
  *   node tools/build-app-www.mjs --out <dir>     → ailleurs (tests)
+ *   node tools/build-app-www.mjs --plain         → scripts et feuilles tels quels
  *   node tools/build-app-www.mjs --api-base https://kiwi-maroc.pages.dev
  *        → force window.KIWI_API_BASE (tester le bundle dans un navigateur de
  *          bureau contre un déploiement ; sans le drapeau, api-base.js ne
@@ -31,7 +38,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { optionsFor, shrinkable } from './minify-deploy.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..');
@@ -71,7 +80,11 @@ const NATIVE_HARDWARE_IMAGES = new Set([
   'Hardware_gamefication4.webp', 'Hardware_gamefication2.webp', 'Hardware_KDSgamefication1.webp',
   'Hardware_4.webp', 'Hardware_2.webp', 'Hardware_KDS1.webp',
 ].map((name) => `assets/media/hardware/${name}`));
+/** Le motif de app-bundle-manifest.json › leftOut qui laisse ce fichier dehors, ou ''. */
+export const LEFT_OUT = BUNDLE_MANIFEST.leftOut;
+export const leftOut = (rel) => Object.keys(LEFT_OUT).find((prefix) => rel.startsWith(prefix)) || '';
 function excluded(rel) {
+  if (leftOut(rel)) return true;
   if (/(^|\/)[^/]* \d+\.[^/]+$/.test(rel)) return true;           // "fichier 2.js"
   if (rel.startsWith('assets/media/')) return !NATIVE_HARDWARE_IMAGES.has(rel);
   if (rel.startsWith('assets/landing/')) {
@@ -145,6 +158,26 @@ export function localRefs(html) {
   return [...refs].sort();
 }
 
+/** Les fichiers laissés dehors que ce texte nomme, par chemin complet ou relatif, hors commentaires. */
+export function namesLeftOut(rel, text) {
+  const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/(^|\s)\/\/[^\n]*/g, '');
+  const out = new Set();
+  for (const word of code.split(/[\s"'`()<>,;\\]+/)) {
+    if (!/assets\/|\.\//.test(word)) continue;
+    const path_ = word.split(/[?#$]/)[0], at = path_.indexOf('assets/');
+    for (const p of [at >= 0 ? path_.slice(at) : '', path.posix.normalize(path.posix.join(path.posix.dirname(rel), path_))]) if (p && leftOut(p)) out.add(p);
+  }
+  return [...out].sort();
+}
+
+/** esbuild de app/node_modules (version tenue par app/package-lock.json), ou null : le bundle part alors tel quel. */
+function shrinker() {
+  try {
+    const { transformSync } = createRequire(path.join(ROOT, 'app/package.json'))('esbuild');
+    return (rel, source) => { try { const { code } = transformSync(source, { ...optionsFor(rel), sourcefile: rel }); return code.trim() && code.length < source.length ? code : source; } catch (_) { return source; } };
+  } catch (_) { return null; }
+}
+
 /* ── build ──────────────────────────────────────────────────────────────── */
 export function build(options) {
   const opts = options || {};
@@ -158,10 +191,15 @@ export function build(options) {
   // 1. assets/ (filtré)
   const assetsDir = path.join(ROOT, 'assets');
   const assetFiles = walk(assetsDir, 'assets', []).filter((rel) => !excluded(rel));
+  const shrink = opts.plain ? null : shrinker();
+  if (!shrink && !opts.plain) log('  esbuild absent de app/node_modules : scripts et feuilles embarqués tels quels');
   for (const rel of assetFiles) {
     const dst = path.join(out, rel);
     fs.mkdirSync(path.dirname(dst), { recursive: true });
-    fs.copyFileSync(path.join(ROOT, rel), dst);
+    if (!/\.(js|mjs|css|json)$/.test(rel)) { fs.copyFileSync(path.join(ROOT, rel), dst); continue; }
+    const source = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    for (const name of namesLeftOut(rel, source)) errors.push(`${rel} nomme ${name}, laissé hors de l'app (${LEFT_OUT[leftOut(name)]})`);
+    fs.writeFileSync(dst, shrink && shrinkable(rel) ? shrink(rel, source) : source);
   }
   if (!assetFiles.includes('assets/api-base.js')) errors.push('assets/api-base.js manque — le bundle ne peut pas joindre l\'API');
 
@@ -184,6 +222,7 @@ export function build(options) {
     try { html = transformPage(html, { apiBase: opts.apiBase }); }
     catch (e) { errors.push(`${page} : ${e.message}`); continue; }
     fs.writeFileSync(path.join(out, page), html);
+    for (const name of namesLeftOut(page, html)) errors.push(`${page} nomme ${name}, laissé hors de l'app (${LEFT_OUT[leftOut(name)]})`);
     written.push(page);
   }
 
@@ -245,6 +284,6 @@ const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPat
 if (isMain) {
   const argv = process.argv.slice(2);
   const opt = (flag) => { const i = argv.indexOf(flag); return i !== -1 ? argv[i + 1] : undefined; };
-  const res = build({ out: opt('--out'), apiBase: opt('--api-base'), quiet: argv.includes('--quiet') });
+  const res = build({ out: opt('--out'), apiBase: opt('--api-base'), quiet: argv.includes('--quiet'), plain: argv.includes('--plain') });
   if (res.errors.length) { process.stdout.write(`\n${res.errors.length} erreur(s) — bundle refusé.\n`); process.exit(1); }
 }

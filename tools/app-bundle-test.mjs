@@ -26,7 +26,7 @@ import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
-import { build, PAGES, API_BASE_TAG, NATIVE_RUNTIME_TAGS, transformPage, localRefs, ROOT } from './build-app-www.mjs';
+import { build, LEFT_OUT, leftOut, namesLeftOut, PAGES, API_BASE_TAG, NATIVE_RUNTIME_TAGS, transformPage, localRefs, ROOT } from './build-app-www.mjs';
 
 let failures = 0;
 const ok = (m) => console.log(`  ✓ ${m}`);
@@ -63,6 +63,18 @@ if (first) {
   const hardware = first.manifest.files.filter((f) => f.path.startsWith('assets/media/'));
   assert(hardware.length === 6 && hardware.every((f) => f.path.startsWith('assets/media/hardware/')), 'seules les six photos de terminaux utilisées sont embarquées');
   assert(!first.manifest.files.some((f) => /^assets\/(mascot|articles)\//.test(f.path)), 'ni la mascotte (13 Mo) ni les illustrations des guides (7 Mo) ne partent dans l\'app');
+
+  /* Le poids (23 déc. 2026 : 82 Mo → 34). Ce que l'app n'ouvre jamais reste dehors, et le build
+     refuse un script embarqué qui le nommerait : il chercherait un fichier absent, en silence. */
+  assert(!first.manifest.files.some((f) => leftOut(f.path)), 'ni le site public, ni la console, ni les morceaux déjà joints ne partent dans l\'app');
+  const every = fs.readdirSync(path.join(ROOT, 'assets'), { recursive: true }).map((f) => 'assets/' + f.split(path.sep).join('/'));
+  const idle = Object.keys(LEFT_OUT).filter((rule) => !every.some((f) => f.startsWith(rule)));
+  assert(idle.length === 0, `chaque exclusion vise un fichier qui existe${idle.length ? ' — ' + idle.join(', ') : ''}`);
+  assert(first.manifest.bytes < 40 * 1048576, `le bundle pèse ${(first.manifest.bytes / 1048576).toFixed(1)} Mo (40 au plus)`);
+  assert(JSON.stringify(namesLeftOut('assets/pages/x.js', "i.src = '/assets/site/a.webp?v=2'; import('../live-link/parts/feed.js'); f(`assets/features/${n}.webp`);")) === JSON.stringify(['assets/features/', 'assets/live-link/parts/feed.js', 'assets/site/a.webp']), 'un script qui nomme un fichier laissé dehors est refusé, chemin absolu, relatif ou à trou');
+  assert(namesLeftOut('assets/x.js', "/* voir assets/site/a.webp */\n// ./site/b.js\ni.src = 'assets/icons/x.svg';").length === 0, 'un commentaire ne compte pas');
+  const small = first.manifest.files.find((f) => f.path === 'assets/venues.js'), whole = fs.statSync(path.join(ROOT, 'assets/venues.js')).size;
+  assert(small.bytes < whole * 0.8, `les scripts partent sans commentaires ni blancs (venues.js : ${Math.round(small.bytes / 1024)} Ko au lieu de ${Math.round(whole / 1024)})`);
 
   for (const page of PAGES.concat(['index.html'])) {
     const html = fs.readFileSync(path.join(first.out, page), 'utf8');
