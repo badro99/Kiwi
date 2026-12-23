@@ -388,8 +388,8 @@
     "sha": "52a61317bd9f8f65"
   },
   "assets/caisse-pairing.js": {
-    "v": "95",
-    "sha": "bfd5264efd55b7be"
+    "v": "96",
+    "sha": "b16b69943abed43a"
   },
   "assets/caisse-pairs.js": {
     "v": "4",
@@ -1704,8 +1704,8 @@
     "sha": "3526aad59b84a6de"
   },
   "assets/landing-clients.css": {
-    "v": "1",
-    "sha": "e189d519ad42f3a6"
+    "v": "2",
+    "sha": "b964864c538f8c84"
   },
   "assets/landing-demo-funnel.css": {
     "v": "7",

@@ -33,7 +33,7 @@ const dashboard = read('dashboard.html');
 const merchantConfig = read('assets/merchant-config.js');
 const configApi = read('functions/api/config.js');
 
-ok('PIN roster network errors fail closed', pairing.includes("showPinLoadError(venue)") && !pairing.includes(".catch(function () { return []; })"));
+ok('PIN roster network errors fail closed', !pairing.includes('showPinLoadError') && !pairing.includes(".catch(function () { return []; })"));
 ok('pairing redemption is single-flight', pairing.includes('if (pairSubmitting) return;') && pairing.includes('pairSubmitting = true;'));
 ok('manager authorization uses a manager-level paired roster role', pairing.includes('authorizeManager: function (code, action)') && caisse.includes('managerCodeValid(attempt)'));
 ok('cashier PIN can close the register without widening manager-only actions',

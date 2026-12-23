@@ -222,11 +222,6 @@
       '</div>';
     renderPinDots();
   }
-  function showPinLoadError(venue) {
-    var scr = document.getElementById('cp-pin-screen');
-    if (scr) scr.style.display = 'none';
-    bootVertical(venue);
-  }
   var pinSubmitting = false;
   function feedPin(d) {
     if (pinSubmitting) return;

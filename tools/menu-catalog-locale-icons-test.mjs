@@ -3,7 +3,7 @@ import menuCatalogSource from './menu-catalog-test-source.cjs';
  *
  * r20 : fmt() ne connaissait que ar-MA et fr-FR (l'anglais lisait « 15 765,38 »,
  * l'arabe « 15.765,38 », ni l'un ni l'autre la règle du tableau de bord) ; les
- * icônes PLUS, EDIT, DOWNLOAD, TRASH, SPARK, BELL étaient dessinées à la main ;
+ * icônes (PLUS, TRASH, flèches…) étaient dessinées à la main ;
  * le supplément d'un choix avançait par pas de 1 dirham alors que la carte garde
  * les centimes ; les boutons « un seul » / « plusieurs » ne disaient leur état
  * qu'avec une classe. Ce banc exécute le vrai code. */
@@ -23,7 +23,7 @@ vm.runInContext([
   cut("  const LANG = () =>", "  const tr = "),
   cut("  const PLUS = ", "  /* ───────────────── UI state"),
   cut("  const fmt = (n)", "  function venueName"),
-  'globalThis.out = { fmt, fmtPct, icons: { PLUS, EDIT, DOWNLOAD, TRASH, SPARK, LIST, BELL, ARR_UP, ARR_DN } };',
+  'globalThis.out = { fmt, fmtPct, icons: { PLUS, TRASH, ARR_UP, ARR_DN } };',
 ].join('\n'), ctx);
 const { fmt, fmtPct, icons } = ctx.out;
 const flat = (s) => String(s).replace(/[  ]/g, ' ');
@@ -36,7 +36,7 @@ for (const [l, want] of [['fr', '15 765,38'], ['en', '15,765.38'], ['ar', '15 76
 
 /* Icônes : le tracé est celui du fichier vendored, rien d'autre. */
 const glyph = (name) => /<path d="([^"]*)"/.exec(fs.readFileSync(path.join(ROOT, 'assets/icons/material', name + '.svg'), 'utf8'))[1];
-const table = { PLUS: 'add', EDIT: 'edit', DOWNLOAD: 'download', TRASH: 'delete', SPARK: 'auto_awesome', LIST: 'list', BELL: 'notifications', ARR_UP: 'arrow_upward', ARR_DN: 'arrow_downward' };
+const table = { PLUS: 'add', TRASH: 'delete', ARR_UP: 'arrow_upward', ARR_DN: 'arrow_downward' };
 for (const [k, name] of Object.entries(table)) {
   const svg = icons[k];
   assert.ok(svg.includes('viewBox="0 -960 960 960"') && svg.includes('fill="currentColor"'), k + ' : forme Material');

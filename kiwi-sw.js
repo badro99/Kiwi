@@ -816,7 +816,7 @@ var SHELL = [
   '/assets/refund-split.js?v=2',
   '/assets/pos-maison/inventory.js?v=289',
   '/assets/pos-maison.js?v=377',
-  '/assets/caisse-pairing.js?v=95',
+  '/assets/caisse-pairing.js?v=96',
   '/assets/caisse-doctor.js?v=2',
   /* Réimprimer un ticket. Dans la coquille hors-ligne parce que c'est un geste
      de panne : le rouleau bourre, le réseau est tombé, et c'est précisément là
@@ -840,8 +840,6 @@ var SHELL = [
   '/assets/kiwi-newlogo-dark.svg',
   '/assets/kiwi-newlogo-inverse.svg',
   '/assets/landing/kiwi-mark-app-icon.png',
-  '/assets/icons/kiwi-caisse-192.png',
-  '/assets/icons/kiwi-caisse-180.png',
   '/assets/icons/kiwi-new-k.svg',
   '/assets/icons/kiwi-employee-192.png',
   '/assets/icons/kiwi-employee-512.png',
@@ -1842,7 +1840,7 @@ var SUMS = {
   "assets/refund-split.js": "2 422d6def67a58025",
   "assets/pos-maison/inventory.js": "289 f0f43255fb05d816",
   "assets/pos-maison.js": "377 e0a56e6c449a82db",
-  "assets/caisse-pairing.js": "95 bfd5264efd55b7be",
+  "assets/caisse-pairing.js": "96 b16b69943abed43a",
   "assets/caisse-doctor.js": "2 3941d34fdbd98f09",
   "assets/pos-reprint.js": "32 5902cd4009474ebe",
   "assets/pressing-caisse.js": "144 449cd96a89045752",

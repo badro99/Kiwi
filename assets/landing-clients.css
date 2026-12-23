@@ -69,7 +69,6 @@
 /* Equal optical weight: the boxy marks shorter, the thin ones taller. */
 #clients img[src*="mix-restaurant"] { height: 68px; }
 #clients img[src*="pasta-corner"]   { height: 64px; }
-#clients img[src*="claro"]          { height: 37px; }
 #clients img[src*="startoner"]      { height: 34px; }
 
 @media (hover: hover) {
@@ -106,7 +105,6 @@
 
   #clients img[src*="mix-restaurant"] { height: 50px; }
   #clients img[src*="pasta-corner"]   { height: 46px; }
-  #clients img[src*="claro"]          { height: 27px; }
   #clients img[src*="startoner"]      { height: 24px; }
 }
 

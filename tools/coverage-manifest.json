@@ -2415,6 +2415,36 @@
       "state": "entry"
     },
     {
+      "id": "shell-ar-ثمن-الكاشير-المغرب-index",
+      "shells": [
+        "ar/ثمن-الكاشير-المغرب/index.html"
+      ],
+      "locales": [
+        "ar"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-ar-من-نحن-index",
+      "shells": [
+        "ar/من-نحن/index.html"
+      ],
+      "locales": [
+        "ar"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
       "id": "shell-en-e-invoicing-morocco-index",
       "shells": [
         "en/e-invoicing-morocco/index.html"
@@ -2508,6 +2538,36 @@
       "id": "shell-en-pos-software-morocco-index",
       "shells": [
         "en/pos-software-morocco/index.html"
+      ],
+      "locales": [
+        "en"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-en-cash-register-price-morocco-index",
+      "shells": [
+        "en/cash-register-price-morocco/index.html"
+      ],
+      "locales": [
+        "en"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-en-about-index",
+      "shells": [
+        "en/about/index.html"
       ],
       "locales": [
         "en"
@@ -2703,6 +2763,36 @@
       "id": "shell-fr-logiciel-de-caisse-maroc-index",
       "shells": [
         "fr/logiciel-de-caisse-maroc/index.html"
+      ],
+      "locales": [
+        "fr"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-fr-prix-caisse-enregistreuse-maroc-index",
+      "shells": [
+        "fr/prix-caisse-enregistreuse-maroc/index.html"
+      ],
+      "locales": [
+        "fr"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "shell-fr-a-propos-index",
+      "shells": [
+        "fr/a-propos/index.html"
       ],
       "locales": [
         "fr"
@@ -2933,14 +3023,6 @@
     },
     {
       "path": "docs/specs/kiwi-design-2027-preview.html",
-      "reason": "fixture, source template, documentation or app build input; not a deployed product shell"
-    },
-    {
-      "path": "docs/templates/article.html",
-      "reason": "fixture, source template, documentation or app build input; not a deployed product shell"
-    },
-    {
-      "path": "docs/templates/landing-og-es.html",
       "reason": "fixture, source template, documentation or app build input; not a deployed product shell"
     },
     {

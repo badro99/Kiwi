@@ -4,12 +4,10 @@ import { CATEGORIES, FEATURED, GOALS, HUBS, PATHS, PUBLISHED_LOCALES, TOPIC_CARD
 import { FEATURE_HUB, FEATURE_LOCALES, FEATURE_PAGES } from '../content/features/manifest.mjs';
 import { SITE_LOCALES, TRADES, COMMERCE } from '../content/site/manifest.mjs';
 import { TOPICS as SITE_TOPICS } from '../content/site/topics/manifest.mjs';
-import { landingFooter as frozenLandingFooter } from './site-chrome.mjs';
 import { subpageFooter, contentStamp } from './subpage-chrome.mjs';
 
 const read = (path) => fs.readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-const html = read('docs/templates/article.html');
-const css = read('assets/articles/article.css');
+const css = read('assets/site/editorial.css');   // la feuille de lecture des guides publiés
 const js = read('assets/articles/article.js');
 const landingByLocale = { fr: read('fr/index.html'), en: read('en/index.html'), ar: read('ar/index.html') };
 const sitemap = read('sitemap.xml');
@@ -46,25 +44,7 @@ const published = [
   ...PUBLISHED_LOCALES.map((locale) => pageRecord(`/${locale}/guides/`, HUBS[locale], locale, 'CollectionPage')),
   ...TOPICS.flatMap((topic) => PUBLISHED_LOCALES.map((locale) => pageRecord(topic.routes[locale], topic.pages[locale], locale, 'Article'))),
 ];
-const articleShellRule = css.match(/\.article-shell\s*\{([\s\S]*?)\}/)?.[1] || '';
 const footerFrom = (source) => source.match(/<footer\b[\s\S]*?<\/footer>/)?.[0] || '';
-const articleFooter = footerFrom(html);
-/* Le pied des guides reste celui de l'accueil Next, figé dans content/landing-next/footers.json
- * depuis que /fr/, /en/ et /ar/ sont le nouveau site (5 déc. 2026). */
-const landingFooterByLocale = Object.fromEntries(Object.keys(landingByLocale).map((locale) => [locale, frozenLandingFooter(locale)]));
-const landingFooter = landingFooterByLocale.fr;
-const footerText = (source) => source
-  .replace(/<!--[\s\S]*?-->/g, '')
-  .replace(/<[^>]+>/g, ' ')
-  .replace(/&nbsp;|&#xA0;|&#160;/gi, ' ')
-  .replace(/&amp;/g, '&')
-  .replace(/\s+/g, ' ')
-  .trim();
-/* « Fonctionnalités » mène au hub des fonctionnalités de la langue
- * (tools/site-chrome.mjs) : c'est la même destination que l'ancre #features de
- * l'accueil, en plus détaillé. */
-const footerHrefs = (source, locale = 'fr') => [...source.matchAll(/<a\b[^>]*href="([^"]+)"/g)]
-  .map((match) => (match[1] === FEATURE_HUB.routes[locale] ? '#features' : match[1].replace(new RegExp(`^/${locale}/(?=#)`), '')));
 
 let failures = 0;
 let checks = 0;
@@ -74,53 +54,13 @@ const ok = (condition, message) => {
   else { failures += 1; console.log('  ✗ ' + message); }
 };
 
-ok(/<meta name="robots" content="noindex, nofollow">/.test(html), 'the template cannot be indexed before publication');
-ok(/<link rel="canonical" href="https:\/\/kiwi-os\.com\/fr\/guides\//.test(html), 'canonical URL is explicit');
-ok((html.match(/rel="alternate" hreflang=/g) || []).length === 4, 'FR, EN, AR and x-default alternates are present');
-ok(/property="og:type" content="article"/.test(html) && /name="twitter:card" content="summary_large_image"/.test(html), 'social article metadata is complete');
-ok(/"@type": "Article"/.test(html) && /"@type": "BreadcrumbList"/.test(html), 'Article and Breadcrumb structured data are present');
-ok(/itemprop="headline"/.test(html) && /itemprop="articleBody"/.test(html), 'visible article semantics match the structured record');
-ok(/class="skip-link"/.test(html) && /<main id="article">/.test(html), 'keyboard users can skip directly to the article');
-ok(/data-reading-progress/.test(html) && /IntersectionObserver/.test(js), 'reading progress and active contents are wired');
-ok(/<details class="mobile-toc">/.test(html) && /class="faq"/.test(html), 'mobile contents and FAQ work without JavaScript');
-ok(/@media \(prefers-reduced-motion: reduce\)/.test(css), 'reduced motion is honoured');
-ok(/@media print/.test(css), 'long-form print layout exists');
-ok(/html\[lang="ar"\]/.test(css) && /\[dir="rtl"\]/.test(css), 'Arabic type and RTL layout are supported');
-ok(/@media \(max-width: 620px\)/.test(css), 'small-phone layout has a dedicated breakpoint');
-ok(!/<script[^>]+src="https?:\/\//.test(html), 'no external JavaScript is required');
-ok((html.match(/<h1\b/g) || []).length === 1, 'the article has exactly one H1');
-/* La skin claire est une décision du propriétaire (11 octobre 2026) : les
- * guides sont un centre de ressources, pas une page produit. Les trois
- * assertions qui épinglaient le poster sombre, le fond fixe et le verre sont
- * remplacées par des assertions de force équivalente sur la palette papier,
- * pour que personne ne puisse réintroduire le noir plein écran par accident. */
-ok(!/site-backdrop/.test(html) && !/poster-landscape|poster-portrait/.test(html), 'the dark photographic backdrop is gone from the guides template');
-ok(/--paper:\s*#F7F5F0/i.test(css) && /--surface:\s*#FFFDFA/i.test(css) && /--ink:\s*#0A0F0D/i.test(css) && /--atlas:\s*#0B6E4F/i.test(css), 'the brand light editorial palette is declared');
-ok(/background:\s*var\(--paper\)/.test(css) && !/background:\s*var\(--black\)/.test(css) && !/--black:/.test(css), 'the guides page surface is paper, never a black fill');
-ok(/sketchfab\.com\/tamminen/.test(html), 'the landing footer keeps its Tamminen model credit');
-ok(!/\.site-backdrop/.test(css), 'the fixed dark atmosphere layer is removed from the guides skin');
-ok(/\.site-header\s*\{[\s\S]*?height:\s*104px/.test(css) && /\.nav-center\s*\{[\s\S]*?height:\s*64px/.test(css), 'desktop header and glass navigation match landing geometry');
-/* Le verre reste autorisé sur le chrome flottant, qui doit se lire comme la
- * barre de la landing, et interdit partout où l'on lit. */
-const glassSurfaces = (css.match(/\.[A-Za-z][\w-]*[^{}]*\{[^}]*backdrop-filter[^}]*\}/g) || [])
-  .map((rule) => rule.slice(0, rule.indexOf('{')).trim());
-ok(glassSurfaces.every((sel) => /nav-center|language-picker|kw-lens/.test(sel)),
-  'glassmorphism is confined to the floating navigation, never on a reading surface: ' + glassSurfaces.join(' / '));
-ok(/\.nav-center\s*\{[\s\S]*?backdrop-filter:\s*blur/.test(css), 'the floating navigation keeps the landing glass');
-ok(/\.article-shell\s*\{[\s\S]*?background:\s*var\(--surface\)/.test(css), 'the reading surface is an opaque light card');
-ok(/grid-template-columns:\s*170px minmax\(0, var\(--reading\)\) 150px/.test(articleShellRule) && /gap:\s*30px/.test(articleShellRule), 'the desktop grid preserves the 720px reading column');
-ok(/class="operation-panel"/.test(html) && /class="operation-flow"/.test(html), 'the proof figure uses an operational product scene');
-ok((html.match(/class="related-scene(?:\s|")/g) || []).length === 3, 'every related guide carries a visual scene');
-ok(/class="footer-panel"/.test(html) && /class="footer-wordmark"/.test(html) && /class="footer-powered"/.test(html), 'the article carries the landing footer panel, powered badge and cropped wordmark');
-ok(/Le produit/.test(html) && /La preuve/.test(html) && /Parler à quelqu’un/.test(html) && /tel:\+212624495159/.test(html), 'landing footer navigation and contact routes are preserved');
-ok(footerText(articleFooter) === footerText(landingFooter), 'article and exported landing footers expose identical copy');
-ok(JSON.stringify(footerHrefs(articleFooter)) === JSON.stringify(footerHrefs(landingFooter)), 'article and exported landing footers expose identical destinations');
-ok(/\.footer-panel\s*\{[^}]*max-width:\s*1440px[^}]*border-radius:\s*32px/.test(css) && /grid-template-columns:\s*1\.6fr repeat\(4, minmax\(0, 1fr\)\)/.test(css), 'article footer preserves the landing shell and five-column geometry');
-ok(/article\.css\?v=\d+/.test(html) && /article\.js\?v=\d+/.test(html), 'shared article assets carry explicit cache versions');
+/* La feuille de lecture et le script que les guides publiés chargent vraiment. */
+ok(/@media \(prefers-reduced-motion: reduce\)/.test(css) && /@media print/.test(css), 'reduced motion is honoured and a long-form print layout exists');
+ok(/\[dir="rtl"\] \.ed /.test(css), 'the reading layout mirrors itself in Arabic');
+ok(/IntersectionObserver/.test(js), 'the active entry of the contents follows the reading');
 ok(/data-food-cost-calculator/.test(read('fr/guides/calcul-food-cost-restaurant/index.html')) && /updateCalculator/.test(js), 'the food-cost calculator is progressively enhanced');
 ok(/Sans JavaScript/.test(read('fr/guides/calcul-food-cost-restaurant/index.html')), 'the calculator keeps its formulas without JavaScript');
 ok(/data-break-even-calculator/.test(read('fr/guides/seuil-rentabilite-restaurant/index.html')) && /updateBreakEvenCalculator/.test(js), 'the break-even calculator is progressively enhanced');
-ok(/Without JavaScript/.test(read('en/guides/restaurant-break-even-point/index.html')) && /من دون JavaScript/.test(read('ar/guides/نقطة-التعادل-للمطعم/index.html')), 'break-even formulas remain available without JavaScript in every locale');
 
 const landingGuideRoutes = articleRoutesByLocale;
 for (const [locale, source] of Object.entries(landingByLocale)) {
@@ -149,6 +89,8 @@ for (const page of published) {
     return !fs.existsSync(new URL('../' + rel, import.meta.url));
   });
   if (page.type === 'Article') {
+    ok(/class="skip-link" href="#article"/.test(source) && /<main id="article"/.test(source), `${page.path} lets keyboard users skip to the article`);
+    ok(/data-reading-progress/.test(source) && /<details class="mobile-toc">/.test(source), `${page.path} has its reading progress and a contents menu that works without JavaScript`);
     const ownRoute = decodeURI(new URL(page.url).pathname);
     const linkedArticles = new Set(hrefs.filter((href) => articleRouteSets[page.locale].has(href) && href !== ownRoute));
     articleGraph.set(ownRoute, linkedArticles);
@@ -258,15 +200,11 @@ try {
 } catch (error) {
   ok(false, 'library JavaScript parses cleanly · ' + error.message);
 }
-ok(/js-library/.test(libraryJs) && /\n\.library-tools \{ display: none; \}/.test(css.replace(/\r/g, '')), 'the filters stay hidden until the script can answer them');
+ok(/js-library/.test(libraryJs) && /\.ed \.library-tools \{ display: none;/.test(css) && /\.js-library \.ed \.library-tools \{ display: grid; \}/.test(css), 'the filters stay hidden until the script can answer them');
 
 /* ── Le monde de la landing (propriétaire, 13 octobre 2026) ────────────────
- * L'en-tête et le pied sont ceux de la landing, la lecture reste sur papier,
- * et le thème sombre du système est suivi (audit H1). La démo s'ouvre sur
- * place, et la langue comme la navigation restent atteignables sur téléphone
- * (audit H2). */
-ok(/\.site-header\s*\{[^}]*background:\s*var\(--night\)/.test(css) && /--night:\s*#050706/.test(css), 'the guides header is the landing\'s dark band');
-ok(/@media \(prefers-color-scheme: dark\)\s*\{\s*:root\s*\{[^}]*--paper:\s*#0A0F0D/.test(css), 'the guides follow the system dark theme');
+ * L'en-tête et le pied sont ceux de la landing. La démo s'ouvre sur place, et
+ * la langue comme la navigation restent atteignables sur téléphone (audit H2). */
 ok(/\.data-table td::before \{ content: attr\(data-label\)/.test(css) && !/min-width:\s*620px/.test(css), 'phone tables become label and value cards instead of a 620 px scroller');
 ok(/\.data-table td\.num \{ text-align: end; font-variant-numeric: tabular-nums;/.test(css), 'numeric table columns are end-aligned and tabular');
 

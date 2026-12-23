@@ -255,9 +255,8 @@ check('Arabic KPI mixed-direction numbers are explicitly isolated',
 check('dashboard restores RTL from the persisted language, not only the query parameter',
   dashboard.includes("document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'") &&
   !dashboard.includes("document.documentElement.dir = picked === 'ar' ? 'rtl' : 'ltr'"));
-check('illustrative terminal figures use stable keyed demo values (the settlements demo was retired on 2 Dec 2026)',
-  pagesPro.includes('function demoUnit(key)') && pagesPro.includes('demoUnit(`${id}:beat:${i}`)') &&
-  !pagesPro.includes('settlements:forecast') && !pagesPro.includes("'14:' + (28 + Math.floor(Math.random() * 9))"));
+check('invented terminal and settlement figures stay out (both demos were retired)',
+  !pagesPro.includes('demoUnit(') && !pagesPro.includes('settlements:forecast') && !pagesPro.includes("'14:' + (28 + Math.floor(Math.random() * 9))"));
 check('landing header switches to its real menu before iPad controls collide',
   landingLocaleCss.includes('@media (min-width: 768px) and (max-width: 1100px)') &&
   landingLocaleCss.includes('header nav[aria-label]') && landingLocaleCss.includes('header button[aria-controls="kw-mobile-menu"]'));
