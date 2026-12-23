@@ -56,8 +56,8 @@
     "sha": "7c22e167f1504571"
   },
   "assets/admin-workspace.js": {
-    "v": "58",
-    "sha": "30d80024ae6b24e1"
+    "v": "59",
+    "sha": "2ddbff31d4821021"
   },
   "assets/admin/console-board.js": {
     "v": "1",
@@ -72,8 +72,8 @@
     "sha": "17baa5676d3f697d"
   },
   "assets/admin/console-kit.js": {
-    "v": "4",
-    "sha": "b9c0aa6cc7cf76e7"
+    "v": "5",
+    "sha": "26c6069436fdae38"
   },
   "assets/admin/console-palette.js": {
     "v": "2",
@@ -92,8 +92,8 @@
     "sha": "5b3ad133278511b4"
   },
   "assets/admin/console.js": {
-    "v": "10",
-    "sha": "91c9dbad9c8e7273"
+    "v": "11",
+    "sha": "be835097f83b1906"
   },
   "assets/admin/desk-copy.js": {
     "v": "8",
@@ -116,16 +116,16 @@
     "sha": "4387cd9d80e8092f"
   },
   "assets/admin/desk-health.js": {
-    "v": "3",
-    "sha": "5299cbedce0a5868"
+    "v": "4",
+    "sha": "9b2efde8eda4699d"
   },
   "assets/admin/desk-introductions.js": {
     "v": "8",
     "sha": "e187f4d6e5f77b97"
   },
   "assets/admin/desk-site.js": {
-    "v": "2",
-    "sha": "7b2f54f11adb23b6"
+    "v": "3",
+    "sha": "98d9cf22c9184f37"
   },
   "assets/admin/desk-support.js": {
     "v": "3",
@@ -708,8 +708,8 @@
     "sha": "a92ce6e4f62cbff1"
   },
   "assets/comptable/portal.js": {
-    "v": "1",
-    "sha": "6f8b6945d4e2db94"
+    "v": "2",
+    "sha": "7871e8a837e677da"
   },
   "assets/cost.js": {
     "v": "28",
@@ -1664,16 +1664,16 @@
     "sha": "11612511deeed35c"
   },
   "assets/kiwi-env.js": {
-    "v": "17",
-    "sha": "989bea95b8159434"
+    "v": "18",
+    "sha": "7b0ce2a0ec7780bf"
   },
   "assets/kiwi-report.css": {
     "v": "2",
     "sha": "b953bda96253b2ad"
   },
   "assets/kiwi-report.js": {
-    "v": "3",
-    "sha": "af2601688cb1a224"
+    "v": "4",
+    "sha": "770bad302d788b73"
   },
   "assets/kiwi-select.css": {
     "v": "3",
@@ -3564,8 +3564,8 @@
     "sha": "23d01827ea5e89a5"
   },
   "assets/wallet-landing/page.js": {
-    "v": "2",
-    "sha": "63aa0c5ff8b80937"
+    "v": "3",
+    "sha": "1b64434396f72a72"
   },
   "assets/wallet-link.js": {
     "v": "1",

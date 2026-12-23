@@ -5,7 +5,7 @@
   'use strict';
   var D = window.KiwiDesk; if (!D) return;
   var t = D.t, esc = D.esc, RANGES = [['7', '7 jours'], ['30', '30 jours'], ['90', '90 jours']];
-  function num(n) { return Number(n || 0).toLocaleString({ fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA-u-nu-latn' }[D.lang()]); }
+  function num(n) { return Number(n || 0).toLocaleString({ fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA-u-nu-latn' }[D.lang()]).replace(/\u202f/g, '\u00a0'); }
   function rows(S) {
     return Object.keys(S.pages || {}).map(function (p) {
       var c = S.pages[p], talk = (c.whatsapp || 0) + (c.demo || 0) + (c.call || 0);

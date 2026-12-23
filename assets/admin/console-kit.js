@@ -77,7 +77,7 @@
       ? 'Conflit serveur. Votre saisie est conservée. Vérifiez les données puis réessayez.'
       : 'Enregistrement refusé. Votre saisie est conservée. Vérifiez les données puis réessayez.');
   }
-  function fmt(n){ try { return (Math.round(n)||0).toLocaleString(window.KiwiAdminI18n.lang); } catch(_) { return String(Math.round(n)||0); } }
+  function fmt(n){ try { return (Math.round(n)||0).toLocaleString(window.KiwiAdminI18n.lang).replace(/\u202f/g, '\u00a0'); } catch(_) { return String(Math.round(n)||0); } }
   function ago(ts){
     if (!ts) return '·';
     var s = Math.max(0, Math.round((Date.now()-ts)/1000));

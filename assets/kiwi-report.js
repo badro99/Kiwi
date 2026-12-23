@@ -9,10 +9,12 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   };
-  var nf = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
-  var nf2 = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  /* U+202F se lit collée en Inter Tight (« 1535 MAD ») : les milliers prennent U+00A0. */
+  var wide = function (opts) { var f = new Intl.NumberFormat('fr-FR', opts); return { format: function (n) { return f.format(n).replace(/\u202f/g, '\u00a0'); } }; };
+  var nf = wide({ maximumFractionDigits: 0 });
+  var nf2 = wide({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
   /* graduations de l'axe : 1,5 k et non « 2 k » (le tiers d'un maximum rond n'est pas entier) */
-  var nf1 = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
+  var nf1 = wide({ maximumFractionDigits: 1 });
   /* Les ventes se règlent au centime (« 17,50 MAD »). Arrondir chaque montant
      à l'entier faisait que le total du mois, la ligne « Espèces » et celle
      « Carte » ne s'additionnaient plus (18 + 12 ≠ 30 pour 29,50). On garde les

@@ -30,7 +30,7 @@
   var DESK={support:1,articles:1,demos:1,directory:1,glovo:1,site:1,introductions:1,followups:1,onboarding:1,operators:1,health:1};
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function date(ts){return ts?new Date(Number(ts)).toLocaleString(locale(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):L('Non observé');}
-  function money(n){return Number(n||0).toLocaleString(locale(),{maximumFractionDigits:2});}
+  function money(n){return Number(n||0).toLocaleString(locale(),{maximumFractionDigits:2}).replace(/\u202f/g, '\u00a0');}
   function client(m){return state.clients.find(function(c){return c.merchant===m;});}
   function name(m){var c=client(m);return c&&(c.business||c.owner_business)||m;}
   function rows(k,m){var s=state.data&&state.data.sources[k];return (s&&s.available?s.rows:[]).filter(function(x){return !m||x.merchant===m;});}

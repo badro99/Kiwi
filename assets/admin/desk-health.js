@@ -8,7 +8,7 @@
   var D = window.KiwiDesk; if (!D) return;
   var t = D.t, esc = D.esc, HOUR = 36e5, DAY = 864e5, MIN = 6e4, TOPICS = { sales: 'Ventes', print: 'Impression', apps: 'Applications' };
   function src(name) { var d = D.world().data, s = d && d.sources && d.sources[name]; return s && s.available ? s : null; }
-  function num(n) { return Number(n || 0).toLocaleString({ fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA-u-nu-latn' }[D.lang()]); }
+  function num(n) { return Number(n || 0).toLocaleString({ fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA-u-nu-latn' }[D.lang()]).replace(/\u202f/g, '\u00a0'); }
   function size(s) { return (s.truncated ? t('au moins') + ' ' : '') + num(s.rows.length); }
   function mad(cents) { return num(Math.round(cents / 100)) + ' MAD'; }
   /* Les boutiques touchées, une fois chacune, la plus touchée d'abord. */

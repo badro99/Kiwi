@@ -213,13 +213,13 @@ await ok('Order Pro éteint : la page lit orderpro, masque « + » et la barre, 
 
 /* ── 7. rapport mensuel ──────────────────────────────────────────────────── */
 const rctx = vm.createContext({ Intl, Math, Number });
-const lines = REPORT_JS.split('\n').filter((l) => /^\s*var (nf|nf1|nf2|madExact|mad|ventes) = /.test(l)).join('\n');
+const lines = REPORT_JS.split('\n').filter((l) => /^\s*var (wide|nf|nf1|nf2|madExact|mad|ventes) = /.test(l)).join('\n');
 vm.runInContext(lines + '\nthis.mad = mad; this.ventes = ventes; this.madExact = madExact;', rctx);
 await ok('rapport : 29,50 reste 29,50 (centimes conservés), 12 reste 12', () => {
   assert.equal(rctx.mad(2950).replace(/ | /g, ' '), '29,50 MAD');
   assert.equal(rctx.mad(1200), '12 MAD');
   assert.equal(rctx.mad(1750).replace(/ | /g, ' '), '17,50 MAD');
-  assert.equal(rctx.mad(123400).replace(/ | /g, ' '), '1 234 MAD');
+  assert.equal(rctx.mad(123400), '1\u00a0234 MAD', 'milliers : l’espace large, « 1 234 » et non « 1234 »');
 });
 await ok('rapport : singulier pour 0 et 1 (« 1 vente », « 0 vente »), pluriel dès 2', () => {
   assert.equal(rctx.ventes(0), '0 vente');

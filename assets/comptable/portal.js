@@ -104,14 +104,14 @@
   function fmtMoney(cents) {
     if (cents == null || !isFinite(cents)) return '';
     var n = new Intl.NumberFormat(LOCALES[lang], { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(cents / 100);
-    return n;
+    return n.replace(/\u202f/g, '\u00a0'); // l'espace étroite se lit collée : « 1535 »
   }
   function money(cents, withUnit) {
     if (cents == null) return '<span class="num">·</span>';
     cents = cents || 0; // -0 s'écrirait « -0,00 »
     return '<span class="num' + (cents < 0 ? ' neg' : '') + '">' + esc(fmtMoney(cents)) + (withUnit ? ' MAD' : '') + '</span>';
   }
-  function fmtInt(n) { return new Intl.NumberFormat(LOCALES[lang]).format(n || 0); }
+  function fmtInt(n) { return new Intl.NumberFormat(LOCALES[lang]).format(n || 0).replace(/\u202f/g, '\u00a0'); }
   function dayFr(day) { var p = String(day).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : String(day); }
   function dateCell(day) { return '<span class="num">' + esc(dayFr(day)) + '</span>'; }
   function timeOf(ts) { return ts ? new Date(ts).toLocaleString(LOCALES[lang], { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : ''; }

@@ -1137,7 +1137,7 @@
       document.getElementById('health-checked').textContent = 'vérifié ' + healthAge(d.checked_ts);
       var ac = d.account || {}, sa = d.sales || {}, od = d.orders || {}, ch = d.channels || {};
       grid.appendChild(healthCard('Compte', ac.status || 'introuvable', ac.name || shared.selected.merchant, ac.status === 'suspended' ? 'bad' : (!d.account ? 'warn' : '')));
-      grid.appendChild(healthCard('Ventes', (sa.last_24h || 0) + ' / 24 h', (sa.amount_24h || 0).toLocaleString('fr-FR') + ' MAD · dernière ' + healthAge(sa.last_ts), !d.sales ? 'bad' : (!sa.last_ts ? 'warn' : '')));
+      grid.appendChild(healthCard('Ventes', (sa.last_24h || 0) + ' / 24 h', (sa.amount_24h || 0).toLocaleString('fr-FR').replace(/\u202f/g, '\u00a0') + ' MAD · dernière ' + healthAge(sa.last_ts), !d.sales ? 'bad' : (!sa.last_ts ? 'warn' : '')));
       grid.appendChild(healthCard('Données cloud', (d.documents && d.documents.total || 0) + ' documents', 'dernière synchro ' + healthAge(d.documents && d.documents.last_ts), !d.documents ? 'bad' : ''));
       grid.appendChild(healthCard('Historique d’appairage', d.pairing ? (d.pairing.total || 0) + ' appairage(s)' : 'Indisponible', 'Présence actuelle non mesurée · dernier ' + healthAge(d.pairing && d.pairing.last_ts), !d.pairing ? 'bad' : (!(d.pairing.total) ? 'warn' : '')));
       grid.appendChild(healthCard('Commandes', d.orders ? (od.pending || 0) + ' en attente' : 'Indisponible', !d.orders ? 'Source non disponible' : od.pending ? 'plus ancienne ' + healthAge(od.oldest_pending) : 'aucune commande en attente reçue', !d.orders ? 'bad' : od.pending && Date.now() - od.oldest_pending > 900000 ? 'bad' : (od.pending ? 'warn' : '')));
