@@ -1028,12 +1028,12 @@
     "sha": "9eb24c4c46c33ff0"
   },
   "assets/expenses/index.js": {
-    "v": "28",
-    "sha": "e4ca9f0648047ab5"
+    "v": "29",
+    "sha": "7aeea889cd6b4586"
   },
   "assets/expenses/sheet.js": {
-    "v": "16",
-    "sha": "22e562aac2322ffb"
+    "v": "17",
+    "sha": "a34aa8202267def3"
   },
   "assets/expenses/strings.js": {
     "v": "6",
@@ -2212,8 +2212,8 @@
     "sha": "3a501b91755af161"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "228",
-    "sha": "876d131b7005a208"
+    "v": "230",
+    "sha": "a5f59e4fb8562436"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "642",
