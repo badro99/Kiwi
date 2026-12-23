@@ -413,7 +413,7 @@
     style.textContent = `
 ${S}.kcnt-box{width:min(1040px,calc(100vw - 32px));height:min(92vh,980px);max-height:none;padding:0;overflow:hidden;display:flex;flex-direction:column;border-radius:var(--k-r-4);background-color:var(--k-bg);color:var(--k-ink-1);box-shadow:var(--k-shadow-2);font-family:var(--k-font)}
 ${S} .kcnt{display:flex;flex-direction:column;min-height:0;flex:1;font-variant-numeric:tabular-nums}
-${S} .kcnt :is(button,input,select){font-family:inherit}
+${S} .kcnt button, .kcnt input, .kcnt select{font-family:inherit}
 ${S} .kcnt-hd{display:flex;align-items:center;gap:16px;padding:20px 20px 0 24px}
 ${S} .kcnt-ttl{flex:1;min-width:0}
 ${S} .kcnt-ttl h3{margin:0;font-size:var(--k-fs-title);font-weight:var(--k-fw-title);letter-spacing:var(--k-track-title);line-height:var(--k-lh-title)}
@@ -498,7 +498,7 @@ ${S} .kcnt-ok{grid-column:2/-1;display:inline-flex;align-items:center;gap:4px;fo
 ${S} .kcnt-ok svg{width:16px;height:16px;color:var(--k-accent)}
 ${S} .kcnt-gap{grid-column:2/-1;display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px}
 ${S} .kcnt-gap-tag{padding:4px 10px;border-radius:999px;background-color:var(--k-warning-tint);color:var(--k-warning);font-size:var(--k-fs-footnote);font-weight:var(--k-fw-footnote-strong);white-space:nowrap}
-${S} .kcnt-gap :is(select,input){min-height:44px;padding:0 12px;border:0;border-radius:calc(var(--k-r-2) - 2px);background-color:var(--k-surface-2);color:var(--k-ink-1);font-size:var(--k-fs-callout)}
+${S} .kcnt-gap select, .kcnt-gap input{min-height:44px;padding:0 12px;border:0;border-radius:calc(var(--k-r-2) - 2px);background-color:var(--k-surface-2);color:var(--k-ink-1);font-size:var(--k-fs-callout)}
 ${S} .kcnt-gap select{-webkit-appearance:none;appearance:none;padding-inline-end:40px;background:var(--k-surface-2) ${CHEV} no-repeat right 10px center/22px 22px}
 ${S} .kcnt-gap :is(select,input):focus{outline:0;box-shadow:0 0 0 var(--k-focus-w) var(--k-focus)}
 ${S} .kcnt-done{position:relative;align-items:center;justify-content:center;text-align:center;padding:48px 32px 32px}

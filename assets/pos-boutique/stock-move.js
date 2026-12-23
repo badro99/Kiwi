@@ -186,7 +186,7 @@ function css() {
     '#pos-boutique .bsm-seg .bq-seg-it{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18px;}',
     '#pos-boutique .bsm-seg .bq-seg-it svg,#pos-boutique .bsm-seg .bq-seg-it i{width:18px;height:18px;}',
     '#pos-boutique .bsm-sec{display:flex;flex-direction:column;gap:8px;}',
-    '#pos-boutique :is(#bsm-why,#bsm-pick){display:flex;flex-direction:column;gap:18px;}',
+    '#pos-boutique #bsm-why, #pos-boutique #bsm-pick{display:flex;flex-direction:column;gap:18px;}',
     '#pos-boutique #bsm-pick:empty{display:none;}',
     '#pos-boutique .bsm-chips{display:flex;flex-wrap:wrap;gap:8px;}',
     '#pos-boutique .bsm-chip{min-height:40px;padding:0 14px;border:1px solid var(--line,#E2DDD2);border-radius:999px;background:var(--paper-elev,#FFFDFA);color:inherit;font:inherit;font-size:13.5px;cursor:pointer;}',
@@ -545,7 +545,7 @@ function saveGros(el, d) {
   if (!st.lines.length || st.busy) return;
   st.busy = true; paintSum(el, d);
   /* Chargé à la demande : wholesale.js lit le ticket de la caisse (pos-boutique.js), qui charge ce module-ci. */
-  import('./wholesale.js?v=106').then((m) => { st.busy = false; grosDone(el, d, m); }, () => { st.busy = false; paintSum(el, d); d.toast(tr('Article introuvable. Rechargez la caisse.'), 5000, LEVEL.warn); });
+  import('./wholesale.js?v=111').then((m) => { st.busy = false; grosDone(el, d, m); }, () => { st.busy = false; paintSum(el, d); d.toast(tr('Article introuvable. Rechargez la caisse.'), 5000, LEVEL.warn); });
 }
 function grosDone(el, d, m) {
   const res = m.grosToTicket(st.lines.map((l) => ({ pid: l.pid, size: l.size, colorId: l.colorId, colorFamily: l.colorFamily, qty: l.qty, unit: unitOf(l), name: l.name })));

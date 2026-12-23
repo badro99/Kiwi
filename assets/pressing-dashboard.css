@@ -141,8 +141,8 @@ html[data-theme="dark"] .pxd-action {
 .pxd-pg .kpg-rows { width: 100%; border-collapse: collapse; }
 .pxd-pg .kpg-rows th { padding: 0 12px 10px; text-align: start; font-size: 13px; font-weight: 500; color: var(--n-500); white-space: nowrap; }
 .pxd-pg .kpg-rows td { padding: 12px; border-top: 1px solid var(--n-100); font-size: 14px; vertical-align: middle; }
-.pxd-pg .kpg-rows :is(th, td):first-child { padding-inline-start: 0; }
-.pxd-pg .kpg-rows :is(th, td):last-child { padding-inline-end: 0; }
+.pxd-pg .kpg-rows th:first-child, .pxd-pg .kpg-rows td:first-child { padding-inline-start: 0; }
+.pxd-pg .kpg-rows th:last-child, .pxd-pg .kpg-rows td:last-child { padding-inline-end: 0; }
 .pxd-pg .kpg-rows td:first-child { font-weight: 500; }
 .pxd-pg .kpg-rows td.k { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pxd-pg .kpg-rows td small { display: block; margin-top: 2px; font-size: 12px; color: var(--n-500); }
@@ -176,4 +176,4 @@ html[data-theme="dark"] .pxd-action {
 .pxd-pg .kpg-rows td:nth-child(2) { white-space: nowrap; }
 .pxd-pg .kpg-rows td:nth-child(2) small { white-space: nowrap; }
 .pxd-pg .kpg-rows td:last-child .kb { white-space: nowrap; }
-@media (min-width: 641px) and (max-width: 1280px) { .pxd-pc .pxd-garments { display: none; } .pxd-pg .kpg-rows :is(th, td) { padding-inline: 8px; } }
+@media (min-width: 641px) and (max-width: 1280px) { .pxd-pc .pxd-garments { display: none; } .pxd-pg .kpg-rows th, .pxd-pg .kpg-rows td { padding-inline: 8px; } }

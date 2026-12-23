@@ -515,7 +515,7 @@
   function injectCss() {
     if (document.getElementById('ps-css')) return;
     const l = document.createElement('link');
-    l.id = 'ps-css'; l.rel = 'stylesheet'; l.href = 'assets/menu-promos-studio.css?v=4';
+    l.id = 'ps-css'; l.rel = 'stylesheet'; l.href = 'assets/menu-promos-studio.css?v=5';
     document.head.appendChild(l);
   }
   function mount(el) {

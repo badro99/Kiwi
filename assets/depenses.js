@@ -217,8 +217,8 @@
       .dep-rows { width: 100%; border-collapse: collapse; }
       .dep-rows th { padding: 0 12px 10px; text-align: start; font-size: 13px; font-weight: 500; color: var(--n-500); white-space: nowrap; }
       .dep-rows td { padding: 12px; border-top: 1px solid var(--n-100); font-size: 14px; vertical-align: middle; }
-      .dep-rows :is(th, td):first-child { padding-inline-start: 0; }
-      .dep-rows :is(th, td):last-child { padding-inline-end: 0; }
+      .dep-rows th:first-child, .dep-rows td:first-child { padding-inline-start: 0; }
+      .dep-rows th:last-child, .dep-rows td:last-child { padding-inline-end: 0; }
       .dep-rows .dep-meter { min-width: 140px; }
     }
     @media (max-width: 640px) { .dep-rows td.dep-act { order: 9; flex: 0 0 100%; } .dep-rows td.dep-meter { flex: 0 0 100%; min-width: 100%; } }

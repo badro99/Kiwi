@@ -99,6 +99,7 @@ for (let i = 0; i < 8; i++) await new Promise(resolve => setImmediate(resolve));
 assert.doesNotMatch(messages.at(-1)[0], /Synchronisation réussie/,
   'opening the keypad does not claim the queue was replayed');
 assert.equal(sales.pending, 31, 'all queued sales stay durable until the pairing code is redeemed');
+assert.notEqual(detail.textContent, 'Envoi des opérations au serveur…', 'the line under the badge does not stay on the progress text');
 assert.match(label.textContent, /Caisse à réappairer · 31 en attente/);
 
 /* A cash-drawer-only 403 must not be mistaken for a sale queue or generic

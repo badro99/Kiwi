@@ -321,8 +321,8 @@
   .vx-root .px-rt-actions > .px-btn:not(.ghost) { min-width: calc(100% - 56px); white-space: nowrap; }
 }
 @media (pointer: coarse) {
-  .vx-root :is(.px-cat, .ht-cta) { min-height: 44px; }
-  .vx-root :is(.px-modal-x, .ht-modal-x)::after { content: ''; position: absolute; inset: -6px; }
+  .vx-root .px-cat, .vx-root .ht-cta { min-height: 44px; }
+  .vx-root .px-modal-x::after, .vx-root .ht-modal-x::after { content: ''; position: absolute; inset: -6px; }
 }
 /* iPad and desk: the whole register sits between the status bar and the home indicator; its rail and ticket ran under both (owner's iPad photo, safe-area audit 2026-12-01). Phones keep the rules above. */
 @media (min-width: 861px) and (min-height: 601px) { html body .vx-screen.kiwi-dna:not(#kiwi-safe-none) { top: var(--kiwi-safe-top, env(safe-area-inset-top, 0px)) !important; bottom: var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px)) !important; height: auto; max-height: none; } } /* !important: boutique and maison pin their root at 0 with it */

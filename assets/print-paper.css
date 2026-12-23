@@ -3,20 +3,18 @@
  * Dark mode belongs to the application chrome, never to a document that is
  * handed to a customer or sent to a printer. Printable previews therefore
  * carry their own light palette instead of inheriting theme tokens. */
-:where(
-  .receipt-paper,
-  .kr-ticket,
-  .px-receipt,
-  .px-tag,
-  .ff-receipt,
-  .ht-facture,
-  .lb-receipt,
-  .ph-receipt,
-  .fl-receipt,
-  .fl-card-preview,
-  .bq-avoir,
-  .ho-slip
-) {
+:where(.receipt-paper),
+:where(.kr-ticket),
+:where(.px-receipt),
+:where(.px-tag),
+:where(.ff-receipt),
+:where(.ht-facture),
+:where(.lb-receipt),
+:where(.ph-receipt),
+:where(.fl-receipt),
+:where(.fl-card-preview),
+:where(.bq-avoir),
+:where(.ho-slip) {
   --paper: #fff;
   --paper-elev: #fff;
   --paper-soft: #fff;
@@ -51,26 +49,24 @@
     color: #0a0f0d !important;
   }
 
-  :where(#kpr-print-root, #kr-print-root, #kbl-print-root) {
+  :where(#kpr-print-root), :where(#kr-print-root), :where(#kbl-print-root) {
     color-scheme: light !important;
     background: #fff !important;
     color: #0a0f0d !important;
   }
 
-  :where(
-    .receipt-paper,
-    .kr-ticket,
-    .px-receipt,
-    .px-tag,
-    .ff-receipt,
-    .ht-facture,
-    .lb-receipt,
-    .ph-receipt,
-    .fl-receipt,
-    .fl-card-preview,
-    .bq-avoir,
-    .ho-slip
-  ) {
+  :where(.receipt-paper),
+  :where(.kr-ticket),
+  :where(.px-receipt),
+  :where(.px-tag),
+  :where(.ff-receipt),
+  :where(.ht-facture),
+  :where(.lb-receipt),
+  :where(.ph-receipt),
+  :where(.fl-receipt),
+  :where(.fl-card-preview),
+  :where(.bq-avoir),
+  :where(.ho-slip) {
     box-shadow: none !important;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;

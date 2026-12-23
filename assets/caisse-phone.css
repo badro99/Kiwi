@@ -58,12 +58,12 @@
      required note and its « Ajouter » button sat behind the Addition bar
      and the tab capsule. While a field outside the bill has focus, both
      bars leave; caisse-phone.js scrolls the field into view. */
-  html[data-k-tabs] body:not(.ticket-open):has(:is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea):focus) :is(#kit-tabbar, .rightpanel) { visibility: hidden; }
+  html[data-k-tabs] body:not(.ticket-open):has(:is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea):focus) #kit-tabbar, html[data-k-tabs] body:not(.ticket-open):has(:is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea):focus) :where(.rightpanel):is(.rightpanel, #_) { visibility: hidden; }
   /* No desktop resize grip on a phone's note field: a finger cannot drag it. */
   html body textarea { resize: none; }
 
   /* ── Restaurant menu: the categories are one swipeable line ─────────── */
-  html[data-k-till] :is(#cat-pills, #subcat-pills) {
+  html[data-k-till] #cat-pills, html[data-k-till] #subcat-pills {
     flex-wrap: nowrap;
     overflow-x: auto;
     overscroll-behavior-inline: contain;
@@ -71,11 +71,11 @@
     scroll-snap-type: x proximity;
     padding-block: 2px 10px;
   }
-  html[data-k-till] :is(#cat-pills, #subcat-pills)::-webkit-scrollbar { display: none; }
+  html[data-k-till] #cat-pills::-webkit-scrollbar, html[data-k-till] #subcat-pills::-webkit-scrollbar { display: none; }
   html[data-k-till] :is(#cat-pills, #subcat-pills) > .cat-pill { flex: 0 0 auto; scroll-snap-align: start; }
   /* The line ran into the calculator key with a hard cut (« Tajin| »): it fades where it scrolls on, padded so the last chip clears the fade. */
-  html[data-k-till] :is(#cat-pills, #subcat-pills) { padding-inline-end: 32px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
-  html[data-k-till][dir="rtl"] :is(#cat-pills, #subcat-pills) { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent); }
+  html[data-k-till] #cat-pills, html[data-k-till] #subcat-pills { padding-inline-end: 32px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
+  html[data-k-till][dir="rtl"] #cat-pills, html[data-k-till][dir="rtl"] #subcat-pills { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent); }
   /* The order builder's controls on one row, upright too (phone audit
      2026-12-01: the counts line, the back button, the chips and « Montant
      libre » each took a row, and the first dish started at y 275). The
@@ -86,14 +86,14 @@
      bottom clearance landed mid-menu and the last dishes stayed under the bar. */
   html[data-k-till] #vrap-builder:not([hidden]) { flex: 1 0 auto; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; align-content: flex-start; column-gap: 8px; }
   html[data-k-till] #vrap-builder > * { flex: 1 1 100%; min-width: 0; }
-  html[data-k-till] #vrap-builder > :is(.vrap-back-btn, .mlibre-bar) { flex: 0 0 auto; margin: 0; }
+  html[data-k-till] #vrap-builder > .vrap-back-btn, html[data-k-till] #vrap-builder > .mlibre-bar { flex: 0 0 auto; margin: 0; }
   html[data-k-till] #vrap-builder > #cat-pills { flex: 1 1 0; min-width: 0; margin-block: 0; }
   /* The back button keeps its name for screen readers, shows its arrow. */
   html[data-k-till] #vrap-builder > .vrap-back-btn > span,
   html[data-k-till] #vrap-builder .mlibre-toggle > span {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
   }
-  html[data-k-till] #vrap-builder > :is(.vrap-back-btn, .mlibre-bar) :is(button, .mlibre-toggle),
+  html[data-k-till] #vrap-builder > :is(.vrap-back-btn, .mlibre-bar) :where(button):is(button, ._), html[data-k-till] #vrap-builder > :is(.vrap-back-btn, .mlibre-bar) .mlibre-toggle,
   html[data-k-till] #vrap-builder > .vrap-back-btn { min-width: 44px; min-height: 44px; justify-content: center; }
 
   /* ── Paying, or a discount: the bill sheet takes the whole screen ──────
@@ -119,7 +119,7 @@
   html[data-skin-2027] .view-salle > .plan-canvas { display: none; }
   /* The drawn plan too, once its tables are cards (an empty plan keeps its message). */
   html[data-skin-2027] .view-salle:has(> .kq-tables .kq-table) > .plan-real { display: none; }
-  html[data-skin-2027] .main-head[data-mode-section="salle"] :is(.floor-toggle, .legend) { display: none; }
+  html[data-skin-2027] .main-head[data-mode-section="salle"] .floor-toggle, html[data-skin-2027] .main-head[data-mode-section="salle"] .legend { display: none; }
   .kq-tables { display: block; padding: 4px 16px 16px; }
   .kq-tables-h {
     margin: 16px 0 8px;
@@ -209,7 +209,7 @@
      pull-to-refresh: dragging down at the top reloaded the till mid-sale. */
   html { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
   html body { overscroll-behavior-y: none; }
-  html body :is(button, [role="button"], [data-action], .kq-table, .cat-pill, .pin-key) {
+  html body :where(button):is(button, ._), html body [role="button"], html body [data-action], html body .kq-table, html body .cat-pill, html body .pin-key {
     -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
   }
   /* Every dialog is a sheet with its grabber; caisse-phone.js lets a finger
@@ -226,14 +226,14 @@
      rows. The avoir sheet already pinned its foot (pos-boutique.css,
      .bq-avoirm); every boutique and Maison sheet does on a phone, and what
      scrolls under it fades instead of being cut at its edge. */
-  html body .modal-veil .modal > :is(.bq-sheet-foot, .mz-sheet-foot) {
+  html body .modal-veil .modal > .bq-sheet-foot, html body .modal-veil .modal > .mz-sheet-foot {
     position: sticky; z-index: 2;
     bottom: calc(-20px - var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px)));
     margin: 12px -24px calc(-20px - var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px)));
     padding: 12px 24px calc(20px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px)));
     background: inherit;
   }
-  html body .modal-veil .modal > :is(.bq-sheet-foot, .mz-sheet-foot)::before {
+  html body .modal-veil .modal > .bq-sheet-foot::before, html body .modal-veil .modal > .mz-sheet-foot::before {
     content: ''; position: absolute; inset-inline: 0; bottom: 100%; height: 20px; pointer-events: none;
     background: linear-gradient(to bottom, transparent, var(--k-surface-1, #FDFCF8));
   }
@@ -246,13 +246,13 @@
      with room grow; tight ones (a sheet's close, chips, segments, Vider, a
      line's Remise) keep their look and get the kit's invisible hit area
      (assets/kit/till.js .qb::after). */
-  html body :is(#vrap-back-board, #mlibre-toggle) { min-height: 44px; }
-  html body :is(#bq-sell-odd, #mz-sell-odd, #bq-qty-minus, #bq-qty-plus, #mz-qty-minus, #mz-qty-plus) { min-height: 44px; min-width: 44px; }
-  html body :is(#bq-sell-ean, #mz-sell-ean) { min-height: 44px; }
+  html body #vrap-back-board, html body #mlibre-toggle { min-height: 44px; }
+  html body #bq-sell-odd, html body #mz-sell-odd, html body #bq-qty-minus, html body #bq-qty-plus, html body #mz-qty-minus, html body #mz-qty-plus { min-height: 44px; min-width: 44px; }
+  html body #bq-sell-ean, html body #mz-sell-ean { min-height: 44px; }
   /* (the close stays absolute: it is already positioned, the hit area anchors to it) */
-  html body :is(.bq-seg-it, .mz-seg-it, .bq-chip, .mz-chip, .bq-tk-reset, .mz-tk-reset, .bq-line-remb, .mz-line-remb) { position: relative; }
-  html body :is(.bq-modal-x, .mz-modal-x, .bq-tk-reset, .mz-tk-reset)::after { content: ''; position: absolute; inset: -6px; }
-  html body :is(.bq-seg-it, .mz-seg-it, .bq-chip, .mz-chip, .bq-line-remb, .mz-line-remb)::after { content: ''; position: absolute; inset: -7px 0; }
+  html body .bq-seg-it, html body .mz-seg-it, html body .bq-chip, html body .mz-chip, html body .bq-tk-reset, html body .mz-tk-reset, html body .bq-line-remb, html body .mz-line-remb { position: relative; }
+  html body .bq-modal-x::after, html body .mz-modal-x::after, html body .bq-tk-reset::after, html body .mz-tk-reset::after { content: ''; position: absolute; inset: -6px; }
+  html body .bq-seg-it::after, html body .mz-seg-it::after, html body .bq-chip::after, html body .mz-chip::after, html body .bq-line-remb::after, html body .mz-line-remb::after { content: ''; position: absolute; inset: -7px 0; }
   /* The ticket line's − and + (32 px, a 42 px hit area in pos-boutique.css): 44 like the rest. */
   html body :is(.bq-line-qty, .mz-line-qty) button { position: relative; }
   html body :is(.bq-line-qty, .mz-line-qty) button::after { content: ''; position: absolute; inset: -6px; }
@@ -265,14 +265,14 @@
      sheet, so the foot (Total, actions, Encaisser) never leaves it. */
   html body .vx-root :is(#bq-ticket, #mz-ticket).vx-ticket { overflow: hidden; }
   html body .vx-root :is(#bq-ticket, #mz-ticket) > * { flex: none; }
-  html body .vx-root :is(#bq-tk-lines, #mz-tk-lines) { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+  html body .vx-root #bq-tk-lines, html body .vx-root #mz-tk-lines { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
   /* Échanges & avoirs at 360: three nested frames took 14 to 22 px a side,
      the actions sat in 228 of 360 and « AV-2031 » broke over two lines. */
-  html body .vx-root :is(.bq-ret-scroll, .mz-ret-scroll) { padding-inline: 12px; }
-  html body .vx-root :is(.bq-ret-inner, .mz-ret-inner) :is(.bq-ret-bar, .mz-ret-bar) { margin-inline: 0; }
-  html body .vx-root :is(.bq-ret-inner, .mz-ret-inner) :is(.bq-sale, .mz-sale) { padding-inline: 12px; }
+  html body .vx-root .bq-ret-scroll, html body .vx-root .mz-ret-scroll { padding-inline: 12px; }
+  html body .vx-root :is(.bq-ret-inner, .mz-ret-inner) .bq-ret-bar, html body .vx-root :is(.bq-ret-inner, .mz-ret-inner) .mz-ret-bar { margin-inline: 0; }
+  html body .vx-root :is(.bq-ret-inner, .mz-ret-inner) .bq-sale, html body .vx-root :is(.bq-ret-inner, .mz-ret-inner) .mz-sale { padding-inline: 12px; }
   html body .vx-root :is(.bq-favoir, .mz-favoir) b { white-space: nowrap; }
-  html body .vx-root.vx-ticket-open :is(#bq-ticket, #mz-ticket) > :is(.bq-tk-head, .mz-tk-head) {
+  html body .vx-root.vx-ticket-open :is(#bq-ticket, #mz-ticket) > .bq-tk-head, html body .vx-root.vx-ticket-open :is(#bq-ticket, #mz-ticket) > .mz-tk-head {
     position: absolute; top: 0; inset-inline-end: 128px; z-index: 3;
     height: calc(var(--vx-peek-h, 60px) - var(--vx-safe-bottom, 0px)); padding: 0;
     display: flex; align-items: center;
@@ -286,14 +286,14 @@
   /* « Ajouter au ticket · 2 400 MAD » broke after its « · »: two lines on
      purpose, the action then the amount. */
   html body .vx-root :is(#bq-sheet-add, #mz-sheet-add) > [class$="-add-l"] { font-size: 0; line-height: 1.2; }
-  html body .vx-root :is(#bq-sheet-add-t, #mz-sheet-add-t) { display: block; font-size: 16px; }
-  html body .vx-root :is(#bq-sheet-cta, #mz-sheet-cta) { display: block; font-size: 14px; opacity: .85; }
+  html body .vx-root #bq-sheet-add-t, html body .vx-root #mz-sheet-add-t { display: block; font-size: 16px; }
+  html body .vx-root #bq-sheet-cta, html body .vx-root #mz-sheet-cta { display: block; font-size: 14px; opacity: .85; }
   /* Small controls keep their look and get a 44 hit area: a ticket line's
      − and +, the split chips of the payment. */
   html body .vx-root :is(.bq-line-right, .mz-line-right) button,
-  html body .vx-root :is(.bq-split-c, .mz-split-c) { position: relative; }
+  html body .vx-root .bq-split-c, html body .vx-root .mz-split-c { position: relative; }
   html body .vx-root :is(.bq-line-right, .mz-line-right) button::after { content: ''; position: absolute; inset: -6px; }
-  html body .vx-root :is(.bq-split-c, .mz-split-c)::after { content: ''; position: absolute; inset: -7px 0; }
+  html body .vx-root .bq-split-c::after, html body .vx-root .mz-split-c::after { content: ''; position: absolute; inset: -7px 0; }
 
   /* Kitchen screen: the station strip had 209px beside « Historique », one
      chip and a half. On a phone the history button keeps its icon and count,
@@ -325,7 +325,7 @@
   html body .team-btn { width: 40px; height: 40px; }
   html body .cash-preset { min-height: 44px; }
   /* Quantité beside Remise gave each 152px: one under the other. */
-  :is(#pos-boutique .bq-row-2, #pos-maison .mz-row-2) { flex-direction: column; gap: 0; }
+  #pos-boutique .bq-row-2, #pos-maison .mz-row-2 { flex-direction: column; gap: 0; }
   /* pos-mobile clears the menu button by pushing the whole header 68px in,
      so the actions and sub-lines ran in a narrow column. Only the title
      block clears it now; what follows uses the full width. Its rule is
@@ -414,9 +414,9 @@ html[data-skin-2027] :is(#bq-tk-lines, #mz-tk-lines)[id] {
   }
   html body .vx-root.vx-ticket-open :is(#bq-ticket, #mz-ticket).vx-ticket { transform: none; }
   html body .vx-root :is(#bq-ticket, #mz-ticket) > * { flex: none; }
-  html body .vx-root :is(#bq-tk-lines, #mz-tk-lines) { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-  html body .vx-root :is(.bq-tk-foot, .mz-tk-foot) { padding-block: 10px calc(10px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px))); gap: 8px; }
-  html body .vx-root :is(.bq-tk-foot, .mz-tk-foot) > :is(.bq-tk-total, .mz-tk-total) { display: none; }
+  html body .vx-root #bq-tk-lines, html body .vx-root #mz-tk-lines { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+  html body .vx-root .bq-tk-foot, html body .vx-root .mz-tk-foot { padding-block: 10px calc(10px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px))); gap: 8px; }
+  html body .vx-root :is(.bq-tk-foot, .mz-tk-foot) > .bq-tk-total, html body .vx-root :is(.bq-tk-foot, .mz-tk-foot) > .mz-tk-total { display: none; }
   /* [id] outranks the skin's two-id rule (pos-boutique-2027.css, 2 + 1). */
   html body :is(#pos-boutique, #pos-maison) :is(#bq-kit-tkacts, #mz-kit-tkacts)[id] { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 4fr) minmax(0, 6fr); gap: 8px; }
   /* « Garder ouvert » carries an inline grid-column: 1 / -1 from its script;
@@ -428,16 +428,16 @@ html[data-skin-2027] :is(#bq-tk-lines, #mz-tk-lines)[id] {
   /* Vente sideways: title, search, chips and a section head took 277 of
      the 390 before the first article. The title goes (the menu button
      names the view), the search clears the menu button, the chips tighten. */
-  html body :is(#pos-boutique, #pos-maison) :is(.bq-sell, .mz-sell) > :is(.bq-head, .mz-head) { display: none; }
-  html body :is(#pos-boutique, #pos-maison) :is(.bq-sell-scan, .mz-sell-scan) { margin-block: 6px 4px; margin-inline-start: 68px; padding-block: 4px; }
-  html body :is(#pos-boutique, #pos-maison) :is(.bq-cats, .mz-cats) { padding-block: 4px 6px; }
+  html body :is(#pos-boutique, #pos-maison) :is(.bq-sell, .mz-sell) > .bq-head, html body :is(#pos-boutique, #pos-maison) :is(.bq-sell, .mz-sell) > .mz-head { display: none; }
+  html body :is(#pos-boutique, #pos-maison) .bq-sell-scan, html body :is(#pos-boutique, #pos-maison) .mz-sell-scan { margin-block: 6px 4px; margin-inline-start: 68px; padding-block: 4px; }
+  html body :is(#pos-boutique, #pos-maison) .bq-cats, html body :is(#pos-boutique, #pos-maison) .mz-cats { padding-block: 4px 6px; }
   /* Every view's head sideways: its subtitle goes, so the search joins
      the title's row (Échanges & avoirs took 147 before its first sale). */
-  html body .vx-root :is(.bq-head-sub, .mz-head-sub) { display: none; }
+  html body .vx-root .bq-head-sub, html body .vx-root .mz-head-sub { display: none; }
   /* Paying sideways: seven methods of 77 in 376. Three columns of names,
      the subtitles and the repeated amount go (the total is above). */
-  html body .vx-root .modal:is(.bq-pay, .mz-pay) :is(.bq-pay-opts, .mz-pay-opts) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  html body .vx-root .modal:is(.bq-pay, .mz-pay) :is(.bq-pay-opt, .mz-pay-opt) { min-height: 52px; padding: 6px 10px; }
+  html body .vx-root .modal:is(.bq-pay, .mz-pay) .bq-pay-opts, html body .vx-root .modal:is(.bq-pay, .mz-pay) .mz-pay-opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  html body .vx-root .modal:is(.bq-pay, .mz-pay) .bq-pay-opt, html body .vx-root .modal:is(.bq-pay, .mz-pay) .mz-pay-opt { min-height: 52px; padding: 6px 10px; }
   html body .vx-root .modal:is(.bq-pay, .mz-pay) :is(.bq-pay-opt, .mz-pay-opt) .l > span,
   html body .vx-root .modal:is(.bq-pay, .mz-pay) :is(.bq-pay-opt, .mz-pay-opt) .amt { display: none; }
   html body .vx-root .modal:is(.bq-pay, .mz-pay) .modal-amount { font-size: 36px; padding-block: 0 8px; }

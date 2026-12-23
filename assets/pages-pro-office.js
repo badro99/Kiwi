@@ -928,7 +928,7 @@ handlers['nav-terminaux'] = () => {
     body: `<div class="kx-kpi-strip" id="term-figs" data-zone="figures">${figsHtml()}</div><div id="term-fleet" data-zone="content">${fleetHtml()}</div><style>
       .tm-id{display:flex;align-items:center;gap:12px;min-width:0}.tm-id img{width:48px;height:38px;object-fit:contain;flex:none;border:1px solid var(--n-200);border-radius:10px;background:var(--surface);padding:3px}.tm-id b{display:block;font-weight:500}.tm-id small{display:block;font-size:13px;color:var(--n-500);margin-top:2px}
       .tm-act{display:flex;gap:8px;justify-content:flex-end}.tm-sub{display:block;margin-top:6px;font-size:13px;color:var(--n-500)}@media (min-width:641px){.tm-act{flex-direction:column;align-items:flex-end}}
-      @media (min-width:641px){.tm-rows{width:100%;border-collapse:collapse}.tm-rows th{padding:0 12px 10px;text-align:start;font-size:13px;font-weight:500;color:var(--n-500);white-space:nowrap}.tm-rows td{padding:12px;border-top:1px solid var(--n-100);font-size:14px;vertical-align:middle}.tm-rows :is(th,td):first-child{padding-inline-start:0}.tm-rows :is(th,td):last-child{padding-inline-end:0}}
+      @media (min-width:641px){.tm-rows{width:100%;border-collapse:collapse}.tm-rows th{padding:0 12px 10px;text-align:start;font-size:13px;font-weight:500;color:var(--n-500);white-space:nowrap}.tm-rows td{padding:12px;border-top:1px solid var(--n-100);font-size:14px;vertical-align:middle}.tm-rows th:first-child, .tm-rows td:first-child{padding-inline-start:0}.tm-rows th:last-child, .tm-rows td:last-child{padding-inline-end:0}}
       @media (max-width:640px){.tm-rows td.tm-act{order:9;flex:0 0 100%;justify-content:flex-end}}
     </style>`,
   });

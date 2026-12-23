@@ -44,8 +44,8 @@
   .kpg .st-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
   .kpg .st-table th { padding: 0 12px 10px; border-bottom: 1px solid var(--n-200); font-size: 12px; font-weight: 500; text-align: start; white-space: nowrap; color: var(--n-500); }
   .kpg .st-table td { padding: 11px 12px; border-bottom: 1px solid var(--n-100); text-align: start; vertical-align: middle; color: var(--ink); }
-  .kpg .st-table :is(th, td):first-child { padding-inline-start: 0; }
-  .kpg .st-table :is(th, td):last-child { padding-inline-end: 0; }
+  .kpg .st-table th:first-child, .kpg .st-table td:first-child { padding-inline-start: 0; }
+  .kpg .st-table th:last-child, .kpg .st-table td:last-child { padding-inline-end: 0; }
   .kpg .st-table tbody tr:last-child td { border-bottom: 0; }
   .kpg .st-table b { font-weight: 500; overflow-wrap: anywhere; }
   .kpg .st-table small { display: block; margin-top: 2px; font-size: 13px; color: var(--n-500); overflow-wrap: anywhere; }
@@ -59,7 +59,7 @@
   .kpg .st-table .st-acts { flex-wrap: nowrap; }
   .kpg .st-table td.st-acts { display: table-cell; text-align: end; }
   .kpg .st-table td.st-acts > * + * { margin-inline-start: 4px; }
-  .kpg .st-items :is(th, td) { padding-inline: 8px; }
+  .kpg .st-items th, .kpg .st-items td { padding-inline: 8px; }
   .kpg .st-items td:first-child { min-width: 108px; }
   .kpg .st-items .st-mid { display: none; }
   /* A tablet held upright: category and supplier move under the name, so every column keeps its width. */
@@ -67,8 +67,8 @@
     .kpg .st-items .st-mid { display: block; }
     .kpg .st-items td:nth-child(3) b { overflow-wrap: normal; }
     .kpg .st-items th { white-space: normal; }
-    .kpg .st-items :is(th, td) { padding-inline: 6px; }
-    .kpg .st-items :is(th, td):is(:nth-child(2), :nth-child(7)) { display: none; }
+    .kpg .st-items th, .kpg .st-items td { padding-inline: 6px; }
+    .kpg .st-items th:is(:nth-child(2), :nth-child(7)), .kpg .st-items td:is(:nth-child(2), :nth-child(7)) { display: none; }
   }
   .kpg :is(.st-table, .st-line, .sp-line) .kpg-badge { white-space: nowrap; }
   .kpg .st-clip { overflow-x: auto; }
@@ -82,7 +82,7 @@
   .kpg .st-line b { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
   .kpg .st-line small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.45; color: var(--n-500); overflow-wrap: anywhere; }
   .kpg .st-table + .st-line { border-top: 1px solid var(--n-200); }
-  .kpg :is(.st-hint, .st-foot) { margin: 0; font-size: 13px; line-height: 1.5; color: var(--n-500); }
+  .kpg .st-hint, .kpg .st-foot { margin: 0; font-size: 13px; line-height: 1.5; color: var(--n-500); }
   .kpg .st-hint { margin-bottom: 12px; }
   .kpg .st-foot { margin-top: 12px; }
   .kpg .st-calm { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 14px; color: var(--n-500); }
@@ -142,7 +142,7 @@
   .kpg .st-pair + .kpg-card, .kpg .kpg-card + .st-pair { margin-top: 16px; }
   .kpg .kpg-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   @media (min-width: 641px) and (max-width: 1100px) {
-    .kpg .st-table:not(.st-items) :is(th, td) { padding-inline: 8px; }
+    .kpg .st-table:not(.st-items) th, .kpg .st-table:not(.st-items) td { padding-inline: 8px; }
     .kpg .st-pair:has(th:nth-child(4)) { grid-template-columns: minmax(0, 1fr); }
   }
   /* Beside the sidebar the items table has 660 px: its four buttons stand two by two. */

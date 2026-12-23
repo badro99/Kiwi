@@ -547,7 +547,7 @@ html[data-skin-2027="access"] body .card { background: var(--k-surface-1); borde
   html[data-k-team-split] body #screen-main .bt-pill { display: none; }
   html[data-k-team-split] body #screen-main .bt-btn { width: 64px; height: 56px; border-radius: var(--k-r-2); color: var(--k-ink-2); }
   html[data-k-team-split] body #screen-main .bt-btn[aria-pressed="true"] { background: var(--k-surface-1); color: var(--k-ink-1); }
-  html[data-k-team-split] body #screen-main > :is(.topbar, .content) { margin-inline-start: 88px; }
+  html[data-k-team-split] body #screen-main > .topbar, html[data-k-team-split] body #screen-main > .content { margin-inline-start: 88px; }
   html[data-k-team-split] body #screen-main .content { padding-bottom: 24px; }
   html[data-k-split="open"] body #screen-main { display: flex; visibility: visible; inset-inline-end: auto; width: 448px; }
   html[data-k-split="open"] body #screen-table { inset-inline-start: 448px; box-shadow: -1px 0 0 var(--k-line); }

@@ -1,7 +1,7 @@
 /* Le portefeuille : une ligne de 56 px par établissement, des filets, aucun cadre (19 déc. 2026). */
 .client-table-wrap{overflow:visible;padding:0}.client-table{border-collapse:collapse}
 .client-table thead th{padding:10px 12px;border-bottom:1px solid var(--line);color:var(--muted);font-size:12px;font-weight:500}
-.client-table tbody td{height:56px;padding:6px 12px;border-bottom:1px solid var(--line);vertical-align:middle}.client-table :is(th,td):first-child{padding-inline-start:0}.client-table :is(th,td):last-child{padding-inline-end:0}
+.client-table tbody td{height:56px;padding:6px 12px;border-bottom:1px solid var(--line);vertical-align:middle}.client-table th:first-child, .client-table td:first-child{padding-inline-start:0}.client-table th:last-child, .client-table td:last-child{padding-inline-end:0}
 .client-table tbody tr:not(.owner-row){cursor:pointer}.client-table tbody tr:not(.owner-row):hover td,.client-table tbody tr.sel td{background:var(--wash-2)}
 .merchant-title{font-weight:600;font-size:15px;letter-spacing:-.01em;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .merchant-meta,.contact small{display:block;margin-top:2px;color:var(--muted);font-size:13px}

@@ -47,11 +47,10 @@
       const dateStr = new (globalThis.KiwiZoneLaw?.DateTimeFormat || Intl.DateTimeFormat)(dateLocale, {
         timeZone: zone, weekday: 'long', day: 'numeric', month: 'long'
       }).format(now);
-      $('#clock-time').textContent = t;
-      $('#topbar-clock').textContent = t;
-      $('#clock-date').textContent = dateStr;
-      const ciT = $('#ci-time'); if (ciT) ciT.textContent = t;
-      const ciD = $('#ci-date'); if (ciD) ciD.textContent = dateStr;
+      /* Appelée chaque seconde : le même texte réécrit réveillait la page (et 490 styles) toute la journée. */
+      const put = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
+      put($('#clock-time'), t); put($('#topbar-clock'), t); put($('#ci-time'), t);
+      put($('#clock-date'), dateStr); put($('#ci-date'), dateStr);
     }
     
     function serverInitials(s) { return String(s.name || '?').split(' ').map(w => w[0]).slice(0,2).join('').toUpperCase(); }

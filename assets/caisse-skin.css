@@ -255,7 +255,7 @@
    title and « Fermer » sat under the clock and the Dynamic Island (iPhone
    62 pt, iPad 24 pt; QA sweep 2026-12-02). The screen keeps the status bar's
    height clear; its own header spacing is unchanged below it. */
-:is(#kds-screen, #menu-availability-screen, #stock-screen) {
+#kds-screen, #menu-availability-screen, #stock-screen {
   box-sizing: border-box;
   padding-top: var(--kiwi-safe-top, env(safe-area-inset-top, 0px));
 }

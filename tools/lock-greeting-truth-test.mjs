@@ -15,6 +15,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { readStylesheet } from './stylesheet-source.cjs';
+import { blocks } from './css-cost.mjs';
 
 const ROOT = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => readFileSync(path.join(ROOT, p), 'utf8');
@@ -200,7 +201,8 @@ ok('web card: opaque warm bone, no frosted glass, no pure white', () => {
   assert.match(rule, /backdrop-filter: none;/);
 });
 ok('the shared card rule still serves onboarding and auth untouched', () => {
-  assert.match(vexel, /:is\(html\.design-vexel, body\.design-vexel\) :is\(\.kiwi-lock-inner, \.kob-card, \.vx-auth-card\) \{/);
+  const skin = ':is(html.design-vexel, body.design-vexel) ', cards = ['.kiwi-lock-inner', '.kob-card', '.vx-auth-card'];
+  assert.ok(blocks(vexel).some((b) => cards.every((c) => b.list.includes(skin + c))), 'one rule paints the three cards');
 });
 ok('the lock names the shop it opens (web only; the native app writes its own title)', () => {
   assert.match(ctl, /function paintLockTitle\(\) \{\n\s+if \(!lockTitle \|\| !lock\.isConnected \|\| isNativeShell\(\)\) return;/);

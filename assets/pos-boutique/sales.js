@@ -1,7 +1,7 @@
-import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=542'; import { tillPriceList as tpl } from './price-list.js?v=3';
+import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=547'; import { tillPriceList as tpl } from './price-list.js?v=3';
 import { camSupported, camScanner } from '../retail-cam-scan.js?v=2';
-import { bqReal, openExchSummary, openVoucher, openScannerTest, normScan } from './checkout.js?v=435';
-import { offerRegister } from './inventory.js?v=435';
+import { bqReal, openExchSummary, openVoucher, openScannerTest, normScan } from './checkout.js?v=440';
+import { offerRegister } from './inventory.js?v=440';
 import { ticketOwner } from './ticket-owner.js?v=10';
 import { ticketRemise } from './ticket-remise.js?v=13';
 import { agreedUnit, maxPct } from './bargain.js?v=3';
@@ -12,7 +12,7 @@ import '../money-cents.js?v=8';
 import { photoImg } from '../retail-photos.js?v=8'; import { PAGE, shown, shelf as pageShelf, shelfHtml, shelfAdd, follow } from '../retail-pages.js?v=1'; import { bestItems, bestOpen, bestTouched, BEST_LABEL } from '../retail-bestsellers.js?v=2';
 import { paintClientNotes, isNoExpiry } from '../retail-avance.js?v=7'; import { oversellOk } from './oversell.js?v=5';
 let CX_NOTE = null;   // l'échange groupé, chargé à part (pas d'import statique : cycle)
-import('./exch-combined.js?v=197').then((m) => { CX_NOTE = m; }).catch(() => {});
+import('./exch-combined.js?v=202').then((m) => { CX_NOTE = m; }).catch(() => {});
 
 
   /* ───────────────────────── helpers ───────────────────────── */
@@ -280,13 +280,13 @@ import('./exch-combined.js?v=197').then((m) => { CX_NOTE = m; }).catch(() => {})
            caissière qui doit ouvrir la fiche pour savoir si l'article est en
            promotion ne répondra pas à « c'est combien ? » sans regarder son
            écran — et l'affiche en vitrine, elle, est déjà lue par la cliente. */
-        const pr = promoFor(p.id);
+        const pr = promoFor(p.id), flag = cardFlag(p);
         return `
-        <button class="bq-card ${stockOf(p) === 0 ? 'is-out' : ''}${pr ? ' is-promo' : ''}" data-bq-item="${esc(p.id)}" style="--i:${i < PAGE ? Math.min(i, 30) : 0}">
+        <button class="bq-card ${stockOf(p) === 0 ? 'is-out' : ''}${pr ? ' is-promo' : ''}${flag ? ' has-flag' : ''}" data-bq-item="${esc(p.id)}" style="--i:${i < PAGE ? Math.min(i, 30) : 0}">
           <span class="bq-card-art">${productVisual(p)}</span>
           <span class="bq-card-name">${esc(p.name)}</span>
           <span class="bq-card-price">${pr ? `<s>${fmtMAD(pr.was)}</s> ` : ''}${fmtMAD(pr ? pr.price : shelf(p.price))}</span>
-          ${cardFlag(p)}
+          ${flag}
           ${pr ? `<span class="bq-card-promo" title="${esc(pr.promo.name)}">${esc(pr.badge)}</span>` : ''}
         </button>`; };
     /* Par pages (retail-pages.js) : 3 000 cartes d'un coup ralentissaient chaque geste. */

@@ -493,11 +493,9 @@ body.design-vexel[data-vexel-mode] .vexel-kpi-section > .kpi-band-head {
   flex-wrap: wrap;
 }
 
-body.design-vexel[data-vexel-mode] .vexel-kpi-section > .kpi-band-head :is(
-  .kpi-customize,
-  .btn-slim[data-action="payment-link"],
-  [data-action="invoicing"]
-) {
+body.design-vexel[data-vexel-mode] .vexel-kpi-section > .kpi-band-head .kpi-customize:not(._),
+body.design-vexel[data-vexel-mode] .vexel-kpi-section > .kpi-band-head .btn-slim[data-action="payment-link"],
+body.design-vexel[data-vexel-mode] .vexel-kpi-section > .kpi-band-head [data-action="invoicing"]:not(._) {
   min-height: 34px;
   width: 148px;
   min-width: 148px;
@@ -618,13 +616,11 @@ body.design-vexel[data-vexel-mode] .vexel-compose .dash-date-range .dr-control {
   width: auto;
 }
 
-body.design-vexel[data-vexel-mode] :is(
-  .vexel-compose [data-kpi-band] > .kpi-m,
-  .vexel-revenue-row > .hero-today,
-  .vexel-rail-card,
-  .vexel-goals-card,
-  .vexel-bottom-row > [data-mix-block]
-) {
+body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] > .kpi-m,
+body.design-vexel[data-vexel-mode] .vexel-revenue-row > .hero-today:not(._),
+body.design-vexel[data-vexel-mode] .vexel-rail-card:not(._):not(._),
+body.design-vexel[data-vexel-mode] .vexel-goals-card:not(._):not(._),
+body.design-vexel[data-vexel-mode] .vexel-bottom-row > [data-mix-block]:not(._) {
   border: 1px solid var(--vx-card-border) !important;
   border-radius: var(--vx-card-radius) !important;
   background: var(--vx-card-bg) !important;
@@ -717,18 +713,16 @@ body.design-vexel[data-vexel-mode="dark"] {
 
 /* Shared shell: opaque enough to read as a product surface, without the
  * green haze and mismatched glass treatments that separated card families. */
-body.design-vexel[data-vexel-mode] :is(
-  .vexel-compose [data-kpi-band] > .kpi-m,
-  .vexel-revenue-row > .hero-today,
-  .vexel-rail-card,
-  .vexel-goals-card,
-  .vexel-bottom-row > [data-mix-block],
-  .vexel-insights-row,
-  .dash-standard > .oppo-band .oppo-card,
-  .dash-standard .dash-cols .block,
-  .dash-standard .dash-cols .settle,
-  .dash-standard > .dash-more-clip [data-integ-card]
-) {
+body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] > .kpi-m,
+body.design-vexel[data-vexel-mode] .vexel-revenue-row > .hero-today:not(._),
+body.design-vexel[data-vexel-mode] .vexel-rail-card:not(._):not(._),
+body.design-vexel[data-vexel-mode] .vexel-goals-card:not(._):not(._),
+body.design-vexel[data-vexel-mode] .vexel-bottom-row > [data-mix-block]:not(._),
+body.design-vexel[data-vexel-mode] .vexel-insights-row:not(._):not(._),
+body.design-vexel[data-vexel-mode] .dash-standard > .oppo-band .oppo-card,
+body.design-vexel[data-vexel-mode] .dash-standard .dash-cols .block,
+body.design-vexel[data-vexel-mode] .dash-standard .dash-cols .settle,
+body.design-vexel[data-vexel-mode] .dash-standard > .dash-more-clip [data-integ-card] {
   box-sizing: border-box;
   overflow: hidden;
   border: 1px solid var(--vx-card-border) !important;
@@ -925,19 +919,17 @@ html[data-theme="dark"] .drp-btn-go:hover {
   background: #16A574 !important;
 }
 
-body.design-vexel[data-vexel-mode] :is(
-  .vexel-compose > .dash-date-range,
-  .vexel-compose [data-kpi-band] > .kpi-m,
-  .vexel-revenue-row > .hero-today,
-  .vexel-rail-card,
-  .vexel-goals-card,
-  .vexel-bottom-row > [data-mix-block],
-  .vexel-insights-row,
-  .dash-standard > .oppo-band .oppo-card,
-  .dash-standard .dash-cols .block,
-  .dash-standard .dash-cols .settle,
-  .dash-standard > .dash-more-clip [data-integ-card]
-):hover {
+body.design-vexel[data-vexel-mode] .vexel-compose > .dash-date-range:not(._):hover,
+body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] > .kpi-m:hover,
+body.design-vexel[data-vexel-mode] .vexel-revenue-row > .hero-today:not(._):hover,
+body.design-vexel[data-vexel-mode] .vexel-rail-card:not(._):not(._):hover,
+body.design-vexel[data-vexel-mode] .vexel-goals-card:not(._):not(._):hover,
+body.design-vexel[data-vexel-mode] .vexel-bottom-row > [data-mix-block]:not(._):hover,
+body.design-vexel[data-vexel-mode] .vexel-insights-row:not(._):not(._):hover,
+body.design-vexel[data-vexel-mode] .dash-standard > .oppo-band .oppo-card:hover,
+body.design-vexel[data-vexel-mode] .dash-standard .dash-cols .block:hover,
+body.design-vexel[data-vexel-mode] .dash-standard .dash-cols .settle:hover,
+body.design-vexel[data-vexel-mode] .dash-standard > .dash-more-clip [data-integ-card]:hover {
   z-index: 1;
   transform: translateY(-1px);
   border-color: var(--vx-card-border-hover) !important;

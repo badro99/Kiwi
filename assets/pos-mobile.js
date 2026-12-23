@@ -53,7 +53,8 @@
         var named = screen.querySelectorAll('.' + extra[x]);
         for (var n = 0; n < named.length; n++) found.push(named[n]);
       }
-      for (var i = 0; i < found.length; i++) found[i].classList.add('vx-' + role);
+      /* add() réécrit l'attribut même quand la classe y est déjà. */
+      for (var i = 0; i < found.length; i++) if (!found[i].classList.contains('vx-' + role)) found[i].classList.add('vx-' + role);
     }
   }
 

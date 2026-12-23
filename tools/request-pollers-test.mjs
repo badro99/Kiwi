@@ -325,7 +325,7 @@ async function pacing(name, h, start, { cap = 120000, first = true, quietCap = 6
   assert.equal(await say(['config']), 'config docs:config', 'a module switched on reads the configuration');
   assert.ok((await say(null)).startsWith('catalogue docs carte config orders'), 'an unnamed wake still reads everything');
   reads.length = 0; t.window.KiwiCloudDoc.fresh = true; t.document.fire('kiwi:caisse-service-ready'); await t.settle();
-  assert.equal(reads.length, 0, 'unlocking a till that has just read everything reads nothing again');
+  assert.equal(reads.join(' '), 'orders', 'unlocking a till that has just read everything reads only the order queue, which a locked till checks every five minutes');
   t.window.KiwiCloudDoc.fresh = false; t.document.fire('kiwi:caisse-service-ready'); await t.settle();
   assert.ok(reads.includes('docs'), 'unlocking after a while reads everything');
   t.document.hidden = true; assert.equal(await say(['business']), '', 'a hidden till waits for its return to the screen');

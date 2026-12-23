@@ -1565,7 +1565,7 @@ section('Whole-project regressions');
     'sale-return-race-properties-test.mjs',
     'operating-day-sync-status-test.mjs',
     'live-feed-backfill-test.mjs',
-    'feed-limit-test.mjs', 'feed-kept-ledger-test.mjs', 'home-ledger-cost-test.mjs',
+    'feed-limit-test.mjs', 'feed-kept-ledger-test.mjs', 'home-ledger-cost-test.mjs', 'css-cost-test.mjs',
     'feed-day-client-test.mjs',
     'feed-window-test.mjs',
     'feed-voids-test.mjs',
@@ -2193,7 +2193,7 @@ section('Whole-project regressions');
     /* Face ID sur le verrou natif : confirmation en ligne, refus qui retire
        l'enregistrement, repli hors ligne sur sept jours, révocation par le coffre. */
     'native-face-entry-test.mjs',
-    'team-codes-browser-test.mjs', 'locked-dashboard-silence-browser-test.mjs', 'code-screen-early-browser-test.mjs', 'dashboard-second-wave-browser-test.mjs', 'team-planning-sync-browser-test.mjs',
+    'team-codes-browser-test.mjs', 'locked-dashboard-silence-browser-test.mjs', 'code-screen-early-browser-test.mjs', 'dashboard-second-wave-browser-test.mjs', 'css-cost-browser-test.mjs', 'till-rest-browser-test.mjs', 'team-planning-sync-browser-test.mjs',
     /* Le banc des suites navigateur (tools/browser-trace.mjs) : trace.md à
        l'échec, exit 3 quand c'est la machine, secrets jamais imprimés,
        captures comparées à leur référence. */

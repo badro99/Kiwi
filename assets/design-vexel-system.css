@@ -36,18 +36,16 @@ body.design-vexel[data-vexel-mode] .vexel-compose .dash-date-range .dr-control {
 }
 
 /* One outer-card recipe. Small integration tiles remain nested sub-cards. */
-body.design-vexel[data-vexel-mode] :is(
-  .vexel-compose [data-kpi-band] > .kpi-m,
-  .vexel-revenue-row > .hero-today,
-  .vexel-rail-card,
-  .vexel-goals-card,
-  .vexel-bottom-row > [data-mix-block],
-  .vexel-insights-row,
-  .dash-standard > .oppo-band .oppo-card,
-  .dash-standard .dash-cols .block,
-  .dash-standard .dash-cols .settle,
-  .dash-standard > .dash-more-clip [data-integ-card]
-) {
+body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] > .kpi-m,
+body.design-vexel[data-vexel-mode] .vexel-revenue-row > .hero-today:not(._),
+body.design-vexel[data-vexel-mode] .vexel-rail-card:not(._):not(._),
+body.design-vexel[data-vexel-mode] .vexel-goals-card:not(._):not(._),
+body.design-vexel[data-vexel-mode] .vexel-bottom-row > [data-mix-block]:not(._),
+body.design-vexel[data-vexel-mode] .vexel-insights-row:not(._):not(._),
+body.design-vexel[data-vexel-mode] .dash-standard > .oppo-band .oppo-card,
+body.design-vexel[data-vexel-mode] .dash-standard .dash-cols .block,
+body.design-vexel[data-vexel-mode] .dash-standard .dash-cols .settle,
+body.design-vexel[data-vexel-mode] .dash-standard > .dash-more-clip [data-integ-card] {
   border: 1px solid var(--vx-card-border) !important;
   border-radius: var(--vx-card-radius) !important;
   background: var(--vx-card-bg) !important;
@@ -56,13 +54,11 @@ body.design-vexel[data-vexel-mode] :is(
   backdrop-filter: blur(18px);
 }
 
-body.design-vexel[data-vexel-mode] :is(
-  .vexel-compose [data-kpi-band] > .kpi-m,
-  .dash-standard > .oppo-band .oppo-card,
-  .dash-standard .dash-cols .block,
-  .dash-standard .dash-cols .settle,
-  .dash-standard > .dash-more-clip [data-integ-card]
-):hover {
+body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] > .kpi-m:hover,
+body.design-vexel[data-vexel-mode] .dash-standard > .oppo-band .oppo-card:hover,
+body.design-vexel[data-vexel-mode] .dash-standard .dash-cols .block:hover,
+body.design-vexel[data-vexel-mode] .dash-standard .dash-cols .settle:hover,
+body.design-vexel[data-vexel-mode] .dash-standard > .dash-more-clip [data-integ-card]:hover {
   border-color: var(--vx-card-hover-border) !important;
   box-shadow: var(--vx-card-shadow-hover) !important;
 }
@@ -85,7 +81,7 @@ body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] > .kpi-m:hover
 }
 
 /* Shared card interiors. */
-body.design-vexel[data-vexel-mode] .dash-standard .dash-cols :is(.block, .settle),
+body.design-vexel[data-vexel-mode] .dash-standard .dash-cols .block, body.design-vexel[data-vexel-mode] .dash-standard .dash-cols .settle,
 body.design-vexel[data-vexel-mode] .dash-standard > .dash-more-clip [data-integ-card] {
   padding: var(--vx-card-pad) !important;
   color: var(--ink);
@@ -255,7 +251,7 @@ body.design-vexel[data-vexel-mode] .dash-more .integ-card {
 }
 
 /* ── LAYER B · DARK TOKENS ──────────────────────────────────────────────── */
-:is(html[data-theme="dark"], html[data-vexel-mode="dark"], body[data-vexel-mode="dark"], body[data-theme="dark"]) {
+html[data-theme="dark"], html[data-vexel-mode="dark"], body[data-vexel-mode="dark"], body[data-theme="dark"] {
   --paper: #000000;
   --paper-soft: rgba(0, 0, 0, 0.30);
   --paper-muted: rgba(255, 255, 255, 0.04);
@@ -382,7 +378,7 @@ body.design-vexel[data-vexel-mode] .dash-more .integ-card {
 }
 
 /* ── LAYER C · LIGHT TOKENS ─────────────────────────────────────────────── */
-:is(html[data-theme="light"][data-vexel-mode="light"], body[data-vexel-mode="light"]:not([data-vexel-mode="dark"])) {
+html[data-theme="light"][data-vexel-mode="light"], body[data-vexel-mode="light"]:not([data-vexel-mode="dark"]) {
   --paper: #F7F5F0;
   --paper-soft: rgba(255, 255, 255, 0.62);
   --paper-muted: rgba(10, 15, 13, 0.04);

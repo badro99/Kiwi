@@ -398,13 +398,13 @@
     /* Arabic is never tracked or set in capitals: spacing pulls its letters
        apart. The brand line and the note get a size Arabic can be read at. */
     html[data-skin-2027="team"]:lang(ar) body * { letter-spacing: 0; }
-    html[data-skin-2027="team"]:lang(ar) :is(.pin-tagline, .pin-foot) { font-family: inherit; font-size: 13px; }
+    html[data-skin-2027="team"]:lang(ar) .pin-tagline, html[data-skin-2027="team"]:lang(ar) .pin-foot { font-family: inherit; font-size: 13px; }
     /* A Latin name inside Arabic keeps its full stop at its end. */
-    html[data-skin-2027="team"] :is(.tb-name, .profil-name) { unicode-bidi: plaintext; }
-    html[data-skin-2027="team"][dir="rtl"] :is(.tb-name, .profil-name) { text-align: right; }
+    html[data-skin-2027="team"] .tb-name, html[data-skin-2027="team"] .profil-name { unicode-bidi: plaintext; }
+    html[data-skin-2027="team"][dir="rtl"] .tb-name, html[data-skin-2027="team"][dir="rtl"] .profil-name { text-align: right; }
     /* Cards that were set flush left read from the start in Arabic too (the
        menu card's category sat under its Options flag). No change in LTR. */
-    html[data-skin-2027="team"] :is(.table-card, .void-reason-chip, .menu-item, .notification-card, .split-tab, .split-pool-item) { text-align: start; }
+    html[data-skin-2027="team"] .table-card, html[data-skin-2027="team"] .void-reason-chip, html[data-skin-2027="team"] .menu-item, html[data-skin-2027="team"] .notification-card, html[data-skin-2027="team"] .split-tab, html[data-skin-2027="team"] .split-pool-item { text-align: start; }
 
     /* Focus: the kit's ring, which reads on the dark floor as well as the
        light one (forest on the night green was close to invisible). */
@@ -424,7 +424,7 @@
     html[data-skin-2027="team"] .menu-context-close { position: relative; }
     html[data-skin-2027="team"] .menu-context-close::after { content: ""; position: absolute; inset: -8px; }
     html[data-skin-2027="team"] .step-btn::after { inset: -10px; }
-    html[data-skin-2027="team"] :is(.opt-pill, .split-chip, .cash-preset) {
+    html[data-skin-2027="team"] .opt-pill, html[data-skin-2027="team"] .split-chip, html[data-skin-2027="team"] .cash-preset {
       min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
     }
     html[data-skin-2027="team"] .split-chip { min-width: 44px; }
@@ -447,7 +447,7 @@
     /* « 30 MAD » passait sur deux lignes dans une carte du menu à 360 px dès qu'un article était au panier (audit 13). */
     .menu-item-price { white-space: nowrap; }
     /* En arabe « 530 MAD » se lisait « MAD 530 » au paiement (audit 13) : le montant est un îlot latin. */
-    html[dir="rtl"] :is(#pc-total, .modal-amount, .cash-rendu .val, .cash-success-rendu, .cash-preset) { direction: ltr; unicode-bidi: isolate; }
+    html[dir="rtl"] #pc-total, html[dir="rtl"] :where(.modal-amount):is(.modal-amount, #_), html[dir="rtl"] :where(.cash-rendu .val):is(.cash-rendu .val, #_), html[dir="rtl"] :where(.cash-success-rendu):is(.cash-success-rendu, #_), html[dir="rtl"] :where(.cash-preset):is(.cash-preset, #_) { direction: ltr; unicode-bidi: isolate; }
 
     /* The cash field is a number, not a spinner. */
     html[data-skin-2027="team"] .cash-input { -moz-appearance: textfield; appearance: textfield; }
@@ -458,8 +458,8 @@
        the options and set-menu sheets is the sheet's own colour (in the dark
        it drew a lighter band above Add). */
     html[data-skin-2027="team"] .modal { padding-bottom: max(24px, calc(var(--kiwi-safe-bottom, env(safe-area-inset-bottom)) + 12px)); }
-    html[data-skin-2027="team"] :is(.opt-foot, .fml-foot) { padding-bottom: var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px)); }
-    html[data-skin-2027="team"][data-theme="dark"] :is(.opt-foot, .fml-foot) { background: #0E1E17; }
+    html[data-skin-2027="team"] .opt-foot, html[data-skin-2027="team"] .fml-foot { padding-bottom: var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px)); }
+    html[data-skin-2027="team"][data-theme="dark"] .opt-foot, html[data-skin-2027="team"][data-theme="dark"] .fml-foot { background: #0E1E17; }
 
     /* The table's actions on a short phone (iPhone SE): the same buttons,
        44 tall, so the order above them keeps room to be read. */
@@ -496,7 +496,7 @@ html[data-skin-2027="team"] .table-card[data-status="bgha-ykhlass"] .tc-num { ba
 html[data-skin-2027="team"] .td-btn[data-action="cancel-table"] { background: var(--k-danger-tint); color: var(--k-danger); }
 @media (max-height: 500px) {
   html[data-skin-2027="team"] .td-footer { flex-direction: row; overflow-x: auto; padding: 8px 16px; gap: 8px; }
-  html[data-skin-2027="team"] .td-footer :is(.td-btn-row, .td-extra-row) { display: contents; }
-  html[data-skin-2027="team"] .td-footer :is(.td-btn, .td-extra-btn) { flex: 0 0 auto; width: auto; height: 44px; margin: 0; padding-inline: 14px; white-space: nowrap; }
+  html[data-skin-2027="team"] .td-footer .td-btn-row, html[data-skin-2027="team"] .td-footer .td-extra-row { display: contents; }
+  html[data-skin-2027="team"] .td-footer .td-btn, html[data-skin-2027="team"] .td-footer .td-extra-btn { flex: 0 0 auto; width: auto; height: 44px; margin: 0; padding-inline: 14px; white-space: nowrap; }
   html[data-skin-2027="team"] .td-body { min-height: 0; }
 }

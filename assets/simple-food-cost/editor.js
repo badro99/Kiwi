@@ -261,7 +261,7 @@
 .sfc-form label.check{display:flex;align-items:center;gap:8px;align-self:end;min-height:44px;font-size:14px;color:var(--ink)}
 .sfc-form small{font-size:13px;color:var(--n-500)}
 .sfc input,.sfc select{font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--n-200);border-radius:12px;height:44px;padding:0 12px;min-width:0;width:100%;box-sizing:border-box}
-.sfc-lines :is(input,select,.kiwi-select-btn){height:40px;border-radius:10px}
+.sfc-lines :where(input):is(input, ._), .sfc-lines :where(select):is(select, ._), .sfc-lines .kiwi-select-btn{height:40px;border-radius:10px}
 .sfc :is(input,select):focus-visible{outline:2px solid var(--atlas);outline-offset:1px}
 .sfc input[type=checkbox]{width:18px;height:18px;accent-color:var(--atlas)}
 .sfc input:disabled,.sfc select:disabled{opacity:.7}
@@ -270,7 +270,7 @@
    échappe au défilement du tableau et élargit toute la page sur tablette. */
 .sfc .st-clip{position:relative}
 .sfc-lines{min-width:1040px}
-.kpg .sfc-lines :is(th,td){padding-inline:5px}
+.kpg .sfc-lines th, .kpg .sfc-lines td{padding-inline:5px}
 .sfc-lines td:nth-child(1){width:100%;min-width:110px}
 .sfc-lines td:nth-child(2){min-width:84px;white-space:nowrap}
 .sfc-lines td:nth-child(3){min-width:118px}

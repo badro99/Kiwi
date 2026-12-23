@@ -138,7 +138,7 @@
  * is fluid up to --page-max, then centred so a wide screen gets even margins.
  * Readable text and single-column forms constrain themselves, not the page. */
 :root { --page-max: 1600px; }
-#kw-main > .container > :is(.dash-genpage, .dash-standard, .dash-fusion, .dash-equipe, .dash-menu, .dash-stock, .dash-finance, .dash-conformite, .dash-payroll) {
+#kw-main > .container > .dash-genpage, #kw-main > .container > .dash-standard, #kw-main > .container > .dash-fusion, #kw-main > .container > .dash-equipe, #kw-main > .container > .dash-menu, #kw-main > .container > .dash-stock, #kw-main > .container > .dash-finance, #kw-main > .container > .dash-conformite, #kw-main > .container > .dash-payroll {
   max-width: var(--page-max);
   margin-inline: auto;
 }

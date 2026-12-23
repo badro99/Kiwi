@@ -73,11 +73,9 @@ body.design-2026 .sidebar nav a.active {
 }
 
 /* ── 4 · Glass card system (curated surfaces) ── */
-body.design-2026 :is(
-  .acc-card, .acc-biz, .acc-contact-card, .acc-topic, .integ-card, .kpi-m, .kpi-band,
-  .kpi-customize, .cf-card, .p-card, .sh-section, .dkfix-card, .venue-dropdown, .pay-card, .tile, .glass-card, .kdr-id, .kdr-kpi:not(.is-lead), .kdr-strip,
-  .kdr-top-c, .kdr-cat, .dep-card, .dep-site, .bk-choice, .bk-summary
-) {
+body.design-2026 .acc-card:not(._), body.design-2026 .acc-biz:not(._), body.design-2026 .acc-contact-card:not(._), body.design-2026 .acc-topic:not(._), body.design-2026 .integ-card:not(._), body.design-2026 .kpi-m:not(._), body.design-2026 .kpi-band:not(._),
+body.design-2026 .kpi-customize:not(._), body.design-2026 .cf-card:not(._), body.design-2026 .p-card:not(._), body.design-2026 .sh-section:not(._), body.design-2026 .dkfix-card:not(._), body.design-2026 .venue-dropdown:not(._), body.design-2026 .pay-card:not(._), body.design-2026 .tile:not(._), body.design-2026 .glass-card:not(._), body.design-2026 .kdr-id:not(._), body.design-2026 .kdr-kpi:not(.is-lead), body.design-2026 .kdr-strip:not(._),
+body.design-2026 .kdr-top-c:not(._), body.design-2026 .kdr-cat:not(._), body.design-2026 .dep-card:not(._), body.design-2026 .dep-site:not(._), body.design-2026 .bk-choice:not(._), body.design-2026 .bk-summary:not(._) {
   background: var(--g-fill) !important;
   -webkit-backdrop-filter: blur(var(--g-blur)) saturate(1.35); backdrop-filter: blur(var(--g-blur)) saturate(1.35);
   border: 1px solid var(--g-edge) !important;
@@ -86,27 +84,27 @@ body.design-2026 :is(
   transition: transform 0.38s var(--g-ease), box-shadow 0.38s var(--g-ease), border-color 0.3s ease !important;
 }
 /* lift the genuinely interactive cards on hover (not dense data panels) */
-body.design-2026 :is(.acc-biz, .acc-contact-card, .acc-topic, .integ-card, .kpi-m, .p-card, .dep-site, .bk-choice):hover {
+body.design-2026 .acc-biz:hover, body.design-2026 .acc-contact-card:hover, body.design-2026 .acc-topic:hover, body.design-2026 .integ-card:hover, body.design-2026 .kpi-m:hover, body.design-2026 .p-card:hover, body.design-2026 .dep-site:hover, body.design-2026 .bk-choice:hover {
   transform: translateY(-3px);
   box-shadow: var(--g-hi), var(--g-shadow-lift) !important;
   border-color: color-mix(in srgb, var(--atlas) 32%, transparent) !important;
 }
 
 /* ── 5 · Buttons & CTAs — pill, depth, spring ── */
-body.design-2026 :is(.kb, .acc-cta, .acc-add-biz, .kup-cta) {
+body.design-2026 .kb, body.design-2026 .acc-cta, body.design-2026 .acc-add-biz, body.design-2026 .kup-cta {
   border-radius: 12px !important;
   transition: transform 0.22s var(--g-ease), box-shadow 0.28s var(--g-ease), filter 0.2s !important;
 }
-body.design-2026 :is(.kb.atlas, .acc-cta:not(.ghost):not(.light)) {
+body.design-2026 .kb.atlas:not(._), body.design-2026 .acc-cta:not(.ghost):not(.light) {
   box-shadow: var(--g-hi), 0 8px 22px -10px rgba(11, 110, 79, 0.5) !important;
 }
-body.design-2026 :is(.kb, .acc-cta):active { transform: scale(0.97); }
-body.design-2026 :is(.kb.atlas, .acc-cta:not(.ghost):not(.light)):hover {
+body.design-2026 .kb:active, body.design-2026 .acc-cta:active { transform: scale(0.97); }
+body.design-2026 .kb.atlas:not(._):hover, body.design-2026 .acc-cta:not(.ghost):not(.light):hover {
   transform: translateY(-1px);
   box-shadow: var(--g-hi), 0 12px 28px -10px rgba(11, 110, 79, 0.6) !important;
 }
 /* search field → glass */
-body.design-2026 :is(.acc-search, .topbar input, .acc-f) {
+body.design-2026 .acc-search:not(_), body.design-2026 .topbar input, body.design-2026 .acc-f:not(_) {
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   border-radius: 12px !important;
 }
@@ -117,7 +115,7 @@ body.design-2026 :is(.acc-search, .topbar input, .acc-f) {
  * (owner, 2026-10-11). The doubled classes outrank the legacy `glass-clear`
  * rules in design-ios27.css, which load later. The native app keeps its own
  * opaque sheets (native-runtime.css), hence :not(.kiwi-native). */
-html:not(.kiwi-native) body.design-2026 :is(.kiwi-modal.kiwi-modal.kiwi-modal, .kiwi-drawer.kiwi-drawer.kiwi-drawer) {
+html:not(.kiwi-native) body.design-2026 .kiwi-modal.kiwi-modal.kiwi-modal, html:not(.kiwi-native) body.design-2026 .kiwi-drawer.kiwi-drawer.kiwi-drawer {
   background: var(--paper) !important;
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   border: 1px solid var(--n-200) !important;
@@ -132,25 +130,25 @@ html:not(.kiwi-native) body.design-2026 .kiwi-menu.kiwi-menu.kiwi-menu {
 }
 /* Dark: --paper-muted is a 4 % white wash under Vexel, not a fill. Mixing two
  * opaque tokens keeps the sheet solid, one step lighter than the page. */
-html[data-theme="dark"]:not(.kiwi-native) body.design-2026 :is(.kiwi-modal.kiwi-modal.kiwi-modal, .kiwi-drawer.kiwi-drawer.kiwi-drawer, .kiwi-menu.kiwi-menu.kiwi-menu) {
+html[data-theme="dark"]:not(.kiwi-native) body.design-2026 .kiwi-modal.kiwi-modal.kiwi-modal, html[data-theme="dark"]:not(.kiwi-native) body.design-2026 .kiwi-drawer.kiwi-drawer.kiwi-drawer, html[data-theme="dark"]:not(.kiwi-native) body.design-2026 .kiwi-menu.kiwi-menu.kiwi-menu {
   background: color-mix(in srgb, var(--ink) 7%, var(--paper)) !important;
 }
 html:not(.kiwi-native) body.design-2026 .kiwi-modal-foot { background: var(--paper) !important; }
 html[data-theme="dark"]:not(.kiwi-native) body.design-2026 .kiwi-modal-foot { background: color-mix(in srgb, var(--ink) 7%, var(--paper)) !important; }
 /* Vexel fills every field with --paper-muted; the custom select follows inside sheets, or one row mixes a filled field and a white one. */
 body.design-vexel :is(.kiwi-modal, .kiwi-drawer) .kiwi-select-trigger { background: var(--paper-muted); }
-body.design-2026 :is(.kiwi-modal-backdrop, .kiwi-drawer-backdrop) {
+body.design-2026 .kiwi-modal-backdrop, body.design-2026 .kiwi-drawer-backdrop {
   -webkit-backdrop-filter: blur(6px) saturate(1.1); backdrop-filter: blur(6px) saturate(1.1);
   background: color-mix(in srgb, var(--riad-deep) 30%, transparent) !important;
 }
 
 /* ── 7 · Hero banners — specular sheen + richer depth ── */
-body.design-2026 :is(.acc-hero, .acc-plan) {
+body.design-2026 .acc-hero, body.design-2026 .acc-plan {
   position: relative; overflow: hidden;
   border-radius: 20px !important;
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 20px 48px -26px rgba(2, 38, 28, 0.55) !important;
 }
-body.design-2026 :is(.acc-hero, .acc-plan)::after {
+body.design-2026 .acc-hero::after, body.design-2026 .acc-plan::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
   background:
     radial-gradient(120% 80% at 0% 0%, rgba(255, 255, 255, 0.16), transparent 46%),
@@ -182,7 +180,7 @@ body.design-2026 .hero-today::after {
 }
 
 /* ── 8c · Date-range pill + AI input — frosted controls ── */
-body.design-2026 :is(.dash-range, .range) {
+body.design-2026 .dash-range, body.design-2026 .range {
   background: var(--g-fill-strong) !important;
   -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
   border: 1px solid var(--g-edge) !important;
@@ -256,7 +254,7 @@ html[dir="rtl"] body.design-2026 .feed-row:hover { transform: translateX(-3px); 
 @media (prefers-reduced-motion: reduce) {
   body.design-2026::before { animation: none; }
   body.design-2026 .dash-genpage { animation: none; }
-  body.design-2026 :is(.acc-biz, .acc-contact-card, .acc-topic, .integ-card, .kpi-m, .p-card):hover { transform: none; }
+  body.design-2026 .acc-biz:hover, body.design-2026 .acc-contact-card:hover, body.design-2026 .acc-topic:hover, body.design-2026 .integ-card:hover, body.design-2026 .kpi-m:hover, body.design-2026 .p-card:hover { transform: none; }
   body.design-2026 .feed-row:hover { transform: none; }
   body.design-2026 .sidebar nav a:hover { transform: none; }
 }

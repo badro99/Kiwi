@@ -439,9 +439,10 @@ function svMoneyText(amount) {
       const now = new Date();
       const zone = employeeStoreZone || Intl.DateTimeFormat().resolvedOptions().timeZone;
       const t = now.toLocaleTimeString(employeeLocale(), { timeZone: (globalThis.KiwiZoneLaw?.effectiveZone(zone, now) || zone), hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-      const ciTime = $('#ci-time'); if (ciTime) ciTime.textContent = t;
-      const ciDate = $('#ci-date');
-      if (ciDate) ciDate.textContent = now.toLocaleDateString(employeeLocale(), { timeZone: (globalThis.KiwiZoneLaw?.effectiveZone(zone, now) || zone), weekday: 'long', day: 'numeric', month: 'long' });
+      /* Chaque seconde : on n'écrit que ce qui change. */
+      const put = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
+      put($('#ci-time'), t);
+      put($('#ci-date'), now.toLocaleDateString(employeeLocale(), { timeZone: (globalThis.KiwiZoneLaw?.effectiveZone(zone, now) || zone), weekday: 'long', day: 'numeric', month: 'long' }));
     }
 
     /* ---------- Time-of-day greeting helper ---------- */

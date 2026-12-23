@@ -1493,7 +1493,7 @@
       if (v) v.textContent = mmss(s);
       el.classList.toggle('is-late', u === 'over');
     });
-    $('clock').textContent = hm();
+    if ($('clock').textContent !== hm()) $('clock').textContent = hm();   // appelée chaque seconde
   }
 
   /* ── Les gestes du passe ─────────────────────────────────────────────────── */

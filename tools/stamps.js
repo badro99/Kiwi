@@ -418,6 +418,25 @@ function cssReferences(asset) {
   return cssRefs().filter((r) => r.key === asset);
 }
 
+/* Les numéros écrits à la main dans un script : un import relatif, un src posé au moment du besoin.
+   bump-stamp ne les déplace pas tous. En retard, un tel numéro fait garder l'ancien fichier à qui
+   revient, ou charger deux fois le même (23 déc. 2026 : trois fichiers du kit, deux adresses). */
+function writtenStamps() {
+  const out = [];
+  (function walk(dir) {
+    if (!exists(dir)) return;
+    for (const e of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
+      const rel = `${dir}/${e.name}`;
+      if (e.isDirectory()) { if (e.name !== 'vendor' && e.name !== 'stamped') walk(rel); continue; }
+      if (!/\.m?js$/.test(e.name)) continue;
+      for (const m of read(rel).matchAll(/([\w./-]+\.(?:m?js|css))\?v=([0-9]+)/g)) {
+        out.push({ file: rel, asset: m[1][0] === '.' ? path.posix.join(dir, m[1]) : m[1].replace(/^\//, ''), stamp: m[2] });
+      }
+    }
+  })('assets');
+  return out;
+}
+
 function manifestPath() { return path.join(ROOT, MANIFEST); }
 
 function readManifest() {
@@ -471,4 +490,4 @@ function writeSwSums(m) {
   return next !== src;
 }
 
-module.exports = { ROOT, SW, DISPATCH, MANIFEST, BUNDLE, SERVEUR_BUNDLE, serveurBundles, serveurBundleParts, serveurImports, HOTEL_BUNDLE, hotelBundleParts, hotelImporters, hotelImports, read, exists, sha, shellDocs, fontPages, resetFontPages, cssFiles, cssRefs, cssReferences, dispatchRevs, scan, referenceFiles, readManifest, buildManifest, writeManifest, swSumsBlock, writeSwSums, SUMS_RE };
+module.exports = { ROOT, SW, DISPATCH, MANIFEST, BUNDLE, SERVEUR_BUNDLE, serveurBundles, serveurBundleParts, serveurImports, HOTEL_BUNDLE, hotelBundleParts, hotelImporters, hotelImports, read, exists, sha, shellDocs, fontPages, resetFontPages, cssFiles, cssRefs, cssReferences, dispatchRevs, scan, referenceFiles, readManifest, writtenStamps, buildManifest, writeManifest, swSumsBlock, writeSwSums, SUMS_RE };

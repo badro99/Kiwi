@@ -33,7 +33,7 @@ html[data-skin-2027="access"] body h1 { font-size: var(--k-fs-title); line-heigh
 html[data-skin-2027="access"] body h2 { font-size: var(--k-fs-heading); line-height: var(--k-lh-heading); font-weight: var(--k-fw-heading); letter-spacing: var(--k-track-heading); }
 html[data-skin-2027="access"] body .lede { font-size: var(--k-fs-body); color: var(--k-ink-2); }
 html[data-skin-2027="access"] body .step { font-size: var(--k-fs-footnote); font-weight: var(--k-fw-footnote-strong); letter-spacing: 0; text-transform: none; color: var(--k-accent-ink); }
-html[data-skin-2027="access"] body :is(.foot, .others) { font-size: var(--k-fs-footnote); color: var(--k-ink-2); }
+html[data-skin-2027="access"] body .foot, html[data-skin-2027="access"] body .others { font-size: var(--k-fs-footnote); color: var(--k-ink-2); }
 
 /* The cards: surface-1 on the ground, no border, no shadow (§5). */
 html[data-skin-2027="access"] body .card { background: var(--k-surface-1); border: 0; border-radius: var(--k-r-3); box-shadow: none; }
@@ -58,4 +58,4 @@ html[data-skin-2027="access"] body details.adv { background: var(--k-surface-2);
 html[data-skin-2027="access"] body .others a, html[data-skin-2027="access"] body .adv-note a { color: var(--k-accent-ink); }
 
 /* Isolate mixed Arabic/Latin phrases and keep each emphasized phrase in its own wrapping box. */
-html[data-skin-2027="access"] body .os-body ol.run :is(i, b) { display: inline-block; max-width: 100%; vertical-align: baseline; font-style: normal; unicode-bidi: isolate; }
+html[data-skin-2027="access"] body .os-body ol.run i, html[data-skin-2027="access"] body .os-body ol.run b { display: inline-block; max-width: 100%; vertical-align: baseline; font-style: normal; unicode-bidi: isolate; }

@@ -4128,7 +4128,7 @@
       Array.prototype.forEach.call(p.querySelectorAll('[data-kcl]'), function (b) {
         var on = b.getAttribute('data-kcl') === cur;
         b.classList.toggle('on', on);
-        b.setAttribute('aria-pressed', String(on));
+        if (b.getAttribute('aria-pressed') !== String(on)) b.setAttribute('aria-pressed', String(on));
       });
     });
   }

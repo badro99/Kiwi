@@ -471,4 +471,4 @@ html[dir="rtl"] #menu-availability-screen .km-switch.on::before { transform: tra
 /* Arabic: the legacy Lucide arrows (« ← طلبات للأخذ », « Retour », « Continuer → »)
    pointed the Latin way, so going back read as going forward. The kit mirrors its
    own (k-mir); these never were (2026-12-01). */
-html[dir="rtl"] :is(.lucide-arrow-left, .lucide-arrow-right, .lucide-chevron-left, .lucide-chevron-right) { transform: scaleX(-1); }
+html[dir="rtl"] .lucide-arrow-left, html[dir="rtl"] .lucide-arrow-right, html[dir="rtl"] .lucide-chevron-left, html[dir="rtl"] .lucide-chevron-right { transform: scaleX(-1); }

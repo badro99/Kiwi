@@ -325,13 +325,15 @@
       d.style.borderColor = nominal ? 'transparent' : 'rgba(255,255,255,.14)';
       d.style.color = nominal ? '#6a6e6c' : '#F7F5F0';
       d.style.opacity = nominal ? '.78' : '1';
-      txt.textContent = label;
-      if (sub) sub.textContent = detail;
+      /* Repeint toutes les 2 à 3 s : on n'écrit que ce qui change. Le même mot réécrit réveillait la page
+         et repassait par le français avant d'être retraduit. */
+      if (txt.__said !== label) txt.textContent = txt.__said = label;
+      if (sub && sub.__said !== detail) sub.textContent = sub.__said = detail;
     } else {
       d.style.background = tone;
       d.textContent = label;
     }
-    d.title = label + ' · ' + detail;
+    if (d.__said !== label + detail) { d.__said = label + detail; d.title = label + ' · ' + detail; }
     d.onclick = function () {
       if (d.dataset.syncing === '1') return;
       if (heldSales()) {
@@ -393,6 +395,7 @@
       d.style.opacity = '1';
       if (txt) txt.textContent = 'Synchronisation en cours…';
       if (sub) sub.textContent = 'Envoi des opérations au serveur…';
+      if (txt) txt.__said = ''; if (sub) sub.__said = '';   // status() réécrira la ligne, même si l'état est le même qu'avant
       var flushPromise;
       try {
         /* A 401/403 is not a connectivity problem. First renew the secure till

@@ -33,7 +33,7 @@ html[data-theme="dark"] .kh-diag {
 .kh .kpg-rows{width:100%;border-collapse:collapse}
 .kh .kpg-rows th{padding:0 12px 10px;text-align:start;font-size:13px;font-weight:500;color:var(--n-500);white-space:nowrap}
 .kh .kpg-rows td{padding:12px;border-top:1px solid var(--n-100);font-size:14px;vertical-align:middle}
-.kh .kpg-rows :is(th,td):first-child{padding-inline-start:0;font-weight:500}.kh .kpg-rows :is(th,td):last-child{padding-inline-end:0}
+.kh .kpg-rows th:first-child, .kh .kpg-rows td:first-child{padding-inline-start:0;font-weight:500}.kh .kpg-rows th:last-child, .kh .kpg-rows td:last-child{padding-inline-end:0}
 }
 
 .kh-reader .kh-feedback>span{flex:1 0 100%}.kh-reader .kh-feedback>.kb{flex:0 0 auto}

@@ -32,7 +32,7 @@ html[data-skin-2027="team"] {
 
 /* La marge de page est celle de la grille du kit : 16 sur un petit
    téléphone, 20 dès 402 px, 24 sur tablette. */
-html[data-skin-2027="team"] :is(.tab-tables, .tab-menu, .tab-notifications, .tab-profil) {
+html[data-skin-2027="team"] .tab-tables, html[data-skin-2027="team"] .tab-menu, html[data-skin-2027="team"] .tab-notifications, html[data-skin-2027="team"] .tab-profil {
   padding-inline: var(--k-grid-margin);
 }
 html[data-skin-2027="team"] .tab-tables { gap: 16px; }
@@ -63,10 +63,10 @@ html[data-skin-2027="team"] .td-btn:active {
 html[data-skin-2027="team"] .td-btn svg { width: 20px; height: 20px; flex: 0 0 20px; }
 html[data-skin-2027="team"] .td-btn.primary { background-color: var(--k-accent); color: var(--k-on-accent); }
 html[data-skin-2027="team"] .td-btn.primary:active { background-color: var(--k-accent-pressed); }
-html[data-skin-2027="team"] :is(.td-btn.dark, .td-btn.warn, .td-btn.ghost) {
+html[data-skin-2027="team"] .td-btn.dark, html[data-skin-2027="team"] .td-btn.warn, html[data-skin-2027="team"] .td-btn.ghost {
   background-color: var(--k-surface-2); color: var(--k-ink-1);
 }
-html[data-skin-2027="team"] :is(.td-btn.sm, .td-btn.row-pair) {
+html[data-skin-2027="team"] .td-btn.sm, html[data-skin-2027="team"] .td-btn.row-pair {
   min-height: 44px;
   font-size: var(--k-fs-callout); line-height: var(--k-lh-callout);
 }
@@ -122,7 +122,7 @@ html[data-skin-2027="team"] .td-extra-btn svg { width: 18px; height: 18px; }
   html[data-skin-2027="team"] .td-footer .td-btn { min-height: 44px; }
 }
 @media (max-height: 500px) {
-  html[data-skin-2027="team"] .td-footer :is(.td-btn, .td-extra-btn) { min-height: 44px; }
+  html[data-skin-2027="team"] .td-footer .td-btn, html[data-skin-2027="team"] .td-footer .td-extra-btn { min-height: 44px; }
 }
 
 /* ── 4 · Une ligne de commande ─────────────────────────────────────────────
@@ -140,19 +140,19 @@ html[data-skin-2027="team"] .td-item {
   box-shadow: none;
 }
 html[data-skin-2027="team"] .td-item-qty { gap: 4px; padding: 0; background-color: transparent; }
-html[data-skin-2027="team"] :is(.td-qty-btn, .step-btn) {
+html[data-skin-2027="team"] .td-qty-btn, html[data-skin-2027="team"] .step-btn {
   background-color: var(--k-surface-2); color: var(--k-ink-1);
   font-weight: var(--k-fw-body-strong);
   transition: background-color var(--k-dur-2) var(--k-glide), transform var(--k-dur-4) var(--k-spring);
 }
-html[data-skin-2027="team"] :is(.td-qty-btn, .step-btn):active {
+html[data-skin-2027="team"] .td-qty-btn:active, html[data-skin-2027="team"] .step-btn:active {
   background-color: var(--k-surface-3); transform: scale(0.94);
   transition-duration: var(--k-dur-1);
 }
-html[data-skin-2027="team"] :is(.td-qty-btn.minus, .td-qty-btn.plus, .step-btn.step-minus, .step-btn.step-plus) {
+html[data-skin-2027="team"] .td-qty-btn.minus, html[data-skin-2027="team"] .td-qty-btn.plus, html[data-skin-2027="team"] .step-btn.step-minus, html[data-skin-2027="team"] .step-btn.step-plus {
   background-color: var(--k-surface-2); color: var(--k-ink-1);
 }
-html[data-skin-2027="team"] :is(.td-qty-num, .step-num) {
+html[data-skin-2027="team"] .td-qty-num, html[data-skin-2027="team"] .step-num {
   min-width: 28px;
   font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong);
   font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1;
@@ -201,7 +201,7 @@ html[data-skin-2027="team"] .td-total-row .val {
  * Filtres des tables, catégories du menu, options d'un plat, parts et
  * pourboire du partage, langue et climat du profil. Repos : creux, encre. Choisie : la surface de sélection
  * et un liseré, en 600 ; plus d'aplat noir ici, vert là, menthe ailleurs. */
-html[data-skin-2027="team"] :is(.filter-chip, .cat-pill, .opt-pill, .split-chip) {
+html[data-skin-2027="team"] .filter-chip, html[data-skin-2027="team"] .cat-pill, html[data-skin-2027="team"] .opt-pill, html[data-skin-2027="team"] .split-chip {
   min-height: 44px;
   padding: 8px 16px;
   border: 0; border-radius: 999px;
@@ -212,7 +212,7 @@ html[data-skin-2027="team"] :is(.filter-chip, .cat-pill, .opt-pill, .split-chip)
   font-weight: var(--k-fw-callout); letter-spacing: 0;
   transition: background-color var(--k-dur-2) var(--k-glide), color var(--k-dur-2) var(--k-glide);
 }
-html[data-skin-2027="team"] :is(.filter-chip, .cat-pill, .opt-pill, .split-chip):active {
+html[data-skin-2027="team"] .filter-chip:active, html[data-skin-2027="team"] .cat-pill:active, html[data-skin-2027="team"] .opt-pill:active, html[data-skin-2027="team"] .split-chip:active {
   background-color: var(--k-surface-3); transform: none;
   transition-duration: var(--k-dur-1);
 }
@@ -237,7 +237,7 @@ html[data-skin-2027="team"] .opt-pill.on .opt-pr {
 /* Les rangées défilent jusqu'au bord de l'écran : une pastille coupée par
    la marge de la page avait l'air d'un bug, coupée par le bord elle dit
    « il y en a d'autres ». */
-html[data-skin-2027="team"] :is(.filter-chips, .cat-pills) {
+html[data-skin-2027="team"] .filter-chips, html[data-skin-2027="team"] .cat-pills {
   gap: 8px;
   margin: 0 calc(-1 * var(--k-grid-margin)) 8px;
   padding: 2px var(--k-grid-margin) 4px;
@@ -271,7 +271,7 @@ html[data-skin-2027="team"] .scope-btn.is-active .scope-count { color: var(--k-i
 
 /* Langue et climat : des pastilles posées dans un panneau creux, donc sur
    la surface claire (k-chips--s2). */
-html[data-skin-2027="team"] :is(.profil-language-option, .profil-theme-option) {
+html[data-skin-2027="team"] .profil-language-option, html[data-skin-2027="team"] .profil-theme-option {
   height: auto; min-height: 44px;
   border: 0; border-radius: 999px;
   background-color: var(--k-surface-1); color: var(--k-ink-1);
@@ -336,7 +336,7 @@ html[data-skin-2027="team"] .menu-item-name {
    l'écran (« 180 MAD » et « − 1 + » ne tiennent pas dans 141 px). */
 html[data-skin-2027="team"] .menu-item { min-width: 0; }
 html[data-skin-2027="team"] .menu-item-foot { margin-top: 12px; flex-wrap: wrap; row-gap: 8px; }
-html[data-skin-2027="team"] .menu-item-foot > :is(.menu-item-add, .menu-item-stepper) { margin-inline-start: auto; }
+html[data-skin-2027="team"] .menu-item-foot > .menu-item-add, html[data-skin-2027="team"] .menu-item-foot > .menu-item-stepper { margin-inline-start: auto; }
 html[data-skin-2027="team"] .menu-item-price {
   font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout);
   font-variant-numeric: tabular-nums; letter-spacing: 0;
@@ -390,7 +390,7 @@ html[data-skin-2027="team"] .scope-title {
   color: var(--k-ink-1);
 }
 html[data-skin-2027="team"] .scope-title .scope-count-pill { display: none; }
-html[data-skin-2027="team"] :is(.section-title, .kg-eyebrow, .opt-group-tag) {
+html[data-skin-2027="team"] .section-title, html[data-skin-2027="team"] .kg-eyebrow, html[data-skin-2027="team"] .opt-group-tag {
   font-size: var(--k-fs-footnote); line-height: var(--k-lh-footnote);
   font-weight: var(--k-fw-footnote-strong);
   letter-spacing: 0; text-transform: none;
@@ -522,14 +522,14 @@ html[data-skin-2027="team"] .shift-value {
   font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong);
   letter-spacing: 0; font-variant-numeric: tabular-nums;
 }
-html[data-skin-2027="team"] :is(.kg-month-open, .kg-hours-open) {
+html[data-skin-2027="team"] .kg-month-open, html[data-skin-2027="team"] .kg-hours-open {
   min-height: 44px; padding: 8px 16px; gap: 8px;
   border: 0; border-radius: 999px;
   background-color: var(--k-surface-1); color: var(--k-ink-1);
   font-size: var(--k-fs-footnote); font-weight: var(--k-fw-footnote-strong);
 }
 html[data-skin-2027="team"] :is(.kg-month-open, .kg-hours-open) svg { color: var(--k-accent-ink); }
-html[data-skin-2027="team"] :is(.kg-card, .profil-head) { border-radius: var(--k-r-3); }
+html[data-skin-2027="team"] .kg-card, html[data-skin-2027="team"] .profil-head { border-radius: var(--k-r-3); }
 
 /* ── 11 · Planning & demandes (employee-planning.js, hôte unique : cette app)
  * Sa feuille injectée parlait l'ancienne langue : boutons rectangulaires
@@ -555,7 +555,7 @@ html[data-skin-2027="team"] .kep-row-actions .kep-btn { min-height: 44px; paddin
 html[data-skin-2027="team"] .kep-metrics { border-radius: var(--k-r-2); border-color: var(--k-line); background-color: var(--k-line); }
 html[data-skin-2027="team"] .kep-metric { padding: 12px 16px; background-color: var(--k-surface-1); }
 html[data-skin-2027="team"] .kep-metric b { font-size: var(--k-fs-heading); font-weight: var(--k-fw-heading); font-variant-numeric: tabular-nums; }
-html[data-skin-2027="team"] :is(.kep-metric span, .kep-field label, .kep-label) {
+html[data-skin-2027="team"] .kep-metric span, html[data-skin-2027="team"] .kep-field label, html[data-skin-2027="team"] .kep-label:not(_) {
   font-size: var(--k-fs-footnote); font-weight: var(--k-fw-footnote);
   letter-spacing: 0; text-transform: none; color: var(--k-ink-2);
 }
@@ -565,9 +565,9 @@ html[data-skin-2027="team"] .kep-count {
   background-color: var(--k-surface-2); color: var(--k-ink-2);
   font-size: var(--k-fs-footnote); font-weight: var(--k-fw-footnote-strong); font-variant-numeric: tabular-nums;
 }
-html[data-skin-2027="team"] :is(.kep-row, .kep-request) { border-radius: var(--k-r-2); border-color: var(--k-line); padding: 12px 16px; }
-html[data-skin-2027="team"] :is(.kep-row b, .kep-request b) { font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong); }
-html[data-skin-2027="team"] :is(.kep-row span, .kep-request span) { font-size: var(--k-fs-footnote); color: var(--k-ink-2); font-variant-numeric: tabular-nums; }
+html[data-skin-2027="team"] .kep-row, html[data-skin-2027="team"] .kep-request { border-radius: var(--k-r-2); border-color: var(--k-line); padding: 12px 16px; }
+html[data-skin-2027="team"] .kep-row b, html[data-skin-2027="team"] .kep-request b { font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong); }
+html[data-skin-2027="team"] .kep-row span, html[data-skin-2027="team"] .kep-request span { font-size: var(--k-fs-footnote); color: var(--k-ink-2); font-variant-numeric: tabular-nums; }
 html[data-skin-2027="team"] .kep-status {
   font-size: var(--k-fs-footnote); font-weight: var(--k-fw-footnote-strong);
   letter-spacing: 0; text-transform: none;
@@ -591,9 +591,9 @@ html[data-skin-2027="team"] .kep-close { border: 0; border-radius: 999px; backgr
  * sous-titre d'accueil : leur texte est déjà en casse de phrase, seule la
  * feuille le criait. Les jours abrégés du calendrier (LUN., MAR.) restent
  * en capitales : c'est l'usage d'un calendrier. */
-html[data-skin-2027="team"] :is(.fml-slot-badge, .kg-hours-label, .kg-rec-label, .cash-success-label,
-  .split-section-label, .split-convive-total .lbl, .kg-sc-eyebrow, .kg-sc-hl-label, .kiwi-greet-sub,
-  .split-conv-tab-label, .split-convive-cart-title, .split-item-card-prompt, .notif-app-name) {
+html[data-skin-2027="team"] .fml-slot-badge:not(._), html[data-skin-2027="team"] .kg-hours-label:not(._), html[data-skin-2027="team"] .kg-rec-label:not(._), html[data-skin-2027="team"] .cash-success-label:not(._),
+html[data-skin-2027="team"] .split-section-label:not(._), html[data-skin-2027="team"] .split-convive-total .lbl, html[data-skin-2027="team"] .kg-sc-eyebrow:not(._), html[data-skin-2027="team"] .kg-sc-hl-label:not(._), html[data-skin-2027="team"] .kiwi-greet-sub:not(._),
+html[data-skin-2027="team"] .split-conv-tab-label:not(._), html[data-skin-2027="team"] .split-convive-cart-title:not(._), html[data-skin-2027="team"] .split-item-card-prompt:not(._), html[data-skin-2027="team"] .notif-app-name:not(._) {
   font-family: inherit;
   font-size: var(--k-fs-footnote); line-height: var(--k-lh-footnote);
   font-weight: var(--k-fw-footnote-strong);
@@ -685,22 +685,22 @@ html[data-skin-2027="team"] .scope-btn { white-space: nowrap; min-width: 0; padd
   html[data-k-team-split][data-skin-2027="team"] .td-item-price { order: 2; }
   html[data-k-team-split][data-skin-2027="team"] .td-item-qty { order: 3; }
   html[data-k-team-split][data-skin-2027="team"] .td-item-note { order: 4; flex: 1 0 100%; }
-  html[data-k-team-split][data-skin-2027="team"] :is(.td-item-optline, .td-item-promoline, .td-item-noteline) { order: 2; }
+  html[data-k-team-split][data-skin-2027="team"] .td-item-optline, html[data-k-team-split][data-skin-2027="team"] .td-item-promoline, html[data-k-team-split][data-skin-2027="team"] .td-item-noteline { order: 2; }
 }
 
 /* ── 17 · Un seul « choisi » partout ───────────────────────────────────────
  * Plats d'une formule, onglets d'unité, motifs d'annulation, convives du
  * partage : leur état choisi était un aplat menthe à liseré vert. Il prend
  * la même sélection que les pastilles (surface de sélection + liseré). */
-html[data-skin-2027="team"] :is(.fml-chip, .fml-unit-tab, .void-reason-chip) {
+html[data-skin-2027="team"] .fml-chip, html[data-skin-2027="team"] .fml-unit-tab, html[data-skin-2027="team"] .void-reason-chip {
   border-color: transparent;
   background-color: var(--k-surface-2); color: var(--k-ink-1);
   font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout);
 }
-html[data-skin-2027="team"] :is(.fml-chip, .fml-unit-tab) { border-radius: 999px; min-height: 44px; padding-inline: 16px; }
+html[data-skin-2027="team"] .fml-chip, html[data-skin-2027="team"] .fml-unit-tab { border-radius: 999px; min-height: 44px; padding-inline: 16px; }
 html[data-skin-2027="team"] .void-reason-chip { border-radius: var(--k-r-3); }
 html[data-skin-2027="team"] .void-reason-chip:hover { border-color: transparent; background-color: var(--k-surface-2); }
-html[data-skin-2027="team"] :is(.fml-chip.on, .fml-unit-tab.active, .void-reason-chip.is-active, .split-conv-tab.is-active) {
+html[data-skin-2027="team"] .fml-chip.on, html[data-skin-2027="team"] .fml-unit-tab.active, html[data-skin-2027="team"] .void-reason-chip.is-active, html[data-skin-2027="team"] .split-conv-tab.is-active {
   border-color: transparent;
   background-color: var(--k-select); color: var(--k-ink-1);
   box-shadow: inset 0 0 0 var(--k-select-edge-w) var(--k-line-strong);

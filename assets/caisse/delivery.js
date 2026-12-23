@@ -532,7 +532,7 @@ function dlvBoot() {
 document.addEventListener('DOMContentLoaded', () => {
   if (dlvApi()) { dlvBoot(); return; }
   const s = document.createElement('script');
-  s.src = 'assets/delivery.js?v=23';
+  s.src = 'assets/delivery.js?v=24';
   s.onload = dlvBoot;
   document.head.appendChild(s);
 });

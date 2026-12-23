@@ -48,6 +48,11 @@ const bridgeSrv = read('bridge/server.js');
 const bridgeDoc = read('bridge/README.md');
 const bridgeVersion = (bridgeSrv.match(/const VERSION = '([\d.]+)'/) || [])[1] || '';
 
+/* Les deux applications et la coquille hors ligne chargent la même version de la feuille. */
+function sameSheet() {
+  const versions = [caisse, dashboard, sw].map((src) => (src.match(/assets\/print-paper\.css\?v=(\d+)/) || [])[1]);
+  return Boolean(versions[0]) && versions.every((v) => v === versions[0]);
+}
 const controls = [
   ['pressing ticket preview', paper.includes('.px-receipt')],
   ['pressing garment label preview', paper.includes('.px-tag')],
@@ -65,7 +70,7 @@ const controls = [
   ['invoice window', invoice.includes('color-scheme:light;background:#fff;color:#102019')],
   ['QR print sheet', qr.includes('html, body { color-scheme: light; background: #fff; color: #0A0F0D; }')],
   ['A4 report', report.includes('color-scheme:light!important;background:#fff!important')],
-  ['both apps and offline shell load contract', caisse.includes('assets/print-paper.css?v=1') && dashboard.includes('assets/print-paper.css?v=1') && sw.includes("'/assets/print-paper.css?v=1'")],
+  ['both apps and offline shell load contract', sameSheet()],
   // Le pont préfère le nom d'imprimante OS à l'IP : chaque enregistrement doit
   // effacer l'autre cible, sinon l'une des deux reste morte en silence.
   // Garde-fous du chemin réseau : validation avant écriture, test qui vise

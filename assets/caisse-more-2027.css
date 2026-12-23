@@ -90,14 +90,14 @@ html[data-skin-2027="till"] .vrap-badge {
   font-size: var(--k-fs-footnote); font-weight: 600; padding: 2px 10px; line-height: 20px;
 }
 html[data-skin-2027="till"] .vrap-badge.k-cooking { background: var(--k-warning-tint); color: var(--k-warning); }
-html[data-skin-2027="till"] :is(.vrap-badge.k-ready, .vrap-badge.p-paid) { background: var(--k-accent-tint); color: var(--k-accent-ink); }
+html[data-skin-2027="till"] .vrap-badge.k-ready, html[data-skin-2027="till"] .vrap-badge.p-paid { background: var(--k-accent-tint); color: var(--k-accent-ink); }
 html[data-skin-2027="till"] .vrap-badge.p-unpaid { background: var(--k-surface-2); color: var(--k-ink-2); }
 html[data-skin-2027="till"] .vrap-order-items { font-size: var(--k-fs-callout); color: var(--k-ink-2); line-height: 1.45; }
 html[data-skin-2027="till"] .vrap-order-note {
   font-size: var(--k-fs-footnote); background: var(--k-warning-tint); color: var(--k-ink-1);
   border-radius: var(--k-r-1); padding: 8px 12px; margin-block-start: 12px;
 }
-html[data-skin-2027="till"] .vrap-order-note :is(b, strong) { color: var(--k-warning); }
+html[data-skin-2027="till"] .vrap-order-note b, html[data-skin-2027="till"] .vrap-order-note strong { color: var(--k-warning); }
 html[data-skin-2027="till"] .vrap-order-details {
   margin-block-start: 12px; padding: 12px; border-radius: var(--k-r-1);
   background: var(--k-surface-2); color: var(--k-ink-2); font-size: var(--k-fs-footnote);
@@ -123,7 +123,7 @@ html[data-skin-2027="till"] .vrap-order-acts .vrap-act-pay {
   font-size: var(--k-fs-callout); font-weight: 600;
 }
 html[data-skin-2027="till"] .vrap-act:hover { transform: none; background: var(--k-surface-3); }
-html[data-skin-2027="till"] :is(.vrap-act.vrap-act-ready, .vrap-act[data-vrap-handover], .vrap-order-acts .vrap-act.vrap-act-pay) {
+html[data-skin-2027="till"] .vrap-act.vrap-act-ready:not(._), html[data-skin-2027="till"] .vrap-act[data-vrap-handover]:not(._), html[data-skin-2027="till"] .vrap-order-acts .vrap-act.vrap-act-pay {
   background: var(--k-accent-tint); color: var(--k-accent-ink); border: 1px solid var(--k-accent);
 }
 html[data-skin-2027="till"] .vrap-act.vrap-act-send { background: var(--k-surface-1); color: var(--k-ink-1); border: 1px solid var(--k-ink-3); }
@@ -157,7 +157,7 @@ html[data-skin-2027="till"] .plan-footer { font-size: var(--k-fs-footnote); lett
    seul geste. Il revient dès que la file a quelqu'un. Les deux boutons en
    pilule, comme ceux du kit. */
 html[data-skin-2027="till"] body:has(#waitlist-list > .wl-empty) #wl-add-btn { display: none; }
-html[data-skin-2027="till"] :is(#wl-add-btn, #waitlist-list .wl-empty-add) {
+html[data-skin-2027="till"] #wl-add-btn:not(._), html[data-skin-2027="till"] #waitlist-list .wl-empty-add {
   min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; box-shadow: none;
   background: var(--k-accent); color: var(--k-on-accent);
   font-size: var(--k-fs-callout); font-weight: 600;

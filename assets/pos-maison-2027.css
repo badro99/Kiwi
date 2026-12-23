@@ -19,12 +19,12 @@ html[data-skin-2027="till"] #pos-maison {
   color: var(--k-ink-1);
   font-family: var(--k-font);
 }
-html[data-skin-2027="till"] #pos-maison :is(h1, h2, h3, button, input, select, textarea) { font-family: inherit; }
+html[data-skin-2027="till"] #pos-maison h1, html[data-skin-2027="till"] #pos-maison h2, html[data-skin-2027="till"] #pos-maison h3, html[data-skin-2027="till"] #pos-maison button, html[data-skin-2027="till"] #pos-maison input, html[data-skin-2027="till"] #pos-maison select, html[data-skin-2027="till"] #pos-maison textarea { font-family: inherit; }
 
 /* Le mono est réservé aux codes (propriétaire, 2026-10-24) : un numéro de
    ticket, un code-barres, un code d'avoir. Les montants et les compteurs
    repassent en Inter Tight à chiffres tabulaires. */
-html[data-skin-2027="till"] #pos-maison :is(.mz-card-price, .mz-cat-ct, .mz-tk-total .val, .mz-head-sub b) {
+html[data-skin-2027="till"] #pos-maison .mz-card-price:not(._), html[data-skin-2027="till"] #pos-maison .mz-cat-ct:not(._), html[data-skin-2027="till"] #pos-maison :is(.mz-tk-total .val), html[data-skin-2027="till"] #pos-maison :where(.mz-head-sub b):is(.mz-head-sub b, ._._) {
   font-family: var(--k-font);
   font-variant-numeric: tabular-nums;
 }
@@ -41,7 +41,7 @@ html[data-skin-2027="till"] #pos-maison :is(.mz-card-price, .mz-cat-ct, .mz-tk-t
 html[data-skin-2027="till"] #mz-clockin.mz-float-kit .clockin-float:not(.k-shown) { display: none; }
 html[data-skin-2027="till"] #mz-clockin { background-color: var(--k-bg); color: var(--k-ink-1); font-family: var(--k-font); }
 html[data-skin-2027="till"] #mz-clockin .clockin-brand img { content: url("kiwi-newlogo.svg"); height: 32px; }
-html[data-skin-2027="till"] #mz-clockin :is(.clockin-tagline, .clockin-role, .clockin-date) { color: var(--k-ink-3); font-family: var(--k-font); }
+html[data-skin-2027="till"] #mz-clockin .clockin-tagline, html[data-skin-2027="till"] #mz-clockin .clockin-role, html[data-skin-2027="till"] #mz-clockin .clockin-date { color: var(--k-ink-3); font-family: var(--k-font); }
 html[data-skin-2027="till"] #mz-clockin .clockin-greet em { font-family: var(--k-font); color: var(--k-accent-ink); }
 html[data-skin-2027="till"] #mz-clockin .clockin-clock { font-family: var(--k-font); font-variant-numeric: tabular-nums; color: var(--k-ink-1); }
 html[data-skin-2027="till"] #mz-clockin .clockin-foot { color: var(--k-ink-3); }
@@ -59,7 +59,7 @@ html[data-skin-2027="till"] #pos-maison .mz-head h1 {
   font-size: var(--k-fs-title); font-weight: var(--k-fw-title);
   letter-spacing: var(--k-track-title); color: var(--k-ink-1);
 }
-html[data-skin-2027="till"] #pos-maison :is(.mz-head-sub, .mz-head-hint) {
+html[data-skin-2027="till"] #pos-maison .mz-head-sub, html[data-skin-2027="till"] #pos-maison .mz-head-hint {
   color: var(--k-ink-3); font-size: var(--k-fs-footnote);
 }
 html[data-skin-2027="till"] #pos-maison .mz-head-sub b { color: var(--k-accent-ink); }
@@ -140,7 +140,7 @@ html[data-skin-2027="till"] #pos-maison .mz-sgst-art {
   border-radius: var(--k-r-2); background-color: var(--k-bg); color: var(--k-ink-2); overflow: hidden;
 }
 html[data-skin-2027="till"] #pos-maison .mz-sgst-art svg { width: 32px; height: 32px; }
-html[data-skin-2027="till"] #pos-maison .mz-sgst-art :is(.mz-product-photo, .mz-art-photo) { width: 48px; height: 48px; object-fit: contain; }
+html[data-skin-2027="till"] #pos-maison .mz-sgst-art .mz-product-photo, html[data-skin-2027="till"] #pos-maison .mz-sgst-art .mz-art-photo { width: 48px; height: 48px; object-fit: contain; }
 html[data-skin-2027="till"] #pos-maison .mz-sgst-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 html[data-skin-2027="till"] #pos-maison .mz-sgst-nm {
   font-size: var(--k-fs-body); font-weight: var(--k-fw-body-strong); color: var(--k-ink-1);
@@ -176,7 +176,7 @@ html[data-skin-2027="till"] #pos-maison .mz-cat {
 }
 html[data-skin-2027="till"] #pos-maison .mz-cat:hover { border-color: var(--k-line-strong); color: var(--k-ink-1); }
 /* Le rayon choisi : l'accent du kit, pas le noir livré. */
-html[data-skin-2027="till"] #pos-maison :is(.mz-cat.on, .mz-cat.is-promo.on) {
+html[data-skin-2027="till"] #pos-maison .mz-cat.on:not(._), html[data-skin-2027="till"] #pos-maison .mz-cat.is-promo.on {
   background-color: var(--k-accent); border-color: var(--k-accent); color: var(--k-on-accent);
 }
 html[data-skin-2027="till"] #pos-maison .mz-cat-ct {
@@ -234,7 +234,7 @@ html[data-skin-2027="till"] #pos-maison .mz-tk-title {
   font-size: var(--k-fs-heading); font-weight: var(--k-fw-heading); color: var(--k-ink-1);
 }
 html[data-skin-2027="till"] #pos-maison .mz-tk-num { color: var(--k-ink-3); font-size: var(--k-fs-footnote); }
-html[data-skin-2027="till"] #pos-maison :is(.mz-tk-meta, .mz-tk-foot) { border-color: var(--k-line); }
+html[data-skin-2027="till"] #pos-maison .mz-tk-meta, html[data-skin-2027="till"] #pos-maison .mz-tk-foot { border-color: var(--k-line); }
 html[data-skin-2027="till"] #pos-maison .mz-tk-foot { background-color: var(--k-surface-1); }
 html[data-skin-2027="till"] #pos-maison .mz-tk-row {
   min-height: 56px; border-radius: var(--k-r-2);
@@ -244,7 +244,7 @@ html[data-skin-2027="till"] #pos-maison .mz-tk-row:hover { background-color: var
 html[data-skin-2027="till"] #pos-maison .mz-tk-row.is-set {
   border-color: var(--k-accent); background-color: var(--k-accent-tint); color: var(--k-ink-1);
 }
-html[data-skin-2027="till"] #pos-maison :is(.mz-tk-row.is-set svg, .mz-tk-row .edit) { color: var(--k-accent-ink); }
+html[data-skin-2027="till"] #pos-maison :is(.mz-tk-row.is-set svg), html[data-skin-2027="till"] #pos-maison :where(.mz-tk-row .edit):is(.mz-tk-row .edit, _._._) { color: var(--k-accent-ink); }
 html[data-skin-2027="till"] #pos-maison .mz-tk-empty { color: var(--k-ink-3); font-size: var(--k-fs-callout); }
 html[data-skin-2027="till"] #pos-maison .mz-tk-tot { color: var(--k-ink-3); font-size: var(--k-fs-footnote); }
 html[data-skin-2027="till"] #pos-maison .mz-tk-tot .rem { color: var(--k-warning); }
@@ -273,7 +273,7 @@ html[data-skin-2027="till"] #pos-maison .mz-btn {
   border-color: var(--k-line);
   font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong);
 }
-html[data-skin-2027="till"] #pos-maison :is(.mz-btn.primary, .mz-btn.is-done) {
+html[data-skin-2027="till"] #pos-maison .mz-btn.primary, html[data-skin-2027="till"] #pos-maison .mz-btn.is-done {
   background-color: var(--k-accent); color: var(--k-on-accent); box-shadow: var(--k-shadow-1);
 }
 html[data-skin-2027="till"] #pos-maison .mz-chip {
@@ -281,7 +281,7 @@ html[data-skin-2027="till"] #pos-maison .mz-chip {
   background-color: var(--k-surface-2); color: var(--k-ink-2); border-color: var(--k-line);
 }
 html[data-skin-2027="till"] #pos-maison .mz-empty { color: var(--k-ink-3); font-size: var(--k-fs-callout); }
-html[data-skin-2027="till"] #pos-maison :is(.mz-seg-it.on, .mz-split-c.is-on, .mz-reward-row.is-on, .mz-prc-scope.on) {
+html[data-skin-2027="till"] #pos-maison .mz-seg-it.on, html[data-skin-2027="till"] #pos-maison .mz-split-c.is-on, html[data-skin-2027="till"] #pos-maison .mz-reward-row.is-on, html[data-skin-2027="till"] #pos-maison .mz-prc-scope.on {
   background-color: var(--k-accent); border-color: var(--k-accent); color: var(--k-on-accent);
 }
 html[data-skin-2027="till"] #pos-maison :is(.mz-prc-scope.on svg) { color: var(--k-on-accent); }
@@ -657,15 +657,15 @@ html[data-skin-2027="till"] .mz-bargain-modes [data-mz-bmode="amount"] { directi
    sous le papier (surface-2), sans filet ; choisie, la peinture de la
    lentille avec son filet fort et l'encre 1. Une seule façon de dire
    « choisi » dans toute la caisse. */
-html[data-skin-2027="till"] #pos-maison :is(.mz-cat, .bqi-pill, .mz-chip, .mz-ret-bar button.mz-pill, .ksold .ksold-days button) {
+html[data-skin-2027="till"] #pos-maison .mz-cat:not(._):not(_), html[data-skin-2027="till"] #pos-maison .bqi-pill:not(._):not(_), html[data-skin-2027="till"] #pos-maison .mz-chip:not(._):not(_), html[data-skin-2027="till"] #pos-maison :is(.mz-ret-bar button.mz-pill), html[data-skin-2027="till"] #pos-maison :is(.ksold .ksold-days button) {
   min-height: 44px; padding-inline: 16px; border-radius: 999px;
   border: 0; box-shadow: none;
   background-color: var(--k-surface-2); color: var(--k-ink-2);
   font-family: var(--k-font); font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout);
 }
-html[data-skin-2027="till"] #pos-maison :is(.mz-cat, .bqi-pill, .mz-chip, .mz-ret-bar button.mz-pill, .ksold .ksold-days button):active { background-color: var(--k-surface-3); }
-html[data-skin-2027="till"] #pos-maison :is(.mz-cat.on, .mz-cat.is-promo.on, .bqi-pill.on, .mz-chip.on, .mz-ret-bar button.mz-pill.ok, .ksold .ksold-days button.on),
-html[data-skin-2027="till"] #pos-maison :is(.mz-seg-it.on, .mz-split-c.is-on, .mz-reward-row.is-on, .mz-prc-scope.on) {
+html[data-skin-2027="till"] #pos-maison .mz-cat:not(._):not(_):active, html[data-skin-2027="till"] #pos-maison .bqi-pill:not(._):not(_):active, html[data-skin-2027="till"] #pos-maison .mz-chip:not(._):not(_):active, html[data-skin-2027="till"] #pos-maison :is(.mz-ret-bar button.mz-pill):active, html[data-skin-2027="till"] #pos-maison :is(.ksold .ksold-days button):active { background-color: var(--k-surface-3); }
+html[data-skin-2027="till"] #pos-maison .mz-cat.on:not(._):not(_), html[data-skin-2027="till"] #pos-maison .mz-cat.is-promo.on:not(_), html[data-skin-2027="till"] #pos-maison .bqi-pill.on:not(._):not(_), html[data-skin-2027="till"] #pos-maison .mz-chip.on:not(._):not(_), html[data-skin-2027="till"] #pos-maison :is(.mz-ret-bar button.mz-pill.ok), html[data-skin-2027="till"] #pos-maison :is(.ksold .ksold-days button.on),
+html[data-skin-2027="till"] #pos-maison .mz-seg-it.on, html[data-skin-2027="till"] #pos-maison .mz-split-c.is-on, html[data-skin-2027="till"] #pos-maison .mz-reward-row.is-on, html[data-skin-2027="till"] #pos-maison .mz-prc-scope.on {
   background-color: var(--k-select); color: var(--k-ink-1);
   box-shadow: inset 0 0 0 var(--k-select-edge-w) var(--k-line-strong);
   border-color: transparent;
@@ -693,7 +693,7 @@ html[data-skin-2027="till"] #pos-maison .mz-seg[data-kw-lens] .mz-seg-it.on { ba
 /* Les étiquettes de section en casse normale, au pas Footnote (13), comme
    « Non envoyé · 3 » sur l'addition du restaurant. Les capitales espacées
    à 10 px étaient la dernière trace de l'ancienne peau. */
-html[data-skin-2027="till"] #pos-maison :is(.mz-f-lbl, .mz-ret-bar-lbl, .bqi-kpi .l, .ksold-kpi3 .kx-kpi .l) {
+html[data-skin-2027="till"] #pos-maison .mz-f-lbl:not(._):not(._), html[data-skin-2027="till"] #pos-maison .mz-ret-bar-lbl:not(._):not(._), html[data-skin-2027="till"] #pos-maison :where(.bqi-kpi .l):is(.bqi-kpi .l, ._._._), html[data-skin-2027="till"] #pos-maison :is(.ksold-kpi3 .kx-kpi .l) {
   font-family: var(--k-font); font-size: var(--k-fs-footnote); line-height: var(--k-lh-footnote);
   font-weight: var(--k-fw-footnote-strong); letter-spacing: var(--k-track-footnote);
   text-transform: none; color: var(--k-ink-2);
@@ -729,8 +729,8 @@ html[data-skin-2027="till"] #pos-maison .mz-card.is-promo .mz-card-flag { max-wi
 html[data-skin-2027="till"] #pos-maison .mz-card-flag::first-letter { text-transform: uppercase; }
 /* Avec un badge, la photo descend sous lui et se réduit un peu (52 au lieu
    de 64) : le détourage ne passe plus sous le badge (juge, 2e tour). */
-html[data-skin-2027="till"] #pos-maison .mz-card:has(.mz-card-flag) .mz-card-art { margin-block-start: 20px; width: 52px; height: 52px; }
-html[data-skin-2027="till"] #pos-maison .mz-card:has(.mz-card-flag) :is(.mz-art-photo, .mz-product-photo) { width: 52px; height: 52px; }
+html[data-skin-2027="till"] #pos-maison .mz-card.has-flag .mz-card-art { margin-block-start: 20px; width: 52px; height: 52px; }
+html[data-skin-2027="till"] #pos-maison .mz-card.has-flag .mz-art-photo, html[data-skin-2027="till"] #pos-maison .mz-card.has-flag .mz-product-photo { width: 52px; height: 52px; }
 /* Sans photo (téléphone couché), le coin est le nom : le badge revient sous le prix. */
 @media (max-height: 500px) {
   html[data-skin-2027="till"] #pos-maison .mz-card-flag { position: static; align-self: flex-start; }
@@ -738,7 +738,7 @@ html[data-skin-2027="till"] #pos-maison .mz-card:has(.mz-card-flag) :is(.mz-art-
 
 /* Les boutons ont la forme du kit (controls/button.js) : une pilule, comme
    « Diviser », « Remise » et « Encaisser » du restaurant. */
-html[data-skin-2027="till"] #pos-maison :is(.mz-btn, .mz-validate) { border-radius: 999px; }
+html[data-skin-2027="till"] #pos-maison .mz-btn, html[data-skin-2027="till"] #pos-maison .mz-validate { border-radius: 999px; }
 html[data-skin-2027="till"] #pos-maison .mz-btn.primary { box-shadow: none; }
 html[data-skin-2027="till"] #pos-maison .mz-btn:not(.primary):not(.is-done) { border-color: transparent; }
 
@@ -817,7 +817,7 @@ html[data-skin-2027="till"] #pos-maison .mz-pay .modal-amount {
 }
 html[data-skin-2027="till"] #pos-maison .mz-split { gap: 8px; margin-bottom: 16px; }
 html[data-skin-2027="till"] #pos-maison .mz-split-l { font-size: var(--k-fs-footnote); font-weight: var(--k-fw-footnote-strong); color: var(--k-ink-2); margin-inline-end: 4px; }
-html[data-skin-2027="till"] #pos-maison :is(.mz-split-c, .mz-split-in) {
+html[data-skin-2027="till"] #pos-maison .mz-split-c, html[data-skin-2027="till"] #pos-maison .mz-split-in {
   min-height: 44px; padding-inline: 16px; border: 0; border-radius: 999px;
   background-color: var(--k-surface-2); color: var(--k-ink-2);
   font-family: var(--k-font); font-size: var(--k-fs-callout);
@@ -831,7 +831,7 @@ html[data-skin-2027="till"] #pos-maison .mz-pay-opt {
 html[data-skin-2027="till"] #pos-maison .mz-pay-opt:hover { background-color: var(--k-surface-2); border: 0; }
 html[data-skin-2027="till"] #pos-maison .mz-pay-opt:active { background-color: var(--k-surface-3); }
 html[data-skin-2027="till"] #pos-maison .mz-pay-opt .ic { width: 40px; height: 40px; border-radius: var(--k-r-1); background-color: var(--k-surface-1); color: var(--k-ink-1); }
-html[data-skin-2027="till"] #pos-maison .mz-pay-opt .ic :is(svg, img) { width: 24px; height: 24px; }
+html[data-skin-2027="till"] #pos-maison .mz-pay-opt .ic svg, html[data-skin-2027="till"] #pos-maison .mz-pay-opt .ic img { width: 24px; height: 24px; }
 html[data-skin-2027="till"] #pos-maison .mz-pay-opt .l b { font-size: var(--k-fs-body); font-weight: var(--k-fw-body); color: var(--k-ink-1); }
 html[data-skin-2027="till"] #pos-maison .mz-pay-opt .l span { font-size: var(--k-fs-footnote); color: var(--k-ink-2); }
 html[data-skin-2027="till"] #pos-maison .mz-pay-opt .amt {
@@ -870,7 +870,7 @@ html[data-skin-2027="till"] #pos-maison .mz-pay .cash-confirm:active { backgroun
    « paying sideways »). Montant en Title, rangées et pastilles resserrées. */
 @media (max-height: 500px) {
   html[data-skin-2027="till"] #pos-maison .mz-pay .modal-amount { font-size: var(--k-fs-title); line-height: var(--k-lh-title); }
-  html[data-skin-2027="till"] #pos-maison :is(.mz-split-c, .mz-split-in) { min-height: 36px; }
+  html[data-skin-2027="till"] #pos-maison .mz-split-c, html[data-skin-2027="till"] #pos-maison .mz-split-in { min-height: 36px; }
   /* Dessinée à 36, la pastille garde une cible de 44 : la zone de toucher déborde de 4. */
   html[data-skin-2027="till"] #pos-maison .mz-split-c { position: relative; }
   html[data-skin-2027="till"] #pos-maison .mz-split-c::after { content: ""; position: absolute; inset: -4px 0; }
@@ -880,7 +880,7 @@ html[data-skin-2027="till"] #pos-maison .mz-pay .cash-confirm:active { backgroun
 }
 
 /* La lentille (liquid-lens.js, peau « select ») porte le rayon choisi. */
-html[data-skin-2027="till"] #pos-maison #mz-cats[data-kw-lens] :is(.mz-cat.on, .mz-cat.is-promo.on) { background-color: transparent; border-color: transparent; box-shadow: none; color: var(--k-ink-1); }
+html[data-skin-2027="till"] #pos-maison #mz-cats[data-kw-lens] .mz-cat.on:not(._), html[data-skin-2027="till"] #pos-maison #mz-cats[data-kw-lens] .mz-cat.is-promo.on { background-color: transparent; border-color: transparent; box-shadow: none; color: var(--k-ink-1); }
 
 /* ═══════════════ LA MAISON EN PLUS ═══════════════
    Ce que la boutique n'a pas, ou dessine ailleurs. */
@@ -934,14 +934,14 @@ html[data-skin-2027="till"] #pos-maison .mzi-fg > label {
   font-size: var(--k-fs-footnote); font-weight: var(--k-fw-footnote-strong);
   letter-spacing: 0; text-transform: none; color: var(--k-ink-2);
 }
-html[data-skin-2027="till"] #pos-maison :is(.mzi-fg input, .mzi-fg select, .mzi-cat-main input) {
+html[data-skin-2027="till"] #pos-maison :is(.mzi-fg input), html[data-skin-2027="till"] #pos-maison :is(.mzi-fg select), html[data-skin-2027="till"] #pos-maison :is(.mzi-cat-main input) {
   min-height: 52px; padding: 0 16px;
   border: 0; border-radius: var(--k-r-2);
   background-color: var(--k-surface-2); color: var(--k-ink-1);
   font-size: var(--k-fs-body); font-variant-numeric: tabular-nums;
   transition: background-color var(--k-dur-2) var(--k-glide), box-shadow var(--k-dur-2) var(--k-glide);
 }
-html[data-skin-2027="till"] #pos-maison :is(.mzi-fg input, .mzi-cat-main input)::placeholder { color: var(--k-ink-3); }
+html[data-skin-2027="till"] #pos-maison :is(.mzi-fg input)::placeholder, html[data-skin-2027="till"] #pos-maison :is(.mzi-cat-main input)::placeholder { color: var(--k-ink-3); }
 html[data-skin-2027="till"] #pos-maison :is(.mzi-fg input, .mzi-fg select, .mzi-cat-main input):focus {
   outline: 0; background-color: var(--k-surface-1);
   box-shadow: 0 0 0 var(--k-focus-w) var(--k-focus);
@@ -1166,15 +1166,15 @@ html[data-skin-2027="till"] #pos-maison .mzm-empty b { font-size: var(--k-fs-bod
    pointillés, parfois dans une seconde boîte. Même dessin que le registre
    des mouvements vide : une pastille et son icône, le texte dessous. */
 html[data-skin-2027="till"] #pos-maison .mz-section-surface > .mz-empty:only-child { border: 0; background: transparent; }
-html[data-skin-2027="till"] #pos-maison :is(.mz-empty-room, .mz-section-surface > .mz-empty:only-child) {
+html[data-skin-2027="till"] #pos-maison .mz-empty-room:not(._):not(._), html[data-skin-2027="till"] #pos-maison :is(.mz-section-surface > .mz-empty:only-child) {
   flex-direction: column; gap: 0; text-align: center; line-height: 1.5;
   border-style: solid; border-color: var(--k-line); background: var(--k-surface-1);
 }
 html[data-skin-2027="till"] #pos-maison .mz-section-surface > .mz-empty:only-child { border-color: transparent; background: transparent; }
-html[data-skin-2027="till"] #pos-maison :is(.mz-empty-room, .mz-section-surface > .mz-empty:only-child)::before {
+html[data-skin-2027="till"] #pos-maison .mz-empty-room:not(._):not(._)::before, html[data-skin-2027="till"] #pos-maison :is(.mz-section-surface > .mz-empty:only-child)::before {
   content: ""; order: -2; width: 60px; height: 60px; border-radius: 50%; background: var(--k-surface-2);
 }
-html[data-skin-2027="till"] #pos-maison :is(.mz-empty-room, .mz-section-surface > .mz-empty:only-child)::after {
+html[data-skin-2027="till"] #pos-maison .mz-empty-room:not(._):not(._)::after, html[data-skin-2027="till"] #pos-maison :is(.mz-section-surface > .mz-empty:only-child)::after {
   content: ""; order: -1; width: 28px; height: 28px; margin: -44px 0 28px; background: var(--k-ink-2);
   -webkit-mask: url("icons/material/inbox.svg") center / contain no-repeat; mask: url("icons/material/inbox.svg") center / contain no-repeat;
 }
@@ -1222,11 +1222,11 @@ html[data-skin-2027="till"] #pos-maison .mz-axis-btn svg,
 html[data-skin-2027="till"] #pos-maison .mz-axis-btn.on svg { width: 18px; height: 18px; color: currentColor; }
 /* Les capitales de l'ancienne caisse (« VOGUE TABLE », « FRAGILE ») en
    casse normale, au pas Footnote, comme les badges de la boutique. */
-html[data-skin-2027="till"] #pos-maison :is(.mz-card-brand, .mz-line-brand) {
+html[data-skin-2027="till"] #pos-maison .mz-card-brand, html[data-skin-2027="till"] #pos-maison .mz-line-brand {
   font-family: var(--k-font); font-size: var(--k-fs-footnote); line-height: var(--k-lh-footnote);
   font-weight: var(--k-fw-footnote-strong); letter-spacing: 0; text-transform: none; color: var(--k-ink-2);
 }
-html[data-skin-2027="till"] #pos-maison :is(.mz-card-motif, .mz-card-fmt, .mz-card-fragile) {
+html[data-skin-2027="till"] #pos-maison .mz-card-motif, html[data-skin-2027="till"] #pos-maison .mz-card-fmt, html[data-skin-2027="till"] #pos-maison .mz-card-fragile {
   margin-top: 4px; padding: 2px 8px; border-radius: 999px;
   font-family: var(--k-font); font-size: var(--k-fs-footnote); line-height: var(--k-lh-footnote);
   font-weight: var(--k-fw-footnote-strong); letter-spacing: 0; text-transform: none;
@@ -1234,7 +1234,7 @@ html[data-skin-2027="till"] #pos-maison :is(.mz-card-motif, .mz-card-fmt, .mz-ca
 }
 html[data-skin-2027="till"] #pos-maison .mz-card-fragile { gap: 4px; background-color: var(--k-warning-tint); color: var(--k-warning); }
 html[data-skin-2027="till"] #pos-maison .mz-card-fragile svg { width: 14px; height: 14px; }
-html[data-skin-2027="till"] #pos-maison :is(.mz-line-fragile, .mz-line-fmt, .mz-line-reg) {
+html[data-skin-2027="till"] #pos-maison .mz-line-fragile, html[data-skin-2027="till"] #pos-maison .mz-line-fmt, html[data-skin-2027="till"] #pos-maison .mz-line-reg {
   font-size: var(--k-fs-footnote); font-weight: var(--k-fw-footnote-strong); text-transform: none; letter-spacing: 0;
 }
 html[data-skin-2027="till"] #pos-maison .mz-line-fragile { color: var(--k-warning); }
@@ -1242,4 +1242,4 @@ html[data-skin-2027="till"] #pos-maison .mz-line-motif { font-size: var(--k-fs-f
 /* Un repère de ligne ne se coupe jamais en deux (« Fès Bleu », « قابل للكسر ») :
    c'est la sous-ligne qui passe à la ligne, repère par repère. */
 html[data-skin-2027="till"] #pos-maison .mz-line-sub { flex-wrap: wrap; row-gap: 4px; }
-html[data-skin-2027="till"] #pos-maison :is(.mz-line-motif, .mz-line-fragile, .mz-line-fmt) { white-space: nowrap; }
+html[data-skin-2027="till"] #pos-maison .mz-line-motif, html[data-skin-2027="till"] #pos-maison .mz-line-fragile, html[data-skin-2027="till"] #pos-maison .mz-line-fmt { white-space: nowrap; }

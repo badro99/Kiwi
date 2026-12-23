@@ -25,7 +25,7 @@ body.design-vexel[data-vexel-mode="dark"] .mhc-drawer {
 
 /* the illustration sits in the bottom corner, as the neighbours' does: the
  * lines beside it leave it room, the sentence above it runs the full width */
-.merchant-health-card > :is(.mhc-tile-next, .mhc-tile-done, .oppo-cta) { max-width: calc(100% - 112px); }
+.merchant-health-card > .mhc-tile-next, .merchant-health-card > .mhc-tile-done, .merchant-health-card > .oppo-cta { max-width: calc(100% - 112px); }
 .mhc-tile-d { margin: 0 0 12px; font-size: 12.5px; line-height: 1.45; color: var(--mhc-muted); }
 
 /* « Ensuite » : the one next step, a link in three short lines */

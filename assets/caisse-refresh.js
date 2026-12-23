@@ -275,11 +275,15 @@ try { (function () {
     autoRefresh();
   }
   /* Déverrouiller une caisse qui vient de s'ouvrir : tous ses documents ont
-   * une seconde. On ne les redemande pas, on repart seulement sur 30 s. */
+   * une seconde. On ne les redemande pas, on repart seulement sur 30 s. La file
+   * des commandes, elle, est relue : verrouillée, la caisse ne la regardait plus
+   * que toutes les cinq minutes, et cette lecture la remet sur 6 s. Sans elle,
+   * une table ouverte sur le téléphone attendait aussi longtemps ici. */
   function wakeUnlocked() {
-    var doc = window.KiwiCloudDoc;
-    if (doc && doc.readWithin && doc.readWithin(15000)) { autoDelay = 30000; scheduleAutoRefresh(); return; }
-    wakeAutoRefresh();
+    var doc = window.KiwiCloudDoc, box = window.KiwiOrderInbox;
+    if (!(doc && doc.readWithin && doc.readWithin(15000))) { wakeAutoRefresh(); return; }
+    if (box && box.refresh && real()) Promise.resolve(box.refresh()).catch(function () {});
+    autoDelay = 30000; scheduleAutoRefresh();
   }
   /* La socket a dit CE QUI a bougé : on ne relit que ça, tout de suite. Une
    * vente au comptoir relançait sinon les vingt-trois lectures ci-dessus. Les

@@ -453,7 +453,7 @@ html[data-skin-2027="ordering"] .custom-sheet-panel {
 }
 
 /* A sheet's body yields to its footer instead of painting underneath it. */
-html[data-skin-2027="ordering"] :is(.custom-scroll, .cart-items) { min-height: 0; }
+html[data-skin-2027="ordering"] .custom-scroll, html[data-skin-2027="ordering"] .cart-items { min-height: 0; }
 html[data-skin-2027="ordering"] .custom-sheet-panel > :not(.custom-scroll),
 html[data-skin-2027="ordering"] .cart-sheet-panel > :not(.cart-items) { flex-shrink: 0; }
 html[data-skin-2027="ordering"] .cart-items { grid-auto-rows: max-content; }

@@ -11,7 +11,7 @@
  * Ultra-refined glassmorphism, luminous atmospheric mesh gradients,
  * high-contrast typography, and fluid cinematic transitions.
  * ───────────────────────────────────────────────────────────────────────── */
-:is(html.design-vexel, body.design-vexel) :is(.kiwi-lock, .kiwi-greet, .kob-root) {
+:is(html.design-vexel, body.design-vexel) .kiwi-lock, :is(html.design-vexel, body.design-vexel) .kiwi-greet, :is(html.design-vexel, body.design-vexel) .kob-root {
   background-color: #F8FAF7;
   background-image:
     radial-gradient(75% 55% at 50% 10%, rgba(12, 107, 78, 0.09), transparent 65%),
@@ -23,8 +23,8 @@
   color: var(--ink);
 }
 
-:is(html.design-vexel, body.design-vexel)[data-vexel-mode="dark"] :is(.kiwi-lock, .kiwi-greet, .kob-root),
-html[data-theme="dark"] :is(.kiwi-lock, .kiwi-greet, .kob-root) {
+:is(html.design-vexel, body.design-vexel)[data-vexel-mode="dark"] .kiwi-lock, :is(html.design-vexel, body.design-vexel)[data-vexel-mode="dark"] .kiwi-greet, :is(html.design-vexel, body.design-vexel)[data-vexel-mode="dark"] .kob-root,
+html[data-theme="dark"] .kiwi-lock, html[data-theme="dark"] .kiwi-greet, html[data-theme="dark"] .kob-root {
   background-color: #061711;
   background-image:
     radial-gradient(65% 50% at 50% 8%, rgba(0, 255, 174, 0.14), transparent 60%),
@@ -34,7 +34,7 @@ html[data-theme="dark"] :is(.kiwi-lock, .kiwi-greet, .kob-root) {
   color: #F5FAF7;
 }
 
-:is(html.design-vexel, body.design-vexel) :is(.kiwi-lock-inner, .kob-card, .vx-auth-card) {
+:is(html.design-vexel, body.design-vexel) .kiwi-lock-inner, :is(html.design-vexel, body.design-vexel) .kob-card, :is(html.design-vexel, body.design-vexel) .vx-auth-card {
   background: rgba(255, 255, 255, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.95);
   border-radius: 26px;
@@ -48,8 +48,8 @@ html[data-theme="dark"] :is(.kiwi-lock, .kiwi-greet, .kob-root) {
   transition: transform 600ms cubic-bezier(0.16, 1, 0.3, 1), opacity 500ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 300ms ease;
 }
 
-:is(html.design-vexel, body.design-vexel)[data-vexel-mode="dark"] :is(.kiwi-lock-inner, .kob-card, .vx-auth-card),
-html[data-theme="dark"] :is(.kiwi-lock-inner, .kob-card, .vx-auth-card) {
+:is(html.design-vexel, body.design-vexel)[data-vexel-mode="dark"] .kiwi-lock-inner, :is(html.design-vexel, body.design-vexel)[data-vexel-mode="dark"] .kob-card, :is(html.design-vexel, body.design-vexel)[data-vexel-mode="dark"] .vx-auth-card,
+html[data-theme="dark"] .kiwi-lock-inner, html[data-theme="dark"] .kob-card, html[data-theme="dark"] .vx-auth-card {
   background: rgba(14, 30, 23, 0.82);
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow:
@@ -281,8 +281,8 @@ body.design-vexel .kiwi-lock-help.is-error { color: var(--danger); }
 body.design-vexel .kiwi-lock-skip { display: none; }
 html.kiwi-local-demo body.design-vexel .kiwi-lock-skip { display: inline-block; }
 html.kiwi-hosted body.design-vexel .kiwi-lock-skip { display: none !important; }
-body.design-vexel :is(.kiwi-lock-skip, .kiwi-lock-switch) { color: var(--n-500); }
-body.design-vexel :is(.kiwi-lock-skip, .kiwi-lock-switch):hover {
+body.design-vexel .kiwi-lock-skip, body.design-vexel .kiwi-lock-switch { color: var(--n-500); }
+body.design-vexel .kiwi-lock-skip:hover, body.design-vexel .kiwi-lock-switch:hover {
   background: var(--vx-hover-bg);
   color: var(--ink);
 }
@@ -504,13 +504,13 @@ body.design-vexel .kob-field:focus {
   box-shadow: 0 0 0 4px var(--vx-accent-18);
 }
 
-body.design-vexel :is(.kob-type, .kob-chip, .kob-acc, .kob-recap) {
+body.design-vexel .kob-type, body.design-vexel .kob-chip, body.design-vexel .kob-acc, body.design-vexel .kob-recap {
   background: var(--paper-muted);
   border-color: var(--n-200);
   border-radius: 22px;
   color: var(--n-700);
 }
-body.design-vexel :is(.kob-type, .kob-chip):hover {
+body.design-vexel .kob-type:hover, body.design-vexel .kob-chip:hover {
   background: var(--vx-hover-bg);
   border-color: var(--vx-control-border-hover);
 }
@@ -521,11 +521,11 @@ body.design-vexel :is(.kob-type, .kob-chip).sel {
 }
 body.design-vexel :is(.kob-type, .kob-chip) svg { color: var(--n-600); }
 body.design-vexel :is(.kob-type, .kob-chip).sel svg { color: var(--vx-accent); }
-body.design-vexel :is(.kob-more, .kob-acc-add) {
+body.design-vexel .kob-more, body.design-vexel .kob-acc-add {
   border-color: var(--n-300);
   color: var(--n-600);
 }
-body.design-vexel :is(.kob-more, .kob-acc-add):hover {
+body.design-vexel .kob-more:hover, body.design-vexel .kob-acc-add:hover {
   border-color: var(--vx-accent);
   color: var(--vx-accent);
 }
@@ -588,8 +588,8 @@ body.design-vexel .kob-btn.ghost:hover {
   background: var(--vx-hover-bg);
   color: var(--ink);
 }
-body.design-vexel :is(.kob-back, .kob-skip, [data-draft-note] button, [data-draft-note] label) { color: var(--n-500); }
-body.design-vexel :is(.kob-back, .kob-skip, [data-draft-note] button, [data-draft-note] label):hover { color: var(--ink); }
+body.design-vexel .kob-back:not(_), body.design-vexel .kob-skip:not(_), body.design-vexel [data-draft-note] button, body.design-vexel [data-draft-note] label { color: var(--n-500); }
+body.design-vexel .kob-back:not(_):hover, body.design-vexel .kob-skip:not(_):hover, body.design-vexel [data-draft-note] button:hover, body.design-vexel [data-draft-note] label:hover { color: var(--ink); }
 body.design-vexel .kob-explore .kob-sep { color: var(--n-300); }
 body.design-vexel .kob-err { color: var(--danger); }
 body.design-vexel .kob-recap .r + .r { border-color: var(--n-200); }
@@ -605,8 +605,8 @@ body.design-vexel .kob-hero-mark svg [fill]:not([fill="none"]) { fill: var(--vx-
 body.design-vexel .kob-hero-mark svg { stroke: var(--vx-accent-deep); }
 body.design-vexel .kob-hero-mark svg [stroke] { stroke: var(--vx-accent-deep); }
 
-body.design-vexel :is(.kiwi-lock, .kiwi-greet, .kob-root) :is(em, i, cite, dfn, var),
-body.design-vexel.vx-auth-page :is(em, i, cite, dfn, var) {
+body.design-vexel :is(.kiwi-lock, .kiwi-greet, .kob-root) em, body.design-vexel :is(.kiwi-lock, .kiwi-greet, .kob-root) i, body.design-vexel :is(.kiwi-lock, .kiwi-greet, .kob-root) cite, body.design-vexel :is(.kiwi-lock, .kiwi-greet, .kob-root) dfn, body.design-vexel :is(.kiwi-lock, .kiwi-greet, .kob-root) var,
+body.design-vexel.vx-auth-page em, body.design-vexel.vx-auth-page i, body.design-vexel.vx-auth-page cite, body.design-vexel.vx-auth-page dfn, body.design-vexel.vx-auth-page var {
   font-style: normal;
 }
 body.design-vexel :is(.kiwi-lock, .kob-root, .vx-auth-card) :focus-visible {
@@ -628,7 +628,7 @@ body.design-vexel .vx-auth-card h1 {
   font-weight: 500;
 }
 body.design-vexel .vx-auth-card h1 em { color: var(--vx-accent); }
-body.design-vexel .vx-auth-card :is(.sub, .hint, .staff-link, .foot) { color: var(--n-500); }
+body.design-vexel .vx-auth-card .sub, body.design-vexel .vx-auth-card .hint, body.design-vexel .vx-auth-card .staff-link, body.design-vexel .vx-auth-card .foot { color: var(--n-500); }
 body.design-vexel .vx-auth-card .tabs {
   background: var(--paper-muted);
   border-color: var(--n-200);
@@ -654,16 +654,16 @@ body.design-vexel .vx-auth-card input:focus {
   border-color: var(--vx-accent);
   box-shadow: 0 0 0 4px var(--vx-accent-18);
 }
-body.design-vexel .vx-auth-card :is(.go, .staff button) {
+body.design-vexel .vx-auth-card .go:not(_), body.design-vexel .vx-auth-card :is(.staff button) {
   background: var(--vx-accent);
   color: var(--vx-primary-ink);
   box-shadow: var(--vx-primary-shadow);
 }
-body.design-vexel .vx-auth-card :is(.go, .staff button):hover {
+body.design-vexel .vx-auth-card .go:not(_):hover, body.design-vexel .vx-auth-card :is(.staff button):hover {
   background: var(--vx-accent);
   box-shadow: 0 0 38px -4px var(--vx-primary-shadow-color-hover);
 }
-body.design-vexel .vx-auth-card :is(.err, .staff-err) { color: var(--danger); }
+body.design-vexel .vx-auth-card .err, body.design-vexel .vx-auth-card .staff-err { color: var(--danger); }
 body.design-vexel .vx-auth-card .revoked {
   background: var(--warn-soft);
   border-color: var(--danger);
@@ -686,7 +686,7 @@ body.design-vexel.vx-reset-page .vx-auth-card .msg.ok,
 body.design-vexel.vx-reset-page .vx-auth-card .back { color: var(--vx-accent); }
 
 /* Semantic status chips remain outside all neutral-control selectors. */
-body.design-vexel :is(.chip.ok, .chip.pend, .chip.ref, .chip.warn, .chip.danger) {
+body.design-vexel .chip.ok, body.design-vexel .chip.pend, body.design-vexel .chip.ref, body.design-vexel .chip.warn, body.design-vexel .chip.danger {
   box-shadow: none;
 }
 

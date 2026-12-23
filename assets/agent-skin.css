@@ -825,4 +825,4 @@ html:root[data-theme="dark"][data-kiwi-ai="releve"] .fa-ctx-mode:hover {
    only, too: an inline span with plaintext is isolated, and its Arabic would
    no longer set the direction of the line that holds it.
    tools/agent-bidi-browser-test.mjs holds it. */
-:where(.fa-bubble, .fa-bubble [data-fa-stream], .fa-bubble div:not([class]), .fa-bubble p:not([class]), .fa-bubble li:not([class])) { unicode-bidi: plaintext; }
+:where(.fa-bubble), :where(.fa-bubble [data-fa-stream]), :where(.fa-bubble div:not([class])), :where(.fa-bubble p:not([class])), :where(.fa-bubble li:not([class])) { unicode-bidi: plaintext; }

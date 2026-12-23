@@ -20,10 +20,10 @@ html[data-skin-2027="till"] #pos-epicerie {
   color: var(--k-ink-1);
   font-family: var(--k-font);
 }
-html[data-skin-2027="till"] #pos-epicerie :is(h1, h2, h3, button, input, select, textarea) { font-family: inherit; }
+html[data-skin-2027="till"] #pos-epicerie h1, html[data-skin-2027="till"] #pos-epicerie h2, html[data-skin-2027="till"] #pos-epicerie h3, html[data-skin-2027="till"] #pos-epicerie button, html[data-skin-2027="till"] #pos-epicerie input, html[data-skin-2027="till"] #pos-epicerie select, html[data-skin-2027="till"] #pos-epicerie textarea { font-family: inherit; }
 /* Le mono reste aux codes (code-barres, numéro de ticket) ; les montants et
    les compteurs passent en Inter Tight à chiffres tabulaires. */
-html[data-skin-2027="till"] #pos-epicerie :is(.ep-card-price, .ep-cat-ct, .ep-card-stock, .ep-line-price, .ep-line-qty b, .ep-line-sub .u, .ep-tk-total .val, .ep-weigh-preset, .ep-scale .kg, .ep-weigh-result .val) {
+html[data-skin-2027="till"] #pos-epicerie .ep-card-price:not(._), html[data-skin-2027="till"] #pos-epicerie .ep-cat-ct:not(._), html[data-skin-2027="till"] #pos-epicerie .ep-card-stock:not(._), html[data-skin-2027="till"] #pos-epicerie .ep-line-price:not(._), html[data-skin-2027="till"] #pos-epicerie :where(.ep-line-qty b):is(.ep-line-qty b, ._._), html[data-skin-2027="till"] #pos-epicerie :is(.ep-line-sub .u), html[data-skin-2027="till"] #pos-epicerie :is(.ep-tk-total .val), html[data-skin-2027="till"] #pos-epicerie .ep-weigh-preset:not(._), html[data-skin-2027="till"] #pos-epicerie :is(.ep-scale .kg), html[data-skin-2027="till"] #pos-epicerie :is(.ep-weigh-result .val) {
   font-family: var(--k-font);
   font-variant-numeric: tabular-nums;
 }
@@ -70,7 +70,7 @@ html[data-skin-2027="till"] #pos-epicerie .ep-scan-field {
 }
 html[data-skin-2027="till"] #pos-epicerie .ep-scan-field.is-hot,
 html[data-skin-2027="till"] #pos-epicerie .ep-scan-field:focus-within { border: 0; box-shadow: 0 0 0 var(--k-focus-w) var(--k-focus), var(--k-shadow-1); }
-html[data-skin-2027="till"] #pos-epicerie .ep-scan-field > :is(svg, i) { width: 26px; height: 26px; color: var(--k-ink-1); }
+html[data-skin-2027="till"] #pos-epicerie .ep-scan-field > svg, html[data-skin-2027="till"] #pos-epicerie .ep-scan-field > i { width: 26px; height: 26px; color: var(--k-ink-1); }
 /* Le champ porte l'anneau du kit : l'input ne dessine pas le sien dedans. */
 html[data-skin-2027="till"] #pos-epicerie .ep-scan-field input:focus-visible { outline: none; }
 html[data-skin-2027="till"] #pos-epicerie .ep-scan-field input { color: var(--k-ink-1); font-size: var(--k-fs-body); font-variant-numeric: tabular-nums; }
@@ -123,7 +123,7 @@ html[data-skin-2027="till"] #pos-epicerie .ep-card {
 }
 html[data-skin-2027="till"] #pos-epicerie .ep-card:hover { transform: none; box-shadow: none; border: 0; }
 html[data-skin-2027="till"] #pos-epicerie .ep-card:active { background-color: var(--k-surface-2); }
-html[data-skin-2027="till"] #pos-epicerie :is(.ep-card-art, .ep-line-art, .ep-weigh-art) { background-color: var(--k-surface-2); border-radius: var(--k-r-2); }
+html[data-skin-2027="till"] #pos-epicerie .ep-card-art, html[data-skin-2027="till"] #pos-epicerie .ep-line-art, html[data-skin-2027="till"] #pos-epicerie .ep-weigh-art { background-color: var(--k-surface-2); border-radius: var(--k-r-2); }
 html[data-skin-2027="till"] #pos-epicerie .ep-art { color: var(--k-accent-ink); }
 html[data-skin-2027="till"] #pos-epicerie .ep-card-name { font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong); color: var(--k-ink-1); }
 html[data-skin-2027="till"] #pos-epicerie .ep-card-price { font-size: var(--k-fs-footnote); color: var(--k-ink-2); }
@@ -182,7 +182,7 @@ html[data-skin-2027="till"] #pos-epicerie .ep-credit-btn:disabled { opacity: 0.4
 /* ═══════════════ LES AUTRES VUES ET LES FEUILLES ═══════════════ */
 html[data-skin-2027="till"] #pos-epicerie .ep-head { padding: 24px 24px 0; }
 html[data-skin-2027="till"] #pos-epicerie .ep-head h1 { font-size: var(--k-fs-title); font-weight: var(--k-fw-title); letter-spacing: var(--k-track-title); color: var(--k-ink-1); }
-html[data-skin-2027="till"] #pos-epicerie :is(.ep-head-sub, .ep-head-hint) { color: var(--k-ink-3); font-size: var(--k-fs-footnote); }
+html[data-skin-2027="till"] #pos-epicerie .ep-head-sub, html[data-skin-2027="till"] #pos-epicerie .ep-head-hint { color: var(--k-ink-3); font-size: var(--k-fs-footnote); }
 html[data-skin-2027="till"] #pos-epicerie .ep-offline-note { background-color: var(--k-warning-tint, var(--k-surface-2)); color: var(--k-warning); font-size: var(--k-fs-footnote); }
 html[data-skin-2027="till"] #pos-epicerie .ep-btn {
   min-height: 48px; border-radius: var(--k-r-2); border-color: var(--k-line);
@@ -198,7 +198,7 @@ html[data-skin-2027="till"] #pos-epicerie .ep-seg-it { min-height: 44px; border-
 html[data-skin-2027="till"] #pos-epicerie .ep-seg-it.on { color: var(--k-on-accent); }
 html[data-skin-2027="till"] #pos-epicerie .ep-seg:not([data-kw-lens]) .ep-seg-it.on { background-color: var(--k-accent); }
 html[data-skin-2027="till"] #pos-epicerie .ep-seg .kw-lens { border-radius: 999px; background-color: var(--k-accent); }
-html[data-skin-2027="till"] #pos-epicerie :is(.ep-ardoise, .ep-stk, .ep-jr-stat, .ep-jr-panel, .ep-reassort) { border-color: transparent; background-color: var(--k-surface-1); border-radius: var(--k-r-3); }
+html[data-skin-2027="till"] #pos-epicerie .ep-ardoise, html[data-skin-2027="till"] #pos-epicerie .ep-stk, html[data-skin-2027="till"] #pos-epicerie .ep-jr-stat, html[data-skin-2027="till"] #pos-epicerie .ep-jr-panel, html[data-skin-2027="till"] #pos-epicerie .ep-reassort { border-color: transparent; background-color: var(--k-surface-1); border-radius: var(--k-r-3); }
 html[data-skin-2027="till"] #pos-epicerie .ep-jr-stat-val { font-family: var(--k-font); font-variant-numeric: tabular-nums; color: var(--k-ink-1); }
 html[data-skin-2027="till"] #pos-epicerie .modal { border-radius: var(--k-r-3); background-color: var(--k-surface-1); color: var(--k-ink-1); }
 html[data-skin-2027="till"] #pos-epicerie .ep-weigh-preset { min-height: 48px; border-radius: var(--k-r-2); border-color: var(--k-line); background-color: var(--k-surface-1); color: var(--k-ink-2); }
@@ -220,10 +220,10 @@ html[data-skin-2027="till"] #pos-epicerie .ep-stock-sec-head::after { background
    WhatsApp, stock rapide, réassort, Journée : 136 classes gardaient l'ancien
    dessin (cadres, mono, vert forêt écrit en dur). Même règle qu'au-dessus :
    de la peinture sur les jetons --k-*, aucune structure ne bouge. */
-html[data-skin-2027="till"] #pos-epicerie :is(.ep-sr-sub, .ep-cp-sub, .ep-ard-meta, .ep-dt-who .sub, .ep-ht-date, .ep-wa-meta, .ep-jr-creditor .since, .ep-rl-sub, .ep-stk-reste) { font-family: var(--k-font); font-size: var(--k-fs-footnote); color: var(--k-ink-3); }
-html[data-skin-2027="till"] #pos-epicerie :is(.ep-sr-price, .ep-pay-opt .amt, .ep-cp-bal, .ep-ard-bal .amt, .ep-dt-bal .amt, .ep-ht-amt, .ep-carnet-total b, .ep-jr-creditor .amt, .ep-top-val, .ep-pm-val, .ep-rl-qty b, .ep-reassort-tot b, .ep-jr-panel h2 .ct) { font-family: var(--k-font); font-variant-numeric: tabular-nums; }
-html[data-skin-2027="till"] #pos-epicerie :is(.ep-sr-art, .ep-stk-art, .ep-rl-art, .ep-top-art, .ep-pm-ic, .ep-pay-opt .ic) { background-color: var(--k-surface-2); color: var(--k-accent-ink); border-radius: var(--k-r-2); }
-html[data-skin-2027="till"] #pos-epicerie :is(.ep-cp-ava, .ep-ard-ava, .ep-dt-ava) { background-color: var(--k-accent-tint); color: var(--k-accent-ink); }
+html[data-skin-2027="till"] #pos-epicerie .ep-sr-sub:not(._), html[data-skin-2027="till"] #pos-epicerie .ep-cp-sub:not(._), html[data-skin-2027="till"] #pos-epicerie .ep-ard-meta:not(._), html[data-skin-2027="till"] #pos-epicerie :is(.ep-dt-who .sub), html[data-skin-2027="till"] #pos-epicerie .ep-ht-date:not(._), html[data-skin-2027="till"] #pos-epicerie .ep-wa-meta:not(._), html[data-skin-2027="till"] #pos-epicerie :is(.ep-jr-creditor .since), html[data-skin-2027="till"] #pos-epicerie .ep-rl-sub:not(._), html[data-skin-2027="till"] #pos-epicerie .ep-stk-reste:not(._) { font-family: var(--k-font); font-size: var(--k-fs-footnote); color: var(--k-ink-3); }
+html[data-skin-2027="till"] #pos-epicerie .ep-sr-price:not(._):not(_), html[data-skin-2027="till"] #pos-epicerie :where(.ep-pay-opt .amt):is(.ep-pay-opt .amt, _._._), html[data-skin-2027="till"] #pos-epicerie .ep-cp-bal:not(._):not(_), html[data-skin-2027="till"] #pos-epicerie :where(.ep-ard-bal .amt):is(.ep-ard-bal .amt, _._._), html[data-skin-2027="till"] #pos-epicerie :where(.ep-dt-bal .amt):is(.ep-dt-bal .amt, _._._), html[data-skin-2027="till"] #pos-epicerie .ep-ht-amt:not(._):not(_), html[data-skin-2027="till"] #pos-epicerie :where(.ep-carnet-total b):is(.ep-carnet-total b, _._._), html[data-skin-2027="till"] #pos-epicerie :where(.ep-jr-creditor .amt):is(.ep-jr-creditor .amt, _._._), html[data-skin-2027="till"] #pos-epicerie .ep-top-val:not(._):not(_), html[data-skin-2027="till"] #pos-epicerie .ep-pm-val:not(._):not(_), html[data-skin-2027="till"] #pos-epicerie :where(.ep-rl-qty b):is(.ep-rl-qty b, _._._), html[data-skin-2027="till"] #pos-epicerie :where(.ep-reassort-tot b):is(.ep-reassort-tot b, _._._), html[data-skin-2027="till"] #pos-epicerie :is(.ep-jr-panel h2 .ct) { font-family: var(--k-font); font-variant-numeric: tabular-nums; }
+html[data-skin-2027="till"] #pos-epicerie .ep-sr-art:not(._), html[data-skin-2027="till"] #pos-epicerie .ep-stk-art:not(._), html[data-skin-2027="till"] #pos-epicerie .ep-rl-art:not(._), html[data-skin-2027="till"] #pos-epicerie .ep-top-art:not(._), html[data-skin-2027="till"] #pos-epicerie .ep-pm-ic:not(._), html[data-skin-2027="till"] #pos-epicerie :is(.ep-pay-opt .ic) { background-color: var(--k-surface-2); color: var(--k-accent-ink); border-radius: var(--k-r-2); }
+html[data-skin-2027="till"] #pos-epicerie .ep-cp-ava, html[data-skin-2027="till"] #pos-epicerie .ep-ard-ava, html[data-skin-2027="till"] #pos-epicerie .ep-dt-ava { background-color: var(--k-accent-tint); color: var(--k-accent-ink); }
 html[data-skin-2027="till"] #pos-epicerie .ep-modal-x { width: 44px; height: 44px; border-radius: 999px; color: var(--k-ink-2); }
 html[data-skin-2027="till"] #pos-epicerie .ep-modal-x:hover { background-color: var(--k-surface-2); color: var(--k-ink-1); }
 html[data-skin-2027="till"] #pos-epicerie .ep-btn.secondary { border: 0; background-color: var(--k-surface-2); color: var(--k-ink-1); }
@@ -250,19 +250,19 @@ html[data-skin-2027="till"] #pos-epicerie .ep-search-in svg { color: var(--k-ink
 html[data-skin-2027="till"] #pos-epicerie .ep-search-in input { color: var(--k-ink-1); font-size: var(--k-fs-body); }
 html[data-skin-2027="till"] #pos-epicerie .ep-search-in input:focus-visible { outline: none; }
 html[data-skin-2027="till"] #pos-epicerie .ep-search-in input::placeholder { color: var(--k-ink-3); }
-html[data-skin-2027="till"] #pos-epicerie :is(.ep-sr, .ep-cp, .ep-jr-creditor) { min-height: 56px; box-sizing: border-box; border: 0; border-radius: var(--k-r-2); background-color: var(--k-surface-2); color: var(--k-ink-1); }
-html[data-skin-2027="till"] #pos-epicerie :is(.ep-sr, .ep-cp, .ep-jr-creditor):hover { border: 0; background-color: var(--k-surface-3); }
-html[data-skin-2027="till"] #pos-epicerie :is(.ep-sr-name, .ep-cp-name) { font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong); }
+html[data-skin-2027="till"] #pos-epicerie .ep-sr, html[data-skin-2027="till"] #pos-epicerie .ep-cp, html[data-skin-2027="till"] #pos-epicerie .ep-jr-creditor { min-height: 56px; box-sizing: border-box; border: 0; border-radius: var(--k-r-2); background-color: var(--k-surface-2); color: var(--k-ink-1); }
+html[data-skin-2027="till"] #pos-epicerie .ep-sr:hover, html[data-skin-2027="till"] #pos-epicerie .ep-cp:hover, html[data-skin-2027="till"] #pos-epicerie .ep-jr-creditor:hover { border: 0; background-color: var(--k-surface-3); }
+html[data-skin-2027="till"] #pos-epicerie .ep-sr-name, html[data-skin-2027="till"] #pos-epicerie .ep-cp-name { font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong); }
 html[data-skin-2027="till"] #pos-epicerie .ep-sr-price { font-size: var(--k-fs-callout); color: var(--k-ink-1); }
-html[data-skin-2027="till"] #pos-epicerie :is(.ep-sr-empty, .ep-reassort-empty) { color: var(--k-ink-3); font-size: var(--k-fs-callout); }
+html[data-skin-2027="till"] #pos-epicerie .ep-sr-empty, html[data-skin-2027="till"] #pos-epicerie .ep-reassort-empty { color: var(--k-ink-3); font-size: var(--k-fs-callout); }
 
 /* L'ardoise : la dette en couleur de danger, une ardoise soldée en accent. */
 html[data-skin-2027="till"] #pos-epicerie .ep-ardoise:hover { transform: none; box-shadow: none; background-color: var(--k-surface-2); }
 html[data-skin-2027="till"] #pos-epicerie .ep-ardoise.is-old { box-shadow: inset 0 0 0 1px var(--k-danger); }
 html[data-skin-2027="till"] #pos-epicerie .ep-ard-name { font-size: var(--k-fs-body); font-weight: var(--k-fw-body-strong); color: var(--k-ink-1); }
-html[data-skin-2027="till"] #pos-epicerie :is(.ep-ard-bal .amt, .ep-dt-bal .amt, .ep-cp-bal.due, .ep-ht-amt.debt, .ep-jr-creditor .amt, .ep-carnet-total b, .ep-jr-stat.due .ep-jr-stat-val) { color: var(--k-danger); }
-html[data-skin-2027="till"] #pos-epicerie :is(.ep-ard-bal.zero .amt, .ep-dt-bal.zero .amt, .ep-cp-bal.zero, .ep-ht-amt.pay) { color: var(--k-accent-ink); }
-html[data-skin-2027="till"] #pos-epicerie :is(.ep-ard-bal .since, .ep-carnet-total) { color: var(--k-ink-3); font-size: var(--k-fs-footnote); }
+html[data-skin-2027="till"] #pos-epicerie :where(.ep-ard-bal .amt):is(.ep-ard-bal .amt, ._._._), html[data-skin-2027="till"] #pos-epicerie :where(.ep-dt-bal .amt):is(.ep-dt-bal .amt, ._._._), html[data-skin-2027="till"] #pos-epicerie .ep-cp-bal.due:not(._), html[data-skin-2027="till"] #pos-epicerie .ep-ht-amt.debt:not(._), html[data-skin-2027="till"] #pos-epicerie :where(.ep-jr-creditor .amt):is(.ep-jr-creditor .amt, ._._._), html[data-skin-2027="till"] #pos-epicerie :where(.ep-carnet-total b):is(.ep-carnet-total b, ._._._), html[data-skin-2027="till"] #pos-epicerie :is(.ep-jr-stat.due .ep-jr-stat-val) { color: var(--k-danger); }
+html[data-skin-2027="till"] #pos-epicerie :is(.ep-ard-bal.zero .amt), html[data-skin-2027="till"] #pos-epicerie :is(.ep-dt-bal.zero .amt), html[data-skin-2027="till"] #pos-epicerie .ep-cp-bal.zero:not(._), html[data-skin-2027="till"] #pos-epicerie .ep-ht-amt.pay:not(._) { color: var(--k-accent-ink); }
+html[data-skin-2027="till"] #pos-epicerie :is(.ep-ard-bal .since), html[data-skin-2027="till"] #pos-epicerie .ep-carnet-total:not(._) { color: var(--k-ink-3); font-size: var(--k-fs-footnote); }
 html[data-skin-2027="till"] #pos-epicerie .ep-ard-since-chip { background-color: var(--k-surface-2); color: var(--k-ink-2); font-size: var(--k-fs-footnote); }
 html[data-skin-2027="till"] #pos-epicerie .ep-ard-since-chip.old { background-color: var(--k-danger-tint); color: var(--k-danger); }
 html[data-skin-2027="till"] #pos-epicerie .ep-ard-since-chip.zero { background-color: var(--k-accent-tint); color: var(--k-accent-ink); }
@@ -314,7 +314,7 @@ html[data-skin-2027="till"] #pos-epicerie .ep-stk.out { box-shadow: inset 0 0 0 
 html[data-skin-2027="till"] #pos-epicerie .ep-stk.queued { background-color: var(--k-accent-tint); box-shadow: inset 0 0 0 var(--k-select-edge-w, 2px) var(--k-accent); }
 /* Le nom et le reste sont des <span> : en ligne, le nom ne se coupait pas et
    passait sous le « + ». Chacun sur sa ligne, le nom coupé d'un « … ». */
-html[data-skin-2027="till"] #pos-epicerie :is(.ep-stk-name, .ep-stk-reste, .ep-rl-name, .ep-rl-sub) { display: block; }
+html[data-skin-2027="till"] #pos-epicerie .ep-stk-name, html[data-skin-2027="till"] #pos-epicerie .ep-stk-reste, html[data-skin-2027="till"] #pos-epicerie .ep-rl-name, html[data-skin-2027="till"] #pos-epicerie .ep-rl-sub { display: block; }
 html[data-skin-2027="till"] #pos-epicerie .ep-stk-name { font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong); color: var(--k-ink-1); }
 html[data-skin-2027="till"] #pos-epicerie .ep-stk-reste.low { color: var(--k-warning); }
 html[data-skin-2027="till"] #pos-epicerie .ep-stk-reste.out { color: var(--k-danger); }
@@ -339,17 +339,17 @@ html[data-skin-2027="till"] #pos-epicerie .ep-reassort-tot b { color: var(--k-in
    sur la surface claire de la passe d'avant. */
 html[data-skin-2027="till"] #pos-epicerie .ep-jr-inner { padding: 0 24px 36px; }
 html[data-skin-2027="till"] #pos-epicerie .ep-jr-stat.hero { background-color: var(--k-inverse); }
-html[data-skin-2027="till"] #pos-epicerie .ep-jr-stat.hero :is(.ep-jr-stat-lbl, .ep-jr-stat-foot) { color: var(--k-on-inverse); opacity: 0.72; }
+html[data-skin-2027="till"] #pos-epicerie .ep-jr-stat.hero .ep-jr-stat-lbl, html[data-skin-2027="till"] #pos-epicerie .ep-jr-stat.hero .ep-jr-stat-foot { color: var(--k-on-inverse); opacity: 0.72; }
 html[data-skin-2027="till"] #pos-epicerie .ep-jr-stat.hero .ep-jr-stat-val { color: var(--k-inverse-accent); }
-html[data-skin-2027="till"] #pos-epicerie :is(.ep-jr-stat-lbl, .ep-jr-stat-foot) { color: var(--k-ink-3); font-size: var(--k-fs-footnote); }
+html[data-skin-2027="till"] #pos-epicerie .ep-jr-stat-lbl, html[data-skin-2027="till"] #pos-epicerie .ep-jr-stat-foot { color: var(--k-ink-3); font-size: var(--k-fs-footnote); }
 html[data-skin-2027="till"] #pos-epicerie .ep-jr-stat-val { font-size: var(--k-fs-title); font-weight: var(--k-fw-title); letter-spacing: var(--k-track-title); }
 html[data-skin-2027="till"] #pos-epicerie .ep-jr-panel h2 { font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong); color: var(--k-ink-1); }
 html[data-skin-2027="till"] #pos-epicerie .ep-jr-panel h2 svg { color: var(--k-accent-ink); }
 html[data-skin-2027="till"] #pos-epicerie .ep-jr-panel h2 .ct { color: var(--k-ink-3); font-size: var(--k-fs-footnote); }
-html[data-skin-2027="till"] #pos-epicerie :is(.ep-top-name, .ep-pm-name, .ep-jr-creditor .nm) { font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong); color: var(--k-ink-1); }
-html[data-skin-2027="till"] #pos-epicerie :is(.ep-top-val, .ep-pm-val) { font-size: var(--k-fs-callout); color: var(--k-ink-1); }
+html[data-skin-2027="till"] #pos-epicerie .ep-top-name:not(._), html[data-skin-2027="till"] #pos-epicerie .ep-pm-name:not(._), html[data-skin-2027="till"] #pos-epicerie :is(.ep-jr-creditor .nm) { font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong); color: var(--k-ink-1); }
+html[data-skin-2027="till"] #pos-epicerie .ep-top-val, html[data-skin-2027="till"] #pos-epicerie .ep-pm-val { font-size: var(--k-fs-callout); color: var(--k-ink-1); }
 html[data-skin-2027="till"] #pos-epicerie .ep-top-val span { color: var(--k-ink-3); font-family: var(--k-font); font-size: var(--k-fs-footnote); }
-html[data-skin-2027="till"] #pos-epicerie :is(.ep-top-bar, .ep-pm-bar) { height: 6px; background-color: var(--k-surface-2); }
+html[data-skin-2027="till"] #pos-epicerie .ep-top-bar, html[data-skin-2027="till"] #pos-epicerie .ep-pm-bar { height: 6px; background-color: var(--k-surface-2); }
 html[data-skin-2027="till"] #pos-epicerie :is(.ep-top-bar, .ep-pm-bar) i { background: var(--k-accent); }
 html[data-skin-2027="till"] #pos-epicerie .ep-pm-bar.credit i { background: var(--k-danger); }
 
@@ -357,9 +357,9 @@ html[data-skin-2027="till"] #pos-epicerie .ep-pm-bar.credit i { background: var(
 html[data-skin-2027="till"] #pos-epicerie .ep-weigh-exact { color: var(--k-ink-2); font-size: var(--k-fs-callout); }
 html[data-skin-2027="till"] #pos-epicerie .ep-weigh-slider input { accent-color: var(--k-accent); }
 html[data-skin-2027="till"] #pos-epicerie .ep-weigh-slider .scale-ticks { font-family: var(--k-font); font-size: var(--k-fs-footnote); color: var(--k-ink-3); }
-html[data-skin-2027="till"] #pos-epicerie :is(.ep-weigh-result .lbl, .ep-weigh-result .calc, .ep-scan-ean) { font-family: var(--k-font); color: var(--k-ink-3); font-size: var(--k-fs-footnote); }
+html[data-skin-2027="till"] #pos-epicerie :is(.ep-weigh-result .lbl), html[data-skin-2027="till"] #pos-epicerie :is(.ep-weigh-result .calc), html[data-skin-2027="till"] #pos-epicerie .ep-scan-ean:not(._) { font-family: var(--k-font); color: var(--k-ink-3); font-size: var(--k-fs-footnote); }
 html[data-skin-2027="till"] #pos-epicerie .ep-scan-stage { border-radius: var(--k-r-3); }
 
 @media (prefers-reduced-motion: reduce) {
-  html[data-skin-2027="till"] #pos-epicerie :is(.ep-pay-opt, .ep-sr, .ep-cp, .ep-ardoise, .ep-stk, .ep-stk-add) { transition: none; }
+  html[data-skin-2027="till"] #pos-epicerie .ep-pay-opt, html[data-skin-2027="till"] #pos-epicerie .ep-sr, html[data-skin-2027="till"] #pos-epicerie .ep-cp, html[data-skin-2027="till"] #pos-epicerie .ep-ardoise, html[data-skin-2027="till"] #pos-epicerie .ep-stk, html[data-skin-2027="till"] #pos-epicerie .ep-stk-add { transition: none; }
 }

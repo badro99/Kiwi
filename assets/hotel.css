@@ -80,7 +80,7 @@
 
 /* ── Adaptive room workspace · 5-room riad → 100+ room hotel ─────────── */
 .hx-room-workspace { gap:16px; }
-.kpg .hx-room-workspace > :is(.kpg-toolbar, .kpg-chips, .kx-kpi-strip) { margin-block:0; }
+.kpg .hx-room-workspace > .kpg-toolbar, .kpg .hx-room-workspace > .kpg-chips, .kpg .hx-room-workspace > .kx-kpi-strip { margin-block:0; }
 .hx-room-kpis { display:grid; grid-template-columns:repeat(var(--hx-kpi-count,6),minmax(104px,1fr)); gap:9px; }
 .hx-room-kpi-strip > button { min-width:0; text-align:left; padding:13px 14px; border:1px solid var(--n-200); border-radius:14px; background:var(--surface,#fff); color:var(--ink); cursor:pointer; transition:border-color 140ms,transform 140ms,box-shadow 140ms; }
 .hx-room-kpi-strip > button:hover { transform:translateY(-1px); border-color:var(--atlas); box-shadow:0 8px 24px -18px rgba(5,57,43,.45); }
@@ -646,7 +646,7 @@
   outline-offset:3px;
   box-shadow:var(--hx-focus);
 }
-.hx-page :where(button,[role="button"]):disabled {
+.hx-page :where(button):disabled, .hx-page :where([role="button"]):disabled {
   cursor:not-allowed;
   opacity:.48;
   transform:none;
@@ -1045,7 +1045,7 @@
 .hx-commercial .hx-commercial-tools { margin:0; align-items:center; }
 .hx-commercial .hx-commercial-filter { margin:0; padding:16px; border:1px solid var(--n-200); border-radius:16px; background:var(--surface); }
 .hx-commercial-filter label { font-size:12px; font-weight:600; color:var(--n-600); }
-.hx-commercial-filter :is(input,select) { font-size:16px; font-weight:400; background:var(--surface); width:100%; min-width:0; box-sizing:border-box; }
+.hx-commercial-filter input, .hx-commercial-filter select { font-size:16px; font-weight:400; background:var(--surface); width:100%; min-width:0; box-sizing:border-box; }
 .hx-commercial .hx-commercial-feedback { margin:0; font-size:13px; line-height:1.6; color:var(--n-600); }
 .hx-commercial .hx-commercial-grid { margin:0; gap:16px; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); }
 .hx-commercial .hx-commercial-card { margin:0; border:1px solid var(--n-200); border-radius:18px; background:var(--surface); box-shadow:var(--elev-1); padding:24px; gap:24px; min-width:0; }
@@ -1056,32 +1056,32 @@
 .hx-commercial-card .hx-commercial-price { color:var(--ink); font-size:28px; font-weight:600; font-variant-numeric:tabular-nums; }
 .hx-commercial-price small { display:block; font-weight:400; }
 .hx-commercial-empty { padding:32px 24px; margin:0; border:1px dashed var(--n-300); border-radius:18px; color:var(--n-600); font-size:14px; line-height:1.6; }
-.hx-commercial :is(button,input,select):disabled { opacity:.55; cursor:wait; }
-.hx-commercial-stay :is(input,select) { font-size:16px; }
+.hx-commercial button:disabled, .hx-commercial input:disabled, .hx-commercial select:disabled { opacity:.55; cursor:wait; }
+.hx-commercial-stay input, .hx-commercial-stay select { font-size:16px; }
 .hx-daily { border-radius:20px; background:var(--surface); }
 .hx-daily-head { padding-bottom:8px; align-items:flex-start; }
 .hx-daily-head h3 { font-size:20px;  line-height:1.15; }
-.hx-daily-controls :is(input,select) { font-size:16px; }
+.hx-daily-controls input, .hx-daily-controls select { font-size:16px; }
 .hx-daily-room { background:var(--paper); border:1px solid var(--n-200); border-radius:12px; padding:14px 8px; text-align:center; overflow-wrap:anywhere; }
 .hx-daily-guest b { font-size:16px; }
 .hx-daily-status { padding:6px 10px; border:1px solid var(--n-200); border-radius:999px; color:var(--n-600); font-size:12px; }
 .hx-production-scroll { overflow:auto; max-width:100%; max-height:65vh; border:1px solid var(--n-200); border-radius:16px; background:var(--surface); scrollbar-gutter:stable; }
 .hx-production-table { border-collapse:separate; border-spacing:0; width:100%; font-size:13px; font-variant-numeric:tabular-nums; }
 .hx-production-table caption { text-align:start; padding:16px; color:var(--n-600); font-size:12px; }
-.hx-production-table :is(th,td) { padding:14px 12px; min-width:40px; text-align:center; border-bottom:1px solid var(--n-200); }
+.hx-production-table th, .hx-production-table td { padding:14px 12px; min-width:40px; text-align:center; border-bottom:1px solid var(--n-200); }
 .hx-production-table th:first-child { position:sticky; inset-inline-start:0; z-index:1; min-width:160px; max-width:240px; text-align:start; overflow-wrap:anywhere; background:var(--paper); background-image:linear-gradient(var(--surface),var(--surface)); border-inline-end:1px solid var(--n-200); }
 .hx-production-table th small { display:block; color:var(--n-600); font-weight:400; margin-top:4px; }
 .hx-production-table thead th { position:sticky; top:0; background:var(--paper); background-image:linear-gradient(var(--surface),var(--surface)); z-index:2; }
 .hx-production-table thead th:first-child { z-index:3; }
 .hx-production-table abbr { text-decoration:none; }
 .hx-production-table .has-nights { background:color-mix(in srgb,var(--atlas) 8%,var(--surface)); font-weight:600; }
-.hx-production-table tfoot :is(th,td) { font-weight:600; background:var(--paper); }
+.hx-production-table tfoot th, .hx-production-table tfoot td { font-weight:600; background:var(--paper); }
 /* Ticket #0008 · Disponibilités : same sticky-table language as production. */
 .hx-dispo-bar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
 .hx-dispo-bar small { color:var(--n-600); font-size:12px; }
 .hx-dispo-scroll { overflow:auto; border:1px solid var(--n-200); border-radius:12px; max-height:min(62vh,640px); }
 .hx-dispo-table { border-collapse:separate; border-spacing:0; font-size:13px; font-variant-numeric:tabular-nums; min-width:100%; }
-.hx-dispo-table :is(th,td) { padding:8px 7px; min-width:34px; text-align:center; border-bottom:1px solid var(--n-200); background:var(--surface,#fff); }
+.hx-dispo-table th, .hx-dispo-table td { padding:8px 7px; min-width:34px; text-align:center; border-bottom:1px solid var(--n-200); background:var(--surface,#fff); }
 .hx-dispo-table thead th { position:sticky; top:0; background:var(--paper); background-image:linear-gradient(var(--surface),var(--surface)); z-index:2; }
 .hx-dispo-table thead th b { display:block; font-size:12px;  color:var(--n-500); }
 .hx-dispo-table thead th span { font-size:13px; }
@@ -1089,8 +1089,8 @@
 .hx-dispo-table thead th:first-child { z-index:3; }
 .hx-dispo-table tbody th small { display:block; color:var(--n-600); font-weight:400; }
 .hx-dispo-table td.today, .hx-dispo-table th.today { background:rgba(5,57,43,.07); }
-.hx-dispo-table tr.hx-dispo-total :is(th,td) { font-weight:600; background:var(--paper); }
-.hx-dispo-table tr.hx-dispo-free :is(th,td) { color:var(--atlas); }
+.hx-dispo-table tr.hx-dispo-total th, .hx-dispo-table tr.hx-dispo-total td { font-weight:600; background:var(--paper); }
+.hx-dispo-table tr.hx-dispo-free th, .hx-dispo-table tr.hx-dispo-free td { color:var(--atlas); }
 .hx-production-scroll:focus-visible { outline:2px solid var(--atlas); outline-offset:3px; }
 @media(max-width:900px) {
   .hx-commercial .hx-commercial-head { align-items:flex-start; flex-direction:column; gap:20px; }
@@ -1111,8 +1111,8 @@
 .hx-billing .hx-commercial-hero > div:last-child { flex-shrink:0; padding-inline-start:24px; border-inline-start:1px solid var(--inverse-line); }
 .hx-billing .hx-commercial-eyebrow { font-size:12px;  font-weight:600; }
 .hx-billing button:disabled { opacity:.5; cursor:default; }
-.hx-billing :is(button,input,select) { min-height:44px; }
-.hx-billing :is(input,select) { width:100%; min-width:0; max-width:100%; font:400 16px var(--sans); color:var(--ink); background:var(--paper); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+.hx-billing button, .hx-billing input, .hx-billing select { min-height:44px; }
+.hx-billing input, .hx-billing select { width:100%; min-width:0; max-width:100%; font:400 16px var(--sans); color:var(--ink); background:var(--paper); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
 .hx-billing .hx-room-form label { min-width:0; }
 .hx-billing button { white-space:normal; }
 .hx-billing-notice { margin:0; padding:16px 20px; border:1px solid var(--line); border-radius:14px; background:var(--surface); font-size:13px; line-height:1.65; }
@@ -1426,7 +1426,7 @@
 .kpg .hx-daily { padding:20px; }
 .kpg .hx-daily-controls { display:flex; align-items:flex-end; flex-wrap:wrap; gap:16px; padding:0 0 16px; border:0; background:none; box-shadow:none; border-radius:0; }
 .kpg .hx-daily-controls label { display:grid; gap:6px; font:500 12px var(--sans); color:var(--n-600); }
-.kpg .hx-daily-controls :is(input,select) { height:44px; min-height:44px; box-sizing:border-box; padding:0 12px; border:1px solid var(--n-200); border-radius:12px; background:var(--surface,#fff); color:var(--ink); font:400 14px var(--sans); }
+.kpg .hx-daily-controls input, .kpg .hx-daily-controls select { height:44px; min-height:44px; box-sizing:border-box; padding:0 12px; border:1px solid var(--n-200); border-radius:12px; background:var(--surface,#fff); color:var(--ink); font:400 14px var(--sans); }
 .kpg .hx-audit-sub { margin:0 0 12px; color:var(--n-500); font-size:12px; }
 .kpg .hx-audit { background:var(--surface,#fff); border-color:var(--n-200); box-shadow:none; }
 .kpg .hx-audit-list { display:grid; }

@@ -132,7 +132,7 @@
     @media (max-width: 640px) {
       .kt-table.kpg-rows tr { gap: 8px 10px; align-items: center; }
       .kt-table.kpg-rows tr::after { display: none; }
-      .kpg-card > .kpg-toolbar > :is(.kb, .kt-plan-tools) { flex: 1 1 auto; }
+      .kpg-card > .kpg-toolbar > .kb, .kpg-card > .kpg-toolbar > .kt-plan-tools { flex: 1 1 auto; }
       .kt-plan-tools > summary { display: flex; justify-content: center; width: 100%; box-sizing: border-box; }
       .kt-table.kpg-rows td.kt-c-fn, .kt-table.kpg-rows td.kt-c-dept, .kt-table.kpg-rows td.kt-c-contract { flex: none; }
       .kt-table.kpg-rows td.kt-c-fn { order: 2; }
@@ -140,7 +140,7 @@
       .kt-table.kpg-rows td.kt-c-contract { order: 4; }
       .kt-table.kpg-rows td.kt-c-lang { order: 5; flex: 0 1 auto; }
       .kt-table.kpg-rows td.kt-c-act { order: 6; flex: none; margin-inline-start: auto; }
-      .kt-table.kpg-rows :is(td.kt-c-dept, td.kt-c-contract, td.kt-c-lang)::before { content: none; }
+      .kt-table.kpg-rows td.kt-c-dept::before, .kt-table.kpg-rows td.kt-c-contract::before, .kt-table.kpg-rows td.kt-c-lang::before { content: none; }
       .kt-table.kpg-rows td:first-child { flex: 1 1 100%; }
       .kt-member { flex-wrap: nowrap; }
       .kt-member > div { flex: 1 1 0; }

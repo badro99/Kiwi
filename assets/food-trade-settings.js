@@ -118,7 +118,7 @@
       '.kpg .fts-f input,.kpg .fts-f select,.kpg .fts-f textarea{box-sizing:border-box;width:100%;min-height:44px;padding:0 12px;border:1px solid var(--n-200);border-radius:12px;font:400 14px var(--sans);background:var(--surface);color:var(--ink);min-width:0}' +
       '.kpg .fts-f textarea{min-height:112px;padding:10px 12px;line-height:1.45;resize:vertical}' +
       '.kpg .fts-f :is(input,select,textarea):focus{outline:0;border-color:var(--atlas);box-shadow:0 0 0 3px color-mix(in srgb,var(--atlas) 14%,transparent)}' +
-      '.kpg .fts-f.bad :is(input,select,textarea){border-color:var(--danger);background:color-mix(in srgb,var(--danger) 6%,var(--surface))}' +
+      '.kpg .fts-f.bad input, .kpg .fts-f.bad select, .kpg .fts-f.bad textarea{border-color:var(--danger);background:color-mix(in srgb,var(--danger) 6%,var(--surface))}' +
       '.kpg .fts-x{align-self:end;margin-bottom:4px}.kpg .fts-add{margin-top:12px}' +
       '.kpg .fts-none{margin:0;font-size:14px;color:var(--n-500)}' +
       '.kpg .fts-msg:empty{display:none}.kpg .fts-msg{margin:0;font-size:13px;color:var(--atlas)}.kpg .fts-msg.err{color:var(--danger)}' +

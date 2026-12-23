@@ -13,7 +13,7 @@
 .ps-card .ps-g-media { border-radius: 12px; }
 .ps-card .ps-g-card { border: 0; border-radius: 0; background: none; }
 .ps-card .ps-g-body { padding: 12px 0 0; }
-.ps-card :is(.ps-g-badge, .ps-g-price s, .ps-g-note) { font-size: 13px; }
+.ps-card .ps-g-badge:not(_), .ps-card :is(.ps-g-price s), .ps-card .ps-g-note:not(_) { font-size: 13px; }
 .ps-card .ps-g-name, .ps-card .ps-name { font-size: 14px; }
 .ps-card .ps-g-now { font-size: 16px; }
 .ps-card .ps-g-initial { font-size: 28px; }

@@ -268,7 +268,7 @@ body.design-vexel .sidebar .venue-dropdown {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-body.design-vexel .sidebar :is(.venue-row:hover, .venue-row.active) {
+body.design-vexel .sidebar .venue-row:hover, body.design-vexel .sidebar .venue-row.active {
   background: var(--vx-sidebar-hover);
 }
 body.design-vexel .sidebar .venue-row-name { color: var(--vx-sidebar-ink); }
@@ -286,7 +286,7 @@ body.design-vexel .sidebar .upsell .t,
 body.design-vexel .sidebar .loc-ultra { color: var(--vx-sidebar-accent); }
 body.design-vexel .sidebar .upsell h4,
 body.design-vexel .sidebar .m-info .n { color: var(--vx-sidebar-ink); }
-body.design-vexel .sidebar :is(.upsell p, .upsell .us-line, .upsell .us-manage, .m-info .r, .m-caret) {
+body.design-vexel .sidebar :where(.upsell p):is(.upsell p, ._._), body.design-vexel .sidebar :is(.upsell .us-line), body.design-vexel .sidebar :is(.upsell .us-manage), body.design-vexel .sidebar :is(.m-info .r), body.design-vexel .sidebar .m-caret:not(._) {
   color: var(--vx-sidebar-muted);
 }
 body.design-vexel .sidebar .upsell button {

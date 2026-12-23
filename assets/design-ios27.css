@@ -124,12 +124,12 @@ html[data-theme="dark"] body.design-ios27.glass-clear {
 /* Clear mode stays legible where people READ: text-dense overlays clamp to a
  * higher fill + deeper blur (the iOS-26 legibility lesson — ambient cards can
  * go fully clear, reading surfaces never should). */
-body.design-ios27.glass-clear :is(.kiwi-modal, .kiwi-drawer) {
+body.design-ios27.glass-clear .kiwi-modal, body.design-ios27.glass-clear .kiwi-drawer {
   background: color-mix(in srgb, var(--surface) 80%, transparent) !important;
   -webkit-backdrop-filter: blur(42px) saturate(1.6);
   backdrop-filter: blur(42px) saturate(1.6);
 }
-html[data-theme="dark"] body.design-ios27.glass-clear :is(.kiwi-modal, .kiwi-drawer) {
+html[data-theme="dark"] body.design-ios27.glass-clear .kiwi-modal, html[data-theme="dark"] body.design-ios27.glass-clear .kiwi-drawer {
   background: color-mix(in srgb, var(--surface) 74%, transparent) !important;
 }
 body.design-ios27.glass-frosted {
@@ -148,11 +148,11 @@ body.design-ios27.glass-opaque {
 html[data-theme="dark"] body.design-ios27.glass-opaque { --g-hi: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
 
 /* ── 5 · Lensing — a faint mint light-ring when a card is engaged ── */
-body.design-2026.design-ios27 :is(.kpi-m, .acc-biz, .acc-contact-card, .integ-card, .p-card):hover {
+body.design-2026.design-ios27 .kpi-m:hover, body.design-2026.design-ios27 .acc-biz:hover, body.design-2026.design-ios27 .acc-contact-card:hover, body.design-2026.design-ios27 .integ-card:hover, body.design-2026.design-ios27 .p-card:hover {
   box-shadow: var(--g-hi), var(--g-shadow-lift),
               0 0 0 1px color-mix(in srgb, var(--mint) 30%, transparent) !important;
 }
-body.design-2026.design-ios27 :is(.kpi-m, .p-card):active { transform: translateY(-1px) scale(0.995); }
+body.design-2026.design-ios27 .kpi-m:active, body.design-2026.design-ios27 .p-card:active { transform: translateY(-1px) scale(0.995); }
 
 /* ── 6 · Topbar — deeper refraction to match the sidebar pane ── */
 body.design-2026.design-ios27 .topbar {
@@ -163,7 +163,7 @@ body.design-2026.design-ios27 .topbar {
 /* ── 7 · Reduced motion ── */
 @media (prefers-reduced-motion: reduce) {
   body.design-2026.design-ios27 .sidebar nav a:hover svg { transform: none; }
-  body.design-2026.design-ios27 :is(.kpi-m, .p-card):active { transform: none; }
+  body.design-2026.design-ios27 .kpi-m:active, body.design-2026.design-ios27 .p-card:active { transform: none; }
 }
 
 /* ── 8 · Real refraction — the leap from frosted blur to genuine Liquid Glass ──
@@ -183,7 +183,7 @@ body.design-2026.design-ios27 .topbar {
     -webkit-backdrop-filter: url(#kiwi-lg) blur(34px) saturate(1.8);
             backdrop-filter: url(#kiwi-lg) blur(34px) saturate(1.8);
   }
-  html[data-kiwi-glass="on"] body.design-2026.design-ios27 :is(.kiwi-modal, .kiwi-drawer) {
+  html[data-kiwi-glass="on"] body.design-2026.design-ios27 .kiwi-modal, html[data-kiwi-glass="on"] body.design-2026.design-ios27 .kiwi-drawer {
     -webkit-backdrop-filter: url(#kiwi-lg) blur(30px) saturate(1.6);
             backdrop-filter: url(#kiwi-lg) blur(30px) saturate(1.6);
   }

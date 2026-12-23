@@ -136,6 +136,16 @@ for (const imp of S.hotelImports()) {
   }
 }
 
+/* 6 · un numéro écrit à la main dans un script (import relatif, src posé au
+   moment du besoin) dit la version scellée. En retard, l'appareil garde
+   l'ancien fichier, ou charge le même sous deux adresses. */
+for (const w of S.writtenStamps()) {
+  const sealed = manifest[w.asset];
+  if (!sealed) continue;
+  ok(`${w.file} nomme ${w.asset} dans sa version scellée`, String(sealed.v) === w.stamp);
+  if (String(sealed.v) !== w.stamp) failed[failed.length - 1] = `${w.file} nomme ${w.asset}?v=${w.stamp}, scellé en ?v=${sealed.v} — corriger le numéro, puis \`node tools/bump-stamp.js ${w.file}\``;
+}
+
 if (failed.length) {
   failed.forEach((l) => console.error('  ✗ ' + l));
   process.exit(1);

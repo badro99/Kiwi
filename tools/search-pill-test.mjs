@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Les champs de recherche « pilule » du tableau de bord (22 nov. 2026).
  * La peau Vexel peint TOUT input d'un fond gris (body.design-vexel
- * :is(input, …)), et ce sélecteur l'emportait sur le `.xx-search input
+ * input, …), et ce sélecteur l'emportait sur le `.xx-search input
  * { background: transparent }` de chaque composant : un deuxième rectangle,
  * plus sombre, s'affichait dans la pilule (Dépenses). design-vexel.css garde
  * donc une liste des pilules dont l'input reste nu. Ce test la tient à jour :
@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readStylesheet, partsOf } from './stylesheet-source.cjs';
+import { blocks } from './css-cost.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let pass = 0, fail = 0;
@@ -35,8 +36,13 @@ for (const f of files) {
 }
 
 const css = readStylesheet('assets/design-vexel.css');
-const grey = css.indexOf('body.design-vexel :is(\n  input, select, textarea');
-const lists = [...css.matchAll(/body\.design-vexel :is\(([^)]*\.kpg-search[^)]*)\)( input|:focus-within) \{/g)];
+const all = blocks(css), SKIN = 'body.design-vexel ';
+const paints = (b, tag) => b.list.some((s) => s.replace(/:not\(\._\)/g, '') === SKIN + tag);
+const grey = (all.find((b) => ['input', 'select', 'textarea'].every((t) => paints(b, t)) && /background: var\(--paper-muted\)/.test(b.body)) || { at: -1 }).at;
+/* Une exception vise « pilule input » ou « pilule:focus-within » : sa liste de pilules, écrite d'un bloc ou une par une. */
+const PILL = /^body\.design-vexel (?::is\(([^)]*)\)|(\S+?))( input|:focus-within)$/;
+const lists = all.filter((b) => b.list.some((s) => s.includes('.kpg-search')) && b.list.every((s) => PILL.test(s)))
+  .map((b) => { const parts = b.list.map((s) => PILL.exec(s)); return Object.assign([b.list.join(', '), parts.map((m) => m[1] || m[2]).join(','), parts[0][3]], { index: b.at }); });
 
 console.log('A. chaque pilule déclarée est dans l’exception');
 ok(pills.size >= 20, `${pills.size} pilules trouvées dans assets/`);

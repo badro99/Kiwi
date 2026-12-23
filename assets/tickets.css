@@ -187,7 +187,7 @@ textarea::placeholder { color: var(--n-500); }
 
 /* Arabe : un interlettrage négatif casse la liaison des lettres, et les
    majuscules forcées n'existent pas. */
-html[lang="ar"] :is(.brand, .workspace-head h1, .filter-heading h2, .filter-label, .lane-head h2, .composer-head h2, .image-copy-panel h2) { letter-spacing: 0; text-transform: none; }
+html[lang="ar"] .brand:not(_), html[lang="ar"] .workspace-head h1, html[lang="ar"] .filter-heading h2, html[lang="ar"] .filter-label:not(_), html[lang="ar"] .lane-head h2, html[lang="ar"] .composer-head h2, html[lang="ar"] .image-copy-panel h2 { letter-spacing: 0; text-transform: none; }
 
 @media (max-width: 900px) {
   .workspace { padding-inline: 18px; }

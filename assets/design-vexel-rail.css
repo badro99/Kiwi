@@ -35,11 +35,9 @@ body.design-vexel[data-vexel-mode="light"] .sidebar {
     width: 100%;
   }
 
-  body.design-vexel[data-vexel-mode] .vexel-kpi-section > .kpi-band-head :is(
-    .kpi-customize,
-    .btn-slim[data-action="payment-link"],
-    [data-action="invoicing"]
-  ) {
+  body.design-vexel[data-vexel-mode] .vexel-kpi-section > .kpi-band-head .kpi-customize:not(._),
+  body.design-vexel[data-vexel-mode] .vexel-kpi-section > .kpi-band-head .btn-slim[data-action="payment-link"],
+  body.design-vexel[data-vexel-mode] .vexel-kpi-section > .kpi-band-head [data-action="invoicing"]:not(._) {
     width: 100% !important;
     min-width: 0 !important;
     min-height: 44px;
@@ -99,11 +97,9 @@ body.design-vexel[data-vexel-mode="light"] .sidebar {
     grid-template-columns: 1fr !important;
   }
 
-  body.design-vexel[data-vexel-mode] .vexel-kpi-section > .kpi-band-head :is(
-    .kpi-customize,
-    .btn-slim[data-action="payment-link"],
-    [data-action="invoicing"]
-  ) {
+  body.design-vexel[data-vexel-mode] .vexel-kpi-section > .kpi-band-head .kpi-customize:not(._),
+  body.design-vexel[data-vexel-mode] .vexel-kpi-section > .kpi-band-head .btn-slim[data-action="payment-link"],
+  body.design-vexel[data-vexel-mode] .vexel-kpi-section > .kpi-band-head [data-action="invoicing"]:not(._) {
     padding-inline: 5px;
     gap: 4px;
     font-size: 11px;
@@ -352,15 +348,13 @@ body.design-vexel[data-vexel-mode="dark"] .vexel-revenue-row .rev-hero-delta.dow
  * invisible on black, so the dark bullet steps up to the accent and drops the
  * white inset highlight — a top-lit bevel on a 6px square reads as a stray
  * pixel here. */
-body.design-vexel[data-vexel-mode="dark"] :is(
-  .vexel-compose [data-kpi-band] > .kpi-m > .l,
-  .vexel-revenue-row .hero-left-chart .block-head .t,
-  .vexel-goals-card h2,
-  .vexel-bottom-row [data-mix-block] .block-head .t,
-  .dash-standard .block-head .t,
-  .oppo-t,
-  .vexel-rail-label, .vexel-client-label, .dash-standard .settle .lbl
-)::before {
+body.design-vexel[data-vexel-mode="dark"] .vexel-compose [data-kpi-band] > .kpi-m > .l::before,
+body.design-vexel[data-vexel-mode="dark"] .vexel-revenue-row .hero-left-chart .block-head .t::before,
+body.design-vexel[data-vexel-mode="dark"] :where(.vexel-goals-card h2):is(.vexel-goals-card h2, ._._._._)::before,
+body.design-vexel[data-vexel-mode="dark"] .vexel-bottom-row [data-mix-block] .block-head .t::before,
+body.design-vexel[data-vexel-mode="dark"] .dash-standard .block-head .t:not(._)::before,
+body.design-vexel[data-vexel-mode="dark"] .oppo-t:not(._):not(._):not(._)::before,
+body.design-vexel[data-vexel-mode="dark"] .vexel-rail-label:not(._):not(._):not(._)::before, body.design-vexel[data-vexel-mode="dark"] .vexel-client-label:not(._):not(._):not(._)::before, body.design-vexel[data-vexel-mode="dark"] .dash-standard .settle .lbl:not(._)::before {
   content: "";
   display: inline-block;
   width: 6px;
@@ -403,7 +397,7 @@ body.design-vexel[data-vexel-mode="dark"] .vexel-revenue-row .chart-wrap {
     linear-gradient(180deg, rgba(0, 255, 174, 0.035), rgba(0, 0, 0, 0));
 }
 
-body.design-vexel[data-vexel-mode="dark"] :is(.vexel-rail-card, .vexel-goals-card):hover {
+body.design-vexel[data-vexel-mode="dark"] .vexel-rail-card:hover, body.design-vexel[data-vexel-mode="dark"] .vexel-goals-card:hover {
   box-shadow: var(--vx-card-shadow-hover) !important;
 }
 
@@ -434,13 +428,13 @@ body.design-vexel[data-vexel-mode="dark"] .vexel-revenue-row .rev-avg {
   stroke: var(--paper);
   stroke-opacity: 0.32;
 }
-body.design-vexel[data-vexel-mode="dark"] .vexel-revenue-row :is(.rev-avg-lbl, .rev-best-lbl) {
+body.design-vexel[data-vexel-mode="dark"] .vexel-revenue-row .rev-avg-lbl, body.design-vexel[data-vexel-mode="dark"] .vexel-revenue-row .rev-best-lbl {
   stroke: var(--vx-card-halo, #0d1210);
 }
 body.design-vexel[data-vexel-mode="dark"] .vexel-revenue-row .rev-best-lbl {
   fill: var(--vx-accent);
 }
-body.design-vexel[data-vexel-mode="dark"] .vexel-revenue-row :is(.rev-best-dot, .rev-end-dot) {
+body.design-vexel[data-vexel-mode="dark"] .vexel-revenue-row .rev-best-dot, body.design-vexel[data-vexel-mode="dark"] .vexel-revenue-row .rev-end-dot {
   fill: var(--vx-accent);
   stroke: #0d1210;
 }
@@ -534,32 +528,28 @@ body.design-vexel[data-vexel-mode="dark"] .dash-standard {
  * this selector list already resolve to a positioned ancestor inside their own
  * card, so none of them re-anchor. The cards already carry overflow: hidden,
  * which clips the gradient to the radius for free. */
-body.design-vexel[data-vexel-mode] .dash-standard :is(
-  .vexel-compose [data-kpi-band] > .kpi-m,
-  .oppo-band .oppo-card,
-  .dash-cols .block,
-  .dash-cols .settle,
-  .vexel-bottom-row .block,
-  .vexel-rail-card,
-  .vexel-goals-card,
-  .vexel-insights-row,
-  .dash-more-clip [data-integ-card]
-) {
+body.design-vexel[data-vexel-mode] .dash-standard :is(.vexel-compose [data-kpi-band] > .kpi-m),
+body.design-vexel[data-vexel-mode] .dash-standard :where(.oppo-band .oppo-card):is(.oppo-band .oppo-card, ._._._),
+body.design-vexel[data-vexel-mode] .dash-standard :where(.dash-cols .block):is(.dash-cols .block, ._._._),
+body.design-vexel[data-vexel-mode] .dash-standard :where(.dash-cols .settle):is(.dash-cols .settle, ._._._),
+body.design-vexel[data-vexel-mode] .dash-standard :where(.vexel-bottom-row .block):is(.vexel-bottom-row .block, ._._._),
+body.design-vexel[data-vexel-mode] .dash-standard .vexel-rail-card:not(._):not(._),
+body.design-vexel[data-vexel-mode] .dash-standard .vexel-goals-card:not(._):not(._),
+body.design-vexel[data-vexel-mode] .dash-standard .vexel-insights-row:not(._):not(._),
+body.design-vexel[data-vexel-mode] .dash-standard :where(.dash-more-clip [data-integ-card]):is(.dash-more-clip [data-integ-card], ._._._) {
   position: relative;
   isolation: isolate;
 }
 
-body.design-vexel[data-vexel-mode] .dash-standard :is(
-  .vexel-compose [data-kpi-band] > .kpi-m,
-  .oppo-band .oppo-card,
-  .dash-cols .block,
-  .dash-cols .settle,
-  .vexel-bottom-row .block,
-  .vexel-rail-card,
-  .vexel-goals-card,
-  .vexel-insights-row,
-  .dash-more-clip [data-integ-card]
-)::after {
+body.design-vexel[data-vexel-mode] .dash-standard :is(.vexel-compose [data-kpi-band] > .kpi-m)::after,
+body.design-vexel[data-vexel-mode] .dash-standard :where(.oppo-band .oppo-card):is(.oppo-band .oppo-card, ._._._)::after,
+body.design-vexel[data-vexel-mode] .dash-standard :where(.dash-cols .block):is(.dash-cols .block, ._._._)::after,
+body.design-vexel[data-vexel-mode] .dash-standard :where(.dash-cols .settle):is(.dash-cols .settle, ._._._)::after,
+body.design-vexel[data-vexel-mode] .dash-standard :where(.vexel-bottom-row .block):is(.vexel-bottom-row .block, ._._._)::after,
+body.design-vexel[data-vexel-mode] .dash-standard .vexel-rail-card:not(._):not(._)::after,
+body.design-vexel[data-vexel-mode] .dash-standard .vexel-goals-card:not(._):not(._)::after,
+body.design-vexel[data-vexel-mode] .dash-standard .vexel-insights-row:not(._):not(._)::after,
+body.design-vexel[data-vexel-mode] .dash-standard :where(.dash-more-clip [data-integ-card]):is(.dash-more-clip [data-integ-card], ._._._)::after {
   content: "";
   position: absolute;
   z-index: -1;
@@ -598,17 +588,15 @@ body.design-vexel[data-vexel-mode] .dash-standard :is(
   transition: opacity var(--vx-neon-dur) var(--vx-neon-ease);
 }
 
-body.design-vexel[data-vexel-mode] .dash-standard :is(
-  .vexel-compose [data-kpi-band] > .kpi-m,
-  .oppo-band .oppo-card,
-  .dash-cols .block,
-  .dash-cols .settle,
-  .vexel-bottom-row .block,
-  .vexel-rail-card,
-  .vexel-goals-card,
-  .vexel-insights-row,
-  .dash-more-clip [data-integ-card]
-):hover::after {
+body.design-vexel[data-vexel-mode] .dash-standard :is(.vexel-compose [data-kpi-band] > .kpi-m):hover::after,
+body.design-vexel[data-vexel-mode] .dash-standard :where(.oppo-band .oppo-card):is(.oppo-band .oppo-card, ._._._):hover::after,
+body.design-vexel[data-vexel-mode] .dash-standard :where(.dash-cols .block):is(.dash-cols .block, ._._._):hover::after,
+body.design-vexel[data-vexel-mode] .dash-standard :where(.dash-cols .settle):is(.dash-cols .settle, ._._._):hover::after,
+body.design-vexel[data-vexel-mode] .dash-standard :where(.vexel-bottom-row .block):is(.vexel-bottom-row .block, ._._._):hover::after,
+body.design-vexel[data-vexel-mode] .dash-standard .vexel-rail-card:not(._):not(._):hover::after,
+body.design-vexel[data-vexel-mode] .dash-standard .vexel-goals-card:not(._):not(._):hover::after,
+body.design-vexel[data-vexel-mode] .dash-standard .vexel-insights-row:not(._):not(._):hover::after,
+body.design-vexel[data-vexel-mode] .dash-standard :where(.dash-more-clip [data-integ-card]):is(.dash-more-clip [data-integ-card], ._._._):hover::after {
   opacity: 1;
   /* Promoted only while hovered. Declaring it at rest would hand all 22 cards a
    * permanent compositor layer for an effect that is off. */
@@ -733,25 +721,21 @@ body.design-vexel[data-vexel-mode] .dash-standard :is(
  * The information survives without the movement: the edge and the glow still
  * change state, they simply arrive instantly and the card stops travelling. */
 @media (prefers-reduced-motion: reduce) {
-  body.design-vexel[data-vexel-mode] .dash-standard :is(
-    .vexel-compose [data-kpi-band] > .kpi-m,
-    .oppo-band .oppo-card,
-    .dash-cols .block,
-    .dash-cols .settle,
-    .dash-more-clip [data-integ-card],
-    .vexel-revenue-row > .hero-today
-  )::after {
+  body.design-vexel[data-vexel-mode] .dash-standard :is(.vexel-compose [data-kpi-band] > .kpi-m)::after,
+  body.design-vexel[data-vexel-mode] .dash-standard :where(.oppo-band .oppo-card):is(.oppo-band .oppo-card, ._._._)::after,
+  body.design-vexel[data-vexel-mode] .dash-standard :where(.dash-cols .block):is(.dash-cols .block, ._._._)::after,
+  body.design-vexel[data-vexel-mode] .dash-standard :where(.dash-cols .settle):is(.dash-cols .settle, ._._._)::after,
+  body.design-vexel[data-vexel-mode] .dash-standard :where(.dash-more-clip [data-integ-card]):is(.dash-more-clip [data-integ-card], ._._._)::after,
+  body.design-vexel[data-vexel-mode] .dash-standard :where(.vexel-revenue-row > .hero-today):is(.vexel-revenue-row > .hero-today, ._._._)::after {
     transition: none;
   }
 
-  body.design-vexel[data-vexel-mode] .dash-standard :is(
-    .vexel-compose [data-kpi-band] > .kpi-m,
-    .oppo-band .oppo-card,
-    .dash-cols .block,
-    .dash-cols .settle,
-    .dash-more-clip [data-integ-card],
-    .vexel-revenue-row > .hero-today
-  ):hover,
+  body.design-vexel[data-vexel-mode] .dash-standard :is(.vexel-compose [data-kpi-band] > .kpi-m):hover,
+  body.design-vexel[data-vexel-mode] .dash-standard :where(.oppo-band .oppo-card):is(.oppo-band .oppo-card, ._._._):hover,
+  body.design-vexel[data-vexel-mode] .dash-standard :where(.dash-cols .block):is(.dash-cols .block, ._._._):hover,
+  body.design-vexel[data-vexel-mode] .dash-standard :where(.dash-cols .settle):is(.dash-cols .settle, ._._._):hover,
+  body.design-vexel[data-vexel-mode] .dash-standard :where(.dash-more-clip [data-integ-card]):is(.dash-more-clip [data-integ-card], ._._._):hover,
+  body.design-vexel[data-vexel-mode] .dash-standard :where(.vexel-revenue-row > .hero-today):is(.vexel-revenue-row > .hero-today, ._._._):hover,
   body.design-vexel[data-vexel-mode] .dash-standard .vexel-report-btn:hover {
     transform: none;
   }
@@ -853,7 +837,7 @@ body.design-vexel[data-vexel-mode] .vexel-bottom-row [data-mix-block] > :last-ch
  * a neutral card. Its legacy colours therefore need to follow the current
  * theme instead of assuming a dark-green parent.
  * ───────────────────────────────────────────────────────────────────────── */
-body.design-vexel .vexel-insights-row :is(.hai-title, .hai-rec-title) {
+body.design-vexel .vexel-insights-row .hai-title, body.design-vexel .vexel-insights-row .hai-rec-title {
   color: var(--ink);
 }
 
@@ -928,18 +912,16 @@ body.design-vexel .vexel-insights-row .hai-send {
   color: var(--atlas);
 }
 
-body.design-vexel :is(.vexel-kpi-comparison, .vexel-compose .kpi-m .v .u) {
+body.design-vexel .vexel-kpi-comparison:not(._):not(._):not(._), body.design-vexel .vexel-compose .kpi-m .v .u {
   color: var(--n-500);
 }
 
 /* Secondary copy remains secondary, but never drops to the decorative n-400
  * token. These are live figures and chart legends, not disabled controls. */
-body.design-vexel :is(
-  .vexel-goal-values span,
-  .vexel-revenue-row .rev-hero-cur,
-  .vexel-revenue-row [data-rev-sub],
-  .hh-legend
-) {
+body.design-vexel :where(.vexel-goal-values span):is(.vexel-goal-values span, ._._),
+body.design-vexel .vexel-revenue-row .rev-hero-cur,
+body.design-vexel .vexel-revenue-row [data-rev-sub],
+body.design-vexel .hh-legend:not(._) {
   color: var(--n-500);
 }
 
@@ -998,47 +980,43 @@ body.design-vexel .integ-card .logo[style*="#E7611A"] {
  * becomes bright mint in dark mode, where white no longer has enough
  * contrast. The Vexel paired tokens preserve the intended primary emphasis
  * in both themes. */
-body.design-vexel :is(
-  .crm-chip.on,
-  .gft-amt.on,
-  .chl-copy,
-  .cd-exp.cd-new,
-  .kr-btn.on,
-  .fa-send,
-  .fa-tool.on,
-  .fa-kpgrid button.eq,
-  .fa-kp-use,
-  .fa-llm-btn,
-  .bpd-btn.primary,
-  .bpd-seg button.on,
-  .bpd-choice.on,
-  .bpd-card.active .bpd-ribbon,
-  .ac-btn.primary,
-  .rtx-method.on,
-  .mx-sub.on,
-  .mx-pane-add,
-  .ord-o-st.new,
-  .acc-cta,
-  .acc-biz-badge,
-  .oq-btn.primary
-) {
+body.design-vexel .crm-chip.on:not(._),
+body.design-vexel .gft-amt.on:not(._),
+body.design-vexel .chl-copy:not(._):not(._),
+body.design-vexel .cd-exp.cd-new:not(._),
+body.design-vexel .kr-btn.on:not(._),
+body.design-vexel .fa-send:not(._):not(._),
+body.design-vexel .fa-tool.on:not(._),
+body.design-vexel :where(.fa-kpgrid button.eq):is(.fa-kpgrid button.eq, ._._._),
+body.design-vexel .fa-kp-use:not(._):not(._),
+body.design-vexel .fa-llm-btn:not(._):not(._),
+body.design-vexel .bpd-btn.primary:not(._),
+body.design-vexel :where(.bpd-seg button.on):is(.bpd-seg button.on, ._._._),
+body.design-vexel .bpd-choice.on:not(._),
+body.design-vexel .bpd-card.active .bpd-ribbon,
+body.design-vexel .ac-btn.primary:not(._),
+body.design-vexel .rtx-method.on:not(._),
+body.design-vexel .mx-sub.on:not(._),
+body.design-vexel .mx-pane-add:not(._):not(._),
+body.design-vexel .ord-o-st.new:not(._),
+body.design-vexel .acc-cta:not(._):not(._),
+body.design-vexel .acc-biz-badge:not(._):not(._),
+body.design-vexel .oq-btn.primary:not(._) {
   background: var(--vx-accent) !important;
   border-color: var(--vx-accent) !important;
   color: var(--vx-primary-ink) !important;
 }
 
-body.design-vexel :is(
-  .chl-copy,
-  .cd-exp.cd-new,
-  .fa-send,
-  .fa-kp-use,
-  .fa-llm-btn,
-  .bpd-btn.primary,
-  .ac-btn.primary,
-  .mx-pane-add,
-  .acc-cta,
-  .oq-btn.primary
-):hover {
+body.design-vexel .chl-copy:not(._):hover,
+body.design-vexel .cd-exp.cd-new:hover,
+body.design-vexel .fa-send:not(._):hover,
+body.design-vexel .fa-kp-use:not(._):hover,
+body.design-vexel .fa-llm-btn:not(._):hover,
+body.design-vexel .bpd-btn.primary:hover,
+body.design-vexel .ac-btn.primary:hover,
+body.design-vexel .mx-pane-add:not(._):hover,
+body.design-vexel .acc-cta:not(._):hover,
+body.design-vexel .oq-btn.primary:hover {
   background: var(--vx-accent-deep) !important;
   border-color: var(--vx-accent-deep) !important;
   color: var(--vx-primary-ink) !important;

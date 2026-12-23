@@ -8,15 +8,17 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readStylesheet } from './stylesheet-source.cjs';
+import { blocks as rulesOf } from './css-cost.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const css = readStylesheet('assets/design-vexel.css');
 
-/* Les listes :is() de Layer G se reconnaissent à la présence conjointe du mix et
- * des cartes oppo ; on isole le bloc qui déclare la coquille et celui du survol. */
-const blocks = [...css.matchAll(/body\.design-vexel\[data-vexel-mode\] :is\(([\s\S]*?)\)(:hover)?\s*\{([\s\S]*?)\}/g)]
-  .map((m) => ({ list: m[1], hover: !!m[2], body: m[3] }))
-  .filter((b) => /\.vexel-bottom-row > \[data-mix-block\]/.test(b.list) && /\.oppo-card/.test(b.list));
+/* Les listes de Layer G se reconnaissent à la présence conjointe du mix et des
+ * cartes oppo ; on isole le bloc qui déclare la coquille et celui du survol. */
+const SKIN = 'body.design-vexel[data-vexel-mode] ';
+const rules = rulesOf(css).filter((b) => b.list.every((s) => s.startsWith(SKIN))).map((b) => ({ all: b.list, list: b.list.join(', '), body: b.body }));
+const blocks = rules.filter((b) => /\.vexel-bottom-row > \[data-mix-block\]/.test(b.list) && /\.oppo-card/.test(b.list))
+  .map((b) => ({ ...b, hover: b.all.every((s) => s.endsWith(':hover')) })).filter((b) => b.hover || !b.all.some((s) => s.endsWith(':hover')));
 const shells = blocks.filter((b) => !b.hover && /var\(--vx-card-shadow\)/.test(b.body));
 const hovers = blocks.filter((b) => b.hover && /var\(--vx-card-shadow-hover\)/.test(b.body));
 assert.ok(shells.length >= 2, 'les recettes de coquille de carte sont trouvées (' + shells.length + ')');
@@ -36,7 +38,8 @@ for (const mode of ['light', 'dark']) {
  * (position/isolation, sprite ::after, :hover::after) et la liste CARDS de
  * vexel-neon.js qui écrit --vx-x/--vx-y doivent toutes nommer la carte — les
  * voisines s'allument en vert au survol, Insights doit faire pareil. */
-const glowLists = [...css.matchAll(/body\.design-vexel\[data-vexel-mode\] \.dash-standard :is\(([\s\S]*?)\)(::after|:hover::after)?\s*\{/g)]
+const glowLists = rules.filter((b) => b.all.every((s) => s.startsWith(SKIN + '.dash-standard ')))
+  .map((b) => ['', b.list, (/(:hover)?(::after)?$/.exec(b.all[0]) || [''])[0]])
   .filter((m) => /\.vexel-goals-card/.test(m[1]) && /\.vexel-rail-card/.test(m[1]) && /\.vexel-bottom-row \.block/.test(m[1]));
 assert.equal(glowLists.length, 3, 'les trois listes Tier 1 du halo sont trouvées (' + glowLists.length + ')');
 glowLists.forEach((m) => assert.ok(/\.vexel-insights-row/.test(m[1]), 'Insights est dans la liste Tier 1 « ' + (m[2] || 'base') + ' »'));

@@ -74,50 +74,50 @@
 <link rel="stylesheet" href="assets/pages-pro.css?v=12" />
 <link rel="stylesheet" href="assets/pages-pro-menu.css?v=1" />
 <link rel="stylesheet" href="assets/pages-pro-spa.css?v=1" />
-<link rel="stylesheet" href="assets/catalog-workspace.css?v=30" />
-<link rel="stylesheet" href="assets/polish-dashboard.css?v=3" />
-<link rel="stylesheet" href="assets/hotel.css?v=51" />
+<link rel="stylesheet" href="assets/catalog-workspace.css?v=31" />
+<link rel="stylesheet" href="assets/polish-dashboard.css?v=4" />
+<link rel="stylesheet" href="assets/hotel.css?v=52" />
 <!-- Shared design language for the thirteen Kiwi.appPage() destinations.
      Loaded LAST on purpose: it wins equal-specificity ties against the
      per-vertical component CSS above, which is how it replaces four different
      stat-card implementations without editing four stylesheets. -->
-<link rel="stylesheet" href="assets/dashboard-shell.css?v=30" />
+<link rel="stylesheet" href="assets/dashboard-shell.css?v=31" />
 <link rel="stylesheet" href="assets/dashboard-shell-lock.css?v=3" />
 <link rel="stylesheet" href="assets/dashboard-shell-ultra.css?v=1" />
 <link rel="stylesheet" href="assets/dashboard-shell-fusion.css?v=1" />
 <link rel="stylesheet" href="assets/dashboard-shell-melt.css?v=1" />
 <link rel="stylesheet" href="assets/dashboard-shell-pages.css?v=2" />
-<link rel="stylesheet" href="assets/dashboard-shell-stock.css?v=2" />
+<link rel="stylesheet" href="assets/dashboard-shell-stock.css?v=3" />
 <link rel="stylesheet" href="assets/mobile.css?v=20" />
 <link rel="stylesheet" href="assets/dashboard-native.css?v=4" />
 <link rel="stylesheet" href="assets/kiwi-select.css?v=3" />
 <!-- Design 2026 · Liquid Glass preview · inert unless body.design-2026 (1111-gated, reversible) -->
-<link rel="stylesheet" href="assets/design-2026.css?v=4" />
+<link rel="stylesheet" href="assets/design-2026.css?v=5" />
 <!-- iOS-27 tier · WWDC-2026 Liquid Glass refinements · inert unless body.design-ios27 (PIN 1111 only, reversible) -->
-<link rel="stylesheet" href="assets/design-ios27.css?v=4" />
+<link rel="stylesheet" href="assets/design-ios27.css?v=5" />
 <!-- Vexel skin · the landing page's dashboard mockup, applied to the real one.
      Inert unless body.design-vexel. ON by default for every merchant since the
      v2 design migration · ?skin=off or KiwiDesignVexel.disable() opts out.
      Loads LAST of the three skins so it wins where they overlap. -->
-<link rel="stylesheet" href="assets/design-vexel.css?v=2148" />
-<link rel="stylesheet" href="assets/design-vexel-home.css?v=7" />
-<link rel="stylesheet" href="assets/design-vexel-entry.css?v=3" />
-<link rel="stylesheet" href="assets/design-vexel-system.css?v=2" />
-<link rel="stylesheet" href="assets/design-vexel-light.css?v=3" />
-<link rel="stylesheet" href="assets/design-vexel-subpages.css?v=5" />
-<link rel="stylesheet" href="assets/design-vexel-rail.css?v=3" />
-<link rel="stylesheet" href="assets/merchant-health.css?v=4" />
+<link rel="stylesheet" href="assets/design-vexel.css?v=2149" />
+<link rel="stylesheet" href="assets/design-vexel-home.css?v=8" />
+<link rel="stylesheet" href="assets/design-vexel-entry.css?v=4" />
+<link rel="stylesheet" href="assets/design-vexel-system.css?v=3" />
+<link rel="stylesheet" href="assets/design-vexel-light.css?v=4" />
+<link rel="stylesheet" href="assets/design-vexel-subpages.css?v=7" />
+<link rel="stylesheet" href="assets/design-vexel-rail.css?v=4" />
+<link rel="stylesheet" href="assets/merchant-health.css?v=5" />
 <!-- Pressing owner workspace · exact-trade layer, inert for every other venue. -->
 <link rel="stylesheet" href="assets/pressing-catalog.css?v=8" />
-<link rel="stylesheet" href="assets/pressing-dashboard.css?v=15" />
-<link rel="stylesheet" href="assets/trade-workspaces.css?v=9" />
-<link rel="stylesheet" href="assets/reservations.css?v=14" />
+<link rel="stylesheet" href="assets/pressing-dashboard.css?v=16" />
+<link rel="stylesheet" href="assets/trade-workspaces.css?v=10" />
+<link rel="stylesheet" href="assets/reservations.css?v=15" />
 <!-- Home edge lighting · writes the cursor position that Layer G's glow
      follows. Deferred: it is decorative, and the CSS falls back to a top-edge
      glow if this never loads. -->
 <script src="assets/vexel-neon.js?v=2049" defer></script>
 <!-- Facturation · loaded after skins so its dialog cannot inherit page-section spacing. -->
-<link rel="stylesheet" href="assets/invoicing.css?v=25" />
+<link rel="stylesheet" href="assets/invoicing.css?v=26" />
 <!-- Read the persisted Vexel climate while the document is still in <head>.
      The first line after <body> applies it before any visible markup exists. -->
 <script src="assets/dashboard-startup-gate.js?v=11"></script>
@@ -133,15 +133,15 @@
 <!-- Liquid Glass · real SVG-displacement refraction. Provides #kiwi-lg; the iOS-27
      tier's frosted panels upgrade to genuine glass when active. KiwiGlass.disable() reverts. -->
 <link rel="stylesheet" href="assets/liquid-glass.css?v=1" />
-<link rel="stylesheet" href="assets/genpage.css?v=13" />
-<link rel="stylesheet" href="assets/page-template.css?v=16" />
+<link rel="stylesheet" href="assets/genpage.css?v=14" />
+<link rel="stylesheet" href="assets/page-template.css?v=17" />
 <!-- Assistant · « Le relevé ». Refonte visuelle complète de l'assistant, posée en
      COUCHE au-dessus de assets/agent.js · aucune logique touchée. Pilotée par
      <html data-kiwi-ai="releve"> ; KiwiAiSkin.disable() rend l'écran d'origine. -->
-<link rel="stylesheet" href="assets/agent-skin.css?v=16" />
+<link rel="stylesheet" href="assets/agent-skin.css?v=17" />
 <!-- Physical documents never inherit the dashboard's dark palette. -->
-<link rel="stylesheet" href="assets/print-paper.css?v=1" />
-<link rel="stylesheet" href="assets/onboarding.css?v=7">
+<link rel="stylesheet" href="assets/print-paper.css?v=2" />
+<link rel="stylesheet" href="assets/onboarding.css?v=8">
   <link rel="stylesheet" href="assets/boutique-promos-dashboard.css?v=11">
 </head>
 <body class="design-vexel">
@@ -1022,7 +1022,7 @@
 
 <script type="kiwi/later" data-src="assets/invoice.js?v=31"></script>
 <script type="kiwi/later" data-src="assets/invoicing.js?v=81"></script>
-<script type="kiwi/later" data-src="assets/depenses.js?v=12"></script>
+<script type="kiwi/later" data-src="assets/depenses.js?v=13"></script>
 <script src="assets/oppo-cards.js?v=21" defer></script>
 <script src="assets/merchant-health.js?v=6" defer></script>
 <script src="assets/insights.js?v=3" defer></script>
@@ -1206,9 +1206,9 @@
 <!-- Clients · the owner's directory (contacts, fidélité, consent) · sidebar « Clients ». -->
 
 
-<script type="kiwi/later" data-src="assets/clients-directory.js?v=71"></script>
+<script type="kiwi/later" data-src="assets/clients-directory.js?v=72"></script>
 <script type="kiwi/later" data-src="assets/customer-retention.js?v=27"></script>
-<script src="assets/pages/dashboard-startup.js?v=650" data-startup="menu"></script>
+<script src="assets/pages/dashboard-startup.js?v=651" data-startup="menu"></script>
 <!-- La voie d'entrée : reprendre le fichier d'articles de l'ancienne caisse au
      lieu de le retaper. Sert l'inventaire boutique ET la carte restaurant, donc
      APRÈS boutique-catalog.js et menu-catalog.js dont il écrit les données. -->
@@ -1235,10 +1235,10 @@
 <!-- Startup owners retain their classic deferred order before DOMContentLoaded.
      The explicit record also preserves critical priorities and offline URLs.
      Optional QR, channel and import/scan tools stay behind the first-use loader. -->
-<script src="assets/pages/dashboard-startup.js?v=650"></script>
+<script src="assets/pages/dashboard-startup.js?v=651"></script>
 <link rel="stylesheet" href="assets/planning-ui.css?v=29">
 <link rel="stylesheet" href="assets/briefing-items.css?v=1">
-<link rel="stylesheet" href="assets/help-centre.css?v=8">
+<link rel="stylesheet" href="assets/help-centre.css?v=9">
 <script type="kiwi/later" data-src="assets/pages/dashboard-loader.js?v=229"></script>
 <script type="kiwi/later" data-src="assets/trade-workspace-schema.js?v=17"></script>
 <script type="kiwi/later" data-src="assets/trade-workspaces.js?v=28"></script>

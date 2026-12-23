@@ -302,7 +302,7 @@
 .inv-preview-table { width: 100%; border-collapse: collapse; font-size: 11px; }
 .inv-preview-table th { padding: 9px; color: #6e7671; text-align: left; background: #f4f7f5; }
 .inv-preview-table td { padding: 10px 9px; border-bottom: 1px solid #e5e9e6; }
-.inv-preview-table :is(th,td):not(:first-child) { text-align: right; }
+.inv-preview-table th:not(:first-child), .inv-preview-table td:not(:first-child) { text-align: right; }
 .inv-preview-totals { width: min(100%, 300px); margin: 17px 0 0 auto; }
 .inv-preview-totals .inv-summary-row.total strong { font-size: 19px; white-space: nowrap; }
 .inv-preview-note { margin-top: 30px; padding: 12px 14px; border-left: 3px solid #0a7654; background: #f4f7f5; color: #59625d; font-size: 11px; line-height: 1.55; }
@@ -323,8 +323,8 @@
   outline-offset: 2px;
 }
 
-html[dir="rtl"] .inv-table :is(th,td) { text-align: right; }
-html[dir="rtl"] .inv-table :is(th,td):last-child { text-align: left; }
+html[dir="rtl"] .inv-table th, html[dir="rtl"] .inv-table td { text-align: right; }
+html[dir="rtl"] .inv-table th:last-child, html[dir="rtl"] .inv-table td:last-child { text-align: left; }
 html[dir="rtl"] .inv-time { padding-right: 18px; padding-left: 0; }
 html[dir="rtl"] .inv-time::before { right: 0; left: auto; }
 
@@ -474,19 +474,19 @@ html[data-theme="dark"] .inv-legacy-reason, html[data-theme="dark"] .inv-legacy-
 .inv-pay-list li span { color: var(--inv-muted); font-size: 11px; }
 .inv-detail-card .inv-field textarea { min-height: 70px; margin-bottom: 8px; }
 .inv-detail-card .inv-summary-row { padding-bottom: 0; }
-.inv-preview-table :is(th, td):not(:first-child) { white-space: nowrap; }
+.inv-preview-table th:not(:first-child), .inv-preview-table td:not(:first-child) { white-space: nowrap; }
 .inv-preview-totals .inv-summary-row { color: #59625d; }
 .inv-preview-totals .inv-summary-row strong { color: var(--ink); }
 .inv-preview-totals .inv-summary-row.total strong { color: #0a7654; }
 
 /* Arabe : la feuille se lit de droite à gauche. */
-.inv-overlay[dir="rtl"] .inv-table :is(th, td) { text-align: right; }
-.inv-overlay[dir="rtl"] .inv-table :is(th, td):last-child { text-align: left; }
+.inv-overlay[dir="rtl"] .inv-table th, .inv-overlay[dir="rtl"] .inv-table td { text-align: right; }
+.inv-overlay[dir="rtl"] .inv-table th:last-child, .inv-overlay[dir="rtl"] .inv-table td:last-child { text-align: left; }
 .inv-overlay[dir="rtl"] .inv-money { text-align: left; }
 .inv-overlay[dir="rtl"] .inv-line-total { text-align: left; }
 .inv-overlay[dir="rtl"] .inv-preview-head { text-align: left; }
-.inv-overlay[dir="rtl"] .inv-preview-table :is(th, td) { text-align: right; }
-.inv-overlay[dir="rtl"] .inv-preview-table :is(th, td):not(:first-child) { text-align: left; }
+.inv-overlay[dir="rtl"] .inv-preview-table th, .inv-overlay[dir="rtl"] .inv-preview-table td { text-align: right; }
+.inv-overlay[dir="rtl"] .inv-preview-table th:not(:first-child), .inv-overlay[dir="rtl"] .inv-preview-table td:not(:first-child) { text-align: left; }
 .inv-overlay[dir="rtl"] .inv-preview-totals { margin: 17px auto 0 0; }
 .inv-overlay[dir="rtl"] .inv-credit-ref, .inv-overlay[dir="rtl"] .inv-preview-note { border-left: 0; border-right: 3px solid #0a7654; }
 .inv-overlay[dir="rtl"] .inv-btn svg[data-material-symbol], .inv-overlay[dir="rtl"] [data-inv-act="back"] svg { transform: scaleX(-1); }

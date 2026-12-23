@@ -1,6 +1,7 @@
 {
   "note": "Gate suites that read source text and never run it. Text can stay green after the behaviour it describes breaks, so each one is declared: structure (the repository's own shape), style (layout, contrast, copy), twin (a named suite that runs the same behaviour), or unbacked. Unbacked only goes down: make the suite run the code, then KIWI_UPDATE_SOURCE_BASELINE=1. Checked by tools/source-assertion-ratchet-test.mjs. Classification is suite-level, never proof that every assertion is behavioral. Twins must declare individual structural/behavioral scope and an exact-target mutation witness.",
   "structure": {
+    "css-cost-test.mjs": "the shipped stylesheets themselves: which selectors a browser has to try on every element; the rewriting they come from runs in css-cost-browser-test.mjs",
     "i18n-cross-system-test.mjs": "AST completeness of FR/EN/AR locale dictionaries across assets; parses every supported literal shape",
     "app-release-test.mjs": "native release configuration (plist, project)",
     "credit-statement-wiring-test.mjs": "nested import stamps of the credit-book modules match the service-worker precache, the exported entry point and the lazy registry; credit-statement-test runs the modules",

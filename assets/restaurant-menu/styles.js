@@ -14,9 +14,9 @@
   function shellStyle(){if($('#rmw-shell-css'))return;const s=document.createElement('style');s.id='rmw-shell-css';s.textContent=`
 /* La page Menu : ce que le gabarit n'a pas (docs/specs/page-template.md). Le rail des
    sections à côté des plats, la ligne d'un plat, l'interrupteur « En vente ». */
-.kpg :is([data-rmw-panel],[data-rmw-panel]>[data-zone="content"],[data-ps-root]){display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
-.kpg :is([data-rmw-nfc],[data-rmw-caisse]>.fts){display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
-.kpg [data-rmw-panel] :is(.kpg-card,.kx-empty,.kpg-toolbar[data-zone]){margin:0}
+.kpg [data-rmw-panel]:not(._), .kpg :is([data-rmw-panel]>[data-zone="content"]), .kpg [data-ps-root]:not(._){display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.kpg [data-rmw-nfc]:not(._), .kpg :is([data-rmw-caisse]>.fts){display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.kpg [data-rmw-panel] .kpg-card:not(._), .kpg [data-rmw-panel] .kx-empty:not(._), .kpg [data-rmw-panel] .kpg-toolbar[data-zone]{margin:0}
 .kpg [data-zone="content"]>.st-hint,.kpg [data-ps-root] .st-hint{margin:0}
 .rmw-views{display:grid;gap:8px}.rmw-views .kb{justify-content:space-between;width:100%}
 .kpg .rmw-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0}
@@ -67,7 +67,7 @@
 [dir="rtl"] .kpg .rmw-avail[aria-checked="true"]>span::after{transform:translateX(-16px)}
 .kpg .rmw-avail:disabled{opacity:.4;cursor:not-allowed}
 .kpg .rmw-restore{justify-self:center}
-.kpg .rmw-row:is(.rmw-off,.rmw-archived) :is(.rmw-row-name,.rmw-row-price){color:var(--n-500)}
+.kpg .rmw-row:is(.rmw-off,.rmw-archived) .rmw-row-name, .kpg .rmw-row:is(.rmw-off,.rmw-archived) .rmw-row-price{color:var(--n-500)}
 .kpg .rmw-row:is(.rmw-off,.rmw-archived) .rmw-row-thumb{opacity:.5}
 .kpg .rmw-row.rmw-archived .rmw-row-thumb{filter:grayscale(1)}
 .kpg .rmw-calm{padding:12px 0}
@@ -89,7 +89,7 @@ html body:not(#kno) .rmw-stations [aria-pressed="false"] .rmw-ico{display:none}
 .kpg .rmw-row-main{grid-area:main}
 .kpg .rmw-row-price{grid-area:price}
 .kpg .rmw-row-mods{grid-area:mods;justify-self:start}
-.kpg :is(.rmw-avail,.rmw-restore){grid-area:avail}
+.kpg .rmw-avail, .kpg .rmw-restore{grid-area:avail}
 .kpg .rmw-row-more{grid-area:more}
 .kpg .rmw-row-meta{flex-wrap:wrap;gap:4px 8px}
 .kpg .rmw-route .rmw-stations{flex:1 1 100%}
@@ -161,7 +161,7 @@ html body:not(#kno) .rmw-ro-thumb{width:40px;height:40px;flex:0 0 auto;border-ra
 html body:not(#kno) .rmw-ro-text{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0;padding-inline-start:4px}
 html body:not(#kno) .rmw-ro-text strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font:600 14px/1.3 var(--sans);color:var(--ink);overflow:hidden;overflow-wrap:anywhere}
 html body:not(#kno) .rmw-ro-text small{font:500 12.5px/1.2 var(--sans);font-variant-numeric:tabular-nums;color:var(--n-500)}
-html body:not(#kno) .rmw-ro-row.muted :is(.rmw-ro-text,.rmw-ro-thumb){opacity:.5}
+html body:not(#kno) .rmw-ro-row.muted .rmw-ro-text, html body:not(#kno) .rmw-ro-row.muted .rmw-ro-thumb{opacity:.5}
 html body:not(#kno) .rmw-ro-steps{display:flex;gap:2px;flex:0 0 auto}
 html body:not(#kno) .rmw-ro-steps button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:12px;background:transparent;color:var(--n-600);cursor:pointer;transition:background .14s ease,color .14s ease}
 html body:not(#kno) .rmw-ro-steps button:hover:not(:disabled){background:color-mix(in srgb,var(--atlas) 10%,transparent);color:var(--atlas)}
@@ -420,7 +420,7 @@ html[data-theme="dark"] .rmw-formula-picker.is-floating{background:color-mix(in 
 .rmw-mx-q li{display:flex;flex-direction:column;min-width:0}
 .rmw-mx-q li button{padding:0;border:0;background:none;font:500 14px/1.35 var(--sans);text-align:start;overflow-wrap:anywhere;color:var(--ink);cursor:pointer}
 .rmw-mx-q li button:hover,.rmw-mx-q li button:focus-visible{color:var(--atlas);text-decoration:underline}
-.rmw-mx-q :is(li small,.more){font-size:13px;font-variant-numeric:tabular-nums;color:var(--n-500)}
+.rmw-mx-q :where(li small):is(li small, ._), .rmw-mx-q .more{font-size:13px;font-variant-numeric:tabular-nums;color:var(--n-500)}
 .rmw-mx-q footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin-top:auto;padding-top:8px;border-top:1px solid var(--n-100);font-size:13px;color:var(--n-500)}
 .rmw-mx-q footer b{font-weight:500;color:var(--ink)}
 @media(max-width:1100px){.rmw-mx-body{grid-template-columns:1fr}}
