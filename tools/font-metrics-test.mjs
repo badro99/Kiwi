@@ -26,9 +26,9 @@ for (const k of ['latin', 'latinExt', 'arabic400', 'arabic500', 'arabic600', 'ar
 
 /* ── Inter Tight, Latin (§6.1) ── */
 const latin = describeFont(loadFont(faces.latin));
-eq(latin.bytes, 44872, 'Inter Tight Latin is the 44,872 B file of §6.1');
+eq(latin.bytes, 28124, 'Inter Tight Latin is the 28,124 B file (tools/fonts/subset.py, from the 44,872 B file of §6.1)');
 const wght = latin.axes.find((a) => a.tag === 'wght');
-ok(wght && wght.min === 100 && wght.max === 900, 'its wght axis runs 100 to 900, so 700 exists and no faux bold is drawn');
+ok(wght && wght.min === 400 && wght.max === 900, 'its wght axis runs 400 to 900 (no sheet asks for less), so 700 exists and no faux bold is drawn');
 eq(latin.cmap.size, 231, '231 code points (Latin, digits and punctuation)');
 ok(latin.has(0xa0) && latin.has(0x2212), 'it holds U+00A0 and U+2212');
 ok(!latin.has(0x202f), 'it does not hold U+202F (narrow no-break space is banned, not added)');
@@ -39,16 +39,16 @@ eq(arabicInLatin.join(','), String(0xfeff), 'in the Arabic ranges it holds only 
 eq(latin.unitsPerEm, 2048, 'upm is 2048');
 
 const ext = describeFont(loadFont(faces.latinExt));
-eq(ext.bytes, 89800, 'Inter Tight Latin Extended is the 89,800 B file');
+eq(ext.bytes, 62616, 'Inter Tight Latin Extended is the 62,616 B file');
 
 /* ── IBM Plex Sans Arabic (§6.1) ── */
-const SIZES = { 400: 42848, 500: 45296, 600: 45688, 700: 44280 };
+const SIZES = { 400: 22372, 500: 23672, 600: 23940, 700: 23084 };
 for (const [w, bytes] of Object.entries(SIZES)) {
   const f = describeFont(loadFont(faces[`arabic${w}`]));
   eq(f.bytes, bytes, `Plex Arabic ${w} is ${bytes.toLocaleString('en-US')} B`);
   const inRange = [...f.cmap.keys()].filter((c) => (c >= 0x600 && c <= 0x6ff) || (c >= 0x750 && c <= 0x77f) || (c >= 0x8a0 && c <= 0x8ff) || (c >= 0xfb50 && c <= 0xfdff) || (c >= 0xfe70 && c <= 0xfeff));
   const others = [...f.cmap.keys()].filter((c) => !inRange.includes(c)).sort((a, b) => a - b);
-  eq(inRange.length, 676, `Plex ${w}: 676 code points in the Arabic ranges`);
+  eq(inRange.length, 283, `Plex ${w}: 283 code points in the Arabic ranges (Moroccan Arabic, tools/fonts/subset.py)`);
   eq(others.map((c) => 'U+' + c.toString(16).toUpperCase().padStart(4, '0')).join(' '), 'U+0000 U+000D U+0020 U+00A0 U+2010', `Plex ${w}: plus U+0000, U+000D, U+0020, U+00A0 and U+2010`);
   ok(![...f.cmap.keys()].some((c) => c >= 0x30 && c <= 0x39), `Plex ${w}: no ASCII digit, so digits come from Inter Tight`);
 }

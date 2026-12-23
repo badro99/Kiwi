@@ -1,4 +1,4 @@
 /* IBM Plex Sans Arabic en 700, pour les écrans qui le demandaient à Google : la carte du client et la
  * cuisine. Ailleurs, le gras arabe est le 600 (legacy-faces.css), et le reste. */
-@font-face { font-family: "IBM Plex Sans Arabic"; src: url("plex-arabic-700.woff2?v=1") format("woff2"); font-weight: 700; font-style: normal; font-display: swap;
+@font-face { font-family: "IBM Plex Sans Arabic"; src: url("plex-arabic-700.woff2?v=2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap;
   unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }

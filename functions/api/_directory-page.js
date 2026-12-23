@@ -85,7 +85,7 @@ ${canonical && !noindex ? `  <link rel="canonical" href="${esc(url)}">\n${altern
   <meta name="twitter:card" content="summary">
   <meta name="theme-color" content="#000000">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
-  <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="${ASSETS.font}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="${ASSETS.legacyFaces}">
   <link rel="stylesheet" href="${ASSETS.siteCss}">
   <link rel="stylesheet" href="${ASSETS.iconsCss}">

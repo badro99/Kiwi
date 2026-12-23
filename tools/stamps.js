@@ -116,6 +116,7 @@ function resetFontPages() { fontPagesCache = null; }
 
      assets/kit/*.css                     servi depuis assets/kit/   (là où il est)
      assets/fonts/*.css                   servi depuis assets/fonts/ (là où il est)
+     assets/site/, assets/articles/       servis là où ils sont (site.css, article.css)
      app/src/native-{runtime,shell}.css   servis à la racine du bundle (www/) :
                                           app/src/ n'existe pas pour l'app
 
@@ -123,7 +124,7 @@ function resetFontPages() { fontPagesCache = null; }
    peut pas passer pour une clé. */
 function cssFiles() {
   const files = [];
-  for (const dir of ['assets/kit', 'assets/fonts']) {
+  for (const dir of ['assets/kit', 'assets/fonts', 'assets/site', 'assets/articles']) {
     if (!exists(dir)) continue;
     for (const f of fs.readdirSync(path.join(ROOT, dir))) {
       if (f.endsWith('.css') && !STALE_COPY.test(f)) files.push({ file: `${dir}/${f}`, served: `${dir}/` });

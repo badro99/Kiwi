@@ -159,7 +159,8 @@ const fmt = (list) => list.slice(0, 8).map((x) => `${U(x.c)} → ${x.got}`).join
 
 /* ═══ 1 · les fichiers sont ceux que la spécification décrit ═════════════ */
 {
-  const sizes = { 'inter-tight-latin.woff2': 44872, 'inter-tight-latin-ext.woff2': 89800, 'plex-arabic-400.woff2': 42848, 'plex-arabic-500.woff2': 45296, 'plex-arabic-600.woff2': 45688, 'plex-arabic-700.woff2': 44280 };
+  /* Réduits le 23 déc. 2026 par tools/fonts/subset.py : chaque écran télécharge ces fichiers à sa première visite. */
+  const sizes = { 'inter-tight-latin.woff2': 28124, 'inter-tight-latin-ext.woff2': 62616, 'jetbrains-mono-latin.woff2': 29244, 'plex-arabic-400.woff2': 22372, 'plex-arabic-500.woff2': 23672, 'plex-arabic-600.woff2': 23940, 'plex-arabic-700.woff2': 23084 };
   for (const [f, n] of Object.entries(sizes)) check(exists(`assets/fonts/${f}`) && fs.statSync(path.join(ROOT, `assets/fonts/${f}`)).size === n, `assets/fonts/${f} : ${n} octets (§6.1)`);
   check(exists('assets/fonts/LICENSE-inter-tight.txt') && exists('assets/fonts/LICENSE-ibm-plex-sans-arabic.txt'), 'les deux licences OFL voyagent avec les fichiers');
   const inter = fileCmap('assets/fonts/inter-tight-latin.woff2');
@@ -171,7 +172,7 @@ const fmt = (list) => list.slice(0, 8).map((x) => `${U(x.c)} → ${x.got}`).join
   const plex = fileCmap('assets/fonts/plex-arabic-400.woff2');
   const inArabic = [...plex].filter((c) => ARABIC_BLOCKS.some(([a, b]) => c >= a && c <= b)).length;
   const others = [...plex].filter((c) => !ARABIC_BLOCKS.some(([a, b]) => c >= a && c <= b)).sort((a, b) => a - b);
-  check(inArabic === 676, `Plex Arabic 400 : 676 points de code dans les plages arabes (lu : ${inArabic})`);
+  check(inArabic === 283, `Plex Arabic 400 : 283 points de code dans les plages arabes (lu : ${inArabic})`);
   check(others.map(U).join() === 'U+0000,U+000D,U+0020,U+00A0,U+2010', `Plex Arabic 400 : hors de l'arabe seulement U+0000, U+000D, U+0020, U+00A0, U+2010 (lu : ${others.map(U).join()})`);
   check(![...plex].some((c) => (c >= 0x30 && c <= 0x39)), 'Plex Arabic n\'a aucun chiffre ASCII : les chiffres viennent d\'Inter Tight');
   const lf = readLocalFaces();
@@ -222,6 +223,11 @@ const walkStrings = (v, fn) => { if (typeof v === 'string') fn(v); else if (v &&
   for (const f of ['tools/format-vectors.json', 'tools/fixtures/worked-example.json']) {
     if (exists(f)) { walkStrings(JSON.parse(read(f)), addText); sources.push(f); }
   }
+  /* L'arabe que Kiwi écrit partout ailleurs : ses dictionnaires et sa page d'accueil. Les
+     bornes des classes d'expressions régulières ([\u0600-\u06FF]) ne sont pas du texte. */
+  const arabic = fs.readdirSync(path.join(ROOT, 'assets')).filter((f) => /(?:lang|language|i18n)[a-z0-9-]*\.js$/.test(f)).map((f) => `assets/${f}`).concat('ar/index.html');
+  for (const f of arabic) addText([...read(f).replace(/\[[^\]\n]{0,80}[\u0600-\uFEFE]-[\u0600-\uFEFF][^\]\n]{0,80}\]/g, '')].filter((ch) => ch !== '\ufeff' && expectedFamily(ch.codePointAt(0)) === 'Kiwi Arabic').join(''));
+  sources.push(`arabe des dictionnaires et de l'accueil (${arabic.length} fichiers)`);
   const missing = ['assets/kit/strings/*.js', 'tools/format-vectors.json', 'tools/fixtures/worked-example.json'].filter((s) => !sources.some((x) => x.startsWith(s.replace(/\/\*\.(?:js|json)$/, ''))));
   note(`corpus : ${corpus.size} caractères distincts ; sources lues : ${sources.join(', ')}`);
   if (missing.length) note(`sources absentes de ce commit (elles s'ajoutent d'elles-mêmes à leur arrivée) : ${missing.join(', ')}`);

@@ -40,7 +40,7 @@ export const AURA = '<div class="aura" aria-hidden="true"><span class="aura-glow
 export function subpageStyles() {
   return `<meta name="theme-color" content="#000000">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
-  <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=${stamp('assets/fonts/inter-tight-latin.woff2')}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=${LEGACY_FACES_V}">
   <link rel="stylesheet" href="/assets/site/site.css?v=${stamp('assets/site/site.css')}">
   <link rel="stylesheet" href="/assets/site/icons.css?v=${stamp('assets/site/icons.css')}">

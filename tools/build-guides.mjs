@@ -891,6 +891,7 @@ function directoryChrome() {
     footer: siteFooter(locale),
   }]));
   const assets = {
+    font: `/assets/fonts/inter-tight-latin.woff2?v=${stamp('assets/fonts/inter-tight-latin.woff2')}`,
     legacyFaces: `/assets/fonts/legacy-faces.css?v=${LEGACY_FACES_V}`,
     siteCss: `/assets/site/site.css?v=${stamp('assets/site/site.css')}`,
     iconsCss: `/assets/site/icons.css?v=${stamp('assets/site/icons.css')}`,

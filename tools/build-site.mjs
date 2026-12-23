@@ -335,7 +335,7 @@ export function head(locale, page) {
   <meta name="twitter:card" content="summary_large_image">
   <meta name="apple-itunes-app" content="app-id=6807952061">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
-  <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=${stamp('assets/fonts/inter-tight-latin.woff2')}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=${LEGACY_FACES_V}">
   <link rel="stylesheet" href="/assets/site/site.css?v=${SITE_CSS_V}">
   <link rel="stylesheet" href="/assets/site/icons.css?v=${stamp('assets/site/icons.css')}">${(page.styles || []).map((href) => `

@@ -18,14 +18,16 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
+const STAMPS = JSON.parse(fs.readFileSync(new URL('./asset-stamps.json', import.meta.url), 'utf8'));
+const font = (name) => `/assets/fonts/${name}.woff2?v=${STAMPS[`assets/fonts/${name}.woff2`].v}`;
 const GOOGLE_IMPORT = /@import\s+(?:url\()?["']https:\/\/fonts\.googleapis\.com\/[^"']*["']\)?\s*;?\s*/g;
 export const FACES_MARK = '/* kiwi self-hosted Inter Tight */';
 // Same declarations as assets/kit/tokens-2027.css: variable 100 to 900, the
 // latin-ext subset before latin, each with its unicode-range. Absolute URLs:
 // the chunk lives in /_next/static/chunks/.
 export const FACES = FACES_MARK + '\n'
-  + '@font-face{font-family:"Inter Tight";src:url("/assets/fonts/inter-tight-latin-ext.woff2?v=1") format("woff2");font-weight:100 900;font-style:normal;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}\n'
-  + '@font-face{font-family:"Inter Tight";src:url("/assets/fonts/inter-tight-latin.woff2?v=1") format("woff2");font-weight:100 900;font-style:normal;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}\n';
+  + '@font-face{font-family:"Inter Tight";src:url("' + font('inter-tight-latin-ext') + '") format("woff2");font-weight:100 900;font-style:normal;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}\n'
+  + '@font-face{font-family:"Inter Tight";src:url("' + font('inter-tight-latin') + '") format("woff2");font-weight:100 900;font-style:normal;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}\n';
 
 export function selfHostFonts(root = '.') {
   const dir = path.join(root, '_next/static/chunks');
@@ -35,7 +37,9 @@ export function selfHostFonts(root = '.') {
     let css = fs.readFileSync(file, 'utf8');
     if (!css.includes('fonts.googleapis.com') && !css.includes(FACES_MARK)) continue;
     css = css.replace(GOOGLE_IMPORT, '');
-    if (!css.includes(FACES_MARK)) css = FACES + css;
+    // A font that moved (new ?v=) moves here too: the block from the last run is replaced whole.
+    if (css.includes(FACES_MARK)) css = css.replace(/\/\* kiwi self-hosted Inter Tight \*\/\n(?:@font-face\{[^}]*\}\n?){2}/, '');
+    css = FACES + css;
     const base = old.replace(/-[0-9a-f]{8}\.css$/, '.css').replace(/\.css$/, '');
     const name = base + '-' + createHash('sha256').update(css).digest('hex').slice(0, 8) + '.css';
     fs.writeFileSync(file, css);
