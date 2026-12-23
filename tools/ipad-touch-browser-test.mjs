@@ -8,6 +8,8 @@
  *     partagée de caisse-dna.css les porte à 32 px, 42 px au doigt) ;
  *   · le champ code-barres de l'épicerie laissait 16 px à la saisie, à côté
  *     de « Scanner » et « Chercher ».
+ * Et le 2026-12-23 : la cuisine ne chargeait pas la feuille qui empêche deux
+ * appuis rapides d'agrandir la page (87 éléments sur 90 sans la règle).
  * Chaque métier est monté pour de vrai ; une ligne de ticket témoin est posée
  * dans son écran, sous ses propres feuilles de style, puis mesurée. */
 import fs from 'node:fs';
@@ -39,7 +41,7 @@ const S = suite('ipad-touch', { browser });
 const IPAD = { width: 1024, height: 768, isMobile: true, hasTouch: true, deviceScaleFactor: 1 };
 const assert = (yes, msg) => { if (!yes) throw new Error(msg); console.log('  ✓ ' + msg); };
 
-async function open(t, id) {
+async function tab(t) {
   const ctx = await browser.createBrowserContext();
   t.defer(() => ctx.close());
   const page = t.watch(await ctx.newPage());
@@ -52,6 +54,11 @@ async function open(t, id) {
     return u.startsWith(base) || u.startsWith('data:') ? r.continue() : r.abort();
   });
   await page.evaluateOnNewDocument(() => { try { Object.defineProperty(navigator.serviceWorker, 'register', { value: () => new Promise(() => {}), configurable: true }); } catch (_) {} });
+  return page;
+}
+
+async function open(t, id) {
+  const page = await tab(t);
   t.step('open the demo ' + id + ' till');
   // coverage: surface=caisse-entry locale=fr viewport=tablet
   await page.goto(base + '/kiwi-caisse.html', { waitUntil: 'load' });
@@ -95,6 +102,39 @@ await S.run('le champ code-barres de l’épicerie se lit en tapant', async (t) 
   await page.keyboard.type('6111252421018');
   const fits = await page.$eval('#ep-scan-input', (e) => e.scrollWidth <= e.clientWidth + 1);
   assert(fits, 'a 13-digit code typed by hand is shown whole');
+});
+
+/* Deux appuis rapides n'agrandissent aucun écran (Jon's Burgers, 17 déc. 2026).
+ * Mesuré sur chaque élément affiché, composants du kit compris, et non cherché
+ * dans une feuille que la page peut ne pas charger. Un iPad se dit Mac et
+ * annonce cinq doigts : c'est à cela que kiwi-env.js le reconnaît. */
+const SAFARI_IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15';
+await S.run('deux appuis rapides n’agrandissent aucun écran', async (t) => {
+  let kit = 0;
+  for (const file of ['dashboard.html', 'kiwi-caisse.html', 'kiwi-serveur.html', 'kiwi-cuisine.html', 'app/src/index.html']) {
+    const page = await tab(t);
+    await page.setUserAgent(SAFARI_IPAD);
+    const cdp = await page.createCDPSession();
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    t.step('open ' + file + ' on an iPad');
+    await page.goto(base + '/' + file, { waitUntil: 'load' });
+    await page.waitForFunction(() => !document.getElementById('k-cloak') && document.querySelectorAll('body *').length > 50, { timeout: 20000 });
+    t.step('measure every element of ' + file);
+    const m = await page.evaluate(() => {
+      const out = { seen: 0, kit: 0, loose: [], size: document.querySelector('meta[name="viewport"]').content };
+      const walk = (scope, inKit) => { for (const e of scope.querySelectorAll('*')) {
+        out.seen++; if (inKit) out.kit++;
+        if (getComputedStyle(e).touchAction === 'auto') out.loose.push(e.tagName.toLowerCase() + (e.id ? '#' + e.id : ''));
+        if (e.shadowRoot) walk(e.shadowRoot, true);
+      } };
+      walk(document, false);
+      return out;
+    });
+    kit += m.kit;
+    assert(!m.loose.length, `${file}: two quick taps never zoom, on all ${m.seen} elements${m.loose.length ? ' · without the rule: ' + m.loose.length + ' (' + m.loose.slice(0, 4).join(', ') + ')' : ''}`);
+    assert(/, maximum-scale=1$/.test(m.size), `${file}: the page keeps its size when a field is touched`);
+  }
+  assert(kit > 100, `the kit's own components were measured too (${kit} elements)`);
 });
 
 await S.finish();
