@@ -88,7 +88,7 @@
     Object.keys(clean).forEach(function (key) { at = Math.max(at, (Number(doc.settingsFieldsAt[key]) || 0) + 1); });
     doc.settings = Object.assign({}, doc.settings, clean); doc.settingsAt = Math.max(at, Number(doc.settingsAt) || 0);
     Object.keys(clean).forEach(function (key) { doc.settingsFieldsAt[key] = at; });
-    compute(); return true;
+    compute(null, true); return true;
   }
   /* Quels pavés de réglages sont ouverts : le point du matin se redessine
    * après chaque saisie, sans cela le commerçant retrouvait tout replié. */
@@ -607,7 +607,7 @@
     return own().days.find(function (x) { return x.id === id; }) || null;
   }
 
-  function compute(rules) {
+  function compute(rules, edited) {
     if (!isReal() || !slug()) return null;
     var lines = [], unavailable = [];
     (rules || RULES).forEach(function (rule, index) {
@@ -620,6 +620,9 @@
       } catch (_) { unavailable.push(rule.name || 'rule-' + (index + 1)); }
     });
     var now = Date.now(), id = scopeKey(now), old = current();
+    /* Un module qui s'annonce, un établissement confirmé : même calcul, même réponse. Seule une
+       ligne qui change, un réglage saisi ou une copie refusée s'écrit et part au serveur. */
+    if (!edited && old && old.id === id && !persistence.cloudFailed() && JSON.stringify([old.lines, old.unavailable]) === JSON.stringify(clone([lines, unavailable]))) { render(); return old; }
     var row = {
       id: id, accountId: accountId(), venue: slug(), day: businessDay(now), generatedAt: now,
       updatedAt: now, lines: lines, unavailable: unavailable, dismissed: clone(old && old.dismissed) || {}, handled: clone(old && old.handled) || {}

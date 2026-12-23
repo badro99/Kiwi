@@ -142,4 +142,6 @@
       .map((b) => ({ label: b.textContent.trim(), onClick: () => b.click() }));
     if (items.length) K.menu(el, items);
   };
+  /* A tap that came before its page did (assets/pages/dashboard-startup.js) says so. */
+  document.addEventListener('kiwi:dashboard-wait', (e) => K.toast(e.detail, { type: 'info' }));
 })();

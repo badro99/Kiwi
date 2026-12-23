@@ -73,7 +73,9 @@ const hotelAt = expectedTags.findIndex(tag => tag.includes('assets/hotel.js?'));
 expectedTags.splice(hotelAt, 0, ...hotelParts.parts.map(p => '<script src="' + p.file + '?v=1" defer fetchpriority="low"></script>'));
 // A file deleted from the project since (growth-crm.js, the campaign composer, 1 Dec 2026) has no tag to keep.
 const gone = tag => { const file = tag.match(/src="([^?]+)/)?.[1]; return file && !fs.existsSync(file); };
-const unstamped = tags => tags.map(tag => tag.replace(/\?v=\d+/, '?v=N'));
+// 23 Dec: the files of the second wave keep their place; the wave sets their download priority, not the tag.
+const second = new Set(dashboardDependencies.later(read('dashboard.html')).map(({ url }) => url.split('?')[0]));
+const unstamped = tags => tags.map(tag => second.has(tag.match(/src="([^?]+)/)?.[1]) ? tag.replace(' fetchpriority="low"', '') : tag).map(tag => tag.replace(/\?v=\d+/, '?v=N'));
 const known = new Set(unstamped(expectedTags));
 assert.deepEqual(unstamped(splitTags).filter(tag => known.has(tag)), unstamped(expectedTags.filter(tag => !isLazy(tag) && !gone(tag))), 'all surviving shell tags retain their exact order and attributes (stamps move freely; tags added later are ignored)');
 for (const file of hotelFiles.filter(file => lazyLoader.includes("'" + file + '?v='))) {

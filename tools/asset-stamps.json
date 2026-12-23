@@ -304,16 +304,16 @@
     "sha": "a9dd6430cb936adf"
   },
   "assets/briefing-persistence.js": {
-    "v": "26",
-    "sha": "f6d1352292ee950d"
+    "v": "27",
+    "sha": "14cfafe92120a005"
   },
   "assets/briefing-rules.js": {
     "v": "8",
     "sha": "95fd08c41781733d"
   },
   "assets/briefing.js": {
-    "v": "55",
-    "sha": "f3ffbff952ccce15"
+    "v": "57",
+    "sha": "9138722046393171"
   },
   "assets/caisse-accounting.js": {
     "v": "87",
@@ -592,8 +592,8 @@
     "sha": "38c72cae13fe82d6"
   },
   "assets/cancellation-history.js": {
-    "v": "3",
-    "sha": "58d02bfb3a59c462"
+    "v": "4",
+    "sha": "466737e11877870a"
   },
   "assets/card-scan.js": {
     "v": "4",
@@ -1888,8 +1888,8 @@
     "sha": "d12fc5b0bbe6227e"
   },
   "assets/merchant-config.js": {
-    "v": "315",
-    "sha": "7413da49ed26f233"
+    "v": "316",
+    "sha": "c70070467f556eaa"
   },
   "assets/merchant-health.css": {
     "v": "4",
@@ -1904,8 +1904,8 @@
     "sha": "0aa5b16f7d983365"
   },
   "assets/mobile-nav.js": {
-    "v": "11",
-    "sha": "15ef687e701f94da"
+    "v": "12",
+    "sha": "9e7d46488df7d769"
   },
   "assets/mobile.css": {
     "v": "20",
@@ -1924,8 +1924,8 @@
     "sha": "b1f3397513b77a93"
   },
   "assets/notifications-feed.js": {
-    "v": "15",
-    "sha": "b749ce187343fdae"
+    "v": "16",
+    "sha": "7ff3f169499d6b37"
   },
   "assets/offline-db.js": {
     "v": "14",
@@ -2228,12 +2228,12 @@
     "sha": "3a501b91755af161"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "228",
-    "sha": "876d131b7005a208"
+    "v": "229",
+    "sha": "8bcaa0c01bce7501"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "646",
-    "sha": "e90a71cce5811f34"
+    "v": "650",
+    "sha": "a64e891155069d2d"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -2864,8 +2864,8 @@
     "sha": "99c47162e413afa9"
   },
   "assets/pressing-dashboard.js": {
-    "v": "39",
-    "sha": "075454db39935f8b"
+    "v": "40",
+    "sha": "2bb23a8136f8731b"
   },
   "assets/pressing-numbering.js": {
     "v": "12",
@@ -3636,8 +3636,8 @@
     "sha": "10a918946eda79c3"
   },
   "assets/ux.js": {
-    "v": "4",
-    "sha": "ac736c4770abe75b"
+    "v": "5",
+    "sha": "b36d52e24d417549"
   },
   "assets/vendor/dexie.min.js": {
     "v": "1",

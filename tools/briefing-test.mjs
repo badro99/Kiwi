@@ -68,7 +68,8 @@ assert.ok(memory['kiwi:briefing:v1:acc-7:amira-cafe:2026-08-20'], 'empty result 
   const realSet = localStorage.setItem;
   localStorage.setItem = () => { const e = new Error('QuotaExceededError'); e.name = 'QuotaExceededError'; throw e; };
   let row = null;
-  assert.doesNotThrow(() => { row = B._test.compute([]); }, 'a full storage never breaks the briefing');
+  /* Un résultat identique ne s'écrit plus (23 déc. 2026) : une mesure nouvelle, elle, doit l'être. */
+  assert.doesNotThrow(() => { row = B._test.compute([() => withEvidence]); }, 'a full storage never breaks the briefing');
   assert.ok(row && B._test.read().days.some((d) => d.id === row.id), 'the briefing row stays in memory');
   assert.equal(typeof B.durable, 'function', 'durable() is exposed');
   assert.equal(B.durable(), false, 'durable() reports the failed local write');
@@ -82,7 +83,7 @@ assert.ok(memory['kiwi:briefing:v1:acc-7:amira-cafe:2026-08-20'], 'empty result 
   document.documentElement.lang = 'fr';
   localStorage.setItem = realSet;
   events.length = 0;
-  B._test.compute([]);
+  B._test.compute([() => withEvidence]);
   assert.equal(B.durable(), true, 'the next landed write clears the warning');
   assert.ok(!B._test.unsavedNote(B._test.copy()).includes('Non enregistré sur cet appareil'), 'local failure clears independently of cloud status');
   assert.equal(events.length, 1, 'recovery is announced once');

@@ -108,7 +108,8 @@ function safeOutDir(out) {
 const HEAD_RE = /<head(\s[^>]*)?>/i;
 const MANIFEST_RE = /[ \t]*<link\b[^>]*\brel=["']manifest["'][^>]*>[ \t]*\r?\n?/gi;
 const NETWORK_FONT_RE = /[ \t]*<link\b[^>]*(?:fonts\.googleapis\.com|fonts\.gstatic\.com)[^>]*>[ \t]*\r?\n?/gi;
-const REF_RE = /<(script|link|img|source|video|audio|track|use)\b[^>]*?\s(?:src|href|poster)=["']([^"']+)["']/gi;
+/* `data-src` : la seconde vague du tableau de bord (assets/pages/dashboard-startup.js). */
+const REF_RE = /<(script|link|img|source|video|audio|track|use)\b[^>]*?\s(?:(?:data-)?src|href|poster)=["']([^"']+)["']/gi;
 
 function isLocalRef(u) {
   return !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(u);

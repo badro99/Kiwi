@@ -36,20 +36,21 @@ export function inventory(root) {
     for (const files of Object.values(map.bundles || {})) for (const f of files) if (!(map.parts || []).includes(f)) sources.delete(f);
   }
   for (const shell of ['dashboard.html', 'kiwi-caisse.html', 'kiwi-serveur.html']) {
-    const html = fs.readFileSync(path.join(root, shell), 'utf8'), sequence = [], deferred = [];
+    const html = fs.readFileSync(path.join(root, shell), 'utf8'), sequence = [], deferred = [], late = [];
     let i = 0;
     for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
       if (/\btype\s*=\s*["'](?:application\/ld\+json|application\/json|importmap)["']/i.test(m[1])) continue;
       const src = /\bsrc\s*=\s*["']([^"']+)["']/i.exec(m[1]);
       if (src) {
         const file = src[1].split(/[?#]/)[0].replace(/^\//, '');
-        if (sources.has(file)) (/\bdefer\b/i.test(m[1]) ? deferred : sequence).push(file);
+        /* The dashboard's second wave (assets/pages/dashboard-startup.js) runs in this order, after every deferred file. */
+        if (sources.has(file)) (/\btype="kiwi\/later"/.test(m[1]) ? late : /\bdefer\b/i.test(m[1]) ? deferred : sequence).push(file);
       } else {
         const file = `${shell}#inline-${++i}`;
         sources.set(file, m[2]); sequence.push(file);
       }
     }
-    shells.set(shell, sequence.concat(deferred));
+    shells.set(shell, sequence.concat(deferred, late));
   }
   return { sources, shells };
 }

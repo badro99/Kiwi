@@ -425,6 +425,7 @@
    * de prendre n'est plus renvoyée : pas de requête, pas de refus, pas de toast.
    * L'empreinte reste en mémoire de la page, jamais sur le disque. */
   var pinsKnown = '';
+  var pinsGone = { print: '', done: null };   // le dernier envoi accepté ou en route, pour ce magasin
   function pinsPrint(pins) { try { return JSON.stringify(pins); } catch (_) { return ''; } }
   /* Écran verrouillé : rien ne part, la session n'a encore aucun droit. La dernière liste
    * attend le code et part au déverrouillage, comme un envoi automatique. */
@@ -449,6 +450,9 @@
     else if (print && print === pinsKnown) return Promise.resolve(true);
     /* opts.quiet : l'appelant dit lui-même le refus (l'installation l'écrit dans sa liste de résultats). */
     var quiet = !!(opts && opts.quiet);
+    /* L'ouverture publie la liste deux fois (relecture des codes, puis établissement confirmé). */
+    var gone = storeSlug() + '\n' + print;
+    if (auto && print && gone === pinsGone.print) return pinsGone.done;
     var send;
     if (operatorView()) {
       var scope = storeSlug();
@@ -459,12 +463,15 @@
         body: JSON.stringify({ merchant: scope, pins: pins }),
       });
     } else send = post({ pins: pins });
-    return send.then(function (r) {
+    var done = send.then(function (r) {
       if (r && r.ok) { cfg.loaded = true; pinsKnown = print; try { return r.json().then(function (d) { if (d && Array.isArray(d.pins)) cfg.pins = d.pins; redoToast(d); return true; }).catch(function () { return true; }); } catch (_) { return true; } }
       if (!r || !(r.status >= 400)) return false;
       var said = function (d) { if (!quiet && !(auto && d && d.error === 'tier')) refusalToast(r.status, d); return false; };
       try { return r.json().then(said, function () { return said(null); }); } catch (_) { return said(null); }
     }).catch(function () { return false; });
+    pinsGone = { print: gone, done: done };
+    done.then(function (ok) { if (!ok && pinsGone.done === done) pinsGone = { print: '', done: null }; });
+    return done;
   }
 
   /* A section header with nothing under it is worse than no section at all:

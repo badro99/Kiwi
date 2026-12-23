@@ -386,7 +386,7 @@
     const d = (e && e.detail) || {}, nav = PUSH_NAV[d.nav];
     if (!nav || !d.token || d.token === pushTok) return;
     pushTok = d.token;
-    const run = (left) => { const fn = window.Kiwi && window.Kiwi.handlers && window.Kiwi.handlers[nav[0]]; if (typeof fn === 'function') fn(null, nav[1]); else if (left) setTimeout(() => run(left - 1), 500); };
+    const run = (left) => { const fn = !document.documentElement.hasAttribute('data-kiwi-later') && window.Kiwi && window.Kiwi.handlers && window.Kiwi.handlers[nav[0]]; if (typeof fn === 'function') fn(null, nav[1]); else if (left) setTimeout(() => run(left - 1), 500); };
     const boot = window.KiwiDashboardBoot;
     if (boot && typeof boot.whenUnlocked === 'function') boot.whenUnlocked(() => run(20)); else run(20);
   });

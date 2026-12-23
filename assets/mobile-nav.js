@@ -269,6 +269,14 @@
       tabs.forEach((t) => t.classList.toggle('on', t.dataset.kwTab === key));
       movePill();
     }
+    /* The bar says where the page is. It went back to « Accueil » one second after « Commandes »
+     * opened, as soon as anything was added to <body>. */
+    const covered = () => document.querySelector('.kiwi-drawer-backdrop, .kiwi-backdrop');
+    function lightCurrent() {
+      const key = window.Kiwi && window.Kiwi.activePage === 'transactions' ? 'commandes' : 'accueil';
+      if (!covered() && !tabbar.querySelector('.kw-tab.on[data-kw-tab="' + key + '"]')) setActive(key);
+    }
+    document.addEventListener('kiwi:page', lightCurrent);
 
     /* ── Live Commandes badge — mirrors the sidebar's orders count ──
      * Watched, not copied: the demo clock moves the count without a word to
@@ -377,8 +385,7 @@
       resyncQueued = true;
       requestAnimationFrame(() => {
         resyncQueued = false;
-        const anyOverlay = document.querySelector('.kiwi-drawer-backdrop, .kiwi-backdrop');
-        if (!anyOverlay && !tabs[0].classList.contains('on')) setActive('accueil');
+        lightCurrent();
         tagTxTables();
         syncBadge();
         document.querySelectorAll('.kiwi-drawer-backdrop').forEach(wireSheetSwipe);

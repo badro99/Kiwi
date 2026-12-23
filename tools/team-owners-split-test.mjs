@@ -79,7 +79,7 @@ const graph = dashboardDependencies(read('dashboard.html'));
 const at = file => graph.indexOf('src="' + file + '?');
 let startupTags = '';
 vm.runInNewContext(read('assets/pages/dashboard-startup.js'), { document: { readyState: 'loading', write(tags) { startupTags += tags; } } });
-assert.match(startupTags, /<script type="module" src="assets\/team\.js\?v=\d+" defer/, 'entry is a parser-ordered module');
+assert.match(startupTags, /<script type="kiwi\/later" data-module data-src="assets\/team\.js\?v=\d+">/, 'entry is an ordered module of the second wave');
 for (const part of map.parts) {
   assert.ok(at(part.file) === -1, part.file + ': no new script element');
   assert.ok(read('assets/team.js').includes("import {} from './" + part.file.replace('assets/', '') + '?v='), part.file + ': static dependency before entry body');

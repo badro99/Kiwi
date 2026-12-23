@@ -589,8 +589,7 @@
   }, true);
 
   function boot() {
-    activate();
-    try { if (window.KiwiPressingOps && KiwiPressingOps.bindCloud) KiwiPressingOps.bindCloud(); } catch (_) {}
+    activate();   // chez un pressing, relie aussi ses commandes au serveur ; un restaurant n'en a pas
     try { if (window.KiwiPressingOps) KiwiPressingOps.subscribe(function () { refreshCurrent(); }); } catch (_) {}
     try { if (window.KiwiPressingCatalog) KiwiPressingCatalog.subscribe(function () { if (currentPage === 'pressing-services') showPage(currentPage); }); } catch (_) {}
     try { KiwiVenue.subscribe(activate); } catch (_) {}

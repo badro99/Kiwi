@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var state = { merchant: '', events: [], ready: false, loading: false };
-  var subs = new Set();
+  var subs = new Set(), at = 0;
   function merchant() {
     try { return String(window.KiwiLive && window.KiwiLive.merchant ? window.KiwiLive.merchant() : ''); }
     catch (_) { return ''; }
@@ -38,7 +38,7 @@
       .then(function (payload) {
         if (!payload || payload.merchant !== m || payload.unavailable) throw new Error('history-unavailable');
         state.events = (Array.isArray(payload.events) ? payload.events : []).map(clean).filter(Boolean);
-        state.ready = true;
+        state.ready = true; at = Date.now();
       }).catch(function () { state.events = []; state.ready = false; })
       .finally(function () { state.loading = false; notify(); });
   }
@@ -46,8 +46,14 @@
     load: load, list: function () { return state.events.slice(); }, ready: function () { return state.ready; },
     merchant: function () { return state.merchant; }, subscribe: function (fn) { subs.add(fn); return function () { subs.delete(fn); }; }, _clean: clean
   };
-  window.addEventListener('load', load);
-  try { if (window.KiwiVenue && window.KiwiVenue.subscribe) window.KiwiVenue.subscribe(load); } catch (_) {}
+  /* Six mois d'annulations pour le point du matin. L'ouverture les demandait trois fois : à
+     l'établissement connu, à sa confirmation, puis à `load`. Une réponse de moins de dix minutes suffit. */
+  function refresh() {
+    if (state.ready && state.merchant === merchant() && Date.now() - at < 600000) return;
+    load();
+  }
+  window.addEventListener('load', refresh);
+  try { if (window.KiwiVenue && window.KiwiVenue.subscribe) window.KiwiVenue.subscribe(refresh); } catch (_) {}
 }());
 
 /* ── Ci-dessous, l'ancien assets/order-course.js (réuni ici le 22 octobre 2026, corps inchangé). ── */

@@ -61,7 +61,8 @@ for (const area of ['daterange', 'agent']) {
   assert.ok(Object.isSealed(realm.loader.partState), 'private bridge cannot gain extra bindings');
 
 }
-const html = fs.readFileSync('dashboard.html', 'utf8');
+// agent.js and its parts wait for the second wave (assets/pages/dashboard-startup.js): same tags, same order, read as such.
+const html = fs.readFileSync('dashboard.html', 'utf8').replaceAll('<script type="kiwi/later" data-src=', '<script src=');
 for (const [core, part] of [['dateRange', 'daterange/renderers'], ['agent', 'agent/ui']]) {
   assert.ok(fs.readFileSync('assets/' + core + '.js', 'utf8').split('\n').length <= 3000, core + ' stays below 3000 lines');
   assert.ok(html.indexOf('assets/' + part + '.js') < html.indexOf('<script src="assets/' + core + '.js'), 'factory available before synchronous public APIs');

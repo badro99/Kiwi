@@ -168,24 +168,39 @@
     }
     catch (_) { return false; }
   }
+  /* Un envoi à la fois. Deux calculs rapprochés partaient ensemble : le second revenait « occupé »,
+     sa note « à renvoyer » restait, et la carte disait « Copie cloud non confirmée » alors que le
+     serveur avait tout. Ce qui change pendant le trajet part au suivant, une fois. */
+  var trips = {};
+  function traveling() { var t = trips[localKey() + ':cloud-save']; return !!(t && (t.waiting || t.sending)); }
+  function confirmed(key, id) {
+    try { if (!id || localStorage.getItem(key) === id) localStorage.removeItem(key); } catch (_) { console.warn("[briefing] save failed"); }
+  }
   function save() {
     writeLocal(doc);
     if (held()) return Promise.resolve({ ok: false, error: 'pending-activation' });
-    var key = localKey() + ':cloud-save', handle = cloud, venue = slug();
-    var id = String(Date.now()) + ':' + Math.random().toString(36).slice(2);
-    try { localStorage.setItem(key, id); } catch (_) { localKept = false; render(); }
+    var key = localKey() + ':cloud-save', venue = slug(), trip = trips[key] || (trips[key] = {});
+    trip.mark = String(Date.now()) + ':' + Math.random().toString(36).slice(2);
+    try { localStorage.setItem(key, trip.mark); } catch (_) { localKept = false; }
+    if (!trip.waiting) {
+      var mine = trip.waiting = Promise.resolve(trip.sending).then(function () {
+        var id = trip.mark, handle = cloud;
+        trip.waiting = null; trip.sending = mine;
+        return Promise.resolve().then(function () {
+          if (!handle) throw new Error('cloud-unavailable');
+          return handle.bind();
+        }).then(function () {
+          if (venue !== slug()) throw new Error('venue-changed');
+          return handle.pushNow();
+        }).then(function (result) {
+          if (!result || !result.ok) throw new Error('cloud-unconfirmed');
+          confirmed(key, id); return { ok: true, id: id };
+        }).catch(function () { return { ok: false, id: id, error: 'cloud-unconfirmed' }; })
+          .then(function (result) { if (trip.sending === mine) trip.sending = null; render(); return result; });
+      });
+    }
     render();
-    return Promise.resolve().then(function () {
-      if (!handle) throw new Error('cloud-unavailable');
-      return handle.bind();
-    }).then(function () {
-      if (venue !== slug()) throw new Error('venue-changed');
-      return handle.pushNow();
-    }).then(function (result) {
-      if (!result || !result.ok) throw new Error('cloud-unconfirmed');
-      try { if (localStorage.getItem(key) === id) localStorage.removeItem(key); } catch (_) { console.warn("[briefing] save failed"); }
-      render(); return { ok: true, id: id };
-    }).catch(function () { render(); return { ok: false, id: id, error: 'cloud-unconfirmed' }; });
+    return trip.waiting;
   }
   function attachCloud() {
     if (cloud || !isReal() || !slug() || !deps.cloudDoc() || !deps.cloudDoc().attach) return;
@@ -194,11 +209,13 @@
       read: function () { return safeDoc(own()); }, write: writeLocal, merge: mergeDocs,
       isEmpty: function (x) { return !x || (!(x.days || []).length && !Object.keys(x.settings || {}).length); },
       canPush: function () { return !held(); }, durable: function () { return localKept; },
-      onPulled: function () { compute(); }
+      onPulled: function () { compute(); },
+      /* Reparti tout seul après un « occupé » ou une coupure, et accepté : la note s'en va aussi. */
+      onPushed: function (sent) { if (stableJSON(safeDoc(sent)) === stableJSON(safeDoc(own()))) { confirmed(localKey() + ':cloud-save'); render(); } }
     });
   }
   last = recoveryCopies;
-  return { own: own, writeLocal: writeLocal, recoveryCopies: recoveryCopies, mergeDocs: mergeDocs, save: save, attachCloud: attachCloud, reload: function () { doc = readLocal(); }, bind: function () { return cloud && cloud.bind ? cloud.bind() : false; }, durable: function () { return localKept; }, cloudFailed: function () { try { return !localKept || (!held() && !!localStorage.getItem(localKey() + ':cloud-save')); } catch (_) { localKept = false; return true; } } };
+  return { own: own, writeLocal: writeLocal, recoveryCopies: recoveryCopies, mergeDocs: mergeDocs, save: save, attachCloud: attachCloud, reload: function () { doc = readLocal(); }, bind: function () { return cloud && cloud.bind ? cloud.bind() : false; }, durable: function () { return localKept; }, cloudFailed: function () { try { return !localKept || (!held() && !traveling() && !!localStorage.getItem(localKey() + ':cloud-save')); } catch (_) { localKept = false; return true; } } };
   }
   /* The page's briefing copies, at the contract of the recovery panel (assets/queue-recovery.js). */
   var last = null;

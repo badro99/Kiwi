@@ -14,7 +14,8 @@ const startupCode = read('assets/pages/dashboard-startup.js');
 let emitted = '';
 vm.runInNewContext(startupCode, { document: { readyState: 'loading', write: html => { emitted += html; } } });
 assert.throws(() => vm.runInNewContext(startupCode, { document: { readyState: 'complete', write() { assert.fail('late parser write'); } } }), /requires the HTML parser/);
-const startupTags = [...emitted.matchAll(/<script (?:type="module" )?src="([^"]+)"([^>]*)><\/script>/g)];
+const startupTags = [...emitted.matchAll(/<script (?:src="([^"]+)" (defer)[^>]*|(type="kiwi\/later")(?: data-module)? data-src="([^"]+)")><\/script>/g)]
+  .map(([, now, defer, later, url]) => ({ url: now || url, first: !!defer, later: !!later }));
 // 45, then the stock strings, the team catalogue, three menu parts (26 Oct 2026 splits), the stock state owner
 // and the day report's two-closures notice (wave 12, 27 Oct), then the briefing's rules and persistence owners
 // split out of briefing.js (note 13 briefing#1, 28 Oct), then the boutique « Corriger le stock » window
@@ -38,10 +39,13 @@ const startupTags = [...emitted.matchAll(/<script (?:type="module" )?src="([^"]+
 // then the bell's live feed (notifications-feed.js) and ⌘K's records (search-records.js), 9 Dec.
 // then the Kiwi sound (kiwi-chime.js), 10 Dec.
 // then the menu's packs card and editor (restaurant-menu/packs.js), 21 Dec.
-assert.equal(startupTags.length, 79, 'startup providers retain one ordered deferred execution each');
-assert.match(emitted, /<script type="module" src="assets\/team\.js\?/, 'team entry imports its pieces as a parser-ordered module');
-for (const [, url, attributes] of startupTags) {
-  assert.match(attributes, /\bdefer\b/);
+// then « Ouvrir la caisse » (lock-till.js), on screen with the lock: it left the first-use loader, 23 Dec.
+// Since 23 Dec the list has two waves: what the lock and the home page draw with stays `defer`; pages, drawers and the
+// assistant wait as `kiwi/later` and run in this same order once the page is open (dashboard-second-wave-browser-test.mjs).
+assert.equal(startupTags.length, 80, 'startup providers retain one ordered deferred execution each');
+assert.match(emitted, /<script type="kiwi\/later" data-module data-src="assets\/team\.js\?/, 'team entry imports its pieces as an ordered module');
+for (const { url, first, later } of startupTags) {
+  assert.ok(first !== later, 'one wave each: ' + url);
   assert.ok(fs.existsSync(url.split('?')[0]));
   assert.ok(read('kiwi-sw.js').includes("'/" + url + "'"), 'offline startup: ' + url);
 }
@@ -80,6 +84,8 @@ for (const url of [...shell, ...inlineBoot].filter(url => url.startsWith('assets
 for (const [url, parsed] of retained) for (const [name, eager] of parsed.reads) {
   assert.ok(!eager || !moved.has(name) || eagerDefinitions.has(name), `${url} captures deferred ${name} at startup`);
 }
+// The first wave runs alone, before the page opens: nothing it reads while loading may come from the second.
+assert.deepEqual(dashboardDependencies.readTooEarly(retained, read('dashboard.html')), []);
 for (const file of ['assets/dateRange.js', 'assets/daterange/renderers.js', 'assets/design-vexel-layout.js']) {
   for (const [name] of analyse(read(file), file).reads) {
     assert.ok(!moved.has(name) || eagerDefinitions.has(name), `${file} needs ${name} for unchanged home figures before drawer use`);

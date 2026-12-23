@@ -18,7 +18,7 @@ for (const file of ['dashboard.html', 'kiwi-caisse.html', 'kiwi-serveur.html', '
     const attrs = Object.fromEntries([...tag.matchAll(/\b([\w-]+)\s*=\s*(["'])(.*?)\2/g)].map(m => [m[1].toLowerCase(), m[3]]));
     const script = /^<script\b/i.test(tag);
     if (!script && !attrs.rel?.toLowerCase().split(/\s+/).includes('stylesheet')) continue;
-    const url = attrs[script ? 'src' : 'href'];
+    const url = script ? attrs.src || attrs['data-src'] : attrs.href;   // data-src : la seconde vague du tableau de bord
     if (!url || /^(?:[a-z][a-z\d+.-]*:|\/\/|#)/i.test(url)) continue;
     ok(`${file}: ${url} has a numeric version stamp`, /[?&]v=\d+(?:&|#|$)/.test(url));
   }

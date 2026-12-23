@@ -56,7 +56,7 @@ for (const d of ts.getPreEmitDiagnostics(program).filter(d => [2304, 2552, 2583,
 const graph = dashboardDependencies.eager(read('dashboard.html'));
 let startupTags = '';
 vm.runInNewContext(read('assets/pages/dashboard-startup.js'), { document: { readyState: 'loading', write: tags => { startupTags = tags; } } });
-assert.match(startupTags, /<script type="module" src="assets\/team-hours.js\?v=\d+" defer/);
+assert.match(startupTags, /<script type="kiwi\/later" data-module data-src="assets\/team-hours.js\?v=\d+">/);
 for (const p of map.parts) {
   assert.ok(!graph.includes('src="' + p.file), 'pieces loaded only through entry imports');
   assert.ok(read('kiwi-sw.js').includes('/' + p.file + '?v='), 'offline shell includes piece');
