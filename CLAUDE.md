@@ -363,6 +363,10 @@ wrangler would apply it. The test cannot see prod: until someone runs
 `npx wrangler d1 migrations apply kiwi-sales --remote -c wrangler.d1.toml`, prod
 still lags, so query the live DB (`node tools/d1-schema.mjs`) before assuming a
 table exists. Agents never apply to prod; the owner does.
+Code that reads a table before its migration is applied goes red every night on
+GitHub (22 and 23 Dec 2026) unless it is declared as pending in
+`docs/ops/SCHEMA-FALLBACKS.md` and `tools/schema-fallback-baseline.json`; the
+pre-commit hook now refuses it.
 
 **Verifying locally?** Unregister the service worker *and* `caches.delete()` every
 key first, or you'll test a stale shell. Confirm what actually loaded with

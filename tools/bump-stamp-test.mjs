@@ -12,7 +12,8 @@
  *     estampilles des bootstraps réécrits — shell, SW, manifeste.
  *   · tools/hooks/pre-commit refuse un commit dont l'index a dérivé, l'accepte
  *     quand il est cohérent, et ignore l'arbre de travail (le travail non
- *     stagé d'une autre session ne le fait pas rougir).
+ *     stagé d'une autre session ne le fait pas rougir). Il refuse aussi une
+ *     requête sur une table que la prod n'a pas encore, si elle n'est pas déclarée.
  * Les deux tournent dans un arbre jetable (KIWI_STAMPS_ROOT / dépôt git temp).
  * ═══════════════════════════════════════════════════════════════════════════ */
 import fs from 'fs';
@@ -204,6 +205,31 @@ const rd = (dir, rel) => fs.readFileSync(path.join(dir, rel), 'utf8');
   git('add', 'assets/venues.js');
   const c5 = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'skip'], { cwd: dir, encoding: 'utf8', env: { ...process.env, KIWI_SKIP_STAMP_HOOK: '1' } });
   ok(c5.status === 0, 'KIWI_SKIP_STAMP_HOOK=1 passe outre');
+  fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+}
+
+/* B2 · une requête sur une table que la prod n'a pas encore se déclare, sinon le
+   commit est refusé (portail de nuit rouge les 22 et 23 déc. 2026). */
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiwi-hook-schema-'));
+  const put = (rel, text) => { fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); fs.writeFileSync(path.join(dir, rel), text); };
+  const sql = fs.readdirSync(path.join(ROOT, 'migrations')).filter((f) => f.endsWith('.sql')).map((f) => 'migrations/' + f);
+  for (const f of ['tools/hooks/pre-commit', 'tools/schema-minimum-test.mjs', 'tools/d1-migrations.mjs', 'tools/d1-schema.mjs', 'functions/_schema-version.js', ...sql]) put(f, fs.readFileSync(path.join(ROOT, f)));
+  fs.chmodSync(path.join(dir, 'tools/hooks/pre-commit'), 0o755);
+  put('tools/schema-fallback-baseline.json', '{}\n');
+  put('.gitignore', 'node_modules\n');
+  fs.mkdirSync(path.join(dir, 'app/node_modules'), { recursive: true });
+  fs.symlinkSync(fs.realpathSync(path.join(ROOT, 'app/node_modules/typescript')), path.join(dir, 'app/node_modules/typescript'), 'junction');
+  const git = (...a) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=tools/hooks', ...a], { cwd: dir, encoding: 'utf8' });
+  const commit = (file, text) => { put(file, text); git('add', '-A'); return git('commit', '-q', '-m', 'x'); };
+  const ask = (table) => `export const onRequestGet = ({ env }) => env.DB.prepare('SELECT day FROM ${table}').all();\n`;
+  git('init', '-q');
+  ok(commit('functions/api/a.js', "export const onRequestGet = ({ env }) => env.DB.prepare('SELECT id FROM sales').all();\n").status === 0, 'schéma · une requête sur une table de prod passe');
+  const late = commit('functions/api/visits.js', ask('visits_of_tomorrow'));
+  ok(late.status !== 0 && /visits_of_tomorrow/.test(late.stdout + late.stderr) && /SCHEMA-FALLBACKS\.md/.test(late.stdout + late.stderr), 'schéma · une table absente de la prod est refusée, nommée, avec la marche à suivre');
+  ok(commit('tools/schema-fallback-baseline.json', '{ "api/visits.js : no such table: visits_of_tomorrow": 1 }\n').status === 0, 'schéma · une fois déclarée « en attente », le commit passe');
+  fs.rmSync(path.join(dir, 'app'), { recursive: true, force: true });
+  ok(commit('functions/api/later.js', ask('visits_of_next_week')).status === 0, 'schéma · sans les dépendances de test, le hook laisse passer');
   fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 }
 

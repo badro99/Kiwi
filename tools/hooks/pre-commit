@@ -1,6 +1,7 @@
 #!/bin/sh
 # Kiwi · garde-fou pre-commit : refuse un commit dont les estampilles ?v= ont dérivé,
-# ou dont la table de routes directes (functions/_fast-routes.js) ne suit plus functions/.
+# ou dont la table de routes directes (functions/_fast-routes.js) ne suit plus functions/,
+# ou qui interroge une table que la base de prod n'a pas encore, sans l'avoir déclarée.
 #
 # Installé par `sh tools/install-hooks.sh` (le .git/hooks local n'est pas
 # versionné). Il ne MODIFIE rien et ne `git add` rien : plusieurs sessions
@@ -26,8 +27,14 @@ git diff --cached --name-only --diff-filter=ACDMR | grep -qE '^functions/.*\.(m?
 STAMPS=0
 git diff --cached --name-only --diff-filter=ACMR | grep -qE '^(assets/.*\.(js|css)|[^/]+\.html|kiwi-sw\.js|tools/asset-stamps\.json|assets/pos-dispatch\.js)$' && STAMPS=1
 
-# Rien d'estampillable ni de route dans ce commit → rien à vérifier (commits de docs…).
-[ "$ROUTES" = 0 ] && [ "$STAMPS" = 0 ] && exit 0
+# Du code qui lit une table livrée avant sa migration se déclare « en attente »
+# (docs/ops/SCHEMA-FALLBACKS.md). L'oubli du 21 déc. 2026 (0047 et 0048) a fait
+# rougir le portail de nuit deux jours de suite ; le contrôle prend une seconde.
+SCHEMA=0
+git diff --cached --name-only --diff-filter=ACDMR | grep -qE '^(functions/.*\.(m?js|ts)|migrations/[^/]+\.sql|tools/schema-fallback-baseline\.json)$' && SCHEMA=1
+
+# Rien d'estampillable, ni route, ni requête dans ce commit → rien à vérifier (commits de docs…).
+[ "$ROUTES" = 0 ] && [ "$STAMPS" = 0 ] && [ "$SCHEMA" = 0 ] && exit 0
 
 TMP="$(mktemp -d 2>/dev/null || mktemp -d -t kiwi-hook)"
 trap 'rm -rf "$TMP"' EXIT
@@ -39,6 +46,20 @@ if [ "$ROUTES" = 1 ] && [ -f "$TMP/tools/build-fast-routes.mjs" ] \
   echo "  → node tools/build-fast-routes.mjs"
   echo "    puis git add functions/_fast-routes.js et recommit. KIWI_SKIP_STAMP_HOOK=1 pour passer outre."
   exit 1
+fi
+
+if [ "$SCHEMA" = 1 ] && [ -f "$TMP/tools/schema-minimum-test.mjs" ] && [ -d app/node_modules/typescript ]; then
+  mkdir -p "$TMP/app/node_modules"
+  ln -s "$PWD/app/node_modules/typescript" "$TMP/app/node_modules/typescript" 2>/dev/null
+  node "$TMP/tools/schema-minimum-test.mjs" >"$TMP/.schema-hook.log" 2>&1
+  # Seul son verdict bloque (ses lignes « ✗ ») : un Node trop ancien n'arrête personne.
+  if grep -q '^✗ ' "$TMP/.schema-hook.log"; then
+    echo "✗ Ce commit interroge une table ou une colonne que la base de prod n'a pas : refusé (tools/hooks/pre-commit)."
+    grep '^✗ ' "$TMP/.schema-hook.log" | head -8
+    echo "  → la déclarer « en attente », épingle et section du registre : docs/ops/SCHEMA-FALLBACKS.md"
+    echo "    KIWI_SKIP_STAMP_HOOK=1 pour passer outre."
+    exit 1
+  fi
 fi
 [ "$STAMPS" = 0 ] && exit 0
 
