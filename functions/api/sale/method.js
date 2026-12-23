@@ -28,6 +28,7 @@ import { creditsIssuedCents, refundsIssuedCents } from '../_store-credit-ledger.
 import { ensureCollectionSchema } from '../receivables.js';
 import { decide, dashboardMay, permissionDenied } from '../_permissions.js';
 import { codeMayAct } from '../_owner-approvals.js';
+import { poke } from '../_live.js';
 
 /* Les seuls modes qu'on échange l'un contre l'autre sans toucher à un autre
  * livre : l'argent est entré, seule sa forme était fausse. */
@@ -171,5 +172,6 @@ export async function onRequestPost(ctx) {
   } catch (e) {
     return json({ error: 'method-failed', detail: safeDetail('method', e) }, 500);
   }
+  await poke(env, merchant, 'sale-method');
   return json({ ok: true, id, ref: sale.ref || '', from: part.method, method, amountCents: part.cents, actor, ts: now });
 }

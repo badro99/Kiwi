@@ -126,7 +126,7 @@
     function scheduleLiveTeam() {
       if (liveTeamTimer) clearTimeout(liveTeamTimer);
       liveTeamTimer = setTimeout(() => { pollLiveTeam(); scheduleLiveTeam(); },
-        document.hidden ? LIVE_TEAM_HIDDEN_MS : LIVE_TEAM_VISIBLE_MS);
+        document.hidden ? LIVE_TEAM_HIDDEN_MS : tillPushed() ? 60000 : LIVE_TEAM_VISIBLE_MS);
     }
     function startLiveTeam() {
       if (!storeIsReal()) return;
@@ -351,7 +351,7 @@
       const slug = carteSlug();
       if (!slug) return Promise.resolve(false);
       const now = Date.now();
-      if (!force && now - _carteAt < 5000) return Promise.resolve(false);
+      if (!force && now - _carteAt < (tillPushed() ? 60000 : 5000)) return Promise.resolve(false);
       _carteAt = now;
       return fetch('/api/menu?merchant=' + encodeURIComponent(slug), { credentials: 'omit' })
         .then(r => (r.ok ? r.json() : null))

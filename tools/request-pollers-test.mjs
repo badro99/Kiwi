@@ -224,9 +224,9 @@ async function pacing(name, h, start, { cap = 120000, first = true, quietCap = 6
   /* Santos, 5 déc. 2026 (owner) : personne n'y suit l'équipe en direct depuis
      la caisse. Le tiroir équipe se lit à l'ouverture et après un pointage sur
      ce poste, mais plus toutes les 5 s. Les autres commerces gardent 5 s. */
-  const run = async (merchant) => {
+  const run = async (merchant, pushed = false) => {
     const h = harness({ storeIsReal: () => true, pairedTeamMerchant: () => merchant, applyLiveTeam() {},
-      liveTeamBusy: false, liveTeamTimer: null, LIVE_TEAM_VISIBLE_MS: 5000, LIVE_TEAM_HIDDEN_MS: 30000 });
+      liveTeamBusy: false, liveTeamTimer: null, LIVE_TEAM_VISIBLE_MS: 5000, LIVE_TEAM_HIDDEN_MS: 30000, tillPushed: () => pushed });
     h.ctx.fetch = async () => { h.hit(); return { ok: true, json: async () => ({ ok: true, members: [] }) }; };
     const src = read('assets/caisse/catalogue.js');
     h.run(src.slice(src.indexOf('    function pollLiveTeam() {'), src.indexOf('    function rebuildRealRoster()')));
@@ -248,6 +248,7 @@ async function pacing(name, h, start, { cap = 120000, first = true, quietCap = 6
   assert.equal(santos.h.count(), restarted, 'config reloads do not stack screen listeners or timers');
   const other = await run('browse');
   assert.equal(other.minute, 12, 'other shops keep the 5 s refresh');
+  assert.equal((await run('browse', true)).minute, 1, 'socket open: a clock-in is announced by name, one safety read a minute is enough');
   console.log('✓ till team drawer: Santos reads on open and after its own clock-ins, others keep 5 s');
 }
 {
@@ -255,9 +256,9 @@ async function pacing(name, h, start, { cap = 120000, first = true, quietCap = 6
      boutique, `shop`), et la caisse Santos la relisait quand même toutes les
      6 s (~570 fois par heure, ~7 ms de CPU chacune). Plus qu'une relecture par
      demi-heure ; l'amorçage, l'appairage et « Rafraîchir » relisent toujours. */
-  const run = async (answer) => {
+  const run = async (answer, pushed = false) => {
     let t = 1.8e12;
-    const h = harness({ Date: { now: () => t }, IS_DEMO: false, carteSlug: () => 'shop', _carteAt: 0, CARTE_MIRROR: 'k:',
+    const h = harness({ Date: { now: () => t }, IS_DEMO: false, tillPushed: () => pushed, carteSlug: () => 'shop', _carteAt: 0, CARTE_MIRROR: 'k:',
       menuItems: [], localStorage: { getItem: () => null, setItem() {} }, rebuildCarteWhenIdle: () => true });
     h.ctx.fetch = async () => { h.hit(); return { ok: true, json: async () => answer }; };
     const src = read('assets/caisse/catalogue.js');
@@ -273,7 +274,78 @@ async function pacing(name, h, start, { cap = 120000, first = true, quietCap = 6
   assert.equal(shop.forced, 1, 'boot, pairing and Rafraîchir still read it');
   const resto = await run({ name: 'R', type: 'restaurant', menu: { items: [{ id: 'a' }] } });
   assert.equal(resto.hour, 601, 'a restaurant till keeps its 6 s carte poll');
+  assert.equal((await run({ name: 'R', type: 'restaurant', menu: { items: [{ id: 'a' }] } }, true)).hour, 61, 'socket open: a menu change is announced by name, one safety read a minute is enough');
   console.log('✓ till carte: a boutique stops polling /api/menu every 6 s, restaurants keep it');
+}
+
+{
+  /* La socket dit QUEL sujet a bougé : la caisse ne relit que celui-là. Avant le
+     23 déc. 2026, une vente faite ailleurs relançait vingt-trois lectures. */
+  const sockets = [];
+  const h = harness({ WebSocket: class { constructor() { sockets.push(this); } send() {} close() {} }, location: { protocol: 'https:', host: 'k' } });
+  const wakes = [];
+  h.ctx.CustomEvent = class { constructor(type, init) { this.type = type; this.detail = init && init.detail; } };
+  h.document.dispatchEvent = (e) => { h.document.fire(e.type, e); };
+  h.document.addEventListener('kiwi:request-wake', (e) => wakes.push(e.detail));
+  let open = null;
+  h.window.KiwiPoll = { mode: () => 'live', pushed: (v) => { if (typeof v === 'boolean') open = v; return open; } };
+  h.run(read('assets/live-socket.js'));
+  let told = 0;
+  h.window.KiwiLiveSocket.on('shop', 'caisse', () => told++); await h.settle();
+  assert.equal(sockets.length, 1); sockets[0].onopen(); await h.advance(400);
+  assert.equal(wakes[0].features, null, 'a socket that just opened does not know what it missed: everybody reads');
+  assert.equal(open, true, 'the shared pace knows changes now arrive on their own');
+  const poke = (feature) => sockets[0].onmessage({ data: JSON.stringify({ t: 'poke', feature, ts: 1 }) });
+  poke('sales'); poke('service-events'); poke('sales'); sockets[0].onmessage({ data: 'pong' }); await h.advance(400);
+  assert.deepEqual([...wakes[1].features], ['sales', 'service-events'], 'one wake for a burst, each topic named once');
+  poke('stock'); await h.advance(400);
+  assert.deepEqual([...wakes[2].features], ['stock'], 'topics do not leak into the next wake');
+  poke('sales'); sockets[0].onmessage({ data: 'garbled' }); await h.advance(400);
+  assert.equal(wakes[3].features, null, 'a message without a name wakes everybody');
+  assert.equal(told, 4, 'subscribers are still called on every wake');
+  sockets[0].onclose(); assert.equal(open, false, 'a lost socket gives the regular reads their pace back');
+
+  const reads = [];
+  const t = harness({ navigator: { onLine: true }, location: { search: '' }, URLSearchParams });
+  Object.assign(t.window, { document: t.document, setInterval() {}, KiwiEnv: { isReal: () => true },
+    KiwiPosDispatch: { repaint: () => reads.push('repaint') },
+    KiwiCloudDoc: { fresh: false, readWithin() { return this.fresh; }, pullAll: async (only) => { reads.push(only ? 'docs:' + only.join('+') : 'docs'); return only ? only.includes('business') : false; } },
+    KiwiBoutiqueCatalog: { sync: async () => { reads.push('catalogue'); return false; } },
+    KiwiCaisseCarte: { fetch: async () => { reads.push('carte'); return true; }, team: () => { reads.push('team'); } },
+    KiwiConfig: { reload: async () => { reads.push('config'); return true; } }, KiwiOrderInbox: { refresh: async () => { reads.push('orders'); return 0; } },
+    KiwiPoll: { delay: (ms) => ms, pushed: () => true } });
+  Object.assign(t.document, { createElement: () => ({ style: {}, classList: { add() {} }, appendChild() {} }), head: { appendChild() {} } });
+  t.run(read('assets/caisse-refresh.js'));
+  const say = async (features) => { reads.length = 0; t.document.fire('kiwi:request-wake', { detail: { source: 'socket', features } }); await t.settle(); return reads.join(' '); };
+  assert.equal(await say(['service-events']), 'docs:service-events', 'a dish sent to the kitchen reads no document and repaints nothing');
+  assert.equal(await say(['business']), 'docs:business repaint', 'a changed receipt sheet is read at once, alone');
+  assert.equal(await say(['menu']), 'docs:menu carte repaint', 'a changed menu reads the menu');
+  assert.equal(await say(['stock']), 'docs:stock catalogue', 'changed stock reads the catalogue');
+  assert.equal(await say(['team']), 'config team docs:team', 'a changed team reads the roster');
+  assert.equal(await say(['config']), 'config docs:config', 'a module switched on reads the configuration');
+  assert.ok((await say(null)).startsWith('catalogue docs carte config orders'), 'an unnamed wake still reads everything');
+  reads.length = 0; t.window.KiwiCloudDoc.fresh = true; t.document.fire('kiwi:caisse-service-ready'); await t.settle();
+  assert.equal(reads.length, 0, 'unlocking a till that has just read everything reads nothing again');
+  t.window.KiwiCloudDoc.fresh = false; t.document.fire('kiwi:caisse-service-ready'); await t.settle();
+  assert.ok(reads.includes('docs'), 'unlocking after a while reads everything');
+  t.document.hidden = true; assert.equal(await say(['business']), '', 'a hidden till waits for its return to the screen');
+  console.log('✓ named pushes: only the topic that moved is read, unnamed ones still wake everything');
+}
+{
+  /* La fiche reçu : une relecture qui s'espace sans socket, un filet de cinq minutes avec. */
+  const run = async (pushed) => {
+    const h = harness({ location: { pathname: '/kiwi-caisse' } });
+    const doc = { get() {}, cloud: () => ({ pull: async () => { h.hit(); return false; } }) };
+    h.window.KiwiReceipt = { venueKey: () => 'v', ext: { stores: () => [doc] } };
+    h.window.KiwiPoll = { pushed: () => pushed };
+    h.run(read('assets/receipt-live.js')); await h.settle();
+    await h.advance(600000);
+    return h.count();
+  };
+  const alone = await run(false), pushed = await run(true);
+  assert.ok(alone >= 20, `without a socket the receipt sheet is still read every 30 s (got ${alone})`);
+  assert.ok(pushed <= 3, `with one it is read about every five minutes (got ${pushed})`);
+  console.log('✓ receipt sheet: read on change, a five-minute safety read otherwise');
 }
 
 {

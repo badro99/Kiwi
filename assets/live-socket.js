@@ -54,12 +54,24 @@
    * mettre la socket en pause (onglet caché, rythme calme) annule le minuteur,
    * et le refus ne doit pas s'oublier avec lui. */
   var refusedUntil = 0;
+  /* Le concentrateur dit QUEL sujet a bougé (functions/api/_live.js) : on le
+   * garde le temps du regroupement et on le passe au réveil. `blind` : une
+   * socket qui vient de s'ouvrir, ou un message sans nom, ne sait pas ce qu'elle
+   * a manqué, et ce réveil-là concerne tout le monde. */
+  var heard = {}, blind = false;
+  function hear(data) {
+    var name = '';
+    try { name = String(JSON.parse(data).feature || ''); } catch (_) {}
+    if (name) heard[name] = 1; else blind = true;
+  }
 
   function notify() {
     coalesceTimer = null;
+    var features = blind ? null : Object.keys(heard);
+    heard = {}; blind = false;
     /* source: 'socket' : le rafraîchissement complet de la caisse espace ces
      * réveils-là (assets/caisse-refresh.js), pas ceux d'un geste local. */
-    try { document.dispatchEvent(new CustomEvent('kiwi:request-wake', { detail: { source: 'socket' } })); } catch (_) {}
+    try { document.dispatchEvent(new CustomEvent('kiwi:request-wake', { detail: { source: 'socket', features: features } })); } catch (_) {}
     for (var i = 0; i < subs.length; i++) {
       try { subs[i](); } catch (_) { /* un abonné qui casse n'en bloque pas d'autres */ }
     }
@@ -70,7 +82,11 @@
     coalesceTimer = setTimeout(notify, COALESCE_MS);
   }
 
+  /* Le rythme commun (KiwiPoll) sait si les changements arrivent tout seuls. */
+  function tell(open) { var p = window.KiwiPoll; if (p && p.pushed) p.pushed(open); }
+
   function cleanup() {
+    tell(false);
     if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
     opened = false;
     sock = null;
@@ -127,6 +143,7 @@
 
     ws.onopen = function () {
       opened = true;
+      tell(true);
       everOpened = true;
       coldFailures = 0;
       attempt = 0;
@@ -135,11 +152,13 @@
       }, PING_MS);
       /* Une socket qui vient de s'ouvrir a pu manquer des changements pendant
        * qu'elle était absente. On relit une fois, tout de suite. */
+      blind = true;
       schedule();
     };
 
     ws.onmessage = function (ev) {
       if (ev.data === 'pong') return;
+      hear(ev.data);
       schedule();
     };
 

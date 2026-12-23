@@ -1026,7 +1026,12 @@
     clearInterval(awayTimer); awayTimer = null;
     if (document.hidden) { markAway(); awayTimer = setInterval(markAway, 115 * 60 * 1000); }
   });
-  document.addEventListener('kiwi:request-wake', wakeInbox);
+  /* La socket nomme ce qui a bougé : une fiche, un pointage ou une réservation ne touchent pas à la file. */
+  function aboutOrders(e) {
+    var names = e && e.detail && e.detail.features;
+    return !names || /(^|,)(order|service|sale|pressing)/.test(names.join(','));
+  }
+  document.addEventListener('kiwi:request-wake', function (e) { if (aboutOrders(e)) wakeInbox(); });
   window.addEventListener('focus', wakeInbox);
   window.addEventListener('online', wakeInbox);
 
@@ -1264,7 +1269,10 @@
   });
   function glvWake() { if (!document.hidden && GLV.merchant) glvLoad(); }
   document.addEventListener('visibilitychange', glvWake);
-  document.addEventListener('kiwi:request-wake', glvWake);
+  document.addEventListener('kiwi:request-wake', function (e) {
+    var names = e && e.detail && e.detail.features;
+    if (!names || /(^|,)(order|sale)/.test(names.join(','))) glvWake();
+  });
   window.addEventListener('focus', glvWake);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { glvSchedule(1500); });
   else glvSchedule(1500);

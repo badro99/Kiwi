@@ -1281,6 +1281,7 @@
     };
     /* La copie tenue en mémoire vient d'être rangée : sa marque et son signet la suivent. */
     var markWas = null;
+    handle.readAt = function () { return st.read[slugOf()] ? st.last : 0; };
     handle.keepMark = function (undo) {
       var d = dirtyKey(slugOf());
       if (!st.mem[d]) return true;
@@ -1310,12 +1311,20 @@
    * jour, etc. Le bouton « Rafraîchir » de la caisse les relit d'un coup : il
    * n'a pas à savoir lesquels existent sur ce métier-là. */
   var live = [];
-  function pullAll() {
-    var on = live.filter(function (h) { return h.enabled(); });
+  /* `only` : les noms reçus par la socket. Sans liste, tout est relu. */
+  function pullAll(only) {
+    var on = live.filter(function (h) { return h.enabled() && (!only || only.indexOf(h.feature) >= 0); });
     if (!on.length) return Promise.resolve(false);
     return Promise.all(on.map(function (h) {
       return h.pull(false).catch(function () { return false; });
     })).then(function (rs) { return rs.some(Boolean); });
+  }
+
+  /* Tout a-t-il été lu il y a moins de `ms` ? Une caisse qui s'ouvre vient de
+   * lire chaque document : la déverrouiller une seconde plus tard ne les relit pas. */
+  function readWithin(ms) {
+    var on = live.filter(function (h) { return h.enabled(); });
+    return on.length > 0 && on.every(function (h) { return Date.now() - h.readAt() < ms; });
   }
 
   /* Ne pas attendre d'être au bord du quota pour faire le ménage. Une fois par
@@ -1333,7 +1342,7 @@
       /* Les saisies que ni cet appareil ni le serveur n'ont encore : `true` si un miroir les envoie. */
       unsent: function () { return Object.keys(heldCopies).filter(function (k) { return heldCopies[k].edit; }).map(function (k) { return !!mirrorOf(heldCopies[k].feature); }); },
       reclaim: reclaim, keep: REV_KEEP, pending: pending, touchedAt: touchedAt },
-    pullAll: pullAll,
+    pullAll: pullAll, readWithin: readWithin,
     /* Diagnostic en lecture seule : l'état de remontée de chaque document de la page. */
     status: function () { return live.map(function (h) { return h.status(); }); },
     /* Relit seulement les documents nommés (la réception relit réservations et chambres). */

@@ -87,7 +87,7 @@
           "concern": "lecture du flux et instantanés",
           "lines": [
             566,
-            913
+            917
           ],
           "declares": [
             "FAST_MS",
@@ -106,8 +106,8 @@
           "file": "assets/live-link/parts/ledger-bridge.js",
           "concern": "annulations, cumul du flux, pont vers les ventes du tableau de bord",
           "lines": [
-            914,
-            1157
+            918,
+            1161
           ],
           "declares": [
             "lastSync",
@@ -130,8 +130,8 @@
           "file": "assets/live-link/parts/operator.js",
           "concern": "pompe et bandeau de la vue opérateur, surveillance des annulations",
           "lines": [
-            1158,
-            1375
+            1162,
+            1382
           ],
           "declares": [
             "pumping",
@@ -149,8 +149,8 @@
           "file": "assets/live-link/parts/boot.js",
           "concern": "démarrage et interface publique",
           "lines": [
-            1376,
-            1556
+            1383,
+            1563
           ],
           "declares": [
             "boot",

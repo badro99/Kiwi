@@ -874,7 +874,11 @@ import { keptLedger } from './live-link/kept-ledger.js?v=5';
         try { if (document.hidden) { arm(); return; } } catch (_) { console.warn("[live-link] listen failed"); }
         poke();
       });
-      listen(document, 'kiwi:request-wake', poke);
+      /* La socket nomme ce qui a bougé : un plat envoyé ou un pointage ne touche pas aux ventes. */
+      listen(document, 'kiwi:request-wake', function (e) {
+        var names = e && e.detail && e.detail.features;
+        if (!names || /(^|,)(sale|store-credit|order|quarantine|pressing)/.test(names.join(','))) poke();
+      });
       listen(window, 'focus', poke);
       listen(window, 'pageshow', poke);
       listen(window, 'online', function () { flushQueue(); poke(); });
@@ -1367,7 +1371,10 @@ import { keptLedger } from './live-link/kept-ledger.js?v=5';
     }
     try {
       document.addEventListener('visibilitychange', poke);
-      document.addEventListener('kiwi:request-wake', poke);
+      document.addEventListener('kiwi:request-wake', function (e) {
+        var names = e && e.detail && e.detail.features;
+        if (!names || /(^|,)(sale|store-credit|order|quarantine|pressing)/.test(names.join(','))) poke();
+      });
       window.addEventListener('focus', poke);
       window.addEventListener('online', poke);
     } catch (_) { console.warn("[live-link] poke failed"); }

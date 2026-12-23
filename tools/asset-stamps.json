@@ -320,8 +320,8 @@
     "sha": "16c826c311b9779c"
   },
   "assets/caisse-app.js": {
-    "v": "77",
-    "sha": "250b853a862dc5c5"
+    "v": "78",
+    "sha": "4bbe1539c7e68179"
   },
   "assets/caisse-cash-recovery.js": {
     "v": "1",
@@ -372,8 +372,8 @@
     "sha": "f80bc021ab1fd393"
   },
   "assets/caisse-menu-availability.js": {
-    "v": "13",
-    "sha": "b68b7ee48f6dde47"
+    "v": "14",
+    "sha": "eb0f5e0500201a1e"
   },
   "assets/caisse-more-2027.css": {
     "v": "6",
@@ -412,8 +412,8 @@
     "sha": "b8696f451c1bae4e"
   },
   "assets/caisse-refresh.js": {
-    "v": "12",
-    "sha": "4647676c07affb4b"
+    "v": "14",
+    "sha": "4ce91bf9c76a4c32"
   },
   "assets/caisse-reservations.js": {
     "v": "5",
@@ -476,8 +476,8 @@
     "sha": "d8f34ecf01121e62"
   },
   "assets/caisse/catalogue.js": {
-    "v": "57",
-    "sha": "489ee68cf4d6ffe6"
+    "v": "59",
+    "sha": "73fe769a29b28e64"
   },
   "assets/caisse/closing.js": {
     "v": "4",
@@ -528,8 +528,8 @@
     "sha": "eade5b78c93b95a9"
   },
   "assets/caisse/offline.js": {
-    "v": "17",
-    "sha": "e12c6a1fc0985a39"
+    "v": "18",
+    "sha": "1b49ba044aa7965f"
   },
   "assets/caisse/orders.js": {
     "v": "3",
@@ -696,8 +696,8 @@
     "sha": "b6fd4d327285406d"
   },
   "assets/cloud-doc.js": {
-    "v": "31",
-    "sha": "f631da383d4883fa"
+    "v": "32",
+    "sha": "5b56480be3b41ae1"
   },
   "assets/color-palette.js": {
     "v": "9",
@@ -1676,8 +1676,8 @@
     "sha": "11612511deeed35c"
   },
   "assets/kiwi-env.js": {
-    "v": "18",
-    "sha": "7b0ce2a0ec7780bf"
+    "v": "19",
+    "sha": "1b978fdd852cf28e"
   },
   "assets/kiwi-report.css": {
     "v": "2",
@@ -1752,8 +1752,8 @@
     "sha": "d35ec858c772f626"
   },
   "assets/live-link.js": {
-    "v": "159",
-    "sha": "e0c794892ef6002d"
+    "v": "160",
+    "sha": "ac68ff6885398f18"
   },
   "assets/live-link/kept-ledger.js": {
     "v": "5",
@@ -1772,8 +1772,8 @@
     "sha": "7bf93e8c87e3b057"
   },
   "assets/live-socket.js": {
-    "v": "7",
-    "sha": "3ef02472d6adcdf7"
+    "v": "9",
+    "sha": "a481956379b58515"
   },
   "assets/lock-till.js": {
     "v": "4",
@@ -1988,8 +1988,8 @@
     "sha": "06c40ebb15a4149f"
   },
   "assets/orderpro-inbox.js": {
-    "v": "57",
-    "sha": "d864449748be88fe"
+    "v": "58",
+    "sha": "50e4608ba248fa5c"
   },
   "assets/orderpro-menu.js": {
     "v": "13",
@@ -3116,8 +3116,8 @@
     "sha": "f766fadc700734b9"
   },
   "assets/receipt.js": {
-    "v": "59",
-    "sha": "c48b333c89d59b92"
+    "v": "60",
+    "sha": "1bee85b0daa326fa"
   },
   "assets/reception-view.js": {
     "v": "4",

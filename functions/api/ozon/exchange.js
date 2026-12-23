@@ -37,6 +37,7 @@ import { loadParts } from '../_catalog-parts.js';
 import { sendParcel, clean, PHONE_RE, customerFeeCents } from './parcels.js';
 import { owedCents } from '../receivables.js';  // readExchanges lives there too: the list reads it
 import { readDeliveryCards } from '../_delivery-card.js';
+import { poke } from '../_live.js';
 import { __test as catalogFns } from '../catalog.js';
 
 const ID_RE = /^xch-[A-Za-z0-9_-]{8,80}$/;
@@ -241,5 +242,6 @@ export async function onRequestPost({ request, env }) {
     await undo(env, merchant, saleId, id, now);
     return json({ error: body.error || 'ozon-refused', message: body.message || '' }, sent.status >= 400 ? sent.status : 502);
   }
+  await poke(env, merchant, 'sales');
   return json({ ok: true, already: false, exchange: view(impact, id, saleId), parcel: body.parcel || null });
 }

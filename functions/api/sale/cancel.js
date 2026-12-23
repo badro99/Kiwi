@@ -17,6 +17,7 @@ import { planSaleVoid, saleVoidStatements } from '../_cheque-debt.js';
 import { decide, dashboardMay, permissionDenied } from '../_permissions.js';
 import { approvedFor, markUsed, codeMayAct } from '../_owner-approvals.js';
 import { reverseSaleStock } from '../_sale-stock-reversal.js';
+import { poke } from '../_live.js';
 
 /* Une vente déjà remboursée, ou transformée en avoir, ne s'annule plus : le
  * remboursement est une ligne négative qui reste dans le journal, l'annulation
@@ -219,6 +220,7 @@ async function voidAndReopen(env, body, merchant, id, sale, actor, actorId, acto
     catch (_) { /* Secondary analytics cannot undo the atomic void. */ }
   }
   const floor = await reopenServiceTable(env, merchant, target, newVisitId, covers).catch(() => ({ ok: false }));
+  await poke(env, merchant, 'sale-void');
   return json({ ok: true, id, reopened: true, sessionId: newVisitId,
     table: target, originalTable, ref: sale.ref || '', amountCents: saleAmountCents,
     lines: cleanLines(sale.lines), splitFlowId: sale.split_flow_id || '', floorPending: !floor.ok || undefined });
@@ -535,6 +537,7 @@ export async function onRequestPost(ctx) {
   } catch (_) { cheques = []; }
 
   if (approval) await markUsed(env, merchant, approval.id);
+  await poke(env, merchant, 'sale-void');   // les autres caisses retirent la vente tout de suite
   return json({ ok: true, id, ref: sale.ref || '', amount: saleAmount, amountCents: saleAmountCents,
                 actor, actor_id: actorId, source, ts, ...(cheques.length ? { cheques } : {}) });
 }

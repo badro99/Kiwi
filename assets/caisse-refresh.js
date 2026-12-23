@@ -241,6 +241,9 @@ try { (function () {
    * modules qui doivent réagir tout de suite (file des commandes, salle, ventes)
    * écoutent le poke eux-mêmes. */
   var lastAutoRun = 0, PUSH_GAP_MS = 30000, pushTimer = null;
+  /* Socket ouverte : chaque changement arrive avec son nom, la relève complète
+   * n'est plus qu'un filet. */
+  function pushed() { var p = window.KiwiPoll; return !!(p && p.pushed && p.pushed()); }
   function scheduleAutoRefresh() {
     if (autoTimer) clearTimeout(autoTimer);
     autoTimer = null;
@@ -259,7 +262,7 @@ try { (function () {
     lastAutoRun = Date.now();
     if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; }
     Promise.resolve(run()).then(function (out) {
-      autoDelay = out && ((out.changed || []).length || out.orders > 0) ? 30000 : Math.min(120000, autoDelay * 2);
+      autoDelay = out && ((out.changed || []).length || out.orders > 0) ? 30000 : Math.min(pushed() ? 300000 : 120000, autoDelay * 2);
       var locked = ['pin-screen', 'clockin-screen'].some(function (id) {
         var el = document.getElementById(id);
         return el && el.style.display !== 'none';
@@ -271,8 +274,32 @@ try { (function () {
     autoDelay = 30000;
     autoRefresh();
   }
+  /* Déverrouiller une caisse qui vient de s'ouvrir : tous ses documents ont
+   * une seconde. On ne les redemande pas, on repart seulement sur 30 s. */
+  function wakeUnlocked() {
+    var doc = window.KiwiCloudDoc;
+    if (doc && doc.readWithin && doc.readWithin(15000)) { autoDelay = 30000; scheduleAutoRefresh(); return; }
+    wakeAutoRefresh();
+  }
+  /* La socket a dit CE QUI a bougé : on ne relit que ça, tout de suite. Une
+   * vente au comptoir relançait sinon les vingt-trois lectures ci-dessus. Les
+   * commandes, la salle et les ventes ont leurs propres lecteurs. */
+  function runOnly(names) {
+    var has = function (n) { return names.indexOf(n) >= 0; };
+    var doc = window.KiwiCloudDoc, cat = window.KiwiBoutiqueCatalog, carte = window.KiwiCaisseCarte, cfg = window.KiwiConfig;
+    var quiet = function (fn) { try { return Promise.resolve(fn()).catch(function () { return false; }); } catch (_) { return Promise.resolve(false); } };
+    if (cfg && cfg.reload && (has('config') || has('team'))) quiet(function () { return cfg.reload(); });
+    if (carte && carte.team && (has('attendance') || has('team'))) quiet(function () { return carte.team(); });
+    return Promise.all([
+      doc && doc.pullAll ? quiet(function () { return doc.pullAll(names); }) : false,
+      cat && cat.sync && has('stock') ? quiet(function () { return cat.sync(); }) : false,
+      carte && carte.fetch && has('menu') ? quiet(function () { return carte.fetch(); }) : false,
+    ]).then(function (r) { if (r.indexOf(true) >= 0) repaint(); });
+  }
   function wakeFromPush(e) {
     var fromSocket = e && e.detail && e.detail.source === 'socket';
+    var names = fromSocket && e.detail.features;
+    if (names && names.length) { if (!document.hidden && real()) runOnly(names); return; }
     var wait = lastAutoRun + PUSH_GAP_MS - Date.now();
     if (!fromSocket || wait <= 0) { wakeAutoRefresh(); return; }
     if (!pushTimer) pushTimer = setTimeout(function () { pushTimer = null; wakeAutoRefresh(); }, wait);
@@ -281,7 +308,7 @@ try { (function () {
   window.addEventListener('focus', wakeAutoRefresh);
   document.addEventListener('visibilitychange', wakeAutoRefresh);
   document.addEventListener('kiwi-paired', wakeAutoRefresh);
-  document.addEventListener('kiwi:caisse-service-ready', wakeAutoRefresh);
+  document.addEventListener('kiwi:caisse-service-ready', wakeUnlocked);
   document.addEventListener('kiwi:request-wake', wakeFromPush);
   scheduleAutoRefresh();
 })(); } catch (e) { setTimeout(function () { throw e; }); }

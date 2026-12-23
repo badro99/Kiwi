@@ -8,6 +8,7 @@
 // hides it in that merchant's real app on next load (via /api/config).
 
 import { isOperator, isSeniorOperator, json, operatorActor } from '../../auth/_lib.js';
+import { poke } from '../_live.js';
 
 /* Qui vient de couper ce module ? operatorActor() (auth/_lib.js) répond, et il
  * répond la même chose aux trois journaux — modules, ventes, comptes. La version
@@ -149,6 +150,7 @@ export async function onRequestPatch(context) {
       context.env.DB.prepare('UPDATE merchant_config SET features=?,updated_ts=? WHERE merchant=? AND updated_ts=? AND features=?').bind(serialized,next,merchant,revision,before.features),
     ]);
     if(!result[1].meta.changes)return json({error:'version-conflict'},409);
+    await poke(context.env,merchant,'config');
     return json({ok:true,revision:next});
   }catch(_){return json({error:'config-storage-unavailable'},503);}
 }
@@ -277,6 +279,7 @@ export async function onRequestPut(context) {
       ).bind(merchant, JSON.stringify(clean), plan, type, accountId, ts), ...audits]);
     } catch (_) { return json({ error: 'config-storage-unavailable' }, 503); }
   }
+  await poke(context.env, merchant, 'config');   // un module activé depuis la console arrive tout de suite sur les caisses
   return json({
     ok: true, features: clean, plan, type: type,
     accountId: hasOwner ? accountId : undefined,

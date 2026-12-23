@@ -123,11 +123,20 @@
     return menu;
   }
 
+  /* L'ouverture appelle la pastille trois fois en deux secondes (montage, appairage,
+     config) : une seule lecture de la carte suffit aux trois. */
+  let badgeRead = null, badgeSlug = '', badgeAt = 0;
   async function refreshBadge() {
     if (!restaurant()) return;
     updateBadge();
-    if (!merchant()) return;
-    try { await fetchMenu(); updateBadge(); } catch (_) {}
+    const slug = merchant();
+    if (!slug) return;
+    if (!badgeRead || badgeSlug !== slug || Date.now() - badgeAt > 5000) {
+      badgeSlug = slug; badgeAt = Date.now();
+      badgeRead = fetchMenu();
+    }
+    const mine = badgeRead;
+    try { await mine; updateBadge(); } catch (_) { if (badgeRead === mine) badgeRead = null; }
   }
   function updateBadge() {
     const badge = document.getElementById('menu-unavailable-count');

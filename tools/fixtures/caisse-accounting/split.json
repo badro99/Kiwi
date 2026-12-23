@@ -76,7 +76,7 @@
           "concern": "enregistrement d'une vente",
           "lines": [
             658,
-            902
+            901
           ],
           "declares": [
             "recordSale"
@@ -86,8 +86,8 @@
           "file": "assets/caisse-accounting/cloud-sales.js",
           "concern": "ventes du serveur rapprochées dans le journal",
           "lines": [
-            903,
-            1139
+            902,
+            1132
           ],
           "declares": [
             "cloudSaleJournalEntry",
@@ -102,8 +102,8 @@
           "file": "assets/caisse-accounting/sale-client.js",
           "concern": "client attaché à la note",
           "lines": [
-            1140,
-            1300
+            1133,
+            1350
           ],
           "declares": [
             "saleContextKey",
@@ -125,8 +125,8 @@
           "file": "assets/caisse-accounting/receipt.js",
           "concern": "identité du commerce, ticket, tiroir",
           "lines": [
-            1301,
-            1688
+            1351,
+            1738
           ],
           "declares": [
             "storePaired",
@@ -154,8 +154,8 @@
           "file": "assets/caisse-accounting/service-open.js",
           "concern": "ouverture du service et horaires",
           "lines": [
-            1689,
-            1896
+            1739,
+            1944
           ],
           "declares": [
             "renderShiftStats",
@@ -171,8 +171,8 @@
           "file": "assets/caisse-accounting/closing.js",
           "concern": "clôture : écarts, rapport du jour, Z",
           "lines": [
-            1897,
-            2502
+            1945,
+            2554
           ],
           "declares": [
             "updateEcart",
@@ -201,8 +201,8 @@
           "file": "assets/caisse-accounting/journal-view.js",
           "concern": "consultation du journal et rapports imprimés",
           "lines": [
-            2503,
-            2795
+            2555,
+            2847
           ],
           "declares": [
             "rpReport",
@@ -225,8 +225,8 @@
           "file": "assets/caisse-accounting/drawer.js",
           "concern": "tiroir : attendu, mouvements de caisse, fonds de caisse",
           "lines": [
-            2796,
-            3147
+            2848,
+            3202
           ],
           "declares": [
             "handoverGapCents",

@@ -630,9 +630,12 @@
         if (slug) KiwiLiveSocket.on(slug, 'caisse', pollEmployeeFloor);
       } catch (_) {}
     }
+    /* Socket ouverte : la carte, l'équipe et la salle arrivent par leur nom
+       (caisse-refresh.js, runOnly), leurs relèves ne sont plus qu'un filet. */
+    function tillPushed() { return !!(window.KiwiLiveSocket && KiwiLiveSocket.live()); }
     function scheduleEmployeeFloor() {
       if (employeeFloorTimer) clearTimeout(employeeFloorTimer);
-      const live = window.KiwiLiveSocket && KiwiLiveSocket.live();
+      const live = tillPushed();
       employeeFloorTimer = setTimeout(() => {
         joinFloorSocket();
         try { pollEmployeeFloor(); } catch (_) {}

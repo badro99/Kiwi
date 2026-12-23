@@ -309,7 +309,11 @@
         try { if (document.hidden) { arm(); return; } } catch (_) { console.warn("[live-link] listen failed"); }
         poke();
       });
-      listen(document, 'kiwi:request-wake', poke);
+      /* La socket nomme ce qui a bougé : un plat envoyé ou un pointage ne touche pas aux ventes. */
+      listen(document, 'kiwi:request-wake', function (e) {
+        var names = e && e.detail && e.detail.features;
+        if (!names || /(^|,)(sale|store-credit|order|quarantine|pressing)/.test(names.join(','))) poke();
+      });
       listen(window, 'focus', poke);
       listen(window, 'pageshow', poke);
       listen(window, 'online', function () { flushQueue(); poke(); });

@@ -47,7 +47,11 @@
    * serveur répète la même révision. Le retour sur l'onglet, l'appairage et le
    * moindre changement reçu ramènent la cadence rapide : le comptoir voit encore
    * la modification du bureau en moins de deux secondes quand elle a lieu. */
-  var PULL_MIN = 1500, PULL_MAX = 30000, PULL_DECAY = 1.6;
+  /* Depuis le 23 déc. 2026 la socket nomme le document qui change et la caisse le
+   * relit dans la seconde (assets/caisse-refresh.js, runOnly). Tant qu'elle est
+   * ouverte, cette boucle n'est plus qu'un filet toutes les cinq minutes. */
+  var PULL_MIN = 1500, PULL_MAX = 30000, PULL_DECAY = 1.6, PULL_FIRST = 5000, PULL_NET = 300000;
+  function pushed() { var p = window.KiwiPoll; return !!(p && p.pushed && p.pushed()); }
   var livePullTimer = null, livePullEvery = PULL_MIN, livePullBusy = false;
   function isCaissePage() {
     try { return /\/kiwi-caisse(?:\.html)?$/.test(location.pathname || ''); } catch (_) { return false; }
@@ -75,7 +79,7 @@
       livePullBusy = true;
       pullReceiptNow().then(function (changed) {
         livePullBusy = false;
-        livePullEvery = changed ? PULL_MIN
+        livePullEvery = changed ? PULL_MIN : pushed() ? PULL_NET
                                 : Math.min(PULL_MAX, Math.round(livePullEvery * PULL_DECAY));
         scheduleLivePull(livePullEvery);
       }, function () {
@@ -84,7 +88,8 @@
       });
     }, delay == null ? livePullEvery : delay);
   }
-  function startLivePull() { scheduleLivePull(PULL_MIN); }
+  /* warm() vient de lire les deux fiches : la première relecture attend un peu. */
+  function startLivePull() { scheduleLivePull(PULL_FIRST); }
   /* Le comptoir revient à l'écran, ou vient de s'appairer : on repart au plus
    * court sans attendre la fin de l'espacement en cours. */
   function quickenLivePull() {

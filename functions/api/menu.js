@@ -37,6 +37,7 @@ import '../../assets/menu-promos.js';
 const MenuPromos = () => globalThis.KiwiMenuPromos;
 import { CORE, MENU_LANGS, normalizeMenuLangs } from './_menu-langs.js';
 import { foreignCopy, keepHistory } from './_tenant-guard.js';
+import { poke } from './_live.js';
 import { merchantZone, validZone, DEFAULT_ZONE } from './_business-day.js';
 import { menuEtag, menuTag, menuTagFresh, menuSignature, menuNextChange } from './_menu-etag.js';
 
@@ -825,6 +826,7 @@ export async function onRequestPost(context) {
     }
   } catch (_) { return json({ error: 'write-failed' }, 500); }
 
+  if (!shop) await poke(env, merchant, 'menu');   // la caisse ouverte relit sa carte tout de suite
   /* Une carte de restaurant liée à Glovo : prix et dispo changés partent en lot, après la réponse. */
   if (!shop && env.GLOVO_TOKEN && context.waitUntil) {
     context.waitUntil(import('./channel/glovo/_glovo-menu.js').then((m) => m.syncGlovoItems(env, merchant)).catch(() => {}));

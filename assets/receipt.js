@@ -1570,7 +1570,7 @@
   /* La préchauffe des deux fiches et leur relecture qui se calme vivent dans
      receipt-live.js, chargé ici comme receipt-social.js (pages au plafond de balises). */
   ext.stores = function () { return [BS(), CS()]; };
-  try { if (document.head) { var rl = document.createElement('script'); rl.src = 'assets/receipt-live.js?v=1'; rl.async = true; document.head.appendChild(rl); } } catch (_) {}
+  try { if (document.head) { var rl = document.createElement('script'); rl.src = 'assets/receipt-live.js?v=2'; rl.async = true; document.head.appendChild(rl); } } catch (_) {}
 
   /* ═══════════════════ l'API ═══════════════════ */
   window.KiwiReceipt = {

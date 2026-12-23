@@ -216,7 +216,11 @@
     mode = 'live'; reads.clear();
     document.dispatchEvent(new CustomEvent('kiwi:request-wake'));
   }
+  /* Socket ouverte (assets/live-socket.js le dit ici) : chaque changement arrive
+     avec son nom, les relèves régulières ne sont plus qu'un filet. */
+  var pushing = false;
   window.KiwiPoll = { mode: currentMode, hint: hint,
+    pushed: function (open) { if (typeof open === 'boolean') pushing = open; return pushing; },
     retryAfter: function () { return Math.max(0, refusedUntil - Date.now()); },
     delay: function (base) { return Math.max(base, refusedUntil - Date.now(), currentMode() === 'live' ? 0 : 600000); } };
   document.addEventListener('kiwi-paired', function () { refusedUntil = 0; refusedRoutes.clear(); reads.clear(); bootRetries.clear(); });

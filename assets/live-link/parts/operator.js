@@ -210,7 +210,10 @@
     }
     try {
       document.addEventListener('visibilitychange', poke);
-      document.addEventListener('kiwi:request-wake', poke);
+      document.addEventListener('kiwi:request-wake', function (e) {
+        var names = e && e.detail && e.detail.features;
+        if (!names || /(^|,)(sale|store-credit|order|quarantine|pressing)/.test(names.join(','))) poke();
+      });
       window.addEventListener('focus', poke);
       window.addEventListener('online', poke);
     } catch (_) { console.warn("[live-link] poke failed"); }

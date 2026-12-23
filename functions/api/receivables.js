@@ -35,6 +35,7 @@ import { readDeliveryCards } from './_delivery-card.js';
 import { heldStockSales, isStockHeld, takeHeldStock } from './_delivery-stock.js';
 import { sessionTierAtLeast } from '../auth/_session-tier.js';
 import { reservedSaleId } from './_reserved-sale-id.js';
+import { poke } from './_live.js';
 
 const json = (value, status = 200) => new Response(JSON.stringify(value), {
   status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
@@ -510,6 +511,7 @@ async function recordReturn(env, merchant, saleId, b) {
      reste chez le client sort maintenant. */
   const stockHeld = await isStockHeld(env.DB, merchant, saleId);
   if (stockHeld && !(due - value > 0)) await takeHeldStock(env, merchant, saleId);
+  await poke(env, merchant, 'sale-debt');
   return json({ ok: true, already: false, returnedCents: value, lines, dueCents: Math.max(0, due - value), stockHeld });
 }
 
@@ -598,5 +600,6 @@ export async function onRequestPost({ request, env }) {
   if (String(written.sale_id) !== saleId) return json({ error: 'id-conflict' }, 409);
   const after = await env.DB.prepare('SELECT COALESCE(SUM(amount_cents), 0) AS c FROM delivery_collections WHERE merchant = ? AND sale_id = ?')
     .bind(merchant, saleId).first();
+  await poke(env, merchant, 'sale-debt');
   return json({ ok: true, already: Number(written.ts) !== now, sale: saleBody(written), dueCents: Math.max(0, owed - Number(after && after.c || 0)) });
 }

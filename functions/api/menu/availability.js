@@ -12,6 +12,7 @@
 import { json } from '../../auth/_lib.js';
 import { tenantFor } from '../_private.js';
 import { sanitizeMenu } from '../menu.js';
+import { poke } from '../_live.js';
 
 const clean = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
 
@@ -69,6 +70,7 @@ export async function onRequestPost(context) {
       ).bind(JSON.stringify(data), updatedTs, merchant, +row.updated_ts || 0).run();
     } catch (_) { return json({ error: 'write-failed' }, 500); }
     if (result && result.meta && result.meta.changes === 1) {
+      await poke(env, merchant, 'menu');
       /* Épuisé à la caisse → indisponible chez Glovo (et l'inverse), après la réponse. */
       if (env.GLOVO_TOKEN && context.waitUntil) {
         context.waitUntil(import('../channel/glovo/_glovo-menu.js').then((m) => m.syncGlovoItems(env, merchant)).catch(() => {}));
