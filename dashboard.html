@@ -122,7 +122,7 @@
 <link rel="stylesheet" href="assets/invoicing.css?v=25" />
 <!-- Read the persisted Vexel climate while the document is still in <head>.
      The first line after <body> applies it before any visible markup exists. -->
-<script src="assets/dashboard-startup-gate.js?v=7"></script>
+<script src="assets/dashboard-startup-gate.js?v=9"></script>
 <script src="assets/design-vexel.js?v=2079"></script>
 <!-- Vitrine skin · the marketing site's COMPOSITION on the product's paper ·
      solid-set type at -0.06em, the +0.16em micro-label, real glass over a still
@@ -1061,9 +1061,9 @@
 <script src="assets/pressing-catalog.js?v=11" defer></script>
 <script src="assets/pressing-dashboard.js?v=39" defer></script>
 <script src="assets/demoClock.js?v=5" defer></script>
-<script src="assets/sales-history.js?v=21" defer></script>
+<script src="assets/sales-history.js?v=22" defer></script>
 <script src="assets/daterange/renderers.js?v=73"></script>
-<script src="assets/dateRange.js?v=178" defer></script>
+<script src="assets/dateRange.js?v=179" defer></script>
 <script src="assets/mobile-nav.js?v=11" defer></script>
 <script defer src="assets/pwa-update.js?v=369"></script>
 <script defer src="assets/dashboard-pwa.js?v=633"></script>
@@ -2234,6 +2234,7 @@
   function showApp() {
     if (app)     app.classList.remove('kw-app-hidden');
     if (demoBar) demoBar.classList.remove('kw-bar-hidden');
+    window.dispatchEvent(new Event('kiwi:app-shown'));   // l'accueil se dessine maintenant : ses chiffres avec elle
     enterCards();
     gate(false);
     /* The 0505 demo preview is no longer a shell script (one of the 123 slots, and

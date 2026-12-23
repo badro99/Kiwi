@@ -311,6 +311,12 @@
       return recent;
     } catch (_) { return fallback(); } // Partial-day windows cannot use daily totals.
   }
+  /* Le code vient d'être accepté : les trente jours de l'accueil partent pendant le bonjour, et
+     la page s'ouvre sur ses chiffres au lieu de les demander une fois affichée. */
+  if (window.addEventListener) window.addEventListener('kiwi:server-unlocked', () => {
+    const m = merchant(), R = clock();
+    if (m && R) try { get(R.dayBounds(R.businessDay(Date.now() - 30 * 86400000, m), m).from, R.dayBounds(R.today(m), m).to); } catch (_) {}
+  });
   /* Vrai quand le serveur compte déjà cette fenêtre (voir early) : la vue
      opérateur peut alors montrer ses chiffres pendant la relecture du journal. */
   const serves = (from, to) => !!early(merchant(), from, to);

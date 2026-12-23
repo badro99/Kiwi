@@ -796,16 +796,16 @@
     "sha": "f1c3868602255bb0"
   },
   "assets/dashboard-startup-gate.js": {
-    "v": "7",
-    "sha": "3f1b51efb6aa2163"
+    "v": "9",
+    "sha": "2cec772d6b9374ff"
   },
   "assets/data-export.js": {
     "v": "1",
     "sha": "66ffc0473aec4d93"
   },
   "assets/dateRange.js": {
-    "v": "178",
-    "sha": "085a5dddfd11ab81"
+    "v": "179",
+    "sha": "61400061bf87d48a"
   },
   "assets/daterange/activity.js": {
     "v": "10",
@@ -3236,8 +3236,8 @@
     "sha": "bf11ff10f087fc7e"
   },
   "assets/sales-history.js": {
-    "v": "21",
-    "sha": "1ca09fd190eb78f3"
+    "v": "22",
+    "sha": "7f9924faf4703666"
   },
   "assets/salle-scan.js": {
     "v": "16",

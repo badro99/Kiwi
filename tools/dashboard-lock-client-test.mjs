@@ -74,7 +74,7 @@ function page({ href = 'https://kiwi-os.com/dashboard.html', native = false, ses
   };
   /* Un délai nul part tout de suite ; un délai réel est noté, pas attendu. */
   const timer = (fn, ms) => { if (ms > 0) { delays.push(ms); return 0; } return setTimeout(fn, 0); };
-  const ctx = vm.createContext({ window, location, URL, URLSearchParams, Headers, Response, Promise, AbortSignal, setTimeout: timer, sessionStorage: session, Date, console });
+  const ctx = vm.createContext({ window, location, URL, URLSearchParams, Headers, Response, Promise, AbortSignal, setTimeout: timer, sessionStorage: session, Date, console, Event });
   vm.runInContext(SRC, ctx, { filename: 'assets/dashboard-startup-gate.js' });
   return {
     window, calls, session, delays,
@@ -202,6 +202,37 @@ function page({ href = 'https://kiwi-os.com/dashboard.html', native = false, ses
   const r = await p.fetch('/api/reports');
   ok('vue portée : le 423 revient tel quel (la console a ses propres règles)', r.status === 423);
   ok('… sans signature ni attente', !p.calls[0].surface && p.window.KiwiDashLock.pending() === 0);
+}
+
+/* ── F · le serveur rouvre : l'accueil peut demander ses chiffres ──────── */
+{
+  const p = page(); let opened = 0;
+  p.window.addEventListener('kiwi:server-unlocked', () => { opened++; });
+  await p.fetch('/api/pin/verify', { method: 'POST', body: JSON.stringify({ pin: '0000' }) }); await settle();
+  ok('un mauvais code n\'annonce rien', opened === 0);
+  await p.fetch('/api/pin/verify', { method: 'POST', body: JSON.stringify({ pin: '4821' }) }); await settle();
+  ok('le bon code annonce « kiwi:server-unlocked », une fois', opened === 1, String(opened));
+}
+
+/* ── G · l'accueil part avec la page, le reste attend la fin du bonjour ── */
+{
+  const boot = () => {
+    const on = {}, idle = [];
+    const document = { documentElement: { setAttribute() {}, removeAttribute() {} }, readyState: 'complete', body: {}, querySelector: () => ({ isConnected: true }), addEventListener() {} };
+    const window = { addEventListener: (t, fn) => { on[t] = fn; }, dispatchEvent() {}, requestIdleCallback: (fn) => { idle.push(fn); } };
+    const ctx = vm.createContext({ window, document, getComputedStyle: () => ({ display: 'block' }), requestIdleCallback: window.requestIdleCallback, setTimeout: () => 0, clearTimeout() {}, Event });
+    vm.runInContext(GATE.slice(0, GATE.indexOf('/* Vue opérateur (?op=1')), ctx, { filename: 'assets/dashboard-startup-gate.js' });
+    const order = [], B = window.KiwiDashboardBoot;
+    B.whenUnlocked(() => order.push('stock')); B.whenUnlocked(() => order.push('accueil'), true); B.whenUnlocked(() => order.push('équipe'));
+    return { order, shown: () => on['kiwi:app-shown'](), ready: () => on['kiwi:dashboard-unlocked'](), rest: () => { while (idle.length) idle.shift()(); } };
+  };
+  const a = boot(); a.shown();
+  ok('showApp ouvre l\'accueil, et lui seul', a.order.join() === 'accueil', a.order.join());
+  a.ready(); a.rest();
+  ok('… la suite vient après le bonjour, l\'accueil n\'est pas rejoué', a.order.join() === 'accueil,stock,équipe', a.order.join());
+  const b = boot(); b.ready();
+  ok('sans showApp (vue portée) : l\'accueil d\'abord, sans attendre un instant libre', b.order.join() === 'accueil', b.order.join());
+  b.rest(); ok('… puis le reste', b.order.join() === 'accueil,stock,équipe', b.order.join());
 }
 
 if (failures) { console.log(`\n✗ ${failures} échec(s)`); process.exit(1); }

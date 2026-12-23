@@ -2356,7 +2356,7 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintSelectorEarly, { once: true });
   else paintSelectorEarly();
-  if (window.KiwiDashboardBoot?.whenUnlocked) window.KiwiDashboardBoot.whenUnlocked(startDashboardRendering);
+  if (window.KiwiDashboardBoot?.whenUnlocked) window.KiwiDashboardBoot.whenUnlocked(startDashboardRendering, true);
   else startDashboardRendering();
 
   /* Ce fichier est `defer` : à son exécution readyState vaut déjà 'interactive',

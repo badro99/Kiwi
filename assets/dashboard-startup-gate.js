@@ -2,6 +2,7 @@
   'use strict';
 
   const waiting = [];
+  let lead = null;
   let released = false;
   let fallbackTimer = null;
 
@@ -37,6 +38,7 @@
       if (window.requestIdleCallback) requestIdleCallback(next, { timeout: 1500 });
       else setTimeout(next, 80);
     };
+    openHome();
     scheduleNext();
   }
 
@@ -50,14 +52,23 @@
     if (!released && !fallbackTimer) fallbackTimer = setTimeout(() => { fallbackTimer = null; arm(); }, 10000);
   }
 
-  function whenUnlocked(callback) {
+  /* `home` : le premier rendu de l'accueil. Il passait à son tour dans la file, derrière le stock,
+     l'équipe et les notifications, chacun attendant un instant libre : la page s'ouvrait sans ses
+     chiffres. Il part avec la page (showApp, dashboard.html), le reste attend la fin du bonjour. */
+  function whenUnlocked(callback, home) {
     if (typeof callback !== 'function') return;
     if (released) { setTimeout(callback, 0); return; }
-    waiting.push(callback);
+    if (home) lead = callback; else waiting.push(callback);
     arm();
+  }
+  function openHome() {
+    const run = lead;
+    lead = null;
+    if (run) try { run(); } catch (error) { setTimeout(() => { throw error; }, 0); }
   }
 
   window.KiwiDashboardBoot = { whenUnlocked, isUnlocked: () => released || introFinished() };
+  window.addEventListener('kiwi:app-shown', openHome);
   window.addEventListener('kiwi:dashboard-unlocked', drain, { once: true });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arm, { once: true });
   else arm();
@@ -191,6 +202,8 @@
     waiting = [];
     shared = {};
     for (var i = 0; i < q.length; i++) { try { q[i](); } catch (_) {} }
+    /* Le serveur répond de nouveau : ce que l'accueil va demander peut partir pendant l'accueil. */
+    try { w.dispatchEvent(new Event('kiwi:server-unlocked')); } catch (_) {}
   }
   /* Un rechargement au plus par minute et par onglet : un écran qui se lèverait
      tout seul à chaque chargement (l'assistant d'installation passait par-dessus
