@@ -20,6 +20,14 @@ Since 2026-10-19 the database changes through **`wrangler d1 migrations`**:
 Needs a Cloudflare login (`npx wrangler login`) or `CLOUDFLARE_API_TOKEN` with
 D1 Edit on the account.
 
+Run every command from a checkout that is on the current `main`. Wrangler only
+knows the files in the folder it runs in: from an old copy it answers "No
+migrations to apply" while production is still missing some (found on
+23 December 2026, in a folder left at 0018). If it says you are not logged in
+when you are, look for a `.wrangler` folder in your home directory: wrangler
+reads the login there first, and any wrangler command run from the home
+directory creates one. Move it away.
+
 1. See what production is missing, read-only:
 
    ```bash

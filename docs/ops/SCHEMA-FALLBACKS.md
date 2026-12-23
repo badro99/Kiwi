@@ -154,3 +154,22 @@ répond 503 `permissions-not-migrated`.
 Après application en production :
 1. passer `MINIMUM_SCHEMA_VERSION` à 28 et l'assertion de `tools/schema-minimum-test.mjs` ;
 2. `KIWI_UPDATE_SCHEMA_BASELINE=1 node tools/schema-minimum-test.mjs` : les épingles `staff_permission*` tombent.
+
+## Logos de l'annuaire et compteur du site · 0047 et 0048 en attente · 23 décembre 2026
+
+`migrations/0047_directory_logos.sql` crée `directory_logos`,
+`migrations/0048_site_counts.sql` crée `site_counts`. Registre de prod lu le
+23 décembre 2026 : 0045 et 0046 y sont depuis le 9 décembre, ces deux-là non.
+Le code est parti le 21 décembre sans cette page ni ses épingles, et le portail
+de nuit est resté rouge jusqu'ici. Le minimum reste 0044 : le relever avant
+l'application mettrait toutes les routes en 503 pour deux fonctions secondaires.
+Les 6 requêtes qui ne se préparent pas à 0044 sont épinglées dans
+`tools/schema-fallback-baseline.json`. Le seul repli est la détection de table
+absente, qui réutilise `isMissingTable` de `print/_relay.js` (déjà épinglée) :
+une inscription passe sans son logo, aucune visite n'est comptée, et la console
+le dit au lieu d'afficher un zéro.
+
+Après application en production :
+1. passer `MINIMUM_SCHEMA_VERSION` à 48, deux sondes `SHAPE_PROBES`, l'assertion de `tools/schema-minimum-test.mjs` et les tables du banc de `tools/schema-ledger-test.mjs` ;
+2. `KIWI_UPDATE_SCHEMA_BASELINE=1 node tools/schema-minimum-test.mjs` : les 3 épingles tombent ;
+3. retirer `ready: false` de `functions/api/admin/site-counts.js` et `logo-not-ready` de `functions/api/admin/directory.js`, avec leurs phrases dans la console.

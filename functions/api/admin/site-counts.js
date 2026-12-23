@@ -4,6 +4,7 @@
  * migration 0048 n'est pas passée : jamais un zéro trompeur. */
 import { json } from '../../auth/_lib.js';
 import { guard } from './_workspace.js';
+import { isMissingTable } from '../print/_relay.js';
 
 export async function onRequestGet(context) {
   const bad = await guard(context);
@@ -18,6 +19,6 @@ export async function onRequestGet(context) {
     for (const row of r.results || []) (pages[row.page] ||= {})[row.event] = Number(row.n) || 0;
     return json({ ready: true, days, since: (first && first.day) || null, pages });
   } catch (e) {
-    return /no such table/i.test(String(e && e.message)) ? json({ ready: false, days, since: null, pages: {} }) : json({ error: 'unavailable' }, 503);
+    return isMissingTable(e) ? json({ ready: false, days, since: null, pages: {} }) : json({ error: 'unavailable' }, 503);
   }
 }

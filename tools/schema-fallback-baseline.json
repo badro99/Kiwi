@@ -1,5 +1,6 @@
 {
   "api/_client-audit.js : repli de schéma": 1,
+  "api/_directory.js : no such table: directory_logos": 3,
   "api/_invoice-series.js : repli de schéma": 1,
   "api/_quarantine-guard.js : repli de schéma": 1,
   "api/_support.js : repli de schéma": 8,
@@ -7,6 +8,7 @@
   "api/admin/account.js : repli de schéma": 1,
   "api/admin/config.js : repli de schéma": 2,
   "api/admin/sales.js : repli de schéma": 1,
+  "api/admin/site-counts.js : no such table: site_counts": 2,
   "api/ai/_quota.js : repli de schéma": 1,
   "api/cash-sessions.js : repli de schéma": 2,
   "api/clients.js : repli de schéma": 2,
@@ -22,6 +24,7 @@
   "api/print/_relay.js : repli de schéma": 1,
   "api/push/morning.js : repli de schéma": 1,
   "api/push/register.js : repli de schéma": 4,
+  "api/site-event.js : no such table: site_counts": 1,
   "api/tickets/_lib.js : repli de schéma": 1,
   "auth/_lib.js : repli de schéma": 4
 }
