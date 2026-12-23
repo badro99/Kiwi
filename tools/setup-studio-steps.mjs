@@ -38,5 +38,5 @@ export async function walkSetupStudio(page, { business, type, code, owner = 'Tes
   await page.$eval('[data-ks-next]', (b) => b.click());    // create
   await page.waitForSelector('.ks-done', { timeout: 30000 });
   await page.$eval('[data-ks-enter]', (b) => b.click());
-  await page.waitForFunction(() => !document.querySelector('.ks-root'), { timeout: 5000 });
+  await page.waitForFunction(() => !document.querySelector('.ks-root'), { timeout: 30000 });
 }

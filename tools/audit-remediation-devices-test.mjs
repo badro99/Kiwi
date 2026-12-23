@@ -19,6 +19,7 @@ import vm from 'node:vm';
 import { randomInt } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { freePort } from './free-port.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { runNativeRuntime } from './native-runtime-source.mjs';
 
@@ -41,7 +42,7 @@ async function bridgeBoundaryTest() {
   const printerPort = sink.address().port;
   const cfgPath = path.join(os.tmpdir(), 'kiwi-audit-device-' + process.pid + '.json');
   try { fs.unlinkSync(cfgPath); } catch (_) {}
-  const bridgePort = 9300 + (process.pid % 100);
+  const bridgePort = await freePort();
   const child = spawn(process.env.KIWI_BRIDGE_BIN || process.execPath, process.env.KIWI_BRIDGE_BIN ? [] : [path.join(ROOT, 'bridge/server.js')], {
     env: { ...process.env, KIWI_BRIDGE_PORT: String(bridgePort), KIWI_BRIDGE_CONFIG: cfgPath, KIWI_RELAY_URL: 'http://127.0.0.1:1' },
     stdio: ['ignore', 'pipe', 'pipe'],

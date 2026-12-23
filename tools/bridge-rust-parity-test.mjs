@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import http from 'node:http';
 import { randomBytes } from 'node:crypto';
+import { freePort } from './free-port.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const cargo = spawnSync('cargo', ['--version'], { stdio: 'ignore' });
 if (cargo.error?.code === 'ENOENT') {
@@ -31,7 +32,7 @@ for (const suite of ['print-relay-test.mjs', 'audit-remediation-devices-test.mjs
   run(process.execPath, ['tools/' + suite], { ...process.env, KIWI_BRIDGE_BIN: binary });
 }
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiwi-rust-parity-'));
-const port = 9400 + process.pid % 100;
+const port = await freePort();
 let child = spawn(binary, [], {
   env: { ...process.env, KIWI_BRIDGE_PORT: String(port), KIWI_BRIDGE_CONFIG: path.join(dir, 'config.json'), KIWI_RELAY_URL: 'http://127.0.0.1:1' },
   stdio: 'ignore',

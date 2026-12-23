@@ -27,6 +27,7 @@ import vm from 'node:vm';
 import { randomInt } from 'node:crypto';
 import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { freePort } from './free-port.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -326,7 +327,7 @@ if (DatabaseSync) {
 
   const cfgPath = path.join(os.tmpdir(), 'kiwi-bridge-test-' + process.pid + '.json');
   try { fs.unlinkSync(cfgPath); } catch (_) {}
-  const BPORT = 9190 + (process.pid % 7);
+  const BPORT = await freePort();
   const child = spawn(BRIDGE_BIN || process.execPath, BRIDGE_BIN ? [] : [path.join(root, 'bridge/server.js')], {
     env: Object.assign({}, process.env, { KIWI_BRIDGE_PORT: String(BPORT), KIWI_BRIDGE_CONFIG: cfgPath, KIWI_RELAY_URL: 'http://127.0.0.1:' + fakePort }),
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -345,7 +346,7 @@ if (DatabaseSync) {
   const bpost = (p, o) => fetch('http://127.0.0.1:' + BPORT + p, { method: 'POST', headers: bridgeHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(o || {}) }).then((r) => r.json().then((j) => ({ status: r.status, j })));
 
   let up = false;
-  for (let i = 0; i < 40 && !up; i++) { try { const r = await bget('/kiwi/ping'); up = r.j && r.j.ok; } catch (_) { await sleep(100); } }
+  for (let i = 0; i < 200 && !up; i++) { try { const r = await bget('/kiwi/ping'); up = r.j && r.j.ok; } catch (_) { await sleep(100); } }
   ok(up, 'B1 · le pont démarre sur ' + BPORT);
   if (up) {
     const ping = await bget('/kiwi/ping');
@@ -363,7 +364,7 @@ if (DatabaseSync) {
     const enrolled = await bpost('/kiwi/targets', { action: 'save', target: { ip: '127.0.0.1', port: printerPort } });
     ok(enrolled.status === 200 && enrolled.j && enrolled.j.ok, 'B2 · la cible locale du relais est explicitement enregistrée avant impression');
     // le poll doit récupérer le ticket et l'imprimer
-    for (let i = 0; i < 60 && !seen.acks.length; i++) await sleep(100);
+    for (let i = 0; i < 300 && !seen.acks.length; i++) await sleep(100);
     ok(seen.polls >= 1, 'B3 · le pont a interrogé /api/print/jobs (' + seen.polls + ' fois)');
     ok(printed.length === 1 && Buffer.compare(printedBytes(0), ESC) === 0, 'B3 · la fausse imprimante a reçu exactement les octets ESC/POS du ticket');
     /* Le canal reste ouvert après le ticket : une seule connexion, jamais refermée

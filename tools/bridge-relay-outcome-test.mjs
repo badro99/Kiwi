@@ -25,6 +25,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
+import { freePort } from './free-port.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 let checks = 0;
@@ -97,7 +98,7 @@ fs.writeFileSync(cfgPath, JSON.stringify({
   allowedTargets: [target(refusedPort), target(ports.healthy), target(ports.stuck), target(ports.closer)],
   relay: { token, merchant: 'outcome-shop', name: 'outcome-bridge', bridgeId: 'b-outcome', at: Date.now() },
 }), { mode: 0o600 });
-const bridgePort = 9300 + (process.pid % 90);
+const bridgePort = await freePort();
 /* KIWI_BRIDGE_BIN: the native Rust bridge, as tools/bridge-rust-parity-test.mjs
  * runs it. Same environment, same relay protocol, same verdicts. */
 const BRIDGE_BIN = process.env.KIWI_BRIDGE_BIN;

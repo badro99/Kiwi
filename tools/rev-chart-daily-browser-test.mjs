@@ -85,24 +85,25 @@ async function hoverAt(page, fx) {
   });
   /* The card fades in, and a chart still settling redraws without its hover: point again until the card is there.
      Measured each time: a page that finishes loading late slides the chart, and the old point is on the card below. */
-  for (let i = 0, up = false; i < 5 && !up; i++) {
+  let card = null;
+  for (let i = 0; i < 5 && !card; i++) {
     const box = await measure();
     await page.mouse.move(box.x + box.w * fx, box.y + box.h * (0.6 - i * 0.02), { steps: 4 });
     await sleep(220);
-    up = await page.waitForFunction(() => { const tip = document.querySelector('[data-rev-svg].is-hover .rev-tip'); return !!tip && +getComputedStyle(tip).opacity > 0.99; }, { timeout: 1500 }).then(() => true, () => false);
+    /* Read in the same instant it is seen: a redraw between two calls hands back an empty card. */
+    card = await page.waitForFunction(() => {
+      const svg = document.querySelector('[data-rev-svg].is-hover'), tip = svg && svg.querySelector('.rev-tip');
+      return !!tip && +getComputedStyle(tip).opacity > 0.99 && {
+        hover: true,
+        label: svg.querySelector('.rev-tip-label').textContent,
+        value: svg.querySelector('.rev-tip-value').textContent,
+        hero: document.querySelector('[data-rev-hero-val]').textContent,
+        tipOpacity: +getComputedStyle(tip).opacity,
+        tipFill: getComputedStyle(svg.querySelector('.rev-tip-rect')).fill,
+      };
+    }, { timeout: 1500 }).then((seen) => seen.jsonValue(), () => null);
   }
-  return page.evaluate(() => {
-    const svg = document.querySelector('[data-rev-svg]');
-    const tip = svg.querySelector('.rev-tip');
-    return {
-      hover: svg.classList.contains('is-hover'),
-      label: svg.querySelector('.rev-tip-label').textContent,
-      value: svg.querySelector('.rev-tip-value').textContent,
-      hero: document.querySelector('[data-rev-hero-val]').textContent,
-      tipOpacity: +getComputedStyle(tip).opacity,
-      tipFill: getComputedStyle(svg.querySelector('.rev-tip-rect')).fill,
-    };
-  });
+  return card || { hover: false, label: '', value: '', hero: '', tipOpacity: 0, tipFill: '' };
 }
 
 const norm = (s) => s.replace(/[\s  ]+/g, ' ').replace(/ ?MAD$/, '').trim();
