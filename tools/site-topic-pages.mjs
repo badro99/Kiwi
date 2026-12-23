@@ -3,14 +3,16 @@
  * cartes, étapes, FAQ, appel final) viennent de tools/build-site.mjs ; ici, leur
  * ordre et ce qui n'existe nulle part ailleurs : le tableau des plans, les
  * sources, et les outils (assets/site/tools.js). */
-import { TOPICS, TOPIC, TOPICS_PUBLISHED } from '../content/site/topics/manifest.mjs';
+import { TOPICS, TOPIC, topicDates } from '../content/site/topics/manifest.mjs';
 import PRICING from '../content/site/topics/pricing.mjs';
 import MOROCCO from '../content/site/topics/morocco.mjs';
+import PRICE from '../content/site/topics/price.mjs';
 import EINVOICING from '../content/site/topics/einvoicing.mjs';
 import TOOLS from '../content/site/topics/tools.mjs';
 import GUIDES from '../content/site/topics/guides.mjs';
+import ABOUT from '../content/site/topics/about.mjs';
 
-export const TOPIC_COPY = { pricing: PRICING, morocco: MOROCCO, einvoicing: EINVOICING, ...TOOLS, ...GUIDES };
+export const TOPIC_COPY = { pricing: PRICING, morocco: MOROCCO, price: PRICE, einvoicing: EINVOICING, ...TOOLS, ...GUIDES, about: ABOUT };
 export { TOPICS };
 
 /* k : les blocs de build-site.mjs, passés tels quels. */
@@ -19,7 +21,7 @@ export function renderTopic(topic, locale, k) {
   const t = TOPIC_COPY[topic.id], tc = t[locale], c = CHROME[locale];
   const id = absolute(topic.routes[locale]);
   const hrefOf = (key) => (TOPIC[key] || TRADES.find((x) => x.id === key)).routes[locale];
-  const parent = topic.parent ? TOPIC[topic.parent] : null;
+  const parent = topic.parent ? TOPIC[topic.parent] : null, dates = topicDates(topic);
   const trail = [[c.home, HOME.routes[locale]], ...(topic.guide ? [[c.guides, k.GUIDES_HUB[locale]]] : []), ...(parent ? [[TOPIC_COPY[parent.id][locale].crumb, parent.routes[locale]]] : []), [tc.crumb, topic.routes[locale]]];
   const more = (key, label, cls = 'button--ghost') => `<div class="hero-actions topic-next">${k.arrowButton(hrefOf(key), label, cls)}</div>`;
   let n = 0;
@@ -55,12 +57,16 @@ export function renderTopic(topic, locale, k) {
         <div class="row-copy"><h2 class="title" id="s${n}-title">${esc(s.title)}</h2></div>
         <div class="topic-text">${s.paras.map((p) => `<p>${p}</p>`).join('')}${s.link ? more(...s.link) : ''}</div>
       </div></section>`; },
-    /* Un calcul posé : les nombres se lisent de gauche à droite, même en arabe. */
-    table: (s) => section(s, `<div class="cmp sums" tabindex="0" role="region" aria-label="${esc(s.title)}"><table>
+    /* Un calcul posé : les nombres se lisent de gauche à droite, même en arabe.
+     * `words` : un tableau de mots, dont les cases passent à la ligne. */
+    table: (s) => {
+      const line = (r) => `<tr>${r.map((v, i) => (i ? `<td>${s.words ? esc(v) : `<bdi>${esc(v)}</bdi>`}</td>` : `<th scope="row">${esc(v)}</th>`)).join('')}</tr>`;
+      return section(s, `<div class="cmp ${s.words ? 'cmp--words' : 'sums'}" tabindex="0" role="region" aria-label="${esc(s.title)}"><table>
           <thead><tr>${s.head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead>
-          <tbody>${s.rows.map((r) => `<tr>${r.map((v, i) => (i ? `<td><bdi>${esc(v)}</bdi></td>` : `<th scope="row">${esc(v)}</th>`)).join('')}</tr>`).join('')}</tbody>
-          <tfoot><tr>${s.foot.map((v, i) => (i ? `<td><bdi>${esc(v)}</bdi></td>` : `<th scope="row">${esc(v)}</th>`)).join('')}</tr></tfoot>
-        </table></div><p class="muted topic-note">${esc(s.note)}</p>`),
+          <tbody>${s.rows.map(line).join('')}</tbody>${s.foot ? `
+          <tfoot>${line(s.foot)}</tfoot>` : ''}
+        </table></div>${s.note ? `<p class="muted topic-note">${esc(s.note)}</p>` : ''}`);
+    },
     steps: (s) => section(s, `<ol class="day" data-reveal>${s.items.map(([num, title, text]) => `<li><time>${esc(num)}</time><h3>${esc(title)}</h3><p>${esc(text)}</p></li>`).join('')}</ol>`),
     trades: (s) => section(s, `<ul class="topic-trades">${TRADES.map((x) => {
       const tier = TRADE_TIER(x);
@@ -74,9 +80,9 @@ export function renderTopic(topic, locale, k) {
     routes: topic.routes, meta: tc.meta, ogShot: t.shot || (topic.guide && TRADE_COPY[topic.guide].shots.hero) || 'epicerie-caisse', styles: [k.hashed('/assets/site/tools.css')],
     ld: { '@context': 'https://schema.org', '@graph': [
       k.ORG,
-      { '@type': 'WebPage', '@id': `${id}#webpage`, url: id, name: tc.meta.title, description: tc.meta.description, inLanguage: c.language, about: { '@id': topic.tool ? `${id}#tool` : `${id}#software` }, breadcrumb: { '@id': `${id}#breadcrumb` }, datePublished: TOPICS_PUBLISHED, dateModified: TOPICS_PUBLISHED },
+      { '@type': topic.id === 'about' ? ['WebPage', 'AboutPage'] : 'WebPage', '@id': `${id}#webpage`, url: id, name: tc.meta.title, description: tc.meta.description, inLanguage: c.language, about: { '@id': topic.id === 'about' ? k.ORG['@id'] : topic.tool ? `${id}#tool` : `${id}#software` }, breadcrumb: { '@id': `${id}#breadcrumb` }, datePublished: dates.published, dateModified: dates.modified },
       { '@type': 'BreadcrumbList', '@id': `${id}#breadcrumb`, itemListElement: trail.map(([name, route], i) => ({ '@type': 'ListItem', position: i + 1, name, item: absolute(route) })) },
-      ...(topic.guide ? [{ '@type': 'Article', '@id': `${id}#article`, headline: tc.h1, description: tc.meta.description, inLanguage: c.language, mainEntityOfPage: { '@id': `${id}#webpage` }, author: { '@id': k.ORG['@id'] }, publisher: { '@id': k.ORG['@id'] }, datePublished: TOPICS_PUBLISHED, dateModified: TOPICS_PUBLISHED }] : []),
+      ...(topic.guide ? [{ '@type': 'Article', '@id': `${id}#article`, headline: tc.h1, description: tc.meta.description, inLanguage: c.language, mainEntityOfPage: { '@id': `${id}#webpage` }, author: { '@id': k.ORG['@id'] }, publisher: { '@id': k.ORG['@id'] }, datePublished: dates.published, dateModified: dates.modified }] : []),
       ...(topic.tool ? [{ '@type': 'WebApplication', '@id': `${id}#tool`, name: tc.crumb, url: id, description: tc.meta.description, applicationCategory: 'BusinessApplication', operatingSystem: 'Web', isAccessibleForFree: true, inLanguage: c.language, publisher: { '@id': k.ORG['@id'] }, offers: { '@type': 'Offer', price: '0', priceCurrency: 'MAD' } }] : []),
       k.software(locale, id, tc.meta.description, prices[0].monthly),
       k.faqLd(id, tc.faq),

@@ -232,6 +232,7 @@ export function footer(locale) {
           <li><a href="${esc(FEATURE_LINKS.stock[locale])}">${esc(c.featureStock)}</a></li>
           <li><a href="${esc(FEATURE_LINKS.orderpro[locale])}">OrderPro</a></li>
           <li><a href="${esc(TOPIC.pricing.routes[locale])}">${esc(c.pricing)}</a></li>
+          <li><a href="${esc(TOPIC.price.routes[locale])}">${esc(TOPIC_COPY.price[locale].crumb)}</a></li>
           <li><a href="${esc(TOPIC.morocco.routes[locale])}">${esc(TOPIC_COPY.morocco[locale].crumb)}</a></li>
           <li><a href="${esc(TOPIC.einvoicing.routes[locale])}">${esc(TOPIC_COPY.einvoicing[locale].crumb)}</a></li>
           <li><a href="${esc(TOPIC.tools.routes[locale])}">${esc(TOPIC_COPY.tools[locale].crumb)}</a></li>
@@ -241,6 +242,7 @@ export function footer(locale) {
           <li><a href="${APP_STORE}" target="_blank" rel="noreferrer">${esc(c.appStore)}</a></li>
         </ul></nav>
         <nav aria-label="${esc(c.legal)}"><p class="foot-h">${esc(c.legal)}</p><ul>
+          <li><a href="${esc(TOPIC.about.routes[locale])}">${esc(TOPIC_COPY.about[locale].crumb)}</a></li>
           <li><a href="/mentions-legales.html">${esc(c.legalNotice)}</a></li>
           <li><a href="/privacy.html">${esc(c.privacy)}</a></li>
           <li><a href="/terms.html">${esc(c.terms)}</a></li>

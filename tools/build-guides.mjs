@@ -12,7 +12,7 @@ import {
 import { paintFirst } from './site-critical.mjs';
 import { FEATURE_HUB, FEATURE_LOCALES, FEATURE_PAGES, FEATURES_MODIFIED } from '../content/features/manifest.mjs';
 import { SITE_LOCALES, SITE_MODIFIED, TRADES, COMMERCE } from '../content/site/manifest.mjs';
-import { TOPICS as SITE_TOPICS, TOPICS_PUBLISHED } from '../content/site/topics/manifest.mjs';
+import { TOPICS as SITE_TOPICS, topicDates } from '../content/site/topics/manifest.mjs';
 import TRADE_GUIDES from '../content/site/topics/guides.mjs';
 import { prices as PRICES } from './landing-pricing.mjs';
 
@@ -762,7 +762,7 @@ function renderSitemap() {
     .map((locale) => sitemapRow(trade.routes[locale], trade.routes, SITE_MODIFIED.slice(0, 10), SITE_LOCALES)));
   /* Tarifs, caisse au Maroc, facture électronique, outils (tools/site-topic-pages.mjs). */
   const topicRows = SITE_TOPICS.flatMap((topic) => SITE_LOCALES
-    .map((locale) => sitemapRow(topic.routes[locale], topic.routes, TOPICS_PUBLISHED.slice(0, 10), SITE_LOCALES)));
+    .map((locale) => sitemapRow(topic.routes[locale], topic.routes, topicDates(topic).modified.slice(0, 10), SITE_LOCALES)));
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${[...landingRows, ...tradeRows, ...topicRows, ...guideRows, ...featureRows].join('\n')}\n</urlset>\n`;
 }
 

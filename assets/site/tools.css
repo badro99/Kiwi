@@ -34,6 +34,11 @@
 .cmp td .ms { vertical-align: middle; color: var(--mint); }
 .cmp-no { display: inline-block; width: 12px; height: 1.5px; background: var(--line-strong); vertical-align: middle; }
 
+/* Un tableau de mots : les cases passent à la ligne, et le tableau glisse au téléphone. */
+.cmp--words td, .cmp--words thead th:not(:first-child) { min-width: 164px; text-align: start; }
+.cmp--words td { color: var(--text-soft); }
+.cmp--words tbody th, .cmp--words td { vertical-align: top; }
+
 /* Un calcul dans un guide : le résultat en vert, sur la dernière ligne. */
 .sums { max-width: 860px; }
 .sums td { font-variant-numeric: tabular-nums; white-space: nowrap; }

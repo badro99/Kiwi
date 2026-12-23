@@ -4,6 +4,7 @@
 import { LANDING_LOCALES, PUBLISHED_LOCALES, TOPICS } from '../content/guides/manifest.mjs';
 import { FEATURE_HUB, FEATURE_LOCALES, FEATURE_PAGES } from '../content/features/manifest.mjs';
 import { SITE_LOCALES, TRADES, COMMERCE } from '../content/site/manifest.mjs';
+import { TOPICS as SITE_TOPICS } from '../content/site/topics/manifest.mjs';
 
 const SITE = 'https://kiwi-os.com';
 /* Seven landings, three guide languages (content/guides/manifest.mjs). The
@@ -16,6 +17,8 @@ const expectedRoutes = [
   ...[FEATURE_HUB, ...FEATURE_PAGES].flatMap((entry) => FEATURE_LOCALES.map((locale) => entry.routes[locale])),
   // Les pages par métier du site (tools/build-site.mjs), en ligne depuis le 5 déc. 2026.
   ...[...TRADES, COMMERCE].flatMap((trade) => SITE_LOCALES.map((locale) => trade.routes[locale])),
+  // Tarifs, prix, outils, guides par métier, à propos (content/site/topics/manifest.mjs).
+  ...SITE_TOPICS.flatMap((topic) => SITE_LOCALES.map((locale) => topic.routes[locale])),
 ];
 const expectedUrls = expectedRoutes.map((route) => SITE + route);
 const routeClusters = [
@@ -23,7 +26,7 @@ const routeClusters = [
   [PUBLISHED_LOCALES, Object.fromEntries(PUBLISHED_LOCALES.map((locale) => [locale, `/${locale}/guides/`]))],
   ...TOPICS.map((topic) => [PUBLISHED_LOCALES, topic.routes]),
   ...[FEATURE_HUB, ...FEATURE_PAGES].map((entry) => [FEATURE_LOCALES, entry.routes]),
-  ...[...TRADES, COMMERCE].map((trade) => [SITE_LOCALES, trade.routes]),
+  ...[...TRADES, COMMERCE, ...SITE_TOPICS].map((entry) => [SITE_LOCALES, entry.routes]),
 ];
 const expectedAlternatesByUrl = new Map(routeClusters.flatMap(([locales, routes]) => {
   const alternates = new Map([

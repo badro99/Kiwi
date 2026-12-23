@@ -18,7 +18,7 @@ export default {
         ['phonelink', 'L’appareil que vous avez déjà', 'PC, Mac, tablette Android ou iPad, dans le navigateur.', 'caisse.devices'],
       ] },
       { kind: 'text', title: 'Ce qui n’est pas dans le prix', paras: [
-        'Nos prix sont hors taxes. L’abonnement couvre le logiciel, pas le matériel : l’imprimante à tickets, le tiroir et la douchette sont à vous. Si vous en avez déjà, gardez-les. Une imprimante de 58 ou 80 mm en ESC/POS convient, et un ticket test pendant l’essai suffit pour en être sûr.',
+        'Nos prix sont hors taxes. L’abonnement couvre le logiciel, pas le matériel : l’imprimante à tickets, le tiroir et la douchette sont à vous. Si vous en avez déjà, gardez-les. Sinon, comptez <a href="/fr/prix-caisse-enregistreuse-maroc/">environ 1\u00a0800 MAD pour les trois</a>. Une imprimante de 58 ou 80 mm en ESC/POS convient, et un ticket test pendant l’essai suffit pour en être sûr.',
         'Il n’y a pas de frais pour arrêter. Vous résiliez depuis votre profil, sans préavis.',
       ], link: ['cost', 'Calculer le coût d’une caisse sur 2 ans'] },
       { kind: 'trades', title: 'Quel plan pour votre commerce ?' },
@@ -51,7 +51,7 @@ export default {
         ['phonelink', 'The device you already own', 'PC, Mac, Android tablet or iPad, in the browser.', 'caisse.devices'],
       ] },
       { kind: 'text', title: 'What the price leaves out', paras: [
-        'Our prices exclude tax. The subscription covers the software, not the hardware: the receipt printer, the cash drawer and the scanner are yours. If you already have them, keep them. Any 58 or 80 mm ESC/POS printer will do, and one test receipt during the trial will tell you for sure.',
+        'Our prices exclude tax. The subscription covers the software, not the hardware: the receipt printer, the cash drawer and the scanner are yours. If you already have them, keep them. If not, count on <a href="/en/cash-register-price-morocco/">about 1,800 MAD for all three</a>. Any 58 or 80 mm ESC/POS printer will do, and one test receipt during the trial will tell you for sure.',
         'Leaving costs nothing. You cancel from your profile, with no notice period.',
       ], link: ['cost', 'Work out what a till costs over 2 years'] },
       { kind: 'trades', title: 'Which plan for your business?' },
@@ -84,7 +84,7 @@ export default {
         ['phonelink', 'الجهاز الذي عندك', 'حاسوب PC أو Mac أو لوحة Android أو iPad، في المتصفح.', 'caisse.devices'],
       ] },
       { kind: 'text', title: 'ما لا يدخل في الثمن', paras: [
-        'أسعارنا دون احتساب الضرائب. الاشتراك ثمن البرنامج لا ثمن الأجهزة: طابعة التذاكر والدرج وقارئ الباركود ملك لك. وإن كانت عندك فاحتفظ بها. تكفي طابعة 58 أو 80 ملم بنظام ESC/POS، وتذكرة واحدة أثناء التجربة تعطيك الجواب.',
+        'أسعارنا دون احتساب الضرائب. الاشتراك ثمن البرنامج لا ثمن الأجهزة: طابعة التذاكر والدرج وقارئ الباركود ملك لك. وإن كانت عندك فاحتفظ بها، وإلا فثلاثتها <a href="/ar/ثمن-الكاشير-المغرب/">بنحو 1\u00a0800 درهم</a>. تكفي طابعة 58 أو 80 ملم بنظام ESC/POS، وتذكرة واحدة أثناء التجربة تعطيك الجواب.',
         'والتوقف لا يكلفك شيئا. تلغي الاشتراك من ملفك الشخصي، بلا مهلة.',
       ], link: ['cost', 'احسب كم يكلفك الكاشير في سنتين'] },
       { kind: 'trades', title: 'أي باقة تناسب محلك؟' },

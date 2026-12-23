@@ -5,6 +5,9 @@
  * erreur dans l'exemple devient une erreur dans ses prix. */
 import assert from 'node:assert/strict';
 import G from '../content/site/topics/guides.mjs';
+import PRICE, { SURVEY, SUMS, BASIC, DRAWER_HALF, TABLET_FROM, READ_ON } from '../content/site/topics/price.mjs';
+import PRICING from '../content/site/topics/pricing.mjs';
+import { prices } from './landing-pricing.mjs';
 import { TOPICS } from '../content/site/topics/manifest.mjs';
 
 let n = 0;
@@ -59,6 +62,23 @@ const num = (v) => Number(String(v).replace(/[^\d.]/g, ''));
   const fixed = 5000 + 10000 + 2500 + 500, cost = fixed / 1500 + 3, need = Math.ceil(fixed / (22 - 3));
   has('gPressing', { 'charges': (l) => show(l, fixed), 'par pièce': (l) => show(l, fixed / 1500, 2), 'coût': (l) => show(l, cost, 2), 'marge': (l) => pct(l, (22 - cost) / 22, 1), 'seuil': (l) => show(l, need), 'par jour': (l) => show(l, Math.ceil(need / 26)) });
   assert.equal(fixed / 1500 / 3, 4, 'les charges fixes pèsent quatre fois les produits'); n++;
+}
+{ // « Combien coûte une caisse » : le relevé, le calcul sur deux ans, et les mêmes nombres partout
+  assert.deepEqual([BASIC.month, BASIC.year], [prices[0].monthly, prices[0].total], 'les prix de Basic sont ceux des tarifs publiés');
+  assert.match(PRICING.fr.faq.find(([q]) => /annuel/.test(q))[1].replace(/\s/g, ' '), new RegExp(`${show('fr', BASIC.year)} MAD pour Basic`), 'le prix annuel de Basic est celui de la page Tarifs');
+  const { printer, drawer, scanner, screen, pack } = SURVEY;
+  for (const [name, [low, high, mid, count]] of Object.entries(SURVEY)) { assert.ok(low <= mid && mid <= high && count > 0, `${name} : le milieu est entre les extrêmes`); n++; }
+  assert.ok(drawer[0] <= DRAWER_HALF[0] && DRAWER_HALF[0] <= drawer[2] && drawer[2] <= DRAWER_HALF[1] && DRAWER_HALF[1] <= drawer[1]);
+  const small = 699 + 499 + 599, two = 1188 * 2;
+  assert.deepEqual([small, two, small + two, 6099 + two], [printer[2] + drawer[2] + scanner[2], SUMS.software, SUMS.own, SUMS.pack]);
+  assert.ok(Math.abs(SUMS.about - small) <= 50, 'le total annoncé en haut est l’arrondi du tableau'); assert.equal(SUMS.fee, 4800); assert.equal(SUMS.tax, 1200); n += 5;
+  const all = [...printer, ...drawer, ...scanner, ...screen, ...pack, ...DRAWER_HALF, TABLET_FROM, SUMS.about, small, two, SUMS.own, SUMS.pack, SUMS.fee, SUMS.tax, BASIC.month, BASIC.year];
+  for (const locale of ['fr', 'en', 'ar']) {
+    const text = flat(PRICE[locale]);
+    for (const value of all) { assert.ok(new RegExp(`(?<![\\d.,])${show(locale, value)}(?!\\d|[.,]\\d)`).test(text), `prix ${locale} : ${show(locale, value)} attendu`); n++; }
+    assert.ok(text.includes(String(+READ_ON.slice(8))) && text.includes(READ_ON.slice(0, 4)), `prix ${locale} : la date du relevé est écrite`); n++;
+    assert.ok(flat(PRICING[locale]).includes(show(locale, SUMS.about)), `tarifs ${locale} : le même total que la page des prix`); n++;
+  }
 }
 /* Les trois langues portent le même tableau. */
 for (const id of TOPICS.filter((t) => t.guide).map((t) => t.id)) {

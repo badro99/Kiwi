@@ -3,11 +3,13 @@
  * question que les commerçants posent à Google ou à un assistant.
  *
  * `claims` : le nombre minimum de phrases prouvées sur la page
- * (tools/site-pages-test.mjs). Un outil parle de lui, pas de Kiwi : zéro. */
+ * (tools/site-pages-test.mjs). Un outil parle de lui, pas de Kiwi : zéro.
+ * `date` : première publication, quand elle suit TOPICS_PUBLISHED ; `updated` : dernière retouche du texte. */
 export const TOPICS_PUBLISHED = '2026-12-21T22:00:00+00:00';
 export const TOPICS = Object.freeze([
-  { id: 'pricing', plan: 'basic', claims: 6, routes: { fr: '/fr/tarifs/', en: '/en/pricing/', ar: '/ar/الأسعار/' } },
-  { id: 'morocco', plan: 'basic', claims: 15, routes: { fr: '/fr/logiciel-de-caisse-maroc/', en: '/en/pos-software-morocco/', ar: '/ar/برنامج-كاشير-المغرب/' } },
+  { id: 'pricing', plan: 'basic', claims: 6, updated: '2026-12-23T22:00:00+00:00', routes: { fr: '/fr/tarifs/', en: '/en/pricing/', ar: '/ar/الأسعار/' } },
+  { id: 'morocco', plan: 'basic', claims: 15, updated: '2026-12-23T22:00:00+00:00', routes: { fr: '/fr/logiciel-de-caisse-maroc/', en: '/en/pos-software-morocco/', ar: '/ar/برنامج-كاشير-المغرب/' } },
+  { id: 'price', plan: 'basic', claims: 6, date: '2026-12-23T22:00:00+00:00', routes: { fr: '/fr/prix-caisse-enregistreuse-maroc/', en: '/en/cash-register-price-morocco/', ar: '/ar/ثمن-الكاشير-المغرب/' } },
   { id: 'einvoicing', plan: 'basic', claims: 4, routes: { fr: '/fr/facturation-electronique-maroc/', en: '/en/e-invoicing-morocco/', ar: '/ar/الفاتورة-الإلكترونية-المغرب/' } },
   { id: 'tools', plan: 'basic', claims: 0, routes: { fr: '/fr/outils/', en: '/en/tools/', ar: '/ar/أدوات/' } },
   { id: 'cost', plan: 'basic', claims: 0, tool: 'cost', parent: 'tools', routes: { fr: '/fr/outils/cout-caisse-2-ans/', en: '/en/tools/pos-cost-calculator/', ar: '/ar/أدوات/تكلفة-الكاشير/' } },
@@ -19,5 +21,8 @@ export const TOPICS = Object.freeze([
   { id: 'gMaison', plan: 'basic', claims: 0, guide: 'maison', routes: { fr: '/fr/guides/fixer-prix-vente-magasin-decoration/', en: '/en/guides/home-decor-pricing/', ar: '/ar/guides/تحديد-ثمن-البيع-محل-الديكور/' } },
   { id: 'gHotel', plan: 'basic', claims: 0, guide: 'hotel', routes: { fr: '/fr/guides/taux-occupation-revpar-riad/', en: '/en/guides/riad-occupancy-revpar/', ar: '/ar/guides/نسبة-الملء-revpar-رياض/' } },
   { id: 'gPressing', plan: 'basic', claims: 0, guide: 'pressing', routes: { fr: '/fr/guides/prix-piece-pressing/', en: '/en/guides/dry-cleaning-price-per-item/', ar: '/ar/guides/ثمن-القطعة-المصبنة/' } },
+  { id: 'about', plan: 'basic', claims: 5, date: '2026-12-23T22:00:00+00:00', routes: { fr: '/fr/a-propos/', en: '/en/about/', ar: '/ar/من-نحن/' } },
 ]);
+/* Dates d'une page : ce que lisent les données structurées et le plan du site. */
+export const topicDates = (t) => ({ published: t.date || TOPICS_PUBLISHED, modified: t.updated || t.date || TOPICS_PUBLISHED });
 export const TOPIC = Object.freeze(Object.fromEntries(TOPICS.map((t) => [t.id, t])));

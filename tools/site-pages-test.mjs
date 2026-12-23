@@ -120,7 +120,7 @@ for (const { route, html } of pages) {
   ok(ldBlocks.length === 1, `${at} : un bloc JSON-LD`);
   let graph = [];
   try { graph = JSON.parse(ldBlocks[0]?.[1] || '{}')['@graph'] || []; } catch { ok(false, `${at} : le JSON-LD se lit`); }
-  const types = graph.map((node) => node['@type']);
+  const types = graph.flatMap((node) => node['@type']);
   for (const type of ['Organization', 'SoftwareApplication', 'WebPage', 'FAQPage']) ok(types.includes(type), `${at} : JSON-LD ${type}`);
   if (family !== HOME) ok(types.includes('BreadcrumbList'), `${at} : JSON-LD BreadcrumbList`);
   const faqLd = graph.find((node) => node['@type'] === 'FAQPage');

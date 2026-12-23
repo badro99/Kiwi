@@ -57,7 +57,7 @@ export default {
       faq: [
         ['Pourquoi calculer sur deux ans ?', 'Parce qu’une licence payée une fois et un abonnement ne se comparent pas sur un mois. Deux ans suffisent pour voir la maintenance et la commission peser.'],
         ['Combien coûte Kiwi sur deux ans ?', 'Basic coûte 2 376 MAD en payant l’année, ou 3 600 MAD en payant chaque mois. Plus coûte 5 976 ou 7 200 MAD, Pro 8 376 ou 9 576 MAD, Ultra 35 976 MAD. Hors taxes, sans commission.'],
-        ['Le matériel est-il compris ?', 'Non. Si vous avez déjà un ordinateur ou une tablette et une imprimante à tickets, mettez zéro.'],
+        ['Le matériel est-il compris ?', 'Non. Si vous avez déjà un ordinateur ou une tablette et une imprimante à tickets, mettez zéro. Sinon, voici <a href="/fr/prix-caisse-enregistreuse-maroc/">les prix du matériel relevés au Maroc</a>.'],
         ['Mes chiffres vous sont-ils envoyés ?', 'Non. Le calcul reste dans votre navigateur.'],
       ],
       cta: { title: 'Le prix est clair. Voyez la caisse.', body: '{offer}' },
@@ -72,7 +72,7 @@ export default {
       faq: [
         ['Why two years?', 'Because a licence paid once and a subscription cannot be compared over one month. Two years is enough to see maintenance and commission add up.'],
         ['What does Kiwi cost over two years?', 'Basic costs 2,376 MAD paid yearly, or 3,600 MAD paid monthly. Plus costs 5,976 or 7,200 MAD, Pro 8,376 or 9,576 MAD, Ultra 35,976 MAD. Before tax, with no commission.'],
-        ['Is hardware included?', 'No. If you already have a computer or tablet and a receipt printer, enter zero.'],
+        ['Is hardware included?', 'No. If you already have a computer or tablet and a receipt printer, enter zero. If not, here are <a href="/en/cash-register-price-morocco/">hardware prices read in Morocco</a>.'],
         ['Are my figures sent to you?', 'No. The calculation stays in your browser.'],
       ],
       cta: { title: 'The price is clear. Now see the till.', body: '{offer}' },
@@ -87,7 +87,7 @@ export default {
       faq: [
         ['لماذا سنتان؟', 'لأن رخصة تؤدى مرة واحدة واشتراكا شهريا لا يُقارنان في شهر واحد. سنتان تكفيان لتظهر الصيانة والعمولة.'],
         ['كم يكلف Kiwi في سنتين؟', 'Basic بـ2 376 درهم مع الأداء السنوي، أو 3 600 درهم مع الأداء الشهري. وPlus بـ5 976 أو 7 200 درهم، وPro بـ8 376 أو 9 576 درهم، وUltra بـ35 976 درهم. دون ضريبة وبلا عمولة.'],
-        ['هل الأجهزة داخلة في الثمن؟', 'لا. وإن كان عندك حاسوب أو لوحة وطابعة تذاكر، فاكتب صفرا.'],
+        ['هل الأجهزة داخلة في الثمن؟', 'لا. وإن كان عندك حاسوب أو لوحة وطابعة تذاكر، فاكتب صفرا. وإلا فهذه <a href="/ar/ثمن-الكاشير-المغرب/">أثمنة الأجهزة في المغرب</a>.'],
         ['هل تصلكم أرقامي؟', 'لا. يبقى الحساب في متصفحك.'],
       ],
       cta: { title: 'الثمن واضح. شاهد الكاشير الآن.', body: '{offer}' },
