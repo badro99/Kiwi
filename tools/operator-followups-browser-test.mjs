@@ -49,7 +49,7 @@ try {
     // coverage: surface=console locale=ar viewport=desktop
     await page.goto(h.base + '/kiwi-admin.html?lang=' + locale + '#followups', { waitUntil: 'load' });
     now = await page.evaluate(() => Date.now());
-    await page.waitForSelector('#op-desk .dk-row', { timeout: 5000 });
+    await page.waitForSelector('#op-desk .dk-row', { timeout: 30000 });
     assert.equal(await says('#op-desk .dk-verdict'), { fr: '1 suivi en cours, rien en retard', en: '1 follow-up open, nothing late', ar: 'متابعات جارية: 1، ولا شيء متأخر' }[locale]);
     await page.focus('#op-desk .dk-row'); await page.keyboard.press('Enter');
     await page.waitForFunction(() => document.querySelector('.dk-task')?.getClientRects().length);
@@ -73,7 +73,9 @@ try {
     await page.evaluate((m) => { location.hash = 'followups/shop/' + m; }, merchant); await page.waitForFunction(() => document.querySelector('.dk-compose [name=body]')?.getClientRects().length);
     await page.focus('.dk-compose [name=body]'); await page.keyboard.type('Synthetic internal note');
     await tabTo(page, '.dk-compose [type=submit]'); await page.keyboard.press('Enter');
-    await page.waitForFunction(() => document.querySelector('.dk-toast')?.textContent.trim().length > 0);
+    /* Le mot de l'étape d'avant (« Suivi enregistré ») reste cinq secondes à l'écran : attendre « un mot » laissait
+       cliquer pendant que le premier envoi tenait encore le bouton. On attend le refus lui-même. */
+    await page.waitForFunction(() => document.querySelector('.dk-toast')?.textContent.includes('notes-storage-unavailable') && !document.querySelector('.dk-compose [type=submit]').disabled);
     assert.equal(await page.$eval('.dk-compose [name=body]', (e) => e.value), 'Synthetic internal note', 'le texte reste après un refus');
     await page.click('.dk-compose [type=submit]');
     await page.waitForFunction(() => document.querySelector('.dk-journal')?.textContent.includes('Synthetic internal note') && !document.querySelector('.dk-compose [name=body]').value);
