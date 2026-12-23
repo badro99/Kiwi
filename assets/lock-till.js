@@ -331,7 +331,8 @@
       if (r) pickAt(rows.indexOf(r));
     });
     back.addEventListener('click', function (e) { e.stopPropagation(); close(true); });
-    setTimeout(function () { try { rows[0].focus(); } catch (_) {} }, 30);
+    /* Late on a slow device: never over a choice already made with the keys. */
+    setTimeout(function () { try { if (!pick.contains(document.activeElement) && document.activeElement !== back) rows[at].focus(); } catch (_) {} }, 30);
   }
 
   /* ── the button ────────────────────────────────────────────────────────── */

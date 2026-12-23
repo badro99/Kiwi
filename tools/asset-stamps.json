@@ -1760,8 +1760,8 @@
     "sha": "3ef02472d6adcdf7"
   },
   "assets/lock-till.js": {
-    "v": "3",
-    "sha": "d2e9f5cca84486b3"
+    "v": "4",
+    "sha": "23fc23c2b5411e9a"
   },
   "assets/loyalty-gift-steps.js": {
     "v": "1",
@@ -2212,8 +2212,8 @@
     "sha": "3a501b91755af161"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "227",
-    "sha": "4e69667809fde438"
+    "v": "228",
+    "sha": "876d131b7005a208"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "642",

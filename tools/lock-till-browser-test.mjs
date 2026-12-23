@@ -166,6 +166,28 @@ for (const lang of forLocales(['fr', 'en', 'ar'])) {
     assert.equal(new URL(page.url()).search, '?pair=1');
   });
 
+  await tests.run(`${lang} · a slow device never takes the choice back`, async (t) => {
+    /* The list focuses its first row a moment after it opens. Late, that focus
+       used to undo the arrows, and Enter opened the first store's till instead
+       of the chosen one (nightly gate, 23 Dec 2026). Held here until the arrows
+       have moved, then let go. */
+    const page = await open(t, lang);
+    await page.evaluate(() => {
+      const later = window.setTimeout; window.__held = [];
+      window.setTimeout = (fn, ms, ...rest) => (ms === 30 ? window.__held.push(fn) : later(fn, ms, ...rest));
+    });
+    await page.click('.kiwi-lock-caisse');
+    await page.waitForSelector('.klt-row');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    t.step('the late focus arrives after the arrows');
+    assert.ok(await page.evaluate(() => { window.__held.forEach((fn) => fn()); return window.__held.length; }) > 0, 'the first focus was held back');
+    assert.deepEqual((await view(page)).rows.map((r) => r.on), [false, false, true], 'the choice stays where the arrows put it');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.klt-ticket');
+    assert.equal((await view(page)).handoff.merchant, 'amira-pressing', 'Enter opens the chosen till');
+  });
+
   await tests.run(`${lang} · a digit or a click opens that store at once`, async (t) => {
     let page = await open(t, lang);
     await page.click('.kiwi-lock-caisse');
