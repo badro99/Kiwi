@@ -93,12 +93,13 @@ for (const file of ['assets/dateRange.js', 'assets/daterange/renderers.js', 'ass
 }
 const requests = [], removed = [], events = new Map();
 let guarded = false;
+const hints = []; // asked for ahead of their turn: the download starts, the execution waits
 const win = { Kiwi: {handlers:{} }, addEventListener(type, fn) { events.set(type, fn); } };
 const doc = { baseURI:'https://kiwi.test/dashboard.html', currentScript:null,
   addEventListener(type, fn) { assert.notEqual(type, 'click', 'first use precedes the legacy document capture router'); events.set(type, fn); },
   dispatchEvent(event) { assert.equal(event.type, 'kiwi:dashboard-owners-ready'); guarded = true; },
   createElement() { return {remove() { removed.push(this.src); }}; },
-  head: {appendChild(node) { requests.push(node); }},
+  head: {appendChild(node) { (node.rel ? hints : requests).push(node); }},
 };
 vm.runInNewContext(code, { window:win, document:doc, URL, Map, Promise, Event });
 assert.equal(requests.length, 0);
@@ -113,6 +114,7 @@ assert.equal(requests.length, 0, 'eager actions never wait for optional owners')
 const first = win.KiwiDashboardLoader.load('workspace');
 const concurrent = win.KiwiDashboardLoader.load('workspace');
 assert.equal(first, concurrent, 'single flight');
+const asked = hints.map(h => `${h.rel} ${h.as} ${h.href}`); // before the first file answers
 async function waitRequest(n) {
   for (let spin=0;spin<1000 && requests.length<n;spin++) await Promise.resolve();
   assert.equal(requests.length,n);
@@ -128,11 +130,12 @@ const retry=win.KiwiDashboardLoader.load('workspace');
 for(let i=2;i<urls.length;i++){ await waitRequest(i+2); assert.equal(requests[i+1].src,urls[i]); requests[i+1].onload(); }
 await retry; await Promise.resolve();
 assert.equal(prevented,2); assert.equal(replayed,1,'replay the user intent once, after all owners register');
+assert.deepEqual(asked,[...new Set(requests.map(r => r.src))].slice(1).map(u => 'preload script ' + u),'every file that ran had been asked for on the first tap');
 await win.KiwiDashboardLoader.load('workspace'); assert.equal(requests.length,urls.length+1,'only the failed dependency was retried');
 // Enter in the home question form opens the same drawer without a nav click.
 const formRequests = [], formEvents = new Map();
 const formWindow = {Kiwi:{handlers:{}},addEventListener(type, fn){formEvents.set(type,fn);}};
-const formDocument = {...doc,head:{appendChild(node){formRequests.push(node);}}};
+const formDocument = {...doc,head:{appendChild(node){if(!node.rel)formRequests.push(node);}}};
 vm.runInNewContext(code,{window:formWindow,document:formDocument,URL,Map,Promise,Event});
 let submitted=0;
 const form={isConnected:true,requestSubmit(){submitted++;}};
@@ -149,7 +152,7 @@ assert.equal(submitted,1,'one question submit after dependencies are ready');
 for (const action of ['mx-import', 'bqx-import', 'rmw-menu-scan', 'clients-directory', 'scan-salle']) {
   const queue = [], listeners = new Map();
   const root = { Kiwi: { handlers: {} }, addEventListener(type, fn) { listeners.set(type, fn); } };
-  vm.runInNewContext(code, { window: root, document: { ...doc, head: { appendChild(node) { queue.push(node); } } }, URL, Map, Promise, Event });
+  vm.runInNewContext(code, { window: root, document: { ...doc, head: { appendChild(node) { if (!node.rel) queue.push(node); } } }, URL, Map, Promise, Event });
   let clicked = 0, stopped = 0;
   const optional = action === 'scan-salle';
   const control = { isConnected: true, getAttribute: key => key === 'data-action' && !optional ? action : '', hasAttribute: () => false,

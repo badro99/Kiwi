@@ -83,6 +83,14 @@
     if (pending.has(name)) return pending.get(name);
     const entry = REGISTRY[name];
     if (!entry) return Promise.reject(new Error('Unknown dashboard owner: ' + name));
+    /* Tout demander d'un coup, exécuter dans l'ordre : les 19 fichiers de l'hôtel coûtaient 19 allers-retours. */
+    entry.scripts.slice(1).filter(url => !scripts.has(url)).forEach(url => {
+      const hint = document.createElement('link');
+      hint.rel = entry.module ? 'modulepreload' : 'preload';
+      if (!entry.module) hint.as = 'script';
+      hint.href = url;
+      document.head.appendChild(hint);
+    });
     const request = entry.dependencies.reduce((p, dep) => p.then(() => load(dep)), Promise.resolve())
       .then(() => entry.scripts.reduce((p, url) => p.then(() => script(url, entry.module)), Promise.resolve()))
       .then(() => {

@@ -99,14 +99,15 @@ assert.deepEqual(reworked.sort(), ['pdsPhoneBody', 'pdsRenderBody'], 'actual ext
 
 assert.equal(window.__kiwiPagesTables.createData({PDS_CANVAS_W:880,PDS_CANVAS_H:540}).PDS_STR.fr.title,'Plan de salle');
 const registry = read('assets/pages-pro.js').slice(read('assets/pages-pro.js').indexOf('/* First-use sections.'));
-const tags=[],handlers={},toasts=[];
-const document={baseURI:'https://kiwi.test/dashboard.html',currentScript:null,createElement:()=>({remove:noop}),head:{appendChild:s=>tags.push(s)}};
+const tags=[],hints=[],handlers={},toasts=[]; // hints: files asked for ahead of their turn, tags: files run
+const document={baseURI:'https://kiwi.test/dashboard.html',currentScript:null,createElement:()=>({remove:noop}),head:{appendChild:s=>(s.rel?hints:tags).push(s)}};
 vm.runInNewContext(registry,{window:{Kiwi:{handlers,toast:(...a)=>toasts.push(a)}},document,URL});
 const stub=handlers['nav-tables'];
 const first=stub(),concurrent=stub();
 await Promise.resolve(); await Promise.resolve();
 assert.equal(tags.length,1,'one prerequisite request for concurrent opens');
 assert.match(tags[0].src,/tables-data.js/);
+assert.deepEqual(hints.map(h=>h.href.replace(/.*\/|\?.*/g,'')),['tables-drawing.js','tables-operations.js','tables.js'],'the other files are asked for at once');
 tags[0].onerror(); await Promise.all([first,concurrent]);
 assert.equal(toasts.length,2,'each failed open receives the existing error toast');
 const self={},args=[{},'arg'];let calls=0;

@@ -184,7 +184,7 @@ await ok('the dispatcher really loads deps first, in order, and a failed dep is 
   const loader = dispatch.slice(dispatch.indexOf('  function loadDep('), dispatch.indexOf('  function rootFor('));
   const tags = [], apps = {}, loading = {};
   const context = vm.createContext({ apps, loading, Promise, Error, encodeURIComponent,
-    document: { createElement: (tag) => ({ tag, remove() {} }), head: { appendChild: (el) => tags.push(el) } } });
+    document: { createElement: (tag) => ({ tag, remove() {} }), head: { appendChild: (el) => { if (!/preload/.test(el.rel || '')) tags.push(el); } } } }); // files asked for ahead of their turn do not count as run
   vm.runInContext(loader + '\nthis.load = ensureLoaded;', context);
   const entry = { id: 'librairie', file: 'pos-librairie', rev: '1', deps: [{ file: 'money-cents', rev: '1' }, { file: 'librairie-loyalty', rev: '1' }] };
   const pending = context.load(entry);

@@ -137,6 +137,8 @@
 .rp-index .rp-i{grid-row:span 2;width:22px;height:22px;color:var(--atlas,#0B6E4F)}
 .rp-index b{font-weight:600;font-size:14px}
 .rp-index small{color:var(--n-500,#6F6C65);font-size:13px;line-height:1.4}
+/* Le temps de lire les chiffres, la page garde sa hauteur : le pied de page ne remonte plus pour redescendre. */
+.rp-wait{min-height:100vh}
 .rp-skel{height:120px;border-radius:18px;background:linear-gradient(90deg,var(--n-100,rgba(10,15,13,.05)),var(--n-50,rgba(10,15,13,.02)),var(--n-100,rgba(10,15,13,.05)));background-size:200% 100%;animation:rp-sk 1.4s ease-in-out infinite}
 @keyframes rp-sk{to{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){.rp-skel{animation:none}}

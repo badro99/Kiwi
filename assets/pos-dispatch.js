@@ -211,6 +211,21 @@
     }
     return loading[key];
   }
+  /* Every file is asked for at once and still runs in its order: a grocery till
+     waited for four round trips before its first line of code. */
+  function askAhead(entry) {
+    const ask = (href, as) => {
+      const el = document.createElement('link');
+      el.rel = as ? 'preload' : 'modulepreload';
+      if (as) el.as = as;
+      el.href = href;
+      document.head.appendChild(el);
+    };
+    const rev = entry.rev ? `?v=${encodeURIComponent(entry.rev)}` : '';
+    entry.deps.slice(1).forEach((dep) => ask(`assets/${dep.file}.js?v=${encodeURIComponent(dep.rev)}`, 'script'));
+    ask(`assets/${entry.file}.css${rev}`, 'style');
+    ask(`assets/${entry.file}.js${rev}`, entry.module ? '' : 'script');
+  }
   function ensureLoaded(entry) {
     if (apps[entry.id]) return Promise.resolve();
     if (loading[entry.file]) return loading[entry.file];
@@ -229,6 +244,7 @@
       document.head.appendChild(sc);
     });
     /* Without deps the tag is created at once; with deps, once they are in. */
+    if (entry.deps && entry.deps.length) askAhead(entry);
     loading[entry.file] = entry.deps && entry.deps.length
       ? entry.deps.reduce((chain, dep) => chain.then(() => loadDep(dep)), Promise.resolve()).then(start)
       : start();

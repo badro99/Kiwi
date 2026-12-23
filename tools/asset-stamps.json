@@ -2104,8 +2104,8 @@
     "sha": "7a21824665cbd981"
   },
   "assets/pages-pro.js": {
-    "v": "2324",
-    "sha": "6fc60e651025bdab"
+    "v": "2326",
+    "sha": "2671e5e4026a776f"
   },
   "assets/pages-pro/boutique-promos-returns.js": {
     "v": "34",
@@ -2184,8 +2184,8 @@
     "sha": "81a2c22e8951cca4"
   },
   "assets/pages-pro/reports-hub.js": {
-    "v": "8",
-    "sha": "566790dcf5219dae"
+    "v": "9",
+    "sha": "9ab6da1dd764ef10"
   },
   "assets/pages-pro/reports-kitchen.js": {
     "v": "4",
@@ -2196,8 +2196,8 @@
     "sha": "a1920b5175af6b37"
   },
   "assets/pages-pro/reports-views.js": {
-    "v": "22",
-    "sha": "8d3fdd8679a80497"
+    "v": "23",
+    "sha": "624e4f72e152d990"
   },
   "assets/pages-pro/restaurant-stations.js": {
     "v": "3",
@@ -2228,12 +2228,12 @@
     "sha": "3a501b91755af161"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "229",
-    "sha": "8bcaa0c01bce7501"
+    "v": "230",
+    "sha": "3ca88b7b090d8f0d"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "652",
-    "sha": "18fc24d53051c1b6"
+    "v": "654",
+    "sha": "347fb278107707aa"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -2596,8 +2596,8 @@
     "sha": "2ec5eb9137ca6e3f"
   },
   "assets/pos-dispatch.js": {
-    "v": "736",
-    "sha": "2e3028aa9fd81bd7"
+    "v": "737",
+    "sha": "a8d982b0e6a560a7"
   },
   "assets/pos-epicerie-2027.css": {
     "v": "3",

@@ -89,4 +89,20 @@ for (const [, url, list] of entries) {
   assert.equal(captured.apply(self, args), 'real');
   assert.equal(tags.length, 2, 'success stays loaded');
 }
-console.log('✓ pages-pro lazy registry, deduplication, retry, captured wrappers and this/arguments');
+/* A page in several files: all asked for on the first tap, run one by one in their order. */
+const many = [...registry.matchAll(/url: '([^']+)', dependencies: \[([^\]]+)\], handlers: \["([^"]+)"/g)];
+assert.ok(many.length >= 3, 'the registry has pages in several files');
+for (const [, url, deps, name] of many) {
+  const files = [...deps.matchAll(/'([^']+)'/g)].map((m) => m[1]).concat(url), asked = [], run = [], H = {};
+  const document = { baseURI: 'https://kiwi.test/dashboard.html', currentScript: null, createElement: () => ({ remove() {} }), head: { appendChild: (n) => (n.rel ? asked : run).push(n) } };
+  vm.runInContext(registry, vm.createContext({ window: { Kiwi: { handlers: H, toast() {} } }, document, URL, Object, Promise }));
+  H[name]();
+  await Promise.resolve(); await Promise.resolve();
+  assert.deepEqual(asked.map((h) => [h.rel, h.as, h.href]), files.slice(1).map((u) => ['preload', 'script', u]), url + ': every file is asked for at once');
+  for (let i = 0; i < files.length; i++) {
+    for (let spin = 0; spin < 50 && run.length <= i; spin++) await Promise.resolve();
+    assert.equal(run.length, i + 1, url + ': one file runs at a time'); assert.equal(run[i].src, files[i], url + ': in its order');
+    if (i < files.length - 1) run[i].onload();
+  }
+}
+console.log('✓ pages-pro lazy registry, deduplication, retry, captured wrappers and this/arguments, ' + many.length + ' pages asked for in one go');

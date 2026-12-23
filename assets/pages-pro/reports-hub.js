@@ -198,7 +198,7 @@
     const says = d && !state.error ? W.lede(d, versusLabel(), { title: reportTitle(d) }) : '';
     const body = state.error ? errorBody() : !d || state.loading ? '<div class="rp-skel" aria-hidden="true"></div><div class="rp-skel" aria-hidden="true"></div>' : reportBody(d);
     /* Le résumé, les formules et la cuisine placent eux-mêmes leurs chiffres avant leur contenu. */
-    const main = body.includes('data-zone="content"') ? body : `<div data-zone="content">${body}</div>`;
+    const main = body.includes('data-zone="content"') ? body : `<div data-zone="content"${body.includes('rp-skel') ? ' class="rp-wait"' : ''}>${body}</div>`;
     const actions = `<button type="button" class="kb" data-action="rp-csv" ${d ? '' : 'disabled'}>${W.ic('download')}${esc(L('Exporter en CSV', 'Export CSV', 'تصدير CSV'))}</button>
       <button type="button" class="kb" data-action="rp-print" ${d ? '' : 'disabled'}>${W.ic('print')}${esc(L('Imprimer / PDF', 'Print / PDF', 'طباعة / PDF'))}</button>`;
     const page = window.Kiwi.appPage('reports', {

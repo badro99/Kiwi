@@ -177,20 +177,22 @@ console.log('✓ hotel-split: live reconstruction, ordered deferred loading, sta
 
 // Execute the real first-use loader: no startup requests, one ordered chain for concurrent opens.
 {
-  const requests = [], calls = [];
+  const requests = [], hints = [], calls = []; // hints: files asked for ahead of their turn, requests: files run
   const H = { 'nav-reception': function (...args) { calls.push([this, args]); return 'opened'; }, 'hx-group-new': () => 'group' };
-  const doc = { addEventListener() {}, dispatchEvent() {}, baseURI:'https://kiwi.test/dashboard.html', currentScript:null, createElement:() => ({ remove() {} }), head:{appendChild:node => requests.push(node)} };
+  const doc = { addEventListener() {}, dispatchEvent() {}, baseURI:'https://kiwi.test/dashboard.html', currentScript:null, createElement:() => ({ remove() {} }), head:{appendChild:node => (node.rel ? hints : requests).push(node)} };
   const win = { Kiwi:{handlers:H}, addEventListener() {} };
   vm.runInNewContext(lazyLoader, { window:win, document:doc, URL, Map, Promise, Event });
   assert.equal(requests.length,0,'hotel UI does not load at first paint');
   const self = {}, args = ['one'];
   const first = H['nav-reception'].apply(self,args), second = H['nav-reception'].apply(self,args);
   const hotelScriptCount = (lazyLoader.match(/hotel: \{ dependencies: \[\], scripts: \[([\s\S]*?)\]/)[1].match(/assets\//g) || []).length;
+  const asked = hints.length; // before the first file answers
   for (let i=0;i<hotelScriptCount;i++) {
     for(let spin=0;spin<40 && requests.length<=i;spin++) await Promise.resolve();
     assert.equal(requests.length,i+1,'one dependency at a time, shared by concurrent opens');
     requests[i].onload();
   }
+  assert.equal(asked,requests.length-1,'every hotel file is asked for on the first tap');
   assert.equal(await first,'opened'); assert.equal(await second,'opened');
   assert.equal(calls.length,2); assert.equal(calls[0][0],self); assert.deepEqual(calls[0][1],args);
   const group=H['hx-group-new']();

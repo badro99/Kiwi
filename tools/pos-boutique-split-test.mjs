@@ -103,4 +103,23 @@ for (const module of [false, true]) {
   apps.boutique = {}; script.onload(); await pending;
   assert.equal(resolved, true);
 }
-console.log('PASS Boutique loader: classic/module paths, deduplication and registration barrier');
+/* A trade that needs other files first: all asked for at once, run one by one in their order, the trade last. */
+const withDeps = dispatch.slice(dispatch.indexOf('  function loadDep('), dispatch.indexOf('  function rootFor('));
+for (const module of [false, true]) {
+  const hints = [], run = [], apps = {}, loading = {};
+  const context = vm.createContext({ apps, loading, Promise, Error, encodeURIComponent,
+    document: { createElement: tag => ({ tag }), head: { appendChild: el => (/preload/.test(el.rel || '') ? hints : run).push(el) } } });
+  vm.runInContext(withDeps + '\nthis.load = ensureLoaded;', context);
+  const pending = context.load({ id: 'x', file: 'pos-x', rev: '7', module, deps: [{ file: 'a', rev: '1' }, { file: 'b', rev: '2' }, { file: 'c', rev: '3' }] });
+  await Promise.resolve();
+  assert.deepEqual(hints.map(h => [h.rel, h.as, h.href]), [['preload', 'script', 'assets/b.js?v=2'], ['preload', 'script', 'assets/c.js?v=3'],
+    ['preload', 'style', 'assets/pos-x.css?v=7'], [module ? 'modulepreload' : 'preload', module ? undefined : 'script', 'assets/pos-x.js?v=7']], 'every file is asked for before the first one answers');
+  for (const [i, file] of ['a.js?v=1', 'b.js?v=2', 'c.js?v=3'].entries()) {
+    for (let spin = 0; spin < 50 && run.length <= i; spin++) await Promise.resolve();
+    assert.equal(run.length, i + 1, 'one file runs at a time'); assert.equal(run[i].src, 'assets/' + file); run[i].onload();
+  }
+  for (let spin = 0; spin < 50 && run.length < 5; spin++) await Promise.resolve();
+  assert.deepEqual(run.slice(3).map(t => t.href || t.src), ['assets/pos-x.css?v=7', 'assets/pos-x.js?v=7'], 'the trade itself comes last');
+  apps.x = {}; run[4].onload(); await pending;
+}
+console.log('PASS Boutique loader: classic/module paths, deduplication, registration barrier and files asked for in one go');

@@ -36,7 +36,9 @@ try {
   await page.goto(base + '/nav-stability.html', { waitUntil: 'load' });
   await page.click('[data-explore]');
   await page.click('[data-kiwi-skip]');
+  /* A tap made while the second half of the page is still arriving is kept, then played. */
   await page.click('[data-action=profile-menu]');
+  await page.waitForSelector('[role=menuitem][data-idx="2"]', { visible: true, timeout: 15000 });
   await page.click('[role=menuitem][data-idx="2"]');
   await page.click('[data-action=settings-discounts]');
   for (const n of [10, 15, 20]) await page.click(`[data-discount-toggle="${n}"]`);
