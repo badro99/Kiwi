@@ -92,9 +92,9 @@ html[dir="rtl"] .d-track { direction: rtl; transform: translate3d(calc(var(--x, 
   .d-list li span { top: 62px; max-height: none; padding: 0; font-size: 16px; }
   .d-list li.is-on span { max-height: none; padding: 0; }
   .d-list { height: 110px; align-content: start; }
-  .d-list li:nth-child(2) :is(b, span) { inset-inline-start: calc((100vw - 34px) / -4); }
-  .d-list li:nth-child(3) :is(b, span) { inset-inline-start: calc((100vw - 34px) / -2); }
-  .d-list li:nth-child(4) :is(b, span) { inset-inline-start: calc((100vw - 34px) / -4 * 3); }
+  .d-list li:nth-child(2) b, .d-list li:nth-child(2) span { inset-inline-start: calc((100vw - 34px) / -4); }
+  .d-list li:nth-child(3) b, .d-list li:nth-child(3) span { inset-inline-start: calc((100vw - 34px) / -2); }
+  .d-list li:nth-child(4) b, .d-list li:nth-child(4) span { inset-inline-start: calc((100vw - 34px) / -4 * 3); }
   .d-note { display: none; }
   .d-view { justify-self: center; width: min(100%, (100svh - var(--head) - 236px) * .4621); }
   .d-frame { border-radius: 34px; box-shadow: 0 0 0 1px #3A443F, 0 0 0 7px #0A0F0D, 0 0 0 8px #2B332F, 0 30px 60px -24px rgba(0, 0, 0, .7); }
@@ -160,19 +160,19 @@ html[dir="rtl"] .d-track { direction: rtl; transform: translate3d(calc(var(--x, 
 html[dir="rtl"] .o-road .ms { transform: scaleX(-1); } html[dir="rtl"] .o-road > u { transform-origin: right; }
 /* l'entrée : chaque offre se joue une fois par passage */
 .o-tile.is-armed .o-code { clip-path: inset(0 100% 0 0); }
-.o-tile.is-armed :is(.o-ok, .o-badge) { opacity: 0; transform: scale(.4); }
-.o-tile.is-armed :is(.o-cut b, .o-line b) { opacity: 0; transform: translateY(10px); }
+.o-tile.is-armed .o-ok, .o-tile.is-armed .o-badge { opacity: 0; transform: scale(.4); }
+.o-tile.is-armed :is(.o-cut b), .o-tile.is-armed :is(.o-line b) { opacity: 0; transform: translateY(10px); }
 .o-tile.is-armed .o-pair span:nth-child(2) { opacity: 0; transform: translateX(36px); }
 .o-tile.is-armed .o-road > u { transform: scaleX(0); }
 .o-tile.is-armed .o-road .ms { inset-inline-end: calc(100% - 44px); }
 .o-tile.is-on .o-code { clip-path: inset(0); transition: clip-path .7s steps(6) .25s; }
-.o-tile.is-on :is(.o-ok, .o-badge) { opacity: 1; transform: none; transition: opacity .2s ease 1s, transform .45s cubic-bezier(.34, 1.45, .5, 1) 1s; }
-.o-tile.is-on :is(.o-cut b, .o-line b) { opacity: 1; transform: none; transition: opacity .35s ease 1.25s, transform .45s ease 1.25s; }
+.o-tile.is-on .o-ok, .o-tile.is-on .o-badge { opacity: 1; transform: none; transition: opacity .2s ease 1s, transform .45s cubic-bezier(.34, 1.45, .5, 1) 1s; }
+.o-tile.is-on :is(.o-cut b), .o-tile.is-on :is(.o-line b) { opacity: 1; transform: none; transition: opacity .35s ease 1.25s, transform .45s ease 1.25s; }
 .o-tile.is-on .o-pair span:nth-child(2) { opacity: 1; transform: none; transition: opacity .4s ease .35s, transform .6s cubic-bezier(.2, .9, .25, 1) .35s; }
 .o-tile.is-on .o-road > u { transform: none; transition: transform 1.1s cubic-bezier(.45, 0, .2, 1) .2s; }
 .o-tile.is-on .o-road .ms { inset-inline-end: 0; transition: inset-inline-end 1.1s cubic-bezier(.45, 0, .2, 1) .2s; }
 
-html[lang="ar"] :is(.w-list h3, .o-tile h3) { font-weight: 600; line-height: 1.4; }
+html[lang="ar"] .w-list h3, html[lang="ar"] .o-tile h3 { font-weight: 600; line-height: 1.4; }
 /* fin pour qui ── */
 .k-price { display: grid; gap: 20px; }
 .k-price > div { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; padding: clamp(26px, 3.2vw, 48px); border-radius: 32px; }
@@ -313,8 +313,8 @@ html[lang="ar"] :is(.w-list h3, .o-tile h3) { font-weight: 600; line-height: 1.4
 .c-cards img { width: 100%; aspect-ratio: 1.08; padding: 1.8cqw; border-radius: 2cqw; background: #303030; object-fit: contain; }
 .c-src { display: inline-flex; align-items: center; gap: 1cqw; padding: .7cqw 1.6cqw .7cqw .7cqw; border-radius: 99px; background: #303030; color: #B4B4B4; font-size: .88em; } .c-src span { display: grid; place-items: center; width: 3.2cqw; height: 3.2cqw; border-radius: 50%; background: #0B3C34; color: #fff; font-size: .8em; }
 .c-ask { display: flex; align-items: center; gap: 1.6cqw; margin: 2cqw 4cqw 3cqw; padding: 1.5cqw 1.5cqw 1.5cqw 2.4cqw; border-radius: 99px; background: #303030; color: #AFAFAF; } .c-ask > span { flex: 1; } .c-ask .ms { width: 3cqw; height: 3cqw; color: #ECECEC; } .c-ask b { display: grid; place-items: center; width: 5.4cqw; height: 5.4cqw; border-radius: 50%; background: #fff; } .c-ask b .ms { color: #0d0d0d; }
-[data-play].is-armed :is(.c-me, .c-mark, .c-say > span, .c-cards > span, .c-src) { opacity: 0; } [data-play].is-armed .c-me { transform: translateY(2cqw); } [data-play].is-armed .c-cards > span { transform: translateY(1.4cqw); }
-[data-play].is-on :is(.c-me, .c-mark, .c-say > span, .c-cards > span, .c-src) { opacity: 1; transform: none; transition: opacity 260ms ease var(--d, 0ms), transform 600ms cubic-bezier(.2, 1, .3, 1) var(--d, 0ms); }
+[data-play].is-armed .c-me:not(_), [data-play].is-armed .c-mark:not(_), [data-play].is-armed :is(.c-say > span), [data-play].is-armed :is(.c-cards > span), [data-play].is-armed .c-src:not(_) { opacity: 0; } [data-play].is-armed .c-me { transform: translateY(2cqw); } [data-play].is-armed .c-cards > span { transform: translateY(1.4cqw); }
+[data-play].is-on .c-me:not(_), [data-play].is-on .c-mark:not(_), [data-play].is-on :is(.c-say > span), [data-play].is-on :is(.c-cards > span), [data-play].is-on .c-src:not(_) { opacity: 1; transform: none; transition: opacity 260ms ease var(--d, 0ms), transform 600ms cubic-bezier(.2, 1, .3, 1) var(--d, 0ms); }
 
 /* ══ Ads : une campagne, trois formats ══ */
 .k-ads { grid-template-columns: 37cqw 43cqw; gap: 3cqw; align-content: center; align-items: center; justify-content: center; background: var(--night-deep); color: #111; }
@@ -389,12 +389,12 @@ html[lang="ar"] :is(.w-list h3, .o-tile h3) { font-weight: 600; line-height: 1.4
 /* ── Arabe : de droite à gauche ── */
 html[lang="ar"] #main :is(.k-panel, .k-price, .k-book, .k-kiwi, .k-who, .k-more, .hero--commerce) *:not(svg *) { letter-spacing: 0; }
 html[lang="ar"] .k-panel h2 b { font-weight: 600; font-size: clamp(42px, 5.2vw, 78px); line-height: 1.25; }
-html[lang="ar"] :is(.k-price h2, .k-book h2, .k-done b) { font-weight: 600; line-height: 1.35; } html[lang="ar"] .k-book h2 { font-size: clamp(38px, 4.4vw, 64px); }
+html[lang="ar"] .k-price h2, html[lang="ar"] .k-book h2, html[lang="ar"] .k-done b { font-weight: 600; line-height: 1.35; } html[lang="ar"] .k-book h2 { font-size: clamp(38px, 4.4vw, 64px); }
 html[lang="ar"] .k-say { line-height: 1.6; }
 html[lang="ar"] #main .hero--commerce h1 { line-height: 1.24; }
 @media (min-width: 768px) { html[lang="ar"] #main .hero--commerce h1 { font-size: clamp(38px, min(4.3vw, 7.8svh), 70px); } html[lang="ar"] #main .hero--commerce .lede { line-height: 1.5; } html[lang="ar"] #main .kc-scene { width: min(1180px, 100% - 48px, (100svh - 480px) * 2.83); } }
 html[lang="ar"] #main .hero--commerce .lede { line-height: 1.7; }
-html[lang="ar"] :is(.k-goo, .k-gpt) { font-family: var(--font-ar); }
+html[lang="ar"] .k-goo, html[lang="ar"] .k-gpt { font-family: var(--font-ar); }
 html[lang="ar"] .g-tabs { padding: 0 19cqw 0 3.4cqw; }
 html[lang="ar"] .s-set, html[lang="ar"] .x-snow { direction: ltr; }
 html[lang="ar"] .s-line { line-height: 1.3; inset-block-start: 10.5cqw; } html[lang="ar"] .x-mas > p { line-height: 1.3; inset-block-start: 1.6cqw; }
@@ -407,18 +407,18 @@ html[lang="ar"] .g-site small, html[lang="ar"] .c-src { unicode-bidi: plaintext;
 .k-vis--content .v-ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /* sortie douce avant de rejouer */
 .o-tile.is-armed .o-code { transition: clip-path .3s ease; }
-.o-tile.is-armed :is(.o-ok, .o-badge, .o-cut b, .o-line b, .o-pair span:nth-child(2)) { transition: opacity .3s ease, transform 0s .3s; }
-.o-tile.is-armed .o-road :is(u, .ms) { opacity: 0; transition: opacity .25s ease, transform 0s .3s, inset-inline-end 0s .3s; }
+.o-tile.is-armed .o-ok:not(._):not(_), .o-tile.is-armed .o-badge:not(._):not(_), .o-tile.is-armed :where(.o-cut b):is(.o-cut b, _._._), .o-tile.is-armed :where(.o-line b):is(.o-line b, _._._), .o-tile.is-armed :is(.o-pair span:nth-child(2)) { transition: opacity .3s ease, transform 0s .3s; }
+.o-tile.is-armed .o-road :where(u):is(u, ._), .o-tile.is-armed .o-road .ms { opacity: 0; transition: opacity .25s ease, transform 0s .3s, inset-inline-end 0s .3s; }
 .o-tile.is-armed .o-cut s, .o-tile.is-armed .o-line s { text-decoration-color: transparent; transition: text-decoration-color .3s ease; }
 .o-tile.is-armed.is-on .o-code { clip-path: inset(0); transition: clip-path .7s steps(6) .25s; }
-.o-tile.is-armed.is-on :is(.o-ok, .o-badge) { opacity: 1; transform: none; transition: opacity .2s ease 1s, transform .45s cubic-bezier(.34, 1.45, .5, 1) 1s; }
-.o-tile.is-armed.is-on :is(.o-cut b, .o-line b) { opacity: 1; transform: none; transition: opacity .35s ease 1.25s, transform .45s ease 1.25s; }
+.o-tile.is-armed.is-on .o-ok, .o-tile.is-armed.is-on .o-badge { opacity: 1; transform: none; transition: opacity .2s ease 1s, transform .45s cubic-bezier(.34, 1.45, .5, 1) 1s; }
+.o-tile.is-armed.is-on :is(.o-cut b), .o-tile.is-armed.is-on :is(.o-line b) { opacity: 1; transform: none; transition: opacity .35s ease 1.25s, transform .45s ease 1.25s; }
 .o-tile.is-armed.is-on .o-pair span:nth-child(2) { opacity: 1; transform: none; transition: opacity .4s ease .35s, transform .6s cubic-bezier(.2, .9, .25, 1) .35s; }
 .o-tile.is-armed.is-on .o-road > u { opacity: 1; transform: none; transition: opacity .1s ease .2s, transform 1.1s cubic-bezier(.45, 0, .2, 1) .2s; }
 .o-tile.is-armed.is-on .o-road .ms { opacity: 1; inset-inline-end: 0; transition: opacity .2s ease, inset-inline-end 1.1s cubic-bezier(.45, 0, .2, 1) .2s; }
-.o-tile.is-armed.is-on :is(.o-cut s, .o-line s) { text-decoration-color: currentColor; transition: text-decoration-color .3s ease 1.1s; }
+.o-tile.is-armed.is-on :is(.o-cut s), .o-tile.is-armed.is-on :is(.o-line s) { text-decoration-color: currentColor; transition: text-decoration-color .3s ease 1.1s; }
 html[dir="rtl"] .o-tile .o-road .ms { transform: scaleX(-1); }
-[data-play].is-armed:not(.is-on) :is(.g-in, .g-pin--you, .c-me, .c-mark, .c-say > span, .c-cards > span, .c-src) { transition: opacity .35s ease; }
+[data-play].is-armed:not(.is-on) .g-in:not(_), [data-play].is-armed:not(.is-on) .g-pin--you:not(_), [data-play].is-armed:not(.is-on) .c-me:not(_), [data-play].is-armed:not(.is-on) .c-mark:not(_), [data-play].is-armed:not(.is-on) :is(.c-say > span), [data-play].is-armed:not(.is-on) :is(.c-cards > span), [data-play].is-armed:not(.is-on) .c-src:not(_) { transition: opacity .35s ease; }
 /* on retape la recherche par-dessus les anciens résultats, comme sur Google */
 .k-goo.is-again .g-in { opacity: .22; transition: opacity .4s ease; }
 @media (prefers-reduced-motion: no-preference) {

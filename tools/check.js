@@ -1693,7 +1693,7 @@ section('Whole-project regressions');
        fonctionnement sans JS restent présents à chaque nouveau guide. */
     'build-guides-check.mjs',
     'article-template-test.mjs',
-    'features-pages-test.mjs', 'site-pages-test.mjs', 'site-sources-test.mjs', 'site-tools-browser-test.mjs', 'site-guides-math-test.mjs', 'ultra-form-route-test.mjs', // Fonctionnalités et site par métier : SEO, prix, promesses prouvées (feature- et site-claims-map.json)
+    'features-pages-test.mjs', 'site-pages-test.mjs', 'site-critical-test.mjs', 'site-critical-browser-test.mjs', 'site-rest-browser-test.mjs', 'site-sources-test.mjs', 'site-tools-browser-test.mjs', 'site-guides-math-test.mjs', 'ultra-form-route-test.mjs', // Fonctionnalités et site par métier : SEO, prix, promesses prouvées (feature- et site-claims-map.json)
     /* /guide et /guides sans préfixe de langue tombaient dans le gate de
        compte et renvoyaient l'écran de connexion marchand. La redirection vit
        dans functions/_middleware.js, donc une suite d'assets ne la verrait

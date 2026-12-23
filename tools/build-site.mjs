@@ -25,6 +25,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 
 import { ROOT, SITE, esc, json, absolute, stamp, icon, LEGACY_FACES_V } from './site-chrome.mjs';
+import { paintFirst } from './site-critical.mjs';
 import { SITE_LOCALES, OTHER_HOMES, OTHER_NAMES, HOME, TRADES, COMMERCE, PLAN_INDEX, FEATURE_LINKS, SITE_PUBLISHED, SITE_MODIFIED } from '../content/site/manifest.mjs';
 import HOME_COPY from '../content/site/home.mjs';
 import COMMERCE_COPY from '../content/site/commerce.mjs';
@@ -651,12 +652,12 @@ function renderHome(locale) {
         <div class="section-head section-head--center"><h2 class="title" id="clients-title">${esc(h.clients.title)}</h2><p class="lede">${esc(h.clients.body)}</p></div>
         <div class="clients-stage">
         <div class="logos" data-reveal>
-          <span class="logo logo--mono logo--mix-restaurant"><img src="/images/clients/mix-restaurant.png" width="184" height="186" alt="MIX Restaurant" loading="lazy"></span>
-          <span class="logo logo--mono logo--pasta-corner"><img src="/images/clients/pasta-corner.png" width="206" height="168" alt="Pasta Corner" loading="lazy"></span>
-          <span class="logo logo--wide"><img src="/images/clients/startoner.png" width="462" height="114" alt="Startoner" loading="lazy"></span>
-          <span class="logo logo--mono logo--mabs"><img src="/images/clients/mabs.png" width="420" height="239" alt="Mabs Outfitters" loading="lazy"></span>
-          <span class="logo logo--mono logo--santos"><img src="/images/clients/santos.png" width="420" height="248" alt="Santos Store" loading="lazy"></span>
-          <span class="logo logo--mono logo--vogue-home"><img src="/images/clients/vogue-home.png" width="300" height="300" alt="Vogue Home" loading="lazy"></span>
+          <span class="logo logo--mono logo--mix-restaurant"><img src="/images/clients/mix-restaurant.webp" width="184" height="186" alt="MIX Restaurant" loading="lazy"></span>
+          <span class="logo logo--mono logo--pasta-corner"><img src="/images/clients/pasta-corner.webp" width="206" height="168" alt="Pasta Corner" loading="lazy"></span>
+          <span class="logo logo--wide"><img src="/images/clients/startoner.webp" width="462" height="114" alt="Startoner" loading="lazy"></span>
+          <span class="logo logo--mono logo--mabs"><img src="/images/clients/mabs.webp" width="420" height="239" alt="Mabs Outfitters" loading="lazy"></span>
+          <span class="logo logo--mono logo--santos"><img src="/images/clients/santos.webp" width="420" height="248" alt="Santos Store" loading="lazy"></span>
+          <span class="logo logo--mono logo--vogue-home"><img src="/images/clients/vogue-home.webp" width="300" height="300" alt="Vogue Home" loading="lazy"></span>
         </div>
         ${directoryIntro(locale, h.clients.directory)}
         <blockquote class="quote" id="testimonials" data-reveal><p data-qwords>${h.clients.quote.split(/\s+/).map((w) => `<span class="qw">${esc(w)}</span>`).join(' ')}</p><footer><b>${esc(h.clients.author)}</b><span>${esc(h.clients.place)}</span></footer></blockquote>
@@ -871,6 +872,7 @@ export function sitePages() {
     pages.push({ route: COMMERCE.routes[locale], html: renderCommerce(locale) });
     for (const topic of TOPICS) pages.push({ route: topic.routes[locale], html: renderTopic(topic, locale, TOPIC_KIT) });
   }
+  for (const page of pages) page.html = paintFirst(page.html);
   return pages;
 }
 

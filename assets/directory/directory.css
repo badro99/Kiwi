@@ -77,7 +77,7 @@
 .dir-select .dir-select-caret { position: absolute; inset-inline-end: 14px; pointer-events: none; }
 .dir-search-go { min-height: 52px; padding-inline: 18px 22px; gap: 8px; }
 .dir-search-go .ms { color: var(--night); }
-html[lang="ar"] :is(.dir-search input, .dir-search select, .dir-field input, .dir-field select, .dir-field textarea) { font-family: var(--font-ar); }
+html[lang="ar"] .dir-search input, html[lang="ar"] .dir-search select, html[lang="ar"] .dir-field input, html[lang="ar"] .dir-field select, html[lang="ar"] .dir-field textarea { font-family: var(--font-ar); }
 
 .dir-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-block-start: 4px; }
 .dir-hero--center .dir-hero-actions { justify-content: center; }
@@ -100,7 +100,7 @@ html[lang="ar"] :is(.dir-search input, .dir-search select, .dir-field input, .di
 .dir-body { display: grid; gap: clamp(72px, 9vw, 120px); padding-block: clamp(40px, 5vw, 72px) clamp(40px, 6vw, 88px); }
 .dir-body > *, .dir-launch > *, .dir-onboard > *, .dir-closing > * { min-width: 0; }
 .dir-h2 { color: var(--text); font-size: clamp(28px, 3.2vw, 44px); font-weight: 450; line-height: 1.08; letter-spacing: -.035em; text-wrap: balance; }
-html[lang="ar"] :is(.dir-h2, .dir-launch-title, .dir-closing-title, .dir-name, .dir-ok h2) { font-weight: 600; line-height: 1.35; letter-spacing: 0; }
+html[lang="ar"] .dir-h2:not(_), html[lang="ar"] .dir-launch-title:not(_), html[lang="ar"] .dir-closing-title:not(_), html[lang="ar"] .dir-name:not(_), html[lang="ar"] .dir-ok h2 { font-weight: 600; line-height: 1.35; letter-spacing: 0; }
 .dir-list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin-block-end: 28px; padding-block-end: 18px; border-block-end: 1px solid var(--line); }
 .dir-count { color: var(--text-faint); font-size: 15px; font-variant-numeric: tabular-nums; }
 .dir-actions { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -177,14 +177,14 @@ html[lang="ar"] .dir-card .card-title { font-weight: 600; letter-spacing: 0; }
  * d'une fiche. Une étoile à huit branches (assets/directory/zellige.svg) posée
  * en masque sur un dégradé menthe ; six variantes déplacent la lueur et le
  * motif (dir-cover--v0 à v5, tirées du slug côté serveur). */
-:is(.dir-cover, .dir-city, .dir-banner) {
+.dir-cover, .dir-city, .dir-banner {
   --cx: 16%; --cy: 0%; --zx: 0px; --zy: 0px; --zs: 96px;
   position: relative;
   isolation: isolate;
   overflow: hidden;
   background: radial-gradient(75% 130% at var(--cx) var(--cy), rgba(11, 110, 79, .9), rgba(5, 59, 44, .35) 55%, transparent 80%), linear-gradient(180deg, color-mix(in srgb, var(--riad) 62%, var(--night)), var(--night-2));
 }
-:is(.dir-cover, .dir-city, .dir-banner)::before {
+.dir-cover::before, .dir-city::before, .dir-banner::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -301,7 +301,7 @@ html[lang="ar"] .dir-panel h2 { font-weight: 600; letter-spacing: 0; }
 .dir-hours th, .dir-hours td { padding: 10px 0; border-block-end: 1px solid var(--line); text-align: start; }
 .dir-hours th { color: var(--text-soft); font-weight: 500; }
 .dir-hours td { color: var(--text); font-variant-numeric: tabular-nums; text-align: end; }
-.dir-hours tr:last-child :is(th, td) { border-block-end: 0; }
+.dir-hours tr:last-child th, .dir-hours tr:last-child td { border-block-end: 0; }
 .dir-panel .dir-note, .dir-note { display: flex; align-items: flex-start; gap: 8px; margin-block-start: 18px; color: var(--text-faint); font-size: 13px; line-height: 1.5; }
 .dir-note .ms { width: 16px; height: 16px; margin-block-start: 1px; color: var(--mint); }
 .dir-kiwi { border-color: var(--mint-line); background: radial-gradient(90% 90% at 50% 0%, rgba(11, 110, 79, .4), transparent 72%), var(--card); }
@@ -368,11 +368,11 @@ html[lang="ar"] .dir-form legend { font-weight: 600; letter-spacing: 0; }
   transition: border-color 180ms var(--ease), background-color 180ms var(--ease), box-shadow 180ms var(--ease);
 }
 .dir-field input::placeholder, .dir-field textarea::placeholder { color: var(--text-faint); }
-.dir-field :is(input, select, textarea):hover { border-color: rgba(242, 245, 243, .32); }
+.dir-field input:hover, .dir-field select:hover, .dir-field textarea:hover { border-color: rgba(242, 245, 243, .32); }
 .dir-field :is(input, select, textarea):focus { outline: none; border-color: var(--mint); background: rgba(242, 245, 243, .06); box-shadow: 0 0 0 4px rgba(125, 242, 176, .16); }
 .dir-field textarea { min-height: 144px; resize: vertical; }
 /* Un nom ou une adresse en lettres latines tapé dans la page arabe garde son ordre. */
-.dir-field :is(input[type="text"], textarea) { unicode-bidi: plaintext; }
+.dir-field input[type="text"], .dir-field textarea:not(._) { unicode-bidi: plaintext; }
 .dir-field-select { position: relative; }
 .dir-field-select select { padding-inline-end: 46px; appearance: none; cursor: pointer; }
 .dir-field-select option { background: var(--night-3); color: var(--text); }

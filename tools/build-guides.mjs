@@ -9,6 +9,7 @@ import {
   LEGACY_FACES_V, ROOT, SITE, UI, absolute, alternateLinks as chromeAlternates, esc, header as chromeHeader,
   icon, json, localizeFooterAnchors, plainText, sitemapRow as chromeSitemapRow, stamp, writeOrCheck as chromeWriteOrCheck,
 } from './site-chrome.mjs';
+import { paintFirst } from './site-critical.mjs';
 import { FEATURE_HUB, FEATURE_LOCALES, FEATURE_PAGES, FEATURES_MODIFIED } from '../content/features/manifest.mjs';
 import { SITE_LOCALES, SITE_MODIFIED, TRADES, COMMERCE } from '../content/site/manifest.mjs';
 import { TOPICS as SITE_TOPICS, TOPICS_PUBLISHED } from '../content/site/topics/manifest.mjs';
@@ -921,7 +922,7 @@ if (unexpected.length) throw new Error(`published guide pages missing from manif
 const drift = [];
 for (const cluster of clusters) {
   for (const locale of PUBLISHED_LOCALES) {
-    writeOrCheck(outputPath(cluster.routes[locale]), renderPage(cluster, locale), drift);
+    writeOrCheck(outputPath(cluster.routes[locale]), paintFirst(renderPage(cluster, locale)), drift);
   }
 }
 writeOrCheck(path.join(ROOT, 'sitemap.xml'), renderSitemap(), drift);

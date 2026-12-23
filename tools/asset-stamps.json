@@ -3360,32 +3360,28 @@
     "sha": "b08da8689e842159"
   },
   "assets/site/bands.js": {
-    "v": "2",
-    "sha": "231da56c6416ecb6"
+    "v": "4",
+    "sha": "b1a9f42263802760"
   },
   "assets/site/globe.js": {
-    "v": "17",
-    "sha": "291b8a263977b143"
+    "v": "19",
+    "sha": "fc3df5348d45960a"
   },
   "assets/site/icons.css": {
     "v": "2",
     "sha": "7d4f696ab327c7e4"
   },
   "assets/site/legal.css": {
-    "v": "4",
-    "sha": "6bb9088894aac2c0"
-  },
-  "assets/site/objects.css": {
-    "v": "2",
-    "sha": "2bf9ed39922a874b"
+    "v": "5",
+    "sha": "b18fb0cb009c5052"
   },
   "assets/site/site.css": {
-    "v": "220276",
-    "sha": "398a79b227ec0795"
+    "v": "220279",
+    "sha": "1ac0efb029cc06b4"
   },
   "assets/site/site.js": {
-    "v": "415",
-    "sha": "0d00dd612145b6a1"
+    "v": "417",
+    "sha": "f55528119752c288"
   },
   "assets/smart-inventory.js": {
     "v": "2",

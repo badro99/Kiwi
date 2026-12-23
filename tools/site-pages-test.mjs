@@ -146,9 +146,10 @@ for (const { route, html } of pages) {
   ok(!/font-style:\s*italic/i.test(html) && !/<em[\s>]|<i(?![^>]*\bclass="ms\b)[\s>]/.test(html), `${at} : aucun italique`);
   for (const m of all(html, /\sstyle="([^"]*)"/g)) ok(/^--focus: [\d.]+% [\d.]+%; --zoom: [\d.]+$/.test(m[1]), `${at} : style en ligne limité au détail de capture (${m[1]})`);
   /* Les icônes sont des classes (revue du 7 déc. 2026, point 12) : chaque
-   * .ms--<nom> a son dessin vendu et sa règle dans assets/site/icons.css. */
-  ok(!html.includes('--ms:'), `${at} : aucune icône en style en ligne`);
-  for (const m of all(html, /class="ms ms--([a-z0-9_]+)/g)) ok(iconRules.has(m[1]), `${at} : l'icône ${m[1]} a sa règle dans icons.css`);
+   * .ms--<nom> a son dessin vendu et sa règle dans assets/site/icons.css. La page
+   * porte le dessin des siennes dans son <style> (tools/site-critical.mjs), sans requête. */
+  ok(!html.replace(/<style data-(?:first|icons)>[^<]*<\/style>/g, '').includes('--ms:'), `${at} : aucune icône en style en ligne`);
+  for (const m of all(html, /class="ms ms--([a-z0-9_]+)/g)) ok(iconRules.has(m[1]) && html.includes(`.ms.ms--${m[1]}{--ms:url("data:image/svg+xml,`), `${at} : l'icône ${m[1]} a sa règle dans icons.css et son dessin dans la page`);
   ok(html.includes('/assets/site/icons.css?v='), `${at} : charge icons.css`);
   /* Un seul jeu de liens au pied de chaque page (point 10). */
   const foot = (html.match(/<footer class="site-footer">[\s\S]*?<\/footer>/) || [''])[0];

@@ -606,14 +606,18 @@
     wasFlare = on;
   }
 
+  // Read on scroll and resize, never while drawing: asking for them there
+  // made the browser settle the whole page's style before every image.
+  var viewW = window.innerWidth, viewH = window.innerHeight, pageY = window.scrollY || 0;
   function scrollRatio() {
-    return Math.max(0,Math.min(1,(window.scrollY || 0) / Math.max(1,window.innerHeight)));
+    return Math.max(0,Math.min(1,pageY / Math.max(1,viewH)));
   }
-  var mx = 0, my = 0, aimX = 0, aimY = 0, scroll = scrollRatio();
+  var mx = 0, my = 0, aimX = 0, aimY = 0, scroll = scrollRatio(), stirred = 0;
   function pointer(e) {
     if (reduce || !visible || document.hidden || e.pointerType === 'touch') return;
-    aimX = 2*e.clientX/window.innerWidth-1;
-    aimY = 2*e.clientY/window.innerHeight-1;
+    aimX = 2*e.clientX/viewW-1;
+    aimY = 2*e.clientY/viewH-1;
+    stirred = performance.now();
   }
 
   function render(dt) {
@@ -638,7 +642,7 @@
     gl.clear(gl.COLOR_BUFFER_BIT);
     // CSS overscans the viewport, particularly at 220% width on phones.
     // Include room for the spring translation on either side of the crop.
-    var pad = Math.max(0,Math.floor(((cssWidth-window.innerWidth)*.5-122)*ratio));
+    var pad = Math.max(0,Math.floor(((cssWidth-viewW)*.5-122)*ratio));
     gl.enable(gl.SCISSOR_TEST);
     gl.scissor(pad,0,canvas.width-pad*2,Math.ceil(canvas.height*.9));
     var u = bind(sky,quad);
@@ -661,13 +665,23 @@
   // No elapsed wall time is accumulated during a pause. A reduced-motion
   // frame uses the same fixed phase on initial paint, scroll and resize.
   var visible = !window.IntersectionObserver, lost = false, painted = false;
-  var raf = 0, last = null, dirty = true, measure = true;
+  var raf = 0, timer = 0, waited = false, last = null, dirty = true, measure = true;
   function ready() { return visible && !document.hidden && !lost; }
   function stop() {
     if (raf) cancelAnimationFrame(raf);
-    raf = 0;
+    if (timer) clearTimeout(timer);
+    raf = timer = 0;
     last = null;
   }
+  // The opening, and whatever the visitor moves (pointer, scroll, trade), are
+  // drawn at the screen's own rate. A globe that only turns by itself, and the
+  // phone's, get 30 images a second: the first image after 26 ms, which is the
+  // 33rd on a screen at 60, 90 or 120 Hz. Until then the browser is left alone,
+  // since a frame asked for and then skipped costs a pass over the page.
+  function pace(now) {
+    return small || (now-stirred > 1500 && activeTime-selectedAt > 1.5 && activeTime-flareAt > 1.5 && activeTime > OPENING+1) ? 32 : 15;
+  }
+  function rested() { timer = 0; waited = true; if (!raf) raf = requestAnimationFrame(tick); }
   function tick(now) {
     raf = 0;
     if (!ready()) return;
@@ -676,8 +690,10 @@
       if (resize()) dirty = true;
     }
     if (!cssWidth || !cssHeight || (reduce && !dirty)) return;
-    var elapsed = last === null ? 0 : now-last;
-    if (last === null || dirty || elapsed >= (small ? 32 : 15)) {
+    var elapsed = last === null ? 0 : now-last, slow = pace(now) > 30, drawn = false;
+    if (last === null || dirty || waited || elapsed >= (slow ? 32 : 15)) {
+      drawn = true;
+      waited = false;
       var dt = Math.min(.08,elapsed*.001);
       if (!reduce) activeTime += dt;
       last = now;
@@ -688,23 +704,28 @@
         visual.classList.add('has-globe');
       }
     }
-    if (!reduce && ready()) raf = requestAnimationFrame(tick);
+    if (reduce || !ready()) return;
+    if (drawn && slow) timer = setTimeout(rested,26); else raf = requestAnimationFrame(tick);
   }
   function wake() {
     if (!ready()) { stop(); return; }
-    if (!raf && (!reduce || dirty || measure)) raf = requestAnimationFrame(tick);
+    if (!raf && !timer && (!reduce || dirty || measure)) raf = requestAnimationFrame(tick);
   }
   function checkBounds() {
     var box = canvas.getBoundingClientRect();
-    visible = box.bottom > 0 && box.top < window.innerHeight &&
-              box.right > 0 && box.left < window.innerWidth;
+    visible = box.bottom > 0 && box.top < viewH &&
+              box.right > 0 && box.left < viewW;
   }
   function resized() {
+    viewW = window.innerWidth;
+    viewH = window.innerHeight;
     if (!intersection) checkBounds();
     measure = true;
     wake();
   }
   function scrolled() {
+    pageY = window.scrollY || 0;
+    stirred = performance.now();
     if (!intersection) checkBounds();
     if (reduce) dirty = true;
     if (reduce || !intersection) wake();

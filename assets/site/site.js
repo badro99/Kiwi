@@ -2,9 +2,9 @@
  * Sans script, tout est visible, les prix mensuels s'affichent et la caisse
  * restaurant reste posée devant le tableau de bord. Avec :
  *   · l'apparition unique des blocs [data-reveal], carte par carte (--i) ;
- *   · l'aura fixe : --scroll (0 à 1) fait glisser les lueurs, un champ de
- *     points dérive sur un canvas (arrêté hors de l'écran et sous
- *     « réduire les animations ») ;
+ *   · l'aura fixe : --scroll (0 à 1, posé sur elle seule) fait glisser les
+ *     lueurs, qui respirent, et un champ de points dérive sur un canvas
+ *     (arrêté onglet caché et sous « réduire les animations ») ;
  *   · la scène du héros se redresse au défilement (--tilt, de 1 à 0) ;
  *   · le sélecteur de métier change la caisse, avance seul toutes les 9 s,
  *     s'arrête au survol ou au focus, et pour de bon après un choix ; les
@@ -86,17 +86,18 @@
     });
   }
 
+  var aura = document.querySelector('.aura');
   var stage = document.querySelector('.hero-visual[data-tilt]');
-  var ticking = false;
+  var ticking = false, read = 0, tilt = '';
+  /* Tout lire d'abord, écrire ensuite, et sur l'aura seule : posée sur <html>,
+   * la variable refaisait le style de toute la page à chaque image. */
   function onScroll() {
     ticking = false;
     var max = Math.max(1, root.scrollHeight - window.innerHeight);
-    root.style.setProperty('--scroll', (Math.min(1, window.scrollY / max)).toFixed(4));
-    if (stage) {
-      var top = stage.getBoundingClientRect().top;
-      var t = Math.max(0, Math.min(1, top / (window.innerHeight * 0.62)));
-      stage.style.setProperty('--tilt', t.toFixed(3));
-    }
+    var lean = stage ? Math.max(0, Math.min(1, stage.getBoundingClientRect().top / (window.innerHeight * 0.62))).toFixed(3) : tilt;
+    read = Math.min(1, window.scrollY / max);
+    if (aura) aura.style.setProperty('--scroll', read.toFixed(4));
+    if (lean !== tilt) { tilt = lean; stage.style.setProperty('--tilt', lean); }
   }
   if (!reduce) {
     window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
@@ -104,13 +105,19 @@
     onScroll();
   }
 
-  /* ── Champ de points ────────────────────────────────────────────────── */
+  /* ── L'aura vit : deux lueurs et un champ de points ───────────────────
+   * Un seul battement pour les deux, 8 images par seconde au téléphone, 15
+   * ailleurs. Rien n'y va assez vite pour que l'œil en demande plus (6 px par
+   * seconde pour le point le plus rapide, 4,5 s pour qu'une lueur baisse d'un
+   * tiers), et une page qu'on lit ne redessine plus l'écran soixante fois par
+   * seconde. */
   var canvas = document.querySelector('.aura-dots');
   if (canvas && canvas.getContext && !reduce) {
+    var glows = Array.prototype.slice.call(document.querySelectorAll('.aura-glow'));
     var ctx = canvas.getContext('2d');
-    var dots = [];
+    var dots = [], glow = [];
     var w = 0, h = 0, ratio = Math.min(window.devicePixelRatio || 1, 2);
-    var running = false, last = 0;
+    var born = performance.now(), last = born, beat = 0;
     var size = function () {
       w = canvas.clientWidth; h = canvas.clientHeight;
       canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio);
@@ -121,16 +128,21 @@
         dots.push({ x: Math.random() * w, y: Math.random() * h, r: 0.5 + Math.pow(Math.random(), 2) * 2.2, vx: (Math.random() - 0.5) * 0.12, vy: -0.05 - Math.random() * 0.16, p: Math.random() * Math.PI * 2 });
       }
     };
-    var frame = function (now) {
-      if (!running) return;
-      requestAnimationFrame(frame);
-      if (now - last < 33) return; /* 30 images par seconde suffisent */
+    var frame = function () {
+      beat = setTimeout(frame, w < 700 ? 125 : 66);
+      var now = performance.now();
+      var step = Math.min(200, now - last) / 33.3; /* vx, vy : par trentième de seconde */
       last = now;
-      var shift = (parseFloat(root.style.getPropertyValue('--scroll')) || 0) * h * 0.15;
+      /* Une lueur baisse pendant que l'autre monte. */
+      glows.forEach(function (g, n) {
+        var o = (0.81 + 0.19 * Math.cos(((now - born) / 9000 + n / 2) * Math.PI * 2)).toFixed(2);
+        if (glow[n] !== o) g.style.opacity = glow[n] = o;
+      });
+      var shift = read * h * 0.15;
       ctx.clearRect(0, 0, w, h);
       for (var i = 0; i < dots.length; i++) {
         var d = dots[i];
-        d.x += d.vx; d.y += d.vy;
+        d.x += d.vx * step; d.y += d.vy * step;
         if (d.y < -10) { d.y = h + 10; d.x = Math.random() * w; }
         if (d.x < -10) d.x = w + 10; else if (d.x > w + 10) d.x = -10;
         /* Le scintillement tourne sur l'horloge de 9 s de la marque. */
@@ -142,8 +154,8 @@
         ctx.fill();
       }
     };
-    var start = function () { if (running || document.hidden) return; running = true; requestAnimationFrame(frame); };
-    var stop = function () { running = false; };
+    var start = function () { if (!beat && !document.hidden) { last = performance.now(); frame(); } };
+    var stop = function () { clearTimeout(beat); beat = 0; };
     size();
     start();
     window.addEventListener('resize', function () { size(); }, { passive: true });
@@ -395,11 +407,11 @@
     });
   }
 
-  /* ── Les figures dessinées ne bougent qu'à l'écran ──────────────────── */
-  var figures = document.querySelectorAll('.fx');
+  /* ── Ce qui bat (figures, curseur, voyant) ne bat qu'à l'écran ───────── */
+  var figures = document.querySelectorAll('.fx, .step-ui, .dir-sample');
   if (!reduce && 'IntersectionObserver' in window) {
     var live = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) { entry.target.classList.toggle('is-live', entry.isIntersecting); });
+      entries.forEach(function (entry) { entry.target.classList.toggle(entry.target.classList.contains('fx') ? 'is-live' : 'on-screen', entry.isIntersecting); });
     }, { rootMargin: '0px 0px -8% 0px' });
     figures.forEach(function (el) { live.observe(el); });
   }

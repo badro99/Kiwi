@@ -260,7 +260,7 @@ html[lang="ar"] .legal-body, [lang="ar"] .legal-body { line-height: 1.9; }
   line-height: 1.3;
   letter-spacing: -.016em;
 }
-html[lang="ar"] :is(.legal-body h2, .legal-body h3), [lang="ar"] :is(.legal-body h2, .legal-body h3) { letter-spacing: 0; font-weight: 600; }
+html[lang="ar"] .legal-body h2, html[lang="ar"] .legal-body h3, [lang="ar"] :is(.legal-body h2), [lang="ar"] :is(.legal-body h3) { letter-spacing: 0; font-weight: 600; }
 .legal-body p { margin-block-start: 16px; text-wrap: pretty; }
 .legal-body h2 + p, .legal-body h3 + p, .legal-body h3 + ul, .legal-body h2 + ul { margin-block-start: 0; }
 .legal-body ul { display: grid; gap: 10px; margin-block-start: 16px; }
@@ -372,7 +372,7 @@ html[lang="ar"] :is(.legal-body h2, .legal-body h3), [lang="ar"] :is(.legal-body
 main:has([data-sup-lang]:target) #sup-fr:not(:target) { display: none; }
 html[data-sup] main #sup-fr, html[data-sup] main #sup-en, html[data-sup] main #sup-ar { display: none; }
 html[data-sup="fr"] main #sup-fr, html[data-sup="en"] main #sup-en, html[data-sup="ar"] main #sup-ar { display: block; }
-#sup-ar, #sup-ar :is(h1, h2, h3, p, li, a, span) { font-family: var(--font-ar); letter-spacing: 0; }
+#sup-ar, #sup-ar h1, #sup-ar h2, #sup-ar h3, #sup-ar p, #sup-ar li, #sup-ar a, #sup-ar span { font-family: var(--font-ar); letter-spacing: 0; }
 
 .sup-hero { display: grid; justify-items: start; gap: 22px; padding-block-end: clamp(48px, 6vw, 80px); }
 .sup-section {

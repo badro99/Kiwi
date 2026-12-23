@@ -279,7 +279,7 @@
 /* La place : la figure prend la hauteur qu'il lui faut, sans cadre. */
 .feat-fig .pillar-shot--ob, .feat-pin.is-pinned .feat-fig .pillar-shot--ob { height: auto; aspect-ratio: auto; border: 0; background: none; }
 
-html[lang="ar"] .ob :is(b, p, span) { letter-spacing: 0; }
+html[lang="ar"] .ob b, html[lang="ar"] .ob p, html[lang="ar"] .ob span { letter-spacing: 0; }
 html[lang="ar"] .ob-in { line-height: 1.45; }
 
 /* ── Le téléphone : un autre plan, pas une réduction ───────────────────── */
@@ -367,8 +367,8 @@ html[lang="ar"] .ob-in { line-height: 1.45; }
   /* Même récit partout : l'objet est là, le verre Kiwi monte, ce qui change vient en dernier. */
   .ob.is-live .ob-card { animation: ob-rise 900ms cubic-bezier(.16, 1, .3, 1) 260ms both; }
   .ob.is-live .ob-paper { animation: ob-print 1000ms cubic-bezier(.16, 1, .3, 1) 260ms both; }
-  .ob.is-live :is(.ob-minus, .ob-ring--1, .ob-card .ob-chip, .ob-foot .ob-chip, .ob-flag) { animation: ob-drop 620ms var(--spring) 1500ms both; }
-  .ob.is-live :is(.ob-card .ob-pay, .ob-in-row, .ob-told) { animation: ob-rise 560ms var(--ease) 1100ms both; }
+  .ob.is-live .ob-minus:not(._), .ob.is-live .ob-ring--1:not(._), .ob.is-live :is(.ob-card .ob-chip), .ob.is-live :is(.ob-foot .ob-chip), .ob.is-live .ob-flag:not(._) { animation: ob-drop 620ms var(--spring) 1500ms both; }
+  .ob.is-live :is(.ob-card .ob-pay), .ob.is-live .ob-in-row:not(._), .ob.is-live .ob-told:not(._) { animation: ob-rise 560ms var(--ease) 1100ms both; }
   .ob.is-live .ob-sent .ms { animation: ob-drop 460ms var(--spring) 1500ms both; }
   .ob.is-live .ob-sent:nth-child(2) .ms { animation-delay: 1650ms; }
   .ob.is-live .ob-sent:nth-child(3) .ms { animation-delay: 1800ms; }

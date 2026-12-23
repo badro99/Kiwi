@@ -11,8 +11,10 @@
  *
  * Une toile par bande, à la taille de l'écran, collée en haut de la bande
  * pendant qu'on la traverse : le coût ne dépend pas de la hauteur de la bande.
- * Rien n'est calculé hors de l'écran ou onglet caché. En mouvement réduit, une
- * seule image fixe. Sans WebGL, le dégradé CSS de la bande reste seul.
+ * Rien n'est calculé hors de l'écran ou onglet caché. Ces lumières sont lentes :
+ * 30 images par seconde, et la cadence de l'écran pendant qu'on défile sur un
+ * ordinateur. En mouvement réduit, une seule image fixe. Sans WebGL, le dégradé
+ * CSS de la bande reste seul.
  */
 (function () {
   'use strict';
@@ -141,29 +143,45 @@
     host.classList.add('has-band-fx');
 
     var dpr = Math.min(window.devicePixelRatio || 1, 1.25);
-    var start = performance.now(), raf = 0, visible = false;
+    var start = performance.now(), raf = 0, timer = 0, waited = false, visible = false, last = -99;
+    var phone = window.innerWidth < 700, moved = 0, stale = true;
     function size() {
       var w = Math.max(1, Math.round(canvas.clientWidth * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * dpr));
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       gl.viewport(0, 0, w, h);
       gl.uniform2f(U.u_res, w, h);
     }
+    /* La page n'est mesurée que si elle a bougé. */
     function draw(now) {
-      size();
-      var r = host.getBoundingClientRect();
-      var prog = Math.max(-1, Math.min(1, -r.top / Math.max(1, r.height)));
+      if (stale) {
+        stale = false;
+        size();
+        var r = host.getBoundingClientRect();
+        gl.uniform1f(U.u_scroll, Math.max(-1, Math.min(1, -r.top / Math.max(1, r.height))));
+      }
       gl.uniform1f(U.u_time, reduce ? 20 : (now - start) / 1000);
-      gl.uniform1f(U.u_scroll, prog);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
-    function loop(t) { raf = 0; draw(t); if (!reduce && visible && !document.hidden) raf = requestAnimationFrame(loop); }
-    function wake() { if (!raf && visible && !document.hidden) raf = requestAnimationFrame(loop); }
-    new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (visible) wake(); }, { rootMargin: '120px 0px' }).observe(wrap);
+    /* 26 ms de pause, puis la première image qui vient : la 33e milliseconde sur un
+     * écran à 60, 90 ou 120 Hz. Une image demandée puis sautée coûterait quand même
+     * un passage sur la page. */
+    function rested() { timer = 0; waited = true; if (!raf) raf = requestAnimationFrame(loop); }
+    function loop(t) {
+      raf = 0;
+      var slow = phone || t - moved > 400, drawn = waited || t - last >= (slow ? 32 : 15);
+      if (drawn) { last = t; waited = false; draw(t); }
+      if (reduce || !visible || document.hidden) return;
+      if (drawn && slow) timer = setTimeout(rested, 26); else raf = requestAnimationFrame(loop);
+    }
+    function wake() { if (!raf && !timer && visible && !document.hidden) raf = requestAnimationFrame(loop); }
+    new IntersectionObserver(function (es) { visible = es[0].isIntersecting; stale = true; if (visible) wake(); }, { rootMargin: '120px 0px' }).observe(wrap);
     document.addEventListener('visibilitychange', wake);
-    if (reduce) window.addEventListener('resize', wake, { passive: true });
-    canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; visible = false; wrap.remove(); host.classList.remove('has-band-fx'); });
+    window.addEventListener('scroll', function () { stale = true; moved = performance.now(); }, { passive: true });
+    window.addEventListener('resize', function () { stale = true; phone = window.innerWidth < 700; last = -99; if (reduce) wake(); }, { passive: true });
+    if (window.ResizeObserver) new ResizeObserver(function () { stale = true; if (reduce) { last = -99; wake(); } }).observe(canvas);
+    canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); cancelAnimationFrame(raf); clearTimeout(timer); raf = timer = 0; visible = false; wrap.remove(); host.classList.remove('has-band-fx'); });
   }
 
   var stage = document.querySelector('.statement-stage');

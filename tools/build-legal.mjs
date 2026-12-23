@@ -35,6 +35,7 @@ import path from 'node:path';
 
 import { header, footer } from './build-site.mjs';
 import { ROOT, esc, stamp, plainText, LEGACY_FACES_V } from './site-chrome.mjs';
+import { paintFirst, unpaint } from './site-critical.mjs';
 import { HOME } from '../content/site/manifest.mjs';
 import CHROME from '../content/site/chrome.mjs';
 
@@ -269,7 +270,7 @@ export function buildLegal(page, src) {
 export function legalPages() {
   return PAGES.map((page) => {
     const file = path.join(ROOT, page.file);
-    const html = buildLegal(page, fs.readFileSync(file, 'utf8'));
+    const html = paintFirst(buildLegal(page, unpaint(fs.readFileSync(file, 'utf8'))));
     return { page, files: [page.file, ...(page.copies || [])], html };
   });
 }

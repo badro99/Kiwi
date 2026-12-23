@@ -23,6 +23,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 import { ROOT, SITE, UI, absolute, alternateLinks, esc, icon, json, writeOrCheck } from './site-chrome.mjs';
+import { paintFirst } from './site-critical.mjs';
 import { AURA, arrowButton, subpageFooter, subpageHeader, subpageScripts, subpageStyles, trialCta } from './subpage-chrome.mjs';
 import CHROME from '../content/site/chrome.mjs';
 import { COMPANY } from '../content/site/company.mjs';
@@ -538,7 +539,7 @@ export function renderFeatureSite() {
   validate();
   const pages = [];
   for (const entry of [FEATURE_HUB, ...FEATURE_PAGES]) {
-    for (const locale of FEATURE_LOCALES) pages.push({ entry, locale, file: outputPath(entry.routes[locale]), html: renderPage(entry, locale) });
+    for (const locale of FEATURE_LOCALES) pages.push({ entry, locale, file: outputPath(entry.routes[locale]), html: paintFirst(renderPage(entry, locale)) });
   }
   return pages;
 }
