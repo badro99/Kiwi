@@ -44,6 +44,18 @@ const bin = process.env.KIWI_CHROMIUM_BIN || ['/Applications/Google Chrome.app/C
 if (!bin) { console.log('○ sync-ledger not run: Chromium unavailable (not counted as passed)'); process.exit(process.env.CI ? 1 : 0); }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/* The till files its sales one after the other, after its own screen has moved on.
+ * Keep the pause (a sale filed twice needs it to show), then give a loaded machine
+ * up to a minute to get there: the nightly gate of 23 Dec 2026 read one sale of two. */
+const onServer = (slug) => {
+  const r = stack.db.prepare('SELECT COUNT(*) AS n, SUM(COALESCE(amount_cents, amount * 100)) AS c FROM sales WHERE merchant = ? AND void_ts IS NULL').get(slug);
+  return { n: Number(r.n), c: Number(r.c) };
+};
+const paidAt = (id) => stack.db.prepare('SELECT paid_ts FROM orders WHERE id = ?').get(id)?.paid_ts || null;
+async function caughtUp(ready, pause = 5000) {
+  await sleep(pause);
+  for (let i = 0; i < 120 && !ready(); i++) await sleep(500);
+}
 const VERBOSE = !!process.env.KIWI_SYNC_VERBOSE;
 const log = (...a) => { if (VERBOSE) console.log('   ·', ...a); };
 
@@ -796,6 +808,8 @@ await scenario('restaurant · cash, card, split, refund, void and an offline sal
   await restoRefund(t, tablet, RESTO, 2, '20.40');
   restoRows.push({ kind: 'refund', method: 'card', cents: 2040 });
   await restoSale(t, tablet, ['i3'], 'cash');
+  // A sale is cancelled at the server: before it has arrived, the till says « réessayez ».
+  await caughtUp(() => onServer(RESTO.slug).n > restoRows.length, 0);
   await restoVoid(t, tablet, RESTO);
   t.step('till: offline sale');
   await tablet.setOfflineMode(true);
@@ -805,9 +819,9 @@ await scenario('restaurant · cash, card, split, refund, void and an offline sal
   await tablet.setOfflineMode(false);
   t.step('till: back online, the queue drains');
   await tablet.evaluate(() => window.dispatchEvent(new Event('online')));
-  await sleep(5000);
-
   const want = ledger(restoRows);
+  await caughtUp(() => { const s = onServer(RESTO.slug); return s.n === want.tx + 1 && s.c === want.net; });
+
   const till = await restoReport(tablet);
   compare('till report', till, want);
   const server = stack.db.prepare('SELECT COUNT(*) AS n, SUM(COALESCE(amount_cents, amount * 100)) AS c FROM sales WHERE merchant = ? AND void_ts IS NULL').get(RESTO.slug);
@@ -845,6 +859,7 @@ await scenario('same tablet, second restaurant · sees none of the first one, an
   await restoSale(t, tablet, ['n3'], 'card');                  // 05:02 → today
   const before = { kind: 'sale', method: 'cash', cents: PRICE.n2 };
   const afterTurn = { kind: 'sale', method: 'card', cents: PRICE.n3 };
+  await caughtUp(() => onServer(NIGHT.slug).n >= 2, 0);
   const rows = stack.db.prepare('SELECT ts, amount_cents FROM sales WHERE merchant = ? ORDER BY ts').all(NIGHT.slug);
   const seen = [];
   for (const r of rows) seen.push({ hm: await casaHHMM(tablet, r.ts), day: await casaDay(tablet, r.ts) });
@@ -992,10 +1007,9 @@ await scenario('boutique · cash, card, split and an offline sale', async (t) =>
   await sleep(1500);
   await bq.setOfflineMode(false);
   await bq.evaluate(() => window.dispatchEvent(new Event('online')));
-  await sleep(6000);
-
   /* The split is one ticket in two tenders: it counts once. */
   const want = { ...ledger(bqRows), tx: 4 };
+  await caughtUp(() => { const s = onServer(BOUT.slug); return s.n === want.tx && s.c === want.net; }, 6000);
   want.basket = Math.round(want.gross / want.tx);
   const head = await bqHead(bq);
   compare('boutique till header', { tx: head.tx, net: head.net }, want);
@@ -1077,7 +1091,7 @@ async function bqFinishReceipt(page) {
 
 await scenario('boutique · a return for store credit, then the credit spent', async (t) => {
   const client = { name: 'TEST Cliente Avoir', phone: '0611223344' };
-  const n0 = (await bqHead(bq)).tx;
+  const n0 = (await bqHead(bq)).tx, before = onServer(BOUT.slug).n;
 
   t.step('boutique: sale A, TEST Foulard, cash, to a named client');
   await bqCart(bq, ['TEST Foulard']);
@@ -1088,7 +1102,7 @@ await scenario('boutique · a return for store credit, then the credit spent', a
   await bqFinishReceipt(bq);
   await bqWaitCount(bq, n0 + 1);
   bqRows.push({ kind: 'sale', method: 'cash', cents: BQ['TEST Foulard'] });
-  await sleep(5000); // the sale reaches the server before a credit can be issued against it
+  await caughtUp(() => onServer(BOUT.slug).n > before); // the sale reaches the server before a credit can be issued against it
 
   t.step('boutique: return TEST Foulard for a store credit');
   await bqView(bq, 'echanges');   // the 2027 rail (k-rail shadow DOM), else the side menu
@@ -1129,9 +1143,8 @@ await scenario('boutique · a return for store credit, then the credit spent', a
   await bqFinishReceipt(bq);
   await bqWaitCount(bq, n0 + 2);
   bqRows.push({ kind: 'sale', method: 'cash', cents: BQ['TEST Chemise lin'] - BQ['TEST Foulard'] });
-  await sleep(6000);
-
   const want = { ...ledger(bqRows), tx: n0 + 2 };
+  await caughtUp(() => onServer(BOUT.slug).c === want.net, 6000);
   want.basket = Math.round(want.gross / want.tx);
   const head = await bqHead(bq);
   compare('boutique till header after the credit is spent', { tx: head.tx, net: head.net }, want);
@@ -1296,13 +1309,14 @@ async function qrOrderCashedAtTill(t, tableNo, want, opts = {}) {
     const told = await guest.waitForFunction(() => /Prête|prête/.test(document.body.innerText || ''), { timeout: 30000 }).then(() => true).catch(() => false);
     check(told, 'guest page · the phone shows the order is ready', (await guest.evaluate(() => document.body.innerText.slice(0, 160)).catch(() => '')).replace(/\s+/g, ' '));
   }
+  const before = onServer(NIGHT.slug).n;
   await qrTap(tablet, 'pay', order ? order.id : null);
   await kitCash(tablet);
   await tablet.waitForFunction((n) => {
     const m = /(\d+)/.exec((document.getElementById('stat-txns-card') || {}).textContent || '');
     return m && +m[1] >= n;
   }, { timeout: 15000 }, tx0 + 1);
-  await sleep(5000);
+  await caughtUp(() => onServer(NIGHT.slug).n > before && (!order || paidAt(order.id)));
 
   return { order, guestCtx };
 }
@@ -1431,7 +1445,7 @@ await scenario('restaurant · two QR orders on one off-plan visit, cashed one at
   const visit = rows[0].session_id;
 
   async function cash(id) {
-    const tx = await txCount(tablet);
+    const tx = await txCount(tablet), before = onServer(NIGHT.slug).n;
     /* Wait for the till's inbox to know the order (as the shipped overlay's
      * « Encaisser » did), then accept it here if it is still pending: only the
      * accepting till makes the kitchen ticket that « Encaisser » opens. */
@@ -1448,20 +1462,19 @@ await scenario('restaurant · two QR orders on one off-plan visit, cashed one at
       const m = /(\d+)/.exec((document.getElementById('stat-txns-card') || {}).textContent || '');
       return m && +m[1] >= n;
     }, { timeout: 15000 }, tx + 1);
-    await sleep(5000);
+    await caughtUp(() => onServer(NIGHT.slug).n > before && paidAt(id));
   }
-  const paidOf = (id) => stack.db.prepare('SELECT paid_ts FROM orders WHERE id = ?').get(id)?.paid_ts || null;
   const visitStatus = () => stack.db.prepare('SELECT status FROM table_sessions WHERE id = ?').get(visit)?.status || '';
 
   t.step('till: cash the first order only');
   await cash(rows[0].id);
-  check(!!paidOf(rows[0].id), 'server · the first order is paid', '');
-  check(!paidOf(rows[1].id), 'server · the second order is NOT stamped paid by the first payment', String(paidOf(rows[1].id)));
+  check(!!paidAt(rows[0].id), 'server · the first order is paid', '');
+  check(!paidAt(rows[1].id), 'server · the second order is NOT stamped paid by the first payment', String(paidAt(rows[1].id)));
   check(visitStatus() === 'open', 'server · the visit stays open while something is owed', visitStatus());
 
   t.step('till: cash the second order');
   await cash(rows[1].id);
-  check(!!paidOf(rows[1].id), 'server · the second order is paid', '');
+  check(!!paidAt(rows[1].id), 'server · the second order is paid', '');
   let st = '';
   for (let i = 0; i < 20 && (st = visitStatus()) === 'open'; i++) await sleep(500);
   check(st && st !== 'open', 'server · the visit closes with the last payment', st);
@@ -1598,7 +1611,7 @@ await scenario('restaurant · a QR takeaway order, paid at the counter, ready, h
   check(!warned.length, 'till · the handover is not reported as failed', warned.join(' | '));
   const open = await tablet.$eval('#kop-close', (e) => !!e.offsetParent).catch(() => false);
   if (open) { await clickSel(tablet, '#kop-close'); await sleep(500); }
-  await sleep(4000);
+  await caughtUp(() => onServer(NIGHT.slug).n > Number(sales0.n), 4000);
 
   const sales1 = stack.db.prepare('SELECT COUNT(*) AS n, SUM(COALESCE(amount_cents, amount * 100)) AS c FROM sales WHERE merchant = ? AND void_ts IS NULL').get(NIGHT.slug);
   check(Number(sales1.n) === Number(sales0.n) + 1, 'server · the takeaway order became exactly one sale', `${sales0.n} → ${sales1.n}`);
