@@ -414,7 +414,7 @@
     },
     "numberLocale": "de-DE",
     "hero": "Kasse, Gastraum, Küche, Lager, Team und Auswertungen in einem System, auf Französisch und Arabisch. Ab 150 MAD im Monat, 15 Tage kostenlos, ohne Bindung.",
-    "metadataDescription": "Kasse, Gastraum, Küche, Lager, Team und Auswertungen in einem System, auf Französisch und Arabisch. Ab 150 MAD im Monat oder 99 MAD pro Monat bei jährlicher Zahlung. 15 Tage kostenlos, ohne Bindung.",
+    "metadataDescription": "Kasse, Küche, Lager, Team und Auswertungen in einem System, auf Französisch und Arabisch. Ab 99 MAD pro Monat bei jährlicher Zahlung. 15 Tage kostenlos.",
     "ultraNoAnnual": "Ohne Jahrestarif.",
     "demoMessages": {
       "demo": "Hallo, ich möchte eine Demo von Kiwi für mein Geschäft.",
@@ -519,7 +519,7 @@
       "contactMessage": "Hola, me gustaría un presupuesto para Kiwi Ultimate."
     },
     "numberLocale": "es-ES",
-    "metadataDescription": "Su TPV, sala, cocina, inventario, equipo e informes en un solo sistema, en francés y árabe. Desde 150 MAD al mes, o 99 MAD al mes con un plan anual. 15 días gratis, sin compromiso.",
+    "metadataDescription": "Su TPV, sala, cocina, inventario, equipo e informes en un solo sistema, en francés y árabe. Desde 99 MAD al mes con el plan anual. 15 días gratis.",
     "hero": "Su TPV, sala, cocina, inventario, equipo e informes en un solo sistema, en francés y árabe. Desde 150 MAD al mes, 15 días gratis, sin compromiso.",
     "ultraNoAnnual": "Sin plan anual.",
     "demoMessages": {
@@ -626,7 +626,7 @@
     },
     "numberLocale": "it-IT",
     "hero": "Cassa, sala, cucina, magazzino, squadra e report in un unico sistema, in francese e arabo. Da 150 MAD al mese, 15 giorni gratuiti, senza impegno.",
-    "metadataDescription": "Cassa, sala, cucina, magazzino, squadra e report in un unico sistema, in francese e arabo. Da 150 MAD al mese, oppure 99 MAD al mese con il piano annuale. 15 giorni gratuiti, senza impegno.",
+    "metadataDescription": "Cassa, sala, cucina, magazzino, squadra e report in un unico sistema, in francese e arabo. Da 99 MAD al mese con il piano annuale. 15 giorni gratuiti.",
     "ultraNoAnnual": "Nessun piano annuale.",
     "demoMessages": {
       "demo": "Buongiorno, vorrei una demo di Kiwi per la mia attività.",
@@ -732,7 +732,7 @@
     },
     "numberLocale": "nl-NL",
     "hero": "Kassa, zaal, keuken, voorraad, team en rapportage in één systeem, in het Frans en Arabisch. Vanaf 150 MAD per maand, 15 dagen gratis, zonder verplichtingen.",
-    "metadataDescription": "Kassa, zaal, keuken, voorraad, team en rapportage in één systeem, in het Frans en Arabisch. Vanaf 150 MAD per maand, of 99 MAD per maand bij jaarlijkse betaling. 15 dagen gratis, zonder verplichtingen.",
+    "metadataDescription": "Kassa, zaal, keuken, voorraad, team en rapportage in één systeem, in het Frans en Arabisch. Vanaf 99 MAD per maand bij jaarlijkse betaling. 15 dagen gratis.",
     "ultraNoAnnual": "Geen jaarplan.",
     "demoMessages": {
       "demo": "Goedendag, ik wil graag een demo van Kiwi voor mijn zaak.",

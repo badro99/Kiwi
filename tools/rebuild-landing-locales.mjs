@@ -450,3 +450,12 @@ console.log('Rebuild complete for de, it, nl, es.');
 // changed sheet with a content hash and updates every page that names it.
 selfHostFonts('.');
 for (const locale of ['en', 'es', 'de', 'it', 'nl']) polishLocale(locale);
+
+// The stamps come from the sealed manifest, in the source too: this script used to
+// bring back the numbers the English export was saved with, so the pages it wrote
+// asked for the previous files (24 Dec 2026).
+for (const locale of ['en', 'es', 'de', 'it', 'nl']) for (const name of fs.readdirSync(pageDir(locale)).filter(name => /\.(html|txt)$/.test(name))) {
+  const file = `${pageDir(locale)}/${name}`, text = fs.readFileSync(file, 'utf8');
+  const now = text.replace(/\/(assets\/[\w./-]+)\?v=\d+/g, (all, asset) => (stampManifest[asset] ? assetUrl(asset) : all));
+  if (now !== text) fs.writeFileSync(file, now);
+}

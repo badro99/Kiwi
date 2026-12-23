@@ -76,3 +76,25 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
 })();
+
+/* A section nobody sees stops moving: some 165 drawings played below the screen
+   and kept the phone busy at every screen refresh. They resume where they were. */
+(() => {
+  if (!('IntersectionObserver' in window) || !Element.prototype.getAnimations) return;
+  const asleep = new WeakMap();
+  const seen = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      if (isIntersecting) {
+        (asleep.get(target) || []).forEach((animation) => { if (animation.playState === 'paused') animation.play(); });
+        asleep.delete(target);
+      } else {
+        const running = target.getAnimations({ subtree: true }).filter((animation) => animation.playState === 'running');
+        running.forEach((animation) => animation.pause());
+        asleep.set(target, [...(asleep.get(target) || []), ...running]);
+      }
+    }
+  }, { rootMargin: '160px 0px' });
+  const watch = () => document.querySelectorAll('main > section, body footer').forEach((section) => seen.observe(section));
+  if (document.readyState === 'complete') watch();
+  else window.addEventListener('load', watch, { once: true });
+})();

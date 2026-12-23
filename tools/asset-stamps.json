@@ -1724,16 +1724,16 @@
     "sha": "19744053e66eb720"
   },
   "assets/landing-locale-menu.css": {
-    "v": "2",
+    "v": "3",
     "sha": "bf5aae784b140ae9"
   },
   "assets/landing-locale-menu.js": {
-    "v": "1",
-    "sha": "bea76e906f0af60b"
+    "v": "3",
+    "sha": "7ceaa36ab4312353"
   },
   "assets/landing-runtime-translations.js": {
-    "v": "22",
-    "sha": "6fe87cd340ca0372"
+    "v": "24",
+    "sha": "dae395931b82cbd2"
   },
   "assets/librairie-loyalty.js": {
     "v": "26",

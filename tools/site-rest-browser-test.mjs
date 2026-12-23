@@ -83,5 +83,18 @@ await s.run('« réduire les animations » ne laisse rien battre', async (t) => 
   assert.equal(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length), 0, 'aucune animation');
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.aura-glow')].map((e) => getComputedStyle(e).opacity)), ['1', '1'], 'les lueurs restent pleines');
 });
+/* Les accueils de, es, it et nl viennent encore de l'ancien export : 165 dessins y jouaient sous l'écran. */
+await s.run("accueil allemand : ce qu'on ne voit pas dort, ce qu'on regarde joue", async (t) => {
+  const page = await open(t, 'de/', [390, 844]);
+  const moving = (id) => page.evaluate(async (at) => {
+    document.getElementById(at).scrollIntoView({ behavior: 'instant' }); await new Promise((r) => setTimeout(r, 900));
+    const near = (a) => { const r = a.effect.target.closest('main > section, body footer')?.getBoundingClientRect(); return !r || (r.bottom > -161 && r.top < innerHeight + 161); };
+    const all = document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.target);
+    return { seen: all.filter(near).length, unseen: all.filter((a) => !near(a)).length };
+  }, id);
+  assert.equal((await moving('top')).unseen, 0, 'en haut, rien ne joue plus bas');
+  const mid = await moving('fresh'); assert.ok(mid.seen > 50, `les dessins de la partie regardée jouent (${mid.seen})`); assert.equal(mid.unseen, 0, 'et eux seuls');
+  assert.ok((await moving('security')).seen > 20, 'la partie suivante aussi'); assert.ok((await moving('fresh')).seen > 50, 'et ils reprennent quand on revient');
+});
 server.close();
 await s.finish();
