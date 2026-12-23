@@ -186,11 +186,6 @@
            shipped dark-green tag, the first one wins. */
         '<meta name="theme-color" content="#F7F5F0">' +
         '<meta name="kiwi-sprite" content="assets/icons/material/sprite.till.svg?v=20">' +
-        '<link rel="stylesheet" href="assets/kit/tokens-2027.css?v=3">' +
-        '<link rel="stylesheet" href="assets/kit/kit.css?v=78">' +
-        /* Les caisses boutique et maison sur le kit (§18.3) : peinture seule, sous html[data-skin-2027="till"] #pos-boutique / #pos-maison (même feuille, préfixe mz-). */
-        '<link rel="stylesheet" href="assets/pos-boutique-2027.css?v=40">' +
-        '<link rel="stylesheet" href="assets/pos-maison-2027.css?v=26">' + '<link rel="stylesheet" href="assets/pos-epicerie-2027.css?v=2">' + '<link rel="stylesheet" href="assets/caisse-more-2027.css?v=6">' + '<link rel="stylesheet" href="assets/caisse-options-2027.css?v=4">' + '<link rel="stylesheet" href="assets/caisse-phone.css?v=30">' +
         js("assets/kit/strings/kit.fr.js?v=3") +
         js("assets/kit/strings/kit.en.js?v=3") +
         js("assets/kit/strings/kit.ar.js?v=4") +
@@ -226,6 +221,18 @@
       );
     })();
   </script>
+  <!-- Les feuilles du design 2027, écrites en clair : écrites par le script du dessus, le navigateur ne les
+       découvrait qu'une demi-seconde plus tard, derrière un mégaoctet de code, et la première image attendait
+       2,3 s au lieu de 1 (23 déc. 2026). Même place et même ordre dans la cascade. Boutique, maison et
+       épicerie : peinture seule, sous html[data-skin-2027="till"] #pos-boutique / #pos-maison (préfixe mz-). -->
+  <link rel="stylesheet" href="assets/kit/tokens-2027.css?v=3" />
+  <link rel="stylesheet" href="assets/kit/kit.css?v=78" />
+  <link rel="stylesheet" href="assets/pos-boutique-2027.css?v=40" />
+  <link rel="stylesheet" href="assets/pos-maison-2027.css?v=26" />
+  <link rel="stylesheet" href="assets/pos-epicerie-2027.css?v=2" />
+  <link rel="stylesheet" href="assets/caisse-more-2027.css?v=6" />
+  <link rel="stylesheet" href="assets/caisse-options-2027.css?v=4" />
+  <link rel="stylesheet" href="assets/caisse-phone.css?v=30" />
   <script src="assets/retail-scan.js?v=15" defer></script>
   <!-- La langue du comptoir. Après les modules de caisse : il greffe son
        sélecteur dans le rail du métier ouvert et rebalaye après chaque rendu. -->
