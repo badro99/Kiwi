@@ -25,9 +25,14 @@
  * Un conteneur vidé puis rempli un peu plus tard (un « chargement… » entre les
  * deux) compte comme le même repeint pendant 2 s.
  *
- * Le travail se fait dans le rappel du MutationObserver, avant que la page ne
- * soit peinte : l'image avec les cartes transparentes n'existe jamais. Rien à
- * faire sans getAnimations (vieux navigateur) : la page reste comme avant.
+ * Le rappel du MutationObserver note seulement ce qui a été ajouté ; la liste
+ * des animations est lue une fois par image, dans un rappel de ResizeObserver :
+ * le navigateur l'appelle après avoir calculé styles et positions et avant de
+ * peindre, donc l'image avec les cartes transparentes n'existe jamais et la
+ * lecture ne coûte rien. La lire à chaque lot de changements (jusqu'au 23 déc.
+ * 2026) obligeait Chrome à recalculer toute la page à chaque fois : 0,1 s à
+ * l'ouverture de la caisse et du tableau de bord sur une tablette moyenne.
+ * Rien à faire sans getAnimations (vieux navigateur) : la page reste comme avant.
  * tools/calm-rerender-browser-test.mjs, mouvement ALLUMÉ. Chargé par
  * assets/kit/haptics.js, que les trois coquilles (tableau de bord, caisse,
  * serveur) chargent en premier : elles sont à leur plafond de balises <script>,
@@ -131,6 +136,19 @@
     });
   }
 
+  /* Ce qui a été ajouté depuis la dernière image, par conteneur. */
+  var waiting = new Map();
+  function settleAll() {
+    var batch = waiting, found;
+    waiting = new Map();
+    try { found = animationsByTarget(batch); } catch (_) { return; }
+    found.forEach(function (animations, target) {
+      if (animations.length) try { settle(target, animations); } catch (_) {}
+    });
+  }
+  /* Observer <html> de nouveau suffit pour être rappelé à la prochaine image. */
+  var frame = typeof ResizeObserver === 'function' ? new ResizeObserver(function () { frame.disconnect(); settleAll(); }) : null;
+
   var observer = new MutationObserver(function (records) {
     var moved = new Set(), adds = new Map();
     for (var i = 0; i < records.length; i++) {
@@ -143,20 +161,19 @@
         for (var j = 0; j < r.addedNodes.length; j++) if (r.addedNodes[j].nodeType === 1) list.push(r.addedNodes[j]);
       }
     }
-    var batch = new Map();
+    var before = waiting.size;
     adds.forEach(function (list, target) {
       var slot = removed.get(target);
       /* Pas de retrait récent dans ce conteneur : c'est un ajout (une vente qui
          arrive), il garde son entrée et ne coûte rien ici. */
       if (!list.length || !slot || Date.now() - slot.at > WINDOW_MS || navigated(target, moved)) return;
-      batch.set(target, list);
+      var held = waiting.get(target);
+      if (held && held.length < MAX_ROOTS) list = held.concat(list);
+      waiting.set(target, list);
     });
-    if (!batch.size) return;
-    var found;
-    try { found = animationsByTarget(batch); } catch (_) { return; }
-    found.forEach(function (animations, target) {
-      if (animations.length) try { settle(target, animations); } catch (_) {}
-    });
+    if (!waiting.size) return;
+    if (!frame) settleAll();
+    else if (!before) frame.observe(document.documentElement);
   });
 
   function start() {

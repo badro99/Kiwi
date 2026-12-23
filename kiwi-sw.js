@@ -656,8 +656,8 @@ var SHELL = [
   '/assets/retail-scan.css?v=13',
   '/assets/retail-balances.css?v=8',
   '/assets/vendor/zxing-browser.min.js?v=1',
-  '/assets/kit/haptics.js?v=17',
-  '/assets/kit/calm-repaint.js?v=6',
+  '/assets/kit/haptics.js?v=18',
+  '/assets/kit/calm-repaint.js?v=7',
   /* Design 2027, stage 3a: the till's code doors on the kit's pad, loaded
      only when kiwiSkin2027:till is on; precached so that till works offline. */
   '/assets/icons/material/sprite.till.svg?v=20',
@@ -1689,8 +1689,8 @@ var SUMS = {
   "assets/retail-scan.css": "13 4537db80d3ad5329",
   "assets/retail-balances.css": "8 7b22e0186d8ca77e",
   "assets/vendor/zxing-browser.min.js": "1 066bc34edfcdd4a3",
-  "assets/kit/haptics.js": "17 ff1531d54f135948",
-  "assets/kit/calm-repaint.js": "6 14be29d1a285506b",
+  "assets/kit/haptics.js": "18 8f669544b5ef5131",
+  "assets/kit/calm-repaint.js": "7 78dd9f059b54a321",
   "assets/icons/material/sprite.till.svg": "20 afdb2c09e7d75f2c",
   "assets/kit/tokens-2027.css": "4 c93b1c8f2df439b9",
   "assets/kit/kit.css": "79 a8acdfe27ff56035",

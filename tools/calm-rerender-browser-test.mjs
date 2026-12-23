@@ -126,6 +126,42 @@ try {
     assert.ok(steps < 20000, `the walk took ${steps} parent steps; one walk per button is 400 × 400 × depth`);
   });
 
+  /* 23 déc. 2026 : la liste des animations était relue à chaque lot de changements,
+     et chaque lecture oblige Chrome à recalculer toute la page. Une fois par image
+     suffit, au dernier moment avant de peindre. */
+  await h.S.run('the animations are read once per image, just before painting', async (t) => {
+    const ctx = await h.browser.createBrowserContext(); t.defer(() => ctx.close());
+    const page = await ctx.newPage(); t.watch(page);
+    await page.emulateMediaFeatures(MOTION);
+    await page.setContent(`<!doctype html><style>
+      @keyframes enter { from { opacity: 0; } to { opacity: 1; } }
+      .row { animation: enter 900ms ease both; }
+    </style><div id="list"><div class="row">A</div><div class="row">B</div></div>`);
+    await page.addScriptTag({ path: 'assets/kit/haptics.js' });
+    await page.addScriptTag({ path: 'assets/kit/calm-repaint.js' });
+    await sleep(1000);
+
+    t.step('forty redraws between two images: one reading');
+    const reads = await page.evaluate(() => new Promise((ok) => {
+      const real = Document.prototype.getAnimations, list = document.getElementById('list'), html = list.innerHTML;
+      let n = 0;
+      Document.prototype.getAnimations = function (...a) { n++; return real.apply(this, a); };
+      requestAnimationFrame(async () => {
+        for (let i = 0; i < 40; i++) { list.innerHTML = html; await null; }
+        requestAnimationFrame(() => { Document.prototype.getAnimations = real; ok(n); });
+      });
+    }));
+    assert.equal(reads, 1, `${reads} readings for one image`);
+
+    t.step('a redraw made in the last instant before painting is calm in that very image');
+    const states = await page.evaluate(() => new Promise((ok) => {
+      const list = document.getElementById('list'), html = list.innerHTML;
+      const last = new ResizeObserver(() => { last.disconnect(); ok(document.getAnimations().map((a) => a.playState)); });
+      requestAnimationFrame(() => requestAnimationFrame(() => { list.innerHTML = html; Promise.resolve().then(() => last.observe(list)); }));
+    }));
+    assert.ok(states.every((state) => state !== 'running'), 'no transparent image is ever painted: ' + states.join(', '));
+  });
+
   for (const viewport of ['tablet', 'phone']) await h.S.run(`boutique till · Échanges does not flash on redraw · fr · ${viewport}`, async (t) => {
     const { page } = await openTill(h, t, 'caisse-boutique', 'fr', viewport);
     await page.emulateMediaFeatures(MOTION);
