@@ -1140,7 +1140,7 @@ html[data-theme="dark"] .rmw-emoji-pop{background:#151C18!important;border-color
               body:JSON.stringify({merchant:slug,targetLang:lang,cats:chunk.cats,items:chunk.items,opts:chunk.opts})});
           }catch(_){failed='network';break;}
           if(res.status===429){failed='quota';break;}
-          let data=null;try{data=await res.json();}catch(_){}
+          let data=null;try{data=await res.json();}catch(_){}if((venue()||'')!==slug){failed='switched';break;}/* commerce changé pendant l'appel : cette réponse n'est pas pour lui */
           if(!res.ok||!data||!data.ok){failed=(data&&(data.error||data.reason))||'error';break;}
           // Le store écrit entity.i18n et republie la carte (menu-catalog.js → schedulePublish).
           written+=S().setI18n(lang,data,{force:o.force||false})||0;
@@ -1148,7 +1148,7 @@ html[data-theme="dark"] .rmw-emoji-pop{background:#151C18!important;border-color
         if(failed)break;
       }
     }finally{i18nBusy=false;i18nProgress='';}
-    if(failed){
+    if(failed==='switched')scheduleAutoTranslate();else if(failed){
       i18nCooldown=Date.now()+(failed==='quota'?6*3600e3:10*60e3);
       if(!o.silent)toast(failed==='quota'?ui('i18nQuota'):ui('i18nError'),'','warn');
     }else if(!written&&o.silent){i18nCooldown=Date.now()+6*3600e3;M.triedInVain(slug,need,true);/* rien de neuf (ex. « Espresso » gardé en latin) : la notification du store relançait l'IA en boucle (audit du 26 nov.) */

@@ -781,6 +781,14 @@
 "i18nBusy=true;let written=0,failed='';\n    const slug=venue()||'';\n"
 ],
 [
+"catch(_){}if((venue()||'')!==slug){failed='switched';break;}/* commerce changé pendant l'appel : cette réponse n'est pas pour lui */\n",
+"catch(_){}\n"
+],
+[
+"    if(failed==='switched')scheduleAutoTranslate();else if(failed){\n      i18nCooldown=",
+"    if(failed){\n      i18nCooldown="
+],
+[
 "M.triedInVain(slug,need,true);/* rien de neuf",
 "/* rien de neuf"
 ],

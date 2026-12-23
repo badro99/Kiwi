@@ -26,20 +26,20 @@ const i18nSource = fs.readFileSync(path.join(ROOT, 'assets/menu-i18n.js'), 'utf8
 
 /* Une page ouverte sur un magasin ; `device` est ce que le navigateur garde d'une page à l'autre. */
 function harness(device = new Map(), shop = 'shop', menu = { cats: [], items: [{ id: 'esp', name: 'Espresso' }] }, now = 1_800_000_000_000) {
-  const env = { calls: 0, asked: [], notifies: 0, timers: [], now };
+  const env = { calls: 0, asked: [], shops: [], notifies: 0, timers: [], now, shop, menu };
   const localStorage = { getItem: (k) => (device.has(k) ? device.get(k) : null), setItem: (k, v) => device.set(k, String(v)) };
   const page = {}, clock = { now: () => env.now };
   vm.runInNewContext(i18nSource, { window: page, document: { documentElement: { lang: 'fr' } }, localStorage, Date: clock, console });
   const real = page.KiwiMenuI18n;
   const M = { ...real, LANGS: ['ar'], langs: () => ['ar'] };
-  const store = { setI18n: (lang, res) => { const n = real.apply(menu, lang, res, {}); env.notifies += 1; sched(); return n; } };
+  const store = { setI18n: (lang, res) => { const n = real.apply(env.menu, lang, res, {}); env.notifies += 1; sched(); return n; } };
   const deps = {
-    window: { KiwiMenuI18n: M }, D: () => menu, S: () => store, realSession: () => true, menuLangFeature: () => false,
-    venue: () => shop, ui: (k) => k, toast: () => {}, i18nRefreshPanel: () => {}, isRestaurant: () => true, render: () => {},
+    window: { KiwiMenuI18n: M }, D: () => env.menu, S: () => store, realSession: () => true, menuLangFeature: () => false,
+    venue: () => env.shop, ui: (k) => k, toast: () => {}, i18nRefreshPanel: () => {}, isRestaurant: () => true, render: () => {},
     i18nChunks: (n) => [{ cats: n.cats, items: n.items, opts: n.opts }],
     document: { body: { classList: { contains: () => false } } },
     // Le modèle traduit le thé, et rend « Espresso » en latin.
-    fetch: async (_url, init) => { const items = JSON.parse(init.body).items; env.calls += 1; env.asked.push(items.map((x) => x.id).join());
+    fetch: async (_url, init) => { const items = JSON.parse(init.body).items; env.calls += 1; env.asked.push(items.map((x) => x.id).join()); env.shops.push(JSON.parse(init.body).merchant); if (env.during) env.during();
       return { status: 200, ok: true, json: async () => ({ ok: true, items: items.map((x) => ({ id: x.id, name: x.id === 'the' ? 'أتاي' : x.name })) }) }; },
     setTimeout: (fn) => { env.timers.push(fn); return env.timers.length; }, clearTimeout: () => {},
     Date: clock,
@@ -86,5 +86,15 @@ const DAY = 864e5;
   await h.api.ensureTranslations({ silent: true });
   await h.api.ensureTranslations({ silent: false });
   ok(h.env.calls === 2, 'the owner\'s own « Traduire ce qui manque » still runs at once', `${h.env.calls} calls`);
+}
+{
+  // Le patron passe à son deuxième commerce pendant que l'IA répond : les deux cartes ont le même identifiant de plat (commerce copié).
+  const h = harness(new Map(), 'cafe', { cats: [], items: [{ id: 'the', name: 'Thé vert' }] });
+  const second = { cats: [], items: [{ id: 'the', name: 'Thé vert' }] };
+  h.env.during = () => { h.env.during = null; h.env.shop = 'salon'; h.env.menu = second; };
+  await h.api.ensureTranslations({ silent: true });
+  ok(!second.items[0].i18n, 'an answer asked for one shop is never written into the shop opened meanwhile');
+  await h.flush(20);
+  ok(h.env.shops.join() === 'cafe,salon' && second.items[0].i18n.ar.name === 'أتاي', 'the shop now open gets its own translation', h.env.shops.join());
 }
 console.log(`✓ menu-translate-loop-test : ${checks} contrôles (un plat que le modèle laisse en latin ne relance la traduction ni en boucle, ni à chaque ouverture)`);
