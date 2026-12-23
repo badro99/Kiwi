@@ -19,7 +19,7 @@
     return;
   }
   const scripts = [
-    'assets/pages-pro-office.js?v=50',
+    'assets/pages-pro-office.js?v=51',
     'assets/pages-pro.js?v=2324',
     'assets/pages-pro-boutique.js?v=87',
     'assets/inventory-scan.js?v=1',

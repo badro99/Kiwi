@@ -17,7 +17,9 @@
  *   F · installation : une copie empoisonnée déjà en cache est remplacée, une
  *       copie juste n'est pas retéléchargée, et chaque fichier de SHELL qui a
  *       une empreinte se vérifie sur les octets du dépôt ;
- *   G · un fichier sans empreinte garde l'ancien comportement.
+ *   G · un fichier sans empreinte garde l'ancien comportement ;
+ *   H · une mise à jour ne retélécharge que ce qui a changé : le reste passe de
+ *       l'ancienne génération à la neuve, empreinte vérifiée.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -41,10 +43,11 @@ ok(!!block, 'kiwi-sw.js porte un bloc SUMS');
 ok(block && block[0] === S.swSumsBlock(manifest, SW_SRC), 'SUMS = tools/asset-stamps.json pour chaque fichier de SHELL (sinon : node tools/bump-stamp.js --sync)');
 
 /* ── le bac à sable ─────────────────────────────────────────────────────── */
-function boot({ cached = {}, net }) {
-  const handlers = {}, store = new Map(), calls = [];
+function boot({ cached = {}, older = {}, net }) {
+  const handlers = {}, store = new Map(), before = new Map(), calls = [];
   const keyOf = (r) => (typeof r === 'string' ? new URL(r, ORIGIN).href : r.url);
   for (const [k, body] of Object.entries(cached)) store.set(new URL(k, ORIGIN).href, new Response(body));
+  for (const [k, body] of Object.entries(older)) before.set(new URL(k, ORIGIN).href, new Response(body));   // la génération précédente
   const cache = {
     match: async (r) => { const h = store.get(keyOf(r)); return h ? h.clone() : undefined; },
     put: async (r, res) => { store.set(keyOf(r), res.clone()); },
@@ -54,7 +57,7 @@ function boot({ cached = {}, net }) {
   const basic = (res) => { Object.defineProperty(res, 'type', { value: 'basic' }); Object.defineProperty(res, 'redirected', { value: false }); return res; };
   const ctx = vm.createContext({
     self: { addEventListener: (t, fn) => { handlers[t] = fn; }, location: { origin: ORIGIN }, skipWaiting() {}, clients: { claim() {} } },
-    caches: { match: cache.match, open: async () => cache, keys: async () => [], delete: async () => true },
+    caches: { match: async (r) => { const h = before.get(keyOf(r)); return h ? h.clone() : cache.match(r); }, open: async () => cache, keys: async () => [], delete: async () => true },
     fetch: async (r) => { const href = keyOf(r); calls.push(href); return basic(await net(new URL(href), calls.length)); },
     setTimeout: (fn) => { Promise.resolve().then(fn); return 0; },   // horloge instantanée : les attentes du SW ne coûtent rien ici
     URL, Response, Promise, console, crypto: globalThis.crypto, TextEncoder,
@@ -150,6 +153,33 @@ const OLD = GOOD.replace(/\?v=\d+/, '?v=1') + '\n// ancienne version\n';
   const w = boot({ net: () => new Response('x') });
   ok((await w.get('/assets/nexiste-pas.js?v=3')) === 'x' && w.calls.length === 1, 'G · un fichier sans empreinte part au réseau une fois, comme avant');
   ok((await w.has('/assets/nexiste-pas.js?v=3')) === 'x', 'G · et se garde comme avant');
+}
+
+/* ── H · mise à jour ────────────────────────────────────────────────────── */
+{
+  const { SHELL: shell } = boot({ net: () => new Response('') });
+  const sure = shell.filter((u) => { const m = u.match(/^\/([^?]+)\?v=(\d+)$/); return m && manifest[m[1]] && manifest[m[1]].v === m[2]; });
+  const bytes = (u) => fs.readFileSync(path.join(ROOT, u.slice(1).split('?')[0]));
+  const older = Object.fromEntries(sure.map((u) => [u, bytes(u)]));
+  const [poisoned, moved] = sure.filter((u) => u !== URLV);
+  older[poisoned] = 'une vieille copie rangée sous la nouvelle adresse';
+  delete older[moved];                                                       // ce fichier vient de changer d'estampille
+  const w = boot({ older, net: (u) => { const f = path.join(ROOT, u.pathname); return fs.existsSync(f) ? new Response(fs.readFileSync(f)) : new Response('absent', { status: 404 }); } });
+  await w.install();
+  const asked = new Set(w.calls.filter((c) => sure.some((u) => new URL(u, ORIGIN).href === c)));
+  ok(asked.size === 2 && asked.has(new URL(poisoned, ORIGIN).href) && asked.has(new URL(moved, ORIGIN).href),
+    `H · sur ${sure.length} fichiers, seuls le fichier changé et la copie fausse redescendent (${asked.size})`);
+  let kept = 0; for (const u of sure) if ((await w.has(u)) === bytes(u).toString('utf8')) kept++;
+  ok(kept === sure.length, `H · la génération neuve a pourtant tout, au bon contenu (${kept}/${sure.length})`);
+  /* Les photos du pressing s'affichent hors ligne : l'adresse que la caisse demande est, au caractère près, celle qui est gardée. */
+  const till = vm.createContext({ window: {} });
+  const ops = fs.readFileSync(path.join(ROOT, 'assets/pressing-ops.js'), 'utf8');
+  vm.runInContext(ops.slice(ops.indexOf('/* ── Garment product art')), till, { filename: 'pressing-ops.js' });
+  const icons = till.window.KiwiPressingGarmentIcons;
+  const photos = icons.ids.map((id) => ({ id })).concat([{ id: 'costume', variantId: '3p' }, { id: 'tapis', variantId: 's' }, { id: 'tapis', variantId: 'm' }, { id: 'tapis', variantId: 'l' }])
+    .map((item) => '/' + icons.render(item).match(/ src="([^"]+)"/)[1]);
+  const lost = photos.filter((u) => !sure.includes(u));
+  ok(photos.length > 25 && !lost.length, `H · les ${new Set(photos).size} photos du pressing sont gardées sous l'adresse affichée ${lost.slice(0, 2)}`);
 }
 
 console.log(`\n${fail ? '✗' : '✓'} sw-verified-cache-test · ${pass} passed · ${fail} failed`);

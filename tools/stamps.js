@@ -72,7 +72,7 @@ function dispatchRevs() {
 /* `mjs` : les modules que le paquet du serveur importe à la demande
    (import('./reopened-bill.mjs?v=N')), précachés dans la liste SHELL. */
 const ASSET_EXT = '(?:m?js|css|woff2)';
-const ASSET_PATH = `assets\\/(?:[A-Za-z0-9._/-]+?\\.${ASSET_EXT}|icons\\/material\\/sprite\\.[a-z0-9]+\\.svg)`;
+const ASSET_PATH = `assets\\/(?:[A-Za-z0-9._/-]+?\\.${ASSET_EXT}|icons\\/material\\/sprite\\.[a-z0-9]+\\.svg|pressing-products\\/[a-z0-9-]+\\.webp)`;
 const SHELL_RE = () => new RegExp(`(${ASSET_PATH})\\?v=([0-9]+)`, 'g');
 const SW_RE = () => new RegExp(`'\\/(${ASSET_PATH})\\?v=([0-9]+)'`, 'g');
 

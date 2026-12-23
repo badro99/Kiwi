@@ -2072,8 +2072,8 @@
     "sha": "3249e19ad7af7617"
   },
   "assets/pages-pro-office.js": {
-    "v": "50",
-    "sha": "6cf3917c99c4a0da"
+    "v": "51",
+    "sha": "f35f079deb2a8dee"
   },
   "assets/pages-pro-spa-starter.js": {
     "v": "25",
@@ -2216,8 +2216,8 @@
     "sha": "876d131b7005a208"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "643",
-    "sha": "7e9a4aa8428e01c8"
+    "v": "644",
+    "sha": "8d0bf146250de69c"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -2580,8 +2580,8 @@
     "sha": "2ec5eb9137ca6e3f"
   },
   "assets/pos-dispatch.js": {
-    "v": "728",
-    "sha": "0c72fd575c1c4faa"
+    "v": "729",
+    "sha": "0fe420899fc7b0ef"
   },
   "assets/pos-epicerie-2027.css": {
     "v": "2",
@@ -2828,12 +2828,12 @@
     "sha": "461a1da33107da52"
   },
   "assets/pressing-caisse.css": {
-    "v": "142",
+    "v": "143",
     "sha": "b3de1fa3340d0712"
   },
   "assets/pressing-caisse.js": {
-    "v": "142",
-    "sha": "0e52c50ba6733937"
+    "v": "143",
+    "sha": "aaa7e54d1b5a2e5e"
   },
   "assets/pressing-catalog.css": {
     "v": "8",
@@ -2856,8 +2856,120 @@
     "sha": "7d93b0de0585dd90"
   },
   "assets/pressing-ops.js": {
-    "v": "45",
-    "sha": "01db385b7fc77b28"
+    "v": "46",
+    "sha": "1dc8f77d379e838f"
+  },
+  "assets/pressing-products/babouches.webp": {
+    "v": "1",
+    "sha": "1156e34e61ef0127"
+  },
+  "assets/pressing-products/baskets.webp": {
+    "v": "1",
+    "sha": "c2304176d93d50e1"
+  },
+  "assets/pressing-products/caftan.webp": {
+    "v": "1",
+    "sha": "a9c9583ff71e5bca"
+  },
+  "assets/pressing-products/chaussures.webp": {
+    "v": "1",
+    "sha": "b89362d547be7b52"
+  },
+  "assets/pressing-products/chemise.webp": {
+    "v": "1",
+    "sha": "3475c76b01e2fc6a"
+  },
+  "assets/pressing-products/costume-2p.webp": {
+    "v": "1",
+    "sha": "60984dd3d07ab6a3"
+  },
+  "assets/pressing-products/costume-3p.webp": {
+    "v": "1",
+    "sha": "21f5e66282249821"
+  },
+  "assets/pressing-products/couverture.webp": {
+    "v": "1",
+    "sha": "f89be4b6c743f17c"
+  },
+  "assets/pressing-products/daim.webp": {
+    "v": "1",
+    "sha": "764951ee671b9a30"
+  },
+  "assets/pressing-products/doudoune.webp": {
+    "v": "1",
+    "sha": "a43d3829d0b1ebfb"
+  },
+  "assets/pressing-products/drap.webp": {
+    "v": "1",
+    "sha": "87f60baeb82d653b"
+  },
+  "assets/pressing-products/housse.webp": {
+    "v": "1",
+    "sha": "483234a98cdbf11d"
+  },
+  "assets/pressing-products/jean.webp": {
+    "v": "1",
+    "sha": "36c3023d07b391f2"
+  },
+  "assets/pressing-products/jupe.webp": {
+    "v": "1",
+    "sha": "8f43a6cd9fade9ad"
+  },
+  "assets/pressing-products/manteau.webp": {
+    "v": "1",
+    "sha": "7957b57d48093246"
+  },
+  "assets/pressing-products/nappe.webp": {
+    "v": "1",
+    "sha": "de9b438495935a18"
+  },
+  "assets/pressing-products/pantalon.webp": {
+    "v": "1",
+    "sha": "aa9f758b9527ca89"
+  },
+  "assets/pressing-products/pull.webp": {
+    "v": "1",
+    "sha": "77eec7d471a2bbf5"
+  },
+  "assets/pressing-products/rideaux.webp": {
+    "v": "1",
+    "sha": "d7bdb873a7272856"
+  },
+  "assets/pressing-products/robe-soiree.webp": {
+    "v": "1",
+    "sha": "d776fcedc84fa1f5"
+  },
+  "assets/pressing-products/robe.webp": {
+    "v": "1",
+    "sha": "40b653458cac3201"
+  },
+  "assets/pressing-products/short.webp": {
+    "v": "1",
+    "sha": "4cd2cb78d662f8ab"
+  },
+  "assets/pressing-products/tapis-l.webp": {
+    "v": "1",
+    "sha": "e143a5ef7c316534"
+  },
+  "assets/pressing-products/tapis-m.webp": {
+    "v": "1",
+    "sha": "e0f1cc24f44ccd80"
+  },
+  "assets/pressing-products/tapis-s.webp": {
+    "v": "1",
+    "sha": "f0949eb01b3c736c"
+  },
+  "assets/pressing-products/tshirt.webp": {
+    "v": "1",
+    "sha": "4b7c2ddad8f88baf"
+  },
+  "assets/pressing-products/veste-cuir.webp": {
+    "v": "1",
+    "sha": "ea4bf054d95df32f"
+  },
+  "assets/pressing-products/veste.webp": {
+    "v": "1",
+    "sha": "0f812cb221068073"
   },
   "assets/pressing-rounds.js": {
     "v": "3",
@@ -2868,28 +2980,28 @@
     "sha": "6562742da5d863d1"
   },
   "assets/pressing/custody.js": {
-    "v": "63",
-    "sha": "c9b1da93227aa2c4"
+    "v": "64",
+    "sha": "837492b12b3f6807"
   },
   "assets/pressing/deposit.js": {
-    "v": "62",
-    "sha": "23e7c4340c6cf9a1"
+    "v": "63",
+    "sha": "271bed3ea988816a"
   },
   "assets/pressing/manager-approval.js": {
     "v": "5",
     "sha": "59efae8c97be6f27"
   },
   "assets/pressing/pickup.js": {
-    "v": "62",
-    "sha": "5c761af4017caea9"
+    "v": "63",
+    "sha": "582150d43d842ae5"
   },
   "assets/pressing/rack.js": {
-    "v": "62",
-    "sha": "d31bb058cd92b66d"
+    "v": "63",
+    "sha": "f8563a7a40cebea6"
   },
   "assets/pressing/workshop.js": {
-    "v": "62",
-    "sha": "2496cebb80895260"
+    "v": "63",
+    "sha": "18a5b7287049b71e"
   },
   "assets/price-lists.js": {
     "v": "6",

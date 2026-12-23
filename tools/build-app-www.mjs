@@ -77,8 +77,8 @@ const NATIVE_FONTS = {
  * médias marketing (assets/media/), et les copies de conflit iCloud « foo 2.js »
  * qui n'ont rien à faire nulle part. */
 const NATIVE_HARDWARE_IMAGES = new Set([
-  'Hardware_gamefication4.png', 'Hardware_gamefication2.png', 'Hardware_KDSgamefication1.png',
-  'Hardware_4.png', 'Hardware_2.png', 'Hardware_KDS1.png',
+  'Hardware_gamefication4.webp', 'Hardware_gamefication2.webp', 'Hardware_KDSgamefication1.webp',
+  'Hardware_4.webp', 'Hardware_2.webp', 'Hardware_KDS1.webp',
 ].map((name) => `assets/media/hardware/${name}`));
 function excluded(rel) {
   if (/(^|\/)[^/]* \d+\.[^/]+$/.test(rel)) return true;           // "fichier 2.js"

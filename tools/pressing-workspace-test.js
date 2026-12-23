@@ -65,10 +65,10 @@ ok(caisseJs.includes('shared.render(item, cls)') && catalogJs.includes("shared.r
 const garmentContext = { window: {} };
 vm.runInNewContext(garmentIcons, garmentContext, { filename: 'pressing-ops.js' });
 ok(garmentContext.window.KiwiPressingGarmentIcons.resolve({ id:'article-jupe', label:'Jupe plissée', art:'chemise', cat:'bas' }) === 'jupe' && garmentContext.window.KiwiPressingGarmentIcons.resolve({ id:'article-ca', label:'Takchita brodée', cat:'robes' }) === 'caftan', 'renamed and newly created products get representative photography');
-ok(garmentContext.window.KiwiPressingGarmentIcons.render({ id:'costume', variantId:'3p' }).includes('pressing-products/costume-3p.png') && garmentContext.window.KiwiPressingGarmentIcons.render({ id:'tapis', variantId:'m' }).includes('pressing-products/tapis-m.png'), 'product photography follows suit and carpet variants');
+ok(garmentContext.window.KiwiPressingGarmentIcons.render({ id:'costume', variantId:'3p' }).includes('pressing-products/costume-3p.webp') && garmentContext.window.KiwiPressingGarmentIcons.render({ id:'tapis', variantId:'m' }).includes('pressing-products/tapis-m.webp'), 'product photography follows suit and carpet variants');
 ok(!garmentContext.window.KiwiPressingGarmentIcons.render({ id:'chemise' }).includes('<svg') && garmentContext.window.KiwiPressingGarmentIcons.render({ id:'chemise' }).includes('<img'), 'pressing items render product photos instead of garment icons');
 ['chemise','tshirt','pull','veste','costume-2p','costume-3p','manteau','pantalon','jean','jupe','short','robe','robe-soiree','caftan','drap','housse','couverture','nappe','rideaux','tapis-s','tapis-m','tapis-l','veste-cuir','daim','doudoune','chaussures','baskets','babouches']
-  .forEach((id) => ok(fs.existsSync(path.join(root, 'assets/pressing-products/' + id + '.png')), id + ' product photo exists'));
+  .forEach((id) => ok(fs.existsSync(path.join(root, 'assets/pressing-products/' + id + '.webp')), id + ' product photo exists'));
 ok(caisseJs.includes("notes: (ln.notes || []).slice(), freeNote: ln.freeNote || ''") && caisseJs.includes('px-dt-care-summary') && caisseJs.includes('px-piece-care') && caisseJs.includes('px-tag-care'), 'care instructions survive into the visible workshop summary, detail and physical labels');
 ok(!caisseJs.includes("jusqu'à 20h00") && !caisseJs.includes('merci envoyé sur WhatsApp'), 'customer messages and handover confirmations make no false claims');
 ok(!caisseJs.includes('Date promise') && !caisseJs.includes('date promise'), 'withdrawal copy is idiomatic French');

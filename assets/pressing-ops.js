@@ -522,14 +522,37 @@
    * render site (catalogue, till, ticket, detail and owner dashboard). Variant
    * assets keep suits and carpets visually truthful without changing the
    * catalogue document or any historical ticket. */
+  /* 320 px : la plus grande vignette fait 72 px. Adresses entières et estampillées : le
+     service worker les garde d'une version à l'autre au lieu de les retélécharger. */
   var PHOTO = {
-    chemise:'chemise', tshirt:'tshirt', pull:'pull', veste:'veste',
-    costume:'costume-2p', manteau:'manteau', pantalon:'pantalon', jean:'jean',
-    jupe:'jupe', short:'short', robe:'robe', robe_soiree:'robe-soiree',
-    caftan:'caftan', drap:'drap', housse:'housse', couverture:'couverture',
-    nappe:'nappe', rideaux:'rideaux', tapis:'tapis-s', veste_cuir:'veste-cuir',
-    daim:'daim', doudoune:'doudoune', chaussures:'chaussures', baskets:'baskets',
-    babouches:'babouches'
+    chemise:'assets/pressing-products/chemise.webp?v=1',
+    tshirt:'assets/pressing-products/tshirt.webp?v=1',
+    pull:'assets/pressing-products/pull.webp?v=1',
+    veste:'assets/pressing-products/veste.webp?v=1',
+    costume:'assets/pressing-products/costume-2p.webp?v=1',
+    costume_3p:'assets/pressing-products/costume-3p.webp?v=1',
+    manteau:'assets/pressing-products/manteau.webp?v=1',
+    pantalon:'assets/pressing-products/pantalon.webp?v=1',
+    jean:'assets/pressing-products/jean.webp?v=1',
+    jupe:'assets/pressing-products/jupe.webp?v=1',
+    short:'assets/pressing-products/short.webp?v=1',
+    robe:'assets/pressing-products/robe.webp?v=1',
+    robe_soiree:'assets/pressing-products/robe-soiree.webp?v=1',
+    caftan:'assets/pressing-products/caftan.webp?v=1',
+    drap:'assets/pressing-products/drap.webp?v=1',
+    housse:'assets/pressing-products/housse.webp?v=1',
+    couverture:'assets/pressing-products/couverture.webp?v=1',
+    nappe:'assets/pressing-products/nappe.webp?v=1',
+    rideaux:'assets/pressing-products/rideaux.webp?v=1',
+    tapis:'assets/pressing-products/tapis-s.webp?v=1',
+    tapis_m:'assets/pressing-products/tapis-m.webp?v=1',
+    tapis_l:'assets/pressing-products/tapis-l.webp?v=1',
+    veste_cuir:'assets/pressing-products/veste-cuir.webp?v=1',
+    daim:'assets/pressing-products/daim.webp?v=1',
+    doudoune:'assets/pressing-products/doudoune.webp?v=1',
+    chaussures:'assets/pressing-products/chaussures.webp?v=1',
+    baskets:'assets/pressing-products/baskets.webp?v=1',
+    babouches:'assets/pressing-products/babouches.webp?v=1'
   };
 
   function resolve(item) {
@@ -554,10 +577,10 @@
     item = item || {};
     var id = resolve(item);
     var photo = PHOTO[id] || PHOTO.chemise;
-    if (id === 'costume' && item.variantId === '3p') photo = 'costume-3p';
-    if (id === 'tapis' && ['s','m','l'].indexOf(item.variantId) >= 0) photo = 'tapis-' + item.variantId;
+    if (id === 'costume' && item.variantId === '3p') photo = PHOTO.costume_3p;
+    if (id === 'tapis' && (item.variantId === 'm' || item.variantId === 'l')) photo = PHOTO['tapis_' + item.variantId];
     var classes = 'px-product-photo' + (cls ? ' ' + String(cls).replace(/[^a-z0-9_-]+/gi, ' ') : '');
-    return '<img class="' + classes + '" src="assets/pressing-products/' + photo + '.png" alt="" aria-hidden="true" loading="lazy" decoding="async">';
+    return '<img class="' + classes + '" src="' + photo + '" alt="" aria-hidden="true" loading="lazy" decoding="async">';
   }
   window.KiwiPressingGarmentIcons = Object.freeze({
     render: render,
