@@ -977,7 +977,10 @@
     h['acct-etats'] = () => open('etats');
     h['acct-tva']  = () => open('tva');
     h['acct-paie'] = () => open('paie');
-    window.KiwiComptable = { open, data: ACCT };
+    /* Le livre du Café Atlas ne sort que pour la démo. L'assistant le lisait ici sans rien
+     * vérifier : un vrai commerce qui demandait sa TVA recevait « Mai 2026, 38 309 MAD,
+     * échéance 20 juin » (24 déc. 2026). */
+    window.KiwiComptable = { open, get data() { return showReal() ? null : ACCT; } };
     hookI18n();
   }
   register();

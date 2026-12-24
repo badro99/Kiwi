@@ -34,7 +34,7 @@ function world({ real, lang = 'fr' }) {
   vm.runInNewContext(SRC, { window, document, setTimeout, console, Math, Intl, Number, String, Array, Object, JSON });
   window.KiwiComptable.open('apercu');
   const click = (action) => clickFn({ target: { closest: (sel) => (sel === '[data-ac-real]' ? { getAttribute: () => action, dataset: { acReal: action } } : null) } });
-  return { body: () => drawer.body, calls, click, closed: () => closed };
+  return { body: () => drawer.body, calls, click, closed: () => closed, book: () => window.KiwiComptable.data };
 }
 
 const demoFigures = /842|Café Atlas|188\s?101|465\s?000/;
@@ -60,5 +60,8 @@ w.click('not-a-door');
 ok(w.calls.length === 1, 'nothing else is reachable through the drawer');
 const demo = world({ real: false }).body();
 ok(demoFigures.test(demo) && !demo.includes('data-ac-real'), 'the local demo keeps its book');
+
+ok(world({ real: true }).book() === null, 'the assistant cannot read the demo VAT, payroll or results for a real shop');
+ok(world({ real: false }).book().tva.aPayer === 38309, 'the local demo still can');
 
 console.log(`\naccounting-real: ${passed} passed`);
