@@ -1040,8 +1040,8 @@
     "sha": "9eb24c4c46c33ff0"
   },
   "assets/expenses/index.js": {
-    "v": "30",
-    "sha": "7aeea889cd6b4586"
+    "v": "31",
+    "sha": "e0c99f5cb3d46f90"
   },
   "assets/expenses/sheet.js": {
     "v": "17",
@@ -2128,12 +2128,12 @@
     "sha": "376785e1aec4822f"
   },
   "assets/pages-pro.js": {
-    "v": "2328",
-    "sha": "cd72b6504692d550"
+    "v": "2329",
+    "sha": "88f1174cdc64e6c6"
   },
   "assets/pages-pro/boutique-promos-returns.js": {
-    "v": "35",
-    "sha": "38e6416f623795cb"
+    "v": "36",
+    "sha": "314f42ba7e8272d5"
   },
   "assets/pages-pro/boutique-web-link.js": {
     "v": "6",
@@ -2184,8 +2184,8 @@
     "sha": "8cc729c1229d8552"
   },
   "assets/pages-pro/credit-book.js": {
-    "v": "9",
-    "sha": "e55c5b942208fb7b"
+    "v": "10",
+    "sha": "26e979d4974a06ac"
   },
   "assets/pages-pro/photo-editor.js": {
     "v": "2",
@@ -2208,8 +2208,8 @@
     "sha": "81a2c22e8951cca4"
   },
   "assets/pages-pro/reports-hub.js": {
-    "v": "9",
-    "sha": "9ab6da1dd764ef10"
+    "v": "10",
+    "sha": "cef0c677e641b153"
   },
   "assets/pages-pro/reports-kitchen.js": {
     "v": "4",
@@ -2252,12 +2252,12 @@
     "sha": "3a501b91755af161"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "233",
-    "sha": "1d55e581ae60d0ba"
+    "v": "234",
+    "sha": "2de3968e774f0085"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "664",
-    "sha": "64b71bee1cb7b746"
+    "v": "665",
+    "sha": "6cba9cbbe8bf0405"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -2888,8 +2888,8 @@
     "sha": "b56440df82e0c58e"
   },
   "assets/pressing-dashboard.js": {
-    "v": "41",
-    "sha": "bd2a0958c040565d"
+    "v": "42",
+    "sha": "bb0e6ba873b965d2"
   },
   "assets/pressing-numbering.js": {
     "v": "12",
@@ -3432,8 +3432,8 @@
     "sha": "7b5edd7735f50156"
   },
   "assets/sold-insights.js": {
-    "v": "26",
-    "sha": "4387276be696878e"
+    "v": "27",
+    "sha": "5911ec70e1667434"
   },
   "assets/staff-perms-till.js": {
     "v": "20",

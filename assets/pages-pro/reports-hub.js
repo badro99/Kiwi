@@ -103,6 +103,10 @@
       site: state.site, anchor: demoAnchor(), offset: state.offset }, extra || {}), Date.now());
   }
 
+  /* La réponse d'une lecture ne redessine que si la page est encore à
+     l'écran : appPage() l'y ramènerait (24 déc. 2026). */
+  const repaint = () => { if (window.Kiwi.activePage === 'reports') render(); };
+
   async function load() {
     const seq = ++state.seq;
     if (demo()) {
@@ -128,7 +132,7 @@
       state.data = body;
       state.sites = body.sites || [];
     }
-    render();
+    repaint();
   }
 
   const versusLabel = () => L('comparé à', 'compared with', 'مقارنة مع');
@@ -341,5 +345,5 @@
 
   /* Une langue change : la page se redessine (les phrases sont déjà là dans
      les trois langues), sans relire le serveur. */
-  window.addEventListener('kiwi:langchange', () => { if (document.querySelector('[data-rp-page]')) render(); });
+  window.addEventListener('kiwi:langchange', () => { if (document.querySelector('[data-rp-page]')) repaint(); });
 })();
