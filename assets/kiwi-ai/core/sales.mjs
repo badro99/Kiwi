@@ -19,6 +19,13 @@ const inDays = (p) => (p.days ? new Set(p.days) : null);
 const sumT = (rows) => rows.reduce((t, r) => ({ n: t.n + r.n, pos: t.pos + r.pos, neg: t.neg + r.neg, nref: t.nref + r.nref, disc: t.disc + r.disc, tips: t.tips + r.tips }), { n: 0, pos: 0, neg: 0, nref: 0, disc: 0, tips: 0 });
 export const net = (t) => t.pos - t.neg;
 
+/* Le régime d'impôt dit s'il faut retirer la TVA d'un prix : ni l'auto-entrepreneur ni le forfait n'en facturent. */
+export async function vatOf(shop) {
+  const memo = await shop.memo(), tax = memo.tax || {}, v = await shop.vat(), none = tax.regime === 'ae' || tax.regime === 'cpu' || tax.vat === false;
+  const at = (cat, day) => { if (none) return 0; const p = v.periods.filter((x) => fold(x.cat) === fold(cat) && x.from <= day).sort((a, b) => (a.from < b.from ? 1 : -1))[0]; return p ? p.rate : v.rate || 0; };
+  return { known: none || v.rate != null || v.periods.length > 0, none, rate: none ? 0 : v.rate, at, ht: (ttc, cat, day = shop.today) => ttc / (1 + at(cat, day) / 100) };
+}
+
 /* Retrouver un article, un rayon, un vendeur, un client comme on le dit : « tajine poulet », « the menthe ». */
 export function match(name, names) {
   const q = fold(name); if (!q) return [];
@@ -63,15 +70,20 @@ export async function sales(shop, a, lang = 'fr') {
   if (a.seller) { const t = await shop.team(), m = match(a.seller, t.members.map((x) => x.name)); who = t.members.find((x) => x.name === m[0]); if (!who) throw new Ask('person-unknown', { team: t.members.map((x) => x.first) }); filter.seller = who.id; }
   if (a.channel) filter.channel = a.channel === 'dine_in' ? 'dine-in' : a.channel;
   const cmp = a.compare === 'last_year' || a.compare === 'previous' || !a.compare ? against(p, shop.today, a.compare || 'previous') : readPeriod(shop, a.compare);
+  /* On ne compare qu'à une période entière : la boutique ouverte en novembre ferait « 585 % de plus » que « l'année d'avant ». */
+  const whole = cmp.from >= first, none = { none: 'nothing to compare: no sales in Kiwi before ' + first, first_sale: first };
+  if (BY[a.by]) facts.split = a.by;
+  /* Ce qu'une vente laisse : le prix sans la TVA, moins ce que la marchandise a coûté. Le même calcul que la fiche d'un article. */
+  const V = item || cat || a.by === 'item' || a.by === 'category' ? await vatOf(shop) : null, left = (x, c) => V.ht(x.costed, c, p.to) - x.cost;
   const card = { type: 'sales', title: facts.period.name, from: p.from, to: p.to, live: p.live };
 
   if (item || cat) {
     const get = async (q) => (await shop.lines({ from: q.from, to: q.to, by: 'item', time: !!q.days })).filter((l) => (item ? item.includes(l.k) : l.cat === cat) && (!q.days || q.days.includes(l.day)));
-    const cur = group(await get(p)), was = cmp.to >= first ? group(await get(cmp)) : [], t = tot(cur), w = tot(was);
-    Object.assign(facts, { what: item ? item.join(', ') : cat, sold: r1(t.q), amount: mad(t.net), before: { period: periodName(cmp, shop.today, lang), sold: r1(w.q), amount: mad(w.net), change_pct: pct(t.net, w.net) } });
-    if (t.costed) Object.assign(facts, { cost: mad(t.cost), margin: mad(t.costed - t.cost) });
+    const cur = group(await get(p)), was = whole ? group(await get(cmp)) : [], t = tot(cur), w = tot(was), against_ = periodName(cmp, shop.today, lang);
+    Object.assign(facts, { what: item ? item.join(', ') : cat, sold: r1(t.q), amount: mad(t.net), before: whole ? { period: against_, sold: r1(w.q), amount: mad(w.net), change_pct: pct(t.net, w.net) } : none });
+    if (t.costed) { const keep = cur.reduce((s, x) => s + (x.costed ? left(x, x.cat) : 0), 0); Object.assign(facts, { cost: mad(t.cost), margin: mad(keep), margin_is: V.none || !V.rate ? 'what is left once the goods are paid' : 'what is left once VAT and the goods are paid' }); }
     if (cur.length > 1) facts.items = cur.sort((x, y) => y.net - x.net).slice(0, 8).map((x) => ({ name: x.k, sold: r1(x.q), amount: mad(x.net) }));
-    Object.assign(card, { hero: mad(t.net), sub: { sold: r1(t.q) }, change: pct(t.net, w.net), against: periodName(cmp, shop.today, lang), name: facts.what, rows: (facts.items || []).map((x) => ({ name: x.name, value: x.amount, n: x.sold })) });
+    Object.assign(card, { hero: mad(t.net), sub: { sold: r1(t.q) }, change: whole ? pct(t.net, w.net) : null, against: against_, name: facts.what, rows: (facts.items || []).map((x) => ({ name: x.name, value: x.amount, n: x.sold })) });
     if (!p.days && span(p.from, p.to) > 1) { const d = new Map(); for (const l of (await shop.lines({ from: p.from, to: p.to, time: true })).filter((l) => (item ? item.includes(l.k) : l.cat === cat))) d.set(l.day, (d.get(l.day) || 0) + l.net); card.series = list(p.from, p.to).map((x) => ({ d: x, v: mad(d.get(x) || 0) })); }
     return { facts, card };
   }
@@ -83,18 +95,18 @@ export async function sales(shop, a, lang = 'fr') {
   if (t.disc) facts.discounts = mad(t.disc);
   if (t.tips) facts.tips = mad(t.tips);
   /* Une journée en cours se compare à la même heure, sinon elle « baisse » tous les matins. */
-  const cut = p.live ? { before: shop.start(cmp.to) + shop.now - shop.start(shop.today) } : {}, set = inDays(cmp), wasRows = cmp.to >= first ? (await shop.tickets({ from: cmp.from, to: cmp.to, filter: { ...filter, ...cut } })).filter((r) => !set || set.has(r.day)) : [];
+  const cut = p.live ? { before: shop.start(cmp.to) + shop.now - shop.start(shop.today) } : {}, set = inDays(cmp), wasRows = whole ? (await shop.tickets({ from: cmp.from, to: cmp.to, filter: { ...filter, ...cut } })).filter((r) => !set || set.has(r.day)) : [];
   const w = sumT(wasRows);
   if (w.n) facts.before = { period: periodName(cmp, shop.today, lang), ...(p.live ? { counted_until_same_hour: true } : {}), total: mad(net(w)), tickets: w.n, average_ticket: mad(net(w) / w.n), change: mad(T - net(w)), change_pct: pct(T, net(w)) };
-  else if (cmp.to < first) facts.before = { none: 'no sales recorded in Kiwi before ' + first };
+  else if (!whole) facts.before = none;
   Object.assign(card, { hero: mad(T), sub: { tickets: t.n, avg: facts.average_ticket }, change: w.n ? pct(T, net(w)) : null, was: w.n ? mad(net(w)) : null, against: periodName(cmp, shop.today, lang) });
 
   const days = p.days || list(p.from, p.to), byDay = roll(cur.rows, (r) => r.day);
   let by = BY[a.by] ? a.by : p.days || (days.length > 1 && days.length <= 62) ? 'day' : days.length > 62 ? 'month' : 'hour';
   if (by === 'item' || by === 'category') {
     const L = group((await shop.lines({ from: p.from, to: p.to, by: by === 'item' ? 'item' : 'cat', time: !!p.days })).filter((l) => !p.days || p.days.includes(l.day))).filter((x) => x.net > 0);
-    const W = new Map(group(cmp.to >= first && !p.days ? await shop.lines({ from: cmp.from, to: cmp.to, by: by === 'item' ? 'item' : 'cat' }) : []).map((x) => [x.k, x])), k = a.order === 'worst' ? 1 : a.order === 'quantity' ? 'q' : a.order === 'margin' ? 'm' : 'net';
-    for (const x of L) x.m = x.costed ? x.costed - x.cost : 0;
+    const W = new Map(group(whole && !p.days ? await shop.lines({ from: cmp.from, to: cmp.to, by: by === 'item' ? 'item' : 'cat' }) : []).map((x) => [x.k, x])), k = a.order === 'worst' ? 1 : a.order === 'quantity' ? 'q' : a.order === 'margin' ? 'm' : 'net';
+    for (const x of L) x.m = x.costed ? left(x, by === 'item' ? x.cat : x.k) : 0; facts.items_sold = r1(L.reduce((s, x) => s + x.q, 0));
     const sorted = L.sort((x, y) => (k === 1 ? x.net - y.net : y[k] - x[k])), n = Math.min(15, a.limit || 8);
     facts.rows = sorted.slice(0, n).map((x) => ({ name: x.k || '?', sold: r1(x.q), amount: mad(x.net), share_pct: r1(x.net / (T || 1) * 100), ...(x.costed ? { margin: mad(x.m) } : {}), ...(W.has(x.k) && !p.live ? { change_pct: pct(x.net, W.get(x.k).net) } : {}) }));
     facts.sorted_by = k === 'q' ? 'quantity' : k === 'm' ? 'margin' : k === 1 ? 'smallest sales' : 'sales';

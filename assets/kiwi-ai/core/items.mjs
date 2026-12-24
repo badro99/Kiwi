@@ -1,16 +1,9 @@
 /* Kiwi AI · les articles : ce qu'ils coûtent, ce qu'ils rapportent, ce qu'on gagne à changer un prix,
  * ce qu'on retire de la carte, ce qui dort en rayon, ce qui manque et ce qu'il faut commander. */
 import { add, list, dow, periodName, DAYS } from './period.mjs';
-import { mad, r1, pct, match, group, tot, fold, Ask, readPeriod } from './sales.mjs';
+import { mad, r1, pct, match, group, tot, fold, Ask, readPeriod, vatOf } from './sales.mjs';
 
 const r2 = (x) => Math.round(x * 100) / 100;
-/* Le régime d'impôt dit s'il faut retirer la TVA d'un prix : ni l'auto-entrepreneur ni le forfait n'en facturent. */
-export async function vatOf(shop) {
-  const memo = await shop.memo(), tax = memo.tax || {}, v = await shop.vat(), none = tax.regime === 'ae' || tax.regime === 'cpu' || tax.vat === false;
-  const at = (cat, day) => { if (none) return 0; const p = v.periods.filter((x) => fold(x.cat) === fold(cat) && x.from <= day).sort((a, b) => (a.from < b.from ? 1 : -1))[0]; return p ? p.rate : v.rate || 0; };
-  return { known: none || v.rate != null || v.periods.length > 0, none, rate: none ? 0 : v.rate, at, ht: (ttc, cat, day = shop.today) => ttc / (1 + at(cat, day) / 100) };
-}
-
 /* La carte ou le catalogue, dans une seule forme. */
 export async function goods(shop) {
   const m = await shop.menu(), c = await shop.catalog(), uc = await shop.unitCosts(), costOf = (id, name) => uc.id[id] ?? uc.name[String(name).trim().toLowerCase()] ?? null, out = [];
@@ -124,4 +117,4 @@ async function shelves(shop, a, lang) {
   return { facts, card };
 }
 const shelf = (x) => ({ name: x.name, stock: x.stock, sizes: x.sizes, empty: x.empty, week: x.week, weeks: x.weeks == null ? null : r1(x.weeks) });
-export { r2, periodName, DAYS, pct };
+export { r2, periodName, DAYS, pct, vatOf };

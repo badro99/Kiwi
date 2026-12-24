@@ -7,6 +7,7 @@ import { add, monthName, periodName, dayName } from './period.mjs';
 import { mad, r1, match, group, readPeriod, Ask, fold } from './sales.mjs';
 import { goods, vatOf, r2, stock } from './items.mjs';
 import { goal as goalFor } from './ahead.mjs';
+import { wages } from './money.mjs';
 
 const WAIT = 'prepared, nothing is changed yet: the owner taps Apply on the card';
 const idOf = (s) => { let h = 5381; for (const c of s) h = ((h * 33) ^ c.codePointAt(0)) >>> 0; return 'p' + h.toString(36); };
@@ -87,9 +88,9 @@ export async function message(shop, a = {}, lang = 'fr') {
 /* Un fichier pour le patron ou son comptable. Le navigateur le fabrique avec les mêmes chiffres. */
 export const FILES = { sales: ['xlsx'], expenses: ['xlsx'], vat: ['pdf', 'xlsx'], auto_entrepreneur: ['pdf'], payslip: ['pdf'], payroll: ['pdf', 'xlsx'], accountant: ['zip'], stock: ['xlsx'], clients: ['xlsx'] };
 export async function file(shop, a = {}, lang = 'fr') {
-  const kind = FILES[a.kind] ? a.kind : 'sales', p = readPeriod(shop, a.period, kind === 'payslip' ? 'this_month' : 'last_month'), format = FILES[kind].includes(a.format) ? a.format : a.format === 'xlsx' || a.format === 'pdf' ? FILES[kind].find((f) => f === a.format) || FILES[kind][0] : FILES[kind][0]; let person = null;
-  if (kind === 'payslip') { const T = await shop.team(), n = a.person ? match(a.person, T.members.map((m) => m.name)) : []; if (!n.length) throw new Ask('which-person', { team: T.members.map((m) => m.first) }); person = T.members.find((m) => m.name === n[0]); }
-  return { facts: { file: kind, format, period: periodName(p, shop.today, lang), ...(person ? { person: person.name } : {}), status: 'the button on the card makes the file and lets the owner send it; Kiwi sends nothing by itself' }, card: { type: 'file', kind, format, formats: FILES[kind], from: p.from, to: p.to, title: periodName(p, shop.today, lang), ...(person ? { person: { id: person.id, name: person.name } } : {}) } };
+  const kind = FILES[a.kind] ? a.kind : 'sales', p = readPeriod(shop, a.period, kind === 'payslip' ? 'this_month' : 'last_month'), format = FILES[kind].includes(a.format) ? a.format : FILES[kind][0]; let person = null, slip = null;
+  if (kind === 'payslip') { const T = await shop.team(), n = a.person ? match(a.person, T.members.map((m) => m.name)) : []; if (!n.length) throw new Ask('which-person', { team: T.members.map((m) => m.first) }); person = T.members.find((m) => m.name === n[0]); slip = (await wages(shop, p.to.slice(0, 7))).rows.find((r) => r.id === person.id) || null; if (!slip) throw new Ask('no-salary-entered', { person: person.name }); }
+  return { facts: { file: kind, format, period: periodName(p, shop.today, lang), ...(person ? { person: person.name, net_to_pay: mad(slip.netCents), gross: mad(slip.grossCents) } : {}), status: 'the button on the card makes the file and lets the owner send it; Kiwi sends nothing by itself' }, card: { type: 'file', kind, format, formats: FILES[kind], from: p.from, to: p.to, title: periodName(p, shop.today, lang), ...(person ? { person: { id: person.id, name: person.name } } : {}) } };
 }
 
 /* Un calcul demandé par le modèle : il ne compte jamais lui-même. Nombres, + - * / ( ) et %. */

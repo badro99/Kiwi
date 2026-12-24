@@ -5,7 +5,7 @@ import en from './say/en.mjs';
 import ar from './say/ar.mjs';
 import { dj, az } from './say/darija.mjs';
 import { nameOf } from './names.mjs';
-import { monthName } from './period.mjs';
+import { monthName, dow, span, DAYS } from './period.mjs';
 
 const MAKERS = { fr, en, ar, dj, az }, NB = '\u202f', made = {};
 const CUR = { fr: 'MAD', en: 'MAD', ar: 'درهم', dj: 'درهم', az: 'dh' };
@@ -19,9 +19,13 @@ export function writer(lang = 'fr') {
   const d = (iso) => { const [y, mo, da] = String(iso || '').split('-').map(Number); if (!da) return String(iso || ''); const name = monthName(`${y}-${String(mo).padStart(2, '0')}`, L).replace(/\s*\d{4}\s*$/, ''); return en ? `${da} ${name}` : `${da === 1 && L === 'fr' ? '1er' : da} ${name}`; };
   const AND = { fr: ' et ', en: ' and ', ar: ' و', dj: ' و', az: ' w ' }[lang], OR = { fr: ' ou ', en: ' or ', ar: ' أو ', dj: ' ولا ', az: ' wla ' }[lang];
   const list = (a, or) => { const l = (a || []).filter(Boolean); return l.length < 2 ? l[0] || '' : l.slice(0, -1).join(lang === 'ar' || lang === 'dj' ? '، ' : ', ') + (or ? OR : AND) + l[l.length - 1]; };
-  return { lang, m, e, n, p, d, list, cap: (s) => { const t = String(s || ''); return t.charAt(0).toUpperCase() + t.slice(1); }, month: (x) => monthName(x, L), name: (g, k) => nameOf(g, k, lang) };
+  /* « 12.5 kg » écrit comme les autres nombres ; le jour de la semaine d'une date. */
+  const qty = (t) => { const [v, ...r] = String(t == null ? '' : t).split(' '); return Number.isFinite(Number(v)) ? [n(Number(v), Number.isInteger(Number(v)) ? 0 : 1), ...r.map((w) => (lang === 'fr' && Number(v) > 1 && /^[a-zà-ÿ]{4,}$/.test(w) && !/[sxz]$/.test(w) ? w + 's' : w))].join(' ') : String(t); }, gap = (a, b) => span(a, b) - 1, wd = (iso) => DAYS[L][dow(iso)], sunday = (iso) => dow(iso) === 0;
+  /* Une date avec son année ; une liste coupée qui finit par « 7 autres ». */
+  const dy = (iso) => `${d(iso)} ${String(iso || '').slice(0, 4)}`, some = (a, k, rest) => list(a.length > k + 1 ? [...a.slice(0, k), rest(a.length - k)] : a);
+  return { lang, qty, wd, gap, sunday, dy, some, m, e, n, p, d, list, cap: (s) => { const t = String(s || ''); return t.charAt(0).toUpperCase() + t.slice(1); }, month: (x) => monthName(x, L), name: (g, k) => nameOf(g, k, lang) };
 }
-const of = (lang) => { const l = MAKERS[lang] ? lang : 'fr'; return made[l] || (made[l] = { u: writer(l), ...MAKERS[l](writer(l)) }); };
+export const of = (lang) => { const l = MAKERS[lang] ? lang : 'fr'; return made[l] || (made[l] = { u: writer(l), ...MAKERS[l](writer(l)) }); };
 /* La phrase d'un outil. r = { facts } ou { ask, info }. */
 export function say(tool, r, lang = 'fr') { const S = of(lang); if (r.ask) return S.ask[r.ask] ? S.ask[r.ask](r.info || {}) : ''; const fn = S.say[tool]; try { return fn ? String(fn(r.facts || {}, r.args || {}) || '').replace(/ +/g, ' ').trim() : ''; } catch (_) { return ''; } }
 /* Une ligne de la liste du matin : { title, text, button }. */

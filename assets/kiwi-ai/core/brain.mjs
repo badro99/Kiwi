@@ -1,0 +1,33 @@
+/* Kiwi AI · d'une question à une réponse, sans IA quand on a compris.
+ *
+ *   const r = await think(texte, { W, prev, screen, look })
+ *   → { lang, parts: [{ name, r, text, focus }], text, reply, memory, sure }
+ *
+ * look(calls, lang) : lance les recherches (le serveur dans l'application, sqlite dans les tests). La
+ * phrase s'écrit ici : le chiffre demandé d'abord, puis le reste. `memory` est ce qu'on garde pour
+ * comprendre la question suivante. */
+import { understand } from './intent.mjs';
+import { say } from './say.mjs';
+import { lead, talk } from './lead.mjs';
+
+/* Le texte d'une recherche : la phrase qui répond à ce qui était demandé, puis la phrase de la fiche. */
+export function compose(name, r, lang, focus, about) {
+  if (r.ask) return say(name, r, lang);
+  const L = focus ? lead(name, r, focus, lang, about) : null; if (L && L.only) return L.text;
+  const base = say(name, r, lang); return L && L.text ? (L.keep === false ? L.text : `${L.text} ${base}`.trim()) : base;
+}
+export async function answer(U, look) {
+  const lang = U.lang, out = { lang, parts: [], text: '', reply: U.reply || null, memory: null };
+  if (U.reply) out.text = talk(U.reply, lang);
+  if (U.calls.length) {
+    const R = await look(U.calls, lang);
+    U.calls.forEach((c, i) => { const r = R[i] || { ask: 'failed' }, focus = U.focuses ? U.focuses[i] : U.calls.length === 1 || i === 0 ? U.focus : null; out.parts.push({ name: c.name, args: c.args, r, focus, text: compose(c.name, r, lang, focus, U.about) }); });
+    const said = out.parts.map((p) => p.text).filter(Boolean); out.text = [out.text, ...said].filter(Boolean).join('\n\n');
+    out.memory = { calls: out.parts.map((p) => ({ name: p.name, args: p.args })), focus: U.focus || null, lang };
+  }
+  return out;
+}
+export async function think(text, { W, prev = null, screen = 'fr', look }) {
+  const U = understand(text, W, prev, { screen }); if (!U.sure) return { ...U, unsure: true };
+  return { ...(await answer(U, look)), sure: true, conf: U.conf };
+}

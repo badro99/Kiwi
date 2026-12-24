@@ -107,10 +107,19 @@ export function dayName(d, lang = 'fr', { week = true, year = false } = {}) {
   return w + (lang === 'en' ? `${n} ${mo}` : `${n === 1 && lang === 'fr' ? '1er' : n} ${mo}`) + (year ? ' ' + d.slice(0, 4) : '');
 }
 export const quarterName = (y, k, lang = 'fr') => (lang === 'en' ? `Q${k} ${y}` : lang === 'ar' ? `الفصل ${['الأول', 'الثاني', 'الثالث', 'الرابع'][k - 1]} ${y}` : `${k}${k === 1 ? 'er' : 'e'} trimestre ${y}`);
+/* « les 8 derniers samedis », « les 8 samedis d'avant », « les 3 prochains lundis ». */
+function weekly(days, today, lang) {
+  const n = days.length, w = dow(days[0]); if (n < 2 || !days.every((d, i) => !i || d === add(days[i - 1], 7))) return null;
+  const next = days[0] >= today, old = days[n - 1] < add(today, -7), x = DAYS[lang][w], bare = lang === 'ar' ? x.replace(/^ال/, '') : x;
+  if (lang === 'fr') return next ? `les ${n} prochains ${x}s` : old ? `les ${n} ${x}s d’avant` : `les ${n} derniers ${x}s`;
+  if (lang === 'en') return next ? `the next ${n} ${x}s` : old ? `the ${n} ${x}s before` : `the last ${n} ${x}s`;
+  const many = n === 2 ? `يومي ${bare}` : n > 10 ? `${n} يوم ${bare}` : `${n} أيام ${bare}`;
+  return next ? `${many} القادمة` : old ? `أيام ${x} الـ${n} التي قبلها` : `آخر ${many}`;
+}
 export function periodName(p, today, lang = 'fr') {
   const Y = p.from.slice(0, 4) !== today.slice(0, 4), one = p.from === p.to;
   const W = { fr: ['aujourd’hui', 'hier', 'demain', 'du', 'au', 'jusqu’à aujourd’hui', 'trimestre'], en: ['today', 'yesterday', 'tomorrow', 'from', 'to', 'so far', 'quarter'], ar: ['اليوم', 'أمس', 'غداً', 'من', 'إلى', 'إلى اليوم', 'الفصل'] }[lang];
-  if (p.days) return p.days.map((d) => dayName(d, lang, { week: false })).join(', ');
+  if (p.days) return weekly(p.days, today, lang) || p.days.map((d) => dayName(d, lang, { week: false })).join(', ');
   if (one) return p.from === today ? W[0] : p.from === add(today, -1) ? W[1] : p.from === add(today, 1) ? W[2] : dayName(p.from, lang, { year: Y });
   const m = p.from.slice(0, 7);
   if (p.from.slice(8) === '01' && p.to.slice(0, 7) === m && (p.to === monthEnd(m) || p.to === today)) return monthName(Y ? m : m, lang);
