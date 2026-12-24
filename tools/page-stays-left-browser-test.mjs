@@ -123,6 +123,7 @@ async function leaveWhileLoading(t, page, slow, name, key) {
 await S.run('a restaurant: pages left while loading stay left', async (t) => {
   const { page, slow } = await open(t, 'restaurant', 'left-resto');
   for (const [name, key] of [['nav-reports', 'reports'], ['nav-expenses', 'expenses'], ['nav-returns', 'returns'], ['nav-credit', 'credit'],
+    ['nav-cheques', 'cheques'], ['nav-pricelists', 'pricelists'],
     ['customer-retention', 'retention'], ['help', 'account-help'], ['nav-sold', 'sold'], ['settings', 'settings']]) {
     t.step('leave ' + key + ' while it loads, the first time');
     await leaveWhileLoading(t, page, slow, name, key);
@@ -139,7 +140,8 @@ await S.run('a restaurant: pages left while loading stay left', async (t) => {
   assert.equal(await where(page), 'equipe', 'sold: a new sale does not reopen it');
 
   t.step('pages that stay on screen still paint what arrives');
-  for (const [name, ready] of [['nav-reports', '.rp-page .rp-tabs'], ['nav-expenses', '.dash-genpage .xp'], ['nav-credit', '.dash-genpage [data-action="credit-term-save"]']]) {
+  for (const [name, ready] of [['nav-reports', '.rp-page .rp-tabs'], ['nav-expenses', '.dash-genpage .xp'], ['nav-credit', '.dash-genpage [data-action="credit-term-save"]'],
+    ['nav-cheques', '.dash-genpage .cq-wrap, .dash-genpage [data-action="nav-cheques"]'], ['nav-pricelists', '.dash-genpage [data-action="pl-new"], .dash-genpage .kx-empty h3']]) {
     await go(page, 'nav-accueil');
     slow.ms = 900;
     await go(page, name);
