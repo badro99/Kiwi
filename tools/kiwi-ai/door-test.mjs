@@ -17,7 +17,7 @@ const L = await localShops(), S = {}; for (const k of ['atlas', 'nour']) S[k] = 
 const OWNER = { owner: true }, MANAGER = { owner: false, may: async () => true }, asked = []; const only = (...ok) => ({ owner: false, may: async (p) => { asked.push(p); return ok.includes(p); } });
 const CASES = {
   sales: [{ period: '2026-11' }, { period: '2026-11', by: 'item', order: 'best' }, { period: '2026-11', by: 'category' }, { period: '2026-11', item: 'tajine poulet citron' }, { period: '2026-11', item: 'abaya nour' }], why_changed: [{ period: '2026-11' }],
-  stock: [{ what: 'order' }, { what: 'low' }, { item: 'poulet' }, { item: 'abaya nour' }], cancellations: [{ period: '2026-12' }], customers: [{ what: 'best' }, { what: 'lost' }, { what: 'debts' }], forecast: [{ period: 'tomorrow' }, { period: '2027-01' }], goal: [{ month: '2027-01' }],
+  stock: [{ what: 'order' }, { what: 'low' }, { item: 'poulet' }, { item: 'abaya nour' }], cancellations: [{ period: '2026-12' }], customers: [{ what: 'best' }, { what: 'lost' }, { what: 'debts' }, { what: 'count' }, { what: 'today' }], shop_info: [{ what: 'staff' }, { what: 'on_shift' }, { what: 'menu' }, { what: 'hours' }, { what: 'drawer' }], forecast: [{ period: 'tomorrow' }, { period: '2027-01' }], goal: [{ month: '2027-01' }],
   today_list: [{}], home: [{}], change: [{ kind: 'price', items: ['tajine poulet citron'], new_price: 85 }, { kind: 'promo', items: ['abaya perle'], percent: 20 }, { kind: 'hide', items: ['soda'] }], message: [{ kind: 'supplier_order' }, { kind: 'debt' }, { kind: 'win_back' }], how_to: [{ topic: 'price' }], calc: [{ expression: '1+1' }], tax_rule: [{ topics: ['receipt'] }],
 };
 /* Les noms de champs qui disent un coût, une marge, une paie, un impôt ou la valeur du stock. */

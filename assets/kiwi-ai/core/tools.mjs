@@ -7,10 +7,12 @@ import { sales, whyChanged, Ask } from './sales.mjs';
 import { item, menuReview, stock } from './items.mjs';
 import { profit, expenses, supplierPrices, marginTrend, cashAhead } from './money.mjs';
 import { team, voids, pay, clients } from './people.mjs';
+import { shopInfo, INFO } from './shop.mjs';
 import { forecast, goal } from './ahead.mjs';
 import * as T from './tax.mjs';
 import { notesFor, TOPICS } from './law-notes.mjs';
-import { change, message, file, howTo, calc, HOW, FILES } from './do.mjs';
+import { change, message, file, calc, FILES } from './do.mjs';
+import { HOW, howTo } from './how.mjs';
 import { brief } from './brief.mjs';
 
 const S = (d) => ({ t: 'string', d }), N = (d) => ({ t: 'number', d }), B = (d) => ({ t: 'boolean', d }), E = (...e) => ({ t: 'string', e }), P = S('see PERIODS');
@@ -30,7 +32,7 @@ export const TOOLS = {
   team: { d: 'Hours worked, hours above the legal 44 a week, sales per person, pay and total cost of the team.', p: { period: P, person: S() }, run: team },
   cancellations: { d: 'Cancelled tickets by person, amounts, share paid in cash.', p: { period: P }, run: voids },
   salary: { d: 'Net to gross, gross to net, full cost to the employer. hire true = can the shop afford this new person.', p: { net: N(), gross: N(), person: S(), dependents: N(), hire: B() }, run: pay },
-  customers: { d: 'Customers: best, lost (regulars who stopped coming), new, debts (who owes money), or one by name.', p: { what: E('best', 'lost', 'new', 'debts'), name: S(), period: P }, run: clients },
+  customers: { d: 'Customers: best, lost (regulars who stopped coming), new, debts (who owes money), count (how many), today (who came today), or one by name.', p: { what: E('best', 'lost', 'new', 'debts', 'count', 'today'), name: S(), period: P }, run: clients },
   forecast: { d: 'Expected sales for a future day, week or month, and likely best sellers.', p: { period: P }, run: forecast },
   goal: { d: 'A realistic sales goal for a month, per day and weekday, or progress on the current one.', p: { month: S('2027-01'), amount: N() }, run: goal },
   taxes: { d: 'The shop’s own Moroccan taxes, computed. vat: return of a month or quarter, bills refused, paid_on for a late payment. auto_entrepreneur: the quarter. ceiling: turnover limit. cnss: payroll charges. dates: next deadlines with amounts. year: income tax and every status compared (SARL included). flat: CPU. minimum: minimum contribution. bill: VAT inside one bill. law_2027: what changes.', p: { what: E('vat', 'auto_entrepreneur', 'ceiling', 'cnss', 'dates', 'year', 'flat', 'minimum', 'bill', 'law_2027'), period: P, paid_on: S('YYYY-MM-DD'), with_vat: N('bill amount'), without_vat: N(), rate: N(), method: E('cash', 'card', 'transfer', 'cheque'), kind: E('fuel', 'car', 'gift', 'reception'), turnover: N() }, need: ['what'], run: (shop, a, lang) => ({ vat: T.vatReturn, auto_entrepreneur: T.aeReturn, ceiling: T.ceiling, cnss: T.payroll, dates: T.dates, year: T.yearTax, flat: T.flat, minimum: T.minimum, bill: T.oneBill, law_2027: T.law2027 }[a.what] || T.dates)(shop, a.what === 'cnss' ? { period: a.period } : a, lang) },
@@ -39,7 +41,8 @@ export const TOOLS = {
   change: { d: 'PREPARES a change; the owner applies it with one tap. price: items + new_price, add (+5) or percent. promo: percent off. hide/show: take off or back on the menu. expense: amount, supplier, date, method. goal: month, amount. reminder: text, date. note: text to remember.', p: { kind: E('price', 'promo', 'hide', 'show', 'expense', 'goal', 'reminder', 'note'), items: list('names'), new_price: N(), add: N(), percent: N(), amount: N(), vat: N(), supplier: S(), category: S(), method: E('cash', 'card', 'transfer', 'cheque'), date: S('today, tomorrow or YYYY-MM-DD'), month: S('2027-01'), text: S() }, need: ['kind'], run: change },
   message: { d: 'PREPARES a WhatsApp message the owner sends: supplier_order (quantities filled in), debt reminder, win_back (lost regulars), client, free.', p: { kind: E('supplier_order', 'debt', 'win_back', 'client', 'free'), to: S('name'), text: S('only to replace the ready text; {name} = first name'), language: E('fr', 'en', 'ar', 'dj') }, need: ['kind'], run: message },
   file: { d: 'A file to download or send to the accountant.', p: { kind: E(...Object.keys(FILES)), period: P, format: E('pdf', 'xlsx'), person: S() }, need: ['kind'], run: file },
-  how_to: { d: 'Where something is in Kiwi, with a button that opens the page.', p: { topic: E(...Object.keys(HOW)) }, need: ['topic'], run: howTo },
+  shop_info: { d: 'The shop itself: staff list, on_shift (who is working now), menu with prices, opening hours, plan, drawer (cash that should be in the till).', p: { what: E(...INFO), day: S('for hours') }, need: ['what'], run: shopInfo },
+  how_to: { d: 'Where something is in Kiwi, with a button that opens the page.', p: { topic: E(...Object.keys(HOW)) }, need: ['topic'], run: howTo, own: true },
   calc: { d: 'Exact arithmetic. Use it for any sum, difference, percentage or conversion that no tool returned.', p: { expression: S('72/1.1'), label: S() }, need: ['expression'], run: calc },
 };
 
@@ -66,6 +69,6 @@ export function cleanArgs(name, raw) {
 /* Lance un outil. Une question en retour (Ask) n'est pas une panne ; une panne se dit sans détail. */
 export async function runTool(shop, name, raw, lang = 'fr') {
   const t = tool(name); if (!t) return { ask: 'unknown-tool', info: { tools: Object.keys(TOOLS) } };
-  const a = cleanArgs(name, raw), l = lang === 'dj' ? 'ar' : lang === 'az' ? 'fr' : lang; for (const k of t.need || []) if (a[k] == null) return { ask: 'missing-argument', info: { argument: k, choices: t.p[k].e } };
+  const a = cleanArgs(name, raw), l = t.own ? lang : lang === 'dj' ? 'ar' : lang === 'az' ? 'fr' : lang; for (const k of t.need || []) if (a[k] == null) return { ask: 'missing-argument', info: { argument: k, choices: t.p[k].e } };
   try { const r = await t.run(shop, a, l); return { ...r, args: a }; } catch (e) { if (e instanceof Ask || e.code) return { ask: e.code || 'error', info: e.info || undefined, args: a }; throw e; }
 }

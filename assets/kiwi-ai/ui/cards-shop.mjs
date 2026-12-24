@@ -1,0 +1,23 @@
+/* Kiwi AI · la fiche de la boutique : l'équipe, qui est là, la carte et ses prix, la semaine, la caisse. */
+import { h } from './dom.mjs';
+import { HOUR } from '../core/say/shop.mjs';
+import { big, box, row, initials } from './cards.mjs';
+
+const face = (name) => h('span', { class: 'ini' }, initials(name));
+const KIND = {
+  staff: (c, x) => box(x.w('teamT'), { x }, h('div', { class: 'big' }, x.u.n(c.hero), h('span', { class: 'unit' }, x.w('staffU', { n: c.hero }))), h('div', { class: 'rows' }, c.rows.slice(0, 14).map((r) => row({ ic: face(r.name), name: r.name, sub: r.sub })))),
+  on_shift(c, x) {
+    const t = HOUR[x.lang] || HOUR.fr, planned = c.rows.some((r) => r.from); if (!c.rows.length) return null;
+    return box(x.w(planned ? 'plannedT' : 'onShiftT'), { x }, h('div', { class: 'rows' }, c.rows.map((r) => row({ ic: face(r.name), name: r.name, sub: r.paused ? x.w('onBreak') : r.sub, val: r.from ? `${t(r.from)} \u2013 ${t(r.to)}` : x.w('sinceH', { h: t(r.since) }) }))));
+  },
+  menu: (c, x) => box(x.w(c.retail ? 'catalogueT' : 'menuTitle'), { x }, h('div', { class: 'big' }, x.u.n(c.hero), h('span', { class: 'unit' }, x.w('itemsU', { n: c.hero }))), h('div', { class: 'fold' }, c.cats.map((g, i) => h('details', { open: i === 0 || c.cats.length === 1 }, h('summary', null, h('b', null, g.name || x.w('allItems')), h('span', null, x.u.n(g.items.length))), h('div', { class: 'rows' }, g.items.map((r) => row({ name: r.name, sub: r.on ? null : x.w('offSale'), val: x.u.m(r.price), cls: r.on ? null : 'dim' }))))))),
+  hours(c, x) {
+    const t = HOUR[x.lang] || HOUR.fr;
+    return box(x.w('hoursT'), { x }, h('div', { class: 'week' }, c.week.map((d) => h('div', { class: d.weekday === c.day ? 'now' : null }, h('b', null, d.weekday), h('span', { class: d.periods.length ? null : 'off' }, d.periods.length ? d.periods.map((p) => `${t(p.from)} \u2013 ${t(p.to)}`).join('  \u00b7  ') : x.w('closedDay'))))));
+  },
+  drawer(c, x) {
+    const t = HOUR[x.lang] || HOUR.fr;
+    return box(x.w('drawerT'), { x }, c.hero != null ? big(c.hero, x) : null, h('div', { class: 'under' }, h('span', null, c.closed ? x.w('countedOn', { d: x.day(c.closed), h: t(c.at) }) : x.w('shouldHold'))), c.rows.length ? h('div', { class: 'rows' }, c.rows.map((r) => row({ name: x.w('d_' + r.key), val: x.u.m(r.value, r.key !== 'float'), cls: r.value < 0 ? 'less' : null }))) : null);
+  },
+};
+export const SHOP = { shop: (c, x) => (KIND[c.kind] ? KIND[c.kind](c, x) : null) };

@@ -36,6 +36,19 @@ function rng(seed) {
   return f;
 }
 const cents = (mad) => Math.round(mad * 100);
+/* La semaine d'ouverture, dans la forme que range la page Heures d'ouverture. */
+const week = (fn) => Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((k) => [k, { open: fn(k).length > 0, periods: fn(k).map(([from, to]) => ({ from, to })) }]));
+/* Le tiroir de chaque jour : fond à l'ouverture, sorties et entrées, puis le compte du soir avec son écart. */
+const cashIn = (x) => (x.payment_parts ? x.payment_parts.filter((p) => p.method === 'cash').reduce((t, p) => t + p.amountCents, 0) : x.method === 'cash' ? x.amount_cents : 0) + (x.method === 'cash' && !x.payment_parts ? x.tip_cents || 0 : 0);
+function drawerOf(who, terminal, sales, list) {
+  const out = []; for (const d of list) {
+    const sid = `s-${terminal}-${d.day}`, open = at(d.day, d.open), end = d.close ? at(d.day, d.close) : NOW, base = { session_id: sid, terminal_id: terminal, actor_id: who, opened_ts: open }, moves = d.moves || [];
+    out.push({ ...base, id: sid + '-o', event_type: 'open', expected_cents: d.float * 100, counted_cents: d.float * 100, gap_cents: 0, occurred_ts: open });
+    moves.forEach((m, i) => out.push({ ...base, id: `${sid}-m${i}`, event_type: 'movement', movement_kind: m.kind, movement_amount_cents: m.mad * 100, movement_reason: m.why, occurred_ts: at(d.day, m.h) }));
+    if (d.close) { const due = d.float * 100 + sales.filter((x) => !x.void_ts && x.ts >= open && x.ts <= end).reduce((t, x) => t + cashIn(x), 0) + moves.reduce((t, m) => t + (m.kind === 'in' ? 1 : -1) * m.mad * 100, 0); out.push({ ...base, id: sid + '-z', event_type: 'close', expected_cents: due, counted_cents: due + (d.gap || 0) * 100, gap_cents: (d.gap || 0) * 100, occurred_ts: end }); }
+  }
+  return out;
+}
 const phone = (r) => '06' + String(r.int(10000000, 99999999));
 const ice = (n) => '00' + String(1523400000000 + n * 7919).slice(0, 13);
 
@@ -210,19 +223,21 @@ export function atlas() {
     key: 'atlas', merchant: 'cafe-atlas', name: 'Café Atlas', type: 'restaurant', city: 'Casablanca', plan: 'pro',
     menu: { cats: CATS.map(([id, name]) => ({ id, name })), items: DISHES.map((d) => ({ id: d[0], name: d[1], price: d[3], catId: d[2], avail: true })) },
     catalog: null, sales: kept, audit, clients: clients.filter((c) => c.visits), suppliers, orders, balances: [],
+    drawer: drawerOf('w_nadia', 'till-atlas', kept, [...days('2026-12-18', '2026-12-23').map((day) => ({ day, open: 7.8, close: 23.4, float: 500, gap: { '2026-12-19': -20, '2026-12-22': 10 }[day] || 0 })), { day: TODAY, open: 7.8, float: 500, moves: [{ kind: 'out', mad: 120, why: 'Pain', h: 9.6 }, { kind: 'in', mad: 200, why: 'Monnaie', h: 10.5 }] }]),
     docs: {
       expenses: { list: expenses },
       charges: { lines: [['loyer', 'Loyer du local', 'rent', 14000], ['assurance', 'Assurance', 'insurance', 650], ['logiciel', 'Kiwi Pro', 'software', 399]].map(([id, label, cat, amount]) => ({ id, label, cat, freq: 'month', versions: [{ from: '2025-10', amount }], until: '' })) },
-      team: { members, hours: hoursFrom(entries) }, attendance: { entries }, stock,
+      team: { members, hours: hoursFrom(entries), shifts: { w_nadia: { [TODAY]: { start: '09:00', end: '17:00' } }, w_youssef: { [TODAY]: { start: '15:30', end: '23:00' } }, w_salma: { [TODAY]: { start: '07:45', end: '15:15' } } } },
+      attendance: { entries: [...entries, ...[['w_salma', 7.77], ['w_fatima', 8.95], ['w_nadia', 9.03], ['w_hicham', 9.97]].map(([id, t], i) => { const x = members.find((y) => y.id === id); return { id: 'now' + i, staffId: id, name: `${x.firstName} ${x.lastName}`, role: x.function, inTs: at(TODAY, t), outTs: null, ...(id === 'w_fatima' ? { breaks: [{ inTs: at(TODAY, 11.5) }] } : {}) }; })] }, stock,
       costs: { recipes, items: Object.fromEntries(DISHES.map((d) => [d[0], { cost: costOf(d, TODAY) }])) },
       receipt: { vat: { mode: 'rate', rate: 10, included: true } },
-      hours: { week: Array.from({ length: 7 }, () => ({ open: '08:00', close: '23:00', closed: false })), exceptions: [], overrides: [] },
+      hours: { v: 1, week: week((k) => (k === 'fri' ? [['08:00', '12:30'], ['14:30', '23:30']] : k === 'sat' ? [['08:00', '23:30']] : [['08:00', '23:00']])), exceptions: [{ id: 'reveillon', kind: 'hours', label: 'Réveillon', from: '2026-12-31', to: '2026-12-31', periods: [{ from: '08:00', to: '24:00' }] }], overrides: [] },
     },
     tax: { regime: 'reel', company: false, activity: 'restaurant', family: 'services', tvaMonthly: true, salaryKind: 'net', dependents: 2, startedOn: '2023-11-01' },
   };
 }
 const month2 = (day) => Number(day.slice(5, 7));
-function hoursFrom(entries) { const h = {}; for (const e of entries) { const d = businessDate(e.inTs); (h[e.staffId] = h[e.staffId] || {})[d] = Math.round(((h[e.staffId][d] || 0) + (e.outTs - e.inTs) / H) * 100) / 100; } return h; }
+function hoursFrom(entries) { const h = {}; for (const e of entries) if (e.outTs) { const d = businessDate(e.inTs); (h[e.staffId] = h[e.staffId] || {})[d] = Math.round(((h[e.staffId][d] || 0) + (e.outTs - e.inTs) / H) * 100) / 100; } return h; }
 
 /* ── Boutique Nour ──────────────────────────────────────────────────────── */
 const SHELVES = [['c_abaya', 'Abayas'], ['c_robe', 'Robes'], ['c_haut', 'Hauts'], ['c_acc', 'Accessoires']];
@@ -280,7 +295,9 @@ export function nour() {
       products: PRODUCTS.map((p) => ({ id: p[0], name: p[1], categoryId: p[2], priceMAD: p[3], cost: p[4], kind: p[6].length > 1 ? 'taille' : 'unique', format: 'piece', createdAt: at(FIRST, 9), metaAt: at(FIRST, 9), reorderLevel: 2, parLevel: 8 })) },
     sales: sales.filter((s) => s.ts <= NOW), audit, clients: clients.filter((c) => c.visits), suppliers, orders: [],
     balances: [debt(3, '2026-10-23', 780, 'T-1841'), debt(8, '2026-11-19', 450, 'T-1990'), debt(15, '2026-12-05', 390, 'T-2077'), debt(21, '2026-12-18', 210, 'T-2144')],
+    drawer: drawerOf('nour', 'till-nour', sales, days('2026-12-18', '2026-12-23').filter((d) => dow(d)).map((day) => ({ day, open: 9.9, close: 20.6, float: 300, gap: day === '2026-12-23' ? -30 : 0 }))),
     docs: {
+      hours: { v: 1, week: week((k) => (k === 'sun' ? [] : k === 'fri' ? [['10:00', '12:30'], ['15:00', '20:30']] : [['10:00', '13:30'], ['15:00', '20:30']])), exceptions: [], overrides: [] },
       expenses: { list: expenses },
       charges: { lines: [{ id: 'loyer', label: 'Loyer de la boutique', cat: 'rent', freq: 'month', versions: [{ from: '2025-10', amount: 4500 }], until: '' }] },
       team: { members: [] }, attendance: { entries: [] },
@@ -311,6 +328,8 @@ export function seed(db, shop, accountId, now = NOW) {
     const p = db.prepare("INSERT INTO purchase_orders(id,merchant,seq,number,supplier,supplier_id,status,total_cents,created_ts,updated_ts) VALUES(?,?,?,?,?,?,'received',?,?,?)");
     const l = db.prepare('INSERT INTO purchase_order_lines(id,merchant,number,line_no,sku,label,item_id,unit,qty,unit_cents,received_qty,created_ts) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)');
     for (const o of shop.orders) { const num = 'BC-' + String(o.n).padStart(4, '0'), ts = at(o.day, 9); p.run(m + '-po-' + o.n, m, o.n, num, o.supplier, o.supplier_id, o.lines.reduce((t, x) => t + x.qty * x.unit_cents, 0), ts, ts); o.lines.forEach((x, i) => l.run(`${m}-pol-${o.n}-${i}`, m, num, i + 1, x.item_id, x.label, x.item_id, x.unit, x.qty, x.unit_cents, x.qty, ts)); }
+    const z = db.prepare('INSERT INTO cash_session_events(id,merchant,session_id,terminal_id,event_type,expected_cents,counted_cents,gap_cents,movement_kind,movement_amount_cents,movement_reason,actor_id,opened_ts,occurred_ts) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+    for (const x of shop.drawer || []) z.run(`${m}-${x.id}`, m, x.session_id, x.terminal_id, x.event_type, x.expected_cents ?? null, x.counted_cents ?? null, x.gap_cents ?? null, x.movement_kind ?? null, x.movement_amount_cents ?? null, x.movement_reason ?? null, x.actor_id, x.opened_ts, x.occurred_ts);
     const b = db.prepare('INSERT INTO retail_balances(merchant,id,customer_id,ticket_ref,total_cents,created_ts) VALUES(?,?,?,?,?,?)');
     for (const x of shop.balances) b.run(m, x.id, x.customer_id, x.ticket_ref, x.total_cents, x.created_ts);
   });

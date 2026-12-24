@@ -120,11 +120,12 @@ export async function sales(shop, a, lang = 'fr') {
     card.rows = facts.rows.map((x) => ({ ...(by === 'channel' ? { key: 'chan.' + x.name } : {}), name: x.name, value: x.amount, share: x.share_pct, n: x.tickets })); card.rowKind = 'share';
   } else {
     const open = days.filter((d) => byDay.has(d)), keyOf = { day: (r) => r.day, week: (r) => add(r.day, -((dow(r.day) + 6) % 7)), month: (r) => r.day.slice(0, 7), hour: (r) => r.hour, weekday: (r) => dow(r.day) }[by];
-    const m = roll(cur.rows, keyOf), nOf = by === 'weekday' ? (k) => open.filter((d) => dow(d) === k).length : by === 'hour' ? () => open.length || 1 : () => 1;
+    const whole1 = open.filter((d) => d !== shop.today), full = whole1.length ? whole1 : open, now = { day: shop.today, month: shop.today.slice(0, 7), week: add(shop.today, -((dow(shop.today) + 6) % 7)), hour: p.from === shop.today ? shop.hour % 24 : null }[by];
+    const m = roll(by === 'weekday' && full !== open ? cur.rows.filter((r) => r.day !== shop.today) : cur.rows, keyOf), nOf = by === 'weekday' ? (k) => full.filter((d) => dow(d) === k).length : by === 'hour' ? () => open.length || 1 : () => 1;
     const label = (k) => (by === 'weekday' ? DAYS[lang][k] : by === 'hour' ? k + 'h' : k), order = by === 'hour' ? (k) => (k - shop.cutoff + 24) % 24 : by === 'weekday' ? (k) => (k + 6) % 7 : (k) => k;
     let out = [...m].map(([k, x]) => ({ k, name: label(k), amount: mad(net(x)), tickets: x.n, ...(by === 'weekday' ? { average_per_day: mad(net(x) / (nOf(k) || 1)) } : {}) })).sort((x, y) => (order(x.k) < order(y.k) ? -1 : 1));
     const rank = [...out].sort((x, y) => (by === 'weekday' ? y.average_per_day - x.average_per_day : y.amount - x.amount));
-    if (rank.length > 1) { facts.best = { ...strip(rank[0]) }; facts.weakest = { ...strip(rank[rank.length - 1]) }; if (by === 'day') { facts.best.weekday = DAYS[lang][dow(rank[0].k)]; if (open.length > 2) facts.average_per_open_day = mad(T / open.length); } }
+    if (rank.length > 1) { facts.best = { ...strip(rank[0]) }; const low = rank.filter((x) => x.k !== now); if (low.length > 1) facts.weakest = { ...strip(low[low.length - 1]) }; if (by === 'day') { facts.best.weekday = DAYS[lang][dow(rank[0].k)]; if (full.length > 2) facts.average_per_open_day = mad(full.reduce((s, d) => s + net(byDay.get(d)), 0) / full.length); } }
     if (out.length <= 14 || by === 'hour' || by === 'month') facts[by === 'day' ? 'days' : by + 's'] = out.map((x) => ({ ...strip(x), ...(by === 'day' ? { weekday: DAYS[lang][dow(x.k)] } : {}) }));
     card.series = (by === 'day' ? days.map((d) => ({ d, v: byDay.has(d) ? mad(net(byDay.get(d))) : 0 })) : out.map((x) => ({ l: x.name, v: by === 'weekday' ? x.average_per_day : x.amount }))); card.seriesBy = by;
   }

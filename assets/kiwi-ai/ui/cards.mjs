@@ -4,6 +4,7 @@ import { h, icon, rich } from './dom.mjs';
 import { bars, line, rank, ring } from './charts.mjs';
 import { keyed } from '../core/names.mjs';
 import { TAX } from './cards-tax.mjs';
+import { SHOP } from './cards-shop.mjs';
 
 /* ── les pièces ── */
 export const big = (v, x, cls) => h('div', { class: ['big', cls] }, x.u.n(v), h('span', { class: 'unit' }, x.cur));
@@ -111,7 +112,7 @@ const C = {
   open(c, x) { return btn(x.w('openPage'), { kind: 'solid', ic: 'arrow_forward', cls: 'wide', onclick: () => x.openPage(c.page) }); },
   brief(c, x) { return h('section', { class: 'card list' }, c.rows.map((r) => x.signal(r))); },
   rules(c, x) { return null; },
-  ...TAX,
+  ...TAX, ...SHOP,
 };
 export const initials = (n) => String(n || '?').split(/\s+/).slice(0, 2).map((s) => s[0]).join('').toUpperCase();
 function sizes(list, x) { const many = new Set(list.map((s) => s.color)).size > 1; return h('div', { class: 'sizes' }, list.map((s) => h('span', { class: s.stock <= 0 ? 'out' : s.stock <= 1 ? 'low' : null }, h('b', null, [many ? s.color : '', s.size].filter(Boolean).join(' ') || '\u2013'), s.stock <= 0 ? x.w('none') : x.u.n(s.stock)))); }

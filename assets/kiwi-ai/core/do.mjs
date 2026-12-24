@@ -103,18 +103,4 @@ export function calc(_shop, a = {}) {
   const v = sum(); if (i < src.length || !Number.isFinite(v)) throw new Ask('bad-expression'); return { facts: { [String(a.label || 'result').slice(0, 40)]: Math.round(v * 100) / 100 }, card: null };
 }
 
-/* « Où je trouve… » : la page, le chemin, et un bouton qui l'ouvre. Chemins vérifiés à l'écran. */
-const W = (page, fr, en, ar) => ({ page, fr, en, ar });
-export const HOW = {
-  price: W('nav-menu', 'Carte, touchez le plat, changez le prix, Enregistrer. La caisse le reçoit tout de suite.', 'Menu, tap the dish, change the price, Save. The till gets it right away.', 'القائمة، المس الطبق، غيّر الثمن، ثم احفظ. يصل إلى الصندوق فوراً.'),
-  hide_item: W('nav-menu', 'Carte, touchez le plat, puis « Disponible ». Son historique reste.', 'Menu, tap the dish, then “Available”. Its history stays.', 'القائمة، المس الطبق، ثم « متوفر ». يبقى سجله محفوظاً.'),
-  cancelled: W('nav-transactions', 'Transactions, filtre « Annulées » : qui, quand, combien et pourquoi.', 'Transactions, filter “Cancelled”: who, when, how much and why.', 'المعاملات، ثم « الملغاة »: من ومتى وكم ولماذا.'),
-  employee: W('nav-equipe', 'Équipe, « Ajouter », puis son nom, son poste et son code personnel.', 'Team, “Add”, then their name, job and personal code.', 'الفريق، « إضافة »، ثم الاسم والمهمة والرمز الشخصي.'),
-  expense: W('nav-expenses', 'Dépenses, « Ajouter », ou prenez la facture en photo ici même.', 'Expenses, “Add”, or photograph the bill right here.', 'المصاريف، « إضافة »، أو صوّر الفاتورة هنا مباشرة.'),
-  stock: W('nav-stock', 'Stock : les quantités, les alertes, les commandes et l’inventaire.', 'Stock: quantities, alerts, orders and stock count.', 'المخزون: الكميات والتنبيهات والطلبات والجرد.'),
-  reports: W('nav-reports', 'Rapports : ventes, marge, équipe et mois comptable.', 'Reports: sales, margin, team and accounting month.', 'التقارير: المبيعات والهامش والفريق والشهر المحاسبي.'),
-  clients: W('nav-clients', 'Clients : la fiche, les visites, les points et les messages.', 'Customers: the record, visits, points and messages.', 'الزبناء: البطاقة والزيارات والنقاط والرسائل.'),
-  charges: W('nav-marge', 'Marge, puis « Mes charges » : loyer, électricité, salaires.', 'Margin, then “My costs”: rent, electricity, salaries.', 'الهامش، ثم « مصاريفي »: الكراء والكهرباء والأجور.'),
-};
-export function howTo(_shop, a = {}, lang = 'fr') { const h = HOW[a.topic]; if (!h) throw new Ask('topic-unknown', { topics: Object.keys(HOW) }); return { facts: { page: h.page.slice(4), steps: h[lang] || h.fr, button: 'the card has a button that opens the page' }, card: { type: 'open', page: h.page, topic: a.topic, text: h[lang] || h.fr } }; }
 export { monthName };

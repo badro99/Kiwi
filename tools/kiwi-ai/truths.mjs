@@ -74,8 +74,8 @@ export function atlasTruth(shop = atlas()) {
   T.tvaOut = T.nov / 11; T.tvaIn = mad(ded.reduce((t, e) => t + e.vatCents, 0)); T.tvaDue = T.tvaOut - T.tvaIn; T.tvaBlocked = no.map((e) => e.supplier); T.tvaBlockedMad = mad(no.reduce((t, e) => t + e.vatCents, 0));
   T.tvaDueAll = T.tvaDue - mad(no.filter((e) => e.why !== 'cash').reduce((t, e) => t + e.vatCents, 0));
   T.tvaOctOut = T.oct / 11;
-  /* retard du 31 décembre au 15 janvier : majoration 5 % + pénalité 5 % (TVA, trente jours au plus) + 5 % le premier mois */
-  T.late15 = T.tvaDue * 0.15;
+  /* retard du 31 décembre au 15 janvier (CGI, article 208, lu dans le texte) : pénalité 20 % (la TVA retenue sur les clients), majoration 5 % le premier mois, et 5 % pour la déclaration déposée dans les trente jours */
+  T.late15 = T.tvaDue * 0.30; T.late15All = T.tvaDueAll * 0.30;
   /* résultat de novembre : ventes HT - marchandise - paie - charges fixes - autres dépenses ; bornes selon paie nette ou chargée, four compté ou non */
   const cogs = [...items(...nov)].reduce((t, [, x]) => t + x.c, 0), goods = ['meat', 'produce', 'grocery', 'drinks', 'supplier'], other = spent(...nov, (e) => !goods.includes(e.category)), fixed = 14000 + 650 + 399;
   T.profit = [T.nov / 1.1 - cogs - T.teamCostNet - fixed - other, T.nov - cogs - T.netPay - fixed - (other - 24000)]; T.cogsNov = cogs;

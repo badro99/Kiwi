@@ -4,6 +4,7 @@ import fr from './say/fr.mjs';
 import en from './say/en.mjs';
 import ar from './say/ar.mjs';
 import { dj, az } from './say/darija.mjs';
+import { SHOP } from './say/shop.mjs';
 import { nameOf } from './names.mjs';
 import { monthName, dow, span, DAYS } from './period.mjs';
 
@@ -25,9 +26,11 @@ export function writer(lang = 'fr') {
   const dy = (iso) => `${d(iso)} ${String(iso || '').slice(0, 4)}`, some = (a, k, rest) => list(a.length > k + 1 ? [...a.slice(0, k), rest(a.length - k)] : a);
   return { lang, qty, wd, gap, sunday, dy, some, m, e, n, p, d, list, cap: (s) => { const t = String(s || ''); return t.charAt(0).toUpperCase() + t.slice(1); }, month: (x) => monthName(x, L), name: (g, k) => nameOf(g, k, lang) };
 }
-export const of = (lang) => { const l = MAKERS[lang] ? lang : 'fr'; return made[l] || (made[l] = { u: writer(l), ...MAKERS[l](writer(l)) }); };
+/* En lettres arabes, la virgule est « ، » ; celle d'un nombre (1,5) reste. */
+export const comma = (t, lang) => (lang === 'ar' || lang === 'dj' ? t.replace(/,(?=\s|$)/g, '،') : t);
+export const of = (lang) => { const l = MAKERS[lang] ? lang : 'fr'; if (made[l]) return made[l]; const u = writer(l), A = MAKERS[l](u), B = SHOP[l](u); return (made[l] = { u, ...A, say: { ...A.say, ...B.say, customers: (f, a) => B.say.customers(f) || A.say.customers(f, a) }, ask: { ...A.ask, ...B.ask } }); };
 /* La phrase d'un outil. r = { facts } ou { ask, info }. */
-export function say(tool, r, lang = 'fr') { const S = of(lang); if (r.ask) return S.ask[r.ask] ? S.ask[r.ask](r.info || {}) : ''; const fn = S.say[tool]; try { return fn ? String(fn(r.facts || {}, r.args || {}) || '').replace(/ +/g, ' ').trim() : ''; } catch (_) { return ''; } }
+export function say(tool, r, lang = 'fr') { const S = of(lang); if (r.ask) return S.ask[r.ask] ? S.ask[r.ask](r.info || {}) : ''; const fn = S.say[tool]; try { return fn ? comma(String(fn(r.facts || {}, r.args || {}) || '').replace(/ +/g, ' ').trim(), lang) : ''; } catch (_) { return ''; } }
 /* Une ligne de la liste du matin : { title, text, button }. */
 const NEAR = { dj: 'ar', az: 'fr' };
 export function sayRow(row, lang = 'fr') { const S = of(NEAR[lang] || lang), fn = S.signal[row.id]; if (!fn) return null; try { const [title, text, button] = fn(row); return { title, text, button }; } catch (_) { return null; } }

@@ -72,9 +72,12 @@ function topic(c) {
   if (has('outside') && !moneyWord && !has('vat', 'tax', 'client', 'stock', 'team')) return reply('outside');
   if (has('others') && !c.supplier() && !has('price', 'supplier') && (moneyWord || has('client', 'avg', 'team', 'howmuch', 'which'))) return reply('others');
   if (say(WHOAMI)) return reply('who');
-  if (say(SURE) && !has('sale') && !(W.vat && has('vat') && has('rate')) && last) return { calls: prev.calls, focus: 'sure', conf: 0.9 };
-  if (say(SURE) && last && !P) return { calls: prev.calls, focus: 'sure', conf: 0.9 };
-  if (say(SURE) && !last) return reply('source');
+  if (say(SURE) && !(W.vat && has('vat') && has('rate'))) {
+    const n = dh[0] ?? any.find((v) => v >= 20), again = P && pn === 'sales';
+    if (last && (!P || again || !has('sale'))) return { calls: again ? [{ name: 'sales', args: { ...pa, period: P } }] : prev.calls, focus: 'sure', about: n, conf: 0.9 };
+    if (P && (n != null || has('sale', 'did'))) return go('sales', { period: P }, 'sure', 0.88, { about: n });
+    if (!last) return reply('source');
+  }
 
   /* ── agir ── */
   if (has('remind') && !has('debt', 'client')) return go('change', { free: 1, kind: 'reminder', text: after(c.raw, /(?:rappell?e[sz]?[- ]?(?:moi|nous)?|remind\s+me|fekk?erni|feker ?ni|ذك[ّ]?رني|فك[ّ]?رني)/i), date: P && !/^this_|^last_/.test(P) ? (P === 'today' || P === 'tomorrow' || /^\d{4}-\d\d-\d\d$/.test(P) ? P : dayOf(P, W.today)) : undefined });
@@ -221,7 +224,7 @@ function taxTopic(c, go, reply, last, pn, pa) {
   if (!taxish && !(has('salary') && say(M('minimum|smig|smag', 'السميك|الحد الادني')))) return null;
   if (has('law27')) return go('taxes', { what: 'law_2027' });
   if (has('minimum')) return go('taxes', { what: 'minimum' });
-  if (has('vat', 'deduct') && has('fuel', 'gift')) return rule(['not_deductible']);
+  if (has('vat', 'deduct') && has('fuel', 'gift')) return rule(['not_deductible'], 0.9, has('which') ? undefined : 'no');
   if (has('declare', 'tax', 'vat') && has('cash') && has('sale') && !has('bill')) return rule(['declare_cash_sales']);
   if (has('company') && has('tax', 'howmuch', 'which', 'cap', 'compare', 'future') || has('company') && say(M('passer|devenir|switch|become|creer', 'نوليو|نولي|ندير'))) return { calls: [{ name: 'tax_rule', args: { topics: ['company_tax'] } }, { name: 'taxes', args: { what: 'year' } }], conf: 0.88 };
   if (has('ae') && has('hire', 'team')) return rule(['ae_hiring']);
@@ -231,7 +234,7 @@ function taxTopic(c, go, reply, last, pn, pa) {
   if (has('late') && has('vat', 'tax', 'declare', 'cnss', 'paid')) return date && has('vat') ? go('taxes', { what: 'vat', paid_on: date }) : rule(['late']);
   if (has('cnss')) return has('when') && !has('howmuch') ? go('taxes', { what: 'cnss', period: per }, 'when') : has('rate') || say(M('comment|how|calcul\\w*|kifach', 'كيف|كيفاش|احسب')) && !P ? { calls: [{ name: 'tax_rule', args: { topics: ['salary_charges'] } }, { name: 'taxes', args: { what: 'cnss' } }], conf: 0.8 } : go('taxes', { what: 'cnss', period: per === 'this_month' ? undefined : per });
   if (has('salary') && say(M('minimum|smig|smag', 'السميك|الحد الادني'))) return rule(['minimum_wage']);
-  if (has('vat') && has('rate') || has('vat') && has('which') && say(M('taux|rate|s applique|applies|combien de pourcent', 'نسبه|النسبه'))) return rule(['vat_rates'], 0.9, 'rate');
+  if (has('vat') && has('rate') || has('vat') && has('which') && say(M('taux|rate|s applique|applies|combien de pourcent', 'نسبه|النسبه'))) return { ...rule(['vat_rates'], 0.9, 'rate'), about: W.vat || undefined };
   if (has('vat') && W.takesVat === false && !iff) return rule(['who_pays_vat'], 0.9, 'no_vat');
   if (has('vat') && has('deduct') && !per) return go('taxes', { what: 'vat' }, 'recover', 0.75);
   if (has('vat') && has('when') && !has('howmuch', 'prepare')) return go('taxes', { what: 'vat', period: per }, 'when');
@@ -322,20 +325,20 @@ function salesTopic(c, go, it, items, one, month, MONTH, pn, pa) {
   if (it && !(cat && cat.score > it.score)) return go('sales', { period: P || (flags.perMonth ? 'last_month' : MONTH), item: items.length > 1 && !it.full ? common(it) : one, ...last2 }, null, has('sale', 'units', 'howmuch', 'ticket') || P ? 0.9 : 0.6);
   const hourQ = has('hour') && (has('best', 'worst', 'which', 'when') || say(M('quelle heure|what time|a quelle|per hour|par heure|by hour', 'اي ساعه|شمن ساعه'))), dayQ = has('day') && (has('best', 'worst') || say(M('par jour|quels? jours?|which days?|what days?|chmen nhar|ach?men nhar|achmen iyam', 'شمن نهار|اشمن نهار|اي يوم|اي ايام')) || flags.perDay);
   if (hourQ) return by('hour', periods[0] && periods[0].wd != null ? `last_8_${WDN[periods[0].wd]}s` : P || 'last_30_days', {}, 'hour');
-  if (has('month') && has('best', 'worst') || say(M('(?:meilleur|pire|best|worst) (?:mois|month)', 'احسن شهر|افضل شهر'))) return by('month', P && /year|^\d{4}$|months/.test(P) ? P : 'last_12_months', {}, 'best');
-  if (dayQ && !cat) { const y = P && /year|^\d{4}$|month|quarter|q\d/.test(P); return y && !say(M('jours|days|iyam', 'ايام|الايام')) ? by('day', P, {}, 'best') : by('weekday', P && !/^(today|yesterday)$/.test(P) ? P : 'last_3_months', {}, 'weekday'); }
+  if (has('month') && has('best', 'worst') || say(M('(?:meilleur|pire|best|worst) (?:mois|month)', 'احسن شهر|افضل شهر'))) return by('month', P && /year|^\d{4}$|months/.test(P) ? P : 'last_12_months', {}, has('worst') && !has('best') ? 'worst' : 'best');
+  if (dayQ && !cat) { const y = P && /year|^\d{4}$|month|quarter|q\d/.test(P); return y && !say(M('jours|days|iyam', 'ايام|الايام')) ? by('day', P, {}, has('worst') && !has('best') ? 'worst' : 'best') : by('weekday', P && !/^(today|yesterday)$/.test(P) ? P : 'last_3_months', {}, 'weekday'); }
   if (cat && !(has('category') && !cat.full)) return go('sales', { period: month, category: cat.names[0], ...last2 }, has('profit') || say(M('gagne|make', 'نربح')) ? 'margin' : null);
   if (has('category')) return by('category', month, last2);
   const unknown = asked(c); if (unknown) return go('sales', { period: month, item: unknown }, null, 0.85);
   const itemish = has('item') || say(M('ce qui (?:se vend|marche|part|sort)|qu est ce qui|what (?:sells|is selling)|chno (?:li )?kaytba3|sort\\w* le plus|li kaymchi', 'اللي كيتباع|لي كيتباع|كيتباع|كيمشي|يباع|يمشي|ماشي مزيان|تيتباع')), n = (/(?<![\d.])(\d{1,2})(?= (?:meilleur|plat|produit|article|best|top|item|dish))|(?:top|les|the) (\d{1,2})(?!\d)/.exec(rest) || []).slice(1).find(Boolean);
   if ((itemish || (has('which') && has('best', 'worst') && has('sale'))) && !has('compare') || has('worst') && has('sale') && !has('day', 'hour', 'team')) {
-    if (has('units', 'howmuch') && !has('best', 'worst')) return go('sales', { period: P || 'today' }, 'units', 0.85);
+    if (has('units', 'howmuch') && !has('best', 'worst')) return by('item', P || 'today', { order: 'quantity' }, 'units', 0.85);
     const worst = has('worst') || (say(M('ne (?:se )?(?:vend|marche|part)\\w* pas|makaytba3\\w*|ma kaytba3\\w*|doesn t sell|not selling', 'ما كيتباعش|ماكيتباعش|لا يباع|ما كتمشيش|ماكيمشيش|ما كيمشيوش|ما كيمشيش')));
     return by('item', month, { order: worst ? 'worst' : has('margin') || say(M('rapport\\w*|rentab\\w*|profitab\\w*|earn|laisse\\w*|kayrbe7\\w*', 'كيربح\\S*|مربح|كيدخل')) ? 'margin' : say(M('command\\w*|demand\\w*|sorti\\w*|sort|ordered|popular|quantit\\w*|the most ordered|kaytleb', 'كيطلب\\S*|طلبا|مطلوب')) ? 'quantity' : 'best', limit: n ? +n : undefined }, worst ? 'worst' : null);
   }
   if (has('who', 'which') && has('best') && has('sale')) return by('seller', month, {}, null, 0.8);
   if (has('ticket')) return go('sales', { period: P || 'today', ...last2 }, 'tickets');
-  if (has('units') && has('sale')) return go('sales', { period: P || 'today' }, 'units');
+  if (has('units') && has('sale')) return by('item', P || 'today', { order: 'quantity' }, 'units');
   if (has('compare') && !P) return go('sales', { period: MONTH, compare: 'previous' }, 'compare', 0.75);
   if (/^last_\d+_(months)|year|^\d{4}$/.test(P || '') && has('compare') && !ps[1] && !last2.compare) return by('month', P);
   if (/^last_\d+_\w+days$/.test(P || '')) return by('day', P);
@@ -374,7 +377,14 @@ function strangers(c) {
 }
 
 /* « Où est… », « ouvre… », « comment connecter l'imprimante » */
-function howto(c) { const { say, has } = c; return say(M('imprim\\w*|printer|print\\w*', 'طابعه|الطابعه|نطبع|طباعه')) ? 'printer' : say(M('code ?barres?|barcodes?|scan\\w*', 'باركود|الباركود|امسح')) ? 'barcode' : say(M('hors ligne|offline|sans (?:internet|connexion|wifi)|bla internet', 'بلا انترنت|بدون انترنت|اوفلاين')) ? 'offline' : has('points') ? 'loyalty' : say(M('diviser|partager|split|9sem', 'نقسم|تقسيم')) ? 'split' : has('opening') && has('set') ? 'opening' : say(M('z|cloture\\w*|close (?:the )?(?:till|day|register)|fermer la caisse', 'الاغلاق اليومي|نسد الكيسا')) ? 'closing' : say(M('importer?|import', 'استيراد')) ? 'import' : has('drawer') || say(M('connecter|connect|appair\\w*|pair\\w*', 'اربط|نربط|ربط|اوصل|نوصل')) && say(M('caisse|till|tablette|ipad', 'الصندوق|الكيسا')) ? 'till' : page(c); }
+function howto(c) {
+  const { say, has } = c, tillish = has('drawer') || say(M('caisse|till|tablette|tablet|ipad|kiwi pro|appareil|device|ecran cuisine|kitchen screen|app serveur|waiter app', 'الصندوق|الكيسا|الجهاز|شاشه المطبخ|طابليت'));
+  return say(M('imprim\\w*|printer|print\\w*', 'طابعه|الطابعه|نطبع|طباعه')) ? 'printer' : say(M('code ?barres?|barcodes?|scan\\w*|douchette', 'باركود|الباركود|امسح|سكانر')) ? 'barcode' : say(M('hors ligne|offline|sans (?:internet|connexion|wifi|reseau)|bla (?:internet|connexion|wifi)|internet coupe\\w*|without internet', 'بلا انترنت|بدون انترنت|اوفلاين|بلا كونيكسيون')) ? 'offline'
+    : say(M('rembours\\w*|refund\\w*|annuler une vente|cancel a sale|rendre l argent|trejje3 leflous', 'استرداد|نرجع الفلوس|ارجاع المبلغ')) ? 'refund' : say(M('entree ou sortie|sort\\w* (?:de l )?(?:argent|especes)|cash (?:in|out)|mettre (?:de la )?monnaie|nkherrej (?:l)?flous', 'اخراج نقد|ادخال نقد|نخرج الفلوس|نخرج فلوس')) ? 'cash_move'
+    : has('points') ? 'loyalty' : say(M('diviser|partager|split|9sem|n9ess?em|addition en deux', 'نقسم|تقسيم|نقسمو')) ? 'split' : has('opening') && has('set') ? 'opening' : say(M('z|cloture\\w*|close (?:the )?(?:till|day|register)|fermer la caisse|nsedd? la caisse', 'الاغلاق اليومي|نسد الكيسا|اغلاق الصندوق|اغلق الصندوق')) ? 'closing' : say(M('importer?|import|excel|csv', 'استيراد|اكسيل')) ? 'import'
+    : say(M('logo|ice|mentions? legales?|entete|en tete|receipt (?:text|header|details?)|(?:mon|le|sur le) (?:recu|ticket de caisse)', 'اللوغو|الشعار|وصل الصندوق')) && !has('sale', 'howmuch') ? 'receipt' : say(M('langue|language|lougha|llougha', 'اللغه|لغه')) ? 'language' : say(M('comptable|accountant|fiduciaire', 'محاسب\\S*|المحاسب|كونطابل\\S*')) && has('add', 'set', 'open', 'how') ? 'accountant'
+    : tillish && say(M('connect\\w*|appair\\w*|pair\\w*|install\\w*|lancer|ouvr\\w*|open|start|nrekkeb|n7ell|nconnecti', 'اربط|نربط|ربط|اوصل|نوصل|نحل|افتح|نركب')) || has('drawer') ? 'till' : page(c);
+}
 function page(c) { const { has, say } = c; if (!(has('open', 'where', 'how', 'set', 'add', 'remove'))) return null; return has('cancel') ? 'cancelled' : has('stock') ? 'stock' : has('client') ? 'clients' : has('team') ? 'employee' : has('expense', 'bill') ? 'expense' : has('opening') ? 'opening' : has('points') ? 'loyalty' : say(M('rapports?|reports?', 'تقرير|التقارير|تقارير|رابور')) ? 'reports' : has('item') || say(TOMENU) ? 'price' : has('charge') ? 'charges' : say(M('reglages?|parametres?|settings?', 'الاعدادات|اعدادات')) ? 'settings' : null; }
 
 /* ── une suite : « et octobre ? », « et en carte ? », « pourquoi ? » ── */

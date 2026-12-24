@@ -4,7 +4,7 @@ import { h, icon, mark, rich } from './dom.mjs';
 import { cardFor } from './cards.mjs';
 import { follow } from '../core/next.mjs';
 
-const STEP = { sales: 's_sales', why_changed: 's_why', item: 's_item', menu_review: 's_menu', stock: 's_stock', profit: 's_money', margin_trend: 's_money', expenses: 's_money', supplier_prices: 's_money', cash_ahead: 's_money', team: 's_team', cancellations: 's_team', salary: 's_team', customers: 's_people', forecast: 's_ahead', goal: 's_ahead', taxes: 's_tax', tax_rule: 's_tax', today_list: 's_sales' };
+const STEP = { sales: 's_sales', why_changed: 's_why', item: 's_item', menu_review: 's_menu', stock: 's_stock', profit: 's_money', margin_trend: 's_money', expenses: 's_money', supplier_prices: 's_money', cash_ahead: 's_money', team: 's_team', cancellations: 's_team', salary: 's_team', shop_info: 's_shop', customers: 's_people', forecast: 's_ahead', goal: 's_ahead', taxes: 's_tax', tax_rule: 's_tax', today_list: 's_sales' };
 export const stepName = (tool, x) => x.w(STEP[tool] || 's_do');
 export function talkView(x) {
   const list = h('div', { class: 'thread', role: 'log', 'aria-live': 'polite' }), el = h('div', { class: 'talk' }, list);

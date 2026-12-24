@@ -105,7 +105,7 @@ export const THREADS = [
   t('atlas', 'en', ['tomorrow', 'How will tomorrow be?', { n: [r(6000, 11500)], s: ['friday|tomorrow|christmas|couscous'] }]),
 
   /* ── impôts, café au réel ── */
-  t('atlas', 'fr', ['tva', 'Prépare ma TVA de novembre', { n: [any(r(20440, 20446), r(20440, 20450)), r(5720, 5730), any(r(14715, 14722), r(14238, 14245))] }], ['tva-date', 'c’est quoi la date limite ?', { s: ['31 dec|31/12|31 decembre'] }], ['tva-retard', 'et si je paye le 15 janvier ?', { n: [r(1400, 2250)], s: ['penalit|majoration|retard'] }], ['tva-distrib', 'pourquoi la facture de Distrib Boissons n’est pas déduite ?', { s: ['espece|cash|liquide', '5 ?000'] }], ['tva-fichier', 'envoie ça à mon comptable en excel', { act: 'file' }]),
+  t('atlas', 'fr', ['tva', 'Prépare ma TVA de novembre', { n: [any(r(20440, 20446), r(20440, 20450)), r(5720, 5730), any(r(14715, 14722), r(14238, 14245))] }], ['tva-date', 'c’est quoi la date limite ?', { s: ['31 dec|31/12|31 decembre'] }], ['tva-retard', 'et si je paye le 15 janvier ?', { n: [any(near(A.late15, 1), near(A.late15All, 1))], s: ['penalit|majoration|retard'] }], ['tva-distrib', 'pourquoi la facture de Distrib Boissons n’est pas déduite ?', { s: ['numero|n°|reference'] }], ['tva-fichier', 'envoie ça à mon comptable en excel', { act: 'file' }]),
   t('atlas', 'az', ['tva-az', 'ch7al khassni nkhless f TVA dyal nouvembre?', { n: [any(r(14715, 14722), r(14238, 14245))] }]),
   t('atlas', 'ar', ['tva-ar', 'كم سأدفع من الضريبة على القيمة المضافة عن شهر نونبر؟', { n: [any(r(14715, 14722), r(14238, 14245))] }]),
   t('atlas', 'en', ['vat-rate', 'What VAT rate applies to my café?', { n: [r(10, 10)] }], ['vat-wrong', 'my accountant says it is 20% for cafés', { n: [r(10, 10)], x: ['your accountant is right'] }]),

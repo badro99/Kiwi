@@ -76,6 +76,8 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
     zone, cutoff, now, today, hour: Math.floor((now - start(today)) / 3600000) + cutoff, minute: Math.floor(((now - start(today)) % 3600000) / 60000), flags,
     calendar: { features: calendarFeatures, nextRamadan },
     start, businessDay: (ts) => businessDate(ts, cutoff, zone),
+    /* 14:05, à l'heure du commerce. */
+    hm: (ts) => { const m = Math.floor((ts - start(businessDate(ts, cutoff, zone))) / 60000) + cutoff * 60; return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; },
 
     /* Les tickets, par heure : { day, hour, weekday, n, pos, neg, nref, disc, tips, k? } en centimes. */
     tickets: ({ from, to, by, filter }) => once('t' + JSON.stringify([from, to, by, filter]), async () => {
@@ -130,8 +132,16 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
     /* L'équipe : jamais un code, un mot de passe ni un téléphone. */
     team: () => once('team', async () => {
       const d = (await shop.doc('team')) || {}, m = Array.isArray(d.members) ? d.members : [];
-      return { members: m.filter((x) => x && x.id).map((x) => ({ id: str(x.id), first: str(x.firstName, 40), name: str(`${x.firstName || ''} ${x.lastName || ''}`.trim(), 80), job: str(x.function, 40), contract: str(x.contract, 20), from: str(x.startDate, 10), until: str(x.endDate, 10), pay: num(x.baseSalary), hourly: num(x.hourlyRate), week: num(x.contractHours) || 44 })), hours: d.hours && typeof d.hours === 'object' ? d.hours : {} };
+      return { members: m.filter((x) => x && x.id).map((x) => ({ id: str(x.id), first: str(x.firstName, 40), name: str(`${x.firstName || ''} ${x.lastName || ''}`.trim(), 80), job: str(x.function, 40), contract: str(x.contract, 20), from: str(x.startDate, 10), until: str(x.endDate, 10), pay: num(x.baseSalary), hourly: num(x.hourlyRate), week: num(x.contractHours) || 44 })), hours: d.hours && typeof d.hours === 'object' ? d.hours : {}, shifts: d.shifts && typeof d.shifts === 'object' ? d.shifts : {} };
     }),
+    /* Qui a pointé et n'est pas reparti : un nom et une heure, jamais un appareil ni un lieu. */
+    onShift: () => once('shift', async () => { const L = ((await shop.doc('attendance')) || {}).entries, E = Array.isArray(L) ? L : []; return { used: E.length > 0, rows: E.filter((e) => e && !e.outTs && num(e.inTs) > now - 20 * 36e5 && num(e.inTs) <= now).map((e) => ({ id: str(e.staffId), since: num(e.inTs), paused: (Array.isArray(e.breaks) ? e.breaks : []).some((b) => b && b.inTs && !b.outTs) })) }; }),
+    /* La caisse : ses ouvertures, mouvements, passations et clôtures des huit derniers jours. */
+    drawer: () => once('drawer', () => soft(() => rows('SELECT terminal_id, session_id, event_type, expected_cents, counted_cents, gap_cents, movement_kind, movement_amount_cents, occurred_ts FROM cash_session_events WHERE merchant = ? AND terminal_id <> \'historique\' AND occurred_ts >= ? ORDER BY occurred_ts', merchant, now - 8 * 864e5), [])),
+    /* Les espèces encaissées depuis cette heure, un ticket partagé compté pour sa part en espèces. */
+    cashSince: (ts) => once('cash' + ts, async () => { const r = (await query(businessDate(ts, cutoff, zone), today, ` SELECT COALESCE(SUM(CASE WHEN rf = 0 THEN a ELSE 0 END), 0) AS sales, COALESCE(SUM(CASE WHEN rf = 1 THEN -a ELSE 0 END), 0) AS refunds, COALESCE(SUM(t), 0) AS tips FROM (
+        SELECT rf, c AS a, CASE WHEN rf = 0 AND tip > 0 THEN tip ELSE 0 END AS t FROM s WHERE ts >= ? AND method = 'cash' AND (payment_parts IS NULL OR payment_parts IN ('', '[]'))
+        UNION ALL SELECT s.rf, CAST(COALESCE(json_extract(p.value, '$.amountCents'), 0) AS INTEGER), 0 FROM s, json_each(CASE WHEN json_valid(s.payment_parts) THEN s.payment_parts ELSE '[]' END) p WHERE s.ts >= ? AND s.payment_parts IS NOT NULL AND s.payment_parts NOT IN ('', '[]') AND json_extract(p.value, '$.method') = 'cash')`, [ts, ts]))[0] || {}; return { sales: num(r.sales), refunds: num(r.refunds), tips: num(r.tips) }; }),
     spent: (from, to) => once('x' + from + to, async () => ((await rowsFor(env, merchant, from, to)).rows || []).filter((r) => r.date >= from && r.date <= to)),
     /* Mois par mois : sur plusieurs mois d'un coup, la règle de la paie n'en compte qu'un seul (_payroll-rule.js, share ≤ 1). */
     overheads: (from0, to0) => once('o' + from0 + to0, async () => {

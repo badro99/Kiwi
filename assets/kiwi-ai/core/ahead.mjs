@@ -4,7 +4,7 @@
  * samedi raté ne la tire pas), corrigée par le rythme du dernier mois, Ramadan et les fêtes, avec
  * une fourchette tirée des écarts passés. */
 import { add, list, dow, monthEnd, addMonth, periodName, monthName, DAYS } from './period.mjs';
-import { mad, r1, net, roll, group, tot, readPeriod, Ask } from './sales.mjs';
+import { mad, r1, net, roll, group, tot, readPeriod, vatOf, Ask } from './sales.mjs';
 
 const med = (a) => { const s = [...a].sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2) : 0; };
 export async function daily(shop, back = 420) { const first = await shop.firstDay(); if (!first) throw new Ask('no-sales-yet'); const from = [add(shop.today, -back), first].sort().pop(), m = roll(await shop.tickets({ from, to: shop.today }), (r) => r.day); return { first, from, day: new Map([...m].map(([d, x]) => [d, net(x)])) }; }
@@ -28,7 +28,9 @@ export async function forecast(shop, a = {}, lang = 'fr') {
   const like = n === 1 ? list(add(days[0], -70), add(shop.today, -1)).filter((d) => dow(d) === dow(days[0]) && M.day.get(d)).slice(-4) : [];
   const facts = { for: periodName(p, shop.today, lang), total: Math.round(mad(v)), range: [Math.round(mad(lo) / 50) * 50, Math.round(mad(hi) / 50) * 50], ...(done ? { already_sold: mad(done) } : {}), ...(n === 1 ? { weekday: DAYS[lang][dow(days[0])], last_same_days: like.map((d) => ({ date: d, amount: mad(M.day.get(d)) })) } : n <= 14 ? { days: L.map((x) => ({ date: x.d, weekday: DAYS[lang][dow(x.d)], amount: Math.round(mad(x.v)) })) } : {}), trend_last_3_weeks_pct: r1((M.trend - 1) * 100), special: [...new Set(L.flatMap((x) => x.why))], how: 'median of the same weekdays over 8 weeks, corrected by the last 3 weeks' };
   if (!facts.special.length) delete facts.special;
-  const G = tot(group(await shop.lines({ from: add(shop.today, -28), to: add(shop.today, -1) }))), rate = G.net ? G.cost / G.net : 0; facts.goods_to_buy = Math.round(mad(S('v') * rate));
+  /* Ce que ces ventes laisseraient : sans la TVA, et sans la marchandise au coût des articles dont on le connaît. */
+  const lately = group(await shop.lines({ from: add(shop.today, -28), to: add(shop.today, -1) })), G = tot(lately), rate = G.costed > 0 ? G.cost / G.costed : 0, V = await vatOf(shop); if (rate) facts.goods_to_buy = Math.round(mad(S('v') * rate));
+  if (V.known && G.costed > G.net * 0.6) facts.left_after_vat_and_goods = Math.round(mad(v * (lately.reduce((t, x) => t + V.ht(x.net, x.cat, shop.today), 0) / G.net - rate)));
   if (n === 1) { const w = dow(days[0]), it = group((await shop.lines({ from: add(shop.today, -56), to: add(shop.today, -1), time: true })).filter((l) => dow(l.day) === w)).sort((x, y) => y.q - x.q).slice(0, 5), k = new Set(list(add(shop.today, -56), add(shop.today, -1)).filter((d) => dow(d) === w && M.day.get(d))).size || 1; facts.likely_best_sellers = it.map((x) => ({ item: x.k, about: Math.round(x.q / k * M.trend) })); }
   return { facts, card: { type: 'forecast', title: facts.for, hero: facts.total, lo: facts.range[0], hi: facts.range[1], done: done ? mad(done) : null, series: n === 1 ? [...like.map((d) => ({ d, v: mad(M.day.get(d)) })), { d: days[0], v: facts.total, next: true }] : [...(p.from < shop.today ? list(p.from, add(shop.today, -1)).map((d) => ({ d, v: mad(M.day.get(d) || 0) })) : []), ...L.map((x) => ({ d: x.d, v: Math.round(mad(x.v)), next: true }))], items: facts.likely_best_sellers || [] } };
 }

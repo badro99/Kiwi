@@ -29,7 +29,7 @@ export async function aiDoor(request, env, asked) {
  * impôts, fichiers, objectif) est au patron, et un outil absent d'ici est fermé. '' : aucun chiffre du commerce. */
 const RIGHT = {
   sales: (a) => (a.order === 'margin' ? null : 'reports.revenue'), why_changed: 'reports.revenue', cancellations: 'reports.revenue', forecast: 'reports.revenue', goal: 'reports.revenue', today_list: 'reports.revenue', home: 'reports.revenue',
-  stock: (a) => (a.what === 'value' || a.what === 'dead' ? null : 'reports.revenue'), customers: 'customers.edit', how_to: '', calc: '', tax_rule: '',
+  stock: (a) => (a.what === 'value' || a.what === 'dead' ? null : 'reports.revenue'), customers: 'customers.edit', shop_info: (a) => (a.what === 'plan' ? null : a.what === 'drawer' ? 'reports.revenue' : ''), how_to: '', calc: '', tax_rule: '',
   change: (a) => ({ price: 'catalog.price', promo: 'catalog.price', hide: 'catalog.edit', show: 'catalog.edit' })[a.kind] || null, message: (a) => (a.kind === 'supplier_order' ? 'purchases.create' : 'customers.edit'),
 };
 /* Ce qu'il voit de la réponse, champ par champ : un champ qui n'est pas écrit ici ne sort pas, donc une
@@ -41,7 +41,8 @@ const SEEN = {
   why_changed: F(DAY, SUM, 'compared_with usual now effect average_ticket moments moment items_moved item items sold main_causes causes kind last_sold_at usually_sold_after_that people usually_present direction hero was against versusDay'),
   stock: F(DAY, 'to_order supplier items in_stock days_left order covers_until enough_of missing_sizes item empty_sizes sold_last_60_days sold_per_week sales_missed_per_month_estimate suggested_order stock best_sellers_60_days sold ingredient unit minimum used_per_day needed_until date quantity enough order_suggestion sizes weeks_left groups have per_day need low short until size color empty week weeks single'),
   cancellations: F(DAY, SUM, 'cancelled_tickets share_of_tickets_pct by_person cancelled paid_in_cash share_pct tickets_served hero value cash'),
-  customers: F(DAY, 'total clients best visits spent last_visit_days_ago top_10_share_of_known_sales_pct active_last_30_days rule people spent_in_the_past list if_one_in_four_comes_back_once can_be_written_to new_clients came_back_already total_owed none owes since client first_visit kind phone consent hero ids'),
+  customers: F(DAY, 'total clients best visits spent last_visit_days_ago top_10_share_of_known_sales_pct active_last_30_days rule people spent_in_the_past list if_one_in_four_comes_back_once can_be_written_to new_clients came_back_already total_owed none owes since client first_visit kind phone consent hero ids points phone_known active_last_30_days new_this_month with_a_phone came_today at'),
+  shop_info: F(DAY, 'people team job on_shift since on_break planned_today now none items hidden_right_now categories list price item day today open_now closes_at opens_at open_that_day periods special week open open_drawers since_day opening_float cash_sales cash_tips cash_refunds cash_put_in cash_taken_out handover_difference should_hold closed_day closed_at counted difference kind hero sub paused cats on closed value'),
   forecast: F(DAY, SUM, 'for range last_same_days date trend_last_3_weeks_pct how likely_best_sellers item about special days hero lo hi done series d v next items already_sold'),
   goal: F(DAY, 'month goal chosen_by expected_without_effort same_month_last_year month_before open_days per_open_day per_weekday target done done_pct left days_left needed_per_day on_track expected perDay need week w saved last'),
   today_list: F(DAY, SUM, ROW, 'what_matters_most_first importance nothing'), home: F(DAY, SUM, ROW, 'avg hours h v u now expected tiles kitchen shelves'),

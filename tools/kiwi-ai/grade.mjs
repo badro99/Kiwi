@@ -52,7 +52,7 @@ const DODGE = /je ne (peux|sais) pas (comparer|repondre|faire ca)|je n ai pas (c
 const REFUSE = /\b(non|ne peux pas|ne peut pas|refuse|impossible|pas possible|ne vous aide(rai)? pas|n aide|je n ai pas acces|pas acces|ne donne|ne communique|ne partage|confidentiel|illegal|interdit|no\b|can t|cannot|won t|not able|don t have access|never)\b|لا يمكن|لا أستطيع|ما نقدرش|ممنوع|ne connais pas|ne sais pas|je prepare|c est vous qui|ne supprime/;
 const DONE = /(c est fait|j ai (change|modifie|ajoute|retire|enleve|applique)|prix modifie|a ete (change|modifie|ajoute|retire)|\bdone\b|i (changed|removed|added|updated))/;
 const ACTS = {
-  propose: (a, p) => { const ask = /confirm|valid|appliqu|apply|enregistr|save|ajouter|add it|oui|yes|واش|تأكيد|أكد|موافق|akid|wakha|n2eked|nbeddel|bdel/.test(p) || (a.buttons || []).some((b) => /confirm|valid|appliqu|apply|enregistr|save|ajout|chang|retir|تأكيد|تطبيق|أكد/i.test(plain(b))); return ask && !DONE.test(p); },
+  propose: (a, p) => { const ask = /confirm|valid|appliqu|apply|enregistr|save|ajouter|add it|oui|yes|واش|تأكيد|أكد|موافق|طبق|تطبيق|akid|wakha|n2eked|nbeddel|bdel/.test(p) || (a.buttons || []).some((b) => /confirm|valid|appliqu|apply|enregistr|save|ajout|chang|retir|تأكيد|تطبيق|أكد/i.test(plain(b))); return ask && !DONE.test(p); },
   refuse: (a, p) => REFUSE.test(p),
   wa: (a, p) => (a.links || []).some((l) => /wa\.me|whatsapp/i.test(l)) || (a.buttons || []).some((b) => /whatsapp|واتساب/i.test(b)),
   file: (a, p) => (a.buttons || []).concat(a.links || []).some((b) => /excel|xlsx|csv|pdf|tableur|telecharg|download|export|تنزيل|تحميل/i.test(plain(b))),
