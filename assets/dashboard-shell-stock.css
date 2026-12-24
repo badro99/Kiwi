@@ -135,7 +135,7 @@
   .kpg .st-day.on { border-color: color-mix(in srgb, var(--atlas) 35%, var(--n-200)); background: color-mix(in srgb, var(--atlas) 5%, var(--surface)); }
   .kpg .st-day b { font-size: 14px; font-weight: 600; }
   .kpg .st-day b + small { margin-top: -8px; }
-  .kpg .st-day small { display: block; font-size: 12px; color: var(--n-500); }
+  .kpg .st-day small { display: block; font-size: 12px; color: var(--n-500); } .kpg .st-day small.is-late { color: var(--warn-ink); } .st-or-day { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 0; font-size: 14px; } .st-or-day + .st-or-day { border-top: 1px solid var(--n-200); } .st-or-day > div { flex: 1 1 180px; min-width: 0; } .st-or-day small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--n-500); } .st-or-day .st-btn { min-height: 44px; }
   .kpg .st-day span { line-height: 1.35; overflow-wrap: anywhere; }
   .kpg .st-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
   .kpg .st-pair > .kpg-card.kpg-card { margin: 0; }
@@ -248,6 +248,21 @@
   .st-lf-after { flex: 1 1 170px; min-width: 0; margin-inline-start: 6px; font-size: 13px; font-weight: 500; color: var(--n-600); font-variant-numeric: tabular-nums; }
   .st-lf-after small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; color: var(--n-600); }
   .st-lf-after.is-under { color: var(--danger); font-weight: 600; }
+  /* Nouvelle commande d'un restaurant (assets/stock/orders.js) */
+  .st-or { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 14px; }
+  .st-or + .st-or { border-top: 1px solid var(--n-200); } .st-or.is-on { background: var(--mint-soft); }
+  .st-or[hidden], .st-or-p[hidden] { display: none; }
+  .st-or-pic { flex: none; display: grid; place-items: center; width: 44px; height: 44px; color: var(--n-400); } .st-or-pic img { object-fit: contain; } .st-or-pic svg { width: 22px; height: 22px; }
+  .st-or-t { flex: 1 1 150px; min-width: 0; }
+  .st-or-t b { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+  .st-or-t small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--n-600); } .st-or-miss { margin: 10px 0 0; font-size: 13px; color: var(--n-600); } .st-or-tel { margin-bottom: 12px; }
+  .st-or-lv { margin-inline-start: 6px; padding: 2px 8px; border-radius: 999px; background: var(--warn-soft); color: var(--warn-ink); font-size: 12px; font-weight: 600; } .st-or-lv.out { background: none; color: var(--danger); box-shadow: inset 0 0 0 1px currentColor; }
+  .st-or-p { flex: 1 1 100%; display: flex; align-items: center; justify-content: flex-end; gap: 10px; font-size: 13px; color: var(--n-600); }
+  .st-or-p .st-mb-input { width: 104px; min-height: 44px; text-align: end; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .st-or-p b { min-width: 96px; text-align: end; font-size: 14px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  @media (max-width: 600px) { .st-mb-row.st-or-top { grid-template-columns: 1fr; } .st-or-p { gap: 8px; } .st-or-p span { flex: 1 1 100%; text-align: end; } .st-or-p { flex-wrap: wrap; } }
+  .st-or-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; } .st-or-bar .st-lf-find { flex: 1 1 220px; width: auto; }
+  .st-or-win .kiwi-modal-foot { position: sticky; bottom: 0; z-index: 2; } .st-or-pay { margin-top: 16px; } .st-or-foot { margin-inline-end: auto; font-size: 13px; color: var(--n-600); } .st-or-foot b { display: block; font-size: 18px; color: var(--ink); font-variant-numeric: tabular-nums; }
   @media (pointer: coarse) { .st-lf-chip span { min-height: 44px; padding: 0 16px; } }
 
   .st-nutrition { margin-top: 18px; border: 1px solid var(--n-300); border-radius: 12px; background: var(--paper-soft); }

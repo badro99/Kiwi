@@ -332,7 +332,8 @@
       box-shadow: 0 12px 32px rgba(0,0,0,.18);
       font-size: 15px; font-weight: 600; line-height: 1.4;
     }
-    .kds-notice[hidden] { display: none; }
+    /* Ce que le code éteint ne se voit pas, quel que soit le display de sa classe. */
+    [hidden] { display: none !important; }
     .kds-notice svg { width: 24px; height: 24px; color: var(--danger-ink); flex-shrink: 0; }
     .kds-notice span { flex: 1; min-width: 0; }
     .kds-notice button {

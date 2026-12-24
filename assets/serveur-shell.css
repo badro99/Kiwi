@@ -474,6 +474,8 @@ html[lang="ar"] { --sans: "IBM Plex Sans Arabic", "Inter Tight", "Cairo", sans-s
       overflow: hidden;
     }
     .screen[aria-hidden="true"] { visibility: hidden; }
+    /* Ce que le code éteint ne se voit pas, quel que soit le display de sa classe (« Libérer la table » sur une table libre, 24 déc. 2026). */
+    [hidden] { display: none !important; }
     .screen.is-active { display: flex; }
     .screen-table {
       transform: translateX(100%);

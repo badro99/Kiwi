@@ -403,7 +403,8 @@
   const fmtUnit = (q, u) => {
     const v = Math.round((+q || 0) * 1000) / 1000;
     const dec = (String(v).split('.')[1] || '').length;
-    return `${fmtNum(v, dec)} ${u}`;
+    /* « 30 bottes », « 2 unités », mais « 30 kg » : seul un mot entier prend sa marque, et en français. */
+    return `${fmtNum(v, dec)} ${lang() === 'fr' && Math.abs(v) >= 2 ? String(u || '').replace(/^[a-zà-ÿ]{3,}(?= |$)/i, (w) => (/[sxz]$/i.test(w) ? w : w + 's')) : u}`;
   };
   const unitApi = () => window.KiwiRestaurantUnits;
   const stockUnit = (value) => unitApi()?.normalize?.(value) || 'unité';
@@ -854,7 +855,7 @@
       const add = own ? own.main : btn('stock-add-supplier', 'add', t('addSupCta'), true);
       return window.Kiwi.pageMore(scan + item() + (own ? own.more : '') + tools) + (own ? own.side : '') + add;
     }
-    if (stCurrentTab === 'orders') return window.Kiwi.pageMore(item() + tools) + scan + btn(stShowReal() && !isRetailStock() ? 'supplier-new-po' : 'stock-new-order', 'add', t('ordNew'), true);
+    if (stCurrentTab === 'orders') return window.Kiwi.pageMore(item() + tools) + scan + btn('stock-new-order', 'add', t('ordNew'), true);
     if (stCurrentTab === 'items' && stItemSubView === 'waste') return window.Kiwi.pageMore(scan + item() + tools) + btn('stock-export-waste-csv', 'download', ct('exportCsv')) + btn('stock-open-declare-waste', 'delete', ct('declareBtn'), true);
     if (stCurrentTab === 'items' && stItemSubView === 'counts') return window.Kiwi.pageMore(scan + item() + tools) + btn('stock-export-counts-csv', 'download', ct('exportCsv')) + btn('stock-physical-count', 'add', ct('newCount'), true);
     const cat = stCurrentTab === 'items' ? btn('stock-add-cat', 'add', t('addCatPillTitle')) + (allCategories().some((c) => c.id === stCatFilter) ? btn('stock-manage-cat', 'edit', t('manageCatTitle'), false, ` data-cat="${esc(stCatFilter)}"`) : '') : '';
@@ -1986,9 +1987,9 @@
     H['stock-delete-supplier'] = (el) => confirmDeleteSupplier(el.dataset.supplierId);
 
     // Orders
-    /* « + Nouvelle commande » answered an info toast. It now asks which item,
-       then opens the same quick order as the alert cards. */
-    H['stock-new-order'] = () => openOrderPicker();
+    /* « Nouvelle commande » : un restaurant choisit parmi ses articles, tous fournisseurs (stock/orders.js) ;
+       une boutique garde le choix d'un article puis la commande rapide des alertes. */
+    H['stock-new-order'] = () => (stockParts.orders?.forRestaurant() ? stockParts.orders.open() : openOrderPicker());
     H['stock-ord-detail'] = (el) => window.Kiwi.toast(t('ordDetailToast', el.dataset.orderId), { type: 'info', desc: t('ordDetailDesc') });
     H['stock-ord-edit'] = (el) => window.Kiwi.toast(t('ordEditToast', el.dataset.orderId), { type: 'info' });
     H['stock-ord-cancel'] = (el) => window.Kiwi.toast(t('ordCancelToast', el.dataset.orderId), { type: 'warn' });
@@ -2013,7 +2014,7 @@
     };
 
     // Calendar
-    H['stock-day-detail'] = (el) => openDayDetail(el.dataset.day, el.dataset.dayName);
+    H['stock-day-detail'] = (el) => openDayDetail(el.dataset.day, el.dataset.dayName, el.dataset.date);
 
     Object.keys(H).filter(name => name === 'nav-stock' || name.startsWith('stock-'))
       .forEach(name => { H[name] = stockHandler(H[name]); });
@@ -2162,6 +2163,8 @@
     get nutritionKeys() { return nutritionKeys; },
     get allergenKeys() { return allergenKeys; },
     get ciqualPromise() { return ciqualPromise; }, set ciqualPromise(value) { ciqualPromise = value; },
+    get stockOrders() { return stockParts.orders; }, get stockPics() { return stockParts.purchasing.stockPics; },
+    realOrders() { return stShowReal() ? stockParts.orders : null; },   // la démo garde ses livraisons d'exemple
   };
   window.KiwiStockInternal = {
     install(name, factory) { stockParts[name] = factory(stockScope); },
@@ -2170,15 +2173,16 @@
   const stockUrls = [
     'assets/stock/import.js?v=5',
     'assets/stock/movements.js?v=3',
-    'assets/stock/overview.js?v=5',
+    'assets/stock/overview.js?v=7',
     'assets/stock/alerts.js?v=9',
     'assets/stock/loss.js?v=9',
     'assets/stock/loss-form.js?v=5',
     'assets/stock/counts.js?v=14',
-    'assets/stock/purchasing.js?v=21',
+    'assets/stock/purchasing.js?v=23',
     'assets/stock/intake.js?v=24',
     'assets/stock/photo.js?v=2',
     'assets/stock/sourcing.js?v=10',
+    'assets/stock/orders.js?v=4',
     'assets/stock/catalog.js?v=14',
     'assets/stock/suppliers.js?v=8',
     'assets/stock/forecast.js?v=3',

@@ -14,14 +14,14 @@
         fr: {
           blocked:'Action conservée, connexion requise', blockedD:'Le fournisseur nécessaire n’est pas configuré. Rien n’a été annoncé comme envoyé.',
           queued:'Action protégée hors ligne', queuedD:'Kiwi la synchronisera avec le même identifiant dès le retour du réseau.',
-          draft:'Brouillon enregistré', draftD:'Le document est durable et reste modifiable avant validation.',
+          draft:'Brouillon enregistré', draftD:'Le document est gardé et reste modifiable avant validation.',
           prepared:'Fichier préparé', preparedD:'Le document est prêt. Aucun destinataire n’a été contacté.',
           payment:'Créer un lien de paiement', amount:'Montant · MAD', desc:'Motif', customer:'Client (facultatif)', create:'Créer le lien',
           unavailable:'Fournisseur de paiement non configuré', unavailableD:'Kiwi a gardé la demande, mais aucun lien n’a été inventé.',
           supplier:'Nouveau bon de commande', supplierPick:'Fournisseur', item:'Article / matière', qty:'Quantité', cost:'Coût unitaire · MAD', due:'Livraison souhaitée', note:'Note', save:'Enregistrer le brouillon',
           needSupplier:'Ajoutez d’abord un fournisseur dans Approvisionnement.', invalid:'Complétez les champs obligatoires.',
           history:'Activité opérationnelle', empty:'Aucune action enregistrée pour le moment.', openOps:'Voir l’activité',
-          procTitle:'Approvisionnement', procSub:'Bons de commande durables · réception, facture, retours',
+          procTitle:'Approvisionnement', procSub:'Commandes aux fournisseurs, réceptions, factures et retours',
           procDenied:'Droit d’achat requis', procDeniedD:'Votre session ne peut pas écrire dans le livre des achats. Kiwi le dit avant de vous faire remplir un bon.',
           tabNewPo:'Nouveau bon', tabOrders:'Bons ouverts',
           pSku:'Référence', pLabel:'Désignation', pUnit:'Unité', pAddLine:'Ajouter une ligne', pRemove:'Retirer la ligne',
@@ -44,14 +44,14 @@
           payEmployer:'Charges patronales', payHeads:'Salariés', payRates:'Jeu de taux',
           payCsv:'Télécharger le livre de paie', payPost:'Comptabiliser la paie',
           payPostHint:'Une écriture équilibrée est passée au journal, datée au dernier jour du mois. Une période comptable verrouillée la refuse.',
-          payDeclare:'Déclarer à la CNSS', payDeclareHint:'La déclaration fige la période : les bulletins ne se recalculent plus.',
+          payDeclare:'Marquer comme déclaré à la CNSS', payDeclareHint:'Kiwi n’envoie rien à la CNSS. Déposez d’abord votre déclaration sur Damancom, puis marquez le mois ici : ses bulletins ne pourront plus changer.',
           payLoading:'Lecture du livre de paie…', payNone:'Aucun bulletin sur cette période.',
-          payDone:'Bulletins calculés et enregistrés.', payAlready:'Déjà fait · rien n’a changé.',
+          payDone:'Bulletins calculés et enregistrés.', payPosted:'Paie passée au journal.', payDeclared:'Mois marqué comme déclaré. Ses bulletins ne changent plus.', payAlready:'Déjà fait · rien n’a changé.',
           payStatus:{ prepared:'Préparée', exported:'Comptabilisée', declared:'Déclarée' },
-          lkTitle:'Paiements', lkSub:'Liens de paiement durables · encaissement, annulation, remboursement',
+          lkTitle:'Paiements', lkSub:'Liens de paiement : encaisser, annuler, rembourser',
           lkDenied:'Droit d’encaissement requis', lkDeniedD:'Votre session ne peut pas émettre de lien de paiement. Kiwi le dit avant de vous faire saisir un montant.',
           tabLink:'Nouveau lien', tabLinks:'Liens émis',
-          lkHint:'Le lien n’existe que si le fournisseur en renvoie un. Tant qu’il ne répond pas, Kiwi conserve la demande et n’invente aucune adresse.',
+          lkHint:'Le lien vient de votre prestataire de paiement. Tant qu’il n’a pas répondu, Kiwi garde la demande et n’affiche aucun lien.',
           lkNoProvider:'Aucun fournisseur de paiement n’est branché sur ce compte. La demande sera conservée, mais aucun lien ne sera créé.',
           lkLoading:'Lecture du livre des paiements…', lkNone:'Aucun lien de paiement émis.',
           lkAmountK:'Montant', lkPaid:'Encaissé', lkRefunded:'Remboursé', lkRefundable:'Remboursable', lkRefundCount:'Remboursements',
@@ -90,14 +90,14 @@
             'delivery-failed':'Le canal n’a rien remis.', unconfigured:'Canal non branché.',
             unmigrated:'Journal des envois indisponible · réessayez.',
           },
-          dvTitle:'Parc d’appareils', dvSub:'Battements réels · alarmes, silence, ticket d’essai',
+          dvTitle:'Parc d’appareils', dvSub:'Vos caisses, tablettes et téléphones : état, alarmes, ticket d’essai',
           dvDenied:'Droit d’exploitation requis', dvDeniedD:'Votre session ne peut pas faire taire une alarme de parc. Kiwi le dit avant de vous faire cliquer.',
           dvLoading:'Lecture du parc…', dvNone:'Aucun appareil ne s’est manifesté depuis trente jours.',
           dvRefresh:'Rafraîchir', dvAlerts:'Alarmes ouvertes', dvOffline:'Appareils muets', dvHeads:'Appareils',
-          dvHint:'Un appareil éteint n’écrit rien : c’est son silence qui le déclare absent, pas un message. Le seuil vaut trois battements manqués. Le tableau de bord est votre console, pas un équipement : il se lit tant qu’il est ouvert, et ne lève jamais d’alarme.',
+          dvHint:'Un appareil éteint ou sans Internet ne donne plus signe de vie. Après trois signes manqués, Kiwi le déclare absent et ouvre une alarme. Votre tableau de bord figure dans la liste, sans jamais déclencher d’alarme.',
           dvApp:{ caisse:'Caisse', serveur:'Salle', dashboard:'Tableau de bord' },
           dvAlert:{ 'device-offline':'Muet depuis trop longtemps', 'printer-unreachable':'Imprimante injoignable', 'printer-unconfigured':'Imprimante non configurée' },
-          dvOk:'Aucune alarme', dvSilent:'Silence', dvBeats:'Battements', dvFirst:'Premier contact', dvLast:'Dernier battement',
+          dvOk:'Aucune alarme', dvSilent:'Dernier signe', dvBeats:'Signes reçus', dvFirst:'Vu la première fois', dvLast:'Reçu le',
           dvSync:'Ventes non confirmées', dvBlocked:'Bloquées', dvOldest:'Plus ancienne', dvAckSale:'Dernière vente confirmée', dvSyncUnknown:'État financier non communiqué', dvSyncWarning:'Connectée ne signifie pas synchronisée.', dvSyncSelf:'Déclaré par la caisse',
           dvThis:'Cet appareil', dvAck:'Faire taire', dvAcked:'Acquittée', dvAckedBy:'par',
           dvRename:'Renommer', dvRenameField:'Nom de l’appareil', dvRenameSave:'Enregistrer', dvRenameCancel:'Annuler',
@@ -107,7 +107,7 @@
           dvAckHint:'Faire taire n’éteint pas la cause : l’alarme se rouvre si le problème revient, et se referme seule quand il disparaît.',
           dvTest:'Ticket d’essai', dvTestHint:'Le ticket part vraiment sur l’imprimante de cet appareil. Kiwi rapporte ce que le pont répond, réussite comme échec.',
           dvPrinted:'Ticket imprimé.', dvNotPrinted:'Rien n’a été imprimé',
-          acctTitle:'Comptabilité', acctSub:'Écritures durables · plan comptable marocain',
+          acctTitle:'Comptabilité', acctSub:'Factures, avoirs et journal, selon le plan comptable marocain',
           tabInvoice:'Facture', tabCredit:'Avoir', tabPeriod:'Période', tabJournal:'Journal',
           acctDenied:'Réservé au propriétaire', acctDeniedD:'Seul le compte propriétaire · ou un opérateur Kiwi · peut écrire dans les livres. Votre session n’a pas ce droit, et Kiwi préfère le dire avant de vous faire remplir un formulaire.',
           fDate:'Date', fAmount:'Montant TTC · MAD', fRate:'TVA', fCustomer:'Client (facultatif)', fIssue:'Émettre la facture',
@@ -115,23 +115,24 @@
           pPeriod:'Mois à verrouiller', pLock:'Verrouiller la période', pHint:'Une période verrouillée refuse toute écriture antérieure, facture comme avoir.',
           jFrom:'Du', jTo:'Au', jRun:'Exporter le journal', jCsv:'Télécharger le CSV', jEmpty:'Aucune écriture sur cette période.',
           jTrunc:'Export trop volumineux pour l’aperçu · seul le résumé est affiché. Réduisez la plage de dates puis relancez.',
-          confirmLabel:'Je confirme cette écriture définitive.', confirmNeeded:'Cochez la confirmation avant d’écrire.',
+          confirmLabel:'J’ai vérifié : cette écriture ne pourra plus être modifiée.', confirmNeeded:'Cochez la confirmation avant d’écrire.',
           number:'Numéro', ht:'HT', tva:'TVA', ttc:'TTC', remaining:'Reste à annuler',
           balancedOk:'Équilibré', balancedNo:'Déséquilibré', lines:'écritures',
           account:'Compte', label:'Libellé', debit:'Débit', credit:'Crédit',
           lockedAt:'Verrouillée le', already:'Cette période était déjà verrouillée · rien n’a changé.',
-          cmTitle:'Registre des décisions', cmSub:'Commandes opérationnelles · approbation, suivi, clôture',
-          cmHint:'Ce registre consigne des décisions humaines. Approuver, prendre en main ou clore n’exécute rien : Kiwi écrit qui a décidé quoi, et quand. Le travail lui-même se fait là où il se fait.',
+          cmTitle:'Registre des décisions', cmSub:'Qui a décidé quoi, et quand',
+          cmHint:'Kiwi note ici qui a approuvé, pris en main ou clos une demande. Approuver ici ne fait pas le travail : il se fait dans l’écran concerné.',
           cmDenied:'Registre réservé au propriétaire', cmDeniedD:'Le registre porte des montants de paie et des coordonnées client. Seul le compte propriétaire · ou un opérateur Kiwi · peut le lire.',
-          cmLoading:'Lecture du registre…', cmNone:'Aucune commande dans cette vue.', cmRefresh:'Rafraîchir',
+          cmLoading:'Lecture du registre…', cmNone:'Aucune demande ici pour le moment.', cmRefresh:'Rafraîchir',
           cmAll:'Toutes', cmWait:'À approuver', cmStuck:'Arrêtées', cmDone:'Closes',
-          cmTotal:'Commandes', cmWaiting:'En attente', cmBlocked:'Arrêtées',
+          cmTotal:'Demandes', cmWaiting:'En attente', cmBlocked:'Arrêtées',
           cmBy:'Demandée par', cmTries:'Tentatives', cmOpened:'Ouverte le', cmMoved:'Dernier mouvement',
           cmConfirm:'Je confirme cette décision.', cmWhy:'Motif de l’échec', cmMoveOk:'Décision consignée',
           cmActive:'Un lien de paiement actif se gère dans la console des paiements : l’annuler ici ne préviendrait pas le fournisseur.',
           cmT:{ 'pending-approval':'Demander l’approbation', approved:'Approuver', rejected:'Refuser', cancelled:'Annuler', processing:'Prendre en main', completed:'Marquer terminée', failed:'Marquer échouée' },
           cmS:{ draft:'Brouillon', prepared:'Préparée', 'pending-approval':'En attente d’approbation', approved:'Approuvée', rejected:'Refusée', processing:'En cours', completed:'Terminée', failed:'Échouée', blocked:'Arrêtée', cancelled:'Annulée', sent:'Envoyée', active:'Active' },
-          cmD:{ procurement:'Approvisionnement', payroll:'Paie', accounting:'Comptabilité', payment:'Paiement', notification:'Message', device:'Appareil', ai:'Assistant' },
+          cmOwner:'Propriétaire', cmD:{ procurement:'Approvisionnement', payroll:'Paie', accounting:'Comptabilité', payment:'Paiement', notification:'Message', device:'Appareil', ai:'Assistant', quarantine:'Vente à vérifier' },
+          cmA:{ 'create-invoice':'Facture', 'credit-note':'Avoir', 'lock-period':'Verrouillage du mois', 'export-journal':'Export du journal', 'prepare-payslips':'Calcul des bulletins', 'export-payroll':'Passage de la paie au journal', 'submit-cnss':'Mois marqué déclaré à la CNSS', 'create-po':'Commande fournisseur', 'submit-po':'Envoi au fournisseur', 'receive-po':'Réception', 'cancel-po':'Annulation de la commande', 'supplier-return':'Retour au fournisseur', 'create-link':'Lien de paiement', 'cancel-link':'Annulation du lien', 'refund-link':'Remboursement', 'settle-link':'Encaissement du lien', 'send-email':'E-mail', 'send-whatsapp':'Message WhatsApp', 'send-sms':'SMS', 'send-receipt':'Envoi d’un reçu', 'send-reminder':'Rappel', 'send-link':'Envoi d’un lien', 'set-preferences':'Préférences d’envoi', 'test-print':'Ticket d’essai', 'ack-alert':'Prise en charge d’une alarme', rename:'Nom de l’appareil', 'stock-adjust':'Correction du stock', reprint:'Réimpression', 'update-order-status':'Statut d’une commande', 'message-customer':'Message à un client', settle:'Décision sur la vente' },
           errs:{
             'date-required':'Date manquante ou invalide.', 'invalid-amount':'Montant invalide.',
             'invalid-tax-rate':'Taux de TVA invalide.', 'range-required':'Plage de dates invalide.',
@@ -191,14 +192,14 @@
         en: {
           blocked:'Action retained; connection required', blockedD:'The required provider is not configured. Nothing was reported as sent.',
           queued:'Action protected offline', queuedD:'Kiwi will sync it under the same ID when the network returns.',
-          draft:'Draft saved', draftD:'The document is durable and editable before approval.',
+          draft:'Draft saved', draftD:'The document is saved and can still be edited before approval.',
           prepared:'File prepared', preparedD:'The document is ready. No recipient was contacted.',
           payment:'Create a payment link', amount:'Amount · MAD', desc:'Description', customer:'Customer (optional)', create:'Create link',
           unavailable:'Payment provider not configured', unavailableD:'Kiwi kept the request but did not invent a link.',
           supplier:'New purchase order', supplierPick:'Supplier', item:'Item / material', qty:'Quantity', cost:'Unit cost · MAD', due:'Expected delivery', note:'Note', save:'Save draft',
           needSupplier:'Add a supplier in Procurement first.', invalid:'Complete the required fields.',
           history:'Operational activity', empty:'No operational activity yet.', openOps:'View activity',
-          procTitle:'Procurement', procSub:'Durable purchase orders · receipt, invoice, returns',
+          procTitle:'Procurement', procSub:'Supplier orders, deliveries, invoices and returns',
           procDenied:'Purchasing right required', procDeniedD:'Your session cannot write to the purchase ledger. Kiwi says so before you fill in an order.',
           tabNewPo:'New order', tabOrders:'Open orders',
           pSku:'SKU', pLabel:'Description', pUnit:'Unit', pAddLine:'Add a line', pRemove:'Remove line',
@@ -221,14 +222,14 @@
           payEmployer:'Employer charges', payHeads:'Employees', payRates:'Rate set',
           payCsv:'Download the payroll book', payPost:'Post payroll to the books',
           payPostHint:'A balanced entry is written to the journal, dated the last day of the month. A locked accounting period refuses it.',
-          payDeclare:'File with CNSS', payDeclareHint:'Filing freezes the period: payslips can no longer be recomputed.',
+          payDeclare:'Mark as filed with CNSS', payDeclareHint:'Kiwi sends nothing to CNSS. File your return on Damancom first, then mark the month here: its payslips can no longer change.',
           payLoading:'Reading the payroll book…', payNone:'No payslip in this period.',
-          payDone:'Payslips computed and stored.', payAlready:'Already done · nothing changed.',
+          payDone:'Payslips computed and stored.', payPosted:'Payroll posted to the journal.', payDeclared:'Month marked as filed. Its payslips can no longer change.', payAlready:'Already done · nothing changed.',
           payStatus:{ prepared:'Prepared', exported:'Posted', declared:'Filed' },
-          lkTitle:'Payments', lkSub:'Durable payment links · collection, cancellation, refund',
+          lkTitle:'Payments', lkSub:'Payment links: collect, cancel, refund',
           lkDenied:'Collection right required', lkDeniedD:'Your session cannot issue a payment link. Kiwi says so before it makes you type an amount.',
           tabLink:'New link', tabLinks:'Issued links',
-          lkHint:'The link exists only if the provider returns one. Until it answers, Kiwi keeps the request and invents no address.',
+          lkHint:'The link comes from your payment provider. Until it answers, Kiwi keeps the request and shows no link.',
           lkNoProvider:'No payment provider is wired to this account. The request will be kept, but no link will be created.',
           lkLoading:'Reading the payment book…', lkNone:'No payment link issued.',
           lkAmountK:'Amount', lkPaid:'Collected', lkRefunded:'Refunded', lkRefundable:'Refundable', lkRefundCount:'Refunds',
@@ -264,14 +265,14 @@
             'delivery-failed':'The channel delivered nothing.', unconfigured:'Channel not connected.',
             unmigrated:'Send log unavailable · try again.',
           },
-          dvTitle:'Device fleet', dvSub:'Real heartbeats · alerts, acknowledgement, test print',
+          dvTitle:'Device fleet', dvSub:'Your tills, tablets and phones: status, alerts, test ticket',
           dvDenied:'Operations right required', dvDeniedD:'Your session cannot silence a fleet alert. Kiwi says so before letting you click.',
           dvLoading:'Reading the fleet…', dvNone:'No device has reported in thirty days.',
           dvRefresh:'Refresh', dvAlerts:'Open alerts', dvOffline:'Silent devices', dvHeads:'Devices',
-          dvHint:'A device that is switched off writes nothing: its silence is what marks it absent, not a message. The threshold is three missed heartbeats. The dashboard is your console, not equipment: it is listed while it is open and never raises an alert.',
+          dvHint:'A device that is off or without Internet stops giving signs of life. After three missed signs, Kiwi marks it absent and raises an alert. Your dashboard is listed too, and never raises one.',
           dvApp:{ caisse:'Register', serveur:'Floor', dashboard:'Dashboard' },
           dvAlert:{ 'device-offline':'Silent for too long', 'printer-unreachable':'Printer unreachable', 'printer-unconfigured':'Printer not configured' },
-          dvOk:'No alert', dvSilent:'Silence', dvBeats:'Heartbeats', dvFirst:'First seen', dvLast:'Last heartbeat',
+          dvOk:'No alert', dvSilent:'Last sign', dvBeats:'Signs received', dvFirst:'First seen', dvLast:'Received on',
           dvSync:'Unconfirmed sales', dvBlocked:'Blocked', dvOldest:'Oldest', dvAckSale:'Last confirmed sale', dvSyncUnknown:'Financial sync state not reported', dvSyncWarning:'Online does not mean synchronized.', dvSyncSelf:'Reported by register',
           dvThis:'This device', dvAck:'Acknowledge', dvAcked:'Acknowledged', dvAckedBy:'by',
           dvRename:'Rename', dvRenameField:'Device name', dvRenameSave:'Save', dvRenameCancel:'Cancel',
@@ -281,7 +282,7 @@
           dvAckHint:'Acknowledging does not fix the cause: the alert reopens if the problem returns, and closes itself once it is gone.',
           dvTest:'Test print', dvTestHint:'The slip really goes to this device’s printer. Kiwi reports what the bridge answers, success or failure.',
           dvPrinted:'Slip printed.', dvNotPrinted:'Nothing was printed',
-          acctTitle:'Accounting', acctSub:'Durable entries · Moroccan chart of accounts',
+          acctTitle:'Accounting', acctSub:'Invoices, credit notes and journal, on the Moroccan chart of accounts',
           tabInvoice:'Invoice', tabCredit:'Credit note', tabPeriod:'Period', tabJournal:'Journal',
           acctDenied:'Owner only', acctDeniedD:'Only the owner account · or a Kiwi operator · can write to the books. Your session does not hold that right, and Kiwi says so before you fill in a form.',
           fDate:'Date', fAmount:'Amount incl. tax · MAD', fRate:'VAT', fCustomer:'Customer (optional)', fIssue:'Issue the invoice',
@@ -289,23 +290,24 @@
           pPeriod:'Month to lock', pLock:'Lock the period', pHint:'A locked period refuses every earlier entry, invoice and credit note alike.',
           jFrom:'From', jTo:'To', jRun:'Export the journal', jCsv:'Download CSV', jEmpty:'No entries in this range.',
           jTrunc:'Export too large to preview · only the summary is shown. Narrow the date range and run it again.',
-          confirmLabel:'I confirm this final entry.', confirmNeeded:'Tick the confirmation before writing.',
+          confirmLabel:'I have checked: this entry can no longer be changed.', confirmNeeded:'Tick the confirmation before writing.',
           number:'Number', ht:'Net', tva:'VAT', ttc:'Total', remaining:'Left to credit',
           balancedOk:'Balanced', balancedNo:'Unbalanced', lines:'entries',
           account:'Account', label:'Label', debit:'Debit', credit:'Credit',
           lockedAt:'Locked on', already:'This period was already locked · nothing changed.',
-          cmTitle:'Decision register', cmSub:'Operational commands · approval, follow-up, closure',
-          cmHint:'This register records human decisions. Approving, taking a command in hand or closing it executes nothing: Kiwi writes down who decided what, and when. The work itself happens where it happens.',
+          cmTitle:'Decision register', cmSub:'Who decided what, and when',
+          cmHint:'Kiwi notes here who approved, took over or closed a request. Approving here does not do the work: that happens on its own screen.',
           cmDenied:'Owner-only register', cmDeniedD:'The register carries payroll amounts and customer contact details. Only the owner account · or a Kiwi operator · may read it.',
-          cmLoading:'Reading the register…', cmNone:'No command in this view.', cmRefresh:'Refresh',
+          cmLoading:'Reading the register…', cmNone:'No request here yet.', cmRefresh:'Refresh',
           cmAll:'All', cmWait:'To approve', cmStuck:'Stopped', cmDone:'Closed',
-          cmTotal:'Commands', cmWaiting:'Waiting', cmBlocked:'Stopped',
+          cmTotal:'Requests', cmWaiting:'Waiting', cmBlocked:'Stopped',
           cmBy:'Requested by', cmTries:'Attempts', cmOpened:'Opened on', cmMoved:'Last move',
           cmConfirm:'I confirm this decision.', cmWhy:'Reason for the failure', cmMoveOk:'Decision recorded',
           cmActive:'An active payment link is handled in the payments console: cancelling it here would not tell the provider.',
           cmT:{ 'pending-approval':'Request approval', approved:'Approve', rejected:'Reject', cancelled:'Cancel', processing:'Take in hand', completed:'Mark completed', failed:'Mark failed' },
           cmS:{ draft:'Draft', prepared:'Prepared', 'pending-approval':'Waiting for approval', approved:'Approved', rejected:'Rejected', processing:'In progress', completed:'Completed', failed:'Failed', blocked:'Stopped', cancelled:'Cancelled', sent:'Sent', active:'Active' },
-          cmD:{ procurement:'Procurement', payroll:'Payroll', accounting:'Accounting', payment:'Payment', notification:'Message', device:'Device', ai:'Assistant' },
+          cmOwner:'Owner', cmD:{ procurement:'Procurement', payroll:'Payroll', accounting:'Accounting', payment:'Payment', notification:'Message', device:'Device', ai:'Assistant', quarantine:'Sale to check' },
+          cmA:{ 'create-invoice':'Invoice', 'credit-note':'Credit note', 'lock-period':'Month lock', 'export-journal':'Journal export', 'prepare-payslips':'Payslip run', 'export-payroll':'Payroll posted to the journal', 'submit-cnss':'Month marked as filed with CNSS', 'create-po':'Supplier order', 'submit-po':'Sent to the supplier', 'receive-po':'Delivery', 'cancel-po':'Order cancellation', 'supplier-return':'Return to supplier', 'create-link':'Payment link', 'cancel-link':'Link cancellation', 'refund-link':'Refund', 'settle-link':'Link payment', 'send-email':'E-mail', 'send-whatsapp':'WhatsApp message', 'send-sms':'SMS', 'send-receipt':'Receipt sending', 'send-reminder':'Reminder', 'send-link':'Link sending', 'set-preferences':'Sending preferences', 'test-print':'Test ticket', 'ack-alert':'Alarm taken on', rename:'Device name', 'stock-adjust':'Stock correction', reprint:'Reprint', 'update-order-status':'Order status', 'message-customer':'Message to a customer', settle:'Decision on the sale' },
           errs:{
             'date-required':'Missing or invalid date.', 'invalid-amount':'Invalid amount.',
             'invalid-tax-rate':'Invalid VAT rate.', 'range-required':'Invalid date range.',
@@ -372,7 +374,7 @@
           supplier:'أمر شراء جديد', supplierPick:'المورد', item:'المادة', qty:'الكمية', cost:'ثمن الوحدة · درهم', due:'موعد التسليم', note:'ملاحظة', save:'حفظ المسودة',
           needSupplier:'أضف موردًا في التوريد أولًا.', invalid:'أكمل الحقول المطلوبة.',
           history:'سجل العمليات', empty:'لا توجد عمليات بعد.', openOps:'عرض السجل',
-          procTitle:'التوريد', procSub:'أوامر شراء دائمة · الاستلام والفاتورة والمرتجعات',
+          procTitle:'التوريد', procSub:'الطلبيات من الموردين والاستلام والفواتير والمرتجعات',
           procDenied:'يلزم حق الشراء', procDeniedD:'جلستك لا يمكنها الكتابة في دفتر المشتريات. يقولها Kiwi قبل أن تملأ أمرًا.',
           tabNewPo:'أمر جديد', tabOrders:'الأوامر المفتوحة',
           pSku:'المرجع', pLabel:'البيان', pUnit:'الوحدة', pAddLine:'إضافة سطر', pRemove:'حذف السطر',
@@ -395,14 +397,14 @@
           payEmployer:'مساهمات المشغّل', payHeads:'الأجراء', payRates:'جدول النسب',
           payCsv:'تحميل دفتر الأجور', payPost:'تقييد الأجور في الدفاتر',
           payPostHint:'يُكتب قيد متوازن في اليومية بتاريخ آخر يوم من الشهر. الفترة المحاسبية المقفلة ترفضه.',
-          payDeclare:'التصريح لدى الضمان الاجتماعي', payDeclareHint:'التصريح يجمّد الفترة: لا يمكن إعادة احتساب الكشوف بعده.',
+          payDeclare:'تأكيد التصريح لدى الضمان الاجتماعي', payDeclareHint:'لا يرسل Kiwi أي شيء إلى الضمان الاجتماعي. أودع تصريحك أولًا على منصة ضمانكم، ثم أكّد الشهر هنا: لن تتغيّر كشوفه بعد ذلك.',
           payLoading:'جارٍ قراءة دفتر الأجور…', payNone:'لا يوجد كشف في هذه الفترة.',
-          payDone:'تم احتساب الكشوف وحفظها.', payAlready:'تم سابقًا · لم يتغيّر شيء.',
+          payDone:'تم احتساب الكشوف وحفظها.', payPosted:'قُيّدت الأجور في اليومية.', payDeclared:'تم تأكيد التصريح بالشهر. لن تتغيّر كشوفه.', payAlready:'تم سابقًا · لم يتغيّر شيء.',
           payStatus:{ prepared:'محتسبة', exported:'مقيّدة', declared:'مصرَّح بها' },
-          lkTitle:'المدفوعات', lkSub:'روابط أداء دائمة · التحصيل والإلغاء والاسترجاع',
+          lkTitle:'المدفوعات', lkSub:'روابط الأداء: التحصيل والإلغاء والاسترجاع',
           lkDenied:'يلزم حق التحصيل', lkDeniedD:'جلستك لا يمكنها إصدار رابط أداء. يقولها Kiwi قبل أن يطلب منك إدخال أي مبلغ.',
           tabLink:'رابط جديد', tabLinks:'الروابط الصادرة',
-          lkHint:'لا يوجد الرابط إلا إذا أعاده المزوّد. وما دام لم يجب، يحتفظ Kiwi بالطلب ولا يخترع أي عنوان.',
+          lkHint:'الرابط يأتي من مزوّد الأداء. وما دام لم يجب، يحتفظ Kiwi بالطلب ولا يعرض أي رابط.',
           lkNoProvider:'لا يوجد مزوّد أداء موصول بهذا الحساب. سيُحتفظ بالطلب، لكن لن يُنشأ أي رابط.',
           lkLoading:'جارٍ قراءة دفتر المدفوعات…', lkNone:'لم يصدر أي رابط أداء.',
           lkAmountK:'المبلغ', lkPaid:'المحصَّل', lkRefunded:'المسترجَع', lkRefundable:'القابل للاسترجاع', lkRefundCount:'الاسترجاعات',
@@ -438,14 +440,14 @@
             'delivery-failed':'القناة لم تُسلّم شيئًا.', unconfigured:'القناة غير موصولة.',
             unmigrated:'سجل الإرسال غير متاح · أعد المحاولة.',
           },
-          dvTitle:'أسطول الأجهزة', dvSub:'نبضات حقيقية · إنذارات، إسكات، تذكرة اختبار',
+          dvTitle:'أسطول الأجهزة', dvSub:'صناديقك ولوحاتك وهواتفك: الحالة والإنذارات وتذكرة الاختبار',
           dvDenied:'يلزم حق التشغيل', dvDeniedD:'جلستك لا يمكنها إسكات إنذار في الأسطول. يقولها Kiwi قبل أن تضغط.',
           dvLoading:'قراءة الأسطول…', dvNone:'لم يظهر أي جهاز منذ ثلاثين يومًا.',
           dvRefresh:'تحديث', dvAlerts:'إنذارات مفتوحة', dvOffline:'أجهزة صامتة', dvHeads:'الأجهزة',
-          dvHint:'الجهاز المطفأ لا يكتب شيئًا: صمته هو ما يعلن غيابه، لا رسالة. العتبة ثلاث نبضات ضائعة. لوحة القيادة هي واجهتك لا معدّة: تُعرض ما دامت مفتوحة ولا تُطلق أي إنذار.',
+          dvHint:'الجهاز المطفأ أو بلا إنترنت لا يعطي أي إشارة. بعد ثلاث إشارات ضائعة يعتبره Kiwi غائبًا ويطلق إنذارًا. لوحة القيادة تظهر في القائمة أيضًا ولا تطلق أي إنذار.',
           dvApp:{ caisse:'الصندوق', serveur:'القاعة', dashboard:'لوحة القيادة' },
           dvAlert:{ 'device-offline':'صامت منذ وقت طويل', 'printer-unreachable':'الطابعة غير متاحة', 'printer-unconfigured':'الطابعة غير مهيّأة' },
-          dvOk:'لا إنذار', dvSilent:'الصمت', dvBeats:'النبضات', dvFirst:'أول اتصال', dvLast:'آخر نبضة',
+          dvOk:'لا إنذار', dvSilent:'آخر إشارة', dvBeats:'الإشارات المستلمة', dvFirst:'أول ظهور', dvLast:'استُلمت في',
           dvSync:'مبيعات غير مؤكدة', dvBlocked:'محظورة', dvOldest:'الأقدم', dvAckSale:'آخر بيع مؤكد', dvSyncUnknown:'حالة المزامنة المالية غير مُبلَّغ عنها', dvSyncWarning:'الاتصال لا يعني المزامنة.', dvSyncSelf:'مبلّغ عنها من الصندوق',
           dvThis:'هذا الجهاز', dvAck:'إسكات', dvAcked:'مُقرّ به', dvAckedBy:'بواسطة',
           dvRename:'إعادة التسمية', dvRenameField:'اسم الجهاز', dvRenameSave:'حفظ', dvRenameCancel:'إلغاء',
@@ -455,7 +457,7 @@
           dvAckHint:'الإسكات لا يطفئ السبب: يعود الإنذار إن عاد العطل، ويُغلق وحده حين يزول.',
           dvTest:'تذكرة اختبار', dvTestHint:'تخرج التذكرة فعلًا من طابعة هذا الجهاز. يبلّغ Kiwi بما يردّه الجسر، نجاحًا كان أو فشلًا.',
           dvPrinted:'طُبعت التذكرة.', dvNotPrinted:'لم يُطبع شيء',
-          acctTitle:'المحاسبة', acctSub:'قيود دائمة · المخطط المحاسبي المغربي',
+          acctTitle:'المحاسبة', acctSub:'الفواتير وإشعارات الدائن ودفتر اليومية، حسب المخطط المحاسبي المغربي',
           tabInvoice:'فاتورة', tabCredit:'إشعار دائن', tabPeriod:'الفترة', tabJournal:'اليومية',
           acctDenied:'خاص بالمالك', acctDeniedD:'وحده حساب المالك · أو مشغّل Kiwi · يمكنه الكتابة في الدفاتر. جلستك لا تملك هذا الحق، ويقولها Kiwi قبل أن تملأ أي استمارة.',
           fDate:'التاريخ', fAmount:'المبلغ شامل الضريبة · درهم', fRate:'الضريبة على القيمة المضافة', fCustomer:'العميل (اختياري)', fIssue:'إصدار الفاتورة',
@@ -463,23 +465,24 @@
           pPeriod:'الشهر المراد قفله', pLock:'قفل الفترة', pHint:'الفترة المقفلة ترفض أي قيد سابق، فاتورة كان أو إشعارًا دائنًا.',
           jFrom:'من', jTo:'إلى', jRun:'تصدير اليومية', jCsv:'تحميل CSV', jEmpty:'لا توجد قيود في هذه الفترة.',
           jTrunc:'التصدير أكبر من أن يُعرض · يظهر الملخّص فقط. قلّص المدة ثم أعد المحاولة.',
-          confirmLabel:'أؤكد هذا القيد النهائي.', confirmNeeded:'أكّد قبل الكتابة.',
+          confirmLabel:'تحقّقت: لن يمكن تعديل هذا القيد بعد الآن.', confirmNeeded:'أكّد قبل الكتابة.',
           number:'الرقم', ht:'خارج الضريبة', tva:'الضريبة', ttc:'الإجمالي', remaining:'المتبقي للإلغاء',
           balancedOk:'متوازن', balancedNo:'غير متوازن', lines:'قيود',
           account:'الحساب', label:'البيان', debit:'مدين', credit:'دائن',
           lockedAt:'قُفلت في', already:'كانت هذه الفترة مقفلة أصلًا · لم يتغيّر شيء.',
-          cmTitle:'سجل القرارات', cmSub:'أوامر التشغيل · الموافقة والمتابعة والإغلاق',
-          cmHint:'هذا السجل يدوّن قرارات بشرية. الموافقة أو التكفّل أو الإغلاق لا ينفّذ شيئًا: كيوي يكتب من قرّر ماذا ومتى. أما العمل نفسه فيجري حيث يجري.',
+          cmTitle:'سجل القرارات', cmSub:'من قرّر ماذا، ومتى',
+          cmHint:'يدوّن Kiwi هنا من وافق على طلب أو تكفّل به أو أغلقه. الموافقة هنا لا تنفّذ العمل: يُنجز في شاشته.',
           cmDenied:'السجل للمالك وحده', cmDeniedD:'يحمل السجل مبالغ الأجور وبيانات اتصال الزبائن. لا يقرأه إلا حساب المالك · أو مشغّل كيوي.',
-          cmLoading:'جارٍ قراءة السجل…', cmNone:'لا أمر في هذا العرض.', cmRefresh:'تحديث',
+          cmLoading:'جارٍ قراءة السجل…', cmNone:'لا طلبات هنا حاليًا.', cmRefresh:'تحديث',
           cmAll:'الكل', cmWait:'بانتظار الموافقة', cmStuck:'متوقّفة', cmDone:'مُغلقة',
-          cmTotal:'الأوامر', cmWaiting:'قيد الانتظار', cmBlocked:'متوقّفة',
+          cmTotal:'الطلبات', cmWaiting:'قيد الانتظار', cmBlocked:'متوقّفة',
           cmBy:'طلبها', cmTries:'المحاولات', cmOpened:'فُتحت في', cmMoved:'آخر حركة',
           cmConfirm:'أؤكّد هذا القرار.', cmWhy:'سبب الإخفاق', cmMoveOk:'دُوّن القرار',
           cmActive:'رابط الدفع النشط يُدار في وحدة المدفوعات: إلغاؤه هنا لن يُبلّغ المزوّد.',
           cmT:{ 'pending-approval':'طلب الموافقة', approved:'الموافقة', rejected:'الرفض', cancelled:'الإلغاء', processing:'التكفّل', completed:'وسم كمنتهية', failed:'وسم كفاشلة' },
           cmS:{ draft:'مسودة', prepared:'مُعدّة', 'pending-approval':'بانتظار الموافقة', approved:'موافَق عليها', rejected:'مرفوضة', processing:'قيد التنفيذ', completed:'منتهية', failed:'فاشلة', blocked:'متوقّفة', cancelled:'مُلغاة', sent:'مُرسلة', active:'نشطة' },
-          cmD:{ procurement:'التموين', payroll:'الأجور', accounting:'المحاسبة', payment:'الدفع', notification:'رسالة', device:'جهاز', ai:'المساعد' },
+          cmOwner:'المالك', cmD:{ procurement:'التموين', payroll:'الأجور', accounting:'المحاسبة', payment:'الدفع', notification:'رسالة', device:'جهاز', ai:'المساعد', quarantine:'بيع للتحقق' },
+          cmA:{ 'create-invoice':'فاتورة', 'credit-note':'إشعار دائن', 'lock-period':'إقفال الشهر', 'export-journal':'تصدير اليومية', 'prepare-payslips':'احتساب كشوف الأجور', 'export-payroll':'تقييد الأجور في اليومية', 'submit-cnss':'تأكيد التصريح لدى الضمان الاجتماعي', 'create-po':'طلبية للمورّد', 'submit-po':'إرسال إلى المورّد', 'receive-po':'استلام', 'cancel-po':'إلغاء الطلبية', 'supplier-return':'إرجاع إلى المورّد', 'create-link':'رابط أداء', 'cancel-link':'إلغاء الرابط', 'refund-link':'استرجاع المبلغ', 'settle-link':'أداء عبر الرابط', 'send-email':'بريد إلكتروني', 'send-whatsapp':'رسالة واتساب', 'send-sms':'رسالة نصية', 'send-receipt':'إرسال وصل', 'send-reminder':'تذكير', 'send-link':'إرسال رابط', 'set-preferences':'تفضيلات الإرسال', 'test-print':'تذكرة اختبار', 'ack-alert':'التكفل بإنذار', rename:'اسم الجهاز', 'stock-adjust':'تصحيح المخزون', reprint:'إعادة الطباعة', 'update-order-status':'حالة طلبية', 'message-customer':'رسالة إلى زبون', settle:'قرار بشأن البيع' },
           errs:{
             'date-required':'تاريخ ناقص أو غير صالح.', 'invalid-amount':'مبلغ غير صالح.',
             'invalid-tax-rate':'نسبة ضريبة غير صالحة.', 'range-required':'مدة غير صالحة.',
@@ -629,7 +632,7 @@
     var FSI = String.fromCharCode(0x2068), PDI = String.fromCharCode(0x2069);
     /* "4 785 MAD" reads back as "MAD 4 785" under dir=rtl unless the amount is
        isolated in the text itself — a class-level fix cannot reach inside. */
-    function money(c) { return FSI + (Number(c || 0) / 100).toFixed(2) + ' MAD' + PDI; }
+    function money(c) { return FSI + (Number(c || 0) / 100).toLocaleString(lang() === 'en' ? 'en-GB' : 'fr-FR', { minimumFractionDigits:2, maximumFractionDigits:2 }) + ' MAD' + PDI; }
     function iso(d) { return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
     /* Plusieurs refus du serveur portent leur contexte après un deux-points —
        `period-locked:2026-07`, `bad-transition:submitted`, `not-submitted:received`.
@@ -672,7 +675,12 @@
            liquid lens is late or unavailable. Once attached, the lens carries
            the fill and this button becomes transparent again. */
         '.ops-acct-tabs:not([data-kw-lens]) .ops-acct-tab.on,.ops-proc-tabs:not([data-kw-lens]) .ops-proc-tab.on,.ops-pay-tabs:not([data-kw-lens]) .ops-pay-tab.on,.ops-lk-tabs:not([data-kw-lens]) .ops-lk-tab.on,.ops-cm-tabs:not([data-kw-lens]) .ops-cm-tab.on{background:var(--inverse-surface);color:var(--inverse-ink);}',
-        '.ops-acct-tabs[data-kw-lens] .ops-acct-tab.on,.ops-proc-tabs[data-kw-lens] .ops-proc-tab.on,.ops-pay-tabs[data-kw-lens] .ops-pay-tab.on,.ops-lk-tabs[data-kw-lens] .ops-lk-tab.on,.ops-cm-tabs[data-kw-lens] .ops-cm-tab.on{background:transparent;color:var(--inverse-ink);}',
+        '.ops-acct-tabs[data-kw-lens] .ops-acct-tab.on,.ops-proc-tabs[data-kw-lens] .ops-proc-tab.on,.ops-pay-tabs[data-kw-lens] .ops-pay-tab.on,.ops-lk-tabs[data-kw-lens] .ops-lk-tab.on,.ops-cm-tabs[data-kw-lens] .ops-cm-tab.on{background:transparent;color:var(--ink);}',
+        /* 24 déc. 2026 : ces champs n'avaient aucun style (21 px de haut, étiquette collée au champ). */
+        ':is(.ops-acct,.ops-proc,.ops-pay,.ops-lk,.ops-cm) .kf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px 16px;margin-bottom:16px;}',
+        ':is(.ops-acct,.ops-proc,.ops-pay,.ops-lk,.ops-cm) .kf-grid label{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:13px;color:var(--n-600);}',
+        ':is(.ops-acct,.ops-proc,.ops-pay,.ops-lk,.ops-cm) input:not([type=checkbox],[type=radio]),:is(.ops-acct,.ops-proc,.ops-pay,.ops-lk,.ops-cm) select{display:block;width:100%;box-sizing:border-box;min-height:44px;padding:10px 12px;border:1px solid var(--n-200);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;font-size:15px;}',
+        ':is(.ops-acct,.ops-proc,.ops-pay,.ops-lk,.ops-cm) [aria-invalid=true]{border-color:var(--danger);}',
         /* These are semantic sections, but they are drawer panes rather than
            landing-page bands. Reset the global `section { padding:96px 0 }` or
            every tab opens behind a large, empty block. */
@@ -782,7 +790,7 @@
         '.ops-cm-card{margin-bottom:12px;}',
         '.ops-cm-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:10px;}',
         '.ops-cm-what{font-size:14px;font-weight:600;}',
-        '.ops-cm-act{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px;color:var(--n-500);letter-spacing:.02em;overflow-wrap:anywhere;}',
+        '.ops-cm-act{font-size:13px;color:var(--n-600);margin-top:2px;overflow-wrap:anywhere;}',
         '.ops-cm-state{font-size:11px;letter-spacing:.07em;text-transform:uppercase;font-weight:600;padding:3px 9px;border-radius:999px;border:1px solid var(--n-200);color:var(--n-500);}',
         '.ops-cm-state.ok{color:var(--atlas);border-color:color-mix(in srgb,var(--atlas) 34%,transparent);}',
         '.ops-cm-state.bad{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 34%,transparent);}',
@@ -831,6 +839,17 @@
       if (root) root.addEventListener('click', function (event) {
         if (event.target.closest('[data-lens-item]')) requestAnimationFrame(reveal);
       });
+    }
+    /* 24 déc. 2026 : « Complétez les champs obligatoires » ne disait pas lesquels. On nomme le premier et on y pose le curseur. */
+    function missing(c, scope, sel) {
+      var all = Array.prototype.slice.call(scope.querySelectorAll(sel));
+      var field = all.filter(function (f) { return f.type === 'number' ? !(Number(f.value) > 0) : !String(f.value || '').trim(); })[0] || all[0];
+      var label = field && field.closest('label'), row = field && field.closest('[data-py-line]'), who = row ? row.querySelector('[data-py-name]').value.trim() : '';
+      if (field) {
+        field.setAttribute('aria-invalid', 'true'); field.focus();
+        field.addEventListener('input', function () { field.removeAttribute('aria-invalid'); }, { once:true });
+      }
+      Kiwi.toast(c.invalid, { type:'warning', desc:[label ? label.textContent.trim() : '', who].filter(Boolean).join(' · ') || undefined });
     }
     function acctPane(id, on, inner) {
       return '<section class="ops-acct-pane' + (on ? ' on' : '') + '" data-acct-pane="' + id + '">' + inner + '</section>';
@@ -931,19 +950,19 @@
           action = 'create-invoice';
           payload = { date:pane.querySelector('[data-fa-date]').value, amount:Number(pane.querySelector('[data-fa-amount]').value),
             taxRate:Number(pane.querySelector('[data-fa-rate]').value), currency:'MAD', customer:pane.querySelector('[data-fa-customer]').value };
-          if (!(payload.amount > 0)) return Kiwi.toast(c.invalid, { type:'warning' });
+          if (!(payload.amount > 0)) return missing(c, pane, '[data-fa-amount]');
         } else if (kind === 'credit') {
           action = 'credit-note';
           payload = { invoice:pane.querySelector('[data-av-invoice]').value.trim(), date:pane.querySelector('[data-av-date]').value, amount:Number(pane.querySelector('[data-av-amount]').value) };
-          if (!payload.invoice || !(payload.amount > 0)) return Kiwi.toast(c.invalid, { type:'warning' });
+          if (!payload.invoice || !(payload.amount > 0)) return missing(c, pane, '[data-av-invoice],[data-av-amount]');
         } else if (kind === 'period') {
           action = 'lock-period';
           payload = { period:pane.querySelector('[data-pe-period]').value };
-          if (!payload.period) return Kiwi.toast(c.invalid, { type:'warning' });
+          if (!payload.period) return missing(c, pane, '[data-pe-period]');
         } else {
           action = 'export-journal';
           payload = { from:pane.querySelector('[data-jo-from]').value, to:pane.querySelector('[data-jo-to]').value };
-          if (!payload.from || !payload.to) return Kiwi.toast(c.invalid, { type:'warning' });
+          if (!payload.from || !payload.to) return missing(c, pane, '[data-jo-from],[data-jo-to]');
         }
         button.disabled = true;
         try {
@@ -1158,7 +1177,7 @@
           if (!sku || !(qty > 0) || !(price >= 0)) { bad = true; return; }
           payload.lines.push({ sku:sku, label:label, unit:row.querySelector('[data-pl-unit]').value.trim(), qty:qty, unitPrice:price });
         });
-        if (bad || !payload.supplier || !payload.lines.length) return Kiwi.toast(c.invalid, { type:'warning' });
+        if (bad || !payload.supplier || !payload.lines.length) return missing(c, root, '[data-po-supplier],[data-pl-sku],[data-pl-qty]');
         button.disabled = true;
         var host = root.querySelector('[data-po-out]');
         try {
@@ -1191,7 +1210,7 @@
           payload.lines = Array.prototype.slice.call(block.querySelectorAll('[data-po-qty]')).map(function (input) {
             return { sku:input.getAttribute('data-po-qty'), qty:Number(input.value || 0) };
           }).filter(function (l) { return l.qty > 0; });
-          if (!payload.lines.length) return Kiwi.toast(c.invalid, { type:'warning' });
+          if (!payload.lines.length) return missing(c, block, '[data-po-qty]');
           var invoice = block.querySelector('[data-po-invoice]');
           if (invoice && Number(invoice.value) > 0) payload.invoiceAmount = Number(invoice.value);
         }
@@ -1426,7 +1445,7 @@
           };
         }).filter(Boolean);
         var period = root.querySelector('[data-py-period]').value;
-        if (bad || !period || !employees.length) return Kiwi.toast(c.invalid, { type:'warning' });
+        if (bad || !period || !employees.length) return missing(c, root, '[data-py-period],[data-py-name],[data-py-id],[data-py-base]');
         button.disabled = true;
         var host = root.querySelector('[data-py-out]');
         try {
@@ -1469,7 +1488,7 @@
           if (got.queued) { host.innerHTML = ''; return toastResult(result); }
           if (got.error) { button.disabled = false; return card(host, got.error); }
           var d = got.data;
-          Kiwi.toast(d.alreadyPosted || d.alreadyDeclared ? c.payAlready : c.payDone, { type:d.alreadyPosted || d.alreadyDeclared ? 'info' : 'success' });
+          Kiwi.toast(d.alreadyPosted || d.alreadyDeclared ? c.payAlready : need ? c.payDeclared : c.payPosted, { type:d.alreadyPosted || d.alreadyDeclared ? 'info' : 'success' });
           loadBook();
         } catch (error) { button.disabled = false; card(host, error && (error.code || error.message)); }
       });
@@ -1799,7 +1818,7 @@
         var button = event.target.closest('[data-lk-create]');
         if (!button) return;
         var amount = Number(root.querySelector('[data-lk-amount]').value);
-        if (!(amount > 0)) return Kiwi.toast(c.invalid, { type:'warning' });
+        if (!(amount > 0)) return missing(c, root, '[data-lk-amount]');
         button.disabled = true;
         var host = root.querySelector('[data-lk-out]');
         try {
@@ -1834,7 +1853,7 @@
           /* Vide = tout le remboursable : le serveur le calcule lui-même, et
              envoyer 0 se ferait refuser comme montant invalide. */
           if (asked !== '') {
-            if (!(Number(asked) > 0)) return Kiwi.toast(c.invalid, { type:'warning' });
+            if (!(Number(asked) > 0)) return missing(c, row, '[data-lk-refund-amount]');
             payload.amount = Number(asked);
           }
           payload.reason = amountField(row, 'refund-reason');
@@ -2150,11 +2169,11 @@
         return '<div class="p-card ops-cm-card" data-cm-row data-cm-id="' + esc(row.id) + '">' +
           '<div class="ops-cm-head">' +
             '<div><div class="ops-cm-what">' + esc((c.cmD && c.cmD[row.domain]) || row.domain) + '</div>' +
-              '<div class="ops-cm-act">' + esc(row.action) + ' · ' + esc(row.id) + '</div></div>' +
+              '<div class="ops-cm-act" title="' + esc(row.id) + '">' + esc([(c.cmA && c.cmA[row.action]) || row.action, row.result && (row.result.number || row.result.period)].filter(Boolean).join(' · ')) + '</div></div>' +
             '<span class="ops-cm-state ' + tone(row.status) + '">' + esc(label(row.status)) + '</span>' +
           '</div>' +
           '<div class="ops-cm-meta">' +
-            '<div><span class="k">' + esc(c.cmBy) + '</span><span class="v">' + esc(row.requestedBy || '·') + '</span></div>' +
+            '<div><span class="k">' + esc(c.cmBy) + '</span><span class="v">' + esc((row.requestedBy === 'Propriétaire' ? c.cmOwner : row.requestedBy) || '·') + '</span></div>' +
             '<div><span class="k">' + esc(c.cmTries) + '</span><span class="v">' + esc(String(row.attempts == null ? 0 : row.attempts)) + '</span></div>' +
             '<div><span class="k">' + esc(c.cmOpened) + '</span><span class="v">' + esc(stamp(row.createdAt)) + '</span></div>' +
             '<div><span class="k">' + esc(c.cmMoved) + '</span><span class="v">' + esc(stamp(row.updatedAt)) + '</span></div>' +

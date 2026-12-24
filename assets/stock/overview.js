@@ -1,7 +1,7 @@
 /* Stock overview. Reads only the listed bridge dependencies and declared browser services. */
 window.KiwiStockInternal.install('overview', (S) => {
   'use strict';
-  const { esc, fmtDateShort, fmtMad, fmtPct, fmtUnit, foodCostMonth, getInv, getSup, isFusion, isRetailStock, kit, monthlyRevenue, overviewAlertRows, renderAlertCard, retailProcurementDoc, setupNotices, setupList, stShowReal, statusOf, stockBusinessDateDate, stockCalendarDates, t, totalValue, weeklyRevenue } = S;
+  const { esc, fmtDateShort, fmtMad, fmtPct, fmtUnit, foodCostMonth, getInv, getSup, isFusion, isRetailStock, kit, monthlyRevenue, overviewAlertRows, realOrders, renderAlertCard, retailProcurementDoc, setupNotices, setupList, stShowReal, statusOf, stockBusinessDateDate, stockCalendarDates, t, totalValue, weeklyRevenue } = S;
 
   function renderOverview() {
     const items = getInv();
@@ -81,18 +81,18 @@ window.KiwiStockInternal.install('overview', (S) => {
   }
 
   function renderDeliveryStrip() {
-    const items = [];
+    const items = [], real = realOrders();   /* un vrai commerce lit ses commandes (stock/orders.js) */
     const dayNames = [t('daySun'), t('dayMon'), t('dayTue'), t('dayWed'), t('dayThu'), t('dayFri'), t('daySat')];
     const dates = stockCalendarDates();
     for (let i = 0; i < dates.length; i++) {
       const d = dates[i];
       const dow = d.getDay();
-      const monthLabel = fmtDateShort(d.toISOString().slice(0, 10));
+      const iso = d.toISOString().slice(0, 10), monthLabel = fmtDateShort(iso);
       const isToday = i === 0;
-      const sups = computeDeliveriesForDay(dow);
-      items.push(`<button type="button" class="st-day${isToday ? ' on' : ''}" data-action="stock-day-detail" data-day="${dow}" data-day-name="${esc(dayNames[dow])}">
+      const sups = real ? real.onDay(iso) : computeDeliveriesForDay(dow);
+      items.push(`<button type="button" class="st-day${isToday ? ' on' : ''}" data-action="stock-day-detail" data-day="${dow}" data-date="${iso}" data-day-name="${esc(dayNames[dow])}">
           <b>${esc(isToday ? t('today') : dayNames[dow])}</b><small>${esc(monthLabel)}</small>
-          ${sups.length === 0 ? `<span><small>${esc(t('calEmpty'))}</small></span>` : sups.map(s => `<span>${esc(s.name)}<small>${esc(s.time)} · ${esc(fmtMad(s.cost))}</small></span>`).join('')}
+          ${sups.length === 0 ? `<span><small>${esc(t('calEmpty'))}</small></span>` : sups.map(s => `<span>${esc(s.name)}<small${s.late ? ' class="is-late"' : ''}>${esc(real ? [real.note(s), fmtMad(s.cost)].filter(Boolean).join(' · ') : `${s.time} · ${fmtMad(s.cost)}`)}</small></span>`).join('')}
         </button>`);
     }
     return `<div class="st-days">${items.join('')}</div>`;
@@ -115,6 +115,7 @@ window.KiwiStockInternal.install('overview', (S) => {
   }
 
   function computeNextDelivery() {
+    if (realOrders()) return realOrders().next();
     const today = stockBusinessDateDate();
     for (let i = 1; i <= 7; i++) {
       const d = new Date(today);
@@ -132,7 +133,8 @@ window.KiwiStockInternal.install('overview', (S) => {
     return { when: t('noDeliveryPlanned'), supplier: t('noDeliveryHint'), cost: null };
   }
 
-  function openDayDetail(dow, dayName) {
+  function openDayDetail(dow, dayName, iso) {
+    if (realOrders()) return realOrders().day(iso);
     const sups = computeDeliveriesForDay(+dow);
     window.Kiwi.modal({
       title: t('mDayTitle', dayName),

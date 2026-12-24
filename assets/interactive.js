@@ -735,6 +735,7 @@ ar: {
    *    Inert/stub buttons open nothing, so they still get their one toast.
    *  · Pass { force: true } for a toast that must always show. */
   function toast(title, {desc = '', type = 'success', duration = 3600, action = null, force = false} = {}) {
+    type = { warning: 'warn', error: 'danger' }[type] || type;   /* 200 appels disaient « warning » ou « error », sans style ni annonce : un refus passait pour une simple note */
     if (type === 'success' && document.documentElement.hasAttribute('data-kiwi-unkept')) return;   // venue-store.js : l'écriture vient d'être refusée, son alerte parle
     const baseline = window.__kiwiOverlayBaseline || 0;
     const fromClick = (performance.now() - (window.__kiwiClickTs || -1e9)) < 1000;
@@ -746,7 +747,7 @@ ar: {
       c.querySelectorAll('.kiwi-toast').forEach(el => el.remove());  // max one
       const t = document.createElement('div');
       const s = GENERAL_STR[kiwiLang()] || GENERAL_STR.fr;
-      duration = Math.max(2200, Number(duration) || 3600);
+      duration = Math.max(type === 'danger' || type === 'warn' ? 6000 : 2200, Number(duration) || 3600);
       t.className = `kiwi-toast ${type}`;
       t.style.setProperty('--toast-duration', duration + 'ms');
       if (type === 'danger') t.setAttribute('role', 'alert');

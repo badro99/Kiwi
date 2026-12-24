@@ -45,6 +45,7 @@
         "kit",
         "monthlyRevenue",
         "overviewAlertRows",
+        "realOrders",
         "renderAlertCard",
         "retailProcurementDoc",
         "setupNotices",
@@ -557,13 +558,11 @@
     },
     "assets/stock/loss.js": {
       "globals": [
-        "Kiwi",
         "KiwiDayReport",
         "KiwiInventory",
         "KiwiStockInternal"
       ],
       "state": [
-        "stPageActive",
         "stWasteDateRange",
         "stWasteFilterReason",
         "stWasteSearch"
@@ -582,6 +581,7 @@
       "state": [
         "stPageActive",
         "stUserSuppliers",
+        "stockOrders",
         "stockSourcing"
       ]
     },

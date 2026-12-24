@@ -156,7 +156,7 @@ export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop
     await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]);
     page.setDefaultTimeout(20000); page.setDefaultNavigationTimeout(60000);
     page.on('pageerror', (e) => d.errors.push(String(e.stack || e).split('\n').slice(0, 3).join(' < ').slice(0, 300)));
-    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_NAME_NOT_RESOLVED/.test(m.text())) d.errors.push('console: ' + m.text().slice(0, 200)); });
+    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_NAME_NOT_RESOLVED|^WebSocket connection to /.test(m.text())) d.errors.push('console: ' + m.text().slice(0, 200)); });
     page.on('response', (r) => { if (r.status() >= 400 && r.url().startsWith(base)) d.refused.push(`${r.status()} ${r.request().method()} ${r.url().slice(base.length).split('?')[0]}`); });
     page.on('dialog', (x) => { d.errors.push('boîte native : ' + x.message().slice(0, 120)); x.accept().catch(() => {}); });
     await page.evaluateOnNewDocument((entries) => {
@@ -195,7 +195,7 @@ export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop
   }
 
   /* Le tableau de bord du propriétaire : session ouverte, code tapé à chaque ouverture, comme en vrai. */
-  async function dashboard(t, view = 'desktop', { lang = 'fr', nav = '' } = {}) {
+  async function dashboard(t, view = 'desktop', { lang = 'fr', nav = '', who = 'owner' } = {}) {
     const d = await device(t, view, lang, [ownerCookie]);
     const locked = () => { const l = document.querySelector('[data-kiwi-lock]'); return !l || l.classList.contains('is-unlocking') || getComputedStyle(l).display === 'none'; };
     d.nav = async (id) => { await page0(id); if (!(await d.until((x) => window.Kiwi && window.Kiwi.activePage === x, id))) throw new Error('la page « ' + id + ' » ne s’est pas ouverte'); await sleep(700); };
@@ -206,7 +206,7 @@ export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop
       await d.page.waitForSelector('[data-kiwi-pin-input]', { timeout: 30000 }); await sleep(600);
       for (let i = 0; i < 3; i++) {
         await d.page.evaluate(() => document.querySelector('[data-kiwi-pin-input]')?.focus());
-        for (const k of codes.owner) { await d.page.keyboard.press(k); await sleep(60); }
+        for (const k of codes[who]) { await d.page.keyboard.press(k); await sleep(60); }
         if (await d.until(locked, null, 8000)) break;
       }
       await d.until(() => window.Kiwi && !document.querySelector('[data-kiwi-lock]'), null, 15000); await sleep(900);

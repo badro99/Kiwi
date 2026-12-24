@@ -211,7 +211,7 @@
     const raw = known || (own && (own.label || own.name)) || String(id || '');
     return raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : t('cats').consommables;
   }
-  const level = (it) => it.stock <= 0 ? 'out' : (it.reorder > 0 && it.stock <= it.reorder ? 'low' : 'ok');
+  const level = (it) => it.stock <= 0 ? 'out' : (it.reorder > 0 && it.stock < it.reorder ? 'low' : 'ok');   /* sous le minimum, comme le tableau de bord et le point du matin */
   function articles() {
     const S = stock(); if (!S) return [];
     const snap = snapshot(), ovs = overlayOv();
@@ -887,7 +887,7 @@ button.skp-card{cursor:pointer;}
     if (!(st.recv && st.recv.orderId === id)) {
       const map = byIdMap();
       st.recv = { orderId: id, date: todayIso(), supplier: supplierOf(o).name, op: opId('skp'), rows: (o.lines || []).filter((l) => l && l.itemId).map((l) => {
-        const a = map.get(String(l.itemId)) || {}, left = Math.max(0, round((+l.qty || 0) - (+l.receivedQty || 0))), last = a.lastPrice || +l.unitCost || 0;
+        const a = map.get(String(l.itemId)) || {}, left = Math.max(0, round((+l.qty || 0) - (+l.receivedQty || 0))), last = (l.priceAgreed && !(+l.receivedQty > 0) && +l.unitCost) || a.lastPrice || +l.unitCost || 0;
         return { id: String(l.itemId), name: l.name || a.name || '', photo: l.photo || a.photo || '', packText: l.packText || a.packText || l.unit || '', purchaseUnit: l.unit || a.purchaseUnit || '', factor: +l.factor > 0 ? +l.factor : (a.factor || 1), unit: l.stockUnit || a.unit || l.unit || '', ordered: left, q: left, last, price: last ? round(last, 2) : '', supplierName: supplierOf(o).name };
       }) };
       saveDraft();
