@@ -1,0 +1,297 @@
+{
+ "root": "/Users/zaka/Developer/kiwi-butter-base",
+ "at": "2026-12-24T01:10:41.648Z",
+ "cpu": 4,
+ "runs": 3,
+ "screens": {
+  "landing": {
+   "label": "Site public, accueil",
+   "cold": {
+    "firstPaint": 2252,
+    "biggest": 2252,
+    "biggestWhat": "img resto-ticket-fr-750.webp?v=994926b4",
+    "ready": 2178,
+    "usable": 2242,
+    "shift": 0,
+    "blocked": 281,
+    "longest": 316,
+    "dcl": 5243,
+    "script": 103,
+    "style": 153,
+    "layout": 299,
+    "work": 1049,
+    "heapMB": 6.8,
+    "nodes": 1373,
+    "requests": 81,
+    "kb": 403,
+    "kbByType": {
+     "Document": 16,
+     "Stylesheet": 44,
+     "Image": 236,
+     "Font": 44,
+     "Script": 64
+    }
+   },
+   "idle": {
+    "cpuPct": 8.4,
+    "restylesPerSec": 60,
+    "layoutsPerSec": 0.6
+   },
+   "errors": []
+  },
+  "dashboard": {
+   "label": "Tableau de bord",
+   "cold": {
+    "firstPaint": 912,
+    "biggest": 912,
+    "biggestWhat": "div.kiwi-lock-help",
+    "ready": 862,
+    "usable": 887,
+    "shift": 0.0005,
+    "blocked": 105,
+    "longest": 140,
+    "dcl": 4874,
+    "script": 559,
+    "style": 369,
+    "layout": 175,
+    "work": 1607,
+    "heapMB": 15.7,
+    "nodes": 1284,
+    "requests": 334,
+    "kb": 4061,
+    "kbByType": {
+     "Document": 48,
+     "Stylesheet": 266,
+     "Image": 3,
+     "Script": 3573,
+     "Font": 132,
+     "Fetch": 40,
+     "Other": 0
+    }
+   },
+   "idle": {
+    "cpuPct": 0.7,
+    "restylesPerSec": 2.8,
+    "layoutsPerSec": 0.2
+   },
+   "errors": []
+  },
+  "till": {
+   "label": "Caisse",
+   "cold": {
+    "firstPaint": 2592,
+    "biggest": 3680,
+    "biggestWhat": "div.clockin-clock",
+    "ready": 2952,
+    "usable": 3068,
+    "shift": 0,
+    "blocked": 134,
+    "longest": 110,
+    "dcl": 3060,
+    "script": 339,
+    "style": 70,
+    "layout": 173,
+    "work": 856,
+    "heapMB": 6.5,
+    "nodes": 2439,
+    "requests": 222,
+    "kb": 2163,
+    "kbByType": {
+     "Document": 32,
+     "Stylesheet": 181,
+     "Image": 3,
+     "Script": 1895,
+     "Font": 44,
+     "Fetch": 0,
+     "Other": 8
+    }
+   },
+   "idle": {
+    "cpuPct": 0.8,
+    "restylesPerSec": 4.6,
+    "layoutsPerSec": 2.8
+   },
+   "errors": []
+  },
+  "waiter": {
+   "label": "Serveur",
+   "cold": {
+    "firstPaint": 948,
+    "biggest": 948,
+    "biggestWhat": "img.logo-day kiwi-newlogo.svg?v=2",
+    "ready": 1105,
+    "usable": 1105,
+    "shift": 0,
+    "blocked": 1,
+    "longest": 51,
+    "dcl": 1152,
+    "script": 107,
+    "style": 33,
+    "layout": 28,
+    "work": 265,
+    "heapMB": 3.6,
+    "nodes": 735,
+    "requests": 75,
+    "kb": 616,
+    "kbByType": {
+     "Document": 13,
+     "Stylesheet": 72,
+     "Image": 2,
+     "Script": 483,
+     "Font": 44,
+     "Fetch": 0,
+     "Other": 1
+    }
+   },
+   "idle": {
+    "cpuPct": 0.2,
+    "restylesPerSec": 0,
+    "layoutsPerSec": 0
+   },
+   "errors": []
+  },
+  "kitchen": {
+   "label": "Cuisine",
+   "cold": {
+    "firstPaint": 660,
+    "biggest": 936,
+    "biggestWhat": "p.sub",
+    "ready": 660,
+    "usable": 660,
+    "shift": 0.0473,
+    "blocked": 0,
+    "longest": 0,
+    "dcl": 899,
+    "script": 23,
+    "style": 32,
+    "layout": 42,
+    "work": 158,
+    "heapMB": 2.2,
+    "nodes": 141,
+    "requests": 35,
+    "kb": 229,
+    "kbByType": {
+     "Document": 5,
+     "Stylesheet": 37,
+     "Image": 1,
+     "Script": 139,
+     "Font": 44,
+     "Other": 2
+    }
+   },
+   "idle": {
+    "cpuPct": 0.1,
+    "restylesPerSec": 1,
+    "layoutsPerSec": 1
+   },
+   "errors": []
+  },
+  "order": {
+   "label": "Commande client (QR)",
+   "cold": {
+    "firstPaint": 528,
+    "biggest": 776,
+    "biggestWhat": "p.boot-body",
+    "ready": 525,
+    "usable": 525,
+    "shift": 0.0002,
+    "blocked": 35,
+    "longest": 85,
+    "dcl": 613,
+    "script": 33,
+    "style": 12,
+    "layout": 139,
+    "work": 267,
+    "heapMB": 2.2,
+    "nodes": 474,
+    "requests": 25,
+    "kb": 222,
+    "kbByType": {
+     "Document": 9,
+     "Stylesheet": 23,
+     "Script": 99,
+     "Font": 89,
+     "Other": 2
+    }
+   },
+   "idle": {
+    "cpuPct": 0.3,
+    "restylesPerSec": 13.4,
+    "layoutsPerSec": 4.8
+   },
+   "errors": []
+  },
+  "booking": {
+   "label": "Réservation",
+   "cold": {
+    "firstPaint": 432,
+    "biggest": 680,
+    "biggestWhat": "h1",
+    "ready": 431,
+    "usable": 431,
+    "shift": 0,
+    "blocked": 0,
+    "longest": 0,
+    "dcl": 599,
+    "script": 8,
+    "style": 5,
+    "layout": 37,
+    "work": 100,
+    "heapMB": 1.8,
+    "nodes": 33,
+    "requests": 20,
+    "kb": 109,
+    "kbByType": {
+     "Document": 1,
+     "Stylesheet": 13,
+     "Script": 50,
+     "Font": 44,
+     "Image": 1,
+     "Other": 1
+    }
+   },
+   "idle": {
+    "cpuPct": 0,
+    "restylesPerSec": 0,
+    "layoutsPerSec": 0
+   },
+   "errors": []
+  },
+  "console": {
+   "label": "Console",
+   "cold": {
+    "firstPaint": 484,
+    "biggest": 988,
+    "biggestWhat": "h2.td-verdict",
+    "ready": 975,
+    "usable": 1325,
+    "shift": 0.0572,
+    "blocked": 5,
+    "longest": 55,
+    "dcl": 966,
+    "script": 93,
+    "style": 10,
+    "layout": 37,
+    "work": 285,
+    "heapMB": 2.1,
+    "nodes": 1012,
+    "requests": 70,
+    "kb": 320,
+    "kbByType": {
+     "Document": 7,
+     "Stylesheet": 35,
+     "Image": 7,
+     "Script": 270,
+     "Other": 1,
+     "Fetch": 0
+    }
+   },
+   "idle": {
+    "cpuPct": 0,
+    "restylesPerSec": 0,
+    "layoutsPerSec": 0
+   },
+   "errors": []
+  }
+ }
+}
