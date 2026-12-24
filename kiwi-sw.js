@@ -16,7 +16,7 @@
  * waiting for every tab to close; it does NOT force a reload, so a caisse sale in
  * progress is never interrupted · fresh assets are simply served on the next load. */
 'use strict';
-var CACHE = 'kiwi-app-v683';
+var CACHE = 'kiwi-app-v684';
 var SHELL = [
   '/assets/caisse-lang-words.js?v=3',
   '/assets/live-link/kept-ledger.js?v=7',
@@ -451,7 +451,7 @@ var SHELL = [
   '/assets/prep-forecast.js?v=2',
   '/assets/merchant-health.js?v=6',
   '/assets/merchant-health.css?v=5',
-  '/assets/dashboard-pwa.js?v=633',
+  '/assets/dashboard-pwa.js?v=634',
   '/assets/dashboard-native.js?v=5',
   '/assets/pwa-update.js?v=369',
   '/assets/caisse-skin.css?v=10',
@@ -460,7 +460,7 @@ var SHELL = [
   '/assets/caisse/menu-pills.css?v=1',
   '/assets/pos-mobile.css?v=20',
   '/assets/caisse-motion.js?v=9',
-  '/assets/caisse-pwa.js?v=657',
+  '/assets/caisse-pwa.js?v=658',
   '/assets/vendor/dexie.min.js?v=1',
   '/assets/offline-db.js?v=14',
   '/assets/platform-kernel.js?v=6',
@@ -605,7 +605,7 @@ var SHELL = [
   '/assets/restaurant-recipes.js?v=36',
   '/assets/menu-option-stock.js?v=4',
   '/assets/restaurant-units.js?v=2',
-  '/assets/employee-live.js?v=670',
+  '/assets/employee-live.js?v=671',
   '/assets/serveur/my-commission.js?v=1',
   '/assets/employee-planning.js?v=38',
   '/assets/employee-trade-shell.css?v=4',
@@ -1519,7 +1519,7 @@ var SUMS = {
   "assets/prep-forecast.js": "2 3b22505619fca12c",
   "assets/merchant-health.js": "6 2309729ecdbb3eae",
   "assets/merchant-health.css": "5 9f00058a9dddf78f",
-  "assets/dashboard-pwa.js": "633 a1168bf5e81d0769",
+  "assets/dashboard-pwa.js": "634 b6236c21a59e7bad",
   "assets/dashboard-native.js": "5 52cdd8ad3877070e",
   "assets/pwa-update.js": "369 562c7104b54fb48a",
   "assets/caisse-skin.css": "10 f7bca982513b4e89",
@@ -1527,7 +1527,7 @@ var SUMS = {
   "assets/caisse/menu-pills.css": "1 a6571fb3917f3000",
   "assets/pos-mobile.css": "20 5052aa0cb5ea1863",
   "assets/caisse-motion.js": "9 bc4e39b2ec83412d",
-  "assets/caisse-pwa.js": "657 c32249aeac5652af",
+  "assets/caisse-pwa.js": "658 cea993a8dea76412",
   "assets/vendor/dexie.min.js": "1 2694f0f0758f6871",
   "assets/offline-db.js": "14 7bb034edb329d7f9",
   "assets/platform-kernel.js": "6 a35283cba9340ffc",
@@ -1646,7 +1646,7 @@ var SUMS = {
   "assets/restaurant-recipes.js": "36 bac4471adee44aea",
   "assets/menu-option-stock.js": "4 6501135912e67931",
   "assets/restaurant-units.js": "2 03a4739910a8c154",
-  "assets/employee-live.js": "670 ce9277ad22b61064",
+  "assets/employee-live.js": "671 a6dcfbb88c6e2947",
   "assets/serveur/my-commission.js": "1 d8e9cb7fea38589b",
   "assets/employee-planning.js": "38 1de50e279600ad67",
   "assets/employee-trade-shell.css": "4 6bd542196b531d17",
