@@ -28,6 +28,7 @@ import { __test as catalogFns } from '../catalog.js';
 import { loadParts, packCatalog, runCatalogWrite } from '../_catalog-parts.js';
 import { shopifyGraphQL } from './_lib.js';
 import { saleMoveId } from './_move-ids.js';
+import { poke } from '../_live.js';
 
 /* Bornes d'UN appel : un Worker a un plafond de CPU et de sous-requêtes. Au-delà,
  * l'appel s'arrête ENTRE deux commandes entières et garde sa position (le curseur
@@ -315,6 +316,7 @@ async function replayBatch(env, merchant, { sinceTs, dryRun } = {}) {
     ).bind(packed.head, next, Date.now(), merchant, Number(row.rev || 0)), row.split);
     if (write && write.meta && Number(write.meta.changes) === 1) {
       await keepCursor(plan);
+      await poke(env, merchant, 'catalog');
       return { ...summary, applied: plan.apply.length, dryRun: false };
     }
   }

@@ -1406,7 +1406,7 @@
      * Le cache « autre boutique » repart aussi à zéro : son stock a pu changer
      * autant que le nôtre, et la réponse gardée en mémoire vaut 30 s. */
     sync: () => { crossReset(); load(); return pull(true); },
-    cloudRev: () => cloud.rev,   // la révision serveur sur laquelle cette copie repose
+    cloudRev: () => cloud.rev, freshen: () => (cloud.busy ? null : pull(false)),   // la révision serveur de cette copie ; sa relecture LÉGÈRE (« same » si rien n'a bougé, jamais les 2,8 Mo de sync), null pendant un envoi
     // util
     // Les ventes pièce par pièce (motif « vente ») : la forme des tailles que la boutique écoule (boutique-size-split.js).
     soldMoves: () => (load(), (db.moves || []).filter((m) => m && m.why === 'vente' && m.d < 0).map((m) => ({ vid: m.vid, n: -m.d, at: m.at }))),

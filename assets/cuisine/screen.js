@@ -1765,11 +1765,23 @@
       var pending = Object.keys(S.orders).some(function (id) { return /^(pending|accepted|cooking|preparing|ready)$/.test(S.orders[id].status); });
       idlePolls = pending || next !== pollSignature ? 0 : Math.min(5, idlePolls + 1);
       pollSignature = next;
-      scheduleTick(S.fails ? nextPollDelay(S.fails) : Math.min(120000, POLL_MS * Math.pow(2, idlePolls)));
+      /* Ligne directe ouverte : la commande s'annonce, le relevé n'est qu'un filet. */
+      var base = window.KiwiLiveSocket && window.KiwiLiveSocket.live() ? 15000 : POLL_MS;
+      scheduleTick(S.fails ? nextPollDelay(S.fails) : Math.min(120000, base * Math.pow(2, idlePolls)));
     });
   }
 
-  function wakePoll() {
+  /* LA LIGNE DIRECTE (24 déc. 2026). Sans elle, un passe vide espaçait ses
+     relevés jusqu'à deux minutes et la première commande attendait d'autant. */
+  function heard() { /* le réveil ci-dessous relit ; l'abonnement garde la ligne ouverte */ }
+  function joinLive() {
+    var line = window.KiwiLiveSocket;
+    if (!line) return;
+    if (paired()) line.on(ls('kiwiLiveMerchant'), 'cuisine', heard); else line.stop();
+  }
+  function wakePoll(e) {
+    var names = e && e.detail && e.detail.features;   // une vente ou un pointage ne relit pas le passe
+    if (names && !/(^|,)(order|service|menu|config|sale-void)/.test(names.join(','))) return;
     idlePolls = 0;
     if (!document.hidden && paired()) tick();
   }
@@ -1795,6 +1807,7 @@
     $('link-txt').textContent = linkText();
   }
   function start() {
+    joinLive();
     if (!paired()) { cancelTick(); $('pair').classList.add('on'); $('screen').hidden = true; drawPad(); return; }
     $('pair').classList.remove('on');
     $('screen').hidden = false;

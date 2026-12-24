@@ -621,7 +621,9 @@ import {} from './team/roster-list.js?v=10';
   }
   function startLiveTeamPolling() {
     scheduleLiveTeam();
-    function wakeTeam() {
+    function wakeTeam(e) {
+      const names = e && e.detail && e.detail.features;   // la ligne directe nomme ce qui bouge : une vente ne relit pas l'équipe
+      if (names && !/(^|,)(team|attendance|employee)/.test(names.join(','))) return;
       if (liveTeamTimer) clearTimeout(liveTeamTimer);
       liveTeamDelay = LIVE_TEAM_FAST_MS;
       if (document.hidden) { liveTeamTimer = null; return; }

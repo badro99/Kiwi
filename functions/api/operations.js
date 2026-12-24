@@ -13,6 +13,7 @@ import {
 import { tenantFor } from './_private.js';
 import { resolvePoSupplier, purchaseMovementPlan } from './_suppliers.js';
 import { sessionTier, sessionTierAtLeast } from '../auth/_session-tier.js';
+import { poke } from './_live.js';
 
 const ACTIONS = {
   notification: new Set(['send-email', 'send-whatsapp', 'send-sms', 'send-receipt', 'send-reminder', 'send-link', 'set-preferences']),
@@ -1078,6 +1079,7 @@ async function procurement(env, row, payload) {
        le MÊME lot que le stock (tout ou rien), jamais après. */
     const owed = await purchaseMovementPlan(env, merchant, order, { kind: 'receive', cents: invoiced != null ? invoiced : receivedCents, commandId: row.id, by: row.requested_by, trusted });
     await env.DB.batch([...statements, ...owed.statements]);
+    await poke(env, merchant, 'movements');   // réception : la marchandise entre dans le stock affiché tout de suite
     return update(env, row, 'completed', 'kiwi-procurement', {
       number, status, receivedCents, receivedUnits, outstandingUnits: outstanding,
       matched: invoiced != null, lines: read.moves.length,
@@ -1117,6 +1119,7 @@ async function procurement(env, row, payload) {
   ).bind(now(), merchant, number));
   const credit = await purchaseMovementPlan(env, merchant, order, { kind: 'return', cents: creditCents, commandId: row.id, by: row.requested_by, trusted });
   await env.DB.batch([...statements, ...credit.statements]);
+  await poke(env, merchant, 'movements');   // retour fournisseur : la page Stock descend tout de suite
   return update(env, row, 'completed', 'kiwi-procurement', {
     number, status: clean(order.status, 20), creditCents, returnedUnits,
     heldUnits, lines: read.moves.length, ledgerEntry: credit.entryId || '', ledgerStatus: credit.status,
