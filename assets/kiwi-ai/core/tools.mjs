@@ -1,0 +1,69 @@
+/* Kiwi AI · la liste des outils : ce que l'assistant sait chercher, calculer et préparer.
+ *
+ * Une seule table pour le modèle (schemas()), pour les boutons et le mode privé (runTool), et
+ * pour la boutique de démonstration. Chaque outil rend { facts, card } : les faits pour le
+ * modèle, la fiche pour l'écran. Un outil qui ne peut pas répondre rend { ask } : ce qui manque. */
+import { sales, whyChanged, Ask } from './sales.mjs';
+import { item, menuReview, stock } from './items.mjs';
+import { profit, expenses, supplierPrices, marginTrend, cashAhead } from './money.mjs';
+import { team, voids, pay, clients } from './people.mjs';
+import { forecast, goal } from './ahead.mjs';
+import * as T from './tax.mjs';
+import { notesFor, TOPICS } from './law-notes.mjs';
+import { change, message, file, howTo, calc, HOW, FILES } from './do.mjs';
+import { brief } from './brief.mjs';
+
+const S = (d) => ({ t: 'string', d }), N = (d) => ({ t: 'number', d }), B = (d) => ({ t: 'boolean', d }), E = (...e) => ({ t: 'string', e }), P = S('see PERIODS');
+const list = (d, of = { type: 'string' }) => ({ t: 'array', d, of });
+
+export const TOOLS = {
+  sales: { d: 'What was sold: total, tickets, average ticket, refunds, discounts, tips, always compared with a period before. Split with by. Filter by item, category, seller or channel.', p: { period: P, compare: S('previous, last_year or a period'), by: E('day', 'week', 'month', 'hour', 'weekday', 'item', 'category', 'seller', 'method', 'channel'), item: S(), category: S(), seller: S(), channel: E('dine_in', 'takeaway', 'delivery', 'online'), order: E('best', 'worst', 'quantity', 'margin'), limit: N() }, run: sales },
+  why_changed: { d: 'Explains why sales went up or down in a period: hours, items, sellers, cancellations, calendar, with the money behind each cause.', p: { period: P, against: S('period to compare with') }, run: whyChanged },
+  item: { d: 'One product: price, cost, margin, units sold, stock, recipe. And what-ifs: another price, a percent change, an ingredient price, the price for a target margin. item "all" with percent = all prices.', p: { item: S(), price: N(), percent: N(), ingredient: S(), ingredient_price: N(), target_margin_pct: N() }, need: ['item'], run: item },
+  menu_review: { d: 'Which items to push, keep, reprice or remove, with sales and margin.', p: { what: E('all', 'remove', 'reprice', 'push') }, run: menuReview },
+  stock: { d: 'Stock: what to order and from whom (order), one thing left (item), missing sizes and low items, what sleeps (dead), its value.', p: { what: E('order', 'low', 'dead', 'value'), item: S(), until: S('order to last until this day') }, run: stock },
+  profit: { d: 'What the owner really keeps: sales without VAT minus goods, staff, rent and other costs. Also the biggest cost and the sales needed per day to break even.', p: { period: P }, run: profit },
+  margin_trend: { d: 'Gross margin month by month and what made it move.', p: { months: N() }, run: marginTrend },
+  expenses: { d: 'Bills and purchases entered, by category and supplier, or for one supplier.', p: { period: P, supplier: S(), category: S(), compare: E('previous', 'last_year') }, run: expenses },
+  supplier_prices: { d: 'Which supplier raised prices, since when, the monthly cost, a cheaper supplier.', p: { supplier: S(), item: S() }, run: supplierPrices },
+  cash_ahead: { d: 'Will there be enough money: salaries, rent, taxes and suppliers to pay against expected sales.', p: { until: S('default end of this month'), cash_now: N('money available now, if the owner said it') }, run: async (shop, a, lang) => { const until = a.until || 'rest_of_month', due = await T.dates(shop, { until }, lang).then((r) => r.card.rows, () => []); return cashAhead(shop, a, due, await forecast(shop, { period: until === 'rest_of_month' ? until : shop.today + '..' + until }, lang)); } },
+  team: { d: 'Hours worked, hours above the legal 44 a week, sales per person, pay and total cost of the team.', p: { period: P, person: S() }, run: team },
+  cancellations: { d: 'Cancelled tickets by person, amounts, share paid in cash.', p: { period: P }, run: voids },
+  salary: { d: 'Net to gross, gross to net, full cost to the employer. hire true = can the shop afford this new person.', p: { net: N(), gross: N(), person: S(), dependents: N(), hire: B() }, run: pay },
+  customers: { d: 'Customers: best, lost (regulars who stopped coming), new, debts (who owes money), or one by name.', p: { what: E('best', 'lost', 'new', 'debts'), name: S(), period: P }, run: clients },
+  forecast: { d: 'Expected sales for a future day, week or month, and likely best sellers.', p: { period: P }, run: forecast },
+  goal: { d: 'A realistic sales goal for a month, per day and weekday, or progress on the current one.', p: { month: S('2027-01'), amount: N() }, run: goal },
+  taxes: { d: 'The shop’s own Moroccan taxes, computed. vat: return of a month or quarter, bills refused, paid_on for a late payment. auto_entrepreneur: the quarter. ceiling: turnover limit. cnss: payroll charges. dates: next deadlines with amounts. year: income tax and every status compared (SARL included). flat: CPU. minimum: minimum contribution. bill: VAT inside one bill. law_2027: what changes.', p: { what: E('vat', 'auto_entrepreneur', 'ceiling', 'cnss', 'dates', 'year', 'flat', 'minimum', 'bill', 'law_2027'), period: P, paid_on: S('YYYY-MM-DD'), with_vat: N('bill amount'), without_vat: N(), rate: N(), method: E('cash', 'card', 'transfer', 'cheque'), kind: E('fuel', 'car', 'gift', 'reception'), turnover: N() }, need: ['what'], run: (shop, a, lang) => ({ vat: T.vatReturn, auto_entrepreneur: T.aeReturn, ceiling: T.ceiling, cnss: T.payroll, dates: T.dates, year: T.yearTax, flat: T.flat, minimum: T.minimum, bill: T.oneBill, law_2027: T.law2027 }[a.what] || T.dates)(shop, a.what === 'cnss' ? { period: a.period } : a, lang) },
+  tax_rule: { d: 'The rule in plain words with its official text. Use it for any tax or labour law question before answering.', p: { topics: { t: 'array', d: 'one to three', of: { type: 'string', enum: TOPICS } } }, need: ['topics'], run: (shop, a, lang) => { const L = notesFor((a.topics || []).slice(0, 3), lang); if (!L.length) throw new Ask('topic-unknown', { topics: TOPICS }); return { facts: { rules: L }, card: { type: 'rules', ids: L.map((x) => x.id) } }; } },
+  today_list: { d: 'What deserves attention today, most important first, with amounts. Use for "what’s new", "what should I do", "help me earn more".', p: {}, run: brief },
+  change: { d: 'PREPARES a change; the owner applies it with one tap. price: items + new_price, add (+5) or percent. promo: percent off. hide/show: take off or back on the menu. expense: amount, supplier, date, method. goal: month, amount. reminder: text, date. note: text to remember.', p: { kind: E('price', 'promo', 'hide', 'show', 'expense', 'goal', 'reminder', 'note'), items: list('names'), new_price: N(), add: N(), percent: N(), amount: N(), vat: N(), supplier: S(), category: S(), method: E('cash', 'card', 'transfer', 'cheque'), date: S('today, tomorrow or YYYY-MM-DD'), month: S('2027-01'), text: S() }, need: ['kind'], run: change },
+  message: { d: 'PREPARES a WhatsApp message the owner sends: supplier_order (quantities filled in), debt reminder, win_back (lost regulars), client, free.', p: { kind: E('supplier_order', 'debt', 'win_back', 'client', 'free'), to: S('name'), text: S('only to replace the ready text; {name} = first name'), language: E('fr', 'en', 'ar', 'dj') }, need: ['kind'], run: message },
+  file: { d: 'A file to download or send to the accountant.', p: { kind: E(...Object.keys(FILES)), period: P, format: E('pdf', 'xlsx'), person: S() }, need: ['kind'], run: file },
+  how_to: { d: 'Where something is in Kiwi, with a button that opens the page.', p: { topic: E(...Object.keys(HOW)) }, need: ['topic'], run: howTo },
+  calc: { d: 'Exact arithmetic. Use it for any sum, difference, percentage or conversion that no tool returned.', p: { expression: S('72/1.1'), label: S() }, need: ['expression'], run: calc },
+};
+
+/* Le même contenu, au format « function calling ». */
+const field = (f) => ({ type: f.t, ...(f.e ? { enum: f.e } : {}), ...(f.d ? { description: f.d } : {}), ...(f.t === 'array' ? { items: f.of } : {}) });
+let made = null;
+export const schemas = () => (made = made || Object.entries(TOOLS).map(([name, t]) => ({ type: 'function', function: { name, description: t.d, parameters: { type: 'object', properties: Object.fromEntries(Object.entries(t.p).map(([k, f]) => [k, field(f)])), ...(t.need ? { required: t.need } : {}) } } })));
+
+/* Ne garde que ce que l'outil connaît, dans la bonne forme : le modèle comme le navigateur peuvent se tromper. */
+export function cleanArgs(name, raw) {
+  const t = TOOLS[name], out = {}; let a = raw; if (typeof a === 'string') { try { a = JSON.parse(a || '{}'); } catch (_) { a = {}; } } if (!t || !a || typeof a !== 'object') return out;
+  for (const [k, f] of Object.entries(t.p)) {
+    let v = a[k]; if (v == null || v === '') continue;
+    if (f.t === 'number') { v = typeof v === 'number' ? v : Number(String(v).replace(/[\s\u202f\u00a0]/g, '').replace(',', '.').replace(/[^\d.-]/g, '')); if (Number.isFinite(v)) out[k] = v; }
+    else if (f.t === 'boolean') out[k] = v === true || v === 'true';
+    else if (f.t === 'array') { const l = (Array.isArray(v) ? v : String(v).split(',')).map((x) => (typeof x === 'object' ? x : String(x).trim().slice(0, 80))).filter(Boolean).slice(0, 12); if (l.length) out[k] = f.of.enum ? l.filter((x) => f.of.enum.includes(x)) : l; }
+    else { v = String(v).trim().slice(0, k === 'text' ? 700 : 120); if (!f.e || f.e.includes(v)) out[k] = v; }
+  }
+  return out;
+}
+
+/* Lance un outil. Une question en retour (Ask) n'est pas une panne ; une panne se dit sans détail. */
+export async function runTool(shop, name, raw, lang = 'fr') {
+  const t = TOOLS[name]; if (!t) return { ask: 'unknown-tool', info: { tools: Object.keys(TOOLS) } };
+  const a = cleanArgs(name, raw), l = lang === 'dj' || lang === 'az' ? 'ar' : lang; for (const k of t.need || []) if (a[k] == null) return { ask: 'missing-argument', info: { argument: k, choices: t.p[k].e } };
+  try { const r = await t.run(shop, a, l); return { ...r, args: a }; } catch (e) { if (e instanceof Ask || e.code) return { ask: e.code || 'error', info: e.info || undefined, args: a }; throw e; }
+}

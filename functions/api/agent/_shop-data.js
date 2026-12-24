@@ -14,7 +14,6 @@
 // Un code du personnel ne sort jamais d'ici : l'équipe est relue champ par champ.
 import { baseCte, LINES_CTE } from '../_reports-sql.js';
 import { catalogCosts } from '../_reports-costs.js';
-import { hourClock } from '../_reports-period.js';
 import { businessBoundary, addBusinessDays, businessDate, validZone, DEFAULT_CUTOFF, DEFAULT_ZONE } from '../_business-day.js';
 import { rowsFor, overheadsOf } from '../_overheads.js';
 import { carnetDebtors, clientDebtors } from '../_credit-accounts.js';
@@ -26,8 +25,18 @@ const parse = (s, d = null) => { try { const v = JSON.parse(s); return v == null
 const str = (v, n = 80) => String(v == null ? '' : v).slice(0, n);
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
+/* Quatre ans et un mois de charges au plus, comme la règle partagée (_overheads.js, 1 500 jours). */
+const MAX_COST_DAYS = 1490;
+/* [from, to] découpé par mois : [[2026-11-01, 2026-11-30], [2026-12-01, 2026-12-24]]. */
+export function monthsOf(from, to) { const out = []; for (let a = from; a <= to;) { const [y, m] = a.split('-').map(Number), end = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); out.push([a, end < to ? end : to]); a = addBusinessDays(end, 1); } return out; }
+/* Les mêmes documents relus pour chaque mois : la même demande ne part qu'une fois. Lectures seules. */
+function readOnce(db) {
+  const seen = new Map(), st = (sql, args) => ({ bind: (...x) => st(sql, x), ...Object.fromEntries(['first', 'all'].map((k) => [k, (...c) => { const key = JSON.stringify([k, sql, args, c]); if (!seen.has(key)) seen.set(key, db.prepare(sql).bind(...args)[k](...c)); return seen.get(key); }])) });
+  return { prepare: (sql) => st(sql, []) };
+}
+
 export async function openShop(env, merchant, { now = Date.now(), buckets } = {}) {
-  const db = env.DB, memo = new Map();
+  const db = env.DB, memo = new Map(), calm = { ...env, DB: readOnce(db) };
   const once = (key, fn) => { if (!memo.has(key)) memo.set(key, fn()); return memo.get(key); };
   const rows = async (sql, ...args) => ((await db.prepare(sql).bind(...args).all()) || {}).results || [];
   const soft = async (fn, d) => { try { return await fn(); } catch (_) { return d; } };
@@ -35,9 +44,16 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
   const cfg = (await soft(() => db.prepare('SELECT * FROM merchant_config WHERE merchant = ?').bind(merchant).first(), null)) || {};
   const zone = validZone(cfg.timezone) || DEFAULT_ZONE, c0 = cfg.business_cutoff;
   const cutoff = Number.isInteger(c0) && c0 >= 0 && c0 <= 12 ? c0 : DEFAULT_CUTOFF;
-  const today = businessDate(now, cutoff, zone), clock = hourClock(zone, cutoff), country = Countries.normalize(cfg.country);
+  const today = businessDate(now, cutoff, zone), country = Countries.normalize(cfg.country);
   const flags = parse(cfg.features, {}) || {}, mine = [...new Set([merchant, ...(buckets || [])])].slice(0, 2);
-  const start = (day) => businessBoundary(day, cutoff, zone);
+  const starts = new Map(), start = (day) => { let v = starts.get(day); if (v === undefined) starts.set(day, v = businessBoundary(day, cutoff, zone)); return v; };
+  /* L'heure d'une tranche UTC, comme hourClock (_reports-period.js), en ne cherchant le début que d'une journée à la fois : quinze fois moins de calcul sur un an. */
+  const hours = new Map(), clock = (h) => {
+    let r = hours.get(h); if (r) return r;
+    const ts = h * 3600000; let day = new Date(ts - cutoff * 3600000).toISOString().slice(0, 10);
+    while (ts < start(day)) day = addBusinessDays(day, -1); while (ts >= start(addBusinessDays(day, 1))) day = addBusinessDays(day, 1);
+    r = { day, hour: (cutoff + Math.floor((ts - start(day)) / 3600000)) % 24 }; hours.set(h, r); return r;
+  };
 
   /* Les ventes de [from, to] en journées commerciales, bornées à maintenant. */
   const costs = () => once('costs', () => soft(() => catalogCosts(env, [{ merchant }]), []));
@@ -66,6 +82,16 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
     }),
     /* Les articles : { k, cat, q, net, cost, costed, tickets, day?, hour? } ; net et cost en centimes, retours déduits. */
     lines: ({ from, to, by = 'item', time = false, item, cat, filter }) => once('l' + JSON.stringify([from, to, by, time, item, cat, filter]), async () => {
+      /* Au-delà de six semaines, mois par mois : la même somme, trois fois plus vite, et un mois déjà lu ne se relit pas. */
+      const parts = monthsOf(from, to > today ? today : to);
+      if (parts.length > 1 && addBusinessDays(from, 45) < to) {
+        const by_ = new Map(), plus = (x, y) => (x == null ? y : y == null ? x : x + y);
+        for (const list of await Promise.all(parts.map(([a, b]) => shop.lines({ from: a, to: b, by, time, item, cat, filter })))) for (const r of list) {
+          const key = time ? r.k + '\u0000' + r.day + r.hour : r.k, x = by_.get(key); if (!x) { by_.set(key, { ...r }); continue; }
+          for (const k of ['q', 'net', 'cost', 'costed', 'tickets']) x[k] = plus(x[k], r[k]); x.cat = r.cat || x.cat; x.id = r.id || x.id;
+        }
+        return [...by_.values()];
+      }
       const w = where(filter), args = [...w.args]; let f = w.sql.replace(/ AND /g, ' AND s.'); f = f.replace(/s\.COALESCE\((\w+)/g, 'COALESCE(s.$1');
       const cte = f ? LINES_CTE.replace('WHERE s.rf = 0', 'WHERE s.rf = 0' + f) : LINES_CTE;
       let tail = '';
@@ -105,8 +131,9 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
     }),
     spent: (from, to) => once('x' + from + to, async () => ((await rowsFor(env, merchant, from, to)).rows || []).filter((r) => r.date >= from && r.date <= to)),
     /* Mois par mois : sur plusieurs mois d'un coup, la règle de la paie n'en compte qu'un seul (_payroll-rule.js, share ≤ 1). */
-    overheads: (from, to) => once('o' + from + to, async () => {
-      const parts = []; for (let a = from; a <= to;) { const [y, m] = a.split('-').map(Number), end = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); parts.push([a, end < to ? end : to]); a = addBusinessDays(end, 1); }
+    overheads: (from0, to0) => once('o' + from0 + to0, async () => {
+      const to = to0 > today ? today : to0, from = [from0, addBusinessDays(to, -MAX_COST_DAYS)].sort().pop(), env = calm;
+      const parts = monthsOf(from, to);
       if (parts.length === 1) return overheadsOf(env, merchant, from, to, { now });
       const loaded = await rowsFor(env, merchant, from, to), all = await Promise.all(parts.map(([a, b]) => overheadsOf(env, merchant, a, b, { now, loaded }))), by = new Map(), sum = (k) => all.reduce((t, o) => t + num(o[k]), 0);
       for (const o of all) for (const x of o.list) by.set(x.cat, (by.get(x.cat) || 0) + x.cents);

@@ -29,7 +29,7 @@ export async function result(shop, from, to) {
   return { ttc, sales, vat: ttc - sales, cogs, known, staff, extra, other, by, total, profit: sales - cogs - total, extras: o.extras };
 }
 export async function profit(shop, a = {}, lang = 'fr') {
-  const p = readPeriod(shop, a.period, 'last_month'), first = await shop.firstDay(); if (!first) throw new Ask('no-sales-yet'); if (p.to < first) throw new Ask('before-first-sale', { first_sale: first });
+  const p = readPeriod(shop, a.period, 'last_month'), first = await shop.firstDay(); if (!first) throw new Ask('no-sales-yet'); if (p.to < first) throw new Ask('before-first-sale', { first_sale: first }); if (p.from < first) p.from = first;   // un loyer d'avant la première vente n'est pas une perte
   const r = await result(shop, p.from, p.to), days = list(p.from, p.to).length, big = (await shop.spent(p.from, p.to)).filter((e) => ['equipment', 'repairs', 'other'].includes(e.category || e.cat) && (e.cents ?? e.amountCents) > r.sales * 0.05).map((e) => ({ what: e.supplier || e.note || e.category, amount: mad(e.cents ?? e.amountCents) }));
   const fixedMonthly = (r.staff + r.extra + (r.total - r.staff - r.extra - big.reduce((t, x) => t + x.amount * 100, 0))) / days * 30.4, rate = r.sales > 0 ? (r.sales - r.cogs) / r.sales : 0, beHt = rate > 0 ? fixedMonthly / 30.4 / rate : 0, factor = r.sales > 0 ? r.ttc / r.sales : 1;
   const spend = [{ name: 'goods', amount: mad(r.cogs) }, { name: 'staff_pay', amount: mad(r.staff) }, ...(r.extra ? [{ name: 'employer_social_charges_estimate', amount: mad(r.extra) }] : []), ...r.other.map((x) => ({ name: x.cat, amount: mad(x.cents) }))].filter((x) => x.amount > 0).sort((x, y) => y.amount - x.amount);

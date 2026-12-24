@@ -69,7 +69,9 @@ export async function message(shop, a = {}, lang = 'fr') {
   const all = await shop.clients();
   if (a.kind === 'debt') {
     const D = await shop.debtors(); if (!D.length) throw new Ask('nobody-owes'); const n = a.to ? match(a.to, D.map((x) => x.name))[0] : null; if (a.to && !n) throw new Ask('client-unknown', { who_owes: D.slice(0, 8).map((x) => x.name) });
-    const list = D.filter((x) => !n || x.name === n).slice(0, 12).map((x) => { const c = all.find((y) => y.id === (x.clientId || x.id || x.key) || fold(y.name) === fold(x.name)) || {}; return { name: x.name, owes: mad(x.owedCents), phone: x.phone || c.phone || '', text: own && n ? own : TXT.debt[L](shop.name, first(x.name), String(mad(x.owedCents))) }; });
+    /* Le numéro vient de la fiche de cette dette. À défaut, d'un client du même nom, s'il est seul à le porter, et la fiche demande de vérifier. */
+    const phoneOf = (x) => { if (x.phone) return { phone: x.phone }; const own_ = x.source === 'client' && all.find((y) => y.id === x.key); if (own_) return { phone: own_.phone || '' }; const same = fold(x.name) ? all.filter((y) => fold(y.name) === fold(x.name)) : []; return same.length === 1 && same[0].phone ? { phone: same[0].phone, check: true } : { phone: '' }; };
+    const list = D.filter((x) => !n || x.name === n).slice(0, 12).map((x) => ({ name: x.name, owes: mad(x.owedCents), ...phoneOf(x), text: own && n ? own : TXT.debt[L](shop.name, first(x.name), String(mad(x.owedCents))) }));
     return { facts: { to: list.map((x) => ({ name: x.name, owes: x.owes, phone_known: !!x.phone })), message: list[0].text, status: 'ready on the card; the owner taps to open WhatsApp and sends it' }, card: { type: 'message', kind: 'debt', list } };
   }
   if (a.kind === 'win_back' || a.kind === 'client') {
