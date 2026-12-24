@@ -312,8 +312,8 @@
     "sha": "14cfafe92120a005"
   },
   "assets/briefing-rules.js": {
-    "v": "8",
-    "sha": "95fd08c41781733d"
+    "v": "9",
+    "sha": "857d0f9dd53a9f2e"
   },
   "assets/briefing.js": {
     "v": "58",
@@ -372,8 +372,8 @@
     "sha": "3749b2740b6ed1e4"
   },
   "assets/caisse-link.js": {
-    "v": "30",
-    "sha": "c6cb1a948b056cde"
+    "v": "31",
+    "sha": "1c86c3ff537bc9ac"
   },
   "assets/caisse-loyalty-reward.js": {
     "v": "8",
@@ -504,8 +504,8 @@
     "sha": "8e39706191fe5d0d"
   },
   "assets/caisse/delivery.js": {
-    "v": "25",
-    "sha": "14d3f60f4093c72a"
+    "v": "26",
+    "sha": "9411aaa9840b0af6"
   },
   "assets/caisse/discounts.js": {
     "v": "14",
@@ -808,16 +808,16 @@
     "sha": "dfd45082c6057163"
   },
   "assets/dashboard-startup-gate.js": {
-    "v": "11",
-    "sha": "8fa631efd46ef129"
+    "v": "12",
+    "sha": "4d6cda39798d25bf"
   },
   "assets/data-export.js": {
     "v": "1",
     "sha": "66ffc0473aec4d93"
   },
   "assets/dateRange.js": {
-    "v": "182",
-    "sha": "f6a0585174035437"
+    "v": "183",
+    "sha": "a802fc38e26577aa"
   },
   "assets/daterange/activity.js": {
     "v": "10",
@@ -840,20 +840,20 @@
     "sha": "69291123711189bd"
   },
   "assets/daterange/ledger.js": {
-    "v": "12",
-    "sha": "27b861f459322c82"
+    "v": "13",
+    "sha": "0e05479294d16a33"
   },
   "assets/daterange/presentation.js": {
     "v": "8",
     "sha": "7ba1f364112ef475"
   },
   "assets/daterange/renderers.js": {
-    "v": "74",
-    "sha": "b10cfa3b6de45143"
+    "v": "75",
+    "sha": "24e73e11cc2d2ffc"
   },
   "assets/daterange/revenue.js": {
-    "v": "9",
-    "sha": "04585b453f199265"
+    "v": "10",
+    "sha": "f8a6d72f11ad0ec2"
   },
   "assets/day-report-archive.js": {
     "v": "7",
@@ -880,8 +880,8 @@
     "sha": "a2109aa389e653f3"
   },
   "assets/day-report.js": {
-    "v": "70",
-    "sha": "7d4d38c639aac891"
+    "v": "71",
+    "sha": "bfe92bd3955091b8"
   },
   "assets/delivery-collect.js": {
     "v": "4",
@@ -892,8 +892,8 @@
     "sha": "588f776036317544"
   },
   "assets/delivery.js": {
-    "v": "24",
-    "sha": "a1b74abe504b18d4"
+    "v": "25",
+    "sha": "3939e6fb41f48eac"
   },
   "assets/demo-banking/blue.css": {
     "v": "1",
@@ -944,8 +944,8 @@
     "sha": "65aa80dadf795f18"
   },
   "assets/design-vexel-layout.js": {
-    "v": "2115",
-    "sha": "db784d3abb7eb84f"
+    "v": "2117",
+    "sha": "24c79fafa0e5ffd3"
   },
   "assets/design-vexel-light.css": {
     "v": "4",
@@ -1776,8 +1776,8 @@
     "sha": "d35ec858c772f626"
   },
   "assets/live-link.js": {
-    "v": "162",
-    "sha": "c4d0c6833c6e7536"
+    "v": "164",
+    "sha": "20fa0196911caae5"
   },
   "assets/live-link/kept-ledger.js": {
     "v": "7",
@@ -2256,8 +2256,8 @@
     "sha": "1d55e581ae60d0ba"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "658",
-    "sha": "79a7b0957f0d9a6a"
+    "v": "662",
+    "sha": "a6c9f7bcf59823df"
   },
   "assets/pages/tables-data.js": {
     "v": "7",

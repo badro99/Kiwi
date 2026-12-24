@@ -236,12 +236,15 @@ function page({ href = 'https://kiwi-os.com/dashboard.html', native = false, ses
     vm.runInContext(GATE.slice(0, GATE.indexOf('/* Vue opérateur (?op=1')), ctx, { filename: 'assets/dashboard-startup-gate.js' });
     const order = [], B = window.KiwiDashboardBoot;
     B.whenUnlocked(() => order.push('stock')); B.whenUnlocked(() => order.push('accueil'), true); B.whenUnlocked(() => order.push('équipe'));
-    return { order, shown: () => on['kiwi:app-shown'](), ready: () => on['kiwi:dashboard-unlocked'](), rest: () => { while (idle.length) idle.shift()(); } };
+    return { order, ahead: () => on['kiwi:home-ahead'](), shown: () => on['kiwi:app-shown'](), ready: () => on['kiwi:dashboard-unlocked'](), rest: () => { while (idle.length) idle.shift()(); } };
   };
   const a = boot(); a.shown();
   ok('showApp ouvre l\'accueil, et lui seul', a.order.join() === 'accueil', a.order.join());
   a.ready(); a.rest();
   ok('… la suite vient après le bonjour, l\'accueil n\'est pas rejoué', a.order.join() === 'accueil,stock,équipe', a.order.join());
+  const c = boot(); c.ahead(); c.shown();
+  ok('code accepté : l\'accueil se dessine derrière la porte, une seule fois', c.order.join() === 'accueil', c.order.join());
+  c.ready(); c.rest(); ok('… et la suite attend toujours la fin du bonjour', c.order.join() === 'accueil,stock,équipe', c.order.join());
   const b = boot(); b.ready();
   ok('sans showApp (vue portée) : l\'accueil d\'abord, sans attendre un instant libre', b.order.join() === 'accueil', b.order.join());
   b.rest(); ok('… puis le reste', b.order.join() === 'accueil,stock,équipe', b.order.join());

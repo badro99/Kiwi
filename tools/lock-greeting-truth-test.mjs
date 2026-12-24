@@ -145,6 +145,24 @@ ok('once a day: the first unlock of the business day is greeted, every later one
   assert.equal(G.businessDay(new Date(2026, 10, 23, 4, 59)), '2026-11-22');
   assert.equal(G.businessDay(new Date(2026, 10, 23, 5, 0)), '2026-11-23');
 });
+ok('the home page is drawn behind the closed door: code accepted, shop known, before anything moves', () => {
+  const run = (built, me) => {
+    const log = [], ctx = vm.createContext({ done: false, unlocked: false, built, window: { KiwiMe: me, dispatchEvent: (e) => log.push(e.type) }, Event: class { constructor(type) { this.type = type; } }, localStorage: { getItem: () => '1' },
+      resetToDashboard: () => log.push('accueil'), cells: [0, 1, 2, 3].map(() => ({ classList: { add() {} } })), setTimeout: (fn, ms) => log.push('cellule ' + ms), greetState: { who: 'Elham' }, accountName: () => '', isDemoSession: () => false, greetedToday: () => true, enterQuietly: () => log.push('porte') });
+    vm.runInContext(ctl.slice(ctl.indexOf('  function unlock() {'), ctl.indexOf('  function showApp() {')) + '\nunlock(); unlock();', ctx);
+    return log.join(' · ');
+  };
+  assert.equal(run(true, { id: 1 }), 'accueil · kiwi:home-ahead · cellule 0 · cellule 50 · cellule 100 · cellule 150 · porte');
+  assert.ok(!run(false, { id: 1 }).includes('home-ahead'), 'a page still loading draws at the opening, as before');
+  assert.ok(!run(true, null).includes('home-ahead'), 'a first visit that does not know its shop yet draws at the opening');
+  assert.equal(ctl.split('kiwi:home-ahead').length, 2, 'one place asks for it, and it comes after the code');
+});
+ok('the last cell stays filled 140 ms from the key press, not from the server answer', () => {
+  const line = ctl.match(/setTimeout\(unlock, .*\);/)[0];
+  const wait = (now, typedAt, val = '1234') => { let ms; vm.runInNewContext(line, { setTimeout: (_, n) => { ms = n; }, unlock() {}, val, typedAt, performance: { now: () => now }, Math }); return ms; };
+  assert.equal(wait(1030, 1000), 110); assert.equal(wait(1185, 1000), 0, 'an answer 185 ms later has already spent the pause');
+  assert.equal(wait(5000, 0, ''), 140, 'Face ID types nothing and keeps the pause');
+});
 ok('the once-a-day memory stays small (12 people at most)', () => {
   mem.clear();
   for (let i = 0; i < 30; i++) { mem.set('kiwiAccountKey', 'shop-' + i); G.markGreeted('Amira', new Date(2026, 10, 22, 9)); }

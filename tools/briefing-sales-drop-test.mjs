@@ -58,6 +58,13 @@ assert.equal(T.salesDropRule({ now, rows: fixture(170), backfillComplete: true }
 const short = fixture().filter((row) => row.ts > now - 16 * 86400000);
 assert.equal(T.salesDropRule({ now, rows: short, backfillComplete: true }), null, 'fewer than three matching weekdays suppresses the rule');
 
+/* Douze fenêtres (aujourd'hui, 7 jours, 4 mêmes jours de semaine) en une lecture du registre. */
+let reads = 0;
+const watched = fixture().concat(Array.from({ length: 3000 }, (_, i) => ({ ts: now - 40 * 86400000 - i, amount: 5 })))
+  .map((row) => Object.defineProperty({ amount: row.amount }, 'ts', { get() { reads++; return row.ts; } }));
+assert.equal(T.salesDropRule({ now, rows: watched, backfillComplete: true }).copy.fr, line.copy.fr, 'the same sentence');
+assert.ok(reads <= watched.length + 20, 'each sale is read once, not once per window: ' + reads + ' reads for ' + watched.length + ' sales');
+
 ledgerByVenue['venue-a'] = fixture();
 ledgerByVenue['venue-b'] = [{ ts: Date.parse('2026-08-21T05:30:00Z'), amount: 900000 }];
 venue = 'venue-a';
@@ -85,4 +92,4 @@ if (!process.env.KIWI_BRIEFING_TZ_CHILD) {
   const child = spawnSync(process.execPath, [fileURLToPath(import.meta.url)], { env: { ...process.env, TZ: 'Pacific/Auckland', KIWI_BRIEFING_TZ_CHILD: '1' }, encoding: 'utf8' });
   assert.equal(child.status, 0, 'the same checks hold on a device in another zone: ' + (child.stdout + child.stderr).slice(-400));
 }
-console.log('briefing-sales-drop-test: 17 controls passed');
+console.log('briefing-sales-drop-test: 19 controls passed');

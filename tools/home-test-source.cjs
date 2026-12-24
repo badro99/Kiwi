@@ -20,7 +20,51 @@ function source() {
   return map.head + map.order.map(name => fragments.get(name)).join('') + map.tail;
 }
 function live() { return metadata().parts.map(p => read(p.file)).join('\n') + '\n' + read('assets/daterange/renderers.js'); }
+/* 24 déc. 2026 · le jour de chaque vente, sans relire le fuseau et l'heure de bascule à chacune
+ * (home-sale-days-test.mjs) : [maintenant, à la découpe]. */
+const SINCE = [
+  [`    /* Les bornes des journées, lues une fois. Demander son jour à chaque vente relisait le fuseau et
+       l'heure de bascule 10 000 fois : 0,4 s figée sur un téléphone à chaque « 30 jours ». */
+    const out = new Array(days).fill(0), slug = __state.activeMerchantSlug(), startDay = merchantDayKey(start, slug);
+    const edge = Array.from({ length: days + 1 }, (_, i) => __state.merchantDayBounds(__state.addMerchantDays(startDay, i), slug).from);
+    list.forEach(e => {
+      const ts = +e.ts || 0;
+      if (ts < start || ts >= edge[days]) return;
+      let i = Math.min(days - 1, Math.max(0, Math.floor((ts - edge[0]) / 864e5)));
+      while (i > 0 && ts < edge[i]) i--;
+      while (i < days - 1 && ts >= edge[i + 1]) i++;
+      out[i] += (+e.amount || 0);
+    });
+`,
+   `    const out = new Array(days).fill(0);
+    const startDay = merchantDayKey(start, __state.activeMerchantSlug());
+    list.forEach(e => {
+      const ts = +e.ts || 0;
+      if (ts >= start) {
+        const day = merchantDayKey(ts, __state.activeMerchantSlug());
+        const idx = Math.round((Date.parse(day + 'T00:00:00Z') - Date.parse(startDay + 'T00:00:00Z')) / 864e5);
+        if (idx >= 0 && idx < days) out[idx] += (+e.amount || 0);
+      }
+    });
+`],
+  [`    let open = { from: 0, to: 0 };   // la journée de la vente précédente : son jour n'est redemandé qu'en la quittant
+    __state.realSalesList().forEach((e) => {
+      const ts = +e.ts || 0;
+      if (ts < from || ts >= to || (ts >= open.from && ts < open.to)) return;
+      const day = merchantDayKey(ts, slug);
+      days.add(day); open = __state.merchantDayBounds(day, slug);
+    });
+`,
+   `    __state.realSalesList().forEach((e) => {
+      const ts = +e.ts || 0;
+      if (ts >= from && ts < to) days.add(merchantDayKey(ts, slug));
+    });
+`],
+];
 function normalize(text) {
+  /* Le fichier d'avant la découpe n'avait pas __state (core-split-test.mjs) : les deux écritures. */
+  const plain = (code) => code.replaceAll('__state.', '');
+  for (const [now, then] of SINCE) text = text.replace(now, () => then).replace(plain(now), () => plain(then));
   return text.replace(/try \{ return c \? c\.derive\(data, ctx\) : \(data\[k\] \|\| null\); \}\n      catch \(_\) \{ return \{text: '·', unit: '', delta: null\}; \}/g, 'return c ? c.derive(data, ctx) : (data[k] || null);')
     .replaceAll(".catch(() => { e.data = null; e.error = 'unavailable'; e.changed = true; })", ".catch(() => { if (!e.data) { e.error = 'unavailable'; e.changed = true; } })")
     /* 23 déc. 2026 · un seul compte à la fois sur un chiffre (dark-startup-browser-test.mjs). */

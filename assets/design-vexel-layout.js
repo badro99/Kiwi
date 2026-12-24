@@ -561,9 +561,16 @@
     var ids = channels.map(function (c) { return c.id; });
     var refunds = [];
     try { refunds = (window.KiwiRefunds && window.KiwiRefunds.list && window.KiwiRefunds.list(venue)) || []; } catch (_) { refunds = []; }
-    return window.KiwiSalesHistory?.channels
+    /* Le grand chiffre compte pendant 0,7 s et chaque image repasse ici : mêmes livres
+     * (figés tant qu'ils n'ont pas bougé), même période, même seconde = même partage.
+     * 41 partages pour un « 30 jours », 0,17 s d'un téléphone. */
+    var last = channelAmounts.last, key = JSON.stringify([ids, from, bounds && bounds[1] !== Infinity ? to : 0, Math.floor(Date.now() / 1000), activeTrade()]);
+    if (last && last.rows === rows && last.refunds === refunds && last.key === key) return last.out;
+    var out = window.KiwiSalesHistory?.channels
       ? window.KiwiSalesHistory.channels(rows, refunds, ids, from, to, window.KiwiTrades, activeTrade())
       : window.KiwiChannelSales.breakdown(rows, ids, from, to, window.KiwiTrades, activeTrade(), refunds);
+    channelAmounts.last = !out.partial && Object.isFrozen(rows) && Object.isFrozen(refunds) ? { rows: rows, refunds: refunds, key: key, out: out } : null;
+    return out;
   }
 
   /* Poids de démonstration, un par canal du registre métier. Ils ne sont pas

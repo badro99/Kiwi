@@ -122,10 +122,13 @@
     saleIdFor: function (entry, m) { return stableId(m || merchant(), entry); },
     canonicalSaleId: canonicalSaleId,
     status: function () {
+      /* La file relit tout le stockage de l'appareil : seulement pour qui la regarde (l'accueil
+         demande l'état à chaque chiffre qu'il dessine, pour savoir si le livre est complet). */
+      var queue = null, owed = function () { return queue || (queue = queueStatus()); };
       return {
         on: on(), merchant: merchant(), lastSync: lastSync, feedError: lastFeedError,
-        bridged: kept ? kept.count(merchant(), feedSales) : feedSales.length, backfillComplete: !!feedComplete[merchant()], queued: queueStatus().total,
-        queue: queueStatus(),
+        bridged: kept ? kept.count(merchant(), feedSales) : feedSales.length, backfillComplete: !!feedComplete[merchant()],
+        get queued() { return owed().total; }, get queue() { return owed(); },
         snapshot: operatorSnapshot ? Object.assign({}, operatorSnapshot) : null,
       };
     },

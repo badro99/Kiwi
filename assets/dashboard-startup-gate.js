@@ -68,6 +68,7 @@
   }
 
   window.KiwiDashboardBoot = { whenUnlocked, isUnlocked: () => released || introFinished() };
+  window.addEventListener('kiwi:home-ahead', openHome);   // code accepté, porte encore fermée
   window.addEventListener('kiwi:app-shown', openHome);
   window.addEventListener('kiwi:dashboard-unlocked', drain, { once: true });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arm, { once: true });

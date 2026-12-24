@@ -320,6 +320,26 @@
     if (!e || String(e.method || '').toLowerCase() !== 'platform') return ts;
     return payoutOf(String(e.channel || '').toLowerCase(), ts) || ts;
   }
+  /* L'accueil pose la question à chaque chiffre qu'il dessine, sur tout le livre : on retient, par
+   * livre figé (KiwiSales.list), où sont les ventes payées par une plateforme. Sans elles, le livre
+   * revient tel quel. */
+  const onPlatform = new WeakMap();
+  function revenueList(list) {
+    let at = onPlatform.get(list);
+    if (!at) {
+      at = [];
+      list.forEach((e, i) => { if (e && String(e.method || '').toLowerCase() === 'platform') at.push(i); });
+      if (Object.isFrozen(list)) onPlatform.set(list, at);
+    }
+    let out = list;
+    at.forEach((i) => {
+      const t = revenueTs(list[i]);
+      if (t === +list[i].ts) return;
+      if (out === list) out = list.slice();
+      out[i] = Object.assign({}, list[i], { ts: t });
+    });
+    return out;
+  }
   const fmtDay = (ms) => { const d = new Date(ms); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2); };
 
   /* ── Le rapport Z : chaque livraison à part ─────────────────────────────
@@ -436,7 +456,7 @@
       if (d.op === 'of') d.out = zOf(d.rows);
       else if (d.op === 'merge') d.out = zMerge(d.a, d.b);
       else if (d.op === 'view') d.out = zView(d.report, d.lang, d.labels);
-      else if (d.op === 'revenue') d.out = (d.list || []).map((x) => { const t = revenueTs(x); return !x || t === +x.ts ? x : Object.assign({}, x, { ts: t }); });
+      else if (d.op === 'revenue') d.out = revenueList(d.list || []);
     } catch (_) {}
   });
 

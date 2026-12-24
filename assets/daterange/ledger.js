@@ -464,9 +464,12 @@ function openDays(range) {
     const [from, to] = __state.closedBounds(range);
     const slug = __state.activeMerchantSlug();
     const days = new Set();
+    let open = { from: 0, to: 0 };   // la journée de la vente précédente : son jour n'est redemandé qu'en la quittant
     __state.realSalesList().forEach((e) => {
       const ts = +e.ts || 0;
-      if (ts >= from && ts < to) days.add(merchantDayKey(ts, slug));
+      if (ts < from || ts >= to || (ts >= open.from && ts < open.to)) return;
+      const day = merchantDayKey(ts, slug);
+      days.add(day); open = __state.merchantDayBounds(day, slug);
     });
     return Math.max(1, days.size);
   }

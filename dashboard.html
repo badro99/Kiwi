@@ -120,7 +120,7 @@
 <link rel="stylesheet" href="assets/invoicing.css?v=26" />
 <!-- Read the persisted Vexel climate while the document is still in <head>.
      The first line after <body> applies it before any visible markup exists. -->
-<script src="assets/dashboard-startup-gate.js?v=11"></script>
+<script src="assets/dashboard-startup-gate.js?v=12"></script>
 <script src="assets/design-vexel.js?v=2079"></script>
 <!-- Vitrine skin · the marketing site's COMPOSITION on the product's paper ·
      solid-set type at -0.06em, the +0.16em micro-label, real glass over a still
@@ -1060,8 +1060,8 @@
 <script type="kiwi/later" data-src="assets/pressing-dashboard.js?v=41"></script>
 <script src="assets/demoClock.js?v=5" defer></script>
 <script src="assets/sales-history.js?v=23" defer></script>
-<script src="assets/daterange/renderers.js?v=74"></script>
-<script src="assets/dateRange.js?v=182" defer></script>
+<script src="assets/daterange/renderers.js?v=75"></script>
+<script src="assets/dateRange.js?v=183" defer></script>
 <script src="assets/mobile-nav.js?v=12" defer></script>
 <script defer src="assets/pwa-update.js?v=369"></script>
 <script defer src="assets/dashboard-pwa.js?v=633"></script>
@@ -1079,7 +1079,7 @@
 <script defer src="assets/dashboard-pin-vault.js?v=7"></script>
 <script defer src="assets/identity.js?v=17"></script>
 <link rel="modulepreload" href="assets/live-link/queue-store.js?v=37">
-<script type="module" defer src="assets/live-link.js?v=162"></script>
+<script type="module" defer src="assets/live-link.js?v=164"></script>
 <script defer src="assets/channel-sales.js?v=17"></script>
 <script defer src="assets/first-sale.js?v=1"></script>
 <!-- Operator feature flags · hides modules the operator toggled off for this
@@ -1108,7 +1108,7 @@
 <!-- Connect-your-caisse: auto side-panel + 6-digit code that binds a till to this
      store (same-browser today, cross-device once /api/pair/* deploys). Real
      merchants only; the pitch demo never sees it. -->
-<script src="assets/caisse-link.js?v=30" defer></script>
+<script src="assets/caisse-link.js?v=31" defer></script>
 <!-- Below: user-triggered surfaces · not needed for first paint. -->
 <script type="kiwi/later" data-src="assets/ai-telemetry.js?v=1"></script>
 <script type="kiwi/later" data-src="assets/agent-data.js?v=33"></script>
@@ -1208,7 +1208,7 @@
 
 <script type="kiwi/later" data-src="assets/clients-directory.js?v=72"></script>
 <script type="kiwi/later" data-src="assets/customer-retention.js?v=28"></script>
-<script src="assets/pages/dashboard-startup.js?v=658" data-startup="menu"></script>
+<script src="assets/pages/dashboard-startup.js?v=662" data-startup="menu"></script>
 <!-- La voie d'entrée : reprendre le fichier d'articles de l'ancienne caisse au
      lieu de le retaper. Sert l'inventaire boutique ET la carte restaurant, donc
      APRÈS boutique-catalog.js et menu-catalog.js dont il écrit les données. -->
@@ -1235,7 +1235,7 @@
 <!-- Startup owners retain their classic deferred order before DOMContentLoaded.
      The explicit record also preserves critical priorities and offline URLs.
      Optional QR, channel and import/scan tools stay behind the first-use loader. -->
-<script src="assets/pages/dashboard-startup.js?v=658"></script>
+<script src="assets/pages/dashboard-startup.js?v=662"></script>
 <link rel="stylesheet" href="assets/planning-ui.css?v=29">
 <link rel="stylesheet" href="assets/briefing-items.css?v=1">
 <link rel="stylesheet" href="assets/help-centre.css?v=9">
@@ -1897,6 +1897,7 @@
    * lets a repeat viewer collapse it without sitting through it again. */
   let unlocked = false; /* the PIN-success choreography has started */
   let done = false;     /* the intro is resolved · normal end or Skip */
+  let typedAt = 0;      /* when the last digit landed in its cell */
   /* The tap that lifts the lock must not land on the card the lock was
    * covering: iOS delivered it to « Panier moyen » in the app (audit 30 nov.).
    * For a moment after the door opens, a click outside the lock is dropped. */
@@ -1948,6 +1949,7 @@
     if (val.length < 4) clearPinError();
     cells.forEach((c, i) => {
       const filled = i < val.length;
+      if (filled && !c.classList.contains('is-filled')) typedAt = performance.now();
       c.classList.toggle('is-filled', filled);
       /* Where the next digit lands · drawn only while the field has focus. */
       c.classList.toggle('is-active', i === val.length);
@@ -2112,8 +2114,9 @@
     if (!reserved && hit && matched && val) {
       try { window.dispatchEvent(new CustomEvent('kiwi:code-unlocked', { detail: { access: role, name: hit.name || '', faceMark: hit.faceMark || '' } })); } catch (_) {}
     }
-    /* Slight delay so the user sees the 4th cell fill before the celebration. */
-    setTimeout(unlock, 140);
+    /* The 4th cell stays filled 140 ms before the celebration, counted from the key itself:
+       waiting for the server's answer has usually spent them already. */
+    setTimeout(unlock, val ? Math.max(0, 140 - (performance.now() - typedAt)) : 140);
   }
 
   /* Pre-hide the dashboard underneath so it can "dive in" after the
@@ -2187,6 +2190,10 @@
       const KV = window.KiwiVenue;
       if (!persistedClient && !demosOff && KV && KV.isCustom && KV.isCustom() && KV.setVenue) KV.setVenue('cafeAtlas');
     } catch (_) {}
+    /* The code is accepted and nothing on screen is moving yet: the home page is drawn here,
+       behind the closed door (assets/dashboard-startup-gate.js). Drawn as the door opened, it
+       froze the fade. A first visit does not know its shop yet, and draws at showApp. */
+    if (built && window.KiwiMe) window.dispatchEvent(new Event('kiwi:home-ahead'));
     /* Stagger the success pop on each cell (left -> right). */
     cells.forEach((c, i) => {
       setTimeout(() => c.classList.add('is-success'), i * 50);

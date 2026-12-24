@@ -63,16 +63,22 @@
     var mid = Math.floor(a.length / 2);
     return a.length % 2 ? a[mid] : (a[mid - 1] + a[mid]) / 2;
   }
-  function windowStats(rows, from, to) {
-    var revenue = 0, count = 0;
+  /* Toutes les fenêtres en une lecture du registre : douze lectures, faites deux fois à chaque
+     calcul du point du matin, arrêtaient un téléphone 33 ms pendant que l'accueil se pose. */
+  function windowStats(rows, windows) {
+    var sums = windows.map(function () { return { revenue: 0, count: 0 }; });
+    var oldest = Math.min.apply(null, windows.map(function (w) { return w.from; }));
     rows.forEach(function (row) {
       var ts = Number(row && row.ts) || 0;
-      if (ts < from || ts >= to || row.voided || row.void_ts) return;
+      if (ts < oldest || row.voided || row.void_ts) return;
       var cents = row.amountCents != null ? Number(row.amountCents) : Math.round((Number(row.amount) || 0) * 100);
       if (!Number.isFinite(cents)) return;
-      revenue += cents; if (cents >= 0) count++;
+      for (var i = 0; i < windows.length; i++) {
+        if (ts < windows[i].from || ts >= windows[i].to) continue;
+        sums[i].revenue += cents; if (cents >= 0) sums[i].count++;
+      }
     });
-    return { revenue: revenue / 100, count: count };
+    return sums.map(function (sum) { return { revenue: sum.revenue / 100, count: sum.count }; });
   }
   function salesDropRule(input) {
     input = input || {};
@@ -81,13 +87,15 @@
     var currentBounds = dayBoundsAt(now);
     var elapsed = Math.max(0, Math.min(now - currentBounds.from, currentBounds.to - currentBounds.from));
     if (!(elapsed > 0)) return null;
-    var current = windowStats(rows, currentBounds.from, currentBounds.from + elapsed);
-    function sample(daysBack) {
+    var weekdays = [7, 14, 21, 28], lastDays = [1, 2, 3, 4, 5, 6, 7];
+    var stats = windowStats(rows, [0].concat(weekdays, lastDays).map(function (daysBack) {
+      if (!daysBack) return { from: currentBounds.from, to: currentBounds.from + elapsed };
       var b = dayBoundsAt(currentBounds.from - daysBack * 86400000 + 1000);
-      return windowStats(rows, b.from, Math.min(b.to, b.from + elapsed));
-    }
-    var sameWeekday = [7, 14, 21, 28].map(sample).filter(function (x) { return x.count > 0; });
-    var trailing = [1, 2, 3, 4, 5, 6, 7].map(sample).filter(function (x) { return x.count > 0; });
+      return { from: b.from, to: Math.min(b.to, b.from + elapsed) };
+    }));
+    var current = stats[0], seen = function (x) { return x.count > 0; };
+    var sameWeekday = stats.slice(1, 1 + weekdays.length).filter(seen);
+    var trailing = stats.slice(1 + weekdays.length).filter(seen);
     if (sameWeekday.length < limit('samples') || trailing.length < limit('samples')) return null;
     var weekdayMedian = median(sameWeekday.map(function (x) { return x.revenue; }));
     var trailingMedian = median(trailing.map(function (x) { return x.revenue; }));

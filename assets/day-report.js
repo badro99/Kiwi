@@ -230,30 +230,30 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
     }
     return DEFAULT_TIMEZONE;
   }
-  /* Un formateur par fuseau, construit une fois. En construire deux à chaque
-     appel coûtait 0,2 ms : un passage du tableau de bord à « 30 jours » en
-     appelait 2 452 sur les ventes de Santos Store, soit 0,5 s figée.
-     null = fuseau refusé par Intl (même règle que la construction directe). */
+  /* Un formateur Intl par fuseau, construit une fois. null = fuseau refusé par Intl. */
   var FORMATTERS = Object.create(null);
   function civilFormatter(zone) {
-    zone = String(zone || '');
-    if (Object.prototype.hasOwnProperty.call(FORMATTERS, zone)) return FORMATTERS[zone];
-    var f = null;
-    try {
-      f = new (globalThis.KiwiZoneLaw?.DateTimeFormat || Intl.DateTimeFormat)('en-CA', {
-        timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit',
-        hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
-      });
-    } catch (_) {}
-    FORMATTERS[zone] = f;
-    return f;
+    zone = String(zone || ''); if (Object.prototype.hasOwnProperty.call(FORMATTERS, zone)) return FORMATTERS[zone];
+    var f = null, o = { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' };
+    try { f = new (globalThis.KiwiZoneLaw?.DateTimeFormat || Intl.DateTimeFormat)('en-CA', o); } catch (_) {}
+    return (FORMATTERS[zone] = f);
+  }
+  function intlParts(epoch, zone) {
+    var f = civilFormatter(zone), out = {}; if (!f) throw new RangeError('Invalid time zone specified: ' + zone);
+    f.formatToParts(new Date(epoch)).forEach(function (p) { if (p.type !== 'literal') out[p.type] = p.value; }); return out;
+  }
+  /* Le décalage du fuseau, gardé par jour UTC (null = changement d'heure ce jour-là, lu par Intl) : demander à Intl l'heure de 10 000 ventes figeait un téléphone 0,25 s. */
+  var SHIFTS = Object.create(null);
+  function dayShift(day, zone) {
+    var known = SHIFTS[zone] || (SHIFTS[zone] = new Map()), at = function (t) { var p = intlParts(t, zone); return Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - t; };
+    if (!known.has(day)) { var a = at(day * 864e5); known.set(day, a === at((day + 1) * 864e5) ? a : null); }
+    return known.get(day);
   }
   function civilParts(epoch, timezone) {
-    var f = civilFormatter(timezone || DEFAULT_TIMEZONE);
-    if (!f) throw new RangeError('Invalid time zone specified: ' + timezone);
-    var out = {};
-    f.formatToParts(new Date(epoch)).forEach(function (p) { if (p.type !== 'literal') out[p.type] = p.value; });
-    return out;
+    var zone = timezone || DEFAULT_TIMEZONE, t = +epoch, shift = t > 0 && t < 2e14 ? dayShift(Math.floor(t / 864e5), zone) : null;
+    if (shift === null) return intlParts(epoch, zone);
+    var w = new Date(t + shift).toISOString();
+    return { year: w.slice(0, 4), month: w.slice(5, 7), day: w.slice(8, 10), hour: w.slice(11, 13), minute: w.slice(14, 16), second: w.slice(17, 19) };
   }
   function addCivilDays(day, delta) {
     var p = String(day || '').split('-');

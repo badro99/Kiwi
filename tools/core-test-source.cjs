@@ -82,7 +82,9 @@ function source(file) {
     let body = part.slice(start, end).trimEnd();
     // Only generated bridge accesses are reversed; strings and merchant code
     // remain literal. Exact recorded offsets avoid replacing text in templates.
-    const names = new Map(entry.changes.map(c => [c.after, c.before]));
+    // Since 24 Dec. 2026 these two also read names that only their neighbours read at the split.
+    const later = /^(?:dailyTotals|openDays)$/.test(entry.name) ? map.entries.flatMap(e => e.changes) : [];
+    const names = new Map([...later, ...entry.changes].map(c => [c.after, c.before]));
     body = body.replace(/__state\.[A-Za-z_$][\w$]*/g, value => names.get(value) || value);
     const wrapper = `function ${entry.name}(...args) { return callPart('${entry.name}', this, args); }`;
     if (!core.includes(wrapper)) throw new Error('Missing split wrapper: ' + entry.name);

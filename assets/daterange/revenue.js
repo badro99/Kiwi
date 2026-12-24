@@ -719,15 +719,17 @@ function hourlyCumul(list, base, end) {
   }
 
 function dailyTotals(list, start, days) {
-    const out = new Array(days).fill(0);
-    const startDay = merchantDayKey(start, __state.activeMerchantSlug());
+    /* Les bornes des journées, lues une fois. Demander son jour à chaque vente relisait le fuseau et
+       l'heure de bascule 10 000 fois : 0,4 s figée sur un téléphone à chaque « 30 jours ». */
+    const out = new Array(days).fill(0), slug = __state.activeMerchantSlug(), startDay = merchantDayKey(start, slug);
+    const edge = Array.from({ length: days + 1 }, (_, i) => __state.merchantDayBounds(__state.addMerchantDays(startDay, i), slug).from);
     list.forEach(e => {
       const ts = +e.ts || 0;
-      if (ts >= start) {
-        const day = merchantDayKey(ts, __state.activeMerchantSlug());
-        const idx = Math.round((Date.parse(day + 'T00:00:00Z') - Date.parse(startDay + 'T00:00:00Z')) / 864e5);
-        if (idx >= 0 && idx < days) out[idx] += (+e.amount || 0);
-      }
+      if (ts < start || ts >= edge[days]) return;
+      let i = Math.min(days - 1, Math.max(0, Math.floor((ts - edge[0]) / 864e5)));
+      while (i > 0 && ts < edge[i]) i--;
+      while (i < days - 1 && ts >= edge[i + 1]) i++;
+      out[i] += (+e.amount || 0);
     });
     return out;
   }

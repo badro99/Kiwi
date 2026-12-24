@@ -617,6 +617,7 @@
     try {
       var lock = document.querySelector('[data-kiwi-lock]');
       if (!lock || !lock.isConnected) return false;
+      if (lock.classList.contains('is-unlocking')) return true;   // le fondu : encore là, sans mesurer la page entière au milieu
       var cs = getComputedStyle(lock);
       if (!cs || cs.display === 'none' || cs.visibility === 'hidden') return false;
       return lock.getClientRects().length > 0;
