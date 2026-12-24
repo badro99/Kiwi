@@ -492,6 +492,15 @@
     return true;
   }
   function store() { var d = storeRead(); return (d && d.slug) || ''; }
+  /* Le magasin retenu n'est pas (ou plus) à ce compte : un autre compte est passé par ce navigateur, ou la boutique
+     a été retirée. Il ne vaut plus réponse : la caisse vendrait sous lui, et la question posée s'effacerait au tour
+     suivant de check(). Sans liste du compte, on n'y touche pas. */
+  function forgetForeign() {
+    var slug = store(), all = stores();
+    if (!slug || !all.length || pairedSlug() || all.some(function (v) { return v.slug === slug; })) return;
+    lsDel(SKEY);
+    if (lsGet('kiwiLiveMerchant') === slug) lsDel('kiwiLiveMerchant');
+  }
   /* Pose la réponse quand elle ne se discute pas, pose la question sinon. */
   function settleStore() {
     if (!realEnv()) return;
@@ -501,6 +510,7 @@
       if (!cur || cur.slug !== paired) storePin(paired, nameOfStore(paired));
       return;
     }
+    forgetForeign();
     if (store()) return;
     var all = stores();
     if (!all.length) return;                       // on ne sait pas : on ne devine pas
@@ -672,6 +682,7 @@
         known = (me && me.authenticated && Array.isArray(me.stores) ? me.stores : []).map(function (s) {
           return { slug: s.merchant, name: s.name, type: s.type, location: s.city };
         });
+        forgetForeign();
         var venue = ownShop();
         if (venue) { openOwnShop(venue); return; }
         uncover();

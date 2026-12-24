@@ -37,7 +37,7 @@
     /* Le service en cours du comptoir. Il porte le journal, les additions, les
        bons cuisine et les mouvements d'espèces — c'est-à-dire l'argent d'un
        commerce, qu'une caisse ré-appairée pousserait sous le nom de l'autre. */
-    'kiwi-caisse-shift', 'kiwiTillStaff',
+    'kiwi-caisse-shift', 'kiwiTillStaff', 'kiwiTillStore',
     /* La file du passe. Une tablette de cuisine s'appaire elle aussi
        (kiwi-cuisine.html), et les bons « je m'en occupe » qu'elle garde
        désignent la cuisine d'un commerce précis. kiwiCuisineMute, lui, n'est

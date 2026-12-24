@@ -1075,7 +1075,7 @@
 <!-- Establish the signed account/operator identity before any tenant-scoped
      data module starts. God Mode must never infer authority from ?op=1, and
      its one-shot snapshot must not miss the identity promise at boot. -->
-<script defer src="assets/tenant-purge.js?v=21"></script>
+<script defer src="assets/tenant-purge.js?v=22"></script>
 <script defer src="assets/dashboard-pin-vault.js?v=7"></script>
 <script defer src="assets/identity.js?v=18"></script>
 <link rel="modulepreload" href="assets/live-link/queue-store.js?v=37">
@@ -1092,7 +1092,7 @@
 <!-- Auth guard: redirects to the auth page the moment the server signals
      the account has been deleted / suspended, so a revoked merchant never
      gets stranded in a half-broken shell (see assets/auth-guard.js). -->
-<script defer src="assets/auth-guard.js?v=2"></script>
+<script defer src="assets/auth-guard.js?v=3"></script>
 <!-- Verrouillage par inactivité : un tableau de bord laissé ouvert sur un iPad
      ne reste pas ouvert pour toujours. Recharge la page (donc rejoue la porte à
      code) après 10 min sans geste, ou 3 min d'onglet caché. Voir
@@ -1197,7 +1197,7 @@
      pur d'abord, puis le document `charges` et son éditeur. APRÈS cost.js, dont
      ils lisent le registre ; AVANT finance.js, qui affiche le résultat. -->
 <script type="kiwi/later" data-src="assets/charges-engine.js?v=12"></script>
-<script type="kiwi/later" data-src="assets/charges.js?v=20"></script>
+<script type="kiwi/later" data-src="assets/charges.js?v=21"></script>
 <script type="kiwi/later" data-src="assets/inventory-consumption.js?v=31"></script>
 <script type="kiwi/later" data-src="assets/procurement.js?v=10"></script>
 <!-- Fidélité · client book read live into the Clients & Marketing surface (clients-directory.js). -->
@@ -1208,7 +1208,7 @@
 
 <script type="kiwi/later" data-src="assets/clients-directory.js?v=72"></script>
 <script type="kiwi/later" data-src="assets/customer-retention.js?v=28"></script>
-<script src="assets/pages/dashboard-startup.js?v=672" data-startup="menu"></script>
+<script src="assets/pages/dashboard-startup.js?v=673" data-startup="menu"></script>
 <!-- La voie d'entrée : reprendre le fichier d'articles de l'ancienne caisse au
      lieu de le retaper. Sert l'inventaire boutique ET la carte restaurant, donc
      APRÈS boutique-catalog.js et menu-catalog.js dont il écrit les données. -->
@@ -1235,7 +1235,7 @@
 <!-- Startup owners retain their classic deferred order before DOMContentLoaded.
      The explicit record also preserves critical priorities and offline URLs.
      Optional QR, channel and import/scan tools stay behind the first-use loader. -->
-<script src="assets/pages/dashboard-startup.js?v=672"></script>
+<script src="assets/pages/dashboard-startup.js?v=673"></script>
 <link rel="stylesheet" href="assets/planning-ui.css?v=29">
 <link rel="stylesheet" href="assets/briefing-items.css?v=1">
 <link rel="stylesheet" href="assets/help-centre.css?v=9">

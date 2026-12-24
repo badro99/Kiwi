@@ -304,9 +304,16 @@ await S.run('direct open, refusal, retry, service, no code', async (t) => {
   const cols = stack.db.prepare('PRAGMA table_info(merchant_config)').all().map((c) => c.name);
   stack.db.prepare(`INSERT INTO merchant_config (${cols.join(', ')}) SELECT ${cols.map((c) => (c === 'merchant' || c === 'name' ? '?' : c)).join(', ')} FROM merchant_config WHERE merchant = ?`)
     .run(...cols.filter((c) => c === 'merchant' || c === 'name').map((c) => (c === 'merchant' ? second : 'TEST KIWI Deux')), slug);
-  await fresh.evaluate(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('kiwiDemos', '0'); });
+  await fresh.evaluate(() => {
+    localStorage.clear(); sessionStorage.clear(); localStorage.setItem('kiwiDemos', '0');
+    localStorage.setItem('kiwiTillStore', JSON.stringify({ slug: 'autre-compte', name: 'Autre', at: 1 })); localStorage.setItem('kiwiLiveMerchant', 'autre-compte');   // left by another account
+  });
   await fresh.goto(stack.base + '/kiwi-caisse.html', { waitUntil: 'domcontentloaded' });
-  await fresh.waitForFunction(() => document.querySelectorAll('#tt-lock [data-tt-store]').length === 2, { timeout: 30000 });
+  const asked = () => fresh.waitForFunction(() => document.querySelectorAll('#tt-lock:not([hidden]) [data-tt-store]').length === 2, { timeout: 30000 });
+  await asked();
+  await sleep(2200);
+  await asked();
+  assert.notEqual(await fresh.evaluate(() => localStorage.getItem('kiwiLiveMerchant')), 'autre-compte', 'the other account\'s shop is forgotten');
   s = await state(fresh);
   assert.deepEqual([s.covered, s.paired, s.unlocked], [false, '', false], 'the question alone on screen, nothing open behind it');
   await fresh.click('#tt-lock [data-tt-store="' + slug + '"]');

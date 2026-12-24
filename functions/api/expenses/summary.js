@@ -20,7 +20,7 @@ import { json } from '../../auth/_lib.js';
 import { businessBoundary, businessDate, merchantCutoff, merchantZone } from '../_business-day.js';
 import { legacyBucketFor } from '../_sales-scope.js';
 import { expensesReader } from './_owner.js';
-import { cashOutsIn, overheadsOf, staffNames, stockPaymentsIn } from '../_overheads.js';
+import { cashOutsIn, firstSaleTs, overheadsOf, staffNames, stockPaymentsIn } from '../_overheads.js';
 
 async function teamNames(env, merchant) {
   try {
@@ -47,7 +47,8 @@ export async function onRequestGet({ request, env }) {
   if (fromDay || toDay) {
     if (!DAY.test(fromDay) || !DAY.test(toDay) || fromDay > toDay) return json({ error: 'bad-period' }, 400);
     try {
-      const o = await overheadsOf(env, merchant, fromDay, toDay, { packagingInMargin: url.searchParams.get('pack') === '1' });
+      const first = await firstSaleTs(env, [merchant, await legacyBucketFor(request, env, merchant)].filter(Boolean));
+      const o = await overheadsOf(env, merchant, fromDay, toDay, { first, packagingInMargin: url.searchParams.get('pack') === '1' });
       return json({ ok: true, from: fromDay, to: toDay, extras: o.extras, goods: o.goods });
     } catch (_) { return json({ error: 'summary-unavailable' }, 503); }
   }

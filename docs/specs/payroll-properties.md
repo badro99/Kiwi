@@ -12,7 +12,7 @@ shrunk policy/unsupported-input witnesses and demands promotion if they hold.
 | --- | --- |
 | assets/team.js normShift / shiftMinutes / shiftHours | Planned wall-clock HH:MM duration, overnight allowed, equal endpoints zero. No dated timezone/DST model. |
 | team.js hourlyPayFor / contractWeekHours | Hourly-only: all hours. Salary plus rate: only period hours above contractHours × period days / 7. Fallback contract = 44 h/week. No legal overtime premium calculation. |
-| team.js periodMonthShare / payrollFigures | Monthly salary prorated by calendar dates, capped at one month; sum employee hours and per-employee variable pay. |
+| team.js periodMonthShare / payrollFigures | Monthly salary prorated by calendar dates, at most one salary per calendar month: a quarter is three. Past 31 days each month is its own pay, extra hours included; a week, a fortnight or a month is one payable period (the payslip). Sum employee hours and per-employee variable pay. functions/api/_payroll-rule.js is the server's copy (tools/overheads-test.mjs compares the two, tools/payroll-months-test.mjs holds several months). |
 | team.js getHours / payrollFor | Team document hours; same data used in Team, Paie & planning, planning costs and Charges. |
 | assets/charges-engine.js staffFor | Base plus variable pay, plus configurable employer social percentage. No statutory deductions. |
 | functions/api/employee.js pointedHours | Closed punches minus breaks; attendance-view projection. |

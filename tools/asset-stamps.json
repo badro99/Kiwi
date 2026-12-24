@@ -192,8 +192,8 @@
     "sha": "ef69bf89a691a261"
   },
   "assets/auth-guard.js": {
-    "v": "2",
-    "sha": "1deb8f9c43a6ed44"
+    "v": "3",
+    "sha": "b6a202bb800986aa"
   },
   "assets/barcode.js": {
     "v": "6",
@@ -648,8 +648,8 @@
     "sha": "c5cf05d454163944"
   },
   "assets/charges.js": {
-    "v": "20",
-    "sha": "81d313d83b2641bf"
+    "v": "21",
+    "sha": "a381a5e7a82bf97d"
   },
   "assets/client-cheques.js": {
     "v": "1",
@@ -2268,8 +2268,8 @@
     "sha": "c56bafc894d533ba"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "672",
-    "sha": "03895ad82777f44a"
+    "v": "673",
+    "sha": "c1ac231ef4e6844a"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3544,8 +3544,8 @@
     "sha": "20e636bb10e313d9"
   },
   "assets/team.js": {
-    "v": "382",
-    "sha": "074051ec60a40b7b"
+    "v": "383",
+    "sha": "ebf758622cb6cbe8"
   },
   "assets/team/access-rules.js": {
     "v": "12",
@@ -3596,8 +3596,8 @@
     "sha": "6e987f641cf76d80"
   },
   "assets/tenant-purge.js": {
-    "v": "21",
-    "sha": "81d7253d0286c1a3"
+    "v": "22",
+    "sha": "52a95a3b31afd312"
   },
   "assets/theme.css": {
     "v": "5",
@@ -3664,8 +3664,8 @@
     "sha": "347dcc4e43cc34ff"
   },
   "assets/till-tenant.js": {
-    "v": "16",
-    "sha": "9343e86192517600"
+    "v": "17",
+    "sha": "ee94624c833c5103"
   },
   "assets/tokens.css": {
     "v": "2054",

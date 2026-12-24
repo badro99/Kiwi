@@ -51,6 +51,16 @@ writes (403). Only the owner session or a named operator reads and writes it.
 - A month weighs on each of its days equally (1/31 in October, 1/28 in
   February). Rent runs on closed days too.
 - A yearly cost weighs a twelfth each month, a quarterly one a third.
+- A salary is paid once per calendar month: a quarter carries three, a month
+  under way its elapsed days. Extra hours belong to their month: a quiet
+  November never takes back October's. (Until 24 December 2026 any period longer
+  than a month carried a single month of salaries, so its profit was too high.)
+- Salaries run from the month of the first sale Kiwi knows, like a new cost, and
+  from the current month while nothing is sold: « Cette année » of a shop that
+  joined in October never carries nine months of pay without a sale. Staff paid
+  through Dépenses before that month still counts, in full. Same rule on the
+  server (`_overheads.js` › `o.first`) and in the dashboard (`charges.js` ›
+  `labourSinceOpening`).
 - Raising the rent "from March" never rewrites February. Changing a frequency
   keeps every past version's monthly weight.
 - Removing a cost defaults to **next month** (this month was paid). Choosing its
@@ -73,6 +83,8 @@ writes (403). Only the owner session or a named operator reads and writes it.
 - `tools/charges-browser-test.mjs` (in `check.js`): the real dashboard, real
   clicks: empty state, entry, field errors, net result equal to the engine,
   removal months, Kiwi IQ answers, Arabic RTL, phone width.
+- `tools/payroll-months-test.mjs` (in `check.js`): several months of salaries, on
+  the rule, on the real report routes and on Marge réelle; when the shop joined.
 - `tools/team-doc-redaction-test.mjs`: till and employee neither read nor write.
 - `tools/merchant-health-test.mjs`: C13 « Charges fixes » todo/done, amounts
   never leave.
@@ -82,8 +94,9 @@ writes (403). Only the owner session or a named operator reads and writes it.
 - The month report (`functions/api/month-report.js`) does not list the charges
   yet. When it does, they must be shown as estimates, never as recorded
   expenses.
-- `payrollFigures` counts every member, including one whose fixed-term contract
-  has ended. Fixing it belongs in Paie & planning first, so both pages move
-  together.
+- No salary history: today's salary applies to every past month, so a raise
+  changes them too, and removing somebody takes their pay out of past months.
+  Only a CDD or a Stage has an end date (`access-rules.js`), a CDI who leaves
+  cannot be given one.
 - No cash position yet, so Kiwi IQ's runway question still says it cannot
   answer.
