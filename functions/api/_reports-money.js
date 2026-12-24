@@ -50,7 +50,7 @@ import { capitalList, capitalIn } from './_reports-capital.js';
 import { businessDate } from './_business-day.js';
 import { MAX_DAYS, spanDays } from './_reports-period.js';
 import { GOODS_CATS, MONTH_CATS } from '../../assets/expenses/engine.js';
-import { overheadsOf, rowsFor, spentIn } from './_overheads.js';
+import { firstSaleTs, overheadsOf, rowsFor, spentIn } from './_overheads.js';
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
@@ -71,7 +71,8 @@ export async function chargesOf(env, sites, fromDay, toDay, perSite) {
   const rates = [];
   for (let i = 0; i < (sites || []).length; i++) {
     const st = perSite && perSite[i];
-    const o = await overheadsOf(env, sites[i].merchant, fromDay, toDay, { packagingInMargin: !!(st && st.packaging && num(st.packaging.total) > 0) });
+    const first = await firstSaleTs(env, sites[i].buckets || [sites[i].merchant]);
+    const o = await overheadsOf(env, sites[i].merchant, fromDay, toDay, { first, packagingInMargin: !!(st && st.packaging && num(st.packaging.total) > 0) });
     o.list.forEach((x) => by.set(x.cat, (by.get(x.cat) || 0) + x.cents));
     goods += o.goods; staff += o.staff; fixed += o.fixed; rates.push(o);
   }
@@ -157,18 +158,6 @@ async function chequesPending(env, merchants) {
   return { cents, inCash };
 }
 
-async function firstSaleTs(env, buckets) {
-  let first = null;
-  for (const b of buckets) {
-    try {
-      const r = await env.DB.prepare(`SELECT MIN(ts) AS t FROM sales WHERE merchant = ? AND void_ts IS NULL AND amount_cents > 0`).bind(b).first();
-      const t = r && r.t != null ? Number(r.t) : null;
-      if (t != null && (first == null || t < first)) first = t;
-    } catch (_) { }
-  }
-  return first;
-}
-
 /* totals = data.totals.cur du résumé (net, cogs en centimes).
    ctx.stockByShop : Map commerce → stockValue() déjà calculé par catalogCosts. */
 export async function moneyOf(env, ctx, totals) {
@@ -215,7 +204,7 @@ export async function moneyOf(env, ctx, totals) {
       const opened = businessDate(s.first, s.loaded.cutoff, s.loaded.zone);
       if (opened > from && opened <= toDay) from = opened;
     }
-    const o = await overheadsOf(env, s.merchant, from, toDay, { loaded: s.loaded });
+    const o = await overheadsOf(env, s.merchant, from, toDay, { loaded: s.loaded, first: s.first });
     rates.push(o);
     const own = new Map(o.list.map((x) => [x.cat, x.cents])), over = new Map(o.extras.list.map((x) => [x.cat, x.cents]));
     /* Depuis l'ouverture : le plus grand du prévu et de ce qui est vraiment sorti. */

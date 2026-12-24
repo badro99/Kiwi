@@ -98,10 +98,28 @@ export async function spentIn(env, merchant, fromDay, toDay, loaded) {
   return by;
 }
 
+/* La première vente que Kiwi connaît (ancien slug du commerce compris) ; null sans vente,
+   undefined si la base n'a pas répondu : l'ignorer n'est pas « aucune vente ». */
+export async function firstSaleTs(env, buckets) {
+  let first = null;
+  for (const b of buckets) {
+    try {
+      const r = await env.DB.prepare(`SELECT MIN(ts) AS t FROM sales WHERE merchant = ? AND void_ts IS NULL AND amount_cents > 0`).bind(b).first();
+      const t = r && r.t != null ? Number(r.t) : null;
+      if (t != null && (first == null || t < first)) first = t;
+    } catch (_) { return undefined; }
+  }
+  return first;
+}
+
 /* o.today, o.now    la journée commerciale en cours ne porte que sa part écoulée
    o.packagingInMargin  l'emballage est déjà retiré de la marge : ses achats sont
                         alors de la marchandise, sinon une dépense comme une autre
    o.loaded          le rowsFor() déjà lu par l'appelant, réutilisé s'il couvre ces mois
+   o.first           firstSaleTs() : les salaires partent de ce mois-là (sans vente, du mois en
+                     cours), comme un loyer saisi (charges.js › labourSinceOpening). « Cette année »
+                     d'un commerce arrivé en octobre ne porte pas neuf mois de paie sans une vente en
+                     face. Non donné : l'appelant a déjà borné sa période.
    Rend { list: [{cat, cents}], total, goods, fixed, staff, extras,
           perDay: { month, fixed, staff, days, open, cents }, today: part écoulée ou null } */
 export async function overheadsOf(env, merchant, fromDay, toDay, o = {}) {
@@ -126,7 +144,8 @@ export async function overheadsOf(env, merchant, fromDay, toDay, o = {}) {
 
   const members = team && Array.isArray(team.members) ? team.members.filter((m) => m && m.id) : [];
   const hours = team && team.hours && typeof team.hours === 'object' ? team.hours : {};
-  const labour = (list) => { const f = payrollFigures(members, hours, { days: list }); return f.salaried || f.rated ? f : null; };
+  const opened = o.first === undefined ? '' : firstOf(businessDate(o.first == null ? now : o.first, cutoff, zone));
+  const labour = (list) => { const f = payrollFigures(members, hours, { days: list.filter((d) => d >= opened) }); return f.salaried || f.rated ? f : null; };
   const rate = doc.social ? doc.social.rate : null;
   const pay = Engine.labourOn(labour, days, weights, today, share);
   const staffView = Engine.staffFor(pay, rate);

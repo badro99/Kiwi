@@ -648,8 +648,8 @@
     "sha": "c5cf05d454163944"
   },
   "assets/charges.js": {
-    "v": "20",
-    "sha": "81d313d83b2641bf"
+    "v": "21",
+    "sha": "a381a5e7a82bf97d"
   },
   "assets/client-cheques.js": {
     "v": "1",
@@ -2256,8 +2256,8 @@
     "sha": "1d55e581ae60d0ba"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "665",
-    "sha": "274836f94e4f9a70"
+    "v": "666",
+    "sha": "bf0d88afa46d2e0f"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3532,8 +3532,8 @@
     "sha": "20e636bb10e313d9"
   },
   "assets/team.js": {
-    "v": "381",
-    "sha": "73562e0234b39206"
+    "v": "382",
+    "sha": "c40288087bc4beb9"
   },
   "assets/team/access-rules.js": {
     "v": "12",
