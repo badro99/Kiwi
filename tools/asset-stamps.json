@@ -364,12 +364,12 @@
     "sha": "144633d343f2c42e"
   },
   "assets/caisse-lang-words.js": {
-    "v": "6",
-    "sha": "6209a9fde045bbd2"
+    "v": "10",
+    "sha": "aeb713d282ee8fac"
   },
   "assets/caisse-lang.js": {
-    "v": "270",
-    "sha": "6e52584808d37096"
+    "v": "274",
+    "sha": "75ca180ce8bed5c5"
   },
   "assets/caisse-link.js": {
     "v": "31",
@@ -412,8 +412,8 @@
     "sha": "b2cfbc37ee1977b2"
   },
   "assets/caisse-print-recovery.js": {
-    "v": "12",
-    "sha": "d302e0a4ff56062c"
+    "v": "15",
+    "sha": "9a026843c2f56b01"
   },
   "assets/caisse-pwa.js": {
     "v": "658",
@@ -1028,8 +1028,8 @@
     "sha": "43d0c87422fc61c2"
   },
   "assets/escpos.js": {
-    "v": "32",
-    "sha": "b90c63cc96aa6fd1"
+    "v": "33",
+    "sha": "ccab44028ea6333c"
   },
   "assets/exchange-queue.js": {
     "v": "2",
@@ -1680,8 +1680,8 @@
     "sha": "c7b39a2ab9df9e55"
   },
   "assets/kitchen-print-queue.js": {
-    "v": "54",
-    "sha": "6012f353c4b0bfa3"
+    "v": "58",
+    "sha": "712dcc8d608c98ca"
   },
   "assets/kitchen-relay.js": {
     "v": "28",
@@ -3052,20 +3052,20 @@
     "sha": "efd216da323e595b"
   },
   "assets/printer-bridge.js": {
-    "v": "115",
-    "sha": "b56b4478a551277e"
+    "v": "121",
+    "sha": "fef82838b92a0084"
   },
   "assets/printer-health.js": {
     "v": "3",
     "sha": "331149bdbb3a9d11"
   },
   "assets/printer/pairing-lang.js": {
-    "v": "32",
-    "sha": "4b053f498c7362fa"
+    "v": "33",
+    "sha": "967e1c31086affba"
   },
   "assets/printer/pairing-ui.js": {
-    "v": "20",
-    "sha": "25e74f8f84d39271"
+    "v": "21",
+    "sha": "c36af5a3fb48773b"
   },
   "assets/printer/print-diag.js": {
     "v": "4",

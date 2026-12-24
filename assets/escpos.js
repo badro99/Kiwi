@@ -448,6 +448,13 @@
    * fmt est injecté pour que le ticket et l'écran formatent les montants de la
    * même façon — un rapport imprimé qui n'a pas les mêmes séparateurs que le
    * tableau de bord fait douter de tout le reste. */
+  /* Le bloc TVA du rapport : calculé ici pour les deux papiers, le thermique et la feuille du
+     système (printer-bridge.js). */
+  function vatBlockOf(r, o, money) {
+    return r.vat && typeof window !== 'undefined' && window.KiwiDayReportVat
+      ? window.KiwiDayReportVat.ticketBlock(r.vat, o.lang, money) : null;
+  }
+
   function dayReport(o) {
     o = o || {}; var paper = o.paper || '80';
     var r = o.report || {};
@@ -602,8 +609,7 @@
     }
 
     /* La TVA par taux, pour que le comptable passe la journée en écriture. */
-    var vatBlock = r.vat && typeof window !== 'undefined' && window.KiwiDayReportVat
-      ? window.KiwiDayReportVat.ticketBlock(r.vat, o.lang, money) : null;
+    var vatBlock = vatBlockOf(r, o, money);
     if (vatBlock) {
       b.line(rule(paper));
       b.align('center').bold(true).line(vatBlock.title).bold(false).align('left');
@@ -707,6 +713,7 @@
     kitchenTicket: kitchenTicket,
     label: label,
     dayReport: dayReport,
+    vatBlock: vatBlockOf,
     testSlip: testSlip,
     /* Single source of truth for the settings dropdown, so the widths the owner
      * can pick and the widths the encoder knows how to lay out can never drift. */

@@ -154,7 +154,7 @@ const PAYLOAD = { title: 'CUISSON', station: 'Cuisine', items: [{ name: 'Tajine 
   ok('le refusé n\'apparaît jamais sur le papier, même si la file repart du reste',
     printed.every((p) => p.opts.clientRef.indexOf('kq.order:5') !== 0));
   ok('le diagnostic de purge porte toujours le motif', api._readRecover().every((x) => x.reason === 'dropped-overflow'));
-  ok('le comptoir est prévenu quand la pile manque', toasts.length > 0 && /file/.test(toasts[0].title));
+  ok('le comptoir est prévenu quand la pile manque', toasts.length > 0 && toasts[0].title === 'Bon de cuisine non imprimé');
 }
 
 /* 4 · la borne propre de la liste : 240 gardés, et ce qui en sort est annoncé, jamais muet.
@@ -235,11 +235,16 @@ const PAYLOAD = { title: 'CUISSON', station: 'Cuisine', items: [{ name: 'Tajine 
   ]));
   api._readQueue();
   ok('sans pile, l\'avertissement passe quand même par le toast de la caisse',
-    toasts.length > 0 && /file/.test(toasts[0].title) && /Réimprim/.test(toasts[0].desc || ''));
-  ok('le libellé du titre existe en EN', /'Ticket cuisine tombé de la file':\s*'Kitchen ticket fell out of the print queue'/.test(langSource));
-  ok('le libellé du titre existe en AR', /'Ticket cuisine tombé de la file':\s*'بون المطبخ خرج من قائمة الانتظار'/.test(langSource));
-  ok('le libellé du détail existe en EN', /'Le bon n’a pas pu être imprimé\. Réimprimez-le d’un geste\.':\s*'The ticket never printed\./.test(langSource));
-  ok('le libellé du détail existe en AR', /'Le bon n’a pas pu être imprimé\. Réimprimez-le d’un geste\.':\s*'لم يُطبع البون/.test(langSource));
+    toasts.length > 0 && toasts[0].title === 'Bon de cuisine non imprimé' && /réimprim/.test(toasts[0].desc || ''));
+  memory.setItem('kiwiKitchenPrintQueueV1:amira-cafe', JSON.stringify([
+    { id: '1000:original', type: 'receipt', payload: { lines: [] }, createdAt: Date.now() - 31 * 60 * 1000 },
+  ]));
+  api._readQueue();
+  ok('un reçu est appelé un reçu', toasts[1] && toasts[1].title === 'Reçu non imprimé');
+  ok('le libellé du titre existe en EN', /"Bon de cuisine non imprimé":\["Kitchen ticket not printed"/.test(langSource) && /"Reçu non imprimé":\["Receipt not printed"/.test(langSource));
+  ok('le libellé du titre existe en AR', /"Bon de cuisine non imprimé":\["[^"]*",\s*"بون المطبخ لم يُطبع"/.test(langSource));
+  ok('le libellé du détail existe en EN', /"L’imprimante n’a rien sorti\. Vérifiez-la, puis réimprimez d’un geste\.":\["Nothing came out/.test(langSource));
+  ok('le libellé du détail existe en AR', /أعد الطباعة بضغطة واحدة\."\]/.test(langSource));
   ok('le bouton « Réimprimer » est déjà traduit des deux côtés', langSource.includes("'Réimprimer': 'Reprint'") && langSource.includes("'Réimprimer': 'إعادة الطباعة'"));
 }
 

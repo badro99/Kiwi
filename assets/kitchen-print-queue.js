@@ -51,7 +51,6 @@
   var timer = null;
   var lastSuccess = null;
   var lastError = '';
-  var lastWarnAt = 0;
   var records = [];
   var nativeWriteTimer = null;
 
@@ -276,13 +275,17 @@
       q.forEach(function (job) {
         if (fresh.indexOf(job) >= 0) return;
         if (!job || !job.id || !job.payload) return;
+        /* Déposé sur le relais : le serveur garde ce papier 24 h et dit lui-même s'il n'est pas sorti. Le
+           déclarer perdu ici faisait réimprimer, une demi-heure après, un bon déjà servi (24 déc. 2026). */
+        if (job.relayId || job.doubtId) { record('left-to-server', job); return; }
+        if (printerless(job)) { record('no-printer', job); return; }
         var state = kept.indexOf(job) >= 0 ? 'dropped-overflow' : 'dropped-expired';
         record(state, job);
         drops.push({ job: job, state: state });
       });
       if (drops.length) bookRecoveries(drops);
       lastError = kept.length < q.length ? 'ticket-expired' : 'queue-overflow';
-      warnDropped(lastError, drops.map(function (d) { return String(d.job.id); }));
+      if (drops.length) warnDropped(lastError, drops.map(function (d) { return d.job; }));
       writeQueue(fresh);
     }
     return fresh;
@@ -427,6 +430,11 @@
       return !!(p.isConnected ? p.isConnected() : (p.isConfigured && p.isConfigured()));
     } catch (_) { return false; }
   }
+  /* Un restaurant qui travaille à l'écran cuisine n'a pas d'imprimante : rien à réclamer sur une caisse
+     qui n'en a jamais eu. Celle qui a déjà imprimé, elle, a perdu la sienne. */
+  function printerless(x) { return /^(printer-)?not-configured$/.test(x.lastError || '') && !readDone().length; }
+  /* Deux essais ratés de suite, donc pas un simple hoquet : le papier attend l'imprimante. */
+  function isWaiting(x) { return !x.uncertain && !x.relayId && Number(x.attempts) > 1 && !printerless(x); }
   function status() {
     var q = readQueue();
     return {
@@ -435,6 +443,7 @@
       /* Ni imprimés ni réessayables tout seuls · ils attendent un humain. */
       uncertain: q.filter(function (job) { return !!job.uncertain; }).length,
       awaitingRelay: q.filter(function (job) { return !!job.relayId && !job.uncertain; }).length,
+      waiting: q.filter(isWaiting).length,
       leaseExpiresAt: Number(hubConfig().expiresAt || 0),
       recoverable: readRecover().length,
       lastSuccess: lastSuccess, lastError: lastError || (q[0] && q[0].lastError) || '',
@@ -476,22 +485,6 @@
       );
     } catch (_) {}
   }
-  function notifyWaiting(reason) {
-    var now = Date.now();
-    if (now - lastWarnAt < 60000) return;
-    lastWarnAt = now;
-    try {
-      if (window.KiwiCaisseToast) window.KiwiCaisseToast(
-        'Ticket cuisine en attente', 5200, 'warn',
-        reason === 'printer-not-configured'
-          ? 'Connectez l’imprimante : Kiwi réessaiera automatiquement.'
-          : 'Imprimante indisponible : le ticket reste dans la file et sera réessayé.'
-      );
-    } catch (_) {
-      var b = document.getElementById('kitchen-print-count');
-      if (b) b.classList.add('warn');
-    }
-  }
   function tr(value) {
     try {
       var lang = window.KiwiCaisseLang;
@@ -506,17 +499,17 @@
    * répare : un bouton « Réimprimer » posé sur le même empilement que les
    * toasts de la caisse. Là où la pile n'existe pas (signal, écran nu), le
    * toast registre reste la voix de repli, comme avant. */
-  function warnDropped(lastError, ids) {
-    var desc = tr('Le bon n’a pas pu être imprimé. Réimprimez-le d’un geste.');
+  function warnDropped(lastError, jobs) {
+    var ids = jobs.map(function (j) { return String(j.id); }), receipts = jobs.every(function (j) { return j.type === 'receipt'; });
+    var title = tr(receipts ? 'Reçu non imprimé' : 'Bon de cuisine non imprimé');
+    var desc = tr('L’imprimante n’a rien sorti. Vérifiez-la, puis réimprimez d’un geste.');
     try { window.dispatchEvent(new CustomEvent('kiwi:kitchen-print-recovery', { detail: { recoverable: readRecover().length, reason: safeReason(lastError) } })); } catch (_) {}
-    if (mountRecoveryToast(desc, ids)) return;
+    if (mountRecoveryToast(title, desc, ids)) return;
     try {
-      if (window.KiwiCaisseToast) window.KiwiCaisseToast(
-        tr('Ticket cuisine tombé de la file'), 9000, 'warn', desc
-      );
+      if (window.KiwiCaisseToast) window.KiwiCaisseToast(title, 9000, 'warn', desc);
     } catch (_) {}
   }
-  function mountRecoveryToast(desc, ids) {
+  function mountRecoveryToast(head, desc, ids) {
     try {
       var stack = document.getElementById('toast-stack');
       if (!stack || typeof document.createElement !== 'function') return false;
@@ -529,7 +522,7 @@
       copy.className = 'toast-copy';
       var title = document.createElement('span');
       title.className = 'toast-title';
-      title.textContent = tr('Ticket cuisine tombé de la file');
+      title.textContent = head;
       copy.appendChild(title);
       var detail = document.createElement('span');
       detail.className = 'toast-desc';
@@ -604,7 +597,6 @@
     }
     lastError = reason || 'print-failed';
     record('retry-scheduled', job, { error: lastError });
-    notifyWaiting(lastError);
     emit(); schedule();
   }
   /* ── « ACCEPTÉ PAR LE RELAIS » N'EST PAS « SORTI SUR LE PAPIER » ────────
@@ -645,6 +637,7 @@
   }
   function markUncertain(job, reason) {
     patchJob(job.id, function (hit) {
+      hit.doubtId = hit.relayId || hit.doubtId || '';   // le verdict du relais peut arriver plus tard (imprimante rallumée)
       hit.relayId = '';
       hit.awaitingUntil = 0;
       hit.uncertain = true;
@@ -652,16 +645,17 @@
     });
     lastError = safeReason(reason || 'output-unknown');
     record('relay-uncertain', job, { error: lastError });
-    notifyWaiting(lastError);
     emit();
   }
   function relayVerdict(detail) {
     var id = detail && detail.id;
     if (!id) return;
-    var job = readQueue().find(function (x) { return x && x.relayId && x.relayId === String(id); });
+    var job = readQueue().find(function (x) { return x && (x.relayId === String(id) || x.doubtId === String(id)); });
     if (!job) return;
     if (detail.ok) { complete(job, { via: 'relay' }); return; }
     if (detail.uncertain) { markUncertain(job, detail.reason); return; }
+    /* Un échec tardif : le serveur garde le papier et l'alerte propose « Réimprimer » (pollUnprinted). */
+    if (job.doubtId) { writeQueue(readQueue().filter(function (x) { return x.id !== job.id; })); record('left-to-server', job, { error: detail.reason }); emit(); pollUnprinted(); return; }
     /* Échec franc : le pont affirme que rien n'est sorti. On peut réessayer
        sans risquer un doublon · c'est exactement ce pour quoi la file existe. */
     patchJob(job.id, function (hit) { hit.relayId = ''; hit.awaitingUntil = 0; });
@@ -768,16 +762,43 @@
       return { ok: false, reason: lastError };
     });
   }
-  function retryNow() {
+  function retryNow(only) {
     var q = readQueue();
     /* Relancer à la main, c'est trancher : on lève l'incertitude et l'attente
        d'un verdict qui ne viendra plus. Personne d'autre que l'humain devant
-       l'imprimante ne peut décider qu'il manque vraiment du papier. */
+       l'imprimante ne peut décider qu'il manque vraiment du papier.
+       `only` « waiting » (« Réessayer » de l'alerte) : ceux qui n'ont jamais été acceptés. */
     q.forEach(function (job) {
+      if (only === 'waiting' && (job.uncertain || job.relayId)) return;
       if (job.uncertain) record('staff-reprint-confirmed', job, { error: job.lastError || '' });
-      job.nextAt = 0; job.uncertain = false; job.relayId = ''; job.awaitingUntil = 0;
+      job.nextAt = 0; job.uncertain = false; job.relayId = ''; job.doubtId = ''; job.awaitingUntil = 0;
     });
     writeQueue(q);
+    return flush();
+  }
+  /* ── LES PAPIERS QUI NE SONT PAS SORTIS, POUR L'ALERTE DE LA CAISSE ──────
+   * (caisse-print-recovery.js). « unsure » : envoyé en direct (pont local, prise de
+   * l'iPad), l'imprimante n'a jamais répondu ; seul quelqu'un devant elle sait, et
+   * rien ne le lui demandait. « waiting » : l'imprimante est éteinte ou sans papier,
+   * la file réessaie. « relay » : le serveur suit ce papier et a sa propre alerte. */
+  function papers() {
+    return readQueue().map(function (x) {
+      var p = x.payload || {};
+      return {
+        id: x.id, type: x.type, error: x.lastError || '', ref: String(p.meta && p.meta.ref || ''),
+        state: x.uncertain && !x.doubtId ? 'unsure' : isWaiting(x) ? 'waiting' : x.relayId || x.doubtId ? 'relay' : 'new',
+        label: [p.table, p.order].filter(Boolean).join(' · ').slice(0, 60),
+      };
+    });
+  }
+  function settleUnsure(printed) {
+    papers().forEach(function (u) {
+      if (u.state !== 'unsure') return;
+      if (printed) { complete({ id: u.id, type: u.type }, { via: 'staff' }); return; }
+      record('staff-reprint-confirmed', u);
+      patchJob(u.id, function (hit) { hit.uncertain = false; hit.nextAt = 0; });
+    });
+    emit();
     return flush();
   }
 
@@ -1056,7 +1077,7 @@
   else { emit(); if (readQueue().length) { schedule(); flush(); } }
 
   window.KiwiKitchenPrint = {
-    enqueue: enqueue, flush: flush, retryNow: retryNow, status: status,
+    enqueue: enqueue, flush: flush, retryNow: retryNow, status: status, papers: papers, settleUnsure: settleUnsure,
     enqueueReceipt: enqueueReceipt, exportDiagnostics: exportDiagnostics, recoveryCopies: recoveryCopies,
     isHub: isHub, setHub: setHub, pending: function () { return readQueue().length; },
     reprintDropped: reprintDropped, diag: diag,

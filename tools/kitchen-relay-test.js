@@ -282,7 +282,7 @@ const SW = fs.readFileSync(path.join(ROOT, 'kiwi-sw.js'), 'utf8');
   ok('la caisse charge le relais', /assets\/kitchen-relay\.js/.test(CAISSE));
   ok('…puis une file papier durable et dédupliquée',
     /assets\/kitchen-print-queue\.js/.test(CAISSE)
-      && /DONE_PREFIX/.test(PRINT_QUEUE) && /function retryNow\(\)/.test(PRINT_QUEUE));
+      && /DONE_PREFIX/.test(PRINT_QUEUE) && /function retryNow\(/.test(PRINT_QUEUE));
   ok('une mesa envoyée en cuisine part sur le réseau',
     /function sendTableToKitchen[\s\S]{0,4200}?relayToKitchen\(order\)/.test(CAISSE));
   ok('une vente à emporter aussi',

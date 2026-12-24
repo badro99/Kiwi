@@ -104,6 +104,25 @@ function read(words, nth, sel) {
   return ok[nth] || { why: hits.length ? `couvert (${hits.length})` : 'absent' };
 }
 
+/* Un pont d'impression sur l'appareil lui-même (127.0.0.1:9110), comme sur le PC du comptoir. Chaque adresse
+ * a son humeur : 'ok', 'off' (l'imprimante refuse) ou 'mute' (le papier part, aucune réponse ne revient). */
+function localPrinter() {
+  const real = window.fetch, box = window.__printer = { mode: {}, sent: [] };
+  const say = (body, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
+  window.fetch = function (url, o) {
+    const u = String((url && url.url) || url);
+    if (!/^http:\/\/127\.0\.0\.1:911\d\//.test(u)) return real.apply(this, arguments);
+    if (!/:9110\//.test(u)) return Promise.reject(new TypeError('Failed to fetch'));
+    if (/\/ping/.test(u)) return say({ ok: true, name: 'kiwi-printer-bridge', version: '1.4.2' });
+    if (!/\/print$/.test(u)) return say({ ok: true });
+    const job = JSON.parse(o.body), ip = job.printerIp, mode = box.mode[ip] || 'ok';
+    box.sent.push({ ip, b64: job.dataB64, mode });
+    if (mode === 'off') return say({ ok: false, error: 'printer-unreachable' }, 502);
+    if (mode === 'ok') return say({ ok: true, bytes: job.dataB64.length });
+    return new Promise((_, no) => o.signal.addEventListener('abort', () => no(new DOMException('Aborted', 'AbortError'))));
+  };
+}
+
 export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop-world', headless = true } = {}) {
   let puppeteer;
   try { puppeteer = createRequire(path.join(ROOT, 'app/package.json'))('puppeteer-core'); }
@@ -128,7 +147,7 @@ export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop
   const S = suite(name, { browser }), stops = [];
   const [cookieName, ...cookieValue] = night.cookies.owner.split('='), ownerCookie = { name: cookieName, value: cookieValue.join('=') };
 
-  async function device(t, view, lang, cookies = [], storage = {}) {
+  async function device(t, view, lang, cookies = [], storage = {}, printer = false) {
     const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), size = typeof view === 'string' ? VIEWS[view] : view;
     if (t) { t.watch(page); t.defer(() => ctx.close().catch(() => {})); }
     const d = { page, ctx, taps: 0, errors: [], refused: [] };
@@ -146,6 +165,12 @@ export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop
       try { Object.defineProperty(navigator.serviceWorker, 'register', { value: () => new Promise(() => {}), configurable: true }); } catch (_) {}
     }, { kiwiDemos: '0', kiwiLang: lang, kiwiCaisseLang: lang, kiwiServeurLang: lang, ...storage });
 
+    if (printer) {
+      const { escposText } = await import('./service-night/devices.mjs');
+      await page.evaluateOnNewDocument(localPrinter);
+      d.printer = (ip, mode) => page.evaluate((i, m) => { window.__printer.mode[i] = m; }, ip, mode);
+      d.papers = async () => (await page.evaluate(() => window.__printer.sent)).map((x) => ({ ip: x.ip, mode: x.mode, text: escposText(Buffer.from(x.b64, 'base64')) }));
+    }
     d.until = async (fn, arg = null, ms = 12000) => { const t0 = Date.now(); let v; for (;;) { try { v = await page.evaluate(fn, arg); if (v) return v; } catch (_) {} if (Date.now() - t0 > ms) return v; await sleep(120); } };
     d.see = (sel, text = '') => page.evaluate((s, x) => [...document.querySelectorAll(s)].some((e) => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && getComputedStyle(e).visibility !== 'hidden' && (!x || new RegExp(x, 'i').test(e.innerText)); }), sel, text);
     d.text = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.offsetWidth).map((e) => e.innerText.replace(/\s+/g, ' ').trim()).join(' | '), sel);
@@ -191,8 +216,8 @@ export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop
   }
 
   /* La caisse appairée, ouverte avec le code d'une personne de l'équipe. */
-  async function till(t, view = 'tablet', { lang = 'fr', who = 'owner' } = {}) {
-    const d = await device(t, view, lang, [ownerCookie], { kiwiPairHandoff: JSON.stringify({ merchant, type, name: label, subtype: type, location: '', ts: Date.now() }) });
+  async function till(t, view = 'tablet', { lang = 'fr', who = 'owner', printer = false } = {}) {
+    const d = await device(t, view, lang, [ownerCookie], { kiwiPairHandoff: JSON.stringify({ merchant, type, name: label, subtype: type, location: '', ts: Date.now() }) }, printer);
     // coverage: surface=caisse-entry locale=fr viewport=desktop
     await d.page.goto(base + '/kiwi-caisse.html?pair=1', { waitUntil: 'domcontentloaded' });
     await d.page.waitForFunction((m) => { try { return JSON.parse(localStorage.getItem('kiwiPairedVenue') || 'null')?.merchant === m; } catch (_) { return false; } }, { timeout: 30000 }, merchant);

@@ -150,7 +150,7 @@ const ticket = (station) => ({
  *        serveur garde le travail dix minutes : un silence n'est donc pas une
  *        réussite, et ce n'est pas non plus une raison de réimprimer. */
 {
-  const { ctx, api, relayed } = boot();
+  const { ctx, api, relayed, verdict } = boot();
   api.enqueue([ticket('cuisson')], { remote: false });
   await wait();
   ok('le travail attend son verdict', api.status().awaitingRelay === 1);
@@ -166,6 +166,68 @@ const ticket = (station) => ({
   ok('un verdict qui ne vient jamais devient « incertain », pas « imprimé »',
     api.status().uncertain === 1 && api._alreadyDone('ord-155:cuisson') === false);
   ok('et surtout pas une réimpression silencieuse', relayed.length === 1);
+
+  /* L'imprimante se rallume une minute plus tard : le relais imprime et le dit. Avant (24 déc. 2026), le bon
+     restait « incertain » une demi-heure, puis la caisse le disait perdu et proposait de le réimprimer. */
+  verdict({ ok: true, id: relayed[0].id });
+  await wait();
+  ok('un verdict en retard solde quand même le travail', api.status().pending === 0 && api._alreadyDone('ord-155:cuisson') === true);
+}
+
+/* ── 5 · Ce qui appartient au serveur n'est jamais dit perdu par la caisse. ─ */
+{
+  const said = [];
+  const { ctx, api, relayed, verdict } = boot();
+  ctx.KiwiCaisseToast = (title) => said.push(title);
+  ctx.addEventListener('kiwi:kitchen-print-recovery', () => said.push('récupération'));
+  api.enqueue([ticket('cuisson'), ticket('bar')], { remote: false });
+  await wait(); await wait();
+  const key = 'kiwiKitchenPrintQueueV1:mixmax';
+  const age = (ms) => { const q = JSON.parse(ctx.localStorage.getItem(key)); q.forEach((job) => { job.awaitingUntil = Date.now() - 1; job.createdAt -= ms; }); ctx.localStorage.setItem(key, JSON.stringify(q)); };
+  age(0); await api.flush(); await wait();
+  ok('deux bons déposés, aucun verdict', api.status().uncertain === 2 && api.papers().every((p) => p.state === 'relay'));
+  verdict({ ok: false, id: relayed[0].id, reason: 'expired' });
+  await wait();
+  ok('un échec tardif rend le bon au serveur, qui le garde et propose « Réimprimer »', api.status().pending === 1 && relayed.length === 2);
+  age(31 * 60 * 1000); api.status(); await wait();
+  ok('une demi-heure plus tard, la caisse ne le dit pas perdu', api.status().pending === 0 && !said.length && api.recoverList().length === 0);
+}
+
+/* ── 6 · Envoyé en direct, sans réponse : quelqu'un doit dire s'il est sorti. */
+{
+  const { ctx, api, relayed } = boot();
+  ctx.KiwiPrinter.printKitchen = (payload) => { relayed.push(payload); return Promise.resolve({ ok: false, reason: 'bridge-timeout', uncertain: true }); };
+  api.enqueue([ticket('cuisson')], { remote: false });
+  await wait();
+  const unsure = () => api.papers().filter((p) => p.state === 'unsure');
+  ok('la caisse sait quel papier est en doute', unsure().length === 1 && unsure()[0].label === '#155');
+  await api.settleUnsure(false); await wait();
+  ok('« Non, réimprimer » le renvoie une fois', relayed.length === 2 && unsure().length === 1);
+  await api.settleUnsure(true); await wait();
+  ok('« Oui, il est sorti » le solde sans rien réimprimer', relayed.length === 2 && api.status().pending === 0 && api._alreadyDone('ord-155:cuisson') === true);
+}
+
+/* ── 7 · Une caisse sans imprimante, une imprimante éteinte. ────────────── */
+{
+  const said = [];
+  const { ctx, api } = boot();
+  let answer = 'printer-not-configured', tries = 0;
+  ctx.KiwiPrinter.printKitchen = () => { tries++; return Promise.resolve(answer === 'ok' ? { ok: true } : { ok: false, reason: answer }); };
+  ctx.KiwiCaisseToast = (title) => said.push(title);
+  ctx.addEventListener('kiwi:kitchen-print-recovery', () => said.push('récupération'));
+  const key = 'kiwiKitchenPrintQueueV1:mixmax';
+  const now = async () => { const q = JSON.parse(ctx.localStorage.getItem(key) || '[]'); q.forEach((job) => { job.nextAt = 0; }); ctx.localStorage.setItem(key, JSON.stringify(q)); await api.flush(); await wait(); };
+  api.enqueue([ticket('cuisson')], { remote: false }); await wait(); await now(); await now();
+  ok('un restaurant à l’écran cuisine, sans imprimante : la caisse ne réclame rien', tries >= 3 && api.status().waiting === 0 && !said.length);
+  const q = JSON.parse(ctx.localStorage.getItem(key)); q[0].createdAt -= 31 * 60 * 1000; ctx.localStorage.setItem(key, JSON.stringify(q)); api.status();
+  ok('ni une demi-heure plus tard', api.status().pending === 0 && !said.length && api.recoverList().length === 0);
+  answer = 'ok'; api.enqueue([ticket('bar')], { remote: false }); await wait();
+  answer = 'printer-unreachable'; api.enqueue([ticket('grill')], { remote: false }); await wait();
+  ok('un seul essai raté n’alarme personne', api.status().waiting === 0);
+  await now();
+  ok('deux essais ratés : le papier est dit en attente', api.status().waiting === 1 && api.papers()[0].state === 'waiting');
+  answer = 'ok'; await api.retryNow('waiting'); await wait();
+  ok('« Réessayer » le sort dès que l’imprimante revient', api.status().pending === 0 && api._alreadyDone('ord-155:grill') === true);
 }
 
 console.log(`\nrelay-print-verdict-test: ${passed} controls passed\n`);

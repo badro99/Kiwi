@@ -398,8 +398,9 @@
       var el = $('#kpr-hub-status');
       if (!el || !window.KiwiKitchenPrint) return;
       var s = KiwiKitchenPrint.status();
-      el.textContent = tr(s.pending
-        ? (s.pending > 1 ? s.pending + ' tickets en attente · nouvelle tentative automatique' : s.pending + ' ticket en attente · nouvelle tentative automatique')
+      var n = s.pending - s.uncertain;   // sans réponse de l'imprimante : l'alerte de la caisse pose la question, rien n'est réessayé seul
+      el.textContent = tr(n > 0
+        ? (n > 1 ? n + ' tickets en attente · nouvelle tentative automatique' : n + ' ticket en attente · nouvelle tentative automatique')
         : (s.hub ? (s.printerReady ? 'Prêt · aucune impression en attente' : 'Hub actif · connectez une imprimante') : 'Les commandes de ce poste continuent à s’imprimer localement.'));
     }
     var hub = $('#kpr-hub');
