@@ -159,7 +159,7 @@ async function pacing(name, h, start, { cap = 120000, first = true, quietCap = 6
   store.set('kiwiKitchenPrintHubV1', JSON.stringify({ enabled: false, merchant: 'browse', deviceId: 'ipad' }));
   h.ctx.wakeInbox(); await h.settle(); await h.advance(600000);
   before = h.count(); await h.advance(60000);
-  assert.ok(h.count() - before <= 1, 'a Browse till that is not the hub still slows down when idle');
+  assert.ok(h.count() - before <= 2, 'a Browse till that is not the hub still slows down when idle, to its thirty-second net');
   console.log('✓ OrderPro inbox: Browse’s print hub reads every 3 s, its other tills keep the idle slowdown');
 }
 {
