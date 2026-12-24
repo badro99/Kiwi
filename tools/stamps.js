@@ -439,7 +439,7 @@ function writtenStamps() {
       const rel = `${dir}/${e.name}`;
       if (e.isDirectory()) { if (e.name !== 'vendor' && e.name !== 'stamped') walk(rel); continue; }
       if (!/\.m?js$/.test(e.name)) continue;
-      for (const m of read(rel).matchAll(/([\w./-]+\.(?:m?js|css))\?v=([0-9]+)/g)) {
+      for (const m of read(rel).matchAll(/([\w./-]+\.(?:m?js|css|svg))\?v=([0-9]+)/g)) {
         out.push({ file: rel, asset: m[1][0] === '.' ? path.posix.join(dir, m[1]) : m[1].replace(/^\//, ''), stamp: m[2] });
       }
     }
