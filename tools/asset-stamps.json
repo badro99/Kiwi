@@ -396,8 +396,8 @@
     "sha": "52a61317bd9f8f65"
   },
   "assets/caisse-pairing.js": {
-    "v": "97",
-    "sha": "372b171da2fbb47b"
+    "v": "98",
+    "sha": "80307c8097d6602e"
   },
   "assets/caisse-pairs.js": {
     "v": "4",
@@ -3664,8 +3664,8 @@
     "sha": "347dcc4e43cc34ff"
   },
   "assets/till-tenant.js": {
-    "v": "15",
-    "sha": "cd5be284c00b1f68"
+    "v": "16",
+    "sha": "9343e86192517600"
   },
   "assets/tokens.css": {
     "v": "2054",

@@ -240,6 +240,7 @@
       ownBody: 'Cet appareil se relie à {a}.',
       ownFail: 'Connexion impossible',
       ownFailBody: 'La caisse n’a pas pu se relier à {a}. Vérifiez la connexion, puis réessayez. Si cela continue, reconnectez-vous depuis le tableau de bord.',
+      own: 'votre établissement',
       ownRetry: 'Réessayer',
       holdTitle: 'Caisse en attente',
       holdBody: 'Un service gardé sur cet appareil appartient à un autre commerce et n’a pas pu être mis de côté : le stockage est plein. Rien n’est effacé. Libérez de la place, puis réessayez.',
@@ -260,6 +261,7 @@
       ownBody: 'Linking this device to {a}.',
       ownFail: 'Cannot connect',
       ownFailBody: 'The till could not link to {a}. Check the connection, then try again. If it keeps happening, sign in again from the dashboard.',
+      own: 'your business',
       ownRetry: 'Try again',
       holdTitle: 'Till on hold',
       holdBody: 'A service kept on this device belongs to another business and could not be set aside: storage is full. Nothing is erased. Free some space, then try again.',
@@ -280,6 +282,7 @@
       ownBody: 'نربط هذا الجهاز بـ {a}.',
       ownFail: 'تعذّر الاتصال',
       ownFailBody: 'لم يتمكن الصندوق من الارتباط بـ {a}. تأكد من الاتصال ثم حاول من جديد. وإن استمر ذلك، سجّل الدخول مرة أخرى من لوحة التحكم.',
+      own: 'متجرك',
       ownRetry: 'حاول من جديد',
       holdTitle: 'الصندوق في الانتظار',
       holdBody: 'على هذا الجهاز خدمة تخص متجرًا آخر، وتعذّر حفظها جانبًا لأن مساحة التخزين ممتلئة. لم يُمسح أي شيء. أفرغ بعض المساحة ثم حاول من جديد.',
@@ -466,11 +469,12 @@
   /* Les établissements du compte, tels que le tableau de bord les a laissés
      dans ce navigateur (assets/venues.js › kiwiCustomVenues). Le slug gravé,
      jamais le nom re-slugifié : renommer sa boutique ne doit pas la dédoubler. */
+  var known = [];   // ce que le compte a répondu (askAccount), quand ce navigateur n'a jamais ouvert le tableau de bord
   function stores() {
     try {
       var a = JSON.parse(lsGet('kiwiCustomVenues') || '[]'), seen = {}, out = [];
       if (!Array.isArray(a)) return [];
-      a.forEach(function (v) {
+      a.concat(known).forEach(function (v) {
         var slug = v && String(v.slug || '').trim();
         if (!slug || seen[slug]) return;
         seen[slug] = 1;
@@ -569,10 +573,15 @@
     if (!pick && all.length === 1) pick = all[0];
     if (!pick) return null;
     var rec = {};
-    try { JSON.parse(lsGet('kiwiCustomVenues') || '[]').forEach(function (v) { if (v && String(v.slug || '').trim() === pick.slug) rec = v; }); } catch (_) {}
+    try { known.concat(JSON.parse(lsGet('kiwiCustomVenues') || '[]')).forEach(function (v) { if (v && String(v.slug || '').trim() === pick.slug) rec = v; }); } catch (_) {}
     return { merchant: pick.slug, venueId: rec.id || '', type: rec.type || '', subtype: rec.subtype || '', name: pick.name, location: pick.location };
   }
-  var ownEl = null;
+  var ownEl = null, covered = [];
+  function uncover() {
+    covered.forEach(function (el) { el.inert = false; });
+    covered = [];
+    if (ownEl) { ownEl.remove(); ownEl = null; }
+  }
   function cover() {
     injectCss();
     if (!ownEl) {
@@ -582,7 +591,7 @@
       ownEl.setAttribute('aria-modal', 'true');
       document.body.appendChild(ownEl);
       Array.prototype.forEach.call(document.body.children, function (el) {
-        if (el !== ownEl && el.tagName !== 'SCRIPT') el.inert = true;
+        if (el !== ownEl && el.tagName !== 'SCRIPT' && !el.inert) { el.inert = true; covered.push(el); }
       });
     }
     var l = lang();
@@ -608,7 +617,7 @@
         (failed ? '<button type="button" data-tt-own>' + esc(T.ownRetry) + '</button>' : '') +
       '</div>';
     var retry = ownEl.querySelector('[data-tt-own]');
-    if (retry) retry.addEventListener('click', function () { openOwnShop(venue); });
+    if (retry) retry.addEventListener('click', function () { if (venue.again) venue.again(); else openOwnShop(venue); });
   }
   function openOwnShop(venue) {
     ownScreen(venue, false);
@@ -647,11 +656,34 @@
     location.replace(location.pathname + '?pair=1');
     return true;
   }
+  /* Navigateur neuf : ni tableau de bord ouvert ici, ni magasin choisi. Le compte connecté, lui, sait (/api/me) :
+     une boutique, elle s'ouvre comme ci-dessus ; plusieurs, la question est posée ; aucune, la caisse démarre comme
+     avant. Sans réponse elle reste couverte : ce qu'on y vendrait n'appartiendrait à aucun commerce. C'est le compte
+     qu'on lit, jamais un commerce : la lecture ne passe pas par le filet réseau. */
+  function askAccount(open) {
+    var who = { merchant: '', name: TEXT[lang()].own, again: function () { askAccount(open); } };
+    ownScreen(who, false);
+    var stop = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = setTimeout(function () { if (stop) stop.abort(); }, 12000);
+    nativeFetch.call(window, '/api/me', { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' }, signal: stop ? stop.signal : undefined })
+      .then(function (r) { if (!r.ok) throw new Error('me ' + r.status); return r.json(); })
+      .then(function (me) {
+        clearTimeout(timer);
+        known = (me && me.authenticated && Array.isArray(me.stores) ? me.stores : []).map(function (s) {
+          return { slug: s.merchant, name: s.name, type: s.type, location: s.city };
+        });
+        var venue = ownShop();
+        if (venue) { openOwnShop(venue); return; }
+        uncover();
+        if (stores().length > 1) askStore(); else open();
+      }, function () { clearTimeout(timer); ownScreen(who, true); });
+  }
   document.addEventListener('kiwi-till-unpaired', function (e) {
-    var venue = ownShop();
-    if (!venue) return;
+    var venue = ownShop(), open = e.detail && e.detail.open;
+    if (venue) { e.preventDefault(); openOwnShop(venue); return; }
+    if (stores().length || typeof open !== 'function' || !realEnv() || (window.KiwiApiBase && window.KiwiApiBase.native)) return;
     e.preventDefault();
-    openOwnShop(venue);
+    askAccount(open);
   });
 
   settleStore();

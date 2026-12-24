@@ -14,7 +14,10 @@
  *   · a service opened while the till had no shop is saved again under the shop
  *     it is paired to (live hand-off and plain reload);
  *   · a service that carries another shop's sale is set aside, never reopened;
- *   · a shop with no staff code opens straight away.
+ *   · a shop with no staff code opens straight away;
+ *   · a browser that never opened the dashboard asks the account which shop it
+ *     is: one, its code pad; several, the question; no answer, covered; an
+ *     account with no shop yet starts as before.
  * Synthetic data only; the staff code is random per run and never printed. */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -270,6 +273,60 @@ await S.run('direct open, refusal, retry, service, no code', async (t) => {
   await typeCode(locked, lockedPad, raw);
   await locked.waitForFunction(() => !document.querySelector('#cp-pin-screen')?.offsetWidth && /TEST KIWI Direct/.test(document.body.innerText), { timeout: 30000 });
   await locked.close();
+
+  t.step('a browser that never opened the dashboard: covered while the account does not answer');
+  const day3 = await browser.createBrowserContext();
+  t.defer(() => day3.close());
+  const fresh = await prepare(day3);
+  let mute = true;
+  await fresh.setRequestInterception(true);
+  fresh.on('request', (rq) => (mute && /\/api\/me(\?|$)/.test(rq.url()) ? rq.abort('internetdisconnected') : rq.continue()));
+  await fresh.goto(stack.base + '/mentions-legales.html', { waitUntil: 'domcontentloaded' });
+  assert.equal((await api(fresh, 'POST', '/auth/login', owner)).status, 200, 'signed in, dashboard never opened');
+  await fresh.goto(stack.base + '/kiwi-caisse.html', { waitUntil: 'domcontentloaded' });
+  await fresh.waitForFunction(() => !!document.querySelector('#tt-own [data-tt-own]'), { timeout: 30000 });
+  s = await state(fresh);
+  assert.deepEqual([s.covered, s.retry, s.paired, s.unlocked], [true, true, '', false], 'no answer: covered, retry offered, nothing open');
+  assert.ok(!(await fresh.evaluate(() => localStorage.getItem('kiwiCustomVenues'))), 'this browser knew no shop');
+
+  t.step('the account answers: its only shop, its code pad');
+  mute = false;
+  await fresh.click('#tt-own [data-tt-own]');
+  const freshPad = await waitCodePad(fresh, 45000);
+  s = await state(fresh);
+  assert.deepEqual([s.covered, s.paired, s.unlocked], [false, slug, false], 'the right shop, its code pad, nothing open');
+  await sleep(1200);
+  await typeCode(fresh, freshPad, raw);
+  await fresh.waitForFunction(() => !document.querySelector('#cp-pin-screen')?.offsetWidth && /TEST KIWI Direct/.test(document.body.innerText), { timeout: 30000 });
+
+  t.step('the account has two shops: the till asks which one, then its code pad');
+  const second = slug + '-deux';
+  const cols = stack.db.prepare('PRAGMA table_info(merchant_config)').all().map((c) => c.name);
+  stack.db.prepare(`INSERT INTO merchant_config (${cols.join(', ')}) SELECT ${cols.map((c) => (c === 'merchant' || c === 'name' ? '?' : c)).join(', ')} FROM merchant_config WHERE merchant = ?`)
+    .run(...cols.filter((c) => c === 'merchant' || c === 'name').map((c) => (c === 'merchant' ? second : 'TEST KIWI Deux')), slug);
+  await fresh.evaluate(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('kiwiDemos', '0'); });
+  await fresh.goto(stack.base + '/kiwi-caisse.html', { waitUntil: 'domcontentloaded' });
+  await fresh.waitForFunction(() => document.querySelectorAll('#tt-lock [data-tt-store]').length === 2, { timeout: 30000 });
+  s = await state(fresh);
+  assert.deepEqual([s.covered, s.paired, s.unlocked], [false, '', false], 'the question alone on screen, nothing open behind it');
+  await fresh.click('#tt-lock [data-tt-store="' + slug + '"]');
+  await waitCodePad(fresh, 45000);
+  assert.equal((await state(fresh)).paired, slug, 'the shop that was picked');
+  stack.db.prepare('DELETE FROM merchant_config WHERE merchant = ?').run(second);
+  await fresh.close();
+
+  t.step('an account with no shop yet: the till starts as before');
+  const day4 = await browser.createBrowserContext();
+  t.defer(() => day4.close());
+  const bare = await prepare(day4);
+  await bare.goto(stack.base + '/mentions-legales.html', { waitUntil: 'domcontentloaded' });
+  assert.equal((await api(bare, 'POST', '/auth/signup', { email: 'bare-till@example.test', password: 'local-' + crypto.randomBytes(9).toString('base64url'), name: 'Test nu', business: 'TEST KIWI Nu', phone: '06 12 34 56 79' })).status, 200, 'signup, no shop made');
+  await bare.goto(stack.base + '/kiwi-caisse.html', { waitUntil: 'domcontentloaded' });
+  await bare.waitForFunction(() => !document.getElementById('till-boot-gate') && !document.getElementById('tt-own'), { timeout: 30000 });
+  s = await state(bare);
+  assert.deepEqual([s.covered, s.paired], [false, ''], 'nothing to choose: no cover, no pairing');
+  assert.equal(await bare.evaluate(() => [...document.body.children].filter((el) => el.inert && !el.hidden && el.offsetWidth).length), 0, 'and nothing is left untouchable');
+  await bare.close();
 
   t.step("a shop's own saved service is never overwritten by the unnamed one");
   const own = JSON.stringify(Object.assign(service(''), { merchant: slug, openedAt: new Date(Date.now() - 3600000).toISOString(),
