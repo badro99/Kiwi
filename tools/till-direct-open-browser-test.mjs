@@ -331,9 +331,17 @@ await S.run('direct open, refusal, retry, service, no code', async (t) => {
       t.step('a demo service is never claimed by a real shop: ' + kind + (paired ? ', reload' : ', hand-off'));
       await openWith(svc(), { paired });
       rows = await sales(page);
-      assert.ok(!rows.some((r) => r.key.startsWith('kiwiQuarantine:kept:') && r.ids.includes('sale-direct-1')), kind + ': no real sale in it, no copy kept: ' + JSON.stringify(rows.map((r) => r.key)));
+      if (paired) assert.ok(rows.some((r) => r.key.startsWith('kiwiQuarantine:kept:') && r.ids.includes('sale-direct-1')), kind + ': it has a sale that is not a seed, a copy is kept: ' + JSON.stringify(rows.map((r) => r.key)));
       assert.ok(!rows.some((r) => r.key === 'kiwi-caisse-shift:' + slug && r.ids.includes('sale-direct-1')), kind + ": not in the shop's books: " + JSON.stringify(rows));
     }
+  }
+
+  t.step('a demo service with nothing but seed lines leaves nothing');
+  const seeds = () => Object.assign(service(''), { demo: true, journal: [{ id: 'seed-1', time: new Date().toISOString(), label: 'demo', amount: 5, method: 'cash', ref: 'S' }] });
+  for (const paired of [true, false]) {
+    await openWith(seeds(), { paired });
+    rows = await sales(page);
+    assert.ok(!rows.some((r) => r.ids.includes('seed-1')), 'gone: ' + JSON.stringify(rows.map((r) => r.key)));
   }
 
   t.step('a kept copy is dropped after 30 days, or when it cannot be read');
@@ -349,6 +357,20 @@ await S.run('direct open, refusal, retry, service, no code', async (t) => {
   await sleep(7000);
   const inMemory = () => page.evaluate(() => { let blob = ''; window.persistShift((v) => { blob = v; }); return blob && JSON.parse(blob).journal.map((e) => e.id); });
   assert.deepEqual(await inMemory(), ['sale-direct-1'], 'the service is still in memory');
+  const held = await page.evaluate(async () => {
+    const send = (url, init) => fetch(url, init).then(() => 'sent', (e) => e.message);
+    window.persistShift();
+    return {
+      publish: await send('/api/store', { method: 'POST', body: '{}' }),
+      sales: await send('/api/sales', { method: 'POST', body: '{}' }),
+      pair: await send('/api/pair/status'),
+      mismatch: window.KiwiTillTenant.mismatch(),
+      written: Object.keys(localStorage).filter((k) => k.startsWith('kiwi-caisse-shift:')),
+      otherLock: !!document.querySelector('#tt-lock'),
+    };
+  });
+  await sleep(1500);   // check() runs on a timer: it must not lay the pairing lock over the waiting screen
+  assert.deepEqual(held, { publish: 'tenant-mismatch', sales: 'tenant-mismatch', pair: 'sent', mismatch: true, written: [], otherLock: false });
   await page.click('#tt-own [data-tt-own]');
   await sleep(1500);
   assert.equal(await page.evaluate(() => window.__same === true && !!document.querySelector('#tt-own')), true, 'still refused: no reload, still waiting');

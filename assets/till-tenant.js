@@ -40,7 +40,11 @@
   function hook() { return window.__kiwiTillTenantHook || null; }
   function owner() { try { var h = hook(); return h ? String(h.owner() || '') : ''; } catch (_) { return ''; } }
   function here() { try { var h = hook(); return h ? String(h.here() || '') : ''; } catch (_) { return ''; } }
-  function mismatch() { var o = owner(); return !!o && o !== here(); }
+  /* « Caisse en attente » : le service en mémoire n'a pas de commerce à lui,
+     donc rien ne doit partir sous celui de la caisse. Seul le rechargement qui
+     suit un rangement réussi lève ce drapeau. */
+  var held = false;
+  function mismatch() { if (held) return true; var o = owner(); return !!o && o !== here(); }
   /* Chaque ligne du journal dit chez qui elle a été encaissée : le commerce du
      service ouvert, à défaut celui de la caisse. postSale (live-link.js)
      refuse ensuite de la poster ailleurs. */
@@ -389,7 +393,7 @@
     P.repairWithCode({ venue: { merchant: o, name: ownerName(o) }, prompt: sayPlain('prompt', o), foot: sayPlain('foot', o) });
   }
   function check() {
-    if (!document.body) return;
+    if (!document.body || held) return;   // l'écran d'attente reste seul
     /* Le tableau de bord réécrit kiwiLiveMerchant quand il change de vue,
        dans cet onglet ou dans un autre. La caisse réaffirme le sien. */
     var mine = store();
@@ -588,6 +592,7 @@
   }
   /* Un service d'un autre commerce que rien n'a pu mettre de côté : on n'ouvre pas. */
   function hold(retry) {
+    held = true;
     var T = cover();
     ownEl.innerHTML = '<div class="tt-card">' + icon('lock') + '<h1>' + esc(T.holdTitle) + '</h1><p>' + esc(T.holdBody) + '</p>' +
       '<button type="button" data-tt-own>' + esc(T.ownRetry) + '</button></div>';

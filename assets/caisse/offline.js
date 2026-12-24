@@ -446,9 +446,13 @@
       const T = window.KiwiTillTenant, own = kcStoreKey(here);
       const other = svc.merchant || foreignMerchantOf(svc, here);
       const taken = from === own ? T.hasQuarantine(here) : holdsOwnService(here);
-      /* Une démo n'a aucune vraie vente : elle part, sans copie. */
-      if (demoService(svc)) { localStorage.removeItem(from); return true; }
-      if (!(Date.now() - (svc.savedAt || 0) > 12 * 3600 * 1000)) {
+      /* Une démo ne s'ouvre jamais sous un vrai magasin. Elle ne part sans copie
+         que si rien de réel n'a pu s'y glisser : des lignes d'exemple seules,
+         aucun mouvement d'espèces, aucun commerçant nulle part. */
+      const demo = demoService(svc);
+      if (demo && (svc.journal || []).every((e) => String(e && e.id || '').startsWith('seed-'))
+        && !(svc.cashMovements || []).length && !foreignMerchantOf(svc, '')) { localStorage.removeItem(from); return true; }
+      if (!demo && !(Date.now() - (svc.savedAt || 0) > 12 * 3600 * 1000)) {
         if (other) return T.setAside(other, JSON.stringify(Object.assign({}, svc, { merchant: other })), from);
         if (!taken) return T.move(own, JSON.stringify(Object.assign({}, svc, { merchant: here })), from);
       }
