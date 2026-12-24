@@ -20,7 +20,8 @@
  *     aucun fichier n'écrit le catalogue ou le registre sans l'annoncer ;
  *   · les commandes : le bon de la caisse, le « prêt » de la cuisine, le QR de
  *     table, le site, Glovo et Shopify s'annoncent (au calme, la caisse et la
- *     cuisine ne relisaient leur file que toutes les deux minutes). */
+ *     cuisine ne relisaient leur file que toutes les deux minutes) ;
+ *   · le prix : une annonce ne fait relire que ce qu'elle change. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -157,6 +158,37 @@ console.log('Chacun entend ce qui le concerne');
   same(hears(kitchen, NAMES), ['orders', 'service', 'menu', 'config', 'sale-void'], 'la cuisine : commandes, tables, carte, annulations');
   same(hears(team, NAMES), ['attendance', 'team'], 'l\'équipe : pointages et fiches');
   same(hears(floor, NAMES), ['orders', 'service', 'sale-void', 'sales', 'reservations', 'floorplan'], 'la salle : tables, commandes, ventes, réservations');
+}
+
+console.log('Une annonce ne fait relire que ce qu\'elle change');
+{
+  const d = device(), LINK = read('assets/live-link.js'), INBOX = read('assets/orderpro-inbox.js');
+  const part = (src, from, to) => src.slice(src.indexOf(from), src.indexOf(to, src.indexOf(from)));
+  d.window.KiwiPoll = { mode: () => 'live', hint() {}, delay: (ms) => ms, pushed: () => true };
+  d.run(`var on = () => true, merchant = () => 'shop', orderProOn = () => true, FAST_MS = 2500, SLOW_MS = 60000, VOID_MS = 15000, feedComplete = {}, feedSeen = {}, feedSales = [],
+      kept = null, voidedEvents = [], PING_KEY = 'p', chan = null, lastSync = 0, lastFeedError = '', state = { orders: {} }, linked = [];
+    function flushQueue() {} function applyVoids() {} function publishTill() {} function paint() {}
+    function readFeed(u) { return fetch(u).then(() => ({ merchant: 'shop', sales: [], voided: [], cursor: 0, changeFence: 0 })); }`);
+  d.run(part(LINK, '  function watchFeed(', '  /* ─── announce a sale')); d.run(part(LINK, '  function watchVoids()', '  function boot()'));
+  d.run(part(INBOX, '  /* ── Glovo à la caisse', '  (function glvCss()'));
+  d.window.fetch = async (u) => { d.hits.push(String(u)); return { ok: true, json: async () => (/glovo/.test(u) ? { ok: true, stores: d.run('linked'), orders: [] } : { voided: [] }) }; };
+  d.run('watchFeed(() => {}); watchVoids();'); await d.pass(2000);
+  const after = async (...names) => { d.hits.length = 0; d.document.dispatchEvent({ type: 'kiwi:request-wake', detail: { source: 'socket', features: names } }); await d.pass(1);
+    return d.hits.map((u) => (/voids=1/.test(u) ? 'annulations' : /glovo/.test(u) ? 'glovo' : 'ventes')).sort(); };
+  same(await after('orders'), [], 'un bon de cuisine ne fait relire ni les ventes, ni les annulations, ni Glovo');
+  same(await after('sales'), ['ventes'], 'une vente fait relire les ventes, une fois');
+  same(await after('sale-void'), ['annulations', 'ventes'], 'une annulation fait relire les deux');
+  d.run("linked = [{ storeId: 'g-1' }]"); await d.pass(300000);
+  same(await after('orders'), ['glovo'], 'un magasin Glovo relié après coup est vu, puis chaque bon le relit');
+  same(await after('orders'), ['glovo'], 'et ainsi de suite tant qu\'il est relié');
+}
+{
+  const d = device(); d.run(GUARD); d.run(LINE); let told = 0;
+  d.window.KiwiLiveSocket.on('shop', 'caisse', () => told++); await d.settle(); d.sockets.at(-1).onopen(); await d.pass(400); told = 0;
+  d.say('catalog'); d.say('movements'); await d.pass(400);
+  same([told, [...d.wakes.at(-1).features]], [0, ['catalog', 'movements']], 'une annonce de stock seule ne fait pas relire la salle');
+  d.say('movements'); d.say('sales'); await d.pass(400);
+  same(told, 1, 'dès qu\'autre chose a bougé avec, la salle se relit');
 }
 
 console.log('Le serveur annonce');

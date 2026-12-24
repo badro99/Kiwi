@@ -1780,8 +1780,8 @@
     "sha": "d35ec858c772f626"
   },
   "assets/live-link.js": {
-    "v": "165",
-    "sha": "80c2fe3c03cffcbc"
+    "v": "166",
+    "sha": "8a7d5ccbacac8e55"
   },
   "assets/live-link/kept-ledger.js": {
     "v": "7",
@@ -1800,8 +1800,8 @@
     "sha": "7bf93e8c87e3b057"
   },
   "assets/live-socket.js": {
-    "v": "11",
-    "sha": "a0df00f4c976826e"
+    "v": "12",
+    "sha": "cad799d3fce07bd7"
   },
   "assets/live-stock.js": {
     "v": "2",
@@ -2020,8 +2020,8 @@
     "sha": "06c40ebb15a4149f"
   },
   "assets/orderpro-inbox.js": {
-    "v": "59",
-    "sha": "653917dd4970f917"
+    "v": "60",
+    "sha": "cbc6deb6bb8987eb"
   },
   "assets/orderpro-menu.js": {
     "v": "13",
@@ -2260,8 +2260,8 @@
     "sha": "3a501b91755af161"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "235",
-    "sha": "e7112d00713ea438"
+    "v": "236",
+    "sha": "15b5f3adef0c61fc"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "665",

@@ -993,7 +993,7 @@
         return /^(pending|accepted|cooking|preparing|ready)$/.test(state.orders[id].status);
       });
       var hub = printHub();
-      pollDelay = hub ? hubPollMs() : pending || next !== pollSignature ? POLL_MS : Math.min(window.KiwiPoll?.pushed?.() ? 120000 : 30000, pollDelay * 2);   // sans ligne directe, une commande du site n'attend pas deux minutes
+      pollDelay = hub ? hubPollMs() : pending || next !== pollSignature ? POLL_MS : Math.min(120000, pollDelay * 2);
       var gate = document.getElementById('pin-screen');
       var closed = document.getElementById('clockin-screen');
       var locked = function (el) { return el && el.style.display !== 'none'; };
@@ -1183,7 +1183,7 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         if (!j || !j.ok || merchant() !== m) return;
-        GLV.stores = Array.isArray(j.stores) ? j.stores : [];
+        GLV.at = Date.now(); GLV.stores = Array.isArray(j.stores) ? j.stores : [];
         GLV.orders = {};
         (Array.isArray(j.orders) ? j.orders : []).forEach(function (g) { if (g && g.kiwiOrderId) GLV.orders[g.kiwiOrderId] = g; });
         glvRepaint();
@@ -1271,6 +1271,8 @@
   document.addEventListener('visibilitychange', glvWake);
   document.addEventListener('kiwi:request-wake', function (e) {
     var names = e && e.detail && e.detail.features;
+    /* Aucun magasin Glovo relié (presque tous) : chaque bon et chaque vente relisait cette route pour rien. */
+    if (names && !GLV.stores.length && Date.now() - (GLV.at || 0) < 300000) return;
     if (!names || /(^|,)(order|sale)/.test(names.join(','))) glvWake();
   });
   window.addEventListener('focus', glvWake);

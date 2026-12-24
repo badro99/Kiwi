@@ -89,8 +89,7 @@ async function pacing(name, h, start, { cap = 120000, first = true, quietCap = 6
   h.ctx.pull = async () => { h.hit(); return 0; };
   const src = read('assets/orderpro-inbox.js');
   h.run(src.slice(src.indexOf('  /* Request pacing:'), src.indexOf("  if (document.readyState", src.indexOf('  /* Request pacing:'))));
-  /* Sans ligne directe, une commande du site ou de Glovo n'attend pas plus de trente secondes (deux minutes avant le 24 déc. 2026). */
-  await pacing('OrderPro inbox', h, () => h.ctx.start(), { cap: 30000 });
+  await pacing('OrderPro inbox', h, () => h.ctx.start());
   h.ctx.state.orders.a = { status: 'pending' }; h.document.fire('kiwi:request-wake'); await h.settle();
   const before = h.count(); await h.advance(6000); assert.equal(h.count(), before + 1, 'pending order stays fast');
   h.ctx.state.orders = {};
@@ -98,10 +97,6 @@ async function pacing(name, h, start, { cap = 120000, first = true, quietCap = 6
   h.ctx.wakeInbox(); await h.settle();
   const locked = h.count(); await h.advance(299999); assert.equal(h.count(), locked, 'locked empty inbox waits five minutes');
   await h.advance(1); assert.equal(h.count(), locked + 1);
-  /* Ligne ouverte : la commande s'annonce, le filet peut attendre deux minutes. */
-  h.document.getElementById = () => null; h.window.KiwiPoll = { delay: (ms) => ms, pushed: () => true };
-  h.ctx.wakeInbox(); await h.settle(); await h.advance(600000);
-  const told = h.count(); await h.advance(119999); assert.ok(h.count() - told <= 1, 'with the live line the idle inbox reads once in two minutes');
 
 }
 {
@@ -139,7 +134,7 @@ async function pacing(name, h, start, { cap = 120000, first = true, quietCap = 6
   store.set('kiwiKitchenPrintHubV1', JSON.stringify({ enabled: true, merchant: 'other', deviceId: 'web_a' }));
   h.ctx.wakeInbox(); await h.settle(); await h.advance(600000);
   before = h.count(); await h.advance(60000);
-  assert.ok(h.count() - before <= 2, 'a hub chosen for another merchant does not keep this till awake: its thirty-second net only');
+  assert.ok(h.count() - before <= 1, 'a hub chosen for another merchant does not keep this till awake');
   console.log('✓ OrderPro inbox: the kitchen print hub stays at 6 s when idle or locked, quiet merchants stay capped');
 }
 {
@@ -159,7 +154,7 @@ async function pacing(name, h, start, { cap = 120000, first = true, quietCap = 6
   store.set('kiwiKitchenPrintHubV1', JSON.stringify({ enabled: false, merchant: 'browse', deviceId: 'ipad' }));
   h.ctx.wakeInbox(); await h.settle(); await h.advance(600000);
   before = h.count(); await h.advance(60000);
-  assert.ok(h.count() - before <= 2, 'a Browse till that is not the hub still slows down when idle, to its thirty-second net');
+  assert.ok(h.count() - before <= 1, 'a Browse till that is not the hub still slows down when idle');
   console.log('✓ OrderPro inbox: Browse’s print hub reads every 3 s, its other tills keep the idle slowdown');
 }
 {

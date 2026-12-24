@@ -212,7 +212,7 @@
       document.addEventListener('visibilitychange', poke);
       document.addEventListener('kiwi:request-wake', function (e) {
         var names = e && e.detail && e.detail.features;
-        if (!names || /(^|,)(sale|store-credit|order|quarantine|pressing)/.test(names.join(','))) poke();
+        if (!names || /(^|,)(sale-|store-credit|quarantine|pressing)/.test(names.join(','))) poke();   // `sales`, une vente de plus, n'en annule aucune
       });
       window.addEventListener('focus', poke);
       window.addEventListener('online', poke);

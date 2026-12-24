@@ -877,7 +877,7 @@ import { keptLedger } from './live-link/kept-ledger.js?v=7';
       /* La socket nomme ce qui a bougé : un plat envoyé ou un pointage ne touche pas aux ventes. */
       listen(document, 'kiwi:request-wake', function (e) {
         var names = e && e.detail && e.detail.features;
-        if (!names || /(^|,)(sale|store-credit|order|quarantine|pressing)/.test(names.join(','))) poke();
+        if (!names || /(^|,)(sale|store-credit|quarantine|pressing)/.test(names.join(','))) poke();
       });
       listen(window, 'focus', poke);
       listen(window, 'pageshow', poke);
@@ -1373,7 +1373,7 @@ import { keptLedger } from './live-link/kept-ledger.js?v=7';
       document.addEventListener('visibilitychange', poke);
       document.addEventListener('kiwi:request-wake', function (e) {
         var names = e && e.detail && e.detail.features;
-        if (!names || /(^|,)(sale|store-credit|order|quarantine|pressing)/.test(names.join(','))) poke();
+        if (!names || /(^|,)(sale-|store-credit|quarantine|pressing)/.test(names.join(','))) poke();   // `sales`, une vente de plus, n'en annule aucune
       });
       window.addEventListener('focus', poke);
       window.addEventListener('online', poke);
