@@ -154,8 +154,9 @@
   const HOLD = 4000;             // la porte s'ouvre en moins d'une seconde ; au-delà (code faux, réseau), on reprend
   const WAIT = { fr: 'Encore une seconde, la page arrive.', en: 'One second, the page is on its way.', ar: 'لحظة، الصفحة تُفتح.' };
   /* La coque du tableau de bord attend ; l'écran de code, le bonjour, l'installation et les fenêtres, non.
+     Le menu et la barre du bas sont nommés : sur un téléphone, mobile-nav.js les sort de .app.
      FREE : ce que la première vague fait seule, du bouton jusqu'au résultat. */
-  const SHELL = '.app, .kw-capsule, #kcl-chip';
+  const SHELL = '.app, .sidebar, .kw-tabbar, .kw-capsule, #kcl-chip';
   const TOUCH = 'a, button, [role="button"], [role="tab"], [role="menuitem"], [data-action], [data-nav], [data-kpi], [tabindex="0"]';
   const FREE = '.kw-hamburger, .kw-topbar-brand, [data-kw-tab="menu"], [data-kw-tab="accueil"], [data-action="toggle-theme"], [data-action="date-range"], [data-action="open-date-picker"], [data-action="rev-compare"], [data-action="customize-kpi"], .dr-popover, [data-dash-more-toggle], [data-briefing-reset], [data-oppo-dismiss], [data-pwa-install], [data-pwa-dismiss], .merchant-logout, .skip-link';
   const queued = { DOMContentLoaded: [], load: [] };

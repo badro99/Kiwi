@@ -100,6 +100,19 @@ try {
     await page.tap('[data-kw-tab="commandes"]'); await on(page, 'transactions'); await sleep(1300);
     assert.deepEqual(early, await pages(page), 'ouverte comme par un doigt posé à temps, une seule fois');
   });
+  await S.run('sur un téléphone, le menu attend aussi : jamais le tiroir d’avant', async (tr) => {
+    const page = await visit(tr, { hold: late });
+    await enter(page); await pages(page);
+    await page.tap('.kw-hamburger');
+    await page.waitForFunction(() => { const a = document.querySelector('.sidebar [data-nav="stock"]'), r = a?.getBoundingClientRect(); return r && r.left >= 0 && r.width > 40; }, { timeout: 5000 });
+    await sleep(400); await page.tap('.sidebar [data-nav="stock"]'); await sleep(700);
+    assert.deepEqual(await pages(page), [], 'rien ne s’ouvre avant ses fichiers');
+    assert.equal(await page.$('.kiwi-drawer'), null, 'pas de tiroir « Stock ingrédients »');
+    free();
+    await settled(page); await on(page, 'stock'); await sleep(900);
+    assert.equal(await page.$('.kiwi-drawer'), null);
+    assert.ok(await page.$('.dash-stock'), 'la vraie page');
+  });
   await S.run('deux doigts trop tôt : le dernier compte', async (tr) => {
     const page = await visit(tr, { hold: late, phone: false });
     await enter(page);
