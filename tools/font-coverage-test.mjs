@@ -160,8 +160,10 @@ const fmt = (list) => list.slice(0, 8).map((x) => `${U(x.c)} → ${x.got}`).join
 /* ═══ 1 · les fichiers sont ceux que la spécification décrit ═════════════ */
 {
   /* Réduits le 23 déc. 2026 par tools/fonts/subset.py : chaque écran télécharge ces fichiers à sa première visite. */
-  const sizes = { 'inter-tight-latin.woff2': 28124, 'inter-tight-latin-ext.woff2': 62616, 'jetbrains-mono-latin.woff2': 29244, 'plex-arabic-400.woff2': 22372, 'plex-arabic-500.woff2': 23672, 'plex-arabic-600.woff2': 23940, 'plex-arabic-700.woff2': 23084 };
+  const sizes = { 'inter-tight-latin.woff2': 29184, 'inter-tight-latin-ext.woff2': 65772, 'jetbrains-mono-latin.woff2': 30556, 'plex-arabic-400.woff2': 24560, 'plex-arabic-500.woff2': 25904, 'plex-arabic-600.woff2': 26080, 'plex-arabic-700.woff2': 25232 };
   for (const [f, n] of Object.entries(sizes)) check(exists(`assets/fonts/${f}`) && fs.statSync(path.join(ROOT, `assets/fonts/${f}`)).size === n, `assets/fonts/${f} : ${n} octets (§6.1)`);
+  /* Sans le nom des glyphes (« post » en version 3), Chromium sur Mac pose tout le texte 0,16 px plus bas (24 déc. 2026). */
+  for (const f of Object.keys(sizes)) check(fontTables(fs.readFileSync(path.join(ROOT, `assets/fonts/${f}`))).get('post').readUInt32BE(0) === 0x20000, `assets/fonts/${f} garde le nom de ses glyphes : le texte reste à sa hauteur`);
   check(exists('assets/fonts/LICENSE-inter-tight.txt') && exists('assets/fonts/LICENSE-ibm-plex-sans-arabic.txt'), 'les deux licences OFL voyagent avec les fichiers');
   const inter = fileCmap('assets/fonts/inter-tight-latin.woff2');
   check(inter.size === 231, `Inter Tight Latin : 231 points de code (lu : ${inter.size})`);

@@ -26,7 +26,7 @@ for (const k of ['latin', 'latinExt', 'arabic400', 'arabic500', 'arabic600', 'ar
 
 /* ── Inter Tight, Latin (§6.1) ── */
 const latin = describeFont(loadFont(faces.latin));
-eq(latin.bytes, 28124, 'Inter Tight Latin is the 28,124 B file (tools/fonts/subset.py, from the 44,872 B file of §6.1)');
+eq(latin.bytes, 29184, 'Inter Tight Latin is the 29,184 B file (tools/fonts/subset.py, from the 44,872 B file of §6.1)');
 const wght = latin.axes.find((a) => a.tag === 'wght');
 ok(wght && wght.min === 400 && wght.max === 900, 'its wght axis runs 400 to 900 (no sheet asks for less), so 700 exists and no faux bold is drawn');
 eq(latin.cmap.size, 231, '231 code points (Latin, digits and punctuation)');
@@ -39,10 +39,10 @@ eq(arabicInLatin.join(','), String(0xfeff), 'in the Arabic ranges it holds only 
 eq(latin.unitsPerEm, 2048, 'upm is 2048');
 
 const ext = describeFont(loadFont(faces.latinExt));
-eq(ext.bytes, 62616, 'Inter Tight Latin Extended is the 62,616 B file');
+eq(ext.bytes, 65772, 'Inter Tight Latin Extended is the 65,772 B file');
 
 /* ── IBM Plex Sans Arabic (§6.1) ── */
-const SIZES = { 400: 22372, 500: 23672, 600: 23940, 700: 23084 };
+const SIZES = { 400: 24560, 500: 25904, 600: 26080, 700: 25232 };
 for (const [w, bytes] of Object.entries(SIZES)) {
   const f = describeFont(loadFont(faces[`arabic${w}`]));
   eq(f.bytes, bytes, `Plex Arabic ${w} is ${bytes.toLocaleString('en-US')} B`);

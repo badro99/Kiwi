@@ -1,9 +1,8 @@
-import menuCatalogSource from './menu-catalog-test-source.cjs';
-// assets/employee-planning.js assets/menu-catalog.js assets/onboarding.js
+// assets/employee-planning.js assets/restaurant-menu-workspace.js assets/onboarding.js
 // assets/pages-pro/boutique-promos-returns.js assets/pos-epicerie.js assets/admin-workspace.js
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { harness, realPage } from './surface-matrix-lib.mjs';
+import { dashboardWalker, harness, realPage } from './surface-matrix-lib.mjs';
 const h=await harness('wave-p-keyboard');
 try {
  await h.S.run('planning sheets contain keyboard and restore focus',async t=>{
@@ -35,15 +34,21 @@ try {
   await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.hasAttribute('data-kep-close')),true);
   await page.keyboard.press('Escape');assert.equal(await page.evaluate(()=>document.activeElement.hasAttribute('data-kep-swap-claim')),true);
  });
- await h.S.run('catalog switch works with Enter and Space',async t=>{
-  const page=await h.browser.newPage();t.defer(()=>page.close());t.watch(page);
-  const source=menuCatalogSource();
-  const markup=source.match(/<button type="button" class="sw [^\n]+<\/button>/)[0];
-  const html=Function('it','esc','tr','T','return `'+markup+'`;')({id:'synthetic',name:'Synthetic item',avail:true},String,x=>x,{avail:'Available',unavail:'Unavailable'});
-  await page.setContent('<html lang="en"><body>'+html+'</body></html>');
-  await page.evaluate(()=>document.querySelector('button').onclick=e=>e.currentTarget.setAttribute('aria-checked',String(e.currentTarget.getAttribute('aria-checked')!=='true')));
-  await page.keyboard.press('Tab');await page.keyboard.press('Enter');assert.equal(await page.$eval('button',e=>e.getAttribute('aria-checked')),'false');
-  await page.keyboard.press('Space');assert.equal(await page.$eval('button',e=>e.getAttribute('aria-checked')),'true');
+ /* L'interrupteur « disponible » d'un plat, sur la page Menu que les restaurants ouvrent. L'ancien écran Menu, qui
+    en portait un autre que cette épreuve lisait hors de sa page, n'était plus ouvert par rien (parti le 23 déc.). */
+ await h.S.run('menu availability switch works with Enter and Space',async t=>{
+  const {page}=await dashboardWalker(h).open(t,'dashboard-menu','fr','desktop');
+  await page.evaluate(()=>{if(!KiwiMenuStore.items().length)KiwiMenuStore.loadExample();});
+  await page.waitForSelector('[data-menu-root] .rmw-row .rmw-avail',{visible:true,timeout:30000});
+  const dish=await page.$eval('[data-menu-root] .rmw-row .rmw-avail',e=>e.dataset.arg);
+  const on=()=>page.evaluate(id=>({drawn:document.querySelector(`.rmw-avail[data-arg="${id}"]`)?.getAttribute('aria-checked'),kept:KiwiMenuStore.items().find(x=>x.id===id).avail!==false,focused:document.activeElement?.dataset?.arg===id&&document.activeElement.classList.contains('rmw-avail')}),dish);
+  const reads=kept=>page.waitForFunction((id,want)=>document.querySelector(`.rmw-avail[data-arg="${id}"]`)?.getAttribute('aria-checked')===want,{timeout:5000},dish,String(kept));
+  assert.equal((await on()).kept,true);
+  await page.focus(`.rmw-avail[data-arg="${dish}"]`);
+  for(const [key,kept] of [['Enter',false],['Space',true]]) {
+   await page.keyboard.press(key);await reads(kept);
+   assert.deepEqual(await on(),{drawn:String(kept),kept,focused:true},`${key}: the dish is ${kept?'back on':'off'} the menu, and the keyboard stays on its switch`);
+  }
  });
  await h.S.run('onboarding completion waits for explicit entry',async t=>{
   const page=await h.browser.newPage();t.defer(()=>page.close());t.watch(page);

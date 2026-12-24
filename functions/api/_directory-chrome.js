@@ -4,9 +4,9 @@
 // header and footer (tools/build-site.mjs), and load site.css and site.js.
 export const DIRECTORY_ROUTES = {"fr":"/fr/annuaire/","en":"/en/directory/","ar":"/ar/annuaire/"};
 export const ASSETS = {
-  "font": "/assets/fonts/inter-tight-latin.woff2?v=2",
-  "legacyFaces": "/assets/fonts/legacy-faces.css?v=4",
-  "siteCss": "/assets/site/site.css?v=220279",
+  "font": "/assets/fonts/inter-tight-latin.woff2?v=3",
+  "legacyFaces": "/assets/fonts/legacy-faces.css?v=5",
+  "siteCss": "/assets/site/site.css?v=220280",
   "iconsCss": "/assets/site/icons.css?v=2",
   "directoryCss": "/assets/directory/directory.css?v=85842786",
   "lens": "/assets/liquid-lens.js?v=16",

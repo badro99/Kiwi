@@ -11,7 +11,10 @@ les téléchargeait à la première visite. Un caractère qui n'est plus dans le
 passe à la fonte de l'appareil, qui le connaît toujours.
 
 Ce qui reste est dessiné par les mêmes contours, au même endroit : fontTools retire des
-glyphes et la moitié fine de l'axe, il n'en redessine aucun. Il faut fontTools (pip install
+glyphes et la moitié fine de l'axe, il n'en redessine aucun. Deux choses restent du fichier
+d'origine : le nom des glyphes et le cadre de la fonte. Sans les noms (table « post » en version
+3), Chromium sur Mac pose chaque ligne 0,16 px plus bas, et 50 écrans de référence sur 72 ne se
+ressemblaient plus (24 déc. 2026) ; ils pèsent 1 à 3 Ko par fichier. Il faut fontTools (pip install
 fonttools brotli). Les originaux sont dans l'historique (avant le 23 déc. 2026).
 tools/font-coverage-test.mjs tient les tailles, les caractères et les fonctions."""
 import os
@@ -47,7 +50,7 @@ def whole(font):
 
 
 def cut(src, out, axis=None, chars=None, features=('*',)):
-    font = TTFont(src, lazy=False)
+    font = TTFont(src, lazy=False, recalcBBoxes=False)
     keep = set(font.getBestCmap()) & (chars or set(font.getBestCmap()))
     whole(font)
     if axis:
@@ -60,7 +63,6 @@ def cut(src, out, axis=None, chars=None, features=('*',)):
     job = subset.Subsetter(options)
     job.populate(unicodes=keep)
     job.subset(font)
-    font['post'].formatType = 3.0
     font.flavor = 'woff2'
     font.save(out)
     return os.path.getsize(src), os.path.getsize(out), len(keep)
