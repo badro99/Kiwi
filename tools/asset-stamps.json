@@ -1076,8 +1076,8 @@
     "sha": "1c713b6d6ecf1bd1"
   },
   "assets/finance.js": {
-    "v": "30",
-    "sha": "a586ceb4ed8b366d"
+    "v": "31",
+    "sha": "75602dc6cab2200c"
   },
   "assets/find-bar.mjs": {
     "v": "2",
@@ -1384,8 +1384,8 @@
     "sha": "5328fd29d491edb4"
   },
   "assets/interactive.js": {
-    "v": "87",
-    "sha": "b4c19562bc670b83"
+    "v": "89",
+    "sha": "aa567aceeca25bb8"
   },
   "assets/interactive/handlers.js": {
     "v": "34",
@@ -2140,8 +2140,8 @@
     "sha": "376785e1aec4822f"
   },
   "assets/pages-pro.js": {
-    "v": "2330",
-    "sha": "1f4366fa52e8fedd"
+    "v": "2332",
+    "sha": "8db8beb17a6b9fbb"
   },
   "assets/pages-pro/boutique-promos-returns.js": {
     "v": "36",
@@ -2192,8 +2192,8 @@
     "sha": "793e718a22ec16e7"
   },
   "assets/pages-pro/cost-variance.js": {
-    "v": "13",
-    "sha": "8cc729c1229d8552"
+    "v": "15",
+    "sha": "0e8ff7413c56c85a"
   },
   "assets/pages-pro/credit-book.js": {
     "v": "10",
@@ -2268,8 +2268,8 @@
     "sha": "c56bafc894d533ba"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "667",
-    "sha": "04b3ebb64d4661fc"
+    "v": "669",
+    "sha": "838cff52cae5f4c4"
   },
   "assets/pages/tables-data.js": {
     "v": "7",

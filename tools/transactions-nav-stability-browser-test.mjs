@@ -85,7 +85,7 @@ try {
   checks++;
   await page.click('.sidebar nav a[data-nav="accueil"]');
   await page.waitForFunction(() => window.Kiwi?.activePage === 'accueil' && !document.body.classList.contains('page-genpage'));
-  assert.ok(await page.$('[data-real-tx]'), 'hidden Commandes host is retained after returning home');
+  assert.equal(await page.$('[data-real-tx]'), null, 'Commandes is out of the document once left (24 Dec 2026), not only hidden');
   checks++;
   await page.evaluate(() => window.KiwiSales.add('v-nav-stability', { amount: 1, method: 'cash', ts: Date.now(), label: 'Synthetic fixture order', saleId: 'fixture-one' }));
   assert.equal(await page.evaluate(() => window.Kiwi.activePage), 'accueil', 'sale update must not navigate away from Accueil');
