@@ -439,14 +439,16 @@
     }
     /* Déplace depuis `from` un service qui n'est pas (ou pas encore) celui du
        magasin : chez l'autre commerce s'il en porte la trace ; au magasin s'il
-       est seul et propre ; sinon (démo, trop vieux, le magasin a déjà le sien) à
+       est seul et propre ; sinon (trop vieux, ou le magasin a déjà le sien) à
        une place que ni la purge, ni la clôture, ni l'autosave ne touchent.
        Faux : rien n'a bougé. */
     function moveService(svc, from, here) {
       const T = window.KiwiTillTenant, own = kcStoreKey(here);
       const other = svc.merchant || foreignMerchantOf(svc, here);
       const taken = from === own ? T.hasQuarantine(here) : holdsOwnService(here);
-      if (!demoService(svc) && !(Date.now() - (svc.savedAt || 0) > 12 * 3600 * 1000)) {
+      /* Une démo n'a aucune vraie vente : elle part, sans copie. */
+      if (demoService(svc)) { localStorage.removeItem(from); return true; }
+      if (!(Date.now() - (svc.savedAt || 0) > 12 * 3600 * 1000)) {
         if (other) return T.setAside(other, JSON.stringify(Object.assign({}, svc, { merchant: other })), from);
         if (!taken) return T.move(own, JSON.stringify(Object.assign({}, svc, { merchant: here })), from);
       }
@@ -487,11 +489,18 @@
           if (blob) T?.move(kcStoreKey(here), blob, 'kiwi-caisse-shift');   // refusé : l'autosave réessaie
           return;
         }
-        persistShift((v) => { blob = v; });
+      } catch (_) {}
+      /* La page ne repart que si le service est rangé : sinon il n'existe plus
+         qu'en mémoire. Elle attend, et « Réessayer » refait le même rangement. */
+      let moved = false;
+      try {
+        const written = persistShift((v) => { blob = v; }) === true;
         registerClosing = true;   // plus aucune écriture de ce service
-        if (blob) moveService(JSON.parse(blob), 'kiwi-caisse-shift', here);
-      } catch (_) { registerClosing = true; }
-      location.reload();
+        moved = written && moveService(JSON.parse(blob), 'kiwi-caisse-shift', here);
+      } catch (_) {}
+      if (moved) { location.reload(); return; }
+      registerClosing = false;
+      T?.hold(() => claimOpenService(here));
     }
     /* Un reçu relu depuis le stockage : le service sauvegardé (restoreShift)
        ou l'étagère des ventes retenues (heldSales). Les deux passent par ici

@@ -536,8 +536,8 @@
     "sha": "eade5b78c93b95a9"
   },
   "assets/caisse/offline.js": {
-    "v": "22",
-    "sha": "99084519dfc75398"
+    "v": "23",
+    "sha": "2ad0953f29b8bc9d"
   },
   "assets/caisse/orders.js": {
     "v": "3",
@@ -3652,8 +3652,8 @@
     "sha": "347dcc4e43cc34ff"
   },
   "assets/till-tenant.js": {
-    "v": "12",
-    "sha": "eef0c08a8f2802ec"
+    "v": "13",
+    "sha": "5130ab5575e62016"
   },
   "assets/tokens.css": {
     "v": "2054",

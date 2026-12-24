@@ -132,6 +132,14 @@ await S.run('direct open, refusal, retry, service, no code', async (t) => {
   t.step('the till address typed directly while the server refuses to pair');
   const page = await prepare();
   let refuse = true, drop = false, paired_ = false;
+  /* A device that refuses a set-aside copy for as long as the flag is up. */
+  await page.evaluateOnNewDocument(() => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (/^kiwiQuarantine/.test(k) && sessionStorage.getItem('kiwiTestRefuse')) throw new DOMException('full', 'QuotaExceededError');
+      return set.call(this, k, v);
+    };
+  });
   await page.setRequestInterception(true);
   page.on('request', (rq) => {
     if (refuse && /\/api\/pair\/create/.test(rq.url())) return rq.respond({ status: 401, contentType: 'application/json', body: '{"error":"unauthorized"}' });
@@ -168,7 +176,7 @@ await S.run('direct open, refusal, retry, service, no code', async (t) => {
     const read = (k) => JSON.parse(localStorage.getItem(k) || 'null');
     return { mine: read('kiwi-caisse-shift:' + sl), legacy: read('kiwi-caisse-shift'), aside: read('kiwiQuarantine:shift:autre-shop') };
   }, slug);
-  const openWith = async (svc, { paired, preset = {}, wait = true, at = 'kiwi-caisse-shift', fill = 0 }) => {
+  const openWith = async (svc, { paired, preset = {}, wait = true, at = 'kiwi-caisse-shift', fill = 0, refuse = false }) => {
     await page.goto(stack.base + '/mentions-legales.html', { waitUntil: 'domcontentloaded' });
     await page.evaluate((sl, blob, keep, extra, where, slack) => {
       Object.keys(localStorage).filter((k) => /^(kiwi-caisse-shift|kiwiQuarantine)/.test(k)).forEach((k) => localStorage.removeItem(k));
@@ -185,6 +193,7 @@ await S.run('direct open, refusal, retry, service, no code', async (t) => {
       }
       localStorage.removeItem('zz-fill-slack');
     }, slug, svc, paired, preset, at, fill);
+    if (refuse) await page.evaluate(() => sessionStorage.setItem('kiwiTestRefuse', '1'));
     await page.goto(stack.base + '/kiwi-caisse.html' + (paired ? '' : '?pair=1'), { waitUntil: 'domcontentloaded' });
     if (!wait) return null;
     await page.waitForFunction((sl) => JSON.parse(localStorage.getItem('kiwiPairedVenue') || 'null')?.merchant === sl, { timeout: 30000 }, slug);
@@ -322,9 +331,32 @@ await S.run('direct open, refusal, retry, service, no code', async (t) => {
       t.step('a demo service is never claimed by a real shop: ' + kind + (paired ? ', reload' : ', hand-off'));
       await openWith(svc(), { paired });
       rows = await sales(page);
+      assert.ok(!rows.some((r) => r.key.startsWith('kiwiQuarantine:kept:') && r.ids.includes('sale-direct-1')), kind + ': no real sale in it, no copy kept: ' + JSON.stringify(rows.map((r) => r.key)));
       assert.ok(!rows.some((r) => r.key === 'kiwi-caisse-shift:' + slug && r.ids.includes('sale-direct-1')), kind + ": not in the shop's books: " + JSON.stringify(rows));
     }
   }
+
+  t.step('a kept copy is dropped after 30 days, or when it cannot be read');
+  const aged = (days) => JSON.stringify(Object.assign(service(''), { savedAt: Date.now() - days * 86400000 }));
+  await openWith(service(''), { paired: true, preset: { 'kiwiQuarantine:kept:day29': aged(29), 'kiwiQuarantine:kept:day31': aged(31), 'kiwiQuarantine:kept:junk': '{"no":' } });
+  assert.deepEqual(await page.evaluate(() => ['day29', 'day31', 'junk'].map((k) => localStorage.getItem('kiwiQuarantine:kept:' + k) != null)), [true, false, false]);
+
+  t.step('storage refuses the move of a service that is in memory: no reload, it waits there, retry saves it');
+  await page.evaluate(() => sessionStorage.removeItem('kiwiTestRefuse'));
+  await openWith(service('autre-shop'), { paired: false, refuse: true, wait: false });
+  await page.waitForFunction(() => !!document.querySelector('#tt-own [data-tt-own]'), { timeout: 30000 });
+  await page.evaluate(() => { window.__same = true; });
+  await sleep(7000);
+  const inMemory = () => page.evaluate(() => { let blob = ''; window.persistShift((v) => { blob = v; }); return blob && JSON.parse(blob).journal.map((e) => e.id); });
+  assert.deepEqual(await inMemory(), ['sale-direct-1'], 'the service is still in memory');
+  await page.click('#tt-own [data-tt-own]');
+  await sleep(1500);
+  assert.equal(await page.evaluate(() => window.__same === true && !!document.querySelector('#tt-own')), true, 'still refused: no reload, still waiting');
+  await page.evaluate(() => sessionStorage.removeItem('kiwiTestRefuse'));
+  await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded' }), page.click('#tt-own [data-tt-own]')]);
+  await sleep(5000);
+  rows = await sales(page);
+  assert.ok(rows.some((r) => r.key === 'kiwiQuarantine:shift:autre-shop' && r.ids.includes('sale-direct-1')), 'saved on retry: ' + JSON.stringify(rows.map((r) => r.key)));
 
   t.step('a service born in a demo is marked as one');
   const demoContext = await browser.createBrowserContext();

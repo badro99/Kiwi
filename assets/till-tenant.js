@@ -128,12 +128,22 @@
     if (!slug) return;
     slots(String(slug)).forEach(function (k) { var raw = lsGet(k); if (raw && openedAt(raw) === since) lsDel(k); });
   }
+  /* Les copies gardées à part sont des ventes : trente jours pour que le
+     support les retrouve, puis elles partent ; l'illisible part tout de suite. */
+  var KEPT = 'kiwiQuarantine:kept:';
+  function staleKept(raw) {
+    try {
+      var d = JSON.parse(raw);
+      return !d || d.v !== 1 || !d.openedAt || Date.now() - (Number(d.savedAt) || Date.parse(d.openedAt)) > 30 * 86400000;
+    } catch (_) { return true; }
+  }
   function sweep() {
     try {
       var stale = [];
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i);
         if (k && k.indexOf(QKEY) === 0 && !parseShift(lsGet(k), k.slice(QKEY.length).split('#')[0])) stale.push(k);
+        else if (k && k.indexOf(KEPT) === 0 && staleKept(lsGet(k))) stale.push(k);
       }
       stale.forEach(lsDel);
     } catch (_) {}
@@ -577,11 +587,11 @@
     return TEXT[l];
   }
   /* Un service d'un autre commerce que rien n'a pu mettre de côté : on n'ouvre pas. */
-  function hold() {
+  function hold(retry) {
     var T = cover();
     ownEl.innerHTML = '<div class="tt-card">' + icon('lock') + '<h1>' + esc(T.holdTitle) + '</h1><p>' + esc(T.holdBody) + '</p>' +
       '<button type="button" data-tt-own>' + esc(T.ownRetry) + '</button></div>';
-    ownEl.querySelector('[data-tt-own]').addEventListener('click', function () { location.reload(); });
+    ownEl.querySelector('[data-tt-own]').addEventListener('click', function () { if (retry) retry(); else location.reload(); });
   }
   function ownScreen(venue, failed) {
     var T = cover();
