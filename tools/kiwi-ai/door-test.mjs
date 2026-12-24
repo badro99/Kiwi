@@ -22,7 +22,7 @@ const CASES = {
 };
 /* Les noms de champs qui disent un coût, une marge, une paie, un impôt ou la valeur du stock. */
 const SECRET = /cost|margin|profit|payroll|salar|stock_value|money|retail|unit_price|clearance|sleeping|^(due|regime|dead|before|after|left|left_per_unit_after|goods_to_buy|used_pct|cap|effect_per_month_if_same_quantity)$/;
-const OK = { home: ['before'], today_list: ['before'], sales: ['before'], goal: ['left'], change: ['after'] };   // « before » : le mois d'avant ; « left » : ce qui reste avant l'objectif ; « after » : « hors de la carte »
+const OK = { home: ['before'], today_list: ['before'], sales: ['before'], goal: ['left'] };   // « before » : le mois d'avant ; « left » : ce qui reste avant l'objectif. « after » ne passe qu'en mots (« hors de la carte »).
 const walk = (v, path, out) => { if (Array.isArray(v)) v.forEach((x) => walk(x, path, out)); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { out.push([k, x]); walk(x, path + '.' + k, out); } return out; };
 let n = 0; const test = async (name, fn) => { await fn(); n++; console.log('✓', name); };
 
@@ -31,7 +31,10 @@ await test('un gérant ne reçoit ni coût, ni marge, ni impôt, ni valeur de st
     const own = await lookup(S[k], tool, args, 'fr', OWNER), r = await lookup(S[k], tool, args, 'fr', MANAGER);
     if (own.ask) { assert.equal(r.ask, own.ask); continue; }
     assert.ok(r.facts || r.card, `${tool} répond au gérant`);
-    for (const [key, v] of walk({ f: r.facts, c: r.card }, '', [])) if (SECRET.test(key) && !(OK[tool] || []).includes(key) && v != null) assert.fail(`${tool} ${JSON.stringify(args)} (${k}) montre « ${key} » = ${JSON.stringify(v)}`);
+    for (const [key, v] of walk({ f: r.facts, c: r.card }, '', [])) if (SECRET.test(key) && !(OK[tool] || []).includes(key) && v != null && !(key === 'after' && typeof v === 'string')) assert.fail(`${tool} ${JSON.stringify(args)} (${k}) montre « ${key} » = ${JSON.stringify(v)}`);
+    /* La même chose par la valeur : un chiffre du patron ne sort pas non plus sous un autre nom. */
+    const has = walk({ f: own.facts, c: own.card }, '', []).filter(([, v]) => typeof v === 'number' && (Math.abs(v) >= 10 || !Number.isInteger(v))), secret = new Set(has.filter(([key]) => SECRET.test(key) && !(OK[tool] || []).includes(key)).map(([, v]) => v)); for (const [key, v] of has) if (!SECRET.test(key)) secret.delete(v);
+    for (const [key, v] of walk({ f: r.facts, c: r.card }, '', [])) if (secret.has(v)) assert.fail(`${tool} ${JSON.stringify(args)} (${k}) montre un chiffre du patron sous « ${key} » : ${v}`);
   }
 });
 await test('les signaux du patron (factures, impôts, fournisseurs, annulations) ne sont ni dans la fiche ni dans les faits', async () => {
