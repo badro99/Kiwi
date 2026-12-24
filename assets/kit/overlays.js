@@ -427,6 +427,7 @@
       var box = reg.firstChild;
       if (!this.__showing) animate(box, { transform: 'translateY(0)', opacity: 1 }, { from: { transform: 'translateY(16px)', opacity: 0 }, dur: 'dur3' });
       this.__showing = true;
+      this.setAttribute('on', '');   /* the delivered stack makes room for it (caisse-skin.css) */
       this.__left = o.action ? ((M() && M().DUR.toastAction) || 8000) : ((M() && M().DUR.toast) || 4000);
       if (o.action && root.__kiwiVoiceOver) this.__left = Infinity;
       this.pause(false);
@@ -446,7 +447,7 @@
       var reg = this.$('.reg'), box = reg && reg.firstChild, self = this;
       if (!box) return;
       var a = animate(box, { opacity: 0 }, { dur: 'dur2', curve: 'exit' });
-      (a.finished || Promise.resolve()).catch(function () {}).then(function () { if (!self.__showing) reg.innerHTML = ''; });
+      (a.finished || Promise.resolve()).catch(function () {}).then(function () { if (!self.__showing) { reg.innerHTML = ''; self.removeAttribute('on'); } });
     }
   });
   K.define('k-toast', KToast, {
@@ -461,7 +462,7 @@
   root.KiwiToast = {
     show: function (o) {
       var el = doc.querySelector('k-toast');
-      if (!el) { el = doc.createElement('k-toast'); doc.body.appendChild(el); }
+      if (!el) { el = doc.createElement('k-toast'); doc.body.insertBefore(el, doc.querySelector('body > #toast-stack')); }
       el.show(o || {});
       return el;
     },

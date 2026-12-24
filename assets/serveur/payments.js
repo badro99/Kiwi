@@ -107,7 +107,7 @@
 
     /* Le partage d'une table oublié : en mémoire ET dans le stockage du téléphone.
        Effacé seulement en mémoire, svRecoverAfterIngest et loadSplitFlow le
-       ramenaient au sondage suivant (« Split annulé » revenait). Avec sync.js
+       ramenaient au sondage suivant (« Partage annulé » revenait). Avec sync.js
        (la vie de la visite), seul écrivain de tableSplits (étape 7). */
     function svForgetSplit(id) {
       tableSplits.delete(id);
@@ -686,7 +686,7 @@ cashModal.addEventListener('click', (e) => {
       $('#split-article-content').hidden = splitState.splitMode !== 'article';
       if (splitState.splitMode === 'egal') {
         $('#split-launch').disabled = false;
-        $('#split-launch').textContent = 'Lancer le split';
+        $('#split-launch').textContent = 'Lancer le partage';
         $('#split-launch').title = '';
         renderPartsChips(); renderTipChips(); updateSplitSummary();
       } else {

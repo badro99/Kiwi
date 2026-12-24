@@ -82,6 +82,13 @@ export function voidDispatch(env, merchant, now) {
   return { pendingVoidResponse, dispatchPendingVoid };
 }
 
+/* Une commande que la caisse n'a pas encore acceptée et dont le dernier plat
+ * vient de partir n'attend plus rien : elle se ferme comme un refus. Elle
+ * restait sinon « à accepter » sans rien à accepter, la pastille allumée au
+ * comptoir et le client devant « en attente de la caisse ». Une fois acceptée,
+ * son état ne change pas : chaque plat retiré a déjà eu son bon « annulé ». */
+const closesEmpty = (order, lines) => (order.status === 'pending' && !lines.length ? ", status = 'rejected'" : '');
+
 export async function voidLine(ctx) {
   const { env, b, merchant, now, employee, pairedTill, pinActor, ownerApprovals } = ctx;
   const { pendingVoidResponse, dispatchPendingVoid } = voidDispatch(env, merchant, now);
@@ -121,12 +128,12 @@ export async function voidLine(ctx) {
      * seconde unité. Le même identifiant rend la première réponse. */
     if (requestId) {
       const replay = await env.DB.prepare(
-        `SELECT v.status, o.id, o.table_no, o.lines, o.total FROM kitchen_voids v
+        `SELECT v.status, o.id, o.table_no, o.lines, o.total, o.status AS order_status FROM kitchen_voids v
          JOIN orders o ON o.id = v.order_id AND o.merchant = v.merchant
          WHERE v.id = ? AND v.merchant = ?` + (immediate ? ` AND v.status = 'approved'` : '')
       ).bind(requestId, merchant).first();
       if (replay) return json({ ok: true, replayed: true, orderId: replay.id, table: replay.table_no, total: replay.total,
-        remainingLines: storedOrderLines(replay), ...(replay.status === 'approved' ? { directVoid: true } : { tier: 2, alertSent: true }) });
+        remainingLines: storedOrderLines(replay), orderStatus: replay.order_status, ...(replay.status === 'approved' ? { directVoid: true } : { tier: 2, alertSent: true }) });
     }
 
     // Trouver la commande active
@@ -254,7 +261,7 @@ export async function voidLine(ctx) {
         `UPDATE kitchen_voids SET status = 'rejected' WHERE id = ? AND merchant = ? AND status = 'pending'
          AND EXISTS (SELECT 1 FROM orders WHERE ${guard})`, pendingId, merchant, ...guardArgs));
       statements.push(statement(env,
-        `UPDATE orders SET lines = ?, total = ?, updated_ts = ? WHERE ${guard}`,
+        `UPDATE orders SET lines = ?, total = ?, updated_ts = ?${closesEmpty(targetOrder, lines)} WHERE ${guard}`,
         JSON.stringify(lines), newTotal, nextTs, ...guardArgs));
       try {
         const result = await atomicStatements(env, statements);
@@ -270,6 +277,7 @@ export async function voidLine(ctx) {
         voidId,
         directVoid: true,
         orderId: targetOrder.id,
+        orderStatus: targetOrder.status,   // « pending » : la cuisine n'a encore rien reçu, la caisse n'imprime pas d'annulation
         table: targetOrder.table_no,
         itemId: targetLine.id || lineId,
         itemName: targetLine.name || lineId,
@@ -416,7 +424,7 @@ export async function editLine(ctx) {
     const nextTs = Math.max(now, (Number(targetOrder.updated_ts) || 0) + 1);
 
     const casResult = await env.DB.prepare(
-      `UPDATE orders SET lines = ?, total = ?, updated_ts = ? WHERE id = ? AND merchant = ? AND paid_ts IS NULL AND updated_ts = ?`
+      `UPDATE orders SET lines = ?, total = ?, updated_ts = ?${closesEmpty(targetOrder, draftLines)} WHERE id = ? AND merchant = ? AND paid_ts IS NULL AND updated_ts = ?`
     ).bind(JSON.stringify(draftLines), newTotal, nextTs, targetOrder.id, merchant, targetOrder.updated_ts).run();
 
     const changes = Number((casResult && (casResult.meta && casResult.meta.changes != null ? casResult.meta.changes : casResult.changes)) || 0);
@@ -450,7 +458,7 @@ export async function editLine(ctx) {
       const freshTotal = freshLines.reduce((s, l) => s + ((Number(l.unitPrice ?? l.price) || 0) * (Number(l.qty) || 0)), 0);
       const freshNextTs = Math.max(now, (Number(freshOrder.updated_ts) || 0) + 1);
       const freshWrite = await env.DB.prepare(
-        `UPDATE orders SET lines = ?, total = ?, updated_ts = ? WHERE id = ? AND merchant = ? AND paid_ts IS NULL AND updated_ts = ?`
+        `UPDATE orders SET lines = ?, total = ?, updated_ts = ?${closesEmpty(freshOrder, freshLines)} WHERE id = ? AND merchant = ? AND paid_ts IS NULL AND updated_ts = ?`
       ).bind(JSON.stringify(freshLines), freshTotal, freshNextTs, freshOrder.id, merchant, freshOrder.updated_ts).run();
       if (!Number(freshWrite?.meta?.changes)) return json({ error: 'concurrent-update', retry: true }, 409);
 

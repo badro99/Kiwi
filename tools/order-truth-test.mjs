@@ -140,7 +140,7 @@ await ok('groupLabel retombe sur le nom du groupe publié, jamais sur « opt_lab
 
 await ok('les refus du serveur deviennent une phrase vraie, pas « réessayez » pour une panne définitive', () => {
   const send = grab(HTML, 'async function sendOrder(');
-  assert.ok(/if \(err === 'session-closed'\) \{\s*SESSION\.markClosed\('settle'\);/.test(send), 'visite réglée : on le dit');
+  assert.ok(/if \(err === 'session-closed'\) \{[\s\S]{0,600}\n          SESSION\.markClosed\('settle'\);/.test(send), 'visite réglée : on le dit');
   assert.ok(/if \(err === 'service-closed'\) \{ showToast\(t\('order_closed'\)\); return; \}/.test(send), 'service fermé : on le dit');
   assert.ok(/if \(err === 'menu-changed'\) \{/.test(send), 'carte modifiée : traitée à part');
   assert.ok(/err === 'queue-full' \|\| err === 'table-queue-full'/.test(send), 'file pleine : traitée à part');
@@ -170,8 +170,14 @@ await ok('« Appeler un serveur » et « Addition » appellent /api/order/sessio
 await ok('plus de « prêt dans 4–6 min » écrit en dur pour une vraie commande', () => {
   assert.ok(!/"[^"\n]*4–6 (min|دقايق)[^"\n]*"|>[^<]*4–6 (min|دقايق)/.test(HTML), 'aucun texte ne porte l\'ancien délai');
   assert.ok(/em\.textContent = t\('prep_waiting'\)/.test(grab(HTML, 'function watchTableOrder(')), 'à table : l’état réel de la caisse');
-  const status = grab(HTML, 'function applyOrderStatus(');
-  assert.ok(/'pending'/.test(status) && /'ready'/.test(status) && /'served'/.test(status) && /'rejected'/.test(status));
+  /* L'écran « c'est parti » dit l'état réel, mot pour mot. */
+  const paint = grab(HTML, 'function paintStatus('), said = {};
+  for (const status of ['pending', 'accepted', 'ready', 'served', 'rejected']) {
+    const eta = { textContent: '', removeAttribute() {} };
+    vm.runInNewContext(`${paint}\npaintStatus(status);`, { status, t: (k) => k, PREP_STAGE: {}, $: (sel) => (sel === '.success-eta em' ? eta : null) });
+    said[status] = eta.textContent;
+  }
+  assert.deepEqual(said, { pending: 'prep_waiting', accepted: 'prep_accepted', ready: 'prep_ready', served: 'order_served', rejected: 'order_refused' });
 });
 await ok('le titre de la page n\'est pas celui d\'un autre commerçant', () => {
   assert.ok(!/<title>[^<]*Café Atlas/.test(HTML), 'titre statique neutre');

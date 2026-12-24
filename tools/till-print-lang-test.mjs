@@ -165,18 +165,18 @@ ok(missingToasts.length === 0, 'till phrases without English or Arabic: ' + miss
 
 // D · end to end: a till set to English or Arabic asks in that language.
 for (const [lang, french, expected] of [
-  ['en', 'Annuler le split en cours ?', 'Cancel the split in progress?'],
-  ['ar', 'Annuler le split en cours ?', 'إلغاء التقسيم الجاري؟'],
-  ['en', 'La quantité saisie (3 kg) est supérieure au stock disponible (2 kg). Confirmer quand même ?', 'The quantity entered (3 kg) is higher than the stock available (2 kg). Confirm anyway?'],
+  ['en', 'Annuler le partage ?', 'Cancel the split?'],
+  ['ar', 'Annuler le partage ?', 'إلغاء التقسيم؟'],
+  ['en', 'Plus que le stock ?\n\nVous déclarez 3 kg, le stock en compte 2 kg.', 'More than in stock?\n\nYou are recording 3 kg, the stock shows 2 kg.'],
   ['en', 'Le client a payé 120,00 MAD sur le terminal ?', 'The customer paid 120,00 MAD on the terminal?'],
   ['en', 'Supprimer « Plateau » ?', 'Delete “Plateau”?'],
   ['en', 'Supprimer ce client ?', 'Delete this customer?'],
   ['en', 'Entrez le code manager pour annuler cette commande :', 'Enter the manager code to cancel this order:'],
   ['en', 'Monnaie à rendre : 20,00 MAD', 'Change due: 20,00 MAD'],
   ['en', 'Table 4 annulée · Yassir A.', 'Table 4 cancelled · Yassir A.'],
-  ['fr', 'Annuler le split en cours ?', 'Annuler le split en cours ?'],
+  ['fr', 'Annuler le partage ?', 'Annuler le partage ?'],
 ]) ok(till[lang](french) === expected, lang + ' · ' + french + ' → ' + till[lang](french));
-const takeaway = 'Retirer #A12 du suivi à emporter ?\n\nLa vente et le paiement restent enregistrés. Cette action ne signifie PAS « remise au client ». Elle ne crée aucune transaction aujourd\'hui.';
+const takeaway = 'Retirer #A12 du suivi à emporter ?\n\nLa vente et le paiement restent enregistrés. La commande n\'est pas marquée comme remise au client.';
 ok(till.en(takeaway).startsWith('Remove #A12 from takeaway tracking?\n\n') && /[؀-ۿ]/.test(till.ar(takeaway)), 'the multi-line takeaway question translates whole');
 
 // The static ratchet follows: lowered, never raised.

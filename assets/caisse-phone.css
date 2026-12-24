@@ -31,6 +31,7 @@
     bottom: auto;
     align-items: flex-start;
   }
+  html k-toast[on] ~ #toast-stack { top: calc(80px + var(--kiwi-safe-top, env(safe-area-inset-top, 0px))); bottom: auto; }
 
   /* ── Dialogs: a sheet from the bottom edge, over the tab capsule ─────── */
   html body .modal-veil {

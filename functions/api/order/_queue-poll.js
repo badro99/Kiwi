@@ -170,7 +170,7 @@ export async function pollQueue({ env, url, merchant, role, service }) {
         ORDER BY closed_ts DESC LIMIT 200`   /* les 200 plus RÉCENTES : passé 200 tablées réglées, la fermeture de la dernière minute tombait de la liste (tools/queue-closed-visits-test.mjs) */
     ).bind(merchant, now - 12 * 60 * 60 * 1000);
   const recentRejections = () => env.DB.prepare(
-      `SELECT id, number, mode, table_no, total, lines, created_ts, updated_ts FROM orders
+      `SELECT id, number, mode, table_no, total, lines, created_ts, updated_ts, cancel_ts FROM orders
         WHERE merchant = ? AND status = 'rejected'
           AND (server_name IS NULL OR server_name <> 'dismissed')
           AND updated_ts > ?
@@ -433,6 +433,7 @@ export async function pollQueue({ env, url, merchant, role, service }) {
          * immediately after removing it, which repeated the cancellation
          * toast forever and left its exact lines on the table bill. */
         status: 'rejected',
+        cancelled: Number(r.cancel_ts) > 0 || undefined, // quelqu'un l'a annulée : rien à reprendre
         created_ts: r.created_ts, updated_ts: r.updated_ts,
       };
     });

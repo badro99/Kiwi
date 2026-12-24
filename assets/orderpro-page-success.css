@@ -77,6 +77,7 @@
       width: 100%;
       backdrop-filter: blur(6px);
     }
+    .recap-gone { display: block; margin-top: 6px; opacity: 0.8; }
     .success-recap .recap-title {
       font-family: var(--sans);
       font-size: 12px;
@@ -309,6 +310,7 @@
     /* The number stays one word at every width: "#OPD-42" at 96 broke in two
        on a 375 phone (the hyphen let it wrap). */
     .cashier-number { white-space: nowrap; max-width: 100%; font-size: clamp(56px, 17vw, 96px); }
+    .cashier-number.is-prep { font-size: clamp(40px, 12vw, 60px); }
     .cashier-number .hash {
       font-size: 0.58em;
       color: var(--forest);
@@ -377,23 +379,39 @@
       flex-direction: column;
       gap: 10px;
     }
-    .cashier-confirm-btn {
-      width: 100%;
-      padding: 16px 18px;
-      background: var(--ink);
-      color: var(--paper-cream);
-      border-radius: 14px;
-      font-size: 14.5px;
-      font-weight: 600;
-      letter-spacing: -0.005em;
+    /* The live line: what the order is waiting for, with a dot that breathes. */
+    .take-state {
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .take-state::before {
+      content: "";
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--forest);
+      animation: take-wait 1.8s ease-in-out infinite;
+    }
+    @keyframes take-wait { 50% { opacity: 0.3; } }
+    /* The quiet way back to the menu while an order waits. */
+    .take-more {
+      width: 100%;
+      min-height: 48px;
+      padding: 0 18px;
+      background: var(--surface);
+      color: var(--forest);
+      border: 1px solid var(--line-soft);
+      border-radius: 999px;
+      font-size: 14.5px;
+      font-weight: 600;
       transition: transform 200ms ease;
     }
-    .cashier-confirm-btn:active { transform: scale(0.98); }
-    .cashier-confirm-btn svg { width: 16px; height: 16px; }
+    .take-more:active { transform: scale(0.98); }
     .cashier-hint {
       font-size: 12px;
       color: var(--ink-3);
@@ -467,32 +485,9 @@
       font-weight: 400;
       color: var(--forest);
     }
-    .prep-eta-row {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      width: 100%;
-      max-width: 300px;
-    }
-    .prep-eta {
-      font-family: var(--sans);
-      font-size: 12px;
-      letter-spacing: -0.005em;
-      text-transform: none;
-      color: var(--ink-3);
-    }
-    .prep-eta strong {
-      font-family: var(--sans);
-      font-weight: 500;
-      font-size: 14px;
-      letter-spacing: -0.01em;
-      text-transform: none;
-      color: var(--ink);
-      margin-left: 6px;
-    }
     .prep-bar {
       width: 100%;
+      max-width: 300px;
       height: 4px;
       border-radius: 999px;
       background: var(--line-soft);
@@ -504,58 +499,11 @@
       background: var(--gradient);
       transition: width 200ms linear;
     }
-    .prep-perm {
-      width: 100%;
-      max-width: 320px;
-      margin-top: 4px;
-      padding: 12px 14px;
-      background: var(--surface);
-      border: 1px solid var(--line-soft);
-      border-radius: 14px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-size: 12.5px;
-      line-height: 1.4;
-      color: var(--ink-2);
-      text-align: left;
-    }
-    .prep-perm.is-granted {
-      background: var(--mint-tint);
-      border-color: var(--mint-edge);
-      color: var(--forest);
-    }
-    .prep-perm.is-denied {
-      background: var(--paper-mute);
-      color: var(--ink-3);
-    }
-    .prep-perm .perm-icon {
-      width: 30px; height: 30px;
-      border-radius: 999px;
-      background: var(--mint-tint);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--forest);
-      flex: 0 0 30px;
-    }
-    .prep-perm.is-granted .perm-icon { background: var(--forest); color: #fff; }
-    .prep-perm .perm-icon svg { width: 15px; height: 15px; }
-    .prep-perm .perm-body { flex: 1; min-width: 0; }
-    .prep-perm-btn {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--forest);
-      letter-spacing: -0.005em;
-      padding: 6px 12px;
-      background: var(--mint-tint);
-      border-radius: 999px;
-      border: 1px solid var(--mint-edge);
-      white-space: nowrap;
-    }
-    .prep-perm-btn:active { transform: scale(0.96); }
     .prep-bottom {
       width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
       padding-bottom: 6px;
     }
     .prep-note {
@@ -642,6 +590,12 @@
       letter-spacing: -0.005em;
       text-transform: none;
       opacity: 0.85;
+    }
+    .screen-ready .cashier-number, .screen-ready .cashier-number .hash { color: #fff; }
+    .ready-where {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 600;
     }
     .ready-bottom {
       width: 100%;

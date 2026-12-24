@@ -40,10 +40,10 @@
   const instances = Object.create(null);
   const bindings = Object.create(state);
   for (const name of ["rebuildSent","saveSent","loadSent","clearSent","SESSION"]) Object.defineProperty(bindings, name, { get: () => instances.session[name] });
-  for (const name of ["pressKey","renderTableDisplay","updateContinueState","chooseMode","seatHere","applyMenuMode","guestLand","commitTable"]) Object.defineProperty(bindings, name, { get: () => instances.table[name] });
+  for (const name of ["pressKey","renderTableDisplay","updateContinueState","chooseMode","seatHere","applyMenuMode","guestLand","commitTable","moveTable"]) Object.defineProperty(bindings, name, { get: () => instances.table[name] });
   for (const name of ["feedMedia","dishMedia","dishTag","renderMenu","renderMenuSubtabs","activeMenuFilter","choiceLabel","groupLabel","choiceEmoji","describeOptions","describeOptionChoices","describeOptionVisuals","standaloneMenuItem","handleAddClick","initialCustomizerSelections","unansweredRequiredOption","syncCustomizerGate","openCustomizer","closeCustomizer","selectCustomizerChoice","customizerUnitPrice","refreshCustomizerPrice","confirmCustomizer","availabilityOf","bootRestaurant"]) Object.defineProperty(bindings, name, { get: () => instances.menu[name] });
   for (const name of ["lineKey","totals","refreshCartUI","addLineToCart","decFromCart","incFromCart","openCart","closeCart"]) Object.defineProperty(bindings, name, { get: () => instances.cart[name] });
-  for (const name of ["sendServiceRequest","callServer","openBill","renderBill","closeBill","setTipPercent","confirmBill","openSplit","closeSplit","setSplitMode","setEgalCount","setArticleCount","setSplitPerson","toggleSplitItem","refreshSplitUI","personSubtotal","renderSplitArticle","confirmSplit","sendOrder","onSessionClosed","LIVE","onOrderStatus","applyOrderStatus","watchTableOrder","dropUnavailable","restartMenu","confirmCashierPayment","startPreparing","triggerReady","playChime","refreshPermBanner","askNotificationPermission"]) Object.defineProperty(bindings, name, { get: () => instances.payment[name] });
+  for (const name of ["sendServiceRequest","callServer","openBill","renderBill","closeBill","setTipPercent","confirmBill","openSplit","closeSplit","setSplitMode","setEgalCount","setArticleCount","setSplitPerson","toggleSplitItem","refreshSplitUI","personSubtotal","renderSplitArticle","confirmSplit","sendOrder","onSessionClosed","LIVE","onOrderStatus","applyOrderStatus","watchTableOrder","dropUnavailable","restartMenu","playChime","showTakeout","resumeTakeout","repaintOrder"]) Object.defineProperty(bindings, name, { get: () => instances.payment[name] });
   with (bindings) {
     registry.attach('guest', {
       get I18N() { return I18N; },
@@ -208,25 +208,19 @@
         cashier_instr_post: "pour régler.",
         cashier_recap: "Votre commande",
         cashier_total: "Total",
-        cashier_confirm: "Paiement confirmé à la caisse",
-        cashier_hint: "Le caissier valide votre paiement. Une fois validé, vous pouvez sortir, on vous prévient quand c'est prêt.",
-        prep_eyebrow_pre: "commande #",
+        cashier_hint: "Gardez cette page ouverte : elle avance toute seule et sonne dès que c'est prêt.",
+        take_more: "Commander autre chose",
+        take_refused: "Commande {n} refusée par le comptoir",
+        take_accepted: "En préparation",
+        take_ready: "Prête",
         prep_title_pre: "En préparation",
         prep_title_em: "en cuisine.",
-        prep_ready_in: "Prêt dans",
-        prep_now: "maintenant",
-        prep_perm_default: "Recevez une notification quand c'est prêt, gardez votre téléphone à côté.",
-        prep_perm_granted_html: "<strong>Notifications activées.</strong> On vous prévient même si vous quittez la page.",
-        prep_perm_denied: "Notifications désactivées. Gardez cette page ouverte : elle sonnera quand votre commande sera prête.",
-        prep_perm_unsupported: "Ce navigateur ne gère pas les notifications, gardez la page ouverte, on vous prévient ici.",
-        prep_perm_btn: "Activer",
         prep_note_pre: "Vous pouvez attendre",
         prep_note_em: "où vous voulez",
-        prep_note_post: ". Une notification vous prévient dès que c'est prêt, avec un son tant que cette page est ouverte.",
+        prep_note_post: ". Gardez cette page ouverte : elle sonne dès que c'est prêt.",
         ready_title_a: "Votre commande est",
         ready_title_em: "prête.",
-        ready_loc_post: "",
-        ready_cta: "Récupérer au comptoir",
+        ready_cta: "À récupérer au comptoir",
         bill_title: "Mes commandes",
         bill_scope: "Commandes envoyées depuis ce téléphone. Demandez l’addition complète à l’équipe.",
         bill_empty: "Aucune commande passée, ajoutez d'abord au menu.",
@@ -261,9 +255,6 @@
         toast_server_coming_pre: "Demande transmise à l’équipe · Table",
         toast_bill_asked_pre: "Addition demandée ·",
         toast_bill_tip_post: "pourboire",
-        notif_ready_title: "Établissement",
-        notif_ready_body_pre: "Commande #",
-        notif_ready_body_post: "prête à récupérer.",
         currency: "MAD",
         // ── boot / connection states (the honest ones — never a fake menu) ──
         boot_loading: "Connexion à l'établissement…",
@@ -299,7 +290,6 @@
         thanks_title_em: "visite.",
         thanks_sub: "Votre addition est réglée. À très bientôt.",
         thanks_expired: "Votre session s'est terminée. À très bientôt.",
-        thanks_again: "Pour commander à nouveau, approchez votre téléphone du tag.",
         thanks_reorder: "Commander à nouveau",
         prep_waiting: "En attente de la caisse",
         prep_accepted: "Acceptée · en préparation",
@@ -307,6 +297,9 @@
         order_refused_n: "Commande {n} refusée par le comptoir · retirée de votre addition",
         order_busy: "Beaucoup de commandes en attente · appelez l’équipe",
         bill_order_refused: "Refusée · non comptée",
+        line_gone: "Retiré par l'équipe", table_moved: "Vous êtes maintenant à la table {n}",
+        thanks_cancelled: "La caisse a annulé cette commande. Si ce n'est pas normal, voyez avec l'équipe.",
+        cancelled_title_a: "Commande", cancelled_title_em: "annulée.",
         // ── boutique vertical ──
         bq_title: "Nos produits",
         bq_scan: "Scanner un produit",
@@ -393,25 +386,19 @@
         cashier_instr_post: "to pay.",
         cashier_recap: "Your order",
         cashier_total: "Total",
-        cashier_confirm: "Payment confirmed at counter",
-        cashier_hint: "The cashier validates your payment. Once validated, you can step out, we'll notify you when it's ready.",
-        prep_eyebrow_pre: "order #",
+        cashier_hint: "Keep this page open: it moves on by itself and chimes the moment it's ready.",
+        take_more: "Order something else",
+        take_refused: "Order {n} refused by the counter",
+        take_accepted: "Being prepared",
+        take_ready: "Ready",
         prep_title_pre: "Preparing",
         prep_title_em: "in the kitchen.",
-        prep_ready_in: "Ready in",
-        prep_now: "now",
-        prep_perm_default: "Get notified when it's ready, keep your phone nearby.",
-        prep_perm_granted_html: "<strong>Notifications on.</strong> We'll alert you even if you leave this page.",
-        prep_perm_denied: "Notifications are off. Keep this page open and it will chime when your order is ready.",
-        prep_perm_unsupported: "This browser doesn't support notifications, keep the page open, we'll notify you here.",
-        prep_perm_btn: "Enable",
         prep_note_pre: "You can wait",
         prep_note_em: "wherever you like",
-        prep_note_post: ". A notification tells you the moment it's ready, with a chime while this page is open.",
+        prep_note_post: ". Keep this page open: it chimes the moment it's ready.",
         ready_title_a: "Your order is",
         ready_title_em: "ready.",
-        ready_loc_post: "",
-        ready_cta: "Pick up at the counter",
+        ready_cta: "Pick it up at the counter",
         bill_title: "My orders",
         bill_scope: "Orders sent from this phone. Ask the team for the complete table bill.",
         bill_empty: "No orders placed, add something from the menu first.",
@@ -446,9 +433,6 @@
         toast_server_coming_pre: "Request sent to the team · Table",
         toast_bill_asked_pre: "Check requested ·",
         toast_bill_tip_post: "tip",
-        notif_ready_title: "Venue",
-        notif_ready_body_pre: "Order #",
-        notif_ready_body_post: "ready to pick up.",
         currency: "MAD",
         boot_loading: "Connecting to the venue…",
         boot_nolink_title: "Incomplete link",
@@ -482,7 +466,6 @@
         thanks_title_em: "visiting.",
         thanks_sub: "Your bill is settled. See you soon.",
         thanks_expired: "Your session has ended. See you soon.",
-        thanks_again: "To order again, tap your phone on the tag.",
         thanks_reorder: "Order again",
         prep_waiting: "Waiting for the till",
         prep_accepted: "Accepted · being prepared",
@@ -490,6 +473,9 @@
         order_refused_n: "Order {n} refused by the counter · removed from your bill",
         order_busy: "Lots of orders waiting · please call the team",
         bill_order_refused: "Refused · not counted",
+        line_gone: "Removed by the team", table_moved: "You are now at table {n}",
+        thanks_cancelled: "The till cancelled this order. If that's not right, please ask the team.",
+        cancelled_title_a: "Order", cancelled_title_em: "cancelled.",
         bq_title: "Our products",
         bq_scan: "Scan a product",
         bq_scan_hint: "Point at the barcode on the tag",
@@ -575,25 +561,19 @@
         cashier_instr_post: "باش تخلص.",
         cashier_recap: "الطلب ديالك",
         cashier_total: "المجموع",
-        cashier_confirm: "الخلاص تأكد فالكيسة",
-        cashier_hint: "الكيسة كتصادق على الخلاص ديالك. ملي تصادق، تقدر تخرج، غادي نخبروك ملي يكون واجد.",
-        prep_eyebrow_pre: "طلب رقم #",
+        cashier_hint: "خلّي هاد الصفحة محلولة: كتقدّم بوحدها وكتصوّت ملي يكون واجد.",
+        take_more: "طلب شي حاجة أخرى",
+        take_refused: "الطلب {n} ماتقبلش من الكونطوار",
+        take_accepted: "كيتوجد",
+        take_ready: "واجد",
         prep_title_pre: "فالتحضير",
         prep_title_em: "فالمطبخ.",
-        prep_ready_in: "واجد ف",
-        prep_now: "دابا",
-        prep_perm_default: "خد إشعار ملي يكون واجد، خلي تلفونك معاك.",
-        prep_perm_granted_html: "<strong>الإشعارات مفعلة.</strong> غادي نخبروك حتى إلا خرجتي من الصفحة.",
-        prep_perm_denied: "الإشعارات مسدودة. خلّي هاد الصفحة محلولة وغادي تصوّت ملي تكون الطلبية واجدة.",
-        prep_perm_unsupported: "هاد المتصفح ما كيدعمش الإشعارات، خلي الصفحة محلولة، غادي نخبروك هنا.",
-        prep_perm_btn: "فعّل",
         prep_note_pre: "تقدر تستنى",
         prep_note_em: "فين بغيتي",
-        prep_note_post: ". غادي يوصلك إشعار ملي يكون واجد، مع صوت إلا كانت هاد الصفحة محلولة.",
+        prep_note_post: ". خلّي هاد الصفحة محلولة: كتصوّت ملي يكون واجد.",
         ready_title_a: "الطلب ديالك",
         ready_title_em: "واجد.",
-        ready_loc_post: "",
-        ready_cta: "خد الطلب من الكونتوار",
+        ready_cta: "خد الطلب من الكونطوار",
         bill_title: "طلباتي",
         bill_scope: "الطلبات المرسلة من هذا الهاتف. اطلب الحساب الكامل للطاولة من الطاقم.",
         bill_empty: "ما عندك حتى طلب، زيد شي حاجة من المنيو أول.",
@@ -628,9 +608,6 @@
         toast_server_coming_pre: "تم إرسال الطلب للطاقم · طاولة",
         toast_bill_asked_pre: "الحساب تطلب ·",
         toast_bill_tip_post: "بقشيش",
-        notif_ready_title: "المحل",
-        notif_ready_body_pre: "طلب #",
-        notif_ready_body_post: "واجد، تقدر تخدو.",
         currency: "درهم",
         boot_loading: "كنتواصلو مع المحل…",
         boot_nolink_title: "الرابط ناقص",
@@ -664,7 +641,6 @@
         thanks_title_em: "الزيارة.",
         thanks_sub: "الحساب تخلّص. نتلاقاو قريب.",
         thanks_expired: "الجلسة ديالك سالات. نتلاقاو قريب.",
-        thanks_again: "باش تطلب من جديد، قرّب تيليفونك من التاڭ.",
         thanks_reorder: "طلب من جديد",
         prep_waiting: "كنتسناو الكيس",
         prep_accepted: "تقبل · كيتوجد",
@@ -672,6 +648,9 @@
         order_refused_n: "الطلب {n} ماتقبلش من الكونطوار · تحيّد من الحساب ديالك",
         order_busy: "بزاف ديال الطلبات كتسنى · عيّط للفريق",
         bill_order_refused: "ماتقبلش · ماتحسبش",
+        line_gone: "تحيّد من طرف الفريق", table_moved: "دابا نتوما فالطاولة {n}",
+        thanks_cancelled: "الكيس لغى هاد الطلب. إلا كان شي غلط، هضر مع الفريق.",
+        cancelled_title_a: "الطلب", cancelled_title_em: "تلغى.",
         bq_title: "المنتوجات ديالنا",
         bq_scan: "سكاني منتوج",
         bq_scan_hint: "وجّه على الكود-بار ديال الإتيكيت",
@@ -782,7 +761,7 @@
       if (typeof applyMenuMode === 'function' && orderMode) applyMenuMode();
       if (typeof renderBoutique === 'function' && STORE.type === 'boutique') renderBoutique();
       if (typeof refreshCartUI === 'function') refreshCartUI();
-      if (typeof refreshPermBanner === 'function') refreshPermBanner();
+      repaintOrder();
       if (typeof setTipPercent === 'function' && document.querySelector('#bill-sheet').classList.contains('is-open')) {
         setTipPercent(tipPercent);
       }
@@ -931,6 +910,8 @@
       get guestReady() { return guestReady; }, set guestReady(value) { guestReady = value; },
       get onSessionClosed() { return onSessionClosed; },
       get orderMode() { return orderMode; }, set orderMode(value) { orderMode = value; },
+      get resumeTakeout() { return resumeTakeout; },
+      get showToast() { return showToast; },
       get t() { return t; },
       get tableNumber() { return tableNumber; }, set tableNumber(value) { tableNumber = value; },
     });
@@ -1130,7 +1111,9 @@
       get itemOf() { return itemOf; },
       get lastStatus() { return lastStatus; }, set lastStatus(value) { lastStatus = value; },
       get lineKey() { return lineKey; },
+      get loadSent() { return loadSent; },
       get money() { return money; },
+      get moveTable() { return moveTable; },
       get nameOf() { return nameOf; },
       get openCustomizer() { return openCustomizer; },
       get orderMode() { return orderMode; }, set orderMode(value) { orderMode = value; },
@@ -1207,7 +1190,7 @@
       $('#toast-text').textContent = clean;
       tEl.classList.add('is-visible');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => tEl.classList.remove('is-visible'), 1400);
+      toastTimer = setTimeout(() => tEl.classList.remove('is-visible'), Math.max(1400, clean.length * 65));   // le temps de lire la phrase
     }
 
     /* ============ cart sheet ============ */
@@ -1305,9 +1288,7 @@
 
     /* ============ continue from table-entry to menu ============ */
     // OrderPro table: commitTable is supplied by its private factory.
-
-    /* ============ takeout: cashier → preparing ============ */
-    // OrderPro payment: confirmCashierPayment is supplied by its private factory.
+    // OrderPro table: moveTable is supplied by its private factory.
 
     /* ============ takeout: live status from the caisse ============
        The bar is not a countdown — it tracks the ticket's REAL state, polled
@@ -1316,18 +1297,12 @@
        poll can't reach the store we hold the last known state and keep trying
        rather than declaring an order ready that isn't. */
     const PREP_STAGE = { pending: 18, accepted: 62, ready: 100, served: 100 };
-    // OrderPro payment: startPreparing is supplied by its private factory.
-
-    /* ============ takeout: ready (chime + system notif) ============ */
-    // OrderPro payment: triggerReady is supplied by its private factory.
+    // OrderPro payment: showTakeout is supplied by its private factory.
+    // OrderPro payment: resumeTakeout is supplied by its private factory.
+    // OrderPro payment: repaintOrder is supplied by its private factory.
 
     /* ============ Web Audio chime (two-note, no asset needed) ============ */
     // OrderPro payment: playChime is supplied by its private factory.
-
-    /* ============ Notification permission flow ============ */
-    // OrderPro payment: refreshPermBanner is supplied by its private factory.
-
-    // OrderPro payment: askNotificationPermission is supplied by its private factory.
 
     /* ═══════════════════════════════════════════════════════════════════════
        STORE — who this phone is talking to, learned from the network.
@@ -1351,8 +1326,6 @@
       const foot = $('.mode-foot');
       if (foot) { foot.textContent = STORE.name + ' · ' + t('mode_foot_service'); foot.removeAttribute('data-i18n'); }
       document.title = STORE.name;
-      // The "ready" notification must carry the merchant's own name.
-      Object.keys(I18N).forEach(l => { I18N[l].notif_ready_title = STORE.name; });
     }
 
     /* The opening hours the merchant set, read every minute: a guest who has
@@ -1494,6 +1467,8 @@
         chooseMode('takeout');
       } else if (NET.mode === 'table') {
         chooseMode('table');
+      } else if (await resumeTakeout()) {
+        applyMenuMode();
       } else {
         gotoScreen('screen-mode');
       }
@@ -1583,12 +1558,9 @@
         if (key) { pressKey(key.dataset.key); key.blur(); return; }
         // Continue
         if (e.target.closest('#continue-btn')) { commitTable(); return; }
-        // Takeout: cashier → preparing
-        if (e.target.closest('#cashier-confirm-btn')) { confirmCashierPayment(); return; }
-        // Takeout: ask for notification permission
-        if (e.target.closest('#prep-perm-btn')) { askNotificationPermission(); return; }
-        // Takeout: ready → restart
-        if (e.target.closest('#ready-cta')) { restartMenu(); return; }
+        // Takeout: from the order to the menu, and back
+        if (e.target.closest('[data-take-more]')) { restartMenu(); return; }
+        if (e.target.closest('#order-pill')) { showTakeout(); return; }
         // Thanks screen: reorder button clears dead session and immediately reopens menu
         if (e.target.closest('#thanks-reorder-btn')) {
           SESSION._write(null);
@@ -1714,7 +1686,7 @@
 
   }
   }
-  const scripts = ["assets/orderpro/money.js?v=4","assets/orderpro/draft.js?v=7","assets/orderpro/transport.js?v=18","assets/orderpro/session.js?v=5","assets/orderpro/table.js?v=7","assets/orderpro/menu.js?v=14","assets/orderpro/cart.js?v=6","assets/orderpro/payment.js?v=13"];
+  const scripts = ["assets/orderpro/money.js?v=4","assets/orderpro/draft.js?v=7","assets/orderpro/transport.js?v=18","assets/orderpro/session.js?v=6","assets/orderpro/table.js?v=8","assets/orderpro/menu.js?v=14","assets/orderpro/cart.js?v=6","assets/orderpro/payment.js?v=14"];
   for (const src of scripts) {
     const script = document.createElement('script');
     script.async = false;

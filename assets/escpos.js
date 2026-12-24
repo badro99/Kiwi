@@ -360,6 +360,9 @@
     if (o.table || o.order) b.line(fit([o.table, o.order].filter(Boolean).join('  ·  '), paper, 2));
     /* Sur place / à emporter, demandé à l'encaissement : lu de loin. */
     if (o.service) b.line(fit(o.service, paper, 2));
+    /* « RÉIMPRIMÉ 16:40 » : le même bon, ressorti à la main. Pas « DUPLICATA » : le
+     * premier papier n'est peut-être jamais sorti (bourrage), il ne faut pas jeter celui-ci. */
+    if (o.reprint) b.line(fit(o.reprint, paper, 2));
     b.size(1, 1);
     if (o.time) b.line(fit(o.time, paper));
     b.align('left').line(rule(paper));

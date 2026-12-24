@@ -172,7 +172,7 @@
         return liveLines.map(l => ({ id: l.id, uid: l.uid, qty: l.qty, name: lineLabel(l), baseName: l.baseName || l.name,
           price: l.price, total: l.price * l.qty, note: l.note || '', opts: l.opts, optSig: l.optSig, sent: !!l.sent,
           held: lineHeld(l, liveLines),
-          orderProPending: !!l.orderProPending, voidPending: !!l.voidPending,
+          orderProPending: !!l.orderProPending, orderProAt: l.orderProAt || 0, voidPending: !!l.voidPending,
           kind: l.kind, formulaUid: l.formulaUid,
           formulaName: l.formulaName, slotLabel: l.slotLabel, promo: l.promo || null }));
       }

@@ -92,11 +92,11 @@ check(L.tr('Annulation de Tajine…') === 'Annulation de Tajine…', 'en frança
 L.set('en');
 const src = read('assets/caisse-floor.js') + '\n' + read('assets/caisse/split-tender.js');
 const templates = [];
-src.replace(/toast\(\s*`([^`]*)`/g, (_, t) => { if (t.includes('${')) templates.push(t); return ''; });
+src.replace(/(?:toast|\.tr)\(\s*`([^`]*)`/g, (_, t) => { if (t.includes('${')) templates.push(t); return ''; });
 const simple = templates.filter((t) => !/\?|\bgl\b|globalThis|=>/.test(t));
 check(simple.length >= 5, `${simple.length} gabarits de toast simples relevés dans le code`);
 for (const t of simple) {
-  const sample = t.replace(/\$\{[^}]*\}/g, 'Tajine');
+  const sample = t.replace(/(table )\$\{[^}]*\}/gi, '$17').replace(/\$\{[^}]*\}/g, 'Tajine');   // une table est un numéro
   check(L.tr(sample) !== sample, `le toast « ${t} » se traduit`);
 }
 

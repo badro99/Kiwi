@@ -171,14 +171,14 @@
         if (merchant() !== m) return -1;   // le commerce a changé pendant la requête
         state.since = j.now || state.since;
         if (Number(j.serverNow) > 0) state.skew = Number(j.serverNow) - Date.now();   // l'horloge du serveur, pour comparer ses heures aux fermetures locales
-        var fresh = 0, freshFloor = 0, freshWaiter = 0, waiterName = '';
+        var fresh = 0, freshFloor = 0, freshWaiter = 0, waiterName = '', lastFresh = null;
         var delta = j.orders || [];
         var cancelled = Array.isArray(j.cancelledTickets) ? j.cancelledTickets : [];
         cancelled.forEach(function (ticket) {
           if (ticket && ticket.id) delete state.orders[ticket.id];
         });
         delta.forEach(function (o) {
-          if (!state.seen[o.id] && o.status === 'pending') { fresh++; if (onFloor(o)) freshFloor++; if (o.staff || o.channel === 'serveur') { freshWaiter++; waiterName = o.server || waiterName; } state.seen[o.id] = 1; }
+          if (!state.seen[o.id] && o.status === 'pending') { fresh++; lastFresh = o; if (onFloor(o)) freshFloor++; if (o.staff || o.channel === 'serveur') { freshWaiter++; waiterName = o.server || waiterName; } state.seen[o.id] = 1; }
           if (o.status === 'archived') delete state.orders[o.id];
           else state.orders[o.id] = o;
         });
@@ -194,7 +194,7 @@
           return Object.assign({}, ticket, { status: 'rejected' });
         });
         bridge(delta.concat(terminal));
-        if (fresh) announce(fresh, freshFloor === fresh, freshWaiter === fresh ? waiterName : null);
+        if (fresh) announce(fresh, freshFloor === fresh, freshWaiter === fresh ? waiterName : null, fresh === 1 ? lastFresh : null);
         warnExpiring();
         warnDegraded(j.degraded);
         verifyCloses();
@@ -248,12 +248,14 @@
     if (needsTillActor && !window.KiwiAuthorizeTillAction) return Promise.resolve(null);
     if (needsTillActor && window.KiwiAuthorizeTillAction) {
       return new Promise(function (resolve) {
-        var action = 'Annuler la commande';
+        var o = state.orders[id], fresh = !!o && o.status === 'pending', ref = { order: o && o.number != null ? orderRef(o) : String(id) };
+        var action = fresh ? 'Refuser la commande' : 'Annuler la commande';
         /* Rejeter une commande en ligne est une écriture serveur sans file
          * d'attente : hors connexion le pavé ne prend aucun code (il dit que
-         * rien n'a changé), et fermé sans approbation il rend la main au bouton. */
-        var o = state.orders[id];
-        if (window.KiwiAuthAct) window.KiwiAuthAct({ kind: 'reject_online', key: 'act.reject_online', args: { order: o && o.number != null ? 'N°' + o.number : String(id) } });
+         * rien n'a changé), et fermé sans approbation il rend la main au bouton.
+         * Refuser une commande neuve et annuler un bon déjà en cuisine sont deux
+         * gestes : le second suit le droit « retirer un article envoyé », comme au serveur. */
+        if (window.KiwiAuthAct) window.KiwiAuthAct(fresh ? { kind: 'reject_online', key: 'act.reject_online', args: ref } : { kind: 'cancel_order', key: 'act.cancel_order', args: ref });
         window.KiwiAuthorizeTillAction(action, function (who) {
           resolve(setStatus(id, status, Object.assign({}, extra, { actorProof: who && who.actorProof || '', pinAuthorized: true })));
         }, {
@@ -318,6 +320,7 @@
             if (j.status) current.status = j.status;
             if (Array.isArray(j.lines)) current.lines = j.lines;
             if (extra && extra.paid) current.paid = true;
+            if (status === 'served' && !current.served_ts) current.served_ts = Date.now();   // remise ici, à l'instant : l'historique dit l'heure sans attendre la prochaine lecture
             if (status === 'rejected' || status === 'archived') delete state.orders[id];
           }
           /* `pending` n'est pas encore un bon de cuisine. Le papier ne doit
@@ -504,7 +507,7 @@
   /* ── attention: a new order must not be missable on a busy counter ────── */
   /* `waiter` : le nom du serveur quand TOUTES les nouvelles commandes viennent
    * d'un téléphone de serveur (features.serveurValidation) ; null sinon. */
-  function announce(n, floorOnly, waiter) {
+  function announce(n, floorOnly, waiter, order) {
     var kit = kitOnline();
     var chip = document.getElementById('kop-chip');
     if (chip) { chip.classList.add('is-new'); setTimeout(function () { chip.classList.remove('is-new'); }, 6000); }
@@ -532,7 +535,7 @@
     } catch (_) {}
     /* The 2027 till draws the arrival itself: its toast, the Takeaway badge's
      * pop and ring (till-online.js). The sound above stays the same. */
-    if (kit) { try { window.KiwiTillOnline.arrived(n, floorOnly, waiter); } catch (_) {} return; }
+    if (kit) { try { window.KiwiTillOnline.arrived(n, floorOnly, waiter, order); } catch (_) {} return; }
     try {
       var stack = document.getElementById('toast-stack');
       if (stack) {
@@ -1339,6 +1342,7 @@
       return list('pending').filter(onFloor).length;
     },
     ref: orderRef,
+    lineNote: cleanLineNote,
     glovoHtml: glovoHtml,
     glovoBar: glovoBar,
   };

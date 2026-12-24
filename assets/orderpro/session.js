@@ -110,6 +110,19 @@ KiwiOrderMenu.orderProParts.define('session', ["LIVE","NET","bootState","cart","
         LIVE.start();
         return true;
       },
+      /* Deux tables réunies à la caisse : la visite continue à l'autre, avec les
+         commandes déjà envoyées de ce téléphone. */
+      async join(table) {
+        const mine = sentOrders;
+        if (!(await this.open('table', table))) return false;
+        sentOrders = mine;
+        rebuildSent();
+        saveSent();
+        return true;
+      },
+      /* Fini par un encaissement ou une remise ? Une table annulée, libérée ou
+         laissée expirer se ferme sans que rien ait été payé. */
+      paidEnd() { return /^(?:|settle.*|service-payment.*|served|takeout-handover)$/.test(this.closedBy || ''); },
       markClosed(why) {
         if (this.closed) return;
         this.clearPendingSend();

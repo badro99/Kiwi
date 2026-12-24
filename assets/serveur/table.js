@@ -271,10 +271,10 @@ function renderTableDetailSplit(id) {
       const pct = Math.round((split.paidCount / split.parts.length) * 100);
 
       $('#td-table-name').textContent = `${id} · ${t.covers} couvert${t.covers > 1 ? 's' : ''}`;
-      $('#td-table-meta').textContent = `Split en cours · ${split.paidCount}/${split.parts.length} réglées`;
+      $('#td-table-meta').textContent = `Partage en cours · ${split.paidCount}/${split.parts.length} réglées`;
       const pill = $('#td-status-pill');
       pill.dataset.status = 'ka-tkhdam';
-      pill.textContent = `Split ${split.paidCount}/${split.parts.length}`;
+      pill.textContent = `Partage ${split.paidCount}/${split.parts.length}`;
 
       // Body: split banner with progress + read-only order
       const order = ensureTableOrder(id);
@@ -294,7 +294,7 @@ function renderTableDetailSplit(id) {
           <div class="td-split-banner-row">
             <div class="td-split-banner-icon"><i data-lucide="split"></i></div>
             <div class="td-split-banner-text">
-              <div class="td-split-banner-title">Split en cours · ${split.paidCount}/${split.parts.length}</div>
+              <div class="td-split-banner-title">Partage en cours · ${split.paidCount}/${split.parts.length}</div>
               <div class="td-split-banner-sub">${fmtMAD(paidTotal)} réglés / ${fmtMAD(split.totalCents / 100)} · reste ${fmtMAD(remainingAmt)}</div>
             </div>
           </div>
@@ -308,10 +308,10 @@ function renderTableDetailSplit(id) {
       // Footer: primary Continuer + cancel
       $('#td-footer').innerHTML = `
         <button class="td-btn primary lancer-btn" data-action="resume-split">
-          <i data-lucide="play"></i> Continuer le split · ${remaining} part${remaining > 1 ? 's' : ''}
+          <i data-lucide="play"></i> Continuer le partage · ${remaining} part${remaining > 1 ? 's' : ''}
         </button>
         <button class="td-btn danger sm" data-action="cancel-split">
-          <i data-lucide="x"></i> Annuler le split
+          <i data-lucide="x"></i> Annuler le partage
         </button>
       `;
       lucide.createIcons();

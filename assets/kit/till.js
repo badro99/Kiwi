@@ -250,7 +250,7 @@
 
   /* ── <k-bill state> .bill ──────────────────────────────────────────────────
      bill: { title, meta, lines:[{id, qty, name, mods:[], price, sent, sentAt,
-             sentQty, editOptions}], discount:{label, amount}, service:{label, amount},
+             sentQty, waiting, editOptions}], accept, discount:{label, amount}, service:{label, amount},
              total, sendOnPay, paying, plain, client:{label, on}, reward }
      client: the host's « Client & fidélité » for this note (label, and on once
      a customer is attached: name and card progress). reward: the ready
@@ -295,8 +295,11 @@
     render: function () {
       var b = this.bill || {}, st = this.str('state'), self = this;
       var lines = b.lines || [];
-      var unsent = lines.filter(function (l) { return !l.sent; });
-      var sent = lines.filter(function (l) { return l.sent; });
+      /* .waiting: ordered from a phone and not accepted yet. Its own group, first,
+         and never under « Envoyé » (a new cashier thought the kitchen had it). */
+      var asked = lines.filter(function (l) { return l.waiting; });
+      var unsent = lines.filter(function (l) { return !l.sent && !l.waiting; });
+      var sent = lines.filter(function (l) { return l.sent && !l.waiting; });
       var paying = !!b.paying;
       var head = '<header class="hd"><div class="ht"><h2 class="k-title ti">' + esc(b.title || '') + '</h2>' +
         (b.meta ? '<p class="k-foot k-ink2 mt">' + esc(b.meta) + '</p>' : '') + '</div>' +
@@ -307,7 +310,13 @@
         (b.more ? C.button.render({ variant: 'icon', icon: 'more_horiz', label: t('action.more'), id: 'mo', attrs: ' data-w="overflow" aria-haspopup="true"' }) : '')) + '</header>';
       var body;
       if (st === 'loading') body = '<div class="sk"><span class="k-skel"></span><span class="k-skel"></span><span class="k-skel"></span></div>';
-      else if (!lines.length) body = '<div class="em"><p class="k-heading">' + th('bill.empty.title') + '</p><p class="k-foot k-ink2">' + th(b.emptyKey === 'bill.empty.item' ? 'bill.empty.item' : 'bill.empty.body') + '</p></div>';
+      else if (!lines.length) {
+        /* No bill open (the floor, the takeaway orders): what to tap there. */
+        var none = b.emptyKey === 'bill.empty.table' || b.emptyKey === 'bill.empty.order';
+        body = '<div class="em"><p class="k-heading">' + (none ? th('bill.empty.none') : th('bill.empty.title')) + '</p><p class="k-foot k-ink2">' +
+          (b.emptyKey === 'bill.empty.table' ? th('bill.empty.table') : b.emptyKey === 'bill.empty.order' ? th('bill.empty.order')
+            : b.emptyKey === 'bill.empty.item' ? th('bill.empty.item') : th('bill.empty.body')) + '</p></div>';
+      }
       else {
         var row = function (l) {
           var open = self.__sel === l.id && !paying;
@@ -352,12 +361,14 @@
            the lines grouped by course, each with its state, and the next
            waiting course's « Réclamer » (k.bill.course-fire, anchor data-n). */
         var byCourse = !b.plain && Array.isArray(b.courses) && b.courses.length ? b.courses.map(function (c) {
-          var mine = lines.filter(function (l) { return (c.uids || []).indexOf(l.id) >= 0; });
+          var mine = lines.filter(function (l) { return !l.waiting && (c.uids || []).indexOf(l.id) >= 0; });
           return mine.length ? '<p class="k-foot gh' + (c.state && c.fire ? ' ns' : '') + '">' + esc(c.label) + (c.state ? ' · ' + esc(c.state) : '') + '</p><ul class="ls">' + mine.map(row).join('') + '</ul>' +
             (c.fire ? '<div class="gh">' + C.button.render({ label: c.fire, icon: 'send', size: 'S', id: 'cf-' + c.n, attrs: ' data-w="course-fire" data-n="' + esc(c.n) + '"', disabled: paying }) + '</div>' : '') : '';
         }).join('') : '';
-        body = byCourse ? byCourse : b.plain ? '<ul class="ls">' + lines.map(row).join('') + '</ul>' : (unsent.length ? '<p class="k-foot gh ns">' + th('bill.not_sent', { n: unsent.length }) + '</p><ul class="ls">' + unsent.map(row).join('') + '</ul>' : '') +
-          (sent.length ? '<p class="k-foot k-ink2 gh">' + th('bill.sent_at', { time: (sent[0] && sent[0].sentAt) || '' }) + '</p><ul class="ls">' + sent.map(row).join('') + '</ul>' : '');
+        var part1 = function (cls, head, list) { return list.length ? '<p class="k-foot gh ' + cls + '">' + head + '</p><ul class="ls">' + list.map(row).join('') + '</ul>' : ''; };
+        var timed = function (list, key, plainKey) { var at = list.length && list[0].sentAt; return at ? th(key, { time: at }) : th(plainKey, { n: list.length }); };   /* no time known: the count, never « à » nothing */
+        body = b.plain ? '<ul class="ls">' + lines.map(row).join('') + '</ul>' : part1('ns', timed(asked, 'bill.to_accept', 'online.to_accept'), asked) +
+          (byCourse || part1('ns', th('bill.not_sent', { n: unsent.length }), unsent) + part1('k-ink2', timed(sent, 'bill.sent_at', 'online.in_kitchen'), sent));
       }
       /* The host's order comment for the kitchen (allergies, special requests),
          Jon's Burgers 26 Nov 2026: .comment {label, text, add, edit}, words
@@ -378,9 +389,11 @@
       var part = function (p) { return p && cents(p.amount) ? '<div class="pt k-body" data-k-part><span class="k-ink2">' + esc(p.label) + '</span><span class="k-num">' + numHtml(K.fmt() ? K.fmt().signedMoney(p.amount, 2) : p.amount) + '</span></div>' : ''; };
       /* sendCount: what « Envoyer » really sends when the page holds courses back. */
       var nSend = b.sendCount != null ? b.sendCount : unsent.length;
-      var sendFirst = nSend && !b.sendOnPay && !b.plain;
+      /* b.accept: the host's words for « Accepter · envoyer en cuisine » while a
+         guest's order waits. It takes the main place and « Encaisser » steps aside. */
+      var sendFirst = !b.plain && (b.accept || (nSend && !b.sendOnPay));
       var primary = sendFirst
-        ? C.button.render({ variant: 'primary', size: 'L', full: true, label: t('bill.send', { n: nSend }), id: 'pri', attrs: ' data-w="send"', disabled: paying })
+        ? C.button.render({ variant: 'primary', size: 'L', full: true, label: b.accept || t('bill.send', { n: nSend }), id: 'pri', attrs: ' data-w="send"', disabled: paying })
         : C.button.render({ variant: 'primary', size: 'L', full: true, label: t('bill.take_payment', { amount: money(b.total || 0) }), id: 'pri', attrs: ' data-w="pay"', disabled: !lines.length || paying });
       /* client.act: the loyalty card's own gesture beside the row, 'scan' (read
          the customer's card with the camera) or 'card' (give the attached
@@ -401,6 +414,7 @@
         '<div class="tot"><span class="k-body k-ink2">' + th('bill.total') + '</span><span class="k-title k-num" data-k-total>' + numHtml(money(b.total || 0)) + '</span></div>' +
         (b.plain ? '' : '<div class="sec2">' + C.button.render({ label: t('bill.split'), id: 'sp', attrs: ' data-w="split"', disabled: !lines.length || paying }) +
         C.button.render({ label: t('bill.discount'), id: 'dc', attrs: ' data-w="discount"', disabled: !lines.length || paying }) +
+        (b.accept ? C.button.render({ label: t('bill.take_payment', { amount: money(b.total || 0) }), id: 'py', attrs: ' data-w="pay"', disabled: !lines.length || paying }) : '') +
         // The host's own send-to-kitchen, when the bill is paid later (takeaway, next course).
         (b.sendLabel && !sendFirst ? C.button.render({ label: b.sendLabel, icon: 'send', id: 'sk', attrs: ' data-w="send"', disabled: paying }) : '') +
         (b.addLabel ? C.button.render({ label: b.addLabel, icon: 'add', id: 'ai', attrs: ' data-w="add-items"', disabled: paying }) : '') + '</div>') +

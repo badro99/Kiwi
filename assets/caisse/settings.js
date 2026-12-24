@@ -111,7 +111,7 @@
       }, () => {
         nextAuthAct = act ? { act, at: Date.now() } : null;
         openAuthorization(actionLabel, asked.onApprove, access, asked.authContext, Object.assign({}, asked.opts, { noShift: true }));
-      })) return;
+      }, act)) return;
       /* kiwiSkin2027:till · the approval on the kit's pad (assets/kit/till-pin.js).
          Every approval, at both levels, joins the authorization log with the
          identity, the verdict and, for a verdict read from a row, provenAt. */
@@ -210,7 +210,7 @@
           }
           if (!valid) {
             mgrModal.classList.add('is-error');
-            toast((mgrAccess === 'till' ? (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Code caisse') : (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Code manager')) + ' incorrect ou impossible à vérifier');
+            toast(mgrAccess === 'till' ? 'Code caisse incorrect ou impossible à vérifier' : 'Code manager incorrect ou impossible à vérifier');
             setTimeout(() => {
               mgrModal.classList.remove('is-error');
               mgrBuffer = ''; mgrBusy = false; renderMgrDots();

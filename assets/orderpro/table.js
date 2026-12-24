@@ -1,7 +1,7 @@
-/* OrderPro table. Exports: pressKey, renderTableDisplay, updateContinueState, chooseMode, seatHere, applyMenuMode, guestLand, commitTable.
+/* OrderPro table. Exports: pressKey, renderTableDisplay, updateContinueState, chooseMode, seatHere, applyMenuMode, guestLand, commitTable, moveTable.
  * Reads/writes only the declared live scope below; browser capabilities are checked by orderpro-boundary-test.
  * Classic lexical adapter intentionally preserves original function bodies, including assignments. */
-KiwiOrderMenu.orderProParts.define('table', ["$","SESSION","gotoScreen","guestReady","onSessionClosed","orderMode","t","tableNumber"], function (scope) {
+KiwiOrderMenu.orderProParts.define('table', ["$","SESSION","gotoScreen","guestReady","onSessionClosed","orderMode","resumeTakeout","showToast","t","tableNumber"], function (scope) {
   with (scope) {
     function pressKey(key) {
       if (key === 'back') {
@@ -38,11 +38,13 @@ KiwiOrderMenu.orderProParts.define('table', ["$","SESSION","gotoScreen","guestRe
         updateContinueState();
         gotoScreen('screen-table');
       } else {
+        applyMenuMode();
+        // Une commande encore en cours sur ce téléphone passe avant la carte.
+        if (await resumeTakeout()) return;
         // Un retrait au comptoir s'assoit lui aussi : c'est la session qui
         // porte la révocation quand la commande est remise au client.
         if (!(await seatHere('takeout', ''))) return;
         gotoScreen('screen-menu');
-        applyMenuMode();
       }
     }
 
@@ -95,7 +97,17 @@ KiwiOrderMenu.orderProParts.define('table', ["$","SESSION","gotoScreen","guestRe
       if (!(await guestLand())) gotoScreen('screen-menu');
     }
 
+    /* La même visite, à une autre table (la caisse l'a déplacée). */
+    function moveTable(table) {
+      SESSION.table = tableNumber = table;
+      SESSION._write({ id: SESSION.id, mode: SESSION.mode, table });
+      applyMenuMode();
+      $('#success-table').textContent = table;
+      if (globalThis.KiwiGuest) globalThis.KiwiGuest.refreshStatus();
+      showToast(t('table_moved').replace('{n}', table));
+    }
 
-    return Object.freeze({ pressKey, renderTableDisplay, updateContinueState, chooseMode, seatHere, applyMenuMode, guestLand, commitTable });
+
+    return Object.freeze({ pressKey, renderTableDisplay, updateContinueState, chooseMode, seatHere, applyMenuMode, guestLand, commitTable, moveTable });
   }
 });

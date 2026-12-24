@@ -303,6 +303,11 @@ export async function onRequestPost(context) {
   }
 
   const id = 'ord-' + now.toString(36) + '-' + crypto.randomUUID().slice(0, 8);
+  /* Chaque plat reçoit ici son identité, unique dans tout le restaurant : le
+   * téléphone n'en envoie pas. Sans elle, la caisse rangeait les plats par leur
+   * rang (retirer le premier donnait sa note au suivant), et deux fois le même
+   * plat avec deux notes ne pouvait plus être corrigé (`ambiguous-line`). */
+  priced.lines.forEach((l, i) => { if (!l.uid) l.uid = 'g' + id.slice(3) + '-' + i; });
   const linesJson = JSON.stringify(priced.lines);
 
   /* Le numéro de ticket est attribué DANS l'insertion : un seul énoncé, donc
@@ -388,7 +393,17 @@ export async function onRequestPost(context) {
 }
 
 // Status of ONE order the caller already holds the id for. Intentionally the
-// thinnest possible answer: no items, no total, no other order.
+// thinnest possible answer: no dish name, no price, no other order. `kept` only
+// says how many are left under each opaque id this phone was given when it
+// ordered: a dish the till took off has to leave the guest's own list, or they
+// wait for it. An order from before those ids stays silent about its lines.
+function keptLines(raw) {
+  let lines = null;
+  try { lines = JSON.parse(raw); } catch (_) { /* unreadable → silent */ }
+  if (!Array.isArray(lines) || lines.some((l) => !l || !l.uid)) return {};
+  return { kept: lines.filter((l) => l.kind !== 'formula-part').map((l) => [String(l.uid), Number(l.qty) || 0]) };
+}
+
 export async function onRequestGet(context) {
   const { request, env } = context;
   const url = new URL(request.url);
@@ -403,10 +418,10 @@ export async function onRequestGet(context) {
     // merchant is part of the WHERE, so an id guessed for store A can't be read
     // through store B's slug.
     row = await env.DB.prepare(
-      'SELECT status, number FROM orders WHERE id = ? AND merchant = ?'
+      'SELECT status, number, lines FROM orders WHERE id = ? AND merchant = ?'
     ).bind(id, merchant).first();
   } catch (_) { /* table missing → not found */ }
 
   if (!row) return json({ error: 'not-found' }, 404);
-  return json({ ok: true, status: row.status, number: row.number });
+  return json({ ok: true, status: row.status, number: row.number, ...keptLines(row.lines) });
 }

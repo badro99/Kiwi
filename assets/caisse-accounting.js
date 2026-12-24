@@ -2356,7 +2356,7 @@
     }
     /* kiwiSkin2027:till · le rapport Z sur le kit (étape 4 (14), §18.9). Son
        numéro : les clôtures du classeur de ce commerce (closedCount, partagé
-       par KiwiCloudDoc), celle-ci comprise ; 1 sur la démo. */
+       par cloud-doc.js), celle-ci comprise ; 1 sur la démo. */
     function tillKitZNumber() {
       let n = 0;
       try { (window.KiwiDayReport.list() || []).forEach((d) => { n += Number(d && d.closedCount) || 0; }); } catch (_) {}
@@ -3061,7 +3061,7 @@
           actorId: actorId, openedAt: shiftOpenedAt.getTime(), occurredAt: Date.now()
         });
         refreshOpenReconciliationModals();
-        toast(`${cmType === 'in' ? (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Entrée') : (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Sortie')} de caisse · ${fmtMAD(amount)} (${actorName})`);
+        toast(`${cmType === 'in' ? 'Entrée de caisse' : 'Sortie de caisse'} · ${fmtMAD(amount)} (${actorName})`);
         closeCashMove();
       });
     }

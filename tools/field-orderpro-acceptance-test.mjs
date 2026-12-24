@@ -20,7 +20,8 @@ function slice(source, start, end) {
   assert.ok(a >= 0 && b > a, 'production slice exists: ' + start);
   return source.slice(a, b);
 }
-const sendSource = slice(phoneSource, '    async function sendOrder()', '    /* Table mode gets');
+const sendSource = phoneSource.slice(phoneSource.indexOf('    const dishRow = '), phoneSource.indexOf('    /* ============ toast'))
+  + slice(phoneSource, '    async function sendOrder(again)', '    /* Table mode gets');
 const sessionSource = slice(phoneSource, '    const SESSION = {', '    /* Le service est fini');
 const closedSource = slice(phoneSource, '    function onSessionClosed()', '    /* ═══════════════════════════════════════════════════════════════════════\n       LE DIRECT');
 const settledSource = slice(caisseSource, '    function locallySettledVisit(id, session)', '    /* Libérer la table côté téléphone');
@@ -91,7 +92,7 @@ function phone(table, storage = new Map()) {
   function node(selector) {
     if (!nodes.has(selector)) {
       const classes = new Set();
-      nodes.set(selector, { textContent: '', classList: {
+      nodes.set(selector, { textContent: '', setAttribute() {}, classList: {
         contains: key => classes.has(key), add: key => classes.add(key), remove: key => classes.delete(key),
       } });
     }
@@ -113,7 +114,7 @@ function phone(table, storage = new Map()) {
     },
     LIVE: { start() {}, stop() {} }, $: node, t: key => key, cur: () => 'MAD',
     gotoScreen: screen => screens.push(screen), refreshCartUI() {}, closeCart() {}, watchTableOrder() {},
-    showToast: message => toasts.push(message), bootState() {},
+    showToast: message => toasts.push(message), bootState() {}, escapeHtml: text => text, money: n => n + ' MAD',
     itemOf: id => id === 'formula' ? { options: [
       { key: 'pasta', formulaSlotId: 'pasta', label: 'Pâtes', type: 'single' },
       { key: 'sauce', formulaSlotId: 'sauce', label: 'Sauce', type: 'single' },

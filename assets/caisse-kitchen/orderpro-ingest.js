@@ -189,7 +189,7 @@
           formulaExtra: l.kind === 'formula-part' ? Math.max(0, +l.formulaExtra || 0) : undefined,
           sent: true, orderProLine: marker, orderSession: String(o.session || ''),
           caisseRecovered: o.channel === 'caisse',
-          orderProPending: o.status === 'pending',
+          orderProPending: o.status === 'pending', orderProAt: Number(o.created_ts) || 0,
           voidPending: !!l.voidAlert,
         });
         changed = true;
@@ -201,7 +201,7 @@
       if (changed) {
         if ((tableOrders[id] || []).length) startTableTimer(id, o.created_ts);
         refreshTableNode(id);
-        if (selectedId === id && mode === 'salle') renderRightPanel(id);
+        if (selectedId === id) mode === 'order' ? renderOrderPanel(id) : mode === 'salle' && renderRightPanel(id);
         try { persistShift(); } catch (_) {}
       }
       return changed;
@@ -238,7 +238,7 @@
             !String(line.orderProLine || '').startsWith(String(ticket.opId) + ':')));
           if (tableOrders[id].length !== before) {
             refreshTableNode(id);
-            if (selectedId === id && mode === 'salle') renderRightPanel(id);
+            if (selectedId === id) mode === 'order' ? renderOrderPanel(id) : mode === 'salle' && renderRightPanel(id);
             try { persistShift(); } catch (_) {}
           }
         }
@@ -525,8 +525,8 @@
            pas par ici : `known.status` est déjà à 'ready' quand le sondage
            revient, donc pas de double annonce.) */
         try {
-          toast(known.table ? `Table ${known.table} · ${ticketNo(known)} prête`
-                            : `${ticketNo(known)} prête`);
+          toast(known.table ? `Table ${known.table} · commande ${ticketNo(known)} prête`
+                            : `Commande ${ticketNo(known)} prête`);
         } catch (_) {}
       }
       if (o.status === 'served') {

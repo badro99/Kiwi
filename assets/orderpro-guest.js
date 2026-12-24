@@ -755,7 +755,7 @@ KiwiOrderMenu.orderProParts.run('guest', function (scope) {
   /* ── Merci : l'avis ─────────────────────────────────────────────────────── */
   function renderThanks() {
     const el = document.getElementById('gx-thanks-review');
-    const url = guest() && guest().review;
+    const url = SESSION.paidEnd() && guest() && guest().review;   // pas d'avis demandé après une commande annulée
     if (!el) return;
     el.innerHTML = url ? `<a class="gx-btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer"><i data-icon="star"></i>${esc(t('gx_review'))}</a>` : '';
     el.hidden = !url;
@@ -1077,7 +1077,7 @@ KiwiOrderMenu.orderProParts.run('guest', function (scope) {
     dietAllows,
     afterMenu,
     onLang() { if (!document.getElementById('screen-home')) return; load(); },
-    onClosed() { renderThanks(); },
+    onClosed() { closeSheets(); renderThanks(); },
     _test: { makeSudoku, okAt, solve, unitPriceOf, whatsappText, estimate, dietAllows, nickOk, G, Q, MEM, SUDO },
   };
 })();

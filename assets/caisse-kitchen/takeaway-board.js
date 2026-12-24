@@ -4,11 +4,12 @@
       const board = $('#vrap-board'), builder = $('#vrap-builder');
       if (board)   board.hidden   = v !== 'board';
       if (builder) builder.hidden = v !== 'builder';
+      const title = mode === 'vrap' && $('.main-head[data-mode-section="vrap"] .main-title'); if (title) title.innerHTML = 'À emporter<em>· vente au comptoir</em>';   // le titre d'une commande rouverte (« Commande OPD-5 ») ne reste pas sur la suivante
       const back = $('#vrap-back-board');
       if (back) back.style.display = (v === 'builder' && mode === 'vrap') ? '' : 'none';
       const meta = $('.main-head[data-mode-section="vrap"] .vrap-meta');
       if (meta) meta.style.display = (v === 'builder') ? '' : 'none';
-      if (v === 'board') { if (typeof dlvEnd === 'function') dlvEnd(true); renderVrapBoard(); }
+      if (v === 'board') { if (typeof dlvEnd === 'function') dlvEnd(true); if (typeof tillOnlineRefresh === 'function') tillOnlineRefresh(); renderVrapBoard(); }
     }
     function vrapElapsed(o) {
       const min = Math.max(0, Math.floor((Date.now() - o.sentAt.getTime()) / 60000));
@@ -59,7 +60,7 @@
         : '';
       let action = '';
       if (!o.paid) {
-        action = `<div class="vrap-order-acts">${cancelBtn}${sendBtn}${readyBtn}<button class="vrap-act vrap-act-pay">${savedSplit ? 'Reprendre le split · ' : 'Encaisser · '}${fmtMAD(splitRemaining != null ? splitRemaining : o.total)}</button></div>`;
+        action = `<div class="vrap-order-acts">${cancelBtn}${sendBtn}${readyBtn}<button class="vrap-act vrap-act-pay">${savedSplit ? 'Reprendre le partage · ' : 'Encaisser · '}${fmtMAD(splitRemaining != null ? splitRemaining : o.total)}</button></div>`;
       } else if (!o.pickedUp) {
         if (!counterSale) {
           /* Do not offer handover while the card still says "En préparation".
@@ -186,8 +187,8 @@
     function renderVrapBoard() {
       const body = $('#vrap-board-body');
       if (!body) return;
-      const orders = kdsOrders.filter(o => o.type === 'takeaway');
-      const active = orders.filter(o => !o.pickedUp)
+      const orders = kdsOrders.filter(o => o.type === 'takeaway'), online = typeof tillOnlineShows === 'function' ? tillOnlineShows : () => false;   // une commande n'a qu'une carte : celle de « Commandes en ligne », juste au-dessus (24 déc. 2026)
+      const active = orders.filter(o => !o.pickedUp && !online(o))
         .sort((a, b) => ((b.status === 'ready') - (a.status === 'ready')) || (b.num - a.num));
       const today = vrapHistoryDay(Date.now());
       const done = orders.filter(o => o.pickedUp && vrapHandoverTimestamp(o.pickedUpTs)
@@ -198,12 +199,12 @@
       const undated = orders.filter(o => o.pickedUp && !vrapHandoverTimestamp(o.pickedUpTs))
         .sort((a, b) => b.num - a.num);
 
-      const cntEl = $('#vrap-board-count');
+      const cntEl = $('#vrap-board-count'), above = online();
       if (cntEl) cntEl.textContent = active.length
-        ? `${active.length} commande${active.length > 1 ? 's' : ''} en cours · ${done.length} servie${done.length > 1 ? 's' : ''}`
-        : (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Aucune commande en cours');
+        ? `${active.length} commande${active.length > 1 ? 's' : ''} en cours${above ? ' au comptoir' : ''} · ${done.length} servie${done.length > 1 ? 's' : ''}`
+        : (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(above ? 'Aucune commande en cours au comptoir' : 'Aucune commande en cours');
 
-      let html = `<div class="vrap-section"><div class="vrap-section-label">En cours</div>`;
+      let html = `<div class="vrap-section"${above && !active.length ? ' hidden' : ''}><div class="vrap-section-label">En cours</div>`;
       html += active.length
         ? `<div class="vrap-orders">${active.map(vrapOrderCard).join('')}</div>`
         : `<div class="vrap-empty"><i data-lucide="package"></i><span>Aucune commande à emporter, touchez « Nouvelle commande » pour commencer.</span></div>`;
@@ -215,7 +216,7 @@
        * lignes et son total, et « Reprendre » la recharge dans le panier
        * comme une vente neuve — le client repart avec son sac, pas avec
        * une excuse. */
-      const expList = (expiredOrders || []).filter(e => e && e.id);
+      const expList = (expiredOrders || []).filter(e => e && e.id && (e.lines || []).length);
       if (expList.length) {
         html += `<div class="vrap-section"><div class="vrap-section-label">Expirées · à reprendre (${expList.length})</div>`
           + `<div class="vrap-hrows">${expList.map(expiredRow).join('')}</div></div>`;
@@ -518,7 +519,7 @@
       const o = kdsOrders.find(x => x.num === num);
       if (!o || !o.opId || !o.paid || o.pickedUp) return;
       const label = ticketNo(o);
-      if (vrapArchivePaid.confirmed !== num) { (globalThis.window?.KiwiCaisseLang?.ask ? globalThis.window.KiwiCaisseLang.ask : (m) => Promise.resolve(window.confirm((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(m))))((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(`Retirer ${label} du suivi à emporter ?\n\nLa vente et le paiement restent enregistrés. Cette action ne signifie PAS « remise au client ». Elle ne crée aucune transaction aujourd'hui.`), { danger: true }).then((yes) => { if (!yes) return; vrapArchivePaid.confirmed = num; try { vrapArchivePaid(num); } finally { vrapArchivePaid.confirmed = null; } }); return; }
+      if (vrapArchivePaid.confirmed !== num) { (globalThis.window?.KiwiCaisseLang?.ask ? globalThis.window.KiwiCaisseLang.ask : (m) => Promise.resolve(window.confirm((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(m))))((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(`Retirer ${label} du suivi à emporter ?\n\nLa vente et le paiement restent enregistrés. La commande n'est pas marquée comme remise au client.`), { danger: true, confirm: 'Retirer', cancel: 'Garder' }).then((yes) => { if (!yes) return; vrapArchivePaid.confirmed = num; try { vrapArchivePaid(num); } finally { vrapArchivePaid.confirmed = null; } }); return; }
       window.KiwiAuthAct?.({ kind: 'untrack_order', key: 'act.untrack_order', args: { order: label } });
       requireTillOperator(`Retirer ${label} du suivi`, (who) => {
         Promise.resolve(opPush(o, 'archived', { actorProof: who && who.actorProof || '' })).then((result) => {

@@ -107,6 +107,8 @@ export async function advanceOrder(ctx, id, status) {
    * them. Without one the event is still recorded, with an empty actor — the
    * same shape as the sessions that predate the proof. Cancellation is
    * untouched and remains nominative. */
+  const lastOfVisit = `NOT EXISTS (SELECT 1 FROM orders o WHERE o.session_id = table_sessions.id
+              AND o.merchant = table_sessions.merchant AND o.status IN ('pending','accepted','ready'))`;
   let takeoutHandover = null;
   if (status === 'served') {
     try {
@@ -205,20 +207,19 @@ export async function advanceOrder(ctx, id, status) {
               paid_ts = CASE WHEN ? = 1 AND paid_ts IS NULL THEN ? ELSE paid_ts END
         WHERE id = ? AND merchant = ? AND status IN (${marks})
           AND (? <> 'rejected' OR paid_ts IS NULL)
-          ${takeoutHandover && takeoutHandover.mode === 'takeout' && takeoutHandover.session_id
-            ? `AND EXISTS (SELECT 1 FROM table_sessions WHERE id = ? AND merchant = ? AND mode = 'takeout' AND status = 'open')`
-            : ''}
         RETURNING id, status, number, mode, session_id`,
       status, now, server, status, pinActor?.id || '', status, pinActor?.name || '', status, now,
-      paid ? 1 : 0, now, id, merchant, ...from, status,
-      ...(takeoutHandover && takeoutHandover.mode === 'takeout' && takeoutHandover.session_id
-        ? [takeoutHandover.session_id, merchant] : []));
+      paid ? 1 : 0, now, id, merchant, ...from, status);
     if (takeoutHandover && takeoutHandover.mode === 'takeout' && takeoutHandover.session_id) {
+      /* Deux commandes d'un même téléphone partagent la visite : remettre la
+         première la fermait, et la seconde ne pouvait plus jamais être remise
+         (409 pour toujours). La visite finit avec la dernière. */
       const handoverUpdate = statement(env,
           `UPDATE table_sessions SET status = 'closed', closed_ts = ?,
             closed_by = 'takeout-handover', closed_actor_id = ?, closed_actor_name = ?
           WHERE id = ? AND merchant = ? AND mode = 'takeout' AND status = 'open'
-            AND EXISTS (SELECT 1 FROM orders WHERE id = ? AND merchant = ? AND status = 'served' AND updated_ts = ?)`,
+            AND EXISTS (SELECT 1 FROM orders WHERE id = ? AND merchant = ? AND status = 'served' AND updated_ts = ?)
+            AND ${lastOfVisit}`,
         /* `pinActor` est désormais facultatif : sans lui ces deux colonnes
          * restent vides, elles ne doivent surtout pas lever (le catch plus bas
          * transformerait un simple passage de plat en `handover-write-failed`
@@ -321,7 +322,7 @@ export async function advanceOrder(ctx, id, status) {
       if (own && own.sid) {
         await env.DB.prepare(
           `UPDATE table_sessions SET status = 'closed', closed_ts = ?, closed_by = 'served'
-            WHERE id = ? AND status = 'open'`
+            WHERE id = ? AND status = 'open' AND ${lastOfVisit}`
         ).bind(now, own.sid).run();
       }
     } catch (_) { /* colonnes/table absentes → rien à fermer, la vente reste faite */ }

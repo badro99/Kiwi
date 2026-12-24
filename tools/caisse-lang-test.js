@@ -217,7 +217,7 @@ const IDENTICAL_OK = new Set(['Table', 'Pack', 'Bluetooth', 'Scan', 'Promotions'
   // La maison (2026-12-01).
   'Fragile', 'Fragile ({n})', 'Format',
   // La vue Vendus de la boutique, la cuisine du restaurant (2026-10-21).
-  'Dates', 'Table {n}', 'navigation', 'Date',
+  'Dates', 'Table {n}', 'table {n}', 'ticket {n}', 'navigation', 'Date',
   // La fiche cliente complète de la caisse maison (2026-11-20).
   'total', 'points', 'VIP',
   // « Ventes par vendeur » à la clôture boutique (2026-11-21).
@@ -251,7 +251,7 @@ check(EN['En cours'] === 'In progress', '« En cours » se lit « In progress »
    et ses boutons de suivi aussi. */
 for (const fr of ['Commande payée', 'Remise au client.', 'En attente de remise. « Retirer du suivi » ne modifie ni le paiement ni les ventes.',
   'Retirer du suivi', 'Remettre au client', 'Marquer prêt', 'Prévenir le client que la commande est prête', 'En attente de paiement',
-  'Reprendre le split', 'Partiel']) {
+  'Reprendre le partage', 'Partiel']) {
   check(EN[fr] && EN[fr] !== fr && AR[fr], `carte à emporter traduite : « ${fr} »`);
 }
 L.set('en');

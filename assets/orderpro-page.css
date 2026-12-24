@@ -385,6 +385,21 @@ em, i, cite, dfn, var { font-style: normal; }
     }
     .service-bar .table-badge { flex: 0 0 auto; }
     .service-bar.is-takeout .service-pill { display: none; }
+    /* Takeaway: the order in progress, one tap away from the menu. */
+    .order-pill {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 13px;
+      background: var(--surface);
+      border: 1px solid var(--line-soft);
+      border-radius: 999px;
+      font-size: 12.5px;
+      color: var(--ink);
+    }
+    .order-pill[hidden] { display: none; }
+    .order-pill bdi { font-weight: 600; color: var(--forest); }
     .menu-cafe .name {
       font-size: 18px;
       font-weight: 600;

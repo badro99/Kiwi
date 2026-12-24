@@ -84,7 +84,7 @@
       window.KiwiDiscountPolicy?.refresh?.(true); // the owner may have changed the allowed percentages
       // A split in progress locks the addition · finish it first.
       if (typeof tableSplits !== 'undefined' && tableSplits.has(id)) {
-        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr("Terminez le split d'abord"));
+        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr("Terminez le partage d'abord"));
         return;
       }
       const lines = generateOrder(id, tables[id]);
@@ -293,7 +293,7 @@
       const isVrap = mode === 'vrap';
       const tableId = isVrap ? '' : (selectedId && tableOrders[selectedId] ? selectedId : '');
       if (!isVrap && !tableId) return;
-      if (tableId && typeof tableSplits !== 'undefined' && tableSplits.has(tableId)) { toast(tr("Terminez le split d'abord")); return; }
+      if (tableId && typeof tableSplits !== 'undefined' && tableSplits.has(tableId)) { toast(tr("Terminez le partage d'abord")); return; }
       const list = () => (isVrap ? cart : (tableOrders[tableId] || []));
       const repaint = () => { if (isVrap) renderCart(); else if (mode === 'order') { renderMenu(); renderOrderPanel(tableId); } else renderRightPanel(tableId); };
       const line = list().find(l => l.uid === uid);

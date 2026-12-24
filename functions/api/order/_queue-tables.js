@@ -120,6 +120,15 @@ export async function cancelTable(ctx) {
   return null;
 }
 
+/* La visite visée est-elle toujours celle de la table ? Son identifiant suffit : une visite réglée,
+ * fermée ou déjà déplacée n'est plus ouverte à cette table. `seen_ts` n'est pas un numéro de version :
+ * le téléphone du client le réécrit tant que sa carte est ouverte, et la caisse se voyait refuser
+ * trois déplacements sur quatre (24 déc. 2026). Sans identifiant, il reste la seule preuve. */
+function sameVisit(asked, visit) {
+  if (asked.expectedSession) return String(asked.expectedSession) === String(visit.id);
+  return asked.expectedRevision == null || Number(asked.expectedRevision) === (Number(visit.seen_ts) || 0);
+}
+
 export async function transferTable(ctx) {
   const { env, b, merchant, now, employee } = ctx;
   /* ── Transférer une table (Déplacement de convives) ─────────────────────────
@@ -155,11 +164,7 @@ export async function transferTable(ctx) {
           ORDER BY opened_ts DESC LIMIT 1`
       ).bind(merchant, fromTable).first();
       if (!sourceSession || !sourceSession.id) return json({ error: 'source-session-required' }, 409);
-      const expectedSession = String(b.transferTable.expectedSession || sourceSession.id);
-      const expectedRevision = b.transferTable.expectedRevision == null
-        ? Number(sourceSession.seen_ts) || 0 : Number(b.transferTable.expectedRevision);
-      if (expectedSession !== String(sourceSession.id)
-          || expectedRevision !== (Number(sourceSession.seen_ts) || 0)) {
+      if (!sameVisit(b.transferTable, sourceSession)) {
         return json({ error: 'stale-table-visit', retry: true, sessionId: sourceSession.id,
           revision: Number(sourceSession.seen_ts) || 0 }, 409);
       }
@@ -182,20 +187,20 @@ export async function transferTable(ctx) {
                 AND (session_id = ? OR NOT EXISTS (SELECT 1 FROM table_sessions ts WHERE ts.id = orders.session_id AND ts.merchant = orders.merchant AND ts.status <> 'open'))),
              0, ?
            WHERE EXISTS (SELECT 1 FROM table_sessions
-                           WHERE id = ? AND merchant = ? AND table_no = ? AND status = 'open' AND seen_ts = ?)
+                           WHERE id = ? AND merchant = ? AND table_no = ? AND status = 'open')
              AND NOT EXISTS (SELECT 1 FROM table_sessions
                                WHERE merchant = ? AND table_no = ? AND mode = 'table' AND status = 'open')
              AND NOT EXISTS (SELECT 1 FROM table_transfers WHERE id = ?)`,
           transferId, merchant, fromTable, toTable, sessionId, server || null, covers,
-          merchant, fromTable, sessionId, now, sessionId, merchant, fromTable, expectedRevision,
+          merchant, fromTable, sessionId, now, sessionId, merchant, fromTable,
           merchant, toTable, transferId),
         statement(env,
           `UPDATE table_sessions SET table_no = ?, seen_ts = ?
-             WHERE id = ? AND merchant = ? AND table_no = ? AND status = 'open' AND seen_ts = ?
+             WHERE id = ? AND merchant = ? AND table_no = ? AND status = 'open'
                AND EXISTS (SELECT 1 FROM table_transfers WHERE id = ? AND merchant = ?)
                AND NOT EXISTS (SELECT 1 FROM table_sessions
                                  WHERE merchant = ? AND table_no = ? AND mode = 'table' AND status = 'open')`,
-          toTable, nextRevision, sessionId, merchant, fromTable, expectedRevision,
+          toTable, nextRevision, sessionId, merchant, fromTable,
           transferId, merchant, merchant, toTable),
         statement(env,
           /* Une visite FERMÉE garde ses plats : une table fermée de force sans paiement
@@ -303,17 +308,13 @@ export async function mergeTables(ctx) {
       ).bind(merchant, sourceTable).first();
       const sourceSessionId = sourceSession ? String(sourceSession.id) : null;
       if (!sourceSessionId) return json({ error: 'source-session-required' }, 409);
-      const expectedSession = String(b.mergeTables.expectedSession || sourceSessionId);
-      const expectedRevision = b.mergeTables.expectedRevision == null
-        ? Number(sourceSession.seen_ts) || 0 : Number(b.mergeTables.expectedRevision);
-      if (expectedSession !== sourceSessionId
-          || expectedRevision !== (Number(sourceSession.seen_ts) || 0)) {
+      if (!sameVisit(b.mergeTables, sourceSession)) {
         return json({ error: 'stale-table-visit', retry: true, sessionId: sourceSessionId,
           revision: Number(sourceSession.seen_ts) || 0 }, 409);
       }
 
       /* Merge is one state transition, not three awaited writes. The source
-       * visit is closed only if its immutable revision still matches; the
+       * visit is closed only if it is still open at its own table; the
        * order move and audit row are committed in the same SQLite/D1 batch. */
       const saleColumns = await env.DB.prepare('PRAGMA table_info(sales)').all();
       const hasPayments = (saleColumns.results || []).some(c => c.name === 'session_id');
@@ -327,14 +328,14 @@ export async function mergeTables(ctx) {
                 AND (session_id = ? OR NOT EXISTS (SELECT 1 FROM table_sessions ts WHERE ts.id = orders.session_id AND ts.merchant = orders.merchant AND ts.status <> 'open'))),
              1, ?
            WHERE EXISTS (SELECT 1 FROM table_sessions
-                           WHERE id = ? AND merchant = ? AND table_no = ? AND status = 'open' AND seen_ts = ?)
+                           WHERE id = ? AND merchant = ? AND table_no = ? AND status = 'open')
              AND (EXISTS (SELECT 1 FROM table_sessions
                            WHERE id = ? AND merchant = ? AND table_no = ? AND status = 'open')
                OR (? = 1 AND NOT EXISTS (SELECT 1 FROM table_sessions
                            WHERE merchant = ? AND table_no = ? AND mode = 'table' AND status = 'open')))
              AND NOT EXISTS (SELECT 1 FROM table_transfers WHERE id = ?)`,
           mergeId, merchant, sourceTable, targetTable, targetSessionId, server || null,
-          merchant, sourceTable, sourceSessionId, now, sourceSessionId, merchant, sourceTable, expectedRevision,
+          merchant, sourceTable, sourceSessionId, now, sourceSessionId, merchant, sourceTable,
           targetSessionId, merchant, targetTable, targetSession ? 0 : 1,
           merchant, targetTable, mergeId),
         statement(env,
@@ -344,10 +345,10 @@ export async function mergeTables(ctx) {
           targetSessionId, merchant, targetTable, now, now, targetSession ? 0 : 1, mergeId, merchant),
         statement(env,
           `UPDATE table_sessions SET status = 'closed', closed_ts = ?, closed_by = ?, seen_ts = ?
-             WHERE id = ? AND merchant = ? AND table_no = ? AND status = 'open' AND seen_ts = ?
+             WHERE id = ? AND merchant = ? AND table_no = ? AND status = 'open'
                AND EXISTS (SELECT 1 FROM table_transfers WHERE id = ? AND merchant = ?)`,
           now, 'merged-into-' + targetTable, nextRevision, sourceSessionId, merchant,
-          sourceTable, expectedRevision, mergeId, merchant),
+          sourceTable, mergeId, merchant),
         statement(env,
           `UPDATE orders SET table_no = ?, session_id = ?, updated_ts = ?
              WHERE merchant = ? AND table_no = ? AND paid_ts IS NULL AND status <> 'rejected'

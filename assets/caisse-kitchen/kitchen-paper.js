@@ -101,7 +101,7 @@
         const KP = window.KiwiPrinter;
         const sentAt = order.sentAt instanceof Date ? order.sentAt : new Date(order.sentAt || Date.now());
         const jobAt = new Date((options && options.createdAt) || sentAt);
-        const time = pad2HO(sentAt.getHours()) + ':' + pad2HO(sentAt.getMinutes());
+        const time = pad2HO(sentAt.getHours()) + ':' + pad2HO(sentAt.getMinutes()), now = new Date();
         /* Le numéro de table voyage déjà dans les trois chemins restaurant :
            caisse locale (`sendTableToKitchen`), application employé et lien
            NFC/OrderPro (`opIngest`). Il était perdu seulement à la dernière
@@ -136,7 +136,7 @@
             station: sid,
             table: (typeof dlvTicketHead === 'function' && dlvTicketHead(order)) || tableLabel,
             order: order.opNum != null ? '#' + order.opNum : order.num != null ? '#' + (order.provisionalNumber ? 'L' : '') + order.num : '', time: time,   /* hors ligne « #L128 », comme ticketNo : le compteur local nu reprenait un numéro déjà donné par le serveur (nuit de service, deux bons #128) */
-            items: byStation.get(sid), ...(typeof counterTicketFields === 'function' ? counterTicketFields(order) : {}),
+            items: byStation.get(sid), ...(typeof counterTicketFields === 'function' ? counterTicketFields(order) : {}), ...(options && options.force ? { reprint: 'RÉIMPRIMÉ ' + pad2HO(now.getHours()) + ':' + pad2HO(now.getMinutes()) } : {}),   // ressorti à la main : la cuisine lit que ce n'est pas un second plat
             following: (!(options && options.voided) && Array.isArray(order.following) && order.following.length)
               ? (typeof courseFollowingPaper === 'function' ? courseFollowingPaper(order.following, sid, fallback, kitchenPaperItems) : kitchenPaperItems(order.following, sid, fallback).map(i => ({ qty: i.qty, name: i.name })))
               : undefined,
@@ -201,8 +201,8 @@
 
     function sendToKitchen(course) {   /* course : un service à réclamer (addition 2027, caisse/courses.js) ; un clic passe un événement */
       if (mode === 'order' && selectedId && typeof course !== 'number') {
-        validateOrder(selectedId);
-        return;
+        if (tableFreshQty(selectedId) || !(tableOrders[selectedId] || []).some(l => l.orderProPending)) return validateOrder(selectedId);
+        backToSalle(selectedId);   /* rien de tapé ici, mais la commande d'un client attend : ce bouton l'accepte */
       }
       if ((mode === 'salle' || typeof course === 'number') && selectedId) {
         /* Rien de neuf, mais une suite qui attend : ce bouton s'appelle alors

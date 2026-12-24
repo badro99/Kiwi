@@ -58,7 +58,7 @@
         return;
       }
       if (slug && !(scope.who && scope.who.actorProof)) {
-        const viaManager = () => requireManager(`Annuler ${line.name} · déjà envoyé en cuisine`, actor => cancelCaisseLineImmediately(tableId, line, Object.assign({}, scope, { who: actor })), null, { needsServer: true, act: { kind: 'generic', key: 'act.cancel_item', args: { item: line.name } } });
+        const viaManager = () => requireManager(line.orderProPending ? `Retirer ${line.name} · commande du client` : `Annuler ${line.name} · déjà envoyé en cuisine`, actor => cancelCaisseLineImmediately(tableId, line, Object.assign({}, scope, { who: actor })), null, { needsServer: true, act: { kind: 'generic', key: line.orderProPending ? 'act.remove_ordered' : 'act.cancel_item', args: { item: line.name } } });
         /* Accords du patron (assets/owner-approval.js) : quand il l'a demandé, son
            téléphone décide d'abord ; sans réponse, le code manager reprend la main. */
         const ask = { kind: 'void-sent', ref: String(line.canonicalUid || line.uid || line.id || ''), label: `${qtyBefore} × ${line.name}`,
@@ -69,7 +69,7 @@
         return;
       }
       currentOrder().patchLine(line, { ["voidBusy"]: true });
-      toast(`Annulation de ${line.name}…`);
+      toast(`${line.orderProPending ? 'Retrait' : 'Annulation'} de ${line.name}…`);
 
       if (slug) {
         try {
@@ -116,14 +116,14 @@
             currentOrder().patchLine(item, { qty: Number(remote.qty), voidPending: !!remote.voidAlert }, ['cancelRequestId']);
             return item.qty > 0;
           });
-          const voidRequestId = line.cancelRequestId;
-          printKitchenVoid(tableId, line, voidRequestId, scope, qtyBefore);
+          const voidRequestId = line.cancelRequestId, unseen = /^(?:pending|rejected)$/.test(data.orderStatus || (line.orderProPending ? 'pending' : ''));   /* pas encore acceptée (ou vidée avant de l'être) : la cuisine n'a rien reçu, aucun bon ANNULÉ */
+          if (!unseen) printKitchenVoid(tableId, line, voidRequestId, scope, qtyBefore);
           if (scope.cart) currentOrder().replaceCart(reconcile(cart));
           else currentOrder().replaceTable(tableId, reconcile(tableOrders[tableId]));
           shift.cancels = (Number(shift.cancels) || 0) + 1;   // la ligne « Annulations » du Z (jamais comptée avant le 21 nov. 2026)
           try { persistShift(); } catch (_) {}
           currentOrder().patchLine(line, {}, ["cancelRequestId"]);
-          toast(`${line.name} annulé en cuisine`);
+          toast(unseen ? `${line.name} retiré de la commande` : `${line.name} annulé en cuisine`);
           return;
         } catch (err) {
           toast(`Article conservé · ${(err.message === 'operator-proof-required' ? 'code manager requis, rechargez la caisse' : err.message) || (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('annulation non transmise')} · touchez − pour réessayer`);

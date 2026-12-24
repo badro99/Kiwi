@@ -26,8 +26,6 @@
      * salle revient à vide (annulation, table disparue). */
     function backToSalle(keepId) {
       if (selectedId) setCaisseTableLock(selectedId, 'release');
-      const vrapTitle = $('.main-head[data-mode-section="vrap"] .main-title');
-      if (vrapTitle) vrapTitle.innerHTML = 'À emporter<em>· vente au comptoir</em>';
       mode = 'salle';
       document.body.dataset.mode = 'salle';
       $$('.mode-pill').forEach(p =>
@@ -122,7 +120,7 @@
         cancelOpenTable(id, who);
         return;
       }
-      await postCaisseCancellation({ merchant: currentMerchantSlug(),
+      const told = localTickets.length > 0 || canonicalOrdersForTable(id).some(entry => entry.order.status !== 'pending'); await postCaisseCancellation({ merchant: currentMerchantSlug(),
         cancelTable: { table: id, expectedSession }, actorProof: (who && who.actorProof) || '' }); if (typeof printTableVoid === 'function') printTableVoid(id, expectedSession);   /* bon ANNULÉ (kitchen-table-void.js) */
       canonicalOrdersForTable(id).forEach(entry => {
         entry.order.status = 'rejected'; entry.order.paid = false;
@@ -145,7 +143,7 @@
       refreshTableNode(id);
       if (selectedId === id) selectedId = null;
       backToSalle();
-      toast(`Table ${id} annulée · cuisine prévenue · table libérée`);
+      toast(told ? `Table ${id} annulée · cuisine prévenue · table libérée` : `Table ${id} annulée · table libérée`);
     }
 
     /* Cancel an open table from Salle without touching a kitchen order. Salle
@@ -193,7 +191,7 @@
           : `Table ${id}`);
         return;
       }
-      /* Pas de table sous la main ? On sort quand même. Refuser ici était le
+      let opened = '';   /* Pas de table sous la main ? On sort quand même. Refuser ici était le
          cœur du blocage : la dernière issue ne faisait rien. */
       if (selectedId) {
         if ((!who || !who.name) && ((tableOrders[selectedId] || []).length || phonePending.has(tableKey(selectedId)) || canonicalOrdersForTable(selectedId).length)) {   // une table vide se rend sans code
@@ -202,7 +200,7 @@
           requireTillOperator(`Annuler la table ${target}`, actor => { if (selectedId === target) cancelNewOrder(actor); });
           return;
         }
-        currentOrder().removeTable(selectedId);
+        if (!(tableOrders[selectedId] || []).length) opened = selectedId; currentOrder().removeTable(selectedId);
         const t = tables[selectedId];
         /* La table peut avoir disparu sous nos pieds · setupRealSalle() efface
            et reconstruit `tables` dès que le patron touche son plan depuis son
@@ -217,7 +215,7 @@
         selectedId = null;
       }
       backToSalle();
-      toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Commande annulée · table remise à zéro'));
+      toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(opened ? `Table ${opened} libre · aucune commande` : 'Commande annulée · table remise à zéro'));
     }
 
     /* ═══════ ROUVRIR LA COMMANDE D'UNE MESA INSTALLÉE ═══════════════════════

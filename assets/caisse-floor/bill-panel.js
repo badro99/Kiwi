@@ -43,7 +43,7 @@
       // La note change → la fiche client attachée suit (ou se détache).
       try { renderSaleClient(); } catch (_) {}
 
-      $('#rp-table').textContent = `${id} · ${t.covers} couvert${t.covers > 1 ? 's' : ''}`;
+      $('#rp-table').textContent = `Table ${id} · ${t.covers} couvert${t.covers > 1 ? 's' : ''}`;
 
       const subEl = $('#rp-substatus');
       const flag = t.status === 'bgha-ykhlass' ? 'bgha-ykhlass' : (t.status === 'a-commander' ? 'a-commander' : 'ka-yaklo');

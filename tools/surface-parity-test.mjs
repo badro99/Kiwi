@@ -27,10 +27,11 @@ import serveurTestSource from './serveur-test-source.cjs';
  *      palette par défaut de Tailwind, dont un SECOND rouge à côté du rouge
  *      d'alerte maison.
  *
- *  4 · section{padding:96px} — assets/tokens.css porte un sélecteur d'élément
+ *  4 · section{padding:96px} — assets/tokens.css portait un sélecteur d'élément
  *      nu destiné aux pages vitrines. Les trois colonnes du passe sont des
- *      <section> : chacune portait près de 200 px de vide, sur un écran mural.
- *      Le reset `*` de la page a une spécificité de 0 et perdait contre lui.
+ *      <section> : chacune portait près de 200 px de vide, sur un écran mural,
+ *      et des fenêtres de la caisse aussi. Retiré le 24 déc. 2026 : il ne
+ *      revient pas.
  *
  *  5 · Jetons qui peignent ET qui encrent — --forest-deep servait de fin de
  *      dégradé (peinture) et de couleur de pastille (encre). En clair les deux
@@ -145,12 +146,9 @@ for (const [label, css] of [['cuisine', CUISINE_CSS], ['serveur', SERVEUR_CSS]])
 
 /* ── 4 · le piège du sélecteur d'élément nu ───────────────────────────────── */
 console.log('  4 · section{padding} neutralisé');
-ok(/^\s*section\s*\{[^}]*padding/m.test(TOKENS),
-  'assets/tokens.css ne porte plus section{padding} — ce contrôle vise un piège disparu, '
-  + 'retirez-le ou corrigez-le plutôt que de le laisser passer à vide');
-ok(/\.col\s*\{[^}]*padding:\s*0/.test(CUISINE_CSS),
-  'kiwi-cuisine.html : .col ne remet pas padding:0. Les colonnes du passe sont des '
-  + '<section> et héritent des 96px de assets/tokens.css — près de 200px volés à un écran mural');
+ok(!/^\s*section(?:\s*,\s*section[^{]*|)\s*\{[^}]*padding/m.test(TOKENS),
+  'assets/tokens.css donne de nouveau un padding à toutes les <section> : les colonnes du passe '
+  + 'et les fenêtres de la caisse en héritent, près de 200px volés à un écran mural');
 
 /* ── 5 · un jeton, un rôle ────────────────────────────────────────────────── */
 console.log('  5 · peinture et encre séparées');

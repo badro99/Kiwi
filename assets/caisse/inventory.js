@@ -592,8 +592,8 @@ function renderStock(){
       if (qty <= 0) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Indiquez une quantité valide')); return; }
       if (qty > it.stock && !(commitWaste.overConfirmed === it.id + ':' + qty)) {
         /* Feuille Kiwi, pas boîte du système : la confirmation posée, le même geste repart. */
-        const msg = (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(`La quantité saisie (${qty} ${it.unit}) est supérieure au stock disponible (${it.stock} ${it.unit}). Confirmer quand même ?`);
-        (window.KiwiCaisseLang && window.KiwiCaisseLang.ask ? window.KiwiCaisseLang.ask : (m) => Promise.resolve(window.confirm((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(m))))(msg).then((yes) => {
+        const msg = (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(`Plus que le stock ?\n\nVous déclarez ${qty} ${it.unit}, le stock en compte ${it.stock} ${it.unit}.`);
+        (window.KiwiCaisseLang && window.KiwiCaisseLang.ask ? window.KiwiCaisseLang.ask : (m) => Promise.resolve(window.confirm((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(m))))(msg, { confirm: 'Déclarer quand même', cancel: 'Corriger' }).then((yes) => {
           if (!yes) return;
           commitWaste.overConfirmed = it.id + ':' + qty;
           try { commitWaste(); } finally { commitWaste.overConfirmed = ''; }

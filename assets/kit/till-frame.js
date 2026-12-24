@@ -97,12 +97,12 @@
     });
     pay = panes.pay;
     /* The rail (§10.20, §18.3), when the host gives it a box. */
-    if (api.rail && !rail && CE.get('k-rail')) { rail = doc.createElement('k-rail'); rail.addEventListener('kiwi:action', onAction); }
+    if (api.rail && !rail && CE.get('k-rail')) { rail = doc.createElement('k-rail'); rail.setAttribute('again', ''); rail.addEventListener('kiwi:action', onAction); }
     if (rail) api.rail.appendChild(rail);
     /* The phone's tab bar (§10.20, §13.3), when the host gives it a box. */
     /* A trade that mounts the frame with its own boxes (pos-dispatch) and no
        tab-bar box keeps its own navigation: the capsule is not its. */
-    if (api.tabbar && !tabs && CE.get('k-tabbar')) { tabs = doc.createElement('k-tabbar'); tabs.addEventListener('kiwi:action', onAction); }
+    if (api.tabbar && !tabs && CE.get('k-tabbar')) { tabs = doc.createElement('k-tabbar'); tabs.setAttribute('again', ''); tabs.addEventListener('kiwi:action', onAction); }
     tabsHost = !!(tabs && api.tabbar);
     if (tabsHost) api.tabbar.appendChild(tabs);
     if (tabs) watchCapsule();

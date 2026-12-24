@@ -393,7 +393,7 @@ assert.equal(merge.tables['1'].orderStartedAt, now - 120000);
 assert.equal(merge.tables['1'].timerSession, 'ses-field-target');
 assert.equal(merge.phonePending.get('1'), 2);
 assert.equal(merge.phoneSessionOf('2'), '');
-assert.ok(merge.messages.some(m => m.includes('ligne')), 'merge reports canonical moved count');
+assert.ok(merge.messages.some(m => /^Table 2 fusionnée avec la table 1 · \d+ commandes?$/.test(m)), 'merge reports canonical moved count: ' + merge.messages.join(' | '));
 evidence('actual merge keeps both bills and pending markers under target visit and preserves oldest timer anchor');
 
 const revision = db.prepare("SELECT seen_ts FROM table_sessions WHERE id = 'ses-field-target'").get().seen_ts;
@@ -457,7 +457,7 @@ absent.fetch = async (_url, init) => queue.onRequestPost({ env, request: new Req
 await absent.confirmCaisseTransfer();
 assert.equal(absent.tables['4'].status, 'ka-yaklo');
 assert.equal(absent.tables['1'].status, 'khawya');
-assert.ok(absent.messages.some(m => m.includes('actualiser')));
+assert.ok(absent.messages.some(m => m.startsWith('Déplacement impossible : la table vient de changer')), absent.messages.join(' | '));
 evidence('missing visit retains existing API refusal and local state; no session or financial lines are fabricated');
 
 // Reload a partly paid split before trying either side of a merge. The real
@@ -498,7 +498,7 @@ for (const paidTable of ['1', '2']) {
   assert.equal(JSON.stringify([restored.tableOrders, [...restored.tableSplits]]), before);
   assert.equal(restored.tableSplits.get(paidTable).parts[0].saleId, 'durable-cash');
   assert.equal(restored.nodes.get('#cmrg-confirm').disabled, false);
-  assert.ok(restored.messages.some(m => m.includes('split')));
+  assert.ok(restored.messages.some(m => m.includes('partage')), restored.messages.join(' | '));
 }
 evidence('persisted paid splits on either merge side refuse before I/O and retain the payment receipt');
 

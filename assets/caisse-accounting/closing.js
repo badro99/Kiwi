@@ -414,7 +414,7 @@
     }
     /* kiwiSkin2027:till · le rapport Z sur le kit (étape 4 (14), §18.9). Son
        numéro : les clôtures du classeur de ce commerce (closedCount, partagé
-       par KiwiCloudDoc), celle-ci comprise ; 1 sur la démo. */
+       par cloud-doc.js), celle-ci comprise ; 1 sur la démo. */
     function tillKitZNumber() {
       let n = 0;
       try { (window.KiwiDayReport.list() || []).forEach((d) => { n += Number(d && d.closedCount) || 0; }); } catch (_) {}

@@ -82,7 +82,7 @@
       "Saisissez le code de la caisse pour pointer le départ": "Enter the till code to clock out",
       "Session de service expirée · reconnectez-vous": "Service session expired · sign in again",
       "Session fermée": "Signed out",
-      "Split annulé": "Split cancelled",
+      "Partage annulé": "Split cancelled",
       "Ticket en impression…": "Printing receipt…",
       "Pas vous ? Changer d'employé": "Not you? Switch employee",
       "Cet établissement est suspendu": "This establishment is suspended",
@@ -306,12 +306,12 @@
       ,"Attribuez chaque article entier à un convive avant d’encaisser. Aucun article restant ne sera divisé automatiquement.":"Give each whole item to a guest before taking payment. Nothing left over is split automatically."
       ,"Sélectionnez le convive":"Select the guest"
       ,"Tapez les articles consommés":"Tap the items they had"
-      ,"Lancer le split":"Start the split"
+      ,"Lancer le partage":"Start the split"
       ,"Encaisser les parts":"Collect the shares"
       ,"Encaisser les articles attribués":"Collect the assigned items"
       ,"Attribution invalide : vérifiez les articles":"Invalid assignment: check the items"
       ,"Non assigné":"Not assigned"
-      ,"Annuler le split":"Cancel the split"
+      ,"Annuler le partage":"Cancel the split"
       ,"Tout khlass!":"All settled!"
       ,"L'addition est soldée · choukran":"The bill is settled · thank you"
       ,"Carte du soir":"Tonight's report"
@@ -413,7 +413,7 @@
       "Saisissez le code de la caisse pour pointer le départ": "أدخل رمز الصندوق لتسجيل الخروج",
       "Session de service expirée · reconnectez-vous": "انتهت جلسة الخدمة · سجّل الدخول مجدداً",
       "Session fermée": "تم تسجيل الخروج",
-      "Split annulé": "أُلغي التقسيم",
+      "Partage annulé": "أُلغي التقسيم",
       "Ticket en impression…": "جارٍ طباعة الإيصال…",
       "Pas vous ? Changer d'employé": "لست أنت؟ غيّر الموظف",
       "Cet établissement est suspendu": "هذا الفرع موقوف",
@@ -637,12 +637,12 @@
       ,"Attribuez chaque article entier à un convive avant d’encaisser. Aucun article restant ne sera divisé automatiquement.":"خصّص كل صنف كامل لضيف قبل التحصيل. لن يُقسَّم أي صنف متبقٍّ تلقائياً."
       ,"Sélectionnez le convive":"اختر الضيف"
       ,"Tapez les articles consommés":"اضغط على الأصناف التي تناولها"
-      ,"Lancer le split":"بدء التقسيم"
+      ,"Lancer le partage":"بدء التقسيم"
       ,"Encaisser les parts":"تحصيل الحصص"
       ,"Encaisser les articles attribués":"تحصيل الأصناف المخصّصة"
       ,"Attribution invalide : vérifiez les articles":"تخصيص غير صالح: راجع الأصناف"
       ,"Non assigné":"غير مخصّص"
-      ,"Annuler le split":"إلغاء التقسيم"
+      ,"Annuler le partage":"إلغاء التقسيم"
       ,"Tout khlass!":"تم الدفع بالكامل!"
       ,"L'addition est soldée · choukran":"سُدّدت الفاتورة · شكراً"
       ,"Carte du soir":"حصيلة المساء"
@@ -758,7 +758,11 @@
     [/^\+ pourboire (.+)%$/, "+ $1% tip", "+ بقشيش $1%"],
     [/^Part (\d+) · (.+)$/, "Share $1 · $2", "الحصة $1 · $2"],
     [/^(\d+) parts · (.+) chacun$/, "$1 shares · $2 each", "$1 حصص · $2 لكل واحد"],
-    [/^Split en cours · (\d+)\/(\d+) réglées$/, "Split in progress · $1/$2 paid", "التقسيم جارٍ · $1/$2 مدفوعة"],
+    [/^Partage en cours · (\d+)\/(\d+) réglées$/, "Split in progress · $1/$2 paid", "التقسيم جارٍ · $1/$2 مدفوعة"],
+    [/^Partage en cours · (\d+)\/(\d+)$/, "Split in progress · $1/$2", "التقسيم جارٍ · $1/$2"],
+    [/^Partage (\d+)\/(\d+)$/, "Split $1/$2", "التقسيم $1/$2"],
+    [/^Continuer le partage · 1 part$/, "Carry on with the split · 1 share", "متابعة التقسيم · حصة واحدة"],
+    [/^Continuer le partage · (\d+) parts$/, "Carry on with the split · $1 shares", "متابعة التقسيم · $1 حصص"],
     [/^(\d+) \/ (\d+) réglées$/, "$1 / $2 paid", "$1 / $2 مدفوعة"],
     [/^\/ (\d+) restants? · (.+) chacun$/, "/ $1 left · $2 each", "/ $1 متبقية · $2 للواحد"],
     [/^1 article à attribuer$/, "1 item left to assign", "صنف واحد للتخصيص"],

@@ -28,7 +28,7 @@
        propre palette. Le timbre compte : sans ?v=, une modification des jetons
        n'atteint jamais une tablette déjà ouverte — l'URL est identique au byte
        près et le service worker sert la copie tiède. -->
-  <link rel="stylesheet" href="assets/tokens.css?v=2054" />
+  <link rel="stylesheet" href="assets/tokens.css?v=2055" />
   <!-- Pas d'agrandissement au double appui sur la tablette du passe : la règle des trois autres écrans. -->
   <link rel="stylesheet" href="assets/platform-ops.css?v=4" />
   <!-- Design 2027, stage 3b (spec §10.28, §13.6, §21.1): the board on the kit's
@@ -51,9 +51,9 @@
       var js = function (src) { return '<' + 'script defer src="' + src + '"></' + 'script>'; };
       document.write(
         '<meta name="kiwi-sprite" content="assets/icons/material/sprite.kds.svg?v=2">' +
-        js("assets/kit/strings/kit.fr.js?v=4") +
-        js("assets/kit/strings/kit.en.js?v=4") +
-        js("assets/kit/strings/kit.ar.js?v=5") +
+        js("assets/kit/strings/kit.fr.js?v=5") +
+        js("assets/kit/strings/kit.en.js?v=5") +
+        js("assets/kit/strings/kit.ar.js?v=6") +
         js("assets/kit/strings/kds.fr.js?v=3") +
         js("assets/kit/strings/kds.en.js?v=3") +
         js("assets/kit/strings/kds.ar.js?v=3") +
@@ -61,7 +61,7 @@
         js("assets/kit/format.js?v=3") +
         js("assets/kit/core.js?v=7") +
         js("assets/kit/controls/button.js?v=2") +
-        js("assets/kit/overlays.js?v=7") +
+        js("assets/kit/overlays.js?v=8") +
         js("assets/kit/kds.js?v=14") +
         js("assets/kit/kds-board.js?v=2")
       );
@@ -70,7 +70,7 @@
   <!-- Les feuilles du design 2027 en clair, à la place où le script les écrivait : le navigateur les demande tout
        de suite au lieu de les découvrir derrière tout le code (23 déc. 2026). -->
   <link rel="stylesheet" href="assets/kit/tokens-2027.css?v=5" />
-  <link rel="stylesheet" href="assets/kit/kit.css?v=79" />
+  <link rel="stylesheet" href="assets/kit/kit.css?v=80" />
 
   <!-- Le climat, posé AVANT la première peinture. Sans ce bloc la tablette
        s'ouvrirait en clair puis basculerait — un flash blanc en pleine nuit,

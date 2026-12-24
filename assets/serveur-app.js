@@ -1041,17 +1041,17 @@
         const paidCount = sp ? sp.paidCount : 0;
         const confirmMsg = paidCount > 0
           ? employeePick(
-              `Annuler le split? ${paidCount} part${paidCount > 1 ? 's' : ''} déjà réglée${paidCount > 1 ? 's' : ''} ne ${paidCount > 1 ? 'seront' : 'sera'} pas remboursée${paidCount > 1 ? 's' : ''}.`,
+              `Annuler le partage ? ${paidCount} part${paidCount > 1 ? 's' : ''} déjà réglée${paidCount > 1 ? 's' : ''} ne ${paidCount > 1 ? 'seront' : 'sera'} pas remboursée${paidCount > 1 ? 's' : ''}.`,
               `Cancel the split? ${paidCount} share${paidCount > 1 ? 's' : ''} already paid will not be refunded.`,
               `إلغاء التقسيم؟ ${paidCount > 1 ? paidCount + ' حصص مدفوعة لن تُسترد' : 'حصة واحدة مدفوعة لن تُسترد'}.`)
-          : employeePick('Annuler le split en cours?', 'Cancel the split in progress?', 'إلغاء التقسيم الجاري؟');
+          : employeePick('Annuler le partage en cours ?', 'Cancel the split in progress?', 'إلغاء التقسيم الجاري؟');
         if (!confirm(confirmMsg)) return;
         svForgetSplit(id);   // la mémoire et le stockage : sinon le partage revient au sondage suivant
         // Restore table to bgha-ykhlass so the cashier can encaisser normally
         svSetTable(id, { status: 'bgha-ykhlass' });
         renderTableDetail();
         if (currentTab === 'tables') renderTables();
-        toast('Split annulé');
+        toast('Partage annulé');
       } else if (action === 'transfer-table') {
         openTransferTableModal(activeTableId);
       } else if (action === 'merge-table') {

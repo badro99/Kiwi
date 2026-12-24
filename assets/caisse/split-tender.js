@@ -191,7 +191,7 @@
 
       if (splitState.splitMode === 'egal') {
         $('#split-launch').disabled = false;
-        $('#split-launch').textContent = (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Lancer le split');
+        $('#split-launch').textContent = (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Lancer le partage');
         $('#split-launch').title = '';
         renderPartsChips();
         renderTipChips();
@@ -306,7 +306,7 @@
       if (rest) rest.textContent = alloc.rest > 0 ? fmtMADcents(major(alloc.rest)) : '−' + fmtMADcents(major(-alloc.rest));
       const launch = $('#split-launch');
       launch.disabled = !alloc.ok;
-      launch.textContent = alloc.ok ? tr('Lancer le split') : tr(alloc.message);
+      launch.textContent = alloc.ok ? tr('Lancer le partage') : tr(alloc.message);
       launch.title = alloc.ok ? '' : tr(alloc.message);
     }
 

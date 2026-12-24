@@ -65,7 +65,7 @@
     }
     return new Promise(function (resolve) {
       var settled = false, timer = null;
-      var btn = el('button', 'margin-top:14px;padding:11px 18px;border:0;border-radius:10px;background:#0B6E4F;color:#F7F5F0;font:600 14px/1.2 inherit;cursor:pointer', label);
+      var btn = el('button', 'margin-top:14px;min-height:44px;padding:11px 18px;border:0;border-radius:999px;background:#0B6E4F;color:#F7F5F0;font-family:inherit;font-size:15px;font-weight:600;line-height:1.2;cursor:pointer', label);
       btn.type = 'button';
       btn.setAttribute('data-card-confirm', '1');
       function end(yes) {
@@ -242,15 +242,17 @@
   var STYLE_ID = 'kiwi-ask-style';
   function tr(s) { try { return window.KiwiCaisseLang && window.KiwiCaisseLang.tr ? window.KiwiCaisseLang.tr(s) : s; } catch (_) { return s; } }
   function css() {
-    return '.kiwi-ask{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,15,13,.45)}' +
-      '.kiwi-ask-card{max-width:380px;width:100%;box-sizing:border-box;padding:22px;border-radius:16px;background:var(--surface,#FFFDFA);color:var(--ink,#0A0F0D);border:1px solid var(--n-200,#E8E6E0);box-shadow:0 18px 48px rgba(10,15,13,.28);font-family:inherit}' +
-      '.kiwi-ask-title{margin:0;font-size:16px;font-weight:600;line-height:1.35}' +
-      '.kiwi-ask-body{margin:8px 0 0;font-size:13.5px;line-height:1.5;color:var(--n-500,#6B7570);white-space:pre-line}' +
-      '.kiwi-ask-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}' +
-      '.kiwi-ask-btn{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--n-200,#E8E6E0);background:var(--paper-soft,#EFECE3);color:var(--ink,#0A0F0D);font:600 14px/1 inherit;cursor:pointer}' +
-      '.kiwi-ask-btn.is-go{border-color:var(--atlas,#0B6E4F);background:var(--atlas,#0B6E4F);color:var(--paper,#F7F5F0)}' +
-      '.kiwi-ask-btn.is-danger{border-color:var(--danger,#C94A3A);background:var(--danger,#C94A3A);color:var(--paper,#F7F5F0)}' +
-      '.kiwi-ask-btn:focus-visible{outline:2px solid var(--atlas,#0B6E4F);outline-offset:2px}';
+    /* Les mesures et les couleurs de la feuille du kit (assets/kit/overlays.js, controls/button.js), jour et nuit. */
+    return '.kiwi-ask{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--k-scrim,rgba(10,15,13,.32));animation:kiwi-ask-in .16s ease-out}' +
+      '.kiwi-ask-card{max-width:440px;width:100%;box-sizing:border-box;padding:28px 24px 24px;border-radius:28px;background:var(--k-surface-1,#FFFDFA);color:var(--k-ink-1,#0A0F0D);box-shadow:var(--k-shadow-2,0 12px 32px rgba(10,15,13,.10))}' +
+      '.kiwi-ask-title{margin:0;font-size:20px;font-weight:600;line-height:1.3;text-wrap:balance}' +
+      '.kiwi-ask-body{margin:8px 0 0;font-size:15px;line-height:1.5;color:var(--k-ink-2,#454B47);white-space:pre-line}' +
+      '.kiwi-ask-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}' +
+      '.kiwi-ask-btn{flex:1 1 160px;min-height:56px;padding:8px 20px;border:0;border-radius:999px;background:var(--k-surface-2,#EFECE5);color:var(--k-ink-1,#0A0F0D);font-family:inherit;font-size:16px;font-weight:600;line-height:1.25;cursor:pointer}' +
+      '.kiwi-ask-btn.is-go{background:var(--k-accent,#0B6E4F);color:var(--k-on-accent,#FFFDFA)}' +
+      '.kiwi-ask-btn.is-danger{background:var(--k-danger-solid,#B42318);color:var(--k-on-danger,#FFFDFA)}' +
+      '.kiwi-ask-btn:focus-visible{outline:2px solid var(--k-accent-ink,#0B6E4F);outline-offset:2px}' +
+      '@keyframes kiwi-ask-in{from{opacity:0}}@media (prefers-reduced-motion:reduce){.kiwi-ask{animation:none}}';
   }
   function split(message) {
     var text = String(message == null ? '' : message), at = text.indexOf('\n\n');
@@ -264,7 +266,7 @@
   }
   function pageAsk(parts, go, back, danger) {
     return new Promise(function (resolve) {
-      var doc = document, opener = doc.activeElement, done = false;
+      var doc = document, opener = doc.activeElement, done = false, born = Date.now();
       if (!doc.getElementById(STYLE_ID)) { var st = doc.createElement('style'); st.id = STYLE_ID; st.textContent = css(); doc.head.appendChild(st); }
       var veil = doc.createElement('div'); veil.className = 'kiwi-ask';
       var card = doc.createElement('div'); card.className = 'kiwi-ask-card';
@@ -292,7 +294,8 @@
         else if (cur !== first && cur !== last) { e.preventDefault(); first.focus(); }
       }
       no.onclick = function () { end(false); };
-      yes.onclick = function () { end(true); };
+      /* Le second coup d'un double toucher tombe là où la question vient de s'ouvrir : il ne répond pas. */
+      yes.onclick = function (e) { if (!(e && e.detail && Date.now() - born < 400)) end(true); };
       veil.addEventListener('click', function (e) { if (e.target === veil) end(false); });
       doc.addEventListener('keydown', onKey, true);
       doc.body.appendChild(veil);
@@ -310,8 +313,12 @@
   }
   /* Pas de nouveau global : la caisse lit déjà KiwiCaisseLang, la question s'y accroche. */
   function attach() { if (window.KiwiCaisseLang && !window.KiwiCaisseLang.ask) window.KiwiCaisseLang.ask = ask; }
-  /* caisse-lang.js se charge après ce fichier : la question s'y accroche une fois la page lue
-   * (ou tout de suite si ce fichier arrive après coup). */
-  if (typeof document !== 'undefined' && document.readyState === 'loading' && document.addEventListener) document.addEventListener('DOMContentLoaded', attach);
-  else if (typeof setTimeout === 'function') setTimeout(attach, 0);
+  /* caisse-lang.js se charge après ce fichier. Un script « defer » tourne quand la page est déjà
+   * lue (« interactive »), et un simple délai passait avant lui : la question ne s'accrochait sur
+   * aucune vraie caisse, la boîte grise du navigateur sortait à sa place (jusqu'au 24 déc. 2026). */
+  if (typeof setTimeout === 'function') setTimeout(attach, 0);
+  if (typeof document !== 'undefined' && document.readyState !== 'complete' && document.addEventListener) {
+    document.addEventListener('DOMContentLoaded', attach);
+    if (typeof window.addEventListener === 'function') window.addEventListener('load', attach);
+  }
 })();

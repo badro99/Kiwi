@@ -133,7 +133,7 @@ const FLOWS = [
       { off: [S('^Appliquer la remise')], on: [S('^Appliquer')] }] },
   { name: 'takeaway · split in two equal shares, pay share 1 cash',
     steps: [S('^À emporter$'), S('Harira'), S('Zaalouk'),
-      { off: [S('^Partager'), S('^Lancer le split'), S('^Espèces$'), { text: '^Exact$', optional: true }, { text: '^Confirmer$|^Valider', optional: true }],
+      { off: [S('^Partager'), S('^Lancer le (?:partage|split)'), S('^Espèces$'), { text: '^Exact$', optional: true }, { text: '^Confirmer$|^Valider', optional: true }],
         on: [S('^Diviser'), S('^Encaisser la part 1'), S('^Espèces$'), S('^Exact$'), S('^Valider en espèces')] }] },
   { name: 'takeaway · send, then pay that order from the board',
     steps: [S('^À emporter$'), S('Harira'), S('^Envoyer'), S('^Encaisser · 35'), CASH] },

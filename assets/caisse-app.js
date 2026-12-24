@@ -390,7 +390,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
            elle se valide ou s'annule, jamais par inadvertance. */
         if (mode === 'order') {
           if (orderInProgressCount() > 0) {
-            toast(tr('Validez ou annulez la commande d\'abord'));
+            toast(tr('Validez ou annulez la commande d\'abord'), 'warn');
             return;
           }
           cancelNewOrder();
@@ -783,7 +783,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
       showEmpty = tillKitAfter(showEmpty);
       setMode = tillKitAfter(setMode);
       openKds = tillKitAfter(openKds);
-      closeKds = tillKitAfter(closeKds);
+      closeKds = tillKitAfter(closeKds); setVrapView = tillKitAfter(setVrapView);
       const persistShiftShipped = persistShift;
       persistShift = function () {
         const r = persistShiftShipped.apply(this, arguments);
@@ -1075,7 +1075,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
          les jette pas d'un doigt distrait · le panneau reste, et le serveur
          tranche lui-même entre envoyer et annuler. */
       if (mode === 'order') {
-        if (orderInProgressCount() > 0) { toast(tr('Validez ou annulez la commande d\'abord')); return; }
+        if (orderInProgressCount() > 0) { toast(tr('Validez ou annulez la commande d\'abord'), 'warn'); return; }
         cancelNewOrder();
         return;
       }
@@ -1332,7 +1332,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
     });
     $('#pay-charge-order').addEventListener('click', () => {
       if (!selectedId) return;
-      if (tableHasOpenSplit(selectedId)) { toast(tr('Un split est en cours sur cette table : reprenez-le depuis l\'addition')); return; }
+      if (tableHasOpenSplit(selectedId)) { toast(tr('Un partage est en cours sur cette table : reprenez-le depuis l\'addition')); return; }
       if (orderInProgressCount() > 0) validateOrder(selectedId);
       if (currentTotal() > 0) openCashModal();
       else settleOfferedBill();
@@ -2468,7 +2468,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
         refreshTableNode(splitState.tableId);
       }
       $('#split-modal').classList.remove('is-open');
-      toast(tr('Split en pause · reprenez quand vous voulez'));
+      toast(tr('Partage en pause · reprenez quand vous voulez'));
       if (selectedId === splitState.tableId) renderRightPanel(selectedId);
     });
     const _origMarkPaid = markSplitPartPaid;
@@ -2601,7 +2601,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
           refreshTableNode(splitState.tableId);
         }
         $('#split-modal').classList.remove('is-open');
-        toast(tr('Split en pause · reprenez quand vous voulez'));
+        toast(tr('Partage en pause · reprenez quand vous voulez'));
         if (selectedId === splitState.tableId) renderRightPanel(selectedId);
       }
     }, true);const remiseModal = $('#remise-modal');
@@ -2897,11 +2897,11 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
           /* Deleting the flow here kept the paid tenders in the ledger but put
              the full bill back on screen, so the remainder could be charged a
              second time. Once money has entered, the split must be completed. */
-          toast(tr('Split déjà encaissé en partie · terminez les parts restantes'));
+          toast(tr('Addition déjà encaissée en partie · terminez les parts restantes'));
           return;
         }
         const splitTable = selectedId;
-        (window.KiwiCaisseLang && window.KiwiCaisseLang.ask ? window.KiwiCaisseLang.ask : (m) => Promise.resolve(window.confirm(tr(m))))(tr('Annuler le split en cours ?'), { danger: true }).then((yes) => {
+        (window.KiwiCaisseLang && window.KiwiCaisseLang.ask ? window.KiwiCaisseLang.ask : (m) => Promise.resolve(window.confirm(tr(m))))(tr("Annuler le partage ?") + '\n\n' + tr("L'addition redevient entière, aucune part n'a été encaissée."), { danger: true, confirm: 'Annuler le partage', cancel: 'Garder le partage' }).then((yes) => {
           if (!yes || !tableSplits.has(splitTable)) return;
           tableSplits.delete(splitTable);
           const t = tables[splitTable];
@@ -2910,7 +2910,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
             refreshTableNode(splitTable);
           }
           renderRightPanel(splitTable);
-          toast(tr('Split annulé'));
+          toast(tr('Partage annulé'));
         });
       }
     });
@@ -3424,7 +3424,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
             if (touched) { try { persistShift(); } catch (_) {} }
           }
           const freshExpired = (Array.isArray(expired) ? expired.slice(0, 50) : [])
-            .filter(e => e && e.id && !dismissedExpiredIds.has(String(e.id)));
+            .filter(e => e && e.id && !e.cancelled && !dismissedExpiredIds.has(String(e.id)));   // annulée exprès : pas « à reprendre »
           if (JSON.stringify(freshExpired.map(e => e && e.id)) !== JSON.stringify(expiredOrders.map(e => e && e.id))) {
             expiredOrders = freshExpired;
             touched = true;
@@ -3838,7 +3838,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
       let alreadyFailed = '';
       try { alreadyFailed = sessionStorage.getItem(RESTORE_FAIL_FLAG) || ''; } catch (_) {}
       if (alreadyFailed && alreadyFailed === restoreStamp) {
-        setTimeout(() => toast(tr('Service non restauré · il est conservé, préviens le support'), 'danger'), 800);
+        setTimeout(() => toast(tr('Service non restauré · il est conservé, prévenez le support'), 'danger'), 800);
         return;
       }
       try {
@@ -3860,8 +3860,8 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
         try { sessionStorage.setItem(RESTORE_FAIL_FLAG, restoreStamp); flagged = true; } catch (_) {}
         if (flagged) { try { location.reload(); return; } catch (_) {} }
         setTimeout(() => toast(tr(stashed
-          ? 'Service non restauré · il est conservé, préviens le support'
-          : 'Service non restauré · préviens le support'), 'danger'), 800);
+          ? 'Service non restauré · il est conservé, prévenez le support'
+          : 'Service non restauré · prévenez le support'), 'danger'), 800);
       }
     })();
     /* Autosave · covers refresh, tab close and crashes.

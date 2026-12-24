@@ -163,7 +163,7 @@
       // rien à rafraîchir : c'est tout l'intérêt d'avoir posé la commande là.
       opPush(o, 'ready', station ? { station } : {});
       toast(station && o.status !== 'ready'
-        ? `${kdsStations().find(s => s.id === station)?.name || (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Poste')} · ${ticketNo(o)} prêt`
+        ? `${kdsStations().find(s => s.id === station)?.name || (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Poste')} · bon ${ticketNo(o)} prêt`
         : `Commande ${ticketNo(o)} prête`);
     }
 

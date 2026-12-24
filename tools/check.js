@@ -1535,7 +1535,7 @@ section('Whole-project regressions');
     'month-report-api-test.mjs',
     'month-report-browser-test.mjs',
     'day-report-paired-scope-test.mjs',
-    'day-report-multi-service-test.mjs', 'two-tills-day-report-test.mjs',
+    'day-report-multi-service-test.mjs', 'two-tills-day-report-test.mjs', 'till-messages-language-test.mjs',
     'card-z-reconciliation-test.mjs',
     'sale-replay-visit-binding-test.mjs',
     'operating-day-drawers-test.mjs',

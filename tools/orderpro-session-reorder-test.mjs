@@ -151,7 +151,7 @@ const sentSource = ORDERPRO_SRC.slice(sentStart, sentEnd)
   + (ORDERPRO_SRC.match(/    const toCents = [^\n]*\n/) || [''])[0];
 const liveSource = ORDERPRO_SRC.match(/    const LIVE = \(\(\) => \{[\s\S]*?\n    \}\)\(\);/);
 if (!liveSource) throw new Error('FAIL: could not extract production LIVE');
-const sendOrderSource = ORDERPRO_SRC.match(/    async function sendOrder\(\) \{[\s\S]*?\n    \}\n\n    \/\* Table mode gets/);
+const sendOrderSource = ORDERPRO_SRC.match(/    async function sendOrder\(again\) \{[\s\S]*?\n    \}\n\n    \/\* Table mode gets/);
 if (!sendOrderSource) throw new Error('FAIL: could not extract production sendOrder function');
 
 function deferred() {
@@ -163,7 +163,13 @@ const flushPromises = () => new Promise((resolve) => setImmediate(resolve));
 
 function makeProductionContext(net, cart) {
   const storage = new Map();
-  const thanksSub = { textContent: '' };
+  const nodes = new Map();
+  const node = (selector) => {
+    if (!nodes.has(selector)) nodes.set(selector, { textContent: '', innerHTML: '', attrs: {}, classes: new Set(['is-open']), setAttribute(k, v) { this.attrs[k] = v; },
+      classList: { add() {}, contains: () => false, remove(name) { nodes.get(selector).classes.delete(name); } } });
+    return nodes.get(selector);
+  };
+  const thanksSub = node('#thanks-sub');
   const screenEvents = [];
   const refreshes = [];
   const element = { classList: { add() {}, remove() {}, contains: () => false }, textContent: '' };
@@ -188,11 +194,13 @@ function makeProductionContext(net, cart) {
     setTimeout: () => 1,
     clearTimeout() {},
     refreshCartUI: () => refreshes.push('cart'),
-    $: (selector) => selector === '#thanks-sub' ? thanksSub : element,
+    KiwiIcon: { svg: (name) => name },
+    $: (selector) => /^#(?:thanks-|\w+-sheet$)/.test(selector) ? node(selector) : element,
     t: (key) => key,
     gotoScreen: (screen) => screenEvents.push(screen),
     applyOrderStatus() {},
     onOrderStatus() {},
+    orderMode: 'table', stayAwake() {}, takeoutLive: () => [],
   });
   const source = [
     'let lastStatus = "";',
@@ -204,7 +212,7 @@ function makeProductionContext(net, cart) {
     'globalThis.__production = { SESSION, LIVE, storage, thanksSub, screenEvents, refreshes, element };',
   ].join('\n');
   new vm.Script(source, { filename: 'OrderPro.html · session/live production slice' }).runInContext(context);
-  return { context, ...context.__production };
+  return { context, node, ...context.__production };
 }
 
 const unreachable = deferred();
@@ -246,6 +254,24 @@ ok('production LIVE.tick invokes shipped onSessionClosed for a closed shared vis
   && closedProduction.screenEvents.at(-1) === 'screen-thanks'
   && closedPayload && closedPayload.closedBy === 'settle'
   && closedProduction.SESSION.id === 'session-closed-draft');
+
+/* L'écran de fin dit pourquoi la visite s'est fermée, et rien ne reste ouvert devant. */
+{
+  const end = (production) => ['#thanks-mark', '#thanks-title', '#thanks-title-em', '#thanks-sub']
+    .map((id) => (production.node(id).innerHTML || production.node(id).textContent).replace(/^<i data-icon="(\w+)"><\/i>$/, '$1')).join(' ');
+  const shut = (production) => ['cart', 'custom', 'bill', 'split'].every((name) => !production.node(`#${name}-sheet`).classes.has('is-open'));
+  ok('a settled visit thanks the guest and says the bill is paid',
+    end(closedProduction) === 'check thanks_title_a thanks_title_em thanks_sub' && shut(closedProduction));
+  closedProduction.SESSION.closed = false;
+  closedProduction.SESSION.markClosed('cancelled');
+  ok('a table cancelled at the till is never thanked, nor told its bill is paid',
+    end(closedProduction) === 'close cancelled_title_a cancelled_title_em thanks_cancelled'
+    && closedProduction.node('#thanks-sub').attrs['data-i18n'] === 'thanks_cancelled');
+  closedProduction.SESSION.closed = false;
+  closedProduction.SESSION.markClosed('caisse');
+  ok('a table freed without payment is not told its bill is paid',
+    end(closedProduction) === 'check thanks_title_a thanks_title_em thanks_expired');
+}
 
 // The same VM context now executes the real sendOrder function. The only
 // network seam is a server-level session-closed response; SESSION.open is

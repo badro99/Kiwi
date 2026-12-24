@@ -833,7 +833,7 @@ function tableCardHTML(id, t, opts = {}) {
       if (pendingOrder) {
         line2 = `Commande OrderPro à valider · ${fmtMAD(pendingOrder.total)}`;
       } else if (split) {
-        line2 = `Split en cours · ${split.paidCount}/${split.parts.length} réglées`;
+        line2 = `Partage en cours · ${split.paidCount}/${split.parts.length} réglées`;
       } else if (t.status === 'khawya')      line2 = employeeTranslation('Disponible');
       else if (t.status === 'khlass')        line2 = employeeTranslation('Réglée') + (t.paidAt ? ' · ' + employeeMinuteCount(Math.max(0, Math.round((Date.now() - t.paidAt) / 60000))) : '');
       else                                    line2 = `${statusTxt} · ${employeeMinuteCount(t.elapsed)}`;
@@ -1310,10 +1310,10 @@ function renderTableDetailSplit(id) {
       const pct = Math.round((split.paidCount / split.parts.length) * 100);
 
       $('#td-table-name').textContent = `${id} · ${t.covers} couvert${t.covers > 1 ? 's' : ''}`;
-      $('#td-table-meta').textContent = `Split en cours · ${split.paidCount}/${split.parts.length} réglées`;
+      $('#td-table-meta').textContent = `Partage en cours · ${split.paidCount}/${split.parts.length} réglées`;
       const pill = $('#td-status-pill');
       pill.dataset.status = 'ka-tkhdam';
-      pill.textContent = `Split ${split.paidCount}/${split.parts.length}`;
+      pill.textContent = `Partage ${split.paidCount}/${split.parts.length}`;
 
       // Body: split banner with progress + read-only order
       const order = ensureTableOrder(id);
@@ -1333,7 +1333,7 @@ function renderTableDetailSplit(id) {
           <div class="td-split-banner-row">
             <div class="td-split-banner-icon"><i data-lucide="split"></i></div>
             <div class="td-split-banner-text">
-              <div class="td-split-banner-title">Split en cours · ${split.paidCount}/${split.parts.length}</div>
+              <div class="td-split-banner-title">Partage en cours · ${split.paidCount}/${split.parts.length}</div>
               <div class="td-split-banner-sub">${fmtMAD(paidTotal)} réglés / ${fmtMAD(split.totalCents / 100)} · reste ${fmtMAD(remainingAmt)}</div>
             </div>
           </div>
@@ -1347,10 +1347,10 @@ function renderTableDetailSplit(id) {
       // Footer: primary Continuer + cancel
       $('#td-footer').innerHTML = `
         <button class="td-btn primary lancer-btn" data-action="resume-split">
-          <i data-lucide="play"></i> Continuer le split · ${remaining} part${remaining > 1 ? 's' : ''}
+          <i data-lucide="play"></i> Continuer le partage · ${remaining} part${remaining > 1 ? 's' : ''}
         </button>
         <button class="td-btn danger sm" data-action="cancel-split">
-          <i data-lucide="x"></i> Annuler le split
+          <i data-lucide="x"></i> Annuler le partage
         </button>
       `;
       lucide.createIcons();
@@ -2581,7 +2581,7 @@ function changeMenuQty(tableId, itemId, delta) {
 
     /* Le partage d'une table oublié : en mémoire ET dans le stockage du téléphone.
        Effacé seulement en mémoire, svRecoverAfterIngest et loadSplitFlow le
-       ramenaient au sondage suivant (« Split annulé » revenait). Avec sync.js
+       ramenaient au sondage suivant (« Partage annulé » revenait). Avec sync.js
        (la vie de la visite), seul écrivain de tableSplits (étape 7). */
     function svForgetSplit(id) {
       tableSplits.delete(id);
@@ -3160,7 +3160,7 @@ cashModal.addEventListener('click', (e) => {
       $('#split-article-content').hidden = splitState.splitMode !== 'article';
       if (splitState.splitMode === 'egal') {
         $('#split-launch').disabled = false;
-        $('#split-launch').textContent = 'Lancer le split';
+        $('#split-launch').textContent = 'Lancer le partage';
         $('#split-launch').title = '';
         renderPartsChips(); renderTipChips(); updateSplitSummary();
       } else {

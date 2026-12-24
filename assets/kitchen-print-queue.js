@@ -832,7 +832,10 @@
      * répondait « Impression du bon envoyée », et il ne se passait rien.
      * Une réimpression reçoit donc son PROPRE identifiant : le registre reste
      * intact pour le chemin automatique · aucun sondage, aucun rechargement ne
-     * peut rejouer un bon · et le papier demandé à la main sort toujours. */
+     * peut rejouer un bon · et le papier demandé à la main sort toujours.
+     * Il naît aussi MAINTENANT, pas à l'heure de la commande : la file jette ce
+     * qui a plus d'une demi-heure, et le bon d'une commande de 12 h 30 redemandé
+     * à 13 h 15 n'est jamais sorti alors que la caisse le disait envoyé (24 déc. 2026). */
     var force = options.force === true;
     var q = readQueue(), done = readDone(), accepted = 0, refused = 0;
     var doneIds = Object.create(null), queuedIds = Object.create(null);
@@ -840,7 +843,7 @@
     q.forEach(function (x) { if (x && x.id) queuedIds[x.id] = 1; });
     (Array.isArray(plan) ? plan : []).forEach(function (raw) {
       if (!raw || !raw.payload) return;
-      var createdAt = Number(raw.createdAt) || Date.now();
+      var createdAt = (!force && Number(raw.createdAt)) || Date.now();
       if (!force && activatedAt && createdAt < activatedAt - 5000) return;
       var id = cleanId(raw.id);
       if (!id) return;

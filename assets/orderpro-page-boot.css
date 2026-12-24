@@ -107,14 +107,6 @@
     }
     .ready-pulse.is-calm { animation: none; }
     .ready-pulse.is-calm::before, .ready-pulse.is-calm::after { animation: none; opacity: 0; }
-    .thanks-note {
-      max-width: 320px;
-      margin: 0 auto 8px;
-      text-align: center;
-      font-size: 13px;
-      line-height: 1.5;
-      color: rgba(255,255,255,0.72);
-    }
     .thanks-reorder-btn {
       width: 100%;
       padding: 16px 22px;
@@ -527,7 +519,6 @@
     [dir="rtl"] .back-affordance svg { transform: rotate(180deg); }
     [dir="rtl"] .continue-btn svg { transform: rotate(180deg); }
     [dir="rtl"] .success-cta svg,
-    [dir="rtl"] .ready-cta svg { transform: rotate(180deg); }
     /* keep numbers in their LTR pattern even in RTL pages */
     [dir="rtl"] .table-digit,
     [dir="rtl"] .cashier-number,
@@ -540,7 +531,6 @@
     [dir="rtl"] .cart-row .qty,
     [dir="rtl"] .cashier-recap-total strong,
     [dir="rtl"] .custom-price-value,
-    [dir="rtl"] .prep-eta strong,
     [dir="rtl"] #cart-grand { direction: ltr; unicode-bidi: isolate; }
     /* Greeting em-clip behaves the same in RTL — just measured by the script */
 

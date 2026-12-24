@@ -516,6 +516,7 @@
       color: var(--ink-2);
     }
     .bill-order.is-refused { color: var(--ink-3); text-decoration: line-through; }
+    .bill-order s { color: var(--ink-3); }
     .bill-empty {
       text-align: center;
       padding: 22px 0;
