@@ -663,11 +663,19 @@
       return { ok: true, accepted: cursors.size };
     } catch (_) { return { ok: false, reason: 'reseau' }; }
   }
+  /* Le tour régulier. assets/live-stock.js l'espace tant que la ligne directe
+   * annonce les mouvements, et le ramène à 20 s dès qu'elle tombe. */
+  var beat = null, beatMs = 0;
+  function pace(ms) {
+    if (ms === beatMs) return;
+    if (beat) clearInterval(beat);
+    beatMs = ms; beat = setInterval(sync, ms);
+  }
   function startBackgroundSync() {
     window.addEventListener('online', sync);
     window.addEventListener('focus', sync);
     window.addEventListener('storage', function (e) { if (e.key && e.key.indexOf(PREFIX) === 0) subs.forEach(function (fn) { try { fn(); } catch (_) {} }); });
-    setInterval(sync, 20000);
+    pace(20000);
     setTimeout(sync, 1200);
   }
   if (window.KiwiDashboardBoot?.whenUnlocked) window.KiwiDashboardBoot.whenUnlocked(startBackgroundSync);
@@ -693,7 +701,7 @@
     isReal: real, merchant: merchant, terminalId: terminalId, unitId: unitId, locationId: locationId,
     add: add, addMany: addMany, acknowledge: acknowledge, reverse: reverse,
     ensureOpening: ensureOpening, balance: balance, snapshot: snapshot, history: history, between: between,
-    sync: sync, pending: function () { return read().queued.length; }, status: status,
+    sync: sync, pace: pace, pending: function () { return read().queued.length; }, status: status,
     synced: function () { return !!read().synced; }, refused: refused, approveRefused: approveRefused,
     subscribe: function (fn) { subs.add(fn); return function () { subs.delete(fn); }; },
     relieveStorage: relieveStorage,

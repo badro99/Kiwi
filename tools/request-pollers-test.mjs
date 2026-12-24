@@ -175,11 +175,14 @@ async function pacing(name, h, start, { cap = 120000, first = true, quietCap = 6
   const src = cuisineSource();
   h.run(src.slice(src.indexOf('  function nextPollDelay('), src.indexOf('  /* ── Démarrage', src.indexOf('  function nextPollDelay('))));
   h.document.addEventListener('visibilitychange', () => h.document.hidden ? h.ctx.cancelTick() : h.ctx.wakePoll());
-  await pacing('kitchen board', h, () => h.ctx.tick());
+  await pacing('kitchen board', h, () => h.ctx.tick(), { cap: 30000 });
   h.ctx.S.orders.a = { status: 'pending' }; h.ctx.wakePoll(); await h.settle();
   const before = h.count(); await h.advance(5000); assert.equal(h.count(), before + 1, 'kitchen work stays fast');
   h.ctx.S.orders.a.status = 'cooking'; h.ctx.wakePoll(); await h.settle();
   const cooking = h.count(); await h.advance(5000); assert.equal(h.count(), cooking + 1, 'cooking work also stays fast');
+  h.ctx.S.orders = {}; h.window.KiwiLiveSocket = { live: () => true, on() {}, stop() {} };
+  h.ctx.wakePoll(); await h.settle(); await h.advance(600000);
+  const told = h.count(); await h.advance(59999); assert.ok(h.count() - told <= 1, 'with the live line the idle kitchen reads once a minute');
 
 }
 

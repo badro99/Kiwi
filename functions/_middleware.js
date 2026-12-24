@@ -743,7 +743,7 @@ async function routeRequest(context) {
     }
   }
 
-  // 4b. Écran cuisine appairé (auth/_kitchen-proof.js) : sa page et ses deux API, rien d'autre.
+  // 4b. Écran cuisine appairé (auth/_kitchen-proof.js) : sa page et ses trois API, rien d'autre.
   if (authSecret && await kitchenMayPass(request, env, path, tillStoreOf(request, url))) return sessionLocked ? next(withoutSession(request)) : next();
   if (sessionLocked) return lockedResponse();
 

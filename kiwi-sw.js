@@ -18,6 +18,8 @@
 'use strict';
 var CACHE = 'kiwi-app-v684';
 var SHELL = [
+  '/assets/dashboard-live.js?v=2',
+  '/assets/live-stock.js?v=2',
   '/assets/caisse-lang-words.js?v=3',
   '/assets/live-link/kept-ledger.js?v=7',
   '/assets/whats-new.js?v=7',
@@ -260,7 +262,7 @@ var SHELL = [
   /* Ses styles et son code, sortis de la page tels quels : sans eux, la page
      rouverte hors ligne serait nue et morte. */
   '/assets/cuisine/screen.css?v=2',
-  '/assets/cuisine/screen.js?v=7',
+  '/assets/cuisine/screen.js?v=9',
   /* La page publique de réservation. Elle vit sur le même domaine, donc CE
      service worker la sert : sans elle dans la coquille, une cliente hors
      ligne recevait le tableau de bord du patron. Elle est légère (une page,
@@ -312,8 +314,8 @@ var SHELL = [
   '/assets/design-2026.js?v=2',
   '/assets/design-vexel-layout.js?v=2117',
   '/assets/kpi-picker.js?v=4',
-  '/assets/pages/dashboard-startup.js?v=665',
-  '/assets/pages/dashboard-loader.js?v=233',
+  '/assets/pages/dashboard-startup.js?v=666',
+  '/assets/pages/dashboard-loader.js?v=236',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=19',
   '/assets/hotel/reception-shift.js?v=4',
@@ -445,7 +447,7 @@ var SHELL = [
   // offline with no table geometry at all.
   '/assets/floorplan-core.js?v=2061',
   // The Plan de salle's live-room poller (fail-soft without network).
-  '/assets/floorplan-live.js?v=27',
+  '/assets/floorplan-live.js?v=28',
   '/assets/oppo-cards.js?v=21',
   '/assets/home-top-sellers.js?v=5',
   '/assets/prep-forecast.js?v=2',
@@ -471,7 +473,7 @@ var SHELL = [
   '/assets/live-link/queue-store.js?v=37',
   '/assets/live-link/sale-identity.js?v=4',
   '/assets/live-link/recovery-loader.js?v=3',
-  '/assets/live-link.js?v=164',
+  '/assets/live-link.js?v=166',
   '/assets/expenses/index.js?v=30',
   '/assets/expenses/engine.js?v=12',
   '/assets/expenses/strings.js?v=6',
@@ -529,7 +531,7 @@ var SHELL = [
   '/assets/serveur/lang.js?v=4',
   '/assets/idle-lock.js?v=2',
   '/assets/caisse-hardware.js?v=20',
-  '/assets/live-socket.js?v=9',
+  '/assets/live-socket.js?v=12',
   '/assets/escpos.js?v=32',
   '/assets/printer/transports.js?v=22',
   '/assets/printer-bridge.js?v=114',
@@ -538,7 +540,7 @@ var SHELL = [
   '/assets/scan-wedge.js?v=1',
   '/assets/color-palette.js?v=9',
   '/assets/boutique-catalog-till.js?v=10',
-  '/assets/boutique-catalog.js?v=52',
+  '/assets/boutique-catalog.js?v=53',
   '/assets/store-templates.js?v=4',
   /* Les promotions. Dans la coquille avec le catalogue : hors ligne, une caisse
      qui a perdu ses promotions vend au prix plein pendant que la vitrine
@@ -564,7 +566,7 @@ var SHELL = [
   '/assets/delivery-collect.js?v=4',
   /* One stock across owner dashboard and till. Catalog metadata is a cloud
      document; quantities are append-only movements, both usable offline. */
-  '/assets/inventory-ledger.js?v=26',
+  '/assets/inventory-ledger.js?v=27',
   '/assets/maison-stock-movements.js?v=13',
   '/assets/caisse-stock-sync.js?v=11',
   '/assets/pos-inventory-count.js?v=26',
@@ -618,7 +620,7 @@ var SHELL = [
   '/assets/team/merge.js?v=2',
   '/assets/team/advances.js?v=1',
   '/assets/field-merge.js?v=13',
-  '/assets/team.js?v=381',
+  '/assets/team.js?v=382',
   '/assets/team/profile-ui.js?v=45',
   '/assets/team-hours.js?v=63',
   '/assets/menu-i18n.js?v=12',
@@ -640,7 +642,7 @@ var SHELL = [
   // OrderPro · publisher + NFC panel (dashboard), inbox (caisse).
   '/assets/orderpro-publish.js?v=10',
   '/assets/orderpro-panel.js?v=8',
-  '/assets/orderpro-inbox.js?v=58',
+  '/assets/orderpro-inbox.js?v=60',
   '/assets/service-requests.js?v=8',
   '/assets/owner-ask.js?v=4',
   /* Le relais cuisine · la caisse pose ses bons, la tablette du passe les lit.
@@ -1093,6 +1095,8 @@ self.addEventListener('fetch', function (e) {
 
 /* SUMS:begin · généré par tools/bump-stamp.js depuis tools/asset-stamps.json, ne pas éditer à la main */
 var SUMS = {
+  "assets/dashboard-live.js": "2 3bc0070529da19a7",
+  "assets/live-stock.js": "2 9cd69d3c72c6b3ca",
   "assets/caisse-lang-words.js": "3 3bc5818b6d6c1608",
   "assets/live-link/kept-ledger.js": "7 b18a48597e50dd60",
   "assets/whats-new.js": "7 6a9ea58471b088ee",
@@ -1341,7 +1345,7 @@ var SUMS = {
   "assets/serveur/service.js": "104 4204fe4c36f0648d",
   "assets/serveur-app.js": "60 b78833bb0917921a",
   "assets/cuisine/screen.css": "2 b34dcb1f81fee0f4",
-  "assets/cuisine/screen.js": "7 2f74eaa7815e0026",
+  "assets/cuisine/screen.js": "9 10cdc0c731c4fbb8",
   "assets/booking.js": "81 a9d8cec7b8694178",
   "assets/booking-recover.js": "9 79ad791c7589ab7c",
   "assets/booking.css": "27 15c4bac330950f1a",
@@ -1394,8 +1398,8 @@ var SUMS = {
   "assets/design-2026.js": "2 4600d76604d8462a",
   "assets/design-vexel-layout.js": "2117 24c79fafa0e5ffd3",
   "assets/kpi-picker.js": "4 3526aad59b84a6de",
-  "assets/pages/dashboard-startup.js": "665 274836f94e4f9a70",
-  "assets/pages/dashboard-loader.js": "233 1d55e581ae60d0ba",
+  "assets/pages/dashboard-startup.js": "666 bf0d88afa46d2e0f",
+  "assets/pages/dashboard-loader.js": "236 15b5f3adef0c61fc",
   "assets/hotel/model.js": "13 4d4e008b2fa8fd19",
   "assets/hotel/views.js": "19 6af451ee2d63076b",
   "assets/hotel/reception-shift.js": "4 53c8cbe7ff234935",
@@ -1513,7 +1517,7 @@ var SUMS = {
   "assets/booking-share.js": "4 b734ce5e923a8cad",
   "assets/production-action-guard.js": "11 6afea3bed6ded14e",
   "assets/floorplan-core.js": "2061 73d2aab1aa7669a3",
-  "assets/floorplan-live.js": "27 cc24497eb058c2a4",
+  "assets/floorplan-live.js": "28 3f16afa344f7dcab",
   "assets/oppo-cards.js": "21 ceb35f78ba3c3173",
   "assets/home-top-sellers.js": "5 997e02875a89fa65",
   "assets/prep-forecast.js": "2 3b22505619fca12c",
@@ -1538,7 +1542,7 @@ var SUMS = {
   "assets/live-link/queue-store.js": "37 060e9e032ec25b82",
   "assets/live-link/sale-identity.js": "4 7bf93e8c87e3b057",
   "assets/live-link/recovery-loader.js": "3 13213346c72931d9",
-  "assets/live-link.js": "164 20fa0196911caae5",
+  "assets/live-link.js": "166 8a7d5ccbacac8e55",
   "assets/expenses/index.js": "30 7aeea889cd6b4586",
   "assets/expenses/engine.js": "12 9eb24c4c46c33ff0",
   "assets/expenses/strings.js": "6 a10cd75290d6fc7b",
@@ -1581,7 +1585,7 @@ var SUMS = {
   "assets/serveur/lang.js": "4 92806184b02cca16",
   "assets/idle-lock.js": "2 2bf00e5cd40cdf5c",
   "assets/caisse-hardware.js": "20 eb82e0418a46e5c0",
-  "assets/live-socket.js": "9 a481956379b58515",
+  "assets/live-socket.js": "12 cad799d3fce07bd7",
   "assets/escpos.js": "32 b90c63cc96aa6fd1",
   "assets/printer/transports.js": "22 d6f5b5bdfe9e0528",
   "assets/printer-bridge.js": "114 7d933175622911a9",
@@ -1590,7 +1594,7 @@ var SUMS = {
   "assets/scan-wedge.js": "1 f5b140fee5f04dc7",
   "assets/color-palette.js": "9 7f97b394f06352a4",
   "assets/boutique-catalog-till.js": "10 03209662cb8cee4b",
-  "assets/boutique-catalog.js": "52 d44df23eb2b0c77c",
+  "assets/boutique-catalog.js": "53 354b9845900605ad",
   "assets/store-templates.js": "4 3cb977732d0c9fb3",
   "assets/promo-rules.js": "26 c3bb1bdfa209d9a8",
   "assets/promos.js": "34 871e7b135c06bffc",
@@ -1609,7 +1613,7 @@ var SUMS = {
   "assets/retail-sale-hold.js": "10 ef8972d9dbfdf980",
   "assets/repeat-sale-guard.js": "3 b05e56e9c4df0fb4",
   "assets/delivery-collect.js": "4 c7482a21636851d6",
-  "assets/inventory-ledger.js": "26 be5f3ff6a44b3693",
+  "assets/inventory-ledger.js": "27 f5ee107cf441dec1",
   "assets/maison-stock-movements.js": "13 40de9598f82d0d95",
   "assets/caisse-stock-sync.js": "11 f068f6cc93307987",
   "assets/pos-inventory-count.js": "26 de4c17d9b26df339",
@@ -1659,7 +1663,7 @@ var SUMS = {
   "assets/team/merge.js": "2 5fa184b6eea75f72",
   "assets/team/advances.js": "1 14ae95bdfca677e9",
   "assets/field-merge.js": "13 1c713b6d6ecf1bd1",
-  "assets/team.js": "381 73562e0234b39206",
+  "assets/team.js": "382 074051ec60a40b7b",
   "assets/team/profile-ui.js": "45 ff442f6a3e0fdf52",
   "assets/team-hours.js": "63 20e636bb10e313d9",
   "assets/menu-i18n.js": "12 ca615d8e2dc946ce",
@@ -1678,7 +1682,7 @@ var SUMS = {
   "assets/salle-scan.js": "16 74215e34d2696249",
   "assets/orderpro-publish.js": "10 847df8f03a1d2405",
   "assets/orderpro-panel.js": "8 d34d08e6559ddeda",
-  "assets/orderpro-inbox.js": "58 50e4608ba248fa5c",
+  "assets/orderpro-inbox.js": "60 cbc6deb6bb8987eb",
   "assets/service-requests.js": "8 21b48f502453846b",
   "assets/owner-ask.js": "4 7dc486a08291a1a5",
   "assets/kitchen-relay.js": "28 a54bce710c03a2f7",

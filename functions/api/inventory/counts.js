@@ -16,6 +16,7 @@ import { tenantFor } from '../_private.js';
 import { resolveInventoryUnitScope, scopeSql } from './_unit-scope.js';
 import { lossReason } from '../_cost-variance.js';
 import { sessionGuard } from '../_permissions.js';
+import { poke } from '../_live.js';
 
 const str = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
 const num = (v) => Number.isFinite(Number(v)) ? Number(v) : 0;
@@ -521,6 +522,7 @@ export async function onRequestPost({ request, env }) {
     );
 
     await env.DB.batch(batchStmts);
+    await poke(env, merchant, 'movements'); await poke(env, merchant, 'catalog');   // un inventaire appliqué change le stock partout
 
     return json({
       success: true,

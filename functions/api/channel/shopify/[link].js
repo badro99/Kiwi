@@ -46,6 +46,7 @@ import { reverseShopifyOrder } from '../../shopify/_order-reversal.js';
 import { bookShopifySale, reverseShopifySale } from '../../shopify/_book-sale.js';
 import { saleMoveId } from '../../shopify/_move-ids.js';
 import { shopifyApp, shopPermanentDomain, verifyWebhookHmac } from '../../shopify/_lib.js';
+import { poke } from '../../_live.js';
 import { Countries, merchantCountry } from '../../_country.js';   // la devise attendue suit le pays du commerce
 
 const MAX_LINES = 60;
@@ -304,7 +305,10 @@ async function applyShopifyOrderStock(env, merchant, order) {
     const write = await runCatalogWrite(env.DB, merchant, packed, env.DB.prepare(
       `UPDATE catalogs SET data = ?, rev = ?, updated_ts = ? WHERE merchant = ? AND rev = ?`
     ).bind(packed.head, next, Date.now(), merchant, Number(row.rev || 0)), row.split).catch(() => null);
-    if (write && write.meta && Number(write.meta.changes) === 1) return { applied, unmatched, short };
+    if (write && write.meta && Number(write.meta.changes) === 1) {
+      await poke(env, merchant, 'catalog');   // la vente en ligne sort du stock de la caisse tout de suite
+      return { applied, unmatched, short };
+    }
   }
   return { applied: 0, unmatched: lines.length };
 }
@@ -576,6 +580,7 @@ async function receiveWebhook(context) {
   try { await persistStockWork(env, merchant, o); }
   catch (_) { return json({ error: 'stock-retry-not-persisted' }, 503); }
   await mark(env, link.id, true);
+  await poke(env, merchant, 'orders');   // la commande du site sonne au comptoir tout de suite
   return json({ ok: true, id, number: (row && row.number) || 1 });
 }
 

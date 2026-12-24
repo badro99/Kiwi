@@ -8,7 +8,9 @@
  *   - la page kiwi-cuisine ;
  *   - GET /api/config (le nom du commerce, ses réglages) ;
  *   - GET /api/order/queue en lecture cuisine, et POST /api/order/queue pour
- *     les seuls gestes du passe (KITCHEN_STATUSES, fireCourse, ackVoid).
+ *     les seuls gestes du passe (KITCHEN_STATUSES, fireCourse, ackVoid) ;
+ *   - GET /api/live/ticket, le laissez-passer d'une minute de la ligne directe
+ *     de SON commerce, qui dit « une commande a bougé » et ne porte aucune donnée.
  * Ce cookie n'entre dans aucun autre handler : un oubli ici REFUSE, il n'ouvre
  * rien (tools/kitchen-proof-test.mjs tient la liste).
  *
@@ -19,7 +21,7 @@ import { hmacHex, readCookie, tillEpoch, tillDeviceRevoked, DEVICE_ID } from './
 
 export const KDS_COOKIE = 'kiwi_kds';
 export const KDS_PAGES = new Set(['/kiwi-cuisine', '/kiwi-cuisine.html']);
-export const KDS_PATHS = new Set(['/api/config', '/api/order/queue']);
+export const KDS_PATHS = new Set(['/api/config', '/api/order/queue', '/api/live/ticket']);
 /* Les seuls changements d'état qu'envoie le passe (kiwi-cuisine.html sendBump). */
 export const KITCHEN_STATUSES = new Set(['cooking', 'ready', 'recall', 'served']);
 
@@ -88,10 +90,10 @@ export function kitchenGesture(b) {
 }
 
 /* La porte du site (functions/_middleware.js) : un écran cuisine appairé
- * passe sur la page cuisine et ses deux API, et nulle part ailleurs. */
+ * passe sur la page cuisine et ses trois API, et nulle part ailleurs. */
 export async function kitchenMayPass(request, env, path, store) {
   if (!store || !(KDS_PAGES.has(path) || KDS_PATHS.has(path))) return false;
-  if (path === '/api/config' && request.method !== 'GET' && request.method !== 'HEAD') return false;
+  if (path !== '/api/order/queue' && request.method !== 'GET' && request.method !== 'HEAD') return false;
   if (!readCookie(request, KDS_COOKIE)) return false;
   return isKitchenFor(request, env, store);
 }

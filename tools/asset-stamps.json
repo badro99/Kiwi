@@ -240,8 +240,8 @@
     "sha": "03209662cb8cee4b"
   },
   "assets/boutique-catalog.js": {
-    "v": "52",
-    "sha": "d44df23eb2b0c77c"
+    "v": "53",
+    "sha": "354b9845900605ad"
   },
   "assets/boutique-categories-view.js": {
     "v": "4",
@@ -748,8 +748,8 @@
     "sha": "b34dcb1f81fee0f4"
   },
   "assets/cuisine/screen.js": {
-    "v": "7",
-    "sha": "2f74eaa7815e0026"
+    "v": "9",
+    "sha": "10cdc0c731c4fbb8"
   },
   "assets/customer-retention.js": {
     "v": "28",
@@ -762,6 +762,10 @@
   "assets/dashboard-extra.js": {
     "v": "25",
     "sha": "641e0e70e4cc71b1"
+  },
+  "assets/dashboard-live.js": {
+    "v": "2",
+    "sha": "3bc0070529da19a7"
   },
   "assets/dashboard-native.css": {
     "v": "4",
@@ -1088,8 +1092,8 @@
     "sha": "73d2aab1aa7669a3"
   },
   "assets/floorplan-live.js": {
-    "v": "27",
-    "sha": "cc24497eb058c2a4"
+    "v": "28",
+    "sha": "3f16afa344f7dcab"
   },
   "assets/fonts/inter-tight-latin-ext.woff2": {
     "v": "3",
@@ -1396,8 +1400,8 @@
     "sha": "2ee427df3fd5fd4b"
   },
   "assets/inventory-ledger.js": {
-    "v": "26",
-    "sha": "be5f3ff6a44b3693"
+    "v": "27",
+    "sha": "f5ee107cf441dec1"
   },
   "assets/inventory-scan.js": {
     "v": "1",
@@ -1776,8 +1780,8 @@
     "sha": "d35ec858c772f626"
   },
   "assets/live-link.js": {
-    "v": "164",
-    "sha": "20fa0196911caae5"
+    "v": "166",
+    "sha": "8a7d5ccbacac8e55"
   },
   "assets/live-link/kept-ledger.js": {
     "v": "7",
@@ -1796,8 +1800,12 @@
     "sha": "7bf93e8c87e3b057"
   },
   "assets/live-socket.js": {
-    "v": "9",
-    "sha": "a481956379b58515"
+    "v": "12",
+    "sha": "cad799d3fce07bd7"
+  },
+  "assets/live-stock.js": {
+    "v": "2",
+    "sha": "9cd69d3c72c6b3ca"
   },
   "assets/lock-till.js": {
     "v": "4",
@@ -2012,8 +2020,8 @@
     "sha": "06c40ebb15a4149f"
   },
   "assets/orderpro-inbox.js": {
-    "v": "58",
-    "sha": "50e4608ba248fa5c"
+    "v": "60",
+    "sha": "cbc6deb6bb8987eb"
   },
   "assets/orderpro-menu.js": {
     "v": "13",
@@ -2252,12 +2260,12 @@
     "sha": "3a501b91755af161"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "233",
-    "sha": "1d55e581ae60d0ba"
+    "v": "236",
+    "sha": "15b5f3adef0c61fc"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "665",
-    "sha": "274836f94e4f9a70"
+    "v": "666",
+    "sha": "bf0d88afa46d2e0f"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3532,8 +3540,8 @@
     "sha": "20e636bb10e313d9"
   },
   "assets/team.js": {
-    "v": "381",
-    "sha": "73562e0234b39206"
+    "v": "382",
+    "sha": "074051ec60a40b7b"
   },
   "assets/team/access-rules.js": {
     "v": "12",

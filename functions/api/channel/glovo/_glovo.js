@@ -25,6 +25,7 @@ import { startOfWeek } from '../../order/_lib.js';
 import { merchantZone } from '../../_business-day.js';
 import { storeSuspended, storeSubscriptionPending } from '../../_private.js';
 import { glovoCall } from './_glovo-api.js';
+import { poke } from '../../_live.js';
 
 const MAX_BODY = 256 * 1024;
 const MAX_LINES = 60;
@@ -346,6 +347,7 @@ export async function depositGlovoOrder(env, store, p, now = Date.now()) {
     return json({ error: 'write-failed' }, 500);
   }
   await stampStore(env, store.store_id, true);
+  await poke(env, merchant, 'orders');   // Glovo compte ses minutes : la commande sonne tout de suite
   return json({ ok: true, id, number });
 }
 
@@ -375,6 +377,7 @@ export async function cancelGlovoOrder(env, p, now = Date.now()) {
         .bind(now, reason, orderId),
     ]);
   } catch (_) { return json({ error: 'write-failed' }, 500); }
+  await poke(env, link.merchant, 'orders');   // la cuisine arrête la commande annulée
   return json({ ok: true });
 }
 
