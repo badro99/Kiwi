@@ -141,6 +141,8 @@ let AUTH_SECRET = '';
 try { AUTH_SECRET = fs.readFileSync(SECRET_FILE, 'utf8').trim(); } catch (_) {}
 if (!AUTH_SECRET) { AUTH_SECRET = crypto.randomUUID() + crypto.randomUUID(); fs.writeFileSync(SECRET_FILE, AUTH_SECRET, { mode: 0o600 }); }
 const env = { DB, MEDIA, AUTH_SECRET };
+/* Un faux ou un vrai Workers AI, sur demande seulement (tools/kiwi-ai/stage.mjs) : sans la variable, `env.AI` manque, comme avant. */
+if (process.env.KIWI_STACK_AI) env.AI = (await import(pathToFileURL(process.env.KIWI_STACK_AI).href)).default;
 
 /* ── Pages-style routing ──────────────────────────────────────────────── */
 const modCache = new Map();
