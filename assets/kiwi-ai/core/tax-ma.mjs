@@ -94,6 +94,7 @@ export const TABLE = [
   R('cm.min.is', '2026-01-01', null, 3000 * DH, S('cgi', '144-I-D')),
   R('cm.exonereMois', '2026-01-01', null, 36, S('cgi', '144-I-C')),
   R('is.taux', '2026-01-01', null, 2000, S('cgi', '19-I')),
+  R('dividendes.taux', '2026-01-01', null, 1000, S('cgi', '19-IV-B, 73-II-B'), 'taux des bénéfices des exercices ouverts dès 2026 ; ceux d’avant gardent leur taux de transition (247-XXXVII)'),
   /* ── Débuter en règle ─────────────────────────────────────────────── */
   R('debut.doux', '2027-01-01', '2028-12-31', { cashRate: 500 }, S('lf27', '247-XVIII')),
   /* ── Retards (art. 184 et 208) ────────────────────────────────────── */
@@ -352,8 +353,10 @@ export function compareRegimes({ day, family, activity, turnoverCents, cardCents
   const rnsCap = val('rns.plafond', day)[service ? 'service' : 'commerce'];
   out.push({ id: 'rns', open: t <= rnsCap, capCents: rnsCap, dueCents: profitYear({ day, turnoverCents: t, profitCents, dependents, monthsOpen, cardCents, simplified: true }).dueCents });
   out.push({ id: 'rnr', open: true, capCents: null, dueCents: profitYear({ day, turnoverCents: t, profitCents, dependents, monthsOpen }).dueCents });
-  out.push({ id: 'is', open: true, capCents: null, dueCents: profitYear({ day, company: true, turnoverCents: t, profitCents, monthsOpen }).dueCents });
-  const open = out.filter((r) => r.open).sort((a, b) => a.dueCents - b.dueCents);
+  const is = profitYear({ day, company: true, turnoverCents: t, profitCents, monthsOpen }).dueCents;
+  /* Une société : l'impôt, puis la retenue sur ce que le patron sort en dividendes. C'est ce total qui se compare. */
+  out.push({ id: 'is', open: true, capCents: null, dueCents: is, allOutCents: is + share(Math.max(0, int(profitCents) - is), val('dividendes.taux', day)) });
+  const whole = (r) => r.allOutCents ?? r.dueCents, open = out.filter((r) => r.open).sort((a, b) => whole(a) - whole(b));
   return { list: out, best: open[0] ? open[0].id : null };
 }
 

@@ -104,7 +104,14 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
       return { members: m.filter((x) => x && x.id).map((x) => ({ id: str(x.id), first: str(x.firstName, 40), name: str(`${x.firstName || ''} ${x.lastName || ''}`.trim(), 80), job: str(x.function, 40), contract: str(x.contract, 20), from: str(x.startDate, 10), until: str(x.endDate, 10), pay: num(x.baseSalary), hourly: num(x.hourlyRate), week: num(x.contractHours) || 44 })), hours: d.hours && typeof d.hours === 'object' ? d.hours : {} };
     }),
     spent: (from, to) => once('x' + from + to, async () => ((await rowsFor(env, merchant, from, to)).rows || []).filter((r) => r.date >= from && r.date <= to)),
-    overheads: (from, to) => once('o' + from + to, () => overheadsOf(env, merchant, from, to, { now })),
+    /* Mois par mois : sur plusieurs mois d'un coup, la règle de la paie n'en compte qu'un seul (_payroll-rule.js, share ≤ 1). */
+    overheads: (from, to) => once('o' + from + to, async () => {
+      const parts = []; for (let a = from; a <= to;) { const [y, m] = a.split('-').map(Number), end = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); parts.push([a, end < to ? end : to]); a = addBusinessDays(end, 1); }
+      if (parts.length === 1) return overheadsOf(env, merchant, from, to, { now });
+      const loaded = await rowsFor(env, merchant, from, to), all = await Promise.all(parts.map(([a, b]) => overheadsOf(env, merchant, a, b, { now, loaded }))), by = new Map(), sum = (k) => all.reduce((t, o) => t + num(o[k]), 0);
+      for (const o of all) for (const x of o.list) by.set(x.cat, (by.get(x.cat) || 0) + x.cents);
+      return { list: [...by].map(([cat, cents]) => ({ cat, cents })).sort((a, b) => b.cents - a.cents), total: sum('total'), goods: sum('goods'), fixed: sum('fixed'), staff: sum('staff'), extras: { total: all.reduce((t, o) => t + num((o.extras || {}).total), 0) } };
+    }),
     /* Les factures saisies, avec leur TVA : la liste brute du document, pour la déclaration. */
     bills: (from, to) => once('b' + from + to, async () => (((await shop.doc('expenses')) || {}).list || []).filter((e) => e && e.date >= from && e.date <= to)),
     suppliers: () => once('sup', () => soft(() => rows('SELECT id, name, phone, ice, terms_days FROM suppliers WHERE merchant = ? AND archived = 0 LIMIT 400', merchant), [])),

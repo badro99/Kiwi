@@ -45,7 +45,7 @@ export async function pay(shop, a = {}, lang = 'fr') {
   if (a.hire) {
     const from = add(shop.today, -60), to = add(shop.today, -1), r = await result(shop, from, to), days = list(from, to).length, big = (await shop.spent(from, to)).filter((e) => (e.category || e.cat) === 'equipment').reduce((t, e) => t + (e.cents ?? e.amountCents), 0), month = (r.profit + big) / days * 30.4, rate = r.sales ? (r.sales - r.cogs) / r.sales : 0, factor = r.sales ? r.ttc / r.sales : 1;
     facts.can_the_shop_afford_it = { result_per_month_now: Math.round(mad(month)), after_hiring: Math.round(mad(month - s.totalCostCents)), extra_sales_per_day_to_pay_for_it: rate > 0 ? Math.round(mad(s.totalCostCents / rate * factor / 26)) : null, verdict: month - s.totalCostCents > month * 0.6 ? 'yes, comfortably' : month - s.totalCostCents > 0 ? 'yes, but it takes a good part of the result' : 'no, not at today’s sales' };
-    const tax = (await shop.memo()).tax || {}; if (tax.regime === 'ae') facts.warning = 'an auto-entrepreneur cannot hire employees; hiring means changing the status first';
+    const tax = (await shop.memo()).tax || {}; if (tax.regime === 'ae') facts.warning = 'the law describes an auto-entrepreneur as working individually and says nothing about employees: have it confirmed by Barid Al-Maghrib or an accountant before hiring; the simplified regime is the safe way';
   }
   return { facts, card: { type: a.hire ? 'hire' : 'payslip', name: who ? who.name : null, job: who ? who.job : null, month: day.slice(0, 7), gross: facts.gross, cnss: mad(s.cnssCents), amo: mad(s.amoCents), ir: facts.income_tax_withheld, net: facts.net_received, employer: facts.employer_social_charges, cost: facts.total_cost_per_month, afford: facts.can_the_shop_afford_it || null } };
 }
