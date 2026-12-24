@@ -2,9 +2,10 @@
  * SA boutique, ou un opérateur nommé. Une caisse appairée et un employé n'ouvrent rien : derrière,
  * il y a les salaires, le résultat et les impôts. Un gérant voit les ventes, pas l'argent du patron. */
 import { entitledMerchant, isOperator } from '../../auth/_lib.js';
-import { sessionTierAtLeast } from '../../auth/_session-tier.js';
+import { sessionTier, tierRank } from '../../auth/_session-tier.js';
 import { legacyBucketFor } from '../_sales-scope.js';
-import { runTool } from '../../../assets/kiwi-ai/core/tools.mjs';
+import { sessionMay } from '../_permissions.js';
+import { runTool, cleanArgs } from '../../../assets/kiwi-ai/core/tools.mjs';
 import { home } from '../../../assets/kiwi-ai/core/home.mjs';
 
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,63}$/;
@@ -12,21 +13,52 @@ export const LANGS = ['fr', 'en', 'ar', 'dj', 'az'];
 export async function aiDoor(request, env, asked) {
   const merchant = String(asked || '').slice(0, 64);
   if (!SLUG.test(merchant)) return { status: 400, error: 'merchant' };
-  if (!env || !env.DB) return { status: 503, error: 'db' };
+  if (!env || !env.DB || !env.AUTH_SECRET) return { status: 503, error: 'db' };
   if ((await entitledMerchant(request, env, merchant)) !== merchant) return { status: 403, error: 'forbidden' };
-  if (!(await sessionTierAtLeast(request, env, 'manager'))) return { status: 403, error: 'manager' };
-  let owner = false; try { owner = (await isOperator(request, env)) || (await sessionTierAtLeast(request, env, 'owner')); } catch (_) { owner = false; }
+  /* Une session, toujours : les boutiques de démonstration s'ouvrent sans compte ailleurs, pas ici (leur assistant répond dans le navigateur, et l'IA gratuite est partagée). */
+  const op = await isOperator(request, env).catch(() => false), who = op ? { tier: 'owner' } : await sessionTier(request, env);
+  if (who.unavailable || tierRank(who.tier) < tierRank('manager')) return { status: 403, error: 'manager' };
+  const owner = who.tier === 'owner';
   const legacy = await legacyBucketFor(request, env, merchant);
-  return { merchant, owner, buckets: legacy && SLUG.test(legacy) && legacy !== merchant ? [merchant, legacy] : [merchant] };
+  /* Les droits que le patron a donnés ou retirés à cette personne, jugés sur CETTE boutique. */
+  const seen = new Map(), may = (perm) => { if (!seen.has(perm)) seen.set(perm, sessionMay(request, env, merchant, perm, true).then((r) => !!(r && r.ok), () => false)); return seen.get(perm); };
+  return { merchant, owner, may, buckets: legacy && SLUG.test(legacy) && legacy !== merchant ? [merchant, legacy] : [merchant] };
 }
 
-/* Ce qu'un gérant peut demander ; le reste est au patron. */
-const MANAGER = new Set(['sales', 'why_changed', 'stock', 'cancellations', 'customers', 'forecast', 'goal', 'tax_rule', 'today_list', 'change', 'message', 'how_to', 'calc', 'home']);
-const SIGNALS = new Set(['yesterday', 'month', 'order', 'sizes', 'voids', 'lost', 'debts', 'tomorrow', 'goal', 'reminder']);
-const HIDDEN = /cost|margin|profit|payroll|salar|stock_value|money|retail|^(due|regime|buy|goods_to_buy)$/i;
-const strip = (v) => (Array.isArray(v) ? v.map(strip) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => !HIDDEN.test(k)).map(([k, x]) => [k, k === 'rows' && Array.isArray(x) && x.some((r) => r && r.level) ? strip(x.filter((r) => SIGNALS.has(r.id))) : strip(x)])) : v);
-export async function lookup(shop, name, args, lang, owner) {
-  if (!owner && (!MANAGER.has(name) || (name === 'stock' && /value|dead/.test((args || {}).what || '')) || (name === 'change' && /expense|goal/.test((args || {}).kind || '')) || (name === 'sales' && (args || {}).order === 'margin'))) return { ask: 'owner-only' };
+/* Ce qu'un gérant peut demander, et le droit qu'il lui faut. Tout le reste (bénéfice, coûts, salaires,
+ * impôts, fichiers, objectif) est au patron, et un outil absent d'ici est fermé. '' : aucun chiffre du commerce. */
+const RIGHT = {
+  sales: (a) => (a.order === 'margin' ? null : 'reports.revenue'), why_changed: 'reports.revenue', cancellations: 'reports.revenue', forecast: 'reports.revenue', goal: 'reports.revenue', today_list: 'reports.revenue', home: 'reports.revenue',
+  stock: (a) => (a.what === 'value' || a.what === 'dead' ? null : 'reports.revenue'), customers: 'customers.edit', how_to: '', calc: '', tax_rule: '',
+  change: (a) => ({ price: 'catalog.price', promo: 'catalog.price', hide: 'catalog.edit', show: 'catalog.edit' })[a.kind] || null, message: (a) => (a.kind === 'supplier_order' ? 'purchases.create' : 'customers.edit'),
+};
+/* Ce qu'il voit de la réponse, champ par champ : un champ qui n'est pas écrit ici ne sort pas, donc une
+ * nouveauté (un coût, une marge) reste cachée tant que personne n'a décidé de la montrer. */
+const F = (...l) => new Set(l.join(' ').split(' ')), DAY = 'type title name from to today weekday period rows id key', SUM = 'total tickets change change_pct amount';
+const ROW = 'level items urgent first ask tool args what days before until lo hi special people back usual sizes item missed text date pct need done goal'; // une ligne de la liste du matin
+const SEEN = {
+  sales: F(DAY, SUM, 'in_progress average_ticket tips counted_until_same_hour best weakest hours sold share_pct payments average_per_day weekdays average_per_open_day refunds count discounts sorted_by split what seller live hero sub avg was against series l v d seriesBy value n rowKind share'),
+  why_changed: F(DAY, SUM, 'compared_with usual now effect average_ticket moments moment items_moved item items sold main_causes causes kind last_sold_at usually_sold_after_that people usually_present direction hero was against versusDay'),
+  stock: F(DAY, 'to_order supplier items in_stock days_left order covers_until enough_of missing_sizes item empty_sizes sold_last_60_days sold_per_week sales_missed_per_month_estimate suggested_order stock best_sellers_60_days sold ingredient unit minimum used_per_day needed_until date quantity enough order_suggestion sizes weeks_left groups have per_day need low short until size color empty week weeks single'),
+  cancellations: F(DAY, SUM, 'cancelled_tickets share_of_tickets_pct by_person cancelled paid_in_cash share_pct tickets_served hero value cash'),
+  customers: F(DAY, 'total clients best visits spent last_visit_days_ago top_10_share_of_known_sales_pct active_last_30_days rule people spent_in_the_past list if_one_in_four_comes_back_once can_be_written_to new_clients came_back_already total_owed none owes since client first_visit kind phone consent hero ids'),
+  forecast: F(DAY, SUM, 'for range last_same_days date trend_last_3_weeks_pct how likely_best_sellers item about special days hero lo hi done series d v next items already_sold'),
+  goal: F(DAY, 'month goal chosen_by expected_without_effort same_month_last_year month_before open_days per_open_day per_weekday target done done_pct left days_left needed_per_day on_track expected perDay need week w saved last'),
+  today_list: F(DAY, SUM, ROW, 'what_matters_most_first importance nothing'), home: F(DAY, SUM, ROW, 'avg hours h v u now expected tiles kitchen shelves'),
+  change: F('proposal item price_now new_price change now after status sold_last_30_days type kind promo id rows name src from to on'),
+  message: F('to message lines item quantity unit phone_known status name owes people left_out_no_phone_or_no_consent type kind list phone text id'),
+};
+const SIGNALS = new Set(['yesterday', 'month', 'order', 'sizes', 'lost', 'debts', 'tomorrow', 'goal']), WHOLE = new Set(['sizes', 'args']);
+const signal = (x) => !x || !x.id || !(x.level || x.importance) || SIGNALS.has(x.id);
+const pick = (v, allow) => (Array.isArray(v) ? v.filter(signal).map((x) => pick(x, allow)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => allow.has(k)).map(([k, x]) => [k, WHOLE.has(k) ? x : pick(x, allow)])) : v);
+/* who : { owner, may(droit) }. Les réglages sont nettoyés une fois, AVANT d'être jugés, et ce sont ceux-là qui partent. */
+export async function lookup(shop, name, raw, lang, who) {
+  const args = cleanArgs(name, raw);
+  if (!who || !who.owner) {
+    const rule = Object.prototype.hasOwnProperty.call(RIGHT, name) ? RIGHT[name] : null, need = typeof rule === 'function' ? rule(args) : rule;
+    if (need === null || (need && !(who && who.may && await who.may(need)))) return { ask: 'owner-only' };
+  }
   const r = name === 'home' ? await home(shop, lang === 'dj' ? 'ar' : lang === 'az' ? 'fr' : lang) : await runTool(shop, name, args, lang);
-  return owner ? r : { ...r, facts: strip(r.facts), card: strip(r.card) };
+  if ((who && who.owner) || !SEEN[name]) return r;
+  return { ...(r.ask ? { ask: r.ask, info: r.info } : { facts: pick(r.facts, SEEN[name]), card: pick(r.card, SEEN[name]) }), args };
 }

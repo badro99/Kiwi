@@ -22,7 +22,7 @@ export async function openPreview({ owner = true } = {}) {
   const code = await build(), L = await localShops();
   const srv = http.createServer(async (q, r) => {
     const u = new URL(q.url, 'http://x');
-    if (u.pathname === '/api/agent/tool') { let s = ''; for await (const c of q) s += c; const b = JSON.parse(s), shop = await openShop(L.env, b.merchant, { now: NOW }), results = []; for (const c of b.calls) { try { results.push(await lookup(shop, c.name, c.args, b.lang, owner)); } catch (e) { console.error('✗', c.name, e); results.push({ ask: 'failed' }); } } r.setHeader('content-type', 'application/json'); return r.end(JSON.stringify({ ok: true, owner, results })); }
+    if (u.pathname === '/api/agent/tool') { let s = ''; for await (const c of q) s += c; const b = JSON.parse(s), shop = await openShop(L.env, b.merchant, { now: NOW }), results = []; for (const c of b.calls) { try { results.push(await lookup(shop, c.name, c.args, b.lang, { owner, may: async () => true })); } catch (e) { console.error('✗', c.name, e); results.push({ ask: 'failed' }); } } r.setHeader('content-type', 'application/json'); return r.end(JSON.stringify({ ok: true, owner, results })); }
     if (u.pathname === '/kiwi-ai.js') { r.setHeader('content-type', 'text/javascript; charset=utf-8'); return r.end(code); }
     if (u.pathname === '/') { r.setHeader('content-type', 'text/html; charset=utf-8'); return r.end('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="/assets/fonts/legacy-faces.css"><body style="margin:0;background:#ddd"><script src="/kiwi-ai.js"></script>'); }
     if (u.pathname === '/favicon.ico') return r.end();

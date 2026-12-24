@@ -48,9 +48,11 @@ const field = (f) => ({ type: f.t, ...(f.e ? { enum: f.e } : {}), ...(f.d ? { de
 let made = null;
 export const schemas = () => (made = made || Object.entries(TOOLS).map(([name, t]) => ({ type: 'function', function: { name, description: t.d, parameters: { type: 'object', properties: Object.fromEntries(Object.entries(t.p).map(([k, f]) => [k, field(f)])), ...(t.need ? { required: t.need } : {}) } } })));
 
+/* Un nom inventé (« toString », « __proto__ ») n'est pas un outil. */
+const tool = (name) => (Object.prototype.hasOwnProperty.call(TOOLS, name) ? TOOLS[name] : null);
 /* Ne garde que ce que l'outil connaît, dans la bonne forme : le modèle comme le navigateur peuvent se tromper. */
 export function cleanArgs(name, raw) {
-  const t = TOOLS[name], out = {}; let a = raw; if (typeof a === 'string') { try { a = JSON.parse(a || '{}'); } catch (_) { a = {}; } } if (!t || !a || typeof a !== 'object') return out;
+  const t = tool(name), out = {}; let a = raw; if (typeof a === 'string') { try { a = JSON.parse(a || '{}'); } catch (_) { a = {}; } } if (!t || !a || typeof a !== 'object') return out;
   for (const [k, f] of Object.entries(t.p)) {
     let v = a[k]; if (v == null || v === '') continue;
     if (f.t === 'number') { v = typeof v === 'number' ? v : Number(String(v).replace(/[\s\u202f\u00a0]/g, '').replace(',', '.').replace(/[^\d.-]/g, '')); if (Number.isFinite(v)) out[k] = v; }
@@ -63,7 +65,7 @@ export function cleanArgs(name, raw) {
 
 /* Lance un outil. Une question en retour (Ask) n'est pas une panne ; une panne se dit sans détail. */
 export async function runTool(shop, name, raw, lang = 'fr') {
-  const t = TOOLS[name]; if (!t) return { ask: 'unknown-tool', info: { tools: Object.keys(TOOLS) } };
+  const t = tool(name); if (!t) return { ask: 'unknown-tool', info: { tools: Object.keys(TOOLS) } };
   const a = cleanArgs(name, raw), l = lang === 'dj' ? 'ar' : lang === 'az' ? 'fr' : lang; for (const k of t.need || []) if (a[k] == null) return { ask: 'missing-argument', info: { argument: k, choices: t.p[k].e } };
   try { const r = await t.run(shop, a, l); return { ...r, args: a }; } catch (e) { if (e instanceof Ask || e.code) return { ask: e.code || 'error', info: e.info || undefined, args: a }; throw e; }
 }

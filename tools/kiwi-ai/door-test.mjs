@@ -1,0 +1,72 @@
+/* Kiwi AI · la porte : ce qu'un gérant peut demander, et ce qui ne sort jamais pour lui.
+ *
+ *   node tools/kiwi-ai/door-test.mjs
+ *
+ * Chaque outil est lancé sur les deux commerces d'essai, une fois par le patron et une fois par un
+ * gérant, à travers la vraie recherche (functions/api/agent/_door.js). */
+import assert from 'node:assert/strict';
+import { localShops } from './shop-local.mjs';
+import { NOW } from './world.mjs';
+import { openShop } from '../../functions/api/agent/_shop-data.js';
+import { lookup } from '../../functions/api/agent/_door.js';
+import { TOOLS } from '../../assets/kiwi-ai/core/tools.mjs';
+import { onRequestPost } from '../../functions/api/agent/tool.js';
+import { makeSession, tillToken, employeeToken, SESS_COOKIE, TILL_COOKIE, EMPLOYEE_COOKIE } from '../../functions/auth/_lib.js';
+
+const L = await localShops(), S = {}; for (const k of ['atlas', 'nour']) S[k] = await openShop(L.env, L.shops[k].merchant, { now: NOW });
+const OWNER = { owner: true }, MANAGER = { owner: false, may: async () => true }, asked = []; const only = (...ok) => ({ owner: false, may: async (p) => { asked.push(p); return ok.includes(p); } });
+const CASES = {
+  sales: [{ period: '2026-11' }, { period: '2026-11', by: 'item', order: 'best' }, { period: '2026-11', by: 'category' }, { period: '2026-11', item: 'tajine poulet citron' }, { period: '2026-11', item: 'abaya nour' }], why_changed: [{ period: '2026-11' }],
+  stock: [{ what: 'order' }, { what: 'low' }, { item: 'poulet' }, { item: 'abaya nour' }], cancellations: [{ period: '2026-12' }], customers: [{ what: 'best' }, { what: 'lost' }, { what: 'debts' }], forecast: [{ period: 'tomorrow' }, { period: '2027-01' }], goal: [{ month: '2027-01' }],
+  today_list: [{}], home: [{}], change: [{ kind: 'price', items: ['tajine poulet citron'], new_price: 85 }, { kind: 'promo', items: ['abaya perle'], percent: 20 }, { kind: 'hide', items: ['soda'] }], message: [{ kind: 'supplier_order' }, { kind: 'debt' }, { kind: 'win_back' }], how_to: [{ topic: 'price' }], calc: [{ expression: '1+1' }], tax_rule: [{ topics: ['receipt'] }],
+};
+/* Les noms de champs qui disent un coût, une marge, une paie, un impôt ou la valeur du stock. */
+const SECRET = /cost|margin|profit|payroll|salar|stock_value|money|retail|unit_price|clearance|sleeping|^(due|regime|dead|before|after|left|left_per_unit_after|goods_to_buy|used_pct|cap|effect_per_month_if_same_quantity)$/;
+const OK = { home: ['before'], today_list: ['before'], sales: ['before'], goal: ['left'], change: ['after'] };   // « before » : le mois d'avant ; « left » : ce qui reste avant l'objectif ; « after » : « hors de la carte »
+const walk = (v, path, out) => { if (Array.isArray(v)) v.forEach((x) => walk(x, path, out)); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { out.push([k, x]); walk(x, path + '.' + k, out); } return out; };
+let n = 0; const test = async (name, fn) => { await fn(); n++; console.log('✓', name); };
+
+await test('un gérant ne reçoit ni coût, ni marge, ni impôt, ni valeur de stock, quel que soit l’outil', async () => {
+  for (const [tool, list] of Object.entries(CASES)) for (const args of list) for (const k of ['atlas', 'nour']) {
+    const own = await lookup(S[k], tool, args, 'fr', OWNER), r = await lookup(S[k], tool, args, 'fr', MANAGER);
+    if (own.ask) { assert.equal(r.ask, own.ask); continue; }
+    assert.ok(r.facts || r.card, `${tool} répond au gérant`);
+    for (const [key, v] of walk({ f: r.facts, c: r.card }, '', [])) if (SECRET.test(key) && !(OK[tool] || []).includes(key) && v != null) assert.fail(`${tool} ${JSON.stringify(args)} (${k}) montre « ${key} » = ${JSON.stringify(v)}`);
+  }
+});
+await test('les signaux du patron (factures, impôts, fournisseurs, annulations) ne sont ni dans la fiche ni dans les faits', async () => {
+  for (const k of ['atlas', 'nour']) for (const tool of ['today_list', 'home']) {
+    const own = await lookup(S[k], tool, {}, 'fr', OWNER), r = await lookup(S[k], tool, {}, 'fr', MANAGER), ids = (x) => [...new Set(walk({ a: x.facts, b: x.card }, '', []).filter(([key]) => key === 'id').map(([, v]) => v))];
+    for (const id of ['bills', 'tax', 'ceiling', 'supplier', 'voids', 'menu', 'sleeping']) assert.ok(!ids(r).includes(id), `${tool} montre ${id} au gérant`); assert.ok(ids(own).length > ids(r).length);
+  }
+});
+await test('ce qui est au patron se refuse, et des réglages déguisés en texte ne passent pas', async () => {
+  for (const [tool, args] of [['profit', {}], ['item', { item: 'soda' }], ['menu_review', {}], ['margin_trend', {}], ['expenses', {}], ['supplier_prices', {}], ['cash_ahead', {}], ['team', {}], ['salary', { net: 4000 }], ['taxes', { what: 'vat' }], ['file', { kind: 'payroll' }], ['stock', { what: 'value' }], ['stock', { what: 'dead' }], ['stock', '{"what":"value"}'], ['sales', { by: 'item', order: 'margin' }], ['sales', '{"by":"item","order":"margin"}'], ['change', { kind: 'expense', amount: 5 }], ['change', '{"kind":"expense","amount":5}'], ['change', { kind: 'goal', amount: 5 }], ['change', { kind: 'note', text: 'x' }], ['change', {}], ['toString', {}], ['__proto__', {}], ['constructor', {}]]) assert.equal((await lookup(S.atlas, tool, args, 'fr', MANAGER)).ask, 'owner-only', `${tool} ${JSON.stringify(args)}`);
+  for (const t of Object.keys(TOOLS)) if (!CASES[t]) assert.equal((await lookup(S.atlas, t, { what: 'vat', item: 'soda', kind: 'payroll', net: 1 }, 'fr', MANAGER)).ask, 'owner-only', t + ' est fermé tant que personne ne l’ouvre');
+});
+await test('un droit retiré par le patron ferme la recherche', async () => {
+  assert.equal((await lookup(S.atlas, 'sales', { period: 'today' }, 'fr', only())).ask, 'owner-only'); assert.ok((await lookup(S.atlas, 'sales', { period: 'today' }, 'fr', only('reports.revenue'))).facts);
+  assert.equal((await lookup(S.atlas, 'change', CASES.change[0], 'fr', only('reports.revenue', 'catalog.edit'))).ask, 'owner-only'); assert.ok((await lookup(S.atlas, 'change', CASES.change[0], 'fr', only('catalog.price'))).facts);
+  assert.equal((await lookup(S.atlas, 'message', { kind: 'supplier_order' }, 'fr', only('customers.edit'))).ask, 'owner-only'); assert.equal((await lookup(S.atlas, 'home', {}, 'fr', { owner: false })).ask, 'owner-only'); assert.equal((await lookup(S.atlas, 'sales', {}, 'fr', null)).ask, 'owner-only');
+  assert.deepEqual([...new Set(asked)].sort(), ['catalog.price', 'purchases.create', 'reports.revenue']);
+});
+await test('la vraie route : qui entre, et chez qui (sessions signées, caisse, employé, voisin, palier, droit retiré)', async () => {
+  const KEY = 'banc-porte-kiwi-ai-secret-0001', env = { ...L.env, AUTH_SECRET: KEY }, shop = L.shops.atlas.merchant, sid = (c) => c.repeat(32), db = L.db;
+  const post = (cookie, calls, merchant = shop) => onRequestPost({ env, request: new Request('https://kiwi.test/api/agent/tool', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) }, body: JSON.stringify({ merchant, lang: 'fr', calls }) }) });
+  const sess = async (acc, s) => `${SESS_COOKIE}=${await makeSession(acc, KEY, 0, s)}`, SALES = [{ name: 'sales', args: { period: 'today' } }], both = [...SALES, { name: 'profit', args: {} }, { name: 'taxes', args: { what: 'vat' } }];
+  db.prepare('INSERT INTO staff_pins (id, merchant, pin, name, role, created_ts) VALUES (?,?,?,?,?,?)').run('pin-banc', shop, 'sans-code', 'Sara Banc', 'Manager', NOW);
+  for (const [s, tier] of [['a', 'manager'], ['c', 'reception']]) db.prepare('INSERT INTO session_tiers (sid, account_id, tier, staff_id, updated_ts) VALUES (?,?,?,?,?)').run(sid(s), 'acc-atlas', tier, 'pin-banc', NOW);
+  db.prepare('INSERT INTO session_locks (sid, account_id, locked_ts) VALUES (?,?,?)').run(sid('d'), 'acc-atlas', NOW);
+  for (const [who, cookie] of [['personne', ''], ['une caisse appairée', `${TILL_COOKIE}=${await tillToken(KEY, shop)}`], ['un employé', `${EMPLOYEE_COOKIE}=${await employeeToken(KEY, { merchant: shop, staffId: 'x' })}`], ['le patron d’à côté', await sess('acc-nour', sid('e'))], ['la réception', await sess('acc-atlas', sid('c'))], ['un tableau de bord verrouillé', await sess('acc-atlas', sid('d'))], ['une session mal signée', `${SESS_COOKIE}=${await makeSession('acc-atlas', KEY + 'x', 0, sid('b'))}`]]) {
+    const r = await post(cookie, both), b = await r.json(); assert.equal(r.status, 403, who + ' n’entre pas'); assert.ok(!b.results, who + ' ne reçoit rien');
+  }
+  const own = await (await post(await sess('acc-atlas', sid('b')), both)).json(); assert.ok(own.owner && own.results.every((r) => r.facts), 'le patron a tout');
+  const elsewhere = await post(await sess('acc-atlas', sid('b')), SALES, L.shops.nour.merchant); assert.equal(elsewhere.status, 403, 'le patron n’ouvre pas la boutique du voisin');
+  const mgr = async () => (await (await post(await sess('acc-atlas', sid('a')), both)).json()); let m = await mgr(); assert.equal(m.owner, false); assert.ok(m.results[0].facts); assert.deepEqual(m.results.slice(1).map((r) => r.ask), ['owner-only', 'owner-only']);
+  /* Le patron active les droits et retire « Voir le chiffre d’affaires » à cette personne. */
+  db.prepare('INSERT INTO staff_permission_settings (merchant, activated_ts, updated_ts) VALUES (?,?,?)').run(shop, NOW, NOW);
+  db.prepare('INSERT INTO staff_permissions (merchant, staff_key, preset, denies, name, updated_ts) VALUES (?,?,?,?,?,?)').run(shop, 'name:sara banc', 'manager', '["reports.revenue"]', 'Sara Banc', NOW);
+  m = await mgr(); assert.deepEqual(m.results.map((r) => r.ask), ['owner-only', 'owner-only', 'owner-only'], 'le droit retiré ferme aussi les ventes');
+  assert.equal((await post(await sess('acc-atlas', sid('b')), [{ name: 'sales', args: '{"period":"today"}' }])).status, 400, 'des réglages en texte ne passent pas la route');
+});
+console.log(`porte : ${n} groupes, tout est juste`);
