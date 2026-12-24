@@ -399,6 +399,58 @@
         return d;
       } catch (e) { return null; }
     }
+    /* ── UN SERVICE SANS COMMERCE (24 déc. 2026) ─────────────────────────────
+       Ouvert dans une caisse qui n'avait pas encore de magasin, il s'écrivait
+       sous merchant '' et plus rien ne le reprenait une fois la caisse
+       appairée. Il revient au magasin appairé, sauf si une vente, un mouvement
+       d'espèces ou une commande porte un AUTRE commerçant : il est alors mis de
+       côté pour celui-là (assets/till-tenant.js), jamais rouvert sous ce nom. */
+    function foreignMerchantOf(svc, here) {
+      let other = '';
+      const look = (v) => {
+        if (other || !v || typeof v !== 'object') return;
+        if (Array.isArray(v)) { v.forEach(look); return; }
+        const m = String(v.merchant || '');
+        if (m && m !== here) other = m;
+      };
+      [svc.journal, svc.cashMovements, svc.orders, svc.tableOrders, svc.kdsOrders]
+        .forEach((list) => Object.values(list || {}).forEach(look));
+      return other;
+    }
+    function setServiceAside(svc, other) {
+      const key = kcStoreKey(other);
+      try {
+        const theirs = localStorage.getItem(key);   // leur propre service, s'il y en a un, reste
+        localStorage.setItem(key, JSON.stringify(Object.assign({}, svc, { merchant: other })));
+        const kept = !!window.KiwiTillTenant?.quarantine(other);
+        if (theirs == null) localStorage.removeItem(key); else localStorage.setItem(key, theirs);
+        return kept;
+      } catch (_) { return false; }
+    }
+    /* Relu au chargement : vrai quand ce magasin le reprend. */
+    function claimSavedService(saved, here) {
+      if (saved.merchant || !here || !storeIsReal()) return false;
+      const other = foreignMerchantOf(saved, here);
+      if (!other) { saved.merchant = here; return true; }
+      if (setServiceAside(saved, other)) clearPersistedShift();
+      return false;
+    }
+    /* Encore en mémoire quand l'appairage arrive (?pair=1 : la page est montée
+       avant lui). */
+    function claimOpenService(here) {
+      const other = foreignMerchantOf({ journal, cashMovements, orders, tableOrders, kdsOrders }, here);
+      shiftMerchant = here;
+      persistShift._warned = false;
+      if (!persistShift()) return;
+      try { localStorage.removeItem('kiwi-caisse-shift'); } catch (_) {}
+      if (!other) return;
+      try {
+        if (!setServiceAside(JSON.parse(localStorage.getItem(kcStoreKey(here))), other)) return;
+      } catch (_) { return; }
+      registerClosing = true;   // plus aucune écriture de ce service
+      clearPersistedShift();
+      location.reload();
+    }
     /* Un reçu relu depuis le stockage : le service sauvegardé (restoreShift)
        ou l'étagère des ventes retenues (heldSales). Les deux passent par ici
        pour qu'une vente ressorte de l'une ou de l'autre avec les MÊMES champs. */

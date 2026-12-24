@@ -324,8 +324,8 @@
     "sha": "16c826c311b9779c"
   },
   "assets/caisse-app.js": {
-    "v": "78",
-    "sha": "4bbe1539c7e68179"
+    "v": "79",
+    "sha": "86178ff5a9d33b6c"
   },
   "assets/caisse-cash-recovery.js": {
     "v": "1",
@@ -536,8 +536,8 @@
     "sha": "eade5b78c93b95a9"
   },
   "assets/caisse/offline.js": {
-    "v": "18",
-    "sha": "1b49ba044aa7965f"
+    "v": "19",
+    "sha": "8b0881342f915f26"
   },
   "assets/caisse/orders.js": {
     "v": "3",

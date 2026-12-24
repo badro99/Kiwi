@@ -11,6 +11,9 @@
  *     till unlocked: a covering card with « Réessayer », nothing written;
  *   · « Réessayer » then pairs from the account exactly as « Ouvrir la caisse »
  *     does: the staff code, then the shop's dishes and floor plan;
+ *   · a service opened while the till had no shop is saved again under the shop
+ *     it is paired to (live hand-off and plain reload);
+ *   · a service that carries another shop's sale is set aside, never reopened;
  *   · a shop with no staff code opens straight away.
  * Synthetic data only; the staff code is random per run and never printed. */
 import fs from 'node:fs';
@@ -155,6 +158,44 @@ await S.run('direct open, refusal, retry, service, no code', async (t) => {
   await page.waitForFunction(() => /TEST KIWI Direct/.test(document.body.innerText), { timeout: 30000 });
   await page.waitForFunction(() => { const t = JSON.stringify(Object.entries(localStorage)); return t.includes('TEST Tajine direct'); }, { timeout: 30000 });
   await page.waitForFunction(() => [...document.querySelectorAll('[data-table], .table-node, [data-id]')].some((n) => /(^|\D)47(\D|$)/.test(n.textContent || n.dataset.table || '')), { timeout: 30000 });
+
+  const service = (merchantOnSale) => ({ v: 1, savedAt: Date.now(), openedAt: new Date().toISOString(), openedBy: 'Test', openingFloat: 300, merchant: '',
+    journal: [Object.assign({ id: 'sale-direct-1', time: new Date().toISOString(), label: 'TEST vente', amount: 55, method: 'cash', ref: 'T-1' }, merchantOnSale ? { merchant: merchantOnSale } : {})],
+    cashMovements: [], tables: {}, tableOrders: {}, orders: {}, cart: [] });
+  const stored = (p) => p.evaluate((sl) => {
+    const read = (k) => JSON.parse(localStorage.getItem(k) || 'null');
+    return { mine: read('kiwi-caisse-shift:' + sl), legacy: read('kiwi-caisse-shift'), aside: read('kiwiQuarantine:shift:autre-shop') };
+  }, slug);
+  const openWith = async (svc, { paired }) => {
+    await page.goto(stack.base + '/mentions-legales.html', { waitUntil: 'domcontentloaded' });
+    await page.evaluate((sl, blob, keep) => {
+      Object.keys(localStorage).filter((k) => /^(kiwi-caisse-shift|kiwiQuarantine)/.test(k)).forEach((k) => localStorage.removeItem(k));
+      if (!keep) {
+        ['kiwiPaired', 'kiwiPairedVenue'].forEach((k) => localStorage.removeItem(k));
+        localStorage.setItem('kiwiPairHandoff', JSON.stringify({ merchant: sl, type: 'restaurant', name: 'TEST KIWI Direct', ts: Date.now() }));
+      }
+      localStorage.setItem('kiwi-caisse-shift', JSON.stringify(blob));
+    }, slug, svc, paired);
+    await page.goto(stack.base + '/kiwi-caisse.html' + (paired ? '' : '?pair=1'), { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction((sl) => JSON.parse(localStorage.getItem('kiwiPairedVenue') || 'null')?.merchant === sl, { timeout: 30000 }, slug);
+    await sleep(7000);   // one autosave beat (5 s)
+    return stored(page);
+  };
+
+  for (const paired of [false, true]) {
+    const how = paired ? 'reload of a paired till' : 'hand-off, paired after the page mounted';
+    t.step('a service with no shop is saved again: ' + how);
+    const got = await openWith(service(''), { paired });
+    assert.equal(got.mine && got.mine.merchant, slug, how + ': saved under the shop');
+    assert.deepEqual(got.mine.journal.map((e) => e.id), ['sale-direct-1'], how + ': its sale is kept');
+    assert.equal(got.legacy, null, how + ': no unnamed copy left');
+
+    t.step('a service carrying another shop is set aside: ' + how);
+    const other = await openWith(service('autre-shop'), { paired });
+    assert.ok(!other.mine || !other.mine.journal.some((e) => e.id === 'sale-direct-1'), how + ': never reopened under this shop');
+    assert.equal(other.legacy, null, how + ': no unnamed copy left');
+    assert.equal(other.aside && other.aside.merchant, 'autre-shop', how + ': set aside for its own shop');
+  }
 
   t.step('a shop with no staff code opens straight away');
   stack.db.prepare('DELETE FROM staff_pins WHERE merchant = ?').run(slug);

@@ -3715,7 +3715,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
     document.addEventListener('kiwi-paired', () => {
       const here = currentMerchantSlug();
       if (!here) return;
-      if (shiftOpenedAt) {
+      if (shiftOpenedAt) { if (!shiftMerchant) return claimOpenService(here);
         /* Retour chez le commerce du service : l'autosave reprend, et la copie
            mise de côté n'a plus de raison d'être. */
         if (shiftMerchant === here) {
@@ -3765,7 +3765,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
         })();
         /* Non appairée, la caisse n'a pas de commerce : elle n'en reprend le
            service d'aucun. Seul un blob sans commerce (démo, local) passe. */
-        if (String(saved.merchant || '') !== here) {
+        if (String(saved.merchant || '') !== here && !claimSavedService(saved, here)) {
           return;
         }
       } catch (_) {}
