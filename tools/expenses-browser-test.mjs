@@ -42,6 +42,7 @@ const HARNESS = `<!doctype html><html lang="fr"><head><meta charset="utf-8">
     handlers: handlers,
     toast: function (msg, o) { window.__toasts.push(String(msg) + (o && o.desc ? ' ' + o.desc : '')); },
     appPage: function (key, o) {
+      window.Kiwi.activePage = key;   // comme le vrai tableau de bord : l'écran sait où il est
       var host = document.getElementById('host'); host.innerHTML = '';
       var el = document.createElement('div'); el.className = 'dash-genpage';
       el.innerHTML = '<div class="genpage-head"><h1>' + esc(o.title) + '</h1><p>' + esc(o.subtitle || '') + '</p><div class="kpg-actions">' + (o.actions || '') + '</div></div><div class="genpage-body">' + (o.body || '') + '</div>';
