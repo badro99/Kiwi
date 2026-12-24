@@ -9,12 +9,12 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
     /* ---------- Server / staff data ---------- */
     /* status: 'on' (3la khidma) | 'pause' (en pause) | 'off' (clocked out) */
     const servers = {
-      YA: { id: 'YA', name: 'Yassir A.',  color: '#3FB67A', status: 'on',    breakStart: null, since: '08:12' },
+      YA: { id: 'YA', name: 'Yassir A.',  color: '#0E805C', status: 'on',    breakStart: null, since: '08:12' },
       ME: { id: 'ME', name: 'Mehdi K.',   color: '#1F5D3C', status: 'pause', breakStart: Date.now() - 8 * 60 * 1000, since: '08:00' },
-      KA: { id: 'KA', name: 'Karim B.',   color: '#D49F2E', status: 'on',    breakStart: null, since: '08:30' },
+      KA: { id: 'KA', name: 'Karim B.',   color: '#8A6210', status: 'on',    breakStart: null, since: '08:30' },
       SO: { id: 'SO', name: 'Sofia L.',   color: '#7A5BC9', status: 'on',    breakStart: null, since: '11:00' },
       HA: { id: 'HA', name: 'Hamza T.',   color: '#B85245', status: 'off',   breakStart: null, since: '·' },
-    };const ROSTER_PALETTE = ['#3FB67A', '#1F5D3C', '#D49F2E', '#2B5C68', '#7A5BC9', '#B26B0F', '#4F7560', '#B85245'];
+    };const ROSTER_PALETTE = ['#0E805C', '#1F5D3C', '#8A6210', '#2B5C68', '#7A5BC9', '#B26B0F', '#4F7560', '#B85245'];
     let liveTeamMerchant = '';
     let liveTeamBusy = false;
     let liveTeamTimer = null;/* This poll ran every second, all day, on every till: the largest single

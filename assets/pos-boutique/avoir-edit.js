@@ -36,13 +36,13 @@ export function openAvoirEdit(av, d) {
   let busy = false;
   const paint = () => {
     d.el.innerHTML = `
-      <button class="bq-modal-x" data-ae-back aria-label="${d.esc(tr('Retour'))}"><img src="assets/icons/material/close.svg" alt=""></button>
+      <button class="bq-modal-x" data-ae-back aria-label="${d.esc(tr('Retour'))}"><i data-icon="close"></i></button>
       <h3 class="modal-title">${d.esc(tr('Modifier l’avoir'))} ${d.esc(av.code)}</h3>
       <p class="modal-subtle">${d.fmtMAD(av.balance)} · ${d.esc(tr('le montant ne change pas ici'))}</p>
       <div class="row" style="display:flex;align-items:center;gap:10px;margin:14px 0 6px;">
         <span style="flex:1;"><b>${d.esc(tr('Inscrit à'))}</b><br><span data-ae-holder>${d.esc(draft.holderId ? draft.holderName : tr(BEARER))}</span></span>
-        <button class="bq-btn secondary" data-ae-pick><img src="assets/icons/material/person.svg" alt="">${d.esc(tr('Choisir la cliente'))}</button>
-        ${draft.holderId ? `<button class="bq-btn secondary" data-ae-bearer><img src="assets/icons/material/person_remove.svg" alt="">${d.esc(tr(BEARER))}</button>` : ''}
+        <button class="bq-btn secondary" data-ae-pick><i data-icon="person"></i>${d.esc(tr('Choisir la cliente'))}</button>
+        ${draft.holderId ? `<button class="bq-btn secondary" data-ae-bearer><i data-icon="person_remove"></i>${d.esc(tr(BEARER))}</button>` : ''}
       </div>
       ${needsManager(av, draft) ? `<p class="modal-subtle" data-ae-warn>${d.esc(tr('Changer la cliente d’un avoir déjà nominatif demande un responsable.'))}</p>` : ''}
       <div style="margin-top:10px;">
@@ -51,7 +51,7 @@ export function openAvoirEdit(av, d) {
       </div>
       <div class="bq-sheet-foot">
         <button class="bq-btn secondary" data-ae-back>${d.esc(tr('Retour'))}</button>
-        <button class="bq-btn primary" data-ae-save><img src="assets/icons/material/check.svg" alt="">${d.esc(tr('Enregistrer'))}</button>
+        <button class="bq-btn primary" data-ae-save><i data-icon="check"></i>${d.esc(tr('Enregistrer'))}</button>
       </div>`;
     const q = (s) => d.el.querySelector(s);
     const keepMotif = () => { const i = q('[data-ae-motif]'); if (i) draft.motif = i.value; };

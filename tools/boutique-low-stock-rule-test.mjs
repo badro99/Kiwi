@@ -84,6 +84,10 @@ const own = C.addProduct({ name: 'Seuil propre', priceMAD: 100, reorderLevel: 10
 C.addVariant({ productId: own.id, colorId: 'noir', size: 'M', stock: 8 });
 const after = C.stats();
 ok(after.low - before.low === 2, 'stats(): 4 under the default and 8 under its own level 10 are low, 6 is not');
+/* 24 déc. 2026 : la caisse disait « Rupture de stock 0 » avec un 42 épuisé, parce qu'elle comptait des modèles entiers. */
+C.addVariant({ productId: six.id, colorId: 'noir', size: 'L', stock: 0 });
+const holed = C.stats();
+ok(holed.sizesOut - after.sizesOut === 1 && holed.ruptures === after.ruptures, 'stats(): a sold-out size counts on its own, the model still has stock');
 ok(C.compat().P[own.id].reorderLevel === 10 && C.compat().P[four.id].reorderLevel === 0, 'compat() hands reorderLevel to the till');
 
 console.log(`✓ boutique-low-stock-rule · ${n} checks`);

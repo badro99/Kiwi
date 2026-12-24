@@ -12,10 +12,10 @@
 .krb-titles { flex: 1 1 320px; min-width: 0; }
 .krb-total { display: grid; gap: 2px; min-width: 190px; padding: 16px 20px; border-radius: 16px; background: var(--k-accent-tint, #E6F3EC); text-align: end; }
 .krb-total[hidden] { display: none; }
-.krb-total span { color: var(--k-accent-ink, var(--forest)); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.krb-total span { color: var(--k-accent-ink, var(--forest)); font-size: 13px; font-weight: 600; }
 .krb-total b { color: var(--k-accent-ink, var(--forest)); font-size: 26px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .krb-total small { color: var(--ink-3); font-size: 12.5px; }
-.krb-eyebrow { color: var(--forest); font-size: 11px; font-weight: 700; letter-spacing: .1em; }
+.krb-eyebrow { color: var(--forest); font-size: 13px; font-weight: 600; }
 .krb-head h1 { margin: 8px 0 6px; font-size: clamp(28px, 3vw, 38px); line-height: 1.1; letter-spacing: -.035em; }
 .krb-head p { max-width: 62ch; margin: 0; color: var(--ink-3); font-size: 14px; line-height: 1.5; }
 .krb-search { display: grid; gap: 8px; max-width: 480px; margin: 25px 0 22px; }
@@ -67,7 +67,7 @@
 .kdc-main strong { font-size: 15px; overflow-wrap: anywhere; }
 .kdc-meta { color: var(--ink-3); font-size: 12.5px; }
 .kdc-due { color: var(--ink); font-size: 16px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.kdc-go, .kdc-ok { min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: var(--forest); color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; touch-action: manipulation; white-space: nowrap; }
+.kdc-go, .kdc-ok { min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: var(--forest); color: var(--on-atlas, #fff); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; touch-action: manipulation; white-space: nowrap; }
 .kdc-ok:disabled { opacity: .5; cursor: default; }
 .kdc-cancel { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink-2); font: inherit; font-size: 14px; cursor: pointer; touch-action: manipulation; }
 .kdc-form { grid-column: 1 / -1; display: grid; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
@@ -104,7 +104,7 @@
 .krb-pay .krb-search { margin: 0; max-width: 320px; }
 .krb-pay input { font-size: 18px; font-variant-numeric: tabular-nums; }
 .krb-hint { min-height: 1em; color: var(--ink-3); font-size: 12.5px; }
-.krb-go { min-height: 52px; padding: 0 22px; border: 0; border-radius: 14px; background: var(--forest); color: #fff; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+.krb-go { min-height: 52px; padding: 0 22px; border: 0; border-radius: 14px; background: var(--forest); color: var(--on-atlas, #fff); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; touch-action: manipulation; }
 .krb-go:disabled { opacity: .5; cursor: default; }
 @media (max-width: 600px) {
   .krb-note { grid-template-columns: auto minmax(0, 1fr); }

@@ -9,6 +9,8 @@
  *  - ni la caisse, ni un autre commerce ne reçoivent rien ;
  *  - une clôture renvoyée par la file (même identifiant) ne prévient pas deux fois ;
  *  - sous 1 MAD, ou sans écart, personne n'est dérangé ;
+ *  - fermée sans compter : le patron le sait, sauf s'il ferme lui-même ou si ce
+ *    commerce ne compte jamais (son rapport du jour dit « non compté ») ;
  *  - un envoi en panne ne fait jamais échouer la clôture. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -158,5 +160,35 @@ assert.equal(down.status, 201, 'a failing mail never fails the close');
 assert.equal(pushes.length, 2, 'the phones are still told when the mail is down');
 failMail = false;
 
+/* 5. Fermer sans compter : pas d'écart à montrer, donc c'est là qu'un manque se cacherait. */
+const blind = (lang) => gapMessage(lang, { gapCents: null, countedCents: null, expectedCents: 79950, by: 'Sara' });
+assert.equal(blind('fr').title, 'Caisse fermée sans compter · 799,50 MAD attendus');
+assert.equal(blind('fr').body, 'Personne n’a compté le tiroir à la clôture. Clôture faite par Sara.');
+assert.equal(blind('en').title, 'Till closed without a count · 799,50 MAD expected');
+assert.match(blind('ar').title, /^أُقفل الصندوق دون عدّ · المتوقع 799,50 MAD$/);
+const blindClose = async (id, extra = {}) => {
+  reset();
+  await post(event({ id: id + '-open', sessionId: 's-' + id, eventType: 'open', expectedCents: 50000 }));
+  return post(event({ id, sessionId: 's-' + id, eventType: 'close', expectedCents: 79950, ...extra }));
+};
+assert.equal((await blindClose('blind-1')).status, 201, 'a close without a count is taken');
+assert.equal(db.prepare("SELECT counted_cents c, gap_cents g FROM cash_session_events WHERE id = 'blind-1'").get().c, null, 'and kept as not counted, never as a perfect count');
+assert.equal(pushes.length, 2, 'the owner phones are told');
+assert.match(pushes.find((p) => p.token === TOK.owner).payload.aps.alert.title, /sans compter · 799,50 MAD attendus$/);
+assert.equal(pushes[0].payload.kiwi.gapCents, null, 'no made-up gap in the notice');
+assert.match(mails[0].text, /clôturée sans compter le tiroir/); assert.match(mails[0].text, /Attendu : 799,50 MAD/);
+await post(event({ id: 'blind-1', sessionId: 's-blind-1', eventType: 'close', expectedCents: 79950 }));
+assert.equal(pushes.length + mails.length, 3, 'the same close resent does not alert twice');
+await blindClose('blind-empty', { expectedCents: 0 }); assert.equal(pushes.length, 2, 'the server raises what the till declares to the opening cash it knows: 500 MAD are in that drawer');
+assert.match(pushes[0].payload.aps.alert.title, /500 MAD/);
+const blindOf = async (ev) => { reset(); return alertCloseGap(env, ev.merchant || MERCHANT, { gapCents: null, countedCents: null, expectedCents: 79950, at: now, ...ev }); };
+db.prepare("INSERT INTO staff_pins (id, merchant, pin, name, role, created_ts) VALUES ('p-owner', ?, 'x', 'Nadia', 'Propriétaire', ?), ('p-cash', ?, 'x', 'Sara', 'Caissier', ?)").run(MERCHANT, now, MERCHANT, now);
+assert.equal((await blindOf({ byId: 'p-owner' })).skipped, 'uncounted', 'the owner closing their own till is not told about it');
+assert.equal((await blindOf({ byOwner: true })).skipped, 'uncounted', 'nor when they agreed from their phone');
+assert.equal((await blindOf({ byId: 'p-cash' })).sent, 2, 'anybody else is');
+assert.equal((await blindOf({ expectedCents: 0 })).skipped, 'uncounted', 'an empty drawer needs no count');
+assert.equal((await blindOf({ merchant: OTHER })).skipped, 'uncounted', 'a shop that never counts is not disturbed every evening');
+assert.equal((await blindOf({ at: now + 31 * 86400000 })).skipped, 'uncounted', 'nor one that stopped counting a month ago');
+
 globalThis.fetch = realFetch;
-console.log('close-gap-alert: ok (message FR/EN/AR, owner phones + email, once per close, no alert under 1 MAD or without a gap, never blocks the close)');
+console.log('close-gap-alert: ok (message FR/EN/AR, owner phones + email, once per close, no alert under 1 MAD or without a gap, a close without a count is told, never blocks the close)');

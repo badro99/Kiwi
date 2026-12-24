@@ -48,7 +48,7 @@ function inventoryHtml() {
   let html;
   const panel = { querySelectorAll: () => [] };
   shippedFunction(inventorySource, 'renderInventaire', {
-    catDB: () => ({ stats: () => ({ products: 0, variants: 0, totalStock: 91, low: 7, ruptures: 3 }), listCategories: () => [], listProducts: () => [] }),
+    catDB: () => ({ stats: () => ({ products: 0, variants: 0, totalStock: 91, low: 7, ruptures: 3, sizesOut: 5 }), listCategories: () => [], listProducts: () => [] }),
     $: (q) => q.startsWith('[data-bq-panel') ? panel : null, root: {}, state: {},
     invPaint: (_, value) => { html = value; }, invSearch() {}, invCountAsks() {}, sisterStock() {},
     bqKitSkin() {}, pvReal: () => false, _bqKey: K, fmtMAD: String, esc: String, icons() {}, artOf() {}, tillInventoryAllowed: () => false,
@@ -61,9 +61,9 @@ function inventoryHtml() {
 t('the boutique till renders no stock value and three single-purpose cards', () => {
   const renderedInventory = inventoryHtml();
   assert.ok(!/Valeur de stock/.test(renderedInventory));
-  assert.ok(/<span class="l">Stock bas<\/span>/.test(renderedInventory) && /<span class="l">Rupture de stock<\/span>/.test(renderedInventory) && /<span class="l">Pièces en stock<\/span>/.test(renderedInventory));
+  assert.ok(/<span class="l">Stock bas<\/span>/.test(renderedInventory) && /<span class="l">Tailles épuisées<\/span>/.test(renderedInventory) && /<span class="l">Pièces en stock<\/span>/.test(renderedInventory));
   assert.match(renderedInventory, /Stock bas<\/span><span class="v">7<\/span>/);
-  assert.match(renderedInventory, /Rupture de stock<\/span><span class="v">3<\/span>/);
+  assert.match(renderedInventory, /Tailles épuisées<\/span><span class="v">5<\/span>/);
   assert.match(renderedInventory, /Pièces en stock<\/span><span class="v">91<\/span>/);
 });
 t('the till « Mouvements de stock » screen only reads, and only boutique rows', () => {

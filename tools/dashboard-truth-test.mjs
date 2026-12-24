@@ -82,7 +82,7 @@ ok('payment mix ships no demo figure in its markup', () => {
 
 ok('day report names the first sale as such when the opening time is unknown', () => {
   assert.ok(/openedKnown: !!num\(sess\.openedAt\),/.test(read('assets/day-report.js')), 'the report records whether the till gave an opening time');
-  assert.ok(/var openedKnown = r\.openedAt && r\.openedKnown !== false;\s*if \(openedKnown\) push\(T\(L\.openedAt\)[\s\S]{0,40}else push\(T\(L\.firstSale\)/.test(DRD));
+  assert.ok(/var openedKnown = r\.openedAt && r\.openedKnown !== false;[\s\S]{0,600}if \(openedKnown \|\| many\) push\(T\(L\.openedAt\)[\s\S]{0,60}else push\(T\(L\.firstSale\)/.test(DRD));
   assert.ok(/openedLabel: r\.openedAt && r\.openedKnown !== false \? hm\(r\.openedAt\) : ''/.test(DRD), 'the printed ticket prints no "Ouverture" line it cannot back');
   assert.ok(!/hm\(r\.openedAt \|\| r\.firstSaleAt\)/.test(DRD));
 });

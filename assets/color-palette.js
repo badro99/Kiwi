@@ -335,7 +335,7 @@
       .kc-custom-pop input[type="text"] { min-height:42px; padding:9px; border:1px solid var(--line,#ddd); border-radius:9px; background:var(--paper,#fff); color:var(--ink,#0A0F0D); }
       .kc-custom-pop input[data-kc-hex-input] { width:92px; font:12px var(--mono,monospace); text-transform:uppercase; }
       .kc-custom-pop input[data-kc-name-input] { flex:1 1 150px; min-width:150px; font:13px var(--sans,system-ui); }
-      .kc-custom-pop button { padding:9px 11px; border:0; border-radius:9px; background:var(--atlas,#0B6E4F); color:#fff; cursor:pointer; }
+      .kc-custom-pop button { padding:9px 11px; border:0; border-radius:9px; background:var(--atlas,#0B6E4F); color:var(--on-atlas, #fff); cursor:pointer; }
       @media (max-width: 720px) { .kc-sw { width: 36px; height: 36px; } .kc-sw.kc-sm { width: 16px; height: 16px; } }
       @media (prefers-reduced-motion: reduce) { .kc-sw { transition: none; } button.kc-sw:hover { transform: none; } }
     `;

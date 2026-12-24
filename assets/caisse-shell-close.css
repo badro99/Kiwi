@@ -207,7 +207,7 @@
       transition: background 150ms, color 150ms;
     }
     .jr-chip:hover { background: var(--line-soft); }
-    .jr-chip.is-active { background: var(--forest); color: #fff; } html[data-caisse-theme="dark"] .jr-chip.is-active { color: #0A0F0D; } /* nuit : --forest s'éclaircit (#17B98A), le blanc y tombait à 2,5:1 */
+    .jr-chip.is-active { background: var(--forest); color: var(--on-atlas, #fff); } html[data-caisse-theme="dark"] .jr-chip.is-active { color: #0A0F0D; } /* nuit : --forest s'éclaircit (#17B98A), le blanc y tombait à 2,5:1 */
 
     /* ---- Rapport du jour · les trois onglets et leurs blocs ---- */
     .rp-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -287,7 +287,7 @@
       cursor: pointer; transition: background 150ms, border-color 150ms;
     }
     .rp-btn:hover { background: var(--paper-mute); border-color: var(--forest); }
-    .rp-btn.primary { background: var(--forest); border-color: var(--forest); color: #fff; }
+    .rp-btn.primary { background: var(--forest); border-color: var(--forest); color: var(--on-atlas, #fff); }
     .rp-btn.primary:hover { filter: brightness(1.08); }
     .rp-btn svg { width: 15px; height: 15px; }
 
@@ -371,7 +371,7 @@
       transition: background 150ms, color 150ms;
     }
     .cm-reason:hover { background: var(--line-soft); }
-    .cm-reason.is-active { background: var(--forest); color: #fff; }
+    .cm-reason.is-active { background: var(--forest); color: var(--on-atlas, #fff); }
     .cm-custom-wrap {
       display: flex; flex-direction: column; gap: 6px;
       margin: 0 0 14px;
@@ -392,8 +392,7 @@
     }
     .cm-list-wrap { margin-top: 18px; border-top: 1px solid var(--line-soft); padding-top: 14px; }
     .cm-list-label {
-      font-size: 10.5px; color: var(--ink-4);
-      text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px;
+      font-size: 13px; font-weight: 600; color: var(--n-500); margin-bottom: 8px;
     }
     .cm-list { display: flex; flex-direction: column; gap: 2px; max-height: 158px; overflow-y: auto; }
     .cm-row { display: flex; align-items: center; gap: 10px; padding: 7px 4px; font-size: 12.5px; }
@@ -556,9 +555,8 @@
     .drawer-body::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
 
     .team-section-label {
-      font-size: 10.5px; color: var(--ink-4);
-      text-transform: uppercase; letter-spacing: 0.08em;
-      margin: 12px 0 10px; font-weight: 500;
+      font-size: 13px; font-weight: 600; color: var(--n-500);
+      margin: 12px 0 10px;
     }
     .team-section-label:first-child { margin-top: 0; }
 

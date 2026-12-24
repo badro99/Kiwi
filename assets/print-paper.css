@@ -28,6 +28,16 @@
   --line: #d7dcd9;
   --line-soft: #e7ebe8;
   --forest: #0b6e4f;
+  --atlas: #0b6e4f;
+  --on-atlas: #fff;
+  --riad-ink: #053b2c;
+  --n-100: #f2f0ea;
+  --n-300: #d4d1c8;
+  --n-400: #77736a;
+  --n-500: #6f6c65;
+  --n-600: #4b4944;
+  --n-700: #2e2d29;
+  --n-800: #1a1917;
   --danger-mute: #b42318;
   --px-warn: #76520b;
   color-scheme: light !important;

@@ -4,10 +4,10 @@
  * possède : son catalogue (le code scanné → la pièce), sa remise en stock
  * (releaseStock sait rendre une pièce vendue au détail au dépareillé,
  * persistStock écrit la ligne du journal), son registre d'avoirs et son bon. */
-import { openAvanceRestock, expiredAvances, retailModes } from '../retail-avance.js?v=7';
-import { merchantSlug, persistStock, AVOIRS, persistAvoirs, renderBadges, creditFromServer, toast, root } from '../pos-maison.js?v=389';
-import { clById, openCamScan, esc, releaseStock } from './sales.js?v=301';
-import { catDB, normScan, armScanCapture, disarmScanCapture, openVoucher } from './checkout.js?v=301';
+import { openAvanceRestock, expiredAvances, retailModes } from '../retail-avance.js?v=8';
+import { merchantSlug, persistStock, AVOIRS, persistAvoirs, renderBadges, creditFromServer, toast, root } from '../pos-maison.js?v=394';
+import { clById, openCamScan, esc, releaseStock } from './sales.js?v=304';
+import { catDB, normScan, armScanCapture, disarmScanCapture, openVoucher } from './checkout.js?v=304';
 const tr = (x) => (globalThis.window?.KiwiCaisseLang || { tr: (y) => y }).tr(x);
 
 function deps(refresh) {

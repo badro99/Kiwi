@@ -67,8 +67,8 @@ export const WEB_ORDERS_CSS = [
   '#pos-boutique .bqw-ls{border-top:1px dashed var(--line,#E2DDD2);padding-top:8px;display:flex;flex-direction:column;gap:4px;}',
   '#pos-boutique .bqw-t{font-weight:700;}',
   '#pos-boutique .bqw-acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center;}',
-  '#pos-boutique .bqw-acts input{flex:1 1 200px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line,#E2DDD2);font:inherit;background:var(--paper,#F7F5F0);}',
-  '#pos-boutique .bqw-warn{font-size:13px;color:#8A5A00;line-height:1.45;}',
+  '#pos-boutique .bqw-acts input{flex:1 1 200px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line,#E2DDD2);font:inherit;color:inherit;background:var(--k-surface-2,var(--paper,#F7F5F0));}',
+  '#pos-boutique .bqw-warn{font-size:13px;color:var(--k-warning,#8A5A00);line-height:1.45;}',
 ].join('\n');
 
 const st = { orders: [], enabled: false, slug: '', busy: '', decline: '', force: '', short: null };

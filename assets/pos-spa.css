@@ -202,7 +202,7 @@
 .sp-nowline-lbl {
   position: absolute; right: 4px; transform: translateY(-50%);
   font-family: var(--mono); font-size: 9.5px; font-weight: 700;
-  color: #fff; background: var(--forest);
+  color: var(--on-atlas, #fff); background: var(--forest);
   padding: 2px 7px; border-radius: 999px;
   z-index: 2; pointer-events: none;
 }
@@ -391,7 +391,7 @@
   display: flex; align-items: center; justify-content: center; gap: 9px;
   padding: 15px;
   border-radius: 13px;
-  background: var(--forest); color: #fff;
+  background: var(--forest); color: var(--on-atlas, #fff);
   font-size: 14.5px; font-weight: 600; letter-spacing: -0.005em;
   box-shadow: 0 6px 18px -6px rgba(31,93,60,0.45);
   transition: background 150ms, transform 150ms, box-shadow 150ms, opacity 150ms;
@@ -461,7 +461,7 @@
 }
 .sp-punch.is-used {
   border-style: solid; border-color: var(--forest);
-  background: var(--forest); color: #fff;
+  background: var(--forest); color: var(--on-atlas, #fff);
 }
 .sp-punch.is-used svg { width: 15px; height: 15px; }
 .sp-punch.is-next { border-color: var(--forest); color: var(--forest); }
@@ -656,7 +656,7 @@
 }
 .sp-btn svg { width: 16px; height: 16px; }
 .sp-btn:active { transform: scale(0.98); }
-.sp-btn.primary { background: var(--forest); color: #fff; flex: 2; box-shadow: 0 5px 16px -6px rgba(31,93,60,0.45); }
+.sp-btn.primary { background: var(--forest); color: var(--on-atlas, #fff); flex: 2; box-shadow: 0 5px 16px -6px rgba(31,93,60,0.45); }
 .sp-btn.primary:hover { background: var(--forest-deep); }
 .sp-btn.secondary { background: var(--paper-elev); border: 1px solid var(--line); color: var(--ink-2); flex: 1; }
 .sp-btn.secondary:hover { border-color: var(--ink-4); color: var(--ink); }

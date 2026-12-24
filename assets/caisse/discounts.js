@@ -317,5 +317,5 @@
         } else currentOrder().patchLine(live, gift);
         repaint();
         toast(tr('Article offert') + ' · ' + (live.name || ''));
-      });
+      }, null, { act: { kind: 'generic', key: 'act.free_item' } });
     }

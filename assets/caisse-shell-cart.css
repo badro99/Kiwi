@@ -154,7 +154,7 @@
       transition: background 150ms ease, color 150ms ease;
     }
     .mlibre-toggle:hover { background: var(--wash); }
-    .mlibre-toggle.is-open { background: var(--forest); color: #fff; } html[data-caisse-theme="dark"] .mlibre-toggle.is-open, html[data-caisse-theme="dark"] .cm-reason.is-active { color: #0A0F0D; }
+    .mlibre-toggle.is-open { background: var(--forest); color: var(--on-atlas, #fff); } html[data-caisse-theme="dark"] .mlibre-toggle.is-open, html[data-caisse-theme="dark"] .cm-reason.is-active { color: #0A0F0D; }
     .mlibre-toggle svg { width: 15px; height: 15px; }
     .mlibre-pad {
       max-width: 340px;
@@ -439,7 +439,7 @@
     .cash-input-row {
       display: flex; flex-direction: column; gap: 6px;
     }
-    .cash-input-label { font-size: 11px; color: var(--ink-3); font-weight: 500; }
+    .cash-input-label { font-size: 12.5px; color: var(--ink-3); font-weight: 500; }
     .cash-input {
       width: 100%;
       padding: 14px 16px;
@@ -570,7 +570,7 @@
       transition: background 150ms, color 150ms;
     }
     .nt-chip:hover { background: var(--wash); }
-    .nt-chip.is-active { background: var(--forest); color: #fff; }
+    .nt-chip.is-active { background: var(--forest); color: var(--on-atlas, #fff); }
     .nt-actions { display: flex; gap: 8px; margin-top: 4px; }
 
     /* Envoyer en cuisine · secondaire depuis que « Encaisser » est le geste
@@ -657,7 +657,7 @@
       transition: background 150ms, color 150ms;
     }
     .split-chip:hover { background: var(--wash); }
-    .split-chip.is-active { background: var(--forest); color: #fff; }
+    .split-chip.is-active { background: var(--forest); color: var(--on-atlas, #fff); }
 
     .split-tip-custom { display: none; margin-top: -8px; margin-bottom: 16px; }
     .split-tip-custom.is-visible { display: block; }
@@ -725,7 +725,7 @@
       width: 22px; height: 22px;
       border-radius: 50%;
       background: var(--forest);
-      color: #fff;
+      color: var(--on-atlas, #fff);
       font-size: 11px; font-weight: 700;
       flex: 0 0 22px;
     }
@@ -753,7 +753,7 @@
     .split-conv-tab.is-active {
       background: var(--forest);
       border-color: var(--forest);
-      color: #fff;
+      color: var(--on-atlas, #fff);
       box-shadow: 0 4px 12px rgba(31,93,60,0.22);
     }
     .split-conv-tab-label {
@@ -818,7 +818,7 @@
       width: 36px; height: 36px;
       border-radius: 50%;
       background: var(--forest);
-      color: #fff;
+      color: var(--on-atlas, #fff);
       font-size: 22px;
       display: inline-flex; align-items: center; justify-content: center;
       font-weight: 600;

@@ -15,7 +15,7 @@ vm.createContext(ctx);vm.runInContext(src,ctx);
 const X=ctx.KiwiDayReportExport;
 ok(X&&X.kinds.length===10,'ten selectable factual sections');
 ['sales','materials','margins','team','stock','reservations'].forEach(id=>ok(X.kinds.some(x=>x.id===id),'section '+id));
-ctx.KiwiDayReport={timezone:()=> 'Africa/Casablanca',dayBounds:()=>({from:1000,to:2000})};
+ctx.KiwiDayReport={timezone:()=> 'Africa/Casablanca',dayBounds:()=>({from:1000,to:2000}),today:()=> '2026-08-13'};
 ctx.KiwiSales={list:()=>[{ts:1500,ref:'T-1',amount:100,method:'cash',channel:'salle',cashier:'Sara',lines:[{itemId:'p1',name:'Tajine',cat:'Plats',qty:2,total:100}]}]};
 ctx.KiwiCost={of:()=>({mad:20,src:'recipe'}),netOf:n=>n,basis:()=>({}),doc:()=>({recipes:{},ingredients:[]})};
 ctx.KiwiTeam={daySnapshot:()=>[{name:'Sara',role:'Serveuse',plannedStart:'12:00',plannedEnd:'20:00',plannedHours:8,workedHours:7.5}]};
@@ -64,6 +64,20 @@ ok(src.includes('Rapport professionnel · PDF')&&src.includes('Données brutes �
 {
   const live=X.reportHtml(Object.assign({},report,{live:true,closed:false,cash:{opening:0,sales:100,expected:100,counted:null,ecart:null}}),{payments:true});
   ok(/Fond d’ouverture<\/td><td[^>]*>Non renseigné/.test(live)&&/Attendu en caisse<\/td><td[^>]*>Non renseigné/.test(live),'an unknown float is not printed as zero');
+}
+/* Deux caisses (24 déc. 2026) : l'une fermée sans compter, l'autre encore ouverte. « Non renseigné » ne
+   disait ni l'un ni l'autre, et une caisse ouverte passait pour un service sans heure de fin. */
+{
+  const at=(h)=>Date.UTC(2026,7,13,h);
+  const cash=(counted)=>({opening:500,sales:100,expected:600,counted,ecart:counted==null?null:0,movements:[]});
+  ctx.KiwiDayReport.drawerSessions=()=>[{openedAt:at(9),closedAt:0,cash:cash(null)},{openedAt:at(10),closedAt:at(18),cash:cash(null)}];
+  const lines=(day)=>X.build(Object.assign({},report,{day}),{payments:true}).split('\r\n').filter(l=>/^"Compté"/.test(l));
+  const now=lines('2026-08-13'),past=lines('2026-08-12');
+  ok(/"Pas encore compté","Service \d\d:00 · encore ouverte"/.test(now[0]),'an open till is said open, its count still to come');
+  ok(/"Non compté","Service \d\d:00 · \d\d:00"/.test(now[1]),'a till closed without a count is said not counted');
+  ok(/"Non compté","Service \d\d:00 · non clôturée"/.test(past[0]),'on a past day the till was left unclosed, not « still open »');
+  ok(/encore ouverte/.test(X.reportHtml(report,{payments:true}))&&/Pas encore compté/.test(X.reportHtml(report,{payments:true})),'the printed report says the same');
+  delete ctx.KiwiDayReport.drawerSessions;
 }
 ctx.KiwiDayReport.storeSlug=()=> 'amira-cafe';
 ctx.KiwiDayReport.today=()=> '2026-08-13';

@@ -158,7 +158,7 @@ delete noMarkerPages[0].limit; delete noMarkerPages[1].limit;
   const c = vm.createContext({ window: { KiwiSalesReconcile: { coverage: () => coverage },
     KiwiSalesSummary: { get: () => summary }, KiwiSalesMath: { statsFromSummary: () => ({ revenue: 12, gross: 14, count: 2 }) },
     KiwiLive: { status: () => ({ on: true, backfillComplete: true }) } }, DR: () => d,
-    feedTotals() { throw Error('archived totals must not read local lines'); }, isClosed: r => r.closed });
+    feedTotals() { throw Error('archived totals must not read local lines'); }, dayState: r => ({ closed: !!r && r.closed }) });
   vm.runInContext(body, c);
   assert.equal(c.resolve('old-day'), archive);
   assert.equal(c.totalsFor('old-day').net, 70);

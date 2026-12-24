@@ -457,7 +457,7 @@ ${S} .kcnt-info{min-width:0;padding:0 4px}
 ${S} .kcnt-info b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:2.5em;font-size:var(--k-fs-callout);font-weight:var(--k-fw-callout-strong);line-height:1.25;color:var(--k-ink-1)}
 ${S} .kcnt-info > span{display:flex;align-items:center;gap:6px;margin-top:6px;min-width:0;font-size:var(--k-fs-footnote);color:var(--k-ink-3);white-space:nowrap;overflow:hidden}
 ${S} .kcnt-chip{flex:none;padding:2px 8px;border-radius:999px;background-color:var(--k-surface-2);color:var(--k-ink-2);font-weight:var(--k-fw-footnote-strong)}
-${S} .kcnt-code{min-width:0;overflow:hidden;text-overflow:ellipsis;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;letter-spacing:0;color:var(--k-ink-3)}
+${S} .kcnt-code{min-width:0;overflow:hidden;text-overflow:ellipsis;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;letter-spacing:0;color:var(--k-ink-3)}
 ${S} .kcnt-step{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:4px;margin-top:auto;padding:4px;border-radius:var(--k-r-2);background-color:var(--k-surface-2)}
 ${S} .kcnt-step button{height:44px;display:grid;place-items:center;border:0;border-radius:calc(var(--k-r-2) - 4px);background-color:var(--k-surface-1);color:var(--k-ink-1);cursor:pointer;touch-action:manipulation;transition:transform var(--k-dur-4) var(--k-spring)}
 ${S} .kcnt-step button:active{transform:scale(.94);transition-duration:var(--k-dur-1)}

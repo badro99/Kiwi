@@ -171,7 +171,7 @@ function css() {
     '#pos-boutique .bsm-card span{font-size:13px;line-height:1.45;color:var(--ink-3,#6F6C65);}',
     '#pos-boutique .bsm-card small{margin-top:auto;font-size:12px;color:var(--ink-2,#3D4441);font-variant-numeric:tabular-nums;}',
     '#pos-boutique .bsm-ic{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:var(--mint-tint,#E6F6EE);color:var(--forest,#0B6E4F);}',
-    '#pos-boutique .bsm-card.is-main .bsm-ic{background:var(--forest,#0B6E4F);color:#fff;}',
+    '#pos-boutique .bsm-card.is-main .bsm-ic{background:var(--forest,#0B6E4F);color:var(--on-atlas, #fff);}',
     '#pos-boutique .bsm-ic svg,#pos-boutique .bsm-ic i{width:22px;height:22px;}',
     '#pos-boutique .bsm-recent{display:flex;flex-direction:column;border:1px solid var(--line,#E2DDD2);border-radius:12px;overflow:hidden;}',
     '#pos-boutique .bsm-recent h4,#pos-boutique .bsm-lab{margin:0;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3,#6F6C65);}',
@@ -545,7 +545,7 @@ function saveGros(el, d) {
   if (!st.lines.length || st.busy) return;
   st.busy = true; paintSum(el, d);
   /* Chargé à la demande : wholesale.js lit le ticket de la caisse (pos-boutique.js), qui charge ce module-ci. */
-  import('./wholesale.js?v=128').then((m) => { st.busy = false; grosDone(el, d, m); }, () => { st.busy = false; paintSum(el, d); d.toast(tr('Article introuvable. Rechargez la caisse.'), 5000, LEVEL.warn); });
+  import('./wholesale.js?v=131').then((m) => { st.busy = false; grosDone(el, d, m); }, () => { st.busy = false; paintSum(el, d); d.toast(tr('Article introuvable. Rechargez la caisse.'), 5000, LEVEL.warn); });
 }
 function grosDone(el, d, m) {
   const res = m.grosToTicket(st.lines.map((l) => ({ pid: l.pid, size: l.size, colorId: l.colorId, colorFamily: l.colorFamily, qty: l.qty, unit: unitOf(l), name: l.name })));

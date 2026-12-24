@@ -122,7 +122,7 @@
       transition: background 150ms, color 150ms;
     }
     .pay-tip-chip:hover { background: var(--wash); }
-    .pay-tip-chip.is-active { background: var(--forest); color: #fff; }
+    .pay-tip-chip.is-active { background: var(--forest); color: var(--on-atlas, #fff); }
     .pay-tip-custom { display: none; margin-top: 8px; }
     .pay-tip-custom.is-visible { display: block; }
     .pay-tip-input {
@@ -377,7 +377,7 @@
     .sk-filters { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 12px; }
     .sk-pill { padding: 7px 13px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--ink-3); background: var(--paper-mute); cursor: pointer; transition: background 140ms, color 140ms; }
     .sk-pill:hover:not(.on) { color: var(--ink); }
-    .sk-pill.on { background: var(--forest); color: #fff; }
+    .sk-pill.on { background: var(--forest); color: var(--on-atlas, #fff); }
 
     .sk-tbl-wrap { overflow-x: auto; }
     .sk-tbl { width: 100%; border-collapse: collapse; }
@@ -666,7 +666,7 @@
       transition: background 150ms, border-color 150ms, color 150ms;
     }
     .rp-hold:hover { border-color: var(--forest); color: var(--forest); }
-    .rp-hold.is-on { background: var(--forest); border-color: var(--forest); color: var(--paper); }
+    .rp-hold.is-on { background: var(--forest); border-color: var(--forest); color: var(--on-atlas, var(--paper)); }
     .rp-hold-mark {
       display: inline-flex; align-items: center; margin-inline-start: 6px; vertical-align: 1px;
       font-size: 10.5px; font-weight: 600; letter-spacing: .02em;
@@ -705,7 +705,7 @@
     .cl-empty { padding: 26px 8px; text-align: center; color: var(--ink-3); font-size: 12.5px; line-height: 1.55; }
     .cl-consent { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
     .cl-consent input { width: 16px; height: 16px; accent-color: var(--atlas); }
-    .pay-btn.pay-kitchen { background: var(--forest); color: #fff; }
+    .pay-btn.pay-kitchen { background: var(--forest); color: var(--on-atlas, #fff); }
     .pay-btn.pay-kitchen:hover { background: var(--forest-deep); }
 
     /* Reprendre la commande d'une mesa installée. En creux (bordé, pas plein) :

@@ -14,7 +14,7 @@
   mask: url(../icons/material/redeem.svg) center / contain no-repeat;
 }
 .rp-offer:hover { background: var(--mint-tint); color: var(--forest); }
-.rp-offer.is-on { background: var(--atlas); color: var(--paper); }
+.rp-offer.is-on { background: var(--atlas); color: var(--on-atlas, var(--paper)); }
 .rp-offer:focus-visible { outline: 2px solid var(--atlas); outline-offset: 2px; }
 .rp-item-price.is-offered { color: var(--atlas); }
 .rp-offer-was { color: var(--ink-3); font-weight: 500; }

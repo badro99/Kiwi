@@ -69,7 +69,7 @@ export function draftCss() {
   cssDone = true;
   const s = document.createElement('style');
   s.textContent = `.kbd-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 12px; padding: 10px 14px; border: 1px solid #CFE3D7; border-radius: 12px;
-  background: #EEF6F1; color: var(--riad, #053B2C); font-size: 13px; line-height: 1.4; }
+  background: #EEF6F1; color: var(--riad-ink, var(--riad, #053B2C)); font-size: 13px; line-height: 1.4; }
 .kbd-note button { min-height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--atlas, #0B6E4F); font: 600 13px var(--sans, inherit); text-decoration: underline; cursor: pointer; }
 .kbd-note button:focus-visible { outline: 2px solid var(--atlas, #0B6E4F); outline-offset: 2px; }`;
   document.head.appendChild(s);

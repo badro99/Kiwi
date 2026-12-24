@@ -12,6 +12,12 @@
   "act.discount.pct": ["bill.discount"],
   "act.discount.amount": ["bill.discount"],
   "act.refund": ["till.more.refund"],
+  "act.credit_note": ["till.more.refund"],
   "act.stock_adjust": ["till.more.stock"],
-  "act.cancel_sale": ["till.more.cancel_sale", "cancel.confirm"]
+  "act.cancel_sale": ["till.more.cancel_sale", "cancel.confirm"],
+  "act.cancel_item": ["bill.void"],
+  "act.free_item": ["pay.offer"],
+  "act.free_meal": ["pay.offer.confirm"],
+  "act.delivery_returns": ["online.delivery"],
+  "act.stock_update": ["till.more.stock"]
 }

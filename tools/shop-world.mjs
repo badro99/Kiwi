@@ -140,6 +140,9 @@ export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop
   for (const role of ['owner', 'manager', 'cashier']) { do codes[role] = String(1000 + crypto.randomInt(8999)); while (Object.entries(codes).some(([k, v]) => k !== role && v === codes[role])); }
   const pin = db.prepare('INSERT INTO staff_pins(id, merchant, name, role, pin, created_ts) VALUES(?,?,?,?,?,?)');
   pin.run('st_owner', merchant, 'Nadia Test', 'owner', codes.owner, now); pin.run('st_manager', merchant, 'Karim Test', 'manager', codes.manager, now); pin.run('st_cashier', merchant, 'Sara Test', 'cashier', codes.cashier, now);
+  /* L'équipe vit dans la page Équipe, comme chez un vrai commerce : le tableau de bord republie sa liste à chaque ouverture, et une personne qui n'y est pas perdrait son code de caisse. */
+  const roster = JSON.parse(db.prepare("SELECT data FROM store_docs WHERE merchant = ? AND feature = 'team'").get(merchant)?.data || '{"members":[]}').members;
+  doc('team', { members: [...roster, { id: 'st_manager', firstName: 'Karim', lastName: 'Test', function: 'manager', department: 'Management', pinCode: codes.manager }, { id: 'st_cashier', firstName: 'Sara', lastName: 'Test', function: 'cashier', department: 'Caisse', pinCode: codes.cashier }] });
   if (type === 'restaurant') doc('stock', larder());
   else db.prepare('INSERT OR REPLACE INTO catalogs(merchant, data, rev, updated_ts) VALUES(?,?,1,?)').run(merchant, JSON.stringify(shelf(now)), now);
 

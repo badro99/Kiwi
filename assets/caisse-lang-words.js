@@ -2220,7 +2220,7 @@
       'remise −{n} %': ['−{n} % off', 'خصم −{n} %'],
       '· remise −{n} %': ['· −{n} % off', '· خصم −{n} %'],
       /* Acomptes */
-      'PAIEMENTS ÉCHELONNÉS': ['INSTALMENT PAYMENTS', 'الأداء بالتقسيط'],
+      'Paiements échelonnés': ['Instalment payments', 'الأداء بالتقسيط'],
       'Acomptes': ['Deposits', 'التسبيقات'],
       'Retrouvez une note ouverte et encaissez son solde. Chaque paiement compte le jour où il est reçu.':
         ['Find an open tab and collect its balance. Each payment counts on the day it is received.', 'ابحث عن حساب مفتوح واستخلص رصيده. يُحتسب كل أداء في يوم استلامه.'],
@@ -2449,7 +2449,7 @@
       'Kiwi affiche, le lecteur encaisse': ['Kiwi shows the amount, the card reader takes the payment', 'يعرض Kiwi المبلغ، ويستخلص الجهاز الدفع'],
       'stock par taille en direct': ['live stock by size', 'المخزون حسب المقاس مباشرة'],
       'Valeur de stock': ['Stock value', 'قيمة المخزون'],
-      'Stock bas / rupture': ['Low / out of stock', 'مخزون منخفض / نافد'], 'Rupture de stock': ['Out of stock', 'نفاد المخزون'], 'Mouvements de stock': ['Stock movements', 'حركات المخزون'],
+      'Stock bas / rupture': ['Low / out of stock', 'مخزون منخفض / نافد'], 'Rupture de stock': ['Out of stock', 'نفاد المخزون'], 'Tailles épuisées': ['Sizes sold out', 'مقاسات نفدت'], 'Mouvements de stock': ['Stock movements', 'حركات المخزون'],
       '{n} coul.': ['{n} col.', 'ألوان: {n}'],
       '{n} taille': ['{n} size', 'مقاسات: {n}'],
       '{n} tailles': ['{n} sizes', 'مقاسات: {n}'],

@@ -46,6 +46,9 @@
     
 
     /* opts (all optional):
+         act         · { kind, key, args }, the words on the pad when the caller
+                       did not announce them with KiwiAuthAct. Kind 'generic'
+                       changes no right.
          needsServer · the act's effect is a server write with no outbox (it
                        cannot be replayed later). Offline, no code is taken: the
                        pad opens in its needs-a-connection state, and a code the
@@ -81,7 +84,7 @@
       /* ownerOnly (le tiroir sans vente, 21 déc.) : le propriétaire en poste passe sans pavé, toute autre
          personne tape son code à chaque fois (assets/staff-perms-till.js › ownerGate). Sans le module : le pavé. */
       if (opts && opts.ownerOnly) opts = Object.assign({ noShift: true }, window.KiwiCaissePairing?.ownerGate?.(), opts);
-      const act = nextAuthAct && Date.now() - nextAuthAct.at < 1000 ? nextAuthAct.act : null;
+      const act = (opts && opts.act) || (nextAuthAct && Date.now() - nextAuthAct.at < 1000 ? nextAuthAct.act : null);
       nextAuthAct = null;
       const asked = { onApprove, authContext, opts };
       /* Droits par personne (assets/staff-perms-till.js) : l'acte dit quel droit il

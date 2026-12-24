@@ -1,14 +1,14 @@
-import { saleClient, root, state, businessDateKey, shiftDateKey, RETAIN_DAYS, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, ensureOriginalSale, stableRefundId, IS_DEMO, merchantSlug, recordReturn, refreshOps, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistStock, persistDay, openVeil, closeVeil, lineDeal, pieceUnitPrice, queueIfOffline, renderBadges, nextStandaloneTicketNumber, firstName, newSaleId, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, payExistingBalance, creditIntent, creditRequest, creditFromServer, persistAvoirs, avoirExpired, refreshRemoteAvoirs, BY_EAN , originalSalePayload } from '../pos-maison.js?v=389';
+import { saleClient, root, state, businessDateKey, shiftDateKey, RETAIN_DAYS, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, ensureOriginalSale, stableRefundId, IS_DEMO, merchantSlug, recordReturn, refreshOps, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistStock, persistDay, openVeil, closeVeil, lineDeal, pieceUnitPrice, queueIfOffline, renderBadges, nextStandaloneTicketNumber, firstName, newSaleId, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, payExistingBalance, creditIntent, creditRequest, creditFromServer, persistAvoirs, avoirExpired, refreshRemoteAvoirs, BY_EAN , originalSalePayload } from '../pos-maison.js?v=394';
 import { exchangeQueue, nextExchange, exchStartToast } from '../exchange-queue.js?v=2';
-import { $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, releaseStock, fmtDayY, fmtValidUntil, barcode, $$, colorLabel, holdStock, renderExchNote, renderGrid, canHoldStock, rayonOf, fmtDT, clById, clientList, printDeliveryNoteNow, lookupScan, commitEan } from './sales.js?v=301';
-import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=301';
-import '../refund-split.js?v=2'; import { gxLabel } from './gift-exchange-entry.js?v=132';
+import { $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, releaseStock, fmtDayY, fmtValidUntil, barcode, $$, colorLabel, holdStock, renderExchNote, renderGrid, canHoldStock, rayonOf, fmtDT, clById, clientList, printDeliveryNoteNow, lookupScan, commitEan } from './sales.js?v=304';
+import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=304';
+import '../refund-split.js?v=2'; import { gxLabel } from './gift-exchange-entry.js?v=135';
 import { paidCents } from '../pos-boutique/paid-share.js?v=2';
 import '../money-cents.js?v=8';
-import { mzDeliveryCard } from './delivery.js?v=36';
+import { mzDeliveryCard } from './delivery.js?v=37';
 import { mzKickForCash } from './drawer.js?v=5';
 import { mzAvoirSheet, codeKey } from './avoir-sheet.js?v=10';
-import { retailModes, heldUntilText, avanceOptionHtml, avanceStep, dropOffMethods } from '../retail-avance.js?v=7'; import { walletCard } from '../wallet-link.js?v=1';
+import { retailModes, heldUntilText, avanceOptionHtml, avanceStep, dropOffMethods } from '../retail-avance.js?v=8'; import { walletCard } from '../wallet-link.js?v=1';
 const mt = (x) => (globalThis.window?.KiwiCaisseLang || { tr: (y) => y }).tr(x);   /* « Compte client » et l'acompte, dans la langue de la caisse */
 /* Un chèque reçu rejoint le portefeuille, comme en boutique (même module) ; absent, il s'encaisse comme avant. */
 let CQ = null;
@@ -1076,12 +1076,12 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
           </button>
           ${avanceOptionHtml(opts.allowAccount !== undefined && !opts.balanceExisting && retailModes('maison').avance && !settled.length && !avoirPart && due() > 0.009, opts.customerId, 'mz')}
           <button class="mz-pay-opt" data-mz-m="virement">
-            <span class="ic"><img src="assets/icons/material/account_balance.svg" alt=""></span>
+            <span class="ic"><i data-icon="account_balance"></i></span>
             <span class="l"><b>Virement / Versement</b><span>Confirmer uniquement après réception en banque</span></span>
             <span class="amt">${fmtMAD(portion())}</span>
           </button>
           <button class="mz-pay-opt" data-mz-m="cheque">
-            <span class="ic"><img src="assets/icons/material/receipt_long.svg" alt=""></span>
+            <span class="ic"><i data-icon="receipt_long"></i></span>
             <span class="l"><b>Chèque</b><span>Confirmer après réception du chèque</span></span>
             <span class="amt">${fmtMAD(portion())}</span>
           </button>
@@ -1092,7 +1092,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
           </button>
           ${opts.allowAccount && retailModes('maison').credit && !settled.length && !avoirPart ? `
           <button class="mz-pay-opt" data-mz-m="compte">
-            <span class="ic"><img src="assets/icons/material/account_balance_wallet.svg" alt=""></span>
+            <span class="ic"><i data-icon="account_balance_wallet"></i></span>
             <span class="l"><b>Compte client</b><span>${opts.customerId ? 'Tout le ticket à régler plus tard, suivi dans Acomptes' : 'Choisir d’abord la cliente sur le ticket'}</span></span>
             <span class="amt">${fmtMAD(due())}</span>
           </button>` : ''}
@@ -1330,7 +1330,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
       icons(); closeBtns();
       $('#mz-account-back', el).onclick = stepMethods;
       /* Plafond, note, « paiera le … », garde du double appui : assets/credit-book/till-credit.js accountCheckout. */
-      $('#mz-account-ok', el).onclick = (e) => { const btn = e.currentTarget; import('../credit-book/till-credit.js?v=18').then((C) => C.accountCheckout(btn, { merchant: merchantSlug(), source: 'client', customer: opts.customerId, name: who ? who.name : '', amountCents: Math.round(opts.amount * 100), toast: (t, d) => toast(t, undefined, undefined, d || undefined), demo: IS_DEMO }, async () => { await commit('account'); return committed; }), () => commit('account')); };
+      $('#mz-account-ok', el).onclick = (e) => { const btn = e.currentTarget; import('../credit-book/till-credit.js?v=19').then((C) => C.accountCheckout(btn, { merchant: merchantSlug(), source: 'client', customer: opts.customerId, name: who ? who.name : '', amountCents: Math.round(opts.amount * 100), toast: (t, d) => toast(t, undefined, undefined, d || undefined), demo: IS_DEMO }, async () => { await commit('account'); return committed; }), () => commit('account')); };
     };
 
     const commit = async (partial) => {
@@ -1529,7 +1529,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
       .mzi-scan input { flex: 1; border: none; background: transparent; outline: none; font: inherit; font-size: 15px; color: var(--ink); }
       .mzi-pills { display: flex; gap: 8px; flex-wrap: wrap; padding: 6px 22px; }
       .mzi-pill { border: 1px solid rgba(10,15,13,.14); background: var(--paper); border-radius: 999px; padding: 6px 13px; font-size: 12.5px; cursor: pointer; color: var(--ink); }
-      .mzi-pill.on { background: var(--atlas); color: #fff; border-color: var(--atlas); }
+      .mzi-pill.on { background: var(--atlas); color: var(--on-atlas, #fff); border-color: var(--atlas); }
       .mzi-kpis { display: flex; gap: 10px; padding: 6px 22px 10px; }
       .mzi-kpi { flex: 1; background: var(--paper); border: 1px solid rgba(10,15,13,.08); border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; }
       .mzi-kpi .l { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: #77807b; }
@@ -1538,7 +1538,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
       .mzi-list { padding: 4px 22px; display: flex; flex-direction: column; gap: 8px; }
       .mzi-row { display: flex; align-items: center; gap: 14px; background: var(--paper); border: 1px solid rgba(10,15,13,.08); border-radius: 14px; padding: 12px 16px; cursor: pointer; transition: border-color .15s; }
       .mzi-row:hover { border-color: var(--atlas); }
-      .mzi-art { width: 40px; height: 40px; flex: 0 0 40px; color: var(--riad); }
+      .mzi-art { width: 40px; height: 40px; flex: 0 0 40px; color: var(--riad-ink, var(--riad)); }
       .mzi-art svg, .mzi-art img { width: 40px; height: 40px; }
       .mzi-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
       .mzi-info b { font-size: 14.5px; }
@@ -1577,7 +1577,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
       .bqsd-wait { display: flex; align-items: center; gap: 10px; padding: 26px 18px; color: var(--n-500, #7c8a80); background: var(--paper); border-radius: 14px; }
       .bqsd-wait svg { width: 20px; height: 20px; }
       .bqsd-v { padding: 13px 15px; border-radius: 12px; line-height: 1.5; font-size: 14px; }
-      .bqsd-v.good { background: rgba(11,110,79,.07); color: var(--riad, #053B2C); }
+      .bqsd-v.good { background: rgba(11,110,79,.07); color: var(--riad-ink, var(--riad, #053B2C)); }
       .bqsd-v.warn { background: rgba(184,124,32,.09); color: #7a5310; }
       .bqsd-v.bad  { background: rgba(155,47,34,.08); color: #9B2F22; }
       .bqsd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 8px; margin-top: 12px; }
@@ -1585,7 +1585,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
       .bqsd-grid span { display: block; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--n-500, #7c8a80); }
       .bqsd-grid b { font-family: var(--mono, monospace); font-size: 14px; font-weight: 600; word-break: break-all; }
       .bqsd-ok, .bqsd-no { margin-top: 12px; padding: 11px 14px; border-radius: 11px; font-size: 14px; }
-      .bqsd-ok { background: rgba(11,110,79,.07); color: var(--riad, #053B2C); }
+      .bqsd-ok { background: rgba(11,110,79,.07); color: var(--riad-ink, var(--riad, #053B2C)); }
       .bqsd-no { background: var(--paper); color: var(--n-600, #5d6b63); }
       .bqsd-det { margin-top: 12px; font-size: 13px; }
       .bqsd-det summary { cursor: pointer; color: var(--n-600, #5d6b63); padding: 4px 0; }
@@ -1643,7 +1643,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
       .mzi-cbtn.is-locked, .mzi-mini.is-locked { opacity: .72; cursor: not-allowed; }
       .mzi-csrc { font-style: normal; font-size: 11px; opacity: .6; margin-left: 5px; }
       .mzi-iconpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 8px; max-height: 168px; overflow-y: auto; padding: 8px; border: 1px solid rgba(10,15,13,.14); border-radius: 12px; background: var(--paper); }
-      .mzi-icon { aspect-ratio: 1; border: 1.5px solid rgba(10,15,13,.10); border-radius: 10px; background: var(--paper); cursor: pointer; padding: 5px; color: var(--riad); display: flex; align-items: center; justify-content: center; }
+      .mzi-icon { aspect-ratio: 1; border: 1.5px solid rgba(10,15,13,.10); border-radius: 10px; background: var(--paper); cursor: pointer; padding: 5px; color: var(--riad-ink, var(--riad)); display: flex; align-items: center; justify-content: center; }
       .mzi-icon:hover { border-color: rgba(11,110,79,.5); }
       .mzi-icon.on { border-color: var(--atlas); border-width: 2px; background: #EAF5EF; }
       .mzi-icon .mz-art-photo { width: 100%; height: 100%; }
@@ -1676,7 +1676,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
       .bqx-scanbox.slim > svg { width: 18px; height: 18px; }
       .bqx-scanbox input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font: inherit; font-size: 17px; font-family: var(--mono); letter-spacing: .02em; color: var(--ink); }
       .bqx-scanbox.slim input { font-size: 15px; }
-      .bqx-mini { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 9px; border: 0; background: var(--atlas); color: #fff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+      .bqx-mini { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 9px; border: 0; background: var(--atlas); color: var(--on-atlas, #fff); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
       .bqx-mini svg { width: 17px; height: 17px; }
       .bqx-hint { font-size: 12.5px; color: #77807b; margin: 9px 2px 0; line-height: 1.45; }
       .bqx-hint.is-good { color: var(--atlas); }

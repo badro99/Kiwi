@@ -988,7 +988,7 @@ button.skp-card{cursor:pointer;}
       approvalOpen = false;
       if (!(who && who.approval) && !force) { askApproval(true); return; }
       I.approveRefused((who && who.approval) || '', ids).then((out) => toast(out && out.ok ? t('approved') : t('approveLater')));
-    }, { kind: 'inventory', movementIds: ids }, { needsServer: true, noShift: !!force, onCancel: () => { approvalOpen = false; toast(t('approveLater')); } });
+    }, { kind: 'inventory', movementIds: ids }, { act: { kind: 'generic', key: 'act.stock_update' }, needsServer: true, noShift: !!force, onCancel: () => { approvalOpen = false; toast(t('approveLater')); } });
   }
   window.addEventListener('kiwi-inventory-refused', (e) => { if (e && e.detail && e.detail.why === 'reason-forbidden') askApproval(); });
 

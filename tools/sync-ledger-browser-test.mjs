@@ -961,7 +961,8 @@ async function bqSale(t, page, names, tender) {
 /* The till's own end of day: « Clôture de caisse », read, then back to work. */
 async function bqCloture(page) {
   await moreAct(page, '#bq-close-day');   // the 2027 rail's « Plus » row presses it
-  await sleep(1800);
+  await closeDetail(page);                // the count first, then « Voir le détail de la journée »
+  await sleep(900);
   const text = await page.evaluate(() => [...document.querySelectorAll('.modal-veil.is-open, [role=dialog]')]
     .filter((e) => e.offsetWidth).map((e) => e.innerText).join('\n'));
   await clickText(page, 'button', /^Continuer le service$/);

@@ -244,7 +244,7 @@
       transition: background 150ms, color 150ms;
     }
     .rm-pct-chip:hover { background: var(--line-soft); }
-    .rm-pct-chip.is-active { background: var(--forest); color: #fff; }
+    .rm-pct-chip.is-active { background: var(--forest); color: var(--on-atlas, #fff); }
     .rm-reasons { display: flex; flex-wrap: wrap; gap: 8px; }
     .rm-reason {
       min-height: 44px; padding: 8px 16px; border-radius: 999px;
@@ -253,7 +253,7 @@
       transition: background 150ms, color 150ms;
     }
     .rm-reason:hover { background: var(--line-soft); }
-    .rm-reason.is-active { background: var(--forest); color: #fff; }
+    .rm-reason.is-active { background: var(--forest); color: var(--on-atlas, #fff); }
     .rm-preview {
       margin: 16px 0 4px;
       padding: 13px 15px;
@@ -399,7 +399,7 @@
       transition: background 150ms, color 150ms;
     }
     .rf-reason:hover { background: var(--line-soft); }
-    .rf-reason.is-active { background: var(--forest); color: #fff; }
+    .rf-reason.is-active { background: var(--forest); color: var(--on-atlas, #fff); }
     .rf-preview {
       margin: 16px 0 4px;
       padding: 13px 15px;

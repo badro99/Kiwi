@@ -58,7 +58,7 @@
         return;
       }
       if (slug && !(scope.who && scope.who.actorProof)) {
-        const viaManager = () => requireManager(`Annuler ${line.name} · déjà envoyé en cuisine`, actor => cancelCaisseLineImmediately(tableId, line, Object.assign({}, scope, { who: actor })), null, { needsServer: true });
+        const viaManager = () => requireManager(`Annuler ${line.name} · déjà envoyé en cuisine`, actor => cancelCaisseLineImmediately(tableId, line, Object.assign({}, scope, { who: actor })), null, { needsServer: true, act: { kind: 'generic', key: 'act.cancel_item', args: { item: line.name } } });
         /* Accords du patron (assets/owner-approval.js) : quand il l'a demandé, son
            téléphone décide d'abord ; sans réponse, le code manager reprend la main. */
         const ask = { kind: 'void-sent', ref: String(line.canonicalUid || line.uid || line.id || ''), label: `${qtyBefore} × ${line.name}`,

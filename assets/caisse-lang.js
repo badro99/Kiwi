@@ -493,7 +493,7 @@
       try { localStorage.setItem(KEY, id); } catch (_) {}
       if (!asked) asked = new Promise(function (done) {
         var tag = document.createElement('script');
-        tag.src = 'assets/caisse-lang-words.js?v=15';
+        tag.src = 'assets/caisse-lang-words.js?v=16';
         tag.onload = tag.onerror = function () { asked = true; set(wanted); asked = null; done(); };
         document.head.appendChild(tag);
       });
@@ -590,7 +590,7 @@
       '  cursor:pointer;text-align:center;line-height:1.1;',
       '  transition:background 180ms ease,color 180ms ease;}',
       '.kcl-it:hover{color:rgba(255,255,255,.85);}',
-      '.kcl-it.on{background:var(--atlas,#0B6E4F);color:#fff;',
+      '.kcl-it.on{background:var(--atlas,#0B6E4F);color:var(--on-atlas, #fff);',
       '  box-shadow:0 1px 6px -2px rgba(11,110,79,.8);}',
       '.kcl-it[lang="ar"]{font-size:14px;line-height:.95;}',
       /* Rail clair (certains métiers) : la même pastille, en négatif. */

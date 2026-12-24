@@ -140,7 +140,7 @@
      <html data-kiwi-ai="releve"> ; KiwiAiSkin.disable() rend l'écran d'origine. -->
 <link rel="stylesheet" href="assets/agent-skin.css?v=17" />
 <!-- Physical documents never inherit the dashboard's dark palette. -->
-<link rel="stylesheet" href="assets/print-paper.css?v=2" />
+<link rel="stylesheet" href="assets/print-paper.css?v=3" />
 <link rel="stylesheet" href="assets/onboarding.css?v=8">
   <link rel="stylesheet" href="assets/boutique-promos-dashboard.css?v=12">
 </head>
@@ -1127,24 +1127,24 @@
 <script src="assets/pages.js?v=20" defer fetchpriority="low"></script>
 <!-- Boutique shared product database + real barcode engine (EAN-13 / Code 128).
      Same modules the caisse loads, so inventory stays in sync between the two. -->
-<script type="kiwi/later" data-src="assets/barcode.js?v=6"></script>
+<script type="kiwi/later" data-src="assets/barcode.js?v=7"></script>
 <!-- Le vocabulaire couleur, défini une seule fois pour les deux applications :
      des familles générales (Noir · Blanc · Gris · Marron · Beige · Rouge ·
      Orange · Jaune · Vert · Bleu · Violet · Rose · Multicolore), choisies à la
      pastille, jamais à la nuance. AVANT boutique-catalog.js, qui s'en sert pour
      normaliser les variantes au chargement. -->
-<script type="kiwi/later" data-src="assets/color-palette.js?v=9"></script>
+<script type="kiwi/later" data-src="assets/color-palette.js?v=10"></script>
 <!-- Real thermal printing (shared with the caisse): ESC/POS encoder + bridge
      client, so inventory can print barcode étiquettes to a thermal printer. -->
 <script type="kiwi/later" data-src="assets/escpos.js?v=37"></script>
 <script type="kiwi/later" data-src="assets/printer/transports.js?v=22"></script>
-<script type="kiwi/later" data-src="assets/printer-bridge.js?v=126"></script>
+<script type="kiwi/later" data-src="assets/printer-bridge.js?v=127"></script>
 <!-- Le catalogue boutique : le journal du stock, les échanges avec le serveur et
      le rayon (gros catalogues) en UN fichier, assets/boutique-catalog-till.js
      (cat boutique-catalog-parts.js boutique-catalog-shelf.js, comme la caisse :
      aucune balise de plus), AVANT le fichier principal qui les appelle. -->
 <script type="kiwi/later" data-src="assets/boutique-catalog-till.js?v=11"></script>
-<script type="kiwi/later" data-src="assets/boutique-catalog.js?v=53"></script>
+<script type="kiwi/later" data-src="assets/boutique-catalog.js?v=54"></script>
 <!-- Les rayons tout prêts proposés à un magasin qui démarre (Maison / arts de
      la table). APRÈS boutique-catalog.js, dont il écrit les catégories et les
      articles ; il ne fait rien tant que personne ne l'ouvre. -->
@@ -1162,7 +1162,7 @@
 <script src="assets/venue-store.js?v=11" defer fetchpriority="low"></script>
 <script type="kiwi/later" data-src="assets/discount-policy.js?v=7"></script>
 <script src="assets/phone.js?v=1" defer fetchpriority="low"></script>
-<script src="assets/vertical-state.js?v=14" defer fetchpriority="low"></script>
+<script src="assets/vertical-state.js?v=15" defer fetchpriority="low"></script>
 <!-- Registre de stock append-only : mouvements locaux immédiats, synchronisés
      et dédupliqués en D1. Avant stock.js, qui remplace ses anciens snapshots
      par des réceptions et ajustements traçables chez un vrai commerçant. -->
@@ -1208,7 +1208,7 @@
 
 <script type="kiwi/later" data-src="assets/clients-directory.js?v=72"></script>
 <script type="kiwi/later" data-src="assets/customer-retention.js?v=28"></script>
-<script src="assets/pages/dashboard-startup.js?v=686" data-startup="menu"></script>
+<script src="assets/pages/dashboard-startup.js?v=687" data-startup="menu"></script>
 <!-- La voie d'entrée : reprendre le fichier d'articles de l'ancienne caisse au
      lieu de le retaper. Sert l'inventaire boutique ET la carte restaurant, donc
      APRÈS boutique-catalog.js et menu-catalog.js dont il écrit les données. -->
@@ -1235,7 +1235,7 @@
 <!-- Startup owners retain their classic deferred order before DOMContentLoaded.
      The explicit record also preserves critical priorities and offline URLs.
      Optional QR, channel and import/scan tools stay behind the first-use loader. -->
-<script src="assets/pages/dashboard-startup.js?v=686"></script>
+<script src="assets/pages/dashboard-startup.js?v=687"></script>
 <link rel="stylesheet" href="assets/planning-ui.css?v=30">
 <link rel="stylesheet" href="assets/briefing-items.css?v=1">
 <link rel="stylesheet" href="assets/help-centre.css?v=9">

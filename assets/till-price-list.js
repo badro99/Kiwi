@@ -199,7 +199,7 @@
     var style = document.createElement('style');
     style.id = 'tpl-css';
     style.textContent = '.tpl-chip{display:inline-flex;align-items:center;gap:6px;margin:6px 0 0;padding:5px 10px;border-radius:999px;border:1px solid var(--line,rgba(10,15,13,.14));background:transparent;color:var(--ink,#0A0F0D);font:500 12.5px/1.2 "Inter Tight",system-ui,sans-serif;cursor:pointer}'
-      + '.tpl-chip.is-on{border-color:var(--atlas,#0B6E4F);background:rgba(11,110,79,.08);color:var(--riad,#053B2C)}'
+      + '.tpl-chip.is-on{border-color:var(--atlas,#0B6E4F);background:rgba(11,110,79,.08);color:var(--riad-ink, var(--riad,#053B2C))}'
       + '.tpl-chip svg{width:15px;height:15px;fill:currentColor;flex:none}'
       + '.tpl-chip small{color:var(--ink-3,#5d6662);font-weight:400}'
       + '.tpl-veil{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;background:rgba(10,15,13,.42);padding:16px}'

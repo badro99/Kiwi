@@ -40,7 +40,7 @@
     #cat-pills > .cat-pill.is-active, #subcat-pills > .cat-pill.is-active {
       background: var(--forest-deep);
       border-color: var(--forest-deep);
-      color: #fff;
+      color: var(--on-atlas, #fff);
     }
     #cat-pills > .cat-pill:focus-visible, #subcat-pills > .cat-pill:focus-visible {
       outline: 3px solid var(--mint);

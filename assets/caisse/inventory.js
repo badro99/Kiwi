@@ -712,7 +712,7 @@ function renderStock(){
           if (out && out.ok) { syncSharedStock(false); renderStock(); toast(skCopy.t('ok', ids.length)); return; }
           showStockApprovalBlocked(skAwaitingApproval(), out && out.reason === 'reseau' ? skCopy.t('net') : '');
         });
-      }, { kind: 'inventory', movementIds: ids }, { needsServer: true, noShift: !!forcePad, onCancel: () => { skApprovalOpen = false; showStockApprovalBlocked(rows); } });
+      }, { kind: 'inventory', movementIds: ids }, { act: { kind: 'generic', key: 'act.stock_update' }, needsServer: true, noShift: !!forcePad, onCancel: () => { skApprovalOpen = false; showStockApprovalBlocked(rows); } });
     }
     function showStockApprovalBlocked(rows, extra){
       if (!rows || !rows.length) return;

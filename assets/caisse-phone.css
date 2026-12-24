@@ -294,6 +294,16 @@
   html body .vx-root .bq-split-c, html body .vx-root .mz-split-c { position: relative; }
   html body .vx-root :is(.bq-line-right, .mz-line-right) button::after { content: ''; position: absolute; inset: -6px; }
   html body .vx-root .bq-split-c::after, html body .vx-root .mz-split-c::after { content: ''; position: absolute; inset: -7px 0; }
+  /* Paying on a phone held upright: « Montant… » fell on a line of its own
+     and each way to pay repeated the amount written large above it, so
+     « Code d'avoir » and « Compte client » sat under the fold. The chips keep
+     to one line and the amount is said once (a credit note keeps its own):
+     every way to pay is on the screen. */
+  html body #pos-boutique .modal.bq-pay .bq-split, html body #pos-maison .modal.mz-pay .mz-split { gap: 6px; }
+  html body #pos-boutique .modal.bq-pay .bq-split-c, html body #pos-maison .modal.mz-pay .mz-split-c { padding-inline: 8px; flex: 1 1 auto; white-space: nowrap; }
+  html body #pos-boutique .modal.bq-pay .bq-split-in, html body #pos-maison .modal.mz-pay .mz-split-in { flex: 1 0 100%; }
+  html body #pos-boutique .modal.bq-pay .bq-pay-opt, html body #pos-maison .modal.mz-pay .mz-pay-opt { min-height: 60px; padding-block: 8px; }
+  html body .vx-root .modal:is(.bq-pay, .mz-pay) :is(.bq-pay-opt, .mz-pay-opt):not([data-bq-m="avoir"], [data-mz-m="avoir"]) .amt { display: none; }
 
   /* Kitchen screen: the station strip had 209px beside « Historique », one
      chip and a half. On a phone the history button keeps its icon and count,

@@ -18,10 +18,10 @@
  * vente, jamais par la tablette. La tablette ne remet en stock qu'un retour
  * que le serveur vient d'accepter pour la première fois (already === false) :
  * rejouer un retour ne recrédite jamais le stock deux fois. */
-import { ozonParcels, ozonLine, ozonNote, ozonOpenSend, ozonMakeNote, ozonLabel as translate, ozonBoard } from './ozon.js?v=15';
-import { exchButton, exchHtml, exchHistory, exchClick, exchInput, exchClose, exchOpenFor, exchCss } from './exchange.js?v=8';
+import { ozonParcels, ozonLine, ozonNote, ozonOpenSend, ozonMakeNote, ozonLabel as translate, ozonBoard } from './ozon.js?v=16';
+import { exchButton, exchHtml, exchHistory, exchClick, exchInput, exchClose, exchOpenFor, exchCss } from './exchange.js?v=9';
 /* Les commandes de la boutique en ligne, en tête de page : l'équipe du magasin les confirme et les prépare. */
-import { WEB_ORDERS_CSS, webOrdersLoad, webOrdersHtml, webOrdersClick } from './web-orders.js?v=3';
+import { WEB_ORDERS_CSS, webOrdersLoad, webOrdersHtml, webOrdersClick } from './web-orders.js?v=4';
 /* translate : les phrases Ozon (ozon.js), en français, anglais ou arabe. */
 const DAY = 86400000;
 const OZON_EVERY = 15 * 60 * 1000;   // la caisse reste ouverte : le suivi Ozon se relit tout seul
@@ -155,15 +155,16 @@ function css() {
   s.id = 'bqd-css';
   s.textContent = [
     '#pos-boutique .bqd{padding:22px 24px 24px;display:flex;flex-direction:column;gap:14px;min-width:0;overflow:auto;max-height:100%;}',
-    '#pos-boutique .bqd-head h3{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em;}',
+    '#pos-boutique .bqd-head h3{margin:0;font-size:var(--k-fs-title,28px);font-weight:600;letter-spacing:-.02em;}',
     '#pos-boutique .bqd-head span{display:block;margin-top:4px;font-size:13px;color:var(--ink-3,#6F6C65);}',
     '#pos-boutique .bqd-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}',
     '#pos-boutique .bqd-kpi{display:flex;flex-direction:column;gap:3px;padding:12px 14px;border:1px solid var(--line,#E2DDD2);border-radius:12px;background:var(--paper-elev,#FFFDFA);min-width:0;}',
-    '#pos-boutique .bqd-kpi span{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3,#6F6C65);}',
+    '#pos-boutique .bqd-kpi span{font-size:13px;color:var(--ink-3,#6F6C65);}',
     '#pos-boutique .bqd-kpi b{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;}',
     '#pos-boutique .bqd-tabs{display:flex;gap:6px;flex-wrap:wrap;}',
-    '#pos-boutique .bqd-tab{min-height:40px;padding:0 14px;border:1px solid var(--line,#E2DDD2);border-radius:999px;background:var(--paper-elev,#FFFDFA);font:inherit;font-size:14px;color:inherit;cursor:pointer;}',
-    '#pos-boutique .bqd-tab.on{background:var(--atlas,#0B6E4F);border-color:var(--atlas,#0B6E4F);color:var(--paper,#F7F5F0);}',
+    /* Une seule façon de dire « choisi » dans toute la caisse (pos-boutique-2027.css) : ces deux rangées avaient chacune la leur, une verte et une noire. */
+    '#pos-boutique .bqd-tab,#pos-boutique .bqd-by button{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--k-surface-2,#EFECE5);font:inherit;font-size:15px;color:var(--k-ink-2,#454B47);cursor:pointer;}',
+    '#pos-boutique .bqd-tab.on,#pos-boutique .bqd-by button.on{background:var(--k-select,#FFFDFA);box-shadow:inset 0 0 0 var(--k-select-edge-w,1.5px) var(--k-line-strong,#8C877C);color:var(--k-ink-1,#0A0F0D);font-weight:600;}',
     '#pos-boutique .bqd-list{display:flex;flex-direction:column;gap:8px;}',
     '#pos-boutique .bqd-row{border:1px solid var(--line,#E2DDD2);border-radius:12px;background:var(--paper-elev,#FFFDFA);padding:12px 14px;display:flex;flex-direction:column;gap:10px;}',
     '#pos-boutique .bqd-top{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;}',
@@ -173,12 +174,12 @@ function css() {
     '#pos-boutique .bqd-amt small{font-weight:400;}',
     '#pos-boutique .bqd-bar{height:4px;border-radius:4px;background:var(--paper-soft,#F1EEE7);overflow:hidden;}',
     '#pos-boutique .bqd-bar i{display:block;height:100%;background:var(--atlas,#0B6E4F);}',
-    '#pos-boutique .bqd-btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line,#E2DDD2);background:var(--paper-elev,#FFFDFA);font:inherit;font-size:14px;font-weight:600;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}',
-    '#pos-boutique .bqd-btn.sm{min-height:36px;padding:0 12px;border-radius:999px;font-size:13px;color:var(--ink-2,#3B3A36);}',
+    '#pos-boutique .bqd-btn{min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--k-surface-2,#EFECE5);font:inherit;font-size:15px;font-weight:600;color:var(--k-ink-1,#0A0F0D);cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}',
+    '#pos-boutique .bqd-btn.sm{padding:0 14px;font-size:14px;}',
     '#pos-boutique .bqd-btn.sm i,#pos-boutique .bqd-btn.sm svg{width:16px;height:16px;}',
     '#pos-boutique .bqd-foot{gap:6px;margin-top:-2px;}',
-    '#pos-boutique .bqd-btn.go{background:var(--atlas,#0B6E4F);border-color:var(--atlas,#0B6E4F);color:var(--paper,#F7F5F0);}',
-    '#pos-boutique .bqd-btn[disabled]{opacity:.45;cursor:default;}',
+    '#pos-boutique .bqd-btn.go{background:var(--k-accent,var(--atlas,#0B6E4F));color:var(--k-on-accent,#FFFDFA);}',
+    '#pos-boutique .bqd-btn[disabled]{background:var(--k-surface-3,#E4E0D6);color:var(--k-ink-3,#666B65);cursor:default;}',
     '#pos-boutique .bqd-btn i,#pos-boutique .bqd-btn svg{width:18px;height:18px;}',
     '#pos-boutique .bqd-ret{border-top:1px solid var(--line,#E2DDD2);padding-top:10px;display:flex;flex-direction:column;gap:8px;}',
     '#pos-boutique .bqd-line{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;font-size:14px;}',
@@ -186,7 +187,7 @@ function css() {
     /* Largeur fixe : le montant qui apparaît ne déplace pas les boutons sous le doigt. */
     '#pos-boutique .bqd-line .bqd-amt{min-width:120px;}',
     '#pos-boutique .bqd-step{display:inline-flex;align-items:center;gap:6px;}',
-    '#pos-boutique .bqd-step button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line,#E2DDD2);background:var(--paper-elev,#FFFDFA);font:inherit;font-size:18px;color:inherit;cursor:pointer;}',
+    '#pos-boutique .bqd-step button{width:44px;height:44px;border-radius:999px;border:0;background:var(--k-surface-2,#EFECE5);font:inherit;font-size:20px;color:var(--k-ink-1,#0A0F0D);cursor:pointer;}',
     '#pos-boutique .bqd-step b{min-width:22px;text-align:center;font-variant-numeric:tabular-nums;}',
     '#pos-boutique .bqd-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;}',
     '#pos-boutique .bqd-tag{display:inline-block;justify-self:start;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--paper-soft,#F1EEE7);color:var(--ink-2,#3D4441);}',
@@ -205,8 +206,6 @@ function css() {
     '#pos-boutique .bqd-q button[hidden]{display:none;}',
     '#pos-boutique .bqd-q button i,#pos-boutique .bqd-q button svg{width:18px;height:18px;}',
     '#pos-boutique .bqd-by{display:flex;gap:6px;flex-wrap:wrap;}',
-    '#pos-boutique .bqd-by button{min-height:36px;padding:0 12px;border:1px solid var(--line,#E2DDD2);border-radius:999px;background:var(--paper-elev,#FFFDFA);font:inherit;font-size:13.5px;color:inherit;cursor:pointer;}',
-    '#pos-boutique .bqd-by button.on{background:var(--ink,#0A0F0D);border-color:var(--ink,#0A0F0D);color:var(--paper,#F7F5F0);}',
     '#pos-boutique .bqd-who{display:block;margin-top:2px;font-size:12.5px;color:var(--ink-2,#3D4441);}',
     '#pos-boutique .bqd-who span{white-space:nowrap;}',
     '#pos-boutique .bqd-addr{font-size:13px;color:var(--ink-2,#3D4441);line-height:1.45;}',
@@ -439,7 +438,7 @@ function unlock(panel, d) {
     st.unlocked = { id: String((who && who.id) || ''), name: String((who && who.name) || tr('Responsable')) };
     st.tab = 'open';
     load(panel, d);
-  }, null, { needsServer: true, onCancel: () => paint(panel, d) });
+  }, null, { act: { kind: 'generic', key: 'act.delivery_returns' }, needsServer: true, onCancel: () => paint(panel, d) });
 }
 
 function send(panel, d, saleId, all) {

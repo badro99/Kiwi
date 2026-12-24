@@ -194,7 +194,7 @@
   position: absolute; top: -7px; right: -7px;
   min-width: 22px; height: 22px; padding: 0 6px;
   border-radius: 999px;
-  background: var(--forest); color: #fff;
+  background: var(--forest); color: var(--on-atlas, #fff);
   font-family: var(--mono); font-size: 11px; font-weight: 700;
   display: flex; align-items: center; justify-content: center;
   box-shadow: 0 2px 6px rgba(31,93,60,0.4);
@@ -306,7 +306,7 @@
   display: flex; align-items: center; justify-content: center; gap: 9px;
   padding: 15px;
   border-radius: 13px;
-  background: var(--forest); color: #fff;
+  background: var(--forest); color: var(--on-atlas, #fff);
   font-size: 14.5px; font-weight: 600; letter-spacing: -0.005em;
   box-shadow: 0 6px 18px -6px rgba(31,93,60,0.45);
   transition: background 150ms, transform 150ms, box-shadow 150ms, opacity 150ms; }
@@ -353,7 +353,7 @@
   transition: background 140ms, color 140ms, transform 140ms, border-color 140ms; }
 .fl-btn svg { width: 16px; height: 16px; }
 .fl-btn:active { transform: scale(0.98); }
-.fl-btn.primary { background: var(--forest); color: #fff; flex: 2; box-shadow: 0 5px 16px -6px rgba(31,93,60,0.45); }
+.fl-btn.primary { background: var(--forest); color: var(--on-atlas, #fff); flex: 2; box-shadow: 0 5px 16px -6px rgba(31,93,60,0.45); }
 .fl-btn.primary:hover { background: var(--forest-deep); }
 .fl-btn.secondary { background: var(--paper-elev); border: 1px solid var(--line); color: var(--ink-2); flex: 1; }
 .fl-btn.secondary:hover { border-color: var(--ink-4); color: var(--ink); }
@@ -679,7 +679,7 @@
 .fl-cl-right b { display: block; color: var(--forest); font-size: 11px; }
 .fl-b2b-chip {
   font-size: 9.5px; font-weight: 700; letter-spacing: 0.05em;
-  color: #fff; background: var(--forest);
+  color: var(--on-atlas, #fff); background: var(--forest);
   padding: 2.5px 7px; border-radius: 999px; flex-shrink: 0; }
 .fl-cl-new {
   display: flex; align-items: center; gap: 10px;

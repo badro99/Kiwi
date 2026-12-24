@@ -1,122 +1,122 @@
 {
-  "sha256": "93f61a400d4d90d7357a750ab666280c3a6bee7104ea6142022c0af6d91d82d3",
+  "sha256": "39807668e1df9ef1b1b8a8f881d12768d007ff59708d3d0ddac4c573433f3a58",
   "start": 76199,
-  "end": 150039,
+  "end": 150141,
   "prefix": "/* Pairing UI, loaded on demand by assets/printer-bridge.js. The core hands\n * over its helpers on one private object; the two values bridge discovery\n * changes later (mode, capability) arrive through onBridgeState. The split is\n * proven in tools/printer-split-test.mjs (bodies sealed at split time). */\n(function (core) {\n  'use strict';\n  var BRIDGE_DOWNLOAD = core.BRIDGE_DOWNLOAD,\n    MODELS = core.MODELS,\n    bridgeBase = core.bridgeBase,\n    bridgeHeaders = core.bridgeHeaders,\n    bridgePrintBytes = core.bridgePrintBytes,\n    bt = core.bt,\n    btConnected = core.btConnected,\n    connectBluetooth = core.connectBluetooth,\n    connectUsb = core.connectUsb,\n    esc = core.esc,\n    fallbackNotice = core.fallbackNotice,\n    getConfig = core.getConfig,\n    getPrepStations = core.getPrepStations,\n    getStationConfig = core.getStationConfig,\n    labelOptions = core.labelOptions,\n    modelDriver = core.modelDriver,\n    modelNote = core.modelNote,\n    nativeSocket = core.nativeSocket,\n    nativeSocketSend = core.nativeSocketSend,\n    pairLocalBridge = core.pairLocalBridge,\n    paperOptions = core.paperOptions,\n    ping = core.ping,\n    printBytes = core.printBytes,\n    printBytesToTarget = core.printBytesToTarget,\n    printQueueIdle = core.printQueueIdle,\n    reconnectUsb = core.reconnectUsb,\n    relayFetch = core.relayFetch,\n    relayMerchantQS = core.relayMerchantQS,\n    relayPairCode = core.relayPairCode,\n    relayProbe = core.relayProbe,\n    relayRevoke = core.relayRevoke,\n    saveBridgeTarget = core.saveBridgeTarget,\n    say = core.say,\n    setConfig = core.setConfig,\n    setStationConfig = core.setStationConfig,\n    usb = core.usb,\n    usbConnected = core.usbConnected,\n    usbSupported = core.usbSupported,\n    withTimeout = core.withTimeout;\n  var initial = core.bridgeState();\n  var bridgeMode = initial.mode, bridgeCapability = initial.capability;\n  core.onBridgeState(function (mode, capability) { bridgeMode = mode; bridgeCapability = capability; });\n",
   "suffix": "  core.install({ openSetup: openSetup });\n})(window.KiwiPrinter.__core);\n",
   "moved": [
     {
       "name": "injectCss",
       "start": 76533,
-      "end": 90583,
-      "sha256": "c35e744c2c3f7aca0a4246a9a4b806dd1dea82865575b41d267937cab88909b4"
+      "end": 90685,
+      "sha256": "b29f930867631050b1e511dae2f55df8ce7c46bb9dbca75776a1728cbe5f74fc"
     },
     {
       "name": "openSetup",
-      "start": 90587,
-      "end": 150037,
+      "start": 90689,
+      "end": 150139,
       "sha256": "e25de8cab73ca8fdc51d7526e2ef66bd46b1b81f580c30a13220fc1fcf62aae8"
     },
     {
       "name": "readForm",
-      "start": 106360,
-      "end": 106709,
+      "start": 106462,
+      "end": 106811,
       "sha256": "ca788fffc857c178a321a08d4e9d3e05ab9e5eef37cdcde29a50e462d1a9653c"
     },
     {
       "name": "close",
-      "start": 106714,
-      "end": 106888,
+      "start": 106816,
+      "end": 106990,
       "sha256": "bca73a75fd1b11a234698e2b6b15e4525592f5e36a08726aa972a3ec36b2e36a"
     },
     {
       "name": "toast",
-      "start": 107048,
-      "end": 107166,
+      "start": 107150,
+      "end": 107268,
       "sha256": "7fcb4e740e91bf0d20a342952a1fff9badbf0ff8bf255fc600ef17b2bd5a8a5d"
     },
     {
       "name": "validIp",
-      "start": 107172,
-      "end": 107492,
+      "start": 107274,
+      "end": 107594,
       "sha256": "204ad61b079df96335c61884b58e7ec82f263e07fc1f6c626ed53379ad29d5e1"
     },
     {
       "name": "validPort",
-      "start": 107497,
-      "end": 107593,
+      "start": 107599,
+      "end": 107695,
       "sha256": "3683c4ed664fdc67a0e267c3190656cdbc78e6b4581a132793fdf4753cf3bd2b"
     },
     {
       "name": "frReason",
-      "start": 107599,
-      "end": 109675,
+      "start": 107701,
+      "end": 109777,
       "sha256": "836d9abc005060abe93c61a193f66ca4e71ca2fbea6419413ce1d559e03fa5db"
     },
     {
       "name": "paintTarget",
-      "start": 109681,
-      "end": 110056,
+      "start": 109783,
+      "end": 110158,
       "sha256": "807e0139143e6b382c4b61736b69e98b3c3ce1b2da9ad2567ed16659672a7160"
     },
     {
       "name": "paintHubStatus",
-      "start": 110061,
-      "end": 110720,
+      "start": 110163,
+      "end": 110822,
       "sha256": "8b74e452c2d6dfcb9be6bac96dae1deb3e548c0b5f19330456dd3328b5ab69ed"
     },
     {
       "name": "renderProfilesChips",
-      "start": 111205,
-      "end": 112706,
+      "start": 111307,
+      "end": 112808,
       "sha256": "74b8c81ed4f6bb2eb17ae509291ac9159a9903d6e685bb8410ee06c65ca006a8"
     },
     {
       "name": "renderStationRows",
-      "start": 112712,
-      "end": 117782,
+      "start": 112814,
+      "end": 117884,
       "sha256": "d4603bd1cbff1bfe8a1ca91d654b4490d5c9f8a5c45e36c27e0937159c309028"
     },
     {
       "name": "loadOsPrinters",
-      "start": 122464,
-      "end": 123476,
+      "start": 122566,
+      "end": 123578,
       "sha256": "d456d0e1a3fcf03ccab0ef959e25f983514c3cf3776f16133cfb948c133ac613"
     },
     {
       "name": "refreshStatus",
-      "start": 123599,
-      "end": 126209,
+      "start": 123701,
+      "end": 126311,
       "sha256": "df9b9d8ed578f1627b2e4cfbb8fd343d25b0b9dad99440a451c9cc124cafd55f"
     },
     {
       "name": "fmtAgo",
-      "start": 127472,
-      "end": 127737,
+      "start": 127574,
+      "end": 127839,
       "sha256": "ba9f37ee387689a04d58b5a201798a64c10728227c2724ac025e7571a51d9693"
     },
     {
       "name": "paintRelay",
-      "start": 131674,
-      "end": 133877,
+      "start": 131776,
+      "end": 133979,
       "sha256": "db9e1f420cd5e4e750e46b17abfe8cc6f0f3c77fc06f7a119f746ae97838485a"
     },
     {
       "name": "askRevoke",
-      "start": 134447,
-      "end": 136180,
+      "start": 134549,
+      "end": 136282,
       "sha256": "a9ffd5c1b7c409839c812901280a9b4130ccdcd582b97b44ed39f1f2c4611c36"
     },
     {
       "name": "end",
-      "start": 135413,
-      "end": 135592,
+      "start": 135515,
+      "end": 135694,
       "sha256": "491d36e12d146facd7208d411bdd74c2b57b52b59739db666ecf792a9a1e5bc4"
     },
     {
       "name": "showPairCode",
-      "start": 136185,
-      "end": 136662,
+      "start": 136287,
+      "end": 136764,
       "sha256": "e614038383e336da00d2fa708395e494ee764ee9f4237f3bc53ac8c5412b4c65"
     }
   ]

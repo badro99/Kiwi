@@ -15,6 +15,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 html[data-skin-2027="till"] #pos-maison {
+  --mz-warn: var(--k-warning); --mz-warn-bg: var(--k-warning-tint); --mz-ok-bg: var(--k-accent-tint);
   background-color: var(--k-bg);
   color: var(--k-ink-1);
   font-family: var(--k-font);
@@ -40,7 +41,7 @@ html[data-skin-2027="till"] #pos-maison .mz-card-price:not(._), html[data-skin-2
    restent, parce qu'elles sont alors le seul moyen de saisir le fond. */
 html[data-skin-2027="till"] #mz-clockin.mz-float-kit .clockin-float:not(.k-shown) { display: none; }
 html[data-skin-2027="till"] #mz-clockin { background-color: var(--k-bg); color: var(--k-ink-1); font-family: var(--k-font); }
-html[data-skin-2027="till"] #mz-clockin .clockin-brand img { content: url("kiwi-newlogo.svg"); height: 32px; }
+html[data-skin-2027="till"] #mz-clockin .clockin-brand img { height: 32px; } /* le logo clair ou sombre : caisse-shell-payment.css */
 html[data-skin-2027="till"] #mz-clockin .clockin-tagline, html[data-skin-2027="till"] #mz-clockin .clockin-role, html[data-skin-2027="till"] #mz-clockin .clockin-date { color: var(--k-ink-3); font-family: var(--k-font); }
 html[data-skin-2027="till"] #mz-clockin .clockin-greet em { font-family: var(--k-font); color: var(--k-accent-ink); }
 html[data-skin-2027="till"] #mz-clockin .clockin-clock { font-family: var(--k-font); font-variant-numeric: tabular-nums; color: var(--k-ink-1); }
@@ -276,6 +277,7 @@ html[data-skin-2027="till"] #pos-maison .mz-btn {
 html[data-skin-2027="till"] #pos-maison .mz-btn.primary, html[data-skin-2027="till"] #pos-maison .mz-btn.is-done {
   background-color: var(--k-accent); color: var(--k-on-accent); box-shadow: var(--k-shadow-1);
 }
+html[data-skin-2027="till"] #pos-maison .mz-btn:disabled { opacity: 1; background-color: var(--k-surface-3); color: var(--k-ink-3); box-shadow: none; }
 html[data-skin-2027="till"] #pos-maison .mz-chip {
   min-height: 36px; border-radius: 999px;
   background-color: var(--k-surface-2); color: var(--k-ink-2); border-color: var(--k-line);
@@ -629,6 +631,10 @@ html[data-skin-2027="till"] #pos-maison .kbs:has(> .kbs-top > span:only-child) .
 html[data-skin-2027="till"] #pos-maison .mz-sale .mz-ret-bar { margin-inline: 0; }
 html[data-skin-2027="till"] #pos-maison :is(.mz-sale, .mz-ret-inner) .mz-ret-bar-lbl { flex: 1 0 100%; margin-inline-start: 0; }
 html[data-skin-2027="till"] #pos-maison .mz-exch-cancel { min-height: 44px; padding-inline: 14px; font-size: 13px; }
+/* 24 déc. 2026 · rien sous 12 px dans une vente rendue : le moyen de paiement était à 10, l'heure et « Voir » à 11. */
+html[data-skin-2027="till"] #pos-maison .mz-pill { font-size: 12px; }
+html[data-skin-2027="till"] #pos-maison .mz-sale-when { font-size: 13px; }
+html[data-skin-2027="till"] #pos-maison .mz-favoir .see { font-size: 13px; }
 
 /* Vendus : la bande de chiffres touchait la carte du dessous, et la période
    choisie se peignait en noir d'encre, seule pastille noire de la caisse. */

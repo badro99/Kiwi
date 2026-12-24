@@ -46,9 +46,9 @@ assert.equal(ctx.feedIsAuthoritative('day'), false);
  * taken before the feed completed says 999 MAD; once the central feed is
  * complete it wins, and the stale snapshot cannot override it. */
 const take = (name) => declaration(report.slice(report.indexOf('  function ' + name + '(')), name);
-vm.runInContext(take('snapMissesSales') + '\n' + take('isClosed') + '\n' + take('totalsFor'), ctx);
+vm.runInContext(take('snapMissesSales') + '\n' + 'var L = {}, T = () => "";\n' + take('dayState') + '\n' + take('totalsFor'), ctx);
 const staleZ = { net: 999, gross: 999, txns: 40, closedAt: 9 };
-ctx.DR = () => ({ dayBounds: () => ({ from: 10, to: 20 }), normSale: (x) => x, model: ctx.KiwiDayReportModel, load: () => staleZ });
+ctx.DR = () => ({ dayBounds: () => ({ from: 10, to: 20 }), normSale: (x) => x, model: ctx.KiwiDayReportModel, load: () => staleZ, today: () => 'day' });
 ctx.window.KiwiLive.status = () => ({ on: true, backfillComplete: true });
 assert.equal(Math.round(ctx.totalsFor('day').net * 100), 1025, 'run: a completed feed supersedes a stale Z snapshot');
 assert.equal(ctx.totalsFor('day').closed, true, 'run: the snapshot still says the day was closed');

@@ -27,7 +27,7 @@ import * as SPLIT from './boutique-size-split.js?v=5';
 import * as CODES from './boutique-size-codes.js?v=4';
 const plainWord = (x) => String(x == null ? '' : x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 import * as COLORS from './boutique-size-colors.js?v=8';
-import * as DRAFT from './boutique-drafts.js?v=3';
+import * as DRAFT from './boutique-drafts.js?v=4';
 /* Le formulaire « Nouveau produit » garde sa saisie (caisse et tableau de bord). */
 export const rememberForm = DRAFT.rememberForm;
 
@@ -261,7 +261,7 @@ html[data-theme="dark"] .kbs, body[data-vexel-mode="dark"] .kbs { --kbs-card: #1
 .kbs-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 0 16px; border: 1px solid var(--kbs-line); border-radius: 12px;
   background: var(--kbs-field); color: var(--n-700, #3E4642); font: 600 13.5px var(--sans, inherit); cursor: pointer; }
 .kbs-btn:hover:not(:disabled) { border-color: var(--atlas, #0B6E4F); color: var(--atlas, #0B6E4F); }
-.kbs-btn.is-main { border-color: var(--riad, #053B2C); background: var(--atlas, #0B6E4F); color: #fff; }
+.kbs-btn.is-main { border-color: var(--riad, #053B2C); background: var(--atlas, #0B6E4F); color: var(--on-atlas, #fff); }
 .kbs-btn.is-main:hover:not(:disabled) { color: #fff; background: var(--riad, #053B2C); }
 .kbs-btn:disabled { opacity: .5; cursor: not-allowed; }
 .kbs-btn svg { width: 18px; height: 18px; fill: currentColor; }

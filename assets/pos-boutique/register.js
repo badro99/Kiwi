@@ -754,8 +754,8 @@ export function bqRegister(ctx) {
         ${ctx.zCloseTotals(pair, report.net, ctx.fmtMAD, ctx.esc)}
         <div class="clo-meta">${bits.map(bit => ctx.esc(bit)).join(' · ')}</div>
         <div class="clo-actions">
-          <button class="clo-btn primary" id="bqzs-print"><img src="assets/icons/material/print.svg" width="20" height="20" alt=""><span>${ctx.esc(L.t('Imprimer le rapport'))}</span></button>
-          <button class="clo-btn secondary" id="bqzs-reprint" hidden><img src="assets/icons/material/content_copy.svg" width="20" height="20" alt=""><span>${ctx.esc(L.t('Réimprimer'))}</span></button>
+          <button class="clo-btn primary" id="bqzs-print"><i data-icon="print"></i><span>${ctx.esc(L.t('Imprimer le rapport'))}</span></button>
+          <button class="clo-btn secondary" id="bqzs-reprint" hidden><i data-icon="content_copy"></i><span>${ctx.esc(L.t('Réimprimer'))}</span></button>
         </div>
         <div class="clo-foot"><button id="bqzs-skip">${ctx.esc(L.t('Continuer sans imprimer'))}</button></div>
         <div class="zs-note">${ctx.esc(L.t('Le rapport reste disponible dans le tableau de bord, section Rapport journalier · même après un rechargement ou depuis un autre appareil.'))}</div>

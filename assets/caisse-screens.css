@@ -439,7 +439,7 @@ html[dir="rtl"] #menu-availability-screen .km-switch.on::before { transform: tra
   display: inline-flex; align-items: center; gap: 8px; height: 48px; margin-top: 8px; padding: 0 22px;
   border-radius: 14px; background: var(--kwl-accent); color: var(--kwl-on-accent); font-size: 15px; font-weight: 600;
 }
-#waitlist-list .wl-empty-add svg { width: 18px; height: 18px; }
+#waitlist-list .wl-empty-add svg { width: 18px; height: 18px; color: inherit; }
 /* The form: the eight sizes on one row, the four seating wishes as a 2 x 2. */
 #waitlist-modal .modal-waitlist { width: 460px; }
 #waitlist-modal #wl-size-chips { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; margin: 10px 0 16px; }

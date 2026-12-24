@@ -9,7 +9,7 @@
    le stock se vérifie comme à l'ajout (oversell.js : un second appui vend).
    Rien ici ne touche une ligne « sans étiquette » (odd-box.js), une ligne
    d'échange ou un ticket en cours d'encaissement. */
-import { isOddPid } from './odd-box.js?v=5';
+import { isOddPid } from './odd-box.js?v=6';
 
 const ARM = 72;     // px : au-delà, lâcher duplique
 const MAX = 132;    // px : la ligne ne glisse pas plus loin
