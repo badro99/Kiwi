@@ -696,6 +696,7 @@
     out.push('<div class="kpr-c kpr-b">' + esc(o.drawerTitle || 'TIROIR-CAISSE') + '</div>');
     R("Fond d'ouverture", money(cash.opening));
     R('Espèces encaissées', '+ ' + money(cash.sales));
+    if (cash.refunds > 0) R('  après ' + money(cash.refunds) + ' remboursés', '');
     if (DZ && DZ.cash) R('  ' + DZ.drawerLabel, money(DZ.cash));
     if (cash.tips) R('Pourboires espèces', '+ ' + money(cash.tips));
     (cash.movements || []).forEach(function (m) {
@@ -1037,7 +1038,7 @@
     if (langLoad) return langLoad;
     langLoad = new Promise(function (resolve) {
       var script = document.createElement('script');
-      script.src = '/assets/printer/pairing-lang.js?v=33';
+      script.src = '/assets/printer/pairing-lang.js?v=34';
       script.onload = function () { resolve(); };
       script.onerror = function () { langLoad = null; script.remove(); resolve(); };
       document.head.appendChild(script);

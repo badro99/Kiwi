@@ -279,6 +279,7 @@
   "z.day": "Business day {date} · {start} to {end}",
   "z.by_method": "Sales by method",
   "z.refunds": "Refunds",
+  "z.refunds_taken_off": "Already taken off the sales",
   "z.cancelled": "Cancelled sales",
   "z.voided": "Voided items",
   "z.discounts": "Discounts",

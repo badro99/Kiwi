@@ -38,7 +38,8 @@ function posMeMenu(o) {
     pop.textContent = '';
     if (who.role) {
       const p = document.createElement('p'); p.className = 'k-foot k-ink2'; p.style.margin = '-4px 0 12px';
-      p.textContent = lang && lang.tr ? lang.tr(who.role) : who.role;
+      const job = window.KiwiRoles ? window.KiwiRoles.label(who.role) : who.role;   // « owner » est une clé du serveur, pas un métier
+      p.textContent = lang && lang.tr ? lang.tr(job) : job;
       pop.appendChild(p);
     }
     if (ask) {

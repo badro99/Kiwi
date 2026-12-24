@@ -82,7 +82,7 @@
         '<li class="k-z__r k-z__t"><span>' + esc(DZ.dayLabel) + '</span><span class="k-num">' + esc(money(DZ.day)) + '</span></li>');
     }
     var ref = r.refunds || {};
-    if (ref.count) html += section(t('z.refunds'), row(t('bill.total'), counted(ref.count, ref.amount)));
+    if (ref.count) html += section(t('z.refunds'), row(t('z.refunds_taken_off'), counted(ref.count, ref.amount)));
     if (r.cancels) html += section(t('z.cancelled'), row(t('bill.total'), num(r.cancels)));
     var dis = r.discounts || {};
     if (dis.count || dis.amount) html += section(t('z.discounts'), row(t('bill.total'), counted(dis.count || 0, dis.amount)));
@@ -97,6 +97,7 @@
       var sign = function (n, s) { return s + money(Math.abs(Number(n) || 0)); };
       var lines = row(t('count.opening_float'), money(c.opening)) +
         row(t('count.cash_sales'), sign(c.sales, '+ ')) +
+        (c.refunds > 0 ? '<li class="k-z__r k-z__sub k-foot k-ink2"><span>' + esc(t('count.cash_refunds_sub', { amount: money(c.refunds) })) + '</span></li>' : '') +
         (DZ && DZ.cash ? row(DZ.drawerLabel, money(DZ.cash), 'k-z__sub') : '') +
         (cashTips ? row(t('count.cash_tips'), sign(c.tips, '+ ')) : '') +
         (c.movesIn ? row(t('count.cash_in'), sign(c.movesIn, '+ ')) : '') +

@@ -471,6 +471,9 @@
          clôture. Depuis que la saisie libre accepte 0, il faut le distinguer
          d'une valeur absente. */
       openingFloat  = (Number.isFinite(d.openingFloat) && d.openingFloat >= 0) ? d.openingFloat : 500;
+      /* Tant qu'il n'y a pas eu de passation, le fond du poste EST le fond d'ouverture : un
+         instantané où un ré-appairage l'avait remis à zéro retrouve ici le montant compté. */
+      if (!(d.handovers || []).length && Number.isFinite(d.posteOpeningFloat) && d.posteOpeningFloat >= 0) openingFloat = d.posteOpeningFloat;
       terminalCardTotal = (d.terminalCardTotal !== null && d.terminalCardTotal !== undefined &&
         Number.isFinite(Number(d.terminalCardTotal)) && Number(d.terminalCardTotal) >= 0)
         ? money(Number(d.terminalCardTotal)) : null;

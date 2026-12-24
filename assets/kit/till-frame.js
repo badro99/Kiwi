@@ -218,7 +218,7 @@
     }
     if (Array.isArray(view.sections)) paintMenu(view.sections);
     if (view.bill) {
-      var sig = JSON.stringify(view.bill);
+      var sig = (doc.documentElement.lang || '') + JSON.stringify(view.bill);   // une addition vide se redit elle aussi dans la nouvelle langue
       if (sig !== billSig) { billSig = sig; bill.bill = Object.assign({}, view.bill); }
     }
   }

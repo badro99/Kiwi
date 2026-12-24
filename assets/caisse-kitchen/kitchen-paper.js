@@ -223,7 +223,7 @@
         return;
       }
       const list = (cart && cart.length) ? cart : [];
-      if (!list.length) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ajoute des articles d\'abord')); return; }
+      if (!list.length) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ajoutez des articles d\'abord')); return; }
 
       if (vrapEditingNum != null) {
         const o = kdsOrders.find(x => x.num === vrapEditingNum);

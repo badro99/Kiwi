@@ -44,7 +44,6 @@
          laissait passer une image en français. */
       try { window.KiwiCaisseLang?.apply?.($('#cloture-modal')); } catch (_) {}
       $('#cloture-modal').classList.add('is-open');
-      if (window.lucide) lucide.createIcons();
     }
     /* ── UNE ADDITION OUVERTE NE TRAVERSE PAS LA CLÔTURE EN SILENCE ──────────
        Vu en production le 14 octobre : quatre commandes envoyées en cuisine
@@ -140,7 +139,7 @@
       clotureExpected = drawerExpected();
       const dLines = [
         ["Fond d'ouverture",   fmtMAD(openingFloat),    ''],
-        ['Espèces encaissées', '+ ' + fmtMAD(tot.cash), ''],
+        ['Espèces encaissées', '+ ' + fmtMAD(tot.cash), ''], ...(tot.cashBack > 0 ? [['Remboursé en espèces, déjà déduit', fmtMAD(tot.cashBack), 'is-sub']] : []),
       ];
       if (typeof otherTillCashCents === 'function' && otherTillCashCents() > 0) dLines.push(["Espèces de l'autre caisse (son tiroir)", '− ' + fmtMAD(otherTillCashCents() / 100), '']);
       if (tot.cashTips > 0) dLines.push(['Pourboires espèces', '+ ' + fmtMAD(tot.cashTips), '']);
@@ -454,7 +453,6 @@
       $('#zs-reprint').hidden = true;
       try { window.KiwiCaisseLang?.apply?.(veil); } catch (_) {}
       veil.classList.add('is-open');
-      if (window.lucide) lucide.createIcons();
     }
     function finishClose() {
       window.KiwiServiceRequests?.reset();

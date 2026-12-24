@@ -50,7 +50,7 @@
       /* Appelée chaque seconde : le même texte réécrit réveillait la page (et 490 styles) toute la journée. */
       const put = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
       put($('#clock-time'), t); put($('#topbar-clock'), t); put($('#ci-time'), t);
-      put($('#clock-date'), dateStr); put($('#ci-date'), dateStr);
+      put($('#clock-date'), dateStr); put($('#ci-date'), dateStr.charAt(0).toUpperCase() + dateStr.slice(1));
     }
     
     function serverInitials(s) { return String(s.name || '?').split(' ').map(w => w[0]).slice(0,2).join('').toUpperCase(); }

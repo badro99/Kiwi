@@ -69,7 +69,7 @@
     /* Éditeur de service · ancré sur la case, jamais dans le flux du tableau. */
     .kt-shpop {
       position: fixed; z-index: 900; width: 268px; padding: 14px;
-      background: var(--surface, #fff); border: 1px solid var(--n-200);
+      background: var(--vx-overlay-bg, var(--surface, #fff)); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border: 1px solid var(--n-200);
       border-radius: 14px; box-shadow: 0 18px 44px rgba(10,15,13,0.18);
       font-family: var(--sans); color: var(--ink);
     }

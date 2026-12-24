@@ -910,7 +910,7 @@
       // L'unité dans son propre nœud : « visites » se traduit, « cafés » (mot du
       // commerçant) traverse — le balayage ne voit qu'un mot à la fois.
       var gifts = KC.gifts ? KC.gifts(c, cfg) : null; progTxt = gifts ? esc(gifts.pos) + ' / ' + esc(gifts.next ? gifts.next.at : gifts.cycle) + ' <span>' + esc(unit) + 's</span>' + (gifts.next ? ' · ' + esc(gifts.next.label) : '') : esc(c.stamps || 0) + ' / ' + esc(target) + ' <span>' + esc(unit) + (target > 1 ? 's' : '') + '</span>'; // carte à paliers : la place sur la carte et le cadeau qui vient
-      recordBlock = '<div class="kcb-record">' + (cfg.model === 'product' ? '<select id="kcb-product" aria-label="' + esc(tr('Article')) + '"><option value="">' + esc(tr('Sélectionne un article')) + '</option>' + products.map(function (p, i) { return '<option value="' + i + '">' + esc(p.name) + (p.id ? ' · ' + esc(p.id) : '') + '</option>'; }).join('') + '</select>' : '') + '<div class="rl">Ajouter un tampon</div><div class="kcb-recrow">' +
+      recordBlock = '<div class="kcb-record">' + (cfg.model === 'product' ? '<select id="kcb-product" aria-label="' + esc(tr('Article')) + '"><option value="">' + esc(tr('Sélectionnez un article')) + '</option>' + products.map(function (p, i) { return '<option value="' + i + '">' + esc(p.name) + (p.id ? ' · ' + esc(p.id) : '') + '</option>'; }).join('') + '</select>' : '') + '<div class="rl">Ajouter un tampon</div><div class="kcb-recrow">' +
         '<button class="kcb-big" id="kcb-rec" style="flex:1;justify-content:center">' + ICON.plus + '+ 1 <span>' + esc(unit) + '</span></button></div></div>';
     }
     var infoRows = [];
@@ -1055,7 +1055,7 @@
         if (amt <= 0) { toast('Saisissez un montant'); inp.focus(); return; }
       }
       var pick = sh.querySelector('#kcb-product'), product = pick && pick.value !== '' ? products[Number(pick.value)] : null;
-      if (cfg.model === 'product' && !product) { toast(tr('Sélectionne un article')); return; } var res = KC.recordPurchase(c.id, { amount: amt, visit: 1, items: product ? [{ id: product.id, name: product.name, qty: 1, total: 0, unit: product.unit }] : [] });
+      if (cfg.model === 'product' && !product) { toast(tr('Sélectionnez un article')); return; } var res = KC.recordPurchase(c.id, { amount: amt, visit: 1, items: product ? [{ id: product.id, name: product.name, qty: 1, total: 0, unit: product.unit }] : [] });
       renderList(); ensureChip();
       openDetail(c.id); // re-render with new totals
       toast('Achat enregistré', res && res.rewardReady ? '🎁 Récompense atteinte !' : (amt ? fmt(amt) + ' MAD' : '+1 tampon'));

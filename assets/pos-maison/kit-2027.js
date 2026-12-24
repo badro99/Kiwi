@@ -1,4 +1,4 @@
-import { posMeMenu } from '../pos-boutique/me-menu.js?v=7';
+import { posMeMenu } from '../pos-boutique/me-menu.js?v=8';
 /* La caisse MAISON (art de table) sous la peau 2027 (kiwiSkin2027:till).
  * Copie de assets/pos-boutique/kit-2027.js, préfixe mz- : la maison est un
  * fork de la boutique, donc mêmes écrans, mêmes places (propriétaire,

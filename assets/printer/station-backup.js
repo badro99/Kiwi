@@ -159,6 +159,7 @@
     upload(m, cfg);
   }
 
+  var foundFor = '';   // deux lectures peuvent se croiser (chargement, appairage) : une seule retrouve, une seule le dit
   function lost(m) { return ls(PREFIX + m) == null && ls('kiwiStationPrinters') == null; }
   function boot() {
     var m = merchant(), P = window.KiwiPrinter;
@@ -168,7 +169,9 @@
       if (merchant() !== m) return;   // la caisse a changé de commerce pendant la lecture : rien de l'ancien
       if (doc === FAILED) { flush(); return; }
       var saved = doc && doc.data ? clean(doc.data) : null;
+      if (missing && foundFor === m && !lost(m)) return;
       if (missing && full(saved) && typeof P.setStationConfig === 'function') {
+        foundFor = m;
         restoring = true;
         try { P.setStationConfig(saved); } finally { restoring = false; }
         toast(tr('Imprimantes de la boutique retrouvées'));

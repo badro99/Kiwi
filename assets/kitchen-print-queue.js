@@ -1048,7 +1048,7 @@
   /* Les imprimantes du relais sont testées à l'ouverture puis toutes les 30 min, chaque minute chez Browse (assets/printer-health.js,
      Browse, 25 nov. 2026) : chargé ici pour ne pas prendre de place de plus dans la page de la caisse. */
   /* La copie serveur du routage par poste (assets/printer/station-backup.js) : restaurée si la caisse l'a perdue. */
-  function stationBackup() { var host = document.head || document.body; if (host && !document.getElementById('station-backup-script')) { var b = document.createElement('script'); b.id = 'station-backup-script'; b.src = '/assets/printer/station-backup.js?v=6'; b.defer = true; host.appendChild(b); } }
+  function stationBackup() { var host = document.head || document.body; if (host && !document.getElementById('station-backup-script')) { var b = document.createElement('script'); b.id = 'station-backup-script'; b.src = '/assets/printer/station-backup.js?v=7'; b.defer = true; host.appendChild(b); } }
   /* Une caisse neuve n'a aucun routage : elle le demande tout de suite, sinon le reçu et le tiroir des premières
      ventes disent « aucune imprimante » pendant 14 s (24 déc. 2026). Les autres attendent la fin de l'ouverture. */
   function newTill() { try { if (merchant() && get('kiwiStationPrinters:' + merchant()) == null && get('kiwiStationPrinters') == null) stationBackup(); } catch (_) {} }

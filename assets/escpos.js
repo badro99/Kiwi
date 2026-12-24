@@ -624,6 +624,7 @@
     b.align('center').bold(true).line(o.drawerTitle || 'TIROIR-CAISSE').bold(false).align('left');
     b.line(row("Fond d'ouverture", money(cash.opening), paper));
     b.line(row('Espèces encaissées', '+ ' + money(cash.sales), paper));
+    if (cash.refunds > 0) b.line('  après ' + money(cash.refunds) + ' remboursés');   /* déjà déduits : dits, pas retranchés deux fois */
     if (DZ && DZ.cash) b.line(row('  ' + DZ.drawerLabel, money(DZ.cash), paper));
     if (cash.tips) b.line(row('Pourboires espèces', '+ ' + money(cash.tips), paper));
     (cash.movements || []).forEach(function (m) {

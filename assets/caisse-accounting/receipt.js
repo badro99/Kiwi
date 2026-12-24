@@ -191,8 +191,7 @@
       const nm = storeName() || 'Ma caisse', city = storeCity();
       const top = document.getElementById('topbar-store'); if (top) top.textContent = [nm, city].filter(Boolean).join(' · ');
       const sub = document.getElementById('greet-sub');   if (sub) sub.textContent = nm + ' · service ouvert';
-      const role = document.querySelector('.clockin-role'); if (role) role.textContent = 'Caissier · ' + nm;
-      const foot = document.querySelector('.clockin-foot'); if (foot) foot.textContent = city || nm;
+      const foot = document.querySelector('.clockin-foot'); if (foot) foot.textContent = city;   // le nom du commerce est déjà sous « Bonjour »
       document.querySelectorAll('.plan-room-label').forEach((el) => {
         const em = el.querySelector('em'); el.textContent = nm + ' '; if (em) el.appendChild(em);
       });
@@ -207,11 +206,14 @@
       // tickets and filed the shift under it, whoever had actually signed in.
       const me = window.KiwiStaff || null;
       const cashName = (me && me.name) || (staff && staff[0] && staff[0].name) || 'Caissier';
-      const cashRole = (me && me.role) || (staff && staff[0] && staff[0].role) || 'Caissier';
+      /* « owner », « cashier » : des clés du serveur, jamais montrées telles quelles (staff-roles.js). */
+      const job = (raw) => (raw && window.KiwiRoles ? window.KiwiRoles.label(raw) : raw) || 'Caissier';
+      const cashRole = job((me && me.role) || (staff && staff[0] && staff[0].role));
+      const role = document.querySelector('.clockin-role'); if (role) role.textContent = cashRole + ' · ' + nm;
       currentCashier = { id: String((me && me.id) || 'me'), name: cashName, role: cashRole };
       if (Array.isArray(CASHIER_ROSTER)) {
         CASHIER_ROSTER.length = 0;
-        (staff || []).forEach((s, i) => CASHIER_ROSTER.push({ id: 'staff' + i, name: s.name || 'Caissier', role: s.role || 'Caissier' }));
+        (staff || []).forEach((s, i) => CASHIER_ROSTER.push({ id: 'staff' + i, name: s.name || 'Caissier', role: job(s.role) }));
         /* La passation exclut le caissier sortant par son IDENTIFIANT. Sur un vrai
            magasin, le roster est reconstruit en 'staff0..N' alors que le caissier
            en poste garde l'id fictif 'me' : il se retrouvait donc proposé comme
@@ -376,7 +378,6 @@
         + `<div class="rct-barcode" aria-hidden="true">${bars}</div>`
         + `<div class="rct-barcode-num">${entry.ref}</div>`;
 
-      if (window.lucide) lucide.createIcons();
     }
     function openReceipt(entry) {
       if (!entry) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ticket introuvable')); return; }

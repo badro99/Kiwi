@@ -102,7 +102,7 @@ export function openMzCashMove(ctx) {
   const close = () => veil.classList.remove('is-open');
   const confirm = () => {
     const amount = cents(parseFloat((veil.querySelector('#mzcm-amount') || {}).value)) / 100;
-    if (!(amount > 0)) { ctx.toast(tr('Saisis un montant')); return; }
+    if (!(amount > 0)) { ctx.toast(tr('Saisissez un montant')); return; }
     const custom = String((veil.querySelector('#mzcm-custom') || {}).value || '').trim().slice(0, 80);
     const picked = picker ? picker.read() : null;
     if (picked && !picked.ok) { ctx.toast(picked.message); return; }

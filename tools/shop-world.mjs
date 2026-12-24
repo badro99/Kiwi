@@ -160,7 +160,8 @@ export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop
     page.on('response', (r) => { if (r.status() >= 400 && r.url().startsWith(base)) d.refused.push(`${r.status()} ${r.request().method()} ${r.url().slice(base.length).split('?')[0]}`); });
     page.on('dialog', (x) => { d.errors.push('boîte native : ' + x.message().slice(0, 120)); x.accept().catch(() => {}); });
     await page.evaluateOnNewDocument((entries) => {
-      try { for (const [k, v] of Object.entries(entries)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); } catch (_) {}
+      /* Une fois par appareil : la page consomme kiwiPairHandoff, le reposer à chaque rechargement rejouait l'ouverture depuis le tableau de bord. */
+      try { if (!localStorage.getItem('shopWorldSeeded')) { for (const [k, v] of Object.entries(entries)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); localStorage.setItem('shopWorldSeeded', '1'); } } catch (_) {}
       try { window.print = () => { window.__printed = (window.__printed || 0) + 1; }; window.open = (u) => { (window.__opened = window.__opened || []).push(String(u)); return null; }; } catch (_) {}
       try { Object.defineProperty(navigator.serviceWorker, 'register', { value: () => new Promise(() => {}), configurable: true }); } catch (_) {}
     }, { kiwiDemos: '0', kiwiLang: lang, kiwiCaisseLang: lang, kiwiServeurLang: lang, ...storage });
@@ -217,13 +218,21 @@ export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop
 
   /* La caisse appairée, ouverte avec le code d'une personne de l'équipe. */
   async function till(t, view = 'tablet', { lang = 'fr', who = 'owner', printer = false } = {}) {
-    const d = await device(t, view, lang, [ownerCookie], { kiwiPairHandoff: JSON.stringify({ merchant, type, name: label, subtype: type, location: '', ts: Date.now() }) }, printer);
+    const handoff = () => JSON.stringify({ merchant, type, name: label, subtype: type, location: '', ts: Date.now() });
+    const d = await device(t, view, lang, [ownerCookie], { kiwiPairHandoff: handoff() }, printer);
     // coverage: surface=caisse-entry locale=fr viewport=desktop
     await d.page.goto(base + '/kiwi-caisse.html?pair=1', { waitUntil: 'domcontentloaded' });
     await d.page.waitForFunction((m) => { try { return JSON.parse(localStorage.getItem('kiwiPairedVenue') || 'null')?.merchant === m; } catch (_) { return false; } }, { timeout: 30000 }, merchant);
     d.code = async (role = who) => { const pad = await waitCodePad(d.page, 45000); await sleep(800); await typeCode(d.page, pad, codes[role]); };
     /* Le voile (logo) couvre l'écran tant que le métier se charge : la caisse n'est ouverte qu'après lui. */
     d.ready = () => d.until(() => document.body.classList.contains('is-unlocked') && !document.getElementById('vx-veil'), null, 20000);
+    /* « Ouvrir la caisse » touché de nouveau au tableau de bord, en plein service : la même tablette, appairée une seconde fois. */
+    d.reopen = async () => {
+      await d.page.evaluate((h) => localStorage.setItem('kiwiPairHandoff', h), handoff());
+      // coverage: surface=caisse-entry locale=fr viewport=desktop
+      await d.page.goto(base + '/kiwi-caisse.html?pair=1', { waitUntil: 'domcontentloaded' });
+      await d.code(); await d.ready(); await sleep(400);
+    };
     await d.code(); await d.ready(); await sleep(400); return d;
   }
 

@@ -409,10 +409,10 @@
     return `<div class="inv-banner warn" role="alert" data-inv-seller-ice><span>${esc(t.sellerIceMissing)}</span><button class="inv-btn small" type="button" data-inv-act="set-ice">${esc(t.sellerIceSet)}</button></div>`;
   }
   function openSellerIce() {
-    const edit = window.Kiwi && window.Kiwi.handlers && window.Kiwi.handlers['account-edit-business'];
+    const edit = window.Kiwi && window.Kiwi.handlers && window.Kiwi.handlers['account-edit-business'], type = currentView === 'compose' ? cmp.type : '', id = type ? cmp.id : currentView === 'detail' && detail?.doc?.id;
     if (typeof edit !== 'function') { toast(T().sellerIceMissing); return; }
     close();
-    edit(null, 'primary');
+    edit(null, '', () => { open(id || ''); if (type && !id) renderComposer(null, type); });   // la fiche refermée, la facture revient où elle en était
   }
 
   /* ── erreurs d'API ─────────────────────────────────────────────────────── */
@@ -601,7 +601,7 @@
       node.innerHTML = `<div class="inv-sheet" role="dialog" aria-modal="true" aria-labelledby="inv-sheet-title">
         <h4 class="inv-sheet-title" id="inv-sheet-title">${esc(title)}</h4>
         ${body ? `<p class="inv-sheet-body">${esc(body)}</p>` : ''}
-        ${notice ? `<p class="inv-sheet-warn" data-sheet-notice>${esc(notice)}</p>` : ''}
+        ${notice ? `<p class="inv-sheet-warn" data-sheet-notice>${esc(notice)}</p>${sellerHasNoIce() ? `<button class="inv-btn small" type="button" data-sheet-ice>${esc(t.sellerIceSet)}</button>` : ''}` : ''}
         ${fields.length ? `<div class="inv-fields inv-sheet-fields">${fields.map(fieldHtml).join('')}</div>` : ''}
         <p class="inv-sheet-err" data-sheet-err role="alert" hidden></p>
         <div class="inv-sheet-actions"><button class="inv-btn" type="button" data-sheet-cancel>${esc(t.cancel)}</button><button class="inv-btn ${danger ? 'danger' : 'primary'}" type="button" data-sheet-ok>${esc(confirm || t.confirm)}</button></div>
@@ -618,7 +618,7 @@
       };
       node.addEventListener('click', (e) => {
         if (e.target === node || e.target.closest('[data-sheet-cancel]')) { e.stopPropagation(); closeSheet(null); return; }
-        if (e.target.closest('[data-sheet-ok]')) { e.stopPropagation(); go(); }
+        if (e.target.closest('[data-sheet-ok]')) { e.stopPropagation(); go(); } else if (e.target.closest('[data-sheet-ice]')) { e.stopPropagation(); openSellerIce(); }
       });
       node.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') { e.stopPropagation(); closeSheet(null); }

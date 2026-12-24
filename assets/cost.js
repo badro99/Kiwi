@@ -488,8 +488,8 @@
    *     milliseconde, même montant, même panier : KiwiDayReport.settlementKey)
    *     compte une fois, et le doublon écarté est déclaré ;
    *   · un remboursement est un montant négatif, ou une ligne du registre
-   *     KiwiRefunds : il réduit le net de la période. Il ne porte pas de
-   *     lignes, il n'est donc PAS réparti par plat : on le dit ;
+   *     KiwiRefunds : il réduit le net de la période. Il n'est
+   *     PAS réparti par plat, et la page Finance le dit ;
    *   · une remise au ticket (lignes 50, encaissé 45) est répartie au prorata
    *     sur les lignes de CE ticket, comme le fait la base de TVA, et son
    *     montant est déclaré ; un ticket encaissé au-dessus de ses lignes

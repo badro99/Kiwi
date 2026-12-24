@@ -266,7 +266,7 @@ function renderStock(){
       toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ajoutez les articles et prix depuis le tableau de bord.'));
       return;
       const name = ($('#sk-f-name').value || '').trim();
-      if (!name){ $('#sk-f-name').focus(); toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr("Donne un nom à l'article")); return; }
+      if (!name){ $('#sk-f-name').focus(); toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr("Donnez un nom à l'article")); return; }
       const par = Math.max(0, parseInt($('#sk-f-par').value) || 0);
       const item = { id:'usr-'+Date.now().toString(36), name, cat:$('#sk-f-cat').value, unit:($('#sk-f-unit').value||'unité').trim(),
         supplier:$('#sk-f-supplier').value, stock:Math.max(0, parseInt($('#sk-f-stock').value)||0),
@@ -299,7 +299,7 @@ function renderStock(){
         const qty = parseInt(inp.value) || 0;
         if (qty > 0){ const it = stockItems.find(i => i.id === inp.dataset.skOline); if (it){ lines.push({ name:it.name, qty, unit:it.unit }); total += qty * it.cost; } }
       });
-      if (!lines.length){ toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ajoute au moins une quantité')); return; }
+      if (!lines.length){ toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ajoutez au moins une quantité')); return; }
       supplyOrders.unshift({ id:String(++skOrderSeq), supplier, items:lines, total:Math.round(total), status:'en-attente', when:'À planifier' });
       closeSkModal(); stockTab = 'appro'; renderStock(); toast(`Commande #${skOrderSeq} créée · ${supplier}`);
     }
@@ -333,7 +333,7 @@ function renderStock(){
         else it.stock += li.qty;
         added++;
       } });
-      if (failed) { toast(added ? (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Réception partielle · relance la même réception pour reprendre les lignes acceptées') : (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Réception refusée · vérifie la référence et la quantité')); return; }
+      if (failed) { toast(added ? (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Réception partielle · relancez la même réception pour reprendre les lignes acceptées') : (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Réception refusée · vérifiez la référence et la quantité')); return; }
       o.status = 'recue'; o.when = 'Reçue';
       syncSharedStock(false);
       renderStock(); toast(`Commande #${id} reçue · ${added} article${added>1?'s':''} réapprovisionné${added>1?'s':''}`);
@@ -356,7 +356,7 @@ function renderStock(){
       const sups = storeIsReal() && window.KiwiCaisseStock?.suppliers ? window.KiwiCaisseStock.suppliers() : [];
       const supOptions = (Array.isArray(sups) ? sups : []).map(s => `<option value="${kdsEsc(s.name || s)}">`).join('');
       return `<div class="split-badge">Réception</div><h3 class="modal-title" style="margin-bottom:4px;">Entrer du stock</h3>
-        <p class="modal-subtle" style="margin:0 0 14px;">Sélectionne le fournisseur, renseigne les quantités reçues et vérifie le prix unitaire facturé.</p>
+        <p class="modal-subtle" style="margin:0 0 14px;">Choisissez le fournisseur, saisissez les quantités reçues et vérifiez le prix unitaire facturé.</p>
         <div class="sk-field" style="margin-bottom:10px;">
           <label style="font-size:12px;font-weight:600;color:var(--n-600);display:block;margin-bottom:4px;">Fournisseur &amp; Réf. bon</label>
           <div style="display:flex;gap:8px;">
@@ -374,10 +374,10 @@ function renderStock(){
     function skReceptBodyHTML(){
       if (skReceptMode === 'photo'){
         if (skReceptState === 'idle')
-          return `<div class="sk-dropzone"><i data-lucide="receipt-text"></i><div class="sk-dz-t">Photo du bon de livraison</div><div class="sk-dz-s">Prends une photo ou importe le reçu ; elle restera la référence de cette réception.</div><button class="ma-btn primary sk-mini" data-sk-scan style="margin-top:6px"><i data-lucide="camera"></i>Prendre / importer</button></div>`;
+          return `<div class="sk-dropzone"><i data-lucide="receipt-text"></i><div class="sk-dz-t">Photo du bon de livraison</div><div class="sk-dz-s">Prenez le reçu en photo ou importez-le : il restera la référence de cette réception.</div><button class="ma-btn primary sk-mini" data-sk-scan style="margin-top:6px"><i data-lucide="camera"></i>Prendre / importer</button></div>`;
         if (skReceptState === 'scanning')
           return `<div class="sk-scanning"><div class="sk-spinner"></div>Analyse du bon…</div>`;
-        return `<div class="sk-recept-note"><i data-lucide="check-circle-2"></i>Bon joint comme référence. Saisis les articles et vérifie les quantités.</div>${skReceptPhoto ? `<img src="${skReceptPhoto.dataUrl}" alt="Bon de livraison" style="display:block;width:100%;max-height:150px;object-fit:contain;border:1px solid var(--line);border-radius:12px;margin:10px 0;">` : ''}${skReceptLinesHTML()}${skReceptFootHTML()}`;
+        return `<div class="sk-recept-note"><i data-lucide="check-circle-2"></i>Bon joint comme référence. Saisissez les articles et vérifiez les quantités.</div>${skReceptPhoto ? `<img src="${skReceptPhoto.dataUrl}" alt="Bon de livraison" style="display:block;width:100%;max-height:150px;object-fit:contain;border:1px solid var(--line);border-radius:12px;margin:10px 0;">` : ''}${skReceptLinesHTML()}${skReceptFootHTML()}`;
       }
       return skReceptLinesHTML() + `<div class="sk-rline-add" data-sk-rline-add><i data-lucide="plus"></i>Ajouter une ligne</div>` + skReceptFootHTML();
     }
@@ -415,7 +415,7 @@ function renderStock(){
         skReceptPhoto = photo;
         skReceptLines = [{ name:'', qty:'', cost:'' }];
         skReceptState = 'done'; rerenderReceptBody();
-      } catch (_){ toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Photo non jointe · vérifie l’accès à l’appareil')); }
+      } catch (_){ toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Photo non jointe · vérifiez l’accès à l’appareil')); }
     }
     function commitRecept(){
       const supInput = $('#sk-recept-sup');
@@ -424,7 +424,7 @@ function renderStock(){
       const externalRef = (refInput ? refInput.value : skReceptRef || '').trim();
 
       if (!supplier) {
-        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Indique le fournisseur pour enregistrer la réception'));
+        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Indiquez le fournisseur pour enregistrer la réception'));
         if (supInput) supInput.focus();
         return;
       }
@@ -486,7 +486,7 @@ function renderStock(){
         else unknown++;
       });
       if (failed){
-        toast(added ? (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Réception partielle · relance la même réception pour reprendre les lignes acceptées') : (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Réception refusée · vérifie la référence et la quantité'));
+        toast(added ? (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Réception partielle · relancez la même réception pour reprendre les lignes acceptées') : (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Réception refusée · vérifiez la référence et la quantité'));
         return;
       }
       if (!added){
@@ -587,9 +587,9 @@ function renderStock(){
       const itemSel = $('#sk-w-item');
       const itId = itemSel ? itemSel.value : '';
       const it = stockItems.find(i => i.id === itId);
-      if (!it) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Sélectionne un article')); return; }
+      if (!it) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Sélectionnez un article')); return; }
       const qty = parseFloat($('#sk-w-qty').value) || 0;
-      if (qty <= 0) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Indique une quantité valide')); return; }
+      if (qty <= 0) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Indiquez une quantité valide')); return; }
       if (qty > it.stock && !(commitWaste.overConfirmed === it.id + ':' + qty)) {
         /* Feuille Kiwi, pas boîte du système : la confirmation posée, le même geste repart. */
         const msg = (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(`La quantité saisie (${qty} ${it.unit}) est supérieure au stock disponible (${it.stock} ${it.unit}). Confirmer quand même ?`);

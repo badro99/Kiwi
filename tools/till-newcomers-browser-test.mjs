@@ -7,7 +7,10 @@
  * Tenu ici : une carte à la fois ; « Ajouter » un fournisseur crée la fiche
  * (POST adopt-supplier, même magasin) puis passe au suivant ; « Ajouter » un
  * employé ouvre « Nouveau membre » avec son nom ; « Non » tient au
- * rechargement ; rien hors d'une vraie session ; rien sur un refus. */
+ * rechargement ; rien hors d'une vraie session ; rien sur un refus.
+ * Cette page est un décor : le formulaire lui-même se joue sur le vrai tableau
+ * de bord dans tools/owner-team-browser-test.mjs. Un faux « add-member » d'ici
+ * a caché pendant trois semaines que le bouton n'ouvrait rien (24 déc. 2026). */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -34,10 +37,7 @@ const page = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><link r
   window.KiwiEnv = { isReal: () => window.real };
   window.KiwiVenue = { getVenue: () => 'v1' };
   window.KiwiStore = { slugFor: () => 'amira-test' };
-  window.Kiwi = { toast: (m) => window.toasts.push(m), handlers: { 'add-member': () => {
-    const m = document.createElement('div'); m.className = 'kiwi-modal';
-    m.innerHTML = '<input data-eq-firstname><input data-eq-lastname>'; document.body.appendChild(m);
-  } } };
+  window.Kiwi = { toast: (m) => window.toasts.push(m), handlers: { 'kt-add-member': (_el, who) => { window.opened = who; } } };
   window.fetch = async (url, opts = {}) => {
     window.calls.push({ url: String(url), method: opts.method || 'GET', body: opts.body || null });
     const ok = (b, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { 'content-type': 'application/json' } });
@@ -91,8 +91,8 @@ await T.run('ajouter · le fournisseur est créé, puis l’employé ouvre « No
   assert.match((await p.evaluate(() => window.toasts))[0], /Épicerie du Souk ajouté aux fournisseurs · 1 paiement/);
   assert.match(await p.$eval('.kw-newcomer', (e) => e.innerText), /Karim Alaoui a reçu 250 MAD à la caisse[\s\S]*2 fois/);
   await p.click('.kw-newcomer [data-nc="add"]');
-  await p.waitForFunction(() => document.querySelector('[data-eq-firstname]')?.value === 'Karim');
-  assert.equal(await p.$eval('[data-eq-lastname]', (i) => i.value), 'Alaoui');
+  await p.waitForFunction(() => !!window.opened);
+  assert.deepEqual(await p.evaluate(() => window.opened), { name: 'Karim Alaoui' }, 'the team form is opened with that name');
   assert.equal(await p.$('.kw-newcomer'), null);
   assert.deepEqual(p.errors, []);
 });

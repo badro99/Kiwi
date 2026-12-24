@@ -71,7 +71,7 @@
         const major = function (n) { return n / 100; }
         const ledgerFigures = function (journal, cashMovements, sinceMs) {
               const hasSince = typeof sinceMs === 'number' && Number.isFinite(sinceMs);
-              let revenueC = 0, cardC = 0, cashC = 0, tipsC = 0, cashTipsC = 0, txns = 0;
+              let revenueC = 0, cardC = 0, cashC = 0, cashBackC = 0, tipsC = 0, cashTipsC = 0, txns = 0;   // cashBackC : rendu en espèces par CE tiroir, déjà déduit de cashC
               for (const e of journal) {
                 if (!e || e.voided) continue;
                 if (e.kind === 'refund' && e.refundSyncStatus === 'rejected'
@@ -86,7 +86,7 @@
                    a 20 MAD refund display 2 transactions and a 40 MAD average basket. */
                 if ((e.amount > 0 || e.kind === 'complimentary') && e.kind !== 'refund') txns++;
                 revenueC += minor(e.amount);
-                if (e.method === 'cash') cashC += minor(e.amount); else if (e.method !== 'platform' && e.method !== 'acompte') cardC += minor(e.amount);   // une plateforme a encaissé, un acompte de réservation reçu avant : ni espèces ni carte
+                if (e.method === 'cash') { cashC += minor(e.amount); if (e.kind === 'refund' && e.otherTill !== true) cashBackC -= minor(e.amount); } else if (e.method !== 'platform' && e.method !== 'acompte') cardC += minor(e.amount);   // une plateforme a encaissé, un acompte de réservation reçu avant : ni espèces ni carte
                 const tip = e.tip || 0;
                 tipsC += minor(tip);
                 if (e.method === 'cash') cashTipsC += minor(tip);
@@ -103,7 +103,7 @@
               return {
                 revenue: major(revenueC),
                 card: major(cardC),
-                cash: major(cashC),
+                cash: major(cashC), cashBack: major(cashBackC),
                 tips: major(tipsC),
                 cashTips: major(cashTipsC),
                 txns,
@@ -119,12 +119,12 @@
               };
         }
         const reportFigures = function (rows) {
-          var grossC = 0, refundC = 0, refundN = 0, txns = 0;
+          var grossC = 0, refundC = 0, refundN = 0, cashBackC = 0, txns = 0;
           var methodsC = Object.create(null), tipsC = 0, cashTipsC = 0;
           rows.forEach(function (s) {
               var isRefund = s.kind === 'refund' || s.amount < 0;
               var magC = minor(Math.abs(s.amount)), tipC = minor(s.tip);
-              if (isRefund) { refundC += magC; refundN++; }
+              if (isRefund) { refundC += magC; refundN++; if ((s.method || 'cash') === 'cash' && s.otherTill !== true) cashBackC += magC; }
               else { grossC += minor(s.amount); txns++; }
               var m = s.method || 'cash';
               var tenderParts = !isRefund && s.parts && s.parts.length ? s.parts : null;
@@ -138,7 +138,7 @@
           });
           var methods = Object.create(null); for (var k in methodsC) methods[k] = major(methodsC[k]);
           return { gross: major(grossC), net: major(grossC - refundC), txns: txns,
-            refunds: { count: refundN, amount: major(refundC) }, methods: methods,
+            refunds: { count: refundN, amount: major(refundC) }, cashBack: major(cashBackC), methods: methods,
             tips: major(tipsC), cashTips: major(cashTipsC) };
         }
         const expectedCash = function (opening, cash, tips, movesIn, movesOut, gap) {
@@ -1257,7 +1257,6 @@
       const cs = $('#cl-new-consent'); if (cs) cs.checked = false;
       clPaint();
       clientModal.classList.add('is-open');
-      if (window.lucide) lucide.createIcons();
       // Pas de focus auto : sur tablette le clavier couvrait la liste. La recherche reste au toucher.
     }
     function closeClientModal() { clientModal.classList.remove('is-open'); }
@@ -1541,8 +1540,7 @@
       const nm = storeName() || 'Ma caisse', city = storeCity();
       const top = document.getElementById('topbar-store'); if (top) top.textContent = [nm, city].filter(Boolean).join(' · ');
       const sub = document.getElementById('greet-sub');   if (sub) sub.textContent = nm + ' · service ouvert';
-      const role = document.querySelector('.clockin-role'); if (role) role.textContent = 'Caissier · ' + nm;
-      const foot = document.querySelector('.clockin-foot'); if (foot) foot.textContent = city || nm;
+      const foot = document.querySelector('.clockin-foot'); if (foot) foot.textContent = city;   // le nom du commerce est déjà sous « Bonjour »
       document.querySelectorAll('.plan-room-label').forEach((el) => {
         const em = el.querySelector('em'); el.textContent = nm + ' '; if (em) el.appendChild(em);
       });
@@ -1557,11 +1555,14 @@
       // tickets and filed the shift under it, whoever had actually signed in.
       const me = window.KiwiStaff || null;
       const cashName = (me && me.name) || (staff && staff[0] && staff[0].name) || 'Caissier';
-      const cashRole = (me && me.role) || (staff && staff[0] && staff[0].role) || 'Caissier';
+      /* « owner », « cashier » : des clés du serveur, jamais montrées telles quelles (staff-roles.js). */
+      const job = (raw) => (raw && window.KiwiRoles ? window.KiwiRoles.label(raw) : raw) || 'Caissier';
+      const cashRole = job((me && me.role) || (staff && staff[0] && staff[0].role));
+      const role = document.querySelector('.clockin-role'); if (role) role.textContent = cashRole + ' · ' + nm;
       currentCashier = { id: String((me && me.id) || 'me'), name: cashName, role: cashRole };
       if (Array.isArray(CASHIER_ROSTER)) {
         CASHIER_ROSTER.length = 0;
-        (staff || []).forEach((s, i) => CASHIER_ROSTER.push({ id: 'staff' + i, name: s.name || 'Caissier', role: s.role || 'Caissier' }));
+        (staff || []).forEach((s, i) => CASHIER_ROSTER.push({ id: 'staff' + i, name: s.name || 'Caissier', role: job(s.role) }));
         /* La passation exclut le caissier sortant par son IDENTIFIANT. Sur un vrai
            magasin, le roster est reconstruit en 'staff0..N' alors que le caissier
            en poste garde l'id fictif 'me' : il se retrouvait donc proposé comme
@@ -1726,7 +1727,6 @@
         + `<div class="rct-barcode" aria-hidden="true">${bars}</div>`
         + `<div class="rct-barcode-num">${entry.ref}</div>`;
 
-      if (window.lucide) lucide.createIcons();
     }
     function openReceipt(entry) {
       if (!entry) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ticket introuvable')); return; }
@@ -1782,7 +1782,6 @@
       if (sub) sub.textContent = reasonText || '';
       try { window.KiwiCaisseLang?.apply?.(veil); } catch (_) {}
       veil.classList.add('is-open');
-      if (window.lucide) lucide.createIcons();
       const shut = () => veil.classList.remove('is-open');
       $('#hg-cancel').onclick = shut;
       $('#hg-confirm').onclick = () => {
@@ -1833,7 +1832,6 @@
       const btn       = document.getElementById('clockin-btn');
       const clockinEl = document.getElementById('clockin-screen');
       if (btn) btn.classList.add('is-confirmed');
-      if (window.lucide) lucide.createIcons();
 
       // Open the cashier's shift. The DEMO opens mid-service (~2h of seeded sales);
       // a REAL / paired store opens a fresh shift with an EMPTY ledger (0 sales,
@@ -1988,7 +1986,6 @@
          laissait passer une image en français. */
       try { window.KiwiCaisseLang?.apply?.($('#cloture-modal')); } catch (_) {}
       $('#cloture-modal').classList.add('is-open');
-      if (window.lucide) lucide.createIcons();
     }
     /* ── UNE ADDITION OUVERTE NE TRAVERSE PAS LA CLÔTURE EN SILENCE ──────────
        Vu en production le 14 octobre : quatre commandes envoyées en cuisine
@@ -2084,7 +2081,7 @@
       clotureExpected = drawerExpected();
       const dLines = [
         ["Fond d'ouverture",   fmtMAD(openingFloat),    ''],
-        ['Espèces encaissées', '+ ' + fmtMAD(tot.cash), ''],
+        ['Espèces encaissées', '+ ' + fmtMAD(tot.cash), ''], ...(tot.cashBack > 0 ? [['Remboursé en espèces, déjà déduit', fmtMAD(tot.cashBack), 'is-sub']] : []),
       ];
       if (typeof otherTillCashCents === 'function' && otherTillCashCents() > 0) dLines.push(["Espèces de l'autre caisse (son tiroir)", '− ' + fmtMAD(otherTillCashCents() / 100), '']);
       if (tot.cashTips > 0) dLines.push(['Pourboires espèces', '+ ' + fmtMAD(tot.cashTips), '']);
@@ -2398,7 +2395,6 @@
       $('#zs-reprint').hidden = true;
       try { window.KiwiCaisseLang?.apply?.(veil); } catch (_) {}
       veil.classList.add('is-open');
-      if (window.lucide) lucide.createIcons();
     }
     function finishClose() {
       window.KiwiServiceRequests?.reset();
@@ -2735,7 +2731,6 @@
              + `<span class="jr-entry-reprint" data-jr-print="${escTeam(e.id || '')}" role="button" tabindex="0" aria-label="Réimprimer le ticket ${escTeam(e.ref)}"><i data-lucide="printer"></i></span>`
              + `</button>`;
       }).join('');
-      if (window.lucide) lucide.createIcons();
     }
 
     /* Le chef d'orchestre. Les autres modules appellent renderJournal() quand une
@@ -2793,7 +2788,6 @@
       }
       foot.innerHTML = html;
       foot.hidden = !has;
-      if (window.lucide) lucide.createIcons();
     }
 
     /* Le ticket « ventes par article ». Il se sort EN PLEIN SERVICE · c'est tout
@@ -2863,7 +2857,7 @@
         const major = function (n) { return n / 100; }
         const ledgerFigures = function (journal, cashMovements, sinceMs) {
               const hasSince = typeof sinceMs === 'number' && Number.isFinite(sinceMs);
-              let revenueC = 0, cardC = 0, cashC = 0, tipsC = 0, cashTipsC = 0, txns = 0;
+              let revenueC = 0, cardC = 0, cashC = 0, cashBackC = 0, tipsC = 0, cashTipsC = 0, txns = 0;   // cashBackC : rendu en espèces par CE tiroir, déjà déduit de cashC
               for (const e of journal) {
                 if (!e || e.voided) continue;
                 if (e.kind === 'refund' && e.refundSyncStatus === 'rejected'
@@ -2878,7 +2872,7 @@
                    a 20 MAD refund display 2 transactions and a 40 MAD average basket. */
                 if ((e.amount > 0 || e.kind === 'complimentary') && e.kind !== 'refund') txns++;
                 revenueC += minor(e.amount);
-                if (e.method === 'cash') cashC += minor(e.amount); else if (e.method !== 'platform' && e.method !== 'acompte') cardC += minor(e.amount);   // une plateforme a encaissé, un acompte de réservation reçu avant : ni espèces ni carte
+                if (e.method === 'cash') { cashC += minor(e.amount); if (e.kind === 'refund' && e.otherTill !== true) cashBackC -= minor(e.amount); } else if (e.method !== 'platform' && e.method !== 'acompte') cardC += minor(e.amount);   // une plateforme a encaissé, un acompte de réservation reçu avant : ni espèces ni carte
                 const tip = e.tip || 0;
                 tipsC += minor(tip);
                 if (e.method === 'cash') cashTipsC += minor(tip);
@@ -2895,7 +2889,7 @@
               return {
                 revenue: major(revenueC),
                 card: major(cardC),
-                cash: major(cashC),
+                cash: major(cashC), cashBack: major(cashBackC),
                 tips: major(tipsC),
                 cashTips: major(cashTipsC),
                 txns,
@@ -2911,12 +2905,12 @@
               };
         }
         const reportFigures = function (rows) {
-          var grossC = 0, refundC = 0, refundN = 0, txns = 0;
+          var grossC = 0, refundC = 0, refundN = 0, cashBackC = 0, txns = 0;
           var methodsC = Object.create(null), tipsC = 0, cashTipsC = 0;
           rows.forEach(function (s) {
               var isRefund = s.kind === 'refund' || s.amount < 0;
               var magC = minor(Math.abs(s.amount)), tipC = minor(s.tip);
-              if (isRefund) { refundC += magC; refundN++; }
+              if (isRefund) { refundC += magC; refundN++; if ((s.method || 'cash') === 'cash' && s.otherTill !== true) cashBackC += magC; }
               else { grossC += minor(s.amount); txns++; }
               var m = s.method || 'cash';
               var tenderParts = !isRefund && s.parts && s.parts.length ? s.parts : null;
@@ -2930,7 +2924,7 @@
           });
           var methods = Object.create(null); for (var k in methodsC) methods[k] = major(methodsC[k]);
           return { gross: major(grossC), net: major(grossC - refundC), txns: txns,
-            refunds: { count: refundN, amount: major(refundC) }, methods: methods,
+            refunds: { count: refundN, amount: major(refundC) }, cashBack: major(cashBackC), methods: methods,
             tips: major(tipsC), cashTips: major(cashTipsC) };
         }
         const expectedCash = function (opening, cash, tips, movesIn, movesOut, gap) {
@@ -3009,7 +3003,6 @@
           + `<span class="cm-row-amt cm-row-amt--${m.type}">${sign}${fmtMAD(m.amount)}</span>`
           + `</div>`;
       }).join('');
-      if (window.lucide) lucide.createIcons();
     }
     function openCashMove() {
       if (isFeatureOff('cash-move') || isFeatureOff('cashMove')) {
@@ -3030,7 +3023,6 @@
       renderCmList();
       $('#cm-current').textContent = fmtMAD(drawerExpected());
       $('#cash-move-modal').classList.add('is-open');
-      if (window.lucide) lucide.createIcons();
       setTimeout(() => { const a = $('#cm-amount'); if (a) a.focus(); }, 60);
     }
     function closeCashMove() { $('#cash-move-modal').classList.remove('is-open'); }
@@ -3040,7 +3032,7 @@
          le fond de caisse dérivait d'un demi-dirham par mouvement, en silence,
          et l'écart de passation en fin de service accusait le compteur. */
       const amount = money(parseFloat($('#cm-amount').value) || 0);
-      if (amount <= 0) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Saisis un montant')); return; }
+      if (amount <= 0) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Saisissez un montant')); return; }
       const customInput = $('#cm-custom-input');
       const customVal = (customInput && customInput.value ? customInput.value.trim() : '');
       if (cmReason === 'Autre' && !customVal) {
@@ -3160,7 +3152,7 @@
       /* Rien n'est présélectionné, sur aucun commerce, démo comprise. Le dernier
          fond n'est qu'un raccourci proposé · c'est un contact du caissier qui
          l'engage. */
-      if (!floatChosen) {
+      if (!floatChosen && !shiftOpenedAt) {   // service ouvert : le fond est compté, le ré-appairage n'y touche pas
         openingFloat = 0; markFloatChip(null); showFloatCustom(false);
         if (floatLast) {
           if (hasSaved) {

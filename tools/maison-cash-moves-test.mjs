@@ -132,7 +132,7 @@ ok(!w.shift.moves.length && w.toasts.includes('Code manager ou propriétaire req
 w = till({ real: false, gate: 'missing' }); w.amount.value = '40'; w.click('[data-mzcm-confirm]');
 eq(w.shift.moves.map((m) => [m.amount, m.by]), [[40, 'Caissière']], 'the demo till records without a code, under the cashier');
 w = till(); w.amount.value = '0'; w.click('[data-mzcm-confirm]');
-ok(!w.shift.moves.length && w.toasts.includes('Saisis un montant'), 'a zero amount is refused');
+ok(!w.shift.moves.length && w.toasts.includes('Saisissez un montant'), 'a zero amount is refused');
 w = till({ off: true });
 ok(!w.sheet && w.toasts.includes('Mouvements de caisse désactivés pour cet établissement'), 'the operator switch (cash-move off) keeps the sheet closed');
 delete globalThis.document; delete globalThis.window;

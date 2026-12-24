@@ -55,7 +55,7 @@
          Jon's Burgers, 12 déc. 2026 : une passation à −23,20 faisait afficher
          4 121,40 ici et 4 098,20 dans le mouvement de caisse. */
       const otherTill = typeof otherTillCashCents === 'function' ? otherTillCashCents() / 100 : 0;
-      cc.count = { opening: openingFloat, cashSales: Math.round((tot.cash - otherTill) * 100) / 100, cashTips: tot.cashTips, cashIn: tot.movesIn, cashOut: tot.movesOut, refundsCash: 0,
+      cc.count = { opening: openingFloat, cashSales: Math.round((tot.cash - otherTill) * 100) / 100, cashTips: tot.cashTips, cashIn: tot.movesIn, cashOut: tot.movesOut, refundsCash: tot.cashBack,
         handoverGap: typeof handoverGapCents === 'function' ? handoverGapCents() / 100 : 0 };
       sheet.setAttribute('open', '');
       return true;

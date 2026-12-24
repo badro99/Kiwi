@@ -126,6 +126,16 @@ await ok('the bipeur reaches the kitchen ticket, the sale and the board card', a
   assert.match(card, /Bipeur 1/); assert.doesNotMatch(card, /Sur place|#053B2C|#7DF2B0|font-weight/, 'the bipeur is plain card type, no dark mint pill');
   assert.match(T.run("mallCardTag(kdsOrders[0], 'badge')"), /^<span class="vrap-badge p-unpaid vrap-service">Sur place<\/span>$/, '« Sur place » is a status chip like « Payé »');
 });
+/* 24 Dec 2026: the slip of a takeaway order carried only « #1 » and the time; two live restaurants
+   make a tenth to a third of their sales that way and the cook could not know to pack it. */
+await ok('a shop with a dining room prints « À EMPORTER » on an order without a table, and only there', () => {
+  const T = till({}), said = (order, room) => { T.run(room ? 'tables = { 1: {}, 2: {} }' : 'tables = {}'); return T.run('counterTicketFields')(order).service; };
+  assert.equal(said({ num: 1, type: 'takeaway' }, true), 'À EMPORTER');
+  assert.equal(said({ num: 1, type: 'takeaway', service: 'surplace' }, true), 'SUR PLACE', 'the answer given at payment wins');
+  assert.equal(said({ num: 1, type: 'dineIn', table: '2' }, true), undefined, 'a table is already named on the slip');
+  assert.equal(said({ num: 1, type: 'takeaway', delivery: { id: 'glovo', ref: 'A3F9' } }, true), undefined, 'a delivery already carries its platform');
+  assert.equal(said({ num: 1, type: 'takeaway' }, false), undefined, 'a counter without tables serves both: nothing is guessed');
+});
 await ok('another screen learns the bipeur from the queue', () => {
   const T = till({ mall: true });
   const t = {};

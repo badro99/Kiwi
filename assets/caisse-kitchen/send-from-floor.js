@@ -179,7 +179,7 @@
        distante la voie en entier. */
     function tooLongForKitchen(r) {
       toast('Bon trop long pour la cuisine · ' + (r.sent || '') + ' articles, maximum '
-        + (r.max || 60) + ' · envoie-le en deux fois', 'danger');
+        + (r.max || 60) + ' · envoyez-le en deux fois', 'danger');
     }
     function relayToKitchen(order) {
       try {

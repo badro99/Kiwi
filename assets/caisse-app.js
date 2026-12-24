@@ -390,7 +390,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
            elle se valide ou s'annule, jamais par inadvertance. */
         if (mode === 'order') {
           if (orderInProgressCount() > 0) {
-            toast(tr('Valide ou annule la commande d\'abord'));
+            toast(tr('Validez ou annulez la commande d\'abord'));
             return;
           }
           cancelNewOrder();
@@ -830,7 +830,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
         }
         if (wlSeating) {  // choosing a table for a waitlist party
           if (t.status === 'khawya') seatPartyAt(id);
-          else toast(tr('Table occupée, choisis une table libre'));
+          else toast(tr('Table occupée, choisissez une table libre'));
           return;
         }
         if (t.status === 'khawya')  { openNewTableModal(id); return; }
@@ -1075,7 +1075,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
          les jette pas d'un doigt distrait · le panneau reste, et le serveur
          tranche lui-même entre envoyer et annuler. */
       if (mode === 'order') {
-        if (orderInProgressCount() > 0) { toast(tr('Valide ou annule la commande d\'abord')); return; }
+        if (orderInProgressCount() > 0) { toast(tr('Validez ou annulez la commande d\'abord')); return; }
         cancelNewOrder();
         return;
       }
@@ -2250,7 +2250,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
         return;
       }
       if (v === 'forgot') {
-        toast(tr('SOS · contacte le manager'));
+        toast(tr('SOS · contactez le manager'));
         return;
       }
       if (pinBuffer.length >= 4) return;
@@ -2413,7 +2413,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
     });
     $('#msg-send').addEventListener('click', async () => {
       const text = $('#msg-input').value.trim();
-      if (!text) { toast(tr('Écris un message d\'abord')); return; }
+      if (!text) { toast(tr('Écrivez un message d\'abord')); return; }
       const sentTo = activeServerCount();
       const target = msgTargetId === 'ALL'
         ? `équipe (${sentTo} serveur${sentTo > 1 ? 's' : ''} en service)`
@@ -2468,7 +2468,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
         refreshTableNode(splitState.tableId);
       }
       $('#split-modal').classList.remove('is-open');
-      toast(tr('Split en pause · reprends quand tu veux'));
+      toast(tr('Split en pause · reprenez quand vous voulez'));
       if (selectedId === splitState.tableId) renderRightPanel(selectedId);
     });
     const _origMarkPaid = markSplitPartPaid;
@@ -2601,7 +2601,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
           refreshTableNode(splitState.tableId);
         }
         $('#split-modal').classList.remove('is-open');
-        toast(tr('Split en pause · reprends quand tu veux'));
+        toast(tr('Split en pause · reprenez quand vous voulez'));
         if (selectedId === splitState.tableId) renderRightPanel(selectedId);
       }
     }, true);const remiseModal = $('#remise-modal');
@@ -2828,7 +2828,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
       }
       if (e.target.closest('#ho-verify-confirm')) {
         const inc = handoverState.incoming;
-        if (!inc) { toast(tr('Choisis le caissier entrant')); return; }
+        if (!inc) { toast(tr('Choisissez le caissier entrant')); return; }
         /* Le caissier ENTRANT confirme, personne d'autre : le pavé le dit, et un
            « oui » du serveur pour une autre personne est refusé sur le pavé.
            Sur un vrai commerce la preuve de l'acteur ne vient que du serveur. */
@@ -2870,7 +2870,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
         } else if (selectedId) {
           openRemiseModal(selectedId);
         } else {
-          toast(tr('Sélectionne une table'));
+          toast(tr('Sélectionnez une table'));
         }
       } else if (name === 'edit-discount') {
         if (mode === 'vrap') {
@@ -2897,7 +2897,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
           /* Deleting the flow here kept the paid tenders in the ledger but put
              the full bill back on screen, so the remainder could be charged a
              second time. Once money has entered, the split must be completed. */
-          toast(tr('Split déjà encaissé en partie · termine les parts restantes'));
+          toast(tr('Split déjà encaissé en partie · terminez les parts restantes'));
           return;
         }
         const splitTable = selectedId;

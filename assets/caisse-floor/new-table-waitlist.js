@@ -58,7 +58,7 @@
 
     function confirmWaitlistAdd() {
       const name = ($('#wl-name').value || '').trim();
-      if (!name) { $('#wl-name').focus(); toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ajoute un nom')); return; }
+      if (!name) { $('#wl-name').focus(); toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ajoutez un nom')); return; }
       waitlist.push({ id: ++wlSeq, name, size: wlDraft.size, pref: wlDraft.pref, addedAt: Date.now(), phone: String(($('#wl-phone') || {}).value || '').trim().slice(0, 24) });
       $('#waitlist-modal').classList.remove('is-open');
       renderWaitlist(); document.dispatchEvent(new CustomEvent('kiwi-waitlist-change'));

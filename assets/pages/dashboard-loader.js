@@ -50,7 +50,7 @@
     /* Programme de fidélité → « Carte Wallet » : la section se pose dans la fenêtre ouverte. */
     wallet: { dependencies: [], scripts: ['assets/wallet-dashboard.js?v=17', 'assets/loyalty-performance.js?v=1'] },
     /* « Ajouter Karim ? » : les noms tapés à la caisse, proposés au patron après le chargement (le module attend et se tait hors d'une vraie session). */
-    tillNewcomers: { dependencies: [], scripts: ['assets/till-newcomers.js?v=3'] },
+    tillNewcomers: { dependencies: [], scripts: ['assets/till-newcomers.js?v=5'] },
     /* « G » puis une lettre, et la section « Aller à » de l'aide « ? ». */
     goto: { dependencies: [], scripts: ['assets/shortcuts-goto.js?v=3'] },
     /* Cuisine › la vraie file en lecture seule pour un vrai restaurant (la démo garde son tableau). */

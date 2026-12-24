@@ -975,7 +975,7 @@ ${S} .kcnt-done-card span{font-size:var(--k-fs-footnote);color:var(--k-ink-3)}
     // Keep the frozen review and intent for a retry; no durable submission was made.
     countState.submitError = 'Envoi impossible · le comptage reste en revue et n’est pas enregistré. Réessaie quand la connexion est rétablie.';
     renderModal();
-    if (window.toast) toast('Inventaire non transmis · réessaie');
+    if (window.toast) toast('Inventaire non transmis · réessayez');
   }
 
   function open(opts) {

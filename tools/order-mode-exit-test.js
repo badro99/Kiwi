@@ -72,7 +72,7 @@ ok('les pastilles de mode existent toujours', !!pillHandler);
 ok('une mesa VIDE peut être quittée par les pastilles',
   /orderInProgressCount\(\)\s*>\s*0/.test(pillHandler) && /cancelNewOrder\(\)/.test(pillHandler));
 ok('une commande COMMENCÉE garde son garde-fou',
-  /Valide ou annule la commande d\\?'abord/.test(pillHandler));
+  /Validez ou annulez la commande d\\?'abord/.test(pillHandler));
 
 // Annuler doit réussir même sans mesa — c'était la dernière issue, et elle
 // partait en `return` silencieux.

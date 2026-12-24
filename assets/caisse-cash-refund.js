@@ -121,7 +121,7 @@
     const g = ledger(), o = g.outs.find(x => x.id === picked);
     if (!o) { toast(L().choose); return; }
     const amount = money(parseFloat(document.getElementById('cm-amount').value) || 0), left = g.left(o);
-    if (amount <= 0) { toast(tr('Saisis un montant')); return; }
+    if (amount <= 0) { toast(tr('Saisissez un montant')); return; }
     if (c(amount) > left) { toast(L().max + ' · ' + fmtMAD(left / 100)); document.getElementById('cm-amount').value = String(left / 100); return; }
     const reason = (PREFIX + (o.reason || 'Autre')).slice(0, 80);
     window.KiwiAuthAct?.({ kind: 'cash_in', key: 'act.cash_in', args: { amount: fmtMAD(amount) }, amountCents: c(amount), move: 'in' });

@@ -74,8 +74,8 @@
   };
 
   const CSS = `
-.kw-newcomer{position:fixed;inset-inline-start:24px;bottom:24px;z-index:9000;width:min(380px,calc(100vw - 32px));box-sizing:border-box;padding:18px;border-radius:18px;
-  background:var(--surface,#fbfaf7);color:var(--ink,#0a0f0d);border:1px solid var(--n-200,#e4e1da);box-shadow:0 24px 60px -18px rgba(10,15,13,.35),0 2px 8px rgba(10,15,13,.06);
+.kw-newcomer{position:fixed;inset-inline-start:24px;bottom:24px;z-index:1210;width:min(380px,calc(100vw - 32px));box-sizing:border-box;padding:18px;border-radius:18px;
+  background:var(--vx-overlay-bg,var(--surface,#fbfaf7));-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:var(--ink,#0a0f0d);border:1px solid var(--n-200,#e4e1da);box-shadow:0 24px 60px -18px rgba(10,15,13,.35),0 2px 8px rgba(10,15,13,.06);
   font-family:var(--sans,system-ui);animation:kw-nc-in 310ms cubic-bezier(0.34,1.45,0.5,1)}
 @keyframes kw-nc-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.kw-newcomer{animation:none}}
@@ -86,7 +86,7 @@
 .kw-newcomer b.nc-t{display:block;font-size:14.5px;font-weight:650;line-height:1.3}
 .kw-newcomer p{margin:4px 0 0;font-size:13px;line-height:1.45;color:var(--n-600,#555)}
 .kw-newcomer .nc-act{display:flex;gap:8px;margin-top:14px;justify-content:flex-end}
-.kw-newcomer .nc-act button{min-height:36px;padding:0 14px;border-radius:999px;font:600 13px var(--sans,system-ui);cursor:pointer;border:1px solid var(--n-200,#e4e1da);background:transparent;color:var(--ink,#0a0f0d)}
+.kw-newcomer .nc-act button{min-height:44px;padding:0 16px;border-radius:999px;font:600 13px var(--sans,system-ui);cursor:pointer;border:1px solid var(--n-200,#e4e1da);background:transparent;color:var(--ink,#0a0f0d)}
 .kw-newcomer .nc-act button[data-nc="add"]{background:var(--atlas,#0b6e4f);border-color:var(--atlas,#0b6e4f);color:var(--paper,#f7f5f0)}
 .kw-newcomer .nc-act button:disabled{opacity:.6;cursor:default}
 @media (max-width:640px){.kw-newcomer{inset-inline:16px;bottom:16px;width:auto}}
@@ -151,18 +151,10 @@
       if (staff) {
         remember('session', m, id);
         el.remove();
-        const open = window.Kiwi?.handlers?.['add-member'];
+        /* La vraie fiche d'Équipe (team/profile-ui.js), son nom déjà écrit. */
+        const open = window.Kiwi?.handlers?.['kt-add-member'];
         if (typeof open !== 'function') { toast(fill(s.staffFallback, { n: item.name }), 'info'); return; }
-        open();
-        const parts = String(item.name).trim().split(/\s+/);
-        setTimeout(() => {
-          const modals = document.querySelectorAll('.kiwi-modal');
-          const form = modals[modals.length - 1];
-          const first = form?.querySelector('[data-eq-firstname]');
-          const last = form?.querySelector('[data-eq-lastname]');
-          if (first && !first.value) first.value = parts[0] || '';
-          if (last && !last.value) last.value = parts.slice(1).join(' ');
-        }, 60);
+        open(null, { name: item.name });
         return;
       }
       el.querySelectorAll('button').forEach((x) => { x.disabled = true; });

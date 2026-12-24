@@ -41,6 +41,30 @@ ok(html.includes('@page{size:A4')&&html.includes('@media print'),'A4 print layou
 ok(html.includes('Ventes détaillées')&&html.includes('Marges par article'),'selected sections rendered into report');
 ok(html.includes('Fiabilité des données')&&!html.includes('## SYNTHÈSE'),'client report uses visual hierarchy, not CSV markers');
 ok(src.includes('Rapport professionnel · PDF')&&src.includes('Données brutes · CSV'),'professional report is default and raw data remains explicit');
+/* Un plat rendu (24 déc. 2026). Deux tajines et une harira à −10 % (153), la harira remboursée (22,50) :
+   l'export la comptait vendue une deuxième fois, annonçait un écart de 22,50, et écrivait −22,5 en texte. */
+{
+  const L=(itemId,name,cat,qty,total,more)=>({itemId,name,cat,qty,total,...more});
+  const sold={id:'s1',ts:1500,ref:'1',amount:153,method:'cash',lines:[L('p1','Tajine','Plats',2,145),L('p2','Harira','Entrées',1,25)]};
+  const back=(amount,lines)=>({id:'r1',ts:1600,ref:'R-1',amount:-amount,method:'cash',label:'Remboursement · 1',lines});
+  const day=(refund)=>{const kept=ctx.KiwiSales;ctx.KiwiSales={list:()=>[sold]};ctx.KiwiRefunds={list:()=>[refund]};
+    const out=X.build(Object.assign({},report,{gross:153,net:153+refund.amount}),{sales:true,products:true,materials:true}).split('\r\n');ctx.KiwiSales=kept;delete ctx.KiwiRefunds;return out;};
+  const row=(out,name)=>out.slice(out.findIndex(l=>l.includes('ARTICLES VENDUS'))).find(l=>l.includes('"'+name+'"'));
+  let out=day(back(22.5,[L('p2','Harira','Entrées',1,25)]));
+  ok(!row(out,'Harira'),'a returned dish leaves the products sold');
+  ok(row(out,'Tajine')==='"Plats","Tajine","2","130.5"','the other dish keeps its share of the discounted ticket');
+  ok(out.some(l=>l.includes('"-22.5"')&&l.includes('"Harira","-1","-25"')),'the refund is a negative number a spreadsheet adds up');
+  ok(out.some(l=>l.includes('CONTRÔLE')&&l.includes('"130.5","Clôture","130.5"')&&l.includes('Rapproché')),'a day with a refund still balances');
+  out=day(back(15.3,[L('p1','Tajine','Plats',.2,14.5,{share:true}),L('p2','Harira','Entrées',.1,2.5,{share:true})]));
+  ok(row(out,'Tajine')==='"Plats","Tajine","2","117.45"'&&row(out,'Harira')==='"Entrées","Harira","1","20.25"','money given back without a dish lowers the takings, never the count');
+  ok(!out.some(l=>l.includes('"-0.2"')||l.includes('"0.2"')),'no fraction of a dish is written');
+  const used=X.context(Object.assign({},report,{net:130.5})).materials;ok(used.eligible===1,'materials follow the sales only');
+}
+/* Service en cours : la caisse n'a pas envoyé son tiroir, le fond n'est pas « 0 MAD ». */
+{
+  const live=X.reportHtml(Object.assign({},report,{live:true,closed:false,cash:{opening:0,sales:100,expected:100,counted:null,ecart:null}}),{payments:true});
+  ok(/Fond d’ouverture<\/td><td[^>]*>Non renseigné/.test(live)&&/Attendu en caisse<\/td><td[^>]*>Non renseigné/.test(live),'an unknown float is not printed as zero');
+}
 ctx.KiwiDayReport.storeSlug=()=> 'amira-cafe';
 ctx.KiwiDayReport.today=()=> '2026-08-13';
 ctx.KiwiDayReport.load=()=> null;

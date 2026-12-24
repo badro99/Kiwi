@@ -76,7 +76,7 @@
 <link rel="stylesheet" href="assets/pages-pro-spa.css?v=1" />
 <link rel="stylesheet" href="assets/catalog-workspace.css?v=32" />
 <link rel="stylesheet" href="assets/polish-dashboard.css?v=4" />
-<link rel="stylesheet" href="assets/hotel.css?v=53" />
+<link rel="stylesheet" href="assets/hotel.css?v=54" />
 <!-- Shared design language for the thirteen Kiwi.appPage() destinations.
      Loaded LAST on purpose: it wins equal-specificity ties against the
      per-vertical component CSS above, which is how it replaces four different
@@ -117,7 +117,7 @@
      glow if this never loads. -->
 <script src="assets/vexel-neon.js?v=2049" defer></script>
 <!-- Facturation · loaded after skins so its dialog cannot inherit page-section spacing. -->
-<link rel="stylesheet" href="assets/invoicing.css?v=26" />
+<link rel="stylesheet" href="assets/invoicing.css?v=27" />
 <!-- Read the persisted Vexel climate while the document is still in <head>.
      The first line after <body> applies it before any visible markup exists. -->
 <script src="assets/dashboard-startup-gate.js?v=12"></script>
@@ -1021,7 +1021,7 @@
 
 
 <script type="kiwi/later" data-src="assets/invoice.js?v=32"></script>
-<script type="kiwi/later" data-src="assets/invoicing.js?v=81"></script>
+<script type="kiwi/later" data-src="assets/invoicing.js?v=83"></script>
 <script type="kiwi/later" data-src="assets/depenses.js?v=13"></script>
 <script src="assets/oppo-cards.js?v=21" defer></script>
 <script src="assets/merchant-health.js?v=6" defer></script>
@@ -1038,8 +1038,8 @@
 
 <link rel="preload" href="assets/report.js?v=12" as="script">
 <script src="assets/channel-link.js?v=202608272341" defer></script>
-<script src="assets/dashboard-extra.js?v=25" defer></script>
-<script src="assets/simple.js?v=12" defer></script>
+<script src="assets/dashboard-extra.js?v=27" defer></script>
+<script src="assets/simple.js?v=13" defer></script>
 <script src="assets/ux.js?v=5" defer></script>
 <!-- venues.js et dateRange.js portent un ?v= depuis la migration v2. Sans lui,
      l'URL ne change jamais d'un déploiement à l'autre : le service worker sert
@@ -1136,14 +1136,14 @@
 <script type="kiwi/later" data-src="assets/color-palette.js?v=9"></script>
 <!-- Real thermal printing (shared with the caisse): ESC/POS encoder + bridge
      client, so inventory can print barcode étiquettes to a thermal printer. -->
-<script type="kiwi/later" data-src="assets/escpos.js?v=33"></script>
+<script type="kiwi/later" data-src="assets/escpos.js?v=34"></script>
 <script type="kiwi/later" data-src="assets/printer/transports.js?v=22"></script>
-<script type="kiwi/later" data-src="assets/printer-bridge.js?v=121"></script>
+<script type="kiwi/later" data-src="assets/printer-bridge.js?v=122"></script>
 <!-- Le catalogue boutique : le journal du stock, les échanges avec le serveur et
      le rayon (gros catalogues) en UN fichier, assets/boutique-catalog-till.js
      (cat boutique-catalog-parts.js boutique-catalog-shelf.js, comme la caisse :
      aucune balise de plus), AVANT le fichier principal qui les appelle. -->
-<script type="kiwi/later" data-src="assets/boutique-catalog-till.js?v=10"></script>
+<script type="kiwi/later" data-src="assets/boutique-catalog-till.js?v=11"></script>
 <script type="kiwi/later" data-src="assets/boutique-catalog.js?v=53"></script>
 <!-- Les rayons tout prêts proposés à un magasin qui démarre (Maison / arts de
      la table). APRÈS boutique-catalog.js, dont il écrit les catégories et les
@@ -1192,7 +1192,7 @@
      de l'établissement) ; AVANT menu-catalog.js, qui saisit les coûts, et lu au
      rendu par dateRange.js pour les tuiles Marge brute / Bénéfice / Coût matière. -->
 <script type="kiwi/later" data-src="assets/receipt-ui.js?v=7"></script>
-<script src="assets/cost.js?v=28" defer fetchpriority="low"></script>
+<script src="assets/cost.js?v=29" defer fetchpriority="low"></script>
 <!-- Charges fixes, commissions et résultat net (assets/charges.js) : le calcul
      pur d'abord, puis le document `charges` et son éditeur. APRÈS cost.js, dont
      ils lisent le registre ; AVANT finance.js, qui affiche le résultat. -->
@@ -1208,7 +1208,7 @@
 
 <script type="kiwi/later" data-src="assets/clients-directory.js?v=72"></script>
 <script type="kiwi/later" data-src="assets/customer-retention.js?v=28"></script>
-<script src="assets/pages/dashboard-startup.js?v=677" data-startup="menu"></script>
+<script src="assets/pages/dashboard-startup.js?v=682" data-startup="menu"></script>
 <!-- La voie d'entrée : reprendre le fichier d'articles de l'ancienne caisse au
      lieu de le retaper. Sert l'inventaire boutique ET la carte restaurant, donc
      APRÈS boutique-catalog.js et menu-catalog.js dont il écrit les données. -->
@@ -1235,11 +1235,11 @@
 <!-- Startup owners retain their classic deferred order before DOMContentLoaded.
      The explicit record also preserves critical priorities and offline URLs.
      Optional QR, channel and import/scan tools stay behind the first-use loader. -->
-<script src="assets/pages/dashboard-startup.js?v=677"></script>
-<link rel="stylesheet" href="assets/planning-ui.css?v=29">
+<script src="assets/pages/dashboard-startup.js?v=682"></script>
+<link rel="stylesheet" href="assets/planning-ui.css?v=30">
 <link rel="stylesheet" href="assets/briefing-items.css?v=1">
 <link rel="stylesheet" href="assets/help-centre.css?v=9">
-<script type="kiwi/later" data-src="assets/pages/dashboard-loader.js?v=233"></script>
+<script type="kiwi/later" data-src="assets/pages/dashboard-loader.js?v=235"></script>
 <script type="kiwi/later" data-src="assets/trade-workspace-schema.js?v=17"></script>
 <script type="kiwi/later" data-src="assets/trade-workspaces.js?v=29"></script>
 <script type="kiwi/later" data-src="assets/delivery-receivables.js?v=5"></script>

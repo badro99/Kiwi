@@ -96,6 +96,7 @@
     drawer:    { fr: 'Tiroir-caisse', en: 'Cash drawer', ar: 'درج النقد' },
     opening:   { fr: "Fond d'ouverture", en: 'Opening float', ar: 'رصيد الافتتاح' },
     cashIn:    { fr: 'Espèces encaissées', en: 'Cash taken', ar: 'النقد المقبوض' },
+    cashBack:  { fr: 'Remboursé en espèces, déjà déduit', en: 'Refunded in cash, already deducted', ar: 'مُرجَع نقدًا، مخصوم مسبقًا' },
     cashTips:  { fr: 'Pourboires espèces', en: 'Cash tips', ar: 'إكراميات نقدية' },
     expected:  { fr: 'Attendu en caisse', en: 'Expected in drawer', ar: 'المتوقع في الدرج' },
     counted:   { fr: 'Compté', en: 'Counted', ar: 'المحسوب' },
@@ -847,7 +848,7 @@
       cashBlock = drawers.map(function (drawer) {
       var cash = drawer.cash || {};
       var cr = row(T(L.opening), money(cash.opening) + ' ' + CUR());
-      cr += row(T(L.cashIn), '+ ' + money(cash.sales) + ' ' + CUR()) + (DZ && DZ.cash && drawers.length === 1 ? row(DZ.drawerLabel, money(DZ.cash) + ' ' + CUR()) : '');
+      cr += row(T(L.cashIn), '+ ' + money(cash.sales) + ' ' + CUR()) + (cash.refunds > 0 ? row(T(L.cashBack), money(cash.refunds) + ' ' + CUR(), 'sub') : '') + (DZ && DZ.cash && drawers.length === 1 ? row(DZ.drawerLabel, money(DZ.cash) + ' ' + CUR()) : '');
       if (cash.tips) cr += row(T(L.cashTips), '+ ' + money(cash.tips) + ' ' + CUR());
       (cash.movements || []).forEach(function (m) {
         cr += row(m.reason || (m.type === 'in' ? '↑' : '↓'), (m.type === 'in' ? '+ ' : '− ') + money(m.amount) + ' ' + CUR(), 'sub');
@@ -1058,7 +1059,7 @@
     var q = function (arr) {
       return arr.map(function (v) {
         var s = String(v == null ? '' : v);
-        if (/^[\t\r ]*[=+\-@]/.test(s)) s = "'" + s;
+        if (/^[\t\r ]*[=+\-@]/.test(s) && !/^-\d+([.,]\d+)?$/.test(s)) s = "'" + s;
         return '"' + s.replace(/"/g, '""') + '"';
       }).join(',');
     };
@@ -1088,6 +1089,7 @@
       out.push(q([T(L.drawer), 'MAD', hm(drawer.openedAt), hm(drawer.closedAt)]));
       out.push(q([T(L.opening), raw2(cash.opening)]));
       out.push(q([T(L.cashIn), raw2(cash.sales)]));
+      if (cash.refunds > 0) out.push(q([T(L.cashBack), raw2(cash.refunds)]));
       (cash.movements || []).forEach(function (m) {
         out.push(q([m.reason || m.type, (m.type === 'out' ? '-' : '') + raw2(m.amount)]));
       });

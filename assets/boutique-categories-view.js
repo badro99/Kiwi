@@ -59,7 +59,7 @@
 .bqcv-meter { height: 4px; margin-top: 9px; border-radius: 99px; background: var(--n-100); overflow: hidden; }
 .bqcv-meter i { display: block; height: 100%; border-radius: inherit; background: var(--c, var(--atlas)); }
 .bqcv-acts { display: flex; gap: 4px; align-self: start; }
-.bqcv-pal { position: absolute; z-index: 5; top: calc(100% - 8px); inset-inline-start: 12px; display: flex; gap: 8px; align-items: center; padding: 10px 12px; border: 1px solid var(--n-200); border-radius: 12px; background: var(--surface); }
+.bqcv-pal { position: absolute; z-index: 5; top: calc(100% - 8px); inset-inline-start: 12px; display: flex; gap: 8px; align-items: center; padding: 10px 12px; border: 1px solid var(--n-200); border-radius: 12px; background: var(--vx-overlay-bg, var(--surface)); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
 .bqcv-pal[hidden] { display: none; }
 .bqcv-pal span { font-size: 12px; font-weight: 500; color: var(--n-500); margin-inline-end: 2px; }
 .bqcv-sw { width: 26px; height: 26px; border: 0; border-radius: 9px; background: var(--s); cursor: pointer; display: grid; place-items: center; color: #F7F5F0; }

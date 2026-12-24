@@ -457,6 +457,7 @@ html[data-theme="dark"] .inv-legacy-reason, html[data-theme="dark"] .inv-legacy-
 .inv-sheet { width: min(440px, 100%); max-height: 100%; overflow: auto; padding: 22px; border: 1px solid var(--inv-line); border-radius: 18px; background: var(--inv-paper); box-shadow: 0 24px 70px rgba(0, 31, 22, .3); }
 .inv-sheet-title { margin: 0 0 8px; font-size: 17px; letter-spacing: -.02em; }
 .inv-sheet-body { margin: 0 0 14px; color: var(--inv-muted); font-size: 13px; line-height: 1.55; }
+.inv-sheet-warn + .inv-btn { margin: 0 0 18px; }
 .inv-sheet-warn { margin: 0 0 14px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, #b9892a 12%, var(--inv-paper)); color: #7a5410; font-size: 12px; line-height: 1.5; }
 .inv-sheet-fields { margin-bottom: 14px; }
 .inv-sheet-err { margin: 0 0 12px; color: #b43b2c; font-size: 12px; }

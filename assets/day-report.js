@@ -75,7 +75,7 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
     const major = function (n) { return n / 100; }
     const ledgerFigures = function (journal, cashMovements, sinceMs) {
           const hasSince = typeof sinceMs === 'number' && Number.isFinite(sinceMs);
-          let revenueC = 0, cardC = 0, cashC = 0, tipsC = 0, cashTipsC = 0, txns = 0;
+          let revenueC = 0, cardC = 0, cashC = 0, cashBackC = 0, tipsC = 0, cashTipsC = 0, txns = 0;   // cashBackC : rendu en espèces par CE tiroir, déjà déduit de cashC
           for (const e of journal) {
             if (!e || e.voided) continue;
             if (e.kind === 'refund' && e.refundSyncStatus === 'rejected'
@@ -90,7 +90,7 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
                a 20 MAD refund display 2 transactions and a 40 MAD average basket. */
             if ((e.amount > 0 || e.kind === 'complimentary') && e.kind !== 'refund') txns++;
             revenueC += minor(e.amount);
-            if (e.method === 'cash') cashC += minor(e.amount); else if (e.method !== 'platform' && e.method !== 'acompte') cardC += minor(e.amount);   // une plateforme a encaissé, un acompte de réservation reçu avant : ni espèces ni carte
+            if (e.method === 'cash') { cashC += minor(e.amount); if (e.kind === 'refund' && e.otherTill !== true) cashBackC -= minor(e.amount); } else if (e.method !== 'platform' && e.method !== 'acompte') cardC += minor(e.amount);   // une plateforme a encaissé, un acompte de réservation reçu avant : ni espèces ni carte
             const tip = e.tip || 0;
             tipsC += minor(tip);
             if (e.method === 'cash') cashTipsC += minor(tip);
@@ -107,7 +107,7 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
           return {
             revenue: major(revenueC),
             card: major(cardC),
-            cash: major(cashC),
+            cash: major(cashC), cashBack: major(cashBackC),
             tips: major(tipsC),
             cashTips: major(cashTipsC),
             txns,
@@ -123,12 +123,12 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
           };
     }
     const reportFigures = function (rows) {
-      var grossC = 0, refundC = 0, refundN = 0, txns = 0;
+      var grossC = 0, refundC = 0, refundN = 0, cashBackC = 0, txns = 0;
       var methodsC = Object.create(null), tipsC = 0, cashTipsC = 0;
       rows.forEach(function (s) {
           var isRefund = s.kind === 'refund' || s.amount < 0;
           var magC = minor(Math.abs(s.amount)), tipC = minor(s.tip);
-          if (isRefund) { refundC += magC; refundN++; }
+          if (isRefund) { refundC += magC; refundN++; if ((s.method || 'cash') === 'cash' && s.otherTill !== true) cashBackC += magC; }
           else { grossC += minor(s.amount); txns++; }
           var m = s.method || 'cash';
           var tenderParts = !isRefund && s.parts && s.parts.length ? s.parts : null;
@@ -142,7 +142,7 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
       });
       var methods = Object.create(null); for (var k in methodsC) methods[k] = major(methodsC[k]);
       return { gross: major(grossC), net: major(grossC - refundC), txns: txns,
-        refunds: { count: refundN, amount: major(refundC) }, methods: methods,
+        refunds: { count: refundN, amount: major(refundC) }, cashBack: major(cashBackC), methods: methods,
         tips: major(tipsC), cashTips: major(cashTipsC) };
     }
     const expectedCash = function (opening, cash, tips, movesIn, movesOut, gap) {
@@ -567,13 +567,13 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
     var lines = null;
     if (Array.isArray(s.lines) && s.lines.length) {
       lines = s.lines.map(function (l) {
-        if (!l) return null;
+        if (!l || l.share === true) return null;   // une part d'argent rendue, pas un plat
         return {
           name: String(l.name != null ? l.name : (l.n != null ? l.n : 'Article')).slice(0, 60),
           baseName: String(l.baseName != null ? l.baseName : (l.bn != null ? l.bn : '')).slice(0, 60),
           itemId: String(l.itemId != null ? l.itemId : (l.i != null ? l.i : '')).slice(0, 80),
           qty: num(l.qty != null ? l.qty : l.q) || 0,
-          total: num(l.total != null ? l.total : l.t) || 0,
+          total: num(l.soldTotal != null ? l.soldTotal : (l.total != null ? l.total : l.t)) || 0,
           cat: l.cat != null ? String(l.cat) : (l.c != null ? String(l.c) : ''),
           rate: l.taxRate != null ? l.taxRate : l.vatRate,
         };
@@ -609,7 +609,7 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
       discount: num(s.discount), creditCents: Array.isArray(s.paymentParts) ? s.paymentParts.reduce(function (n, p) { return n + (p && (p.method === 'credit' || p.method === 'avoir') ? Math.max(0, Math.round(num(p.amountCents))) : 0); }, 0) : 0, compteCents: Array.isArray(s.paymentParts) ? s.paymentParts.reduce(function (n, p) { return n + (p && p.method === 'compte' ? Math.max(0, Math.round(num(p.amountCents))) : 0); }, 0) : 0,
       cashier: String(s.cashier || ''),
       lines: lines,
-      voided: Boolean(s.voided || s.void_ts),
+      voided: Boolean(s.voided || s.void_ts), otherTill: s.otherTill === true,   // passé par le tiroir d'une autre caisse (two-tills.js)
     };
   }
 
@@ -911,7 +911,7 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
       coverage: totalForCoverage > 0 ? Math.round(withLines / totalForCoverage * 100) : (txns ? 0 : 100),
       cash: {
         opening: round2(opening),
-        sales: cashSales,
+        sales: cashSales, refunds: figures.cashBack,   // rendu en espèces par ce tiroir, DÉJÀ déduit de sales : dit, jamais retranché
         tips: round2(cashTips),
         movesIn: round2(movesIn),
         movesOut: round2(movesOut),
@@ -1103,7 +1103,7 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
     var rows = built.drawerSessions = drawerSessions(snap), open = rows[rows.length - 1], live, c;
     if (opts && open && !open.closedAt && (live = build(Object.assign({}, opts, { since: open.openedAt, session: {} })))) {
       c = Object.assign({}, open.cash); live = live.cash;
-      c.expected = round2(num(c.expected) - num(c.sales) - num(c.tips) + live.sales + live.tips); c.sales = live.sales; c.tips = live.tips; if (c.counted != null) c.ecart = round2(c.counted - c.expected);
+      c.expected = round2(num(c.expected) - num(c.sales) - num(c.tips) + live.sales + live.tips); c.sales = live.sales; c.refunds = live.refunds; c.tips = live.tips; if (c.counted != null) c.ecart = round2(c.counted - c.expected);
       rows[rows.length - 1] = Object.assign({}, open, { cash: c }); if (drawerKey(snap) === drawerKey(open)) built.cash = c;
     }
     built.drawerRebuilt = true;

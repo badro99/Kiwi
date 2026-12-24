@@ -179,7 +179,7 @@
        distante la voie en entier. */
     function tooLongForKitchen(r) {
       toast('Bon trop long pour la cuisine · ' + (r.sent || '') + ' articles, maximum '
-        + (r.max || 60) + ' · envoie-le en deux fois', 'danger');
+        + (r.max || 60) + ' · envoyez-le en deux fois', 'danger');
     }
     function relayToKitchen(order) {
       try {
@@ -1416,7 +1416,7 @@
         return;
       }
       const list = (cart && cart.length) ? cart : [];
-      if (!list.length) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ajoute des articles d\'abord')); return; }
+      if (!list.length) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ajoutez des articles d\'abord')); return; }
 
       if (vrapEditingNum != null) {
         const o = kdsOrders.find(x => x.num === vrapEditingNum);
@@ -1576,7 +1576,7 @@
         <span class="vrap-hrow-num">${ticketNo(o)}${o.delivery && typeof dlvBadge === 'function' ? dlvBadge(o) : ''}</span>
         <span class="vrap-hrow-items">${vrapItemsLine(o)}</span>
         <span class="vrap-hrow-total">${fmtMAD(o.total)}</span>
-        <span class="vrap-hrow-done"><i data-lucide="check"></i> ${ts ? 'Remise à ' + kdsEsc(vrapHandoverTime(ts)) : 'Remise · heure inconnue'}</span>
+        <span class="vrap-hrow-done"><i data-lucide="check"></i> ${ts ? 'Servie à ' + kdsEsc(vrapHandoverTime(ts)) : 'Servie · heure inconnue'}</span>
       </div>`;
     }
 
@@ -1630,7 +1630,7 @@
       renderMenu();
       renderCart();
       renderVrapBoard();
-      toast(`N°${e.number} reprise · vérifie et encaisse`);
+      toast(`N°${e.number} reprise · vérifiez et encaissez`);
     }
 
     function renderVrapBoard() {
@@ -1656,7 +1656,7 @@
       let html = `<div class="vrap-section"><div class="vrap-section-label">En cours</div>`;
       html += active.length
         ? `<div class="vrap-orders">${active.map(vrapOrderCard).join('')}</div>`
-        : `<div class="vrap-empty"><i data-lucide="package"></i><span>Aucune commande à emporter, clique « Nouvelle commande » pour démarrer.</span></div>`;
+        : `<div class="vrap-empty"><i data-lucide="package"></i><span>Aucune commande à emporter, touchez « Nouvelle commande » pour commencer.</span></div>`;
       html += `</div>`;
       /* ── LES EXPIRÉES ─────────────────────────────────────────────────
        * Refus récents du serveur (TTL ou comptoir), lecture seule. Sans
@@ -1890,7 +1890,7 @@
         return;
       }
       const list = (cart && cart.length) ? cart : [];
-      if (!list.length) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ajoute des articles d\'abord')); return; }
+      if (!list.length) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ajoutez des articles d\'abord')); return; }
       const gross = list.reduce((s, l) => s + l.price * l.qty, 0);
       remiseState.target  = 'vrap';
       remiseState.tableId = null;

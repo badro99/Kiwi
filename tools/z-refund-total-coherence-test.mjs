@@ -21,6 +21,7 @@ import caisseTestSource from './caisse-test-source.cjs';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
+import { ledgerFigures, reportFigures } from '../functions/api/_rules-day-report.js';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const context = { window: {}, Uint8Array, btoa: (s) => Buffer.from(s, 'binary').toString('base64') };
@@ -100,5 +101,28 @@ ok('l’écran Résumé annonce le net après remboursements sans appeler une cr
   && caisse.includes('<em>${rpEsc(fmtMAD(collected))}</em>'));
 ok('l’écran garde le brut visible dans les ajustements',
   caisse.includes("adj += row('Ventes brutes', fmtMAD(r.gross));"));
+
+/* Le tiroir, 24 déc. 2026 : « Espèces encaissées + 130,50 » au-dessus d'un seul ticket à 153, sans un
+ * mot. Le chiffre était juste (les remboursements en espèces y sont déjà retirés), mais une gérante qui
+ * additionne ses tickets ne le retrouvait pas. Il est maintenant dit, et l'attendu ne bouge pas. */
+const drawer = (refunds, paper = '80') => Buffer.from(context.window.KiwiEscPos.dayReport({ paper, shop: 'R', title: 'Z', fmt, methodLabels: { cash: 'Espèces' },
+  report: { day: '2026-12-24', txns: 1, gross: 153, net: 130.5, basket: 153, methods: { cash: 130.5 }, refunds: { count: 1, amount: 22.5 }, categories: [],
+    cash: { opening: 500, sales: 130.5, refunds, expected: 630.5, counted: 630.5, ecart: 0, movements: [] } } })).toString('latin1');
+ok('le tiroir dit ce qui a été rendu, juste sous les espèces encaissées',
+  /Espèces encaissées\s+\+ 130,5 MAD\n {2}après 22,5 MAD remboursés\n/.test(drawer(22.5)) && /ATTENDU EN CAISSE\s+630,5 MAD/.test(drawer(22.5)));
+ok('sans remboursement en espèces, la ligne n’existe pas', !/remboursés/.test(drawer(0)) && !/remboursés/.test(drawer(undefined)));
+ok('elle tient sur un rouleau de 58 mm', /\n {2}après 12\s345,5 MAD remboursés\n/.test(drawer(12345.5, '58')));
+
+/* La règle partagée par la caisse, l'écran de clôture et le tableau de bord. */
+const day = [
+  { method: 'cash', amount: 153 }, { method: 'card', amount: 80 },
+  { method: 'cash', amount: -22.5, kind: 'refund' },                    // rendu par ce tiroir
+  { method: 'card', amount: -10, kind: 'refund' },                      // rendu sur la carte
+  { method: 'cash', amount: -5, kind: 'refund', otherTill: true },      // rendu par le tiroir de l'autre caisse
+];
+for (const [who, figures] of [['la caisse', ledgerFigures(day, [])], ['le rapport', reportFigures(day)]]) {
+  ok('pour ' + who + ', seul ce que CE tiroir a rendu en espèces est annoncé', figures.cashBack === 22.5);
+}
+ok('et l’argent compté ne change pas', ledgerFigures(day, []).cash === 125.5 && reportFigures(day).methods.cash === 125.5);
 
 console.log(`\nz-refund-total-coherence-test: ${passed} controls passed\n`);

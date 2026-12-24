@@ -311,6 +311,11 @@ function counterStampOrder(order) {
 function counterTicketFields(order) {
   const out = {};
   if (order && order.service) out.service = order.service === 'surplace' ? 'SUR PLACE' : 'À EMPORTER';
+  /* Not asked at payment: with a dining room, an order without a table leaves with the
+     customer, and the kitchen must know to pack it. A counter without tables serves
+     both, so its ticket stays silent rather than guess. */
+  else if (order && order.type === 'takeaway' && !order.table && !order.delivery
+    && typeof tables === 'object' && tables && Object.keys(tables).length) out.service = 'À EMPORTER';
   if (order && order.comment) out.comment = String(order.comment);
   if (order && order.pager) out.table = 'BIPEUR ' + order.pager;   /* à la place de la table, en grand */
   return out;

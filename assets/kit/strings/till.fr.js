@@ -279,6 +279,7 @@
   "z.day": "Journée du {date} · {start} à {end}",
   "z.by_method": "Ventes par moyen de paiement",
   "z.refunds": "Remboursements",
+  "z.refunds_taken_off": "Déjà déduits des ventes",
   "z.cancelled": "Ventes annulées",
   "z.voided": "Articles annulés",
   "z.discounts": "Remises",

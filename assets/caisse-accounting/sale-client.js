@@ -125,7 +125,6 @@
       const cs = $('#cl-new-consent'); if (cs) cs.checked = false;
       clPaint();
       clientModal.classList.add('is-open');
-      if (window.lucide) lucide.createIcons();
       // Pas de focus auto : sur tablette le clavier couvrait la liste. La recherche reste au toucher.
     }
     function closeClientModal() { clientModal.classList.remove('is-open'); }

@@ -839,7 +839,6 @@
         </section>
         </div>`,
     });
-    handlers['account-edit-business'] = (el, arg) => editBusinessModal(arg || (el && el.dataset.arg));
     handlers['account-hours'] = (el, arg) => {
       const vid = arg || (el && el.dataset.arg) || null;
       if (!window.KiwiHoursUI || !vid) return;
@@ -931,7 +930,7 @@
     scope.querySelectorAll('.acc-f, .acc-sel').forEach((i) => { v[i.dataset.f] = (i.value || '').trim(); });
     return v;
   }
-  function editBusinessModal(id) {
+  function editBusinessModal(id, done) {
     const b = allBiz().find((x) => x.id === id);
     if (!b) return;
     /* « Est-ce une fiche ajoutée à la main ? » se lit dans kiwiBizExtra, pas
@@ -949,6 +948,13 @@
       foot: `<button data-activation=write class="kb atlas" data-save type="button" style="width:100%;justify-content:center;padding:12px;font-size:15px;">${esc(pick({ fr: 'Enregistrer', en: 'Save', ar: 'حفظ' }))}</button>`,
     });
     wireLogoPicker(m.el);
+    /* Demandée par une facture sans ICE : on arrive sur ce champ, et la fiche refermée, enregistrée ou non, rend la main à la facture. */
+    if (typeof done === 'function') {
+      const ice = m.el.querySelector('[data-f="ice"]');
+      if (ice) setTimeout(() => { ice.scrollIntoView({ block: 'center' }); ice.focus({ preventScroll: true }); }, 320);
+      const gone = new MutationObserver(() => { if (!m.el.isConnected) { gone.disconnect(); done(); } });
+      gone.observe(document.body, { childList: true });
+    }
     m.el.addEventListener('click', (e) => {
       if (!e.target.closest('[data-save]')) return;
       const v = readForm(m.el);
@@ -971,7 +977,7 @@
           }
         }
       }
-      m.close(); setTimeout(openProfile, 80);
+      m.close(); if (Kiwi.activePage === 'account-profile') setTimeout(openProfile, 80);   // ouverte depuis une facture, la fiche rend la main à la facture
       Kiwi.toast(pick({ fr: 'Établissement mis à jour', en: 'Business updated', ar: 'تم تحديث المؤسسة' }), { type: 'success', force: true });
     });
   }
@@ -1403,6 +1409,9 @@
   }
 
   handlers['account-profile'] = openProfile;
+  /* Dès l'ouverture du tableau de bord, pas seulement après « Mon profil » : une facture sans
+     ICE y envoie aussi. Sans fiche nommée, c'est celle de l'établissement à l'écran. */
+  handlers['account-edit-business'] = (el, arg, done) => { const list = allBiz(); editBusinessModal(arg || (el && el.dataset.arg) || (list.find((b) => b.primary) || list[0] || {}).id, done); };
   handlers['account-billing'] = openBilling;
   handlers['account-help'] = openHelp;
   handlers['account-edit-profile'] = editProfile;

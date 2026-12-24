@@ -68,7 +68,7 @@
       handoverState.expected = major(minor(posteOpeningFloat) + r.cashC + r.cashTipsC + r.movesInC - r.movesOutC);
 
       $('#ho-count-sub').textContent =
-        `${currentCashier.name} termine son poste, compte le tiroir.`;
+        `${currentCashier.name} termine son poste et compte le tiroir.`;
 
       const recap = [
         ['Poste ouvert à', `${pad2HO(openedAt.getHours())}:${pad2HO(openedAt.getMinutes())}`],
@@ -82,7 +82,7 @@
 
       const lines = [
         ['Fond du poste',      fmtMAD(posteOpeningFloat), ''],
-        ['Espèces encaissées', '+ ' + fmtMAD(r.cash),     ''],
+        ['Espèces encaissées', '+ ' + fmtMAD(r.cash),     ''], ...(r.cashBack > 0 ? [['Remboursé en espèces, déjà déduit', fmtMAD(r.cashBack), 'is-sub']] : []),
       ];
       if (r.cashTips > 0) lines.push(['Pourboires espèces', '+ ' + fmtMAD(r.cashTips), '']);
       if (r.movesIn  > 0) lines.push(['Entrées de caisse',  '+ ' + fmtMAD(r.movesIn),  '']);
@@ -106,7 +106,9 @@
        depuis le début de la journée : Kiwi compare la carte de la JOURNÉE
        (même chiffre que la clôture, rapport prévisualisé), pas du seul poste.
        Facultatif, comme à la boutique : vide, la passation passe et le bon ne
-       dit rien de la carte. Le bloc est dessiné ici, sous l'écart du tiroir. */
+       dit rien de la carte. Le bloc est dessiné ici, sous l'écart du tiroir.
+       Pas une carte de la journée : rien à rapprocher, le bloc ne vient pas
+       (la clôture, elle, compare toujours). */
     function handoverCardKiwi() {
       let rep = null;
       try { if (typeof buildDayReport === 'function') rep = buildDayReport(null, 0); } catch (_) {}
@@ -124,6 +126,8 @@
       }
       const keep = preserve && $('#ho-card-z') ? $('#ho-card-z').value : '';
       handoverState.cardKiwi = handoverCardKiwi();
+      box.hidden = minor(handoverState.cardKiwi) === 0;
+      if (box.hidden) { box.innerHTML = ''; handoverState.cardTerminal = null; return; }
       const tr = (x) => (globalThis.window?.KiwiCaisseLang || { tr: (y) => y }).tr(x);
       box.innerHTML = `<div class="rm-section-label">${tr('Rapprochement carte')}</div>`
         + `<div class="ho-recon"><div class="ho-recon-line is-total"><span>${tr('Cartes encaissées')}</span><span class="mono">${fmtMAD(handoverState.cardKiwi)}</span></div></div>`
@@ -207,7 +211,7 @@
       let icon, msg, cls, enabled = false;
       if (!handoverState.incoming) {
         cls = 'is-idle'; icon = 'info';
-        msg = 'Choisis le caissier entrant.';
+        msg = 'Choisissez le caissier entrant.';
       } else if (raw === '' || raw == null) {
         cls = 'is-idle'; icon = 'calculator';
         msg = `<b>${escTeam(handoverState.incoming.name)}</b> recompte le tiroir pour vérifier.`;
@@ -291,7 +295,7 @@
 
     function confirmHandover(who) {
       const inc = handoverState.incoming;
-      if (!inc) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Choisis le caissier entrant')); return; }
+      if (!inc) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Choisissez le caissier entrant')); return; }
       const refusal = handoverApprovalRefusal(who);
       if (refusal) { toast(refusal); return false; }
       if ($('#ho-verify').value === '' ||

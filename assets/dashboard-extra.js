@@ -415,7 +415,7 @@
      * a different export in this same file happened to satisfy that. */
     const cell = (c) => {
       let s = String(c == null ? '' : c);
-      if (/^[\t\r ]*[=+\-@]/.test(s)) s = "'" + s;
+      if (/^[\t\r ]*[=+\-@]/.test(s) && !/^-\d+([.,]\d+)?$/.test(s)) s = "'" + s;
       return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
     };
     const row = (arr) => arr.map(cell).join(',');
@@ -776,7 +776,7 @@
           from: 'Du',
           to: 'Au',
           apply: 'Appliquer la plage',
-          toast1: 'Choisis une date de début et de fin',
+          toast1: 'Choisissez une date de début et de fin',
           toast2: 'La date de début doit précéder la date de fin',
           customLabel: 'Période personnalisée'
       },

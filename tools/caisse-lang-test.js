@@ -312,7 +312,7 @@ check(L.tr('Robe Rouge 2024') === 'Robe Rouge 2024', 'un nom d\'article avec un 
 /* La caisse restaurant (2026-10-21) : passation, remise, tiroir, cuisine,
    Stock & appro, équipe et disponibilité du menu restaient en français. */
 for (const fr of ['Passation de caisse', 'Poste ouvert à', 'Fond du poste', 'Espèces comptées dans le tiroir', "Écart avec l'attendu",
-  'Caissier entrant', 'Recompte les espèces', 'Ouvrir le tiroir sans vente', 'Autorisation manager', 'Pourcentage de remise',
+  'Caissier entrant', 'Recomptez les espèces', 'Ouvrir le tiroir sans vente', 'Autorisation manager', 'Pourcentage de remise',
   'Appliquer la remise', 'Client habitué', "Prêtes aujourd'hui", 'Stock & appro', 'Réceptionner du stock', 'Alertes stock',
   "Message à toute l'équipe", 'Donner une pause', 'Masquez immédiatement les articles épuisés', 'Disponibilité du menu',
   'Jusqu’à la fin du service', 'Tout est disponible']) {
@@ -320,7 +320,7 @@ for (const fr of ['Passation de caisse', 'Poste ouvert à', 'Fond du poste', 'Es
 }
 L.set('en');
 for (const [fr, en] of [
-  ['Othmane N. termine son poste, compte le tiroir.', 'Othmane N. is ending the shift and counts the drawer.'],
+  ['Othmane N. termine son poste et compte le tiroir.', 'Othmane N. is ending the shift and counts the drawer.'],
   ['File de préparation · mise à jour en direct', 'Prep queue · live updates'],
   ['Prête 13:46', 'Ready 13:46'],
   ['En service depuis 08:12 · 4 tables actives', 'On shift since 08:12 · 4 active tables'],

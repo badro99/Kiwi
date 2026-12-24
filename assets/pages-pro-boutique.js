@@ -1998,7 +1998,7 @@ handlers['mz-export'] = () => {
   const head = ['date', 'produit', 'variante', 'categorie', 'type', 'sens', 'quantite', 'avant', 'apres', 'employe', 'source', 'fournisseur', 'reference', 'note'];
   const cell = (c) => {
     let v = String(c == null ? '' : c);
-    if (/^[\t\r ]*[=+\-@]/.test(v)) v = "'" + v;
+    if (/^[\t\r ]*[=+\-@]/.test(v) && !/^-\d+([.,]\d+)?$/.test(v)) v = "'" + v;
     return /[",;\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
   };
   const csv = [head.join(',')].concat(rows.map((m) => [

@@ -1153,7 +1153,7 @@
 .hx-nat-search { width: 100%; padding-right: 32px; font-size: 13px; }
 .hx-nat-clear { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: transparent; border: 0; color: var(--n-600); font-size: 16px; cursor: pointer; padding: 4px; display: grid; place-items: center; line-height: 1; border-radius: 50%; width: 24px; height: 24px; }
 .hx-nat-clear:hover { color: var(--ink); background: var(--n-100); }
-.hx-nat-menu { position: absolute; top: calc(100% + 4px); left: 0; right: 0; max-height: 240px; overflow-y: auto; background: var(--surface, #fff); border: 1px solid var(--n-200); border-radius: 10px; box-shadow: 0 10px 28px -4px rgba(0,0,0,.15); z-index: 1050; padding: 4px 0; }
+.hx-nat-menu { position: absolute; top: calc(100% + 4px); left: 0; right: 0; max-height: 240px; overflow-y: auto; background: var(--vx-overlay-bg, var(--surface, #fff)); border: 1px solid var(--n-200); border-radius: 10px; box-shadow: 0 10px 28px -4px rgba(0,0,0,.15); z-index: 1050; padding: 4px 0; }
 .hx-nat-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; font-size: 13px; color: var(--ink); cursor: pointer; min-height: 40px; border-bottom: 1px solid var(--n-50, #f8f9f8); }
 .hx-nat-item:last-child { border-bottom: 0; }
 .hx-nat-item:hover, .hx-nat-item.is-selected, .hx-nat-item:focus { background: var(--paper-soft, #f2f4f2); outline: none; }

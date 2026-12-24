@@ -1244,7 +1244,7 @@ window.__kiwiBoutiqueCatalogParts.csv = function (core) {
     });
     const cell = (c) => {
       let s = String(c == null ? '' : c);
-      if (/^[\t\r ]*[=+\-@]/.test(s)) s = "'" + s;
+      if (/^[\t\r ]*[=+\-@]/.test(s) && !/^-\d+([.,]\d+)?$/.test(s)) s = "'" + s;
       return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
     };
     return rows.map((r) => r.map(cell).join(',')).join('\n');

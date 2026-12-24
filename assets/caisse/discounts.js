@@ -63,7 +63,7 @@
       const cut = remiseCutPreview();
       if (cut <= 0) {
         pv.classList.add('is-empty');
-        pv.textContent = (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr("Choisis une remise pour voir l'aperçu.");
+        pv.textContent = (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr("Choisissez une remise pour voir l'aperçu.");
         return;
       }
       pv.classList.remove('is-empty');
@@ -84,7 +84,7 @@
       window.KiwiDiscountPolicy?.refresh?.(true); // the owner may have changed the allowed percentages
       // A split in progress locks the addition · finish it first.
       if (typeof tableSplits !== 'undefined' && tableSplits.has(id)) {
-        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr("Termine le split d'abord"));
+        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr("Terminez le split d'abord"));
         return;
       }
       const lines = generateOrder(id, tables[id]);
@@ -130,13 +130,13 @@
       const namedChip = $('#rm-pct-chips .rm-pct-chip.is-active[data-rm-name]');
       const targetReason = namedChip && targetKind === 'pct' ? namedChip.dataset.rmName : remiseState.reason;
       if ((window.KiwiDiscountPolicy?.presets?.() || []).length && targetKind !== 'pct') {
-        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Choisis une remise de la liste')); return;
+        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Choisissez une remise de la liste')); return;
       }
       if (targetKind === 'pct' && window.KiwiDiscountPolicy?.configured() && !window.KiwiDiscountPolicy.allowed(targetValue)) {
         toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Pourcentage non autorisé · rechargez la remise')); return;
       }
       const cut = remiseCutPreview();
-      if (cut <= 0) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Choisis une remise')); return; }
+      if (cut <= 0) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Choisissez une remise')); return; }
 
       /* Sans code (counter-flow.js › cashierDiscountOn) : l'auteur est la personne
          en caisse, jamais le dernier responsable passé par là. */
@@ -293,7 +293,7 @@
       const isVrap = mode === 'vrap';
       const tableId = isVrap ? '' : (selectedId && tableOrders[selectedId] ? selectedId : '');
       if (!isVrap && !tableId) return;
-      if (tableId && typeof tableSplits !== 'undefined' && tableSplits.has(tableId)) { toast(tr("Termine le split d'abord")); return; }
+      if (tableId && typeof tableSplits !== 'undefined' && tableSplits.has(tableId)) { toast(tr("Terminez le split d'abord")); return; }
       const list = () => (isVrap ? cart : (tableOrders[tableId] || []));
       const repaint = () => { if (isVrap) renderCart(); else if (mode === 'order') { renderMenu(); renderOrderPanel(tableId); } else renderRightPanel(tableId); };
       const line = list().find(l => l.uid === uid);
