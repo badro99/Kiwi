@@ -69,7 +69,7 @@
     '0012': { id: 'librairie',   file: 'pos-librairie',   rev: '22', deps: [{ file: 'money-cents', rev: '8' }, { file: 'librairie-loyalty', rev: '26' }], label: 'Librairie · Al Boughaz' },
     '0013': { id: 'fleuriste',   file: 'pos-fleuriste',   rev: '19', label: 'Fleuriste · Fleurs du Détroit' },
     '0014': { id: 'coiffure',    file: 'pos-coiffure',    rev: '14', label: 'Coiffure · Salon Yasmine' },
-    '0015': { id: 'gym',         file: 'pos-gym',         rev: '14', label: 'Salle de sport · Atlas Fitness' },
+    '0015': { id: 'gym',         file: 'pos-gym',         rev: '15', label: 'Salle de sport · Atlas Fitness' },
     '0016': { id: 'autre',       file: 'pos-autre',       rev: '16', label: 'Autre activité · caisse polyvalente' },
     '0017': { id: 'maison',      file: 'pos-maison',      rev: '380', module: true, label: 'Maison · Vogue Home' },
   };
