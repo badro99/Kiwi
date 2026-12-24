@@ -629,7 +629,23 @@
         if (q !== (location.search || '')) location.replace(location.pathname + q);
         else location.reload();
       })
-      .catch(function () { ownScreen(venue, true); });
+      .catch(function (err) {
+        if (err && err.status === 403 && err.message === 'tier' && handOver(venue)) return;
+        ownScreen(venue, true);
+      });
+  }
+  /* Tableau de bord verrouillé (403 « tier ») : le compte est bon, seul son code manque. Le bouton « Ouvrir la
+     caisse » de cet écran marche déjà (assets/lock-till.js) : même remise, même pavé de code. Une seule fois
+     par onglet tant que l'appairage n'a pas tenu : jamais de boucle. */
+  var HANDED = 'kiwiOwnHanded';
+  function handOver(venue) {
+    try {
+      if (sessionStorage.getItem(HANDED) === venue.merchant) return false;
+      sessionStorage.setItem(HANDED, venue.merchant);
+    } catch (_) { return false; }
+    if (!lsSet('kiwiPairHandoff', JSON.stringify(Object.assign({}, venue, { ts: Date.now() })))) return false;
+    location.replace(location.pathname + '?pair=1');
+    return true;
   }
   document.addEventListener('kiwi-till-unpaired', function (e) {
     var venue = ownShop();
@@ -639,6 +655,7 @@
   });
 
   settleStore();
+  if (pairedSlug()) try { sessionStorage.removeItem(HANDED); } catch (_) {}
   document.addEventListener('kiwi-paired', function () { setTimeout(settleStore, 0); });
 
   window.KiwiTillTenant = {

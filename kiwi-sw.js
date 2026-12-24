@@ -523,7 +523,7 @@ var SHELL = [
   '/assets/pairing-commit.js?v=15',
   /* Le verrou d'une caisse dépairée ou réappairée en plein service. Sans lui
      hors ligne, rien ne retiendrait le service d'origine au retour du réseau. */
-  '/assets/till-tenant.js?v=14',
+  '/assets/till-tenant.js?v=15',
   '/assets/identity.js?v=18',
   '/assets/caisse-link.js?v=31',
   '/assets/device-access.js?v=4',
@@ -1578,7 +1578,7 @@ var SUMS = {
   "assets/tenant-purge.js": "21 81d7253d0286c1a3",
   "assets/dashboard-pin-vault.js": "7 c65ff3684a189b46",
   "assets/pairing-commit.js": "15 6de061c7ee12b006",
-  "assets/till-tenant.js": "14 fe2097bffee2ebd2",
+  "assets/till-tenant.js": "15 cd5be284c00b1f68",
   "assets/identity.js": "18 35c57f90a8c68acb",
   "assets/caisse-link.js": "31 1c86c3ff537bc9ac",
   "assets/device-access.js": "4 89fd20f5cab73203",

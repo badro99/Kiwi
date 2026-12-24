@@ -94,8 +94,8 @@ const state = (page) => page.evaluate(() => {
 await S.run('direct open, refusal, retry, service, no code', async (t) => {
   const ctx = await browser.createBrowserContext();
   t.defer(() => ctx.close());
-  const prepare = async () => {
-    const page = t.watch(await ctx.newPage());
+  const prepare = async (where = ctx) => {
+    const page = t.watch(await where.newPage());
     await page.setViewport({ width: 1180, height: 820 });
     await page.setBypassServiceWorker(true);
     await page.emulateTimezone('Africa/Casablanca');
@@ -251,6 +251,25 @@ await S.run('direct open, refusal, retry, service, no code', async (t) => {
   drop = false;
   await page.reload({ waitUntil: 'domcontentloaded' });
   await waitCodePad(page, 45000);
+
+  t.step('the dashboard is locked: the address does what « Ouvrir la caisse » does on that screen');
+  const day2 = await browser.createBrowserContext();
+  t.defer(() => day2.close());
+  const locked = await prepare(day2);
+  await locked.goto(stack.base + '/mentions-legales.html', { waitUntil: 'domcontentloaded' });
+  assert.equal((await api(locked, 'POST', '/auth/login', owner)).status, 200, 'signed in, dashboard code not typed');
+  await locked.goto(stack.base + '/dashboard.html', { waitUntil: 'domcontentloaded' });
+  await locked.waitForFunction((sl) => (localStorage.getItem('kiwiCustomVenues') || '').includes(sl), { timeout: 30000 }, slug);
+  const refused = await api(locked, 'POST', '/api/pair/create', { merchant: slug });
+  assert.deepEqual([refused.status, refused.body && refused.body.error], [403, 'tier'], 'the server refuses to pair while the dashboard waits for its code');
+  await locked.goto(stack.base + '/kiwi-caisse.html', { waitUntil: 'domcontentloaded' });
+  const lockedPad = await waitCodePad(locked, 45000);
+  s = await state(locked);
+  assert.deepEqual([s.covered, s.paired, s.unlocked], [false, slug, false], 'the right shop, its code pad, nothing open');
+  await sleep(1200);
+  await typeCode(locked, lockedPad, raw);
+  await locked.waitForFunction(() => !document.querySelector('#cp-pin-screen')?.offsetWidth && /TEST KIWI Direct/.test(document.body.innerText), { timeout: 30000 });
+  await locked.close();
 
   t.step("a shop's own saved service is never overwritten by the unnamed one");
   const own = JSON.stringify(Object.assign(service(''), { merchant: slug, openedAt: new Date(Date.now() - 3600000).toISOString(),
