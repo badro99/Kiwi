@@ -33,7 +33,8 @@ function produced(cls) {
   let ok = corpus.includes(cls);
   if (!ok) {
     const cuts = [...cls.matchAll(/[-_]/g)].map((m) => cls.slice(0, m.index + 1));
-    ok = cuts.some((p) => p.length >= 3 && ['${', "' +", '" +', "'+", '"+', "',", '",', '`+', '` +', "']", '"]', "' ", '" '].some((t) => corpus.includes(p + t)));
+    /* deux signes suffisent : 'c-' + colonne, 'p-' + forfait, 't-' + ton (console), perdus une nuit le 23 déc. 2026 */
+    ok = cuts.some((p) => p.length >= 2 && ['${', "' +", '" +', "'+", '"+', "',", '",', '`+', '` +', "']", '"]', "' ", '" '].some((t) => corpus.includes(p + t)));
   }
   memo.set(cls, ok);
   return ok;

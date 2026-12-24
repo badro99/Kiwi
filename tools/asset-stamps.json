@@ -84,8 +84,8 @@
     "sha": "84ed9aaa8b5a2408"
   },
   "assets/admin/console-today.css": {
-    "v": "5",
-    "sha": "f6104a5580e39adb"
+    "v": "6",
+    "sha": "c843c0afcb67e0e5"
   },
   "assets/admin/console.css": {
     "v": "4",
@@ -136,8 +136,8 @@
     "sha": "e138d44a7cf26bcc"
   },
   "assets/admin/desk.css": {
-    "v": "7",
-    "sha": "72e21c195d25bf37"
+    "v": "8",
+    "sha": "2aab7d0cf9eae7fb"
   },
   "assets/admin/desk.js": {
     "v": "4",
@@ -2256,8 +2256,8 @@
     "sha": "1d55e581ae60d0ba"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "671",
-    "sha": "10f89e7d80e7606b"
+    "v": "672",
+    "sha": "4bcea04030d6f1ef"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -2620,8 +2620,8 @@
     "sha": "db380d7c160b27c8"
   },
   "assets/pos-dispatch.js": {
-    "v": "746",
-    "sha": "f83b2215638ca894"
+    "v": "747",
+    "sha": "83f87745c561b048"
   },
   "assets/pos-epicerie-2027.css": {
     "v": "3",
@@ -2668,11 +2668,11 @@
     "sha": "32877d0d1d632d46"
   },
   "assets/pos-gym.css": {
-    "v": "14",
-    "sha": "c0650ff10128c219"
+    "v": "15",
+    "sha": "d0a38aaaaf3d8d8c"
   },
   "assets/pos-gym.js": {
-    "v": "14",
+    "v": "15",
     "sha": "29ab2a2f2c0a2dfb"
   },
   "assets/pos-hotel.css": {
