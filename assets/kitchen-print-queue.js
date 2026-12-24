@@ -471,13 +471,27 @@
   /* Une commande du téléphone serveur (ou d'OrderPro) arrive et AUCUNE caisse
      n'est hub d'impression : elle n'existait jusqu'ici que sur l'écran, jamais
      sur papier, sans un mot. On le dit au caissier, avec le geste qui répare.
-     Seulement pour une commande récente, et pas plus d'une fois par 5 minutes. */
-  var lastNoHubWarnAt = 0;
-  function warnNoHub(options) {
-    var now = Date.now(), at = Number(options && options.createdAt) || now;
-    if (now - at > 10 * 60 * 1000 || now - lastNoHubWarnAt < 5 * 60 * 1000) return;
+     Seulement pour une commande récente, et pas plus d'une fois par 5 minutes.
+     Quand cette caisse a une imprimante, le geste est là : « Imprimer ici » la
+     prend comme poste d'impression et sort les bons restés en plan (24 déc. 2026,
+     il fallait trouver la case dans le panneau de l'imprimante). */
+  var lastNoHubWarnAt = 0, strays = [];
+  function jobTime(plan) { return (Array.isArray(plan) ? plan : []).reduce(function (t, x) { return Math.min(t, Number(x && x.createdAt) || t); }, Date.now()); }
+  function printStraysHere() {
+    var held = strays.splice(0), first = held.reduce(function (t, x) { return Math.min(t, jobTime(x.plan)); }, Date.now());
+    if (!setHub(true)) return;
+    var c = hubConfig(); c.activatedAt = first; put(HUB_KEY, JSON.stringify(c)); persistNative();   /* les bons en attente datent d'avant l'activation */
+    held.forEach(function (x) { enqueue(x.plan, x.options); });
+    try { if (window.KiwiCaisseToast) window.KiwiCaisseToast('Cette caisse imprime maintenant', 4200, 'success'); } catch (_) {}
+  }
+  function warnNoHub(plan, options) {
+    var now = Date.now(), at = jobTime(plan);
+    if (now - at > 10 * 60 * 1000) return;
     if (remote.holder && remote.holder.deviceId && Number(remote.holder.expiresAt || 0) > now) return;
+    strays = strays.filter(function (x) { return now - jobTime(x.plan) < 10 * 60 * 1000; }).concat({ plan: plan, options: options }).slice(-20);
+    if (now - lastNoHubWarnAt < 5 * 60 * 1000) return;
     lastNoHubWarnAt = now;
+    if (printerReady() && mountRecoveryToast(tr('Commande serveur non imprimée'), tr('Aucune caisse n’imprime les commandes des serveurs.'), function () { return actionButton('Imprimer ici', printStraysHere); }, 30000)) return;
     try {
       if (window.KiwiCaisseToast) window.KiwiCaisseToast(
         'Commande serveur non imprimée', 9000, 'warn',
@@ -504,12 +518,12 @@
     var title = tr(receipts ? 'Reçu non imprimé' : 'Bon de cuisine non imprimé');
     var desc = tr('L’imprimante n’a rien sorti. Vérifiez-la, puis réimprimez d’un geste.');
     try { window.dispatchEvent(new CustomEvent('kiwi:kitchen-print-recovery', { detail: { recoverable: readRecover().length, reason: safeReason(lastError) } })); } catch (_) {}
-    if (mountRecoveryToast(title, desc, ids)) return;
+    if (mountRecoveryToast(title, desc, function () { return buildRecoveryButton(ids); })) return;
     try {
       if (window.KiwiCaisseToast) window.KiwiCaisseToast(title, 9000, 'warn', desc);
     } catch (_) {}
   }
-  function mountRecoveryToast(head, desc, ids) {
+  function mountRecoveryToast(head, desc, makeButton, ms) {
     try {
       var stack = document.getElementById('toast-stack');
       if (!stack || typeof document.createElement !== 'function') return false;
@@ -528,27 +542,31 @@
       detail.className = 'toast-desc';
       detail.textContent = desc;
       copy.appendChild(detail);
-      copy.appendChild(buildRecoveryButton(ids));
+      var button = makeButton();
+      copy.appendChild(button);
       el.appendChild(copy);
       stack.appendChild(el);
       setTimeout(function () {
         try { if (el.parentNode) el.parentNode.removeChild(el); } catch (_) {}
-      }, 12000);
+      }, ms || 12000);
+      button.addEventListener('click', function () { if (button.disabled && el.parentNode) el.parentNode.removeChild(el); });
       return true;
     } catch (_) { return false; }
+  }
+  /* Un geste posé sur le message : un seul appui compte. */
+  function actionButton(label, run) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'toast-action';
+    btn.textContent = tr(label);
+    btn.addEventListener('click', function () { if (btn.disabled) return; btn.disabled = true; run(btn); });
+    return btn;
   }
   /* Le bouton reprend TOUS les bons de cette purge (une saturation peut en
    * évincer plusieurs d'un coup), puis s'éteint : un second appui ne lance
    * rien. Si la file en refuse un (pleine), il se rallume pour ceux-là. */
   function buildRecoveryButton(ids) {
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'toast-action';
-    btn.textContent = tr('Réimprimer');
-    try { btn.style.cssText = 'margin-top:8px;width:100%;min-height:40px;'; } catch (_) {}
-    btn.addEventListener('click', function () {
-      if (btn.disabled) return;
-      btn.disabled = true;
+    return actionButton('Réimprimer', function (btn) {
       var refused = [];
       (ids && ids.length ? ids : [null]).forEach(function (id) {
         var reply = null;
@@ -557,7 +575,6 @@
       });
       if (refused.length) { ids = refused; btn.disabled = false; }
     });
-    return btn;
   }
   function schedule() {
     var q = readQueue();
@@ -810,7 +827,7 @@
   function enqueue(plan, options) {
     options = options || {};
     if ((options.remote === true || options.remote === 'connected') && !isHub()) {
-      warnNoHub(options);
+      if (!options.voided) warnNoHub(plan, options);   /* sans hub, ce bon n'est sorti nulle part : rien à annuler */
       return { accepted: 0, skipped: 'not-print-hub' };
     }
     /* Turning a till into the hub during service must not empty the last half
@@ -1089,6 +1106,11 @@
     recoverList: function () { return readRecover().map(function (x) { var p = x.payload || {}; return { id: x.id, type: x.type, createdAt: x.createdAt, reason: x.reason, label: [p.table, p.order].filter(Boolean).join(' · ').slice(0, 60) }; }); },
     relayLabel: relayLabel, pollUnprinted: pollUnprinted, reprintUnprinted: reprintUnprinted,
     maxAge: MAX_AGE,
+    /* Le bon de cette commande est-il sorti d'ici, ou attend-il ici ? L'annulation suit le papier. */
+    printedHere: function (sourceId) {
+      var head = cleanId(sourceId) + ':';
+      return head.length > 1 && readDone().concat(readQueue()).some(function (x) { return !!x && String(x.id || '').indexOf(head) === 0; });
+    },
     /* Test seams: intentionally read-only outside the automated test harness. */
     _readQueue: readQueue, _alreadyDone: alreadyDone, _remote: remote, _claimRemote: claimRemote,
     _readRecover: readRecover,

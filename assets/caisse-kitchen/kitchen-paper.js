@@ -151,7 +151,7 @@
              comme un doublon (#0063). */
           return KiwiKitchenPrint.enqueue(plan, {
             remote: options && options.remote,
-            force: !!(options && options.force),
+            force: !!(options && options.force), voided: !!(options && options.voided),
           });
         }
         // Without the hub's durable dispatcher, remote tickets must wait for

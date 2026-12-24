@@ -10,7 +10,7 @@ const makeSetStatus = new Function('state', 'merchant', 'window', 'paint', 'brid
   source.slice(start, end) + '\nreturn setStatus;');
 
 function harness(order) {
-  const state = { orders: { [order.id]: structuredClone(order) }, updating: {} };
+  const state = { orders: { [order.id]: structuredClone(order) }, updating: {}, accepting: {} };
   const sent = [];
   const bridged = [];
   const printed = [];

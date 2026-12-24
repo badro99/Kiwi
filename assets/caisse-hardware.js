@@ -244,11 +244,11 @@
   function css() {
     /* Les mesures et les couleurs de la feuille du kit (assets/kit/overlays.js, controls/button.js), jour et nuit. */
     return '.kiwi-ask{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--k-scrim,rgba(10,15,13,.32));animation:kiwi-ask-in .16s ease-out}' +
-      '.kiwi-ask-card{max-width:440px;width:100%;box-sizing:border-box;padding:28px 24px 24px;border-radius:28px;background:var(--k-surface-1,#FFFDFA);color:var(--k-ink-1,#0A0F0D);box-shadow:var(--k-shadow-2,0 12px 32px rgba(10,15,13,.10))}' +
+      '.kiwi-ask-card{max-width:480px;width:100%;box-sizing:border-box;padding:28px 24px 24px;border-radius:28px;background:var(--k-surface-1,#FFFDFA);color:var(--k-ink-1,#0A0F0D);box-shadow:var(--k-shadow-2,0 12px 32px rgba(10,15,13,.10))}' +
       '.kiwi-ask-title{margin:0;font-size:20px;font-weight:600;line-height:1.3;text-wrap:balance}' +
       '.kiwi-ask-body{margin:8px 0 0;font-size:15px;line-height:1.5;color:var(--k-ink-2,#454B47);white-space:pre-line}' +
       '.kiwi-ask-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}' +
-      '.kiwi-ask-btn{flex:1 1 160px;min-height:56px;padding:8px 20px;border:0;border-radius:999px;background:var(--k-surface-2,#EFECE5);color:var(--k-ink-1,#0A0F0D);font-family:inherit;font-size:16px;font-weight:600;line-height:1.25;cursor:pointer}' +
+      '.kiwi-ask-btn{flex:1 1 auto;white-space:nowrap;min-height:56px;padding:8px 20px;border:0;border-radius:999px;background:var(--k-surface-2,#EFECE5);color:var(--k-ink-1,#0A0F0D);font-family:inherit;font-size:16px;font-weight:600;line-height:1.25;cursor:pointer}' +
       '.kiwi-ask-btn.is-go{background:var(--k-accent,#0B6E4F);color:var(--k-on-accent,#FFFDFA)}' +
       '.kiwi-ask-btn.is-danger{background:var(--k-danger-solid,#B42318);color:var(--k-on-danger,#FFFDFA)}' +
       '.kiwi-ask-btn:focus-visible{outline:2px solid var(--k-accent-ink,#0B6E4F);outline-offset:2px}' +

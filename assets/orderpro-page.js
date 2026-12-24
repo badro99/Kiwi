@@ -299,7 +299,7 @@
         bill_order_refused: "Refusée · non comptée",
         line_gone: "Retiré par l'équipe", table_moved: "Vous êtes maintenant à la table {n}",
         thanks_cancelled: "La caisse a annulé cette commande. Si ce n'est pas normal, voyez avec l'équipe.",
-        cancelled_title_a: "Commande", cancelled_title_em: "annulée.",
+        cancelled_title_a: "Commande", cancelled_title_em: "annulée.", refused_title_em: "refusée.",
         // ── boutique vertical ──
         bq_title: "Nos produits",
         bq_scan: "Scanner un produit",
@@ -475,7 +475,7 @@
         bill_order_refused: "Refused · not counted",
         line_gone: "Removed by the team", table_moved: "You are now at table {n}",
         thanks_cancelled: "The till cancelled this order. If that's not right, please ask the team.",
-        cancelled_title_a: "Order", cancelled_title_em: "cancelled.",
+        cancelled_title_a: "Order", cancelled_title_em: "cancelled.", refused_title_em: "declined.",
         bq_title: "Our products",
         bq_scan: "Scan a product",
         bq_scan_hint: "Point at the barcode on the tag",
@@ -650,7 +650,7 @@
         bill_order_refused: "ماتقبلش · ماتحسبش",
         line_gone: "تحيّد من طرف الفريق", table_moved: "دابا نتوما فالطاولة {n}",
         thanks_cancelled: "الكيس لغى هاد الطلب. إلا كان شي غلط، هضر مع الفريق.",
-        cancelled_title_a: "الطلب", cancelled_title_em: "تلغى.",
+        cancelled_title_a: "الطلب", cancelled_title_em: "تلغى.", refused_title_em: "ماتقبلش.",
         bq_title: "المنتوجات ديالنا",
         bq_scan: "سكاني منتوج",
         bq_scan_hint: "وجّه على الكود-بار ديال الإتيكيت",
@@ -1686,7 +1686,7 @@
 
   }
   }
-  const scripts = ["assets/orderpro/money.js?v=4","assets/orderpro/draft.js?v=7","assets/orderpro/transport.js?v=18","assets/orderpro/session.js?v=6","assets/orderpro/table.js?v=8","assets/orderpro/menu.js?v=14","assets/orderpro/cart.js?v=6","assets/orderpro/payment.js?v=14"];
+  const scripts = ["assets/orderpro/money.js?v=4","assets/orderpro/draft.js?v=7","assets/orderpro/transport.js?v=18","assets/orderpro/session.js?v=6","assets/orderpro/table.js?v=8","assets/orderpro/menu.js?v=14","assets/orderpro/cart.js?v=6","assets/orderpro/payment.js?v=15"];
   for (const src of scripts) {
     const script = document.createElement('script');
     script.async = false;

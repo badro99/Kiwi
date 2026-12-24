@@ -3410,19 +3410,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
          * jamais en silence. Un refus autoritaire retire aussi une commande
          * déjà connue en préparation ; il ne réécrit jamais son paiement. */
         try {
-          const dead = new Set((expired || []).map(e => e && String(e.id || '')));
-          if (dead.size) {
-            for (let i = kdsOrders.length - 1; i >= 0; i--) {
-              const t = kdsOrders[i];
-              if (!t || !t.opId || !dead.has(String(t.opId))) continue;
-              const gone = (expired || []).find(e => e && String(e.id || '') === String(t.opId));
-              retireRejectedKitchenTicket(t);
-              try { toast(tr(`${ticketNo(t)} refusée ou annulée · retirée de la cuisine`)); } catch (_) {}
-              void gone;
-              touched = true;
-            }
-            if (touched) { try { persistShift(); } catch (_) {} }
-          }
+          if (kitchenPaper.bury(expired)) { touched = true; try { persistShift(); } catch (_) {} }   /* kitchen-table-void.js */
           const freshExpired = (Array.isArray(expired) ? expired.slice(0, 50) : [])
             .filter(e => e && e.id && !e.cancelled && !dismissedExpiredIds.has(String(e.id)));   // annulée exprès : pas « à reprendre »
           if (JSON.stringify(freshExpired.map(e => e && e.id)) !== JSON.stringify(expiredOrders.map(e => e && e.id))) {
@@ -3649,30 +3637,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
         toast(tr('Commande introuvable dans la caisse'));
         return false;
       },
-      printOrder(orderId) {
-        const local = opTickets.get(orderId);
-        if (local) {
-          printKitchenTickets(local, local.items || [], { remote: false, force: true });
-          toast(tr('Impression du bon envoyée'));
-          return true;
-        }
-        let remote = null;
-        try {
-          const orders = window.KiwiOrderInbox && KiwiOrderInbox.orders && KiwiOrderInbox.orders();
-          remote = orders && orders[orderId];
-        } catch (_) {}
-        if (remote) {
-          opIngest(Object.assign({}, remote, { localKitchenAction: true }));
-          const created = opTickets.get(orderId);
-          if (created) {
-            printKitchenTickets(created, created.items || [], { remote: false, force: true });
-            toast(tr('Impression du bon envoyée'));
-            return true;
-          }
-        }
-        toast(tr('Commande introuvable pour impression'));
-        return false;
-      },
+      printOrder: (orderId) => kitchenPaper.printOrder(orderId),
       sessionOf: phoneSessionOf,
       serverFor: serverNameFor,
       /* La table est au plan de salle : sa commande en ligne y vit (orderpro-inbox.js groups). */

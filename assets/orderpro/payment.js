@@ -695,13 +695,19 @@ KiwiOrderMenu.orderProParts.define('payment', ["$","$$","MENU","NET","ORDER_DONE
                        : t('prep_accepted');
       }
       /* « Envoyée en cuisine » n'est vrai qu'une fois la caisse d'accord :
-         avant, la commande attend au comptoir. */
-      const titleEm = $('.success-title em');
+         avant, la commande attend au comptoir. Refusée, le titre et l'icône le
+         disent aussi : « Commande envoyée » et sa coche restaient au-dessus. */
+      const refused = status === 'rejected';
+      const title = $('.success-title span'), titleEm = $('.success-title em');
+      if (title) {
+        title.setAttribute('data-i18n', refused ? 'cancelled_title_a' : 'success_title_a');
+        title.textContent = t(refused ? 'cancelled_title_a' : 'success_title_a');
+      }
       if (titleEm) {
         titleEm.removeAttribute('data-i18n');
-        titleEm.textContent = status === 'pending' || status === 'rejected'
-          ? t('success_title_em') : t('success_title_em_kitchen');
+        titleEm.textContent = t(refused ? 'refused_title_em' : status === 'pending' ? 'success_title_em' : 'success_title_em_kitchen');
       }
+      $('#screen-success')?.classList.toggle('is-off', refused);
 
       // Comptoir — la barre de préparation
       const bar = $('#prep-bar-fill');
@@ -761,10 +767,7 @@ KiwiOrderMenu.orderProParts.define('payment', ["$","$$","MENU","NET","ORDER_DONE
     }
 
     function watchTableOrder() {
-      const em = $('.success-eta em');
-      if (em) { em.removeAttribute('data-i18n'); em.textContent = t('prep_waiting'); }
-      const titleEm = $('.success-title em');
-      if (titleEm) { titleEm.removeAttribute('data-i18n'); titleEm.textContent = t('success_title_em'); }
+      paintStatus('pending');
       lastStatus = '';
       LIVE.start();
       LIVE.kick();

@@ -169,13 +169,15 @@ await ok('« Appeler un serveur » et « Addition » appellent /api/order/sessio
 /* ── 4. aucun délai inventé ──────────────────────────────────────────────── */
 await ok('plus de « prêt dans 4–6 min » écrit en dur pour une vraie commande', () => {
   assert.ok(!/"[^"\n]*4–6 (min|دقايق)[^"\n]*"|>[^<]*4–6 (min|دقايق)/.test(HTML), 'aucun texte ne porte l\'ancien délai');
-  assert.ok(/em\.textContent = t\('prep_waiting'\)/.test(grab(HTML, 'function watchTableOrder(')), 'à table : l’état réel de la caisse');
+  assert.ok(/paintStatus\('pending'\)/.test(grab(HTML, 'function watchTableOrder(')), 'à table : l’état réel de la caisse');
   /* L'écran « c'est parti » dit l'état réel, mot pour mot. */
   const paint = grab(HTML, 'function paintStatus('), said = {};
   for (const status of ['pending', 'accepted', 'ready', 'served', 'rejected']) {
-    const eta = { textContent: '', removeAttribute() {} };
-    vm.runInNewContext(`${paint}\npaintStatus(status);`, { status, t: (k) => k, PREP_STAGE: {}, $: (sel) => (sel === '.success-eta em' ? eta : null) });
-    said[status] = eta.textContent;
+    const seen = {}, el = (sel) => (seen[sel] ||= { textContent: '', removeAttribute() {}, setAttribute() {}, classList: { toggle: (k, on) => { seen[k] = on; } } });
+    vm.runInNewContext(`${paint}\npaintStatus(status);`, { status, t: (k) => k, PREP_STAGE: {}, $: (sel) => (sel === '#prep-bar-fill' ? null : el(sel)) });
+    said[status] = seen['.success-eta em'].textContent;
+    /* « Commande envoyée » et sa coche ne restent pas au-dessus d'un refus. */
+    assert.deepEqual([seen['is-off'], seen['.success-title span'].textContent], status === 'rejected' ? [true, 'cancelled_title_a'] : [false, 'success_title_a']);
   }
   assert.deepEqual(said, { pending: 'prep_waiting', accepted: 'prep_accepted', ready: 'prep_ready', served: 'order_served', rejected: 'order_refused' });
 });

@@ -68,7 +68,7 @@ ok('open() click handler routes data-kop-table and data-kop-print',
   /printOrder\(t\.dataset\.kopPrint\)/.test(INBOX_SRC));
 
 ok('kiwi-caisse.html exposes printOrder on KiwiCaisseKitchen',
-  /printOrder\(orderId\)/.test(CAISSE_SRC) && /printKitchenTickets\(local/.test(CAISSE_SRC));
+  /printOrder: \(orderId\) => kitchenPaper\.printOrder\(orderId\)/.test(CAISSE_SRC));
 
 // 2. Behavioral VM execution test
 const domListeners = {};

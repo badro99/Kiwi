@@ -26,7 +26,7 @@ const ok = (cond, label, detail) => { assert.ok(cond, label + (detail !== undefi
 const tick = () => new Promise((r) => setImmediate(r));
 async function settle(n = 12) { for (let i = 0; i < n; i++) await tick(); }
 
-function load(responder) {
+function load(responder, stack = null) {
   const map = new Map();
   const storage = {
     getItem: (k) => (map.has(k) ? map.get(k) : null),
@@ -42,7 +42,7 @@ function load(responder) {
     setTimeout: (fn, ms) => { timers.push({ fn, ms: Number(ms) || 0 }); return timers.length; },
     clearTimeout() {}, setInterval: () => 0,
     CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init && init.detail; } },
-    document: { readyState: 'complete', title: 'Caisse comptoir', hidden: false, addEventListener() {}, getElementById: () => null },
+    document: { readyState: 'complete', title: 'Caisse comptoir', hidden: false, addEventListener() {}, getElementById: (id) => (id === 'toast-stack' ? stack : null), createElement: element },
     fetch(url, opts) {
       const out = responder(url, opts);
       if (out === 'hang') return new Promise(() => {});
@@ -74,8 +74,19 @@ function load(responder) {
     storage.setItem('kiwiKitchenPrintHubV1', JSON.stringify(hub));
     api._remote.holder = null;
   };
-  return { api, printed, storage, timers, runTimers, lapse, listeners };
+  const setPrinter = (on) => { sandbox.KiwiPrinter.isConnected = () => on; };
+  return { api, printed, storage, timers, runTimers, lapse, listeners, setPrinter };
 }
+/* Just enough of a page for a notice with a button. */
+function element(tag) {
+  const on = {};
+  const el = { tag, children: [], parentNode: null, className: '', textContent: '', style: {}, disabled: false, attrs: {},
+    setAttribute(k, v) { this.attrs[k] = v; }, addEventListener(t, f) { (on[t] ||= []).push(f); }, click() { (on.click || []).forEach((f) => f()); },
+    appendChild(c) { c.parentNode = this; this.children.push(c); return c; }, removeChild(c) { this.children = this.children.filter((x) => x !== c); c.parentNode = null; },
+    querySelector(sel) { const k = sel.replace(/^\[|\]$/g, ''); return find(this, (e) => k in e.attrs); } };
+  return el;
+}
+function find(root, hit) { for (const c of root.children) { if (hit(c)) return c; const deep = find(c, hit); if (deep) return deep; } return null; }
 const granted = (url, opts) => (opts && opts.method === 'POST') ? { body: { ok: true, rev: 9 } } : { body: { rev: 8, data: null } };
 const waiterTicket = (id) => [{ id: id + ':cuisine', createdAt: Date.now(), payload: { title: 'CUISINE', table: 'Table 8', items: [{ qty: 1, name: 'Le Veggie' }] } }];
 
@@ -147,6 +158,29 @@ const waiterTicket = (id) => [{ id: id + ':cuisine', createdAt: Date.now(), payl
   const h = load(granted);
   const r = h.api.enqueue(waiterTicket('ord-table-1'), { remote: 'connected' });
   ok(r.skipped === 'not-print-hub' && !h.api.isHub(), 'no opt-in, no hub', r);
+}
+
+/* 6 · 24 Dec 2026: one till, one printer, nobody ever opened the printer panel. The waiter's
+   order stayed on the screen with a message naming a setting. The message now carries the
+   repair: one tap makes this till the print post, and what was left behind comes out. */
+{
+  const stack = element('div'), h = load(granted, stack);
+  h.api.enqueue(waiterTicket('ord-table-7'), { remote: 'connected' });
+  h.api.enqueue(waiterTicket('ord-table-8'), { remote: 'connected' });
+  const button = find(stack, (e) => e.tag === 'button');
+  ok(button && button.textContent === 'Imprimer ici' && stack.children.length === 1, 'the notice carries one repair button, once');
+  button.click(); button.click();
+  await settle(); h.runTimers(); await settle(); h.runTimers(); await settle();
+  ok(h.api.isHub(), 'the tap makes this till the print post');
+  ok(h.printed.length === 2, 'both orders left behind come out, once each', h.printed.length);
+  ok(stack.children.length === 0, 'and the notice goes');
+}
+/* 7 · without a printer here, the button would promise paper that cannot come. */
+{
+  const stack = element('div'), h = load(granted, stack);
+  h.setPrinter(false);
+  h.api.enqueue(waiterTicket('ord-table-9'), { remote: 'connected' });
+  ok(!find(stack, (e) => e.tag === 'button'), 'no printer, no « Imprimer ici »');
 }
 
 console.log(`print-hub-resume-test: ${checks} checks passed`);

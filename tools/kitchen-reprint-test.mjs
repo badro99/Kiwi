@@ -138,7 +138,18 @@ const words = (o) => Buffer.from(paper.KiwiEscPos.kitchenTicket(o)).toString('la
 ok('le papier le dit en grand sur 80 mm comme sur 58 mm, une seule fois ; le premier bon ne dit rien',
   ['80', '58'].every((size) => (words({ ...printed[1], paper: size }).match(/IMPRIM.? \d\d:\d\d/g) || []).length === 1)
   && !/IMPRIM/.test(words(printed[0])));
-ok('le bouton « imprimer le bon » demande bien une réimpression forcée',
-  /printKitchenTickets\(local, local\.items \|\| \[\], \{ remote: false, force: true \}\)/.test(caisse));
+/* Le bouton « Imprimer le bon » : une réimpression forcée, et une phrase vraie. Sans
+ * imprimante connectée il disait « envoyée » alors que le bon attendait dans la file. */
+const press = (printerReady) => {
+  const said = [], asked = [];
+  const till = vm.createContext({ opTickets: new Map([['o1', { items: [{ q: 1, n: 'Pizza' }] }]]), printKitchenTickets: (order, items, options) => asked.push(options), toast: (m) => said.push(m), tr: (m) => m,
+    KiwiKitchenPrint: { status: () => ({ printerReady }) } });
+  till.window = till;
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/kitchen-table-void.js'), 'utf8'), till);
+  vm.runInContext("kitchenPaper.printOrder('o1')", till);
+  return { asked: asked[0], said: said[0] };
+};
+ok('le bouton « imprimer le bon » demande bien une réimpression forcée', press(true).asked.force === true && press(true).asked.remote === false);
+ok('il ne dit « envoyée » que si l’imprimante est là', press(true).said === 'Impression du bon envoyée' && /^Imprimante non connectée/.test(press(false).said));
 
 console.log(`\nkitchen-reprint-test: ${passed} controls passed\n`);

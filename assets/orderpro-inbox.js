@@ -20,7 +20,7 @@
   'use strict';
 
   var POLL_MS = 6000;
-  var state = { orders: {}, sessions: [], closedSessions: [], expired: [], since: 0, open: false, timer: null, seen: {}, expiryWarned: {}, updating: {} };
+  var state = { orders: {}, sessions: [], closedSessions: [], expired: [], since: 0, open: false, timer: null, seen: {}, expiryWarned: {}, updating: {}, accepting: {} };
 
   function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
   /* Le client règle 17,50 MAD (la carte accepte les centimes) : la carte de
@@ -59,7 +59,7 @@
     if (m === stateMerchant) return;
     stateMerchant = m;
     state.orders = {}; state.sessions = []; state.closedSessions = []; state.expired = [];
-    state.since = 0; state.seen = {}; state.expiryWarned = {}; state.updating = {};
+    state.since = 0; state.seen = {}; state.expiryWarned = {}; state.updating = {}; state.accepting = {};
   }
 
   var ICON = {
@@ -217,9 +217,17 @@
    * depuis un fichier séparé — et la caisse expose maintenant la porte.
    * Absente (autre page, ancienne version), on ne fait rien : le panneau
    * continue de fonctionner seul, exactement comme avant. */
+  /* Acceptée ICI : le bon sort d'ici, même quand l'écho de la file arrive avant la réponse
+   * (réseau lent, réponse perdue). L'écho passait pour une commande acceptée ailleurs, et sans
+   * poste d'impression choisi le bon ne sortait jamais, sans un mot (24 déc. 2026). La file
+   * d'impression dédoublonne par commande : les deux chemins n'en font qu'un papier. */
+  function ours(o) {
+    return o && o.status === 'accepted' && state.accepting[o.id] ? Object.assign({}, o, { localKitchenAction: true }) : o;
+  }
   function bridge(delta) {
     try {
       if (!window.KiwiCaisseKitchen) return;
+      delta = (delta || []).map(ours);
       var all = Object.keys(state.orders).map(function (k) { return state.orders[k]; });
       window.KiwiCaisseKitchen.ingest(delta, all, state.sessions, state.closedSessions, state.expired, state.skew == null ? undefined : Date.now() + state.skew);
     } catch (_) {}
@@ -268,6 +276,7 @@
      * the server confirms it. Mutating `prev` here made rollback impossible:
      * it was the same object already stored in state.orders. */
     state.updating[id] = true;
+    if (status === 'accepted') state.accepting[id] = true;
     paint();
     var body = { merchant: m, id: id, status: status };
     // Le serveur affecté à la table, posé au moment de l'acceptation, et le
@@ -337,6 +346,7 @@
           bridge(current ? [current] : []);
           return j;
         }
+        if (j && j.httpStatus >= 400 && j.httpStatus < 500) delete state.accepting[id];   // refusé net : ce n'est pas nous qui l'avons acceptée
         /* Failure leaves the card untouched. A concurrent poll may already
          * have received a newer server state; never restore a stale object. */
         warnUnconfirmed(j && j.httpStatus);

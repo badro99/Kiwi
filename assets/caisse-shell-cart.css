@@ -547,6 +547,16 @@
     .toast-copy { min-width: 0; }
     .toast-title { display:block; color:#0A0F0D; }
     .toast-desc { display:block; margin-top:2px; color:#59615D; font-size:12px; font-weight:450; }
+    /* A notice that carries a gesture (« Réimprimer », « Imprimer ici »): the
+       stack lets taps through, its button must not. Without this line the tap
+       fell on the dish behind it. */
+    .toast-action {
+      pointer-events: auto;
+      display: block; width: 100%; min-height: 44px; margin-top: 10px;
+      border-radius: 999px; background: #0B6E4F; color: #FFFDFA;
+      font-size: 14px; font-weight: 600;
+    }
+    .toast-action:disabled { opacity: .5; }
     @keyframes toast-in {
       from { opacity: 0; transform: translateY(8px); }
       to   { opacity: 1; transform: translateY(0); }

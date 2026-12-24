@@ -185,13 +185,13 @@ ok('« en cuisine » seulement une fois acceptée ; plus de « prêt dans En att
   assert.ok(/success_title_em_kitchen: "en cuisine\."/.test(src));
   assert.equal((src.match(/success_eta_mid: "·",/g) || []).length, 3);
   assert.ok(!/prêt dans<\/span> <em/.test(src));
-  assert.ok(/status === 'pending' \|\| status === 'rejected'\s*\? t\('success_title_em'\) : t\('success_title_em_kitchen'\)/.test(src));
+  assert.ok(/refused \? 'refused_title_em' : status === 'pending' \? 'success_title_em' : 'success_title_em_kitchen'/.test(src));
 });
 ok('une file pleine ne dit pas « réessayez »', () => {
   assert.ok(/err === 'queue-full' \|\| err === 'table-queue-full'[\s\S]{0,160}showToast\(t\('order_busy'\)\)/.test(src));
 });
 ok('les nouveaux libellés existent en FR, EN et AR', () => {
-  for (const key of ['prep_ready', 'order_refused_n', 'order_busy', 'bill_order_label', 'bill_order_refused', 'success_title_em_kitchen']) {
+  for (const key of ['prep_ready', 'order_refused_n', 'order_busy', 'bill_order_label', 'bill_order_refused', 'success_title_em_kitchen', 'take_more', 'take_refused', 'take_accepted', 'take_ready']) {
     if (key === 'bill_order_label') {
       for (const lang of ['fr', 'en', 'ar']) assert.ok(word(lang, key));
       continue;

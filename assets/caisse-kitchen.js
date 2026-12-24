@@ -1342,7 +1342,7 @@
              comme un doublon (#0063). */
           return KiwiKitchenPrint.enqueue(plan, {
             remote: options && options.remote,
-            force: !!(options && options.force),
+            force: !!(options && options.force), voided: !!(options && options.voided),
           });
         }
         // Without the hub's durable dispatcher, remote tickets must wait for
@@ -2390,8 +2390,9 @@
     /* Une commande du serveur → un ticket d'ici. Idempotent : le sondage repasse
        toutes les six secondes sur les mêmes lignes, et il ne doit jamais en
        naître un deuxième ticket. */
-    function retireRejectedKitchenTicket(ticket) {
+    function retireRejectedKitchenTicket(ticket, heard) {
       if (!ticket || !ticket.opId) return false;
+      if (heard && typeof printRemoteVoid === 'function') printRemoteVoid(ticket, heard);   /* annulée ailleurs : bon ANNULÉ (kitchen-table-void.js) */
       const index = kdsOrders.indexOf(ticket);
       let retired = false;
       // This is a live-work projection, not the financial ledger. The server's
@@ -2564,7 +2565,7 @@
          l'affiche, l'écran cuisine l'ignore (kdsGroup ne connaît que
          new/cooking/ready), et le paiement le promeut. */
       if (o.status === 'rejected') {
-        if (known) { if (typeof printRemoteVoid === 'function') printRemoteVoid(known, o); retireRejectedKitchenTicket(known); }   /* bon ANNULÉ (kitchen-table-void.js) */
+        if (known) retireRejectedKitchenTicket(known, o);
         opTickets.delete(o.id);
         return;
       }

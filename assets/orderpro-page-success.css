@@ -35,6 +35,8 @@
       width: 40px; height: 40px;
       stroke-width: 3;
     }
+    /* Two marks in one place: the check, and the cross of a refused order. */
+    .screen-success:not(.is-off) .success-check svg[data-icon="close"], .screen-success.is-off .success-check svg[data-icon="check"] { display: none; }
     @keyframes check-pop {
       0%   { transform: scale(0.6); opacity: 0; }
       60%  { transform: scale(1.12); opacity: 1; }
