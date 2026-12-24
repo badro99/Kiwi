@@ -37,8 +37,9 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/api/team/live') {
     live.hits++;
     const day = new Date().toISOString().slice(0, 10);
-    /* seconds : la vraie réponse d'un service en cours. minutes : une minute de plus à chaque lecture, pour forcer un vrai repeint. */
-    const hours = live.mode === 'minutes' ? live.hits / 60 : Math.round((Date.now() - T0) / 1000) / 3600;
+    /* seconds : la vraie réponse d'un service en cours, une seconde de plus à chaque lecture (à l'horloge du banc, un
+       test lent finissait par changer de minute). minutes : une minute de plus à chaque lecture, pour forcer un vrai repeint. */
+    const hours = live.mode === 'minutes' ? live.hits / 60 : 3 + (live.hits % 50) / 3600;
     const members = [member('m1', 'Selam')].concat(live.extra ? [member('m2', 'Achraf')] : []);
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ ok: true, merchant: url.searchParams.get('merchant'), members, pointedHours: { m1: { [day]: hours } }, deferredPunches: {}, pendingCorrections: [], now: Date.now() }));
@@ -108,8 +109,11 @@ await S.run('a shift ticking by the second repaints nothing; a new person on shi
   t.step('the first answer paints once, then the same team with a few more seconds changes nothing');
   await sleep(2500);
   await reset(page);
+  /* Le poller double son attente à chaque réponse identique (1 s, 2 s, 4 s…) : en six secondes, une machine chargée n'en
+     voyait parfois qu'une. On attend deux lectures de plus, puis le temps d'un repeint. */
   const before = live.hits;
-  await sleep(6000);
+  for (let i = 0; i < 200 && live.hits - before < 2; i++) await sleep(200);
+  await sleep(1000);
   const quiet = await read(page);
   assert.ok(live.hits - before >= 2, `the poller kept reading (${live.hits - before} reads)`);
   assert.equal(quiet.hosts, 0, 'Planning was not redrawn for seconds nobody sees');

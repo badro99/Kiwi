@@ -159,6 +159,10 @@
     "v": "12",
     "sha": "347804bb2b8da536"
   },
+  "assets/agent-size-run.mjs": {
+    "v": "4",
+    "sha": "796aad509743937c"
+  },
   "assets/agent-skin.css": {
     "v": "17",
     "sha": "66d4d795df4a580d"
@@ -659,6 +663,10 @@
     "v": "1",
     "sha": "6341e5b913c4a394"
   },
+  "assets/client-money.js": {
+    "v": "2",
+    "sha": "526845d2fd2403e7"
+  },
   "assets/client-screen/screen.css": {
     "v": "3",
     "sha": "f8ad81e86eb8e83d"
@@ -1032,12 +1040,12 @@
     "sha": "9eb24c4c46c33ff0"
   },
   "assets/expenses/index.js": {
-    "v": "28",
-    "sha": "e4ca9f0648047ab5"
+    "v": "30",
+    "sha": "7aeea889cd6b4586"
   },
   "assets/expenses/sheet.js": {
-    "v": "16",
-    "sha": "22e562aac2322ffb"
+    "v": "17",
+    "sha": "a34aa8202267def3"
   },
   "assets/expenses/strings.js": {
     "v": "6",
@@ -1131,6 +1139,10 @@
     "v": "4",
     "sha": "b0e7001dd429eea0"
   },
+  "assets/gate/icons.js": {
+    "v": "1",
+    "sha": "ad5362f4d44f26cc"
+  },
   "assets/genpage.css": {
     "v": "14",
     "sha": "a43868381199c056"
@@ -1146,6 +1158,14 @@
   "assets/help-centre.js": {
     "v": "9",
     "sha": "94d6d9a75d80776a"
+  },
+  "assets/history-import/engine.js": {
+    "v": "1",
+    "sha": "678d9bc605104f74"
+  },
+  "assets/history-import/ui.js": {
+    "v": "2",
+    "sha": "40969cb6a2fed6e5"
   },
   "assets/home-top-sellers.js": {
     "v": "5",
@@ -1787,6 +1807,10 @@
     "v": "1",
     "sha": "39189a62efe14ac0"
   },
+  "assets/loyalty-gifts.js": {
+    "v": "3",
+    "sha": "e4c4a8beb0649e09"
+  },
   "assets/loyalty-performance.js": {
     "v": "1",
     "sha": "9c7c60768a223206"
@@ -2228,8 +2252,8 @@
     "sha": "3a501b91755af161"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "232",
-    "sha": "78d01ab1828164f7"
+    "v": "233",
+    "sha": "1d55e581ae60d0ba"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "658",
@@ -3103,6 +3127,10 @@
     "v": "4",
     "sha": "3015d6f6bde9153c"
   },
+  "assets/receipt-live.js": {
+    "v": "2",
+    "sha": "e609988415c783fd"
+  },
   "assets/receipt-prebill.js": {
     "v": "3",
     "sha": "b74099b9bbefa01d"
@@ -3335,9 +3363,25 @@
     "v": "8",
     "sha": "21b48f502453846b"
   },
+  "assets/setup/studio-app.js": {
+    "v": "2",
+    "sha": "05c498f86fb5fbda"
+  },
+  "assets/setup/studio-data.js": {
+    "v": "2",
+    "sha": "5775bfd5895a775b"
+  },
+  "assets/setup/studio-import.js": {
+    "v": "1",
+    "sha": "d5703207c314474e"
+  },
+  "assets/setup/studio.css": {
+    "v": "4",
+    "sha": "96432491d7ad25a3"
+  },
   "assets/setup/studio.js": {
-    "v": "3",
-    "sha": "56734c3dd7203998"
+    "v": "4",
+    "sha": "0873890cb6cd1b96"
   },
   "assets/sheet-file.mjs": {
     "v": "2",
@@ -3507,6 +3551,10 @@
     "v": "9",
     "sha": "8d76057433b0d907"
   },
+  "assets/team/invite.js": {
+    "v": "1",
+    "sha": "e1031ac0c92337ec"
+  },
   "assets/team/job-labels.js": {
     "v": "5",
     "sha": "f3b1cfe419a2e92c"
@@ -3638,6 +3686,10 @@
   "assets/vendor/dexie.min.js": {
     "v": "1",
     "sha": "2694f0f0758f6871"
+  },
+  "assets/vendor/libheif/libheif.min.js": {
+    "v": "1",
+    "sha": "074b2b55ef3de477"
   },
   "assets/vendor/zxing-browser.min.js": {
     "v": "1",

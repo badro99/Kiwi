@@ -378,6 +378,15 @@ function scan() {
     }
   }
 
+  /* Tout autre fichier qu'un script nomme avec un numéro écrit à la main (chargé au premier
+     geste, jamais dans le shell) : sans sceau, il changeait sous la même adresse et l'appareil
+     gardait l'ancien sans que rien ne le dise (assets/setup/studio.css, 24 déc. 2026). */
+  const known = new Set(found.keys());
+  for (const w of writtenStamps()) {
+    if (known.has(w.asset) || !w.asset.startsWith('assets/') || !exists(w.asset)) continue;
+    note(w.asset, w.stamp, { file: w.file, kind: 'lazy', stamp: w.stamp });
+  }
+
   return found;
 }
 

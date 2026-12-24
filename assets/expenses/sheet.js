@@ -77,11 +77,11 @@ export function openSheet(opts, cb) {
     <div class="xp-note" data-xp-scan-note${o.reading ? '' : ' hidden'}>${icon('document_scanner')}<span>${esc(tr('reading'))}</span></div>
     <div>
       <label for="xp-amount">${esc(tr('amount'))}</label>
-      <div class="xp-amount${till ? ' ro' : ''}"><input id="xp-amount" name="amount" type="text" inputmode="decimal" autocomplete="off" value="${esc(centsToInput(row.amountCents))}"${till ? ' readonly' : ''}><span>${esc(tr('cur'))}</span></div>
+      <div class="xp-amount${till ? ' ro' : ''}"><input id="xp-amount" name="amount" type="text" inputmode="decimal" autocomplete="off" value="${esc(centsToInput(row.amountCents))}"${till ? ' readonly' : ' data-autofocus'}><span>${esc(tr('cur'))}</span></div>
     </div>
     <div>
       <span class="xp-lbl">${esc(tr('category'))}</span>
-      <div class="xp-picks" role="group" aria-label="${esc(tr('category'))}">${CATEGORIES.map((c) => `<button type="button" class="xp-pick" data-cat="${c}" aria-pressed="${c === cat}">${icon(CAT_ICON[c])}<span>${esc(catLabel(c))}</span></button>`).join('')}</div>
+      <div class="xp-picks" role="group" aria-label="${esc(tr('category'))}">${CATEGORIES.map((c, i) => `<button type="button" class="xp-pick" data-cat="${c}"${till && !i ? ' data-autofocus' : ''} aria-pressed="${c === cat}">${icon(CAT_ICON[c])}<span>${esc(catLabel(c))}</span></button>`).join('')}</div>
     </div>
     <div class="xp-two">
       <div><label for="xp-supplier">${esc(tr('supplier'))}</label><input id="xp-supplier" name="supplier" type="text" list="xp-sups" autocomplete="off" maxlength="80" value="${esc(row.supplier || '')}" placeholder="${esc(tr('supplierPh'))}"></div>
@@ -173,8 +173,9 @@ export function openSheet(opts, cb) {
     cb.onSave && cb.onSave(out, { photo });
   });
 
-  setTimeout(() => { try { (till ? $('[data-cat]') : field('amount')).focus(); } catch (_) {} }, 60);
-
+  /* Le premier champ porte [data-autofocus] : la fenêtre y pose le curseur en s'ouvrant, jamais
+     après qu'on l'a posé ailleurs. Un rappel à 60 ms tombait en pleine frappe sur un appareil
+     lent : « Souk Lakhdar » s'arrêtait à « Souk », et son espace changeait la catégorie. */
   const note = $('[data-xp-scan-note]');
   return {
     close: () => dlg.close(),

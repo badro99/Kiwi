@@ -106,6 +106,28 @@ const rd = (dir, rel) => fs.readFileSync(path.join(dir, rel), 'utf8');
   fs.rmSync(dir, { recursive: true, force: true });
 }
 
+/* Un script qui nomme lui-même ses fichiers avec un numéro (feuille du studio, import relatif) :
+   personne ne les scellait, le contenu changeait sous la même adresse (24 déc. 2026). */
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiwi-hand-stamp-'));
+  fixture(dir);
+  fs.mkdirSync(path.join(dir, 'assets/setup'));
+  fs.writeFileSync(path.join(dir, 'assets/setup/studio.css'), '.ks { color: var(--ink); }\n');
+  fs.writeFileSync(path.join(dir, 'assets/setup/count.mjs'), 'export const n = 1;\n');
+  fs.writeFileSync(path.join(dir, 'assets/setup/studio.js'), "var CSS = '/assets/setup/studio.css?v=3';\nimport('./count.mjs?v=2');\n");
+  fs.appendFileSync(path.join(dir, 'dashboard.html'), '<script src="assets/setup/studio.js?v=8"></script>');
+  run(dir, ['--sync']);
+  fs.appendFileSync(path.join(dir, 'assets/setup/studio.css'), '/* changed */\n');
+  fs.appendFileSync(path.join(dir, 'assets/setup/count.mjs'), '// changed\n');
+  const drift = () => spawnSync(process.execPath, [path.join(dir, 'tools/stamp-drift-test.js')], { env: env(dir), encoding: 'utf8' });
+  const red = drift();
+  ok(red.status === 1 && /studio\.css/.test(red.stdout + red.stderr) && /count\.mjs/.test(red.stdout + red.stderr), 'un fichier que seul un script nomme ne change plus sous la même adresse');
+  ok(run(dir, ['--all']).status === 0 && drift().status === 0, '--all le retrouve, le déplace et rescelle');
+  const at = stampsAt(dir), v = (a) => at[a].stamps.join();
+  ok([v('assets/setup/studio.css'), v('assets/setup/count.mjs'), v('assets/setup/studio.js')].join() === '4,3,9', 'la feuille, l’import relatif .mjs et le script qui les nomme ont tous une nouvelle adresse');
+  fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+}
+
 /* Le chargeur de rapport participe au bump et à sa cascade, comme pages-pro. */
 {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiwi-report-stamp-'));

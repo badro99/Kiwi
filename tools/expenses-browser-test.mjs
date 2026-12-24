@@ -53,6 +53,8 @@ const HARNESS = `<!doctype html><html lang="fr"><head><meta charset="utf-8">
       document.body.appendChild(back);
       var close = function () { back.remove(); };
       back.addEventListener('click', function (e) { if (e.target === back || e.target.closest('[data-dismiss]')) close(); });
+      /* comme trapFocus (assets/interactive.js) : le champ désigné, sauf si le curseur est déjà dans la fenêtre */
+      requestAnimationFrame(function () { var want = back.querySelector('[data-autofocus]'); if (want && !back.contains(document.activeElement)) want.focus(); });
       return { el: back, close: close };
     },
   };
@@ -241,6 +243,31 @@ await T.run('completeCashOut · compléter un retrait le remplace, sans le compt
   assert.equal(await page.$eval('.xp-sheet [name="date"]', (el) => el.readOnly), true);
   await act(page, 'save');
   assert.equal((await lastWrite(page)).list.find((x) => x.id === 'xpc_c9').amountCents, 8000);
+  assert.deepEqual(page.errors, []);
+});
+
+/* Sur un appareil lent, ce que la fiche remettait à plus tard en s'ouvrant (« curseur sur le
+   premier champ ») tombait en pleine frappe : le fournisseur s'arrêtait à « Souk », et l'espace
+   qui suit appuyait sur la première catégorie. Ici, tout rappel attend la quatrième lettre. */
+await T.run('slowDevice · le curseur reste où on l’a posé, et une fiche neuve s’ouvre sur le montant', async (t) => {
+  const page = await bench(t, { cashOuts: [ev('c9', 8000, 'achat')] });
+  await page.evaluate(() => {
+    const raw = window.setTimeout, held = [];
+    window.setTimeout = (f) => { held.push(f); return 0; };
+    addEventListener('input', function fourth(e) {
+      if (e.target.name !== 'supplier' || e.target.value.length < 4) return;
+      removeEventListener('input', fourth, true); window.setTimeout = raw; held.splice(0).forEach((f) => f());
+    }, true);
+  });
+  await page.click('.xp-row[data-id="cash:c9"]');
+  await page.waitForSelector('.xp-sheet');
+  await page.click('.xp-sheet [data-cat="produce"]');
+  await page.type('.xp-sheet [name="supplier"]', 'Souk Lakhdar');
+  assert.equal(await page.$eval('.xp-sheet [name="supplier"]', (el) => el.value), 'Souk Lakhdar', 'the whole name is typed');
+  assert.equal(await page.$eval('.xp-sheet [data-cat][aria-pressed="true"]', (el) => el.dataset.cat), 'produce', 'the category picked stays picked');
+  await page.click('.xp-sheet [data-dismiss]');
+  await act(page, 'add');
+  await page.waitForFunction(() => document.activeElement && document.activeElement.name === 'amount', { timeout: 10000 });
   assert.deepEqual(page.errors, []);
 });
 

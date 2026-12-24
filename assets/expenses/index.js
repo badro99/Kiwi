@@ -21,7 +21,7 @@
 import * as E from './engine.js?v=12';
 import { tr } from './strings.js?v=6';
 import { pageHtml, emptyHtml, loadingHtml, listHtml, actionsHtml, monthLabel } from './view.js?v=10';
-import { openSheet, shrinkPhoto } from './sheet.js?v=16';
+import { openSheet, shrinkPhoto } from './sheet.js?v=17';
 import { ensureStyle } from './style.js?v=8';
 
 const ZONE = 'Africa/Casablanca';

@@ -94,7 +94,7 @@ async function route(r) {
   const u = r.url();
   if (!u.startsWith(base + '/api/')) return u.startsWith(base) || u.startsWith('data:') ? r.continue() : r.abort();
   const url = new URL(u);
-  log.push({ phase, method: r.method(), path: url.pathname, url: u, body: r.postData() || '' });
+  log.push({ phase, method: r.method(), path: url.pathname, url: u, body: r.postData() || '', paired: r.headers()['x-till-paired'] });
   const json = (status, body) => r.respond({ status, contentType: 'application/json', body: JSON.stringify(body) });
   if (url.pathname === '/api/pair/redeem' && r.method() === 'POST') {
     let code = '';
@@ -121,15 +121,13 @@ const aMarks = [A.merchant, A.name, DISH, SALE_LABEL];
 const carriesA = (e) => aMarks.some((m) => m && (e.url.includes(encodeURIComponent(m)) || e.url.includes(m) || e.body.includes(m)));
 const since = (n) => log.slice(n);
 /* Une requête de A partie AVANT que l'appairage à B soit posé est du trafic
-   de A, avec la preuve de A : la page ne savait pas encore. La bascule est
-   posée quand la caisse confirme sa preuve auprès du serveur
-   (/api/pair/recover, juste après applyPairing) ; c'est de là qu'on compte. */
-const committedAt = (from) => {
-  const r = log.findIndex((e, i) => i >= from && e.path === '/api/pair/redeem');
-  if (r < 0) return from;
-  const c = log.findIndex((e, i) => i > r && e.path === '/api/pair/recover');
-  return c < 0 ? r : c;
-};
+   de A, avec la preuve de A : la page ne savait pas encore. La page le dit
+   elle-même, sur chaque requête : l'en-tête x-till-paired porte le commerce
+   auquel la caisse était appairée à l'instant de l'envoi ('' si aucun). On le
+   déduisait de l'ordre d'arrivée (la confirmation /api/pair/recover marquait
+   la bascule) ; sur une machine lente la page redémarre avant de confirmer, et
+   une lecture de l'équipe de A, partie à temps, passait pour une fuite. */
+const leaks = (from) => since(from).filter((e) => e.paired !== A.merchant && e.path !== '/api/pair/redeem' && carriesA(e));
 
 async function openA(page) {
   await page.waitForFunction(() => window.__kiwiCaisseBootedAsDemo === false, { timeout: 20000 });
@@ -178,11 +176,17 @@ await S.run('re-pair mid-service: lock, no leak, pair back restores', async (t) 
   await page.evaluateOnNewDocument(() => {
     const out = window.__issued = [];
     const push = (url) => { try { out.push({ t: Date.now(), url: String(url && url.url ? url.url : url) }); } catch (_) {} };
+    const paired = () => localStorage.getItem('kiwiLiveMerchant') || '';
     const f = window.fetch;
-    window.fetch = function (input) { push(input); return f.apply(this, arguments); };
+    window.fetch = function (input, init) {
+      push(input);
+      const headers = new Headers((init && init.headers) || (input instanceof Request ? input.headers : undefined));
+      headers.set('x-till-paired', paired());
+      return f.call(this, input, Object.assign({}, init, { headers }));
+    };
     const o = XMLHttpRequest.prototype.open, sd = XMLHttpRequest.prototype.send;
     XMLHttpRequest.prototype.open = function (m, url) { this.__u = url; return o.apply(this, arguments); };
-    XMLHttpRequest.prototype.send = function () { push(this.__u); return sd.apply(this, arguments); };
+    XMLHttpRequest.prototype.send = function () { push(this.__u); this.setRequestHeader('x-till-paired', paired()); return sd.apply(this, arguments); };
     if (navigator.sendBeacon) { const b = navigator.sendBeacon.bind(navigator); navigator.sendBeacon = function (url) { push(url); return b.apply(null, arguments); }; }
   });
   await page.evaluateOnNewDocument((v) => {
@@ -223,7 +227,7 @@ await S.run('re-pair mid-service: lock, no leak, pair back restores', async (t) 
     check(out.length === 0, `${what}: no /api request leaves the page (${out.join(', ') || 'none'})`);
   };
   const noA = (from, what) => {
-    const out = since(committedAt(from)).filter((e) => e.path !== '/api/pair/redeem').filter(carriesA);
+    const out = leaks(from);
     check(out.length === 0, `${what}: nothing sent carries A’s data (${out.map((e) => e.method + ' ' + e.path).join(', ') || 'clean'})`);
   };
   /* Une bascule de commerce redémarre la page, parfois deux fois de suite
@@ -249,7 +253,7 @@ await S.run('re-pair mid-service: lock, no leak, pair back restores', async (t) 
     check(!s.open && !s.sale && !s.tableWithDish, `${what}: none of A’s service is in B’s till`);
     check(!(await page.evaluate(() => document.body.innerText)).includes(DISH), `${what}: B’s staff see none of A’s bills`);
     noA(from, what);
-    const sold = since(committedAt(from)).filter((e) => e.path === '/api/sale');
+    const sold = since(from).filter((e) => e.path === '/api/sale' && e.paired !== A.merchant);
     check(!sold.some(carriesA), `${what}: A’s queued sale does not leave under B (${sold.length} sale request(s) after the switch, none of A)`);
     check(await quarantined(), `${what}: A’s service stays set aside on the device`);
   }
@@ -342,16 +346,8 @@ await S.run('re-pair mid-service: lock, no leak, pair back restores', async (t) 
   await assertCleanAtB(mark, 'unpaired then paired to B');
 
   /* Tout ce qui est parti une fois la caisse posée chez B, sur l'ensemble du
-     parcours : après un /api/pair/redeem vers B ET la confirmation qui le
-     suit. */
-  const reachedB = log.filter((e, i) => {
-    if (e.phase !== 'B' || e.path.startsWith('/api/pair/')) return false;
-    let r = -1;
-    for (let k = i; k >= 0; k--) if (log[k].path === '/api/pair/redeem') { r = k; break; }
-    if (r < 0 || log[r].phase !== 'B') return false;
-    for (let k = r + 1; k <= i; k++) if (log[k].path === '/api/pair/recover') return true;
-    return false;
-  });
+     parcours. */
+  const reachedB = log.filter((e) => e.paired === B.merchant && !e.path.startsWith('/api/pair/'));
   check(reachedB.length > 0 && !reachedB.some(carriesA), `over the whole run, ${reachedB.length} requests reached B and none carried A’s data`);
 
   check(errors.length === 0, 'no page error' + (errors.length ? ': ' + errors.join(' | ') : ''));
