@@ -382,13 +382,16 @@
     });
   }
 
+  /* Après une attente, on ne redessine que si le carnet est encore à l'écran :
+     appPage() y ramènerait quelqu'un qui est parti (24 déc. 2026). */
+  const repaint = () => { if (window.Kiwi.activePage === 'credit') render(); };
   handlers['nav-credit'] = async () => {
     state.loaded = false;
     render();
     try { await load(); } catch (_) { state.loaded = true; }
-    try { render(); } catch (_) {}
+    try { repaint(); } catch (_) {}
   };
-  handlers['credit-refresh'] = async () => { await load(); render(); };
+  handlers['credit-refresh'] = async () => { await load(); repaint(); };
   handlers['credit-ledger'] = () => { try { window.KiwiTradeWorkspaces?.render?.('credit'); } catch (_) {} };
   handlers['credit-term-save'] = async () => {
     const input = document.querySelector('[data-cb-term]');
@@ -396,7 +399,7 @@
     if (!Number.isSafeInteger(days) || days < 0 || days > 365) { toast(L('Délai entre 0 et 365 jours', 'Term between 0 and 365 days', 'المهلة بين 0 و365 يومًا'), '', true); return; }
     if (state.demo) { state.book.termDays = days; toast(L('Démo : rien n’est enregistré', 'Demo: nothing is saved', 'عرض تجريبي: لا شيء يُحفظ'), ''); return; }
     const r = await api('POST', '', { action: 'settings', termDays: days });
-    if (r.status === 200) { toast(L('Délai enregistré', 'Term saved', 'تم حفظ المهلة'), ''); await load(); render(); return; }
+    if (r.status === 200) { toast(L('Délai enregistré', 'Term saved', 'تم حفظ المهلة'), ''); await load(); repaint(); return; }
     toast(r.status === 403 ? L('Seul le patron fixe le délai', 'Only the owner sets the term', 'وحده صاحب المحل يحدد المهلة') : L('Délai non enregistré', 'Term not saved', 'لم تُحفظ المهلة'), '', true);
   };
   handlers['credit-tab'] = (el, arg) => { const k = typeof el === 'string' ? el : arg; state.tab = k === 'all' ? 'all' : 'due'; render(); };
@@ -426,7 +429,7 @@
        ouverte après une attente. */
     try { window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(waText(c, lang)), '_blank', 'noopener'); } catch (_) {}
     const out = await savePrefs(c, { reminded: true, lang });
-    if (out) { c.remindedTs = out.remindedTs || Date.now(); c.remindedDay = state.book?.today || ''; c.lang = lang; render(); }
+    if (out) { c.remindedTs = out.remindedTs || Date.now(); c.remindedDay = state.book?.today || ''; c.lang = lang; repaint(); }
     else toast(L('Rappel ouvert, mais non noté', 'Reminder opened, but not recorded', 'فُتح التذكير لكن لم يُسجَّل'), '', true);
   };
 
@@ -535,7 +538,7 @@
   };
   async function reloadOpen() {
     await load();
-    render();
+    repaint();
     const c = state.open && findCustomer(state.open);
     if (c && !state.demo) {
       const r = await api('GET', '&source=' + encodeURIComponent(c.source) + '&customer=' + encodeURIComponent(c.key));

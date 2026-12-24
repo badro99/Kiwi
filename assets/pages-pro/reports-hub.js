@@ -73,7 +73,7 @@
   /* L'onglet Cuisine : seulement pour un établissement qui a une cuisine. */
   const hasKitchen = () => !!window.KiwiReportKitchen?.available(demo() ? demoAnchor() : null);
   const shown = (r) => (r.id === 'formulas' ? hasFormulas() : r.id === 'kitchen' ? hasKitchen() : true) || state.report === r.id;
-  const state = { fx: '', report: 'summary', preset: 'septJours', from: '', to: '', site: '', offset: 0, data: null, loading: false, error: '', seq: 0, sites: [] };
+  const state = { fx: '', report: 'summary', preset: 'septJours', from: '', to: '', site: '', offset: 0, data: null, loading: false, error: '', seq: 0, sites: [], shop: null };
 
   /* La période du tableau de bord, reprise à l'ouverture. Une plage choisie
      sur l'accueil devient la même plage de journées ici. */
@@ -103,7 +103,21 @@
       site: state.site, anchor: demoAnchor(), offset: state.offset }, extra || {}), Date.now());
   }
 
+  /* La réponse d'une lecture ne redessine que si la page est encore à
+     l'écran : appPage() l'y ramènerait (24 déc. 2026). */
+  const repaint = () => { if (window.Kiwi.activePage === 'reports') render(); };
+
+  /* Le choix d'établissement vaut pour la boutique ouverte : on en change,
+     Rapports, son CSV et son impression la suivent (24 déc. 2026). */
+  function followShop() {
+    const shop = demo() ? demoAnchor() : here();
+    if (shop === state.shop) return false;
+    Object.assign(state, { shop, site: shop, offset: 0, data: null, sites: [], fx: '' });
+    return true;
+  }
+
   async function load() {
+    followShop();
     const seq = ++state.seq;
     if (demo()) {
       state.loading = false; state.error = '';
@@ -128,7 +142,7 @@
       state.data = body;
       state.sites = body.sites || [];
     }
-    render();
+    repaint();
   }
 
   const versusLabel = () => L('comparé à', 'compared with', 'مقارنة مع');
@@ -235,14 +249,14 @@
   async function open(report) {
     if (report) state.report = report;
     state.offset = 0;
-    if (!state.site) state.site = demo() ? demoAnchor() : here();
+    followShop();
     adoptDashboardRange();
     await load();
   }
 
   handlers['nav-reports'] = () => open();
   /* Depuis le sélecteur d'établissement : la vraie vue multi-site. */
-  handlers['reports-sites'] = () => { state.site = 'all'; return open('sites'); };
+  handlers['reports-sites'] = () => { followShop(); state.site = 'all'; return open('sites'); };
   handlers['rp-tab'] = (el, arg) => {
     const k = typeof el === 'string' ? el : arg;
     if (!REPORTS.find((r) => r.id === k)) return;
@@ -341,5 +355,5 @@
 
   /* Une langue change : la page se redessine (les phrases sont déjà là dans
      les trois langues), sans relire le serveur. */
-  window.addEventListener('kiwi:langchange', () => { if (document.querySelector('[data-rp-page]')) render(); });
+  window.addEventListener('kiwi:langchange', () => { if (document.querySelector('[data-rp-page]')) repaint(); });
 })();

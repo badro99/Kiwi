@@ -185,6 +185,11 @@
       pickTitle: 'Quel établissement est cette caisse ?',
       pickBody: 'Ce compte en a plusieurs. Les ventes de cette caisse et son carnet client iront dans celui que vous choisissez ici.',
       pickFoot: 'Elle y restera : changer d’établissement sur le tableau de bord ne la déplace plus. Pour la changer, réappairez la caisse.',
+      ownTitle: 'Ouverture de la caisse',
+      ownBody: 'Cet appareil se relie à {a}.',
+      ownFail: 'Connexion impossible',
+      ownFailBody: 'La caisse n’a pas pu se relier à {a}. Vérifiez la connexion, puis réessayez. Si cela continue, reconnectez-vous depuis le tableau de bord.',
+      ownRetry: 'Réessayer',
     },
     en: {
       title: 'Till locked',
@@ -198,6 +203,11 @@
       pickTitle: 'Which business is this till?',
       pickBody: 'This account has several. This till’s sales and its client book will go to the one you pick here.',
       pickFoot: 'It stays there: switching business on the dashboard no longer moves it. To change it, pair the till again.',
+      ownTitle: 'Opening the till',
+      ownBody: 'Linking this device to {a}.',
+      ownFail: 'Cannot connect',
+      ownFailBody: 'The till could not link to {a}. Check the connection, then try again. If it keeps happening, sign in again from the dashboard.',
+      ownRetry: 'Try again',
     },
     ar: {
       title: 'الصندوق مقفل',
@@ -211,6 +221,11 @@
       pickTitle: 'ما هي المؤسسة التي يوجد بها هذا الصندوق؟',
       pickBody: 'هذا الحساب يضم عدة مؤسسات. ستُسجَّل مبيعات هذا الصندوق ودفتر عملائه في المؤسسة التي تختارها هنا.',
       pickFoot: 'وتبقى كذلك: تغيير المؤسسة في لوحة التحكم لم يعد ينقله. لتغييرها، أعد ربط الصندوق.',
+      ownTitle: 'جارٍ فتح الصندوق',
+      ownBody: 'نربط هذا الجهاز بـ {a}.',
+      ownFail: 'تعذّر الاتصال',
+      ownFailBody: 'لم يتمكن الصندوق من الارتباط بـ {a}. تأكد من الاتصال ثم حاول من جديد. وإن استمر ذلك، سجّل الدخول مرة أخرى من لوحة التحكم.',
+      ownRetry: 'حاول من جديد',
     },
   };
   function lang() {
@@ -258,6 +273,7 @@
       '#tt-lock .tt-pick button{margin:0;align-self:stretch;justify-content:flex-start;text-align:start;min-height:56px;flex-direction:column;gap:2px;align-items:flex-start;padding:10px 16px;background:rgba(247,245,240,0.07);}' +
       '#tt-lock .tt-pick b{font-size:15px;}' +
       '#tt-lock .tt-pick span{font-size:13px;font-weight:400;color:rgba(247,245,240,0.62);}';
+    s.textContent = s.textContent.split('#tt-lock').join(':is(#tt-lock,#tt-own)');
     (document.head || document.documentElement).appendChild(s);
   }
 
@@ -478,6 +494,68 @@
     var b = e.target && e.target.closest && e.target.closest('[data-tt-store]');
     if (b) { e.preventDefault(); chooseStore(b.getAttribute('data-tt-store')); }
   }, true);
+  /* ── Caisse ouverte directement : adresse tapée ou favori (24 déc. 2026) ──
+   * Le magasin choisi ci-dessus n'est pas un appairage : la carte, la salle et
+   * le code personnel lisent kiwiPairedVenue, vide ici, et la caisse s'ouvrait
+   * sans code, sans plats ni plan. Magasin connu, elle fait ce que fait « Ouvrir
+   * la caisse » (assets/lock-till.js) : appairage depuis le compte, puis le code.
+   * Rien n'est écrit tant que le serveur n'a pas dit oui, et la caisse reste
+   * couverte : un refus (hors ligne, 401, 423) ne l'ouvre jamais.
+   * caisse-pairing.js › boot() demande, par cet événement, avant d'ouvrir une
+   * caisse sans magasin ; la démo, l'app iPad et ?op=1 gardent leur chemin. */
+  function ownShop() {
+    if (!realEnv() || (window.KiwiApiBase && window.KiwiApiBase.native) || /[?&]op=1\b/.test(location.search || '')) return null;
+    var all = stores(), slug = store(), pick = null;
+    all.forEach(function (v) { if (v.slug === slug) pick = v; });
+    if (!pick && all.length === 1) pick = all[0];
+    if (!pick) return null;
+    var rec = {};
+    try { JSON.parse(lsGet('kiwiCustomVenues') || '[]').forEach(function (v) { if (v && String(v.slug || '').trim() === pick.slug) rec = v; }); } catch (_) {}
+    return { merchant: pick.slug, venueId: rec.id || '', type: rec.type || '', subtype: rec.subtype || '', name: pick.name, location: pick.location };
+  }
+  var ownEl = null;
+  function ownScreen(venue, failed) {
+    injectCss();
+    if (!ownEl) {
+      ownEl = document.createElement('div');
+      ownEl.id = 'tt-own';
+      ownEl.setAttribute('role', 'alertdialog');
+      ownEl.setAttribute('aria-modal', 'true');
+      document.body.appendChild(ownEl);
+      Array.prototype.forEach.call(document.body.children, function (el) {
+        if (el !== ownEl && el.tagName !== 'SCRIPT') el.inert = true;
+      });
+    }
+    var l = lang(), T = TEXT[l];
+    names[venue.merchant] = venue.name;
+    ownEl.setAttribute('dir', l === 'ar' ? 'rtl' : 'ltr');
+    ownEl.setAttribute('lang', l);
+    ownEl.innerHTML =
+      '<div class="tt-card">' + icon(failed ? 'link' : 'storefront') +
+        '<h1>' + esc(failed ? T.ownFail : T.ownTitle) + '</h1>' +
+        '<p>' + say(failed ? 'ownFailBody' : 'ownBody', venue.merchant) + '</p>' +
+        (failed ? '<button type="button" data-tt-own>' + esc(T.ownRetry) + '</button>' : '') +
+      '</div>';
+    var retry = ownEl.querySelector('[data-tt-own]');
+    if (retry) retry.addEventListener('click', function () { openOwnShop(venue); });
+  }
+  function openOwnShop(venue) {
+    ownScreen(venue, false);
+    var P = window.KiwiCaissePairing;
+    /* Appairée, la page repart de zéro : tout ce qui a lu « aucun magasin » au
+       montage (carte, salle, service) relit le bon. */
+    Promise.resolve()
+      .then(function () { return P.repairFromAccount(venue); })
+      .then(function () { location.reload(); })
+      .catch(function () { ownScreen(venue, true); });
+  }
+  document.addEventListener('kiwi-till-unpaired', function (e) {
+    var venue = ownShop();
+    if (!venue) return;
+    e.preventDefault();
+    openOwnShop(venue);
+  });
+
   settleStore();
   document.addEventListener('kiwi-paired', function () { setTimeout(settleStore, 0); });
 
