@@ -95,7 +95,8 @@ for (const f of map.fragments.filter(f => f.file.endsWith('tables-drawing.js')))
   const name = f.replacement.match(/^function (\w+)/)[1];
   if (String(drawing[name]) !== tableBody.slice(f.start, f.end)) reworked.push(name);
 }
-assert.deepEqual(reworked.sort(), ['pdsPhoneBody', 'pdsRenderBody'], 'actual extracted function sources unchanged, the two frames of the page template aside');
+// pdsWriteLocal, 24 Dec 2026: its name-to-slug rule called a function this page never had.
+assert.deepEqual(reworked.sort(), ['pdsPhoneBody', 'pdsRenderBody', 'pdsWriteLocal'], 'actual extracted function sources unchanged, the two frames of the page template and the slug rule aside');
 
 assert.equal(window.__kiwiPagesTables.createData({PDS_CANVAS_W:880,PDS_CANVAS_H:540}).PDS_STR.fr.title,'Plan de salle');
 const registry = read('assets/pages-pro.js').slice(read('assets/pages-pro.js').indexOf('/* First-use sections.'));

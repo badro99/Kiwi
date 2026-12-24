@@ -314,7 +314,8 @@ export function mountMedia(b, p, o) {
       if (!drag || e.pointerId !== drag.id) return;
       if (!drag.on) {
         if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
-        drag.on = true; sec.setPointerCapture(e.pointerId);
+        try { sec.setPointerCapture(e.pointerId); } catch (_) { drag = null; return; }
+        drag.on = true;
         const el = sec.querySelector(`[data-bqx-sp-tile="${drag.i}"]`); if (el) el.classList.add('is-lifted');
       }
       const over = document.elementsFromPoint(e.clientX, e.clientY).find((n) => n.matches && n.matches('[data-bqx-sp-tile]') && sec.contains(n));

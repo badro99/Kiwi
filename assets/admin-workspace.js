@@ -714,7 +714,7 @@
   }
   document.getElementById('op-search-shortcut').onclick = search;
   document.addEventListener('keydown', function (e) {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    if ((e.metaKey || e.ctrlKey) && String(e.key || '').toLowerCase() === 'k') {
       e.preventDefault();
       search();
       return;
@@ -722,7 +722,7 @@
     /* J et K parcourent la file, S ouvre le suivi ; Entrée reste le bouton lui-même. */
     if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]') || e.target.closest && e.target.closest('input,textarea,select,[contenteditable]'))
       return;
-    var k = e.key.toLowerCase(), list = k === 'j' || k === 'k' || k === 's' ? Array.from(document.querySelectorAll('.op-queue .op-task')).filter(function (x) {
+    var k = String(e.key || '').toLowerCase(), list = k === 'j' || k === 'k' || k === 's' ? Array.from(document.querySelectorAll('.op-queue .op-task')).filter(function (x) {
       return x.getClientRects().length;
     }) : [];
     if (!list.length)

@@ -1807,7 +1807,7 @@ function clockOut() {
       const d = new Date(time);
       const diffSec = Math.max(0, Math.floor((now - time) / 1000));
       const diffMin = Math.floor(diffSec / 60);
-      const lang = (window.employeeLang && employeeLang()) || 'fr';
+      const lang = employeeLanguage || 'fr';
 
       if (diffMin <= 59) {
         if (lang === 'ar') {
@@ -1828,7 +1828,7 @@ function clockOut() {
     }
 
     function notificationOrigin(type) {
-      const lang = (window.employeeLang && employeeLang()) || 'fr';
+      const lang = employeeLanguage || 'fr';
       const origins = {
         ready: { fr: 'Cuisine', en: 'Kitchen', ar: 'المطبخ' },
         orderpro: { fr: 'OrderPro', en: 'OrderPro', ar: 'أوردر برو' },

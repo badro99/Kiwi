@@ -50,7 +50,7 @@ check('freshness is explicit', html.includes('id="op-freshness"') && workspace.i
 check('portfolio revenue refreshes automatically from coherent roster and overview responses', html.includes('refreshPortfolioMetrics') && html.includes("Promise.all([api('/clients' + period.query()), store.overview()])") && html.includes('setInterval(function(){ if (portfolioRefreshAllowed()) refreshPortfolioMetrics(); }, 30000)'));
 check('Hospitality+ new-client action has a visible label and late primary-button styling', clients.includes('id="cd-new"') && clients.includes("newClient: '+ Nouveau client'") && design.split('.cd-exp.cd-new').length >= 3);
 check('missing fleet coverage is never healthy', workspace.includes('Un résultat absent n’est pas un résultat sain'));
-check('keyboard search available', code("e.key.toLowerCase()==='k'"));
+check('keyboard search available', code("String(e.key||'').toLowerCase()==='k'"));
 check('unattributed telemetry has an explicit diagnostic view', workspace.includes('errorList(m)') && workspace.includes('aucun client n’est deviné'));
 check('God Mode distinguishes caisse reachability from financial sync',
   workspaceApi.includes("action='heartbeat'") && workspace.includes('financialFleet(m)')

@@ -1304,7 +1304,7 @@ const pos=e.target.selectionStart;const html=menuPanel();if(window.KiwiCatalogUI
     const drag=(e,row)=>{
       if(e.button!==0)return;e.preventDefault();const rows=[...list.querySelectorAll('[data-reorder-id]')],from=rows.indexOf(row),grab=e.currentTarget;
       const gap=parseFloat(getComputedStyle(list).rowGap)||0,step=row.offsetHeight+gap,mid=rows.map(r=>r.offsetTop+r.offsetHeight/2);const y0=e.clientY,s0=list.scrollTop;let to=from,lastY=e.clientY;
-      grab.setPointerCapture(e.pointerId);list.classList.add('is-dragging');row.classList.add('is-lifted');
+      try{grab.setPointerCapture(e.pointerId);}catch(_){return;}list.classList.add('is-dragging');row.classList.add('is-lifted');
       const place=()=>{
         const dy=lastY-y0+list.scrollTop-s0,c=mid[from]+dy;
         to=from;rows.forEach((r,i)=>{if(i>from&&c>=mid[i]-2)to++;else if(i<from&&c<=mid[i]+2)to--;});

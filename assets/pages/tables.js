@@ -2020,8 +2020,8 @@ function pdsAttach(root, state, T, dr) {
           const el = f === 'backdrop' ? root.querySelector('[data-pds-backdrop]')
                    : f === 'floor'    ? root.querySelector('[data-pds-floor]') : null;
           if (f === 'wall') {
-            const fl = root.querySelector('[data-pds-floor]');
-            if (fl) fl.style.boxShadow = `inset 0 0 0 ${pdsRoom(zone).wallW}px ${c}`;
+            const fl = root.querySelector('[data-pds-floor]'), zone = state.zones.find(z => z.id === state.activeZone);
+            if (fl && zone) fl.style.boxShadow = `inset 0 0 0 ${pdsRoom(zone).wallW}px ${c}`;
           } else if (el) {
             el.style.backgroundColor = c;
           }

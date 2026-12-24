@@ -180,7 +180,7 @@ function qWrite(a) {
 function quarantineRows() {
     var active = ctx.merchant(), O = window.KiwiOffline;
     var legacy = qRead().filter(function (r) { return r && r.merchant === active && r._blocked; });
-    var read = O && O.available() && O.list ? O.list(OUTBOX_CHANNEL, active) : Promise.resolve([]);
+    var read = active && O && O.available() && O.list ? O.list(OUTBOX_CHANNEL, active) : Promise.resolve([]);   // pas encore de magasin : rien à lire
     return read.then(function (rows) {
       return legacy.concat(rows.filter(function (r) { return r.state === 'blocked'; }).map(function (r) {
         return Object.assign({}, r.payload, { _error: r.lastError, _status: r.lastStatus });

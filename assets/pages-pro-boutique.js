@@ -2823,7 +2823,7 @@ function _orderProOn() {
    one photo or one video, as before; up to 5 photos with Kiwi Commerce, the
    first one being the till's. Loaded before the sheet opens (_bqxPfOpen). */
 let _bqxMedia = null, _bqxMediaMod = null;
-const _bqxMediaLoad = () => (_bqxMediaMod ? Promise.resolve(_bqxMediaMod) : import(new URL('assets/pages-pro/product-media.js?v=6', document.baseURI).href).then((m) => (_bqxMediaMod = m)));
+const _bqxMediaLoad = () => (_bqxMediaMod ? Promise.resolve(_bqxMediaMod) : import(new URL('assets/pages-pro/product-media.js?v=7', document.baseURI).href).then((m) => (_bqxMediaMod = m)));
 
 /* ── Fiche produit · création et modification ────────────────────────────────
  * One form for both gestures, in FR, EN and AR. 2026-10-12, what it replaced:
@@ -3284,7 +3284,7 @@ function _bqxPfWire(b, p) {
   });
 
   if (_bqxSzMod) { _bqxSzMod.wireTotal(b, _bqxPfLang()); if (_bqxSzMod.wireCode) _bqxSzMod.wireCode(b, CAT(), _bqxPfLang()); } _bqxWireAb(b); import(new URL('assets/retail-icon-picker.js?v=12', document.baseURI).href).then((m) => m.mountTillPhoto(b, p, { lang: _bqxPfLang(), trade: _bqxCopy().trade, media: () => !!(_bqxMedia && _bqxMedia.has()), photoInput })).catch(() => {});   // la photo de la caisse
-  _bqxMedia = _bqxMediaMod ? _bqxMediaMod.mountMedia(b, p, { lang: _bqxPfLang(), orderPro: _orderProOn, tillReads: () => _bqxTillReads(), onPaint: paintCard, editor: () => import(new URL('assets/pages-pro/photo-editor.js?v=2', document.baseURI).href) }) : null;
+  _bqxMedia = _bqxMediaMod ? _bqxMediaMod.mountMedia(b, p, { lang: _bqxPfLang(), orderPro: _orderProOn, tillReads: () => _bqxTillReads(), onPaint: paintCard, editor: () => import(new URL('assets/pages-pro/photo-editor.js?v=3', document.baseURI).href) }) : null;
   if (_bqxMedia) _bqxMedia.paint(); else paintCard();
   paintGap();
 }

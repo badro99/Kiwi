@@ -153,6 +153,15 @@ function dlvFeeLines(o) {
   const have = base.some((i) => i && i.kind === 'fee');
   return have ? [] : [{ n: dlvT('fee'), p: fee, q: 1, kind: 'fee' }];
 }
+/* Une commande maison modifiée puis enregistrée : les frais retournent sur la
+   commande, jamais parmi les plats. Sans poste de cuisine, leur ligne arrêtait
+   l'écran de toute la cuisine. Rend les plats seuls. */
+function dlvKeepFees(o, items) {
+  if (!o || !o.delivery) return items;
+  const fee = items.reduce((sum, i) => sum + (dlvKitchenLine(i) ? 0 : (+i.p || 0) * (+i.q || 0)), 0);
+  if (fee !== (+o.delivery.fee || 0)) o.delivery = Object.assign({}, o.delivery, { fee });
+  return items.filter(dlvKitchenLine);
+}
 function dlvMethod(method) { return dlvIsPlatform() && !dlvCashPay ? 'platform' : method; }
 /* La vente : son canal est l'option (« glovo », « livraison »), son libellé dit
    la plateforme et son numéro, comme la tablette du livreur. */

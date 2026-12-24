@@ -673,6 +673,7 @@
     function kdsNowHM() { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
     function kdsEnsureFormulaParents(o) {
       if (!o || !Array.isArray(o.items)) return [];
+      if (typeof kitchenLinesReady === 'function') kitchenLinesReady(o);
       const missing = new Map();
       o.items.forEach((item) => {
         if (!item || item.kind !== 'formula-part' || !item.formulaUid) return;
@@ -1703,7 +1704,7 @@
 
     function saveVrapBillItems(o, items) {
       if (!o) return;
-      if (!Array.isArray(o.billItems)) { o.items = typeof keepKitchenSides === 'function' ? keepKitchenSides(o.items, items) : items; return; }
+      if (!Array.isArray(o.billItems)) { if (typeof dlvKeepFees === 'function') items = dlvKeepFees(o, items); o.items = typeof keepKitchenSides === 'function' ? keepKitchenSides(o.items, items) : items; return; }
       o.billItems = items; let dish = null;
       o.items.forEach((kitchenItem) => {
         if (kitchenItem.side) { if (dish) kitchenItem.q = dish.q; return; } if (kitchenItem.kind !== 'formula-part') dish = kitchenItem;

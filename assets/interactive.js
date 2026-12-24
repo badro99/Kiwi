@@ -1875,7 +1875,7 @@ ar: {
 
   /* ─── Keyboard shortcuts ─── */
   document.addEventListener('keydown', (e) => {
-    const k = e.key.toLowerCase();
+    const k = String(e.key || '').toLowerCase();   // le remplissage automatique du navigateur envoie un keydown sans touche
     if ((e.metaKey || e.ctrlKey) && k === 'k') { e.preventDefault(); commandPalette(); }
     if ((e.metaKey || e.ctrlKey) && k === 'j') { e.preventDefault(); commandPalette(); }
     /* `e.target` peut être `document` et non un élément — le menu mobile ferme

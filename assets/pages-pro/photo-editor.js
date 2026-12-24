@@ -226,7 +226,8 @@ export function editPhoto({ src, lang, ratio } = {}) {
     const pts = new Map(); let last = null, pinch = 0;
     stage.addEventListener('pointerdown', (e) => {
       if (!work) return;
-      stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      try { stage.setPointerCapture(e.pointerId); } catch (_) { return; }
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       stage.classList.add('is-drag'); last = { x: e.clientX, y: e.clientY };
       if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); }
     });

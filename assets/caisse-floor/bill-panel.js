@@ -37,7 +37,7 @@
     }
 
     function renderRightPanel(id) {
-      const t = tables[id];
+      const t = tables[id]; if (!t) return;   // la table vient d'être retirée du plan sur un autre écran
       const lines = generateOrder(id, t);
       const total = lines.reduce((sum, l) => sum + l.total, 0);
       // La note change → la fiche client attachée suit (ou se détache).

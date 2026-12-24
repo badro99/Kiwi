@@ -81,6 +81,7 @@
     function kdsNowHM() { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
     function kdsEnsureFormulaParents(o) {
       if (!o || !Array.isArray(o.items)) return [];
+      if (typeof kitchenLinesReady === 'function') kitchenLinesReady(o);
       const missing = new Map();
       o.items.forEach((item) => {
         if (!item || item.kind !== 'formula-part' || !item.formulaUid) return;
