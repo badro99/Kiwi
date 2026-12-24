@@ -379,7 +379,7 @@ var SHELL = [
      re-servirait l'ancien fichier. Voir le commentaire dans dashboard.html. */
   '/assets/venues/data.js?v=11',
   '/assets/venues/helpers.js?v=12',
-  '/assets/venues.js?v=86',
+  '/assets/venues.js?v=87',
   '/assets/phone.js?v=1',
   '/assets/trade-workspace-schema.js?v=17',
   '/assets/trade-workspaces.js?v=29',
@@ -524,7 +524,7 @@ var SHELL = [
   /* Le verrou d'une caisse dépairée ou réappairée en plein service. Sans lui
      hors ligne, rien ne retiendrait le service d'origine au retour du réseau. */
   '/assets/till-tenant.js?v=10',
-  '/assets/identity.js?v=17',
+  '/assets/identity.js?v=18',
   '/assets/caisse-link.js?v=31',
   '/assets/device-access.js?v=4',
   '/assets/operator-access.js?v=5',
@@ -1455,7 +1455,7 @@ var SUMS = {
   "assets/order-qr.js": "6 89762c7aa7463e3d",
   "assets/venues/data.js": "11 b99dd893f8dce807",
   "assets/venues/helpers.js": "12 602b1f41ff23eba4",
-  "assets/venues.js": "86 13b18780f2fffd31",
+  "assets/venues.js": "87 ed6dad8f100134c5",
   "assets/trade-workspace-schema.js": "17 1a3ec801b9f2b03e",
   "assets/trade-workspaces.js": "29 e110b23f650bf010",
   "assets/delivery-receivables.js": "5 588f776036317544",
@@ -1579,7 +1579,7 @@ var SUMS = {
   "assets/dashboard-pin-vault.js": "7 c65ff3684a189b46",
   "assets/pairing-commit.js": "15 6de061c7ee12b006",
   "assets/till-tenant.js": "10 0ff9f6eeb2ff5949",
-  "assets/identity.js": "17 d9f19647789487e6",
+  "assets/identity.js": "18 35c57f90a8c68acb",
   "assets/caisse-link.js": "31 1c86c3ff537bc9ac",
   "assets/device-access.js": "4 89fd20f5cab73203",
   "assets/operator-access.js": "5 1f4bd976116639a0",

@@ -1368,8 +1368,8 @@
     "sha": "afdb2c09e7d75f2c"
   },
   "assets/identity.js": {
-    "v": "17",
-    "sha": "d9f19647789487e6"
+    "v": "18",
+    "sha": "35c57f90a8c68acb"
   },
   "assets/idle-lock.js": {
     "v": "2",
@@ -3712,8 +3712,8 @@
     "sha": "55725ec97c6cb4c3"
   },
   "assets/venues.js": {
-    "v": "86",
-    "sha": "13b18780f2fffd31"
+    "v": "87",
+    "sha": "ed6dad8f100134c5"
   },
   "assets/venues/data.js": {
     "v": "11",

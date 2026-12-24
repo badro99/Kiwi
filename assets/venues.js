@@ -164,7 +164,9 @@
     const name = (cfg.name || 'Mon activité').trim();
     const location = (cfg.location || '').trim();
     const commit = () => {
-      const id = 'v' + Date.now().toString(36);
+      // /api/me may have listed the new shop before its creation came back here: same id, never a twin.
+      const adopted = 'v-' + slugMerchant(name);
+      const id = customIds.has(adopted) ? adopted : 'v' + Date.now().toString(36);
       VENUES[id] = {
         id, name, location,
         fullDisplay: displayOf(name, location),
@@ -474,29 +476,29 @@
     return 'own';
   }
 
-  /* Put the merchant's REAL établissements back on a browser that has none.
-   *
-   * A store's data lives in D1 under the slug of its NAME (assets/merchant-config
-   * .js → storeSlug), but the LIST of stores lived only in this browser's
-   * kiwiCustomVenues. So a merchant who opened Kiwi on a second device saw one
-   * synthetic "Mon établissement" instead of their shops. /api/me now returns the
-   * stores the account owns (functions/api/me.js → establishments); identity.js
-   * hands them here.
-   *
+  /* Put on this browser every REAL établissement of the account it lacks. /api/me
+   * lists them (functions/api/me.js → establishments), identity.js hands them here.
    * Two rules keep this from ever inventing or resurrecting anything:
-   *   · It only fills an EMPTY browser. A merchant who already has stores here
-   *     keeps precisely what they have — adopting into a populated list is how
-   *     you would bring back a store somebody removed on this device.
+   *   · A store already here is never touched, only missing ones are added. It
+   *     used to fill EMPTY browsers alone: a second shop opened on a laptop never
+   *     reached the tablet that knew the first (Browse, 24 Dec 2026). A deletion
+   *     goes through the server, whose list then no longer names the store.
    *   · Ids derive from the slug, never from the clock, so a reload or a second
    *     tab re-running this cannot grow a duplicate établissement.
-   * Restored stores carry no figures, which is the honest truth: sales and
-   * catalogues are fetched per store, they are not part of the registry. */
+   * Added stores carry no figures: sales and catalogues are fetched per store. */
   function adoptServerStores(list) {
-    if (!Array.isArray(list) || !list.length) return 0;
-    // Anything real already cached → leave this browser alone.
-    for (const id of customIds) if (TRANSIENT_IDS.indexOf(id) < 0) return 0;
-
-    const seen = new Set();
+    if (!Array.isArray(list) || !list.length) return false;
+    // A store another tab just created is on disk but not in this tab's memory.
+    try {
+      (JSON.parse(localStorage.getItem(CUSTOM_KEY) || '[]') || []).forEach((v) => {
+        if (v && v.id && !VENUES[v.id] && TRANSIENT_IDS.indexOf(v.id) < 0) { VENUES[v.id] = v; customIds.add(v.id); }
+      });
+    } catch (_) {}
+    const mine = [...customIds].filter((id) => TRANSIENT_IDS.indexOf(id) < 0);
+    const seen = new Set(mine.map(slugOf).filter(Boolean));
+    // Same name as a listed store, under a slug the server does not list: that same store, no twin.
+    const listed = new Set(list.map((s) => String((s && s.merchant) || '').trim()));
+    const strays = new Set(mine.filter((id) => !listed.has(slugOf(id))).map((id) => foldTxt(VENUES[id].name).trim()));
     let first = null;
     list.forEach((s) => {
       const slug = String((s && s.merchant) || '').trim();
@@ -508,13 +510,12 @@
         || slug.split('-').filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
       const base = SUBTYPE_BASE[s && s.type] ||
         (TYPE_BASES.indexOf(s && s.type) >= 0 ? s.type : 'restaurant');
+      if (strays.has(foldTxt(name).trim())) return;
       const location = String((s && s.city) || '').trim();
       VENUES[id] = {
         id, name, location,
         fullDisplay: displayOf(name, location),
-        /* Ici le slug ne se déduit pas, il se sait : il vient du registre du
-         * serveur. C'est même la seule source qui ne peut pas se tromper — et
-         * elle vaut mieux que le nom, qui n'est qu'un reflet. */
+        // Ici le slug ne se déduit pas du nom : il vient du registre du serveur.
         slug,
         type: base,
         subtype: (s && s.type) || '', profileInfo: null,
@@ -525,13 +526,13 @@
       customIds.add(id);
       if (!first) first = id;
     });
-    if (!first) return 0;
+    if (!first) return false;
     persistCustomVenues();
-    // They were looking at the synthetic placeholder; move them into a real
-    // store of theirs. setVenue persists the choice and re-renders.
+    // Out of the synthetic placeholder, into a real store. setVenue persists and re-renders.
     if (currentVenue === 'own') setVenue(first);
+    else if (mine.length) { try { renderDropdown(); } catch (_) {} } // already in a shop: only the switcher has news
     else { try { renderAll({ skipFade: true }); } catch (_) {} }
-    return seen.size;
+    return true;
   }
 
   function setVenue(id) {

@@ -543,9 +543,9 @@
         onboarded: me.onboarded === true,
         stores: Array.isArray(me.stores) ? me.stores : [],
       });
-      // Put this merchant's real établissements back on a browser that has none
-      // (new device, cleared data). No-op when they already have their stores
-      // here — see KiwiVenue.adoptServerStores.
+      // Add the account's établissements this browser lacks (new device, cleared
+      // data, or a second shop opened elsewhere). Stores already here are left
+      // as they are — see KiwiVenue.adoptServerStores.
       if (me.onboarded === true && Array.isArray(me.stores) && me.stores.length) {
         try {
           if (window.KiwiVenue && window.KiwiVenue.adoptServerStores) window.KiwiVenue.adoptServerStores(me.stores);
