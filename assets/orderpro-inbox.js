@@ -993,7 +993,7 @@
         return /^(pending|accepted|cooking|preparing|ready)$/.test(state.orders[id].status);
       });
       var hub = printHub();
-      pollDelay = hub ? hubPollMs() : pending || next !== pollSignature ? POLL_MS : Math.min(120000, pollDelay * 2);
+      pollDelay = hub ? hubPollMs() : pending || next !== pollSignature ? POLL_MS : Math.min(window.KiwiPoll?.pushed?.() ? 120000 : 30000, pollDelay * 2);   // sans ligne directe, une commande du site n'attend pas deux minutes
       var gate = document.getElementById('pin-screen');
       var closed = document.getElementById('clockin-screen');
       var locked = function (el) { return el && el.style.display !== 'none'; };

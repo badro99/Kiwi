@@ -262,7 +262,7 @@ var SHELL = [
   /* Ses styles et son code, sortis de la page tels quels : sans eux, la page
      rouverte hors ligne serait nue et morte. */
   '/assets/cuisine/screen.css?v=2',
-  '/assets/cuisine/screen.js?v=8',
+  '/assets/cuisine/screen.js?v=9',
   /* La page publique de réservation. Elle vit sur le même domaine, donc CE
      service worker la sert : sans elle dans la coquille, une cliente hors
      ligne recevait le tableau de bord du patron. Elle est légère (une page,
@@ -642,7 +642,7 @@ var SHELL = [
   // OrderPro · publisher + NFC panel (dashboard), inbox (caisse).
   '/assets/orderpro-publish.js?v=10',
   '/assets/orderpro-panel.js?v=8',
-  '/assets/orderpro-inbox.js?v=58',
+  '/assets/orderpro-inbox.js?v=59',
   '/assets/service-requests.js?v=8',
   '/assets/owner-ask.js?v=4',
   /* Le relais cuisine · la caisse pose ses bons, la tablette du passe les lit.
@@ -1345,7 +1345,7 @@ var SUMS = {
   "assets/serveur/service.js": "104 4204fe4c36f0648d",
   "assets/serveur-app.js": "60 b78833bb0917921a",
   "assets/cuisine/screen.css": "2 b34dcb1f81fee0f4",
-  "assets/cuisine/screen.js": "8 a67b306a709c7cb6",
+  "assets/cuisine/screen.js": "9 10cdc0c731c4fbb8",
   "assets/booking.js": "81 a9d8cec7b8694178",
   "assets/booking-recover.js": "9 79ad791c7589ab7c",
   "assets/booking.css": "27 15c4bac330950f1a",
@@ -1682,7 +1682,7 @@ var SUMS = {
   "assets/salle-scan.js": "16 74215e34d2696249",
   "assets/orderpro-publish.js": "10 847df8f03a1d2405",
   "assets/orderpro-panel.js": "8 d34d08e6559ddeda",
-  "assets/orderpro-inbox.js": "58 50e4608ba248fa5c",
+  "assets/orderpro-inbox.js": "59 653917dd4970f917",
   "assets/service-requests.js": "8 21b48f502453846b",
   "assets/owner-ask.js": "4 7dc486a08291a1a5",
   "assets/kitchen-relay.js": "28 a54bce710c03a2f7",

@@ -748,8 +748,8 @@
     "sha": "b34dcb1f81fee0f4"
   },
   "assets/cuisine/screen.js": {
-    "v": "8",
-    "sha": "a67b306a709c7cb6"
+    "v": "9",
+    "sha": "10cdc0c731c4fbb8"
   },
   "assets/customer-retention.js": {
     "v": "28",
@@ -2020,8 +2020,8 @@
     "sha": "06c40ebb15a4149f"
   },
   "assets/orderpro-inbox.js": {
-    "v": "58",
-    "sha": "50e4608ba248fa5c"
+    "v": "59",
+    "sha": "653917dd4970f917"
   },
   "assets/orderpro-menu.js": {
     "v": "13",

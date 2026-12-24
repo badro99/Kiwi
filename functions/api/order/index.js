@@ -48,6 +48,7 @@ import { storeSubscriptionPending } from '../_private.js';
 import { clientAddress, sourceKeys } from '../_net-source.js';
 import { spendBudget } from '../_rate-budget.js';
 import { uniqueLineIds } from './_line-ids.js';
+import { poke } from '../_live.js';
 import {
   startOfDay, nextOrderNumber, orderProEnabled, normTable, priceOrder, deskOpen, hoursClosed, SESSION_ID,
   floorPlanTables, servedTables, planTableKey,
@@ -380,6 +381,10 @@ export async function onRequestPost(context) {
   }
 
   if (!row) return json({ error: 'session-closed' }, 409);
+  /* La commande sonne au comptoir tout de suite : au calme, la caisse ne relit
+   * sa file que toutes les deux minutes (24 déc. 2026). */
+  const woke = poke(env, merchant, 'orders');
+  if (typeof context.waitUntil === 'function') context.waitUntil(woke); else await woke;
   return json({
     ok: true, id, number: row.number,
     total, lines: priced.lines,

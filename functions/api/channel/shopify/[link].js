@@ -580,6 +580,7 @@ async function receiveWebhook(context) {
   try { await persistStockWork(env, merchant, o); }
   catch (_) { return json({ error: 'stock-retry-not-persisted' }, 503); }
   await mark(env, link.id, true);
+  await poke(env, merchant, 'orders');   // la commande du site sonne au comptoir tout de suite
   return json({ ok: true, id, number: (row && row.number) || 1 });
 }
 

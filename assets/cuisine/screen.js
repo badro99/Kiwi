@@ -1765,9 +1765,11 @@
       var pending = Object.keys(S.orders).some(function (id) { return /^(pending|accepted|cooking|preparing|ready)$/.test(S.orders[id].status); });
       idlePolls = pending || next !== pollSignature ? 0 : Math.min(5, idlePolls + 1);
       pollSignature = next;
-      /* Ligne directe ouverte : la commande s'annonce, le relevé n'est qu'un filet. */
-      var base = window.KiwiLiveSocket && window.KiwiLiveSocket.live() ? 15000 : POLL_MS;
-      scheduleTick(S.fails ? nextPollDelay(S.fails) : Math.min(120000, base * Math.pow(2, idlePolls)));
+      /* Ligne directe ouverte : la commande s'annonce (functions/api/order/queue.js),
+         le relevé n'est qu'un filet d'une minute. Sans elle, trente secondes au
+         plus : c'étaient deux minutes, et le premier bon les attendait. */
+      var told = window.KiwiLiveSocket && window.KiwiLiveSocket.live();
+      scheduleTick(S.fails ? nextPollDelay(S.fails) : Math.min(told ? 60000 : 30000, (told ? 15000 : POLL_MS) * Math.pow(2, idlePolls)));
     });
   }
 

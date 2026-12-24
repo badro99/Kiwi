@@ -2015,6 +2015,7 @@ async function aiActions(env, row, payload) {
     const at = now();
     await env.DB.prepare('UPDATE orders SET status = ?, updated_ts = ? WHERE id = ? AND merchant = ?')
       .bind(wanted, at, orderId, row.merchant).run();
+    await poke(env, row.merchant, 'orders');
     return update(env, row, 'completed', 'kiwi-agent',
       { orderId, number: Number(order.number) || 0, from, status: wanted, said }, '');
   }

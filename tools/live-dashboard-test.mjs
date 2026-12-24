@@ -17,7 +17,10 @@
  *   · le tableau de bord (dashboard-live.js) : après le code, pas en démo, un
  *     magasin à la fois ;
  *   · le serveur : une écriture de stock acceptée s'annonce, une refusée non, et
- *     aucun fichier n'écrit le catalogue ou le registre sans l'annoncer. */
+ *     aucun fichier n'écrit le catalogue ou le registre sans l'annoncer ;
+ *   · les commandes : le bon de la caisse, le « prêt » de la cuisine, le QR de
+ *     table, le site, Glovo et Shopify s'annoncent (au calme, la caisse et la
+ *     cuisine ne relisaient leur file que toutes les deux minutes). */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -185,6 +188,14 @@ console.log('Le serveur annonce');
   same([held.status, held.said], [200, ['shop:catalog']], 'une pièce réservée par une caisse sort du rayon des autres');
   const none = await post(catalog, '/api/catalog', { merchant: 'shop', stockAction: 'reserve', ref: 'sale-live-2', lines: [{ pid: 'p', size: 'M', color: 'noir', qty: 99, price: 100 }] });
   same([none.status, none.said], [409, []], 'stock insuffisant : rien n\'a bougé, rien n\'est dit');
+  const queue = await imp('functions/api/order/queue.js'), QUEUE = '/api/order/queue';
+  const ticket = { id: 'ord-live0001', mode: 'takeout', lines: [{ name: 'Tajine', qty: 1, unitPrice: 72.5, station: 'cuisine' }] };
+  const sent = await post(queue, QUEUE, { merchant: 'shop', create: ticket });
+  same([sent.status, sent.said], [200, ['shop:orders']], 'le bon de la caisse s\'annonce : la cuisine l\'a dans la seconde');
+  const ready = await post(queue, QUEUE, { merchant: 'shop', id: 'ord-live0001', status: 'ready' });
+  same([ready.status, ready.said], [200, ['shop:orders']], 'le « prêt » de la cuisine aussi');
+  const lost = await post(queue, QUEUE, { merchant: 'shop', id: 'ord-inconnu1', status: 'ready' });
+  same([lost.status >= 400, lost.said], [true, []], 'un geste refusé ne réveille personne');
   const stranger = await post(moves, '/api/inventory/movements', { merchant: 'shop', movements: [] }, '');
   same([stranger.status >= 400, stranger.said], [true, []], 'un inconnu n\'annonce rien');
 }
@@ -193,6 +204,9 @@ console.log('Le serveur annonce');
   const SILENT = new Set(['functions/api/inventory/internal-requests/_movement-probe.js']);   // sonde : écrit puis efface sa propre ligne
   const mute = files.filter((f) => { const s = read(f); return /(?:INTO|UPDATE)\s+(?:catalogs|inventory_movements)\b/.test(s) && !/\bpoke\(\s*env\s*,[^;]*'(?:catalog|movements)'/.test(s) && !SILENT.has(f); });
   same(mute, [], 'aucun fichier n\'écrit le catalogue ou le registre de stock sans l\'annoncer');
+  /* _queue-create.js : ses bons passent tous par queue.js, qui annonce. */
+  const deaf = files.filter((f) => { const s = read(f); return /INSERT INTO orders\b/.test(s) && !/\bpoke\(\s*env\s*,[^;]*'orders'/.test(s) && f !== 'functions/api/order/_queue-create.js'; });
+  same(deaf, [], 'aucune commande n\'entre (QR, site, Glovo, Shopify) sans sonner au comptoir');
   const undeclared = files.filter((f) => { const s = read(f); return /\bpoke\(/.test(s) && !/import \{[^}]*\bpoke\b[^}]*\} from|export async function poke/.test(s); });
   same(undeclared, [], 'et chacun importe poke (un nom absent coupait la réponse après l\'écriture)');
 }
