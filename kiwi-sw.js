@@ -18,6 +18,7 @@
 'use strict';
 var CACHE = 'kiwi-app-v684';
 var SHELL = [
+  '/assets/keep-typing.js?v=2',
   '/assets/dashboard-live.js?v=2',
   '/assets/live-stock.js?v=2',
   '/assets/caisse-lang-words.js?v=3',
@@ -315,7 +316,7 @@ var SHELL = [
   '/assets/design-vexel-layout.js?v=2117',
   '/assets/kpi-picker.js?v=4',
   '/assets/pages/dashboard-startup.js?v=667',
-  '/assets/pages/dashboard-loader.js?v=237',
+  '/assets/pages/dashboard-loader.js?v=238',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=19',
   '/assets/hotel/reception-shift.js?v=4',
@@ -1095,6 +1096,7 @@ self.addEventListener('fetch', function (e) {
 
 /* SUMS:begin · généré par tools/bump-stamp.js depuis tools/asset-stamps.json, ne pas éditer à la main */
 var SUMS = {
+  "assets/keep-typing.js": "2 643d74b3179ee35e",
   "assets/dashboard-live.js": "2 3bc0070529da19a7",
   "assets/live-stock.js": "2 9cd69d3c72c6b3ca",
   "assets/caisse-lang-words.js": "3 3bc5818b6d6c1608",
@@ -1399,7 +1401,7 @@ var SUMS = {
   "assets/design-vexel-layout.js": "2117 24c79fafa0e5ffd3",
   "assets/kpi-picker.js": "4 3526aad59b84a6de",
   "assets/pages/dashboard-startup.js": "667 04b3ebb64d4661fc",
-  "assets/pages/dashboard-loader.js": "237 8d4ad3b6ecb3452a",
+  "assets/pages/dashboard-loader.js": "238 c56bafc894d533ba",
   "assets/hotel/model.js": "13 4d4e008b2fa8fd19",
   "assets/hotel/views.js": "19 6af451ee2d63076b",
   "assets/hotel/reception-shift.js": "4 53c8cbe7ff234935",

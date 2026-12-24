@@ -1451,6 +1451,10 @@
     "v": "3",
     "sha": "ffa53b971a2d0346"
   },
+  "assets/keep-typing.js": {
+    "v": "2",
+    "sha": "643d74b3179ee35e"
+  },
   "assets/kit/access-reset.js": {
     "v": "1",
     "sha": "52af274db2ec907a"
@@ -2260,8 +2264,8 @@
     "sha": "3a501b91755af161"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "237",
-    "sha": "8d4ad3b6ecb3452a"
+    "v": "238",
+    "sha": "c56bafc894d533ba"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "667",
