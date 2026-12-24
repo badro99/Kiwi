@@ -338,8 +338,8 @@
       "total": 8
     },
     "menu-i18n-test.mjs": {
-      "text": 41,
-      "total": 86
+      "text": 37,
+      "total": 83
     },
     "menu-nutrition-test.mjs": {
       "text": 36,
@@ -352,10 +352,6 @@
     "menu-ordering-surfaces-test.js": {
       "text": 10,
       "total": 10
-    },
-    "menu-translate-test.mjs": {
-      "text": 9,
-      "total": 17
     },
     "menu-truth-test.mjs": {
       "text": 18,

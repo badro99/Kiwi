@@ -10,7 +10,8 @@ export { MODEL, FALLBACK_MODEL };
 
 import { json } from '../../auth/_lib.js';
 import { tenantFor } from '../_private.js';
-import { quotaOk, quotaBody, DAILY_CAPS } from './_quota.js';
+import { baseOf } from '../_merchant-health.js';
+import { quotaOk, quotaBody, repeatOk, DAILY_CAPS } from './_quota.js';
 import { runWithFallback } from './_run.js';
 import { parseModelResponse } from './invoice.js';
 import { canonicalMenuLang, isMenuLang, NATIVE_NAMES, RTL } from '../_menu-langs.js';
@@ -20,6 +21,9 @@ const MAX_TOKENS = 4000;
 const TEMPERATURE = 0.1;
 const TOP_P = 0.9;
 const DAILY_CAP = DAILY_CAPS.menutranslate;
+/* La page redemande seule une liste qui n'a pas marché ; deux fois par jour suffisent. */
+const AUTO_REPEATS = 2;
+const OTHER_SCRIPTS = [...RTL, 'ru', 'zh-Hans', 'zh-Hant', 'ja', 'ko', 'hi', 'el', 'uk'];
 
 export const GLOSSARY = Object.freeze({
   halal: { fr:'halal',ar:'حلال',en:'halal',es:'halal',de:'halal',it:'halal',pt:'halal',nl:'halal',ru:'халяль','zh-Hans':'清真','zh-Hant':'清真',ja:'ハラール',ko:'할랄',tr:'helal',he:'חלאל',pl:'halal',sv:'halal',no:'halal',da:'halal',hi:'हलाल',id:'halal',el:'χαλάλ',uk:'халяль' },
@@ -56,11 +60,22 @@ export function applyGlossary(translated, original, targetLang) {
   return translated;
 }
 
-export function translatePrompt(targetLang, payload) {
+export function translatePrompt(targetLang) {
   const targetLabel = NATIVE_NAMES[targetLang];
-  const scriptRule = RTL.includes(targetLang) || ['ru','zh-Hans','zh-Hant','ja','ko','hi','el','uk'].includes(targetLang)
-    ? 'Translittère les noms propres et plats signature dans l’écriture de la langue cible.'
-    : 'Garde les noms propres et plats signature sans translittération.';
+  /* La page refuse un nom arabe sans une lettre arabe (assets/menu-i18n.js › write) : garder
+     « Espresso » en latin, comme pour une langue latine, rendait la réponse inutilisable et
+     la liste se redemandait (24 déc. 2026 : 0 nom retenu sur 40 dans un salon de desserts). */
+  const names = OTHER_SCRIPTS.includes(targetLang)
+    ? `- Chaque "name" est écrit dans l'écriture de la langue cible : aucun "name" ne reste en lettres latines.
+- Translittère les noms propres et plats signature, les marques et les termes universels dans l’écriture de la langue cible, au lieu de les garder${targetLang === 'ar' ? ' (ex: "Espresso" -> "إسبريسو", "Flat White" -> "فلات وايت", "Cookie Nutella" -> "كوكيز نوتيلا", "Msemen Hajja Fatima" -> "مسمن الحاجة فاطمة")' : ''}.`
+    : `- Conserve les termes culinaires universels ou signatures de café qui ne se traduisent pas (ex: "Espresso", "Matcha", "Latte", "Cappuccino", "Smoothie", "Mocha", "Americano", "Tiramisu", "Burger", "Tacos", "Speculoos", "Croissant").
+- Un nom propre, une marque ou un plat signature (ex: "Msemen Hajja Fatima", "Burger Atlas") garde son nom.
+- Garde les noms propres et plats signature sans translittération.`;
+  const examples = targetLang === 'ar'
+    ? `  * Ex: "Hot Drinks" -> "مشروبات ساخنة", "Desserts" -> "حلويات", "Iced Latte" -> "لاتيه مثلج", "Scrambled eggs" -> "بيض مخفوق", "Oat milk" -> "حليب الشوفان", "Sugar level" -> "مستوى السكر".`
+    : `  * Ex: "Hot Drinks" -> "Boissons chaudes", "Cold Drinks" -> "Boissons fraîches", "Brunch & Breakfast" -> "Brunch & Petit-déjeuner", "Sweets" -> "Desserts & Douceurs", "Lunch & Snack" -> "Déjeuner & En-cas".
+  * Ex: "Salted Caramel Latte" -> "Latte Caramel Beurre Salé", "Coconut Matcha" -> "Matcha Coco", "Matcha Mango" -> "Matcha Mangue", "Scrambled eggs" -> "Œufs brouillés", "Fresh Orange Juice" -> "Jus d'orange frais".
+  * Ex: "Choice of milk" -> "Choix du lait", "Oat milk" -> "Lait d'avoine", "Sugar level" -> "Niveau de sucre".`;
 
   return `Tu es un traducteur expert en restauration et hôtellerie au Maroc.
 Traduis NATURELLEMENT tous les libellés de la carte fournie (sections, sous-sections, articles, descriptions, groupes d'options) vers la langue cible : ${targetLabel}.
@@ -68,14 +83,11 @@ Traduis NATURELLEMENT tous les libellés de la carte fournie (sections, sous-sec
 Règles de traduction :
 - Réponds UNIQUEMENT avec un objet JSON valide, sans texte d'introduction ni markdown autre que le JSON.
 - Conserve EXACTEMENT tous les identifiants ("id", "catId", "subId", etc.) et tous les prix ("price"). Ne modifie AUCUN chiffre ni identifiant.
-- Traduis fidèlement les noms génériques et sections :
-  * Ex: "Hot Drinks" -> "Boissons chaudes", "Cold Drinks" -> "Boissons fraîches", "Brunch & Breakfast" -> "Brunch & Petit-déjeuner", "Sweets" -> "Desserts & Douceurs", "Lunch & Snack" -> "Déjeuner & En-cas".
-  * Ex: "Salted Caramel Latte" -> "Latte Caramel Beurre Salé", "Coconut Matcha" -> "Matcha Coco", "Matcha Mango" -> "Matcha Mangue", "Scrambled eggs" -> "Œufs brouillés", "Fresh Orange Juice" -> "Jus d'orange frais".
-- Conserve les termes culinaires universels ou signatures de café qui ne se traduisent pas (ex: "Espresso", "Matcha", "Latte", "Cappuccino", "Smoothie", "Mocha", "Americano", "Tiramisu", "Burger", "Tacos", "Speculoos", "Croissant").
-- Traduis les noms et choix de groupes d'options (ex: "Choice of milk" -> "Choix du lait", "Oat milk" -> "Lait d'avoine", "Sugar level" -> "Niveau de sucre").
+- Traduis fidèlement les noms génériques, les sections, les groupes d'options et leurs choix :
+${examples}
+${names}
+- "name" reçoit le nom traduit et "desc" la description traduite, jamais l'un à la place de l'autre. Une "desc" vide reste vide : n'en invente pas.
 - Un libellé DÉJÀ dans la langue cible est recopié tel quel (même casse, même orthographe) — ne le reformule pas.
-- Un nom propre, une marque ou un plat signature (ex: "Msemen Hajja Fatima", "Burger Atlas") garde son nom ; en arabe, translittère-le.
-- ${scriptRule}
 - Les mentions alimentaires fixes (halal, végétarien, vegan, sans gluten, épicé, sans lactose, contient des noix) sont normalisées après ta réponse par une table déterministe dans Kiwi.
 - Traduis TOUTES les entrées reçues, aucune omission : la réponse contient exactement les mêmes identifiants que l'entrée.
 
@@ -166,7 +178,8 @@ export function validateTranslation(raw, original) {
     const t = itemMap.get(String(it.id)) || itemNameMap.get(String(it.name).trim().toLowerCase());
     outItems.push(Object.assign({}, it, {
       name: (t && t.name ? String(t.name).slice(0, 120).trim() : it.name),
-      desc: (t && t.desc != null ? String(t.desc).slice(0, 400).trim() : (it.desc || '')),
+      // Un plat sans description n'en reçoit pas : le modèle en invente, et elle s'afficherait aux clients.
+      desc: (it.desc && t && t.desc != null ? String(t.desc).slice(0, 400).trim() : (it.desc || '')),
     }));
   });
 
@@ -203,6 +216,20 @@ export function validateTranslation(raw, original) {
   return { cats: outCats, items: outItems, opts: outOpts };
 }
 
+/* Le restaurant dont on traduit la carte. Un nom que le registre ne connaît pas est refusé
+ * (`strict`) : le repli de tenantFor comptait les appels d'un café sous la boutique du même
+ * compte. Les pages ouvertes avant le 24 déc. 2026 envoient leur identifiant local, « v- »
+ * suivi du nom du commerce ; aucun commerce ne s'appelle ainsi. */
+async function menuShop(request, env, asked) {
+  const rules = { strict: true, allowPending: true }, name = String(asked || '').trim();
+  return await tenantFor(request, env, name, rules)
+    || (name.startsWith('v-') ? await tenantFor(request, env, name.slice(2), rules) : '');
+}
+async function isRestaurant(env, merchant) {
+  const row = await env.DB.prepare("SELECT COALESCE(NULLIF(c.type, ''), m.type) AS type FROM merchant_config c LEFT JOIN menus m ON m.merchant = c.merchant WHERE c.merchant = ?").bind(merchant).first();
+  return baseOf(row && row.type) === 'restaurant';
+}
+
 async function budgetHandler(context) {
   const { request, env } = context;
 
@@ -213,14 +240,11 @@ async function budgetHandler(context) {
   const targetLang = canonicalMenuLang(body.targetLang || body.lang || 'fr');
   if (!targetLang || !isMenuLang(targetLang)) return json({ ok: false, error: 'target-lang' }, 400);
 
-  const who = await tenantFor(request, env, body.merchant);
+  const who = await menuShop(request, env, body.merchant);
   if (!who) return json({ ok: false, error: 'auth' }, 401);
+  if (!(await isRestaurant(env, who))) return json({ ok: false, error: 'not-a-restaurant' }, 403);
 
   if (!env.AI) return json({ ok: false, error: 'unbound' }, 503);
-
-  if (!(await quotaOk(env, who, 'menutranslate', DAILY_CAP, { models: [MODEL, FALLBACK_MODEL], maxTokens: Math.max(MAX_TOKENS) }))) {
-    return json(quotaBody('menutranslate'), 429);
-  }
 
   const inputData = {
     cats: Array.isArray(body.cats) ? body.cats : [],
@@ -228,9 +252,17 @@ async function budgetHandler(context) {
     opts: Array.isArray(body.opts) ? body.opts.map(g => ({ id: g.id, name: g.name, choices: (g.choices || []).map(c => ({ id: c.id, name: c.name })) })) : [],
   };
 
+  /* `manual` : le patron a touché un bouton. Sinon la page demande seule. */
+  if (body.manual !== true && !(await repeatOk(env, who, 'menutranslate:' + targetLang, JSON.stringify(inputData), AUTO_REPEATS))) {
+    return json({ ok: false, error: 'already-asked' }, 429);
+  }
+  if (!(await quotaOk(env, who, 'menutranslate', DAILY_CAP, { models: [MODEL, FALLBACK_MODEL], maxTokens: Math.max(MAX_TOKENS) }))) {
+    return json(quotaBody('menutranslate'), 429);
+  }
+
   const payload = {
     messages: [
-      { role: 'system', content: translatePrompt(targetLang, inputData) },
+      { role: 'system', content: translatePrompt(targetLang) },
       { role: 'user', content: `Voici la carte à traduire :\n\n${JSON.stringify(inputData)}` },
     ],
     max_tokens: MAX_TOKENS,

@@ -777,20 +777,32 @@
 "  const {recipeUnitOptions, recipeIngredientRow, recipeLineInfo, recipeNutrition, recipeSummary, recipeDraft, openRecipe, prepsSection, openPrep} = window.KiwiMenuWorkspaceParts.recipes({$, $$, esc, ui, venue, cash, cat, t, modal, recipeStyle: (...args)=>recipeStyle(...args), toast, S, render, pct1, confirm: (...args)=>confirm(...args)});\n"
 ],
 [
-"const slug=venue()||'';if(o.silent&&M.triedInVain(slug,need))return;\n    i18nBusy=true;let written=0,failed='';\n",
-"i18nBusy=true;let written=0,failed='';\n    const slug=venue()||'';\n"
+",i18nAsked=''",
+""
 ],
 [
-"catch(_){}if((venue()||'')!==slug){failed='switched';break;}/* commerce changé pendant l'appel : cette réponse n'est pas pour lui */\n",
-"catch(_){}\n"
+",auto:!!o.silent",
+""
+],
+[
+"/* Le nom sous lequel la carte se publie, jamais l'identifiant local « v-… ». `i18nAsked` : cette page ne redemande jamais seule la même liste. */const here=venue(),slug=window.KiwiConfig?.storeSlug?.()||'',mark=slug+JSON.stringify(need);if(!slug&&!o.silent)toast(ui('i18nError'),'','warn');if(!slug||(o.silent&&mark===i18nAsked))return;\n    i18nBusy=true;let written=0,failed=",
+"i18nBusy=true;let written=0,failed='';\n    const slug=venue()||"
+],
+[
+"manual:!o.silent,cats:chunk.cats,items:chunk.items,opts:chunk.opts})});\n          }catch(_){failed='network';break;}\n          let data=null;try{data=await res.json();}catch(_){}if(venue()!==here){failed='switched';break;}/* commerce changé pendant l'appel : cette réponse n'est pas pour lui */\n          if(data?.error==='already-asked')continue;/* liste déjà redemandée aujourd'hui (functions/api/ai/menu-translate.js) : la suivante a sa chance */\n          if(res.status===429){failed='quota';break;",
+"cats:chunk.cats,items:chunk.items,opts:chunk.opts})});\n          }catch(_){failed='network';break;}\n          if(res.status===429){failed='quota';break;}\n          let data=null;try{data=await res.json();}catch(_){"
+],
+[
+",asked:chunk",
+""
 ],
 [
 "    if(failed==='switched')scheduleAutoTranslate();else if(failed){\n      i18nCooldown=",
 "    if(failed){\n      i18nCooldown="
 ],
 [
-"M.triedInVain(slug,need,true);/* rien de neuf",
-"/* rien de neuf"
+"o.silent)i18nAsked=mark;else toast(ui('i18nDone',{n:written}),'','success');",
+"!written&&o.silent){i18nCooldown=Date.now()+6*3600e3;/* rien de neuf (ex. « Espresso » gardé en latin) : la notification du store relançait l'IA en boucle (audit du 26 nov.) */\n    }else if(!o.silent){toast(ui('i18nDone',{n:written}),'','success');}"
 ],
 [
 "    if(!M)return K().empty('translate',ui('reloadPage'));\n",

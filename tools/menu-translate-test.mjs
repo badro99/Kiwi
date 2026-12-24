@@ -1,17 +1,14 @@
 #!/usr/bin/env node
-import menuWorkspaceSource from './menu-workspace-test-source.cjs';
 /* ═══════════════════════════════════════════════════════════════════════════
- * Kiwi · Menu translation test — « Traduire la carte » : route AI, validation
- * des identifiants et prix, préservation de structure, handler workspace.
+ * Kiwi · Menu translation test — « Traduire la carte » : validation des
+ * identifiants et des prix, réponse partielle, consigne donnée au modèle selon
+ * l'écriture, glossaire, langue refusée. Le code est appelé, jamais relu comme
+ * du texte. Les appels en trop, le commerce et le plafond du jour sont tenus par
+ * tools/menu-translate-loop-test.mjs et tools/ai-daily-caps-test.mjs.
  *
  *   node tools/menu-translate-test.mjs
  * ═══════════════════════════════════════════════════════════════════════════ */
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(__dirname, '..');
+import * as route from '../functions/api/ai/menu-translate.js';
 
 let passed = 0;
 const failures = [];
@@ -22,21 +19,8 @@ function ok(cond, msg) {
 
 console.log('■ Menu translate test (tools/menu-translate-test.mjs)');
 
-const transSrc = fs.readFileSync(path.join(ROOT, 'functions/api/ai/menu-translate.js'), 'utf8');
-const wsSrc = menuWorkspaceSource();
-const quotaSrc = fs.readFileSync(path.join(ROOT, 'functions/api/ai/_quota.js'), 'utf8');
-const langSrc = fs.readFileSync(path.join(ROOT, 'functions/api/_menu-langs.js'), 'utf8');
-const route = await import(new URL('../functions/api/ai/menu-translate.js', import.meta.url).href);
-
-/* Fonctions exportées au niveau module */
-function extractFn(src, name) {
-  const m = src.match(new RegExp('export function ' + name + '\\([^)]*\\) \\{[\\s\\S]*?\\n\\}'));
-  if (!m) throw new Error('cannot extract ' + name);
-  return m[0].replace(/^export /, '');
-}
-
 // ── 1. Validation de la traduction ──────────────────────────────────────────
-const validateTranslation = new Function(extractFn(transSrc, 'validateTranslation') + '; return validateTranslation;')();
+const { validateTranslation } = route;
 
 const original = {
   cats: [
@@ -77,21 +61,15 @@ ok(res.opts[0].id === 'opt-1' && res.opts[0].name === 'Choix du lait' && res.opt
 const fallbackRes = validateTranslation({}, original);
 ok(fallbackRes && fallbackRes.cats[0].name === 'Hot Drinks' && fallbackRes.items[0].name === 'Salted Caramel Latte', 'en cas de réponse partielle, les noms originaux sont conservés');
 
-// ── 3. Quota et sécurité ────────────────────────────────────────────────────
-ok(/quotaOk\(env,\s*who,\s*'menutranslate',\s*DAILY_CAP\)/.test(transSrc), 'quota kind "menutranslate"');
-ok(/menutranslate:\s*120/.test(quotaSrc) && /const DAILY_CAP = 120/.test(transSrc), 'quota menutranslate relevé modestement à 120 appels par jour');
-ok(/tenantFor\(request,\s*env,\s*body\.merchant\)/.test(transSrc), 'authentification tenant obligatoire');
-ok(/canonicalMenuLang/.test(transSrc) && /error: 'target-lang'/.test(transSrc) && /export const EXTRA = \['es','de'/.test(langSrc), 'cible limitée à la liste de langues proposée');
-ok(/Garde les noms propres et plats signature sans translittération/.test(transSrc) && /Translittère les noms propres et plats signature/.test(transSrc), 'prompt : noms signature conservés en latin, translittérés dans les autres écritures');
+// ── 3. Ce que la route demande au modèle, et ce qu'elle refuse ──────────────
+const latin = route.translatePrompt('es');
+ok(/Garde les noms propres et plats signature sans translittération/.test(latin) && ['ar', 'he', 'ru', 'ja'].every((l) => /Translittère les noms propres et plats signature/.test(route.translatePrompt(l)) && !/sans translittération/.test(route.translatePrompt(l))), 'consigne : noms signature conservés en latin, translittérés dans les autres écritures');
+ok(['fr', 'es', 'ar', 'zh-Hans'].every((l) => /DÉJÀ dans la langue cible est recopié tel quel/.test(route.translatePrompt(l)) && /exactement les mêmes identifiants/.test(route.translatePrompt(l))), 'consigne : recopie l’identique, aucune omission');
+const refused = await route.onRequestPost({ env: { DB: {}, AI: {}, AUTH_SECRET: 'x' }, request: new Request('https://kiwi.test/api/ai/menu-translate', { method: 'POST', body: JSON.stringify({ merchant: 'cafe', targetLang: 'xx' }) }) });
+ok(refused.status === 400 && (await refused.json()).error === 'target-lang', 'une langue hors de la liste proposée est refusée');
 ok(route.GLOSSARY && route.GLOSSARY.glutenFree['zh-Hans'] === '无麸质' && route.GLOSSARY.spicy.he === 'חריף', 'glossaire déterministe disponible pour toutes les écritures');
 const glossary = route.applyGlossary({ cats:[], items:[{id:'g',name:'x',desc:'x'}], opts:[] }, { items:[{id:'g',name:'sans gluten',desc:'épicé'}] }, 'es');
 ok(glossary.items[0].name === 'sin gluten' && glossary.items[0].desc === 'picante', 'glossaire remplace le modèle pour les mentions alimentaires fixes');
 
-// ── 4. Intégration Workspace ────────────────────────────────────────────────
-/* v2 : plus de bouton qui écrase la carte — l'onglet « Traductions » et la
-   traduction automatique des manquants (tools/menu-i18n-test.mjs). */
-ok(/data-action="rmw-i18n-fill"/.test(wsSrc), 'action « Traduire ce qui manque » présente dans le workspace');
-ok(!/data-action="rmw-menu-translate" style="display:none;"/.test(wsSrc), 'plus de bouton caché « Traduire la carte »');
-ok(/H\['rmw-menu-translate'\]/.test(wsSrc), 'handler rmw-menu-translate branché dans wire()');
-
-console.log(`\n✓ ${passed} controls green`);
+console.log(`\n${failures.length ? '✗' : '✓'} ${passed} controls green, ${failures.length} red`);
+if (failures.length) process.exit(1);

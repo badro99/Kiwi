@@ -1876,8 +1876,8 @@
     "sha": "5e2c0a6917e1d50f"
   },
   "assets/menu-i18n.js": {
-    "v": "11",
-    "sha": "0deb1e1c2568ef46"
+    "v": "12",
+    "sha": "ca615d8e2dc946ce"
   },
   "assets/menu-nutrition.js": {
     "v": "4",
@@ -2256,8 +2256,8 @@
     "sha": "1d55e581ae60d0ba"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "664",
-    "sha": "64b71bee1cb7b746"
+    "v": "665",
+    "sha": "274836f94e4f9a70"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3188,8 +3188,8 @@
     "sha": "cdf85ea4b2a635dc"
   },
   "assets/restaurant-menu-workspace.js": {
-    "v": "170",
-    "sha": "07b42a07a8f852fe"
+    "v": "171",
+    "sha": "eb6dd928f1977270"
   },
   "assets/restaurant-menu/fiche.js": {
     "v": "5",

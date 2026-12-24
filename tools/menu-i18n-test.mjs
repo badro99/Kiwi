@@ -87,6 +87,7 @@ assert(M.t('Plats', 'ar') === 'Plats' && M.t('Bien cuit', 'ar') === 'Bien cuit',
 assert(M.t('Hot Drinks', 'fr') === 'Hot Drinks', 'le mini-dictionnaire ne renomme plus un libellé du patron');
 assert(M.t('Strawberry milk shake', 'fr') === 'Strawberry milk shake', 'aucune substitution partielle (« Strawberry lait » est mort)');
 assert(M.needs(d, ['ar']).ar.count === 1 && M.needs(d, ['ar']).ar.items[0].id === 'it2', 'needs après apply : seul Msemen reste à traduire en arabe');
+assert(M.needs(d, ['ar'], { auto: true }).ar.count === 0 && M.needs(d, ['ar', 'en'], { auto: true }).en.count === 6, 'needs auto : Msemen, déjà demandé en arabe, ne repart pas tout seul ; l’anglais, jamais demandé, part');
 it.name = 'Tajine poulet XL';
 assert(M.status(it, 'ar') === 'stale' && M.name(it, 'ar') === 'Tajine poulet XL', 'renommer périme la traduction → canonique affiché');
 assert(M.needs(d, ['ar']).ar.items.some((x) => x.id === 'it1'), 'une traduction périmée repart en traduction');
@@ -125,7 +126,7 @@ const mw = await import(new URL('../functions/api/menu.js', import.meta.url).hre
 const san = mw.sanitizeMenu({
   langs: ['es', 'zh-CN', 'xx', 'es'],
   cats: [{ id: 'c', name: 'Plats', i18n: { ar: { name: 'أطباق', h: 'abc' }, es: { name: 'Platos', h: 'def' }, xx: { name: 'no' } }, sub: [{ id: 's', name: 'T', i18n: { en: { name: 'Tajines', h: '1', m: 1 } } }] }],
-  items: [{ id: 'i', name: 'Tajine', price: 50, catId: 'c', i18n: { en: { name: 'Chicken tajine', desc: 'd'.repeat(500), h: 'zz' }, ar: { name: '' } } }],
+  items: [{ id: 'i', name: 'Tajine', desc: 'Poulet, olives', price: 50, catId: 'c', i18n: { en: { name: 'Chicken tajine', desc: 'd'.repeat(500), h: 'zz' }, ar: { name: '' } } }],
   opts: [{ id: 'g', name: 'Cuisson', i18n: { en: { name: 'Doneness', h: 'q' } }, choices: [{ id: 'x', name: 'Bien cuit', i18n: { en: { name: 'Well done', h: 'r' } }, emoji: '', price: 0 }] }],
 });
 assert(typeof mw.sanitizeMenu === 'function', 'functions/api/menu.js exporte sanitizeMenu');
@@ -139,8 +140,6 @@ assert(!mw.sanitizeMenu({ items: [{ id: 'i', name: 'A', price: 1 }] }).items[0].
 /* ── prompts ─────────────────────────────────────────────────────────── */
 const imp = read('functions/api/ai/menu-import.js');
 assert(/ne traduis rien/.test(imp) && !/traduis NATURELLEMENT/.test(imp), 'menu-import : le scan recopie la langue d’origine, ne traduit plus');
-const tr = read('functions/api/ai/menu-translate.js');
-assert(/DÉJÀ dans la langue cible est recopié tel quel/.test(tr) && /exactement les mêmes identifiants/.test(tr), 'menu-translate : recopie l’identique, aucune omission');
 
 /* ── store ───────────────────────────────────────────────────────────── */
 const cat = menuCatalogSource();
@@ -151,13 +150,11 @@ assert(/setI18n, setI18nEntry, clearI18n,/.test(cat), 'menu-catalog : exportés 
 const ws = menuWorkspaceSource();
 assert(!/TRANSLATE_DICT|applyLocalTranslation|openTranslateModal|translateTextDirect/.test(ws), 'workspace : le modal qui ÉCRASAIT les libellés a disparu');
 assert(!/S\(\)\.updateItem\(it\.id, \{ name: it\.name, desc: it\.desc \}\)/.test(ws), 'workspace : aucune traduction n’est écrite dans name/desc');
-assert(/async function ensureTranslations\(o\)/.test(ws) && /S\(\)\.setI18n\(lang,data,\{force:o\.force\|\|false\}\)/.test(ws), 'workspace : ensureTranslations dépose la réponse via setI18n');
-assert(/M\.needs\(d,targets,\{force:o\.force\|\|false\}\)/.test(ws), 'workspace : seules les entrées manquantes/périmées des langues configurées partent (needs)');
+/* Ce que la page envoie, garde et ne redemande pas : tools/menu-translate-loop-test.mjs, qui la fait tourner. */
 assert(!/I18N_LANG_NAMES/.test(ws) && /M\.NAMES\[l\]\|\|l/.test(ws), 'workspace : l’en-tête du tableau lit les noms de langue dans KiwiMenuI18n.NAMES (un identifiant fantôme ne casse qu’au rendu, l’onglet paraît mort)');
 assert(/H\['rmw-i18n-add'\]/.test(ws) && /H\['rmw-i18n-remove'\]/.test(ws) && /menuLangFeature\(\)/.test(ws), 'workspace : ajout/retrait unitaire derrière features.menuLangs');
 assert(/function scheduleAutoTranslate\(\)/.test(ws) && /S\(\)\.subscribe\(scheduleAutoTranslate\);/.test(ws), 'workspace : traduction automatique 2,5 s après un changement de carte');
 assert(/if\(!realSession\(\)\)\{/.test(ws), 'workspace : rien ne part sur le réseau hors session réelle');
-assert(/if\(res\.status===429\)\{failed='quota';break;\}/.test(ws) && /i18nCooldown=Date\.now\(\)\+/.test(ws), 'workspace : quota et erreurs → pause, pas de boucle');
 assert(/\['i18n',ui\('tabI18n'\)\]/.test(ws) && /i18n:i18nPanel/.test(ws), 'workspace : onglet « Traductions »');
 assert(/hb\('rmw-i18n-fill'/.test(ws) && /hb\('rmw-i18n-redo'/.test(ws) && /H\['rmw-i18n-fill'\]=\(\)=>ensureTranslations/.test(ws) && /H\['rmw-i18n-redo'\]/.test(ws), 'workspace : « Traduire ce qui manque » / « Tout retraduire » branchés');
 assert(/e\.target\.matches\('\[data-rmw-i18n\]'\)\)\{onI18nEdit\(e\.target\);\}/.test(ws) && /S\(\)\.setI18nEntry\(k\.kind,k\.id,k\.sub\|\|null,k\.lang,patch\)/.test(ws), 'workspace : une cellule corrigée passe par setI18nEntry (manuel)');

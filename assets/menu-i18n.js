@@ -332,6 +332,14 @@
     if (x.m) return true;
     return x.h === hash(e.name, e.desc);
   }
+  /* Déjà demandé à Kiwi AI pour CE texte, et revenu inutilisable (« Espresso » laissé en
+     latin). `k`, l'empreinte du texte demandé, se range sur l'entité avec ses traductions :
+     il voyage avec la carte, donc aucun navigateur ne redemande le même nom. L'entité reste
+     « à traduire » ; renommer le plat, ou le bouton du patron, redemande. */
+  function declined(e, lang) {
+    const x = e && e.i18n && e.i18n[lang];
+    return !!x && !!x.k && x.k === hash(e.name, e.desc);
+  }
   // Validation liée à la source et à la liste canonique des allergènes.
   // L'absence de r (anciennes cartes comprises) signifie « à vérifier ».
   function reviewHash(e) {
@@ -429,7 +437,8 @@
   function desc(e, lang) {
     if (!e) return '';
     const target = asLang(lang) || activeLang();
-    if (fresh(e, target) && e.i18n[target].desc != null) return String(e.i18n[target].desc);
+    /* Un plat sans description n'en a dans aucune langue : Kiwi AI en a parfois inventé une. */
+    if (e.desc && fresh(e, target) && e.i18n[target].desc != null) return String(e.i18n[target].desc);
     return String(e.desc || '');
   }
   /* Copies localisées — le canonique reste lisible dans _src. */
@@ -461,37 +470,40 @@
   }
 
   /* ───────────────── ce qui reste à traduire ─────────────────
-     needs(d, langs, {force}) → { fr: {cats, items, opts, count}, ar: …, en: … }
+     needs(d, langs, {force, auto}) → { fr: {cats, items, opts, count}, ar: …, en: … }
      au format exact qu'attend POST /api/ai/menu-translate (identifiants +
      libellés), en n'envoyant QUE les entrées sans traduction fraîche. `force`
-     renvoie tout sauf les corrections manuelles ; `force:'all'` tout. */
-  function wants(e, lang, force) {
+     renvoie tout sauf les corrections manuelles ; `force:'all'` tout. `auto`, la
+     traduction qui part toute seule, laisse de côté ce que Kiwi AI a déjà rendu
+     inutilisable (declined) : c'est au patron de le redemander. */
+  function wants(e, lang, force, auto) {
     if (!e || !e.name) return false;
     if (force === 'all') return true;
     const x = entry(e, lang);
     if (x && x.m) return false;
     if (force) return true;
+    if (auto && declined(e, lang)) return false;
     return !fresh(e, lang);
   }
   function needs(d, langs, opts) {
     const o = opts || {};
-    const force = o.force || false;
+    const force = o.force || false, auto = !!o.auto;
     const out = {};
     (langs || LANGS).forEach((lang) => {
       if (!asLang(lang)) return;
       const cats = [];
       ((d && d.cats) || []).forEach((c) => {
         if (!c || !c.id) return;
-        const sub = (c.sub || []).filter((s) => s && s.id && wants(s, lang, force)).map((s) => ({ id: s.id, name: s.name }));
-        if (wants(c, lang, force) || sub.length) cats.push({ id: c.id, name: c.name, sub });
+        const sub = (c.sub || []).filter((s) => s && s.id && wants(s, lang, force, auto)).map((s) => ({ id: s.id, name: s.name }));
+        if (wants(c, lang, force, auto) || sub.length) cats.push({ id: c.id, name: c.name, sub });
       });
-      const items = ((d && d.items) || []).filter((it) => it && it.id && !it.archived && wants(it, lang, force))
+      const items = ((d && d.items) || []).filter((it) => it && it.id && !it.archived && wants(it, lang, force, auto))
         .map((it) => ({ id: it.id, name: it.name, desc: it.desc || '' }));
       const optsOut = [];
       ((d && d.opts) || []).forEach((g) => {
         if (!g || !g.id) return;
-        const choices = (g.choices || []).filter((c) => c && c.id && wants(c, lang, force)).map((c) => ({ id: c.id, name: c.name }));
-        if (wants(g, lang, force) || choices.length) optsOut.push({ id: g.id, name: g.name, choices });
+        const choices = (g.choices || []).filter((c) => c && c.id && wants(c, lang, force, auto)).map((c) => ({ id: c.id, name: c.name }));
+        if (wants(g, lang, force, auto) || choices.length) optsOut.push({ id: g.id, name: g.name, choices });
       });
       const count = cats.reduce((n, c) => n + 1 + c.sub.length, 0) + items.length + optsOut.reduce((n, g) => n + 1 + g.choices.length, 0);
       out[lang] = { cats, items, opts: optsOut, count };
@@ -499,33 +511,27 @@
     return out;
   }
 
-  /* triedInVain(magasin, needs(…), noter) : la traduction automatique ne redemande
-     pas une liste que l'IA vient de rendre telle quelle. « Popcorn Latte » reste
-     sans une lettre arabe, donc « à traduire » pour toujours, et chaque ouverture
-     du tableau de bord le lui redemandait. Retenu par magasin sur l'appareil, une
-     semaine, ou jusqu'à ce que la liste change. */
-  function triedInVain(shop, need, note) {
-    const key = 'kiwiMenuI18nTried:' + shop, mark = hash(JSON.stringify(need));
-    try {
-      if (note) localStorage.setItem(key, JSON.stringify({ h: mark, at: Date.now() }));
-      const seen = JSON.parse(localStorage.getItem(key));
-      return !!seen && seen.h === mark && Date.now() - seen.at < 7 * 864e5;
-    } catch (_) { return false; }
-  }
-
-  /* apply(d, lang, res, {manual, force}) — écrit les traductions reçues dans
+  /* apply(d, lang, res, {manual, force, asked}) — écrit les traductions reçues dans
      le dataset (muté, à appeler dans store.update) et renvoie le nombre écrit.
      Une correction manuelle n'est jamais écrasée par la machine. Une « traduction »
      vers l'arabe sans une seule lettre arabe est ignorée (le modèle a rendu le
-     texte inchangé : mieux vaut la laisser manquante, elle sera retentée). */
+     texte inchangé) et l'entité retient qu'on l'a demandée (`k`, voir declined).
+     Une traduction encore juste n'est jamais réécrite : une section déjà traduite ne
+     repart que pour porter ce qui manque dedans, et la recompter comme un progrès
+     faisait redemander la même liste sans fin (24 déc. 2026). `asked`, la liste
+     envoyée : un plat renommé pendant l'appel ne prend pas la traduction de son
+     ancien nom, il reste à traduire. */
   function write(e, lang, name_, desc_, o) {
     if (!e || !name_) return false;
     const cur = entry(e, lang);
     if (cur && cur.m && !o.manual && o.force !== 'all') return false;
     const n = String(name_).trim().slice(0, 120);
     if (!n) return false;
-    if (!o.manual && lang === 'ar' && !hasArabic(n) && !hasArabic(e.name)) return false;
     if (!e.i18n || typeof e.i18n !== 'object') e.i18n = {};
+    if (!o.manual && lang === 'ar' && !hasArabic(n) && !hasArabic(e.name)) {
+      e.i18n[lang] = Object.assign({}, e.i18n[lang], { k: hash(e.name, e.desc) });
+      return false;
+    }
     const x = { name: n, h: hash(e.name, e.desc) };
     if (desc_ != null && e.desc !== undefined) x.desc = String(desc_).trim().slice(0, 400);
     if (o.manual) { x.m = 1; x.r = reviewHash(e); }
@@ -537,21 +543,27 @@
     if (!d || !asLang(lang) || !res) return 0;
     let n = 0;
     const byId = (arr) => new Map((arr || []).filter((x) => x && x.id).map((x) => [String(x.id), x]));
-    const rc = byId(res.cats);
+    const q = o.asked;
+    const put = (e, t, was, desc_) => {
+      if (!t || (!o.force && !o.manual && fresh(e, lang))) return;
+      if (q && (!was || hash(was.name, was.desc) !== hash(e.name, e.desc))) return;
+      if (write(e, lang, t.name, desc_, o)) n++;
+    };
+    const rc = byId(res.cats), qc = byId(q && q.cats);
     (d.cats || []).forEach((c) => {
-      const t = rc.get(String(c.id)); if (!t) return;
-      if (write(c, lang, t.name, null, o)) n++;
-      const rs = byId(t.sub);
-      (c.sub || []).forEach((s) => { const ts = rs.get(String(s.id)); if (ts && write(s, lang, ts.name, null, o)) n++; });
+      const t = rc.get(String(c.id)), was = qc.get(String(c.id)); if (!t) return;
+      put(c, t, was, null);
+      const rs = byId(t.sub), qs = byId(was && was.sub);
+      (c.sub || []).forEach((s) => put(s, rs.get(String(s.id)), qs.get(String(s.id)), null));
     });
-    const ri = byId(res.items);
-    (d.items || []).forEach((it) => { const t = ri.get(String(it.id)); if (t && write(it, lang, t.name, t.desc, o)) n++; });
-    const ro = byId(res.opts);
+    const ri = byId(res.items), qi = byId(q && q.items);
+    (d.items || []).forEach((it) => { const t = ri.get(String(it.id)); if (t) put(it, t, qi.get(String(it.id)), t.desc); });
+    const ro = byId(res.opts), qo = byId(q && q.opts);
     (d.opts || []).forEach((g) => {
-      const t = ro.get(String(g.id)); if (!t) return;
-      if (write(g, lang, t.name, null, o)) n++;
-      const rch = byId(t.choices);
-      (g.choices || []).forEach((c) => { const tc = rch.get(String(c.id)); if (tc && write(c, lang, tc.name, null, o)) n++; });
+      const t = ro.get(String(g.id)), was = qo.get(String(g.id)); if (!t) return;
+      put(g, t, was, null);
+      const rch = byId(t.choices), qch = byId(was && was.choices);
+      (g.choices || []).forEach((c) => put(c, rch.get(String(c.id)), qch.get(String(c.id)), null));
     });
     return n;
   }
@@ -592,7 +604,7 @@
     hash, fresh, status, hasArabic,
     t: translate, name, dish, desc,
     item: localizeItem, category: localizeCategory, optGroup: localizeOptGroup, dataset: localizeDataset,
-    index, needs, triedInVain, apply, setManual, clear, summary,
+    index, needs, declined, apply, setManual, clear, summary,
     DICT: DICTIONARY,
   };
 })();

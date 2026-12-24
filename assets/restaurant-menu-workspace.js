@@ -1094,7 +1094,7 @@ html[data-theme="dark"] .rmw-emoji-pop{background:#151C18!important;border-color
    * carte (import, scan, saisie), et à la main depuis l'onglet « Traductions »
    * où chaque cellule se corrige (une correction n'est plus jamais écrasée).
    * Sans session réelle (démo) : rien ne part sur le réseau. */
-  let i18nBusy=false,i18nTimer=0,i18nCooldown=0,i18nProgress='',i18nChooserOpen=false;
+  let i18nBusy=false,i18nTimer=0,i18nCooldown=0,i18nProgress='',i18nChooserOpen=false,i18nAsked='';
   const I18N_BATCH=40;
   // Allumé par défaut ; l'opérateur le coupe dans kiwi-admin (features.menuLangs === false).
   const menuLangFeature=()=>window.KiwiConfig?.features?.menuLangs!==false;
@@ -1124,10 +1124,10 @@ html[data-theme="dark"] .rmw-emoji-pop{background:#151C18!important;border-color
     const d=D(1);
     if(!d.items.length&&!d.cats.length){if(!o.silent)toast(ui('i18nEmpty'),'','info');return;}
     const targets=(o.langs&&o.langs.length?o.langs:(menuLangFeature()?M.langs(d):M.LANGS)).map(M.asLang).filter(Boolean);
-    const need=M.needs(d,targets,{force:o.force||false});
+    const need=M.needs(d,targets,{force:o.force||false,auto:!!o.silent});
     const total=targets.reduce((n,l)=>n+(need[l]?need[l].count:0),0);
     if(!total){if(!o.silent)toast(ui('i18nUpToDate'),'','success');return;}
-    const slug=venue()||'';if(o.silent&&M.triedInVain(slug,need))return;
+    /* Le nom sous lequel la carte se publie, jamais l'identifiant local « v-… ». `i18nAsked` : cette page ne redemande jamais seule la même liste. */const here=venue(),slug=window.KiwiConfig?.storeSlug?.()||'',mark=slug+JSON.stringify(need);if(!slug&&!o.silent)toast(ui('i18nError'),'','warn');if(!slug||(o.silent&&mark===i18nAsked))return;
     i18nBusy=true;let written=0,failed='';
     i18nProgress=ui('i18nBusy',{n:total});i18nRefreshPanel();
     try{
@@ -1137,13 +1137,14 @@ html[data-theme="dark"] .rmw-emoji-pop{background:#151C18!important;border-color
           let res=null;
           try{
             res=await fetch('/api/ai/menu-translate',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
-              body:JSON.stringify({merchant:slug,targetLang:lang,cats:chunk.cats,items:chunk.items,opts:chunk.opts})});
+              body:JSON.stringify({merchant:slug,targetLang:lang,manual:!o.silent,cats:chunk.cats,items:chunk.items,opts:chunk.opts})});
           }catch(_){failed='network';break;}
+          let data=null;try{data=await res.json();}catch(_){}if(venue()!==here){failed='switched';break;}/* commerce changé pendant l'appel : cette réponse n'est pas pour lui */
+          if(data?.error==='already-asked')continue;/* liste déjà redemandée aujourd'hui (functions/api/ai/menu-translate.js) : la suivante a sa chance */
           if(res.status===429){failed='quota';break;}
-          let data=null;try{data=await res.json();}catch(_){}if((venue()||'')!==slug){failed='switched';break;}/* commerce changé pendant l'appel : cette réponse n'est pas pour lui */
           if(!res.ok||!data||!data.ok){failed=(data&&(data.error||data.reason))||'error';break;}
           // Le store écrit entity.i18n et republie la carte (menu-catalog.js → schedulePublish).
-          written+=S().setI18n(lang,data,{force:o.force||false})||0;
+          written+=S().setI18n(lang,data,{force:o.force||false,asked:chunk})||0;
         }
         if(failed)break;
       }
@@ -1151,8 +1152,7 @@ html[data-theme="dark"] .rmw-emoji-pop{background:#151C18!important;border-color
     if(failed==='switched')scheduleAutoTranslate();else if(failed){
       i18nCooldown=Date.now()+(failed==='quota'?6*3600e3:10*60e3);
       if(!o.silent)toast(failed==='quota'?ui('i18nQuota'):ui('i18nError'),'','warn');
-    }else if(!written&&o.silent){i18nCooldown=Date.now()+6*3600e3;M.triedInVain(slug,need,true);/* rien de neuf (ex. « Espresso » gardé en latin) : la notification du store relançait l'IA en boucle (audit du 26 nov.) */
-    }else if(!o.silent){toast(ui('i18nDone',{n:written}),'','success');}
+    }else if(o.silent)i18nAsked=mark;else toast(ui('i18nDone',{n:written}),'','success');
     if(document.body.classList.contains('page-menu'))render();
   }
   function scheduleAutoTranslate(){
