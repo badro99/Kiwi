@@ -29,7 +29,7 @@
   }
   const scripts = [
     'assets/pages-pro-office.js?v=56',
-    'assets/pages-pro.js?v=2329',
+    'assets/pages-pro.js?v=2330',
     'assets/pages-pro-boutique.js?v=89',
     'assets/inventory-scan.js?v=1',
     'assets/owner-approvals.js?v=6',

@@ -70,6 +70,7 @@ async function open(t, type, label) {
   t.defer(() => ctx.close());
   const page = t.watch(await ctx.newPage());
   await page.setViewport({ width: 1280, height: 850 });
+  const code = String(1000 + crypto.randomInt(9000));
   await page.setBypassServiceWorker(true);
   await page.emulateTimezone('Africa/Casablanca');
   page.on('dialog', (d) => d.dismiss().catch(() => {}));
@@ -86,18 +87,19 @@ async function open(t, type, label) {
   assert.equal(status, 200, 'signup');
   // coverage: surface=dashboard locale=fr viewport=desktop
   await page.goto(stack.base + '/dashboard.html', { waitUntil: 'domcontentloaded' });
-  await walkSetupStudio(page, { business: 'TEST KIWI ' + label, type, code: String(1000 + crypto.randomInt(9000)) });
+  await walkSetupStudio(page, { business: 'TEST KIWI ' + label, type, code });
   await page.waitForFunction(() => !!localStorage.getItem('kiwiLiveMerchant') && localStorage.getItem('kiwiOnboarded') === '1', { timeout: 30000 });
   const slug = await page.evaluate(() => localStorage.getItem('kiwiLiveMerchant'));
   assert.ok(stack.db.prepare("UPDATE merchant_config SET status = 'active', plan = 'pro' WHERE merchant = ?").run(slug).changes, 'store activated');
   await sleep(3000);
-  const slow = { ms: 0 };
+  const slow = { ms: 0, reads: [] };
   await page.setRequestInterception(true);
   page.on('request', async (rq) => {
+    if (/\/api\/reports\?/.test(rq.url())) slow.reads.push(new URL(rq.url()).searchParams);
     if (slow.ms && /\/api\//.test(rq.url())) await sleep(slow.ms);
     rq.continue().catch(() => {});
   });
-  return { page, slow, slug };
+  return { page, slow, slug, code };
 }
 const go = (page, name) => page.evaluate((n) => {
   if (n === 'help') window.KiwiHelp.open();
@@ -155,6 +157,69 @@ await S.run('a pressing: an orders change does not reopen a page that was left',
   await page.evaluate(() => window.dispatchEvent(new StorageEvent('storage', { key: 'kiwi:pressing-ops:v1:test' })));
   await sleep(800);
   assert.equal(await where(page), 'equipe');
+});
+
+await S.run('two shops: Reports, its CSV and its print follow the shop switched to', async (t) => {
+  const { page, slow, slug, code } = await open(t, 'restaurant', 'two-shops');
+  const second = slug + '-deux';
+  t.step('the account gets a second shop');
+  assert.ok(stack.db.prepare("INSERT INTO merchant_config (merchant, name, type, status, account_id, features, plan, updated_ts) SELECT ?, 'TEST KIWI Deux', type, 'active', account_id, features, plan, updated_ts FROM merchant_config WHERE merchant = ?").run(second, slug).changes);
+  await page.evaluate(() => { localStorage.removeItem('kiwiCustomVenues'); localStorage.removeItem('kiwiVenue'); });
+  // coverage: surface=dashboard locale=fr viewport=desktop
+  await page.goto(stack.base + '/dashboard.html', { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('[data-kiwi-pin-input]', { timeout: 30000 });
+  await sleep(1000);
+  await page.evaluate(() => document.querySelector('[data-kiwi-pin-input]').focus());
+  for (const d of code) { await page.keyboard.press(d); await sleep(120); }
+  await page.waitForFunction((b) => (localStorage.getItem('kiwiCustomVenues') || '').includes(b), { timeout: 30000 }, second);
+  await sleep(2500);
+  const switchTo = (sl) => page.evaluate((x) => {
+    const v = JSON.parse(localStorage.getItem('kiwiCustomVenues')).find((s) => s.slug === x);
+    window.KiwiVenue.setVenue(v.id);
+  }, sl);
+  const reportsShow = async (sl, what) => {
+    for (let i = 0; i < 60 && slow.reads.at(-1)?.get('site') !== sl; i++) await sleep(200);
+    const last = slow.reads.at(-1);
+    assert.equal(last && last.get('site'), sl, what + ': the report read is for that shop (' + slow.reads.length + ' reads, ' + (await page.evaluate(() => window.Kiwi.activePage + ' ' + (document.querySelector('.genpage-head') || {}).textContent)) + ')');
+    assert.equal(last.get('merchant'), sl, what);
+  };
+  const csv = async (sl, what) => {
+    await page.waitForFunction(() => !document.querySelector('[data-action="rp-csv"]').disabled);
+    const n = slow.reads.length;
+    await page.click('[data-action="rp-csv"]');
+    await sleep(1200);
+    const read = slow.reads.slice(n).find((r) => r.get('format') === 'csv');
+    assert.equal(read && read.get('site'), sl, what + ': the CSV is for that shop');
+  };
+
+  await switchTo(slug);
+  await sleep(1000);
+  await go(page, 'nav-reports');
+  await reportsShow(slug, 'first shop');
+
+  t.step('switch shop (the dashboard goes home), then reopen Reports');
+  await switchTo(second);
+  await sleep(1500);
+  assert.equal(await where(page), 'accueil', 'a shop switch returns home');
+  await go(page, 'nav-reports');
+  await reportsShow(second, 'after the switch');
+  await csv(second, 'after the switch');
+
+  t.step('a location picked inside Reports stays until the shop is switched');
+  await page.select('[data-rp-site]', 'all');
+  await sleep(800);
+  await go(page, 'nav-accueil');
+  await go(page, 'nav-reports');
+  await sleep(1200);
+  assert.equal(slow.reads.at(-1).get('site'), 'all', 'the pick is kept');
+
+  t.step('switch shop from another page, then reopen Reports');
+  await go(page, 'nav-accueil');
+  await switchTo(slug);
+  await sleep(1500);
+  await go(page, 'nav-reports');
+  await reportsShow(slug, 'reopened');
+  await csv(slug, 'reopened');
 });
 
 stack.stop();
