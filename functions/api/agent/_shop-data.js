@@ -1,0 +1,122 @@
+// Kiwi AI · les lignes d'un commerce, lues dans D1 pour les recherches de l'assistant.
+//
+// Une « boutique » ouverte ici répond à une douzaine de questions simples (les
+// tickets par heure, les articles vendus, les dépenses, l'équipe…), déjà
+// additionnées par la base. Les recherches de assets/kiwi-ai/core/ n'en savent
+// pas plus : elles tournent aussi sur la boutique de démonstration, dans le
+// navigateur, qui répond aux mêmes questions.
+//
+// Les ventes passent par les requêtes des Rapports (_reports-sql.js) : mêmes
+// ventes comptées, mêmes remboursements, même journée commerciale, donc les
+// mêmes chiffres que le reste du tableau de bord. L'appelant a déjà prouvé que
+// le commerce est le sien (tenantFor) ; rien ici ne choisit un commerce.
+//
+// Un code du personnel ne sort jamais d'ici : l'équipe est relue champ par champ.
+import { baseCte, LINES_CTE } from '../_reports-sql.js';
+import { catalogCosts } from '../_reports-costs.js';
+import { hourClock } from '../_reports-period.js';
+import { businessBoundary, addBusinessDays, businessDate, validZone, DEFAULT_CUTOFF, DEFAULT_ZONE } from '../_business-day.js';
+import { rowsFor, overheadsOf } from '../_overheads.js';
+import { carnetDebtors, clientDebtors } from '../_credit-accounts.js';
+import { calendarFeatures, nextRamadan } from '../_forecast-calendar.js';
+import { loadParts } from '../_catalog-parts.js';
+import { Countries } from '../_country.js';
+
+const parse = (s, d = null) => { try { const v = JSON.parse(s); return v == null ? d : v; } catch (_) { return d; } };
+const str = (v, n = 80) => String(v == null ? '' : v).slice(0, n);
+const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+
+export async function openShop(env, merchant, { now = Date.now(), buckets } = {}) {
+  const db = env.DB, memo = new Map();
+  const once = (key, fn) => { if (!memo.has(key)) memo.set(key, fn()); return memo.get(key); };
+  const rows = async (sql, ...args) => ((await db.prepare(sql).bind(...args).all()) || {}).results || [];
+  const soft = async (fn, d) => { try { return await fn(); } catch (_) { return d; } };
+
+  const cfg = (await soft(() => db.prepare('SELECT * FROM merchant_config WHERE merchant = ?').bind(merchant).first(), null)) || {};
+  const zone = validZone(cfg.timezone) || DEFAULT_ZONE, c0 = cfg.business_cutoff;
+  const cutoff = Number.isInteger(c0) && c0 >= 0 && c0 <= 12 ? c0 : DEFAULT_CUTOFF;
+  const today = businessDate(now, cutoff, zone), clock = hourClock(zone, cutoff), country = Countries.normalize(cfg.country);
+  const flags = parse(cfg.features, {}) || {}, mine = [...new Set([merchant, ...(buckets || [])])].slice(0, 2);
+  const start = (day) => businessBoundary(day, cutoff, zone);
+
+  /* Les ventes de [from, to] en journées commerciales, bornées à maintenant. */
+  const costs = () => once('costs', () => soft(() => catalogCosts(env, [{ merchant }]), []));
+  async function query(from, to, tail, extra = [], withCosts = false) {
+    const cur = { from: start(from), to: Math.min(start(addBusinessDays(to, 1)), Math.max(now, start(from))) };
+    const base = baseCte({ sites: [{ buckets: mine, cur, prev: { from: cur.from, to: cur.from }, atSale: flags.revenueAtSale === true }], costs: withCosts ? await costs() : [] });
+    return rows(base.sql + tail, ...base.args, ...extra);
+  }
+  const timed = (list) => list.map((r) => ({ ...r, ...clock(r.h) }));
+  const CENTS = `SUM(CASE WHEN rf = 0 THEN 1 ELSE 0 END) AS n, SUM(CASE WHEN rf = 0 THEN c ELSE 0 END) AS pos, SUM(rf) AS nref, SUM(CASE WHEN rf = 1 THEN -c ELSE 0 END) AS neg,
+    SUM(CASE WHEN rf = 0 THEN disc ELSE 0 END) AS disc, SUM(CASE WHEN rf = 0 AND tip > 0 THEN tip ELSE 0 END) AS tips`;
+  /* Les filtres permis, chacun une colonne fixe et une valeur liée. */
+  const COLS = { seller: 'seller_id', channel: "COALESCE(channel, '')", client: 'client_id', method: "COALESCE(method, '')" };
+  const where = (f = {}) => { const k = Object.keys(f).filter((x) => COLS[x] && f[x] != null); return { sql: k.map((x) => ` AND ${COLS[x]} = ?`).join(''), args: k.map((x) => String(f[x])) }; };
+
+  const shop = {
+    merchant, name: str(cfg.name) || merchant, type: str(cfg.type, 40), city: str(cfg.city, 60), plan: str(cfg.plan, 20), country, currency: Countries.currencyOf(country) || 'MAD',
+    zone, cutoff, now, today, hour: Math.floor((now - start(today)) / 3600000) + cutoff, flags,
+    calendar: { features: calendarFeatures, nextRamadan },
+    start, businessDay: (ts) => businessDate(ts, cutoff, zone),
+
+    /* Les tickets, par heure : { day, hour, weekday, n, pos, neg, nref, disc, tips, k? } en centimes. */
+    tickets: ({ from, to, by, filter }) => once('t' + JSON.stringify([from, to, by, filter]), async () => {
+      const w = where(filter), k = by && COLS[by] ? `${COLS[by]} AS k, ${by === 'seller' ? 'MAX(seller_name)' : "''"} AS nm, ` : '';
+      return timed(await query(from, to, ` SELECT ${k}CAST(ts / 3600000 AS INTEGER) AS h, ${CENTS} FROM s WHERE 1 = 1${w.sql} GROUP BY h${k ? ', k' : ''}`, w.args));
+    }),
+    /* Les articles : { k, cat, q, net, cost, costed, tickets, day?, hour? } ; net et cost en centimes, retours déduits. */
+    lines: ({ from, to, by = 'item', time = false, item, cat, filter }) => once('l' + JSON.stringify([from, to, by, time, item, cat, filter]), async () => {
+      const w = where(filter), args = [...w.args]; let f = w.sql.replace(/ AND /g, ' AND s.'); f = f.replace(/s\.COALESCE\((\w+)/g, 'COALESCE(s.$1');
+      const cte = f ? LINES_CTE.replace('WHERE s.rf = 0', 'WHERE s.rf = 0' + f) : LINES_CTE;
+      let tail = '';
+      if (item) { tail += ' AND lower(name) = lower(?)'; args.push(String(item)); }
+      if (cat) { tail += ' AND lower(cat) = lower(?)'; args.push(String(cat)); }
+      const key = by === 'cat' ? 'cat' : 'name';
+      const r = await query(from, to, `${cte} SELECT ${key} AS k, MAX(cat) AS cat, MAX(iid) AS id, ${time ? 'CAST(ts / 3600000 AS INTEGER) AS h, ' : ''}SUM(qq) AS q, SUM(net) AS net, SUM(cost) AS cost,
+        SUM(CASE WHEN uc IS NOT NULL THEN net ELSE 0 END) AS costed, COUNT(DISTINCT CASE WHEN rf = 0 THEN id END) AS tickets FROM v WHERE 1 = 1${tail} GROUP BY ${key}${time ? ', h' : ''}`, args, true);
+      return time ? timed(r) : r;
+    }),
+    /* Les encaissements par moyen, un ticket partagé compté sur chacun. */
+    methods: ({ from, to }) => once('m' + from + to, () => query(from, to, ` SELECT m AS k, SUM(a) AS cents, SUM(n) AS n FROM (
+        SELECT COALESCE(method, '') AS m, c AS a, 1 AS n FROM s WHERE rf = 0 AND (payment_parts IS NULL OR payment_parts = '' OR payment_parts = '[]')
+        UNION ALL SELECT COALESCE(json_extract(p.value, '$.method'), '') AS m, CAST(COALESCE(json_extract(p.value, '$.amountCents'), 0) AS INTEGER) AS a, 1 AS n
+          FROM s, json_each(CASE WHEN json_valid(s.payment_parts) THEN s.payment_parts ELSE '[]' END) p WHERE s.rf = 0 AND s.payment_parts IS NOT NULL AND s.payment_parts <> '' AND s.payment_parts <> '[]') GROUP BY m ORDER BY cents DESC`)),
+    /* La première vente : avant elle, Kiwi ne sait rien. */
+    firstDay: () => once('first', async () => { const r = await rows(`SELECT MIN(ts) AS t FROM sales WHERE merchant IN (${mine.map(() => '?').join(',')}) AND void_ts IS NULL`, ...mine); return r[0] && r[0].t ? businessDate(r[0].t, cutoff, zone) : null; }),
+    /* Les tickets annulés, par personne et moyen. */
+    voids: ({ from, to }) => rows(`SELECT COALESCE(NULLIF(void_actor_id, ''), seller_id, '') AS id, MAX(COALESCE(NULLIF(seller_name, ''), void_actor, '')) AS name, COALESCE(method, '') AS method, COUNT(*) AS n,
+        SUM(COALESCE(amount_cents, amount * 100)) AS cents, MIN(CAST(ts / 3600000 AS INTEGER)) AS h0, MAX(CAST(ts / 3600000 AS INTEGER)) AS h1
+      FROM sales WHERE merchant = ? AND void_ts IS NOT NULL AND ts >= ? AND ts < ? GROUP BY id, COALESCE(method, '')`, merchant, start(from), start(addBusinessDays(to, 1))),
+
+    doc: (feature) => once('d' + feature, async () => parse(((await rows('SELECT data FROM store_docs WHERE merchant = ? AND feature = ?', merchant, feature))[0] || {}).data, null)),
+    menu: () => once('menu', async () => { const d = parse(((await rows('SELECT data FROM menus WHERE merchant = ?', merchant))[0] || {}).data); return d && Array.isArray(d.items) ? d : null; }),
+    catalog: () => once('catalog', () => soft(async () => { const r = await loadParts(db, merchant, await db.prepare('SELECT data FROM catalogs WHERE merchant = ?').bind(merchant).first()); return r && r.data ? parse(r.data) : null; }, null)),
+    /* Le coût d'une unité, le même que dans les Rapports : { id: {…}, name: {…} } en dirhams. */
+    unitCosts: () => once('uc', async () => { const o = { id: {}, name: {} }; for (const r of await costs()) if (r.k != null) (r.t === 'i' ? o.id : o.name)[r.t === 'i' ? r.i : r.n] = r.k; return o; }),
+    /* La TVA du ticket (Réglages) et les taux datés par rayon (Mois comptable). */
+    vat: () => once('vat', async () => {
+      const v = ((await shop.doc('receipt')) || {}).vat, list = (((await shop.doc('monthreport')) || {}).taxPeriods || []).filter((x) => x && x.category && /^\d{4}-\d{2}-\d{2}$/.test(x.effectiveFrom || ''));
+      return { rate: v && v.mode === 'rate' && Number(v.rate) > 0 ? Number(v.rate) : null, included: !v || v.included !== false, periods: list.map((x) => ({ cat: String(x.category), from: x.effectiveFrom, rate: num(x.rate) })) };
+    }),
+    /* L'équipe : jamais un code, un mot de passe ni un téléphone. */
+    team: () => once('team', async () => {
+      const d = (await shop.doc('team')) || {}, m = Array.isArray(d.members) ? d.members : [];
+      return { members: m.filter((x) => x && x.id).map((x) => ({ id: str(x.id), first: str(x.firstName, 40), name: str(`${x.firstName || ''} ${x.lastName || ''}`.trim(), 80), job: str(x.function, 40), contract: str(x.contract, 20), from: str(x.startDate, 10), until: str(x.endDate, 10), pay: num(x.baseSalary), hourly: num(x.hourlyRate), week: num(x.contractHours) || 44 })), hours: d.hours && typeof d.hours === 'object' ? d.hours : {} };
+    }),
+    spent: (from, to) => once('x' + from + to, async () => ((await rowsFor(env, merchant, from, to)).rows || []).filter((r) => r.date >= from && r.date <= to)),
+    overheads: (from, to) => once('o' + from + to, () => overheadsOf(env, merchant, from, to, { now })),
+    /* Les factures saisies, avec leur TVA : la liste brute du document, pour la déclaration. */
+    bills: (from, to) => once('b' + from + to, async () => (((await shop.doc('expenses')) || {}).list || []).filter((e) => e && e.date >= from && e.date <= to)),
+    suppliers: () => once('sup', () => soft(() => rows('SELECT id, name, phone, ice, terms_days FROM suppliers WHERE merchant = ? AND archived = 0 LIMIT 400', merchant), [])),
+    /* Ce qu'on a payé chaque chose, livraison par livraison. */
+    purchases: (from, to) => once('p' + from + to, () => soft(async () => (await rows(`SELECT o.supplier, o.supplier_id, o.created_ts AS ts, l.label, l.item_id, l.unit, l.unit_cents, COALESCE(NULLIF(l.received_qty, 0), l.qty) AS qty
+        FROM purchase_orders o JOIN purchase_order_lines l ON l.merchant = o.merchant AND l.number = o.number
+        WHERE o.merchant = ? AND o.created_ts >= ? AND o.created_ts < ? AND o.status <> 'cancelled' ORDER BY o.created_ts LIMIT 20000`, merchant, start(from), start(addBusinessDays(to, 1)))).map((r) => ({ ...r, day: businessDate(r.ts, cutoff, zone) })), [])),
+    /* Le carnet : assez pour reconnaître et écrire à quelqu'un. Les numéros restent sur la fiche affichée, le modèle ne les voit pas. */
+    clients: () => once('cl', () => rows('SELECT id, name, phone, visits, COALESCE(spend_cents, spend * 100) AS cents, first_seen AS first, last_seen AS last, consent, points FROM clients WHERE merchant = ? AND COALESCE(deleted, 0) = 0 LIMIT 20000', merchant)),
+    debtors: () => once('debt', async () => [...await soft(() => carnetDebtors(env, merchant, shop.businessDay), []), ...await soft(() => clientDebtors(env, merchant, shop.businessDay), [])].filter((d) => d.owedCents > 0).sort((a, b) => b.owedCents - a.owedCents)),
+    /* Ce que le patron a dit à Kiwi AI : son régime d'impôt, son objectif, ses notes. */
+    memo: () => once('memo', async () => (await shop.doc('kiwiai')) || {}),
+  };
+  return shop;
+}

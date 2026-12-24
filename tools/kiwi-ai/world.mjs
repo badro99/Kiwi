@@ -298,6 +298,8 @@ export function seed(db, shop, accountId, now = NOW) {
     if (shop.catalog) db.prepare('INSERT OR REPLACE INTO catalogs(merchant,data,rev,updated_ts) VALUES(?,?,1,?)').run(m, JSON.stringify(shop.catalog), now);
     const doc = db.prepare('INSERT OR REPLACE INTO store_docs(merchant,feature,data,rev,updated_ts) VALUES(?,?,?,1,?)');
     for (const [f, data] of Object.entries(shop.docs)) doc.run(m, f, JSON.stringify(data), now);
+    /* les réponses à l'entretien fiscal, là où le nouvel assistant les range */
+    if (shop.tax) doc.run(m, 'kiwiai', JSON.stringify({ tax: shop.tax }), now);
     const s = db.prepare('INSERT INTO sales(id,merchant,ts,received_ts,amount,amount_cents,gross_amount_cents,discount_amount_cents,method,lines,payment_parts,channel,client_id,seller_id,seller_name,tip_cents,void_ts,void_reason,void_actor,void_actor_id,label) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
     for (const x of shop.sales) s.run(x.id, m, x.ts, x.ts, Math.round(x.amount_cents / 100), x.amount_cents, x.gross_amount_cents ?? null, x.discount_amount_cents || null, x.method, JSON.stringify(x.lines), x.payment_parts ? JSON.stringify(x.payment_parts) : null, x.channel || null, x.client_id, x.seller_id, x.seller_name, x.tip_cents || 0, x.void_ts || null, x.void_reason || null, x.void_actor || null, x.void_actor_id || null, '');
     const a = db.prepare('INSERT INTO sale_audit(merchant,sale_id,action,reason,note,actor,actor_id,amount,amount_cents,method,sale_ts,ts) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)');

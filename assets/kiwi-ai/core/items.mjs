@@ -1,0 +1,126 @@
+/* Kiwi AI · les articles : ce qu'ils coûtent, ce qu'ils rapportent, ce qu'on gagne à changer un prix,
+ * ce qu'on retire de la carte, ce qui dort en rayon, ce qui manque et ce qu'il faut commander. */
+import { add, list, dow, periodName, DAYS } from './period.mjs';
+import { mad, r1, pct, match, group, tot, fold, Ask, readPeriod } from './sales.mjs';
+
+const r2 = (x) => Math.round(x * 100) / 100;
+/* Le régime d'impôt dit s'il faut retirer la TVA d'un prix : ni l'auto-entrepreneur ni le forfait n'en facturent. */
+export async function vatOf(shop) {
+  const memo = await shop.memo(), tax = memo.tax || {}, v = await shop.vat(), none = tax.regime === 'ae' || tax.regime === 'cpu' || tax.vat === false;
+  const at = (cat, day) => { if (none) return 0; const p = v.periods.filter((x) => fold(x.cat) === fold(cat) && x.from <= day).sort((a, b) => (a.from < b.from ? 1 : -1))[0]; return p ? p.rate : v.rate || 0; };
+  return { known: none || v.rate != null || v.periods.length > 0, none, rate: none ? 0 : v.rate, at, ht: (ttc, cat, day = shop.today) => ttc / (1 + at(cat, day) / 100) };
+}
+
+/* La carte ou le catalogue, dans une seule forme. */
+export async function goods(shop) {
+  const m = await shop.menu(), c = await shop.catalog(), uc = await shop.unitCosts(), costOf = (id, name) => uc.id[id] ?? uc.name[String(name).trim().toLowerCase()] ?? null, out = [];
+  if (m) { const cats = Object.fromEntries((m.cats || []).map((x) => [x.id, x.name])); for (const i of m.items) out.push({ id: i.id, name: i.name, cat: cats[i.catId] || '', price: Number(i.price) || 0, cost: costOf(i.id, i.name), on: i.avail !== false, from: 'menu' }); }
+  if (c) {
+    const cats = Object.fromEntries((c.categories || []).map((x) => [x.id, x.name])), vs = {};
+    for (const v of c.variants || []) if (!v.archived && !v.deleted) (vs[v.productId] = vs[v.productId] || []).push({ size: v.size || '', color: v.colorLabel || '', stock: Number(v.stock) || 0 });
+    for (const p of c.products || []) if (!p.archived && !p.deleted) out.push({ id: p.id, name: p.name, cat: cats[p.categoryId] || '', price: Number(p.priceMAD) || 0, cost: costOf(p.id, p.name) ?? (Number(p.cost) > 0 ? Number(p.cost) : null), on: true, from: 'catalog', reorder: Number(p.reorderLevel) || 0, par: Number(p.parLevel) || 0, sizes: vs[p.id] || [], stock: (vs[p.id] || []).reduce((t, v) => t + Math.max(0, v.stock), 0), created: p.createdAt || 0 });
+  }
+  return out;
+}
+export async function findItem(shop, name) {
+  const all = await goods(shop), hit = match(name, all.map((x) => x.name));
+  if (!hit.length) throw new Ask('item-unknown', { asked: name, some_items: all.slice(0, 12).map((x) => x.name) });
+  return { all, items: hit.map((n) => all.find((x) => x.name === n)) };
+}
+
+/* Une fiche : prix, coût, marge, ventes ; et les « et si ». */
+export async function item(shop, a, lang = 'fr') {
+  const vat = await vatOf(shop), from = add(shop.today, -30), to = add(shop.today, -1);
+  if (/^(all|tout|tous|everything|menu|carte)$/i.test(String(a.item || ''))) return whatIfAll(shop, a, vat, from, to);
+  const { items } = await findItem(shop, a.item), it = items[0], sold = (await shop.lines({ from, to })).filter((l) => l.k === it.name), t = tot(group(sold)), rate = vat.at(it.cat, shop.today), ht = (p) => p / (1 + rate / 100);
+  const cost = it.cost ?? (t.costed && t.q ? t.cost / 100 / t.q : null), margin = cost == null ? null : ht(it.price) - cost;
+  const facts = { item: it.name, category: it.cat || undefined, price: it.price, ...(rate ? { vat_included_pct: rate, price_without_vat: r2(ht(it.price)) } : {}), cost: cost == null ? 'unknown, ask the owner for it' : r2(cost), ...(margin == null ? {} : { margin_per_unit: r2(margin), margin_pct: r1(margin / ht(it.price) * 100), ...(rate ? { gap_price_minus_cost_vat_not_removed: r2(it.price - cost) } : {}) }), last_30_days: { sold: r1(t.q), sales: mad(t.net) } };
+  if (items.length > 1) facts.also_matches = items.slice(1, 6).map((x) => ({ name: x.name, price: x.price }));
+  const card = { type: 'item', name: it.name, price: it.price, cost: cost == null ? null : r2(cost), margin: margin == null ? null : r2(margin), rate: facts.margin_pct ?? null, vat: rate, sold: r1(t.q), sales: mad(t.net), rows: [] };
+  if (it.sizes) { facts.stock = it.stock; facts.sizes = sizesOf(it); card.sizes = it.sizes; const last = await lastSold(shop, it.name); facts.last_sold = last || 'never since Kiwi started'; if (it.stock && (!last || last < add(shop.today, -45)) && cost != null) Object.assign(facts, { sleeping: true, money_tied_up: r2(it.stock * cost), clearance_idea: { price: roundPrice(Math.max(it.price * 0.7, cost * (1 + rate / 100) * 1.1)), never_below: Math.ceil(cost * (1 + rate / 100)) } }); }
+  /* ce qui le compose */
+  const doc = (await shop.doc('costs')) || {}, rec = (doc.recipes || {})[it.id], stock = ((await shop.doc('stock')) || {}).items || [];
+  const parts = rec && Array.isArray(rec.lines) ? rec.lines.map((l) => { const s = stock.find((x) => x.id === l.ing); return s && { name: s.name, quantity: r2(l.qty / (Number(rec.yield) || 1) * 1000) / 1000, unit: s.unit, unit_price: s.costPerUnit, cost: r2(l.qty / (Number(rec.yield) || 1) * s.costPerUnit) }; }).filter(Boolean) : [];
+  if (parts.length) { facts.main_ingredients = parts; card.rows = parts.map((x) => ({ name: x.name, n: x.quantity, unit: x.unit, value: x.cost })); }
+  const per30 = t.q, wi = {};
+  if (a.ingredient_price != null) {
+    const n = match(a.ingredient || (parts[0] || {}).name || '', parts.map((x) => x.name)), p = parts.find((x) => x.name === n[0]);
+    if (!p) throw new Ask('ingredient-not-in-recipe', { recipe: parts.map((x) => x.name) });
+    const c2 = cost + p.quantity * (a.ingredient_price - p.unit_price); Object.assign(wi, { ingredient: p.name, from: p.unit_price, to: a.ingredient_price, new_cost: r2(c2), new_margin_per_unit: r2(ht(it.price) - c2), new_margin_pct: r1((ht(it.price) - c2) / ht(it.price) * 100), effect_per_month: r2(-(c2 - cost) * per30), price_to_keep_same_margin: roundPrice((ht(it.price) - cost + c2) * (1 + rate / 100)) });
+  }
+  if (a.price != null || a.percent != null) {
+    const p2 = a.price != null ? Number(a.price) : r2(it.price * (1 + a.percent / 100)), m2 = cost == null ? null : ht(p2) - cost;
+    Object.assign(wi, { new_price: p2, change_per_unit: r2(p2 - it.price), ...(rate ? { change_per_unit_without_vat: r2(ht(p2) - ht(it.price)) } : {}), effect_per_month_if_same_quantity: r2((ht(p2) - ht(it.price)) * per30), ...(m2 == null ? {} : { new_margin_per_unit: r2(m2), new_margin_pct: r1(m2 / ht(p2) * 100), ...(p2 > it.price && m2 > 0 ? { can_lose_up_to_sales_pct: r1((1 - margin / m2) * 100) } : m2 > 0 && margin > 0 ? { must_sell_more_pct: r1((margin / m2 - 1) * 100) } : { warning: 'sold at a loss' }) }) });
+  }
+  if (a.target_margin_pct != null && cost != null) { const p = cost / (1 - a.target_margin_pct / 100); Object.assign(wi, { target_margin_pct: a.target_margin_pct, price_needed: r2(p * (1 + rate / 100)), rounded: roundPrice(p * (1 + rate / 100)), ...(rate ? { price_needed_without_vat: r2(p) } : {}) }); }
+  if (Object.keys(wi).length) { facts.what_if = wi; card.whatIf = wi; }
+  return { facts, card };
+}
+export const roundPrice = (p) => (p >= 200 ? Math.round(p / 10) * 10 - 1 + (Math.round(p / 10) * 10 - 1 < p - 6 ? 10 : 0) : p >= 60 ? Math.ceil(p) : Math.ceil(p * 2) / 2);
+const sizesOf = (it) => { const o = {}; for (const v of it.sizes) { const k = [v.color, v.size].filter(Boolean).join(' ') || '-'; o[k] = v.stock; } return o; };
+async function whatIfAll(shop, a, vat, from, to) {
+  if (a.percent == null) throw new Ask('need-percent');
+  const L = group(await shop.lines({ from, to, by: 'cat' })), ttc = L.reduce((t, x) => t + x.net, 0), base = L.reduce((t, x) => t + vat.ht(x.net, x.k), 0), costedHt = L.reduce((t, x) => t + vat.ht(x.costed, x.k), 0), cost = L.reduce((t, x) => t + x.cost, 0), gain = base * a.percent / 100;
+  const facts = { all_prices: a.percent + '%', last_30_days: { sales: mad(ttc), sales_without_vat: mad(base), margin: mad(costedHt - cost) }, effect_per_month_if_same_quantity: mad(gain), ...(costedHt > cost && a.percent > 0 ? { can_lose_up_to_sales_pct: r1((1 - (costedHt - cost) / (costedHt * (1 + a.percent / 100) - cost)) * 100) } : {}), note: 'the effect is what the owner keeps, VAT removed, if customers buy the same quantities' };
+  return { facts, card: { type: 'item', name: 'all', whatIf: { percent: a.percent, effect_per_month_if_same_quantity: facts.effect_per_month_if_same_quantity }, sales: mad(ttc) } };
+}
+export async function lastSold(shop, name) { const L = await shop.lines({ from: add(shop.today, -420), to: shop.today, item: name, time: true }); return L.filter((l) => l.q > 0).reduce((m, l) => (!m || l.day > m ? l.day : m), null); }
+
+/* La carte passée en revue : retirer, revoir le prix, pousser. Sur 90 jours. */
+export async function menuReview(shop, a = {}) {
+  const vat = await vatOf(shop), all = (await goods(shop)).filter((x) => x.on), first = await shop.firstDay(), from = [add(shop.today, -90), first].sort().pop(), days = list(from, add(shop.today, -1)).length || 1, L = new Map(group(await shop.lines({ from, to: add(shop.today, -1) })).map((x) => [fold(x.k), x]));
+  const rows = all.map((x) => { const l = L.get(fold(x.name)), q = l ? l.q : 0, price = vat.ht(x.price, x.cat), cost = x.cost ?? (l && l.costed && l.q ? l.cost / 100 / l.q : null), rev = l ? vat.ht(l.net, x.cat) / 100 : 0, m = cost == null ? null : rev - (l ? cost * l.q : 0); return { ...x, q, rev, ttc: l ? l.net / 100 : 0, cost, unit: cost == null ? null : price - cost, rate: cost == null ? null : (price - cost) / price * 100, total: m, month: m == null ? null : m / days * 30.4 }; });
+  const byCat = new Map(); for (const x of rows) { const c = byCat.get(x.cat) || []; c.push(x); byCat.set(x.cat, c); }
+  const sumQ = rows.reduce((t, x) => t + x.q, 0) || 1, avgQ = sumQ / (rows.length || 1), known = rows.filter((x) => x.rate != null), avgRate = known.length ? known.reduce((t, x) => t + x.unit * x.q, 0) / (known.reduce((t, x) => t + (x.unit + x.cost) * x.q, 0) || 1) * 100 : null;
+  const line = (x) => ({ name: x.name, price: x.price, sold: r1(x.q), sold_per_week: r1(x.q / days * 7), sales: r2(x.ttc), ...(x.rate == null ? {} : { margin_pct: r1(x.rate), margin_per_unit: r2(x.unit), margin_per_month: Math.round(x.month) }) });
+  /* à retirer : très peu demandé, et pas une poule aux œufs d'or ; au plus un article sur six */
+  const weak = rows.filter((x) => x.q < avgQ * 0.35 && (x.rate == null || x.month < (rows.reduce((t, y) => t + (y.month || 0), 0) / rows.length) * 0.45)).sort((p, q) => (p.month ?? p.ttc / days * 30) - (q.month ?? q.ttc / days * 30));
+  const remove = weak.slice(0, Math.max(3, Math.ceil(rows.length / 6))).map(line), gone = new Set(remove.map((x) => x.name));
+  const push = known.filter((x) => !gone.has(x.name) && x.rate > avgRate && x.unit > 0 && x.q < avgQ).sort((p, q) => q.unit - p.unit).slice(0, 4).map(line);
+  const thin = known.filter((x) => !gone.has(x.name) && x.q >= avgQ * 0.8 && x.rate < avgRate - 4).sort((p, q) => q.q * (avgRate - q.rate) - p.q * (avgRate - p.rate)).slice(0, 4).map((x) => { const rate = vat.at(x.cat, shop.today), p2 = roundPrice(Math.min(x.price * 1.1, x.cost / (1 - avgRate / 100) * (1 + rate / 100))); return { ...line(x), price_idea: p2, gain_per_month_if_same_quantity: Math.round((p2 - x.price) / (1 + rate / 100) * x.q / days * 30.4) }; }).filter((x) => x.price_idea > x.price);
+  const stars = known.filter((x) => x.q >= avgQ && x.rate >= avgRate - 4).sort((p, q) => q.total - p.total).slice(0, 4).map(line);
+  const lost = remove.reduce((t, x) => t + (x.margin_per_month || 0), 0);
+  const facts = { days_reviewed: days, items: rows.length, average_margin_pct: avgRate == null ? null : r1(avgRate), remove, remove_all_cost_per_month: lost, remove_note: 'margin lost per month at most, most customers will order something else', reprice: thin, push_more: push, stars, unknown_cost: rows.filter((x) => x.cost == null).slice(0, 8).map((x) => x.name) };
+  return { facts, card: { type: 'menu', remove, reprice: thin, push, stars, lost, days } };
+}
+
+/* Le stock. Boutique : tailles vides, faible, ce qui dort, valeur. Cuisine : ce qui reste, combien de jours, quoi commander. */
+export async function stock(shop, a = {}, lang = 'fr') {
+  const cat = await shop.catalog(), ing = ((await shop.doc('stock')) || {}).items || [];
+  if (ing.length && !(a.what === 'dead' && cat)) return kitchen(shop, a, ing, lang);
+  if (cat) return shelves(shop, a, lang);
+  throw new Ask('no-stock-yet', { hint: 'the owner has not entered any stock in Kiwi' });
+}
+async function kitchen(shop, a, ing, lang) {
+  const doc = (await shop.doc('costs')) || {}, sold = await shop.lines({ from: add(shop.today, -28), to: add(shop.today, -1), time: true }), menu = await goods(shop), byName = new Map(menu.map((m) => [fold(m.name), m.id])), open = new Set(sold.map((l) => l.day)), use = new Map();
+  /* consommation par jour de semaine, d'après les recettes et ce qui s'est vendu */
+  for (const l of sold) { const r = (doc.recipes || {})[byName.get(fold(l.k))]; if (!r || !Array.isArray(r.lines)) continue; for (const x of r.lines) { const u = use.get(x.ing) || Array(7).fill(0); u[dow(l.day)] += l.q * x.qty / (Number(r.yield) || 1); use.set(x.ing, u); } }
+  const nd = Array(7).fill(0); for (const d of open) nd[dow(d)]++;
+  const horizon = a.until ? list(shop.today, readPeriod(shop, a.until).to) : list(shop.today, add(shop.today, 3)), need = (id, days) => { const u = use.get(id); return u ? days.reduce((t, d, i) => t + (nd[dow(d)] ? u[dow(d)] / nd[dow(d)] : 0) * (i === 0 ? 0.6 : 1), 0) : null; };
+  const orders = await shop.purchases(add(shop.today, -120), shop.today), sup = new Map(); for (const o of orders) sup.set(o.item_id, { supplier: o.supplier, price: o.unit_cents / 100, day: o.day });
+  const rows = ing.map((i) => { const have = Number(i.currentStock) || 0, per = (use.get(i.id) || []).reduce((t, x) => t + x, 0) / (open.size || 1), n = need(i.id, horizon), low = have < (Number(i.reorderLevel) || 0), short = n != null && have < n; const s = sup.get(i.id) || {}; return { id: i.id, name: i.name, have, unit: i.unit, minimum: Number(i.reorderLevel) || 0, per_day: per ? r1(per) : undefined, days_left: per ? r1(have / per) : undefined, need: n == null ? undefined : r1(n), order: low || short ? Math.max(1, Math.ceil(Math.max((Number(i.parLevel) || 0) - have, (n || 0) * 1.15 - have))) : 0, supplier: s.supplier, unit_price: s.price ?? i.costPerUnit, low, short }; });
+  if (a.item) {
+    const n = match(a.item, rows.map((x) => x.name)); if (!n.length) throw new Ask('ingredient-unknown', { asked: a.item, in_stock: rows.map((x) => x.name) });
+    const x = rows.find((y) => y.name === n[0]), facts = { ingredient: x.name, in_stock: x.have, unit: x.unit, minimum: x.minimum, used_per_day: x.per_day, days_left: x.days_left, needed_until: { date: horizon[horizon.length - 1], quantity: x.need }, enough: x.need == null ? 'unknown, no recipe uses it' : x.have >= x.need, order_suggestion: x.order || undefined, supplier: x.supplier, unit_price: x.unit_price };
+    return { facts, card: { type: 'stock', rows: [x], single: true, until: horizon[horizon.length - 1] } };
+  }
+  const list_ = rows.filter((x) => x.order).sort((x, y) => (x.days_left ?? 99) - (y.days_left ?? 99)), by = new Map(); for (const x of list_) { const k = x.supplier || '?'; by.set(k, [...(by.get(k) || []), x]); }
+  const facts = { to_order: [...by].map(([supplier, l]) => ({ supplier, items: l.map((x) => ({ name: x.name, in_stock: x.have + ' ' + x.unit, days_left: x.days_left, order: x.order + ' ' + x.unit, estimated_cost: Math.round(x.order * x.unit_price) })) })), total_estimated_cost: Math.round(list_.reduce((t, x) => t + x.order * x.unit_price, 0)), covers_until: horizon[horizon.length - 1], enough_of: rows.filter((x) => !x.order).map((x) => x.name), stock_value: Math.round(rows.reduce((t, x) => t + x.have * (x.unit_price || 0), 0)) };
+  return { facts, card: { type: 'order', groups: [...by].map(([supplier, l]) => ({ supplier, rows: l })), total: facts.total_estimated_cost, until: facts.covers_until } };
+}
+async function shelves(shop, a, lang) {
+  const all = await goods(shop), from = add(shop.today, -60), L = new Map(group(await shop.lines({ from, to: shop.today })).map((x) => [fold(x.k), x])), vat = await vatOf(shop);
+  const rows = all.map((x) => { const l = L.get(fold(x.name)), q = l ? l.q : 0; return { ...x, q60: q, week: r1(q / 60 * 7), empty: x.sizes.filter((v) => v.stock <= 0 && x.sizes.length > 1).map((v) => [v.color && new Set(x.sizes.map((s) => s.color)).size > 1 ? v.color : '', v.size].filter(Boolean).join(' ')), weeks: q ? x.stock / (q / 60 * 7) : null }; });
+  if (a.item) { const n = match(a.item, rows.map((x) => x.name)); if (!n.length) throw new Ask('item-unknown', { asked: a.item }); const x = rows.find((y) => y.name === n[0]); const facts = { item: x.name, stock: x.stock, sizes: sizesOf(x), sold_last_60_days: r1(x.q60), sold_per_week: x.week, weeks_left: x.weeks == null ? null : r1(x.weeks), empty_sizes: x.empty }; return { facts, card: { type: 'shelf', rows: [x].map(shelf), single: true } }; }
+  const dead = rows.filter((x) => x.stock > 0 && !x.q60 && (!x.created || x.created < shop.now - 60 * 864e5)), cost = (x) => (x.cost ?? 0) * x.stock;
+  for (const x of dead) x.last = await lastSold(shop, x.name);
+  const missing = rows.filter((x) => x.empty.length && x.q60 > 0).sort((x, y) => y.q60 - x.q60), low = rows.filter((x) => x.q60 > 0 && !x.empty.length && (x.stock <= x.reorder || (x.weeks != null && x.weeks < 2))).sort((x, y) => (x.weeks ?? 99) - (y.weeks ?? 99));
+  const order = [...missing, ...low].slice(0, 8).map((x) => ({ item: x.name, stock: x.stock, empty_sizes: x.empty.length ? x.empty : undefined, sold_per_week: x.week, order: Math.max(1, Math.ceil(Math.max(x.week * 5 - x.stock, x.empty.length * 2, x.par ? x.par - x.stock : 0))) }));
+  const facts = { stock_value_at_cost: Math.round(rows.reduce((t, x) => t + cost(x), 0)), stock_value_at_selling_price: Math.round(rows.reduce((t, x) => t + x.price * x.stock, 0)), pieces: rows.reduce((t, x) => t + x.stock, 0), missing_sizes: missing.slice(0, 8).map((x) => ({ item: x.name, empty_sizes: x.empty, sold_last_60_days: r1(x.q60), sold_per_week: x.week, sales_missed_per_month_estimate: Math.round(x.q60 / 60 * 30 * x.price * x.empty.length / Math.max(1, x.sizes.length)) })), running_low: low.slice(0, 8).map((x) => ({ item: x.name, stock: x.stock, sold_per_week: x.week, weeks_left: x.weeks == null ? null : r1(x.weeks) })), sleeping: dead.sort((x, y) => cost(y) - cost(x)).slice(0, 8).map((x) => ({ item: x.name, pieces: x.stock, money_tied_up: Math.round(cost(x)), last_sold: x.last || 'never', price: x.price, cost: x.cost, clearance_price_idea: x.cost ? roundPrice(Math.max(x.price * 0.7, x.cost * 1.1)) : undefined })), sleeping_money_total: Math.round(dead.reduce((t, x) => t + cost(x), 0)), suggested_order: order, best_sellers_60_days: rows.filter((x) => x.q60).sort((x, y) => y.q60 - x.q60).slice(0, 5).map((x) => ({ item: x.name, sold: r1(x.q60) })) };
+  const card = a.what === 'dead' ? { type: 'dead', rows: facts.sleeping, total: facts.sleeping_money_total } : a.what === 'value' ? { type: 'value', cost: facts.stock_value_at_cost, retail: facts.stock_value_at_selling_price, pieces: facts.pieces } : { type: 'shelf', rows: [...missing, ...low].slice(0, 8).map(shelf), dead: facts.sleeping_money_total, order };
+  if (a.what === 'dead') return { facts: { sleeping: facts.sleeping, sleeping_money_total: facts.sleeping_money_total, meaning: 'not sold for 60 days or more' }, card };
+  if (a.what === 'value') return { facts: { stock_value_at_cost: facts.stock_value_at_cost, stock_value_at_selling_price: facts.stock_value_at_selling_price, pieces: facts.pieces, sleeping_money_total: facts.sleeping_money_total }, card };
+  return { facts, card };
+}
+const shelf = (x) => ({ name: x.name, stock: x.stock, sizes: x.sizes, empty: x.empty, week: x.week, weeks: x.weeks == null ? null : r1(x.weeks) });
+export { r2, periodName, DAYS, pct };

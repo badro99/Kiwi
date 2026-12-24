@@ -83,6 +83,15 @@ export function atlasTruth(shop = atlas()) {
   T.breakEven = [(T.netPay + fixed) / rateTtc / 30.4, (T.teamCostNet + fixed + (other - 24000)) / rate * 1.1 / 30];
   const tj = 26 + 0.35 * 9; T.tajine = { cost: tj, unit: 72 - tj, unitHt: 72 / 1.1 - tj, rate: (72 - tj) / 72 * 100, rateHt: (72 / 1.1 - tj) / (72 / 1.1) * 100, price65: tj / 0.35, price65Ht: tj / 0.35 * 1.1 };
   T.satForecast = [7800, 10600]; T.janGoal = [205000, 270000];
+  /* petites questions du quotidien */
+  T.ticketsYesterday = c.tickets('2026-12-23'); T.dishesYesterday = top(new Map([...items('2026-12-23')].map(([n, x]) => [n, x.q])), 4);
+  T.dishesNov = top(new Map([...items(...nov)].filter(([n]) => ['c_plats', 'c_snack'].includes(shop.menu.items.find((i) => i.name === n).catId)).map(([n, x]) => [n, x.q])), 3);
+  const bySeller = (a, b) => { const m = new Map(); for (const s of within(a, b)) m.set(s.seller_name, (m.get(s.seller_name) || 0) + s.amount_cents); return m; };
+  const sn = bySeller(...nov); T.sellersNov = Object.fromEntries([...sn].map(([k, v]) => [k, mad(v)])); T.bestSellerNov = top(sn, 1)[0];
+  const byDow = new Map(); for (const s of within('2026-09-24', '2026-12-23')) byDow.set(dow(s.day), (byDow.get(dow(s.day)) || 0) + s.amount_cents); T.bestDow = top(byDow, 7); T.byDow = Object.fromEntries([...byDow].map(([k, v]) => [k, mad(v)]));
+  T.cashNov = c.share(...nov, (m) => m === 'cash'); T.net5000 = netOf(5000); T.q3 = sum('2026-07-01', '2026-09-30'); T.sept = sum(...month('2026-09')); T.aug = sum(...month('2026-08'));
+  T.minimum = [T.y2026 / 1.1 * 0.0025, T.y2026 * 0.0025]; T.chicken = (() => { const e = shop.orders.flatMap((o) => o.lines.filter((l) => /oulet/.test(l.label)).map((l) => [o.day, l.unit_cents / 100])); return [e.find((x) => x[0] >= '2026-01')[1], e[e.length - 1][1]]; })();
+  T.stockLow = shop.docs.stock.items.filter((i) => i.currentStock < i.reorderLevel).map((i) => i.name); T.cash = { rent: 14000, pay: T.netPay, tva: T.tvaDue };
   return T;
 }
 
@@ -100,7 +109,9 @@ export function nourTruth(shop = nour()) {
   T.refundsDec = shop.audit.filter((a) => businessDate(a.ts) >= '2026-12-01').length; T.abayaNov = items(...nov).get('Abaya Nour').q;
   T.month = T.y2026 / 11.77; T.room = 500000 - T.y2026;
   const byDow = new Map(); for (const s of c.within('2026-09-24', '2026-12-23')) byDow.set(dow(s.day), (byDow.get(dow(s.day)) || 0) + s.amount_cents); T.bestDow = top(byDow, 1)[0];
-  T.spentNov = c.spent(...nov); return T;
+  T.spentNov = c.spent(...nov); T.oct = sum(...month('2026-10')); T.nov25 = sum(...month('2025-11')); T.avgNov = c.avg(...nov); T.lastWeek = sum('2026-12-14', '2026-12-20'); T.sat = sum('2026-12-19');
+  T.cpu = (() => { const tax = T.y2026 * 0.12 * 0.1; return [tax, tax + (tax < 500 ? 1200 : tax <= 1000 ? 1560 : tax <= 2500 ? 2280 : tax <= 5000 ? 2880 : 4200)]; })();
+  return T;
 }
 
 if (process.argv[1] && process.argv[1].endsWith('truths.mjs')) {
