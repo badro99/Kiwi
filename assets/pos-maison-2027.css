@@ -624,6 +624,12 @@ html[data-skin-2027="till"] #pos-maison .kbs:has(> .kbs-top > span:only-child) .
   html[data-skin-2027="till"] #pos-maison .mz-ret-inner > :not(.mz-sale) { grid-column: 1 / -1; }
 }
 
+/* Le motif du retour se lit à gauche, sur toute la largeur de la carte (la marge
+   automatique du mot « Date » le poussait à droite, dans un bloc rentré). */
+html[data-skin-2027="till"] #pos-maison .mz-sale .mz-ret-bar { margin-inline: 0; }
+html[data-skin-2027="till"] #pos-maison .mz-sale .mz-ret-bar-lbl { flex: 1 0 100%; margin-inline-start: 0; }
+html[data-skin-2027="till"] #pos-maison .mz-exch-cancel { min-height: 44px; padding-inline: 14px; font-size: 13px; }
+
 /* Vendus : la bande de chiffres touchait la carte du dessous, et la période
    choisie se peignait en noir d'encre, seule pastille noire de la caisse. */
 html[data-skin-2027="till"] #pos-maison .ksold .ksold-kpi3 { margin-bottom: 16px; }

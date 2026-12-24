@@ -166,6 +166,12 @@
   /* ── the receipt ── */
   function receipt(sale) {
     if (!sale || !Array.isArray(sale.lines) || sale.kind === 'refund' || sale.promo) return sale;
+    /* La remise accordée se lit sur le papier. Avant, les lignes faisaient 160 et le total 144, sans un mot. On n'imprime
+       que ce qui manque entre les lignes et le total : un plat offert est déjà écrit à 0, il ne compte pas deux fois. */
+    if (sale.discount) {
+      var cents = sale.lines.reduce(function (s, l) { return s + Math.round((Number(l && l.total) || 0) * 100); }, 0);
+      sale.discount = Math.max(0, Math.min(Math.round(sale.discount * 100), cents - Math.round(sale.total * 100))) / 100;
+    }
     var off = 0, pl = paperLang();
     sale.lines = sale.lines.map(function (l) {
       var full = l && l.promo && Number(l.promo.full);

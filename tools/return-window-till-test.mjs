@@ -16,6 +16,7 @@ let doc = {};
 globalThis.KiwiStore = { currentVenue: () => 'v1', define: () => ({ get: () => doc, set: (next) => { doc = next; }, cloud: () => null, subscribe() {} }) };
 globalThis.KiwiPolicies = require('../assets/merchant-policies.js');
 const till = await import('../assets/pos-boutique/return-window.js?v=2');
+const { sameArticle } = await import('../assets/exchange-queue.js');
 const DAY = 86400000;
 const NOW = Date.UTC(2026, 10, 4, 10, 0, 0);          // 4 Nov 2026, 10:00 UTC (business day 4 Nov)
 Date.now = () => NOW;
@@ -83,7 +84,7 @@ function exchangeFor(sale, w) {
   const ctx = vm.createContext({
     state: { ret: { saleId: 's1', picks: new Set([0]), motif: '' } }, findSale: () => sale,
     toast: (m) => log.push('toast:' + m), tr: (s) => s, CX: null,
-    exchangeQueue: (picks) => [...picks], pickedQty: () => 1, exchStartToast: () => 'started',
+    exchangeQueue: (picks) => [...picks], pickedQty: () => 1, exchStartToast: () => 'started', sameArticle, P: {}, variantStock: () => 0,
     ticketOwner: { startReturn: () => log.push('started') }, switchView: (v) => log.push('view:' + v),
     outsideWindow: till.outsideWindow, retDayKey: dayKey,
     askLateExchange: (ref, go) => till.askLateExchange(ref, go, w),

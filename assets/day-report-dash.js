@@ -1028,7 +1028,7 @@
     var d = DR(); var V = d ? d.vocab() : { items: 'articles', cat: 'catégorie' };
     var st = storeInfo();
     return window.KiwiPrinter.printDayReport(Object.assign({
-      report: r,
+      report: r, desk: true,
       shop: st.name || (r.store && r.store.name) || 'Kiwi',
       address: st.location || (r.store && r.store.location) || '',
       title: T(L.title).toUpperCase(),

@@ -1,8 +1,8 @@
-import { saleClient, root, state, businessDateKey, shiftDateKey, RETAIN_DAYS, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, ensureOriginalSale, stableRefundId, IS_DEMO, merchantSlug, recordReturn, refreshOps, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistStock, persistDay, openVeil, closeVeil, lineDeal, pieceUnitPrice, queueIfOffline, renderBadges, nextStandaloneTicketNumber, firstName, newSaleId, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, payExistingBalance, creditIntent, creditRequest, creditFromServer, persistAvoirs, avoirExpired, refreshRemoteAvoirs, BY_EAN , originalSalePayload } from '../pos-maison.js?v=381';
-import { exchangeQueue, nextExchange, exchStartToast } from '../exchange-queue.js?v=1';
-import { $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, releaseStock, fmtDayY, fmtValidUntil, barcode, $$, colorLabel, holdStock, renderExchNote, renderGrid, canHoldStock, rayonOf, fmtDT, clById, clientList, printDeliveryNoteNow, lookupScan, commitEan } from './sales.js?v=293';
-import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=293';
-import '../refund-split.js?v=2'; import { gxLabel } from './gift-exchange-entry.js?v=124';
+import { saleClient, root, state, businessDateKey, shiftDateKey, RETAIN_DAYS, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, ensureOriginalSale, stableRefundId, IS_DEMO, merchantSlug, recordReturn, refreshOps, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistStock, persistDay, openVeil, closeVeil, lineDeal, pieceUnitPrice, queueIfOffline, renderBadges, nextStandaloneTicketNumber, firstName, newSaleId, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, payExistingBalance, creditIntent, creditRequest, creditFromServer, persistAvoirs, avoirExpired, refreshRemoteAvoirs, BY_EAN , originalSalePayload } from '../pos-maison.js?v=383';
+import { exchangeQueue, nextExchange, exchStartToast } from '../exchange-queue.js?v=2';
+import { $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, releaseStock, fmtDayY, fmtValidUntil, barcode, $$, colorLabel, holdStock, renderExchNote, renderGrid, canHoldStock, rayonOf, fmtDT, clById, clientList, printDeliveryNoteNow, lookupScan, commitEan } from './sales.js?v=295';
+import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=295';
+import '../refund-split.js?v=2'; import { gxLabel } from './gift-exchange-entry.js?v=126';
 import { paidCents } from '../pos-boutique/paid-share.js?v=2';
 import '../money-cents.js?v=8';
 import { mzDeliveryCard } from './delivery.js?v=36';
@@ -598,7 +598,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
      * same loose-aware stock, same per-kind promo conversion) — never a set.
      * The return side stays the frozen amount actually paid (ln.unit). */
     const newIsPiece = !!ln.isPiece;
-    const newEff = lineDeal({ pid: newPid, isPiece: newIsPiece, customPrice: newIsPiece ? pieceUnitPrice(newP) : undefined }).price;
+    const newEff = newPid === ln.pid ? paidUnit(sale, ln) : lineDeal({ pid: newPid, isPiece: newIsPiece, customPrice: newIsPiece ? pieceUnitPrice(newP) : undefined }).price;   // autre taille ou couleur du même article : le prix payé reste
     const diff = Math.round((newEff - paidUnit(sale, ln)) * 100) / 100;
     const c = saleClient(sale);
     const el = $('#mz-exchm', root);

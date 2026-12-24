@@ -1,8 +1,8 @@
-import { tr, $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, fmtDayY, fmtValidUntil, barcode, $$, shelf, colorLabel, renderExchNote, renderGrid, rayonOf, fmtDT, clById, clientList, lookupScan, commitEan, openClientModal } from './sales.js?v=445';
-import { exchangeQueue, nextExchange, exchStartToast } from '../exchange-queue.js?v=1'; import { mountExchCut, cutFields } from './exch-cut.js?v=7'; import { mzSaleDiscount } from '../pos-maison/sale-discount.js?v=3';
-import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=445';
+import { tr, $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, fmtDayY, fmtValidUntil, barcode, $$, shelf, colorLabel, renderExchNote, renderGrid, rayonOf, fmtDT, clById, clientList, lookupScan, commitEan, openClientModal, openSheet } from './sales.js?v=449';
+import { exchangeQueue, nextExchange, exchStartToast, sameArticle } from '../exchange-queue.js?v=2'; import { mountExchCut, cutFields } from './exch-cut.js?v=7'; import { mzSaleDiscount } from '../pos-maison/sale-discount.js?v=3';
+import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=449';
 import { ticketDayIn, isTicketScan } from './ticket-scan.js?v=1';
-import { _bqKey, syncReturnSales, saleClient, root, state, retDayKey, retShiftDay, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistAvoirs, recordReturn, refreshOps, persistStock, stockAdd, persistDay, openVeil, closeVeil, newSaleId, variantStock, IS_DEMO, colorKey, showStockIssue, queueIfOffline, renderBadges, nextStandaloneTicketNumber, releaseTicketNumber, firstName, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, merchantSlug, payExistingBalance, renderAll, creditIntent, creditRequest, creditFromServer, avoirExpired, refreshRemoteAvoirs, BY_EAN, lineUnit } from '../pos-boutique.js?v=552';
+import { _bqKey, syncReturnSales, saleClient, root, state, retDayKey, retShiftDay, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistAvoirs, recordReturn, refreshOps, persistStock, stockAdd, persistDay, openVeil, closeVeil, newSaleId, variantStock, IS_DEMO, colorKey, showStockIssue, queueIfOffline, renderBadges, nextStandaloneTicketNumber, releaseTicketNumber, firstName, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, merchantSlug, payExistingBalance, renderAll, creditIntent, creditRequest, creditFromServer, avoirExpired, refreshRemoteAvoirs, BY_EAN, lineUnit } from '../pos-boutique.js?v=556';
 import { retainDays, outsideWindow, windowSentence, reachDays, askLateExchange } from './return-window.js?v=12';
 import { ticketOwner } from './ticket-owner.js?v=10';
 import { windowHits, showMoreHits, moreHitsButton } from './ret-window.js?v=2';
@@ -15,7 +15,7 @@ import { receiptPrinterReady, receiptDocInput, waReceiptTotals } from './receipt
 import { retailModes, heldUntilText, accountOptionHtml, accountStep, avanceOptionHtml, avanceStep, dropOffMethods } from '../retail-avance.js?v=7'; import { walletCard } from '../wallet-link.js?v=1';
 const M = globalThis.KiwiMoney;
 let CX = null, CQ = null;   /* chargés à part (ils importent la caisse, pas l'inverse) : l'échange groupé (essai Amira Boutique) et le chèque reçu, qui rejoint le portefeuille (cheque-sheet.js ; absent, il s'encaisse comme avant) */
-import('./exch-combined.js?v=207').then((m) => { CX = m; }).catch(() => {});
+import('./exch-combined.js?v=211').then((m) => { CX = m; }).catch(() => {});
 import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
 
 
@@ -258,8 +258,8 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
        la colonne motif répétait la colonne type et le registre ne disait plus
        pourquoi la pièce était revenue. */
     ticketOwner.startReturn(state, { saleId: ret.saleId, idx: queue[0], qty: 1, motif: ret.motif || '', queue: queue.slice(1), step: 1, total: queue.length });
-    switchView('vente');
-    toast(exchStartToast(sale.id, queue.length));
+    switchView('vente'); const ln = sale.lines[queue[0]], same = sameArticle(ret.motif, ln, P[ln.pid], variantStock);
+    if (same) openSheet(ln.pid, same); else toast(exchStartToast(sale.id, queue.length));   // « Taille » ou « Couleur » : la fiche du même article, tout de suite
   }
 
   async function doAvoir() {
@@ -402,10 +402,10 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
 
   /* ---------- exchange summary ---------- */
   /* Le prix de la pièce de remplacement (newUnit, plus bas) suit la règle d'une vente : le meilleur
-     de la remise du rayon et de la promotion en vigueur, celle de la grille
-     (lineUnit, donc la règle partagée des promotions), jamais le prix de
-     rayon brut. Sans cela, l'étiquette promo lue par la cliente et la
-     différence encaissée à l'échange se contredisaient. */
+     de la remise du rayon et de la promotion en vigueur (lineUnit), jamais le
+     prix de rayon brut. Le MÊME article dans une autre taille ou couleur garde
+     le prix payé : on ne redemandait pas moins que la remise déjà accordée
+     (robe payée 378, 42 MAD réclamés pour passer du 38 au 40). */
   function openExchSummary(newPid, newSize, newColor) {
     const ex = state.exchange;
     if (!ex) return;
@@ -419,7 +419,7 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
     const oldP = P[ln.pid] || { name: ln.name || 'Article retiré du catalogue', art: '' };
     const newP = P[newPid];
     if (!newP) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Article de remplacement introuvable')); return; }
-    const newUnit = lineUnit({ pid: newPid, remise: 0 });
+    const newUnit = newPid === ln.pid ? paidUnit(sale, ln) : lineUnit({ pid: newPid, remise: 0 });   // autre taille ou couleur du même article : le prix payé reste
     const diff = M.toMad(M.toCents(newUnit) - M.toCents(paidUnit(sale, ln)));
     const c = saleClient(sale);
     const el = $('#bq-exchm', root);
@@ -469,6 +469,13 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
       try { window.KiwiMaisonStock?.enable('boutique'); } catch (_) {}
       return cat.reserveSale(stockRef, [{ pid: newPid, size: newSize, color: colorKey(newPid, newColor), qty: 1, price: newUnit }]);
     };
+    /* Refusé avant tout mouvement : le bouton revient et la caisse dit pourquoi. Il se taisait dès que ce n'était pas le stock. */
+    const refused = (r) => {
+      const go = $('#bq-exch-go', el); if (go) go.disabled = false;
+      if (r.issue) { showStockIssue(r.issue); return; }
+      if (r.reason === 'catalog-stale') { openExchSummary(newPid, newSize, newColor); toast(tr('Le prix a changé'), 6000, 'warn', tr('La différence est recalculée, vérifiez-la avant de confirmer.')); return; }
+      toast(tr('Échange suspendu'), 6000, 'warn', tr('Impossible de réserver l’article de remplacement. Réessayez dans un instant.'));
+    };
     const apply = (reserved, paid) => {   // paid : différence encaissée, la pièce sort même sous zéro
       if (applied) return true;
       if (!reserved && !persistStock(newPid, newSize, newColor, -1, moveRef, 'vente', !!paid)) {
@@ -500,10 +507,7 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
             if (!reservation.ok && !reservation.offline) {
               /* Échange refusé avant tout paiement : le numéro tiré n'a rien
                  couvert, il revient à la série au lieu de laisser un trou. */
-              releaseTicketNumber(exchangeNumber);
-              if (go) go.disabled = false;
-              if (reservation.issue) showStockIssue(reservation.issue);
-              else toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Échange suspendu'), 6000, 'warn', 'Impossible de réserver l’article de remplacement.');
+              releaseTicketNumber(exchangeNumber); refused(reservation);
               return;
             }
             const reserved = !!reservation.ok;
@@ -578,11 +582,7 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
       } else if (diff < 0) {
         const go = $('#bq-exch-go', el); if (go) go.disabled = true;
         reserveReplacement().then(async (reservation) => {
-          if (!reservation.ok && !reservation.offline) {
-            if (go) go.disabled = false;
-            if (reservation.issue) showStockIssue(reservation.issue);
-            return;
-          }
+          if (!reservation.ok && !reservation.offline) { refused(reservation); return; }
           /* La dette d'abord : si le registre refuse, ni la pièce rendue ni la
              pièce de remplacement n'ont bougé, et la réservation est rendue. */
           let av;
@@ -610,11 +610,7 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
       } else {
         const go = $('#bq-exch-go', el); if (go) go.disabled = true;
         reserveReplacement().then((reservation) => {
-          if (!reservation.ok && !reservation.offline) {
-            if (go) go.disabled = false;
-            if (reservation.issue) showStockIssue(reservation.issue);
-            return;
-          }
+          if (!reservation.ok && !reservation.offline) { refused(reservation); return; }
           closeVeil('#bq-exch-veil');
           if (!apply(!!reservation.ok)) return;
           refreshOps();
@@ -1254,7 +1250,7 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
            reste à un geste ; le ticket se réimprime depuis l'historique. */
         const printed = printReceiptNow(opts, parts, { auto: true });
         closeVeil('#bq-pay-veil');
-        if (printed === false) toast(tr("checkout.no.printer", "Ticket non imprimé · aucune imprimante"), 4000, 'warn');
+        if (printed === false) toast(tr("checkout.no.printer", "Ticket non imprimé · aucune imprimante"), 4000, 'warn'); const cash = parts.find((x) => x.m === 'espèces' && x.rendu > 0); try { if (cash) window.dispatchEvent(new CustomEvent('kiwi:sale-change', { detail: { change: cash.rendu } })); } catch (_) {}   /* vente, échange ou solde : la monnaie reste affichée (caisse-phone.js) */
       }
     };
 

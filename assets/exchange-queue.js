@@ -27,3 +27,21 @@ export function exchStartToast(saleId, n) {
     ? `Échange ${saleId}, ${n} pièces, choisissez le remplacement de la première`
     : `Échange ${saleId}, choisissez l'article de remplacement dans la grille`;
 }
+
+/* « Taille » ou « Couleur » : la cliente reprend le même article. Sa fiche s'ouvre toute seule, sur une
+ * autre taille (ou une autre couleur) qui est en rayon. Un autre motif, ou rien d'autre en stock : la
+ * grille, comme avant (null). `stock(pid, taille, couleur)` : pièces en rayon. */
+export function sameArticle(motif, ln, p, stock) {
+  const has = (size, color) => stock(p.id, size, color) > 0;
+  if (!p || !ln) return null;
+  if (motif === 'Taille') { const size = Object.keys(p.sizes || {}).find((x) => x !== ln.size && has(x, ln.color)); return size ? { exchange: true, size, color: ln.color } : null; }
+  if (motif === 'Couleur') { const color = (p.colors || []).find((x) => x !== ln.color && has(ln.size, x)); return color ? { exchange: true, size: ln.size, color } : null; }
+  return null;
+}
+
+/* L'article choisi est celui qu'on rend : il garde le prix payé (`paid(ligne)`, en MAD). null sinon. */
+export function keptPrice(ex, sale, pid, paid) {
+  if (!ex || !sale) return null;
+  const i = (ex.returns ? ex.returns.map((r) => r.idx) : [ex.idx]).find((x) => sale.lines[x] && sale.lines[x].pid === pid);
+  return i == null ? null : paid(sale.lines[i]);
+}

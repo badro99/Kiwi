@@ -61,4 +61,24 @@ await check('the promoted price keeps its centimes', async () => {
   assert.deepEqual(r.requests, [1950]);
 });
 
+/* 24 déc. 2026 : robe à 420 payée 378 (−10 %), changée du 38 au 40. La caisse redemandait les 42 MAD de remise. */
+await check('the same article in another size keeps the price paid, whatever the shelf says today', async () => {
+  for (const maison of [false, true]) {
+    const w = world(maison ? 'maison' : 'boutique'), c = w.c, seen = [];
+    if (!maison) load(c, 'assets/pos-boutique.js', ['lineDeal', 'promoFor', 'stockOf']);
+    c.P = { robe: { id: 'robe', name: 'Robe', price: 420, sizes: { 38: 1, 40: 3 } } };
+    c.SALES = [{ id: 'original', total: 378, lines: [{ pid: 'robe', unit: 378, remise: 10, qty: 1, size: '38' }] }];
+    c.state = { exchange: { saleId: 'original', idx: 0 } };
+    c.KiwiPromos = { priceFor: () => null };
+    Object.assign(c, { firstName: (s) => s, variantStock: () => 3, canHoldStock: () => true, holdStock: () => true, persistStock: () => true, stockAdd() {}, showStockIssue() {}, nextStandaloneTicketNumber: async () => 'next', stableCreditIssueId: () => 'credit', newSaleId: () => 'sale' });
+    c.openPay = (opts) => seen.push(cents(opts.amount));
+    c.issueAvoir = async (amount) => { seen.push(-cents(amount)); return { code: 'AV' }; };
+    c.openExchSummary('robe', '40', '');
+    const shown = w.exchange.innerHTML;
+    assert.match(shown, /Aucun écart, échange direct/, (maison ? 'maison' : 'boutique') + ' : échange direct');
+    assert.doesNotMatch(shown, /\+420|42 MAD/, 'aucune différence réclamée');
+    assert.deepEqual(seen, [], 'ni encaissement ni avoir');
+  }
+});
+
 console.log(`\n${checks} exchange promo checks passed`);

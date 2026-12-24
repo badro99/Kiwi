@@ -592,7 +592,7 @@
       lang: L, second: cfg.print.second || '',
       paper: opts.paper || cfg.print.paper,
       density: cfg.print.density,
-      decimals: decimalsFor(cfg.print.decimals, [total, subtotal, discount, tip].concat(lines.map(function (l) { return l.total; }))),
+      decimals: decimalsFor(cfg.print.decimals, [total, subtotal, discount, tip].concat(lines.map(function (l) { return l.total; }), lines.map(function (l) { return l.unit || 0; }), pay.map(function (p) { return p.amount; }), [num(sale.received), num(sale.change)])),   /* « 73 × 2 » pour 145, « Rendu 23 » pour 22,50 : l'unité et la monnaie gardent leurs centimes */
       kind: refund ? 'refund' : 'sale',
       shop: shopBlock(biz, cfg),
       welcome: cfg.msg.welcome,

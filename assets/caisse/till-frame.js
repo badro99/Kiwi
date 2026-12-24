@@ -399,11 +399,11 @@
           return entry;
         };
       }
-      tenderInFlight = true;
+      tenderInFlight = true; tillKitCash = kind === 'cash' && got > total ? { received: got, change: money(got - total) } : null;   // « Reçu 200, Rendu 47 » sur le ticket
       let settled;
       try { settled = await finalizeTender(method, share ? null : currentTotal()); }
-      catch (_) { tenderInFlight = false; pay.notRecorded(); toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Encaissement à vérifier dans le journal avant de réessayer')); return; }
-      tenderInFlight = false;
+      catch (_) { tenderInFlight = false; tillKitCash = null; pay.notRecorded(); toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Encaissement à vérifier dans le journal avant de réessayer')); return; }
+      tenderInFlight = false; tillKitCash = null;
       if (settled === 'reward-refused') { tillKitPayRefresh(); return; }
       if (settled === 'bill-moved') { tillKitBillMoved(); return; }
       if (share && !share.paid) { pay.notRecorded(); return; }   // markSplitPartPaid a dit pourquoi
@@ -424,10 +424,10 @@
       if (kind === 'cash') {
         /* markSplitPartPaid ouvre déjà le tiroir d'une part payée en espèces. */
         if (!share) openCashDrawer();
-        if (change > 0) toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Monnaie à rendre') + ' : ' + fmtMAD(change));
+        if (change > 0 && share) toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Monnaie à rendre') + ' : ' + fmtMAD(change));
         /* Une addition entière quitte l'écran de paiement tout de suite : la
-           monnaie à rendre rejoint le moment payé, où la toast suivante
-           (« Ticket non imprimé ») ne peut plus la cacher (audit téléphone, 2 déc.). */
+           monnaie à rendre s'affiche en grand et reste jusqu'au geste suivant
+           (caisse-phone.js), au lieu d'un message de trois secondes et demie. */
         if (change > 0 && !share) { try { window.dispatchEvent(new CustomEvent('kiwi:sale-change', { detail: { change: change } })); } catch (_) {} }
       }
       if (sale) printSaleTicket(sale);

@@ -427,18 +427,19 @@
     if (!window.KiwiEscPos) return Promise.resolve({ ok: false, reason: 'no-encoder' });
     var target = resolveStationTarget('caisse', options && options.merchant);
     var paper = (target && target.paper) || withPaper(o).paper;
-    var bytes = window.KiwiEscPos.receipt(Object.assign({}, o, { paper: paper }));
+    return printAtCounter(window.KiwiEscPos.receipt(Object.assign({}, o, { paper: paper })), target);
+  }
+
+  /* Le papier du comptoir : l'imprimante du poste « caisse » d'abord, puis celle de l'appareil. Reçu et rapport Z passent
+     tous les deux par ici. Le Z partait avant sans regarder les postes : sur une caisse qui imprime par le relais de la
+     boutique (iPad, tablette), rien ne sortait du comptoir (24 décembre 2026). */
+  function printAtCounter(bytes, target) {
     var refused = refuseUnsupported(bytes);
     if (refused) return refused;
-    if (target) {
-      return printBytesToTarget(bytes, target).then(function (res) {
-        if (res && (res.ok || res.uncertain)) return res;
-        return printBytes(bytes);
-      }, function () {
-        return printBytes(bytes);
-      });
-    }
-    return printBytes(bytes);
+    if (!target) return printBytes(bytes);
+    return printBytesToTarget(bytes, target).then(function (res) {
+      return res && (res.ok || res.uncertain) ? res : printBytes(bytes);
+    }, function () { return printBytes(bytes); });
   }
 
   /* La caisse n'a PAS window.Kiwi.toast (vérifié sur prod) : l'avis de repli
@@ -910,7 +911,8 @@
    * l'écran de clôture puisse le nommer honnêtement au lieu d'un « envoyé à
    * l'imprimante » qui n'engage rien. */
   function printDayReport(o) {
-    o = withPaper(o || {});
+    var till = o && o.desk ? null : resolveStationTarget('caisse');   // `desk` : le tableau de bord imprime chez lui
+    o = Object.assign({}, till && till.paper ? { paper: till.paper } : null, o); withPaper(o);
     if (dayBatch) { dayBatch.items.push(o); return dayBatch.done; }
     return printDayReportList([o]);
   }
@@ -928,7 +930,7 @@
     var all = new Uint8Array(size), at = 0, lost = 0;
     parts.forEach(function (b) { all.set(b, at); at += b.length; lost += +b.unsupportedLines || 0; });
     if (lost) all.unsupportedLines = lost;
-    return printBytes(all).then(function (res) {
+    return printAtCounter(all, list[0].desk ? null : resolveStationTarget('caisse')).then(function (res) {
       if (res && res.ok) return res;
       return browserDayReports(list);
     }, function () { return browserDayReports(list); });

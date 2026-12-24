@@ -2173,7 +2173,7 @@
     'assets/stock/overview.js?v=5',
     'assets/stock/alerts.js?v=9',
     'assets/stock/loss.js?v=9',
-    'assets/stock/loss-form.js?v=4',
+    'assets/stock/loss-form.js?v=5',
     'assets/stock/counts.js?v=14',
     'assets/stock/purchasing.js?v=21',
     'assets/stock/intake.js?v=24',

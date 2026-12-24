@@ -1026,11 +1026,15 @@
   try { var bootPoll = setTimeout(pollUnprinted, 8000); if (bootPoll && bootPoll.unref) bootPoll.unref(); } catch (_) {}
   /* Les imprimantes du relais sont testées à l'ouverture puis toutes les 30 min, chaque minute chez Browse (assets/printer-health.js,
      Browse, 25 nov. 2026) : chargé ici pour ne pas prendre de place de plus dans la page de la caisse. */
+  /* La copie serveur du routage par poste (assets/printer/station-backup.js) : restaurée si la caisse l'a perdue. */
+  function stationBackup() { var host = document.head || document.body; if (host && !document.getElementById('station-backup-script')) { var b = document.createElement('script'); b.id = 'station-backup-script'; b.src = '/assets/printer/station-backup.js?v=6'; b.defer = true; host.appendChild(b); } }
+  /* Une caisse neuve n'a aucun routage : elle le demande tout de suite, sinon le reçu et le tiroir des premières
+     ventes disent « aucune imprimante » pendant 14 s (24 déc. 2026). Les autres attendent la fin de l'ouverture. */
+  function newTill() { try { if (merchant() && get('kiwiStationPrinters:' + merchant()) == null && get('kiwiStationPrinters') == null) stationBackup(); } catch (_) {} }
+  newTill(); try { document.addEventListener('kiwi-paired', function () { setTimeout(newTill, 0); }); } catch (_) {}
   try {
     var healthBoot = setTimeout(function () {
-      var host = document.head || document.body;
-      /* La copie serveur du routage par poste (assets/printer/station-backup.js) : restaurée si la caisse l'a perdue. */
-      if (host && !document.getElementById('station-backup-script')) { var b = document.createElement('script'); b.id = 'station-backup-script'; b.src = '/assets/printer/station-backup.js?v=5'; b.defer = true; host.appendChild(b); }
+      var host = document.head || document.body; stationBackup();
       /* L'état de la file part au serveur (document printdiag), pour qu'une file arrêtée se voie à distance. */
       if (host && !document.getElementById('print-diag-script')) { var d = document.createElement('script'); d.id = 'print-diag-script'; d.src = '/assets/printer/print-diag.js?v=4'; d.defer = true; host.appendChild(d); }
       /* Stockage plein : retire la copie locale du grand livre des ventes quand IndexedDB a la même (assets/printer/storage-relief.js). */

@@ -941,14 +941,14 @@
     },
     /* The card step: the terminal's Z total typed beside Kiwi's own. */
     renderCard: function () {
-      var f = F(), typed = C.keypad.value(this.__card), kiwi = Number(this.cardKiwi) || 0, has = this.__card !== '';
+      var f = F(), typed = C.keypad.value(this.__card), kiwi = Number(this.cardKiwi) || 0, typedIt = this.__card !== '', has = typedIt || !cents(kiwi);   /* no card sale in Kiwi: 0 is already the answer, « Clôturer » is ready */
       var cd = fromCents(cents(typed) - cents(kiwi));
       this.shadowRoot.innerHTML = '<div class="cc"><div class="col">' +
         '<div class="hd">' + C.button.render({ variant: 'icon', icon: 'chevron_left', label: t('action.back'), id: 'cb', attrs: ' data-w="card-back"' }) +
         '<h2 class="k-heading ti">' + th('count.card_title') + '</h2></div>' +
         '<div class="fig"><span class="k-foot k-ink2">' + th('count.card_title') + '</span><span class="k-display k-num" data-key-figure>' + numHtml(money(typed)) + '</span></div>' +
         '<p class="k-body">' + th('count.card_kiwi', { amount: money(kiwi) }) + '</p>' +
-        (has ? '<p class="k-body"><span class="k-ink2">' + th('count.difference') + '</span> <span class="k-num">' + numHtml(f ? f.signedMoney(cd, 2) : String(cd)) + '</span></p>' : '') +
+        (typedIt ? '<p class="k-body"><span class="k-ink2">' + th('count.difference') + '</span> <span class="k-num">' + numHtml(f ? f.signedMoney(cd, 2) : String(cd)) + '</span></p>' : '') +
         '</div>' +   /* the hint is the disabled button's reason, under it: printed twice before (audit 6) */
         '<div class="kp">' + C.keypad.render({ label: t('count.card_title') }) +
         C.button.render({ variant: 'primary', size: 'L', full: true, id: 'cm', attrs: ' data-w="commit"', label: t('count.close'), disabled: !has, reason: !has ? t('count.card_hint') : '' }) +

@@ -44,9 +44,9 @@
         label: entry.label, pager: entry.pager || 0,   /* bipeur d'un restaurant de centre commercial (counter-flow.js) */
         cashier: entry.cashier || (currentCashier && currentCashier.name) || '',
         lines: Array.isArray(entry.lines) ? entry.lines.map(l => (l && +l.offered > 0 ? Object.assign({}, l, { name: l.name + ' · ' + (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Offert') }) : l)) : [],
-        total: Math.abs(entry.amount),
+        total: Math.abs(entry.amount), discount: isRefund ? 0 : (Number(entry.discountAmountCents) || 0) / 100,   /* « Sous-total, Remise, Total » : bornée aux lignes par caisse/deals.js */
         tip: isRefund ? 0 : (entry.tip || 0),
-        method: entry.method,
+        method: entry.method, received: entry.cash ? entry.cash.received : null, change: entry.cash ? entry.cash.change : null,
         kind: isRefund ? 'refund' : 'sale',
         of: entry.refundOf || '',
         reason: entry.reason || '',

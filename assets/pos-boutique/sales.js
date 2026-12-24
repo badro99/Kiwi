@@ -1,8 +1,8 @@
-import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=552'; import { tillPriceList as tpl } from './price-list.js?v=3';
+import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=556'; import { tillPriceList as tpl } from './price-list.js?v=3';
 import { camSupported, camScanner } from '../retail-cam-scan.js?v=2';
-import { bqReal, openExchSummary, openVoucher, openScannerTest, normScan } from './checkout.js?v=445';
-import { offerRegister } from './inventory.js?v=445';
-import { ticketOwner } from './ticket-owner.js?v=10';
+import { bqReal, openExchSummary, openVoucher, openScannerTest, normScan, paidAmount } from './checkout.js?v=449';
+import { offerRegister } from './inventory.js?v=449';
+import { ticketOwner } from './ticket-owner.js?v=10'; import { keptPrice } from '../exchange-queue.js?v=2';
 import { ticketRemise } from './ticket-remise.js?v=13';
 import { agreedUnit, maxPct } from './bargain.js?v=3';
 import { mountBargain } from './bargain-ui.js?v=4';
@@ -12,7 +12,7 @@ import '../money-cents.js?v=8';
 import { photoImg } from '../retail-photos.js?v=8'; import { PAGE, shown, shelf as pageShelf, shelfHtml, shelfAdd, follow } from '../retail-pages.js?v=1'; import { bestItems, bestOpen, bestTouched, BEST_LABEL } from '../retail-bestsellers.js?v=2';
 import { paintClientNotes, isNoExpiry } from '../retail-avance.js?v=7'; import { oversellOk } from './oversell.js?v=5';
 let CX_NOTE = null;   // l'échange groupé, chargé à part (pas d'import statique : cycle)
-import('./exch-combined.js?v=207').then((m) => { CX_NOTE = m; }).catch(() => {});
+import('./exch-combined.js?v=211').then((m) => { CX_NOTE = m; }).catch(() => {});
 
 
   /* ───────────────────────── helpers ───────────────────────── */
@@ -638,7 +638,8 @@ import('./exch-combined.js?v=207').then((m) => { CX_NOTE = m; }).catch(() => {})
        sien à partir du prix catalogue : en promotion elle annonçait donc un
        prix, et le ticket en affichait un autre deux secondes plus tard. */
     const shPromo = promoFor(sheet.pid);
-    const shBase = shPromo ? shPromo.price : shelf(p.price);
+    const kept = sheet.exchange && state.exchange ? keptPrice(state.exchange, findSale(state.exchange.saleId), p.id, (ln) => paidAmount(findSale(state.exchange.saleId), ln, 1)) : null;
+    const shBase = kept != null ? kept : shPromo ? shPromo.price : shelf(p.price);
     const unit = sheetUnit(shBase);
     const available = availableStock(p.id, sheet.size, sheet.color, sheet.tk);
     const canAdd = available >= sheet.qty;
@@ -650,10 +651,10 @@ import('./exch-combined.js?v=207').then((m) => { CX_NOTE = m; }).catch(() => {})
         <span class="bq-sheet-title"><h3>${esc(p.name)}</h3><span class="sub">${esc((RAYONS.find((r) => r.id === p.rayon) || { label: 'Divers' }).label)}${p.flag ? ` · ${esc(p.flag)}` : ''}${p.ean ? ` · ${esc(p.ean)}` : ''}</span></span>
         <span class="bq-sheet-price">
           <span class="val" id="bq-sheet-total">${fmtMAD(unit * sheet.qty)}</span>
-          <span class="per ${(sheet.remise || sheet.agreed) ? 'rem' : ''}" id="bq-sheet-per">${sheetPer(unit)}</span>
+          <span class="per ${(sheet.remise || sheet.agreed) ? 'rem' : ''}" id="bq-sheet-per">${kept != null ? esc(tr('Prix payé gardé')) : sheetPer(unit)}</span>
         </span>
       </div>
-      ${shPromo ? `
+      ${shPromo && kept == null ? `
       <div class="bq-sheet-promo">
         <i data-lucide="tag"></i>
         <span class="l"><b>${esc(shPromo.promo.name)}</b><span>${esc(shPromo.badge)} · ${fmtMAD(shPromo.price)} au lieu de ${fmtMAD(shPromo.was)}</span></span>
@@ -731,7 +732,7 @@ import('./exch-combined.js?v=207').then((m) => { CX_NOTE = m; }).catch(() => {})
     const refreshPrice = () => {
       const u = sheetUnit(shBase);
       $('#bq-sheet-total', el).textContent = fmtMAD(u * sheet.qty);
-      $('#bq-sheet-per', el).textContent = sheetPer(u);
+      $('#bq-sheet-per', el).textContent = kept != null ? tr('Prix payé gardé') : sheetPer(u);
       $('#bq-sheet-per', el).classList.toggle('rem', !!(sheet.remise || sheet.agreed));
       const addB = $('#bq-sheet-add', el);
       if (addB && !sheet.exchange) addB.disabled = !sheet.bok;   // hors stock : addToTicket demande un second appui
@@ -1437,4 +1438,4 @@ import('./exch-combined.js?v=207').then((m) => { CX_NOTE = m; }).catch(() => {})
       lookupScan(code);
     }, 620);
   }
-export { tr, $, $$, DAYS, KC, MIN, artOf, barcode, camSupported, clById, clientList, colorDot, colorLabel, commitEan, esc, openClientModal, fmtDT, fmtDay, fmtDayY, fmtHM, fmtValidUntil, fmtMAD, iconPickerHtml, icons, isDemoStore, lens, lookupScan, moveCaretEnd, openCamScan, pad2, wireSellSearch, rayonOf, renderCats, renderClientes, renderExchNote, renderGrid, renderScan, renderTicket, shelf, useKiwiCl, variantColor, variantSource, wireIconPicker };
+export { tr, $, $$, DAYS, KC, MIN, artOf, barcode, camSupported, clById, clientList, colorDot, colorLabel, commitEan, esc, openClientModal, openSheet, fmtDT, fmtDay, fmtDayY, fmtHM, fmtValidUntil, fmtMAD, iconPickerHtml, icons, isDemoStore, lens, lookupScan, moveCaretEnd, openCamScan, pad2, wireSellSearch, rayonOf, renderCats, renderClientes, renderExchNote, renderGrid, renderScan, renderTicket, shelf, useKiwiCl, variantColor, variantSource, wireIconPicker };

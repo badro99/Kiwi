@@ -126,6 +126,41 @@ const report = (net) => ({ day: '2026-10-30', net, txns: 1, sales: [], categorie
   assert.ok(width > 0 && width <= 46, '58 mm : ' + width + ' mm');
 }
 
+/* 24 déc. 2026 : quand l'imprimante du comptoir est réglée par poste (pont Android, relais, iPad), le Z ne savait pas
+ * qu'elle existait et « Imprimer le rapport » ne sortait rien, dans les deux métiers. Il part maintenant par le même
+ * chemin que le reçu, les deux tickets en un seul envoi. Le tableau de bord (`desk`) garde sa boîte d'impression : le
+ * bureau du propriétaire n'imprime pas dans le magasin. */
+{
+  const counter = () => {
+    const r = realm(), sent = [];
+    r.ctx.localStorage.setItem('kiwiStationPrinters', JSON.stringify({ profiles: [{ id: 'p1', name: 'Comptoir', type: 'ip', ip: '192.168.1.199', port: 9100, paper: '58' }], bindings: { caisse: 'p1' } }));
+    r.ctx.KiwiEscPos = { dayReport: (o) => { const b = new Uint8Array([o.title === 'RAPPORT Z · LIVRAISONS' ? 2 : 1]); b.paper = o.paper; papers.push(o.paper); return b; }, toB64: (b) => Array.from(b).join('+'), unsupportedLines: () => 0 };
+    const papers = [];
+    /* pas de pont sur cet appareil : le relais de la boutique dépose le papier chez le comptoir */
+    r.ctx.fetch = (url, init) => { if (!String(url).includes('/api/print/jobs') || !init || !init.body) return Promise.reject(new Error('pas de pont ici')); sent.push(String(init.body)); return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ ok: true, id: 'j' + sent.length }) }); };
+    return { r, sent, papers, P: r.ctx.KiwiPrinter };
+  };
+  const spin = async (r, done) => { for (let i = 0; i < 40; i++) { r.run(); await new Promise((ok) => setImmediate(ok)); } return done; };
+  const till = counter();
+  const src = fs.readFileSync('assets/pos-boutique/z-split.js', 'utf8').replace(/^export \{[^}]*\};?\s*$/m, '');
+  vm.runInContext(src + ';globalThis.zPrintPairT = zPrintPair;', till.r.ctx);
+  const print = (rep, copy, only) => till.P.printDayReport({ report: rep, title: only === 'delivery' ? 'RAPPORT Z · LIVRAISONS' : 'RAPPORT Z · HORS LIVRAISONS' });
+  const res = await spin(till.r, till.r.ctx.zPrintPairT(print, { store: report(13150), delivery: report(0) }, ''));
+  assert.ok(res.ok, 'le Z répond imprimé : ' + JSON.stringify(res));
+  assert.equal(till.r.printed.length, 0, 'aucune boîte d’impression quand le comptoir a son imprimante');
+  const z = till.sent.filter((b) => b.includes('192.168.1.199'));
+  assert.equal(z.length, 1, 'un seul envoi à l’imprimante du comptoir : ' + till.sent.join(' '));
+  assert.match(z[0], /1\+2/, 'les deux tickets dedans, magasin d’abord');
+  assert.deepEqual(till.papers, ['58', '58'], 'à la largeur du rouleau de cette imprimante');
+  const one = counter();
+  assert.ok((await spin(one.r, one.P.printDayReport({ report: report(450), title: 'RAPPORT JOURNALIER' }))).ok);
+  assert.equal(one.sent.filter((b) => b.includes('192.168.1.199')).length, 1, 'le Z du restaurant aussi');
+  const desk = counter();
+  await spin(desk.r, desk.P.printDayReport({ report: report(450), title: 'RAPPORT JOURNALIER', desk: true }));
+  assert.equal(desk.sent.filter((b) => b.includes('192.168.1.199')).length, 0, 'le bureau n’imprime pas dans le magasin');
+  assert.equal(desk.r.printed.length, 1, 'il ouvre sa boîte d’impression');
+}
+
 /* L'écran : les lignes et les deux chiffres d'après-clôture. */
 {
   const src = fs.readFileSync('assets/pos-boutique/z-split.js', 'utf8').replace(/^export \{[^}]*\};?\s*$/m, '');

@@ -710,7 +710,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
        son montant, enregistrée par markSplitPartPaid comme au livré. Une part
        vide par article n'existe pas au livré : tillKitShareMap relie le numéro
        de part du kit à la part livrée. */
-    let tillKitShare = null, tillKitShareMap = null, tillKitSplitKey = '';/* La remise dans le volet (étape 4 (4), §10.31). <k-discount> choisit le
+    let tillKitShare = null, tillKitShareMap = null, tillKitSplitKey = '', tillKitCash = null;/* La remise dans le volet (étape 4 (4), §10.31). <k-discount> choisit le
        mode, la valeur et le motif ; remiseState reçoit le même état que la
        fenêtre livrée et applyRemise() fait le reste : politique des
        pourcentages, accord du responsable (requireManager), plafond au

@@ -1372,7 +1372,7 @@
     productStock: (id) => (load(), productStock(id)),
     variantStock: (id, size, color) => (load(), variantStock(id, size, color)),
     adjustVariantStock: (id, size, color, delta, opts) => (load(), adjustVariantStock(id, size, color, delta, opts)),
-    reserveSale: (ref, lines) => reserveSale(ref, lines),
+    reserveSale: (ref, lines) => (load(), reserveSale(ref, (lines || []).map((l) => ({ ...l, price: (prodById(l.pid) || {}).priceMAD || 0 })))),   // le serveur compare ce prix au sien pour repérer une caisse en retard : celui du CATALOGUE, pas celui qu'on encaisse (promotion, tarif, prix payé gardé à l'échange : refusés jusqu'ici, sans un mot)
     confirmSale: (ref, shown) => (load(), confirmSale(ref, shown)),
     releaseSale: (ref) => (load(), releaseSale(ref)),
     // variants

@@ -82,11 +82,7 @@ window.KiwiStockInternal.install('lossForm', (S) => {
     if (reasonsFor(retail).includes(wanted)) pick.reason = wanted;
 
     const field = (label, inner, key, extra) => `<div class="st-mb-field st-lf-f" data-lf-wrap="${key}"${extra || ''}><span class="st-mb-label" id="st-lf-l-${key}">${label}</span>${inner}<span class="st-lf-err" data-lf-err="${key}" role="alert" hidden></span></div>`;
-    const m = K.modal({
-      title: c().title,
-      desc: esc(c().sub),
-      width: 560,
-      body: `<div class="st-lf" data-lf>
+    const fields = () => `<div class="st-lf" data-lf>
         ${field(esc(c().item), '<div data-lf-item></div>', 'item')}
         ${retail ? field(esc(c().size), '<div class="st-lf-chips" role="radiogroup" aria-labelledby="st-lf-l-size" data-lf-sizes></div>', 'size', ' hidden') : ''}
         ${field(esc(c().qty), `<div class="st-lf-qty">
@@ -96,8 +92,14 @@ window.KiwiStockInternal.install('lossForm', (S) => {
           <span class="st-lf-unit" data-lf-unit></span><span class="st-lf-after" data-lf-after aria-live="polite"></span></div>`, 'qty')}
         ${field(esc(c().reason), `<div class="st-lf-chips" role="radiogroup" aria-labelledby="st-lf-l-reason">${reasonsFor(retail).map((r) => `<label class="st-lf-chip"><input type="radio" name="st-lf-reason" value="${r}"${r === pick.reason ? ' checked' : ''} /><span>${esc(ctReason(r))}</span></label>`).join('')}</div>`, 'reason')}
         ${field(esc(c().note) + ` <i>${esc(c().optional)}</i>`, `<input class="st-mb-input" data-lf-note maxlength="200" autocomplete="off" aria-labelledby="st-lf-l-note" placeholder="${esc(retail ? c().notePhRetail : c().notePh)}" />`, 'note')}
-        <p class="st-lf-err" data-lf-err="save" role="alert" hidden></p></div>`,
-      foot: `<button class="st-btn" type="button" data-dismiss>${esc(ct('cancel'))}</button><button data-activation=write class="st-btn primary" type="button" data-lf-save${items.length ? '' : ' disabled'}>${esc(c().save)}</button>`,
+        <p class="st-lf-err" data-lf-err="save" role="alert" hidden></p></div>`;
+    const buttons = () => `<button class="st-btn" type="button" data-dismiss>${esc(ct('cancel'))}</button><button data-activation=write class="st-btn primary" type="button" data-lf-save${items.length ? '' : ' disabled'}>${esc(c().save)}</button>`;
+    const m = K.modal({
+      title: c().title,
+      desc: esc(c().sub),
+      width: 560,
+      body: fields(),
+      foot: buttons(),
     });
     const root = m && m.el;
     if (!root) return m || null;

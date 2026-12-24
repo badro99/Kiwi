@@ -471,8 +471,13 @@ html[data-skin-2027] :is(#bq-tk-lines, #mz-tk-lines)[id] {
 .kiwi-paid-amount{font:600 28px/1 "Inter Tight",sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kiwi-paid-label{font:500 14px/1.2 "Inter Tight",sans-serif;color:rgba(247,245,240,.72)}
 html[dir="rtl"] .kiwi-paid-label{font-family:"IBM Plex Sans Arabic","Inter Tight",sans-serif}
-/* The change to hand back, after a cash bill (kiwi:sale-change). */
-.kiwi-paid-change{margin-top:4px;padding:8px 14px;border-radius:14px;background:rgba(125,242,176,.14);color:#7DF2B0;font:600 17px/1.2 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* The change to hand back (kiwi:sale-change): the big number, the total steps back to one line under it. */
+.kiwi-paid.has-change{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:baseline;gap:12px 6px;min-width:min(300px,calc(100vw - 32px));padding:24px 32px 22px}
+.kiwi-paid.has-change .kiwi-paid-check{grid-column:1/-1;justify-self:center;width:44px;height:44px}
+.kiwi-paid.has-change .kiwi-paid-label{order:2;justify-self:end;font-size:16px}
+.kiwi-paid.has-change .kiwi-paid-amount{order:3;justify-self:start;font-size:16px;font-weight:500;letter-spacing:0;color:rgba(247,245,240,.72)}
+.kiwi-paid-change{display:flex;flex-direction:column;align-items:center;gap:8px;grid-column:1/-1;order:1;color:#7DF2B0;font:500 17px/1.2 "Inter Tight",sans-serif;white-space:nowrap}
+.kiwi-paid-change b{font:600 clamp(40px,11vw,52px)/1 "Inter Tight",sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 html[dir="rtl"] .kiwi-paid-change{font-family:"IBM Plex Sans Arabic","Inter Tight",sans-serif}
 @media(prefers-reduced-motion:reduce){.kiwi-paid,.kiwi-paid.is-in,.kiwi-paid.is-out{transform:translate(-50%,-50%);transition:opacity .2s ease}.kiwi-paid.is-in .kiwi-paid-check i{animation:none}}
 #kpr-ov > #kpr-card { max-height: min(92vh, calc(100dvh - max(20px, var(--kiwi-safe-top, env(safe-area-inset-top, 0px))) - max(20px, var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px))))); } /* the printer sheet stays between the status bar and the home indicator (safe-area audit, 2026-12-01) */

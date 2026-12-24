@@ -85,6 +85,25 @@ function aim(sel, text, nth) {
   return { why: 'couvert par ' + (at ? at.tagName.toLowerCase() + '.' + String(at.className).slice(0, 60) : 'rien') };
 }
 
+/* Toucher ce qu'on lit : le premier élément touchable, visible et découvert dont les mots correspondent, composants compris. */
+function read(words, nth, sel) {
+  const re = new RegExp(words, 'i'), hits = [], ok = [];
+  const say = (e) => (e.innerText || e.value || e.getAttribute('aria-label') || e.placeholder || '').replace(/\s+/g, ' ').trim();
+  const walk = (root) => { for (const e of root.querySelectorAll('*')) { if (e.shadowRoot) walk(e.shadowRoot);
+    if (!e.matches(sel || 'button,[data-action],[role=button],[role=tab],[role=option],a[href],input,select,textarea,label,[tabindex="0"],summary,[data-table],[data-item],[data-id]') || !re.test(say(e))) continue;
+    const r = e.getBoundingClientRect(); if (r.width > 1 && r.height > 1 && getComputedStyle(e).visibility !== 'hidden') hits.push(e); } };
+  walk(document);
+  const top = (e) => {
+    const r = e.getBoundingClientRect(), x = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2));
+    let at = document.elementFromPoint(x, y);
+    while (at && at.shadowRoot) { const deeper = at.shadowRoot.elementFromPoint(x, y); if (!deeper || deeper === at) break; at = deeper; }
+    for (let n = at; n; n = n.parentNode || n.host) if (n === e) return { x, y, w: Math.round(r.width), h: Math.round(r.height), off: e.disabled || e.getAttribute('aria-disabled') === 'true', words: say(e).slice(0, 70) };
+    return null;
+  };
+  for (const e of hits) { let t = top(e); if (!t) { e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }); t = top(e); } if (t) ok.push(t); if (ok.length > nth) break; }
+  return ok[nth] || { why: hits.length ? `couvert (${hits.length})` : 'absent' };
+}
+
 export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop-world', headless = true } = {}) {
   let puppeteer;
   try { puppeteer = createRequire(path.join(ROOT, 'app/package.json'))('puppeteer-core'); }
@@ -106,7 +125,7 @@ export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop
   else db.prepare('INSERT OR REPLACE INTO catalogs(merchant, data, rev, updated_ts) VALUES(?,?,1,?)').run(merchant, JSON.stringify(shelf(now)), now);
 
   const browser = await puppeteer.launch({ executablePath: bin, headless, args: ['--no-sandbox', '--lang=fr-FR', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost'] });
-  const S = suite(name, { browser });
+  const S = suite(name, { browser }), stops = [];
   const [cookieName, ...cookieValue] = night.cookies.owner.split('='), ownerCookie = { name: cookieName, value: cookieValue.join('=') };
 
   async function device(t, view, lang, cookies = [], storage = {}) {
@@ -137,6 +156,14 @@ export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop
       if (size.hasTouch) await page.touchscreen.tap(r.x, r.y); else await page.mouse.click(r.x, r.y);
       d.taps++; await sleep(after); return r;
     };
+    d.hit = async (words, { nth = 0, wait = 8000, after = 450, sel = '' } = {}) => {
+      const t0 = Date.now(); let r;
+      while ((r = await page.evaluate(read, words, nth, sel)).why || r.off) { if (Date.now() - t0 > wait) throw new Error(`toucher /${words}/ : ${r.why || 'désactivé'}`); await sleep(120); }
+      if (size.hasTouch) await page.touchscreen.tap(r.x, r.y); else await page.mouse.click(r.x, r.y);
+      d.taps++; await sleep(after); return r;
+    };
+    /* un montant sur le pavé de la caisse, touche par touche (« , » compris) */
+    d.keys = async (digits) => { for (const c of String(digits)) await d.hit(`^${c}$`, { after: 70, sel: '[data-kp-key],[data-key]' }); };
     d.type = async (text) => { await page.keyboard.type(String(text), { delay: 25 }); await sleep(200); };
     d.write = async (sel, value) => { await d.tap(sel, { after: 80 }); await page.evaluate(() => { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; if (a && a.select) a.select(); }); await d.type(value); };
     return d;
@@ -170,14 +197,24 @@ export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop
     await d.page.goto(base + '/kiwi-caisse.html?pair=1', { waitUntil: 'domcontentloaded' });
     await d.page.waitForFunction((m) => { try { return JSON.parse(localStorage.getItem('kiwiPairedVenue') || 'null')?.merchant === m; } catch (_) { return false; } }, { timeout: 30000 }, merchant);
     d.code = async (role = who) => { const pad = await waitCodePad(d.page, 45000); await sleep(800); await typeCode(d.page, pad, codes[role]); };
-    await d.code(); return d;
+    /* Le voile (logo) couvre l'écran tant que le métier se charge : la caisse n'est ouverte qu'après lui. */
+    d.ready = () => d.until(() => document.body.classList.contains('is-unlocked') && !document.getElementById('vx-veil'), null, 20000);
+    await d.code(); await d.ready(); await sleep(400); return d;
+  }
+
+  /* Les imprimantes du commerce : ce qui sort vraiment du relais, papier par papier, en texte. */
+  async function printers() {
+    const { bridge } = await import('./service-night/devices.mjs'), list = night.bridges.map((b) => bridge(night, b, {}));
+    stops.push(() => list.forEach((p) => { p.stopped = true; }));
+    const all = () => list.flatMap((p) => p.printed).sort((x, y) => x.at - y.at);
+    return { all, async after(n, ms = 15000) { const t0 = Date.now(); while (all().length <= n && Date.now() - t0 < ms) await sleep(150); await sleep(600); return all().slice(n); } };
   }
 
   return {
-    S, night, base, db, merchant, label, codes, doc, device, dashboard, till, browser, ownerCookie,
+    S, night, base, db, merchant, label, codes, doc, device, dashboard, till, printers, browser, ownerCookie,
     sql: (q, ...args) => db.prepare(q).all(...args),
     docOf: (feature) => { const r = db.prepare('SELECT data FROM store_docs WHERE merchant = ? AND feature = ?').get(merchant, feature); return r ? JSON.parse(r.data) : null; },
     catalogue: () => JSON.parse(db.prepare('SELECT data FROM catalogs WHERE merchant = ?').get(merchant).data),
-    async stop() { await browser.close().catch(() => {}); night.stop(); },
+    async stop() { stops.forEach((f) => f()); await browser.close().catch(() => {}); night.stop(); },
   };
 }

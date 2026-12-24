@@ -60,7 +60,7 @@
         ref: vrapOrder ? ticketNo(vrapOrder)
           : (settlementTable ? (tables[settlementTable]?.reopenRef || settledOrderLabel(settlementTable)) : genRef()),
         tip: money(tip),
-        cashier: currentCashier.name,
+        cashier: currentCashier.name, ...(typeof tillKitCash === 'object' && tillKitCash ? { cash: tillKitCash } : null),
       };
       if (complimentary) {
         entry.kind = 'complimentary';

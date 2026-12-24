@@ -587,7 +587,7 @@ function svDrainPendingBatches() {
             /* Le lot rejoué est en cuisine : si plus rien n'attend, le drapeau « non envoyée » tombe aussi (sinon « Lancer » restait affiché sans rien à envoyer). */
             if (!(tableOrders[id] || []).some((l) => (+l.qty || 0) > (+l.sentQty || 0))) svLinesSent(id);
             if (activeTableId === id) renderTableDetail();
-            toast('Commande en attente envoyée · cuisine', 'ok');
+            toast('Commande en attente envoyée · cuisine', 3200);
           }).catch(() => {});
         } catch (_) {}
       });
