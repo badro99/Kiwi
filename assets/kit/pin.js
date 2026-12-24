@@ -69,13 +69,14 @@
         } else self.emit('action', a.id, null);
       });
       K.tap(this.shadowRoot, '[data-extra]', function () { self.emit('extra', null, null); });
-      this.addEventListener('keydown', function (e) {
-        if (e.metaKey || e.ctrlKey || e.altKey) return;
-        var key = /^\d$/.test(e.key) ? e.key : (e.key === 'Backspace' ? 'del' : null);
-        if (!key) return;
-        e.preventDefault();
-        self.press(key, K.gid('pin-hw'));
-      });
+      this.addEventListener('keydown', function (e) { self.typed(e); });
+    },
+    typed: function (e) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      var key = /^\d$/.test(e.key) ? e.key : (e.key === 'Backspace' ? 'del' : null);
+      if (!key) return;
+      e.preventDefault();
+      this.press(key, K.gid('pin-hw'));
     },
     render: function () {
       /* An attribute changed after the first render: the head, and the dots,
@@ -214,6 +215,27 @@
       this.lock(false);
     },
     get filled() { return this.__code ? this.__code.length : 0; }
+  });
+  /* A desk keyboard types on the pad shown. Every door focuses its first key
+     once, as it opens; the page may still refuse the focus then (one till
+     opening in two), and the keyboard stayed dead until someone clicked a
+     key: the code typed was lost, with no word (24 December 2026). So a digit
+     typed while nothing holds the focus goes to the pad on top. */
+  var doc = root.document;
+  function padOnTop() {
+    var all = doc.querySelectorAll('k-pin-pad');
+    for (var i = all.length - 1; i >= 0; i--) {
+      var b = all[i].getBoundingClientRect();
+      if (!b.width || !b.height) continue;
+      if (doc.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2) === all[i]) return all[i];
+    }
+    return null;
+  }
+  if (doc && doc.addEventListener) doc.addEventListener('keydown', function (e) {
+    var at = doc.activeElement;
+    if (e.defaultPrevented || (at && at !== doc.body && at !== doc.documentElement)) return;
+    var pad = /^\d$|^Backspace$/.test(e.key) && padOnTop();
+    if (pad) pad.typed(e);
   });
   K.define('k-pin-pad', KPinPad, {
     attrs: ['identity', 'heading', 'sub', 'length', 'face-id', 'extra', 'size'],

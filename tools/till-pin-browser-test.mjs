@@ -200,6 +200,28 @@ await S.run('flag on: the lock on the kit pad', async (tr) => {
   check(log.length === 1 && log[0].level === 'lock' && log[0].verdict === 'online' && log[0].name === 'Salma Idrissi', 'the unlock is in the authorization log, verdict online');
 });
 
+/* 24 décembre : le pavé demandait le clavier une seule fois, à un instant où la page le refusait
+ * souvent (une ouverture sur deux). Sur un PC, le code tapé était perdu sans un mot. */
+await S.run('desk keyboard: the code typed counts, wherever the focus is', async (tr) => {
+  const { page } = await till(tr);
+  const filled = (sel) => page.evaluate((s) => document.querySelector(s).filled, sel);
+  const nowhere = () => page.evaluate(() => { document.activeElement?.blur(); return document.activeElement === document.body; });
+  check(await nowhere(), 'nothing holds the keyboard');
+  await page.keyboard.type('19'); check(await filled(LOCK) === 2, 'two digits typed, two dots');
+  await page.keyboard.press('Backspace'); check(await filled(LOCK) === 1, 'Backspace takes one back');
+  await page.evaluate((s) => document.querySelector(s).shadowRoot.querySelector('[data-key="5"]').focus(), LOCK);
+  await page.keyboard.type('1'); check(await filled(LOCK) === 2, 'on a focused key a digit counts once, not twice');
+  const field = await page.evaluate(() => { const i = document.createElement('input'); i.id = 'probe'; document.getElementById('cp-pin-screen').appendChild(i); i.focus(); return document.activeElement === i; });
+  await page.keyboard.type('7'); check(field && await filled(LOCK) === 2 && await page.evaluate(() => { const i = document.getElementById('probe'), v = i.value; i.remove(); return v; }) === '7', 'a digit typed in a field stays in the field');
+  await nowhere(); await page.keyboard.type('11');
+  await page.waitForFunction(() => document.getElementById('cp-pin-screen').style.display === 'none', { timeout: 5000 });
+  await settle(page, 400);
+  await page.evaluate(() => { window.__ok = null; window.KiwiAuthAct({ kind: 'close_till', key: 'act.close_till' }); window.KiwiAuthorizeTillAction('Fermeture de caisse', (w) => { window.__ok = w; }); });
+  await page.waitForSelector(SHEET); await settle(page, 500); await nowhere();
+  await page.keyboard.type('1111'); await page.waitForFunction(() => window.__ok, { timeout: 5000 });
+  check(await page.evaluate(() => window.__ok.name) === 'Salma Idrissi', 'the authorization sheet takes the keyboard too');
+});
+
 await S.run('offline verifier: rows proven here decide, nothing else', async (tr) => {
   const { page, net } = await till(tr);
   /* Prove the waiter's and the cashier's codes online once (rows written). */
