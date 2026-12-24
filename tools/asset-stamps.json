@@ -240,8 +240,8 @@
     "sha": "03209662cb8cee4b"
   },
   "assets/boutique-catalog.js": {
-    "v": "52",
-    "sha": "d44df23eb2b0c77c"
+    "v": "53",
+    "sha": "11438125e2544b71"
   },
   "assets/boutique-categories-view.js": {
     "v": "4",
@@ -2104,8 +2104,8 @@
     "sha": "977c96c1585c1e94"
   },
   "assets/pages-pro-boutique.js": {
-    "v": "89",
-    "sha": "57be191898dc898f"
+    "v": "90",
+    "sha": "6fbb0e1018cfcb0f"
   },
   "assets/pages-pro-menu.css": {
     "v": "1",
@@ -2256,8 +2256,8 @@
     "sha": "2de3968e774f0085"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "666",
-    "sha": "f28fb007cd2f9373"
+    "v": "667",
+    "sha": "fc93f04e0a5b7598"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3460,16 +3460,16 @@
     "sha": "71b2de664f6bf92e"
   },
   "assets/stock.js": {
-    "v": "179",
-    "sha": "930ae2b6ad75198d"
+    "v": "180",
+    "sha": "677ac89b99f25ba8"
   },
   "assets/stock/alerts.js": {
-    "v": "9",
-    "sha": "1e21b2b81cd0cd54"
+    "v": "10",
+    "sha": "6e49163d409f2d5d"
   },
   "assets/stock/catalog.js": {
-    "v": "14",
-    "sha": "ac2bc15f79a1ed8d"
+    "v": "15",
+    "sha": "cf48beb2e097c2d6"
   },
   "assets/stock/counts.js": {
     "v": "14",
@@ -3516,8 +3516,8 @@
     "sha": "5605c920ea4cecd2"
   },
   "assets/stock/strings.js": {
-    "v": "31",
-    "sha": "880053d5181d5b8a"
+    "v": "32",
+    "sha": "f60b68bab1cc715d"
   },
   "assets/stock/suppliers.js": {
     "v": "8",

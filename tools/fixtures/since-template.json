@@ -9,6 +9,14 @@
 "   * Lucide icons inline\n   * ═══════════════════════════════════════════════════════════════════════ */\n  const IC = {\n    layoutDashboard: '<rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"1\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"1\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"1\"/>',\n    package: '<path d=\"M16.5 9.4L7.5 4.21\"/><path d=\"M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z\"/><path d=\"M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12\"/>',\n    truck: '<rect x=\"1\" y=\"3\" width=\"15\" height=\"13\" rx=\"1\"/><path d=\"M16 8h4l3 4v4h-7\"/><circle cx=\"5.5\" cy=\"19\" r=\"2.5\"/><circle cx=\"18.5\" cy=\"19\" r=\"2.5\"/>',\n    clipboardList: '<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2\"/><path d=\"M12 11h4M12 16h4M8 11h.01M8 16h.01\"/>',\n    sparkles: '<path d=\"M12 3l1.9 4.7L18 9.5l-4.1 1.8L12 16l-1.9-4.7L6 9.5l4.1-1.8L12 3z\"/><path d=\"M18 14l1 2.5L21 18l-2.5 1L18 21l-1-2.5L15 18l2.5-1z\"/>',\n    wallet: '<path d=\"M21 12V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2h14a2 2 0 002-2v-1\"/><path d=\"M21 12h-5a2 2 0 100 4h5\"/>',\n    alertTriangle: '<path d=\"M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L14.7 3.9a2 2 0 00-3.4 0z\"/><path d=\"M12 9v4M12 17h.01\"/>',\n    alertCircle: '<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 8v4M12 16h.01\"/>',\n    receipt: '<path d=\"M4 2v20l3-3 3 3 3-3 3 3 3-3 3 3V2l-3 3-3-3-3 3-3-3-3 3-3-3z\"/><path d=\"M8 9h8M8 13h6\"/>',\n    trendingUp: '<path d=\"M22 7l-8 8-4-4-8 8\"/><path d=\"M16 7h6v6\"/>',\n    trendingDown: '<path d=\"M22 17l-8-8-4 4-8-8\"/><path d=\"M16 17h6v-6\"/>',\n    minus: '<path d=\"M5 12h14\"/>',\n    swap: '<path d=\"M7 7h11l-3-3M18 7l-3 3M17 17H6l3 3M6 17l3-3\"/>',\n    eye: '<path d=\"M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>',\n    plus: '<path d=\"M12 5v14M5 12h14\"/>',\n    edit: '<path d=\"M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7\"/><path d=\"M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z\"/>',\n    moreH: '<circle cx=\"5\" cy=\"12\" r=\"1\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/>',\n    phone: '<path d=\"M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z\"/>',\n    messageCircle: '<path d=\"M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z\"/>',\n    search: '<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M21 21l-4.35-4.35\"/>',\n    x: '<path d=\"M18 6L6 18M6 6l12 12\"/>',\n    checkCircle: '<path d=\"M22 11.08V12a10 10 0 11-5.93-9.14\"/><path d=\"M22 4L12 14.01l-3-3\"/>',\n    zap: '<path d=\"M13 2L3 14h9l-1 8 10-12h-9l1-8z\"/>',\n    camera: '<path d=\"M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z\"/><circle cx=\"12\" cy=\"13\" r=\"4\"/>',\n    calendar: '<rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M8 2v4M16 2v4M3 10h18\"/>',\n    star: '<path d=\"M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7l3-7z\"/>',\n    download: '<path d=\"M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3\"/>',\n    upload: '<path d=\"M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12\"/>',\n    info: '<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 16v-4M12 8h.01\"/>',\n  };\n"
 ],
 [
+"  /* « Marquer en 86 » retire un plat de la carte : restaurant et café seulement. */\n  const servesDishes = () => /^(restaurant|cafe)?$/.test(String(window.KiwiConfig?.type || window.KiwiVenue?.getVenueType?.() || '').toLowerCase());\n",
+""
+],
+[
+"        reorderLevel: Math.max(0, +p.reorderLevel || 0), lowAt: C.lowAt?.(p) || 0, costPerUnit: Math.max(0, +p.cost || 0),\n",
+"        reorderLevel: Math.max(0, +p.reorderLevel || 0), costPerUnit: Math.max(0, +p.cost || 0),\n"
+],
+[
 "    const known = new Set(builtin.map((c) => c.id)); // une catégorie de base enregistrée aussi par la maison ne s'affiche qu'une fois\n    return [...builtin, ...stUserCategories.filter((c) => !known.has(c.id))]\n",
 "    return [...builtin, ...stUserCategories]\n"
 ],
@@ -107,6 +115,18 @@
 [
 "    get kit() { return kit; },\n    get subViews() { return subViews; },\n    setupList() { return stockParts.alerts ? stockParts.alerts.setupList() : ''; },\n",
 ""
+],
+[
+"    get servesDishes() { return servesDishes; },\n",
+""
+],
+[
+"    'assets/stock/alerts.js?v=10',\n",
+"    'assets/stock/alerts.js?v=9',\n"
+],
+[
+"    'assets/stock/catalog.js?v=15',\n",
+"    'assets/stock/catalog.js?v=14',\n"
 ]
 ],
 "assets/stock/strings.js": [
@@ -147,6 +167,10 @@
 "      autoOrderTotal: 'TOTAL OPTIMISÉ',\n"
 ],
 [
+"      'cat._uncat': 'Sans catégorie', 'cat.viandes': 'Viandes', 'cat.poissons': 'Poissons', 'cat.legumes': 'Légumes',\n",
+"      'cat.viandes': 'Viandes', 'cat.poissons': 'Poissons', 'cat.legumes': 'Légumes',\n"
+],
+[
 "      buyL: 'Purchases over 30 days', buySub: (n) => `${n} ${n === 1 ? 'delivery' : 'deliveries'} recorded`, todoT: 'To fix', expT: 'Use-by dates coming up', expDone: (d) => `Expired since ${d}`, expToday: 'Expires today', expIn: (n, d) => `Expires in ${n} d · ${d}`, expLeft: (q) => `${q} left`, expValue: 'Value', expWaste: 'Record as a loss', ordDate: 'Date', ordNo: 'Order', ordAmount: 'Amount', ordItems: 'Items', aiT: 'Advice from Kiwi', ordQty: 'Quantity', ordDraft: 'Draft', ordSent: 'Sent', ordTill: 'Till', dayShort: (n) => `${n} d`,\n      sub: (n, sup) => `${n} tracked ${n === 1 ? 'item' : 'items'} · ${sup} active ${sup === 1 ? 'supplier' : 'suppliers'}`,\n",
 "      sub: (n, sup, val) => `${n} tracked ${n === 1 ? 'item' : 'items'} · ${sup} active ${sup === 1 ? 'supplier' : 'suppliers'} · stock value ${val}`,\n"
 ],
@@ -179,6 +203,10 @@
 "      autoOrderTotal: 'OPTIMIZED TOTAL', autoOrderSave: 'Savings vs separate orders: 340 MAD',\n"
 ],
 [
+"      'cat._uncat': 'No category', 'cat.viandes': 'Meat', 'cat.poissons': 'Fish', 'cat.legumes': 'Vegetables',\n",
+"      'cat.viandes': 'Meat', 'cat.poissons': 'Fish', 'cat.legumes': 'Vegetables',\n"
+],
+[
 "      buyL: 'المشتريات خلال 30 يومًا', buySub: (n) => `عمليات الاستلام المسجلة: ${n}`, todoT: 'يحتاج إلى تصحيح', expT: 'تواريخ صلاحية قريبة', expDone: (d) => `منتهي الصلاحية منذ ${d}`, expToday: 'تنتهي صلاحيته اليوم', expIn: (n, d) => `تنتهي صلاحيته خلال ${n} أيام · ${d}`, expLeft: (q) => `الباقي ${q}`, expValue: 'القيمة', expWaste: 'تسجيل كخسارة', ordDate: 'التاريخ', ordNo: 'الطلبية', ordAmount: 'المبلغ', ordItems: 'المنتجات', aiT: 'نصائح Kiwi', ordQty: 'الكمية', ordDraft: 'مسودة', ordSent: 'مرسلة', ordTill: 'الصندوق', dayShort: (n) => `${n} أيام`,\n      sub: (n, sup) => `${n} منتجًا متابعًا · ${sup} موردًا نشطًا`,\n",
 "      sub: (n, sup, val) => `${n} منتجًا متابعًا · ${sup} موردًا نشطًا · قيمة المخزون ${val}`,\n"
 ],
@@ -193,6 +221,10 @@
 [
 "      ordTitle: 'الطلبيات الجارية', ordNew: 'طلبية جديدة',\n",
 "      ordTitle: 'الطلبيات الجارية', ordNew: '+ طلبية جديدة',\n"
+],
+[
+"      'cat._uncat': 'بدون فئة', 'cat.viandes': 'لحوم', 'cat.poissons': 'أسماك', 'cat.legumes': 'خضروات',\n",
+"      'cat.viandes': 'لحوم', 'cat.poissons': 'أسماك', 'cat.legumes': 'خضروات',\n"
 ]
 ],
 "assets/stock/overview.js": [
@@ -243,8 +275,16 @@
 ],
 "assets/stock/alerts.js": [
 [
-"  const { IGNORE_KEY, M86_COPY, TIER_LOW, actualLastDelivery, catLabel, closeTopModal, currentStockFor, currentVenueId, daysOfStock, esc, fmtDateShort, fmtMad, fmtUnit, getInv, isAlertIgnored, isRetailStock, kit, lang, stMarked86, stOverlayRaw, stShowReal, statusOf, t, topBackdrop, wireDismiss } = S;\n",
+"  const { IGNORE_KEY, M86_COPY, TIER_LOW, actualLastDelivery, catLabel, closeTopModal, currentStockFor, currentVenueId, daysOfStock, esc, fmtDateShort, fmtMad, fmtUnit, getInv, isAlertIgnored, isRetailStock, kit, lang, stMarked86, stOverlayRaw, stShowReal, statusOf, t, topBackdrop, wireDismiss, servesDishes } = S;\n",
 "  const { IGNORE_KEY, M86_COPY, TIER_LOW, actualLastDelivery, catLabel, closeTopModal, currentStockFor, currentVenueId, daysOfStock, esc, fmtDateShort, fmtMad, fmtUnit, getInv, isAlertIgnored, isRetailStock, lang, stMarked86, stOverlayRaw, stShowReal, statusOf, svg, t, topBackdrop, wireDismiss } = S;\n"
+],
+[
+"    /* Un article de boutique porte lowAt, la règle de l'Inventaire (son seuil,\n       5 à défaut, atteint compris) : les deux pages comptent pareil. */\n    const retailAt = Number(it?.lowAt);\n    const threshold = retailAt > 0 ? retailAt : Number(it?.reorderLevel);\n",
+"    const threshold = Number(it?.reorderLevel);\n"
+],
+[
+"      : (hasThreshold && (retailAt > 0 ? s <= threshold : s < threshold) ? 'low' : 'ok');\n",
+"      : (hasThreshold && s < threshold ? 'low' : 'ok');\n"
 ],
 [
 "  const setupAsked = () => { try { return !isRetailStock() && stShowReal(); } catch (_) { return false; } };\n",
@@ -311,7 +351,7 @@
 "    const failure = it.stockSyncFailed ? ({ fr: 'Mouvement non synchronisé, stock non confirmé', en: 'Movement not synced, stock unconfirmed', ar: 'الحركة غير متزامنة، المخزون غير مؤكد' }[lang()] || 'Stock non confirmé') : '';\n    const alertMeta = [esc(failure), deliveryMeta, supplierMeta].filter(Boolean).join('<span class=\"sep\">·</span>');\n"
 ],
 [
-"    return alertLine(it, isOut ? 'bad' : 'warn', isOut ? t('statusOut') : lowLabel, [\n      esc(failure),\n      ...(isOut\n        ? [blocked == null ? '' : blocked.length ? esc(t('impactBlocks', blocked.length, blocked.slice(0, 3).join(', ') + (blocked.length > 3 ? '…' : ''))) : esc(t('impactNone')), dailyUse ? esc(t('impactUsage', fmtUnit(dailyUse, it.unit))) : '']\n        : [`${esc(t('level'))} : ${esc(fmtUnit(cur, it.unit))}`, `${esc(t('par'))} : ${esc(fmtUnit(it.parLevel, it.unit))}`]),\n      deliveryMeta, supplierMeta,\n    ], isOut\n      ? act('stock-mark-86', t('btnMark86'), byName) + act('stock-urgent-order', t('btnUrgentOrder'), byId, true)\n      : act('stock-ignore-24h', t('btnIgnore'), byName) + act('stock-reorder', t('btnReorder'), byId, true));\n",
+"    return alertLine(it, isOut ? 'bad' : 'warn', isOut ? t('statusOut') : lowLabel, [\n      esc(failure),\n      ...(isOut\n        ? [blocked == null ? '' : blocked.length ? esc(t('impactBlocks', blocked.length, blocked.slice(0, 3).join(', ') + (blocked.length > 3 ? '…' : ''))) : esc(t('impactNone')), dailyUse ? esc(t('impactUsage', fmtUnit(dailyUse, it.unit))) : '']\n        : [`${esc(t('level'))} : ${esc(fmtUnit(cur, it.unit))}`, `${esc(t('par'))} : ${esc(fmtUnit(it.parLevel, it.unit))}`]),\n      deliveryMeta, supplierMeta,\n    ], isOut\n      ? (servesDishes() ? act('stock-mark-86', t('btnMark86'), byName) : '') + act('stock-urgent-order', t('btnUrgentOrder'), byId, true)\n      : act('stock-ignore-24h', t('btnIgnore'), byName) + act('stock-reorder', t('btnReorder'), byId, true));\n",
 "\n    return `\n      <div class=\"st-alert ${isOut ? 'out' : ''}\">\n        <div class=\"st-alert-ico\">${svg(isOut ? 'alertCircle' : 'alertTriangle', 18)}</div>\n        <div class=\"st-alert-body\">\n          <div class=\"st-alert-top\">\n            <span class=\"st-alert-name\">${esc(it.name)}</span>\n            <span class=\"st-alert-cat\">${esc(catLabel(it.category))}</span>\n            <span class=\"st-alert-status ${isOut ? 'out' : 'low'}\">${esc(isOut ? t('statusOut') : lowLabel)}</span>\n          </div>\n          ${alertMeta ? `<div class=\"st-alert-meta\">${alertMeta}</div>` : ''}\n          ${isOut\n            ? `<div class=\"st-alert-impact\">${[blocked == null ? '' : blocked.length ? `<b>${esc(t('impactBlocks', blocked.length, blocked.slice(0, 3).join(', ') + (blocked.length > 3 ? '…' : '')))}</b>` : esc(t('impactNone')), dailyUse ? esc(t('impactUsage', fmtUnit(dailyUse, it.unit))) : ''].filter(Boolean).join('<span class=\"sep\">·</span>')}</div>`\n            : `<div class=\"st-alert-impact\">${esc(t('level'))} : <b>${esc(fmtUnit(cur, it.unit))}</b> · ${esc(t('par'))} : <b>${esc(fmtUnit(it.parLevel, it.unit))}</b></div>\n               <div class=\"st-alert-bar-wrap\"><div class=\"st-alert-bar\"><div class=\"st-alert-bar-fill\" data-stock-bar=\"${Math.min(100, parPct)}\"></div></div></div>`}\n        </div>\n        <div class=\"st-alert-acts\">\n          ${isOut\n            ? `<button data-activation=write class=\"st-btn primary\" type=\"button\" data-action=\"stock-urgent-order\" data-item-id=\"${esc(it.id)}\">${esc(t('btnUrgentOrder'))}</button>\n               <button class=\"st-btn\" type=\"button\" data-action=\"stock-mark-86\" data-item-name=\"${esc(it.name)}\">${esc(t('btnMark86'))}</button>`\n            : `<button data-activation=write class=\"st-btn primary\" type=\"button\" data-action=\"stock-reorder\" data-item-id=\"${esc(it.id)}\">${esc(t('btnReorder'))}</button>\n               <button class=\"st-btn\" type=\"button\" data-action=\"stock-ignore-24h\" data-item-name=\"${esc(it.name)}\">${esc(t('btnIgnore'))}</button>`}\n        </div>\n      </div>\n    `;\n"
 ],
 [
@@ -2063,6 +2103,16 @@
 [
 "      S.stItemOverrides[id] = Object.assign({}, S.stItemOverrides[id] || {}, { costPerUnit: cost, costAt: Date.now(), updatedAt: Date.now() });   // costAt : la caisse propose ce prix à la prochaine réception\n",
 "      S.stItemOverrides[id] = Object.assign({}, S.stItemOverrides[id] || {}, { costPerUnit: cost, updatedAt: Date.now() });\n"
+]
+],
+"assets/stock/catalog.js": [
+[
+"  const { STR, allCategories, allergenKeys, catLabel, countStock, currentStockFor, daysOfStock, esc, fmtMad, fmtPct, fmtUnit, getInv, getSup, lang, moveStock, nutritionKeys, openMark86, openQuickOrder, render, retailCatalog, retailSetProductStock, stCategoryOverrides, stDeletedCategories, stDeletedItems, stDemoNote, stItemOverrides, stOverlayRaw, stOverlayScope, stSaveOverlay, stShowReal, stStockOverrides, statusOf, stockBusinessDate, stockLocationId, stockUnit, stockUnitOptions, svg, t, theoreticalUsageFor, variance, servesDishes } = S;\n",
+"  const { STR, allCategories, allergenKeys, catLabel, countStock, currentStockFor, daysOfStock, esc, fmtMad, fmtPct, fmtUnit, getInv, getSup, lang, moveStock, nutritionKeys, openMark86, openQuickOrder, render, retailCatalog, retailSetProductStock, stCategoryOverrides, stDeletedCategories, stDeletedItems, stDemoNote, stItemOverrides, stOverlayRaw, stOverlayScope, stSaveOverlay, stShowReal, stStockOverrides, statusOf, stockBusinessDate, stockLocationId, stockUnit, stockUnitOptions, svg, t, theoreticalUsageFor, variance } = S;\n"
+],
+[
+"        ${servesDishes() ? `<button class=\"st-btn\" data-stock-mark-86 data-item-name=\"${esc(it.name)}\">${esc(t('mItMark'))}</button>` : ''}\n",
+"        <button class=\"st-btn\" data-stock-mark-86 data-item-name=\"${esc(it.name)}\">${esc(t('mItMark'))}</button>\n"
 ]
 ]
 }

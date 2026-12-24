@@ -449,6 +449,8 @@
     try { type = String(window.KiwiConfig?.type || window.KiwiVenue?.getVenueType?.() || '').toLowerCase(); } catch (_) {}
     return ['boutique', 'maison', 'epicerie', 'pharmacie', 'librairie', 'fleuriste', 'pressing', 'autre'].includes(type);
   }
+  /* « Marquer en 86 » retire un plat de la carte : restaurant et café seulement. */
+  const servesDishes = () => /^(restaurant|cafe)?$/.test(String(window.KiwiConfig?.type || window.KiwiVenue?.getVenueType?.() || '').toLowerCase());
   function retailCatalog() {
     const C = window.KiwiBoutiqueCatalog;
     if (!C || !isRetailStock()) return null;
@@ -547,7 +549,7 @@
         id: p.id, name: p.name, category: p.categoryId || '_uncat', unit: 'pièce',
         supplier: suppliers.get(String(p.supplierId || ''))?.name || '', supplierId: p.supplierId || '',
         stockGap: (C.listVariants?.(p.id) || []).reduce((n, v) => n + Math.min(0, +(v.ledgerStock ?? v.stock) || 0), 0), currentStock: C.productStock(p.id), parLevel: Math.max(0, +p.parLevel || 0),
-        reorderLevel: Math.max(0, +p.reorderLevel || 0), costPerUnit: Math.max(0, +p.cost || 0),
+        reorderLevel: Math.max(0, +p.reorderLevel || 0), lowAt: C.lowAt?.(p) || 0, costPerUnit: Math.max(0, +p.cost || 0),
         priceMAD: Math.max(0, +p.priceMAD || 0), usageThisWeek: 0, theoreticalUsage: 0,
         lastDelivery: null, deliveryFrequency: '·', retail: true,
       }));
@@ -2177,6 +2179,7 @@
     get countStock() { return countStock; },
     get theoreticalUsageFor() { return theoreticalUsageFor; },
     get statusOf() { return statusOf; },
+    get servesDishes() { return servesDishes; },
     get variance() { return variance; },
     get daysOfStock() { return daysOfStock; },
     get render() { return render; },
@@ -2218,14 +2221,14 @@
     'assets/stock/import.js?v=5',
     'assets/stock/movements.js?v=3',
     'assets/stock/overview.js?v=5',
-    'assets/stock/alerts.js?v=9',
+    'assets/stock/alerts.js?v=10',
     'assets/stock/loss.js?v=6',
     'assets/stock/counts.js?v=14',
     'assets/stock/purchasing.js?v=21',
     'assets/stock/intake.js?v=24',
     'assets/stock/photo.js?v=2',
     'assets/stock/sourcing.js?v=10',
-    'assets/stock/catalog.js?v=14',
+    'assets/stock/catalog.js?v=15',
     'assets/stock/suppliers.js?v=8',
     'assets/stock/forecast.js?v=3',
   ];
