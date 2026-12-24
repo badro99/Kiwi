@@ -62,6 +62,11 @@ const CATALOG = (() => {
 
 const STOCK_TEXT = (() => { const w = {}; vm.runInNewContext(readFileSync(path.join(ROOT, 'assets/stock/strings.js'), 'utf8'), { window: w }); return w.KiwiStockStrings; })();
 
+/* La fenêtre de perte et son annulation, telles que livrées : installées ici comme stock.js les installe.
+   Jusqu'au 24 déc. 2026 cette épreuve fabriquait elle-même la fenêtre que la page appelait et que rien ne
+   définissait : elle restait verte devant un bouton mort. */
+const LOSS_FORM = readFileSync(path.join(ROOT, 'assets/stock/loss-form.js'), 'utf8');
+
 let SOURCE = null;
 let sourceError = null;
 try {
@@ -75,7 +80,7 @@ try {
     block('  const civilStamp = (ts, dateOnly) => {'),
     block('  const COUNT_STR = {'),
     ...['ct', 'ctMad', 'ctNum', 'ctWhen', 'ctWho', 'ctRole', 'ctStore', 'ctReviewNote', 'ctReason', 'ctWasteNote', 'ctUnit'].map(fn),
-    ...['getWasteMovements', 'renderWasteJournal', 'exportWasteCsv', 'cancelWasteMovement', 'openDeclareWasteModal'].map(fn),
+    ...['getWasteMovements', 'renderWasteJournal', 'exportWasteCsv'].map(fn),
     ...['getAllCounts', 'filterCounts', 'renderCountsHistory', 'renderCountsRollup', 'exportCountsCsv'].map(fn),
     asyncFn('openCountDetailModal'),
     ...['stReviewBusyTake', 'stReviewBusyRelease', 'stReviewCountErr', 'stReviewCountPlan'].map(fn),
@@ -110,17 +115,25 @@ const WASTE = () => [
     note: 'Déclaration perte · perime', actor: 'Propriétaire', meta: { wasteReason: 'perime', actor: 'Propriétaire', lotId: '33' } },
   { id: '9002', itemId: '501', qty: 2, reason: 'manual', refType: 'waste', reversalOf: '9001', occurredTs: NOW - 300e3, unitCost: 3,
     note: 'Annulation perte 9001', actor: 'Propriétaire', meta: {} },
+  { id: '9003', itemId: '501', qty: -1, reason: 'loss', refType: 'waste', refId: '9003', occurredTs: NOW - 200e3, unitCost: 3,
+    note: 'Déclaration perte · casse', actor: 'Propriétaire', meta: { wasteReason: 'casse', actor: 'Propriétaire' } },
 ];
+/* Le strict nécessaire pour que la vraie fenêtre vive sans navigateur : ses champs, et le clic sur « Enregistrer ». */
+function lossRoot() {
+  const nodes = {}, on = {};
+  const node = () => ({ value: '', innerHTML: '', textContent: '', hidden: false, classList: { toggle() {} }, insertAdjacentHTML() {}, focus() {}, select() {} });
+  return {
+    nodes, addEventListener: (type, f) => { on[type] = f; },
+    querySelector: (sel) => (/wrap="size"|lf-sizes/.test(sel) ? null : (nodes[sel] = nodes[sel] || node())),
+    save: () => on.click({ target: { closest: (sel) => (sel === '[data-lf-save]' ? {} : null) } }),
+  };
+}
 
 /* La loi de zone du tableau de bord (assets/kit/haptics.js), pas la base de fuseaux locale, que Node peut avoir périmée. */
 const ZONE_LAW = (() => { const root = {}; new Function('globalThis', fs.readFileSync(new URL('../assets/kit/haptics.js', import.meta.url), 'utf8').split('/* KiwiHaptics')[0])(root); return root.KiwiZoneLaw; })();
 
 function world(lang, over = {}) {
-  const spies = { toasts: [], modals: [], modalHandles: [], openModal: [], adds: [], blobs: [], downloads: [], confirms: [], fetches: [], reverses: [] };
-  const formEls = {
-    'st-wf-item': { value: '501' }, 'st-wf-qty': { value: '1.5' }, 'st-wf-reason': { value: 'casse' }, 'st-wf-note': { value: '' },
-  };
-  let form = null;
+  const spies = { toasts: [], modals: [], modalHandles: [], adds: [], blobs: [], downloads: [], confirms: [], fetches: [], reverses: [] };
   const win = {
     KiwiI18n: { getLang: () => lang, T: CATALOG },
     KiwiNumber: {
@@ -136,7 +149,7 @@ function world(lang, over = {}) {
         spies.modals.push(o);
         const fns = [];
         const m = { o, closed: false, close() { m.closed = true; }, click: () => fns.forEach((f) => f()),
-          el: { querySelector: (sel) => (sel === '[data-stock-loss-reverse]' ? { addEventListener: (t, f) => { if (t === 'click') fns.push(f); } } : null) } };
+          el: /data-lf/.test(o.body) ? lossRoot() : { querySelector: (sel) => (sel === '[data-stock-loss-reverse]' ? { addEventListener: (t, f) => { if (t === 'click') fns.push(f); } } : null) } };
         spies.modalHandles.push(m);
         return m;
       },
@@ -153,10 +166,7 @@ function world(lang, over = {}) {
   win.KiwiCatalogUI = catalogKit(win);
   win.window = win;
   const doc = {
-    getElementById: (id) => {
-      if (id === 'st-waste-declare-form') { form = form || {}; return form; }
-      return formEls[id] || null;
-    },
+    getElementById: () => null,
     createElement: () => { const a = { click: () => spies.downloads.push(a.download) }; return a; },
     body: { appendChild: () => {}, removeChild: () => {} },
     querySelector: () => null,
@@ -178,8 +188,8 @@ function world(lang, over = {}) {
     stCountHistory: () => LOCAL_HISTORY,
     stShowReal: () => !!over.real,
     stockLocationId: () => 'principal',
-    openModal: (html) => { spies.openModal.push(html); },
-    closeModal: () => {}, closeTopModal: () => {}, render: () => {}, rerenderTabBody: () => {},
+    isRetailStock: () => false, retailCatalog: () => null, currentStockFor: () => 12.5, stDemoNote: () => '',
+    closeTopModal: () => {}, render: () => {}, rerenderTabBody: () => {},
     fetchServerCounts: async () => {},
     topBackdrop: () => null, wireDismiss: () => {},
     moveStock: () => ({ id: 'm1' }), stSaveOverlay: () => {},
@@ -190,11 +200,13 @@ function world(lang, over = {}) {
     'let stCountsCache = [], stCountsLastFetched = Date.now(), stPageActive = false, stItemSubView = "counts";',
     'let stReviewBusy = false;',
     SOURCE,
+    `window.KiwiStockInternal = { install: (name, make) => Object.assign(globalThis, make({ ct, ctNum, ctReason, ctUnit, currentStockFor, esc, getInv, isRetailStock, lang, moveStock, render,
+      retailCatalog, stDemoNote, stockLocationId, stShowReal, svg, get stPageActive() { return stPageActive; } })) };`,
+    LOSS_FORM,
     'globalThis.__setCounts = (c) => { stCountsCache = c; };',
     'globalThis.__setSubTab = (v) => { stCountSubTab = v; };',
   ].join('\n'), ctx, { filename: 'stock-count-history.js' });
   ctx.__setCounts(SERVER_COUNTS());
-  ctx.form = () => form;
   return { ctx, spies, run: (code) => vm.runInContext(code, ctx) };
 }
 
@@ -227,8 +239,8 @@ const visibleAll = async (lang, over) => {
   w.ctx.__setSubTab('rollup');
   parts.rollup = w.run('renderCountsHistory()');
   parts.waste = w.run('renderWasteJournal()');
-  w.run('openDeclareWasteModal()');
-  parts.declare = w.spies.openModal[0];
+  const lf = (w.run('openDeclareWasteModal()'), w.spies.modals.at(-1));
+  parts.declare = [lf.title, lf.desc, lf.body, lf.foot, ...Object.entries(w.run('lossFormCopy')[lang]).map(([k, v]) => (typeof v === 'function' ? v('1', '2') : v))].join(' ');
   for (const id of ['7001', '7002', '7003', '7005']) {
     await w.run(`openCountDetailModal(${JSON.stringify(id)})`);
   }
@@ -282,8 +294,9 @@ if (sourceError) {
     assert.ok(modals.includes('Note de revue : Remplacé par 7004 (par Propriétaire)'), 'FR review note unchanged');
     assert.ok(modals.includes('Valider et appliquer le stock') && modals.includes("Refuser l'inventaire"), 'FR review buttons unchanged');
     const waste = readable(parts.waste);
-    assert.ok(waste.includes('Tous motifs') && waste.includes('Total : 2 lignes de pertes · Valeur cumulée :'), 'FR waste journal unchanged');
-    assert.ok(readable(parts.declare).includes('Déclarer une perte de stock'), 'FR declaration window unchanged');
+    assert.ok(waste.includes('Tous motifs') && waste.includes('Total : 1 perte · Valeur cumulée : 3') && waste.includes('Annulée') && waste.includes('1 perte déclarée'), 'une perte annulée ne compte plus, ni elle ni son annulation, et la ligne le dit');
+    assert.equal(parts.waste.match(/data-action="stock-cancel-waste"/g).length, 1, 'seule la perte encore en place peut être annulée');
+    assert.ok(readable(parts.declare).includes('Déclarer une perte'), 'FR declaration window unchanged');
   });
 
   await ok('a reversed loss is dimmed, never set in italics', () => {
@@ -294,10 +307,21 @@ if (sourceError) {
   await ok('declaring a loss: the toast follows the screen, the record stays French', () => {
     const expect = { fr: 'Perte enregistrée et déduite du stock', en: 'Loss recorded and deducted from stock', ar: 'سُجّلت الخسارة وخُصمت من المخزون' };
     for (const lang of ['fr', 'en', 'ar']) {
-      const w = world(lang);
-      w.run('openDeclareWasteModal()');
-      w.ctx.form().onsubmit({ preventDefault() {} });
+      const w = world(lang, { real: true });
+      w.run("openDeclareWasteModal({ itemId: '501' })");
+      const root = w.spies.modalHandles[0].el;
+      root.nodes['[data-lf-qty]'].value = '1,5';
+      root.save();
+      assert.equal(w.spies.adds.length, 0, lang + ': no reason chosen, nothing written');
+      assert.ok(root.nodes['[data-lf-err="reason"]'].textContent, lang + ': the missing reason is said');
+      w.spies.modalHandles.length = 0;
+      w.run("openDeclareWasteModal({ itemId: '501', reason: 'casse' })");
+      const again = w.spies.modalHandles[0].el;
+      again.nodes['[data-lf-qty]'].value = '1,5';
+      again.save();
       assert.equal(w.spies.adds.length, 1, lang + ': one movement');
+      assert.equal(w.spies.adds[0].qty, -1.5, lang + ': « 1,5 » reads as one and a half');
+      assert.equal(w.spies.adds[0].reason, 'loss', lang + ': a reason the server knows');
       assert.equal(w.spies.adds[0].note, 'Déclaration perte · casse', lang + ': stored note unchanged');
       assert.equal(w.spies.adds[0].meta.actor, 'Propriétaire', lang + ': stored actor unchanged');
       assert.deepEqual(w.spies.toasts.map((t) => t.msg), [expect[lang]], lang + ': toast');
@@ -309,7 +333,7 @@ if (sourceError) {
     const keep = { fr: 'Garder la perte', en: 'Keep the loss', ar: 'الإبقاء على الخسارة' };
     for (const lang of ['fr', 'en', 'ar']) {
       const w = world(lang, { real: true });
-      w.run("cancelWasteMovement('9001')");
+      w.run("cancelWasteMovement('9003')");
       assert.equal(w.spies.confirms.length, 0, lang + ': no native confirm');
       assert.equal(w.spies.modals.length, 1, lang + ': one shared modal');
       const o = w.spies.modals[0];
@@ -325,16 +349,20 @@ if (sourceError) {
     const done = { fr: 'Perte annulée · contre-mouvement enregistré', en: 'Loss cancelled · reversing movement recorded', ar: 'أُلغيت الخسارة · سُجّلت حركة عكسية' };
     for (const lang of ['fr', 'en', 'ar']) {
       const kept = world(lang, { real: true });
-      kept.run("cancelWasteMovement('9001')");
+      kept.run("cancelWasteMovement('9003')");
       kept.spies.modalHandles[0].close();
       assert.equal(kept.spies.reverses.length, 0, lang + ': keep writes nothing');
       assert.equal(kept.spies.toasts.length, 0, lang + ': keep says nothing');
       const w = world(lang, { real: true });
-      w.run("cancelWasteMovement('9001')");
+      w.run("cancelWasteMovement('9003')");
       w.spies.modalHandles[0].click();
       assert.equal(w.spies.modalHandles[0].closed, true, lang + ': the modal closes');
       assert.equal(w.spies.reverses.length, 1, lang + ': one reversal');
-      assert.equal(w.spies.reverses[0].note, 'Annulation perte 9001', lang + ': stored reversal note');
+      assert.equal(w.spies.reverses[0].note, 'Annulation perte 9003', lang + ': stored reversal note');
+      const twice = world(lang, { real: true });
+      twice.run("cancelWasteMovement('9001')");
+      twice.spies.modalHandles[0].click();
+      assert.equal(twice.spies.reverses.length, 0, lang + ': a loss already cancelled is not given back twice');
       assert.deepEqual(w.spies.toasts, [{ msg: done[lang], type: 'success' }], lang + ': toast');
     }
   });
@@ -343,7 +371,7 @@ if (sourceError) {
     const fail = { fr: 'La perte n’a pas pu être annulée. Rien n’a changé dans le registre.', en: 'The loss could not be cancelled. Nothing changed in the ledger.', ar: 'تعذّر إلغاء الخسارة. لم يتغير شيء في السجل.' };
     for (const lang of ['fr', 'en', 'ar']) {
       const w = world(lang, { real: true, reverseFails: true });
-      w.run("cancelWasteMovement('9001')");
+      w.run("cancelWasteMovement('9003')");
       w.spies.modalHandles[0].click();
       assert.deepEqual(w.spies.toasts, [{ msg: fail[lang], type: 'warn' }], lang + ': failure toast');
     }
@@ -398,6 +426,7 @@ if (sourceError) {
     assert.equal(fr.text.split('\r\n')[0], 'Date;Article;Quantite;Unite;Motif;Valeur_MAD;Employe;Note;ID_Mouvement');
     assert.ok(fr.file.startsWith('journal-pertes-'));
     assert.ok(fr.text.includes('"unité";"Périmé";6.00;"Propriétaire"'), 'FR rows unchanged');
+    assert.ok(/;-2;"unité";[^;]+;-6\.00;/.test(fr.text), 'an undone loss leaves with a minus: the column adds up');
     assert.equal(en.text.split('\r\n')[0], 'Date;Item;Quantity;Unit;Reason;Value_MAD;Employee;Note;Movement_ID');
     assert.ok(en.text.includes('"unit";"Expired";6.00;"Owner";"Loss declared · Expired"'), 'EN rows read in English');
     assertNoLatin(ar.text.split('\r\n')[0], 'AR waste CSV header');

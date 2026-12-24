@@ -496,6 +496,7 @@
         "KiwiI18n",
         "KiwiInventory",
         "KiwiInventoryConsumption",
+        "KiwiMaisonStock",
         "KiwiMenuNutrition",
         "KiwiMenuStore",
         "KiwiNumber",
@@ -506,7 +507,7 @@
         "KiwiVenue",
         "fetch"
       ],
-      "coupling": 22
+      "coupling": 23
     },
     "assets/caisse/table-settlement.js": {
       "owner": "table-settlement",

@@ -199,6 +199,7 @@
     if (entry.size) meta.size = String(entry.size).slice(0, 24);
     if (entry.color) meta.color = String(entry.color).slice(0, 40);
     if (entry.supplier) meta.supplier = String(entry.supplier).slice(0, 80);
+    if (entry.wasteReason) meta.wasteReason = String(entry.wasteReason).slice(0, 24);
     return meta;
   }
 
@@ -232,7 +233,9 @@
       note: String(change.note || '').slice(0, 500),
       actor: String(change.actor || '').slice(0, 100),
       occurredTs: occurred,
+      reversalOf: change.reversalOf || '',
       meta: metaFor({
+        wasteReason: change.wasteReason,
         type: t.id, before: change.before, after: change.after,
         source: change.source || (onDashboard() ? 'dashboard' : 'caisse'),
         product: p ? p.name : '', categoryId: p ? p.categoryId : '', category: c ? c.name : '',
@@ -266,17 +269,32 @@
     var v = findVariant(cat, opts);
     if (!v) return { ok: false, reason: 'variante-introuvable' };
     var before = Math.max(0, +v.stock || 0);
-    if (t.dir < 0 && before < qty) return { ok: false, reason: 'stock-insuffisant', before: before };
+    /* `negative` · une perte constatée s'enregistre même quand le stock affiché
+     * ne la couvre pas : la pièce est cassée, le compte passe à −1 et se voit. */
+    if (opts.negative) before = +(v.ledgerStock == null ? v.stock : v.ledgerStock) || 0;
+    else if (t.dir < 0 && before < qty) return { ok: false, reason: 'stock-insuffisant', before: before };
     pending = {
       type: t.id, note: opts.note || '', supplier: opts.supplier || '',
       source: opts.source || (onDashboard() ? 'dashboard' : 'caisse'),
-      actor: opts.actor || actorName(), refType: t.id,
+      actor: opts.actor || actorName(), refType: opts.refType || t.id,
+      wasteReason: opts.wasteReason || '', reversalOf: opts.reversalOf || '',
     };
+    if (opts.negative) { pending.before = before; pending.after = before + t.dir * qty; }
     lastRow = null;
     try {
       cat.adjustStock(v.id, t.dir * qty, t.why, { actor: pending.actor, ref: opts.ref || '' });
     } finally { pending = null; }
     return { ok: true, before: before, after: before + t.dir * qty, type: t.id, row: lastRow };
+  }
+
+  /* Le même geste depuis un écran qui n'a pas branché le registre (le journal
+   * des pertes du tableau de bord) : branché le temps d'une ligne, puis remis
+   * comme il était, pour que la page produits garde son comportement. */
+  function recordOnce(vertical, opts) {
+    var journal = window.KiwiStockJournal, was = moduleType;
+    enable(vertical);
+    try { return record(opts); }
+    finally { window.KiwiStockJournal = journal; moduleType = was; }
   }
 
   /* Ce que le geste en cours veut dire, le temps d'un aller-retour dans le
@@ -406,7 +424,8 @@
               type: pending.type, note: change.note || pending.note,
               supplier: pending.supplier, source: pending.source,
               actor: change.actor || pending.actor, refType: pending.refType,
-            });
+              wasteReason: pending.wasteReason, reversalOf: pending.reversalOf,
+            }, pending.before == null ? null : { before: pending.before, after: pending.after });
           }
           /* `record()` lit cette ligne juste après son adjustStock : c'est elle
              que requestManual fait autoriser puis envoie. Rendue sans être
@@ -564,10 +583,10 @@
 
   window.KiwiMaisonStock = {
     types: types, typeById: typeById, typeForMove: typeForMove,
-    record: record, requestManual: requestManual, requestManualBatch: requestManualBatch, pushApproved: pushApproved,
+    record: record, recordOnce: recordOnce, requestManual: requestManual, requestManualBatch: requestManualBatch, pushApproved: pushApproved,
     needsApproval: needsApproval, list: list, all: all, productHistory: productHistory,
     facets: facets, totals: totals, may: may, actorName: actorName,
-    enable: enable, isMaison: isMaison, _decorate: decorate, _fromCatalog: fromCatalog,
+    enable: enable, isMaison: isMaison, variantLabel: variantLabel, _decorate: decorate, _fromCatalog: fromCatalog,
   };
 
   autoAttach();

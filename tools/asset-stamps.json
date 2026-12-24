@@ -796,8 +796,8 @@
     "sha": "09a14fa04776a7c1"
   },
   "assets/dashboard-shell-stock.css": {
-    "v": "3",
-    "sha": "5b15ccb126d208b4"
+    "v": "6",
+    "sha": "aab1d68429ef36c0"
   },
   "assets/dashboard-shell-ultra.css": {
     "v": "1",
@@ -1824,8 +1824,8 @@
     "sha": "a39e2bf5d8b500c2"
   },
   "assets/maison-stock-movements.js": {
-    "v": "13",
-    "sha": "40de9598f82d0d95"
+    "v": "16",
+    "sha": "f5f9bce78ef956ee"
   },
   "assets/marge-reelle.js": {
     "v": "5",
@@ -2256,8 +2256,8 @@
     "sha": "1d55e581ae60d0ba"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "665",
-    "sha": "4f1d6026d8be126c"
+    "v": "669",
+    "sha": "d01598216dda4cb2"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3460,8 +3460,8 @@
     "sha": "71b2de664f6bf92e"
   },
   "assets/stock.js": {
-    "v": "179",
-    "sha": "930ae2b6ad75198d"
+    "v": "183",
+    "sha": "ecff7ecf9807421c"
   },
   "assets/stock/alerts.js": {
     "v": "9",
@@ -3487,9 +3487,13 @@
     "v": "24",
     "sha": "b8a38ca1a9f8c9aa"
   },
+  "assets/stock/loss-form.js": {
+    "v": "4",
+    "sha": "29ceab735394e943"
+  },
   "assets/stock/loss.js": {
-    "v": "6",
-    "sha": "6a12703aed7115da"
+    "v": "9",
+    "sha": "f2658f1a26d4c4ec"
   },
   "assets/stock/movements.js": {
     "v": "3",

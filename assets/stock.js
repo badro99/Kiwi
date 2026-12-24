@@ -994,27 +994,18 @@
       // Journal des pertes
       wasteSearchPh: 'Chercher un article, employé, note…', wasteSearchAria: 'Recherche journal des pertes',
       declareBtn: 'Déclarer une perte', reasonAll: 'Tous motifs',
-      rsPerime: 'Périmé', rsCasse: 'Casse', rsAvarie: 'Avarié / Abîmé', rsAvarieShort: 'Avarié', rsOffert: 'Offert',
+      rsPerime: 'Périmé', rsCasse: 'Casse', rsAvarie: 'Abîmé', rsOffert: 'Offert',
       rsStaff: 'Repas équipe', rsVol: 'Vol', optVol: 'Vol', rsOther: 'Autre perte', rsLoss: 'Perte', rsReversal: 'Annulation',
-      kpiLostValue: 'Valeur perdue', kpiLostRecords: (n) => `${n} déclarations de pertes`,
-      kpiLostVolume: 'Volume perdu', kpiLostVolumeSub: 'unités / kg sorties',
+      kpiLostValue: 'Valeur perdue', kpiLostRecords: (n) => `${n} perte${n > 1 ? 's' : ''} déclarée${n > 1 ? 's' : ''}`,
+      kpiLostWhy: 'Motif principal', kpiLostWhyNone: 'Aucune perte sur la période',
       thQty: 'Quantité', thUnit: 'Unité', thReason: 'Motif', thNote: 'Note',
       lot: (id) => `Lot: ${id}`, cancelLossTitle: 'Annuler cette perte', cancel: 'Annuler',
       wasteEmpty: 'Aucune perte enregistrée sur cette période.',
-      wasteFoot: (n, v) => `Total : ${n} lignes de pertes · Valeur cumulée : <b>${v}</b>`,
+      wasteFoot: (n, v) => `Total : ${n} perte${n > 1 ? 's' : ''} · Valeur cumulée : <b>${v}</b>`,
       moveNotFound: 'Mouvement introuvable',
       cancelLossConfirm: (q) => `Annuler la perte de ${q} pour cet article ? Un contre-mouvement sera écrit dans le registre.`,
       lossCancelledToast: 'Perte annulée · contre-mouvement enregistré',
-      keepLoss: 'Garder la perte', lossCancelFailed: 'La perte n’a pas pu être annulée. Rien n’a changé dans le registre.',
-      // Déclarer une perte
-      declareTitle: 'Déclarer une perte de stock',
-      declareSub: 'Déduction immédiate du registre et traçabilité dans le journal des pertes.',
-      declareItem: 'Article concerné', declareQty: 'Quantité perdue', declareReason: 'Motif de la perte',
-      optPerime: 'Péremption / DLC dépassée', optCasse: 'Casse / Détérioration', optAvarie: 'Avarie / Défaut',
-      optOffert: 'Geste commercial / Offert', optStaff: 'Repas employé / équipe', optOther: 'Autre motif',
-      declareNote: 'Justification / Note (optionnelle)', declareNotePh: 'Ex: DLC au 21/08, bocal brisé à la mise en rayon…',
-      declareSave: 'Enregistrer la perte', qtyInvalid: 'Précisez une quantité valide',
-      lossSavedToast: 'Perte enregistrée et déduite du stock',
+      lossCancelled: 'Annulée', keepLoss: 'Garder la perte', lossCancelFailed: 'La perte n’a pas pu être annulée. Rien n’a changé dans le registre.',
       // Historique des inventaires
       tabList: 'Liste des inventaires', tabRollup: 'Écarts récurrents (Analyse)', newCount: 'Nouvel inventaire',
       countSearchPh: 'Chercher un inventaire, employé, magasin…', countSearchAria: 'Recherche inventaires',
@@ -1048,7 +1039,7 @@
       storeMain: 'Magasin principal', storeRegister: 'Caisse Principale',
       roleOwner: 'Propriétaire', roleAdmin: 'Admin', roleManager: 'Manager', roleCashier: 'Caissier', roleServer: 'Serveur', roleEmployee: 'Employé',
       replacedBy: (id) => `Remplacé par ${id}`, unitDefault: 'unité',
-      wasteNoteDeclared: (r) => `Déclaration perte · ${r}`, wasteNoteCancelled: (ref) => `Annulation perte ${ref}`,
+      wasteNoteDeclared: (r) => `Déclaration perte · ${r}`, wasteNoteCancelled: 'Perte annulée',
       // Exports
       csvCounts: ['ID_Inventaire', 'Date', 'Magasin', 'Employe', 'Role', 'Statut', 'Nb_Lignes', 'Ecart_Net_MAD', 'Ecart_Abs_MAD', 'Validateur', 'Decision', 'Note_Revue'],
       csvWaste: ['Date', 'Article', 'Quantite', 'Unite', 'Motif', 'Valeur_MAD', 'Employe', 'Note', 'ID_Mouvement'],
@@ -1060,10 +1051,10 @@
       thDate: 'Date & time', thItem: 'Item', thEmployee: 'Employee', thActions: 'Actions', thValueMad: 'Value MAD',
       wasteSearchPh: 'Search an item, employee or note…', wasteSearchAria: 'Search the waste journal',
       declareBtn: 'Record a loss', reasonAll: 'All reasons',
-      rsPerime: 'Expired', rsCasse: 'Breakage', rsAvarie: 'Damaged', rsAvarieShort: 'Damaged', rsOffert: 'Given away',
+      rsPerime: 'Expired', rsCasse: 'Breakage', rsAvarie: 'Damaged', rsOffert: 'Given away',
       rsStaff: 'Staff meal', rsVol: 'Theft', optVol: 'Theft', rsOther: 'Other loss', rsLoss: 'Loss', rsReversal: 'Cancellation',
       kpiLostValue: 'Value lost', kpiLostRecords: (n) => `${n} loss record${n === 1 ? '' : 's'}`,
-      kpiLostVolume: 'Volume lost', kpiLostVolumeSub: 'units / kg removed',
+      kpiLostWhy: 'Main reason', kpiLostWhyNone: 'No loss in this period',
       thQty: 'Quantity', thUnit: 'Unit', thReason: 'Reason', thNote: 'Note',
       lot: (id) => `Lot: ${id}`, cancelLossTitle: 'Cancel this loss', cancel: 'Cancel',
       wasteEmpty: 'No loss recorded in this period.',
@@ -1071,15 +1062,7 @@
       moveNotFound: 'Movement not found',
       cancelLossConfirm: (q) => `Cancel the loss of ${q} for this item? A reversing movement will be written to the ledger.`,
       lossCancelledToast: 'Loss cancelled · reversing movement recorded',
-      keepLoss: 'Keep the loss', lossCancelFailed: 'The loss could not be cancelled. Nothing changed in the ledger.',
-      declareTitle: 'Record a stock loss',
-      declareSub: 'Deducted from the ledger at once and traced in the waste journal.',
-      declareItem: 'Item concerned', declareQty: 'Quantity lost', declareReason: 'Reason for the loss',
-      optPerime: 'Expired / past use-by date', optCasse: 'Breakage / deterioration', optAvarie: 'Damage / defect',
-      optOffert: 'Goodwill gesture / given away', optStaff: 'Staff meal', optOther: 'Other reason',
-      declareNote: 'Justification / note (optional)', declareNotePh: 'E.g. use-by 21/08, jar broken while shelving…',
-      declareSave: 'Record the loss', qtyInvalid: 'Enter a valid quantity',
-      lossSavedToast: 'Loss recorded and deducted from stock',
+      lossCancelled: 'Cancelled', keepLoss: 'Keep the loss', lossCancelFailed: 'The loss could not be cancelled. Nothing changed in the ledger.',
       tabList: 'Count list', tabRollup: 'Recurring variances (analysis)', newCount: 'New count',
       countSearchPh: 'Search a count, employee or store…', countSearchAria: 'Search counts',
       statusAll: 'All statuses', statusPending: (n) => `To review (${n})`, statusApplied: 'Approved', statusRejected: 'Rejected',
@@ -1110,7 +1093,7 @@
       storeMain: 'Main store', storeRegister: 'Main register',
       roleOwner: 'Owner', roleAdmin: 'Admin', roleManager: 'Manager', roleCashier: 'Cashier', roleServer: 'Server', roleEmployee: 'Employee',
       replacedBy: (id) => `Replaced by ${id}`, unitDefault: 'unit',
-      wasteNoteDeclared: (r) => `Loss declared · ${r}`, wasteNoteCancelled: (ref) => `Loss cancelled ${ref}`,
+      wasteNoteDeclared: (r) => `Loss declared · ${r}`, wasteNoteCancelled: 'Loss cancelled',
       csvCounts: ['Count_ID', 'Date', 'Store', 'Employee', 'Role', 'Status', 'Lines', 'Net_Variance_MAD', 'Abs_Variance_MAD', 'Reviewer', 'Decision', 'Review_Note'],
       csvWaste: ['Date', 'Item', 'Quantity', 'Unit', 'Reason', 'Value_MAD', 'Employee', 'Note', 'Movement_ID'],
       csvCountsFile: 'count-history', csvWasteFile: 'waste-journal',
@@ -1121,10 +1104,10 @@
       thDate: 'التاريخ والوقت', thItem: 'المنتج', thEmployee: 'الموظف', thActions: 'إجراءات', thValueMad: 'القيمة بالدرهم',
       wasteSearchPh: 'ابحث عن منتج أو موظف أو ملاحظة…', wasteSearchAria: 'البحث في سجل الهدر',
       declareBtn: 'تسجيل خسارة', reasonAll: 'كل الأسباب',
-      rsPerime: 'منتهي الصلاحية', rsCasse: 'كسر', rsAvarie: 'تالف', rsAvarieShort: 'تالف', rsOffert: 'هدية',
+      rsPerime: 'منتهي الصلاحية', rsCasse: 'كسر', rsAvarie: 'تالف', rsOffert: 'هدية',
       rsStaff: 'وجبة الفريق', rsVol: 'سرقة', optVol: 'سرقة', rsOther: 'خسارة أخرى', rsLoss: 'خسارة', rsReversal: 'إلغاء',
       kpiLostValue: 'إجمالي القيمة المفقودة', kpiLostRecords: (n) => `عدد التصريحات: ${n}`,
-      kpiLostVolume: 'حجم المنتجات المفقودة', kpiLostVolumeSub: 'وحدات أو كيلوغرامات خرجت من المخزون',
+      kpiLostWhy: 'السبب الأول', kpiLostWhyNone: 'لا خسائر في هذه الفترة',
       thQty: 'الكمية', thUnit: 'الوحدة', thReason: 'السبب', thNote: 'ملاحظة',
       lot: (id) => `الدفعة: ${id}`, cancelLossTitle: 'إلغاء هذه الخسارة', cancel: 'إلغاء',
       wasteEmpty: 'لا توجد خسائر مسجلة في هذه الفترة.',
@@ -1132,15 +1115,7 @@
       moveNotFound: 'الحركة غير موجودة',
       cancelLossConfirm: (q) => `إلغاء خسارة ${q} لهذا المنتج؟ ستُكتب حركة عكسية في السجل.`,
       lossCancelledToast: 'أُلغيت الخسارة · سُجّلت حركة عكسية',
-      keepLoss: 'الإبقاء على الخسارة', lossCancelFailed: 'تعذّر إلغاء الخسارة. لم يتغير شيء في السجل.',
-      declareTitle: 'تسجيل خسارة في المخزون',
-      declareSub: 'تُخصم فورًا من السجل وتبقى قابلة للتتبع في سجل الهدر.',
-      declareItem: 'المنتج المعني', declareQty: 'الكمية المفقودة', declareReason: 'سبب الخسارة',
-      optPerime: 'انتهاء الصلاحية', optCasse: 'كسر أو تلف', optAvarie: 'عطب أو عيب',
-      optOffert: 'مجاملة تجارية أو هدية', optStaff: 'وجبة الموظفين أو الفريق', optOther: 'سبب آخر',
-      declareNote: 'المبرر أو ملاحظة (اختياري)', declareNotePh: 'مثال: تنتهي الصلاحية في 21/08، برطمان انكسر أثناء الترتيب…',
-      declareSave: 'تسجيل الخسارة', qtyInvalid: 'أدخل كمية صحيحة',
-      lossSavedToast: 'سُجّلت الخسارة وخُصمت من المخزون',
+      lossCancelled: 'ملغاة', keepLoss: 'الإبقاء على الخسارة', lossCancelFailed: 'تعذّر إلغاء الخسارة. لم يتغير شيء في السجل.',
       tabList: 'قائمة عمليات الجرد', tabRollup: 'الفروق المتكررة (تحليل)', newCount: 'جرد جديد',
       countSearchPh: 'ابحث عن جرد أو موظف أو متجر…', countSearchAria: 'البحث في عمليات الجرد',
       statusAll: 'كل الحالات', statusPending: (n) => `للمراجعة (${n})`, statusApplied: 'المقبولة', statusRejected: 'المرفوضة',
@@ -1171,7 +1146,7 @@
       storeMain: 'المتجر الرئيسي', storeRegister: 'الصندوق الرئيسي',
       roleOwner: 'المالك', roleAdmin: 'مسؤول', roleManager: 'مدير', roleCashier: 'أمين الصندوق', roleServer: 'نادل', roleEmployee: 'موظف',
       replacedBy: (id) => `استُبدل بالجرد ${id}`, unitDefault: 'وحدة',
-      wasteNoteDeclared: (r) => `تصريح بخسارة · ${r}`, wasteNoteCancelled: (ref) => `إلغاء خسارة ${ref}`,
+      wasteNoteDeclared: (r) => `تصريح بخسارة · ${r}`, wasteNoteCancelled: 'خسارة مُلغاة',
       csvCounts: ['معرّف الجرد', 'التاريخ', 'المتجر', 'الموظف', 'الدور', 'الحالة', 'عدد الأسطر', 'صافي الفرق بالدرهم', 'الفرق المطلق بالدرهم', 'المراجع', 'القرار', 'ملاحظة المراجعة'],
       csvWaste: ['التاريخ', 'المنتج', 'الكمية', 'الوحدة', 'السبب', 'القيمة بالدرهم', 'الموظف', 'ملاحظة', 'معرّف الحركة'],
       csvCountsFile: 'سجل-الجرد', csvWasteFile: 'سجل-الهدر',
@@ -1237,10 +1212,9 @@
   /* Notes générées par Kiwi (déclaration, annulation) ; une note saisie reste telle quelle. */
   function ctWasteNote(note) {
     const s = String(note == null ? '' : note);
-    let m = /^Déclaration perte · (\S+)$/.exec(s);
+    const m = /^Déclaration perte · (\S+)$/.exec(s);
     if (m) return ct('wasteNoteDeclared', ctReason(m[1]));
-    m = /^Annulation perte (\S+)$/.exec(s);
-    return m ? ct('wasteNoteCancelled', m[1]) : s;
+    return /^Annulation perte \S+$/.test(s) ? ct('wasteNoteCancelled') : s;
   }
   /* Unités canoniques de restaurant-units.js ; sous l'arabe « كغ » comme le
      reste de la page, sous l'anglais les symboles restent des symboles. */
@@ -1266,35 +1240,12 @@
 
   function exportWasteCsv(...args) { return stockParts.loss.exportWasteCsv.apply(this, args); }
 
-  function cancelWasteMovement(movementId) {
-    if (!movementId || !window.KiwiInventory) return;
-    const history = window.KiwiInventory.history() || [];
-    const m = history.find(r => r.id === movementId);
-    if (!m) { window.Kiwi?.toast?.(ct('moveNotFound'), { type: 'warn' }); return; }
-    /* La question passe par la fenêtre partagée (Kiwi.modal), comme l'achat et
-       la réception : traduite, focus dedans puis rendu au bouton d'origine,
-       Échap, la croix ou le fond ferment sans rien écrire. Le focus part sur
-       « Garder la perte » : le choix sûr est celui par défaut. Plus de boîte
-       native (confirm). Sans Kiwi.modal, rien n'est écrit. */
-    const K = window.Kiwi;
-    if (!K || typeof K.modal !== 'function') return;
-    const md = K.modal({
-      title: ct('cancelLossTitle'),
-      width: 480,
-      body: `<p style="margin:0; color:var(--n-700); line-height:1.55;">${esc(ct('cancelLossConfirm', ctNum(Math.abs(m.qty))))}</p>`,
-      foot: `<button class="st-btn" type="button" data-dismiss data-autofocus data-stock-loss-keep>${esc(ct('keepLoss'))}</button><button class="st-btn primary" type="button" data-stock-loss-reverse>${esc(ct('cancelLossTitle'))}</button>`,
-    });
-    md?.el?.querySelector('[data-stock-loss-reverse]')?.addEventListener('click', () => {
-      md.close();
-      const rev = window.KiwiInventory.reverse(m, 'manual', `Annulation perte ${m.refId || m.id}`);
-      if (!rev) { window.Kiwi?.toast?.(ct('lossCancelFailed'), { type: 'warn' }); return; }
-      window.KiwiInventory.sync();
-      window.Kiwi?.toast?.(ct('lossCancelledToast'), { type: 'success' });
-      if (stPageActive) render();
-    });
-  }
+  function cancelledLosses(...args) { return stockParts.lossForm.cancelledLosses.apply(this, args); }
+  function lossReasons(...args) { return stockParts.lossForm.lossReasons.apply(this, args); }
 
-  function openDeclareWasteModal(...args) { return stockParts.loss.openDeclareWasteModal.apply(this, args); }
+  function cancelWasteMovement(...args) { return stockParts.lossForm.cancelWasteMovement.apply(this, args); }
+
+  function openDeclareWasteModal(...args) { return stockParts.lossForm.openDeclareWasteModal.apply(this, args); }
 
   /* ═══════════════════════════════════════════════════════════════════════
    * HISTORIQUE DES INVENTAIRES PHYSIQUES & REVUE PROPRIÉTAIRE
@@ -2183,6 +2134,8 @@
     get rerenderTabBody() { return rerenderTabBody; },
     get openMark86() { return openMark86; },
     get renderAiCard() { return renderAiCard; },
+    get cancelledLosses() { return cancelledLosses; },
+    get lossReasons() { return lossReasons; },
     get ct() { return ct; },
     get ctMad() { return ctMad; },
     get ctNum() { return ctNum; },
@@ -2219,7 +2172,8 @@
     'assets/stock/movements.js?v=3',
     'assets/stock/overview.js?v=5',
     'assets/stock/alerts.js?v=9',
-    'assets/stock/loss.js?v=6',
+    'assets/stock/loss.js?v=9',
+    'assets/stock/loss-form.js?v=4',
     'assets/stock/counts.js?v=14',
     'assets/stock/purchasing.js?v=21',
     'assets/stock/intake.js?v=24',

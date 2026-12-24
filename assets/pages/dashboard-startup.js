@@ -70,7 +70,7 @@
     'assets/day-report-refused.js?v=2',
     'assets/stock/strings.js?v=31',
     'assets/stock/state.js?v=17',
-    'assets/stock.js?v=179',
+    'assets/stock.js?v=183',
     'assets/catalog-workspace.js?v=9',
     'assets/planning-core.js?v=15',
     'assets/team/catalog.js?v=2',

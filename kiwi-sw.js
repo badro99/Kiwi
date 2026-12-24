@@ -18,6 +18,7 @@
 'use strict';
 var CACHE = 'kiwi-app-v684';
 var SHELL = [
+  '/assets/stock/loss-form.js?v=4',
   '/assets/caisse-lang-words.js?v=3',
   '/assets/live-link/kept-ledger.js?v=7',
   '/assets/whats-new.js?v=7',
@@ -207,7 +208,7 @@ var SHELL = [
   '/assets/simple-food-cost.js?v=33',
   '/assets/finance.js?v=30',
   '/dashboard.html',
-  '/assets/dashboard-shell.css?v=31', '/assets/dashboard-shell-lock.css?v=3', '/assets/dashboard-shell-ultra.css?v=1', '/assets/dashboard-shell-fusion.css?v=1', '/assets/dashboard-shell-melt.css?v=1', '/assets/dashboard-shell-pages.css?v=2', '/assets/dashboard-shell-stock.css?v=3',
+  '/assets/dashboard-shell.css?v=31', '/assets/dashboard-shell-lock.css?v=3', '/assets/dashboard-shell-ultra.css?v=1', '/assets/dashboard-shell-fusion.css?v=1', '/assets/dashboard-shell-melt.css?v=1', '/assets/dashboard-shell-pages.css?v=2', '/assets/dashboard-shell-stock.css?v=6',
   '/kiwi-caisse.html',
   '/assets/caisse/table-settlement.js?v=4',
   '/assets/caisse-accounting.js?v=87',
@@ -312,7 +313,7 @@ var SHELL = [
   '/assets/design-2026.js?v=2',
   '/assets/design-vexel-layout.js?v=2117',
   '/assets/kpi-picker.js?v=4',
-  '/assets/pages/dashboard-startup.js?v=665',
+  '/assets/pages/dashboard-startup.js?v=669',
   '/assets/pages/dashboard-loader.js?v=233',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=19',
@@ -565,12 +566,12 @@ var SHELL = [
   /* One stock across owner dashboard and till. Catalog metadata is a cloud
      document; quantities are append-only movements, both usable offline. */
   '/assets/inventory-ledger.js?v=26',
-  '/assets/maison-stock-movements.js?v=13',
+  '/assets/maison-stock-movements.js?v=16',
   '/assets/caisse-stock-sync.js?v=11',
   '/assets/pos-inventory-count.js?v=26',
   '/assets/stock/strings.js?v=31',
-  '/assets/stock.js?v=179',
-  '/assets/stock/loss.js?v=6',
+  '/assets/stock.js?v=183',
+  '/assets/stock/loss.js?v=9',
   '/assets/stock/counts.js?v=14',
   '/assets/stock/purchasing.js?v=21',
   '/assets/stock/intake.js?v=24',
@@ -1093,6 +1094,7 @@ self.addEventListener('fetch', function (e) {
 
 /* SUMS:begin · généré par tools/bump-stamp.js depuis tools/asset-stamps.json, ne pas éditer à la main */
 var SUMS = {
+  "assets/stock/loss-form.js": "4 29ceab735394e943",
   "assets/caisse-lang-words.js": "3 3bc5818b6d6c1608",
   "assets/live-link/kept-ledger.js": "7 b18a48597e50dd60",
   "assets/whats-new.js": "7 6a9ea58471b088ee",
@@ -1285,7 +1287,7 @@ var SUMS = {
   "assets/dashboard-shell-fusion.css": "1 54dc11a643d47dd5",
   "assets/dashboard-shell-melt.css": "1 2b792f40a4562e35",
   "assets/dashboard-shell-pages.css": "2 09a14fa04776a7c1",
-  "assets/dashboard-shell-stock.css": "3 5b15ccb126d208b4",
+  "assets/dashboard-shell-stock.css": "6 aab1d68429ef36c0",
   "assets/caisse/table-settlement.js": "4 5c6725efbe2d4956",
   "assets/caisse-accounting.js": "87 16c826c311b9779c",
   "assets/caisse-floor.js": "46 91f997186871b097",
@@ -1394,7 +1396,7 @@ var SUMS = {
   "assets/design-2026.js": "2 4600d76604d8462a",
   "assets/design-vexel-layout.js": "2117 24c79fafa0e5ffd3",
   "assets/kpi-picker.js": "4 3526aad59b84a6de",
-  "assets/pages/dashboard-startup.js": "665 4f1d6026d8be126c",
+  "assets/pages/dashboard-startup.js": "669 d01598216dda4cb2",
   "assets/pages/dashboard-loader.js": "233 1d55e581ae60d0ba",
   "assets/hotel/model.js": "13 4d4e008b2fa8fd19",
   "assets/hotel/views.js": "19 6af451ee2d63076b",
@@ -1610,12 +1612,12 @@ var SUMS = {
   "assets/repeat-sale-guard.js": "3 b05e56e9c4df0fb4",
   "assets/delivery-collect.js": "4 c7482a21636851d6",
   "assets/inventory-ledger.js": "26 be5f3ff6a44b3693",
-  "assets/maison-stock-movements.js": "13 40de9598f82d0d95",
+  "assets/maison-stock-movements.js": "16 f5f9bce78ef956ee",
   "assets/caisse-stock-sync.js": "11 f068f6cc93307987",
   "assets/pos-inventory-count.js": "26 de4c17d9b26df339",
   "assets/stock/strings.js": "31 880053d5181d5b8a",
-  "assets/stock.js": "179 930ae2b6ad75198d",
-  "assets/stock/loss.js": "6 6a12703aed7115da",
+  "assets/stock.js": "183 ecff7ecf9807421c",
+  "assets/stock/loss.js": "9 f2658f1a26d4c4ec",
   "assets/stock/counts.js": "14 b01aca0df0cbb789",
   "assets/stock/purchasing.js": "21 17e4a32d4219c7ff",
   "assets/stock/intake.js": "24 b8a38ca1a9f8c9aa",

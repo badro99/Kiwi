@@ -125,7 +125,7 @@ ok(/Derni[eè]res pertes/.test(caisseSrc), 'caisse renders Dernières pertes sec
 ok(/Journal des pertes|tabWaste|stWasteSection|stock-waste/.test(stockDashSrc), 'dashboard stock.js includes Journal des pertes view');
 ok(/data-stock-export-waste-csv|exportWasteCsv|downloadWasteCsv/.test(stockDashSrc), 'dashboard supports CSV export for waste history');
 ok(/Annuler cette perte|stock-cancel-waste|stock-reverse-waste/.test(stockDashSrc), 'dashboard includes owner-only reversal action for waste movements');
-ok(/KiwiInventory\.reverse/.test(stockDashSrc), 'dashboard reversal uses KiwiInventory.reverse append-only path');
+ok(/KiwiInventory\.reverse/.test(fs.readFileSync(path.join(ROOT, 'assets/stock/loss-form.js'), 'utf8')), 'dashboard reversal uses KiwiInventory.reverse append-only path');
 
 if (failures.length) {
   console.log(`\n✗ ${failures.length} failure(s)`);
