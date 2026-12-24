@@ -520,7 +520,7 @@ var SHELL = [
   '/assets/pairing-commit.js?v=15',
   /* Le verrou d'une caisse dépairée ou réappairée en plein service. Sans lui
      hors ligne, rien ne retiendrait le service d'origine au retour du réseau. */
-  '/assets/till-tenant.js?v=9',
+  '/assets/till-tenant.js?v=10',
   '/assets/identity.js?v=17',
   '/assets/caisse-link.js?v=31',
   '/assets/device-access.js?v=4',
@@ -817,7 +817,7 @@ var SHELL = [
   '/assets/refund-split.js?v=2',
   '/assets/pos-maison/inventory.js?v=292',
   '/assets/pos-maison.js?v=380',
-  '/assets/caisse-pairing.js?v=96',
+  '/assets/caisse-pairing.js?v=97',
   '/assets/caisse-doctor.js?v=2',
   /* Réimprimer un ticket. Dans la coquille hors-ligne parce que c'est un geste
      de panne : le rouleau bourre, le réseau est tombé, et c'est précisément là
@@ -1572,7 +1572,7 @@ var SUMS = {
   "assets/tenant-purge.js": "21 81d7253d0286c1a3",
   "assets/dashboard-pin-vault.js": "7 c65ff3684a189b46",
   "assets/pairing-commit.js": "15 6de061c7ee12b006",
-  "assets/till-tenant.js": "9 06e443c1e70cad4f",
+  "assets/till-tenant.js": "10 0ff9f6eeb2ff5949",
   "assets/identity.js": "17 d9f19647789487e6",
   "assets/caisse-link.js": "31 1c86c3ff537bc9ac",
   "assets/device-access.js": "4 89fd20f5cab73203",
@@ -1842,7 +1842,7 @@ var SUMS = {
   "assets/refund-split.js": "2 422d6def67a58025",
   "assets/pos-maison/inventory.js": "292 bc9073541af8f497",
   "assets/pos-maison.js": "380 b3335c8eb6e3cbc7",
-  "assets/caisse-pairing.js": "96 b16b69943abed43a",
+  "assets/caisse-pairing.js": "97 372b171da2fbb47b",
   "assets/caisse-doctor.js": "2 3941d34fdbd98f09",
   "assets/pos-reprint.js": "32 5902cd4009474ebe",
   "assets/pressing-caisse.js": "144 449cd96a89045752",

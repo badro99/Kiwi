@@ -1113,7 +1113,7 @@ var fetchDeadline = function (url, options, readBody, controller) { controller =
       return;
     }
 
-    bootWithPin(null);
+    if (document.dispatchEvent(new CustomEvent('kiwi-till-unpaired', { cancelable: true }))) bootWithPin(null);   // magasin connu sans appairage : assets/till-tenant.js l'ouvre
   }
 
   /* Le code frappé, soumis au serveur, contre l'identité qu'il prouve — ou null.
