@@ -151,6 +151,35 @@ try {
   });
   check(price !== 'Jour calme', 'and it discounts nothing today');
 
+  /* Taper la valeur puis cliquer AILLEURS : la fenêtre se reconstruisait en quittant la case, sous le doigt, et ce
+     premier clic se perdait (24 décembre 2026). L'aperçu « en direct » suit maintenant chaque chiffre. */
+  console.log('\n■ La valeur tapée, puis un seul clic');
+  await open();
+  const live2 = () => page.evaluate(() => ({ to: document.querySelector('.bpd-swap .next b')?.textContent.replace(/\s+/g, ' ').trim(), on: [...document.querySelectorAll('[data-prv].on')].map((b) => b.dataset.prv).join(), at: document.activeElement.id }));
+  await page.click('#bpd-value', { count: 3 });
+  await page.keyboard.type('3');
+  const three = await live2();
+  await page.keyboard.type('0');
+  const thirty = await live2();
+  check(three.to !== thirty.to && thirty.on === '30' && thirty.at === 'bpd-value', `the preview and the quick chips follow each digit, the cursor stays (${JSON.stringify([three, thirty])})`);
+  await page.click('#bpd-xq');
+  await page.keyboard.type('caftan');
+  await page.waitForSelector('[data-xpick]', { visible: true, timeout: 3000 });
+  check(await page.$eval('#bpd-xq', (i) => i.value === 'caftan' && i === document.activeElement), 'the first click reaches the search');
+  await page.click('#bpd-xq', { count: 3 }); await page.keyboard.press('Backspace');
+  await page.click('#bpd-name', { count: 3 }); await page.keyboard.type('Un seul clic');
+  await page.click('#bpd-value', { count: 3 }); await page.keyboard.type('12.346');
+  await page.click('#bpd-save');
+  await page.waitForFunction(() => KiwiPromos.list().some((p) => p.name === 'Un seul clic'), { timeout: 3000 });
+  check(await page.evaluate(() => KiwiPromos.list().find((p) => p.name === 'Un seul clic').value) === 12.35, 'the first click on « Lancer la promotion » launches it, with the value just typed');
+  await open();
+  await page.click('[data-prs="stock"]'); await page.waitForSelector('#bpd-max', { visible: true, timeout: 3000 });
+  await page.click('#bpd-max', { count: 3 }); await page.keyboard.type('10');
+  check(await page.$$eval('[data-prm].on', (l) => l.map((b) => b.dataset.prm).join()) === '10', 'the number of pieces does the same');
+  await page.click('#bpd-name', { count: 3 }); await page.keyboard.type('Fin de série');
+  check(await page.evaluate(() => document.querySelector('#bpd-name').value === 'Fin de série' && document.querySelector('#bpd-max').value === '10'), 'and the next field gets the first click too');
+  await page.click('[data-bpd-cancel]');
+
   /* Sur téléphone, le composeur tenait plus large que sa fenêtre (91vw dans
      un corps plus étroit) et « Lancer la promotion » n'apparaissait qu'après
      1 400 px de défilement. */

@@ -26,7 +26,7 @@ const plain = (v) => JSON.parse(JSON.stringify(v));
 function stubNode() {
   const memo = new Map();
   const node = { innerHTML: '', style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
-    querySelectorAll: () => [], addEventListener() {}, setAttribute() {}, remove() {}, focus() {},
+    querySelectorAll: () => [], addEventListener() {}, setAttribute() {}, remove() {}, replaceWith() {}, focus() {},
     querySelector(sel) { if (!memo.has(sel)) memo.set(sel, stubNode()); return memo.get(sel); } };
   return node;
 }
