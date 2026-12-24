@@ -20,7 +20,7 @@
       adjust: 'Remboursements et annulations', refundsList: 'Remboursements', voidsList: 'Ventes annulées (sorties des totaux)', date: 'Date', time: 'Heure', ref: 'Pièce', method: 'Mode', amount: 'Montant', reason: 'Motif', none: 'Aucun',
       invoices: 'Factures émises', invoicesSub: 'Montants en dirhams, tels qu\'imprimés sur la facture.', number: 'N°', customer: 'Client', ice: 'ICE', ht: 'HT', tva: 'TVA', ttc: 'TTC', rate: 'Taux',
       vat: 'TVA d\'après les factures émises', vatNote: 'Les tickets de caisse ne portent pas de taux de TVA : seule la TVA des factures est indiquée.',
-      session: 'Session de caisse', cash: 'Caisse et clôtures Z', cashSub: 'Sessions de caisse et rapprochement des clôtures avec les ventes du serveur.', register: 'Caisse', opening: 'Fond', moves: 'Mouvements', expected: 'Attendu', counted: 'Compté', gap: 'Écart', open: 'Ouverte',
+      session: 'Session de caisse', cash: 'Caisse et clôtures Z', cashSub: 'Sessions de caisse et rapprochement des clôtures avec les ventes du serveur.', register: 'Caisse', opening: 'Fond', moves: 'Mouvements', expected: 'Attendu', counted: 'Compté', notCounted: 'Non compté', gap: 'Écart', open: 'Ouverte',
       zTitle: 'Clôtures Z', reported: 'Déclaré', server: 'Serveur', status: 'Statut', matched: 'Concordant', mismatch: 'À vérifier',
       detail: 'Détail des ventes', detailMore: 'Les {n} premières lignes sur {t}. Le fichier CSV contient tout.', kind: 'Type', sale: 'Vente', refund: 'Remboursement', channel: 'Canal', tip: 'Pourboire',
       exports: 'Exports CSV', exportHint: 'Séparateur point-virgule, virgule décimale, ouverture directe dans Excel.', exJournal: 'Journal des ventes', exInvoices: 'Factures', exCash: 'Caisse et Z',
@@ -46,7 +46,7 @@
       adjust: 'Refunds and voids', refundsList: 'Refunds', voidsList: 'Voided sales (excluded from totals)', date: 'Date', time: 'Time', ref: 'Receipt', method: 'Method', amount: 'Amount', reason: 'Reason', none: 'None',
       invoices: 'Issued invoices', invoicesSub: 'Amounts in dirhams, as printed on the invoice.', number: 'No.', customer: 'Customer', ice: 'ICE', ht: 'Excl. VAT', tva: 'VAT', ttc: 'Incl. VAT', rate: 'Rate',
       vat: 'VAT from issued invoices', vatNote: 'Till receipts carry no VAT rate: only the VAT on invoices is shown.',
-      session: 'Cash session', cash: 'Cash and Z closings', cashSub: 'Cash sessions and the reconciliation of closings against the server\'s sales.', register: 'Register', opening: 'Float', moves: 'Movements', expected: 'Expected', counted: 'Counted', gap: 'Gap', open: 'Open',
+      session: 'Cash session', cash: 'Cash and Z closings', cashSub: 'Cash sessions and the reconciliation of closings against the server\'s sales.', register: 'Register', opening: 'Float', moves: 'Movements', expected: 'Expected', counted: 'Counted', notCounted: 'Not counted', gap: 'Gap', open: 'Open',
       zTitle: 'Z closings', reported: 'Reported', server: 'Server', status: 'Status', matched: 'Matched', mismatch: 'To check',
       detail: 'Sales detail', detailMore: 'First {n} lines of {t}. The CSV file holds everything.', kind: 'Type', sale: 'Sale', refund: 'Refund', channel: 'Channel', tip: 'Tip',
       exports: 'CSV exports', exportHint: 'Semicolon separated, decimal comma, opens directly in Excel.', exJournal: 'Sales journal', exInvoices: 'Invoices', exCash: 'Cash and Z',
@@ -72,7 +72,7 @@
       adjust: 'المبالغ المستردة والمبيعات الملغاة', refundsList: 'المبالغ المستردة', voidsList: 'مبيعات ملغاة (مستبعدة من المجاميع)', date: 'التاريخ', time: 'الوقت', ref: 'المرجع', method: 'الوسيلة', amount: 'المبلغ', reason: 'السبب', none: 'لا شيء',
       invoices: 'الفواتير الصادرة', invoicesSub: 'المبالغ بالدرهم كما هي مطبوعة على الفاتورة.', number: 'رقم', customer: 'الزبون', ice: 'ICE', ht: 'دون ضريبة', tva: 'الضريبة', ttc: 'بالضريبة', rate: 'النسبة',
       vat: 'الضريبة حسب الفواتير الصادرة', vatNote: 'لا تحمل تذاكر الصندوق نسبة ضريبة: تُعرض فقط ضريبة الفواتير.',
-      session: 'جلسة صندوق', cash: 'الصندوق وإقفالات Z', cashSub: 'جلسات الصندوق ومطابقة الإقفالات مع مبيعات الخادم.', register: 'الصندوق', opening: 'الرصيد الافتتاحي', moves: 'الحركات', expected: 'المتوقع', counted: 'المعدود', gap: 'الفارق', open: 'مفتوحة',
+      session: 'جلسة صندوق', cash: 'الصندوق وإقفالات Z', cashSub: 'جلسات الصندوق ومطابقة الإقفالات مع مبيعات الخادم.', register: 'الصندوق', opening: 'الرصيد الافتتاحي', moves: 'الحركات', expected: 'المتوقع', counted: 'المعدود', notCounted: 'دون عدّ', gap: 'الفارق', open: 'مفتوحة',
       zTitle: 'إقفالات Z', reported: 'المصرّح به', server: 'الخادم', status: 'الحالة', matched: 'مطابق', mismatch: 'للتحقق',
       detail: 'تفاصيل المبيعات', detailMore: 'أول {n} سطراً من {t}. ملف CSV يحتوي كل شيء.', kind: 'النوع', sale: 'بيع', refund: 'استرداد', channel: 'القناة', tip: 'إكرامية',
       exports: 'تصدير CSV', exportHint: 'الفاصل فاصلة منقوطة، والفاصلة العشرية، ويُفتح مباشرة في Excel.', exJournal: 'يومية المبيعات', exInvoices: 'الفواتير', exCash: 'الصندوق وZ',
@@ -254,7 +254,7 @@
       out += table([{ t: t('date') }, { t: t('register') }, { t: t('opening'), n: 1 }, { t: t('moves'), n: 1 }, { t: t('expected'), n: 1 }, { t: t('counted'), n: 1 }, { t: t('gap'), n: 1 }],
         cash.sessions.map(function (c) {
           return tr([td(dateCell(c.day)), td('<span class="num">' + fmtInt(c.terminal) + '</span>'), td(money(c.openingCents), 1), td(money(movesNet(c)), 1),
-            td(c.closedTs ? money(c.expectedCents) : '<span class="tag">' + esc(t('open')) + '</span>', 1), td(money(c.countedCents), 1), td(money(c.gapCents), 1)]);
+            td(c.closedTs ? money(c.expectedCents) : '<span class="tag">' + esc(t('open')) + '</span>', 1), td(c.closedTs && c.countedCents == null ? esc(t('notCounted')) : money(c.countedCents), 1), td(money(c.gapCents), 1)]);
         }));
     }
     out += '<h2 style="margin-top:22px">' + esc(t('zTitle')) + '</h2>';
@@ -436,7 +436,7 @@
        au jour d'activité (coupure 05:00), comme les sessions et les Z. */
     var ymd = function (ts) { return dayFr(new Date(ts).toISOString().slice(0, 10)); };
     if (cash.status === 'ok') cash.sessions.forEach(function (c) {
-      rows.push([t('session'), dayFr(c.day), c.terminal, N(c.openingCents), N(c.closedTs ? c.expectedCents : null), N(c.closedTs ? c.countedCents : null), N(c.closedTs ? c.gapCents : null), '', '', '', '', c.closedTs ? '' : t('open')]);
+      rows.push([t('session'), dayFr(c.day), c.terminal, N(c.openingCents), N(c.closedTs ? c.expectedCents : null), N(c.closedTs ? c.countedCents : null), N(c.closedTs ? c.gapCents : null), '', '', '', '', !c.closedTs ? t('open') : c.countedCents == null ? t('notCounted') : '']);
       c.movements.forEach(function (m) {
         rows.push([t('moves'), m.day ? dayFr(m.day) : ymd(m.ts), c.terminal, '', '', '', '', N(m.kind === 'out' ? -m.amountCents : m.amountCents), '', '', '', m.reason]);
       });

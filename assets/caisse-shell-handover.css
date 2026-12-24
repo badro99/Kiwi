@@ -26,6 +26,7 @@
     }
     .ho-cashier.is-active .ho-cashier-tick { opacity: 1; }
     .ho-cashier-tick svg { width: 20px; height: 20px; }
+    #ho-card { margin-top: 16px; }   /* le bloc carte respire comme celui du tiroir */
 
     /* "drawer to take over" · the cash being passed on */
     .ho-takeover {

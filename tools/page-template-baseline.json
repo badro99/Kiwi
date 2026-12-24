@@ -154,6 +154,7 @@
    "stock-add-item",
    "stock-cat-filter",
    "stock-day-detail",
+   "stock-new-order",
    "stock-scan-invoice",
    "stock-status-filter",
    "stock-subview",
@@ -163,8 +164,7 @@
    "stock-workspace-actions",
    "sup-cashbook",
    "sup-new",
-   "sup-tab",
-   "supplier-new-po"
+   "sup-tab"
   ],
   "bakery/tables+data.1/wide/fr/light": [],
   "bakery/tables+data.2/wide/fr/light": [],
@@ -1040,6 +1040,7 @@
    "stock-add-item",
    "stock-cat-filter",
    "stock-day-detail",
+   "stock-new-order",
    "stock-scan-invoice",
    "stock-status-filter",
    "stock-subview",
@@ -1049,8 +1050,7 @@
    "stock-workspace-actions",
    "sup-cashbook",
    "sup-new",
-   "sup-tab",
-   "supplier-new-po"
+   "sup-tab"
   ],
   "coffee/tables/wide/fr/light": [
    "page-more",
@@ -1313,6 +1313,7 @@
    "stock-add-item",
    "stock-cat-filter",
    "stock-day-detail",
+   "stock-new-order",
    "stock-scan-invoice",
    "stock-status-filter",
    "stock-subview",
@@ -1322,8 +1323,7 @@
    "stock-workspace-actions",
    "sup-cashbook",
    "sup-new",
-   "sup-tab",
-   "supplier-new-po"
+   "sup-tab"
   ],
   "fastfood/tables+data.1/wide/fr/light": [],
   "fastfood/tables+data.2/wide/fr/light": [],
@@ -1406,6 +1406,7 @@
    "stock-add-item",
    "stock-cat-filter",
    "stock-day-detail",
+   "stock-new-order",
    "stock-scan-invoice",
    "stock-status-filter",
    "stock-subview",
@@ -1415,8 +1416,7 @@
    "stock-workspace-actions",
    "sup-cashbook",
    "sup-new",
-   "sup-tab",
-   "supplier-new-po"
+   "sup-tab"
   ],
   "foodtruck/tables+data.1/wide/fr/light": [],
   "foodtruck/tables+data.2/wide/fr/light": [],
@@ -2004,6 +2004,7 @@
    "stock-add-item",
    "stock-cat-filter",
    "stock-day-detail",
+   "stock-new-order",
    "stock-scan-invoice",
    "stock-status-filter",
    "stock-subview",
@@ -2013,8 +2014,7 @@
    "stock-workspace-actions",
    "sup-cashbook",
    "sup-new",
-   "sup-tab",
-   "supplier-new-po"
+   "sup-tab"
   ],
   "pizzeria/tables/wide/fr/light": [
    "page-more",
@@ -2154,6 +2154,7 @@
    "stock-add-item",
    "stock-cat-filter",
    "stock-day-detail",
+   "stock-new-order",
    "stock-scan-invoice",
    "stock-status-filter",
    "stock-subview",
@@ -2163,8 +2164,7 @@
    "stock-workspace-actions",
    "sup-cashbook",
    "sup-new",
-   "sup-tab",
-   "supplier-new-po"
+   "sup-tab"
   ],
   "traiteur/tables+data.1/wide/fr/light": [],
   "traiteur/tables+data.2/wide/fr/light": [],

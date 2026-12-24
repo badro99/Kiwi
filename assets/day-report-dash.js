@@ -898,7 +898,7 @@
       /* Le même compte que le Z de la caisse : les pièces vendues (brut), et à part celles rendues. */
       var sold = r.items != null ? r.items : r.categories.reduce(function (n, c) { return n + (+c.qty || 0); }, 0);
       var itemRows = row(T({fr:'Articles vendus',en:'Items sold',ar:'المنتجات المباعة'}), qty(Math.round(sold * 100) / 100), 'total')
-        + (r.itemsReturned ? row(T({fr:'Articles rendus',en:'Items returned',ar:'المنتجات المرتجعة'}), '− ' + qty(r.itemsReturned)) : '');
+        + (r.itemsReturned ? row(T({fr:'Articles rendus ou échangés',en:'Items returned or exchanged',ar:'المنتجات المرتجعة أو المستبدلة'}), qty(r.itemsReturned)) : '');
       catBlock = '<div class="kdr-sec"><div class="kdr-h"><span>' + esc(V.cats.charAt(0).toUpperCase() + V.cats.slice(1)) + '</span><em>'
         + esc(String(r.categories.length)) + '</em></div>' + cats + cover + itemRows + '</div>';
     } else {

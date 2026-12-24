@@ -1048,11 +1048,15 @@ button.bq-pill.ok {
   width: min(330px, 100%);
   position: relative;
 }
-.bq-avoir::before {
-  content: ""; position: absolute; top: 50%; left: -8px; transform: translateY(-50%);
-  width: 14px; height: 14px; border-radius: 50%;
-  background: var(--paper); border: 1.5px solid var(--ink);
+/* Les deux encoches d'un bon à détacher, mordues dans le papier. */
+.bq-avoir::before, .bq-avoir::after {
+  content: ""; position: absolute; top: 50%; inset-inline-start: -9.5px; transform: translateY(-50%); box-sizing: border-box;
+  width: 16px; height: 16px; border-radius: 50%; clip-path: inset(0 0 0 8px);
+  background: var(--paper-elev); border: 1.5px solid var(--ink);
 }
+.bq-avoir::after { inset-inline: auto -9.5px; clip-path: inset(0 8px 0 0); }
+[dir="rtl"] .bq-avoir::before { clip-path: inset(0 8px 0 0); }
+[dir="rtl"] .bq-avoir::after { clip-path: inset(0 0 0 8px); }
 .bq-avoir .c { text-align: center; }
 .bq-avoir .b { font-weight: 700; }
 .bq-avoir .lg { font-size: 13px; }

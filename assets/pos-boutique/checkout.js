@@ -1,8 +1,8 @@
-import { tr, $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, fmtDayY, fmtValidUntil, barcode, $$, shelf, colorLabel, renderExchNote, renderGrid, rayonOf, fmtDT, clById, clientList, lookupScan, commitEan, openClientModal, openSheet } from './sales.js?v=452';
+import { tr, $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, fmtDayY, fmtValidUntil, barcode, $$, shelf, colorLabel, renderExchNote, renderGrid, rayonOf, fmtDT, clById, clientList, lookupScan, commitEan, openClientModal, openSheet } from './sales.js?v=457';
 import { exchangeQueue, nextExchange, exchStartToast, sameArticle } from '../exchange-queue.js?v=2'; import { mountExchCut, cutFields } from './exch-cut.js?v=7'; import { mzSaleDiscount } from '../pos-maison/sale-discount.js?v=3';
-import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=452';
+import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=457';
 import { ticketDayIn, isTicketScan } from './ticket-scan.js?v=1';
-import { _bqKey, syncReturnSales, saleClient, root, state, retDayKey, retShiftDay, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistAvoirs, recordReturn, refreshOps, persistStock, stockAdd, persistDay, openVeil, closeVeil, newSaleId, variantStock, IS_DEMO, colorKey, showStockIssue, queueIfOffline, renderBadges, nextStandaloneTicketNumber, releaseTicketNumber, firstName, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, merchantSlug, payExistingBalance, renderAll, creditIntent, creditRequest, creditFromServer, avoirExpired, refreshRemoteAvoirs, BY_EAN, lineUnit } from '../pos-boutique.js?v=559';
+import { _bqKey, syncReturnSales, freshSales, saleClient, root, state, retDayKey, retShiftDay, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistAvoirs, recordReturn, refreshOps, persistStock, stockAdd, persistDay, openVeil, closeVeil, newSaleId, variantStock, IS_DEMO, colorKey, showStockIssue, queueIfOffline, renderBadges, nextStandaloneTicketNumber, releaseTicketNumber, firstName, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, merchantSlug, payExistingBalance, renderAll, creditIntent, creditRequest, creditFromServer, avoirExpired, refreshRemoteAvoirs, BY_EAN, lineUnit } from '../pos-boutique.js?v=566';
 import { retainDays, outsideWindow, windowSentence, reachDays, askLateExchange } from './return-window.js?v=12';
 import { ticketOwner } from './ticket-owner.js?v=10';
 import { windowHits, showMoreHits, moreHitsButton } from './ret-window.js?v=2';
@@ -15,7 +15,7 @@ import { receiptPrinterReady, receiptDocInput, waReceiptTotals } from './receipt
 import { retailModes, heldUntilText, accountOptionHtml, accountStep, avanceOptionHtml, avanceStep, dropOffMethods } from '../retail-avance.js?v=7'; import { walletCard } from '../wallet-link.js?v=1';
 const M = globalThis.KiwiMoney;
 let CX = null, CQ = null;   /* chargés à part (ils importent la caisse, pas l'inverse) : l'échange groupé (essai Amira Boutique) et le chèque reçu, qui rejoint le portefeuille (cheque-sheet.js ; absent, il s'encaisse comme avant) */
-import('./exch-combined.js?v=214').then((m) => { CX = m; }).catch(() => {});
+import('./exch-combined.js?v=219').then((m) => { CX = m; }).catch(() => {});
 import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
 
 
@@ -42,8 +42,8 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
     if (state.retDate < oldestKey || state.retDate > todayKey) state.retDate = todayKey;
     state.retDate = ticketDayIn(SALES, q, dateKey, oldestKey, todayKey) || state.retDate; /* N° exact (tapé ou scanné) : sa journée, ticket-scan.js */
     if (state.retDate < localKey && !askedDays.has(state.retDate)) { askedDays.add(state.retDate); syncReturnSales(state.retDate); }   // au-delà du journal local : la journée se lit sur le serveur
-    const hits = SALES.filter((s) => !s.voided && dateKey(s.at) === state.retDate && saleMatches(s, q));
-    const ret = state.ret;
+    const hits = SALES.filter((s) => !s.voided && dateKey(s.at) === state.retDate && saleMatches(s, q)); if (!hits.length && String(q).trim().length > 1) void freshSales();   // vendu à l'instant sur l'autre caisse
+    const ret = state.ret, typing = document.activeElement && document.activeElement.id === 'bq-ret-q' ? document.activeElement : null;
     const shownHits = windowHits(hits, state.retDate, q, ret && ret.saleId);
     panel.innerHTML = `
       <div class="bq-ret">
@@ -65,7 +65,7 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
               <div class="bq-ret-bar-lbl">Avoirs actifs · ${activeAvoirs().length}</div>
               ${activeAvoirs().map((a) => `
                 <button class="bq-favoir" data-bq-av="${esc(a.code)}" style="margin-bottom:6px;">
-                  <i data-lucide="ticket"></i><b>${esc(a.code)}</b> · ${fmtMAD(a.balance)}, ${esc(a.holderName)}<span class="see">Voir</span>
+                  <i data-lucide="ticket"></i><b>${esc(a.code)}</b><span>${fmtMAD(a.balance)} · ${esc(a.holderName)}</span><span class="see">Voir</span>
                 </button>`).join('')}
             </div>` : ''}
           ${shownHits.list.map((s) => saleCard(s, ret)).join('') + moreHitsButton(shownHits.rest, tr, esc) || (String(q).trim()
@@ -75,6 +75,7 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
             : `<div class="bq-empty bq-ret-empty"><div class="bq-ret-empty-icon"><svg width="20" height="20" viewBox="0 -960 960 960" fill="currentColor"><path d="M200-80q-33 0-56.5-23.5T120-160v-451q-18-11-29-28.5T80-680v-120q0-33 23.5-56.5T160-880h640q33 0 56.5 23.5T880-800v120q0 23-11 40.5T840-611v451q0 33-23.5 56.5T760-80H200Zm0-520v440h560v-440H200Zm-40-80h640v-120H160v120Zm200 280h240v-80H360v80Zm120 20Z"/></svg></div><div class="bq-ret-empty-title">${esc(tr("Retrouver une vente"))}</div><div class="bq-ret-empty-hint">${esc(tr("Scannez le ticket de la cliente, ou tapez son numéro de téléphone."))}</div></div>`)}
         </div></div>
       </div>`;
+    if (typing && typing.value === q) { $('#bq-ret-q', panel).replaceWith(typing); typing.focus({ preventScroll: true }); }   // relu du serveur pendant qu'on tape : le champ (et le clavier) reste
     $('#bq-ret-q', panel).oncompositionend = (e) => e.target.dispatchEvent(new Event('input'));
     $('#bq-ret-q', panel).oninput = (e) => {
       /* The panel re-renders, but the field the cashier is typing in survives:
@@ -369,17 +370,17 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
 
   function openVoucher(av, ctx) {
     if (!av) return;
-    const fresh = ctx && ctx.mode === 'fresh';
+    const fresh = ctx && ctx.mode === 'fresh', usable = activeAvoirs().includes(av) && !avoirExpired(av);   // un seul bouton plein : terminer un avoir neuf, utiliser un avoir qu'on rouvre
     const el = $('#bq-avoirmm', root);
     el.innerHTML = `
       <button class="bq-modal-x" data-bq-close aria-label="${(globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Fermer')}"><i data-lucide="x"></i></button>
       <h3 class="modal-title">${fresh ? `Avoir émis, ${esc(av.code)}` : `Avoir ${esc(av.code)}`}</h3>
       <p class="modal-subtle">${esc(av.holderName)} · ${fmtMAD(av.balance)} ${av.balance > 0 ? 'disponibles' : 'consommé'}</p>
       ${voucherHTML(av)}
-      <div class="bq-avoir-note"><i data-lucide="shield-check"></i>Le code-barres revient en caisse comme moyen de paiement, il se déduit tout seul à l'encaissement.</div>${activeAvoirs().includes(av) && !avoirExpired(av) ? `<button class="bq-btn primary" id="bq-av-now" style="width:100%;margin-top:12px;"><i data-icon="shopping_bag"></i>${esc((globalThis.window?.KiwiCaisseLang || { tr: (x) => x }).tr('Utiliser maintenant'))}</button>` : ''}
+      <div class="bq-avoir-note"><i data-lucide="shield-check"></i>Le code-barres revient en caisse comme moyen de paiement, il se déduit tout seul à l'encaissement.</div>${usable ? `<button class="bq-btn ${fresh ? 'secondary' : 'primary'}" id="bq-av-now" style="width:100%;margin-top:12px;"><i data-icon="shopping_bag"></i>${esc((globalThis.window?.KiwiCaisseLang || { tr: (x) => x }).tr('Utiliser maintenant'))}</button>` : ''}
       <div class="bq-sheet-foot">
-        <button class="bq-btn secondary" id="bq-av-print"><i data-lucide="printer"></i>Imprimer l'avoir</button>${av.balance > 0 && !['cancelled', 'consumed'].includes(av.status) ? `<button class="bq-btn secondary" id="bq-av-edit"><img src="assets/icons/material/edit.svg" alt="">${esc((globalThis.window?.KiwiCaisseLang || { tr: (x) => x }).tr('Modifier'))}</button>` : ''}
-        <button class="bq-btn primary" data-bq-close><i data-lucide="check"></i>${(globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(fresh ? 'Terminer' : 'Fermer')}</button>
+        <button class="bq-btn secondary" id="bq-av-print"><i data-lucide="printer"></i>${esc((globalThis.window?.KiwiCaisseLang || { tr: (x) => x }).tr('Imprimer'))}</button>${av.balance > 0 && !['cancelled', 'consumed'].includes(av.status) ? `<button class="bq-btn secondary" id="bq-av-edit"><i data-icon="edit"></i>${esc((globalThis.window?.KiwiCaisseLang || { tr: (x) => x }).tr('Modifier'))}</button>` : ''}
+        <button class="bq-btn ${usable && !fresh ? 'secondary' : 'primary'}" data-bq-close><i data-lucide="check"></i>${(globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(fresh ? 'Terminer' : 'Fermer')}</button>
       </div>`;
     openVeil('#bq-avoir-veil');
     icons();
@@ -896,7 +897,7 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
             <span class="ic"><i data-lucide="credit-card"></i></span>
             <span class="l"><b>${tr("checkout.carte", "Carte")}</b><span>${tr("checkout.terminal.de.la.banque.montant.a.saisir.dessus", "Terminal de la banque, montant à saisir dessus")}</span></span>
             <span class="amt">${fmtMAD(portion())}</span>
-          </button>${avanceOptionHtml(opts.allowAccount !== undefined && !opts.balanceExisting && retailModes('boutique').avance && !settled.length && !avoirPart && due() > 0.009, opts.customerId, 'bq')}
+          </button>${avanceOptionHtml(opts.allowAccount !== undefined && !opts.balanceExisting && retailModes('boutique').avance && !settled.length && !avoirPart && due() > 0.009, opts.customerId || opts.pickCustomer, 'bq')}
           <button class="bq-pay-opt" data-bq-m="virement">
             <span class="ic"><img src="assets/icons/material/account_balance.svg" alt=""></span>
             <span class="l"><b>${tr("checkout.virement.versement", "Virement / Versement")}</b><span>${tr("checkout.confirmer.uniquement.apres.reception.en.banque", "Confirmer uniquement après réception en banque")}</span></span>
@@ -912,7 +913,7 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
             <span class="l"><b>${tr("checkout.livraison", "Livraison")}</b><span>${tr("checkout.vente.enregistree.paiement.a.recevoir.du.transporteur", "Vente enregistrée, paiement à recevoir du transporteur")}</span></span>
             <span class="amt">${fmtMAD(portion())}</span>
           </button>
-          ${accountOptionHtml(opts.allowAccount && retailModes('boutique').credit && !settled.length && !avoirPart, opts.customerId, fmtMAD(due()), 'bq')}
+          ${accountOptionHtml(opts.allowAccount && retailModes('boutique').credit && !settled.length && !avoirPart, opts.customerId || opts.pickCustomer, fmtMAD(due()), 'bq')}
           ${avoirPart ? '' : avs.length ? `
           <button class="bq-pay-opt" data-bq-m="avoir">
             <span class="ic"><i data-lucide="ticket"></i></span>
@@ -994,7 +995,7 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
               done: (card) => settle({ m: 'livraison', amount, card }) });
           }
           else if (m === 'avoir') stepAvoir();
-          else if (m === 'compte') stepAccount(); else if (m === 'avance') stepAvance();
+          else if (m === 'compte' || m === 'avance') { if (!opts.customerId && opts.pickCustomer) opts.pickCustomer(m); else if (m === 'compte') stepAccount(); else stepAvance(); }
           else toast(tr("checkout.aucun.avoir.actif.emettez.en.un.depuis.echanges.avoirs", "Aucun avoir actif, émettez-en un depuis Échanges & avoirs"));
         };
       });
@@ -1308,7 +1309,7 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
       $('#bq-pay-done', el).onclick = () => closeVeil('#bq-pay-veil');
     };
 
-    stepMethods();
+    stepMethods(); if (state.payStep && opts.customerId) { const step = state.payStep; state.payStep = ''; if (step === 'compte') stepAccount(); else stepAvance(); }
     openVeil('#bq-pay-veil'); if (state.useAvoir && opts.title === 'Encaissement' && !opts.balanceExisting) { const code = state.useAvoir; state.useAvoir = ''; stepAvoir(); const input = $('#bq-av-code', el); if (input) { input.value = code; $('#bq-av-code-form', el).requestSubmit(); } }   /* l'avoir choisi dans Échanges & avoirs */
   }
 

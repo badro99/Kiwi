@@ -35,6 +35,12 @@ const ok = (msg) => { n++; console.log('✓ ' + msg); };
     }
     assert.equal(T.tr(c, 'fr'), strings.dictFor('fr')['cat.' + c], c + ': the till says what the dashboard says');
   }
+  /* Une boutique ne cuisine pas : à la caisse comme au tableau de bord, « Viande » ne lui est pas proposée. */
+  assert.deepEqual(T.FOOD_CATS, E.FOOD_CATS, 'the same tiles are left out at the till and on the dashboard');
+  assert.equal(E.catsFor('restaurant').length, 17);
+  assert.deepEqual(E.catsFor('boutique'), E.CATEGORIES.filter((c) => !E.FOOD_CATS.includes(c)));
+  assert.ok(E.catsFor('maison', 'meat').includes('meat'), 'a row already filed under Viande keeps its tile when it is edited');
+  for (const c of ['supplier', 'packaging', 'transport', 'staff', 'rent']) assert.ok(E.catsFor('boutique').includes(c), c + ' stays offered to a boutique');
   ok('one list of sixteen categories: till grid, expenses engine, cash route, dashboard labels and icons');
 }
 

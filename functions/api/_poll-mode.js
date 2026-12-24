@@ -21,12 +21,24 @@ export async function pollMode(env, merchant, now = Date.now()) {
       EXISTS(SELECT 1 FROM sales WHERE merchant = ? AND ts >= ?) OR
       EXISTS(SELECT 1 FROM orders WHERE merchant = ? AND updated_ts >= ?) OR
       EXISTS(SELECT 1 FROM hotel_reservations WHERE merchant = ? AND updated_ts >= ?) OR
+      EXISTS(SELECT 1 FROM cash_session_events WHERE merchant = ? AND occurred_ts >= ?) OR
       EXISTS(SELECT 1 FROM store_docs WHERE merchant = ?
         AND feature IN ('reservations', 'attendance') AND updated_ts >= ?) AS active`)
-      .bind(merchant, since, merchant, since, merchant, since, merchant, since).first();
+      .bind(merchant, since, merchant, since, merchant, since, merchant, since, merchant, since).first();
     const mode = activity?.active ? 'live' : 'quiet';
     await env.DB.prepare('UPDATE merchant_config SET poll_mode = ? WHERE merchant = ? AND poll_checked_ts = ?')
       .bind(mode, merchant, now).run();
     return mode;
   } catch (_) { return 'live'; }
+}
+
+/* Une caisse vient d'ouvrir : le commerce n'est plus au calme, tout de suite. Le
+   verdict gardé dix minutes laissait sinon dormir l'écran cuisine et les
+   téléphones pendant les premières commandes du premier jour. Une seule écriture,
+   et seulement chez un commerce que le serveur disait calme. */
+export async function endQuiet(env, merchant, now = Date.now()) {
+  try {
+    await env.DB.prepare("UPDATE merchant_config SET poll_mode = 'live', poll_checked_ts = ? WHERE merchant = ? AND poll_mode = 'quiet'")
+      .bind(now, merchant).run();
+  } catch (_) {}
 }

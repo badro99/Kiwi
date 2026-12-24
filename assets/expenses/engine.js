@@ -20,6 +20,10 @@
 
 export const CATEGORIES = ['meat', 'produce', 'grocery', 'drinks', 'hygiene', 'packaging', 'supplier', 'energy',
   'rent', 'repairs', 'transport', 'staff', 'marketing', 'social', 'equipment', 'taxes', 'other'];
+/* Une boutique ne cuisine pas : ces quatre-là ne lui sont pas proposées (« Viande » sur la
+   caisse d'un magasin de robes, 24 déc. 2026). Les clés restent valables partout. */
+export const FOOD_CATS = ['meat', 'produce', 'grocery', 'drinks'];
+export const catsFor = (type, keep) => (/^(boutique|maison)$/.test(String(type || '')) ? CATEGORIES.filter((c) => c === keep || !FOOD_CATS.includes(c)) : CATEGORIES);
 export const METHODS = ['cash', 'card', 'transfer', 'cheque', 'other'];
 /* Les achats de marchandise : le coût de ce qui est vendu les compte déjà, une
    marge ne les retire donc jamais une seconde fois. Les emballages n'en sont

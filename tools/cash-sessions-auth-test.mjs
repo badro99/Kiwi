@@ -302,14 +302,23 @@ const closed = await postCashSession({
 assert.equal(closed.status, 201, 'paired till with terminal proof can close the session');
 assert.equal(db.prepare("SELECT actor_id FROM cash_session_events WHERE id = 'cash-route-close'").get().actor_id,
   'cashier-pin-owner', 'cash-session route preserves the PIN-attributed actor');
+/* Une boutique ferme sans compter (« close never blocks », owner, 22 novembre) :
+   la clôture le dit, ni compté ni écart. Elle recopiait l'attendu : 49 clôtures
+   sur 50 affichaient un tiroir juste que personne n'avait compté. */
 const blankClose = await postCashSession({
   env,
   request: request(validEvent({ id: 'cash-route-blank-close', eventType: 'close' }),
     `kiwi_till=${till}; kiwi_terminal=${terminal}`),
 });
-assert.equal(blankClose.status, 422, 'a close without a counted drawer amount is refused');
-assert.equal(db.prepare("SELECT id FROM cash_session_events WHERE id = 'cash-route-blank-close'").get(), undefined,
-  'blank close does not enter the immutable cash-session ledger');
+assert.equal(blankClose.status, 201, 'a close nobody counted is recorded as such');
+assert.deepEqual({ ...db.prepare("SELECT expected_cents, counted_cents, gap_cents FROM cash_session_events WHERE id = 'cash-route-blank-close'").get() },
+  { expected_cents: 50000, counted_cents: null, gap_cents: null }, 'the expected amount stays, no count and no gap are invented');
+for (const [what, extra] of [['a count without its gap', { countedCents: 50000 }], ['a gap without its count', { gapCents: 0 }], ['no expected amount', { expectedCents: null }]]) {
+  const id = 'cash-route-half-' + what.length;
+  const half = await postCashSession({ env, request: request(validEvent({ id, eventType: 'close', ...extra }), `kiwi_till=${till}; kiwi_terminal=${terminal}`) });
+  assert.equal(half.status, 422, what + ' is refused');
+  assert.equal(db.prepare('SELECT id FROM cash_session_events WHERE id = ?').get(id), undefined, what + ' does not enter the immutable cash-session ledger');
+}
 const emptyDrawerClose = await postCashSession({
   env,
   request: request(validEvent({

@@ -7,7 +7,7 @@
  * Ce que la lecture remplit est marqué « à vérifier » ; elle ne réécrit jamais
  * un champ que le patron a déjà tapé. Un ticket illisible ou un quota épuisé
  * laisse la fiche vide avec une phrase simple, et la photo reste jointe. */
-import { CATEGORIES, METHODS, classifyReason, parseAmount, completionId, nextStamp } from './engine.js?v=12';
+import { CATEGORIES, METHODS, catsFor, classifyReason, parseAmount, completionId, nextStamp } from './engine.js?v=13';
 import { tr, lang } from './strings.js?v=6';
 import { CAT_ICON, esc, catLabel, dayLabel } from './view.js?v=10';
 
@@ -65,6 +65,7 @@ export function openSheet(opts, cb) {
   let photo = o.photo || '';
   let scanned = false;
   const ro = mode === 'complete';
+  const cats = catsFor(o.shopType, CATEGORIES.includes(row.category) ? row.category : '');
   /* Un retrait de caisse, complété ou non : le montant et le jour sont ceux
      du tiroir, la fiche ne les change pas (sinon « Dépensé » ne colle plus
      au comptage de la caisse). */
@@ -81,7 +82,7 @@ export function openSheet(opts, cb) {
     </div>
     <div>
       <span class="xp-lbl">${esc(tr('category'))}</span>
-      <div class="xp-picks" role="group" aria-label="${esc(tr('category'))}">${CATEGORIES.map((c, i) => `<button type="button" class="xp-pick" data-cat="${c}"${till && !i ? ' data-autofocus' : ''} aria-pressed="${c === cat}">${icon(CAT_ICON[c])}<span>${esc(catLabel(c))}</span></button>`).join('')}</div>
+      <div class="xp-picks" role="group" aria-label="${esc(tr('category'))}">${cats.map((c, i) => `<button type="button" class="xp-pick" data-cat="${c}"${till && !i ? ' data-autofocus' : ''} aria-pressed="${c === cat}">${icon(CAT_ICON[c])}<span>${esc(catLabel(c))}</span></button>`).join('')}</div>
     </div>
     <div class="xp-two">
       <div><label for="xp-supplier">${esc(tr('supplier'))}</label><input id="xp-supplier" name="supplier" type="text" list="xp-sups" autocomplete="off" maxlength="80" value="${esc(row.supplier || '')}" placeholder="${esc(tr('supplierPh'))}"></div>
@@ -193,7 +194,7 @@ export function openSheet(opts, cb) {
       if (d.supplier) mark('supplier', String(d.supplier).slice(0, 80));
       if (isDay(d.date) && d.date <= today) mark('date', d.date);
       const c = OCR_CATEGORY[d.category];
-      if (c && !touched.has('category')) pressCat(c);
+      if (c && !touched.has('category')) pressCat(cats.includes(c) ? c : 'other');
       scanned = true;
       note.hidden = false;
       note.className = 'xp-note ok';

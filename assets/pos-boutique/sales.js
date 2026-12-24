@@ -1,18 +1,18 @@
-import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=559'; import { tillPriceList as tpl } from './price-list.js?v=3';
+import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=566'; import { tillPriceList as tpl } from './price-list.js?v=3';
 import { camSupported, camScanner } from '../retail-cam-scan.js?v=2';
-import { bqReal, openExchSummary, openVoucher, openScannerTest, normScan, paidAmount } from './checkout.js?v=452';
-import { offerRegister } from './inventory.js?v=452';
+import { bqReal, openExchSummary, openVoucher, openScannerTest, normScan, paidAmount } from './checkout.js?v=457';
+import { offerRegister } from './inventory.js?v=457';
 import { ticketOwner } from './ticket-owner.js?v=10'; import { keptPrice } from '../exchange-queue.js?v=2';
 import { ticketRemise } from './ticket-remise.js?v=13';
 import { agreedUnit, maxPct } from './bargain.js?v=3';
 import { mountBargain } from './bargain-ui.js?v=4';
-import { bqKitTicketFoot } from './kit-2027.js?v=39'; import { openTickets } from '../retail-open-tickets.js?v=3'; import { lineGestures } from './line-gestures.js?v=2';
-import { sellSearch } from './search.js?v=35'; import { isLowStock } from './inv-tools.js?v=40';
+import { bqKitTicketFoot } from './kit-2027.js?v=41'; import { openTickets } from '../retail-open-tickets.js?v=3'; import { lineGestures } from './line-gestures.js?v=2';
+import { sellSearch } from './search.js?v=37'; import { isLowStock } from './inv-tools.js?v=42';
 import '../money-cents.js?v=8';
 import { photoImg } from '../retail-photos.js?v=8'; import { PAGE, shown, shelf as pageShelf, shelfHtml, shelfAdd, follow } from '../retail-pages.js?v=1'; import { bestItems, bestOpen, bestTouched, BEST_LABEL } from '../retail-bestsellers.js?v=2';
 import { paintClientNotes, isNoExpiry } from '../retail-avance.js?v=7'; import { oversellOk } from './oversell.js?v=5';
 let CX_NOTE = null;   // l'échange groupé, chargé à part (pas d'import statique : cycle)
-import('./exch-combined.js?v=214').then((m) => { CX_NOTE = m; }).catch(() => {});
+import('./exch-combined.js?v=219').then((m) => { CX_NOTE = m; }).catch(() => {});
 
 
   /* ───────────────────────── helpers ───────────────────────── */
@@ -880,7 +880,7 @@ import('./exch-combined.js?v=214').then((m) => { CX_NOTE = m; }).catch(() => {})
   }
 
   function openClientModal(opts) {   // `holder` (retail-avance.js › askAvoirHolder) : le choix dit à qui l'avoir est inscrit, pas qui est sur le ticket
-    const holder = opts && typeof opts.onPick === 'function' ? opts : null, el = $('#bq-clientm', root), veil = $('#bq-client-veil', root);
+    const holder = opts && typeof opts.onPick === 'function' ? opts : null, avoir = holder && !holder.forTicket, el = $('#bq-clientm', root), veil = $('#bq-client-veil', root);
     if (veil) veil.style.zIndex = holder ? '2147482000' : '';   /* au-dessus de l'échange ouvert ; pickHolder(undefined) = fermée sans choix, rien n'est émis */
     let settledHolder = false; const pickHolder = (c) => { if (settledHolder) return; settledHolder = true; if (veil) veil.style.zIndex = ''; closeVeil('#bq-client-veil'); if (c === undefined) { if (holder.onCancel) holder.onCancel(); } else holder.onPick(c); };
     let mode = 'search';
@@ -904,11 +904,11 @@ import('./exch-combined.js?v=214').then((m) => { CX_NOTE = m; }).catch(() => {})
       const phonePrefill = isDigits ? (q || '').trim() : '';
       el.innerHTML = `
         <button class="bq-modal-x" data-bq-close aria-label="${esc(tr("Fermer"))}"><i data-lucide="x"></i></button>
-        <h3 class="modal-title">${esc(tr(holder ? "À qui inscrire l’avoir ?" : "Cliente"))}</h3>
-        <p class="modal-subtle">${esc(tr(holder ? "Une fiche garde l’avoir au nom de la cliente, même si elle perd son bon. Rechercher par nom ou téléphone, ou créer sa fiche." : "Rechercher par nom ou par numéro de téléphone."))}</p>
+        <h3 class="modal-title">${esc(tr(mode === 'create' ? "Nouvelle cliente" : avoir ? "À qui inscrire l’avoir ?" : "Cliente"))}</h3>
+        ${mode === 'create' ? '' : `<p class="modal-subtle">${esc(tr(avoir ? "Une fiche garde l’avoir au nom de la cliente, même si elle perd son bon. Rechercher par nom ou téléphone, ou créer sa fiche." : "Rechercher par nom ou par numéro de téléphone."))}</p>
         <div class="bq-phone-in"><i data-lucide="search"></i>
           <input id="bq-cl-q" type="text" enterkeyhint="search" autocorrect="off" autocapitalize="words" placeholder="${esc(tr("Nom ou 06…"))}" value="${esc(q || '')}" autocomplete="off" />
-        </div>
+        </div>`}
         ${mode === 'search' ? `
           <div class="bq-cl-results">
             ${hits.map((c) => {
@@ -925,17 +925,17 @@ import('./exch-combined.js?v=214').then((m) => { CX_NOTE = m; }).catch(() => {})
           </div>
           <button class="bq-cl-new" id="bq-cl-new"><i data-lucide="user-plus"></i>${esc(tr("Nouvelle cliente"))}${q && !hits.length ? ` · « ${esc(q)} »` : ''}</button>
           <div class="bq-sheet-foot" style="margin-top:10px;">
-            <button class="bq-btn ghost" id="bq-cl-guest">${esc(tr(holder ? "Continuer sans fiche (bon au porteur)" : "Cliente de passage, sans fiche"))}</button>
+            <button class="bq-btn ghost" id="bq-cl-guest"${holder && !avoir ? ' hidden' : ''}>${esc(tr(avoir ? "Continuer sans fiche (bon au porteur)" : "Cliente de passage, sans fiche"))}</button>
           </div>` : `
           <div class="bq-cl-form">
-            <input class="bq-in" id="bq-cl-name" placeholder="${esc(tr("Nom et prénom"))}" value="${esc(namePrefill)}" />
-            <input class="bq-in" id="bq-cl-tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="${esc(tr("06… / +212… (optionnel)"))}" value="${esc(phonePrefill)}" />
+            <input class="bq-in" id="bq-cl-name" autocapitalize="words" autocomplete="off" aria-label="${esc(tr("Nom et prénom"))}" placeholder="${esc(tr("Nom et prénom"))}" value="${esc(namePrefill)}" />
+            <input class="bq-in" id="bq-cl-tel" type="tel" inputmode="tel" autocomplete="off" aria-label="${esc(tr("Téléphone"))}" placeholder="${esc(tr("06… / +212… (optionnel)"))}" value="${esc(phonePrefill)}" />
             <div class="bq-sheet-foot" style="margin-top:4px;">
               <button class="bq-btn secondary" id="bq-cl-back">${esc(tr("Retour"))}</button>
               <button class="bq-btn primary" id="bq-cl-create"><i data-lucide="check"></i>${esc(tr("Créer la fiche"))}</button>
             </div>
           </div>`}`;
-      $('#bq-cl-q', el).oninput = (e) => { render(e.target.value); icons(); const i = $('#bq-cl-q', el); i.focus(); moveCaretEnd(i); };
+      if (mode === 'search') $('#bq-cl-q', el).oninput = (e) => { render(e.target.value); icons(); const i = $('#bq-cl-q', el); i.focus(); moveCaretEnd(i); };
       $$('[data-bq-close]', el).forEach((b) => { b.onclick = () => (holder ? pickHolder(undefined) : closeVeil('#bq-client-veil')); });
       $$('[data-bq-cl]', el).forEach((b) => {
         b.onclick = () => {
@@ -950,7 +950,7 @@ import('./exch-combined.js?v=214').then((m) => { CX_NOTE = m; }).catch(() => {})
         };
       });
       const newBtn = $('#bq-cl-new', el);
-      if (newBtn) newBtn.onclick = () => { mode = 'create'; render(q); icons(); };
+      if (newBtn) newBtn.onclick = () => { mode = 'create'; render(q); icons(); $(namePrefill ? '#bq-cl-tel' : '#bq-cl-name', el).focus(); };
       const guest = $('#bq-cl-guest', el);
       if (guest) guest.onclick = () => { if (holder) { pickHolder(null); return; }   // « sans fiche » : bon au porteur
         ticketOwner.setCustomer(state.ticket, 'passage');

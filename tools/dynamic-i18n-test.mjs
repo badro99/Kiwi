@@ -37,7 +37,7 @@ function words(s, html) {
 }
 export function scan(source, filename = 'fixture.js') {
   const tree = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
-  const bindings = new Map();
+  const bindings = new Map(), kitWord = filename.startsWith('assets/kit/');   // th(key) is the kit's own esc(t(key)) (assets/kit/core.js): a word per language, never a literal
   function index(n) {
     if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer) {
       const list = bindings.get(n.name.text) || []; list.push(n.initializer); bindings.set(n.name.text, list);
@@ -91,6 +91,7 @@ export function scan(source, filename = 'fixture.js') {
       if (iconCall.test(name(n.expression)) || /^(?:window\.)?KiwiIcon\.svg$/.test(n.expression.getText(tree))) return false; // KiwiIcon.svg(name): a Material glyph, markup only
       // el.getAttribute('data-name') shows the attribute's value, never its name.
       if (name(n.expression) === 'getAttribute') return false;
+      if (kitWord && name(n.expression) === 'th') return false;
       if (translated.test(name(n.expression)) || /^(?:window\.)?(?:KiwiStrings|KiwiCaisseLang|KiwiServeurLang|KiwiCaisseStrings)\./.test(n.expression.getText(tree))) return false;
       return n.arguments.some(a => raw(a, html, seen));
     }

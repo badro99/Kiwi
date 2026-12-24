@@ -40,6 +40,35 @@ function bqKitOpenSheet(screen, cc, onCounted, memKey) {
   return true;
 }
 
+/* La clôture sur le kit (24 décembre 2026), dans l'ordre de l'ouverture : le
+   total du tiroir se tape d'abord (billet par billet reste à une touche),
+   l'écart et son motif suivent, puis le total carte du terminal les jours où
+   Kiwi en a pris. Rien n'est obligatoire : une clôture n'attend jamais. La
+   fenêtre livrée (#bq-cloture) garde le détail de la journée et la clôture
+   elle-même ; register.js lui rend les montants et presse son bouton.
+   Rend l'élément de comptage, dont committed() joue le retour de la clôture. */
+let bqCountSheet = null;
+function bqKitCloseSheet({ count, cardKiwi, onDay, onClose }) {
+  if (bqCountSheet) { try { bqCountSheet.remove(); } catch (_) {} }
+  const sheet = document.createElement('k-sheet'), cc = document.createElement('k-cash-count');
+  sheet.setAttribute('size', 'count');
+  cc.setAttribute('mode', 'close'); cc.setAttribute('start', 'total'); cc.setAttribute('optional', '');
+  sheet.appendChild(cc);
+  document.body.appendChild(sheet);
+  bqCountSheet = sheet;
+  sheet.addEventListener('kiwi:action', (e) => {
+    const d = e.detail || {}, v = d.value || {};
+    if (d.action !== 'k.sheet.close' && d.action !== 'k.cash-count.day' && d.action !== 'k.cash-count.close') return;
+    sheet.removeAttribute('open');
+    if (d.action === 'k.cash-count.day') onDay(v.counted);
+    else if (d.action === 'k.cash-count.close') onClose(v);
+  });
+  if (cardKiwi > 0) cc.cardKiwi = cardKiwi;   /* aucune carte ce jour-là : une carte tapée en espèces se verrait déjà dans l'écart du tiroir */
+  cc.count = count;
+  sheet.setAttribute('open', '');
+  return cc;
+}
+
 /* Le rail du kit (§10.20) : quatre destinations et Plus, comme la caisse
    restaurant.
 
@@ -600,4 +629,4 @@ function bqKitSellScroll(sell) {
   return true;
 }
 
-export { bqKitRail, bqKitRailPaint, bqKitOpenSheet, bqKitTicketFoot, bqKitScanBar, bqKitSellScroll };
+export { bqKitRail, bqKitRailPaint, bqKitOpenSheet, bqKitCloseSheet, bqKitTicketFoot, bqKitScanBar, bqKitSellScroll };

@@ -68,8 +68,8 @@ try {
       const why = /Ventes en espèces \+ 130,50 MAD Après 22,50 MAD remboursés en espèces/;
       assert.match(await said('.sum'), why, 'le comptage dit que les ventes en espèces sont déjà nettes du remboursement');
       assert.match(await said('.sum'), /Attendu 630,50 MAD/, 'et ne le retranche pas deux fois');
-      await d.hit('Clôturer la caisse', { sel: '[data-w=commit]' });
-      await d.hit('Clôturer la caisse', { sel: '[data-w=commit]' });   // aucune vente par carte : le total du terminal est déjà à 0
+      await d.hit('^Continuer$', { sel: '[data-w=commit]' });
+      await d.hit('^Clôturer la caisse$', { sel: '[data-w=commit]' });   // aucune vente par carte : le total du terminal est déjà à 0
       await d.until(() => { const walk = (r) => [...r.querySelectorAll('*')].some((e) => e.matches('.k-z') || (e.shadowRoot && walk(e.shadowRoot))); return walk(document); }, null, 6000);
       assert.match(await said('.k-z'), why, 'le rapport à l’écran dit la même chose');
       n = P.all().length; await d.hit('^Imprimer le rapport Z$');
@@ -97,10 +97,11 @@ try {
       assert.deepEqual([sold().n, sold().s], [1, 37800], 'aucun argent de plus dans les livres');
       const n = P.all().length;
       await d.reopen();
-      await d.hit('^Plus$'); await d.hit('Fin de service|Clôture|Fermer la caisse'); await sleep(500);
-      assert.match(flat(await d.text('.cloture-card')), /Attendu en caisse 878 MAD/, 'le fond compté le matin est toujours dans l’attendu');
-      await d.write('#bqclo-count', '878'); await d.hit('^Fermer la caisse$'); await sleep(900);
-      await d.tap('#bqzs-print');
+      await d.hit('^Plus$'); await d.hit('^Fin de service$'); await sleep(500);
+      const attendu = () => d.page.evaluate(() => { const c = document.querySelector('k-cash-count')?.count; return c ? c.opening + c.cashSales : null; });
+      assert.equal(await d.until(() => !!document.querySelector('k-sheet[open] k-cash-count')?.count) && await attendu(), 878, 'le fond compté le matin est toujours dans l’attendu');
+      await d.keys('878'); await d.hit('^Clôturer la caisse$', { sel: '[data-w=commit]' });
+      await d.hit('^Imprimer le rapport Z$');
       const z = (await P.after(n)).map((p) => flat(p.text)).join('\n');
       assert.match(z, /TOTAL ENCAISSÉ\s+378 MAD/, 'le rapport du jour sort à l’imprimante de la boutique'); assert.match(z, /LIVRAISONS/, 'et celui des livraisons avec lui');
       assert.deepEqual(d.errors.filter((e) => !/WebSocket/.test(e)), []);

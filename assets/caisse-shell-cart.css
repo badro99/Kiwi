@@ -360,6 +360,10 @@
     .ma-btn:hover { transform: translateY(-1px); }
     .ma-btn:active:not(:disabled) { transform: scale(0.97); transition: transform 70ms var(--spring, cubic-bezier(0.34, 1.45, 0.5, 1)); }
     .ma-btn:focus-visible { outline: 2px solid var(--forest); outline-offset: 2px; }
+    /* Design 2027 : les boutons des fenêtres ont la forme et le vert de ceux du kit (controls/button.js). */
+    html[data-skin-2027="till"] :is(.modal-veil, .modal-actions) .ma-btn { border-radius: 999px; }
+    html[data-skin-2027="till"] :is(.modal-veil, .modal-actions) .ma-btn.primary { background: var(--k-accent); color: var(--k-on-accent); }
+    html[data-skin-2027="till"] :is(.modal-veil, .modal-actions) .ma-btn.secondary { background: var(--k-surface-2); color: var(--k-ink-1); }
 
     .modal-close {
       width: 44px;
@@ -451,8 +455,9 @@
       border-color: var(--forest);
       box-shadow: 0 0 0 3px rgba(31,93,60,.12);
     }
-    .cash-input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
-    .cash-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    /* On tape au doigt : aucun champ de nombre des caisses ne montre les flèches ▲▼ du navigateur. */
+    .cash-input[type="number"], html[data-skin-2027="till"] input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+    .cash-input::-webkit-inner-spin-button, html[data-skin-2027="till"] input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
     .cash-presets { display: flex; gap: 8px; flex-wrap: wrap; }
     .cash-preset {
       min-height: 44px; min-width: 56px; padding: 8px 14px;
@@ -613,6 +618,7 @@
       font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
       text-transform: uppercase; margin-bottom: 10px;
     }
+    html[data-skin-2027="till"] .split-badge { padding: 4px 12px; background: var(--k-accent-tint); color: var(--k-accent-ink); font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; }
     .split-title { font-size: 20px; font-weight: 700; color: var(--ink); margin: 0 0 4px; }
     .split-subtitle { font-size: 12px; color: var(--ink-3); margin: 0 0 18px; line-height: 1.5; }
 
@@ -886,6 +892,7 @@
       font-size: 15px; font-weight: 600;
       transition: opacity 150ms, transform 150ms;
     }
+    html[data-skin-2027="till"] .split-launch { border-radius: 999px; background: var(--k-accent); color: var(--k-on-accent); }
     .split-launch:hover { transform: translateY(-1px); }
     .split-launch:disabled { opacity: .55; cursor: not-allowed; transform: none; }
     .split-cancel-link {

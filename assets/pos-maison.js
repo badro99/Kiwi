@@ -1,13 +1,13 @@
-import { $, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, pad2, fmtHM, DAYS, icons, renderTicket, looseOf, camSupported, $$, commitEan, openCamScan, renderCats, holdStock, renderGrid, renderExchNote, renderCasse, renderScan, renderSuppliers, renderClientes, fmtDT, esc, updateRegistryContribution, useKiwiCl, fmtDay, wireSellSearch, openClientModal } from './pos-maison/sales.js?v=298';
+import { $, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, pad2, fmtHM, DAYS, icons, renderTicket, looseOf, camSupported, $$, commitEan, openCamScan, renderCats, holdStock, renderGrid, renderExchNote, renderCasse, renderScan, renderSuppliers, renderClientes, fmtDT, esc, updateRegistryContribution, useKiwiCl, fmtDay, wireSellSearch, openClientModal } from './pos-maison/sales.js?v=301';
 import { avoirExpiryBody, localAvoirUntil, avanceExpiresAt, heldLines, askAvoirHolder } from './retail-avance.js?v=7';
 import { rewardDiscount as loyaltyRewardDiscount } from './loyalty-rules.js?v=18'; import { giftTicket } from './pos-boutique/gift-ticket.js?v=6';
 import { tillNow } from './pos-boutique/till-clock.js?v=2'; import { repaintCalm } from './pos-boutique/calm-typing.js?v=1'; import { settleBalances } from './retail-settle.js?v=3';
-import { lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay } from './pos-maison/checkout.js?v=298';
-import { intake, renderMovements, renderInventaire } from './pos-maison/inventory.js?v=298';
-import { zIsDelivery, zSplitParts, zSalesFor, zSentParts, zTicketOpts, zPair, zPrintPair, zStoreHead, zDeliveryRows, zCloseTotals } from './pos-boutique/z-split.js?v=10'; import { mzLivraisons } from './pos-maison/delivery.js?v=36'; import { relancesView, openOne } from './pos-boutique/relances.js?v=20'; import { webOrdersWatch } from './pos-boutique/web-orders.js?v=3';
-import { mzKitRail, mzKitRailPaint, mzKitReady, mzKitFloat } from './pos-maison/kit-2027.js?v=26'; import { mzCashMoveFor, mzMoveTotals, mzReportMoves } from './pos-maison/cash-moves.js?v=12'; import { mzSettle } from './pos-maison/catalog-settle.js?v=1'; import { mzSaleDiscount } from './pos-maison/sale-discount.js?v=3'; import { cardCheckHtml, cardCheckWire, cardCheckValue } from './pos-boutique/card-check.js?v=2';
+import { lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay } from './pos-maison/checkout.js?v=301';
+import { intake, renderMovements, renderInventaire } from './pos-maison/inventory.js?v=301';
+import { zFresh, zElsewhere, zFloorFrom, zWholeDay, zCounted, zIsDelivery, zSplitParts, zSalesFor, zSentParts, zTicketOpts, zPair, zPrintPair, zStoreHead, zDeliveryRows, zCloseTotals } from './pos-boutique/z-split.js?v=12'; import { mzLivraisons } from './pos-maison/delivery.js?v=36'; import { relancesView, openOne } from './pos-boutique/relances.js?v=20'; import { webOrdersWatch } from './pos-boutique/web-orders.js?v=3';
+import { mzKitRail, mzKitRailPaint, mzKitReady, mzKitFloat } from './pos-maison/kit-2027.js?v=26'; import { mzCashMoveFor, mzMoveTotals, mzReportMoves } from './pos-maison/cash-moves.js?v=13'; import { mzSettle } from './pos-maison/catalog-settle.js?v=1'; import { mzSaleDiscount } from './pos-maison/sale-discount.js?v=3'; import { cardCheckHtml, cardCheckWire, cardCheckValue } from './pos-boutique/card-check.js?v=2';
 import { mzOpenDrawerNoSale } from './pos-maison/drawer.js?v=5'; import { outsideWindow } from './pos-boutique/return-window.js?v=12';
-import { mzRegister } from './pos-maison/register.js?v=3';
+import { mzRegister } from './pos-maison/register.js?v=6';
 // ticket cadeau, à l'encaissement et dans Réimprimer (God mode › giftReceipt)
 
   'use strict';
@@ -848,15 +848,16 @@ import { mzRegister } from './pos-maison/register.js?v=3';
       let added = 0;
       ((data && data.sales) || []).forEach((row) => {
         const ref = String(row.ref || '');
+        if (row.otherTill === true) SALES.forEach((s) => { if (s && s.remote && !s.otherTill && s.id === ref) { s.otherTill = true; added++; } });
         if (!ref || SALES.some((s) => s && s.id === ref)) return;
         const lines = (Array.isArray(row.lines) ? row.lines : []).map(remoteLine).filter(Boolean);
         if (!lines.length) return; // sans article identifiable, aucun échange honnête à proposer
         SALES.push({
           id: ref, serverId: String(row.id || ''), at: new Date(Number(row.ts) || Date.now()),
-          clientId: null, by: 'Caisse', kind: 'vente', methods: srvMethod(row.method), lines,
+          clientId: null, by: row.seller || 'Caisse', kind: 'vente', methods: srvMethod(row.method), lines,
           total: lines.reduce((sum, l) => sum + l.unit * l.qty, 0),
           receivedAmount: Number(row.amountCents != null ? row.amountCents / 100 : row.amount) || 0,
-          remote: true,
+          remote: true, ...(row.otherTill === true ? { otherTill: true } : {}),
         });
         added++;
       });
@@ -868,6 +869,7 @@ import { mzRegister } from './pos-maison/register.js?v=3';
       return added;
     }).catch(() => 0);
   }
+  const freshSales = zFresh(() => syncReturnSales());   /* ce que l'autre caisse vient de vendre */
   const state = {
     view: 'vente',
     rayon: 'tous',
@@ -1605,7 +1607,7 @@ import { mzRegister } from './pos-maison/register.js?v=3';
       window.KiwiPosDispatch.lock();
     });
     const closeDay = $('#mz-close-day', root);
-    if (closeDay) closeDay.addEventListener('click', bqOpenCloture); const drawerB = $('#mz-open-drawer', root); if (drawerB) drawerB.addEventListener('click', () => mzOpenDrawerNoSale({ real: pvReal, record: (m) => bqCashEvent('movement', m), toast })); const cancelSaleB = $('#mz-cancel-sale', root); if (cancelSaleB) cancelSaleB.addEventListener('click', () => switchView('echanges')); const cashMove = $('#mz-cash-move', root); if (cashMove) cashMove.addEventListener('click', () => { if (bqShift) mzCashMoveFor({ shift: () => bqShift, save: bqShiftPersist, cashToday: () => bqDayTotals('store').cash, real: pvReal, emit: bqCashEvent, name: () => (STAFF.caissiere && STAFF.caissiere.name) || '', fmt: fmtMAD, toast }); });
+    if (closeDay) closeDay.addEventListener('click', bqOpenCloture); const drawerB = $('#mz-open-drawer', root); if (drawerB) drawerB.addEventListener('click', () => mzOpenDrawerNoSale({ real: pvReal, record: (m) => bqCashEvent('movement', m), toast })); const cancelSaleB = $('#mz-cancel-sale', root); if (cancelSaleB) cancelSaleB.addEventListener('click', () => switchView('echanges')); const cashMove = $('#mz-cash-move', root); if (cashMove) cashMove.addEventListener('click', () => { if (bqShift) mzCashMoveFor({ shift: () => bqShift, save: bqShiftPersist, cashToday: () => bqDayTotals('store').cashHere, real: pvReal, emit: bqCashEvent, name: () => (STAFF.caissiere && STAFF.caissiere.name) || '', fmt: fmtMAD, toast }); });
     if (window.KiwiShiftNudge) window.KiwiShiftNudge.check({ host: root, scope: 'maison@' + merchantSlug(),
       openedAt: () => bqShift && bqShift.openedAt, open: bqOpenCloture, isBusy: () => state.checkoutBusy });
     $('#mz-net', root).addEventListener('click', toggleOffline);
@@ -1835,7 +1837,7 @@ import { mzRegister } from './pos-maison/register.js?v=3';
     if (view === 'casse') renderCasse();
     if (view === 'inventaire') renderInventaire();
     if (view === 'fournisseurs') renderSuppliers();
-    if (view === 'echanges') renderEchanges(opts);
+    if (view === 'echanges') { renderEchanges(opts); void freshSales(); }
     if (view === 'vendus') {
       const panel = $('[data-mz-panel="vendus"]', root);
       if (window.KiwiSoldInsights) window.KiwiSoldInsights.renderTill(panel);
@@ -2285,7 +2287,7 @@ import { mzRegister } from './pos-maison/register.js?v=3';
     get mzKitReady() { return mzKitReady; }, get mzMoveTotals() { return mzMoveTotals; }, get mzReportMoves() { return mzReportMoves; },
     get pad2() { return pad2; }, get pvPaired() { return pvPaired; }, get rayonOf() { return rayonOf; }, get salesToday() { return salesToday; },
     get tillNow() { return tillNow; }, get toast() { return toast; }, get zCloseTotals() { return zCloseTotals; },
-    get zDeliveryRows() { return zDeliveryRows; }, get zIsDelivery() { return zIsDelivery; }, get zPair() { return zPair; },
+    get freshSales() { return freshSales; }, get zElsewhere() { return zElsewhere; }, get zFloorFrom() { return zFloorFrom; }, get zWholeDay() { return zWholeDay; }, get zCounted() { return zCounted; }, get zDeliveryRows() { return zDeliveryRows; }, get zIsDelivery() { return zIsDelivery; }, get zPair() { return zPair; },
     get zPrintPair() { return zPrintPair; }, get zSalesFor() { return zSalesFor; }, get zSentParts() { return zSentParts; },
     get zSplitParts() { return zSplitParts; }, get zStoreHead() { return zStoreHead; }, get zTicketOpts() { return zTicketOpts; },
   });

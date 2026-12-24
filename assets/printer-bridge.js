@@ -648,6 +648,7 @@
        tiroir, et qu'un Z muet là-dessus ne se relit pas. */
     if (r.avoirs && r.avoirs.used) R('Réglé en avoir (' + (r.avoirs.usedCount || 0) + ')', money(r.avoirs.used));
     if (r.avoirs && r.avoirs.issued) R('Avoirs émis (' + (r.avoirs.issuedCount || 0) + ')', money(r.avoirs.issued));
+    if (+r.itemsReturned > 0) R('Pièces rendues ou échangées', String(+r.itemsReturned));
     if (r.acomptes && r.acomptes.received) R('Acomptes reçus', money(r.acomptes.received));
     if (r.acomptes && r.acomptes.outstanding) R('Soldes restant à régler', money(r.acomptes.outstanding));
     if (r.cancels) R('Annulations', String(r.cancels));
@@ -697,6 +698,8 @@
     R("Fond d'ouverture", money(cash.opening));
     R('Espèces encaissées', '+ ' + money(cash.sales));
     if (cash.refunds > 0) R('  après ' + money(cash.refunds) + ' remboursés', '');
+    var away = Math.round((+(r.methods || {}).cash || 0) * 100) - Math.round((+cash.sales || 0) * 100);   /* même ligne que le Z thermique (escpos.js) */
+    if (away > 0) R('  ' + money(away / 100) + ' hors de ce service', '');
     if (DZ && DZ.cash) R('  ' + DZ.drawerLabel, money(DZ.cash));
     if (cash.tips) R('Pourboires espèces', '+ ' + money(cash.tips));
     (cash.movements || []).forEach(function (m) {
@@ -715,10 +718,11 @@
       R('Compté', o.notCounted || 'non compté');
     }
 
-    var card = r.cardReconciliation || {};
+    var card = r.cardReconciliation || {}, kiwiCard = card.kiwi != null ? card.kiwi : (r.methods && r.methods.card);
+    if (card.terminal != null || Math.round((+kiwiCard || 0) * 100)) {   /* comme le Z thermique : sans carte, pas de bloc */
     rule();
     out.push('<div class="kpr-c kpr-b">' + esc(o.cardTitle || 'RAPPROCHEMENT CARTE') + '</div>');
-    R('Kiwi', money(card.kiwi != null ? card.kiwi : (r.methods && r.methods.card)));
+    R('Kiwi', money(kiwiCard));
     if (card.terminal == null) {
       R('Z terminal', o.notEntered || 'non saisi');
     } else {
@@ -726,6 +730,7 @@
       var cg = +card.gap || 0;
       R('RÉSULTAT', cg === 0 ? (o.cardMatched || 'RAPPROCHÉ')
         : (cg > 0 ? 'TERMINAL + ' : 'KIWI + ') + money(Math.abs(cg)), 'kpr-b');
+    }
     }
     }
 
@@ -1038,7 +1043,7 @@
     if (langLoad) return langLoad;
     langLoad = new Promise(function (resolve) {
       var script = document.createElement('script');
-      script.src = '/assets/printer/pairing-lang.js?v=34';
+      script.src = '/assets/printer/pairing-lang.js?v=35';
       script.onload = function () { resolve(); };
       script.onerror = function () { langLoad = null; script.remove(); resolve(); };
       document.head.appendChild(script);

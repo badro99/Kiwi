@@ -93,11 +93,25 @@ async function pacing(name, h, start, { cap = 120000, first = true, quietCap = 6
   h.ctx.state.orders.a = { status: 'pending' }; h.document.fire('kiwi:request-wake'); await h.settle();
   const before = h.count(); await h.advance(6000); assert.equal(h.count(), before + 1, 'pending order stays fast');
   h.ctx.state.orders = {};
-  h.document.getElementById = () => ({ style: { display: '' } });
+  const live = extra => Object.assign({ delay: ms => ms, pushed: () => false, tillOpen: () => false, tillAsleep: () => false }, extra);
+  h.window.KiwiPoll = live({ tillAsleep: () => true });
   h.ctx.wakeInbox(); await h.settle();
   const locked = h.count(); await h.advance(299999); assert.equal(h.count(), locked, 'locked empty inbox waits five minutes');
   await h.advance(1); assert.equal(h.count(), locked + 1);
-
+  /* 24 déc. 2026 : service ouvert, Order Pro actif, pas de socket. Rien ne
+     prévient la caisse, donc elle demande toutes les 15 s au plus, même au
+     calme et même derrière le code. Avec la socket, les longues pauses restent. */
+  h.ctx.orderProOn = () => true;
+  for (const asleep of [false, true]) {
+    h.window.KiwiPoll = live({ tillOpen: () => true, tillAsleep: () => asleep });
+    h.ctx.wakeInbox(); await h.settle(); await h.advance(600000);
+    const open = h.count(); await h.advance(60000);
+    assert.equal(h.count() - open, 4, 'open till without a socket asks every 15 s' + (asleep ? ', locked too' : ''));
+    h.window.KiwiPoll = live({ tillOpen: () => true, tillAsleep: () => asleep, pushed: () => true });
+    h.ctx.wakeInbox(); await h.settle(); await h.advance(600000);
+    const pushed = h.count(); await h.advance(120000);
+    assert.ok(h.count() - pushed <= 1, 'with the socket the long idle pause stays');
+  }
 }
 {
   /* Glovo à la caisse (22 nov. 2026) : l'état Glovo de la caisse se relit une
@@ -123,14 +137,14 @@ async function pacing(name, h, start, { cap = 120000, first = true, quietCap = 6
   await h.advance(600000);
   let before = h.count(); await h.advance(60000);
   assert.equal(h.count() - before, 10, 'print hub keeps the 6 s pull on an idle counter');
-  h.document.getElementById = () => ({ style: { display: '' } });
+  h.window.KiwiPoll = { delay: ms => ms, tillAsleep: () => true };
   h.ctx.wakeInbox(); await h.settle();
   before = h.count(); await h.advance(60000);
   assert.equal(h.count() - before, 10, 'print hub keeps the 6 s pull behind the lock screen');
   h.window.KiwiPoll = { delay: ms => Math.max(600000, ms) };
   h.ctx.wakeInbox(); await h.settle(); before = h.count();
   await h.advance(599999); assert.equal(h.count(), before, 'a quiet merchant stays capped even on the print hub');
-  h.window.KiwiPoll = undefined; h.document.getElementById = () => null;
+  h.window.KiwiPoll = undefined;
   store.set('kiwiKitchenPrintHubV1', JSON.stringify({ enabled: true, merchant: 'other', deviceId: 'web_a' }));
   h.ctx.wakeInbox(); await h.settle(); await h.advance(600000);
   before = h.count(); await h.advance(60000);

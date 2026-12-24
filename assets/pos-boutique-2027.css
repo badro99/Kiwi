@@ -646,7 +646,7 @@ html[data-skin-2027="till"] #pos-boutique .kbs:has(> .kbs-top > span:only-child)
 /* Le motif du retour se lit à gauche, sur toute la largeur de la carte (la marge
    automatique du mot « Date » le poussait à droite, dans un bloc rentré). */
 html[data-skin-2027="till"] #pos-boutique .bq-sale .bq-ret-bar { margin-inline: 0; }
-html[data-skin-2027="till"] #pos-boutique .bq-sale .bq-ret-bar-lbl { flex: 1 0 100%; margin-inline-start: 0; }
+html[data-skin-2027="till"] #pos-boutique :is(.bq-sale, .bq-ret-inner) .bq-ret-bar-lbl { flex: 1 0 100%; margin-inline-start: 0; }
 html[data-skin-2027="till"] #pos-boutique .bq-exch-cancel { min-height: 44px; padding-inline: 14px; font-size: 13px; }
 
 /* Vendus : la bande de chiffres touchait la carte du dessous, et la période

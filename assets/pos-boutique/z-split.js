@@ -136,4 +136,47 @@ const zMarkDay = (shift, isToday, now) => {
   if (!shift || !shift.openedAt || isToday(shift.openedAt) || (shift.dayAt && isToday(shift.dayAt))) return false;
   shift.dayAt = now; return true;
 };
-export { zServiceStart, zMarkDay, zIsDelivery, zIsCollection, zRowKind, zAway, zCollected, zDrawerCash, zDrawerMoves, zDrawerRows, zSplitParts, zSalesFor, zSentParts, zTicketOpts, zPair, zPrintPair, zStoreHead, zDeliveryRows, zCloseTotals, zHoldsStock };
+/* UN TIROIR PAR CAISSE. Le journal reçoit aussi les ventes des autres caisses du
+ * magasin, relues du serveur (`remote`) : la recette est celle du magasin, le
+ * tiroir non. N'y sont pas ce qu'une autre caisse a encaissé (`otherTill`,
+ * functions/api/feed.js) ni ce qui date d'avant l'ouverture de ce service, déjà
+ * compté dans le fond. Le 24 décembre 2026, la seconde caisse d'une boutique
+ * attendait les 569,50 MAD de la première et annonçait un manque. */
+const zElsewhere = (s, shift) => !!s && !!s.remote && (s.otherTill === true || (!!shift && +new Date(s.at) < +shift.openedAt));
+/* Une autre caisse a clôturé la journée AVANT que celle-ci n'ouvre : ce service
+ * part de cette clôture, comme après la sienne. Le rapport du jour porte déjà
+ * ces ventes et les additionne (day-report.js › carried) ; relues ensuite du
+ * serveur, elles comptaient deux fois. `prev` : le rapport du jour déjà classé. */
+const zFloorFrom = (prev, shift, sid) => {
+  if (!prev || !shift) return 0;
+  if (prev.sessionId === sid) return +((prev.carried || {}).closedAt) || 0;
+  return prev.closed && +prev.closedAt > 0 && +prev.closedAt <= +shift.openedAt ? +prev.closedAt : 0;
+};
+/* Les ventes du rapport du JOUR, quand il ne peut plus additionner ce service à
+ * celui qui l'a précédé : une troisième caisse, restée ouverte, a récrit la
+ * journée depuis cette clôture. La journée se refait alors de toutes les ventes
+ * du jour ; le tiroir et le Z restent ceux du service. Rend null d'ordinaire. */
+const zWholeDay = (sales, isToday, inService, prev, shift, sid) => {
+  const day = (sales || []).filter((s) => s && !s.voided && isToday(s.at));
+  return day.some((s) => !inService(s.at)) && !zFloorFrom(prev(), shift, sid) ? day : null;
+};
+/* Le compté d'une clôture, pour le registre des caisses et l'ouverture suivante.
+ * Un comptage laissé vide se dit « non compté » (ni compté, ni écart) : jusqu'au
+ * 24 décembre 2026 il recopiait l'attendu, et 49 clôtures sur 50 affichaient un
+ * tiroir juste au centime que personne n'avait compté. */
+const zCounted = (counted, expected, cents) => ({ expectedCents: cents(expected),
+  countedCents: counted == null ? null : cents(counted), gapCents: counted == null ? null : cents(counted) - cents(expected) });
+/* Relire les ventes du magasin quand on en a besoin. Une caisse ne les lisait
+ * qu'au chargement de sa page : une robe vendue à 15 h sur la première caisse
+ * restait introuvable sur la seconde à 17 h, et sa clôture oubliait ces ventes.
+ * `read` relit ; un appel dans les 15 s ne redemande rien ; `wait` borne
+ * l'attente (hors ligne, on continue avec ce que la caisse sait). */
+const zFresh = (read, every = 15000) => {
+  let at = 0, busy = null;
+  return (wait) => {
+    if (!busy && Date.now() - at >= every) busy = Promise.resolve().then(read).catch(() => 0).then((n) => { at = Date.now(); busy = null; return n; });
+    const asked = busy || Promise.resolve(0);
+    return wait ? Promise.race([asked, new Promise((done) => setTimeout(done, wait, 0))]) : asked;
+  };
+};
+export { zFresh, zElsewhere, zFloorFrom, zWholeDay, zCounted, zServiceStart, zMarkDay, zIsDelivery, zIsCollection, zRowKind, zAway, zCollected, zDrawerCash, zDrawerMoves, zDrawerRows, zSplitParts, zSalesFor, zSentParts, zTicketOpts, zPair, zPrintPair, zStoreHead, zDeliveryRows, zCloseTotals, zHoldsStock };

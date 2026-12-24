@@ -185,7 +185,13 @@
   'use strict';
   if (!window.fetch || window.KiwiPoll) return;
   var original = window.fetch.bind(window), mode = 'live', reads = new Map(), bootRetries = new Set();
-  var activeUntil = 0, refusedUntil = 0, discovered = false, configTicket = 0;
+  /* Un écran qu'on vient d'allumer ou de toucher sert : une demi-heure en
+     direct, même chez un commerce sans vente depuis sept jours. À 60 s, la
+     tablette cuisine d'un restaurant s'endormait avant la première commande de
+     son premier jour, et la commande mettait dix minutes à s'afficher. */
+  var ACTIVE_MS = 30 * 60000, SERVICE_MS = 16 * 3600000;
+  var activeUntil = Date.now() + ACTIVE_MS, serviceSince = 0;
+  var refusedUntil = 0, discovered = false, configTicket = 0;
   /* On a paired till or kitchen screen, a 401 says "this route is not for a
      till" (forecast, notifications…), not "the session is gone": pause that
      route only. The device-wide pause froze the sales feed and the order queue
@@ -208,10 +214,10 @@
       mode = value; document.dispatchEvent(new CustomEvent('kiwi:poll-mode'));
     }
   }
-  function wake(event) {
+  function wake(event, until) {
     if (event && event.isTrusted === false) return;
     // A delayed quiet hint must not put an ongoing checkout or setup to sleep.
-    activeUntil = Date.now() + 60000;
+    activeUntil = Math.max(activeUntil, until || Date.now() + ACTIVE_MS);
     if (mode === 'live' || demo()) return;
     mode = 'live'; reads.clear();
     document.dispatchEvent(new CustomEvent('kiwi:request-wake'));
@@ -219,7 +225,33 @@
   /* Socket ouverte (assets/live-socket.js le dit ici) : chaque changement arrive
      avec son nom, les relèves régulières ne sont plus qu'un filet. */
   var pushing = false;
-  window.KiwiPoll = { mode: currentMode, hint: hint,
+  /* LA CAISSE DORT-ELLE ? Une seule réponse pour toutes ses relèves (file des
+     commandes, fiches partagées). Deux pièges du 24 déc. 2026 :
+     - « service ouvert » s'annonce pendant que l'écran d'ouverture s'efface
+       encore ; lu à l'écran, il endormait la file cinq minutes ;
+     - une caisse boutique garde dans sa page l'écran d'ouverture du
+       restaurant, caché par le style : elle se croyait fermée toute la journée.
+     On regarde donc ce qui se VOIT, et l'annonce l'emporte sur cet écran. */
+  function seen(el) { return !!(el && el.getClientRects && el.getClientRects().length); }
+  function tillAsleep() {
+    return seen(document.getElementById('pin-screen'))
+      || (!serviceSince && Array.prototype.some.call(document.querySelectorAll('.clockin-screen'), seen));
+  }
+  /* Un service ouvert aujourd'hui n'est jamais « au calme » : au calme, la
+     ligne directe est coupée et la caisse ne regarde que toutes les dix minutes. */
+  ['kiwi:caisse-service-ready', 'kiwi:till-open'].forEach(function (name) {
+    document.addEventListener(name, function (e) {
+      serviceSince = Number(e && e.detail && e.detail.openedAt) || Date.now();
+      wake(null, serviceSince + SERVICE_MS);
+    });
+  });
+  /* Quelque chose a bougé chez ce commerce : il n'est plus au calme. Sans ça, la
+     lecture que ce signal demande était elle-même refusée. */
+  document.addEventListener('kiwi:request-wake', function (e) {
+    if (e && e.detail && e.detail.source === 'socket') activeUntil = Math.max(activeUntil, Date.now() + ACTIVE_MS);
+  });
+  window.KiwiPoll = { mode: currentMode, hint: hint, tillAsleep: tillAsleep,
+    tillOpen: function () { return serviceSince > 0; },
     pushed: function (open) { if (typeof open === 'boolean') pushing = open; return pushing; },
     retryAfter: function () { return Math.max(0, refusedUntil - Date.now()); },
     delay: function (base) { return Math.max(base, refusedUntil - Date.now(), currentMode() === 'live' ? 0 : 600000); } };

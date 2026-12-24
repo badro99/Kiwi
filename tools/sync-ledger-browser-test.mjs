@@ -23,7 +23,7 @@
  * `TEST KIWI …` accounts created here, the staff codes are random per run and
  * never printed (browser-trace secret handles). */
 import { walkSetupStudio } from './setup-studio-steps.mjs';
-import { openServiceFloat, openFloat, view as bqView, moreAct } from './surface-matrix-credit-lib.mjs';
+import { openServiceFloat, openFloat, view as bqView, moreAct, closeDetail } from './surface-matrix-credit-lib.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -1226,7 +1226,7 @@ await scenario('boutique · the close reaches the cash register ledger', async (
   if (!bq) throw new Error('no boutique till from the previous scenarios');
   t.step('boutique: open the close, count 100 MAD, close the till');
   await moreAct(bq, '#bq-close-day');
-  await bq.waitForSelector('#bqclo-count', { visible: true, timeout: 15000 });
+  await closeDetail(bq);
   await bq.type('#bqclo-count', '100');
   await clickSel(bq, '#bqclo-close');
   await sleep(2500);

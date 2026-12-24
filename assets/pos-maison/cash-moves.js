@@ -13,7 +13,7 @@
  * comme côté restaurant. Le sens et les motifs sont ceux de la caisse
  * restaurant, mêmes mots, mêmes traductions (caisse-lang.js). */
 
-import { mountPicker } from '../till-categories.js?v=5';
+import { mountPicker } from '../till-categories.js?v=6';
 
 /* Une sortie se classe avec la grille de Dépenses (till-categories.js) : la
    catégorie part avec le mouvement, le détail tapé reste le motif. L'entrée
@@ -78,7 +78,7 @@ export function openMzCashMove(ctx) {
         <div class="cm-reasons">${REASONS[type].map((r) => `<button class="cm-reason" data-mzcm-reason="${escHtml(r)}">${escHtml(tr(r))}</button>`).join('')}</div>
         <div class="cm-custom-wrap">
           <label class="cash-input-label" for="mzcm-custom">${escHtml(tr(type === 'in' ? "Précisez le motif de l'entrée" : 'Précisez le motif de la sortie'))}</label>
-          <input class="cm-custom-input" id="mzcm-custom" type="text" maxlength="80" placeholder="${escHtml(tr('Ex. Pain, taxi, courses, réparation...'))}" autocomplete="off" enterkeyhint="done" />
+          <input class="cm-custom-input" id="mzcm-custom" type="text" maxlength="80" placeholder="${escHtml(tr(type === 'in' ? "Ex. Fond d'appoint, remboursement..." : 'Ex. Pain, taxi, courses, réparation...'))}" autocomplete="off" enterkeyhint="done" />
         </div>
         <div class="modal-actions is-visible">
           <button class="ma-btn secondary" data-mzcm-cancel style="flex:1;">${escHtml(tr('Annuler'))}</button>
@@ -96,7 +96,7 @@ export function openMzCashMove(ctx) {
       </div>`;
     veil.querySelectorAll('[data-mzcm-type]').forEach((b) => b.classList.toggle('is-active', b.dataset.mzcmType === type));
     veil.querySelectorAll('[data-mzcm-reason]').forEach((b) => b.classList.toggle('is-active', b.dataset.mzcmReason === reason));
-    picker = type === 'out' ? mountPicker(veil.querySelector('.cm-reasons'), { idPrefix: 'mzcm', amountInput: veil.querySelector('#mzcm-amount') }) : null;
+    picker = type === 'out' ? mountPicker(veil.querySelector('.cm-reasons'), { idPrefix: 'mzcm', shop: true, amountInput: veil.querySelector('#mzcm-amount') }) : null;
     const wrap = veil.querySelector('.cm-custom-wrap'); if (wrap) wrap.hidden = !!picker || reason !== 'Autre';
   };
   const close = () => veil.classList.remove('is-open');

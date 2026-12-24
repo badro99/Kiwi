@@ -102,16 +102,17 @@
 
     /* Le terminal de paiement à la passation (propriétaire, 22 nov. 2026),
        comme à la clôture : le caissier sortant recopie le total carte du TPE
-       et Kiwi le compare au sien. Le TPE cumule depuis son dernier Z, donc
-       depuis le début de la journée : Kiwi compare la carte de la JOURNÉE
-       (même chiffre que la clôture, rapport prévisualisé), pas du seul poste.
+       et Kiwi le compare au sien. Le TPE cumule depuis son dernier Z, tiré à la
+       clôture précédente : Kiwi compare la carte de tout le SERVICE (même
+       chiffre que la clôture, Browse, 7 déc. 2026), pas du seul poste, ni de la
+       journée : un second service demandait les cartes du premier, déjà closes.
        Facultatif, comme à la boutique : vide, la passation passe et le bon ne
        dit rien de la carte. Le bloc est dessiné ici, sous l'écart du tiroir.
-       Pas une carte de la journée : rien à rapprocher, le bloc ne vient pas
+       Pas une carte du service : rien à rapprocher, le bloc ne vient pas
        (la clôture, elle, compare toujours). */
     function handoverCardKiwi() {
       let rep = null;
-      try { if (typeof buildDayReport === 'function') rep = buildDayReport(null, 0); } catch (_) {}
+      try { if (typeof buildDayReport === 'function') rep = buildDayReport(null, 0, true); } catch (_) {}
       const c = rep && rep.methods ? Number(rep.methods.card) : NaN;   /* Number(null) vaut 0 : sans rapport, on retombe sur le journal */
       return money(Number.isFinite(c) ? c : rollupLedger().card);
     }

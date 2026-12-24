@@ -104,10 +104,10 @@ try {
 
     t.step('Fin de service, drawer and card Z typed, Fermer la caisse');
     await page.evaluate(() => { const b = document.querySelector('.qa-btn[data-action="fin-service"]'); b && b.click(); });
-    /* Design 2027 counts the drawer on the kit sheet first; « Saisir le total »
+    /* Design 2027 counts the drawer on the kit sheet first; « Voir le détail de la journée »
        opens the shipped close window, where the open tables are listed. */
-    await page.waitForSelector('k-sheet[open] k-cash-count >>> [data-w="enter-total"]', { visible: true, timeout: 10000 });
-    await page.click('k-sheet[open] k-cash-count >>> [data-w="enter-total"]');
+    await page.waitForSelector('k-sheet[open] k-cash-count >>> [data-w="day"]', { visible: true, timeout: 10000 });
+    await page.click('k-sheet[open] k-cash-count >>> [data-w="day"]');
     await page.waitForSelector('#cloture-modal.is-open', { timeout: 10000 });
     await sleep(500);
     const shownBox = await page.$eval('#clo-open-box', (b) => !b.hidden && b.offsetHeight > 0);

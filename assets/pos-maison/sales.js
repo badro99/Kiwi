@@ -1,7 +1,7 @@
-import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, isConsignedProduct, findSale, P, toast, ticketTotals, ticketCount, isOfflineRef, STAFF, assignTicketNumber, freshTicket, renderBadges, checkout, lineUnit, linePromo, merchantSlug, stockAdd, sizesOf, pieceUnitPrice, promoForLine, ticketClient, firstFree, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, IS_DEMO, AVOIRS, creditRequest, creditFromServer, SALES, switchView, firstName, ensureStockJournal, rebuildCatalog, renderAll, BY_EAN } from '../pos-maison.js?v=386';
+import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, isConsignedProduct, findSale, P, toast, ticketTotals, ticketCount, isOfflineRef, STAFF, assignTicketNumber, freshTicket, renderBadges, checkout, lineUnit, linePromo, merchantSlug, stockAdd, sizesOf, pieceUnitPrice, promoForLine, ticketClient, firstFree, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, IS_DEMO, AVOIRS, creditRequest, creditFromServer, SALES, switchView, firstName, ensureStockJournal, rebuildCatalog, renderAll, BY_EAN } from '../pos-maison.js?v=389';
 import { camSupported, camScanner } from '../retail-cam-scan.js?v=2';
-import { bqReal, openExchSummary, openVoucher, catDB, openScannerTest, normScan } from './checkout.js?v=298';
-import { invSetModal, offerRegister } from './inventory.js?v=298';
+import { bqReal, openExchSummary, openVoucher, catDB, openScannerTest, normScan } from './checkout.js?v=301';
+import { invSetModal, offerRegister } from './inventory.js?v=301';
 import '../money-cents.js?v=8';
 import { photoImg } from '../retail-photos.js?v=8'; import { bestItems, bestOpen, bestTouched, BEST_LABEL } from '../retail-bestsellers.js?v=2';
 import { mzKitTicketFoot, mzSellSearch, mzSkinOn, mzClientLabel } from './kit-2027.js?v=26'; import { openTickets } from '../retail-open-tickets.js?v=3';
@@ -1102,11 +1102,11 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
       const phonePrefill = isDigits ? (q || '').trim() : '';
       el.innerHTML = `
         <button class="mz-modal-x" data-mz-close aria-label="Fermer"><i data-icon="close"></i></button>
-        <h3 class="modal-title">${holder ? 'À qui inscrire l’avoir ?' : 'Cliente'}</h3>
-        <p class="modal-subtle">${holder ? 'Une fiche garde l’avoir au nom de la cliente, même si elle perd son bon. Rechercher par nom ou téléphone, ou créer sa fiche.' : 'Rechercher par nom ou par numéro de téléphone.'}</p>
+        <h3 class="modal-title">${mode === 'create' ? 'Nouvelle cliente' : holder ? 'À qui inscrire l’avoir ?' : 'Cliente'}</h3>
+        ${mode === 'create' ? '' : `<p class="modal-subtle">${holder ? 'Une fiche garde l’avoir au nom de la cliente, même si elle perd son bon. Rechercher par nom ou téléphone, ou créer sa fiche.' : 'Rechercher par nom ou par numéro de téléphone.'}</p>
         <div class="mz-phone-in"><i data-lucide="search"></i>
           <input id="mz-cl-q" type="text" enterkeyhint="search" autocorrect="off" autocapitalize="words" placeholder="Nom ou 06…" value="${esc(q || '')}" autocomplete="off" />
-        </div>
+        </div>`}
         ${mode === 'search' ? `
           <div class="mz-cl-results">
             ${hits.map((c) => {
@@ -1126,14 +1126,14 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
             <button class="mz-btn ghost" id="mz-cl-guest">${holder ? 'Continuer sans fiche (bon au porteur)' : 'Cliente de passage, sans fiche'}</button>
           </div>` : `
           <div class="mz-cl-form">
-            <input class="mz-in" id="mz-cl-name" placeholder="Nom et prénom" value="${esc(namePrefill)}" />
-            <input class="mz-in" id="mz-cl-tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="06… / +212… (optionnel)" value="${esc(phonePrefill)}" />
+            <input class="mz-in" id="mz-cl-name" autocapitalize="words" autocomplete="off" aria-label="Nom et prénom" placeholder="Nom et prénom" value="${esc(namePrefill)}" />
+            <input class="mz-in" id="mz-cl-tel" type="tel" inputmode="tel" autocomplete="off" aria-label="Téléphone" placeholder="06… / +212… (optionnel)" value="${esc(phonePrefill)}" />
             <div class="mz-sheet-foot" style="margin-top:4px;">
               <button class="mz-btn secondary" id="mz-cl-back">Retour</button>
               <button class="mz-btn primary" id="mz-cl-create"><i data-lucide="check"></i>Créer la fiche</button>
             </div>
           </div>`}`;
-      $('#mz-cl-q', el).oninput = (e) => { render(e.target.value); icons(); const i = $('#mz-cl-q', el); i.focus(); moveCaretEnd(i); };
+      if (mode === 'search') $('#mz-cl-q', el).oninput = (e) => { render(e.target.value); icons(); const i = $('#mz-cl-q', el); i.focus(); moveCaretEnd(i); };
       $$('[data-mz-close]', el).forEach((b) => { b.onclick = () => (holder ? pickHolder(undefined) : closeVeil('#mz-client-veil')); });
       $$('[data-mz-cl]', el).forEach((b) => {
         b.onclick = () => {
@@ -1148,7 +1148,7 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
         };
       });
       const newBtn = $('#mz-cl-new', el);
-      if (newBtn) newBtn.onclick = () => { mode = 'create'; render(q); icons(); };
+      if (newBtn) newBtn.onclick = () => { mode = 'create'; render(q); icons(); $(namePrefill ? '#mz-cl-tel' : '#mz-cl-name', el).focus(); };
       const guest = $('#mz-cl-guest', el);
       if (guest) guest.onclick = () => {
         if (holder) { pickHolder(null); return; }

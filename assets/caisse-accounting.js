@@ -2366,7 +2366,7 @@
       closedReport = report;
       if (tillKitOn() && window.KiwiTillZ && window.KiwiTillZ.open({
         report, n: tillKitZNumber(),
-        onPrint: () => doPrintDayReport(report, ''),
+        onPrint: (again) => doPrintDayReport(report, again ? 'DUPLICATA' : ''),
         onDone: finishClose,
       })) return;
       const veil = $('#zsheet-modal');
@@ -2426,7 +2426,7 @@
       const counted = countedRaw === '' ? NaN : Number(countedRaw);
       if (!Number.isFinite(counted) || counted < 0 ||
           Math.abs(counted * 100 - Math.round(counted * 100)) > 0.000001) {
-        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Saisissez les espèces comptées (0 si le tiroir est vide)'));
+        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Saisissez les espèces comptées (0 si le tiroir est vide)'), 'warn');
         countInput?.focus();
         return;
       }
@@ -2435,7 +2435,7 @@
       const cardZ = cardRaw === '' ? NaN : Number(cardRaw);
       if (!Number.isFinite(cardZ) || cardZ < 0 ||
           Math.abs(cardZ * 100 - Math.round(cardZ * 100)) > 0.000001) {
-        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Saisissez le total carte du Z terminal (0 si aucune carte)'));
+        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Saisissez le total carte du Z terminal (0 si aucune carte)'), 'warn');
         cardInput?.focus();
         return;
       }
@@ -2445,7 +2445,7 @@
         try { $('#clo-open-box').scrollIntoView({ block: 'center' }); } catch (_) {}
         toast(openBills.length === 1
           ? `Table ${openBills[0].id} encore ouverte · encaissez-la, annulez-la ou cochez « Fermer quand même »`
-          : `${openBills.length} tables encore ouvertes · encaissez-les, annulez-les ou cochez « Fermer quand même »`);
+          : `${openBills.length} tables encore ouvertes · encaissez-les, annulez-les ou cochez « Fermer quand même »`, 'warn');
         return;
       }
       terminalCardTotal = money(cardZ);
@@ -2478,8 +2478,9 @@
         /* Reconcile BEFORE freezing the Z. The synchronous write-ahead copy in
            Live Link survives the reload below, while flush starts delivery now. */
         reconcileJournalSales();
-        reconciliation = await closeStepWithin(syncSettledBusinessDay({ timeoutMs: 8000 }),
-          { ok: false, complete: false, count: 0, reason: 'feed-timeout' });
+        /* et ce que l'autre caisse a déjà classé : sans lui, ce rapport remplacerait sa matinée (day-report.js › joinDay) */
+        [reconciliation] = await Promise.all([closeStepWithin(syncSettledBusinessDay({ timeoutMs: 8000 }),
+          { ok: false, complete: false, count: 0, reason: 'feed-timeout' }), window.KiwiDayReport?.pull?.(8000)]);
       } catch (_) {} try { if (typeof recoverLostCashMovements === 'function') await closeStepWithin(recoverLostCashMovements(), 0); } catch (_) {}   // sorties perdues, avant de figer l'attendu
       try {
         const zAt = Date.now(); shiftZ = buildDayReport(counted, zAt, true); report = buildDayReport(counted, zAt);   // shiftZ : le Z imprimé, ce service seul ; report : la journée, pour le classeur du tableau de bord
@@ -2980,7 +2981,7 @@
       ).join('');
       updateCmCustomVisibility();
       /* Une sortie se classe à la caisse, même grille que Dépenses (assets/till-categories.js) ; sans le module (hors ligne, jamais chargé), les motifs d'avant. */
-      renderCmReasons.cats = null; if (cmType === 'out') (renderCmReasons.mod || (renderCmReasons.mod = import('./till-categories.js?v=5').catch(() => null))).then((m) => { if (m && cmType === 'out' && $('#cash-move-modal').classList.contains('is-open')) { renderCmReasons.cats = m.mountPicker($('#cm-reasons'), { idPrefix: 'cm', amountInput: $('#cm-amount') }); cmReason = ''; updateCmCustomVisibility(); } });
+      renderCmReasons.cats = null; if (cmType === 'out') (renderCmReasons.mod || (renderCmReasons.mod = import('./till-categories.js?v=6').catch(() => null))).then((m) => { if (m && cmType === 'out' && $('#cash-move-modal').classList.contains('is-open')) { renderCmReasons.cats = m.mountPicker($('#cm-reasons'), { idPrefix: 'cm', amountInput: $('#cm-amount') }); cmReason = ''; updateCmCustomVisibility(); } });
     }
     function renderCmList() {
       const list = $('#cm-list');

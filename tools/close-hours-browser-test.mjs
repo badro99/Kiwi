@@ -22,7 +22,7 @@ import http from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { suite } from './browser-trace.mjs';
-import { openFloat, moreAct } from './surface-matrix-credit-lib.mjs';
+import { openFloat, moreAct, closeDetail, zTap, zShown } from './surface-matrix-credit-lib.mjs';
 import retailSource from './pos-retail-test-source.cjs';   /* the till's register day lives in pos-<till>/register.js: read it back in place */
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -97,7 +97,7 @@ try {
     }, a, b);
     const toClose = async () => {
       await moreAct(page, `#${T.p}-close-day`); await sleep(300);   // Fin de service lives in the 2027 drawer
-      await page.waitForSelector(`#${T.p}-cloture.is-open #bqclo-count`, { timeout: 15000 });
+      await closeDetail(page, T.p);
       await page.$eval('#bqclo-count', (e) => { e.value = '500'; e.dispatchEvent(new Event('input', { bubbles: true })); });
       await page.click('#bqclo-close');
       await sleep(700);
@@ -123,15 +123,14 @@ try {
     check(/Fermer quand même \?/.test(q) && q.includes("ouvert jusqu'à " + h.to) && /Continuer le service/.test(q), 'it says « Fermer quand même ? » with the closing time from the hours', q);
     await click(page, '[data-close-hours="stay"]');
     check(!(await page.$('#kiwi-close-hours')) && !(await page.$(`#${T.p}-cloture.is-open`)), '« Continuer le service » is only a reminder: the question and the closing sheet are gone');
-    check((await shift()) === before && !(await page.$(`#${T.p}-zsheet.is-open`)), 'nothing was closed: same shift, no Z');
+    check((await shift()) === before && !(await page.$(`#${T.p}-zsheet.is-open, k-sheet[open] .k-z`)), 'nothing was closed: same shift, no Z');
 
     t.step('again, « Fermer quand même »');
     await toClose();
     await click(page, '[data-close-hours="go"]');
-    await page.waitForSelector(`#${T.p}-zsheet.is-open`, { timeout: 15000 });
+    await zShown(page, T.p);
     check(!(await shift()), '« Fermer quand même » closes the till at once');
-    await click(page, '#bqzs-skip');
-    await page.waitForNavigation({ waitUntil: 'load', timeout: 20000 });
+    await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 20000 }), zTap(page, 'done', T.p)]);
 
     t.step('outside the hours, the close does not ask');
     await openShift();
@@ -139,7 +138,7 @@ try {
     check(!h2.open, 'the shop is closed now by its hours');
     await toClose();
     check(!(await page.$('#kiwi-close-hours')), 'no question outside the opening hours');
-    await page.waitForSelector(`#${T.p}-zsheet.is-open`, { timeout: 15000 });
+    await zShown(page, T.p);
     check(!(await shift()), 'the till closes straight away');
   });
 } finally { await S.finish(); await browser.close(); server.close(); }

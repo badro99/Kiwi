@@ -551,6 +551,9 @@
       if (r.avoirs && r.avoirs.issued) {
         b.line(row('Avoirs émis (' + (r.avoirs.issuedCount || 0) + ')', money(r.avoirs.issued), paper));
       }
+      /* Le détail par rayon compte ce qui a été vendu ; ce qui est revenu au
+         magasin (retour ou échange) se dit ici, sinon le papier l'ignore. */
+      if (+r.itemsReturned > 0) b.line(row('Pièces rendues ou échangées', String(+r.itemsReturned), paper));
       if (r.acomptes && r.acomptes.received) b.line(row('Acomptes reçus', money(r.acomptes.received), paper));
       if (r.acomptes && r.acomptes.outstanding) b.line(row('Soldes restant à régler', money(r.acomptes.outstanding), paper));
       if (r.cancels) b.line(row('Annulations', String(r.cancels), paper));
@@ -625,6 +628,8 @@
     b.line(row("Fond d'ouverture", money(cash.opening), paper));
     b.line(row('Espèces encaissées', '+ ' + money(cash.sales), paper));
     if (cash.refunds > 0) b.line('  après ' + money(cash.refunds) + ' remboursés');   /* déjà déduits : dits, pas retranchés deux fois */
+    var away = Math.round((+(r.methods || {}).cash || 0) * 100) - Math.round((+cash.sales || 0) * 100);   /* pris par une autre caisse, ou à un service déjà clôturé : le total du jour, lui, le compte */
+    if (away > 0) b.line('  ' + money(away / 100) + ' hors de ce service');
     if (DZ && DZ.cash) b.line(row('  ' + DZ.drawerLabel, money(DZ.cash), paper));
     if (cash.tips) b.line(row('Pourboires espèces', '+ ' + money(cash.tips), paper));
     (cash.movements || []).forEach(function (m) {
@@ -648,10 +653,11 @@
 
     /* Le Z du terminal est une source indépendante : le ticket nomme le côté
        qui porte l'écart, au lieu d'imprimer un nombre signé à interpréter. */
-    var card = r.cardReconciliation || {};
+    var card = r.cardReconciliation || {}, kiwiCard = card.kiwi != null ? card.kiwi : (r.methods && r.methods.card);
+    if (card.terminal != null || Math.round((+kiwiCard || 0) * 100)) {   /* ni vente carte ni Z recopié : rien à rapprocher, rien à imprimer */
     b.line(rule(paper));
     b.align('center').bold(true).line(o.cardTitle || 'RAPPROCHEMENT CARTE').bold(false).align('left');
-    b.line(row('Kiwi', money(card.kiwi != null ? card.kiwi : (r.methods && r.methods.card)), paper));
+    b.line(row('Kiwi', money(kiwiCard), paper));
     if (card.terminal == null) {
       b.line(row('Z terminal', o.notEntered || 'non saisi', paper));
     } else {
@@ -660,6 +666,7 @@
       var cv = cg === 0 ? (o.cardMatched || 'RAPPROCHÉ')
         : (cg > 0 ? 'TERMINAL + ' : 'KIWI + ') + money(Math.abs(cg));
       b.bold(true).line(row('RÉSULTAT', cv, paper)).bold(false);
+    }
     }
     }
 

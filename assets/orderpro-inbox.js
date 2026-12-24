@@ -981,6 +981,12 @@
    * dès qu'un bon de salle arrive (functions/api/order/queue.js, poke). */
   var HUB_POLL_BY_MERCHANT = { browse: 3000 };
   function hubPollMs() { return HUB_POLL_BY_MERCHANT[merchant()] || POLL_MS; }
+  /* Sans socket, rien ne prévient la caisse : une commande passée au téléphone
+   * attendait la prochaine relève, 2 min au calme, 5 min quand la caisse venait
+   * d'être ouverte (24 déc. 2026). Service ouvert et Order Pro actif : 15 s au
+   * plus, même derrière le code. Socket ouverte, les longues pauses restent. */
+  var NO_SOCKET_MS = 15000;
+  function poll(name) { try { return !!window.KiwiPoll?.[name]?.(); } catch (_) { return false; } }
   function pollInbox() {
     if (state.timer) clearTimeout(state.timer);
     state.timer = null;
@@ -994,10 +1000,8 @@
       });
       var hub = printHub();
       pollDelay = hub ? hubPollMs() : pending || next !== pollSignature ? POLL_MS : Math.min(120000, pollDelay * 2);
-      var gate = document.getElementById('pin-screen');
-      var closed = document.getElementById('clockin-screen');
-      var locked = function (el) { return el && el.style.display !== 'none'; };
-      if (!pending && !hub && (locked(gate) || locked(closed))) pollDelay = 300000;
+      if (!poll('pushed') && poll('tillOpen') && orderProOn()) pollDelay = Math.min(pollDelay, NO_SOCKET_MS);
+      else if (!pending && !hub && poll('tillAsleep')) pollDelay = 300000;
       pollSignature = next;
     }).catch(function () { pollDelay = Math.min(printHub() ? 30000 : 120000, pollDelay * 2); }).then(function () {
       polling = false;

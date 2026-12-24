@@ -40,11 +40,9 @@ async function returns(page, t, check) {
   t.step('start an exchange and open the replacement variant sheet');
   await click(page, '[data-bq-do-exch]');
   await page.waitForSelector('#bq-exch-cancel', wait);
-  // Demo cards carry catalogue ids (prod_N); pick the sized caftan by its name.
-  const card = await page.waitForFunction(() => [...document.querySelectorAll('[data-bq-item]:not(.is-out)')]
-    .find((b) => /Caftan Coton/.test(b.textContent))?.getAttribute('data-bq-item'), { timeout: 5000 });
-  await click(page, `[data-bq-item="${await card.jsonValue()}"]`);
+  // « Taille » opens the same article's sheet by itself: the seller only picks the new size.
   await page.waitForSelector('#bq-sheet-veil.is-open #bq-size-seg', wait);
+  assert.match(await page.$eval('#bq-sheet-veil.is-open .bq-sheet-title', (el) => el.textContent), /Caftan Coton/, 'the sheet is the returned article');
   await page.waitForSelector('#bq-sheet-veil.is-open #bq-sheet-add', wait);
   await sleep(400);
   assert.ok(await page.$eval('#bq-sheet-add', (el) => !el.disabled), 'replacement can be selected');

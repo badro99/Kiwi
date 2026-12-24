@@ -74,6 +74,21 @@ for (const [label, params] of [['la journée (from=)', `&from=${now - 60000}`], 
   check(`${label} : un appareil sans service de caisse (C) reste dans le tiroir compté`, r.sales.some((x) => x.id === 's-c') && !other.has('s-c'));
   check(`${label} : aucun identifiant d'appareil ne sort`, !r.raw.includes(A) && !r.raw.includes(B) && !r.raw.includes('written_by'));
 }
+/* Une boutique laisse sa caisse ouverte des semaines : son ouverture a 27 jours, ses
+   ventes d'aujourd'hui sont toujours dans SON tiroir (24 décembre 2026). */
+{
+  const D = 'term_drawerD0000000004', E = 'term_drawerE0000000005', day = 86400000;
+  ev.run('ev-d-open', SHOP, 'shift-d', D, 'open', 30000, now - 27 * day, now - 27 * day);
+  ev.run('ev-e-open', SHOP, 'shift-e', E, 'open', 30000, now - 20 * day, now - 20 * day);
+  ev.run('ev-e-close', SHOP, 'shift-e', E, 'close', 30000, now - 20 * day, now - 9 * day);
+  sale.run('s-d', SHOP, 90, 9000, 'cash', 'Ticket 8', '8', now - 1200, 'till:' + D);
+  sale.run('s-e', SHOP, 35, 3500, 'cash', 'Ticket 9', '9', now - 1100, 'till:' + E);
+  const r = await feed(tillA, `&from=${now - 60000}`), mark = (id) => (r.sales.find((s) => s.id === id) || {}).otherTill === true;
+  check('une caisse ouverte depuis 27 jours garde son tiroir', r.status === 200 && mark('s-d'), String(mark('s-d')));
+  check('une caisse fermée il y a neuf jours et qui vend sans rouvrir n\'a pas de tiroir à elle', !mark('s-e'));
+  check('la caisse d\'à côté, ouverte ce matin, est toujours reconnue', mark('s-b') && mark('s-b2') && !mark('s-c'));
+  sql.exec("DELETE FROM sales WHERE id IN ('s-d', 's-e')");
+}
 const own = await feed(owner, `&from=${now - 60000}`);
 check('le patron voit le magasin sans marque (aucun tiroir n\'est le sien)', own.status === 200 && own.sales.length === 6 && !own.sales.some((s) => 'otherTill' in s), own.status + ' ' + own.sales.length);
 
@@ -120,6 +135,19 @@ console.log('\nLe Z de la caisse dit le même tiroir');
   check('le chiffre du jour, lui, reste celui du magasin', Math.round(z.net * 100) === 20000 && Math.round((z.methods.cash || 0) * 100) === 20000, JSON.stringify(z.methods));
   const before = c.window.KiwiDayReport.build({ day: '2026-12-06', store: { slug: SHOP, name: 'Two Drawers' }, sales, session });
   check('sans autre caisse, l\'attendu ne bouge pas', Math.round(before.cash.expected * 100) === (500 + 200 + 5) * 100, String(before.cash.expected));
+}
+/* ── La boutique et la maison : la même règle (pos-boutique/z-split.js) ───── */
+console.log('\nLa boutique compte son tiroir, elle aussi');
+{
+  const Z = new Function(fs.readFileSync(path.join(ROOT, 'assets/pos-boutique/z-split.js'), 'utf8').replace(/^export \{[^}]*\};?\s*$/m, '') + '\nreturn { zElsewhere, zFloorFrom };')();
+  const shift = { openedAt: 1000 };
+  check('sa propre vente est dans son tiroir', !Z.zElsewhere({ at: 2000 }, shift) && !Z.zElsewhere({ at: 500 }, shift));
+  check('celle d\'une autre caisse n\'y est pas', Z.zElsewhere({ remote: true, otherTill: true, at: 2000 }, shift));
+  check('une vente relue du serveur, faite avant l\'ouverture de ce service, est déjà dans le fond', Z.zElsewhere({ remote: true, at: 500 }, shift));
+  check('l\'app serveur et un ancien appareil restent comptés ici', !Z.zElsewhere({ remote: true, at: 2000 }, shift));
+  check('une autre caisse a clôturé avant : ce service part de cette clôture', Z.zFloorFrom({ sessionId: 's1', closed: true, closedAt: 900 }, shift, 's2') === 900);
+  check('les deux ouvertes ensemble : rien à retrancher', Z.zFloorFrom({ sessionId: 's1', closed: true, closedAt: 1500 }, shift, 's2') === 0 && Z.zFloorFrom({ sessionId: 's1', closed: false, closedAt: 0 }, shift, 's2') === 0);
+  check('le rapport déjà commencé par ce service garde le même départ', Z.zFloorFrom({ sessionId: 's2', carried: { closedAt: 900 } }, shift, 's2') === 900 && Z.zFloorFrom({ sessionId: 's2' }, shift, 's2') === 0);
 }
 const closing = fs.readFileSync(path.join(ROOT, 'assets/caisse-accounting/closing.js'), 'utf8');
 check('la caisse passe ce montant à son Z (dayReportSession)', /otherTillCash: typeof otherTillCashCents === 'function' \? otherTillCashCents\(\) \/ 100 : 0/.test(closing));

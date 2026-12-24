@@ -226,6 +226,10 @@
     }
     .rm-type-btn svg { width: 15px; height: 15px; }
     .rm-type-btn.is-active { background: var(--ink-bg); color: #fff; }
+    /* Design 2027 : la même bascule que Sortie / Entrée (caisse-shell-close.css). */
+    html[data-skin-2027="till"] .rm-type { gap: 0; padding: 4px; border-radius: 999px; background: var(--k-surface-2); }
+    html[data-skin-2027="till"] .rm-type-btn { border-radius: 999px; background: none; color: var(--k-ink-2); }
+    html[data-skin-2027="till"] .rm-type-btn.is-active { background: var(--k-select, var(--k-surface-1)); color: var(--k-ink-1); box-shadow: var(--k-shadow-1); }
     .rm-section-label {
       font-size: 10.5px; color: var(--ink-4);
       text-transform: uppercase; letter-spacing: 0.08em;

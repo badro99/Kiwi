@@ -599,7 +599,7 @@
     }
     function signalTillServiceReady() {
       window.KiwiTillServiceReady = currentMerchantSlug();
-      document.dispatchEvent(new CustomEvent('kiwi:caisse-service-ready'));
+      document.dispatchEvent(new CustomEvent('kiwi:caisse-service-ready', { detail: { openedAt: shiftOpenedAt ? +shiftOpenedAt : 0 } }));
     }
 
     function enterShellDirectly() {

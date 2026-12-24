@@ -44,9 +44,10 @@ export function mzRegister(ctx) {
     return methods.some((part) => part.method === 'delivery') ? 'delivery' : 'credit';
   }
 
-  function bqDayTotals(only) {
-    const t = { moneyIn: 0, cash: 0, card: 0, transfer: 0, cheque: 0, delivery: 0, other: 0, txns: 0, paidTxns: 0, items: 0, discounts: 0, discountsN: 0, promoOff: 0, avoirUsed: 0, avoirUsedN: 0, avoirIssued: 0, avoirIssuedN: 0, acompteReceived: 0, outstanding: 0 };
-    ctx.zSalesFor(ctx.salesToday(), only).forEach((s) => {
+  function bqDayTotals(only, day) {   // day : toutes les ventes du jour (z-split.js › zWholeDay), sinon celles du service
+    const t = { moneyIn: 0, cash: 0, cashHere: 0, card: 0, transfer: 0, cheque: 0, delivery: 0, other: 0, txns: 0, paidTxns: 0, items: 0, discounts: 0, discountsN: 0, promoOff: 0, avoirUsed: 0, avoirUsedN: 0, avoirIssued: 0, avoirIssuedN: 0, acompteReceived: 0, outstanding: 0 };
+    const inDay = day ? ctx.isToday : ctx.inService;
+    ctx.zSalesFor(day || ctx.salesToday(), only).forEach((s) => {
       let took = 0; const away = only === 'store' && ctx.zIsDelivery(s);   /* livraison vue du Z magasin : l'argent du comptoir seul */
       /* L'avoir consommé, compté À PART du reste. bqMoneyParts l'écarte — à
          raison, ce n'est pas de l'argent qui rentre — mais l'écarter du total
@@ -58,7 +59,7 @@ export function mzRegister(ctx) {
       if (onAvoir > 0 && !away) { t.avoirUsed += onAvoir; t.avoirUsedN++; }
       ctx.zSplitParts(s, bqMoneyParts(s), only).forEach((p) => {
         if (p.m !== 'livraison') took += p.amount;
-        if (p.m === 'espèces') t.cash += p.amount;
+        if (p.m === 'espèces') { t.cash += p.amount; if (ctx.inService(s.at) && !ctx.zElsewhere(s, ctx.bqShift)) t.cashHere += p.amount; }   /* celles de CE tiroir */
         else if (p.m === 'carte') t.card += p.amount;
         else if (p.m === 'virement') t.transfer += p.amount;
         else if (p.m === 'chèque') t.cheque += p.amount;
@@ -88,12 +89,12 @@ export function mzRegister(ctx) {
        dette qu'il vient d'éteindre en marchandise). Les additionner serait un
        contresens ; les taire l'était aussi. */
     if (only !== 'delivery') ctx.AVOIRS.forEach((a) => {
-      if (!a || !a.at || !ctx.inService(a.at)) return;
+      if (!a || !a.at || !inDay(a.at)) return;
       const v = +a.amount || 0;
       if (v > 0) { t.avoirIssued += v; t.avoirIssuedN++; }
     });
     t.outstanding = only === 'delivery' ? 0 : ctx.bqOutstandingCents / 100;
-    ['moneyIn', 'cash', 'card', 'transfer', 'cheque', 'delivery', 'other', 'discounts', 'promoOff', 'avoirUsed', 'avoirIssued', 'acompteReceived'].forEach((k) => { t[k] = Math.round(t[k] * 100) / 100; });
+    ['moneyIn', 'cash', 'cashHere', 'card', 'transfer', 'cheque', 'delivery', 'other', 'discounts', 'promoOff', 'avoirUsed', 'avoirIssued', 'acompteReceived'].forEach((k) => { t[k] = Math.round(t[k] * 100) / 100; });
     return t;
   }
 
@@ -103,9 +104,9 @@ export function mzRegister(ctx) {
      rend le tiroir exact quand un ticket est réglé moitié carte moitié espèces.
      Le panier ne voyage qu'avec la première part, sinon le classement par
      rayon compterait chaque article deux fois. */
-  function bqReportSales(only) {
+  function bqReportSales(only, day) {
     const out = [];
-    ctx.zSalesFor(ctx.salesToday(), only).forEach((s) => {
+    ctx.zSalesFor(day || ctx.salesToday(), only).forEach((s) => {
       const at = (s.at instanceof Date ? s.at : new Date(s.at)).getTime(), away = only === 'store' && ctx.zIsDelivery(s);
       const lines = (away ? [] : s.lines || []).filter((ln) => ctx.lineAvailableQty(ln) > 0).map((ln) => ({
         name: ((ctx.P[ln.pid] && ctx.P[ln.pid].name) || 'Article') + (ln.size ? ' ' + ln.size : ''),
@@ -141,11 +142,11 @@ export function mzRegister(ctx) {
     return out;
   }
 
-  function bqReportSession(counted, only) {
-    const t = bqDayTotals(only);
+  function bqReportSession(counted, only, day) {
+    const t = bqDayTotals(only, day);
     return {
       openedAt: ctx.bqShift ? ctx.bqShift.openedAt : 0,
-      sessionId: ctx.bqSessionId(),   /* sans lui, un deuxième service du jour remplaçait le Z déjà clôturé (day-report.js › laterDisjointService) */
+      sessionId: ctx.bqSessionId(),   /* sans lui, un deuxième service du jour remplaçait le Z déjà clôturé (day-report.js › joinDay) */
       openedBy: ctx.bqShift ? ctx.bqShift.openedBy : '',
       closedBy: (ctx.STAFF.caissiere && ctx.STAFF.caissiere.name) || '',
       openingFloat: only !== 'delivery' && ctx.bqShift ? ctx.bqShift.float : 0,
@@ -155,7 +156,7 @@ export function mzRegister(ctx) {
          clôture et disparaît du Z imprimé — le seul document qui reste. */
       avoirs: { issued: t.avoirIssued, issuedCount: t.avoirIssuedN, used: t.avoirUsed, usedCount: t.avoirUsedN },
       acomptes: { received: t.acompteReceived, outstanding: t.outstanding },
-      countedCash: only === 'delivery' ? null : counted, terminalCardTotal: only === 'delivery' ? null : ctx.bqCardZ,
+      countedCash: only === 'delivery' ? null : counted, otherTillCash: only === 'delivery' ? 0 : t.cash - t.cashHere, terminalCardTotal: only === 'delivery' ? null : ctx.bqCardZ,
     };
   }
   /* La journée commerciale EN COURS, comme closeRegister() côté restaurant.
@@ -167,12 +168,13 @@ export function mzRegister(ctx) {
   function bqBuildReport(counted, closedAt, only) {
     const DR = window.KiwiDayReport;
     if (!DR) return null;
-    const sess = bqReportSession(counted, only);
+    const day = only ? null : ctx.zWholeDay(ctx.SALES, ctx.isToday, ctx.inService, () => DR.load(DR.businessDay(ctx.tillNow()), DR.storeSlug()), ctx.bqShift, ctx.bqSessionId());
+    const sess = bqReportSession(counted, only, day);
     if (closedAt) sess.closedAt = closedAt;
     const pv = ctx.pvPaired() || {};
     return DR.build({
       day: DR.businessDay(ctx.tillNow()),
-      sales: bqReportSales(only),
+      sales: bqReportSales(only, day),
       session: sess,
       store: { slug: DR.storeSlug(), name: pv.name || '', location: pv.location || '', type: pv.type || 'boutique' },
       source: 'caisse',
@@ -279,18 +281,30 @@ export function mzRegister(ctx) {
         .catch(() => ({ ok: false, reason: 'queue-failed' }));
     } catch (_) { return Promise.resolve({ ok: false, reason: 'queue-failed' }); }
   }
+  /* Une autre caisse a clôturé avant l'ouverture de celle-ci : ce service part de là (z-split.js › zFloorFrom). */
+  function bqShopFloor() {
+    try {
+      const DR = window.KiwiDayReport, at = ctx.zFloorFrom(DR.load(DR.businessDay(ctx.tillNow()), DR.storeSlug()), ctx.bqShift, ctx.bqSessionId());
+      if (at && ctx.inService(at)) ctx.bqMarkClosed(at);
+    } catch (_) {}
+  }
   function bqSaveProvisional(force) {
     if (ctx.IS_DEMO || !window.KiwiDayReport || !ctx.bqShift) return;
-    ctx.bqAnnounceOpen();
+    ctx.bqAnnounceOpen(); document.dispatchEvent(new CustomEvent('kiwi:till-open', { detail: { openedAt: ctx.bqShift.openedAt } }));   /* un service ouvert n'est jamais « au calme » (kiwi-env.js) */
     bqZQueue(false);
     if (!force && Date.now() - bqLastProv < 90000) return;
-    bqLastProv = Date.now();
-    try {
-      const r = bqBuildReport(null, 0);
-      if (!r) return;
-      r.closed = false;
-      window.KiwiDayReport.save(r, { reopen: false, note: 'en cours', by: ctx.bqShift.openedBy });
-    } catch (_) {}
+    bqLastProv = Date.now(); bqShopFloor();
+    const write = () => {
+      try {
+        const r = ctx.bqShift && bqBuildReport(null, 0);
+        if (!r) return;
+        r.closed = false;
+        window.KiwiDayReport.save(r, { reopen: false, note: 'en cours', by: ctx.bqShift.openedBy });
+      } catch (_) {}
+    };
+    /* Le jour est classé par une AUTRE caisse : relire ses ventes d'abord, ou ce rapport les effacerait du jour. */
+    const DR = window.KiwiDayReport, prev = DR.load(DR.businessDay(ctx.tillNow()), DR.storeSlug());
+    if (prev && prev.sessionId && prev.sessionId !== ctx.bqSessionId()) ctx.freshSales(4000).then(write); else write();
   }
 
   function bqPrintReport(report, copyLabel, only) {
@@ -479,7 +493,7 @@ export function mzRegister(ctx) {
       ctx.bqShiftPersist();
       /* Le fond d'ouverture est le premier chiffre du rapprochement. */
       ctx.bqAnnounceOpen();
-      bqSaveProvisional(true);
+      bqSaveProvisional(true); void ctx.freshSales();   /* une caisse neuve connaît déjà la journée du magasin */
       setTimeout(() => el.classList.add('is-leaving'), 420);
       setTimeout(() => { clearInterval(timer); el.remove(); }, 940);
     });
@@ -490,22 +504,29 @@ export function mzRegister(ctx) {
     if (min < 60) return `${min} mn`;
     return `${Math.floor(min / 60)}h${ctx.pad2(min % 60)}`;
   }
+  const bqLang = () => globalThis.window?.KiwiCaisseLang || { tr: (x) => x };
   function bqUpdateEcart() {
     const v = ctx.bqCloVeil; if (!v) return;
     const line = v.querySelector('#bqclo-ecart-line'), out = v.querySelector('#bqclo-ecart'), inp = v.querySelector('#bqclo-count');
     if (!line || !out) return;
     line.classList.remove('is-ok', 'is-off');
     const raw = inp ? inp.value : '';
-    if (raw === '' || raw == null) { out.textContent = '·'; return; }
+    if (raw === '' || raw == null) { out.textContent = bqLang().tr('À saisir'); return; }
     const ecart = (parseFloat(raw) || 0) - ctx.bqCloExpected;
     out.textContent = (ecart > 0 ? '+ ' : (ecart < 0 ? '− ' : '')) + ctx.fmtMAD(Math.abs(ecart));
     line.classList.add(Math.abs(ecart) <= 5 ? 'is-ok' : 'is-off');
   }
+  let closing = false;
   async function bqOpenCloture() {
-    if (window.KiwiRetailBalances) {
-      const open = await window.KiwiRetailBalances.list(ctx.merchantSlug());
-      ctx.bqOutstandingCents = open.reduce((sum, row) => sum + window.KiwiRetailBalances.due(row), 0);
-    }
+    if (closing) return; closing = true;   /* un second appui pendant la relecture n'ouvre pas deux clôtures */
+    try {
+      const fresh = Promise.all([ctx.freshSales(2500), window.KiwiDayReport?.pull?.(2500)]);   /* ce que l'autre caisse a vendu (z-split.js › zFresh) et classé, jusqu'à maintenant */
+      if (window.KiwiRetailBalances) {
+        const open = await Promise.resolve(window.KiwiRetailBalances.list(ctx.merchantSlug())).catch(() => null);   /* un carnet muet n'empêche pas de fermer */
+        if (open) ctx.bqOutstandingCents = open.reduce((sum, row) => sum + window.KiwiRetailBalances.due(row), 0);
+      }
+      await fresh;
+    } finally { closing = false; }
     if (!ctx.bqCloVeil) {
       ctx.bqCloVeil = document.createElement('div');
       ctx.bqCloVeil.className = 'cloture-veil';
@@ -553,10 +574,10 @@ export function mzRegister(ctx) {
 
     /* Tiroir : fond + espèces. La boutique n'a ni pourboires ni mouvements de
        caisse — les lignes qui n'existent pas ne s'affichent pas. */
-    const mv = ctx.mzMoveTotals(ctx.bqShift); ctx.bqCloExpected = Math.round(((ctx.bqShift ? ctx.bqShift.float : 0) + t.cash + mv.movesIn - mv.movesOut) * 100) / 100;
+    const mv = ctx.mzMoveTotals(ctx.bqShift); ctx.bqCloExpected = Math.round(((ctx.bqShift ? ctx.bqShift.float : 0) + t.cashHere + mv.movesIn - mv.movesOut) * 100) / 100;
     const dLines = [
       ["Fond d'ouverture", ctx.fmtMAD(ctx.bqShift ? ctx.bqShift.float : 0), ''],
-      ['Espèces encaissées', '+ ' + ctx.fmtMAD(t.cash), ''],
+      ['Espèces encaissées', '+ ' + ctx.fmtMAD(t.cash), ''], ...(t.cash > t.cashHere ? [["Espèces de l'autre caisse (son tiroir)", '− ' + ctx.fmtMAD(t.cash - t.cashHere), '']] : []),
       ['Attendu en caisse', ctx.fmtMAD(ctx.bqCloExpected), 'is-total'],
     ]; if (mv.movesIn > 0) dLines.splice(2, 0, ['Entrées de caisse', '+ ' + ctx.fmtMAD(mv.movesIn), '']); if (mv.movesOut > 0) dLines.splice(dLines.length - 1, 0, ['Sorties de caisse', '− ' + ctx.fmtMAD(mv.movesOut), '']);
 
@@ -591,10 +612,10 @@ export function mzRegister(ctx) {
           ${dLines.map((l) => `<div class="clo-drawer-line ${l[2]}"><span>${l[0]}</span><span class="mono">${l[1]}</span></div>`).join('')}
           <div class="clo-count-row">
             <label for="bqclo-count">Espèces comptées</label>
-            <input class="clo-count-input" id="bqclo-count" type="number" inputmode="numeric" min="0" step="10" placeholder="·" />
+            <input class="clo-count-input" id="bqclo-count" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00" />
           </div>
           <div class="clo-ecart-line" id="bqclo-ecart-line">
-            <span>Écart</span><span class="mono" id="bqclo-ecart">·</span>
+            <span>Écart</span><span class="mono" id="bqclo-ecart">${bqLang().tr('À saisir')}</span>
           </div>
         </div>
         ${ctx.cardCheckHtml(cardKiwi, ctx.fmtMAD)}
@@ -652,16 +673,11 @@ export function mzRegister(ctx) {
       return;
     }
     /* Émis AVANT d'effacer le poste : l'événement porte openedAt et sessionId,
-       qui n'existent plus une fois bqShift remis à zéro. Un comptage laissé
-       vide reste un poste fermé — on annonce alors l'attendu comme compté, et
-       l'écart nul, plutôt que de ne rien dire du tout au rapprochement. */
-    const countedCash = counted == null ? ctx.bqCloExpected : counted;
-    ctx.bqCashEvent('close', {
-      expectedCents: ctx.bqCents(ctx.bqCloExpected),
-      countedCents: ctx.bqCents(countedCash),
-      gapCents: ctx.bqCents(countedCash) - ctx.bqCents(ctx.bqCloExpected),
-    });
-    document.dispatchEvent(new CustomEvent('kiwi:till-closed', { detail: { slug: ctx.merchantSlug(), day: report && report.day, closedAt: report && report.closedAt, expectedCents: ctx.bqCents(ctx.bqCloExpected), countedCents: ctx.bqCents(countedCash), gapCents: ctx.bqCents(countedCash) - ctx.bqCents(ctx.bqCloExpected), by: (ctx.STAFF.caissiere && ctx.STAFF.caissiere.name) || '' } }));   /* l'écart attend l'ouverture suivante (22 nov. 2026) */
+       qui n'existent plus une fois bqShift remis à zéro. Rien de compté : la
+       clôture le dit (z-split.js › zCounted). */
+    const money = ctx.zCounted(counted, ctx.bqCloExpected, ctx.bqCents);
+    ctx.bqCashEvent('close', money);
+    document.dispatchEvent(new CustomEvent('kiwi:till-closed', { detail: { slug: ctx.merchantSlug(), day: report && report.day, closedAt: report && report.closedAt, ...money, by: (ctx.STAFF.caissiere && ctx.STAFF.caissiere.name) || '' } }));   /* l'écart attend l'ouverture suivante (22 nov. 2026) */
     bqZQueue(true); const pair = ctx.zPair(bqBuildReport, counted, report && report.closedAt, report);   /* les deux tickets du Z, avant d'effacer le poste */
     ctx.bqMarkClosed((report && report.closedAt) || ctx.tillNow());   /* rouvrir repart de zéro */
     ctx.bqShift = null;

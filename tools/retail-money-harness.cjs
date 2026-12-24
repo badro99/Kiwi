@@ -61,7 +61,7 @@ function world(vertical) {
     giftTicket:()=>null,
     // « La cliente paie » under an exchange difference (pos-boutique/exch-cut.js): a browser edge; tests drive its onPay.
     mountExchCut:(host,o)=>{c.__exchCut=o;},_bqKey:null,cutFields:require('../assets/pos-boutique/exch-cut.js').cutFields,
-    retainDays:()=>7,windowDays:()=>7,outsideWindow:()=>false,ozonConnected:()=>false,ozonCities:()=>[],clById:id=>({id,name:'Test'}),
+    RETURN_LOG:[],bqShift:null,retainDays:()=>7,windowDays:()=>7,outsideWindow:()=>false,ozonConnected:()=>false,ozonCities:()=>[],clById:id=>({id,name:'Test'}),
   });c.window=c;c.KiwiLive={saleIdFor:({id})=>id};
   // The real shared modules of the till (exports stripped), not stubs: the paid-share allocation and the till clock.
   const moduleSource=f=>fs.readFileSync(path.join(ROOT,f),'utf8').replace(/^export /gm,'');
@@ -80,7 +80,7 @@ function world(vertical) {
   load(c,`assets/pos-${vertical}/sales.js`,['shelf']);
   if(vertical==='boutique')load(c,core,['pvPaired','pvReal','canonicalPid']);
   if(vertical==='boutique')vm.runInContext(source('assets/pos-boutique/pack-out.js').replace('export function','function')+'\nglobalThis.packOut=packOut;',c);   // the import the harness strips
-  if(vertical==='boutique'||vertical==='maison')load(c,'assets/pos-boutique/z-split.js',['zIsDelivery','zSplitParts','zSalesFor','zSentParts','zHoldsStock','zIsCollection','zRowKind','zAway','zCollected','zDrawerCash','zDrawerMoves','zDrawerRows']);
+  if(vertical==='boutique'||vertical==='maison')load(c,'assets/pos-boutique/z-split.js',['zElsewhere','zFloorFrom','zCounted','zFresh','zIsDelivery','zSplitParts','zSalesFor','zSentParts','zHoldsStock','zIsCollection','zRowKind','zAway','zCollected','zDrawerCash','zDrawerMoves','zDrawerRows']);
   load(c,core,['lineBase','lineUnit','lineTotal','rewardDiscount',...(vertical==='maison'?['isConsigned','consignedOf']:[]),'ticketTotals',
     'RETAIN_DAYS','srvMethod','remoteLine',...(vertical==='boutique'?['retDayKey','retShiftDay','remoteMoney']:[]),'syncReturnSales','bqLineTotals','bqFoldBasket','BQ_SRV_METHOD','bqPaymentParts','bqPaymentMethod','originalSalePayload',
     'businessDayKey','isToday','bqClosedFloor','inService','salesToday','notCashedOf',...(vertical==='maison'?['cashedOf']:[]),'caToday','bqMoneyParts','bqDayTotals','bqZJournal']);

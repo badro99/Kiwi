@@ -18,7 +18,7 @@ import http from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { suite } from './browser-trace.mjs';
-import { openFloat, moreAct } from './surface-matrix-credit-lib.mjs';
+import { openFloat, moreAct, closeDetail } from './surface-matrix-credit-lib.mjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let puppeteer;
@@ -125,7 +125,7 @@ try {
 
     t.step('the closing expects float + 300');
     await moreAct(page, '#bq-close-day');
-    await page.waitForSelector('#bq-cloture.is-open #bqclo-count', { timeout: 15000 });
+    await closeDetail(page);
     const clo = await page.$eval('#bq-cloture', (e) => e.innerText.replace(/\s+/g, ' '));
     check(new RegExp('Attendu en caisse ' + (float + 300) + ' MAD').test(clo), `the closing sheet expects float + 300 (« ${clo.slice(clo.indexOf('Fond'), clo.indexOf('Espèces comptées'))} »)`);
   });

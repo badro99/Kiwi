@@ -20,7 +20,7 @@ import http from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { suite } from './browser-trace.mjs';
-import { openFloat } from './surface-matrix-credit-lib.mjs';
+import { openFloat, closeDetail, zTap, zShown } from './surface-matrix-credit-lib.mjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let puppeteer;
@@ -140,17 +140,17 @@ try {
     await sleep(1500);
     t.step('close with far more cash than expected');
     await page.evaluate(() => document.getElementById('bq-close-day').click());
-    await page.waitForSelector('#bq-cloture.is-open #bqclo-count', { timeout: 15000 });
+    await closeDetail(page);
     /* Far above anything the drawer could expect: an obvious overage. */
     await page.$eval('#bqclo-count', (e) => { e.value = '99990'; e.dispatchEvent(new Event('input', { bubbles: true })); });
     /* The terminal's card Z is asked on every close since 22 nov. (9f3fdf04e), even at zero, as on the restaurant till. */
     await page.$eval('#bqclo-card', (e) => { e.value = '0'; e.dispatchEvent(new Event('input', { bubbles: true })); });
     await page.click('#bqclo-close');
-    await page.waitForSelector('#bq-zsheet.is-open', { timeout: 15000 });
+    await zShown(page);
     const kept = await page.evaluate((m) => window.KiwiCloseFollowUp.pending(m), shop.merchant);
     check(kept.length === 1 && Math.abs(kept[0].gapCents) >= 10000, `the boutique gap waits for the next opening (${JSON.stringify(kept.map((k) => k.gapCents))})`);
     t.step('the next opening warns');
-    await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 30000 }).catch(() => null), page.click('#bqzs-skip')]);
+    await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 30000 }).catch(() => null), zTap(page, 'done')]);
     await unlock();
     await page.waitForSelector('#kiwi-close-followup', { visible: true, timeout: 20000 });
     const card = await page.$eval('#kiwi-close-followup', (e) => e.innerText.replace(/\s+/g, ' '));

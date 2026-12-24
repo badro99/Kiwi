@@ -860,7 +860,7 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
     var receivable = round2(num(methods.delivery) + num(methods.credit));
     if (receivable < 0) receivable = 0;
 
-    return (window.KiwiDayReportVat && window.KiwiDayReportVat.sale ? window.KiwiDayReportVat.sale.apply : function (x) { return x; })({
+    var out = (window.KiwiDayReportVat && window.KiwiDayReportVat.sale ? window.KiwiDayReportVat.sale.apply : function (x) { return x; })({
       v: VER,
       day: day, from: from,   // début de la fenêtre comptée : l'ouverture du service quand elle précède 5 h (le Z la déclare au serveur, z-reconciliation.js)
       cutoff: cutoff(slug),
@@ -935,6 +935,8 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
       vat: window.KiwiDayReportVat ? window.KiwiDayReportVat.compute(rows) : null,
       duplicates: dupN ? { count: dupN, amount: round2(dupAmt) } : null, deliveries: (function (d) { try { document.dispatchEvent(new CustomEvent('kiwi-delivery-z', { detail: d })); } catch (_) {} return d.out || null; })({ op: 'of', rows: rows }),   /* chaque livraison à part (delivery.js) */
     }, rows, opts, !!(window.KiwiVenue && window.KiwiVenue.revenueAtSale && window.KiwiVenue.revenueAtSale())); /* à la vente (z-reconciliation.js) : CA comme l'ancienne caisse, détaillé */
+    if (opts.source === 'caisse') Object.defineProperty(out, 'after', { value: function (ts) { return build(Object.assign({}, opts, { since: ts + 1 })); } });   /* les mêmes ventes, à partir d'un moment plus tardif (joinDay) */
+    return out;
   }
 
   /* ──────────────────── le classeur ──────────────────── */
@@ -1093,15 +1095,15 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
       seen[key] = true; return true;
     });
   }
-  /* `opts` (celles du build) : le dernier tiroir encore OUVERT suit les ventes vivantes de sa fenêtre,
-     l'instantané a pu partir avant le dernier ticket. Fond, mouvements, comptage restent ; un tiroir clos reste figé. */
+  /* `opts` (celles du build) : le dernier tiroir encore OUVERT suit les ventes vivantes de sa fenêtre, l'instantané a pu partir avant le dernier ticket.
+     Un tiroir clos reste figé ; deux tiroirs ouverts ensemble aussi : le flux ne dit pas dans lequel l'argent est entré. */
   function inheritDrawers(built, snap, opts) {
     if (!built || !snap) return built;
     built.sessionId = snap.sessionId || '';
     built.terminalId = snap.terminalId || '';
     built.cash = snap.cash;
     var rows = built.drawerSessions = drawerSessions(snap), open = rows[rows.length - 1], live, c;
-    if (opts && open && !open.closedAt && (live = build(Object.assign({}, opts, { since: open.openedAt, session: {} })))) {
+    if (opts && open && !open.closedAt && rows.every(function (r) { return r === open || (r.closedAt && num(r.closedAt) <= num(open.openedAt)); }) && (live = build(Object.assign({}, opts, { since: open.openedAt, session: {} })))) {
       c = Object.assign({}, open.cash); live = live.cash;
       c.expected = round2(num(c.expected) - num(c.sales) - num(c.tips) + live.sales + live.tips); c.sales = live.sales; c.refunds = live.refunds; c.tips = live.tips; if (c.counted != null) c.ecart = round2(c.counted - c.expected);
       rows[rows.length - 1] = Object.assign({}, open, { cash: c }); if (drawerKey(snap) === drawerKey(open)) built.cash = c;
@@ -1223,9 +1225,7 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
    * les deux périmètres sont disjoints dans le temps — on les ADDITIONNE. Le
    * rapport du jour garde, dans `carried`, la part des services précédents, si
    * bien qu'une réouverture ou une sauvegarde intermédiaire du dernier service
-   * se recalcule sur la même base, sans jamais l'ajouter deux fois. Si les
-   * périmètres peuvent se chevaucher, on ne devine pas : remplacement, comme
-   * avant. */
+   * se recalcule sur la même base, sans jamais l'ajouter deux fois. */
   var CARRY_KEYS = ['txns', 'gross', 'receivable', 'net', 'tips'];
   function carryPart(r) {
     if (!r) return null;
@@ -1238,7 +1238,7 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
       refunds: { count: num(r.refunds && r.refunds.count), amount: round2(r.refunds && r.refunds.amount) },
       discounts: { count: num(r.discounts && r.discounts.count), amount: round2(r.discounts && r.discounts.amount) },
       acomptes: r.acomptes ? { received: round2(r.acomptes.received), outstanding: round2(r.acomptes.outstanding) } : null,
-      cancels: num(r.cancels),
+      cancels: num(r.cancels), items: round2(r.items), itemsReturned: num(r.itemsReturned), avoirs: r.avoirs || null,
       duplicates: r.duplicates ? { count: num(r.duplicates.count), amount: round2(r.duplicates.amount) } : null, deliveries: r.deliveries || null,
       methods: Object.assign({}, r.methods || {}),
       categories: JSON.parse(JSON.stringify(r.categories || [])),
@@ -1259,7 +1259,7 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
       received: round2(num(carried.acomptes && carried.acomptes.received) + num(own.acomptes && own.acomptes.received)),
       outstanding: round2(num(own.acomptes && own.acomptes.outstanding)),
     };
-    report.cancels = carried.cancels + own.cancels;
+    report.cancels = carried.cancels + own.cancels; report.items = round2(num(carried.items) + num(own.items)); report.itemsReturned = num(carried.itemsReturned) + num(own.itemsReturned); if (carried.avoirs || own.avoirs) report.avoirs = ['issued', 'issuedCount', 'used', 'usedCount'].reduce(function (o, k) { o[k] = round2(num((carried.avoirs || {})[k]) + num((own.avoirs || {})[k])); return o; }, {});   /* deux services : les pièces et les avoirs du premier aussi */
     if (window.KiwiDayReportVat && (carried.vat || own.vat)) report.vat = window.KiwiDayReportVat.merge(carried.vat, own.vat);
     var dN = num(carried.duplicates && carried.duplicates.count) + num(own.duplicates && own.duplicates.count);
     report.duplicates = dN ? { count: dN, amount: round2(num(carried.duplicates && carried.duplicates.amount) + num(own.duplicates && own.duplicates.amount)) } : null;
@@ -1311,13 +1311,23 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
     report.carried = carried;
     return report;
   }
-  function laterDisjointService(prev, report) {
-    if (!prev || !report || !prev.closed || !num(prev.closedAt)) return false;
-    if (!prev.sessionId || !report.sessionId || prev.sessionId === report.sessionId) return false;
-    if (prev.carried && (prev.carried.sessionIds || []).indexOf(report.sessionId) !== -1) return false;
-    var opened = num(report.openedAt);
-    if (!opened || opened < num(prev.closedAt)) return false;
-    return !num(report.firstSaleAt) || num(report.firstSaleAt) >= num(prev.closedAt);
+  /* Un rapport de caisse couvre tout le magasin, mais depuis l'ouverture de SON
+     service. Quand le jour connaît une vente plus ancienne (service clôturé, ou
+     autre caisse ouverte avant), joinDay garde ce qu'il savait et n'ajoute que ce
+     qui a suivi sa dernière vente : rien d'oublié, rien deux fois. Trois jours à
+     deux caisses de novembre 2026 y avaient perdu leur matinée. */
+  function joinDay(prev, report, after) {
+    if (!prev || !prev.sessionId || !report.sessionId || report.carried) return report;
+    var part = prev.sessionId === report.sessionId ? prev.carried : carryPart(prev), mine = num(report.firstSaleAt), old = num(part && part.firstSaleAt);
+    if (!part || (old && [mine, num(report.openedAt)].some(function (t) { return t && t <= old; })) || (!old && !(num(part.closedAt) && num(report.openedAt) >= num(part.closedAt)))) return report;
+    var overlap = mine && mine <= num(part.lastSaleAt), had = part.sessionIds.indexOf(report.sessionId) !== -1;
+    if (overlap && !after) return report;
+    if (overlap) { var full = num(report.methods.card), card; Object.assign(report, after(num(part.lastSaleAt)), { cash: report.cash }); card = report.cardReconciliation; if (card && card.terminal != null) card.terminal = round2(card.terminal - full + num(report.methods.card)); }   /* l'écart carte du service entier, reporté sur ce qui suit */
+    /* Ce que la part compte déjà ne s'ajoute pas deux fois : les remises de ce poste, les retours, avoirs et acomptes du magasin. */
+    var more = function (o, seen) { Object.keys(o || {}).forEach(function (k) { o[k] = round2(Math.max(0, num(o[k]) - num(seen && seen[k]))); }); return o; };
+    if (had) { more(report.discounts, part.discounts); report.cancels = Math.max(0, num(report.cancels) - num(part.cancels)); }
+    if (overlap || had) { report.itemsReturned = Math.max(0, num(report.itemsReturned) - num(part.itemsReturned)); var seen = part.avoirs || {}; more(report.avoirs, overlap ? seen : { issued: seen.issued, issuedCount: seen.issuedCount }); if (overlap && part.acomptes) more(report.acomptes, { received: part.acomptes.received }); }
+    return addCarried(report, part);
   }
 
   /* Même consolidation que save(), sans aucune écriture. La clôture s'en sert
@@ -1325,16 +1335,9 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
      valide le Z terminal. */
   function preview(report) {
     if (!report || !report.day) return report;
-    var out;
-    try { out = JSON.parse(JSON.stringify(report)); } catch (_) { return report; }
-    if (!isReal()) return refreshCardReconciliation(out);
-    var slug = (out.store && out.store.slug) || storeSlug();
-    var prev = load(out.day, slug);
-    if (laterDisjointService(prev, out)) addCarried(out, carryPart(prev));
-    else if (prev && prev.carried && prev.sessionId && prev.sessionId === out.sessionId && !out.carried) {
-      addCarried(out, prev.carried);
-    }
-    return refreshCardReconciliation(out);
+    var out; try { out = JSON.parse(JSON.stringify(report)); } catch (_) { return report; }
+    Object.defineProperty(out, 'after', { value: report.after });
+    return refreshCardReconciliation(isReal() ? joinDay(load(out.day, (out.store && out.store.slug) || storeSlug()), out, report.after) : out);
   }
 
   /* save(report, {by, note, reopen}) — LA règle de la double clôture.
@@ -1354,14 +1357,9 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
     if (!doc.days) doc.days = {};
     var prev = doc.days[report.day] || null;
 
-    /* Plusieurs services, une journée : voir laterDisjointService(). */
-    /* preview() peut déjà avoir posé `carried` pour afficher le total journée
-       dans la modale. Ne jamais ré-ajouter ces mêmes services au save. */
-    if (!report.carried && laterDisjointService(prev, report)) addCarried(report, carryPart(prev));
-    else if (prev && prev.carried && prev.sessionId && prev.sessionId === report.sessionId && !report.carried) {
-      addCarried(report, prev.carried);
-    }
-    refreshCardReconciliation(report);
+    /* Plusieurs services ou plusieurs caisses, une journée : voir joinDay(). preview()
+       peut déjà avoir posé `carried` pour la modale : jamais ré-ajouté ici. */
+    refreshCardReconciliation(joinDay(prev, report, report.after));
 
     report.drawerSessions = drawerSessions({ drawerSessions: drawerSessions(prev).concat(drawerSessions(report)) });
     var closedEvent = !!report.closedAt && meta.reopen !== false;
@@ -1413,28 +1411,29 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
       /* FUSION — la seule qui ne perde rien. Deux caisses du même magasin
          clôturent chacune de leur côté : on garde LES DEUX journées, et si
          elles décrivent la MÊME journée on garde celle qui a été clôturée en
-         dernier (elle a vu plus de ventes), en concaténant les révisions pour
-         que la trace des deux fermetures survive. */
+         dernier (elle a vu plus de ventes), avec les révisions des deux. Deux clôtures
+         qui se croisent portaient le même numéro : l'archive gardait la première, et la fusion lui est renvoyée. */
       merge: function (mine, theirs) {
-        var out = { days: {} };
+        var out = { days: {} }, met = {};
         var a = (mine && mine.days) || {}, c = (theirs && theirs.days) || {};
         Object.keys(a).forEach(function (k) { out.days[k] = a[k]; });
         Object.keys(c).forEach(function (k) {
           var m = out.days[k], t = c[k];
           if (!m) { out.days[k] = t; return; }
-          out.days[k] = mergeDaySnapshots(m, t);
+          out.days[k] = mergeDaySnapshots(m, t); if (out.days[k].closedCount > Math.max(num(m.closedCount), num(t.closedCount)) && num(out.days[k].gross) >= Math.max(num(m.gross), num(t.gross))) met[k] = JSON.parse(JSON.stringify(out.days[k]));
         });
         /* La fusion de deux classeurs peut dépasser le budget que chacun
            respectait séparément — c'est le résultat de la fusion qui repart au
            serveur, donc c'est lui qu'il faut borner. */
         try { pruneToBudget(out); } catch (_) {}
+        try { if (Object.keys(met).length) window.dispatchEvent(new CustomEvent('kiwi-day-report-write', { detail: { doc: { days: met }, slug: storeSlug() } })); } catch (_) {}
         return out;
       },
     });
     return docHandle;
   }
   function push() { try { var c = cloud(); if (c && c.push) c.push(); } catch (_) {} }
-  function pull() { try { var c = cloud(); if (c && c.pull) c.pull(); } catch (_) {} }
+  function pull(wait) { var c, p; try { c = cloud(); p = c && c.pull && c.pull(); } catch (_) {} p = Promise.resolve(p); return wait ? Promise.race([p, new Promise(function (ok) { setTimeout(ok, wait, false); })]) : p; }   /* relit ce que les autres caisses ont classé ; `wait` borne l'attente, sans réseau on fait avec ce qu'on sait */
   /* La clôture recharge la page juste après. push() est débattu (il attend un
      temps mort pour grouper les écritures) : sans flush(), le rapport partirait
      APRÈS que l'onglet soit mort, c'est-à-dire jamais. */

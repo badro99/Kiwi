@@ -236,7 +236,7 @@ check(enKeys.length >= 100, `le dictionnaire couvre le comptoir (${enKeys.length
 
 /* La caisse restaurant du téléphone (app native) : ce qu'un serveur touche en
    premier ne doit plus rester en français sur un appareil réglé en anglais. */
-for (const fr of ['À emporter', 'Tout', 'Plan de salle', 'Libre', 'Envoyer en cuisine', 'Payer en espèces', 'Pourboire', 'Confirmer', 'Nouvelle table', 'Ouvrir la table', 'Combien de couverts?', "Liste d'attente", 'Vider la commande']) {
+for (const fr of ['À emporter', 'Tout', 'Plan de salle', 'Libre', 'Envoyer en cuisine', 'Payer en espèces', 'Pourboire', 'Confirmer', 'Nouvelle table', 'Ouvrir la table', 'Combien de couverts ?', "Liste d'attente", 'Vider la commande']) {
   check(EN[fr] && EN[fr] !== fr && AR[fr], `caisse restaurant traduite : « ${fr} »`);
 }
 /* Annuler ou rouvrir une vente depuis « Réimprimer » (pos-reprint.js) : la
@@ -363,7 +363,7 @@ for (const [fr, en] of [
   let rendered;
   const savedCreate = document.createElement;
   document.createElement = () => (rendered = Object.assign(el(), { querySelector: () => ({}) }));
-  const ctx = { window, document, esc: s => String(s), fmtMAD: n => String(n), icons() {}, bqFinishClose() {}, bqPrintReport() {}, zCloseTotals: (pair, net, fmt) => String(fmt(net)) };
+  const ctx = { window, document, esc: s => String(s), fmtMAD: n => String(n), icons() {}, bqFinishClose() {}, bqPrintReport() {}, bqKitSkin: () => false, bqSellerDay() {}, zCloseTotals: (pair, net, fmt) => String(fmt(net)) };
   vm.createContext(ctx);
   vm.runInContext(declaration(require('./pos-retail-test-source.cjs').inlineRegister(fs.readFileSync('assets/pos-boutique.js', 'utf8')).replace(/^(?:import .*;\n)+/, ''), 'bqShowPostClose'), ctx);   /* the register day lives in pos-boutique/register.js: read back in place */
   for (const [lang, title, skip] of [['fr','Journée clôturée','Continuer sans imprimer'], ['en','Day closed','Continue without printing'], ['ar','تم إغلاق اليوم','المتابعة دون طباعة']]) {
