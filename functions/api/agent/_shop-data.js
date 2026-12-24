@@ -69,6 +69,8 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
   const COLS = { seller: 'seller_id', channel: "COALESCE(channel, '')", client: 'client_id', method: "COALESCE(method, '')" };
   const where = (f = {}) => { const k = Object.keys(f).filter((x) => COLS[x] && f[x] != null); return { sql: k.map((x) => ` AND ${COLS[x]} = ?`).join(''), args: k.map((x) => String(f[x])) }; };
 
+  /* Toute période demandée tient dans la vie du commerce : pas avant sa première vente, pas après aujourd'hui, quatre ans au plus. « 1900 » ne lance pas mille lectures. */
+  const within = async (a, b, sold = true) => { const to = b > today ? today : b, first = sold ? await shop.firstDay() : null; return [[a, addBusinessDays(today, -MAX_COST_DAYS), first || a].sort().pop(), to]; };
   const shop = {
     merchant, name: str(cfg.name) || merchant, type: str(cfg.type, 40), city: str(cfg.city, 60), plan: str(cfg.plan, 20), country, currency: Countries.currencyOf(country) || 'MAD',
     zone, cutoff, now, today, hour: Math.floor((now - start(today)) / 3600000) + cutoff, flags,
@@ -81,9 +83,10 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
       return timed(await query(from, to, ` SELECT ${k}CAST(ts / 3600000 AS INTEGER) AS h, ${CENTS} FROM s WHERE 1 = 1${w.sql} GROUP BY h${k ? ', k' : ''}`, w.args));
     }),
     /* Les articles : { k, cat, q, net, cost, costed, tickets, day?, hour? } ; net et cost en centimes, retours déduits. */
-    lines: ({ from, to, by = 'item', time = false, item, cat, filter }) => once('l' + JSON.stringify([from, to, by, time, item, cat, filter]), async () => {
+    lines: ({ from: from0, to: to0, by = 'item', time = false, item, cat, filter }) => once('l' + JSON.stringify([from0, to0, by, time, item, cat, filter]), async () => {
+      const [from, to] = await within(from0, to0); if (from > to) return [];
       /* Au-delà de six semaines, mois par mois : la même somme, trois fois plus vite, et un mois déjà lu ne se relit pas. */
-      const parts = monthsOf(from, to > today ? today : to);
+      const parts = monthsOf(from, to);
       if (parts.length > 1 && addBusinessDays(from, 45) < to) {
         const by_ = new Map(), plus = (x, y) => (x == null ? y : y == null ? x : x + y);
         for (const list of await Promise.all(parts.map(([a, b]) => shop.lines({ from: a, to: b, by, time, item, cat, filter })))) for (const r of list) {
@@ -132,7 +135,7 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
     spent: (from, to) => once('x' + from + to, async () => ((await rowsFor(env, merchant, from, to)).rows || []).filter((r) => r.date >= from && r.date <= to)),
     /* Mois par mois : sur plusieurs mois d'un coup, la règle de la paie n'en compte qu'un seul (_payroll-rule.js, share ≤ 1). */
     overheads: (from0, to0) => once('o' + from0 + to0, async () => {
-      const to = to0 > today ? today : to0, from = [from0, addBusinessDays(to, -MAX_COST_DAYS)].sort().pop(), env = calm;
+      const [from, to] = await within(from0, to0, false), env = calm;
       const parts = monthsOf(from, to);
       if (parts.length === 1) return overheadsOf(env, merchant, from, to, { now });
       const loaded = await rowsFor(env, merchant, from, to), all = await Promise.all(parts.map(([a, b]) => overheadsOf(env, merchant, a, b, { now, loaded }))), by = new Map(), sum = (k) => all.reduce((t, o) => t + num(o[k]), 0);

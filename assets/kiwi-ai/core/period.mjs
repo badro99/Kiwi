@@ -20,7 +20,8 @@ const quarter = (y, q) => [`${y}-${String(q * 3 - 2).padStart(2, '0')}-01`, mont
 export const quarterOf = (d) => [+d.slice(0, 4), Math.ceil(+d.slice(5, 7) / 3)];
 
 /* → { from, to, days?, key } ; days : une liste de journées non contiguës (les trois derniers samedis). */
-export function period(text, today, { ramadan = RAMADAN } = {}) {
+export function period(text, today, o) { const p = read(text, today, o); return p && (p.from < '2015-01-01' || span(p.from, p.to) > 4800) ? null : p; }   // Kiwi n'existait pas avant
+function read(text, today, { ramadan = RAMADAN } = {}) {
   const s = String(text || '').trim().toLowerCase().replace(/[\s-]*(?:to|→|\.\.\.?)[\s-]*(?=\d{4})/, '..').replace(/ /g, '_'), m = today.slice(0, 7), y = +today.slice(0, 4);
   const P = (from, to, key = s, days) => ({ from, to, key, ...(days ? { days } : {}), live: to >= today && from <= today, future: from > today });
   let x;
