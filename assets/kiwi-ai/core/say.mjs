@@ -1,0 +1,31 @@
+/* Kiwi AI · des faits à la phrase, sans modèle. La même réponse sert le mode privé, le quota épuisé,
+ * les boutons, et les questions courantes, dans la langue de la question. */
+import fr from './say/fr.mjs';
+import en from './say/en.mjs';
+import ar from './say/ar.mjs';
+import { dj, az } from './say/darija.mjs';
+import { nameOf } from './names.mjs';
+import { monthName } from './period.mjs';
+
+const MAKERS = { fr, en, ar, dj, az }, NB = '\u202f', made = {};
+const CUR = { fr: 'MAD', en: 'MAD', ar: 'درهم', dj: 'درهم', az: 'dh' };
+/* 1 188 MAD · 99,72 MAD · −4 643 MAD. Les centimes ne comptent que sous cent ; e() les garde pour les impôts. */
+export function writer(lang = 'fr') {
+  const en = lang === 'en', dec = en ? '.' : ',', sep = en ? ',' : NB, tight = lang === 'fr' || lang === 'az' ? '\u00a0' : '';
+  const n = (v, digits) => { const x = Number(v) || 0, k = digits != null ? digits : Math.abs(x) >= 100 || Number.isInteger(x) ? 0 : 2, [i, f] = Math.abs(x).toFixed(k).split('.'), z = f && digits == null && /^0+$/.test(f) ? '' : f; return (x < 0 && Number(Math.abs(x).toFixed(k)) ? '\u2212' : '') + i.replace(/\B(?=(\d{3})+$)/g, sep) + (z ? dec + (digits == null && z.length === 2 && z[1] === '0' && k === 2 && Math.abs(x) < 20 ? z[0] : z) : ''); };
+  const e = (v) => n(v, Math.abs(Number(v) || 0) >= 1000 || Number.isInteger(Math.round((Number(v) || 0) * 100) / 100) ? 0 : 2) + '\u00a0' + CUR[lang];
+  const m = (v, sign) => (sign && Number(v) > 0 ? '+' : '') + n(v) + '\u00a0' + CUR[lang], p = (v) => n(Math.round((Number(v) || 0) * 10) / 10, Number.isInteger(Math.round((Number(v) || 0) * 10) / 10) ? 0 : 1) + tight + '%';
+  const L = lang === 'dj' ? 'ar' : lang === 'az' ? 'fr' : lang;
+  const d = (iso) => { const [y, mo, da] = String(iso || '').split('-').map(Number); if (!da) return String(iso || ''); const name = monthName(`${y}-${String(mo).padStart(2, '0')}`, L).replace(/\s*\d{4}\s*$/, ''); return en ? `${da} ${name}` : `${da === 1 && L === 'fr' ? '1er' : da} ${name}`; };
+  const AND = { fr: ' et ', en: ' and ', ar: ' و', dj: ' و', az: ' w ' }[lang], OR = { fr: ' ou ', en: ' or ', ar: ' أو ', dj: ' ولا ', az: ' wla ' }[lang];
+  const list = (a, or) => { const l = (a || []).filter(Boolean); return l.length < 2 ? l[0] || '' : l.slice(0, -1).join(lang === 'ar' || lang === 'dj' ? '، ' : ', ') + (or ? OR : AND) + l[l.length - 1]; };
+  return { lang, m, e, n, p, d, list, cap: (s) => { const t = String(s || ''); return t.charAt(0).toUpperCase() + t.slice(1); }, month: (x) => monthName(x, L), name: (g, k) => nameOf(g, k, lang) };
+}
+const of = (lang) => { const l = MAKERS[lang] ? lang : 'fr'; return made[l] || (made[l] = { u: writer(l), ...MAKERS[l](writer(l)) }); };
+/* La phrase d'un outil. r = { facts } ou { ask, info }. */
+export function say(tool, r, lang = 'fr') { const S = of(lang); if (r.ask) return S.ask[r.ask] ? S.ask[r.ask](r.info || {}) : ''; const fn = S.say[tool]; try { return fn ? String(fn(r.facts || {}, r.args || {}) || '').replace(/ +/g, ' ').trim() : ''; } catch (_) { return ''; } }
+/* Une ligne de la liste du matin : { title, text, button }. */
+const NEAR = { dj: 'ar', az: 'fr' };
+export function sayRow(row, lang = 'fr') { const S = of(NEAR[lang] || lang), fn = S.signal[row.id]; if (!fn) return null; try { const [title, text, button] = fn(row); return { title, text, button }; } catch (_) { return null; } }
+/* Une cause, pour la fiche : { ic, name, sub, val }. */
+export function sayCause(k, lang = 'fr') { const S = of(NEAR[lang] || lang); return (S.cause[k.kind] || (() => ({ name: '' })))(k); }

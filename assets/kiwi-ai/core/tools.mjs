@@ -64,6 +64,6 @@ export function cleanArgs(name, raw) {
 /* Lance un outil. Une question en retour (Ask) n'est pas une panne ; une panne se dit sans détail. */
 export async function runTool(shop, name, raw, lang = 'fr') {
   const t = TOOLS[name]; if (!t) return { ask: 'unknown-tool', info: { tools: Object.keys(TOOLS) } };
-  const a = cleanArgs(name, raw), l = lang === 'dj' || lang === 'az' ? 'ar' : lang; for (const k of t.need || []) if (a[k] == null) return { ask: 'missing-argument', info: { argument: k, choices: t.p[k].e } };
+  const a = cleanArgs(name, raw), l = lang === 'dj' ? 'ar' : lang === 'az' ? 'fr' : lang; for (const k of t.need || []) if (a[k] == null) return { ask: 'missing-argument', info: { argument: k, choices: t.p[k].e } };
   try { const r = await t.run(shop, a, l); return { ...r, args: a }; } catch (e) { if (e instanceof Ask || e.code) return { ask: e.code || 'error', info: e.info || undefined, args: a }; throw e; }
 }

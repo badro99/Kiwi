@@ -106,6 +106,7 @@ export function dayName(d, lang = 'fr', { week = true, year = false } = {}) {
   const n = +d.slice(8), mo = MONTHS[lang][+d.slice(5, 7) - 1], w = week ? DAYS[lang][dow(d)] + ' ' : '';
   return w + (lang === 'en' ? `${n} ${mo}` : `${n === 1 && lang === 'fr' ? '1er' : n} ${mo}`) + (year ? ' ' + d.slice(0, 4) : '');
 }
+export const quarterName = (y, k, lang = 'fr') => (lang === 'en' ? `Q${k} ${y}` : lang === 'ar' ? `الفصل ${['الأول', 'الثاني', 'الثالث', 'الرابع'][k - 1]} ${y}` : `${k}${k === 1 ? 'er' : 'e'} trimestre ${y}`);
 export function periodName(p, today, lang = 'fr') {
   const Y = p.from.slice(0, 4) !== today.slice(0, 4), one = p.from === p.to;
   const W = { fr: ['aujourd’hui', 'hier', 'demain', 'du', 'au', 'jusqu’à aujourd’hui', 'trimestre'], en: ['today', 'yesterday', 'tomorrow', 'from', 'to', 'so far', 'quarter'], ar: ['اليوم', 'أمس', 'غداً', 'من', 'إلى', 'إلى اليوم', 'الفصل'] }[lang];

@@ -106,6 +106,7 @@ async function kitchen(shop, a, ing, lang) {
   }
   const list_ = rows.filter((x) => x.order).sort((x, y) => (x.days_left ?? 99) - (y.days_left ?? 99)), by = new Map(); for (const x of list_) { const k = x.supplier || '?'; by.set(k, [...(by.get(k) || []), x]); }
   const facts = { to_order: [...by].map(([supplier, l]) => ({ supplier, items: l.map((x) => ({ name: x.name, in_stock: x.have + ' ' + x.unit, days_left: x.days_left, order: x.order + ' ' + x.unit, estimated_cost: Math.round(x.order * x.unit_price) })) })), total_estimated_cost: Math.round(list_.reduce((t, x) => t + x.order * x.unit_price, 0)), covers_until: horizon[horizon.length - 1], enough_of: rows.filter((x) => !x.order).map((x) => x.name), stock_value: Math.round(rows.reduce((t, x) => t + x.have * (x.unit_price || 0), 0)) };
+  if (a.what === 'value') return { facts: { stock_value: facts.stock_value, products: rows.length }, card: { type: 'value', cost: facts.stock_value, retail: null, pieces: null, rows: [...rows].sort((x, y) => y.have * (y.unit_price || 0) - x.have * (x.unit_price || 0)).slice(0, 5).map((x) => ({ name: x.name, n: x.have, unit: x.unit, value: Math.round(x.have * (x.unit_price || 0)) })) } };
   return { facts, card: { type: 'order', groups: [...by].map(([supplier, l]) => ({ supplier, rows: l })), total: facts.total_estimated_cost, until: facts.covers_until } };
 }
 async function shelves(shop, a, lang) {

@@ -67,13 +67,13 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
     SUM(CASE WHEN rf = 0 THEN disc ELSE 0 END) AS disc, SUM(CASE WHEN rf = 0 AND tip > 0 THEN tip ELSE 0 END) AS tips`;
   /* Les filtres permis, chacun une colonne fixe et une valeur liée. */
   const COLS = { seller: 'seller_id', channel: "COALESCE(channel, '')", client: 'client_id', method: "COALESCE(method, '')" };
-  const where = (f = {}) => { const k = Object.keys(f).filter((x) => COLS[x] && f[x] != null); return { sql: k.map((x) => ` AND ${COLS[x]} = ?`).join(''), args: k.map((x) => String(f[x])) }; };
+  const where = (f = {}) => { const k = Object.keys(f).filter((x) => COLS[x] && f[x] != null); const cut = Number(f.before) > 0; return { sql: k.map((x) => ` AND ${COLS[x]} = ?`).join('') + (cut ? ' AND ts < ?' : ''), args: [...k.map((x) => String(f[x])), ...(cut ? [Number(f.before)] : [])] }; };
 
   /* Toute période demandée tient dans la vie du commerce : pas avant sa première vente, pas après aujourd'hui, quatre ans au plus. « 1900 » ne lance pas mille lectures. */
   const within = async (a, b, sold = true) => { const to = b > today ? today : b, first = sold ? await shop.firstDay() : null; return [[a, addBusinessDays(today, -MAX_COST_DAYS), first || a].sort().pop(), to]; };
   const shop = {
     merchant, name: str(cfg.name) || merchant, type: str(cfg.type, 40), city: str(cfg.city, 60), plan: str(cfg.plan, 20), country, currency: Countries.currencyOf(country) || 'MAD',
-    zone, cutoff, now, today, hour: Math.floor((now - start(today)) / 3600000) + cutoff, flags,
+    zone, cutoff, now, today, hour: Math.floor((now - start(today)) / 3600000) + cutoff, minute: Math.floor(((now - start(today)) % 3600000) / 60000), flags,
     calendar: { features: calendarFeatures, nextRamadan },
     start, businessDay: (ts) => businessDate(ts, cutoff, zone),
 
