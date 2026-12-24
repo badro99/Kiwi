@@ -1144,7 +1144,7 @@
      (cat boutique-catalog-parts.js boutique-catalog-shelf.js, comme la caisse :
      aucune balise de plus), AVANT le fichier principal qui les appelle. -->
 <script type="kiwi/later" data-src="assets/boutique-catalog-till.js?v=10"></script>
-<script type="kiwi/later" data-src="assets/boutique-catalog.js?v=53"></script>
+<script type="kiwi/later" data-src="assets/boutique-catalog.js?v=54"></script>
 <!-- Les rayons tout prêts proposés à un magasin qui démarre (Maison / arts de
      la table). APRÈS boutique-catalog.js, dont il écrit les catégories et les
      articles ; il ne fait rien tant que personne ne l'ouvre. -->
@@ -1208,7 +1208,7 @@
 
 <script type="kiwi/later" data-src="assets/clients-directory.js?v=72"></script>
 <script type="kiwi/later" data-src="assets/customer-retention.js?v=28"></script>
-<script src="assets/pages/dashboard-startup.js?v=670" data-startup="menu"></script>
+<script src="assets/pages/dashboard-startup.js?v=671" data-startup="menu"></script>
 <!-- La voie d'entrée : reprendre le fichier d'articles de l'ancienne caisse au
      lieu de le retaper. Sert l'inventaire boutique ET la carte restaurant, donc
      APRÈS boutique-catalog.js et menu-catalog.js dont il écrit les données. -->
@@ -1223,9 +1223,9 @@
      which reads its top-level declarations as globals. -->
 <script type="kiwi/later" data-src="assets/orderpro-publish.js?v=10"></script>
 <script type="kiwi/later" data-src="assets/orderpro-panel.js?v=8"></script>
-<script type="kiwi/later" data-src="assets/team/merge.js?v=2"></script>
-<script src="assets/field-merge.js?v=13" defer></script>
-<script type="kiwi/later" data-src="assets/floorplan-core.js?v=2061"></script>
+<script type="kiwi/later" data-src="assets/team/merge.js?v=3"></script>
+<script src="assets/field-merge.js?v=14" defer></script>
+<script type="kiwi/later" data-src="assets/floorplan-core.js?v=2062"></script>
 <!-- The till's live room for the Plan de salle (KiwiFloorLive). Read-only
      poller of /api/floor/live; pages-pro.js reads it at open time. -->
 <script type="kiwi/later" data-src="assets/floorplan-live.js?v=28"></script>
@@ -1235,7 +1235,7 @@
 <!-- Startup owners retain their classic deferred order before DOMContentLoaded.
      The explicit record also preserves critical priorities and offline URLs.
      Optional QR, channel and import/scan tools stay behind the first-use loader. -->
-<script src="assets/pages/dashboard-startup.js?v=670"></script>
+<script src="assets/pages/dashboard-startup.js?v=671"></script>
 <link rel="stylesheet" href="assets/planning-ui.css?v=29">
 <link rel="stylesheet" href="assets/briefing-items.css?v=1">
 <link rel="stylesheet" href="assets/help-centre.css?v=9">
@@ -1243,7 +1243,7 @@
 <script type="kiwi/later" data-src="assets/trade-workspace-schema.js?v=17"></script>
 <script type="kiwi/later" data-src="assets/trade-workspaces.js?v=29"></script>
 <script type="kiwi/later" data-src="assets/delivery-receivables.js?v=5"></script>
-<script type="kiwi/later" data-src="assets/reservations.js?v=56"></script>
+<script type="kiwi/later" data-src="assets/reservations.js?v=57"></script>
 <script type="kiwi/later" data-src="assets/operations.js?v=18"></script>
 <script type="kiwi/later" data-src="assets/operations-ui.js?v=40"></script>
 <!-- Exact-trade operational boards. Loaded after the specialist modules so it

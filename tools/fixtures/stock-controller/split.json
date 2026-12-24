@@ -137,7 +137,8 @@
         "statusOf",
         "t",
         "topBackdrop",
-        "wireDismiss"
+        "wireDismiss",
+        "servesDishes"
       ],
       "prefix": "/* Stock alerts. Reads only the listed bridge dependencies and declared browser services. */\nwindow.KiwiStockInternal.install('alerts', (S) => {\n  'use strict';\n  const { IGNORE_KEY, M86_COPY, TIER_LOW, actualLastDelivery, catLabel, closeTopModal, currentStockFor, currentVenueId, daysOfStock, esc, fmtDateShort, fmtMad, fmtUnit, getInv, isAlertIgnored, isRetailStock, lang, stMarked86, stOverlayRaw, stShowReal, statusOf, svg, t, topBackdrop, wireDismiss } = S;\n\n  ",
       "suffix": "return { stockConfiguredSupplierName, stockSupplierEvidence, stockAlertState, computeTier1LowAlerts, overviewAlertRows, setupNotices, ignoredAlerts, ignoreAlert, openMark86, renderAlertCard, dishesUsing };\n});\n",

@@ -35,7 +35,9 @@ function alertCards() {
   const S = { lang: () => L, esc: (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])),
     t: (k, ...a) => { const v = (STR[L] || STR.fr)[k] != null ? (STR[L] || STR.fr)[k] : STR.fr[k]; return typeof v === 'function' ? v(...a) : v != null ? v : k; },
     statusOf: (it) => it.status, daysOfStock: () => 3, currentStockFor: (it) => it.stock, fmtUnit: (q, u) => `${Math.round(q * 1000) / 1000} ${u}`,
-    kit: () => catalogKit(), svg: () => '', catLabel: (c) => c, fmtDateShort: (d) => String(d), actualLastDelivery: () => null };
+    kit: () => catalogKit(), svg: () => '', catLabel: (c) => c, fmtDateShort: (d) => String(d), actualLastDelivery: () => null,
+    /* the real helper of stock.js, in a restaurant */
+    servesDishes: vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'assets/stock.js'), 'utf8').match(/const servesDishes = .*;/)[0] + ' servesDishes', { window: { KiwiConfig: { type: 'restaurant' } } }) };
   const book = [{ itemName: 'Pizza', ingredients: [{ stock: 'farine' }] }, { itemName: 'Calzone', ingredients: [{ stock: 'farine' }] }, { itemName: 'Salade', ingredients: [{ stock: 'tomate' }] }];
   let api = null;
   const win = { KiwiStockInternal: { install: (_, fn) => { api = fn(S); } },

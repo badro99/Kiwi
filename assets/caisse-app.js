@@ -3721,7 +3721,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
         if (shiftMerchant === here) {
           persistShift._warned = false;
           try { persistShift(); } catch (_) {}
-          try { window.KiwiTillTenant?.drop(here); } catch (_) {}
+          try { window.KiwiTillTenant?.drop(here, shiftOpenedAt.toISOString()); } catch (_) {}
         }
         return;
       }
@@ -3765,7 +3765,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
         })();
         /* Non appairée, la caisse n'a pas de commerce : elle n'en reprend le
            service d'aucun. Seul un blob sans commerce (démo, local) passe. */
-        if (String(saved.merchant || '') !== here && !claimSavedService(saved, here)) {
+        if (String(saved.merchant || '') !== here) {
           return;
         }
       } catch (_) {}

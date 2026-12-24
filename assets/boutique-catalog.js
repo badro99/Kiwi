@@ -1200,7 +1200,7 @@
   function barcodeExists(code) { return !!barcodeOwner(code); }
 
   /* ───────────────── stats / caisse compat ───────────────── */
-  function stats() {
+  const lowAt = (p) => (+(p && p.reorderLevel) >= 1 ? Math.floor(+p.reorderLevel) : 5); function stats() {   // « bas » : la règle de l'Inventaire, lue aussi par la page Stock
     const products = db.products.filter((p) => !p.archived);
     /* Deux bases, jamais confondues :
        - stockCost  : ce que la marchandise a COÛTÉ. C'est le chiffre d'une compta,
@@ -1223,7 +1223,7 @@
          (repli prix) reste tel quel pour les caisses ; le dashboard, lui, ne mélange
          pas coût réel et prix de vente sous un seul libellé. */
       if (cost > 0) { costed++; stockCostKnown += s * cost; }
-      if (s === 0) ruptures++; else if (s <= (+p.reorderLevel > 0 ? Math.floor(+p.reorderLevel) : 5)) low++;
+      if (s === 0) ruptures++; else if (s <= lowAt(p)) low++;
     });
     return { products: products.length, variants: db.variants.length, totalStock, stockValue, stockCost, stockCostKnown, costed, ruptures, low, categories: db.categories.length };
   }
@@ -1410,7 +1410,7 @@
     // util
     // Les ventes pièce par pièce (motif « vente ») : la forme des tailles que la boutique écoule (boutique-size-split.js).
     soldMoves: () => (load(), (db.moves || []).filter((m) => m && m.why === 'vente' && m.d < 0).map((m) => ({ vid: m.vid, n: -m.d, at: m.at }))),
-    deliveryMoves: (tag) => (load(), (db.moves || []).filter((m) => m && m.d < 0 && String(m.id).indexOf(tag) === 0).map((m) => ({ id: m.id, n: -m.d }))), stats: () => (load(), stats()), compat: () => (load(), compat()), exportCsv: () => (load(), exportCsv()),
+    deliveryMoves: (tag) => (load(), (db.moves || []).filter((m) => m && m.d < 0 && String(m.id).indexOf(tag) === 0).map((m) => ({ id: m.id, n: -m.d }))), stats: () => (load(), stats()), lowAt, compat: () => (load(), compat()), exportCsv: () => (load(), exportCsv()),
     get _key() { return KEY; }, get _venue() { return VENUE; },
   };
 })();

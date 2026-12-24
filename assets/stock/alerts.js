@@ -1,7 +1,7 @@
 /* Stock alerts. Reads only the listed bridge dependencies and declared browser services. */
 window.KiwiStockInternal.install('alerts', (S) => {
   'use strict';
-  const { IGNORE_KEY, M86_COPY, TIER_LOW, actualLastDelivery, catLabel, closeTopModal, currentStockFor, currentVenueId, daysOfStock, esc, fmtDateShort, fmtMad, fmtUnit, getInv, isAlertIgnored, isRetailStock, kit, lang, stMarked86, stOverlayRaw, stShowReal, statusOf, t, topBackdrop, wireDismiss } = S;
+  const { IGNORE_KEY, M86_COPY, TIER_LOW, actualLastDelivery, catLabel, closeTopModal, currentStockFor, currentVenueId, daysOfStock, esc, fmtDateShort, fmtMad, fmtUnit, getInv, isAlertIgnored, isRetailStock, kit, lang, stMarked86, stOverlayRaw, stShowReal, statusOf, t, topBackdrop, wireDismiss, servesDishes } = S;
 
   function stockConfiguredSupplierName(value) {
     const name = String(value || '').trim();
@@ -23,11 +23,14 @@ window.KiwiStockInternal.install('alerts', (S) => {
 
   function stockAlertState(it, stock) {
     const s = Number(stock);
-    const threshold = Number(it?.reorderLevel);
+    /* Un article de boutique porte lowAt, la règle de l'Inventaire (son seuil,
+       5 à défaut, atteint compris) : les deux pages comptent pareil. */
+    const retailAt = Number(it?.lowAt);
+    const threshold = retailAt > 0 ? retailAt : Number(it?.reorderLevel);
     const hasThreshold = Number.isFinite(threshold) && threshold > 0;
     const status = !Number.isFinite(s) || s <= 0
       ? 'out'
-      : (hasThreshold && s < threshold ? 'low' : 'ok');
+      : (hasThreshold && (retailAt > 0 ? s <= threshold : s < threshold) ? 'low' : 'ok');
     return {
       status,
       threshold: hasThreshold ? threshold : null,
@@ -310,7 +313,7 @@ window.KiwiStockInternal.install('alerts', (S) => {
         : [`${esc(t('level'))} : ${esc(fmtUnit(cur, it.unit))}`, `${esc(t('par'))} : ${esc(fmtUnit(it.parLevel, it.unit))}`]),
       deliveryMeta, supplierMeta,
     ], isOut
-      ? act('stock-mark-86', t('btnMark86'), byName) + act('stock-urgent-order', t('btnUrgentOrder'), byId, true)
+      ? (servesDishes() ? act('stock-mark-86', t('btnMark86'), byName) : '') + act('stock-urgent-order', t('btnUrgentOrder'), byId, true)
       : act('stock-ignore-24h', t('btnIgnore'), byName) + act('stock-reorder', t('btnReorder'), byId, true));
   }
 

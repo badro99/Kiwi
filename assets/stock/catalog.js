@@ -1,7 +1,7 @@
 /* Stock · catalog. Fonctions privées, installées au premier usage. */
 window.KiwiStockInternal.install('catalog', (S) => {
   'use strict';
-  const { STR, allCategories, allergenKeys, catLabel, countStock, currentStockFor, daysOfStock, esc, fmtMad, fmtPct, fmtUnit, getInv, getSup, lang, moveStock, nutritionKeys, openMark86, openQuickOrder, render, retailCatalog, retailSetProductStock, stCategoryOverrides, stDeletedCategories, stDeletedItems, stDemoNote, stItemOverrides, stOverlayRaw, stOverlayScope, stSaveOverlay, stShowReal, stStockOverrides, statusOf, stockBusinessDate, stockLocationId, stockUnit, stockUnitOptions, svg, t, theoreticalUsageFor, variance } = S;
+  const { STR, allCategories, allergenKeys, catLabel, countStock, currentStockFor, daysOfStock, esc, fmtMad, fmtPct, fmtUnit, getInv, getSup, lang, moveStock, nutritionKeys, openMark86, openQuickOrder, render, retailCatalog, retailSetProductStock, stCategoryOverrides, stDeletedCategories, stDeletedItems, stDemoNote, stItemOverrides, stOverlayRaw, stOverlayScope, stSaveOverlay, stShowReal, stStockOverrides, statusOf, stockBusinessDate, stockLocationId, stockUnit, stockUnitOptions, svg, t, theoreticalUsageFor, variance, servesDishes } = S;
 
   function movementLabel(...args) { return S.stockMovements.movementLabel.apply(this, args); }
 
@@ -302,7 +302,7 @@ window.KiwiStockInternal.install('catalog', (S) => {
         </div>`}
       `,
       foot: `
-        <button class="st-btn" data-stock-mark-86 data-item-name="${esc(it.name)}">${esc(t('mItMark'))}</button>
+        ${servesDishes() ? `<button class="st-btn" data-stock-mark-86 data-item-name="${esc(it.name)}">${esc(t('mItMark'))}</button>` : ''}
         ${stShowReal() ? `<button class="st-btn" data-stock-detail-move data-item-id="${esc(it.id)}">${svg('swap', 12)}<span>Mouvement</span></button>` : ''}
         <button data-activation=write class="st-btn" data-stock-detail-edit data-item-id="${esc(it.id)}">${svg('edit', 12)}<span>${esc(t('mItEdit'))}</span></button>
         <button data-activation=write class="st-btn" data-stock-detail-delete data-item-id="${esc(it.id)}" style="color:#9a1f1f; border-color:rgba(154,31,31,0.35);">${esc(t('mItDelete'))}</button>
