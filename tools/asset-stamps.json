@@ -420,8 +420,8 @@
     "sha": "cea993a8dea76412"
   },
   "assets/caisse-refresh.js": {
-    "v": "16",
-    "sha": "a31f78041425da80"
+    "v": "17",
+    "sha": "e6ba9f7b67894cdd"
   },
   "assets/caisse-reservations.js": {
     "v": "5",
@@ -1704,8 +1704,8 @@
     "sha": "11612511deeed35c"
   },
   "assets/kiwi-env.js": {
-    "v": "19",
-    "sha": "1b978fdd852cf28e"
+    "v": "20",
+    "sha": "d3608869f5329f8d"
   },
   "assets/kiwi-report.css": {
     "v": "2",
