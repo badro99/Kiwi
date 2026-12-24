@@ -324,8 +324,8 @@
     "sha": "16c826c311b9779c"
   },
   "assets/caisse-app.js": {
-    "v": "79",
-    "sha": "86178ff5a9d33b6c"
+    "v": "80",
+    "sha": "ab3c9aa1b8df7617"
   },
   "assets/caisse-cash-recovery.js": {
     "v": "1",
@@ -536,8 +536,8 @@
     "sha": "eade5b78c93b95a9"
   },
   "assets/caisse/offline.js": {
-    "v": "19",
-    "sha": "8b0881342f915f26"
+    "v": "22",
+    "sha": "99084519dfc75398"
   },
   "assets/caisse/orders.js": {
     "v": "3",
@@ -3652,8 +3652,8 @@
     "sha": "347dcc4e43cc34ff"
   },
   "assets/till-tenant.js": {
-    "v": "10",
-    "sha": "0ff9f6eeb2ff5949"
+    "v": "12",
+    "sha": "eef0c08a8f2802ec"
   },
   "assets/tokens.css": {
     "v": "2054",

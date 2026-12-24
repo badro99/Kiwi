@@ -131,10 +131,12 @@ await S.run('direct open, refusal, retry, service, no code', async (t) => {
 
   t.step('the till address typed directly while the server refuses to pair');
   const page = await prepare();
-  let refuse = true;
+  let refuse = true, drop = false, paired_ = false;
   await page.setRequestInterception(true);
   page.on('request', (rq) => {
     if (refuse && /\/api\/pair\/create/.test(rq.url())) return rq.respond({ status: 401, contentType: 'application/json', body: '{"error":"unauthorized"}' });
+    if (/\/api\/pair\/create/.test(rq.url())) paired_ = true;
+    if (drop && paired_ && /\/api\/config/.test(rq.url())) return rq.abort('internetdisconnected');
     rq.continue();
   });
   // coverage: surface=caisse-entry locale=fr viewport=desktop
@@ -166,17 +168,25 @@ await S.run('direct open, refusal, retry, service, no code', async (t) => {
     const read = (k) => JSON.parse(localStorage.getItem(k) || 'null');
     return { mine: read('kiwi-caisse-shift:' + sl), legacy: read('kiwi-caisse-shift'), aside: read('kiwiQuarantine:shift:autre-shop') };
   }, slug);
-  const openWith = async (svc, { paired }) => {
+  const openWith = async (svc, { paired, preset = {}, wait = true, at = 'kiwi-caisse-shift', fill = 0 }) => {
     await page.goto(stack.base + '/mentions-legales.html', { waitUntil: 'domcontentloaded' });
-    await page.evaluate((sl, blob, keep) => {
+    await page.evaluate((sl, blob, keep, extra, where, slack) => {
       Object.keys(localStorage).filter((k) => /^(kiwi-caisse-shift|kiwiQuarantine)/.test(k)).forEach((k) => localStorage.removeItem(k));
       if (!keep) {
         ['kiwiPaired', 'kiwiPairedVenue'].forEach((k) => localStorage.removeItem(k));
         localStorage.setItem('kiwiPairHandoff', JSON.stringify({ merchant: sl, type: 'restaurant', name: 'TEST KIWI Direct', ts: Date.now() }));
       }
-      localStorage.setItem('kiwi-caisse-shift', JSON.stringify(blob));
-    }, slug, svc, paired);
+      localStorage.setItem(where, JSON.stringify(blob));
+      Object.entries(extra).forEach(([k, v]) => localStorage.setItem(k, v));
+      if (!slack) return;
+      localStorage.setItem('zz-fill-slack', 'z'.repeat(slack));
+      for (let n = 0, size = 1 << 20; size > 0; n++) {
+        try { localStorage.setItem('zz-fill-' + n, 'z'.repeat(size)); } catch (_) { size >>= 1; }
+      }
+      localStorage.removeItem('zz-fill-slack');
+    }, slug, svc, paired, preset, at, fill);
     await page.goto(stack.base + '/kiwi-caisse.html' + (paired ? '' : '?pair=1'), { waitUntil: 'domcontentloaded' });
+    if (!wait) return null;
     await page.waitForFunction((sl) => JSON.parse(localStorage.getItem('kiwiPairedVenue') || 'null')?.merchant === sl, { timeout: 30000 }, slug);
     await sleep(7000);   // one autosave beat (5 s)
     return stored(page);
@@ -196,6 +206,145 @@ await S.run('direct open, refusal, retry, service, no code', async (t) => {
     assert.equal(other.legacy, null, how + ': no unnamed copy left');
     assert.equal(other.aside && other.aside.merchant, 'autre-shop', how + ': set aside for its own shop');
   }
+
+  /* ── the security review's six holes (24 Dec) ────────────────────────── */
+  const forget = async () => {
+    await page.goto(stack.base + '/mentions-legales.html', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => Object.keys(localStorage).filter((k) => /^(kiwi-caisse-shift|kiwiQuarantine|kiwiPaired|kiwiPairHandoff|kiwiTillGateKnown|kiwi:caisse:offline)/.test(k)).forEach((k) => localStorage.removeItem(k)));
+  };
+  const open = () => page.evaluate(() => {
+    const up = (id) => { const e = document.getElementById(id); return !!(e && e.isConnected && getComputedStyle(e).display !== 'none'); };
+    return !up('tt-own') && !up('cp-pin-screen') && (document.body.classList.contains('is-unlocked') || !up('pin-screen'));
+  });
+
+  t.step('?op=1 alone proves nothing: same pairing, same code');
+  await forget();
+  refuse = true;
+  await page.goto(stack.base + '/kiwi-caisse.html?op=1', { waitUntil: 'domcontentloaded' });
+  await sleep(6000);
+  assert.equal(await open(), false, '?op=1: a refused pairing leaves the till covered');
+  refuse = false;
+  await page.goto(stack.base + '/kiwi-caisse.html?op=1', { waitUntil: 'domcontentloaded' });
+  await waitCodePad(page, 45000);
+  assert.equal((await state(page)).paired, slug, '?op=1: paired like any direct open');
+
+  t.step('the network drops right after pairing, on a fresh device');
+  await forget();
+  drop = true;
+  await page.goto(stack.base + '/kiwi-caisse.html', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => !!document.querySelector('#tt-own [data-tt-own]') || document.body.classList.contains('is-unlocked'), { timeout: 40000 });
+  await sleep(4000);
+  assert.equal(await open(), false, 'no roster: the till stays closed');
+  assert.ok((await state(page)).retry, 'retry offered');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await sleep(8000);
+  assert.equal(await open(), false, 'and a reload with the network still down keeps it closed');
+  drop = false;
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await waitCodePad(page, 45000);
+
+  t.step("a shop's own saved service is never overwritten by the unnamed one");
+  const own = JSON.stringify(Object.assign(service(''), { merchant: slug, openedAt: new Date(Date.now() - 3600000).toISOString(),
+    journal: [{ id: 'sale-own-1', time: new Date().toISOString(), label: 'TEST propre', amount: 70, method: 'cash', ref: 'T-2' }] }));
+  const sales = (p) => p.evaluate(() => Object.keys(localStorage).filter((k) => /^(kiwi-caisse-shift|kiwiQuarantine)/.test(k)).map((k) => {
+    let d = null; try { d = JSON.parse(localStorage.getItem(k)); } catch (_) {}
+    return { key: k, merchant: (d && d.merchant) || '', demo: !!(d && d.demo), ids: ((d && d.journal) || []).map((e) => e.id) };
+  }));
+  const holding = (rows, id) => rows.filter((r) => r.ids.includes(id));
+  for (const [where, paired] of [['kiwi-caisse-shift:' + slug, false], ['kiwi-caisse-shift:' + slug, true], ['kiwiQuarantine:shift:' + slug, false], ['kiwiQuarantine:shift:' + slug, true]]) {
+    const how = (where.startsWith('kiwiQ') ? 'set aside' : 'saved') + (paired ? ', reload' : ', hand-off');
+    await openWith(service(''), { paired, preset: { [where]: own } });
+    const rows = await sales(page);
+    assert.ok(holding(rows, 'sale-own-1').length, how + ": the shop's own sale is still there: " + JSON.stringify(rows));
+    assert.ok(holding(rows, 'sale-direct-1').length, how + ': the unnamed sale is still there: ' + JSON.stringify(rows));
+    assert.ok(!rows.some((r) => r.ids.includes('sale-own-1') && r.ids.includes('sale-direct-1')), how + ': never mixed');
+  }
+
+  t.step('a copy already set aside for the other merchant is kept');
+  const theirs = JSON.stringify(Object.assign(service(''), { merchant: 'autre-shop', openedAt: new Date(Date.now() - 7200000).toISOString(),
+    journal: [{ id: 'sale-theirs-1', time: new Date().toISOString(), label: 'TEST autre', amount: 90, method: 'cash', ref: 'T-3' }] }));
+  await openWith(service('autre-shop'), { paired: false, preset: { 'kiwiQuarantine:shift:autre-shop': theirs } });
+  let rows = await sales(page);
+  assert.ok(holding(rows, 'sale-theirs-1').length && holding(rows, 'sale-direct-1').length, 'both copies exist: ' + JSON.stringify(rows));
+  const taken = await page.evaluate(() => {
+    const T = window.KiwiTillTenant, out = [];
+    for (let i = 0; i < 3; i++) { const raw = T.take('autre-shop'); if (raw) out.push(JSON.parse(raw).journal[0].id); }
+    return out;
+  });
+  assert.deepEqual(taken.sort(), ['sale-direct-1', 'sale-theirs-1'], 'and both come back to their shop');
+
+  /* localStorage filled to the brim (`slack` characters left), then the load. */
+  const wide = (merchant) => { const d = service(merchant); d.journal[0].label = 'TEST ' + 'x'.repeat(6000); return d; };
+  const brim = async (key, svc, slack) => {
+    await page.goto(stack.base + '/mentions-legales.html', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('zz-fill')).forEach((k) => localStorage.removeItem(k)));
+    await openWith(svc, { paired: true, wait: false, at: key, fill: slack });
+    await sleep(8000);
+  };
+  const freeUp = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('zz-fill')).forEach((k) => localStorage.removeItem(k)));
+  const at = (rows, key) => rows.find((r) => r.key === key && r.ids.includes('sale-direct-1'));
+  const cover = () => page.evaluate(() => !!document.querySelector('#tt-own'));
+  const ownKey = 'kiwi-caisse-shift:' + slug;
+
+  t.step('full storage: a move does not need twice the space');
+  await brim(ownKey, wide('autre-shop'), 400);
+  rows = await sales(page);
+  assert.ok(at(rows, 'kiwiQuarantine:shift:autre-shop') && !at(rows, ownKey), 'moved aside: ' + JSON.stringify(rows));
+  assert.equal(await cover(), false, 'and the till is not held');
+  await freeUp();
+
+  const long = 'autre-' + 'y'.repeat(900);
+  t.step('full storage: the old key stays where it is and the till opens');
+  await brim('kiwi-caisse-shift', wide(long), 100);
+  rows = await sales(page);
+  assert.ok(at(rows, 'kiwi-caisse-shift') && !rows.some((r) => r.key !== 'kiwi-caisse-shift' && r.ids.includes('sale-direct-1')), 'left there: ' + JSON.stringify(rows.map((r) => r.key.slice(0, 40))));
+  assert.equal(await cover(), false, 'no hold for the old key');
+  await freeUp();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await sleep(8000);
+  rows = await sales(page);
+  assert.ok(at(rows, 'kiwiQuarantine:shift:' + long) && !at(rows, 'kiwi-caisse-shift'), 'moved at the next load');
+
+  t.step("full storage: the shop's own key cannot be freed, the till waits");
+  await brim(ownKey, wide(long), 100);
+  rows = await sales(page);
+  assert.ok(at(rows, ownKey), "the service is still under the shop's key: " + JSON.stringify(rows.map((r) => r.key.slice(0, 40))));
+  assert.equal(await cover(), true, 'held: the autosave would overwrite it');
+  await freeUp();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await sleep(8000);
+  assert.ok(at(await sales(page), 'kiwiQuarantine:shift:' + long), 'moved once there is room');
+  assert.equal(await cover(), false);
+
+  for (const [kind, svc] of [['marked', () => Object.assign(service(''), { demo: true })],
+    ['older, with a seed row', () => { const d = service(''); d.journal.push({ id: 'seed-1', time: new Date().toISOString(), label: 'demo', amount: 5, method: 'cash', ref: 'S' }); return d; }]]) {
+    for (const paired of [false, true]) {
+      t.step('a demo service is never claimed by a real shop: ' + kind + (paired ? ', reload' : ', hand-off'));
+      await openWith(svc(), { paired });
+      rows = await sales(page);
+      assert.ok(!rows.some((r) => r.key === 'kiwi-caisse-shift:' + slug && r.ids.includes('sale-direct-1')), kind + ": not in the shop's books: " + JSON.stringify(rows));
+    }
+  }
+
+  t.step('a service born in a demo is marked as one');
+  const demoContext = await browser.createBrowserContext();
+  t.defer(() => demoContext.close());
+  const demo = await demoContext.newPage();
+  await demo.setBypassServiceWorker(true);
+  await demo.setCookie(...await page.cookies());   // the till page itself is behind the account gate
+  await demo.goto(stack.base + '/mentions-legales.html', { waitUntil: 'domcontentloaded' });
+  await demo.evaluate(() => localStorage.setItem('kiwiDemos', '1'));
+  await demo.goto(stack.base + '/kiwi-caisse.html', { waitUntil: 'domcontentloaded' });
+  await sleep(4000);
+  const born = await demo.evaluate(async () => {
+    if (!window.__kiwiCaisseBootedAsDemo) return 'not a demo';
+    document.querySelector('#ci-float-chips [data-float]:not([data-float="custom"])')?.click();
+    document.getElementById('clockin-btn').click();
+    await new Promise((r) => setTimeout(r, 6500));   // the autosave runs every 5 s
+    const key = Object.keys(localStorage).find((k) => k.startsWith('kiwi-caisse-shift'));
+    return key ? JSON.parse(localStorage.getItem(key)).demo : 'nothing saved ' + JSON.stringify(Object.keys(localStorage));
+  });
+  assert.equal(born, true);
 
   t.step('a shop with no staff code opens straight away');
   stack.db.prepare('DELETE FROM staff_pins WHERE merchant = ?').run(slug);
