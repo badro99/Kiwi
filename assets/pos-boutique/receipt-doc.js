@@ -31,7 +31,7 @@ function receiptDocInput(opts, parts, cashier, owed) {   /* owed : { merchant, c
     total: opts.amount,
     acompte: opts.acompte || null,
     customer: withLoyalty((owed && globalThis.window?.KiwiRetailBalances?.receiptCustomer?.(opts, owed)) || opts.customer || null, opts.rcLoyalty),
-    pay: (parts || []).map((x) => ({ label: x.m === 'avoir' ? ('Avoir ' + (x.code || '')) : x.m, amount: x.amount })),
+    pay: (parts || []).map((x) => (x.m === 'avoir' ? { m: 'avoir', code: x.code || '', amount: x.amount, left: x.left } : { label: x.m, amount: x.amount })),
     /* Le « reçu » du ticket, c'est ce que la main du client a posé sur le
        comptoir — donc la PART espèces plus le rendu, pas le total de la
        vente. Avec un paiement partagé (moitié carte, moitié espèces), le
@@ -75,4 +75,14 @@ function waReceiptTotals(opts, fmt, tr) {
   return rows;
 }
 
-export { receiptPrinterReady, receiptDocInput, waReceiptTotals, withLoyalty };
+/* Un avoir et une carte cadeau se paient pareil : un code, un solde, le même
+   registre. La caissière et la cliente, elles, ne les appellent pas pareil. */
+const isGiftCode = (code) => /^CC/i.test(String(code || ''));
+const creditWord = (code, tr) => (isGiftCode(code) ? tr('checkout.carte.cadeau', 'Carte cadeau') : tr('checkout.avoir', 'Avoir'));
+/* Ce qui reste dessus après la vente (checkout.js › commit le pose sur la part). */
+const creditLeft = (part, fmt, tr) => (part && part.left != null ? tr('checkout.credit.left', 'reste {n}', { n: fmt(part.left) }) : '');
+/* La ligne du paiement, sur le reçu WhatsApp : « Carte cadeau (reste 50,50 MAD) + Espèces ». */
+const waPayLine = (parts, fmt, tr, word) => (parts || []).map((x) => (x.m !== 'avoir' ? word(x.m)
+  : creditWord(x.code, tr) + (x.left != null ? ` (${creditLeft(x, fmt, tr)})` : ''))).join(' + ');
+
+export { receiptPrinterReady, receiptDocInput, waReceiptTotals, withLoyalty, isGiftCode, creditWord, creditLeft, waPayLine };

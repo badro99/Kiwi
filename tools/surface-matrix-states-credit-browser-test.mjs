@@ -39,7 +39,7 @@ try {
       await add(page);
       await click(page, '[data-bq-m="avoir"]');
       // The voucher payment sheet speaks the till's language (it stayed French).
-      const title = { fr: 'Avoir en paiement', en: 'Pay with a credit note', ar: 'الدفع بسند رصيد' }[locale];
+      const title = { fr: 'Avoir ou carte cadeau', en: 'Store credit or gift card', ar: 'رصيد أو بطاقة هدية' }[locale];
       await page.waitForFunction((x) => [...document.querySelectorAll('#bq-pay-veil.is-open .modal-title')].some((el) => el.textContent.trim() === x), { timeout: 5000 }, title);
       await page.type('#bq-av-code', code);
       await click(page, '#bq-av-code-form button[type="submit"]');

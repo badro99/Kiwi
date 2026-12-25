@@ -87,7 +87,7 @@
         '<p class="modal-subtle">' + (hit.num ? 'Ticket ' + esc(hit.num) + ', mêmes articles, même total.' : 'Mêmes articles, même total.') + '</p>' +
         '<p class="modal-subtle">Encaissez à nouveau seulement pour une autre cliente.</p>' +
         '<div class="' + esc(c.foot) + '">' +
-        '<button class="' + esc(c.no) + '" data-rs-no>Ne pas encaisser</button>' +
+        '<button class="' + esc(c.no) + '" style="white-space:nowrap;min-width:max-content" data-rs-no>Ne pas encaisser</button>' +
         '<button class="' + esc(c.yes) + '" data-rs-yes>Encaisser à nouveau</button>' +
         '</div>';
       var done = false;

@@ -706,6 +706,7 @@
           : err && err.code === 'already-cancelled' ? 'Cette vente est déjà annulée.'
           : err && err.code === 'sale-has-collections' ? 'Cette livraison a déjà des encaissements. Remboursez les reçus concernés avant de demander une correction au gérant.'
           : err && err.code === 'sale-has-refunds' ? 'Cette vente a déjà été remboursée ou transformée en avoir : l’annuler retirerait cet argent deux fois.'
+          : err && err.code === 'gift-card-used' ? 'Cette carte cadeau a déjà servi : sa vente ne s’annule plus.'
           : err && err.code === 'visit-still-open' ? 'Cette table sert encore. Rouvrez la note sur la même table, ou annulez seulement la vente.'
           : err && err.code === 'floor-table-required' ? 'Cette table n’est plus dans la salle. Choisissez-en une autre.'
           : err && /^(table-visit-required|visit-not-payment-closed)$/.test(err.code || '') ? 'La table de cette vente ne peut pas être rouverte. Annulez la vente, puis refaites la note.'

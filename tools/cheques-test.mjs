@@ -738,7 +738,7 @@ const histCount = (chequeId) => db.prepare('SELECT COUNT(*) AS n FROM cheque_his
     [src('assets/clients-directory.js'), /import\('\.\/client-cheques\.js\?v=\d+'\)\.then\(function \(lib\) \{ return lib\.mountClientCheques\(/, 'the client card loads its cheques'],
     [page, /filter\.startsWith\('party:'\)/, 'the portfolio opens filtered on a customer'],
     [page, /filter\.startsWith\('cheque:'\)/, 'the portfolio opens one cheque'],
-    [hd, /const cq = Array\.isArray\(payload && payload\.cheques\)[\s\S]{0,400}b\.dataset\.arg = 'cheque:' \+ id/, 'a voided sale offers its cheque']);
+    [src('assets/sale-sheet.js'), /h\(null, 'cheque:' \+ id\)[\s\S]*Array\.isArray\(done\.cheques\) && done\.cheques\.length\) offerCheque\(done\.cheques\)/, 'a voided sale offers its cheque']);
   assert.deepEqual(wiring.filter(([text, re]) => !re.test(text)).map((w) => w[2]), [], 'cheque wiring in the tills and the dashboard');
   ok('till: cheque sheet fields, demo sends nothing, offline queue per shop, idempotent per ticket, lands in the portfolio linked to the sale, 403 keeps the queue, one cheque for several balance tickets links them all and the customer card, wired into boutique (sale, exchange, balances) and Maison, formal till Arabic');
 }

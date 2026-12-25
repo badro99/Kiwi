@@ -844,10 +844,10 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
        restaurant ne doit pas se mettre à imprimer des zéros. */
     /* « Réglé en avoir » relu des parts `credit` du feed (pas d'un instantané figé).
        Boutique et maison seulement : ailleurs `credit` est l'ardoise. */
-    var avoirs = null, sa = sess.avoirs || {}, liveAv = { c: 0, n: 0 };
-    if (sess.avoirs || type === 'boutique' || type === 'maison') rows.forEach(function (s) { if (s.creditCents > 0 && !(s.kind === 'refund' || s.amount < 0)) { liveAv.c += s.creditCents; liveAv.n++; } });
+    var avoirs = null, sa = sess.avoirs || {}, liveAv = { c: 0, n: 0 }, sold = { c: 0, n: 0 };   // sold : les cartes cadeaux vendues, déjà dans le total encaissé
+    if (sess.avoirs || type === 'boutique' || type === 'maison') rows.forEach(function (s) { if (s.kind === 'refund' || s.amount < 0) return; if (s.creditCents > 0) { liveAv.c += s.creditCents; liveAv.n++; } if (/^Carte cadeau CC-/.test(s.label)) { sold.c += s.amount; sold.n++; } });
     var avIss = round2(num(sa.issued)), avUsed = liveAv.c ? round2(liveAv.c / 100) : round2(num(sa.used));
-    if (avIss || avUsed) avoirs = { issued: avIss, issuedCount: num(sa.issuedCount) || 0, used: avUsed, usedCount: liveAv.c ? liveAv.n : num(sa.usedCount) || 0 };
+    if (avIss || avUsed || sold.n) avoirs = { issued: avIss, issuedCount: num(sa.issuedCount) || 0, used: avUsed, usedCount: liveAv.c ? liveAv.n : num(sa.usedCount) || 0, ...(sold.n ? { gifts: round2(sold.c), giftsCount: sold.n } : {}) };
 
     var net = round2(gross - refundAmt);
     /* Ce qui est FACTURÉ mais pas ENCAISSÉ. Une livraison partie en compte et
@@ -1259,7 +1259,7 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
       received: round2(num(carried.acomptes && carried.acomptes.received) + num(own.acomptes && own.acomptes.received)),
       outstanding: round2(num(own.acomptes && own.acomptes.outstanding)),
     };
-    report.cancels = carried.cancels + own.cancels; report.items = round2(num(carried.items) + num(own.items)); report.itemsReturned = num(carried.itemsReturned) + num(own.itemsReturned); if (carried.avoirs || own.avoirs) report.avoirs = ['issued', 'issuedCount', 'used', 'usedCount'].reduce(function (o, k) { o[k] = round2(num((carried.avoirs || {})[k]) + num((own.avoirs || {})[k])); return o; }, {});   /* deux services : les pièces et les avoirs du premier aussi */
+    report.cancels = carried.cancels + own.cancels; report.items = round2(num(carried.items) + num(own.items)); report.itemsReturned = num(carried.itemsReturned) + num(own.itemsReturned); if (carried.avoirs || own.avoirs) report.avoirs = ['issued', 'issuedCount', 'used', 'usedCount'].concat((carried.avoirs || {}).giftsCount || (own.avoirs || {}).giftsCount ? ['gifts', 'giftsCount'] : []).reduce(function (o, k) { o[k] = round2(num((carried.avoirs || {})[k]) + num((own.avoirs || {})[k])); return o; }, {});   /* deux services : les pièces et les avoirs du premier aussi */
     if (window.KiwiDayReportVat && (carried.vat || own.vat)) report.vat = window.KiwiDayReportVat.merge(carried.vat, own.vat);
     var dN = num(carried.duplicates && carried.duplicates.count) + num(own.duplicates && own.duplicates.count);
     report.duplicates = dN ? { count: dN, amount: round2(num(carried.duplicates && carried.duplicates.amount) + num(own.duplicates && own.duplicates.amount)) } : null;

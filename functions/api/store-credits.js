@@ -158,7 +158,10 @@ export function foldedCode(raw) {
   return String(raw || '').toUpperCase().replace(/[\s‐-―−_]+/g, '-').replace(/[^A-Z0-9-]/g, '')
     .replace(/O/g, '0').replace(/[IL]/g, '1').slice(0, 40);
 }
-const FOLDED_CODE_SQL = "REPLACE(REPLACE(REPLACE(code, 'O', '0'), 'I', '1'), 'L', '1')";
+const FOLDED_CODE_SQL = "REPLACE(REPLACE(REPLACE(REPLACE(code, '-', ''), 'O', '0'), 'I', '1'), 'L', '1')";
+/* Le tiret ne compte pas : une caisse demandait « CC2KD… » pour la carte « CC-2KD… » vendue sur l'autre caisse et
+   s'entendait dire qu'elle n'existe pas (25 déc. 2026). Une douchette AZERTY écrit « 6 » à la place du tiret. */
+export const askedCode = (raw) => foldedCode(raw).replace(/-/g, '').replace(/^AV6(?=[0-9A-Z]{14}$)/, 'AV').replace(/^CC6(?=[0-9A-Z]{12}$)/, 'CC');
 
 async function merchantFor(request, env, asked) {
   const merchant = await entitledMerchant(request, env, asked, { allowTill: true, allowEmployee: true });
@@ -182,7 +185,7 @@ async function readCredits({ request, env }) {
   const clauses = ['merchant = ?'];
   /** @type {(string | number)[]} */
   const binds = [merchant];
-  if (code) { clauses.push(`${FOLDED_CODE_SQL} = ?`); binds.push(foldedCode(code)); }
+  if (code) { clauses.push(`${FOLDED_CODE_SQL} = ?`); binds.push(askedCode(code)); }
   if (customerId) { clauses.push('customer_id = ?'); binds.push(customerId); }
   if (active) { clauses.push("status = 'active' AND balance_cents > 0 AND expires_ts >= ?"); binds.push(now()); }
   const selected = `SELECT id FROM store_credits WHERE ${clauses.join(' AND ')} ORDER BY updated_ts DESC LIMIT 500`;

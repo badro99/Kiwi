@@ -1,8 +1,8 @@
-import { tr, $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, fmtDayY, fmtValidUntil, barcode, $$, shelf, colorLabel, renderExchNote, renderGrid, rayonOf, fmtDT, clById, clientList, lookupScan, commitEan, openClientModal, openSheet } from './sales.js?v=470';
+import { tr, $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, fmtDayY, fmtValidUntil, barcode, $$, shelf, colorLabel, renderExchNote, renderGrid, rayonOf, fmtDT, clById, clientList, lookupScan, commitEan, openClientModal, openSheet } from './sales.js?v=475';
 import { exchangeQueue, nextExchange, exchStartToast, sameArticle } from '../exchange-queue.js?v=2'; import { mountExchCut, cutFields } from './exch-cut.js?v=7'; import { mzSaleDiscount } from '../pos-maison/sale-discount.js?v=3';
-import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=470';
+import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=475';
 import { ticketDayIn, isTicketScan, bonCode, useBon } from './ticket-scan.js?v=3';
-import { _bqKey, bqActorId, syncReturnSales, freshSales, saleClient, root, state, retDayKey, retShiftDay, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistAvoirs, recordReturn, refreshOps, persistStock, stockAdd, persistDay, openVeil, closeVeil, newSaleId, variantStock, IS_DEMO, colorKey, showStockIssue, queueIfOffline, renderBadges, nextStandaloneTicketNumber, releaseTicketNumber, firstName, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, merchantSlug, payExistingBalance, renderAll, creditIntent, creditRequest, creditFromServer, avoirExpired, refreshRemoteAvoirs, BY_EAN, lineUnit } from '../pos-boutique.js?v=581';
+import { _bqKey, bqActorId, syncReturnSales, freshSales, saleClient, root, state, retDayKey, retShiftDay, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistAvoirs, recordReturn, refreshOps, persistStock, stockAdd, persistDay, openVeil, closeVeil, newSaleId, variantStock, IS_DEMO, colorKey, showStockIssue, queueIfOffline, renderBadges, nextStandaloneTicketNumber, releaseTicketNumber, firstName, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, merchantSlug, payExistingBalance, renderAll, creditIntent, creditRequest, creditFromServer, avoirExpired, refreshRemoteAvoirs, BY_EAN, lineUnit } from '../pos-boutique.js?v=586';
 import { retainDays, outsideWindow, windowSentence, reachDays, askLateExchange } from './return-window.js?v=12';
 import { ticketOwner } from './ticket-owner.js?v=10';
 import { windowHits, showMoreHits, moreHitsButton } from './ret-window.js?v=2';
@@ -11,11 +11,11 @@ import { tillNow, tillDate } from './till-clock.js?v=2';
 import '../money-cents.js?v=8';
 import { ozonOffer, ozonConnected, ozonCities, ozonLabel } from './ozon.js?v=16'; import { mzKickForCash } from '../pos-maison/drawer.js?v=5';
 import { bqDeliveryCard } from './delivery-card.js?v=12';
-import { receiptPrinterReady, receiptDocInput, waReceiptTotals } from './receipt-doc.js?v=6';
+import { receiptPrinterReady, receiptDocInput, waReceiptTotals, isGiftCode, creditWord, creditLeft, waPayLine } from './receipt-doc.js?v=7';
 import { retailModes, heldUntilText, accountOptionHtml, accountStep, avanceOptionHtml, avanceStep, dropOffMethods } from '../retail-avance.js?v=8'; import { walletCard } from '../wallet-link.js?v=1';
 const M = globalThis.KiwiMoney;
 let CX = null, CQ = null;   /* chargés à part (ils importent la caisse, pas l'inverse) : l'échange groupé (essai Amira Boutique) et le chèque reçu, qui rejoint le portefeuille (cheque-sheet.js ; absent, il s'encaisse comme avant) */
-import('./exch-combined.js?v=232').then((m) => { CX = m; }).catch(() => {});
+import('./exch-combined.js?v=237').then((m) => { CX = m; }).catch(() => {});
 import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
 
 
@@ -62,7 +62,7 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
         <div class="bq-ret-scroll"><div class="bq-ret-inner">
           ${activeAvoirs().length ? `
             <div class="bq-ret-bar" style="margin-top:14px;">
-              <div class="bq-ret-bar-lbl">Avoirs actifs · ${activeAvoirs().length}</div>
+              <div class="bq-ret-bar-lbl">${activeAvoirs().some((a) => isGiftCode(a.code)) ? 'Avoirs et cartes cadeaux' : 'Avoirs actifs'} · ${activeAvoirs().length}</div>
               ${activeAvoirs().map((a) => `
                 <button class="bq-favoir" data-bq-av="${esc(a.code)}" style="margin-bottom:6px;">
                   <i data-lucide="ticket"></i><b>${esc(a.code)}</b><span>${fmtMAD(a.balance)} · ${esc(a.holderName)}</span><span class="see">Voir</span>
@@ -165,7 +165,7 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
         <!-- whenLabel et non fmtHM : la liste couvre la semaine, et « 14:32 »
              tout court ne dit pas si la vente est de ce matin ou de mardi. -->
         <span class="bq-sale-when">${whenLabel(s.at)} · par ${esc(s.by)}</span>
-        <span class="bq-pill ${s.kind === 'echange' ? 'warn' : 'ok'}">${s.kind === 'echange' ? 'échange' : esc(s.methods)}</span>
+        <span class="bq-pill ${s.kind === 'echange' ? 'warn' : 'ok'}">${s.kind === 'echange' ? 'échange' : s.kind === 'carte-cadeau' ? 'carte cadeau · ' + esc(s.methods) : esc(s.methods)}</span>
         ${hasRet ? '<span class="bq-pill warn">retour</span>' : ''}${outsideWindow(s.at, retDayKey) ? `<span class="bq-pill warn">${esc(tr('Hors fenêtre de retour · accord d’un responsable'))}</span>` : ''}
         ${s.kind === 'acompte' ? '<span class="bq-pill warn">Acompte · retour suspendu, contacter le responsable</span>' : ''}
         <span class="bq-sale-who"><i data-lucide="${c ? 'user' : 'users'}"></i>${c ? esc(c.name) : (s.remote && !s.clientId ? 'Client non renseigné' : 'Cliente de passage')} · ${fmtMAD(s.total)}</span>
@@ -351,7 +351,7 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
       <div class="c b lg">${esc((bqName('Maison Mansour') || 'Boutique').toUpperCase())}</div>
       <div class="c mut">${bqReal() ? (bqCity('') ? esc(bqCity('')) + ' · ' : '') + 'propulsé par Kiwi' : '12 rue Aïn Harrouda, Maarif, Casablanca<br>05 22 25 XX XX · propulsé par Kiwi'}</div>
       <hr>
-      <div class="c b">BON D'AVOIR</div>
+      <div class="c b">${isGiftCode(av.code) ? 'CARTE CADEAU' : `BON D'AVOIR`}</div>
       <div class="bq-avoir-amt">${fmtMAD(av.balance)}</div>
       ${av.balance !== av.amount ? `<div class="c mut">émis pour ${fmtMAD(av.amount)}, solde restant</div>` : ''}
       <hr>
@@ -374,7 +374,7 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
     const el = $('#bq-avoirmm', root);
     el.innerHTML = `
       <button class="bq-modal-x" data-bq-close aria-label="${(globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Fermer')}"><i data-lucide="x"></i></button>
-      <h3 class="modal-title">${fresh ? `Avoir émis, ${esc(av.code)}` : `Avoir ${esc(av.code)}`}</h3>
+      <h3 class="modal-title">${isGiftCode(av.code) ? `Carte cadeau ${esc(av.code)}` : fresh ? `Avoir émis, ${esc(av.code)}` : `Avoir ${esc(av.code)}`}</h3>
       <p class="modal-subtle">${esc(av.holderName)} · ${fmtMAD(av.balance)} ${av.balance > 0 ? 'disponibles' : 'consommé'}</p>
       ${voucherHTML(av)}
       <div class="bq-avoir-note"><i data-lucide="shield-check"></i>Le code-barres revient en caisse comme moyen de paiement, il se déduit tout seul à l'encaissement.</div>${usable ? `<button class="bq-btn ${fresh ? 'secondary' : 'primary'}" id="bq-av-now" style="width:100%;margin-top:12px;"><i data-icon="shopping_bag"></i>${esc((globalThis.window?.KiwiCaisseLang || { tr: (x) => x }).tr('Utiliser maintenant'))}</button>` : ''}
@@ -391,7 +391,7 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
       const K = window.KiwiReceipt;
       if (!K || !K.printVoucher) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Impression indisponible sur cet appareil')); return; }
       toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Impression de l’avoir…'));
-      K.printVoucher({ code: av.code, amount: av.amount, balance: av.balance, holderName: av.holderName,
+      K.printVoucher({ gift: isGiftCode(av.code), code: av.code, amount: av.amount, balance: av.balance, holderName: av.holderName,
         motif: av.motif, from: av.from, at: av.at, until: av.until, untilText: fmtValidUntil(av.until) }).then(
         (r) => toast(!r || !r.ok ? (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Impression échouée')
           : r.queued ? (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Avoir envoyé à l’imprimante')
@@ -855,7 +855,7 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
 
     const appliedBanner = () => {
       const rows = [];
-      if (avoirPart) rows.push(`<i data-lucide="ticket"></i> ${tr("checkout.avoir", "Avoir")} <b>${esc(avoirPart.code)}</b> ${tr("checkout.applique", "appliqué, −")}${fmtMAD(avoirPart.amount)}`);
+      if (avoirPart) rows.push(`<i data-lucide="ticket"></i> ${creditWord(avoirPart.code, tr)} <b>${esc(avoirPart.code)}</b> ${tr("checkout.applique", "appliqué, −")}${fmtMAD(avoirPart.amount)}`);
       settled.forEach((p) => rows.push(`<i data-lucide="check"></i> ${mLabel(p.m)} <b>${fmtMAD(p.amount)}</b> ${tr("checkout.regle", "réglé")}`));
       return rows.map((r) => `<div class="bq-pay-applied">${r}</div>`).join('');
     };
@@ -917,12 +917,12 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
           ${avoirPart ? '' : avs.length ? `
           <button class="bq-pay-opt" data-bq-m="avoir">
             <span class="ic"><i data-lucide="ticket"></i></span>
-            <span class="l"><b>${tr("checkout.avoir", "Avoir")}</b><span>${avs.length === 1 ? `${avs[0].code} · ${fmtMAD(avs[0].balance)}, ${esc(avs[0].holderName)}` : `${avs.length} ${tr("checkout.avoirs.actifs.scanner.ou.choisir", "avoirs actifs, scanner ou choisir")}`}</span></span>
+            <span class="l"><b>${avs.length === 1 ? creditWord(avs[0].code, tr) : tr("checkout.avoir", "Avoir")}</b><span>${avs.length === 1 ? `${avs[0].code} · ${fmtMAD(avs[0].balance)}, ${esc(avs[0].holderName)}` : `${avs.length} ${tr("checkout.avoirs.actifs.scanner.ou.choisir", "avoirs actifs, scanner ou choisir")}`}</span></span>
             <span class="amt">−${fmtMAD(Math.min(avs[0].balance, portion()))}</span>
           </button>` : `
           <button class="bq-pay-opt" data-bq-m="avoir">
             <span class="ic"><i data-lucide="ticket"></i></span>
-            <span class="l"><b>${tr("checkout.code.d.avoir", "Code d’avoir")}</b><span>${tr("checkout.scanner.ou.saisir.le.code.du.bon", "Scanner ou saisir le code du bon")}</span></span>
+            <span class="l"><b>${tr("checkout.avoir.ou.carte", "Avoir ou carte cadeau")}</b><span>${tr("checkout.scanner.ou.saisir.le.code", "Scanner ou saisir le code")}</span></span>
           </button>`}
         </div>`;
       dropOffMethods(el, 'boutique', 'bq'); icons(); closeBtns(); if (opts.afterMethods) opts.afterMethods(el); if (opts.gift) opts.gift.chip(el);   // « Vendu par » (pos-boutique/seller-pick.js)
@@ -1016,10 +1016,10 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
       const avs = ownAvoirs();
       el.innerHTML = `
         <button class="bq-modal-x" data-bq-close aria-label="${tr("checkout.fermer", "Fermer")}"><i data-lucide="x"></i></button>
-        <h3 class="modal-title">${tr("checkout.avoir.en.paiement", "Avoir en paiement")}</h3>
+        <h3 class="modal-title">${tr("checkout.avoir.ou.carte", "Avoir ou carte cadeau")}</h3>
         <p class="modal-subtle">${tr("checkout.scannez.le.bon.ou.choisissez.le.il.se.deduit.du.total", "Scannez le bon, ou choisissez-le, il se déduit du total")}</p>
         <form id="bq-av-code-form" style="display:flex;gap:8px;margin:12px 0;">
-          <input class="bq-in mono" id="bq-av-code" autocomplete="off" autocapitalize="characters" placeholder="${tr('checkout.credit.placeholder', 'Scanner ou saisir AV-…')}" aria-label="${tr("checkout.credit.code", "Code de l’avoir")}" style="flex:1;min-width:0;" />
+          <input class="bq-in mono" id="bq-av-code" autocomplete="off" autocapitalize="characters" placeholder="${tr('checkout.credit.placeholder', 'AV-… ou CC-…')}" aria-label="${tr("checkout.credit.code", "Code de l’avoir")}" style="flex:1;min-width:0;" />
           <button class="bq-btn secondary" type="submit">${tr("checkout.utiliser", "Utiliser")}</button>
         </form>
         <p class="bq-av-err" id="bq-av-err" role="alert" hidden></p>
@@ -1034,22 +1034,22 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
         <div class="bq-sheet-foot"><button class="bq-btn secondary" id="bq-av-back" style="flex:1;">${tr("checkout.retour", "Retour")}</button></div>`;
       icons(); closeBtns();
       $('#bq-av-back', el).onclick = stepMethods;
-      const applyCode = async (rawCode) => {
+      let asking = false; const applyCode = async (rawCode) => {
         /* En arabe le code s'affiche isolé de gauche à droite (U+2066…U+2069) :
            ces marques invisibles suivent un copier-coller du bon ou d'un message
            et le code n'était plus trouvé. On les retire avant de chercher. */
-        const code = String(rawCode || '').toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/^AV6?(?=[0-9A-Z]{14}$)/, 'AV').replace(/^AV(?=.)/, 'AV-');   /* douchette : tiret perdu, minuscules, « 6 » d'un clavier AZERTY */
-        if (!code) return;
+        const code = bonCode(rawCode) || String(rawCode || '').toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/^AV(?=.)/, 'AV-');   /* douchette : tiret perdu, minuscules, « 6 » d'un clavier AZERTY */
+        if (!code || asking) return;
         const errEl = $('#bq-av-err', el);
         if (errEl) { errEl.hidden = true; errEl.textContent = ''; }
         /* Même pliage que le registre (O→0, I/L→1) : un code recopié à la main
            depuis le bon imprimé se retrouve aussi dans le cache local. */
         const fold = (x) => String(x || '').toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
-        let av = AVOIRS.find((a) => fold(a.code) === fold(code));
-        /* un bon émis par l'autre caisse : on le demande au registre */
-        if (!av && !IS_DEMO) {
+        let av = AVOIRS.find((a) => fold(a.code) === fold(code)), mute = false;
+        /* le solde se lit au registre au moment de payer : vente annulée au tableau de bord, bon entamé sur l'autre caisse ; hors réseau, la copie locale */
+        if (!IS_DEMO) {
           try {
-            const data = await creditRequest(null, '&code=' + encodeURIComponent(code));
+            asking = true; const ask = creditRequest(null, '&code=' + encodeURIComponent(code)), data = await (av ? Promise.race([ask, new Promise((go) => setTimeout(go, 2500, {}))]) : ask);
             const row = data.credits && data.credits[0];
             if (row) {
               av = creditFromServer(row);
@@ -1057,14 +1057,14 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
               if (old >= 0) AVOIRS.splice(old, 1, av); else AVOIRS.unshift(av);
               persistAvoirs();
             }
-          } catch (_) {}
+          } catch (_) { mute = !av; } finally { asking = false; }
         }
         if (!av || avoirExpired(av) || !activeAvoirs().includes(av)) {
           /* Le toast passait en deux secondes et la caissière ne savait pas
              pourquoi : la raison reste écrite sous le champ, et la saisie aussi. */
-          const why = !av ? tr("checkout.aucun.avoir.avec.ce.code.verifiez.le.sur.le.bon", "Aucun avoir avec ce code, vérifiez-le sur le bon.")
-            : avoirExpired(av) ? (av.until ? `${tr("checkout.cet.avoir.a.expire.le", "Cet avoir a expiré le")} ${new Date(av.until).toLocaleDateString('fr-FR')}.` : tr("checkout.cet.avoir.a.expire", "Cet avoir a expiré."))
-            : tr("checkout.cet.avoir.est.deja.entierement.utilise", "Cet avoir est déjà entièrement utilisé.");
+          const card = isGiftCode(code), why = mute ? tr("checkout.code.non.verifie", "Pas de réponse du réseau : ce code n’a pas pu être vérifié. Réessayez.") : !av ? card ? tr("checkout.aucune.carte.avec.ce.code", "Aucune carte cadeau avec ce code, vérifiez-le sur la carte.") : tr("checkout.aucun.avoir.avec.ce.code.verifiez.le.sur.le.bon", "Aucun avoir avec ce code, vérifiez-le sur le bon.")
+            : avoirExpired(av) ? (av.until ? `${card ? tr("checkout.cette.carte.a.expire.le", "Cette carte a expiré le") : tr("checkout.cet.avoir.a.expire.le", "Cet avoir a expiré le")} ${new Date(av.until).toLocaleDateString('fr-FR')}.` : tr("checkout.cet.avoir.a.expire", "Cet avoir a expiré."))
+            : card ? tr("checkout.cette.carte.est.vide", "Il ne reste rien sur cette carte.") : tr("checkout.cet.avoir.est.deja.entierement.utilise", "Cet avoir est déjà entièrement utilisé.");
           toast(tr("checkout.bon.indisponible", "Bon indisponible"), why);
           if (errEl) { errEl.textContent = why; errEl.hidden = false; }
           const input = $('#bq-av-code', el); if (input) { input.focus(); input.select(); }
@@ -1199,7 +1199,7 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
         const av = AVOIRS.find((a) => a.code === avp.code);
         if (!av || avoirExpired(av) || !(av.balance >= avp.amount - 0.009)) {
           committed = false;
-          toast(`${tr("checkout.avoir", "Avoir")} ${avp.code} ${tr("checkout.inutilisable", "inutilisable")}`, !av ? tr("checkout.bon.introuvable.en.caisse", "Bon introuvable en caisse.") : avoirExpired(av) ? tr("checkout.bon.expire.entre.temps", "Bon expiré entre-temps.") : tr("checkout.solde.insuffisant.montants.recalcules", "Solde insuffisant, montants recalculés."));
+          toast(`${creditWord(avp.code, tr)} ${avp.code} ${tr("checkout.inutilisable", "inutilisable")}`, !av ? tr("checkout.bon.introuvable.en.caisse", "Bon introuvable en caisse.") : avoirExpired(av) ? tr("checkout.bon.expire.entre.temps", "Bon expiré entre-temps.") : tr("checkout.solde.insuffisant.montants.recalcules", "Solde insuffisant, montants recalculés."));
           stepMethods();
           return;
         }
@@ -1222,7 +1222,7 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
           }
           av.balance = saved ? saved.balance : Math.max(0, av.balance - avp.amount);
           av.status = saved ? saved.status : (av.balance > 0 ? 'active' : 'consumed');
-          persistAvoirs();                     // le solde entamé survit au rechargement
+          avp.left = av.balance; persistAvoirs();   // le solde entamé survit au rechargement, et le reçu le dit
           toast(av.balance > 0 ? `${av.code}${tr("checkout.reste", ", reste")} ${fmtMAD(av.balance)} ${tr("checkout.dessus", "dessus")}` : `${av.code} ${tr("checkout.consomme.en.totalite", "consommé en totalité")}`);
         } catch (_) {
           committed = false;
@@ -1267,7 +1267,7 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
           <div class="cash-success-label">${tr("checkout.rendu.a.la.cliente", "rendu à la cliente")}</div>` : `
           <div class="modal-amount size-md">${fmtMAD(opts.amount)}</div>`}
         <div class="bq-pay-break">
-          ${parts.map((x) => `<div class="row"><span>${x.m === 'avoir' ? `${tr("checkout.avoir", "Avoir")} ${esc(x.code)}` : x.m === 'carte' ? tr("checkout.carte.lecteur.partenaire", "Carte, lecteur partenaire") : x.m === 'livraison' ? tr("checkout.livraison.a.recevoir", "Livraison · à recevoir") : mLabel(x.m)}</span><b>${fmtMAD(x.amount)}</b></div>`).join('')}
+          ${parts.map((x) => `<div class="row"><span>${x.m === 'avoir' ? `${creditWord(x.code, tr)} ${esc(x.code)}${x.left != null ? ` · ${creditLeft(x, fmtMAD, tr)}` : ''}` : x.m === 'carte' ? tr("checkout.carte.lecteur.partenaire", "Carte, lecteur partenaire") : x.m === 'livraison' ? tr("checkout.livraison.a.recevoir", "Livraison · à recevoir") : mLabel(x.m)}</span><b>${fmtMAD(x.amount)}</b></div>`).join('')}
         </div>
         <div class="modal-actions is-visible">
           <button class="ma-btn secondary" id="bq-pay-print"><i data-lucide="printer"></i>${tr("checkout.recu.80.mm", "Reçu 80 mm")}</button>
@@ -1296,7 +1296,7 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
           '',
           ...waReceiptTotals(opts, fmtMAD, tr),
           `${tr("checkout.total", "TOTAL")} ${fmtMAD(opts.amount)}`,
-          (parts || []).map((x) => x.m === 'avoir' ? tr("checkout.avoir", "Avoir") : x.m === 'livraison' ? tr("checkout.livraison.a.recevoir", "Livraison · à recevoir") : mLabel(x.m)).join(' + '),
+          waPayLine(parts, fmtMAD, tr, (m) => (m === 'livraison' ? tr("checkout.livraison.a.recevoir", "Livraison · à recevoir") : mLabel(m))),
           '',
           tr("checkout.merci", "Merci !"),
         ].filter((x) => x !== undefined).join('\n');

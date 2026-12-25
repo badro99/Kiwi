@@ -1,13 +1,13 @@
-import { saleClient, root, state, businessDateKey, shiftDateKey, RETAIN_DAYS, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, ensureOriginalSale, stableRefundId, IS_DEMO, merchantSlug, recordReturn, refreshOps, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistStock, persistDay, openVeil, closeVeil, lineDeal, pieceUnitPrice, queueIfOffline, renderBadges, nextStandaloneTicketNumber, firstName, newSaleId, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, payExistingBalance, creditIntent, creditRequest, creditFromServer, persistAvoirs, avoirExpired, refreshRemoteAvoirs, BY_EAN , originalSalePayload } from '../pos-maison.js?v=403';
+import { saleClient, root, state, businessDateKey, shiftDateKey, RETAIN_DAYS, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, ensureOriginalSale, stableRefundId, IS_DEMO, merchantSlug, recordReturn, refreshOps, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistStock, persistDay, openVeil, closeVeil, lineDeal, pieceUnitPrice, queueIfOffline, renderBadges, nextStandaloneTicketNumber, firstName, newSaleId, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, payExistingBalance, creditIntent, creditRequest, creditFromServer, persistAvoirs, avoirExpired, refreshRemoteAvoirs, BY_EAN , originalSalePayload } from '../pos-maison.js?v=405';
 import { exchangeQueue, nextExchange, exchStartToast } from '../exchange-queue.js?v=2';
-import { $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, releaseStock, fmtDayY, fmtValidUntil, barcode, $$, colorLabel, holdStock, renderExchNote, renderGrid, canHoldStock, rayonOf, fmtDT, clById, clientList, printDeliveryNoteNow, lookupScan, commitEan } from './sales.js?v=313';
-import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=313';
-import '../refund-split.js?v=2'; import { gxLabel } from './gift-exchange-entry.js?v=144';
+import { $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, releaseStock, fmtDayY, fmtValidUntil, barcode, $$, colorLabel, holdStock, renderExchNote, renderGrid, canHoldStock, rayonOf, fmtDT, clById, clientList, printDeliveryNoteNow, lookupScan, commitEan } from './sales.js?v=315';
+import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=315';
+import '../refund-split.js?v=2'; import { gxLabel } from './gift-exchange-entry.js?v=146';
 import { paidCents } from '../pos-boutique/paid-share.js?v=2'; import { bonCode, useBon } from '../pos-boutique/ticket-scan.js?v=3';
 import '../money-cents.js?v=8';
 import { mzDeliveryCard } from './delivery.js?v=37';
 import { mzKickForCash } from './drawer.js?v=5';
-import { mzAvoirSheet, codeKey } from './avoir-sheet.js?v=10';
+import { mzAvoirSheet, codeKey } from './avoir-sheet.js?v=11';
 import { retailModes, heldUntilText, avanceOptionHtml, avanceStep, dropOffMethods } from '../retail-avance.js?v=8'; import { walletCard } from '../wallet-link.js?v=1';
 const mt = (x) => (globalThis.window?.KiwiCaisseLang || { tr: (y) => y }).tr(x);   /* « Compte client » et l'acompte, dans la langue de la caisse */
 /* Un chèque reçu rejoint le portefeuille, comme en boutique (même module) ; absent, il s'encaisse comme avant. */
@@ -1197,8 +1197,8 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
       expired: avoirExpired, active: (av) => activeAvoirs().includes(av) && !appliedAvoirCodes().includes(av.code),
       lookup: async (code) => {
         let av = AVOIRS.find((item) => codeKey(item.code) === codeKey(code));
-        /* un bon émis par l'autre caisse : on le demande au registre */
-        if (!av && !IS_DEMO) {
+        /* le solde se lit au registre au moment de payer : vente annulée au tableau de bord, bon entamé sur l'autre caisse ; hors réseau, la copie locale */
+        if (!IS_DEMO) {
           try {
             const data = await creditRequest(null, '&code=' + encodeURIComponent(code));
             const row = data.credits && data.credits[0];
@@ -1208,7 +1208,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
               if (old >= 0) AVOIRS.splice(old, 1, av); else AVOIRS.unshift(av);
               persistAvoirs();
             }
-          } catch (_) {}
+          } catch (e) { if (!av) throw e; }
         }
         return av || null;
       },

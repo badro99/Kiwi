@@ -650,6 +650,7 @@
     if (r.avoirs && r.avoirs.used) R('Réglé en avoir (' + (r.avoirs.usedCount || 0) + ')', money(r.avoirs.used));
     if (r.avoirs && r.avoirs.issued) R('Avoirs émis (' + (r.avoirs.issuedCount || 0) + ')', money(r.avoirs.issued));
     if (+r.itemsReturned > 0) R('Pièces rendues ou échangées', String(+r.itemsReturned));
+    if (r.avoirs && r.avoirs.gifts) R('Cartes cadeaux vendues (' + (r.avoirs.giftsCount || 0) + ')', money(r.avoirs.gifts));
     if (r.acomptes && r.acomptes.received) R('Acomptes reçus', money(r.acomptes.received));
     if (r.acomptes && r.acomptes.outstanding) R('Soldes restant à régler', money(r.acomptes.outstanding));
     if (r.cancels) R('Annulations', String(r.cancels));
@@ -1044,7 +1045,7 @@
     if (langLoad) return langLoad;
     langLoad = new Promise(function (resolve) {
       var script = document.createElement('script');
-      script.src = '/assets/printer/pairing-lang.js?v=36';
+      script.src = '/assets/printer/pairing-lang.js?v=37';
       script.onload = function () { resolve(); };
       script.onerror = function () { langLoad = null; script.remove(); resolve(); };
       document.head.appendChild(script);

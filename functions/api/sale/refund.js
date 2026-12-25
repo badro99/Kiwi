@@ -12,7 +12,7 @@ import { storeSuspended, storeSubscriptionPending } from '../_private.js';
 import { quarantineGuard } from '../_quarantine-guard.js';
 import { poke } from '../_live.js';
 import { clockFlags, recordSaleFlag } from '../_sale-truth.js';
-import { ensureCreditEvents } from '../_store-credit-ledger.js';
+import { creditRedemptions, ensureCreditEvents } from '../_store-credit-ledger.js';
 import { returnWindowError } from '../_return-window.js';
 import { addBusinessDays, businessBoundary, businessDate, merchantCutoff, merchantZone } from '../_business-day.js';
 /* La règle du partage argent / avoirs vit dans un seul fichier, que la caisse
@@ -20,6 +20,7 @@ import { addBusinessDays, businessBoundary, businessDate, merchantCutoff, mercha
 import RefundSplit from '../../../assets/refund-split.js';
 import { decide, permissionDenied } from '../_permissions.js';
 import { reservedSaleId } from '../_reserved-sale-id.js';
+import { isGiftSale } from '../_gift-cards.js';
 
 const MAX_AMOUNT_CENTS = 20000000;
 function cleanId(value, max = 80) {
@@ -165,16 +166,15 @@ export async function onRequestPost({ request, env, quarantineSettlement = '' })
      make the refund reach this endpoint first; 404 remains retryable in the
      outbox and cannot create an unattributed negative entry. */
   if (!original) return json({ error: 'sale-not-found' }, 404);
+  /* Une carte cadeau remboursée par sa ligne resterait bonne à dépenser :
+     c'est l'annulation de la vente qui rend l'argent et retire la carte. */
+  if (isGiftSale(original)) return json({ error: 'gift-card-cancel' }, 409);
 
   await ensureCollectionSchema(env.DB);
   await ensureCreditEvents(env);
   // Only persisted redemptions identify the voucher to restore. Client tender
   // labels are never authority to create a customer liability.
-  const redeemed = (await env.DB.prepare(
-    `SELECT e.credit_id, MIN(e.code) AS code, SUM(e.amount_cents) AS cents FROM store_credit_events e
-      WHERE e.merchant = ? AND e.ref_id = ? AND e.action = 'redeem'
-      GROUP BY e.credit_id ORDER BY MIN(e.code), e.credit_id`
-  ).bind(merchant, originalSaleId).all()).results || [];
+  const redeemed = await creditRedemptions(env, merchant, originalSaleId);
   const creditExpiry = new Map();
   for (const redemption of redeemed) {
     const credit = await env.DB.prepare('SELECT id, expires_ts FROM store_credits WHERE merchant = ? AND id = ?')

@@ -85,7 +85,7 @@ await h.S.run('l’avoir de Salma n’est ni affiché ni proposé sur le ticket 
   const page = await till(t);
   const o = await outcomes(page);
   assert.equal(o.other.chip, '', 'another customer’s ticket shows no credit note');
-  assert.match(o.other.offer, /Code d’avoir/, 'her payment offers only the code entry: ' + o.other.offer);
+  assert.match(o.other.offer, /Scanner ou saisir le code/, 'her payment offers only the code entry: ' + o.other.offer);
   assert.doesNotMatch(o.other.offer, /AV-2031|Salma/, 'never Salma’s credit note');
   assert.equal(o.hers.chip, 'Avoir 350 MAD', 'Salma’s ticket shows her credit note');
   assert.match(o.hers.offer, /AV-2031 · 350 MAD, Salma Bennis/, 'and her payment offers it, in her name');

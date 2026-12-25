@@ -19,9 +19,9 @@
     discount: 'Descuento', promo: 'Promoción', saved: 'Ha ahorrado', ht: 'Base imponible', vat: 'IVA', total: 'TOTAL',
     totalRefund: 'TOTAL DEVUELTO', tip: 'Propina', paid: 'Pagado', received: 'Entregado', change: 'Cambio', origin: 'Ticket original',
     reason: 'Motivo', thanks: 'Gracias por su compra', copy: 'DUPLICADO', report: 'INFORME DE VENTAS', period: 'Periodo',
-    count: 'Ventas', avg: 'Ticket medio', ref: 'Ref.', share: 'parte', takeaway: 'Para llevar',
+    count: 'Ventas', avg: 'Ticket medio', ref: 'Ref.', share: 'parte', takeaway: 'Para llevar', leftCredit: 'Queda en el vale', leftGift: 'Queda en la tarjeta',
   };
-  var ES_METHODS = { cash: 'Efectivo', card: 'Tarjeta', tap: 'Sin contacto', qr: 'QR', wallet: 'Transferencia', avoir: 'Vale', mixed: 'Mixto' };
+  var ES_METHODS = { cash: 'Efectivo', card: 'Tarjeta', tap: 'Sin contacto', qr: 'QR', wallet: 'Transferencia', avoir: 'Vale', gift: 'Tarjeta regalo', mixed: 'Mixto' };
 
   function profile() { try { return (window.KiwiCurrency && window.KiwiCurrency.profile()) || null; } catch (_) { return null; } }
   function spanish() { var p = profile(); return !!(p && p.code === 'ES'); }

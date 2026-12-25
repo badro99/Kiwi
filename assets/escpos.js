@@ -557,6 +557,7 @@
       /* Le détail par rayon compte ce qui a été vendu ; ce qui est revenu au
          magasin (retour ou échange) se dit ici, sinon le papier l'ignore. */
       if (+r.itemsReturned > 0) b.line(row('Pièces rendues ou échangées', String(+r.itemsReturned), paper));
+      if (r.avoirs && r.avoirs.gifts) b.line(row('Cartes cadeaux vendues (' + (r.avoirs.giftsCount || 0) + ')', money(r.avoirs.gifts), paper));   // déjà dans le total encaissé
       if (r.acomptes && r.acomptes.received) b.line(row('Acomptes reçus', money(r.acomptes.received), paper));
       if (r.acomptes && r.acomptes.outstanding) b.line(row('Soldes restant à régler', money(r.acomptes.outstanding), paper));
       if (r.cancels) b.line(row('Annulations', String(r.cancels), paper));

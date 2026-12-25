@@ -576,13 +576,21 @@
          leur ligne parce que leur libellé porte leur code. */
       var byLabel = {};
       sale.pay.forEach(function (p) {
-        var label = methodLabel(p && (p.label || p.method || p.m), T);
+        /* Un avoir ou une carte cadeau : le mot dans la langue du ticket, le code, et ce
+           qui reste dessus. La cliente repartait avec « Avoir CC-… » sans savoir combien. */
+        var credit = !!(p && p.m === 'avoir' && p.code), gift = credit && /^CC-/.test(p.code);
+        var label = credit ? methodLabel(gift ? 'cartecadeau' : 'avoir', T) + ' ' + str(p.code, 24) : methodLabel(p && (p.label || p.method || p.m), T);
         var cents = Math.round(Math.abs(num(p && p.amount)) * 100);
         if (byLabel[label]) { byLabel[label].cents += cents; return; }
         byLabel[label] = { label: label, cents: cents };
+        if (credit && p.left != null) { byLabel[label].left = Math.round(Math.abs(num(p.left)) * 100); byLabel[label].leftLabel = gift ? T.leftGift : T.leftCredit; }
         pay.push(byLabel[label]);
       });
-      pay = pay.slice(0, 6).map(function (p) { return { label: p.label, amount: p.cents / 100 }; });
+      pay = pay.slice(0, 6).map(function (p) {
+        var line = { label: p.label, amount: p.cents / 100 };
+        if (p.left != null) { line.left = p.left / 100; line.leftLabel = p.leftLabel; }
+        return line;
+      });
     } else if (sale.method) {
       pay = [{ label: methodLabel(sale.method, T), amount: total + tip }];
     }
@@ -592,7 +600,7 @@
       lang: L, second: cfg.print.second || '',
       paper: opts.paper || cfg.print.paper,
       density: cfg.print.density,
-      decimals: decimalsFor(cfg.print.decimals, [total, subtotal, discount, tip].concat(lines.map(function (l) { return l.total; }), lines.map(function (l) { return l.unit || 0; }), pay.map(function (p) { return p.amount; }), [num(sale.received), num(sale.change)])),   /* « 73 × 2 » pour 145, « Rendu 23 » pour 22,50 : l'unité et la monnaie gardent leurs centimes */
+      decimals: decimalsFor(cfg.print.decimals, [total, subtotal, discount, tip].concat(lines.map(function (l) { return l.total; }), lines.map(function (l) { return l.unit || 0; }), pay.map(function (p) { return p.amount; }), pay.map(function (p) { return p.left || 0; }), [num(sale.received), num(sale.change)])),   /* « 73 × 2 » pour 145, « Rendu 23 » pour 22,50 : l'unité et la monnaie gardent leurs centimes */
       kind: refund ? 'refund' : 'sale',
       shop: shopBlock(biz, cfg),
       welcome: cfg.msg.welcome,
@@ -798,9 +806,9 @@
   }   /* La ligne « réseaux » qui porte un @compte (« Instagram & TikTok @mabs.outfitters ») devient un petit encart : « Suivez-nous · Instagram & TikTok », puis le compte en grand (Mabs, 28 nov. 2026). Sans @, elle reste une ligne libre. */ var socialOf = function (s, T, ic) { ic = String(ic || ''); var pick = ic && ic !== 'none' ? ic.split(',').filter(Boolean) : null; var m = String(s || '').match(/@[A-Za-z0-9._]{2,30}/); if (!m && !(pick && ext.social)) return null; var rest = String(s || '').replace(m ? m[0] : '', ' ').replace(/\s+/g, ' ').replace(/^[\s:·|•,–-]+|[\s:·|•,–-]+$/g, '').trim(); var p = ext.social && ic !== 'none' ? ext.social.parse(rest) : { names: [], left: rest }; return { handle: m ? m[0].replace(/\.+$/, '') : '', names: ext.social ? (pick || p.names) : [], label: (T.follow || 'Suivez-nous') + (p.left ? ' · ' + p.left : '') }; };   /* logos Facebook/Instagram/TikTok : receipt-social.js */
 
   var METHODS = {
-    fr: { cash: 'Espèces', card: 'Carte bancaire', tap: 'Sans contact', qr: 'QR', wallet: 'Virement', avoir: 'Avoir', mixed: 'Mixte' },
-    en: { cash: 'Cash', card: 'Card', tap: 'Contactless', qr: 'QR', wallet: 'Transfer', avoir: 'Credit note', mixed: 'Split' },
-    ar: { cash: 'نقداً', card: 'بطاقة', tap: 'بدون تلامس', qr: 'QR', wallet: 'تحويل', avoir: 'رصيد', mixed: 'مختلط' },
+    fr: { cash: 'Espèces', card: 'Carte bancaire', tap: 'Sans contact', qr: 'QR', wallet: 'Virement', avoir: 'Avoir', gift: 'Carte cadeau', mixed: 'Mixte' },
+    en: { cash: 'Cash', card: 'Card', tap: 'Contactless', qr: 'QR', wallet: 'Transfer', avoir: 'Credit note', gift: 'Gift card', mixed: 'Split' },
+    ar: { cash: 'نقداً', card: 'بطاقة', tap: 'بدون تلامس', qr: 'QR', wallet: 'تحويل', avoir: 'رصيد', gift: 'بطاقة هدية', mixed: 'مختلط' },
   };
   function methodLabel(m, T) {
     /* Les accents TOMBENT avant la comparaison. Sans le NFD, « espèces » se
@@ -810,16 +818,16 @@
      * ne l'aplatit pas, ça la mutile. */
     var k = String(m == null ? '' : m).normalize('NFD').replace(/[̀-ͯ]/g, '')
       .toLowerCase().replace(/[^a-z]/g, '');
-    var map = { especes: 'cash', espece: 'cash', cash: 'cash', liquide: 'cash', carte: 'card', card: 'card', cb: 'card', tpe: 'card', tap: 'tap', qr: 'qr', virement: 'wallet', wallet: 'wallet', transfer: 'wallet', avoir: 'avoir', mixte: 'mixed', mixed: 'mixed' };
+    var map = { especes: 'cash', espece: 'cash', cash: 'cash', liquide: 'cash', carte: 'card', card: 'card', cb: 'card', tpe: 'card', tap: 'tap', qr: 'qr', virement: 'wallet', wallet: 'wallet', transfer: 'wallet', avoir: 'avoir', cartecadeau: 'gift', mixte: 'mixed', mixed: 'mixed' };
     var hit = map[k];
     return hit ? (METHODS[T.__lang] || (ext.country && ext.country.methods(T.__lang)) || METHODS.fr)[hit] : str(m, 40);
   }
 
   /* ═══════════════════ les mots ═══════════════════ */
   var DICT = {
-    fr: { __lang: 'fr', follow: 'Suivez-nous', pager: 'BIPEUR', article: 'Article', receipt: 'REÇU', refund: 'REMBOURSEMENT', no: 'N°', date: 'Date', time: 'Heure', cashier: 'Caissier', terminal: 'Terminal', client: 'Client', owed: 'Total dû', points: 'Points', toGo: 'Encore {n} points pour la récompense', ready: 'Récompense prête pour la prochaine visite', subtotal: 'Sous-total', discount: 'Remise', promo: 'Promotion', saved: 'Vous avez économisé', ht: 'Total HT', vat: 'TVA', total: 'TOTAL', totalRefund: 'TOTAL REMBOURSÉ', tip: 'Pourboire', paid: 'Payé', received: 'Reçu', change: 'Rendu', origin: 'Ticket d’origine', reason: 'Motif', thanks: 'Merci de votre visite', copy: 'DUPLICATA', report: 'RAPPORT DE VENTES', period: 'Période', count: 'Ventes', avg: 'Panier moyen', ref: 'Réf.', share: 'part', takeaway: 'À emporter', card: 'Votre carte fidélité : scannez' },
-    en: { __lang: 'en', follow: 'Follow us', pager: 'PAGER', article: 'Item', receipt: 'RECEIPT', refund: 'REFUND', no: 'No.', date: 'Date', time: 'Time', cashier: 'Cashier', terminal: 'Terminal', client: 'Customer', owed: 'Balance due', points: 'Points', toGo: '{n} more points to your reward', ready: 'Reward ready for your next visit', subtotal: 'Subtotal', discount: 'Discount', promo: 'Promotion', saved: 'You saved', ht: 'Net', vat: 'VAT', total: 'TOTAL', totalRefund: 'TOTAL REFUNDED', tip: 'Tip', paid: 'Paid', received: 'Received', change: 'Change', origin: 'Original receipt', reason: 'Reason', thanks: 'Thank you for your visit', copy: 'DUPLICATE', report: 'SALES REPORT', period: 'Period', count: 'Sales', avg: 'Average basket', ref: 'Ref.', share: 'share', takeaway: 'Takeaway', card: 'Your loyalty card: scan me' },
-    ar: { __lang: 'ar', follow: 'تابعونا', pager: 'جهاز النداء', article: 'منتج', receipt: 'وصل', refund: 'استرجاع', no: 'رقم', date: 'التاريخ', time: 'الساعة', cashier: 'الصندوق', terminal: 'الجهاز', client: 'الزبون', owed: 'المبلغ المستحق', points: 'نقاط', toGo: 'تبقى {n} نقطة للمكافأة', ready: 'مكافأتكم جاهزة في الزيارة القادمة', subtotal: 'المجموع الفرعي', discount: 'تخفيض', promo: 'عرض', saved: 'وفّرت', ht: 'المجموع دون ض.ق.م', vat: 'ض.ق.م', total: 'المجموع', totalRefund: 'المبلغ المسترجع', tip: 'إكرامية', paid: 'المدفوع', received: 'المستلم', change: 'الباقي', origin: 'الوصل الأصلي', reason: 'السبب', thanks: 'شكراً على زيارتكم', copy: 'نسخة', report: 'تقرير المبيعات', period: 'الفترة', count: 'عدد المبيعات', avg: 'معدل السلة', ref: 'مرجع', share: 'جزء', takeaway: 'للأخذ', card: 'بطاقة الوفاء ديالك: سكاني' },
+    fr: { __lang: 'fr', follow: 'Suivez-nous', pager: 'BIPEUR', article: 'Article', receipt: 'REÇU', refund: 'REMBOURSEMENT', no: 'N°', date: 'Date', time: 'Heure', cashier: 'Caissier', terminal: 'Terminal', client: 'Client', owed: 'Total dû', points: 'Points', toGo: 'Encore {n} points pour la récompense', ready: 'Récompense prête pour la prochaine visite', subtotal: 'Sous-total', discount: 'Remise', promo: 'Promotion', saved: 'Vous avez économisé', ht: 'Total HT', vat: 'TVA', total: 'TOTAL', totalRefund: 'TOTAL REMBOURSÉ', tip: 'Pourboire', paid: 'Payé', received: 'Reçu', change: 'Rendu', origin: 'Ticket d’origine', reason: 'Motif', thanks: 'Merci de votre visite', copy: 'DUPLICATA', report: 'RAPPORT DE VENTES', period: 'Période', count: 'Ventes', avg: 'Panier moyen', ref: 'Réf.', share: 'part', takeaway: 'À emporter', card: 'Votre carte fidélité : scannez', leftCredit: 'Reste sur l’avoir', leftGift: 'Reste sur la carte' },
+    en: { __lang: 'en', follow: 'Follow us', pager: 'PAGER', article: 'Item', receipt: 'RECEIPT', refund: 'REFUND', no: 'No.', date: 'Date', time: 'Time', cashier: 'Cashier', terminal: 'Terminal', client: 'Customer', owed: 'Balance due', points: 'Points', toGo: '{n} more points to your reward', ready: 'Reward ready for your next visit', subtotal: 'Subtotal', discount: 'Discount', promo: 'Promotion', saved: 'You saved', ht: 'Net', vat: 'VAT', total: 'TOTAL', totalRefund: 'TOTAL REFUNDED', tip: 'Tip', paid: 'Paid', received: 'Received', change: 'Change', origin: 'Original receipt', reason: 'Reason', thanks: 'Thank you for your visit', copy: 'DUPLICATE', report: 'SALES REPORT', period: 'Period', count: 'Sales', avg: 'Average basket', ref: 'Ref.', share: 'share', takeaway: 'Takeaway', card: 'Your loyalty card: scan me', leftCredit: 'Left on the credit note', leftGift: 'Left on the card' },
+    ar: { __lang: 'ar', follow: 'تابعونا', pager: 'جهاز النداء', article: 'منتج', receipt: 'وصل', refund: 'استرجاع', no: 'رقم', date: 'التاريخ', time: 'الساعة', cashier: 'الصندوق', terminal: 'الجهاز', client: 'الزبون', owed: 'المبلغ المستحق', points: 'نقاط', toGo: 'تبقى {n} نقطة للمكافأة', ready: 'مكافأتكم جاهزة في الزيارة القادمة', subtotal: 'المجموع الفرعي', discount: 'تخفيض', promo: 'عرض', saved: 'وفّرت', ht: 'المجموع دون ض.ق.م', vat: 'ض.ق.م', total: 'المجموع', totalRefund: 'المبلغ المسترجع', tip: 'إكرامية', paid: 'المدفوع', received: 'المستلم', change: 'الباقي', origin: 'الوصل الأصلي', reason: 'السبب', thanks: 'شكراً على زيارتكم', copy: 'نسخة', report: 'تقرير المبيعات', period: 'الفترة', count: 'عدد المبيعات', avg: 'معدل السلة', ref: 'مرجع', share: 'جزء', takeaway: 'للأخذ', card: 'بطاقة الوفاء ديالك: سكاني', leftCredit: 'المتبقي في الرصيد', leftGift: 'المتبقي في البطاقة' },
   };
   function dict(l) { return DICT[l] || (ext.country && ext.country.dict(l)) || DICT.fr; }
 
@@ -1027,7 +1035,11 @@
     if (!refund && (t.promo + t.discount) > 0) {
       b.align('center').line(T.saved + ' ' + moneyMAD(t.promo + t.discount, doc)).align('left');
     }
-    doc.pay.forEach(function (p) { row(p.label, moneyMAD(p.amount, doc)); });
+    doc.pay.forEach(function (p) {
+      var paid = moneyMAD(p.amount, doc);
+      if (p.label.length + paid.length + 1 > cols - 2) { b.line(' ' + p.label); row('', paid); } else row(p.label, paid);   /* rouleau étroit : le code du bon reste entier */
+      if (p.left != null) row('  ' + p.leftLabel, moneyMAD(p.left, doc), true);
+    });
     if (doc.acompte) {
       if (!doc.acompte.brief) row('Total de la note', moneyMAD(doc.acompte.total, doc));
       if (!doc.acompte.brief) row('Payé à ce jour', moneyMAD(doc.acompte.paid, doc));
@@ -1198,7 +1210,7 @@
     if (t.tip > 0) R(T.tip, moneyMAD(t.tip, doc));
     R(refund ? T.totalRefund : T.total, (refund ? '- ' : '') + moneyMAD(t.total + t.tip, doc), 'kr-total');
     if (!refund && (t.promo + t.discount) > 0) P('kr-saved', T.saved + ' ' + moneyMAD(t.promo + t.discount, doc));
-    doc.pay.forEach(function (p) { R(p.label, moneyMAD(p.amount, doc)); });
+    doc.pay.forEach(function (p) { R(p.label, moneyMAD(p.amount, doc)); if (p.left != null) R(p.leftLabel, moneyMAD(p.left, doc)); });
     if (doc.acompte) {
       if (!doc.acompte.brief) R('Total de la note', moneyMAD(doc.acompte.total, doc));
       if (!doc.acompte.brief) R('Payé à ce jour', moneyMAD(doc.acompte.paid, doc));
@@ -1311,7 +1323,7 @@
     var refunded = doc.kind === 'refund';
     out.push(row(refunded ? T.totalRefund : T.total,
       (refunded ? '- ' : '') + moneyMAD(doc.totals.total + doc.totals.tip, doc)));
-    doc.pay.forEach(function (p) { out.push(row(p.label, moneyMAD(p.amount, doc))); });
+    doc.pay.forEach(function (p) { out.push(row(p.label, moneyMAD(p.amount, doc))); if (p.left != null) out.push(row('  ' + p.leftLabel, moneyMAD(p.left, doc))); });
     if (doc.acompte) {
       if (!doc.acompte.brief) out.push(row('Total de la note', moneyMAD(doc.acompte.total, doc)));
       if (!doc.acompte.brief) out.push(row('Payé à ce jour', moneyMAD(doc.acompte.paid, doc)));

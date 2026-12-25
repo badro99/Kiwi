@@ -1475,9 +1475,9 @@
 
       const lang = kiwiLang();
       const T = {
-        fr: { tag: 'COMMANDE', status: 'Encaissée', table: 'Table', server: 'Serveur', covers: 'Couverts', duration: 'Durée service', cover: 'couvert', covers_pl: 'couverts', minutes: 'min', items: 'Articles', payment: 'Paiement', subtotal: 'Sous-total', tva: 'TVA', total: 'Total encaissé', due: 'À recevoir', dueTotal: 'Total à recevoir', timeline: 'Chronologie', opened: 'Table ouverte', sent: 'Envoyé en cuisine', ready: 'Prêt', paid: 'Payé', closed: 'Table fermée', sendReceipt: 'Envoyer le reçu', refund: 'Rembourser', cancel: 'Annuler la vente', cancelConfirm: 'Annuler cette vente ? Cette action sera journalisée.', cancelled: 'Vente annulée', cancelCollections: 'Cette livraison a déjà des encaissements. Le gérant doit corriger les reçus liés.', cancelFailed: 'Annulation impossible. Vérifiez vos droits et réessayez.', close: 'Fermer', receiptSent: 'WhatsApp ouvert avec le reçu', receiptSentDesc: 'Choisissez le client dans WhatsApp, puis envoyez.', refundPrompt: 'Choisir le montant à rembourser' },
-        en: { tag: 'ORDER', status: 'Paid', table: 'Table', server: 'Server', covers: 'Covers', duration: 'Service time', cover: 'cover', covers_pl: 'covers', minutes: 'min', items: 'Items', payment: 'Payment', subtotal: 'Subtotal', tva: 'VAT', total: 'Total paid', due: 'To receive', dueTotal: 'Total to receive', timeline: 'Timeline', opened: 'Table opened', sent: 'Sent to kitchen', ready: 'Ready', paid: 'Paid', closed: 'Table closed', sendReceipt: 'Send receipt', refund: 'Refund', cancel: 'Cancel sale', cancelConfirm: 'Cancel this sale? This action will be logged.', cancelled: 'Sale cancelled', cancelCollections: 'This delivery already has collections. The manager must correct the linked receipts.', cancelFailed: 'Could not cancel the sale. Check your permissions and try again.', close: 'Close', receiptSent: 'WhatsApp opened with the receipt', receiptSentDesc: 'Pick the customer in WhatsApp, then send.', refundPrompt: 'Choose refund amount' },
-        ar: { tag: 'طلب', status: 'تمّ الدفع', table: 'الطاولة', server: 'النادل', covers: 'الضيوف', duration: 'مدة الخدمة', cover: 'ضيف', covers_pl: 'ضيوف', minutes: 'د', items: 'الأصناف', payment: 'الدفع', subtotal: 'الإجمالي', tva: 'الضريبة', total: 'المبلغ المدفوع', due: 'للتحصيل', dueTotal: 'المبلغ المستحق', timeline: 'الجدول الزمني', opened: 'فُتحت الطاولة', sent: 'أُرسل للمطبخ', ready: 'جاهز', paid: 'مدفوع', closed: 'أُغلقت الطاولة', sendReceipt: 'إرسال الإيصال', refund: 'استرداد', cancel: 'إلغاء البيع', cancelConfirm: 'إلغاء هذا البيع؟ سيتم تسجيل العملية.', cancelled: 'تم إلغاء البيع', cancelCollections: 'لهذا التوصيل تحصيلات مسجلة. يجب على المدير تصحيح الإيصالات المرتبطة.', cancelFailed: 'تعذر إلغاء البيع. تحقق من الصلاحيات وحاول مرة أخرى.', close: 'إغلاق', receiptSent: 'تم فتح واتساب مع الإيصال', receiptSentDesc: 'اختر العميل في واتساب ثم أرسل.', refundPrompt: 'اختر مبلغ الاسترداد' },
+        fr: { tag: 'COMMANDE', status: 'Encaissée', table: 'Table', server: 'Serveur', covers: 'Couverts', duration: 'Durée service', cover: 'couvert', covers_pl: 'couverts', minutes: 'min', items: 'Articles', payment: 'Paiement', subtotal: 'Sous-total', tva: 'TVA', total: 'Total encaissé', timeline: 'Chronologie', opened: 'Table ouverte', sent: 'Envoyé en cuisine', ready: 'Prêt', paid: 'Payé', closed: 'Table fermée', sendReceipt: 'Envoyer le reçu', refund: 'Rembourser', close: 'Fermer', receiptSent: 'WhatsApp ouvert avec le reçu', receiptSentDesc: 'Choisissez le client dans WhatsApp, puis envoyez.', refundPrompt: 'Choisir le montant à rembourser' },
+        en: { tag: 'ORDER', status: 'Paid', table: 'Table', server: 'Server', covers: 'Covers', duration: 'Service time', cover: 'cover', covers_pl: 'covers', minutes: 'min', items: 'Items', payment: 'Payment', subtotal: 'Subtotal', tva: 'VAT', total: 'Total paid', timeline: 'Timeline', opened: 'Table opened', sent: 'Sent to kitchen', ready: 'Ready', paid: 'Paid', closed: 'Table closed', sendReceipt: 'Send receipt', refund: 'Refund', close: 'Close', receiptSent: 'WhatsApp opened with the receipt', receiptSentDesc: 'Pick the customer in WhatsApp, then send.', refundPrompt: 'Choose refund amount' },
+        ar: { tag: 'طلب', status: 'تمّ الدفع', table: 'الطاولة', server: 'النادل', covers: 'الضيوف', duration: 'مدة الخدمة', cover: 'ضيف', covers_pl: 'ضيوف', minutes: 'د', items: 'الأصناف', payment: 'الدفع', subtotal: 'الإجمالي', tva: 'الضريبة', total: 'المبلغ المدفوع', timeline: 'الجدول الزمني', opened: 'فُتحت الطاولة', sent: 'أُرسل للمطبخ', ready: 'جاهز', paid: 'مدفوع', closed: 'أُغلقت الطاولة', sendReceipt: 'إرسال الإيصال', refund: 'استرداد', close: 'إغلاق', receiptSent: 'تم فتح واتساب مع الإيصال', receiptSentDesc: 'اختر العميل في واتساب ثم أرسل.', refundPrompt: 'اختر مبلغ الاسترداد' },
       };
       const L = T[lang] || T.fr;
       /* Sale label / refund ref / item names / server are free text from any
@@ -1504,12 +1504,8 @@
       /* Timeline — back-derive 3 prep moments from the paid time so the
        * sequence reads naturally. Service was X min; assume kitchen
        * handoff at 30% and ready at 70%. */
-      /* A real sale only knows when it was paid. The kitchen and ready times
-         were derived from a guessed 20-minute service; on a real sale the
-         timeline shows what was recorded, nothing else. */
-      const realSale = !!o.saleId;
-      const knownDur = +o.serviceMinutes > 0;
-      const dur = knownDur ? Math.max(1, Math.round(+o.serviceMinutes)) : (realSale ? 0 : 20);
+      /* Demo rows only: a real sale opens its own sheet, with what it recorded (assets/sale-sheet.js). */
+      const dur = +o.serviceMinutes > 0 ? Math.max(1, Math.round(+o.serviceMinutes)) : 20;
       const [hh, mm] = (o.t || '12:00').split(':').map(Number);
       const minus = (back) => {
         let m = hh * 60 + mm - back;
@@ -1533,8 +1529,7 @@
         </div>
       `).join('');
 
-      const cancelFoot = o.saleId ? `<button class="kb ghost" data-ord-cancel>${L.cancel}</button>` : '';
-      drawer({
+      const box = drawer({
         title: o.primary,
         subtitle: `${L.tag} · ${o.receiptNo || ''}`,
         width: 460,
@@ -1545,7 +1540,7 @@
               <div class="when">${eh(o.t)}</div>
             </div>
             <div class="amt">${o.amt}<span class="cur">MAD</span></div>
-            <div class="status">${o.toReceive ? L.due : L.status}</div>
+            <div class="status">${L.status}</div>
           </div>
 
           <div class="ord-stats">
@@ -1574,7 +1569,7 @@
           <div class="ord-totals">
             <div class="k">${L.subtotal}</div><div class="v">${o.subtotal} MAD</div>
             <div class="k">${L.tva} (${o.tvaRate != null ? o.tvaRate : 10}%)</div><div class="v">${o.tva} MAD</div>
-            <div class="k total">${o.toReceive ? L.dueTotal : L.total}</div><div class="v total">${o.total} MAD</div>
+            <div class="k total">${L.total}</div><div class="v total">${o.total} MAD</div>
           </div>
 
           <div class="ord-section-lbl">${L.payment}</div>
@@ -1589,58 +1584,21 @@
 
           <div class="ord-section-lbl">${L.timeline}</div>
           <div class="tx-timeline">
-            ${realSale && !knownDur ? `<div class="tx-timeline-item last"><div class="t">${eh(tPaid)}</div><div class="n">${L.paid}</div><div class="d">${eh(o.primary)} · ${eh(o.sub || '')}</div></div>` : `
             <div class="tx-timeline-item"><div class="t">${tOpened}</div><div class="n">${L.opened}</div><div class="d">T${o.table != null ? eh(o.table) : '·'} · ${eh(o.covers || 1)} ${coversLbl} · ${eh(o.server || '·')}</div></div>
             <div class="tx-timeline-item"><div class="t">${tSent}</div><div class="n">${L.sent}</div><div class="d">${(o.items || []).map(i => `×${eh(i.qty)} ${eh(i.name)}`).join(' · ') || '·'}</div></div>
             <div class="tx-timeline-item"><div class="t">${tReady}</div><div class="n">${L.ready}</div><div class="d">${L.server === 'Server' ? 'Picked up by' : (L.server === 'النادل' ? 'استلمه' : 'Récupéré par')} ${eh(o.server || '·')}</div></div>
-            <div class="tx-timeline-item last"><div class="t">${eh(tPaid)}</div><div class="n">${L.paid} · ${L.closed}</div><div class="d">${eh(o.primary)} · ${eh(o.sub || '')}</div></div>`}
+            <div class="tx-timeline-item last"><div class="t">${eh(tPaid)}</div><div class="n">${L.paid} · ${L.closed}</div><div class="d">${eh(o.primary)} · ${eh(o.sub || '')}</div></div>
           </div>
         `,
         foot: `
-          ${cancelFoot}
           <button data-activation=write class="kb ghost" data-ord-receipt>${L.sendReceipt}</button>
-          ${realSale ? '' : `<button data-activation=money class="kb ghost" data-ord-refund>${L.refund}</button>`}
+          <button data-activation=money class="kb ghost" data-ord-refund>${L.refund}</button>
           <button class="kb primary" data-dismiss>${L.close}</button>
         `,
       });
 
-      /* Footer actions — light demo wiring, mirrors tx-detail's pattern. */
-      document.body.addEventListener('click', function once(e) {
-        const cancelButton = e.target.closest('[data-ord-cancel]');
-        if (cancelButton && o.saleId) {
-          if (!window.confirm(L.cancelConfirm)) return;
-          cancelButton.disabled = true;
-          const url = new URL(location.href);
-          const venue = window.KiwiVenue?.getVenue?.() || {};
-          const merchant = url.searchParams.get('merchant') || venue.merchant || venue.id || '';
-          fetch('/api/sale/cancel', {
-            method: 'POST', credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({ merchant: String(merchant), id: String(o.saleId), source: 'dashboard' }),
-          }).then(async (r) => {
-            const payload = await r.json().catch(() => ({}));
-            if (!r.ok || !payload.ok) throw new Error(payload.error || 'cancel-failed');
-            return payload;
-          }).then((payload) => {
-            toast(L.cancelled, { type: 'success' });
-            /* Un chèque payait ce ticket et il est encore en portefeuille : le proposer à l'annulation (chèques et effets). */
-            const cq = Array.isArray(payload && payload.cheques) ? payload.cheques : [];
-            const go = (id) => { const b = document.createElement('button'); b.hidden = true; b.dataset.action = 'nav-cheques'; b.dataset.arg = 'cheque:' + id; document.body.appendChild(b); b.click(); b.remove(); };
-            if (cq.length) setTimeout(() => toast(tr({ fr: 'Un chèque payait ce ticket', en: 'A cheque paid this ticket', ar: 'شيك كان كيخلّص هاد التيكي' }), { type: 'warning', duration: 12000,
-              desc: tr({ fr: 'Il est encore en portefeuille. Rendu à la cliente ? Annulez-le aussi.', en: 'It is still in hand. Handed back? Cancel it too.', ar: 'باقي فاليد. رجّعتيه للكليان؟ ألغيه حتى هو.' }),
-              action: { label: tr({ fr: 'Voir le chèque', en: 'See the cheque', ar: 'شوف الشيك' }), onClick: () => go(String(cq[0].id)) } }), 400);
-            document.querySelector('.kiwi-drawer-backdrop .kiwi-drawer-close')?.click();
-            const targetRef = String(o.ref || o.receiptNo || o.saleId || '').trim();
-            document.dispatchEvent(new CustomEvent('kiwi-sales-voided', { detail: { refs: [targetRef], merchant } }));
-          }).catch((err) => {
-            cancelButton.disabled = false;
-            /* Une vente déjà remboursée ou transformée en avoir ne s'annule pas :
-               l'annuler retirerait la même somme deux fois des chiffres. */
-            toast(err && err.message === 'sale-has-collections' ? L.cancelCollections : L.cancelFailed, { type: 'error', ...(err && err.message === 'sale-has-refunds'
-              ? { desc: 'Cette vente a déjà été remboursée ou transformée en avoir.' } : {}) });
-          }).finally(() => document.body.removeEventListener('click', once));
-          return;
-        }
+      /* On the sheet itself: the listener used to leave at the first click anywhere, and a tap on the amount ended the buttons. */
+      box?.el?.addEventListener('click', (e) => {
         if (e.target.closest('[data-ord-receipt]')) {
           /* Kiwi has no WhatsApp sender. The receipt is written out and WhatsApp
              opens on it; the merchant picks the customer and sends. */
@@ -1649,9 +1607,7 @@
           window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
           toast(L.receiptSent, { type: 'info', desc: L.receiptSentDesc });
         }
-        if (e.target.closest('[data-ord-refund]'))  { document.querySelector('.kiwi-drawer-backdrop .kiwi-drawer-close')?.click(); setTimeout(() => toast(L.refundPrompt, { type: 'info' }), 220); }
-        if (e.target.closest('[data-dismiss]'))     { document.querySelector('.kiwi-drawer-backdrop .kiwi-drawer-close')?.click(); }
-        document.body.removeEventListener('click', once);
+        if (e.target.closest('[data-ord-refund]')) { box.close(); setTimeout(() => toast(L.refundPrompt, { type: 'info' }), 220); }
       });
     },
 

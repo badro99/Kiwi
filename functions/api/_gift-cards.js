@@ -1,11 +1,12 @@
 /* Les cartes cadeaux : un avoir qu'on achète.
  *
  * L'argent entre (espèces au tiroir, carte, virement), la boutique doit la
- * valeur de la carte : c'est une dette au registre des avoirs (store_credits),
- * pas une vente. Aucune ligne `sales` n'est écrite ici, le chiffre d'affaires
- * ne bouge pas ; il naît quand la carte paie des articles (action « redeem »
- * existante, une vente réglée en avoir). Le tiroir, lui, compte les espèces par
- * un mouvement d'entrée que la caisse inscrit à son poste (assets/pos-boutique/gift-card.js).
+ * valeur de la carte : c'est une dette au registre des avoirs (store_credits).
+ * Cet argent compte le jour où il entre, comme un acompte : la caisse l'envoie
+ * en ligne « Carte cadeau » (assets/pos-boutique/gift-card.js › giftSale) par
+ * /api/sale. Dépensée, la carte vaut 0, comme tout avoir : jamais deux fois. Une
+ * boutique « à la vente » (features.revenueAtSale) compte les articles le jour
+ * où la carte les paie, et laisse sa ligne de côté comme un « Règlement acompte ».
  *
  *   · code CC- + 12 signes sans sosies (alphabet de Crockford, comme les avoirs) ;
  *   · motif « Carte cadeau », valable un an (jusqu'à la bascule du jour J+365) ;
@@ -13,8 +14,10 @@
  *     dans le plafond des avoirs d'un retour ; original_ref = le moyen de paiement ;
  *   · 10 à 20 000 MAD ; rejouable par l'identifiant de requête ;
  *   · autorité d'un avoir (store-credits.js › issueAuthority) : l'accord du
- *     responsable lié à « gift:<id> » et au montant ; c'est lui l'émetteur.
- * tools/gift-card-test.mjs */
+ *     responsable lié à « gift:<id> » et au montant ; c'est lui l'émetteur ;
+ *   · annuler la ligne « Carte cadeau » annule la carte dans le même lot, tant
+ *     que rien n'a été dépensé dessus (giftVoid, appelé par sale/cancel.js).
+ * tools/gift-card-test.mjs, tools/gift-card-money-test.mjs */
 import { creditExpiry, view } from './store-credits.js';
 
 export const GIFT_MIN_CENTS = 1000;
@@ -30,6 +33,49 @@ export function giftCode() {
 }
 
 const clean = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
+
+/* La ligne du journal qui a encaissé une carte : « Carte cadeau CC-1234 ». Un
+   article nommé « Carte cadeau » au catalogue donne son nom à sa vente, sans CC-. */
+export const isGiftSale = (sale) => /^Carte cadeau CC-/.test(String((sale && sale.label) || ''));
+
+/* La carte née de cette ligne, ou null. La caisse envoie « sale-<requête> » et le
+   serveur en garde la fin (assets/live-link.js › stableId) : la même que celle de
+   l'identifiant de la carte. */
+export async function giftCardOfSale(env, merchant, sale) {
+  const tail = String((sale && sale.id) || '').slice(-32);
+  if (!isGiftSale(sale) || tail.length < 32) return null;
+  return env.DB.prepare(
+    `SELECT id, code, amount_cents, balance_cents, status FROM store_credits
+      WHERE merchant = ? AND original_sale_id LIKE 'gift:%' AND substr(id, -32) = ? LIMIT 1`
+  ).bind(merchant, tail).first();
+}
+export const giftSpent = (card) => !!card && card.status !== 'cancelled' && Number(card.balance_cents) < Number(card.amount_cents);
+
+/* Annuler la vente d'une carte : `guard` et `args` complètent le UPDATE de la
+   vente (refusé dès qu'une caisse a dépensé la carte entre-temps), `statements`
+   retire la carte dans le même lot, si CETTE annulation a eu lieu. */
+export function giftVoid(env, merchant, saleId, card, ts, actor) {
+  if (!card) return { guard: '', args: [], statements: [] };
+  const eventId = `void:${merchant}:${saleId}:gift`;
+  return {
+    guard: `AND NOT EXISTS (SELECT 1 FROM store_credits WHERE merchant = ? AND id = ? AND status <> 'cancelled' AND balance_cents < amount_cents)`,
+    args: [merchant, card.id],
+    statements: [
+      env.DB.prepare(
+        `INSERT OR IGNORE INTO store_credit_events
+           (id, merchant, credit_id, code, action, amount_cents, balance_after_cents, ref_id, actor, detail, ts)
+         SELECT ?, merchant, id, code, 'cancel', balance_cents, 0, ?, ?, 'Vente de la carte annulée', ?
+           FROM store_credits WHERE merchant = ? AND id = ? AND status = 'active'
+            AND EXISTS (SELECT 1 FROM sales WHERE merchant = ? AND id = ? AND void_ts = ?)`
+      ).bind(eventId, saleId, actor || '', ts, merchant, card.id, merchant, saleId, ts),
+      env.DB.prepare(
+        `UPDATE store_credits SET balance_cents = 0, status = 'cancelled', last_event_id = ?, updated_ts = ?
+          WHERE merchant = ? AND id = ? AND status = 'active'
+            AND EXISTS (SELECT 1 FROM store_credit_events WHERE merchant = ? AND id = ?)`
+      ).bind(eventId, ts, merchant, card.id, merchant, eventId),
+    ],
+  };
+}
 
 export async function sellGiftCard(env, merchant, body, { requestId, eventId, actor, at, json }) {
   const cents = Math.round(Number(body && body.amountCents));

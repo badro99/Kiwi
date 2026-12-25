@@ -32,7 +32,14 @@ for (const locale of ['en', 'ar']) {
     // Delivery-card has its own translated renderer and is covered by its suite.
     if (tender !== 'livraison') check();
     if (tender === 'carte') { const html = w.panel.innerHTML; assert.ok(html.includes(layer.entries['checkout.confirmez.l.encaissement.sur.le.lecteur'][locale]), 'card status translated'); assert.doesNotMatch(html, /id="bq-card-confirm"[^>]*hidden/, 'received / refused buttons show at once'); }
-    if (tender === 'avoir') { w.$('#bq-av-code').value = 'INVALID'; await w.$('#bq-av-code-form').onsubmit({ preventDefault() {} }); assert.equal(w.$('#bq-av-err').textContent, layer.entries['checkout.aucun.avoir.avec.ce.code.verifiez.le.sur.le.bon'][locale]); }
+    if (tender === 'avoir') {
+      const why = async (code, answer) => { w.c.creditRequest = answer; w.c.IS_DEMO = false; w.$('#bq-av-code').value = code; w.$('#bq-av-code-form').onsubmit({ preventDefault() {} }); for (let n = 0; n < 6; n++) await new Promise(setImmediate); return w.$('#bq-av-err').textContent; };
+      const none = async () => ({ credits: [] });
+      assert.equal(await why('INVALID', none), layer.entries['checkout.aucun.avoir.avec.ce.code.verifiez.le.sur.le.bon'][locale]);
+      assert.equal(await why('CC-2KD258F64VS8', none), layer.entries['checkout.aucune.carte.avec.ce.code'][locale], 'a gift card is called a gift card');
+      /* No answer is not « no such voucher »: the cashier was sending a good voucher away (25 Dec 2026). */
+      assert.equal(await why('AV-07OUG9E0R065X6', async () => { throw new Error('offline'); }), layer.entries['checkout.code.non.verifie'][locale]);
+    }
   }
   assert.equal(layer.say('missing.key', 'Texte français'), 'Texte français');
   delete layer.entries['checkout.especes'];

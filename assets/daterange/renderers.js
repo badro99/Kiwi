@@ -8,7 +8,7 @@
     'assets/daterange/hero.js?v=19',
     'assets/daterange/kpi.js?v=36',
     'assets/daterange/revenue.js?v=10',
-    'assets/daterange/activity.js?v=10',
+    'assets/daterange/activity.js?v=12',
     'assets/daterange/date-picker.js?v=7',
     'assets/daterange/cards.js?v=14',
     'assets/daterange/ledger.js?v=13',

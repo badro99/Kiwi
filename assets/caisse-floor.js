@@ -892,7 +892,8 @@
       const title = document.createElement('span'); title.className = 'toast-title'; title.textContent = msg;
       copy.appendChild(title); if (desc) { const detail = document.createElement('span'); detail.className = 'toast-desc'; detail.textContent = desc; copy.appendChild(detail); }
       el.appendChild(copy);
-      const stack = $('#toast-stack'); stack.appendChild(el); requestAnimationFrame(() => stack.classList.toggle('over', !!document.querySelector('.modal-veil.is-open, .kiwi-ask')));   /* une fenêtre est ouverte : en haut, ses boutons sont en bas */
+      const stack = $('#toast-stack'), place = () => stack.classList.toggle('over', !!document.querySelector('.modal-veil.is-open, .kiwi-ask')); stack.appendChild(el); requestAnimationFrame(place);   /* une fenêtre est ouverte : en haut, ses boutons sont en bas */
+      if (!toast.follows) { toast.follows = true; document.addEventListener('click', () => { if (stack.childElementCount) setTimeout(place, 60); }, true); }   /* le message était là avant elle : « sur le ticket » couvrait le dernier moyen de paiement */
       setTimeout(() => { el.classList.add('fade'); }, ms);
       setTimeout(() => { el.remove(); }, ms + 280);
       try { window.dispatchEvent(new CustomEvent('kiwi:toast', { detail: { title: String(msg || ''), desc: String(desc || ''), type: kind } })); } catch (_) {}

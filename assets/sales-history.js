@@ -26,7 +26,7 @@
   const atSale = () => { try { return !!(window.KiwiVenue && window.KiwiVenue.revenueAtSale && window.KiwiVenue.revenueAtSale()); } catch (_) { return false; } };
   /* « Livraison reçue » est l'argent du livreur pour un ticket déjà compté à la
      vente (audit du 26 nov. : la livraison comptait deux fois). */
-  const isSettlement = (e) => /^(Règlement acompte|Livraison re[çc]ue)/.test(String((e && e.label) || ''));
+  const isSettlement = (e) => /^(Règlement acompte|Livraison re[çc]ue|Carte cadeau CC-)/.test(String((e && e.label) || ''));
   /* La part du livreur d'un ticket livré : deliveryDue la suit jusqu'au paiement. */
   const courierPart = (e) => (Array.isArray(e && e.paymentParts) ? e.paymentParts : []).reduce((n, p) =>
     n + (p && /^(delivery|livraison)$/i.test(String(p.method || '')) && +p.amountCents > 0 ? +p.amountCents / 100 : 0), 0);

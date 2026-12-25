@@ -46,7 +46,7 @@ export function bqRegister(ctx) {
   }
 
   function bqDayTotals(only, day) {   // day : toutes les ventes du jour (z-split.js › zWholeDay), sinon celles du service
-    const t = { moneyIn: 0, cash: 0, cashHere: 0, card: 0, transfer: 0, cheque: 0, delivery: 0, other: 0, txns: 0, paidTxns: 0, items: 0, itemsReturned: 0, discounts: 0, discountsN: 0, promoOff: 0, avoirUsed: 0, avoirUsedN: 0, avoirIssued: 0, avoirIssuedN: 0, acompteReceived: 0, outstanding: 0 };
+    const t = { moneyIn: 0, cash: 0, cashHere: 0, card: 0, transfer: 0, cheque: 0, delivery: 0, other: 0, txns: 0, paidTxns: 0, items: 0, itemsReturned: 0, discounts: 0, discountsN: 0, promoOff: 0, avoirUsed: 0, avoirUsedN: 0, avoirIssued: 0, avoirIssuedN: 0, giftSold: 0, giftSoldN: 0, acompteReceived: 0, outstanding: 0 };
     const inDay = day ? ctx.isToday : ctx.inService;
     ctx.zSalesFor(day || ctx.salesToday(), only).forEach((s) => {
       let took = 0; const away = ctx.zAway(s, only);   /* livraison vue du Z magasin : l'argent du comptoir seul */
@@ -68,6 +68,7 @@ export function bqRegister(ctx) {
         else t.other += p.amount;
       });
       if (took > 0) { t.moneyIn += took; t.paidTxns++; }
+      if (s.kind === 'carte-cadeau') { t.giftSold += took; t.giftSoldN++; }
       if (s.kind === 'acompte' || s.kind === 'acompte-reglement') t.acompteReceived += took; if (away) return;   /* le ticket, ses articles et sa remise partent sur le Z livraisons */
       /* DEUX compteurs, parce qu'il y a deux questions. `paidTxns` ne retient
          que les tickets qui ont fait entrer de l'argent — c'est le diviseur du
@@ -88,9 +89,10 @@ export function bqRegister(ctx) {
     /* Les deux sens de l'avoir sur la même journée : ce qui a été ÉMIS (une
        dette que le magasin vient de contracter) et ce qui a été CONSOMMÉ (une
        dette qu'il vient d'éteindre en marchandise). Les additionner serait un
-       contresens ; les taire l'était aussi. */
+       contresens ; les taire l'était aussi. Une carte cadeau n'est pas un avoir
+       émis : elle a sa ligne, et son argent est dans le total. */
     if (only !== 'delivery') ctx.AVOIRS.forEach((a) => {
-      if (!a || !a.at || !inDay(a.at) || a.status === 'cancelled') return;   // un avoir annulé n'est plus une dette émise
+      if (!a || !a.at || !inDay(a.at) || a.status === 'cancelled' || /^CC-/.test(a.code)) return;   // un avoir annulé n'est plus une dette émise
       const v = +a.amount || 0;
       if (v > 0) { t.avoirIssued += v; t.avoirIssuedN++; }
     });
@@ -104,7 +106,7 @@ export function bqRegister(ctx) {
       .reduce((n, r) => n + (r.items || []).reduce((q, i) => q + (+i.qty || 1), 0), 0);
     t.itemsReturned = Math.max(t.itemsReturned, back);
     t.outstanding = only === 'delivery' ? 0 : ctx.bqOutstandingCents / 100;
-    ['moneyIn', 'cash', 'cashHere', 'card', 'transfer', 'cheque', 'delivery', 'other', 'discounts', 'promoOff', 'avoirUsed', 'avoirIssued', 'acompteReceived'].forEach((k) => { t[k] = Math.round(t[k] * 100) / 100; });
+    ['moneyIn', 'cash', 'cashHere', 'card', 'transfer', 'cheque', 'delivery', 'other', 'discounts', 'promoOff', 'avoirUsed', 'avoirIssued', 'giftSold', 'acompteReceived'].forEach((k) => { t[k] = Math.round(t[k] * 100) / 100; });
     return t;
   }
 
@@ -116,6 +118,8 @@ export function bqRegister(ctx) {
      rayon compterait chaque article deux fois. */
   function bqReportSales(only, day) {
     const out = [];
+    const saleLabel = (s) => ctx.zIsCollection(s) ? 'Livraison reçue'
+      : ({ echange: 'Différence échange', acompte: 'Acompte', 'acompte-reglement': 'Règlement acompte', 'carte-cadeau': 'Carte cadeau ' + s.id }[s.kind] || 'Vente');
     ctx.zSalesFor(day || ctx.salesToday(), only).forEach((s) => {
       const at = (s.at instanceof Date ? s.at : new Date(s.at)).getTime(), away = ctx.zAway(s, only);
       const lines = (away ? [] : s.lines || []).filter((ln) => (+ln.qty || 0) > 0).map((ln) => ({
@@ -130,7 +134,7 @@ export function bqRegister(ctx) {
           amount: taken.reduce((sum, part) => sum + part.amount, 0),
           method: bqPaymentMethod(ctx.zSentParts(s, only)),
           parts: bqPaymentParts(taken),
-          label: ctx.zIsCollection(s) ? 'Livraison reçue' : s.kind === 'echange' ? 'Différence échange' : s.kind === 'acompte' ? 'Acompte' : s.kind === 'acompte-reglement' ? 'Règlement acompte' : 'Vente',
+          label: saleLabel(s),
           ref: s.id, cashier: s.by || '', lines: lines.length ? lines : null });
         return;
       }
@@ -141,7 +145,7 @@ export function bqRegister(ctx) {
           ts: at,
           amount: p.amount,
           method: BQ_SRV_METHOD[p.m] || 'wallet',
-          label: ctx.zIsCollection(s) ? 'Livraison reçue' : s.kind === 'echange' ? 'Différence échange' : s.kind === 'acompte' ? 'Acompte' : s.kind === 'acompte-reglement' ? 'Règlement acompte' : 'Vente',
+          label: saleLabel(s),
           ref: s.id,
           cashier: s.by || '',
           lines: first && lines.length ? lines : null,
@@ -164,7 +168,7 @@ export function bqRegister(ctx) {
       discounts: t.discounts, discountsCount: t.discountsN, cancels: 0, itemsReturned: t.itemsReturned,
       /* L'avoir voyage jusqu'au rapport, sinon il ne sort que sur l'écran de
          clôture et disparaît du Z imprimé — le seul document qui reste. */
-      avoirs: { issued: t.avoirIssued, issuedCount: t.avoirIssuedN, used: t.avoirUsed, usedCount: t.avoirUsedN },
+      avoirs: { issued: t.avoirIssued, issuedCount: t.avoirIssuedN, used: t.avoirUsed, usedCount: t.avoirUsedN, gifts: t.giftSold, giftsCount: t.giftSoldN },
       acomptes: { received: t.acompteReceived, outstanding: t.outstanding },
       countedCash: only === 'delivery' ? null : counted, otherTillCash: only === 'delivery' ? 0 : t.cash - t.cashHere, terminalCardTotal: only === 'delivery' ? null : ctx.bqCardZ,
     };
@@ -578,6 +582,7 @@ export function bqRegister(ctx) {
     if (t.other > 0) rows.push(['dont Autres', ctx.fmtMAD(t.other), true, 'sub']);
     if (t.transfer > 0) rows.push(['dont Virement / Versement', ctx.fmtMAD(t.transfer), true, 'sub']);
     if (t.cheque > 0) rows.push(['dont Chèque', ctx.fmtMAD(t.cheque), true, 'sub']);
+    if (t.giftSold > 0) rows.push(['Cartes cadeaux vendues', ctx.fmtMAD(t.giftSold), true, '']);
     if (t.acompteReceived > 0) rows.push(['Acomptes reçus', ctx.fmtMAD(t.acompteReceived), true, '']);
     if (t.outstanding > 0) rows.push(['Soldes restant à régler', ctx.fmtMAD(t.outstanding), true, '']);
     /* HORS du bloc « dont » : une livraison n'est pas encaissée, elle est à

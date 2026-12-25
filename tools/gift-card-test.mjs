@@ -2,12 +2,12 @@
 /* Les cartes cadeaux (functions/api/_gift-cards.js, action « gift » de /api/store-credits).
  *
  * Une carte cadeau est un avoir qu'on achète : l'argent entre, la boutique doit
- * la valeur, et ce n'est un chiffre d'affaires qu'au moment où la carte paie
- * des articles. Tenu ici, sur la vraie route et une vraie base SQLite :
+ * la valeur. Ici, le registre seul, sur la vraie route et une vraie base SQLite
+ * (son argent dans la journée : tools/gift-card-money-test.mjs) :
  *   · la caisse vend une carte : un code CC- sans sosies, le motif « Carte
  *     cadeau », la somme entière en solde, valable un an ;
- *   · aucune vente n'est écrite : le chiffre d'affaires ne bouge pas, la dette
- *     (le solde) est au registre des avoirs ;
+ *   · le registre n'écrit aucune vente lui-même : c'est la caisse qui envoie la
+ *     ligne « Carte cadeau CC-… », une fois ;
  *   · rejouer la même requête rend la même carte ; un autre montant sous le
  *     même identifiant est refusé ;
  *   · bornes : 10 à 20 000 MAD, un moyen connu (espèces, carte, virement) ;
@@ -94,7 +94,7 @@ eq(card.customerName, 'Pour Salma', 'the name written on it');
 eq(card.issuedBy, 'Responsable', 'the manager who approved it is the issuer');
 const days = (card.expiresAt - now) / 86400000;
 ok(days > 364 && days < 368, 'valid one year: ' + days.toFixed(1) + ' days');
-eq(db.prepare('SELECT COUNT(*) AS n FROM sales').get().n, 0, 'no sale written: selling a card is not revenue');
+eq(db.prepare('SELECT COUNT(*) AS n FROM sales').get().n, 0, 'the register writes no sale itself: the till sends that line, once');
 const ev = db.prepare("SELECT action, amount_cents, detail FROM store_credit_events WHERE credit_id = 'gift-1'").get();
 eq([ev.action, ev.amount_cents], ['issue', 20000], 'the issue is in the ledger');
 eq(JSON.parse(ev.detail).gift, true, 'marked as a gift card');

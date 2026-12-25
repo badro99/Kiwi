@@ -242,20 +242,40 @@
     "en": "active store credits, scan or choose",
     "ar": "أرصدة دائنة نشطة، امسح أو اختر"
   },
-  "checkout.code.d.avoir": {
-    "fr": "Code d’avoir",
-    "en": "Store credit code",
-    "ar": "رمز الرصيد الدائن"
+  "checkout.avoir.ou.carte": {
+    "fr": "Avoir ou carte cadeau",
+    "en": "Store credit or gift card",
+    "ar": "رصيد أو بطاقة هدية"
   },
-  "checkout.scanner.ou.saisir.le.code.du.bon": {
-    "fr": "Scanner ou saisir le code du bon",
-    "en": "Scan or enter the voucher code",
-    "ar": "امسح أو أدخل رمز القسيمة"
+  "checkout.scanner.ou.saisir.le.code": {
+    "fr": "Scanner ou saisir le code",
+    "en": "Scan or type the code",
+    "ar": "امسح الرمز أو أدخله"
   },
-  "checkout.avoir.en.paiement": {
-    "fr": "Avoir en paiement",
-    "en": "Pay with store credit",
-    "ar": "الدفع بالرصيد الدائن"
+  "checkout.carte.cadeau": {
+    "fr": "Carte cadeau",
+    "en": "Gift card",
+    "ar": "بطاقة هدية"
+  },
+  "checkout.credit.left": {
+    "fr": "reste {n}",
+    "en": "{n} left",
+    "ar": "المتبقي {n}"
+  },
+  "checkout.aucune.carte.avec.ce.code": {
+    "fr": "Aucune carte cadeau avec ce code, vérifiez-le sur la carte.",
+    "en": "No gift card with this code, check it on the card.",
+    "ar": "لا توجد بطاقة هدية بهذا الرمز، تحقق منه على البطاقة."
+  },
+  "checkout.cette.carte.a.expire.le": {
+    "fr": "Cette carte a expiré le",
+    "en": "This card expired on",
+    "ar": "انتهت صلاحية هذه البطاقة في"
+  },
+  "checkout.cette.carte.est.vide": {
+    "fr": "Il ne reste rien sur cette carte.",
+    "en": "There is nothing left on this card.",
+    "ar": "لم يبقَ شيء في هذه البطاقة."
   },
   "checkout.scannez.le.bon.ou.choisissez.le.il.se.deduit.du.total": {
     "fr": "Scannez le bon, ou choisissez-le, il se déduit du total",
@@ -276,6 +296,11 @@
     "fr": "Cet avoir est déjà entièrement utilisé.",
     "en": "This store credit is already fully used.",
     "ar": "تم استخدام هذا الرصيد الدائن بالكامل."
+  },
+  "checkout.code.non.verifie": {
+    "fr": "Pas de réponse du réseau : ce code n’a pas pu être vérifié. Réessayez.",
+    "en": "No answer from the network: this code could not be checked. Try again.",
+    "ar": "لا جواب من الشبكة: تعذّر التحقق من هذا الرمز. أعد المحاولة."
   },
   "checkout.aucun.avoir.avec.ce.code.verifiez.le.sur.le.bon": {
     "fr": "Aucun avoir avec ce code, vérifiez-le sur le bon.",
@@ -503,9 +528,9 @@
     "ar": "إيصال "
   },
   "checkout.credit.placeholder": {
-    "fr": "Scanner ou saisir AV-…",
-    "en": "Scan or enter AV-…",
-    "ar": "امسح أو أدخل AV-…"
+    "fr": "AV-… ou CC-…",
+    "en": "AV-… or CC-…",
+    "ar": "AV-… أو CC-…"
   },
   "checkout.credit.until": {
     "fr": "valable jusqu'au",

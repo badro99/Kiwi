@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 /* boutique-gift-card-browser-test · « Carte cadeau » on a paired boutique till, by real clicks.
  *
- * A gift card is money owed, not a sale (functions/api/_gift-cards.js). On the
+ * A gift card is paid today and spent later (functions/api/_gift-cards.js). On the
  * till (assets/pos-boutique/gift-card.js), with the store-credit register
  * answering and every other API offline:
  *   · Plus › Carte cadeau opens the sheet; 300 MAD in cash sells the card
  *     after a manager approves it (action « gift » reaches the register once,
  *     with the amount in cents and the approval bound to this card);
- *   · the code shows; the cash enters the drawer as a « Carte cadeau » cash-in
- *     on the shift, and the closing sheet expects float + 300;
- *   · no sale is written for it;
+ *   · the code shows; the money is one line of the day, « Carte cadeau CC-… »,
+ *     paid in cash, without any article, and leaves for the server;
+ *   · the drawer gets no cash movement of its own (it would count twice): the
+ *     closing sheet expects float + 300 and names « Cartes cadeaux vendues »;
  *   · in night mode every line of the sheet reads at WCAG AA. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -49,13 +50,13 @@ const shift = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('kiw
 
 const LIN = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
 try {
-  await S.run('a gift card sold in cash is owed, enters the drawer, and is not a sale', async (t) => {
+  await S.run('a gift card sold in cash is one line of the day, and the closing counts it once', async (t) => {
     const ctx = await browser.createBrowserContext(); t.defer(() => ctx.close());
     const page = t.watch(await ctx.newPage());
     await page.setViewport({ width: 1180, height: 820 });
     await page.setBypassServiceWorker(true);
     await page.setRequestInterception(true);
-    const gifts = [];
+    const gifts = [], sent = [];
     page.on('request', (r) => {
       const u = r.url();
       if (!u.startsWith(base)) return u.startsWith('data:') ? r.continue() : r.abort();
@@ -67,6 +68,7 @@ try {
           return r.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, credit: { id: b.id, code: 'CC-7K2M9QXR4TBW', amountCents: b.amountCents, balanceCents: b.amountCents, status: 'active', reason: 'Carte cadeau', customerName: b.customerName || 'Porteur du bon', expiresAt: Date.now() + 365 * 86400000, createdAt: Date.now() } }) });
         }
       }
+      if (p === '/api/sale' && r.method() === 'POST') sent.push(r.postData() || '');
       if (p.startsWith('/api/')) return r.respond({ status: 503, contentType: 'application/json', body: '{"error":"offline"}' });
       return r.continue();
     });
@@ -118,9 +120,11 @@ try {
     check((await page.$eval('[data-gc-code]', (e) => e.textContent)) === 'CC-7K2M9QXR4TBW', 'the card code shows');
     if (process.env.KIWI_SHOT) await page.screenshot({ path: process.env.KIWI_SHOT + '-sold.png' });
     const s = await shift(page);
-    check(s.moves && s.moves.length === 1 && s.moves[0].type === 'in' && s.moves[0].amount === 300 && s.moves[0].category === 'gift-card', `the cash enters the drawer as a gift-card cash-in (${JSON.stringify(s.moves)})`);
-    const sales = await page.evaluate(() => Object.keys(localStorage).filter((k) => /bqSales|kiwiSaleQueue/.test(k)).map((k) => localStorage.getItem(k)).join(''));
-    check(!/CC-7K2M9QXR4TBW|Carte cadeau/.test(sales), 'no sale is written for the card');
+    check(!(s.moves || []).length, `no cash movement: the drawer would count the card twice (${JSON.stringify(s.moves)})`);
+    const kept = await page.evaluate(() => (JSON.parse(localStorage.getItem('kiwi:bqDay') || '{}').s || []).filter((x) => x && x.kind === 'carte-cadeau'));
+    check(kept.length === 1 && kept[0].id === 'CC-4TBW' && kept[0].total === 300 && kept[0].methods === 'espèces' && !(kept[0].lines || []).length, `one line of the day, 300 MAD in cash, no article (${JSON.stringify(kept)})`);
+    for (let n = 0; n < 50 && !sent.length; n++) await sleep(200);
+    check(sent.length > 0 && /"label":"Carte cadeau CC-4TBW"/.test(sent[0]) && !/CC-7K2M9QXR4TBW/.test(sent.join('')), `it leaves for the server under its short number: the full code is worth money and does not travel (${sent.length} sent)`);
     await page.click('#bq-gift-card-sheet [data-gc-cancel]');
 
     t.step('the closing expects float + 300');
@@ -128,6 +132,7 @@ try {
     await closeDetail(page);
     const clo = await page.$eval('#bq-cloture', (e) => e.innerText.replace(/\s+/g, ' '));
     check(new RegExp('Attendu en caisse ' + (float + 300) + ' MAD').test(clo), `the closing sheet expects float + 300 (« ${clo.slice(clo.indexOf('Fond'), clo.indexOf('Espèces comptées'))} »)`);
+    check(/Cartes cadeaux vendues 300 MAD/.test(clo), 'and says how much of it is gift cards sold');
   });
 } finally { await S.finish(); await browser.close(); server.close(); }
 console.log(`✓ boutique-gift-card-browser · ${checks} checks`);

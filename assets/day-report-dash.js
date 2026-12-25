@@ -851,7 +851,7 @@
     /* Les avoirs, comme sur le Z de la caisse : ni l'un ni l'autre n'est de l'argent encaissé,
        mais un ticket réglé en avoir a fait sortir de la marchandise. */
     var av = r.avoirs || {};
-    if (av.issued || av.used) acompteBlock += '<div class="kdr-sec"><div class="kdr-h"><span>' + esc(T({fr:'Avoirs',en:'Credit notes',ar:'سندات الاسترجاع'})) + '</span></div>'
+    if (av.issued || av.used || av.gifts) acompteBlock += '<div class="kdr-sec"><div class="kdr-h"><span>' + esc(T(av.gifts ? {fr:'Avoirs et cartes cadeaux',en:'Credit notes and gift cards',ar:'سندات الاسترجاع وبطاقات الهدايا'} : {fr:'Avoirs',en:'Credit notes',ar:'سندات الاسترجاع'})) + '</span></div>' + (av.gifts ? row(T({fr:'Cartes cadeaux vendues',en:'Gift cards sold',ar:'بطاقات هدايا مبيعة'}) + ' (' + (av.giftsCount || 0) + ')', money(av.gifts) + ' ' + CUR()) : '')
       + (av.issued ? row(T({fr:'Avoirs émis',en:'Credit notes issued',ar:'سندات استرجاع صادرة'}) + ' (' + (av.issuedCount || 0) + ')', money(av.issued) + ' ' + CUR()) : '')
       + (av.used ? row(T({fr:'Réglé en avoir',en:'Paid with credit note',ar:'مدفوع بسند استرجاع'}) + ' (' + (av.usedCount || 0) + ')', money(av.used) + ' ' + CUR()) : '') + '</div>';
 

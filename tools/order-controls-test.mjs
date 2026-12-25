@@ -14,7 +14,7 @@ const assert = (condition, message) => {
 const cancel = read('functions/api/sale/cancel.js');
 const reprint = read('assets/pos-reprint.js');
 const dateRange = read('assets/dateRange.js');
-const interactive = read('assets/interactive.js');
+const sheet = read('assets/sale-sheet.js');
 const caisse = caisseTestSource(read('kiwi-caisse.html'));
 const alternate = read('assets/pos-autre.js');
 const boutique = read('assets/pos-boutique.js');
@@ -31,18 +31,20 @@ assert(cancel.includes('void_ts IS NULL'), 'cancellation must be race-safe');
 assert(cancel.includes("error: 'atomic-cancel-unavailable'"), 'cancellation must refuse an adapter without transactions');
 assert((cancel.match(/WHERE changes\(\) = 1/g) || []).length >= 2, 'each audit insert must depend on the guarded void');
 /* The cheque portfolio's own statements (functions/api/_cheque-debt.js › saleVoidStatements) ride in the same batch, after the audit,
- * then the avoirs given back and the reopened delivery (money-void-credit-test.mjs proves both). */
-assert(/env\.DB\.batch\(\[update, auditWithCents(?:, \.\.\.chequeFix)?(?:, \.\.\.creditBack, collectionBack)?\]\)/.test(cancel), 'the void and its audit row must commit together');
+ * then the avoirs given back, the gift card that dies with its own sale (gift-card-money-test.mjs) and the reopened delivery (money-void-credit-test.mjs). */
+assert(/env\.DB\.batch\(\[update, auditWithCents(?:, \.\.\.chequeFix)?(?:, \.\.\.creditBack, \.\.\.card\.statements, collectionBack)?\]\)/.test(cancel), 'the void and its audit row must commit together');
 assert(cancel.includes("source === 'cashier' && !body.reopen && Date.now()"), 'cashier-only age boundary is missing');
 
 assert(reprint.includes("source: 'cashier'"), 'cashier cancellation source is missing');
 assert(reprint.includes('Code manager'), 'cashier manager PIN copy is missing');
 assert(reprint.includes("manager-required"), 'manager-required error copy is missing');
 
-assert(dateRange.includes("saleId: String(s.id || '')"), 'dashboard feed must carry the real sale id');
-assert(interactive.includes('/api/sale/cancel'), 'dashboard cancellation request is missing');
-assert(interactive.includes("source: 'dashboard'"), 'dashboard cancellation source is missing');
-assert(interactive.includes('data-ord-cancel'), 'dashboard cancellation action is missing');
+/* Touching a sale opens its own sheet, which reads the sale again and cancels it for real
+ * (behaviour: sale-sheet-test.mjs, sale-sheet-browser-test.mjs). */
+assert(dateRange.includes("sale: String(s.cursor || s.saleId || s.id || s.ts || '')"), 'dashboard feed must carry the real sale');
+assert(sheet.includes("'/api/sale/cancel'"), 'dashboard cancellation request is missing');
+assert(sheet.includes("source: 'dashboard'"), 'dashboard cancellation source is missing');
+assert(sheet.includes('data-ksh-cancel'), 'dashboard cancellation action is missing');
 
 assert(caisse.includes('Articles et prix se gèrent dans le tableau de bord'), 'caisse catalogue guard copy is missing');
 assert(caisse.includes('Article inconnu · créez-le dans le tableau de bord avant la réception.'), 'unknown receipt guard is missing');

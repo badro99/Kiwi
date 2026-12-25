@@ -14,6 +14,7 @@ import { creditsIssuedCents, ensureCreditEvents, refundsIssuedCents, voidCreditB
 import { ensureCollectionSchema } from '../receivables.js';
 import { voidSaleLoyalty } from '../clients.js';
 import { planSaleVoid, saleVoidStatements } from '../_cheque-debt.js';
+import { giftCardOfSale, giftSpent, giftVoid } from '../_gift-cards.js';
 import { decide, dashboardMay, permissionDenied } from '../_permissions.js';
 import { approvedFor, markUsed, codeMayAct } from '../_owner-approvals.js';
 import { reverseSaleStock } from '../_sale-stock-reversal.js';
@@ -37,6 +38,13 @@ function refundedResponse(returned) {
     refundedCents: returned.refundedCents, creditedCents: returned.creditedCents,
   }, 409);
 }
+
+/* Une carte cadeau qui a déjà payé quelque chose : reprendre son argent la
+ * laisserait dépensée et jamais encaissée. */
+const giftSpentResponse = () => json({
+  error: 'gift-card-used',
+  message: 'Cette carte cadeau a déjà servi. Sa vente ne s’annule plus.',
+}, 409);
 
 const MANAGER_ROLES = new Set([
   'manager', 'owner', 'proprietaire', 'proprietary', 'admin', 'administrateur',
@@ -413,6 +421,12 @@ export async function onRequestPost(ctx) {
   const creditGuard = (await ensureCreditEvents(env))
     ? `AND NOT EXISTS (SELECT 1 FROM store_credit_events WHERE merchant = ? AND ref_id = ? AND action = 'issue')` : '';
   const creditArgs = creditGuard ? [merchant, id] : [];
+  /* La vente d'une carte cadeau annule aussi la carte (_gift-cards.js › giftVoid). */
+  let gift = null;
+  if (!sale.void_ts) {
+    try { gift = await giftCardOfSale(env, merchant, sale); } catch (_) { return json({ error: 'store-credit-unavailable' }, 503); }
+    if (giftSpent(gift)) return giftSpentResponse();
+  }
 
   reason = boundedReason(body && body.reason, reason);
   const saleAmountCents = sale.amount_cents != null
@@ -455,14 +469,15 @@ export async function onRequestPost(ctx) {
        statement on the same SQLite transaction, so a losing concurrent UPDATE
        cannot satisfy an EXISTS check merely because it has the same actor and
        clock. */
+    const card = giftVoid(env, merchant, id, gift, ts, actor);
     const update = env.DB.prepare(
       `UPDATE sales SET void_ts = ?, void_reason = ?, void_note = '', void_actor = ?, void_actor_id = ?
         WHERE id = ? AND merchant = ? AND void_ts IS NULL
           AND NOT EXISTS (SELECT 1 FROM delivery_collections dc WHERE dc.merchant = sales.merchant AND dc.sale_id = sales.id)
          AND NOT EXISTS (SELECT 1 FROM sale_audit WHERE merchant = ? AND sale_id = ? AND action = 'refund')
-          ${creditGuard}
+          ${creditGuard} ${card.guard}
           AND NOT EXISTS (SELECT 1 FROM delivery_collections WHERE merchant = sales.merchant AND sale_id = sales.id)`
-    ).bind(ts, reason, actor, actorId, id, merchant, merchant, id, ...creditArgs);
+    ).bind(ts, reason, actor, actorId, id, merchant, merchant, id, ...creditArgs, ...card.args);
     const auditWithCents = env.DB.prepare(
       `INSERT INTO sale_audit (merchant, sale_id, action, reason, note, actor, actor_id,
                                amount, amount_cents, method, ref, sale_ts, impact, ts)
@@ -494,14 +509,15 @@ export async function onRequestPost(ctx) {
          AND EXISTS (SELECT 1 FROM sales WHERE merchant = ? AND id = ? AND void_ts = ?)`
     ).bind(merchant, id, merchant, id, ts);
     let result;
-    try { result = await env.DB.batch([update, auditWithCents, ...chequeFix, ...creditBack, collectionBack]); }
-    catch (_) { result = await env.DB.batch([update, auditLegacy, ...chequeFix, ...creditBack, collectionBack]); }
+    try { result = await env.DB.batch([update, auditWithCents, ...chequeFix, ...creditBack, ...card.statements, collectionBack]); }
+    catch (_) { result = await env.DB.batch([update, auditLegacy, ...chequeFix, ...creditBack, ...card.statements, collectionBack]); }
     const changes = Number(result?.[0]?.meta?.changes ?? result?.[0]?.changes ?? 0);
     if (!changes) {
       /* Perdu contre une annulation concurrente, ou contre un remboursement
          posé entre la lecture et l'écriture : la garde de l'UPDATE a refusé. */
       const returned = await alreadyReturned(env, merchant, id).catch(() => null);
       if (returned && returned.totalCents > 0) return refundedResponse(returned);
+      if (gift && giftSpent(await giftCardOfSale(env, merchant, sale).catch(() => null))) return giftSpentResponse();
       return json({ error: 'already-cancelled' }, 409);
     }
   } catch (e) {
