@@ -12,7 +12,7 @@ import { storeSuspended, storeSubscriptionPending } from '../_private.js';
 import { quarantineGuard } from '../_quarantine-guard.js';
 import { poke } from '../_live.js';
 import { clockFlags, recordSaleFlag } from '../_sale-truth.js';
-import { creditRedemptions, ensureCreditEvents } from '../_store-credit-ledger.js';
+import { creditGuard, creditPayments, ensureCreditEvents } from '../_store-credit-ledger.js';
 import { returnWindowError } from '../_return-window.js';
 import { addBusinessDays, businessBoundary, businessDate, merchantCutoff, merchantZone } from '../_business-day.js';
 /* La règle du partage argent / avoirs vit dans un seul fichier, que la caisse
@@ -174,7 +174,7 @@ export async function onRequestPost({ request, env, quarantineSettlement = '' })
   await ensureCreditEvents(env);
   // Only persisted redemptions identify the voucher to restore. Client tender
   // labels are never authority to create a customer liability.
-  const redeemed = await creditRedemptions(env, merchant, originalSaleId);
+  const { rows: redeemed, seen: creditsSeen } = await creditPayments(env, merchant, originalSaleId);
   const creditExpiry = new Map();
   for (const redemption of redeemed) {
     const credit = await env.DB.prepare('SELECT id, expires_ts FROM store_credits WHERE merchant = ? AND id = ?')
@@ -342,6 +342,7 @@ export async function onRequestPost({ request, env, quarantineSettlement = '' })
        commerciale du magasin, comme /api/store-credits à l'émission) ; un
        avoir encore valable garde la sienne. L'événement le dit. */
     const restoring = actual.some(p => p.method === 'credit');
+    if (restoring) statements.unshift(creditGuard(env, merchant, originalSaleId, ts, creditsSeen));   // avant l'écriture de CE remboursement
     const [cutoff, zone] = restoring ? await Promise.all([merchantCutoff(env, merchant), merchantZone(env, merchant)]) : [];
     const renewedUntil = restoring ? businessBoundary(addBusinessDays(businessDate(now + 182 * 86400000, cutoff, zone), 1), cutoff, zone) : 0;
     for (const part of actual.filter(p => p.method === 'credit')) {

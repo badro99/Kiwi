@@ -84,7 +84,7 @@ function creditReturned(refunds) {
   }
   return out;
 }
-export async function creditRedemptions(env, merchant, saleId) {
+export async function creditPayments(env, merchant, saleId) {
   const id = String(saleId || '');
   const sale = await env.DB.prepare('SELECT ref, ts, method, payment_parts FROM sales WHERE merchant = ? AND id = ?').bind(merchant, id).first();
   const tail = (/^sale-ref-[0-9a-f]+-(.+)$/.exec(id) || [])[1] || '';
@@ -101,7 +101,7 @@ export async function creditRedemptions(env, merchant, saleId) {
   /* Les autres ventes qui portent ce paiement, et ce que leurs remboursements ont déjà remis sur l'avoir. */
   const names = [...new Set(rows.flatMap((row) => [print(row), row.ref_id]))].filter((x) => x && x !== id).slice(0, 90);
   const others = names.length ? await rowsOf(env.DB.prepare(
-    `SELECT s.id, a.impact FROM sales s LEFT JOIN sale_audit a ON a.merchant = s.merchant AND a.sale_id = s.id AND a.action = 'refund'
+    `SELECT s.id, a.impact, a.id AS refund FROM sales s LEFT JOIN sale_audit a ON a.merchant = s.merchant AND a.sale_id = s.id AND a.action = 'refund'
       WHERE s.merchant = ? AND s.id IN (${names.map(() => '?').join(',')})`).bind(merchant, ...names)) : [];
   const sold = new Set(others.map((row) => row.id)), gone = creditReturned(others);
   let alone = false;
@@ -121,7 +121,20 @@ export async function creditRedemptions(env, merchant, saleId) {
     if (String(row.code || '') < seen.code) seen.code = String(row.code || '');
     byCredit.set(row.credit_id, seen);
   }
-  return [...byCredit.values()].sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : a.credit_id < b.credit_id ? -1 : 1));
+  const mine = [...byCredit.values()].sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : a.credit_id < b.credit_id ? -1 : 1));
+  return { rows: mine, seen: { sales: names, refunds: others.filter((row) => row.refund != null).length, voids: mine.flatMap((row) => row.events.map((e) => 'void:' + e.id)) } };
+}
+export const creditRedemptions = async (env, merchant, saleId) => (await creditPayments(env, merchant, saleId)).rows;
+/* Ce que creditPayments a vu, relu au moment d'écrire, en tête des écritures d'avoir : si l'une de ces
+   ventes a été remboursée depuis (`refunds`), ou l'un de ces paiements rendu par une annulation (`voids`),
+   le lot tombe entier et personne n'est crédité deux fois. `action` est NOT NULL : la ligne ne peut
+   qu'échouer. On redemande, et la lecture suivante dit ce qui reste à rendre. */
+export function creditGuard(env, merchant, saleId, ts, { sales, refunds, voids = [] }) {
+  return env.DB.prepare(
+    `INSERT INTO sale_audit (merchant, sale_id, action, ts) SELECT ?, ?, NULL, ?
+      WHERE (SELECT COUNT(*) FROM sale_audit WHERE merchant = ? AND action = 'refund' AND sale_id IN (SELECT value FROM json_each(?))) <> ?
+         OR EXISTS (SELECT 1 FROM store_credit_events WHERE merchant = ? AND id IN (SELECT value FROM json_each(?)))`
+  ).bind(merchant, saleId, ts, merchant, JSON.stringify(sales), refunds, merchant, JSON.stringify(voids));
 }
 
 /* Annuler une vente payée (en partie) par avoir rend l'avoir (audit du 26 nov. :
@@ -133,7 +146,7 @@ export async function creditsToGiveBack(env, merchant, saleId) {
   /* Jamais plus que la part avoir que la vente elle-même a enregistrée : une
      consommation qui nomme ce ticket sans l'avoir payé ne se rembourse pas. Ni ce qu'un
      remboursement a déjà remis sur l'avoir (la console sort la vente AVEC ses remboursements). */
-  let cap = 0, rows = [], refunds = [];
+  let cap = 0, rows = [], refunds = [], seen = null;
   try {
     const sale = await env.DB.prepare(`SELECT s.method, s.amount_cents, s.payment_parts, r.gross_ticket_cents FROM sales s
       LEFT JOIN sale_receipts r ON r.merchant = s.merchant AND r.sale_id = s.id WHERE s.merchant = ? AND s.id = ?`).bind(merchant, saleId).first();
@@ -142,7 +155,7 @@ export async function creditsToGiveBack(env, merchant, saleId) {
     if (Array.isArray(parts) && parts.length) cap = parts.reduce((n, x) => n + (x && isCreditMethod(x.method) ? Math.max(0, Math.round(Number(x.amountCents) || 0)) : 0), 0);
     else if (sale && isCreditMethod(String(sale.method || ''))) cap = Math.max(Math.round(Number(sale.amount_cents) || 0), Math.round(Number(sale.gross_ticket_cents) || 0));
     if (!cap) return [];
-    rows = await creditRedemptions(env, merchant, saleId);
+    ({ rows, seen } = await creditPayments(env, merchant, saleId));
     refunds = await rowsOf(env.DB.prepare("SELECT impact FROM sale_audit WHERE merchant = ? AND sale_id = ? AND action = 'refund'").bind(merchant, saleId));
   } catch (_) { throw new Error('store-credit-unavailable'); }
   const out = [], returned = creditReturned(refunds);
@@ -152,7 +165,7 @@ export async function creditsToGiveBack(env, merchant, saleId) {
     returned.set(row.credit_id, (returned.get(row.credit_id) || 0) - gone);
     if (!(cents > 0)) continue;
     cap -= cents;
-    out.push({ eventId: 'void:' + paid.id, credit_id: row.credit_id, code: row.code, cents, refunds: refunds.length });
+    out.push({ eventId: 'void:' + paid.id, credit_id: row.credit_id, code: row.code, cents, refunds: refunds.length, seen });
   }
   return out;
 }
@@ -160,13 +173,14 @@ export async function creditsToGiveBack(env, merchant, saleId) {
 export async function balanceMovedByVoid(env, merchant, saleId) {
   return !!(await env.DB.prepare("SELECT 1 FROM store_credit_events WHERE merchant = ? AND ref_id = ? AND substr(id, 1, 5) = 'void:' LIMIT 1").bind(merchant, saleId).first());
 }
-/* `refundsToo` : la console sort une vente AVEC ses remboursements. Le lot tombe alors entier si une
-   caisse en a posé un de plus depuis la lecture : `action` est NOT NULL, la ligne ne peut qu'échouer. */
+/* `refundsToo` : la console sort une vente AVEC ses remboursements, la garde compte donc aussi les siens.
+   Une caisse n'annule pas une vente remboursée : son UPDATE le refuse déjà, avec une réponse claire. */
 export async function voidCreditBackStatements(env, merchant, saleId, voidTs, actor, renewedUntil, refundsToo) {
-  const back = await creditsToGiveBack(env, merchant, saleId), out = back.length && refundsToo ? [env.DB.prepare(
-    `INSERT INTO sale_audit (merchant, sale_id, action, ts) SELECT ?, ?, NULL, ?
-      WHERE (SELECT COUNT(*) FROM sale_audit WHERE merchant = ? AND sale_id = ? AND action = 'refund') <> ?`
-  ).bind(merchant, saleId, voidTs, merchant, saleId, back[0].refunds)] : [];
+  const back = await creditsToGiveBack(env, merchant, saleId), out = [];
+  if (back.length) {
+    const { sales, refunds } = back[0].seen;
+    out.push(creditGuard(env, merchant, saleId, voidTs, refundsToo ? { sales: [saleId, ...sales], refunds: refunds + back[0].refunds } : { sales, refunds }));
+  }
   for (const { eventId, credit_id, cents } of back) {
     out.push(env.DB.prepare(
       `UPDATE store_credits SET balance_cents = balance_cents + ?,

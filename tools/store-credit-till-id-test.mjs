@@ -142,6 +142,24 @@ async function sell(f, { local, sale = local, ref, code, credit, cash = 0, ts = 
   ok((await creditRedemptions(f.env, f.merchant, id)).length === 0, 'a payment given back under the older name is not given back again');
 }
 
+/* Deux ventes portent le même paiement, et l'autre est rendue PENDANT que celle-ci l'est : l'avoir ne revient qu'une fois. */
+for (const [code, name, mine, other] of [
+  ['AV-VR', 'a cancel, while the other row is refunded', (f, id) => voidSale(f, id), (f, id) => f.refund('refund-VR', id, 9000)],
+  ['AV-RV', 'a refund, while the other row is cancelled', (f, id) => f.refund('refund-RV', id, 9000), (f, id) => voidSale(f, id)],
+  ['AV-RR', 'a refund, while the other row is refunded', (f, id) => f.refund('refund-R1', id, 9000), (f, id) => f.refund('refund-R2', id, 9000)],
+  ['AV-VV', 'a cancel, while the other row is cancelled', (f, id) => voidSale(f, id), (f, id) => voidSale(f, id)],
+]) {
+  const f = await fixture(ROOT), local = `sale-31313131-1111-4222-8333-3131313131${code.charCodeAt(3) % 10}${code.charCodeAt(4) % 10}`, parts = [{ method: 'credit', amountCents: 9000 }], batch = f.env.DB.batch; voucher(f, code, 20000);
+  await f.call('credit', { action: 'redeem-batch', id: 'commit-' + code, saleId: local, credits: [{ code, amountCents: 9000 }] });
+  f.insert(local, 0, { method: 'credit', ref: '71', parts });
+  const twin = stableId(f.merchant, { id: local }); let meanwhile = null;
+  f.env.DB.batch = async (st) => { f.env.DB.batch = batch; f.insert(twin, 0, { method: 'credit', ref: '71', parts }); meanwhile = await other(f, twin); return batch(st); };
+  const first = await mine(f, local); f.env.DB.batch = batch;
+  ok(meanwhile && meanwhile.status === 200 && left(f, code).b === 20000, name + ': given back once', JSON.stringify([first, meanwhile, left(f, code)]));
+  const again = await mine(f, local);
+  ok(left(f, code).b === 20000 && again.status !== 500, name + ': asked again, still once, with a real answer', JSON.stringify([again, left(f, code)]));
+}
+
 /* 6 · la console Kiwi sort la vente : l'avoir revient aussi, moins ce qu'un remboursement a déjà remis */
 {
   const kiwi = (f, action, id, more = {}) => f.call('admin', { action, ids: [id], reason: 'formation', ...more }, 'operator');
