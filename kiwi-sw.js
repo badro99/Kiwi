@@ -20,7 +20,7 @@ var CACHE = 'kiwi-app-v684';
 var SHELL = [
   '/assets/stock/orders.js?v=4',
   '/assets/stock/loss-form.js?v=5',
-  '/assets/caisse-lang-words.js?v=25',
+  '/assets/caisse-lang-words.js?v=26',
   '/assets/live-link/kept-ledger.js?v=7',
   '/assets/whats-new.js?v=7',
   '/assets/recipe-import/engine.mjs?v=1',
@@ -217,7 +217,7 @@ var SHELL = [
   '/assets/caisse-kitchen.js?v=94',
   '/assets/caisse/receipts.js?v=13',
   '/assets/caisse/closing.js?v=7',
-  '/assets/caisse/delivery.js?v=27', '/assets/caisse/counter-flow.js?v=13', '/assets/kds-pair.js?v=4', '/assets/caisse/courses.js?v=8', '/assets/caisse/packs.js?v=1', '/assets/caisse-takeaway-more.js?v=3', '/assets/kitchen-table-void.js?v=8', '/assets/caisse/paid-stay.js?v=8', '/assets/caisse-cash-recovery.js?v=1', '/assets/caisse-cash-refund.js?v=4',
+  '/assets/caisse/delivery.js?v=27', '/assets/caisse/counter-flow.js?v=13', '/assets/kds-pair.js?v=4', '/assets/caisse/courses.js?v=8', '/assets/caisse/packs.js?v=1', '/assets/caisse-takeaway-more.js?v=4', '/assets/kitchen-table-void.js?v=8', '/assets/caisse/paid-stay.js?v=8', '/assets/caisse-cash-recovery.js?v=1', '/assets/caisse-cash-refund.js?v=4',
   '/assets/caisse/workflows-loader.js?v=6',
   '/assets/caisse/dish-words.js?v=1',
   '/assets/caisse/catalogue.js?v=64',
@@ -551,7 +551,7 @@ var SHELL = [
   '/assets/boutique-promos-dashboard.js?v=40',
   /* La langue du comptoir. Dans la coquille : une caissière arabophone hors
      ligne ne doit pas retrouver son écran en français au premier creux réseau. */
-  '/assets/caisse-lang.js?v=291',
+  '/assets/caisse-lang.js?v=292',
   '/assets/venue-store.js?v=11',
   '/assets/discount-policy.js?v=7',
   '/assets/till-policy-settings.js?v=3',
@@ -1097,7 +1097,7 @@ self.addEventListener('fetch', function (e) {
 var SUMS = {
   "assets/stock/orders.js": "4 8e092da1534f2ffd",
   "assets/stock/loss-form.js": "5 b08467d2a423dfd1",
-  "assets/caisse-lang-words.js": "25 7b2a142b62b9f51b",
+  "assets/caisse-lang-words.js": "26 63f6d9677724c005",
   "assets/live-link/kept-ledger.js": "7 b18a48597e50dd60",
   "assets/whats-new.js": "7 6a9ea58471b088ee",
   "assets/recipe-import/engine.mjs": "1 199089377e75dff5",
@@ -1303,7 +1303,7 @@ var SUMS = {
   "assets/kds-pair.js": "4 aecbca5ad4aff67d",
   "assets/caisse/courses.js": "8 4ff162e75e2a0bcf",
   "assets/caisse/packs.js": "1 735dbbe6a1bd2c36",
-  "assets/caisse-takeaway-more.js": "3 6b92f7e859aaab93",
+  "assets/caisse-takeaway-more.js": "4 db6d7d32c10ab907",
   "assets/kitchen-table-void.js": "8 9eb78d1b03733361",
   "assets/caisse/paid-stay.js": "8 c38dc3c33f2ba0b4",
   "assets/caisse-cash-recovery.js": "1 ad9f4d5ffc04a3f7",
@@ -1601,7 +1601,7 @@ var SUMS = {
   "assets/promos.js": "34 871e7b135c06bffc",
   "assets/boutique-promos-dashboard.css": "12 bccf3e7011bee958",
   "assets/boutique-promos-dashboard.js": "40 f1d1ed0fd4b41f5d",
-  "assets/caisse-lang.js": "291 37f65b8e69085e42",
+  "assets/caisse-lang.js": "292 1d6bbe29ce2c0dfb",
   "assets/venue-store.js": "11 55725ec97c6cb4c3",
   "assets/discount-policy.js": "7 66740f6f271e92d8",
   "assets/till-policy-settings.js": "3 8bc7fcb6124f88dd",

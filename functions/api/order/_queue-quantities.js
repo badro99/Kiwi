@@ -154,6 +154,8 @@ export async function voidLine(ctx) {
       if (hit.sold) {
         const refused = ctx.voidSentRefusal ? await ctx.voidSentRefusal(env, merchant, employee, pinActor) : null;
         if (refused) return refused;
+        /* L'accord du patron vaut pour une ligne de commande : ici il n'y en a pas. */
+        if (pinActor && pinActor.id === 'owner-approval') return json({ error: 'owner-approval-invalid' }, 403);
         const done = await note.voidSold(env, merchant, hit.sold, { id: requestId, sessionId: reopened.session, table, qty: qtyToVoid, reason, isWaste, actor, now });
         return done ? json({ ok: true, tier: 1, action: 'voided', voidId: requestId, directVoid: true, reopened: true, orderId: '', orderStatus: '', table, itemName: hit.sold.name, qty: qtyToVoid })
           : json({ error: 'line-not-on-order' }, 409);

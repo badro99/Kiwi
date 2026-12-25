@@ -155,6 +155,7 @@
       o.coming = left;
       if (r && r.ok) {
         o.moreTs = Math.max(Number(o.moreTs) || 0, Number(r.updatedTs) || 0);
+        if (r.uncut) toast(counterTr(`Commande ${ticketNo(o)} déjà en cuisine · un plat retiré ici y est encore, annulez-le sur la commande`), 7000, 'warn');   // la note se remet d'accord au relevé
         try { window.KiwiOrderInbox.refresh(); } catch (_) {}   // la carte montrait l'ancien montant jusqu'au relevé suivant
       } else {
         /* Refusé pour de bon : le plat reste sur la note et sur le bon imprimé,

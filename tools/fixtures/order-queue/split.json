@@ -229,13 +229,13 @@
   {
     "file": "functions/api/order/_queue-kitchen.js",
     "fixture": "_queue-kitchen.js.gz",
-    "sha256": "873acda3432a3a7bd6f26ec0bebbac452cc1d38852c4162c37d41083fa9df610",
+    "sha256": "39504da16517b7e014c4e1cef95a7ba5f25d6995cb02015aa37241d4c9ca41ff",
     "prefix": "export { voidDispatch, voidLine, editLine, ackVoid } from './_queue-quantities.js';\nexport { recallTicket } from './_queue-recall.js';\nexport { stationCooking, stationReady } from './_queue-stations.js';\n",
     "segments": [
       {
         "file": "functions/api/order/_queue-quantities.js",
         "start": 580,
-        "end": 35624,
+        "end": 35825,
         "header": "import { json } from '../../auth/_lib.js';\nimport { normTable } from './_guest-tables.js';\nimport { storedOrderLines, atomicStatements, statement, employeeName } from './_queue-shared.js';\nimport { sideStarted, freshSides } from '../_rules-kitchen-sides.js';\n// Contrat : ctx authentifié vers annulation, quantité ou accusé ; écrit uniquement les commandes et leurs lignes via les lots communs.\n",
         "footer": "",
         "marker": "/* Extraction privée : _queue-quantities */\n",
@@ -260,8 +260,8 @@
       },
       {
         "file": "functions/api/order/_queue-recall.js",
-        "start": 35624,
-        "end": 40289,
+        "start": 35825,
+        "end": 40490,
         "header": "import { json } from '../../auth/_lib.js';\nimport { operationId, atomicStatements, statement } from './_queue-shared.js';\nimport { openSides, closeSides } from '../_rules-kitchen-sides.js';\n// Contrat : ctx, identifiant et état courant vers rappel explicite du bon ; aucune tarification convive.\n",
         "footer": "",
         "marker": "/* Extraction privée : _queue-recall */\n",
@@ -282,8 +282,8 @@
       },
       {
         "file": "functions/api/order/_queue-stations.js",
-        "start": 40289,
-        "end": 46448,
+        "start": 40490,
+        "end": 46649,
         "header": "import { json } from '../../auth/_lib.js';\nimport { recordOrderCourse } from './_course.js';\nimport { deferCourse } from './_queue-shared.js';\nimport { readyAfterPayment, takenAfterPayment } from './_queue-paid-ready.js';\nimport { openSides, closeSides } from '../_rules-kitchen-sides.js';\n// Contrat : ctx, identifiant et état courant vers avancement des postes ; aucune tarification convive.\n",
         "footer": "",
         "marker": "/* Extraction privée : _queue-stations */\n",

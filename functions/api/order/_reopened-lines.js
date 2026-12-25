@@ -42,6 +42,8 @@ async function find(env, merchant, { saleId, sessionId, lineId, itemId, name }) 
   if (!visit) return { error: 'visit-closed', status: 409 };
   const past = await reopening(env, merchant, saleId);
   if (!past) return { error: 'order-not-found', status: 404 };
+  /* La visite ouverte est celle où CETTE vente est revenue, pas n'importe quelle table ouverte. */
+  if (String(past.impact.sessionId || '') !== sessionId) return { error: 'visit-closed', status: 409 };
   const visits = await noteVisits(env, merchant, past.impact);
   const found = visits.length ? await env.DB.prepare(`SELECT id, table_no, total, lines, status, updated_ts, number FROM orders
      WHERE merchant = ? AND paid_ts IS NOT NULL AND status <> 'rejected' AND session_id IN (${visits.map(() => '?').join(',')})

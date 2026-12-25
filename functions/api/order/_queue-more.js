@@ -17,6 +17,11 @@
  *          part, sauf si la cuisine l'a déjà prise : elle passe alors par
  *          l'annulation, qui prévient le cuisinier.
  *
+ * `keep` retire des plats sans code ni trace : il ne vaut que pour une commande
+ * que personne n'a encore acceptée. Acceptée entre-temps (une autre caisse), la
+ * cuisine l'a : les plats en plus s'ajoutent, aucun ne part, et la réponse le
+ * dit (`uncut`). Un plat se retire alors par l'annulation, au code d'une personne.
+ *
  * Chaque ligne garde les gestes déjà appliqués (`adds`), et pas seulement le
  * plat ajouté : annulé entre-temps, il revenait sinon au premier rejeu. */
 import { json } from '../../auth/_lib.js';
@@ -73,20 +78,24 @@ export async function addToTakeaway(env, merchant, c, now) {
   for (let attempt = 0; attempt < 4; attempt++) {
     let cur = null;
     try {
-      cur = await statement(env, 'SELECT id, number, status, lines, total, updated_ts FROM orders WHERE id = ? AND merchant = ?', orderId, merchant).first();
+      cur = await statement(env, 'SELECT id, number, mode, status, lines, total, paid_ts, updated_ts FROM orders WHERE id = ? AND merchant = ?', orderId, merchant).first();
     } catch (_) { return json({ error: 'read-failed' }, 500); }
     if (!cur) return json({ error: 'order-not-found', ...(Math.abs(now - idMintedAt(orderId)) < IN_FLIGHT_MS ? { retry: true } : {}) }, 409);
+
+    if (cur.mode === 'table') return json({ error: 'not-takeaway' }, 409);   // une table a sa visite, ses offres et ses tournées
 
     const before = storedOrderLines(cur).filter(Boolean);
     const answer = (status, total, lines, updatedTs, extra) => json({ ok: true, id: orderId, more: id, number: cur.number, status, total, remainingLines: lines, updatedTs, ...extra });
     if (already(before, id)) return answer(cur.status, cur.total, before, Number(cur.updated_ts) || 0, { replayed: true });
     if (!OPEN.has(cur.status)) return json({ error: 'order-closed', status: cur.status }, 409);
+    const cutting = keep && cur.status === 'pending' && cur.paid_ts == null, uncut = keep && !cutting ? { uncut: true } : null;
+    if (uncut && !fresh.length) return answer(cur.status, cur.total, before, Number(cur.updated_ts) || 0, uncut);
 
     /* Remise au comptoir (une boisson du frigo, counter-flow.js) : sa petite
      * sœur ne passe pas non plus par la cuisine. */
     const hand = !!before.length && before[0].handNow === true;
     const cooking = fresh.length > 0 && !hand;
-    let base = keep ? keptLines(before, keep) : before;
+    let base = cutting ? keptLines(before, keep) : before;
     /* Déjà prête : l'ancien reste prêt, seul le nouveau est à faire. Payée, elle
      * est « servie » et c'est son jalon qui dit si la cuisine avait fini. */
     let reopened = cooking && cur.status === 'ready';
@@ -120,7 +129,7 @@ export async function addToTakeaway(env, merchant, c, now) {
        * disparaît de la cuisine avec son plat en plus (_queue-paid-ready.js). */
       try { await statement(env, 'UPDATE order_course SET ready_ts = NULL WHERE merchant = ? AND order_id = ?', merchant, orderId).run(); } catch (_) {}
     }
-    return answer(status, total, lines, updatedTs);
+    return answer(status, total, lines, updatedTs, uncut);
   }
   return json({ error: 'concurrent-update', retry: true }, 409);
 }

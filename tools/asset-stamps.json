@@ -364,12 +364,12 @@
     "sha": "27731f3c142c58a4"
   },
   "assets/caisse-lang-words.js": {
-    "v": "25",
-    "sha": "7b2a142b62b9f51b"
+    "v": "26",
+    "sha": "63f6d9677724c005"
   },
   "assets/caisse-lang.js": {
-    "v": "291",
-    "sha": "37f65b8e69085e42"
+    "v": "292",
+    "sha": "1d6bbe29ce2c0dfb"
   },
   "assets/caisse-link.js": {
     "v": "31",
@@ -480,8 +480,8 @@
     "sha": "f188ce6f46889c14"
   },
   "assets/caisse-takeaway-more.js": {
-    "v": "3",
-    "sha": "6b92f7e859aaab93"
+    "v": "4",
+    "sha": "db6d7d32c10ab907"
   },
   "assets/caisse-waitlist-sync.js": {
     "v": "2",

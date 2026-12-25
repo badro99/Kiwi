@@ -22,6 +22,9 @@ if (!executablePath) { console.log('○ skip: Chromium unavailable'); process.ex
 const source = caisseTestSource(fs.readFileSync(path.join(ROOT, 'kiwi-caisse.html'), 'utf8'));
 const handlers = source.slice(source.indexOf('    async function postCaisseCancellation'), source.indexOf('    /* ---- table order management ---- */'));
 const groups = source.slice(source.indexOf('    function formulaGroup('), source.indexOf('    function removeGroupedLine('));
+/* Les phrases d'un refus (offline.js) et la note rouverte (paid-stay.js), telles que la caisse les a. */
+const live = caisseTestSource.liveSource(), why = live.slice(live.indexOf('    const TILL_WHY = {'), live.indexOf('    function signalTillServiceReady('))
+  + caisseTestSource.declarations('reopenedNote');
 const MERCHANT = 'test-item-cancel', SECRET = 'test-cancellation-browser-secret';
 const raw = new DatabaseSync(':memory:');
 raw.exec(fs.readFileSync(path.join(ROOT, 'schema.sql'), 'utf8'));
@@ -70,6 +73,8 @@ const server = http.createServer(async (req, res) => {
       const renderRightPanel = id => $('#bill').textContent = JSON.stringify(tableOrders[id]);
       const renderOrderPanel = renderRightPanel;
       ${caisseTestSource.orderDeclarations()}
+      const tables = {};   // aucune note rouverte ici
+      ${why}
       ${groups}
       ${handlers}
       // Comme la caisse : le panier et les tables sont les vues du propriétaire de la commande.
