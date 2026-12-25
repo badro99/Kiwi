@@ -4,6 +4,7 @@
  * (assets/kiwi-ai/ui/apply.mjs), par les mêmes fonctions que les pages du tableau de bord. Un
  * numéro de téléphone va sur la fiche, jamais dans les faits que lit le modèle. */
 import { add, monthName, periodName, dayName } from './period.mjs';
+import { pcs } from './count.mjs';
 import { mad, r1, match, group, noHouse, oneHouse, oneOf, readPeriod, Ask, fold } from './sales.mjs';
 import { stranger } from './people.mjs';
 import { isCategory } from '../../expenses/engine.js';
@@ -67,7 +68,7 @@ const month = async (shop) => { const S = group(await shop.lines({ from: add(sho
 async function onOff(shop, a, T, whole) {
   if (T.loose && !a.all) throw new Ask('several-items-match', { which_one: T.picked.slice(0, 8).map((x) => x.name) });
   const on = a.kind === 'show', rows = T.picked.filter((x) => x.on !== on).map((x) => ({ id: x.id, name: x.name, from: x.on, to: on, src: x.from })); if (!rows.length) throw new Ask('already-so', { on, items: T.picked.slice(0, 4).map((x) => x.name) }); const sold = await month(shop);
-  const facts = { ...whole, proposal: rows.slice(0, READ).map((x) => { const s = sold(x.name); return { item: x.name, now: x.from ? 'on the menu' : 'off the menu', after: on ? 'on the menu' : 'off the menu, its history is kept', ...(s ? { sold_last_30_days: r1(s.q), sales_last_30_days: mad(s.net) } : { sold_last_30_days: 0 }) }; }), ...(rows.length > READ ? { and_more: rows.length - READ } : {}), status: WAIT };
+  const facts = { ...whole, proposal: rows.slice(0, READ).map((x) => { const s = sold(x.name); return { item: x.name, now: x.from ? 'on the menu' : 'off the menu', after: on ? 'on the menu' : 'off the menu, its history is kept', ...(s ? { sold_last_30_days: pcs(s), sales_last_30_days: mad(s.net) } : { sold_last_30_days: 0 }) }; }), ...(rows.length > READ ? { and_more: rows.length - READ } : {}), status: WAIT };
   return { facts, card: { type: 'propose', kind: 'avail', id: idOf(JSON.stringify(rows)), on, rows, src: rows[0].src, ...whole } };
 }
 async function prices(shop, a, T, whole) {
@@ -80,7 +81,7 @@ async function prices(shop, a, T, whole) {
   });
   if (every.some((x) => !(x.to > 0) || x.to > 1e6)) throw new Ask('price-not-possible', { got: every.filter((x) => !(x.to > 0) || x.to > 1e6).slice(0, 4).map((x) => ({ name: x.name, new_price: x.to })) });
   const rows = every.filter((x) => Math.abs(x.to - x.from) > 0.004), same = every.length - rows.length; if (!rows.length) throw new Ask('no-price-moves', { already: a.new_price != null || !!(T.to && T.to.size), items: every.slice(0, 4).map((x) => ({ name: x.name, price: x.from })) });
-  const line = (x) => ({ item: x.name, price_now: x.from, new_price: x.to, change: r2(x.to - x.from), ...(x.margin_before == null ? { margin: 'unknown, no cost entered' } : { margin_pct_now: x.margin_before, margin_pct_after: x.margin_after, left_per_unit_after: x.margin_left }), sold_last_30_days: r1(x.q), effect_per_month_if_same_quantity: x.effect, ...(x.margin_left != null && x.margin_left <= 0 ? { warning: 'this price is below cost: money is lost on each sale' } : {}), ...(Math.abs(x.to / x.from - 1) > 0.5 ? { check: 'a very big change, ask the owner to confirm the figure' } : {}) });
+  const line = (x) => ({ item: x.name, price_now: x.from, new_price: x.to, change: r2(x.to - x.from), ...(x.margin_before == null ? { margin: 'unknown, no cost entered' } : { margin_pct_now: x.margin_before, margin_pct_after: x.margin_after, left_per_unit_after: x.margin_left }), sold_last_30_days: Math.abs(x.q) < 10 ? r1(x.q) : Math.round(x.q), effect_per_month_if_same_quantity: x.effect, ...(x.margin_left != null && x.margin_left <= 0 ? { warning: 'this price is below cost: money is lost on each sale' } : {}), ...(Math.abs(x.to / x.from - 1) > 0.5 ? { check: 'a very big change, ask the owner to confirm the figure' } : {}) });
   const even = breakEven(rows), loss = rows.filter((x) => x.margin_left != null && x.margin_left <= 0), facts = { ...whole, ...(a.kind === 'promo' ? { promo_percent_off: Math.abs(pc) } : {}), proposal: rows.slice(0, READ).map(line), ...(rows.length > READ ? { and_more: rows.length - READ } : {}), ...(rows.length > 1 ? { total_effect_per_month_if_same_quantity: r2(rows.reduce((t, x) => t + x.effect, 0)) } : {}), ...(even ? { [even.up ? 'can_lose_up_to_sales_pct' : 'must_sell_more_pct']: even.pct } : {}), ...(same ? { unchanged_once_rounded: same } : {}), ...(loss.length ? { sold_at_a_loss: loss.slice(0, READ).map((x) => x.name) } : {}), ...(rows.length > 1 && rows.some((x) => Math.abs(x.to / x.from - 1) > 0.5) ? { very_big_change: true } : {}), status: WAIT };
   return { facts, card: { type: 'propose', kind: 'price', promo: a.kind === 'promo' ? Math.abs(pc) : undefined, id: idOf(JSON.stringify(rows.map((x) => [x.id, x.to]))), rows, src: rows[0].src, ...(same ? { same } : {}), ...whole } };
 }

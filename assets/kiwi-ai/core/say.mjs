@@ -24,7 +24,7 @@ export function writer(lang = 'fr') {
   const e = (v) => n(v, Math.abs(Number(v) || 0) >= 1000 || Number.isInteger(Math.round((Number(v) || 0) * 100) / 100) ? 0 : 2) + '\u00a0' + CUR[lang];
   /* 7,20 MAD, jamais 7,2 : un prix se lit avec ses deux chiffres, ou sans centimes. */
   const cash = (v) => { const x = Number(v) || 0; return n(x, Math.abs(x) >= 100 || Number.isInteger(Math.round(x * 100) / 100) ? 0 : 2); };
-  const m = (v, sign) => (sign && Number(v) > 0 ? '+' : '') + cash(v) + '\u00a0' + CUR[lang], p = (v) => n(Math.round((Number(v) || 0) * 10) / 10, Number.isInteger(Math.round((Number(v) || 0) * 10) / 10) ? 0 : 1) + tight + '%';
+  const m = (v, sign) => (sign && Number(v) > 0 ? '+' : '') + cash(v) + '\u00a0' + CUR[lang], p = (v) => n(Math.round((Number(v) || 0) * 10) / 10, Math.abs(Number(v)) >= 1000 || Number.isInteger(Math.round((Number(v) || 0) * 10) / 10) ? 0 : 1) + tight + '%';
   /* Ce qui va s'écrire ou s'envoyer garde ses centimes : on n'approuve pas « 1 201 MAD » pour en payer 1 200,50. */
   const nx = (v) => { const r = Math.round((Number(v) || 0) * 100) / 100; return n(r, Number.isInteger(r) ? 0 : 2); }, mx = (v) => nx(v) + '\u00a0' + CUR[lang];
   const L = lang === 'dj' ? 'ar' : lang === 'az' ? 'fr' : lang;
