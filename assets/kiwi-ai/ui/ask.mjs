@@ -92,5 +92,7 @@ export function asker(app) {
   }
   /* Une photo lue : ses fiches (celles déjà à l'écran ne se redessinent pas), et la conversation qui les garde. */
   function record(run, cards, text, turn, shown = 0) { const { a, T } = run; a.say(text); cards.slice(shown).forEach((c) => a.card(c)); a.done(null); T.keep({ q: turn.q, text, lang: turn.lang, calls: [], cards, focus: null }); app.saved(T); }
-  return { ask, direct, stop, busy: () => !!now, photos: scanner(app, { begin, end, gone, allowed, record }) };
+  /* Une phrase dictée part seule quand Kiwi la comprend sans IA. « applique » se relit : ce mot-là enregistre. */
+  async function sure(text) { const act = open_(); if (act && act.can() && gesture(text)) return false; const W = await app.words(); return !!W && understand(text, W, app.mem.talk && app.mem.talk.prev, { screen: app.x.lang }).sure; }
+  return { ask, direct, stop, sure, busy: () => !!now, photos: scanner(app, { begin, end, gone, allowed, record }) };
 }

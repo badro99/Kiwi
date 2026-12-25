@@ -38,6 +38,8 @@ export function thinkingOff(model, payload) {
 // cacheTtl 0 : aucune réponse financière en cache. Une panne ou un refus de la
 // passerelle ne doit jamais contourner ses limites via un appel direct.
 export const GATEWAY_OPTS = { gateway: { id: 'kiwi', cacheTtl: 0 } };
+/* `unlogged` : une voix, ou la photo d'un papier, n'entre jamais dans ce journal (l'écran de Kiwi AI le promet). */
+const UNLOGGED_OPTS = { gateway: { ...GATEWAY_OPTS.gateway, collectLog: false } };
 
 /* Passerelle ABSENTE (≠ refus) : du 19 au 21 nov. 2026 Cloudflare répondait
  * « 2001: Please configure AI Gateway in the Cloudflare dashboard » à chaque
@@ -51,11 +53,11 @@ const GATEWAY_MEMO_MS = 10 * 60 * 1000;
 let gatewayMissingUntil = 0;
 export function _resetGatewayMemo() { gatewayMissingUntil = 0; }
 
-export async function runAiWithGateway(env, model, payload) {
+export async function runAiWithGateway(env, model, payload, opts) {
   const sent = thinkingOff(model, payload);
   return meteredAttempt(env, model, sent, async () => {
     if (Date.now() < gatewayMissingUntil) return env.AI.run(model, sent);
-    try { return await env.AI.run(model, sent, GATEWAY_OPTS); }
+    try { return await env.AI.run(model, sent, opts && opts.unlogged ? UNLOGGED_OPTS : GATEWAY_OPTS); }
     catch (error) {
       const status = Number(error && (error.status || error.statusCode || error.response?.status));
       if ([401, 403, 429].includes(status) || !GATEWAY_MISSING.test(String(error && error.message || error))) throw error;

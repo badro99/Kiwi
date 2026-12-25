@@ -22,10 +22,10 @@ function inTime(run, ms) {
 export async function runWithPayloadFallback(env, primary, primaryPayload, fallback, fallbackPayload = primaryPayload, opts = {}) {
   const ms = Number(opts && opts.timeoutMs) || 0;
   try {
-    return { result: await inTime(runAiWithGateway(env, primary, primaryPayload), ms), model: primary };
+    return { result: await inTime(runAiWithGateway(env, primary, primaryPayload, opts), ms), model: primary };
   } catch (error) {
     if (policyFailure(error)) throw error;
     const payload = typeof fallbackPayload === 'function' ? fallbackPayload() : fallbackPayload;
-    return { result: await inTime(runAiWithGateway(env, fallback, payload), ms), model: fallback };
+    return { result: await inTime(runAiWithGateway(env, fallback, payload, opts), ms), model: fallback };
   }
 }

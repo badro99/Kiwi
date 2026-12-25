@@ -1,0 +1,11 @@
+/* Kiwi AI · la barre qui écoute, et ce qui se dit au-dessus d'elle. */
+.k .ask.talking { box-shadow: 0 0 0 2px rgba(125, 242, 176, .75), 0 0 54px -4px rgba(125, 242, 176, .7), 0 18px 44px -14px rgba(2, 38, 28, .4); } .k .ask.talking > :not(.talkbar):not(.vtip) { visibility: hidden; }
+.k .talkbar { position: absolute; inset: 0; display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: inherit; animation: kin .22s var(--glide) both; } .k .talkbar[hidden] { display: none; } @keyframes kin { from { opacity: 0; } }
+.k .talkbar canvas { flex: 1; min-width: 0; height: 34px; color: var(--acc); transition: opacity .3s; } .k .clock { min-width: 42px; padding: 0 8px; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; text-align: center; color: var(--ink2); } .k .soon .clock { color: var(--warn); }
+.k .talkbar.busy canvas { animation: hush 1.2s ease-in-out infinite alternate; } @keyframes hush { from { opacity: .5; } to { opacity: .16; } } .k .talkbar.busy .go { background: none; box-shadow: none; } .k .talkbar.busy .clock { visibility: hidden; }
+.k .vtip, .k .vask { position: absolute; inset-inline: 0; bottom: calc(100% + 10px); animation: rise .3s var(--expo) both; }
+.k .vtip { display: flex; align-items: center; justify-content: center; width: fit-content; max-width: 100%; margin-inline: auto; padding: 12px 18px; border-radius: 20px; font-size: 15.5px; line-height: 1.4; text-align: center; text-wrap: balance; color: #F1F6F2; background: #02261C; box-shadow: 0 16px 36px -16px rgba(2, 38, 28, .7), 0 0 0 1px rgba(125, 242, 176, .16); }
+.k .vask { box-shadow: 0 30px 70px -24px rgba(2, 38, 28, .55), 0 0 0 1px var(--line); max-height: calc(100dvh - 190px); overflow: auto; }
+/* Les deux réponses restent toujours en vue, même sur un petit téléphone couché. */
+.k .vask .acts { position: sticky; bottom: calc(var(--pad) * -1); margin: 0 calc(var(--pad) * -1) calc(var(--pad) * -1); padding: 6px var(--pad) var(--pad); background: linear-gradient(transparent, var(--card) 14px); } @media (max-height: 760px) { .k .vask { max-height: calc(100dvh - 160px); gap: 8px; } .k .vask .ri { display: none; } .k .vask p { font-size: 15px; } }
+.k .hid { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

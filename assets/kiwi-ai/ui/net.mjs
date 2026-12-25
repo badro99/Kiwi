@@ -35,6 +35,15 @@ export async function sendPhoto(o, id, url) {
   } catch (_) { return false; }
 }
 
+/* Une voix écrite par Whisper : { text }, ou { error }. */
+export async function writeDown(o, blob, signal) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 45000), off = () => ctl.abort(); signal.addEventListener('abort', off);
+  try {
+    const bytes = new Uint8Array(await blob.arrayBuffer()); let bin = ''; for (let i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode(...bytes.subarray(i, i + 32768));
+    const r = await (o.fetch || fetch)('/api/ai/voice', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ merchant: o.merchant, audio: btoa(bin) }), signal: ctl.signal }), j = await r.json().catch(() => ({})); return r.ok && j.ok ? { text: j.text } : { error: r.status === 429 ? 'quota' : 'failed' };
+  } catch (e) { return { error: e && e.name === 'NotAllowedError' ? 'refused' : typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'failed' }; } finally { clearTimeout(timer); signal.removeEventListener('abort', off); }
+}
+
 /* Une question à l'IA. on(événement) reçoit { step } { text } { reset } { card } { done } { error }. Dans l'app iPhone,
  * la feuille de consentement s'ouvre d'elle-même sur ce chemin (app/src/native-privacy.js) ; un refus arrive en NotAllowedError. */
 export async function streamChat(o, body, on, signal) {

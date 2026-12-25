@@ -20,6 +20,7 @@ import { fake } from './fake-ai.mjs';
 import { build, buildFiles } from '../build-kiwi-ai.mjs';
 import { onRequestPost as saveRoute } from '../../functions/api/agent/save.js';
 import { onRequestPost as billRoute } from '../../functions/api/ai/bill.js';
+import { onRequestPost as voiceRoute } from '../../functions/api/ai/voice.js';
 import * as receipts from '../../functions/api/expenses/receipt.js';
 import { makeSession, SESS_COOKIE } from '../../functions/auth/_lib.js';
 
@@ -36,7 +37,17 @@ const P2 = { sent: [], model: [], old: 0 };
  * aux prochaines, un nom de SEEN, une réponse à lui, ou { status }. La réserve de photos vit en mémoire. */
 export const SEEN = JSON.parse(fs.readFileSync(new URL('./bills-seen.json', import.meta.url), 'utf8'));
 export const store = () => { const m = new Map(); return { all: m, put: async (k, v, o) => { m.set(k, { v: Buffer.from(v), o }); }, get: async (k) => (m.has(k) ? { body: m.get(k).v, httpMetadata: (m.get(k).o || {}).httpMetadata } : null), head: async (k) => (m.has(k) ? { key: k } : null), delete: async (k) => { m.delete(k); } }; };
-export const eye = (next) => ({ run: async (model, p) => { const a = next(model, p); if (a && a.wait) await new Promise((r) => setTimeout(r, a.wait)); const v = a && a.wait ? a.say : a; if (v && v.status) throw Object.assign(new Error(v.error || 'essai ' + v.status), { status: v.status }); return { choices: [{ message: { content: typeof v === 'string' && !SEEN[v] ? v : JSON.stringify(SEEN[v] || v) } }], usage: { prompt_tokens: 1959, completion_tokens: 200 } }; } });
+export const eye = (next) => ({ run: async (model, p, o) => { const a = next(model, p, o); if (a && a.wait) await new Promise((r) => setTimeout(r, a.wait)); const v = a && a.wait ? a.say : a; if (v && v.status) throw Object.assign(new Error(v.error || 'essai ' + v.status), { status: v.status }); return { choices: [{ message: { content: typeof v === 'string' && !SEEN[v] ? v : JSON.stringify(SEEN[v] || v) } }], usage: { prompt_tokens: 1959, completion_tokens: 200 } }; } });
+/* La voix : `voices` dit ce que Whisper écrira des prochaines, un texte ou { status } ou { wait, say } ; `ears` garde ce qu'il a reçu. */
+const withEar = (voices, ears, other) => ({ run: async (model, p, o) => { if (!/whisper/.test(model)) return other.run(model, p, o); const a = voices.length ? voices.shift() : 'combien hier ?', v = a && a.wait ? a.say : a; ears.push({ model, bytes: typeof p.audio === 'string' ? Buffer.from(p.audio, 'base64') : Buffer.from(p.audio), lang: p.language, opts: o }); if (a && a.wait) await new Promise((r) => setTimeout(r, a.wait)); if (v && v.status) throw Object.assign(new Error('essai ' + v.status), { status: v.status }); return { text: v }; } });
+/* Un micro dans la page : un son dont le test règle le volume (window.__mic.vol(0.3)), un refus ou une absence. live() : les prises encore ouvertes. */
+export const fakeMic = (page) => page.evaluate(() => {
+  const M = window.__mic = { asked: 0, tracks: [], deny: '', v: 0.3, gain: [], vol(v) { M.v = v; M.gain.forEach((g) => { g.gain.value = v; }); }, live: () => M.tracks.filter((t) => t.readyState === 'live').length };
+  navigator.mediaDevices.getUserMedia = async (c) => {
+    M.asked++; M.want = c; if (M.slow) await new Promise((r) => setTimeout(r, M.slow)); if (M.deny) throw new DOMException('non', M.deny);
+    const A = new AudioContext(), o = A.createOscillator(), g = A.createGain(), d = A.createMediaStreamDestination(); o.frequency.value = 220; g.gain.value = M.v; o.connect(g); g.connect(d); o.start(); M.gain.push(g); await A.resume(); M.tracks.push(...d.stream.getTracks()); return d.stream;
+  };
+});
 /* La caisse d'essai : ce que les fonctions du tableau de bord écrivent quand un prix change ou qu'un article se retire.
  * delay : le temps que la copie met à partir ; mode « lost » : elle ne part jamais, « refuse » : l'écriture échoue. */
 export function writeTill(db, merchant, kind, rows) {
@@ -47,8 +58,8 @@ export function writeTill(db, merchant, kind, rows) {
 /* now : un autre jour que ce 24 décembre, pour voir l’écran d’un mois de janvier. */
 export async function openPreview({ owner = true, now = NOW } = {}) {
   const workshop = await buildFiles(), code = await build(workshop), L = await localShops(), KEY = 'banc-apercu-kiwi-ai-secret-01', till = { delay: 900, mode: '', got: [] };
-  const MEDIA = store(), reads = [], seen = [], cookieOf = async (merchant) => `${SESS_COOKIE}=${await makeSession('acc-' + Object.values(L.shops).find((x) => x.merchant === merchant).key, KEY, 0, 'f'.repeat(32))}`;
-  const env = { ...L.env, AUTH_SECRET: KEY, MEDIA, AI: eye((model, p) => { seen.push({ model, p }); return reads.length ? reads.shift() : 'boissons'; }) };
+  const MEDIA = store(), reads = [], seen = [], voices = [], ears = [], cookieOf = async (merchant) => `${SESS_COOKIE}=${await makeSession('acc-' + Object.values(L.shops).find((x) => x.merchant === merchant).key, KEY, 0, 'f'.repeat(32))}`;
+  const env = { ...L.env, AUTH_SECRET: KEY, MEDIA, AI: withEar(voices, ears, eye((model, p, o) => { seen.push({ model, p, opts: o }); return reads.length ? reads.shift() : 'boissons'; })) };
   /* Une vraie route, avec une vraie session du patron de ce commerce. */
   const real = async (r, fn, method, url, merchant, body, type = 'application/json') => { const a = await fn({ env, request: new Request('https://kiwi.test' + url, { method, headers: { 'content-type': type, cookie: await cookieOf(merchant) }, body }) }); r.statusCode = a.status; r.setHeader('content-type', a.headers.get('content-type') || 'application/json'); return r.end(Buffer.from(await a.arrayBuffer())); }, whole = async (q) => { const L2 = []; for await (const c of q) L2.push(c); return Buffer.concat(L2); };
   const srv = http.createServer(async (q, r) => {
@@ -59,7 +70,7 @@ export async function openPreview({ owner = true, now = NOW } = {}) {
       if (till.mode !== 'lost') setTimeout(() => writeTill(L.db, b.merchant, b.kind, b.rows), till.delay); return r.end('{}');
     }
     /* Écrire, lire une photo de facture, garder la photo : les vraies routes. */
-    if (u.pathname === '/api/agent/save' || u.pathname === '/api/ai/bill') { const b = await whole(q); return real(r, u.pathname.endsWith('save') ? saveRoute : billRoute, 'POST', u.pathname, JSON.parse(b).merchant, b); }
+    if (u.pathname === '/api/agent/save' || u.pathname === '/api/ai/bill' || u.pathname === '/api/ai/voice') { const b = await whole(q); return real(r, u.pathname.endsWith('save') ? saveRoute : u.pathname.endsWith('voice') ? voiceRoute : billRoute, 'POST', u.pathname, JSON.parse(b).merchant, b); }
     if (u.pathname === '/api/expenses/receipt') {
       const m = u.searchParams.get('merchant'), path_ = u.pathname + u.search; if (q.method === 'POST') { if (till.photo === 'refuse') { r.statusCode = 503; return r.end('{}'); } return real(r, receipts.onRequestPost, 'POST', path_, m, await whole(q), q.headers['content-type']); } if (q.method === 'DELETE') return real(r, receipts.onRequestDelete, 'DELETE', path_, m);
       if (await MEDIA.head(`private/expenses/${m}/${u.searchParams.get('id')}.jpg`)) return real(r, receipts.onRequestGet, 'GET', path_, m);
@@ -82,7 +93,7 @@ export async function openPreview({ owner = true, now = NOW } = {}) {
   });
   await new Promise((ok) => srv.listen(0, '127.0.0.1', ok)); const base = `http://localhost:${srv.address().port}`;
   const puppeteer = createRequire(path.join(ROOT, 'app/package.json'))('puppeteer-core'), bin = process.env.KIWI_CHROMIUM_BIN || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium', '/usr/bin/google-chrome'].find(fs.existsSync);
-  const chrome = await puppeteer.launch({ executablePath: bin, headless: true, args: ['--no-sandbox', '--lang=fr-FR'] });
+  const chrome = await puppeteer.launch({ executablePath: bin, headless: true, args: ['--no-sandbox', '--lang=fr-FR', '--autoplay-policy=no-user-gesture-required'] });
   async function page({ shop = 'atlas', view = 'phone', lang = 'fr', dark = false, who = '', start = 'home', ai = null, host = true, pace = 1, person = '', account = '', box = null } = {}) {
     box = box || await chrome.createBrowserContext(); const p = await box.newPage(), errors = []; p.on('pageerror', (e) => errors.push(String(e.stack || e).slice(0, 400))); p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
     await p.setViewport(typeof view === 'string' ? SIZE[view] : view); await p.goto(base, { waitUntil: 'load' });
@@ -97,7 +108,7 @@ export async function openPreview({ owner = true, now = NOW } = {}) {
     p.settle = async (ms = 900) => { await p.waitForFunction(() => { const r = document.querySelector('kiwi-ai').shadowRoot; return !r.querySelector('.mark.work, .wait:not(.shot)'); }, { timeout: 20000 }).catch(() => errors.push('toujours en attente')); await new Promise((s) => setTimeout(s, ms)); };
     await p.settle(1100); return p;
   }
-  return { base, chrome, page, L, till, env, MEDIA, reads, seen, sent: P2.sent, model: P2.model, aged: (n) => { P2.old = n; }, stop: async () => { await chrome.close(); srv.close(); } };
+  return { base, chrome, page, L, till, env, MEDIA, reads, seen, voices, ears, sent: P2.sent, model: P2.model, aged: (n) => { P2.old = n; }, stop: async () => { await chrome.close(); srv.close(); } };
 }
 /* Les photos : [nom, réglages, geste] */
 export const SHOTS = [

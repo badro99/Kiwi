@@ -86,7 +86,7 @@ async function transcribe(env, b64, language) {
     const bytes = new Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return { audio: bytes };
-  });
+  }, { unlogged: true });
   return result.result && result.result.text;
 }
 

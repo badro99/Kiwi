@@ -122,7 +122,7 @@ export async function runVisionPair(env, primary, fallback, payload, opts = {}) 
     env,
     primary, payloadForModel(primary, payload),
     fallback, () => payloadForModel(fallback, payload),
-    { timeoutMs },
+    { timeoutMs, unlogged: opts.unlogged === true },
   );
   try { return await attempt(); }
   catch (e) {

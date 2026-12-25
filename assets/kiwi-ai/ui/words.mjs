@@ -3,7 +3,8 @@
 import { TAX_WORDS } from './words-tax.mjs';
 import { FILE_WORDS } from './words-files.mjs';
 import { SCAN_WORDS } from './words-scan.mjs';
-const W = { ...TAX_WORDS, ...FILE_WORDS, ...SCAN_WORDS,
+import { VOICE_WORDS } from './words-voice.mjs';
+const W = { ...TAX_WORDS, ...FILE_WORDS, ...SCAN_WORDS, ...VOICE_WORDS,
   /* l'accueil */
   hello: ['Bonjour', 'Hello', 'صباح الخير'], evening: ['Bonsoir', 'Good evening', 'مساء الخير'], salesToday: ['Vos ventes aujourd’hui', 'Your sales today', 'مبيعاتك اليوم'], salesTodayShort: ['Aujourd’hui', 'Today', 'اليوم'],
   usualDay: ['qu’un {d} habituel à cette heure', 'than a usual {d} at this time', 'مقارنة بيوم {d} عادي في هذا الوقت'], sameDay: ['Comme un {d} habituel à cette heure', 'Like a usual {d} at this time', 'مثل يوم {d} عادي في هذا الوقت'], moreThan: ['{p} de plus', '{p} more', '{p} أكثر'], lessThan: ['{p} de moins', '{p} less', '{p} أقل'],

@@ -29,7 +29,7 @@ async function read({ request, env }) {
   /* Le quota après les contrôles : une photo refusée ne prend la place de personne. */
   if (!(await quotaOk(env, merchant, 'expense', DAILY_CAPS.expense, { models: [MODEL, SPARE], maxTokens: MAX_TOKENS }))) return json(quotaBody('expense'), 429);
   /* Le modèle a trop de demandes à la fois : l'autre essaie. Un refus de notre propre budget, lui, est final (budgetRoute rend 429). */
-  const see = (a, z) => runVisionPair(env, a, z, askFor(page, parts, b.lang), { timeoutMs: VISION_IMPORT_TIMEOUT_MS }), full = (e) => !!(e && e.aiInference) && Number(e.status || e.statusCode) === 429;
+  const see = (a, z) => runVisionPair(env, a, z, askFor(page, parts, b.lang), { timeoutMs: VISION_IMPORT_TIMEOUT_MS, unlogged: true }), full = (e) => !!(e && e.aiInference) && Number(e.status || e.statusCode) === 429;
   let text; try { text = aiText((await see(MODEL, SPARE).catch((e) => { if (full(e)) return see(SPARE, MODEL); throw e; })).result); } catch (e) { if (!/neuron quota/.test(String(e && e.message))) console.error('kiwi-ai bill', e && e.message); return json({ error: full(e) ? 'busy' : 'failed' }, full(e) ? 503 : 502); }
   const raws = parse(text).slice(0, MOST); if (!raws.length) return json({ error: 'unreadable' }, 422);
   const lang = LANGS.includes(b.lang) ? b.lang : 'fr', shop = await openShop(env, merchant), mine = String((((await shop.doc('business')) || {}).legal || {}).ice || '').replace(/\D/g, '');
