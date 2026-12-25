@@ -12,7 +12,10 @@
  * une bulle, sans chasse fixe, ils tombaient au hasard.
  *
  * WhatsApp s'ouvre sur la conversation du client, ou sur le choix du contact
- * quand son numéro n'est pas connu. C'est la caisse qui appuie sur envoyer. */
+ * quand son numéro n'est pas connu. C'est la caisse qui appuie sur envoyer.
+ *
+ * Ici aussi, KiwiReceipt.ext.client : le client d'une vente et sa carte, posés sous
+ * un ticket déjà figé (la page des caisses est à son plafond de balises <script>). */
 (function () {
   'use strict';
   var K = window.KiwiReceipt;
@@ -54,6 +57,9 @@
     if (a && !(a.brief >= 2)) put(T.leftToPay, a.remaining);
     if (a && a.until && a.remaining > 0) out.push(T.heldUntil + ' ' + a.until);
     if (c.owed > 0) put(T.owed, c.owed);
+    if (c.points != null) out.push(T.points + ' · ' + c.points + (c.earned ? ' (+' + c.earned + ')' : ''));
+    if (c.of) out.push(T.stampCard + ' · ' + c.stamps + '/' + c.of);
+    if (c.toGo != null) out.push(c.toGo > 0 ? T.toGo.replace('{n}', c.toGo) : T.ready);
     out.push('', (doc.foot && doc.foot.thanks) || T.thanks);
     if (doc.foot && doc.foot.policy) out.push(doc.foot.policy);
     var shop = (doc.shop.contact || []).concat(doc.shop.legal || []);
@@ -70,7 +76,12 @@
   }
   function first(who) { return String((who && who.name) || '').trim().split(/\s+/)[0]; }
 
+  /* La fiche du client de la vente, dans le carnet de cette caisse. */
+  function bookOf(id) { try { return (id && window.KiwiClients.get(id)) || null; } catch (_) { return null; } }
+
   function send(doc, who) {
+    var rec = bookOf(who && who.clientId);
+    if (rec && rec.phone) who = { phone: rec.phone, name: rec.name };
     var W = words(), txt = '', n = digits(who && who.phone), name = first(who);
     try { txt = text(doc); } catch (_) {}
     if (!txt) { say(W.none, '', 'warn'); return false; }
@@ -126,5 +137,16 @@
     return how === 'offer' ? offer(doc, who, note) : send(doc, who);
   }
 
+  /* La caisse restaurant compte le passage APRÈS avoir figé la vente : « Client » et
+     « Fidélité & points » du reçu s'y posent alors, rien d'autre du ticket ne bouge. */
+  function client(entry, won) {
+    var rec = bookOf(entry.clientId), PS = window.KiwiPosSale;
+    if (!entry.rc || !rec) return;
+    var card = PS && PS.cardState ? PS.cardState(rec, null, won) : null;
+    var block = K.snapshot(K.build({ lines: [], total: 0, pay: [], customer: Object.assign({ name: rec.name, phone: rec.phone }, card) })).customer;
+    if (block) entry.rc.customer = block;
+  }
+
   K.ext.wa = { text: text, send: send, offer: offer, sale: sale, WORDS: WORDS };
+  K.ext.client = client;
 })();

@@ -1,18 +1,18 @@
-import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=589'; import { tillPriceList as tpl } from './price-list.js?v=4';
+import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=593'; import { tillPriceList as tpl } from './price-list.js?v=4';
 import { camSupported, camScanner } from '../retail-cam-scan.js?v=2';
-import { bqBon, bqReal, openExchSummary, openVoucher, openScannerTest, normScan, paidAmount } from './checkout.js?v=478'; import { bonCode } from './ticket-scan.js?v=3';
-import { offerRegister } from './inventory.js?v=478';
+import { bqBon, bqReal, openExchSummary, openVoucher, openScannerTest, normScan, paidAmount } from './checkout.js?v=482'; import { bonCode } from './ticket-scan.js?v=3';
+import { offerRegister } from './inventory.js?v=482';
 import { ticketOwner } from './ticket-owner.js?v=10'; import { keptPrice } from '../exchange-queue.js?v=2';
 import { ticketRemise } from './ticket-remise.js?v=13';
 import { agreedUnit, maxPct } from './bargain.js?v=3';
 import { mountBargain } from './bargain-ui.js?v=4';
 import { bqKitTicketFoot } from './kit-2027.js?v=43'; import { openTickets } from '../retail-open-tickets.js?v=3'; import { lineGestures } from './line-gestures.js?v=3';
 import { sellSearch } from './search.js?v=39'; import { isLowStock } from './inv-tools.js?v=44';
-import '../money-cents.js?v=8';
+import '../money-cents.js?v=8'; import { cardLine, clientReward, rewardHint, rewardCost, toggleReward } from '../retail-reward.js?v=4';
 import { photoImg } from '../retail-photos.js?v=8'; import { PAGE, shown, shelf as pageShelf, shelfHtml, shelfAdd, follow } from '../retail-pages.js?v=1'; import { bestItems, bestOpen, bestTouched, BEST_LABEL } from '../retail-bestsellers.js?v=2';
 import { paintClientNotes, isNoExpiry } from '../retail-avance.js?v=8'; import { oversellOk } from './oversell.js?v=5';
 let CX_NOTE = null;   // l'échange groupé, chargé à part (pas d'import statique : cycle)
-import('./exch-combined.js?v=240').then((m) => { CX_NOTE = m; }).catch(() => {});
+import('./exch-combined.js?v=244').then((m) => { CX_NOTE = m; }).catch(() => {});
 
 
   /* ───────────────────────── helpers ───────────────────────── */
@@ -192,28 +192,8 @@ import('./exch-combined.js?v=240').then((m) => { CX_NOTE = m; }).catch(() => {})
     const c = window.KiwiClients && window.KiwiClients.get(id);
     return c ? fromKiwi(c) : null;
   }
-  /* Fidélité — la récompense de CE client, lue sur le programme réel du magasin
-     (KiwiClients.config). « Prête » = la carte est pleine / le seuil de points est
-     atteint. Le type se déduit du modèle : amount → une remise en % sur le ticket
-     (boutique « −10 % ») ; visit/product → un article offert (carte à tampons).
-     Renvoie null pour la démo (pas de KiwiClients) et pour la cliente de passage. */
-  function clReward(id) {
-    if (isDemoStore() || !window.KiwiClients || !id || id === 'passage') return null;
-    const raw = window.KiwiClients.get(id);
-    if (!raw) return null;
-    const cfg = (window.KiwiClients.config && window.KiwiClients.config()) || {};
-    const ready = window.KiwiClients.progress ? window.KiwiClients.progress(raw, cfg) >= 1 : false;
-    let kind = 'percent', value = 10, label = '−10 %';
-    if (cfg.model === 'amount') {
-      const txt = (cfg.amount && cfg.amount.reward) || '−10 %';
-      const m = String(txt).match(/(\d+(?:[.,]\d+)?)\s*%/);
-      kind = 'percent'; value = m ? +m[1].replace(',', '.') : 10; label = txt;
-    } else {
-      const txt = (cfg.model === 'product' ? (cfg.product && cfg.product.reward) : (cfg.visit && cfg.visit.reward)) || '1 offert';
-      kind = 'free'; label = txt;
-    }
-    return { ready: ready, kind: kind, value: value, label: label };
-  }
+  /* La récompense de CETTE cliente (../retail-reward.js) ; rien en démo ni pour la cliente de passage. */
+  function clReward(id) { return isDemoStore() ? null : clientReward(id); }
 
   /* ═══════════════════════ VENTE — grille par rayon ═══════════════════════ */
   function renderCats() {
@@ -354,7 +334,7 @@ import('./exch-combined.js?v=240').then((m) => { CX_NOTE = m; }).catch(() => {})
     if (!c) return `<button class="bq-tk-row" id="bq-tk-client"><i data-lucide="user-plus"></i>
         <span class="l"><b>Attacher une cliente</b><span>Téléphone d'abord, points et taille suivent</span></span>
         <span class="edit">Chercher</span></button>`;
-    const sub = [esc(c.phone) || '·', c.points + ' pts', c.taille ? 'taille ' + esc(c.taille) : ''].filter(Boolean).join(' · ');
+    const sub = [esc(c.phone) || '·', esc(cardLine(c)), c.taille ? 'taille ' + esc(c.taille) : ''].filter(Boolean).join(' · ');
     /* #105 · l'avoir de la cliente reste sous les yeux tant qu'elle est sur le
        ticket, pas seulement dans un toast qui s'efface au bout de deux secondes. */
     const av = clAvoirTotal(c);
@@ -373,14 +353,14 @@ import('./exch-combined.js?v=240').then((m) => { CX_NOTE = m; }).catch(() => {})
     if (!t.client || t.client === 'passage') return '';
     if (t.reward && t.reward.clientId === t.client) {
       return `<button class="bq-reward-row is-on" id="bq-reward-toggle"><i data-lucide="gift"></i>
-        <span class="l"><b>Récompense appliquée · ${esc(t.reward.label)}</b><span>Points débités à l'encaissement</span></span>
-        <span class="edit">Annuler</span></button>`;
+        <span class="l"><b>${tr('Récompense appliquée')} · ${esc(tr(t.reward.label))}</b><span>${rewardCost(t.reward)}</span></span>
+        <span class="edit">${tr('Annuler')}</span></button>`;
     }
     const rw = clReward(t.client);
     if (rw && rw.ready) {
       return `<button class="bq-reward-row" id="bq-reward-toggle"><i data-lucide="gift"></i>
-        <span class="l"><b>Récompense prête · ${esc(rw.label)}</b><span>${rw.kind === 'percent' ? 'Remise fidélité sur ce ticket' : 'Un article offert sur ce ticket'}</span></span>
-        <span class="edit">Utiliser</span></button>`;
+        <span class="l"><b>${tr('Récompense prête')} · ${esc(tr(rw.label))}</b><span>${rewardHint(rw)}</span></span>
+        <span class="edit">${tr('Utiliser')}</span></button>`;
     }
     return '';
   }
@@ -467,18 +447,7 @@ import('./exch-combined.js?v=240').then((m) => { CX_NOTE = m; }).catch(() => {})
     $('#bq-tk-client', el).onclick = openClientModal;
     if (window.KiwiWalletTill) { window.KiwiWalletTill.on('boutique', (rec) => { const c = clById(rec.id); if (!c || !state.ticket) return; ticketOwner.setCustomer(state.ticket, c.id); if (state.view !== 'vente') switchView('vente'); toast(`${c.name} · ${c.points} ${tr('pts')}`); renderTicket(); icons(); }); window.KiwiWalletTill.chip($('#bq-tk-client', el), t.client && t.client !== 'passage' && clById(t.client), { wide: true }); }   /* carte Wallet : scan et QR de caisse (assets/wallet-till.js) */
     const rwBtn = $('#bq-reward-toggle', el);
-    if (rwBtn) rwBtn.onclick = () => {
-      if (t.reward && t.reward.clientId === t.client) {
-        ticketOwner.applyReward(t, null);
-        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Récompense retirée du ticket'));
-      } else {
-        const rw = clReward(t.client);
-        if (!rw || !rw.ready) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Pas encore de récompense pour cette cliente')); return; }
-        ticketOwner.applyReward(t, { clientId: t.client, kind: rw.kind, value: rw.value, label: rw.label });
-        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Récompense appliquée'), rw.label);
-      }
-      renderTicket(); icons();
-    };
+    if (rwBtn) rwBtn.onclick = () => { toggleReward(t, (rw) => ticketOwner.applyReward(t, rw), () => ticketTotals(t).reward, toast); renderTicket(); icons(); };
     $('#bq-validate', el).onclick = checkout;
     const tkRem = $('#bq-tk-remise', el); if (tkRem) tkRem.onclick = () => openTicketRemise();
     if (!t.lines.length) { try { window.KiwiPairs && KiwiPairs.reset('ticket'); } catch (_) {} }
@@ -919,7 +888,7 @@ import('./exch-combined.js?v=240').then((m) => { CX_NOTE = m; }).catch(() => {})
                   <span class="bq-cl-name">${esc(c.name)} ${c.vip ? '<span class="bq-vip-chip">VIP</span>' : ''}</span>
                   <span class="bq-cl-sub">${esc(c.phone) || '·'}${c.taille ? ' · ' + esc(tr('taille')) + ' ' + esc(c.taille) : ''}</span>
                 </span>
-                <span class="bq-cl-right"><b>${esc(c.points)} ${esc(tr("pts"))}</b>${esc(c.achats)} ${esc(tr(c.achats > 1 ? 'achats' : 'achat'))}${av ? `<span class="av"><i data-lucide="ticket"></i>${esc(tr("Avoir"))} ${fmtMAD(av.balance)}</span>` : ''}</span>
+                <span class="bq-cl-right"><b>${esc(cardLine(c))}</b>${esc(c.achats)} ${esc(tr(c.achats > 1 ? 'achats' : 'achat'))}${av ? `<span class="av"><i data-lucide="ticket"></i>${esc(tr("Avoir"))} ${fmtMAD(av.balance)}</span>` : ''}</span>
               </button>`;
             }).join('') || `<div class="bq-empty">${q.trim() ? esc(tr('Aucune fiche pour « {q} »').replace('{q}', q)) : esc(tr('Tapez un nom ou un numéro de téléphone'))}</div>`}
           </div>
@@ -944,7 +913,7 @@ import('./exch-combined.js?v=240').then((m) => { CX_NOTE = m; }).catch(() => {})
           if (holder) { pickHolder(c); return; }
           ticketOwner.setCustomer(state.ticket, c.id);
           closeVeil('#bq-client-veil');
-          const tt = [c.taille ? tr('taille') + ' ' + c.taille : '', c.points + ' ' + tr('pts')].filter(Boolean).join(', ');
+          const tt = [c.taille ? tr('taille') + ' ' + c.taille : '', cardLine(c)].filter(Boolean).join(', ');
           toast(`${c.name}${tt ? ' · ' + tt : ''}${clAvoirOf(c) ? ', ' + tr('un avoir actif') : ''}`);
           renderTicket(); icons();
         };
@@ -1013,7 +982,7 @@ import('./exch-combined.js?v=240').then((m) => { CX_NOTE = m; }).catch(() => {})
                   </span>
                 </span>
                 <span class="bq-clcard-stats">
-                  <span class="bq-mini ok"><i data-lucide="star"></i>${esc(c.points)} pts</span>
+                  ${cardLine(c) ? `<span class="bq-mini ok"><i data-lucide="star"></i>${esc(cardLine(c))}</span>` : ''}
                   <span class="bq-mini"><i data-lucide="ruler"></i>taille ${esc(c.taille)}</span>
                   <span class="bq-mini"><i data-lucide="receipt"></i>${esc(c.achats)} achat${c.achats > 1 ? 's' : ''}</span>
                   ${av ? `<span class="bq-mini warn"><i data-lucide="ticket"></i>avoir ${fmtMAD(av.balance)}</span>` : ''}

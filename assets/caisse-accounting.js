@@ -1196,22 +1196,23 @@
     function creditSaleToClient(entry) {
       const own = window.KiwiCaisseSaleClient, who = saleClient && saleClient.ctx === saleContextKey() ? saleClient : own.kept();   /* le client de CETTE note : une commande envoyée sans payer laissait sa cliente à la personne suivante (25 déc. 2026) */
       if (!who || !clientsOn()) return;
-      const id = who.name, cid = who.id;
+      const id = who.name, cid = entry.clientId = who.id;
       own.pin(null);
       saleClient = null;                       // une note = un passage
       try {
-        /* #0168 · the client page shows what was eaten, on which ticket and
-           how it was paid, the same history the boutique already fills. */
+        const had = Number((window.KiwiClients.get?.(cid) || {}).points) || 0;
+        /* #0168 · the client page shows what was eaten, on which ticket and how it was paid, like the boutique. */
         const res = window.KiwiClients.recordPurchase(cid, {
           amount: entry.amount, method: entry.method, saleRef: entry.ref,
           saleId: entry.id, eventRef: entry.id, createdAt: +entry.time,
           items: (entry.lines || []).map(l => (l.itemId ? { name: l.name, qty: l.qty, total: l.total, id: l.itemId } : { name: l.name, qty: l.qty, total: l.total })),
         });
-        /* A reward given on this note burns the card now that the sale and
-           its visit exist (assets/caisse-loyalty-reward.js). */
-        try { if (window.KiwiSaleReward) window.KiwiSaleReward.settle(cid); } catch (_) {}
+        const won = res && res.client && !res.replayed ? (Number(res.client.points) || 0) - had : 0;
+        /* A reward given on this note burns the card now that the sale and its visit exist (assets/caisse-loyalty-reward.js). */
+        try { if (window.KiwiSaleReward && window.KiwiSaleReward.settle(cid) === false) res.rewardReady = false; } catch (_) {}   // celle de cette note vient d'être donnée, aucune autre n'attend
+        attachReceipt(entry, won);
         renderSaleClient();
-        if (!res) return;
+        if (!res || res.replayed) return;
         toast(res.rewardReady
           ? `${id} · récompense atteinte`
           : `${id} · passage enregistré`);
@@ -1283,9 +1284,9 @@
       /* The client the note itself keeps: its table, its board order, or the takeaway being typed (caisse-takeaway-more.js). */
       kept() {
         try {
-          const key = saleContextKey(), o = key === 'vrap:new' ? takeawayDraft : key.startsWith('table:') ? tables[key.slice(6)] : this.orderFor(key);
+          const key = saleContextKey(), note = key === 'vrap:new' ? takeawayDraft : key.startsWith('table:') ? tables[key.slice(6)] : this.orderFor(key);
           if (key === 'vrap:new' && !cart.length) takeawayDraft.client = null;   // une note vide n'a plus de client
-          return o && !o.paid && o.client && o.client.id ? o.client : null;
+          return note && !note.paid && note.client && note.client.id ? note.client : null;
         } catch (_) { return null; }
       },
       /* The board order behind a note (the one in progress by default). */
@@ -1421,13 +1422,13 @@
       if (!storeIsReal()) Object.assign(o, demoIdentity());
       return o;
     }
-    /* Figer le ticket avec la vente. Ne jette jamais : un encaissement réussi ne
-       peut pas échouer parce que le reçu n'a pas pu se composer. */
-    function attachReceipt(entry) {
+    /* Figer le ticket avec la vente ; puis, `won` donné (les points de cette vente), son client et sa carte. Ne jette jamais : un encaissement réussi n'échoue pas pour un reçu. */
+    function attachReceipt(entry, won) {
       try {
         const K = window.KiwiReceipt;
         if (!K) return;
-        entry.rc = K.snapshot(K.build(receiptSaleFrom(entry), receiptOpts()));
+        if (won != null) K.ext.client(entry, won);
+        else entry.rc = Object.assign(K.snapshot(K.build(receiptSaleFrom(entry), receiptOpts())), entry.rc && entry.rc.customer ? { customer: entry.rc.customer } : null);
       } catch (_) {}
     }
     function reconcileReceiptOrderNumber(order, entry) {
@@ -1534,7 +1535,7 @@
     function sendSaleTicket(entry) {
       const wa = window.KiwiReceipt?.ext?.wa, doc = entry && receiptDocFor(entry, {});
       if (!wa || !doc) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Aucun ticket à envoyer')); return; }
-      wa.send(doc, { phone: entry.phone || entry.customerPhone });
+      wa.send(doc, { clientId: entry.clientId });   // la conversation du client de cette vente, pas le carnet d'adresses
     }
 
     /* Patch the static header labels (top bar, clock-in card, floor-plan) so a real

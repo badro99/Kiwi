@@ -1,8 +1,8 @@
-import { $, colorLabel, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, fmtHM, DAYS, icons, renderTicket, camSupported, $$, commitEan, openCamScan, wireSellSearch, renderCats, renderClientes, renderGrid, renderExchNote, renderScan, fmtDT, esc, useKiwiCl, pad2, fmtDay, openClientModal } from './pos-boutique/sales.js?v=478';
-import { openDrawerNoSale, tillOperatorView } from './pos-boutique/drawer.js?v=395';
-import { printReceiptNow, lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay, armScanCapture, disarmScanCapture, normScan } from './pos-boutique/checkout.js?v=478';
-import { intake, invUnseen, openGros, renderInventaire } from './pos-boutique/inventory.js?v=478';
-import { ticketOwner } from './pos-boutique/ticket-owner.js?v=10'; import { isOddPid, oddInject, mountOddBox } from './pos-boutique/odd-box.js?v=6';
+import { $, colorLabel, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, fmtHM, DAYS, icons, renderTicket, camSupported, $$, commitEan, openCamScan, wireSellSearch, renderCats, renderClientes, renderGrid, renderExchNote, renderScan, fmtDT, esc, useKiwiCl, pad2, fmtDay, openClientModal } from './pos-boutique/sales.js?v=482';
+import { openDrawerNoSale, tillOperatorView } from './pos-boutique/drawer.js?v=399';
+import { printReceiptNow, lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay, armScanCapture, disarmScanCapture, normScan } from './pos-boutique/checkout.js?v=482';
+import { intake, invUnseen, openGros, renderInventaire } from './pos-boutique/inventory.js?v=482';
+import { ticketOwner } from './pos-boutique/ticket-owner.js?v=10'; import { rewardFits, dropEmptyReward } from './retail-reward.js?v=4'; import { isOddPid, oddInject, mountOddBox } from './pos-boutique/odd-box.js?v=6';
 import { tillNow, tillDate } from './pos-boutique/till-clock.js?v=2'; import { repaintCalm } from './pos-boutique/calm-typing.js?v=1'; import { settleBalances } from './retail-settle.js?v=3'; import { undoCancelledReturns } from './pos-boutique/avoir-undo.js?v=1';
 import { avoirExpiryBody, localAvoirUntil, avanceExpiresAt, heldLines, askAvoirHolder } from './retail-avance.js?v=8';
 import { readDayRows } from './pos-boutique/old-sales.js?v=2'; import { mzCashMoveFor, mzMoveTotals, mzReportMoves } from './pos-maison/cash-moves.js?v=14'; import { mzSaleDiscount } from './pos-maison/sale-discount.js?v=3';
@@ -1319,15 +1319,15 @@ import { bqRegister } from './pos-boutique/register.js?v=11'; import { packOut }
     }
     const rewardDiscount = (reward, clientId, base, units) => {
       if (!reward || reward.clientId !== clientId) return 0;
-      if (reward.kind !== 'percent') return reward.kind === 'free' && units.length ? Math.min.apply(null, units) : 0;
-      const amount = Math.max(0, +base || 0), percent = Math.min(100, Math.max(0, +reward.value || 0));
-      return Math.min(amount, Math.round(amount * percent + 1e-9) / 100); // wave Q: nearest centime, every trade
+      const amount = Math.max(0, +base || 0), value = Math.max(0, +reward.value || 0), due = reward.kind === 'free' ? units.filter((u) => u > 0) : []; // an article already given is not the gift
+      if (reward.kind !== 'percent') return reward.kind === 'amount' ? Math.min(amount, Math.round(value * 100) / 100) : due.length ? Math.min.apply(null, due) : 0; // « 50 MAD »; a gift without a figure takes nothing off
+      return Math.min(amount, Math.round(amount * Math.min(100, value) + 1e-9) / 100); // wave Q: nearest centime, every trade
     }
     return { loyaltyOn, pointsFor, foldName, plainName, wordMatcher, qualifyingQty, stampsFor, refundFor, rewardDiscount };
   })();
   /* GENERATED SHARED KiwiLoyaltyRules END */
   function rewardDiscount(t, base) {
-    return KiwiLoyaltyRules.rewardDiscount(t.reward, t.client, base, t.lines.map(lineUnit));
+    return KiwiLoyaltyRules.rewardDiscount(t.reward, t.client, base, (t.reward && t.reward.names ? t.lines.filter((ln) => rewardFits(t.reward, ln.pid, P[ln.pid])) : t.lines).map(lineUnit));
   }
   /* Trois baisses, trois lignes séparées, jamais une seule « remise » fourre-tout :
      la promotion est une décision du magasin, la remise un geste de la gérante,
@@ -1881,6 +1881,7 @@ import { bqRegister } from './pos-boutique/register.js?v=11'; import { packOut }
       return;
     }
     const tot = ticketTotals(t);
+    if (dropEmptyReward(t, tot.reward, (rw) => ticketOwner.applyReward(t, rw), toast)) { renderTicket(); icons(); return; }
     const total = tot.total;
     const c = ticketClient();
     /* Everything after this line reads this immutable snapshot. Catalogue pulls,
@@ -1932,7 +1933,7 @@ import { bqRegister } from './pos-boutique/register.js?v=11'; import { packOut }
          deux ferait croire que l'autre n'a pas été appliquée. */
       promo: tot.promo ? { amount: tot.promo, label: promoLabelForTicket(t) } : null,
       discount: tot.remise + tot.reward,
-      customer: c ? { name: c.name, phone: c.phone, points: c.points, loyalty: (frozen.reward && frozen.reward.clientId === frozen.clientId) ? frozen.reward.label : '' } : null,
+      customer: c ? { id: c.id, name: c.name, phone: c.phone, points: c.points, loyalty: (frozen.reward && frozen.reward.clientId === frozen.clientId) ? frozen.reward.label : '' } : null,
       onCancel: () => {
         state.checkoutBusy = false;
       },
@@ -2104,7 +2105,7 @@ import { bqRegister } from './pos-boutique/register.js?v=11'; import { packOut }
             const cfg = window.KiwiClients && window.KiwiClients.config ? window.KiwiClients.config() : null;
             pts = cfg && cfg.model === 'amount' ? Math.floor(receivedNow * ((cfg.amount && cfg.amount.perMad) || 1) + 1e-6) : 0;
           }
-          c.points = ptsBefore + pts; if (!rewardUsed) rcLoyalty = { points: c.points, earned: pts };
+          c.points = ptsBefore + pts; rcLoyalty = { points: c.points, earned: pts };
           c.achats += 1;
           ptsLine = (pts ? ` · +${pts} pts pour ${firstName(c.name)}` : '') + (rewardUsed ? ` · récompense ${frozen.reward.label}` : '');
         }

@@ -531,6 +531,7 @@
       if (e.tip)             entry.tip      = e.tip;       // pourboire
       if (e.lines)           entry.lines    = e.lines;     // itemised receipt
       if (e.cashier)         entry.cashier  = e.cashier;   // ringing cashier
+      if (e.clientId)        entry.clientId = String(e.clientId).slice(0, 96);   // sa cliente : le reçu WhatsApp part à son numéro
       /* Journal-only recovery must replay the payment as it was captured.
          Do not infer a visit, split or discount from today's mutable order;
          legacy receipts keep absent metadata absent. The API validates it. */
@@ -559,6 +560,7 @@
       if (e.cashHandedOutAt) entry.cashHandedOutAt = Number(e.cashHandedOutAt) || 0;
       if (e.refundRecoveryRequestedAt) entry.refundRecoveryRequestedAt = Number(e.refundRecoveryRequestedAt) || 0;
       if (e.channel)         entry.channel  = e.channel;   // dining / takeaway / OrderPro
+      if (e.delivery && e.delivery.id) entry.delivery = { id: String(e.delivery.id), ref: String(e.delivery.ref || '') };   // « Glovo », sinon « Plateforme »
       if (e.origin)          entry.origin   = e.origin;    // caisse / employee / OrderPro
       /* Le reçu figé au moment de la vente. Cette boucle recopie champ par
          champ (elle ne fait pas Object.assign), donc tout ce qui n'est pas

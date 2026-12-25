@@ -1516,7 +1516,7 @@ section('Whole-project regressions');
     'loyalty-reserve-test.mjs',
     /* Une vente, une récompense : la référence porte la vente, et les douze
        comptoirs qui encaissent par KiwiPosSale la donnent sans geste à la main. */
-    'loyalty-one-sale-one-reward-test.mjs',
+    'loyalty-one-sale-one-reward-test.mjs', 'daily-order-number-loyalty-test.mjs', 'retail-loyalty-reward-test.mjs',   /* n° de ticket du jour ; la récompense écrite est celle donnée */
     'repeat-sale-guard-test.mjs',
     'shift-age-nudge-test.mjs',
     'audit-remediation-dashboard-test.mjs',

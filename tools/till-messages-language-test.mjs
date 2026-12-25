@@ -175,4 +175,9 @@ ok(messages("ok ? `Table ${id} prête` : 'Rien à ' + verb").length === 2, 'les 
 ok(left('أُرسل إلى المطبخ · Table').join() === 'Table' && !left('تم الإرسال عبر WhatsApp · 170,00 MAD').length, 'un mot français qui reste se voit, une marque non');
 for (const no of ['Truc inconnu non enregistré', 'Aucun truc enregistré', 'Ce truc n’est plus sur le ticket']) ok(L.tr(no) === no, `« ${no} » ne devient jamais son contraire`);
 ok(!faults.length, faults.length ? `${faults.length} message(s) de caisse restent en français sur une caisse en arabe :\n` + faults.slice(0, 12).map((f) => `      ${f.where} · ${f.text}`).join('\n') + '\n      ajoutez leur gabarit ({n} nombre, {x} nom) à assets/caisse-lang-words.js' : 'aucun message ne reste en français sur une caisse en arabe');
+/* Le métier sous le prénom, dans le menu de la personne : « Propriétaire » restait en français (25 déc. 2026). */
+const staff = { window: {} }; vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'assets/staff-roles.js'), 'utf8'), staff);
+const roles = staff.window.KiwiRoles, jobs = [...new Set(['owner', 'cashier', 'staff', ...['restaurant', 'cafe', 'fastfood', 'bakery', 'pizzeria', 'foodtruck', 'boutique', 'epicerie'].flatMap((t) => roles.forType(t))].map(roles.label))];
+const french = jobs.filter((job) => !/[\u0600-\u06FF]/.test(L.tr(job)));
+ok(jobs.length > 20 && !french.length, `les ${jobs.length} métiers qu’un commerce peut choisir se lisent en arabe${french.length ? ' · il manque ' + french.join(', ') : ''}`);
 process.exit(failed ? 1 : 0);

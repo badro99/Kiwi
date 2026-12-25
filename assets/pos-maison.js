@@ -1,9 +1,9 @@
-import { $, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, pad2, fmtHM, DAYS, icons, renderTicket, looseOf, camSupported, $$, commitEan, openCamScan, renderCats, holdStock, renderGrid, renderExchNote, renderCasse, renderScan, renderSuppliers, renderClientes, fmtDT, esc, updateRegistryContribution, useKiwiCl, fmtDay, wireSellSearch, openClientModal } from './pos-maison/sales.js?v=318';
+import { $, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, pad2, fmtHM, DAYS, icons, renderTicket, looseOf, camSupported, $$, commitEan, openCamScan, renderCats, holdStock, renderGrid, renderExchNote, renderCasse, renderScan, renderSuppliers, renderClientes, fmtDT, esc, updateRegistryContribution, useKiwiCl, fmtDay, wireSellSearch, openClientModal } from './pos-maison/sales.js?v=322';
 import { avoirExpiryBody, localAvoirUntil, avanceExpiresAt, heldLines, askAvoirHolder } from './retail-avance.js?v=8';
-import { rewardDiscount as loyaltyRewardDiscount } from './loyalty-rules.js?v=18'; import { giftTicket } from './pos-boutique/gift-ticket.js?v=6';
+import { rewardDiscount as loyaltyRewardDiscount } from './loyalty-rules.js?v=19'; import { rewardFits, dropEmptyReward } from './retail-reward.js?v=4'; import { giftTicket } from './pos-boutique/gift-ticket.js?v=6';
 import { tillNow } from './pos-boutique/till-clock.js?v=2'; import { repaintCalm } from './pos-boutique/calm-typing.js?v=1'; import { settleBalances } from './retail-settle.js?v=3';
-import { lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay } from './pos-maison/checkout.js?v=318';
-import { intake, renderMovements, renderInventaire } from './pos-maison/inventory.js?v=318';
+import { lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay } from './pos-maison/checkout.js?v=322';
+import { intake, renderMovements, renderInventaire } from './pos-maison/inventory.js?v=322';
 import { zFresh, zElsewhere, zFloorFrom, zWholeDay, zCounted, zIsDelivery, zSplitParts, zSalesFor, zSentParts, zTicketOpts, zPair, zPrintPair, zStoreHead, zDeliveryRows, zCloseTotals } from './pos-boutique/z-split.js?v=12'; import { mzLivraisons } from './pos-maison/delivery.js?v=37'; import { relancesView, openOne } from './pos-boutique/relances.js?v=20'; import { webOrdersWatch } from './pos-boutique/web-orders.js?v=4';
 import { mzKitRail, mzKitRailPaint, mzKitReady, mzKitFloat } from './pos-maison/kit-2027.js?v=28'; import { mzCashMoveFor, mzMoveTotals, mzReportMoves } from './pos-maison/cash-moves.js?v=14'; import { mzSettle } from './pos-maison/catalog-settle.js?v=1'; import { mzSaleDiscount } from './pos-maison/sale-discount.js?v=3'; import { cardCheckHtml, cardCheckWire, cardCheckValue } from './pos-boutique/card-check.js?v=2';
 import { mzOpenDrawerNoSale } from './pos-maison/drawer.js?v=5'; import { outsideWindow } from './pos-boutique/return-window.js?v=12';
@@ -1357,7 +1357,7 @@ import { mzRegister } from './pos-maison/register.js?v=6';
      Attachée au client via clientId : si on détache/change la cliente, elle cesse
      de s'appliquer d'elle-même, sans avoir à la retirer partout à la main. */
   function rewardDiscount(t, base) {
-    return loyaltyRewardDiscount(t.reward, t.client, base, t.lines.map(lineUnit));
+    return loyaltyRewardDiscount(t.reward, t.client, base, (t.reward && t.reward.names ? t.lines.filter((ln) => rewardFits(t.reward, ln.pid, P[ln.pid])) : t.lines).map(lineUnit));
   }
   /* Trois baisses, trois lignes séparées, jamais une seule « remise » fourre-tout :
      la promotion est une décision du magasin, la remise un geste de la gérante,
@@ -1954,6 +1954,7 @@ import { mzRegister } from './pos-maison/register.js?v=6';
       return;
     }
     const tot = ticketTotals(t);
+    if (dropEmptyReward(t, tot.reward, (rw) => { t.reward = rw; }, toast)) { renderTicket(); icons(); return; }
     const total = tot.total;
     const c = ticketClient();
     const RS = window.KiwiRepeatSale, repeatSig = RS ? RS.signature(t.lines.map(ln => Object.assign({}, ln, { unit: lineUnit(ln) })), total) : '';
@@ -1982,7 +1983,7 @@ import { mzRegister } from './pos-maison/register.js?v=6';
       }, 0),
       promo: tot.promo ? { amount: tot.promo, label: promoLabelForTicket(t) } : null,
       discount: tot.remise + tot.reward,
-      customer: c ? { name: c.name, phone: c.phone, points: (window.KiwiClients && window.KiwiClients.loyaltyOn && !window.KiwiClients.loyaltyOn()) ? null : c.points, loyalty: (t.reward && t.reward.clientId === t.client) ? t.reward.label : '' } : null,
+      customer: c ? { id: c.id, name: c.name, phone: c.phone, points: c.points, loyalty: (t.reward && t.reward.clientId === t.client) ? t.reward.label : '' } : null,
       waName: c ? firstName(c.name) : null, waPhone: c ? c.phone : null,
       onPaid: (parts, paymentContext) => {
         const isAcompte = !!(paymentContext && paymentContext.partial);
@@ -2138,7 +2139,7 @@ import { mzRegister } from './pos-maison/register.js?v=6';
             bqPost(sale, payload);
           }
         } catch (_) {}
-        let ptsLine = '';
+        let ptsLine = '', rcLoyalty = null;   /* ce que CE ticket a crédité, pour le reçu (receipt-doc.js › withLoyalty) */
         if (c) {
           // Persist the purchase to the SHARED client book (spend + points + visit)
           // so the owner's dashboard client directory + loyalty reflect it — a real
@@ -2150,7 +2151,7 @@ import { mzRegister } from './pos-maison/register.js?v=6';
           const ptsBefore = Number(c.points) || 0;
           if (useKiwiCl() && window.KiwiClients && window.KiwiClients.recordPurchase && c.id) {
             try { const res = window.KiwiClients.recordPurchase(c.id, {
-              amount: receivedNow, method: sale.methods, saleRef: sale.id, saleId: sale.syncId, eventRef: sale.syncId, createdAt: +sale.at,
+              amount: Math.max(0, receivedNow - parts.filter((x) => x.m === 'avoir').reduce((sum, x) => sum + (+x.amount || 0), 0)), method: sale.methods, saleRef: sale.id, /* argent neuf seulement, comme la boutique et le serveur : l'avoir a déjà gagné ses points */ saleId: sale.syncId, eventRef: sale.syncId, createdAt: +sale.at,
               items: sale.lines.map((ln) => ({ name: (P[ln.pid] && P[ln.pid].name) || ln.name || 'Article', qty: ln.qty, total: ln.unit * ln.qty, id: ln.pid || '' })),
             }); if (res && res.client && !res.replayed) pts = Math.max(0, (Number(res.client.points) || 0) - ptsBefore); } catch (_) {}
             // La récompense est portée : on retire le seuil (KiwiClients.redeem),
@@ -2164,7 +2165,7 @@ import { mzRegister } from './pos-maison/register.js?v=6';
             const cfg = window.KiwiClients && window.KiwiClients.config ? window.KiwiClients.config() : null;
             pts = cfg && cfg.model === 'amount' ? Math.floor(receivedNow * ((cfg.amount && cfg.amount.perMad) || 1) + 1e-6) : 0;
           }
-          c.points = ptsBefore + pts;
+          c.points = ptsBefore + pts; rcLoyalty = { points: c.points, earned: pts };
           c.achats += 1;
           ptsLine = (pts ? ` · +${pts} pts pour ${firstName(c.name)}` : '') + (rewardUsed ? ` · récompense ${t.reward.label}` : '');
         }
@@ -2175,7 +2176,7 @@ import { mzRegister } from './pos-maison/register.js?v=6';
         renderTicket(); renderGrid(); renderBadges(); icons();
         const delivery = parts.some((x) => x.m === 'livraison');
         if (!delivery) window.dispatchEvent(new CustomEvent('kiwi:client-paid', { detail: { total, change: (parts.find((x) => x.m === 'espèces') || {}).rendu } }));
-        return { ref: sale.id, sale, delivery, line: delivery
+        return { ref: sale.id, sale, delivery, loyalty: rcLoyalty, line: delivery
           ? `Vente ${sale.id} en livraison, ${fmtMAD(total)} à recevoir${ptsLine}`
           : `Vente ${sale.id} encaissée, ${fmtMAD(total)}${ptsLine}` };
       },

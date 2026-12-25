@@ -57,13 +57,13 @@
       if (!storeIsReal()) Object.assign(o, demoIdentity());
       return o;
     }
-    /* Figer le ticket avec la vente. Ne jette jamais : un encaissement réussi ne
-       peut pas échouer parce que le reçu n'a pas pu se composer. */
-    function attachReceipt(entry) {
+    /* Figer le ticket avec la vente ; puis, `won` donné (les points de cette vente), son client et sa carte. Ne jette jamais : un encaissement réussi n'échoue pas pour un reçu. */
+    function attachReceipt(entry, won) {
       try {
         const K = window.KiwiReceipt;
         if (!K) return;
-        entry.rc = K.snapshot(K.build(receiptSaleFrom(entry), receiptOpts()));
+        if (won != null) K.ext.client(entry, won);
+        else entry.rc = Object.assign(K.snapshot(K.build(receiptSaleFrom(entry), receiptOpts())), entry.rc && entry.rc.customer ? { customer: entry.rc.customer } : null);
       } catch (_) {}
     }
     function reconcileReceiptOrderNumber(order, entry) {
@@ -170,7 +170,7 @@
     function sendSaleTicket(entry) {
       const wa = window.KiwiReceipt?.ext?.wa, doc = entry && receiptDocFor(entry, {});
       if (!wa || !doc) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Aucun ticket à envoyer')); return; }
-      wa.send(doc, { phone: entry.phone || entry.customerPhone });
+      wa.send(doc, { clientId: entry.clientId });   // la conversation du client de cette vente, pas le carnet d'adresses
     }
 
     /* Patch the static header labels (top bar, clock-in card, floor-plan) so a real

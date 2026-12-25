@@ -131,6 +131,19 @@ console.log('— IV · carte à tampons, même règle');
   eq('pas deux fois sur le même ticket', b.client('c1').stamps, 2);
 }
 
+console.log('— IV bis · la vente a donné une remise que la carte n’a plus : le serveur l’apprend');
+for (const [cfg, short] of [[AMOUNT, { points: 120 }], [STAMPS, { stamps: 3 }]]) {
+  /* Hors ligne, ou par carte bancaire, la remise était déjà rendue ; la caisse ne trouvait
+     plus de quoi la retirer et n’en disait rien à personne (25 déc. 2026). */
+  const b = bench(cfg, [who(short)]);
+  b.KC.redeem('c1', b.book, { ref: 'redemption:c1:s:sale-2' });
+  eq('rien à retirer ici', JSON.stringify([b.client('c1').points, b.client('c1').stamps]), JSON.stringify([short.points || 0, short.stamps || 0]));
+  eq('le serveur est prévenu, il tranche', b.queue().map((e) => [e.ref, e.points, e.stamps].join()).join(' '), 'redemption:c1:s:sale-2,0,0');
+  b.KC.redeem('c1', b.book, { ref: 'redemption:c1:s:sale-3', accepted: true });
+  b.KC.redeem('c1', b.book);
+  eq('ni une remise déjà acceptée, ni le bouton sans carte pleine', b.queue().length, 1);
+}
+
 console.log('— V · ce que la carte donne et ce qu’elle coûte');
 {
   const AMT = (thr, reward) => ({ model: 'amount', amount: { perMad: 1, threshold: thr, reward: reward } });

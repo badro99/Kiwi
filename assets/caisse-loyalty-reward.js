@@ -120,6 +120,21 @@
     return { amount: Math.min.apply(null, pool.map(function (l) { return l.unit; })) };
   }
 
+  /* One card, one reward at a time: the other note, still to be paid, that already
+     carries this client's ('' when none does). A note keeps its reward while the next
+     one is served, so the same full card could be given on both: the server refuses it
+     at a cash confirm, never on a card already charged or an offline till (25 Dec 2026). */
+  function elsewhere(id) {
+    var here = target() || {}, typed = typeof vrapEditingNum === 'undefined' ? null : vrapEditingNum, cart = here.kind === 'vrap', k;
+    var has = function (d) { return !!(d && d.accounted !== true && d.reward && d.reward.clientId === id); };
+    var order = function (num) { return tr('À emporter') + ' #' + (typeof ticketNoOf === 'function' ? ticketNoOf(num) : num); };
+    for (k in tables) if (k !== String(here.id) && has((tables[k] || {}).discount)) return tr('Table') + ' ' + k;
+    if (!cart && has(vrapDiscount)) return typed == null ? tr('Commande en cours') : order(typed);
+    k = (typeof kdsOrders === 'undefined' ? [] : kdsOrders).filter(function (o) { return o && !o.paid && !(cart && o.num === typed) && has(o.discount); })[0];
+    if (k) return order(k.num);
+    return (typeof takeawayWaiting === 'undefined' ? [] : takeawayWaiting).some(function (w) { return w && has(w.discount); }) ? tr('Commande en cours') : '';
+  }
+
   function setDiscount(t, d) {
     if (!t) return;
     if (t.kind === 'vrap') {
@@ -154,6 +169,8 @@
     if (!rw || !rw.ready) { say('Pas encore de récompense pour ce client'); return; }
     var t = target();
     if (!t) return;
+    var at = elsewhere(c.id);
+    if (at) { say('Récompense déjà sur une autre note', at); return; }
     var d = discountOf(t);
     if (d && !isReward(d)) { say('Une remise est déjà sur la note', tr('Retirez-la pour appliquer la récompense.')); return; }
     var gross = grossOf(t);
@@ -171,7 +188,7 @@
     var ref = kc.redemptionRef ? kc.redemptionRef(c.id) : '';
     setDiscount(t, Object.assign(disc, { reason: REASON, actorId: actor, accounted: false, reward: { clientId: c.id, label: rw.label, ref: ref } }));
     held = { clientId: c.id, ctx: ctxKey(), target: t, ref: ref, accepted: false, inSale: false, label: rw.label };
-    say('Récompense appliquée', rw.label);
+    say('Récompense appliquée', tr(rw.label));
     paint();
   }
   function toggle() { sync(); if (held && isRewardOn(held.target)) drop(false); else apply(); }
@@ -209,15 +226,16 @@
     var btn = document.getElementById('rp-reward');
     if (!btn) return;
     var on = !!(held && isRewardOn(held.target) && sameTarget(held.target, target()));
-    var c = attached(), rw = null;
-    if (!on && c) { try { rw = spec(KC().get(c.id)); } catch (_) {} }
+    var c = attached(), rw = null, at = '';
+    if (!on && c) { try { rw = spec(KC().get(c.id)); at = rw && rw.ready ? elsewhere(c.id) : ''; } catch (_) {} }
     var show = on || !!(rw && rw.ready);
     btn.hidden = !show;
     btn.classList.toggle('is-on', on);
     var lab = document.getElementById('rp-reward-label');
     /* Tapping again takes it off: the button says which state it is in. */
-    if (lab) lab.textContent = on ? tr('Récompense appliquée') + ' · ' + held.label
-      : rw ? tr('Récompense prête') + ' · ' + rw.label : '';
+    if (lab) lab.textContent = on ? tr('Récompense appliquée') + ' · ' + tr(held.label)
+      : at ? tr('Récompense donnée') + ' · ' + at   // court : le lieu se lit en entier, le message dit le reste
+      : rw ? tr('Récompense prête') + ' · ' + tr(rw.label) : '';
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
   }
 
@@ -242,13 +260,16 @@
       return false;
     });
   }
-  /* The visit is credited (creditSaleToClient): burn the card. */
+  /* The visit is credited (creditSaleToClient): burn the card, and say whether
+     another reward still waits. The till announced « récompense atteinte » for
+     the very reward this note had just given (25 Dec 2026). */
   function settle(clientId) {
     if (!held || held.clientId !== clientId || !held.inSale) return;
-    var h = held, kc = KC();
+    var h = held, kc = KC(), left = null;
     held = null;
-    try { if (kc && kc.redeem) kc.redeem(clientId, null, h.accepted ? { ref: h.ref, accepted: true } : { ref: h.ref }); } catch (_) {}
+    try { if (kc && kc.redeem) left = spec(kc.redeem(clientId, null, h.accepted ? { ref: h.ref, accepted: true } : { ref: h.ref })); } catch (_) {}
     paint();
+    return !!(left && left.ready);
   }
 
   function bind() {

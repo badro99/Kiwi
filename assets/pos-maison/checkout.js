@@ -1,9 +1,9 @@
-import { saleClient, root, state, businessDateKey, shiftDateKey, RETAIN_DAYS, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, ensureOriginalSale, stableRefundId, IS_DEMO, merchantSlug, recordReturn, refreshOps, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistStock, persistDay, openVeil, closeVeil, lineDeal, pieceUnitPrice, queueIfOffline, renderBadges, nextStandaloneTicketNumber, firstName, newSaleId, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, payExistingBalance, creditIntent, creditRequest, creditFromServer, persistAvoirs, avoirExpired, refreshRemoteAvoirs, BY_EAN , originalSalePayload } from '../pos-maison.js?v=408';
+import { saleClient, root, state, businessDateKey, shiftDateKey, RETAIN_DAYS, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, ensureOriginalSale, stableRefundId, IS_DEMO, merchantSlug, recordReturn, refreshOps, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistStock, persistDay, openVeil, closeVeil, lineDeal, pieceUnitPrice, queueIfOffline, renderBadges, nextStandaloneTicketNumber, firstName, newSaleId, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, payExistingBalance, creditIntent, creditRequest, creditFromServer, persistAvoirs, avoirExpired, refreshRemoteAvoirs, BY_EAN , originalSalePayload } from '../pos-maison.js?v=412';
 import { exchangeQueue, nextExchange, exchStartToast } from '../exchange-queue.js?v=2';
-import { $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, releaseStock, fmtDayY, fmtValidUntil, barcode, $$, colorLabel, holdStock, renderExchNote, renderGrid, canHoldStock, rayonOf, fmtDT, clById, clientList, printDeliveryNoteNow, lookupScan, commitEan } from './sales.js?v=318';
-import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=318';
-import '../refund-split.js?v=2'; import { gxLabel } from './gift-exchange-entry.js?v=149';
-import { paidCents } from '../pos-boutique/paid-share.js?v=2'; import { bonCode, useBon } from '../pos-boutique/ticket-scan.js?v=3'; import { maisonDocInput } from '../pos-boutique/receipt-doc.js?v=10';
+import { $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, releaseStock, fmtDayY, fmtValidUntil, barcode, $$, colorLabel, holdStock, renderExchNote, renderGrid, canHoldStock, rayonOf, fmtDT, clById, clientList, printDeliveryNoteNow, lookupScan, commitEan } from './sales.js?v=322';
+import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=322';
+import '../refund-split.js?v=2'; import { gxLabel } from './gift-exchange-entry.js?v=153';
+import { paidCents } from '../pos-boutique/paid-share.js?v=2'; import { bonCode, useBon } from '../pos-boutique/ticket-scan.js?v=3'; import { maisonDocInput } from '../pos-boutique/receipt-doc.js?v=11';
 import '../money-cents.js?v=8';
 import { mzDeliveryCard } from './delivery.js?v=37';
 import { mzKickForCash } from './drawer.js?v=5';
@@ -1369,7 +1369,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
         stepMethods();
         return;
       }
-      const res = opts.onPaid(parts, { partial: !!partial, paidNow, onAccount }) || {};
+      const res = opts.onPaid(parts, { partial: !!partial, paidNow, onAccount }) || {}; opts.rcLoyalty = res.loyalty || null;
       if (res.error) { committed = false; stepMethods(); return; }
       if (res.sale) opts.sale = res.sale;
       if (CQ && res.sale) { const cid = opts.customerId || res.sale.clientId || ''; CQ.chequeRecord(parts, res.sales || [res.sale], { slug: merchantSlug(), by: STAFF.caissiere.name, client: (clById(cid) || {}).name || '', clientId: cid, demo: IS_DEMO, toast }); }

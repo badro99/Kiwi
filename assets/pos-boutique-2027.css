@@ -708,7 +708,11 @@ html[data-skin-2027="till"] #pos-boutique .bq-cat.on .bq-cat-ct {
   font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout);
 }
 html[data-skin-2027="till"] #pos-boutique .bq-cat.on .bq-cat-ct { color: var(--k-ink-2); }
-html[data-skin-2027="till"] #pos-boutique .bq-prc-scope.on svg { color: var(--k-accent-ink); }
+html[data-skin-2027="till"] #pos-boutique .bq-prc-scope.on svg, html[data-skin-2027="till"] #pos-boutique .bq-reward-row.is-on svg, html[data-skin-2027="till"] #pos-boutique .bq-reward-row.is-on .edit { color: var(--k-accent-ink); }
+/* La récompense de fidélité : « Annuler » était menthe sur papier, illisible (25 déc. 2026) ; ce qu'elle
+   donne se lit en entier, sur deux lignes plutôt que coupé par « … ». */
+html[data-skin-2027="till"] #pos-boutique .bq-reward-row .l b, html[data-skin-2027="till"] #pos-boutique .bq-reward-row .l span, html[data-skin-2027="till"] #pos-boutique .bq-reward-row .edit { font-size: var(--k-fs-footnote); }
+html[data-skin-2027="till"] #pos-boutique .bq-reward-row .l b { white-space: normal; }
 html[data-skin-2027="till"] #pos-boutique .bq-reward-row.is-on .l span,
 html[data-skin-2027="till"] #pos-boutique .bq-seg-it.on small { color: var(--k-ink-2); opacity: 1; }
 /* La piste d'un segment (taille, mode de remise) : le fond du kit. */

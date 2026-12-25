@@ -69,6 +69,8 @@ function world(vertical) {
   vm.runInContext(moduleSource('assets/pos-boutique/till-clock.js')+'\nObject.assign(globalThis,{tillNow,tillDate});',c);
   // « Corriger le paiement » relu à chaque lecture du serveur (pos-boutique/method-fix.js, tools/sale-method-till-test.mjs): the real one.
   vm.runInContext(moduleSource('assets/pos-boutique/method-fix.js')+'\nObject.assign(globalThis,{applySaleMethods});',c);
+  // The loyalty reward of both shop tills (assets/retail-reward.js), the real one: an import the harness strips.
+  vm.runInContext('(()=>{const wordMatcher=(w)=>KiwiLoyaltyRules.wordMatcher(w);'+moduleSource('assets/retail-reward.js').replace(/^import .*$/gm,'')+'\nObject.assign(globalThis,{rewardFits,dropEmptyReward});})();',c);
   c.readDayRows=async()=>null;
   // The maison credit sheet (pos-maison/avoir-sheet.js) is a browser edge like the delivery card: its real
   // refusal rule and code cleaning run here, and a valid code reaches the real ctx.lookup → ctx.apply of checkout.js.

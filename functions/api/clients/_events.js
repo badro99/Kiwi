@@ -204,7 +204,14 @@ export function createClientEvents({ str, money, resolveClientId, clientCursorSt
    * les retours déjà passés, et ses points au prorata de ceux réellement gagnés
    * (le programme a pu changer depuis). Un ticket que le registre ne connaît pas
    * est acquitté sans effet : rien n'avait été compté, rien n'est repris. */
-  async function applyRefund(env, merchant, raw, attempt = 0) {
+  /* `own` (an undone sale) names its events exactly: { refs, tail }. A restaurant's
+   * ticket numbers start again every morning, so the number alone also gathers this
+   * customer's other days: undoing one « 10 » was measured on both (25 Dec 2026).
+   * Real returns keep the number, unique wherever they exist (boutique, maison). */
+  const OWN = `(? = '' OR ref IN (SELECT value FROM json_each(?)) OR (ref LIKE 'refund:%' AND (substr(ref, -65) = ?
+         OR NOT (substr(ref, 1, 12) = 'refund:void:' OR substr(ref, 1, 14) = 'refund:unvoid:'))))`;
+  async function applyRefund(env, merchant, raw, attempt = 0, own = null) {
+    const mine = [own ? '1' : '', JSON.stringify(own ? own.refs : []), own ? ':' + own.tail : ''];
     const refund = raw && typeof raw === 'object' ? raw : {};
     // Un id fusionné dans une autre fiche (CL-5) écrit sur celle-ci.
     const clientId = await resolveClientId(env, merchant, str(refund.clientId || refund.client_id, 64));
@@ -240,8 +247,8 @@ export function createClientEvents({ str, money, resolveClientId, clientCursorSt
             COALESCE(SUM(CASE WHEN ref LIKE 'refund:%' THEN -amount ELSE 0 END), 0) AS refunded,
             COALESCE(SUM(CASE WHEN ref LIKE 'refund:%' THEN -points ELSE 0 END), 0) AS clawed
        FROM client_purchase_events WHERE merchant = ? AND client_id = ? AND sale_ref = ?
-         AND (visits > 0 OR ref LIKE 'refund:%')`
-    ).bind(merchant, clientId, saleRef).first();
+         AND (visits > 0 OR ref LIKE 'refund:%') AND ${OWN}`
+    ).bind(merchant, clientId, saleRef, ...mine).first();
     const cfgRow = await env.DB.prepare("SELECT data FROM store_docs WHERE merchant = ? AND feature = 'fidelity'")
       .bind(merchant).first();
     const cfg = (() => { try { return JSON.parse(cfgRow && cfgRow.data || '{}') || {}; } catch (_) { return {}; } })();
@@ -265,9 +272,9 @@ export function createClientEvents({ str, money, resolveClientId, clientCursorSt
       WHERE merchant = ? AND id = ? AND deleted = 0 AND points >= ? AND stamps >= ?
         AND NOT EXISTS (SELECT 1 FROM client_purchase_events WHERE merchant = ? AND ref = ?)
         AND ROUND(COALESCE((SELECT -SUM(amount) FROM client_purchase_events
-          WHERE merchant = ? AND client_id = ? AND sale_ref = ? AND ref LIKE 'refund:%'), 0) * 100) = ?`)
+          WHERE merchant = ? AND client_id = ? AND sale_ref = ? AND ref LIKE 'refund:%' AND ${OWN}), 0) * 100) = ?`)
         .bind(pointsTake, stampsTake, take, toCents(take), now, merchant, merchant, clientId, pointsTake, stampsTake, merchant, ref,
-          merchant, clientId, saleRef, Math.round(Number(sale && sale.refunded || 0) * 100)),
+          merchant, clientId, saleRef, ...mine, Math.round(Number(sale && sale.refunded || 0) * 100)),
       env.DB.prepare(`INSERT OR IGNORE INTO client_purchase_events
       (merchant, ref, client_id, amount, points, stamps, visits, created_ts, srv_ts, method, items, sale_ref)
       SELECT ?, ?, ?, ?, ?, ?, 0, ?, ${cursor}, 'retour', ?, ? WHERE changes() > 0`)
@@ -278,7 +285,7 @@ export function createClientEvents({ str, money, resolveClientId, clientCursorSt
         .bind(merchant, ref).first();
       if (replay && replay.client_id === clientId) return json({ ok: true, replayed: true, spend: Number(replay.amount || 0), points: Number(replay.points || 0), stamps: Number(replay.stamps || 0) });
       // Relire après une concurrence : ne jamais reprendre le plafond périmé.
-      if (attempt < 3) return applyRefund(env, merchant, raw, attempt + 1);
+      if (attempt < 3) return applyRefund(env, merchant, raw, attempt + 1, own);
       return json({ error: 'refund-write-failed' }, 503);
     }
     if (!Number(results[3] && results[3].meta && results[3].meta.changes)) return json({ error: 'refund-write-failed' }, 503);
@@ -320,7 +327,7 @@ export function createClientEvents({ str, money, resolveClientId, clientCursorSt
     // share its number, and voiding one part must not take back the others.
     // Exact matches only: no LIKE pattern built from an id.
     const own = await env.DB.prepare(
-      `SELECT client_id, sale_ref, COALESCE(SUM(amount), 0) AS paid, COALESCE(SUM(stamps), 0) AS stamped FROM client_purchase_events
+      `SELECT client_id, sale_ref, json_group_array(ref) AS refs, COALESCE(SUM(amount), 0) AS paid, COALESCE(SUM(stamps), 0) AS stamped FROM client_purchase_events
       WHERE merchant = ? AND visits > 0 AND substr(ref, 1, 7) <> 'refund:' AND sale_ref <> ''
         AND (ref = ? OR (substr(ref, 1, 9) = 'purchase:' AND substr(ref, -length(?)) = ?)
           OR (? <> '' AND substr(ref, 1, 9) = 'purchase:' AND substr(ref, -length(?)) = ?))
@@ -335,7 +342,7 @@ export function createClientEvents({ str, money, resolveClientId, clientCursorSt
       if (Number(holders && holders.n || 0) > 1) return [];
     }
     const rows = await env.DB.prepare(
-      `SELECT client_id, sale_ref, COALESCE(SUM(amount), 0) AS paid, COALESCE(SUM(stamps), 0) AS stamped FROM client_purchase_events
+      `SELECT client_id, sale_ref, json_group_array(ref) AS refs, COALESCE(SUM(amount), 0) AS paid, COALESCE(SUM(stamps), 0) AS stamped FROM client_purchase_events
       WHERE merchant = ? AND visits > 0 AND substr(ref, 1, 7) <> 'refund:' AND (sale_ref = ? OR (? <> '' AND sale_ref = ?))
       GROUP BY client_id, sale_ref`
     ).bind(merchant, id, ref, ref).all();
@@ -355,7 +362,7 @@ export function createClientEvents({ str, money, resolveClientId, clientCursorSt
         const res = await applyRefund(env, merchant, {
           clientId: group.client_id, ref: `refund:void:${n}:${tail}`,
           amount: Number(group.paid), saleRef: group.sale_ref,
-        });
+        }, 0, { refs: JSON.parse(group.refs || '[]'), tail });
         if (res && res.ok) { taken++; if (touched) touched.push(String(group.client_id)); }
       }
     } catch (_) { /* the void itself is already committed */ }

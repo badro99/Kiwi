@@ -206,8 +206,9 @@ await ok('#0168 the restaurant credits the note\'s client with items, ticket and
   const d = device('is-unlocked');
   await d.pull();
   const order = { client: { id: 'client-fixture', name: 'Client' }, paid: false };
-  const toasts = [];
+  const toasts = [], printed = [];
   const c = declarations('assets/caisse-accounting.js', ['creditSaleToClient'], {
+    attachReceipt: (entry, won) => printed.push([entry.clientId, won]),
     saleClient: { id: 'client-fixture', name: 'Client', phone: '', ctx: 'table-4' },
     clientsOn: () => true, renderSaleClient() {}, toast: (m) => toasts.push(m), console, saleContextKey: () => 'table-4',
     KiwiCaisseSaleClient: { kept: () => order.client || null, pin: (rec) => { if (rec) order.client = rec; else delete order.client; } }, KiwiClients: d.KC,
@@ -226,6 +227,16 @@ await ok('#0168 the restaurant credits the note\'s client with items, ticket and
   assert.equal(rows[0].method, 'carte');
   assert.deepEqual(JSON.parse(rows[0].items).map((i) => i.name), ['Tajine', 'Thé']);
   assert.ok(toasts.some((m) => /passage enregistré|récompense/.test(m)), 'the cashier hears it');
+  assert.deepEqual(printed, [['client-fixture', 0]], 'the receipt learns whose visit it is, and what this sale earned');
+  /* The reward given on this very note empties the card: « récompense atteinte » was still announced (25 Dec 2026). */
+  d.KC.setConfig({ ...d.KC.config(), auto: false, model: 'visit', visit: { target: 2, reward: '1 offert' } });
+  for (const [nth, settled, word] of [[2, undefined, 'récompense atteinte'], [3, false, 'passage enregistré'], [4, true, 'récompense atteinte']]) {
+    toasts.length = 0;
+    c.saleClient = { id: 'client-fixture', name: 'Client', phone: '', ctx: 'table-4' };
+    c.KiwiSaleReward = { settle: () => settled };   // nothing on this note · the last one given · another one waits
+    c.creditSaleToClient({ id: 'sale-r-' + nth, ref: 'R-1' + nth, amount: 40, method: 'cash', time: new Date(), lines: [] });
+    assert.deepEqual(toasts, ['Client · ' + word], 'sale ' + nth);
+  }
 });
 f.close && f.close();
 

@@ -48,17 +48,20 @@ function receiptDocInput(opts, parts, cashier, owed) {   /* owed : { merchant, c
   };
 }
 
-/* Ce que le ticket a rapporté (onPaid › loyalty : le solde APRÈS la vente et
-   les points de CE ticket) et ce qui manque pour la récompense, quand le
-   programme compte en points. Sans réponse du carnet, le reçu garde le solde
-   tel qu'il était : rien n'est deviné. Une récompense prise sur ce ticket
-   n'envoie rien (le solde vient d'être entamé ailleurs). */
+/* La carte de la cliente APRÈS la vente, telle que le carnet la connaît : ses points et
+   ceux de CE ticket (onPaid › loyalty), ou ses cases remplies, et la récompense prête
+   (pos-sale.js › cardState). Un magasin sans programme n'imprime que le nom. Fiche
+   introuvable (démo) : le solde que la caisse a sous la main, rien n'est deviné. */
 function withLoyalty(customer, l) {
-  if (!customer || !l || !Number.isFinite(+l.points)) return customer;
-  const out = Object.assign({}, customer, { points: +l.points, earned: Math.max(0, +l.earned || 0) });
+  if (!customer) return customer;
+  const W = globalThis.window || {}, K = W.KiwiClients, earned = l && Number.isFinite(+l.points) ? Math.max(0, +l.earned || 0) : 0;
+  let rec = null, card = null;
+  try { rec = K && customer.id && W.KiwiPosSale.cardState ? K.get(customer.id) : null; card = rec && W.KiwiPosSale.cardState(rec, null, earned); } catch (_) { rec = null; }
+  if (rec) return Object.assign({}, customer, { points: null }, card);
+  if (!l || !Number.isFinite(+l.points)) return customer;
+  const out = Object.assign({}, customer, { points: +l.points, earned });
   try {
-    const K = globalThis.window?.KiwiClients, cfg = K && K.config ? K.config() : null;
-    const on = K && K.loyaltyOn ? K.loyaltyOn() : !!cfg;
+    const cfg = K && K.config ? K.config() : null, on = K && K.loyaltyOn ? K.loyaltyOn() : !!cfg;
     if (on && cfg && cfg.model === 'amount') out.toGo = Math.max(0, ((cfg.amount && +cfg.amount.threshold) || 100) - out.points);
   } catch (_) {}
   return out;

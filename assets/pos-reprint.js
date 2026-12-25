@@ -519,7 +519,7 @@
   function giftApi() { var K = window.KiwiReceipt; return (K && K.ext && K.ext.gift) || null; }
   /* Le reçu par WhatsApp (assets/receipt-whatsapp.js) : le même ticket, sur la conversation du client si on connaît son numéro. */
   function waApi() { var K = window.KiwiReceipt; return (K && K.ext && K.ext.wa) || null; }
-  try { if (document.head) { var waTag = document.createElement('script'); waTag.src = 'assets/receipt-whatsapp.js?v=1'; waTag.async = true; document.head.appendChild(waTag); } } catch (_) {}   // chargé d'ici : la coquille est au plafond de balises
+  try { if (document.head) { var waTag = document.createElement('script'); waTag.src = 'assets/receipt-whatsapp.js?v=2'; waTag.async = true; document.head.appendChild(waTag); } } catch (_) {}   // chargé d'ici : la coquille est au plafond de balises
   function giftOk(vertical) {
     var G = giftApi();
     return (vertical === 'boutique' || vertical === 'maison') && !!G && G.enabled();

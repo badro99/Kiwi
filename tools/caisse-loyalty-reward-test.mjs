@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = fs.readFileSync(path.join(root, 'assets/caisse-loyalty-reward.js'), 'utf8');
 
-function till({ cfg, rec, cart = [], tables = {}, mode = 'vrap', selectedId = null, reserve = 'accepted', discount = null } = {}) {
+function till({ cfg, rec, cart = [], tables = {}, mode = 'vrap', selectedId = null, reserve = 'accepted', discount = null, world = {} } = {}) {
   const calls = { redeem: [], reserve: [], toasts: [] };
   const btn = { hidden: true, attrs: {}, setAttribute(k, v) { btn.attrs[k] = v; }, classes: new Set(), classList: { toggle(c, on) { on ? btn.classes.add(c) : btn.classes.delete(c); } }, addEventListener() {} };
   const lab = { textContent: '' };
@@ -40,7 +40,7 @@ function till({ cfg, rec, cart = [], tables = {}, mode = 'vrap', selectedId = nu
     clientsOn: () => true,
     toast: (m, s) => calls.toasts.push(m + (s ? ' | ' + s : '')),
     renderCart() {}, renderRightPanel() {}, refreshTableNode() {},
-    generateOrder: (id, t) => t.lines,
+    generateOrder: (id, t) => t.lines, ...world,
   };
   ctx.currentOrder = () => ({ setDiscount(d) { ctx.vrapDiscount = d ? JSON.parse(JSON.stringify(d)) : null; } });
   ctx.tableSettlement = () => ({ project(t, patch, removed = []) { Object.assign(t, patch); removed.forEach((k) => delete t[k]); } });
@@ -79,6 +79,16 @@ await test('cash confirm reserves on the server, the recorded sale burns the car
   assert.deepEqual(J(t.calls.redeem), [{ id: 'c1', r: { ref: 'redemption:c1:1', accepted: true } }]);
   t.R.settle('c1');
   assert.equal(t.calls.redeem.length, 1);
+});
+
+await test('once burned, the till knows whether another reward still waits: no « récompense atteinte » for the one just given', async () => {
+  for (const [points, waits] of [[529, false], [629, true]]) {
+    const t = till({ cfg: PTS, rec: { id: 'c1', name: 'Test', points }, cart: [{ name: 'Tajine', price: 90, qty: 2 }] });
+    t.ctx.KiwiClients.redeem = () => ({ id: 'c1', points: points - 300 });
+    assert.equal(t.R.settle('c1'), undefined, 'no reward on the note: nothing to say');
+    t.R.toggle(); assert.equal(await t.R.gate('cash'), true);
+    assert.equal(t.R.settle('c1'), waits, points + ' points');
+  }
 });
 
 await test('refused at a cash confirm: the reward comes off and the payment stops', async () => {
@@ -203,6 +213,28 @@ await test('a note that comes back without its client loses the reward, never a 
   /* The sale is recorded before its client is credited: the reward stays on the books. */
   const p = till({ cfg: PTS, rec: ready, cart: [{ name: 'Tajine', price: 90, qty: 2 }], discount: Object.assign({}, reward, { accounted: true }) });
   p.ctx.saleClient = null; p.R.sync(); assert.equal(p.ctx.vrapDiscount.reason, 'Fidélité client');
+});
+
+/* 25 Dec 2026: a note keeps its reward while another one is served, so the same
+ * full card could be given again on a second note. Cash was refused by the server;
+ * a card payment or an offline till gave it twice. */
+await test('one card, one reward: a second open note is refused it, and the till says where it already is', async () => {
+  const given = { kind: 'pct', value: 10, reason: 'Fidélité client', reward: { clientId: 'c1', label: '−10 %', ref: 'r' }, accounted: false };
+  const cart = [{ name: 'Tajine', price: 90, qty: 2 }], mine = { T9: { lines: [{ name: 'Harira', qty: 2, total: 70 }] } };
+  const where = (o) => { const t = till({ cfg: PTS, rec: ready, cart, ...o }); t.R.paint(); const label = t.lab.textContent; t.R.toggle();
+    const on = o.mode === 'salle' ? t.ctx.tables.T9.discount : t.ctx.vrapDiscount;
+    if (on) return ''; assert.equal(label, 'Récompense donnée · ' + t.calls.toasts[0].split(' | ')[1]); return t.calls.toasts[0]; };
+  const said = (at) => 'Récompense déjà sur une autre note | ' + at;
+  assert.equal(where({ tables: { T4: { lines: [], discount: given } } }), said('Table T4'));
+  assert.equal(where({ world: { kdsOrders: [{ num: 12, discount: given }] } }), said('À emporter #12'));
+  assert.equal(where({ world: { takeawayWaiting: [{ cart, discount: given }] } }), said('Commande en cours'));
+  assert.equal(where({ mode: 'salle', selectedId: 'T9', tables: J(mine), discount: null, world: { takeawayWaiting: [], kdsOrders: [], vrapDiscount: given } }), said('Commande en cours'));
+  assert.equal(where({ mode: 'salle', selectedId: 'T9', tables: J(mine), world: { vrapEditingNum: 12, kdsOrders: [{ num: 12, discount: given }], vrapDiscount: given } }), said('À emporter #12'));
+  /* Paid, someone else's, or this very note: nothing in the way. */
+  assert.equal(where({ world: { kdsOrders: [{ num: 12, paid: true, discount: given }] } }), '');
+  assert.equal(where({ tables: { T4: { lines: [], discount: { ...given, accounted: true } } } }), '');
+  assert.equal(where({ tables: { T4: { lines: [], discount: { ...given, reward: { clientId: 'c2' } } } } }), '');
+  assert.equal(where({ world: { vrapEditingNum: 12, kdsOrders: [{ num: 12, discount: given }] } }), '');
 });
 
 console.log(`caisse-loyalty-reward: ${n} cases`);
