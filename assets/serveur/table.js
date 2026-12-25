@@ -46,7 +46,7 @@ function renderTableDetail() {
       const t = tables[id];
       const order = ensureTableOrder(id);
       if (!serviceReopenedBillsAvailable) {
-        $('#td-table-name').textContent = `${id} · ${employeeCoverCount(t.covers || t.seats || 0)}`;
+        $('#td-table-name').textContent = `${svTable(id)} · ${employeeCoverCount(t.covers || t.seats || 0)}`;
         $('#td-table-meta').textContent = 'Vérification des notes indisponible';
         $('#td-body').innerHTML = '<div class="td-pending-banner"><div class="td-pending-copy"><strong>Vérification indisponible</strong><span>La caisse peut encaisser. Le serveur ne peut pas confirmer ici qu’une note rouverte est encore due.</span></div></div>';
         $('#td-footer').innerHTML = '<button class="td-btn ghost" disabled>Vérification en cours · encaisser au comptoir</button>';
@@ -58,7 +58,7 @@ function renderTableDetail() {
          * kitchen rows remain paid on the closed visit, so show the due part
          * without offering a misleading zero-MAD employee payment or a second
          * kitchen send. The cashier owns this split until it is settled. */
-        $('#td-table-name').textContent = `${id} · ${employeeCoverCount(t.covers || t.seats || 0)}`;
+        $('#td-table-name').textContent = `${svTable(id)} · ${employeeCoverCount(t.covers || t.seats || 0)}`;
         $('#td-table-meta').textContent = 'Note rouverte · règlement au comptoir';
         const pill = $('#td-status-pill');
         pill.dataset.status = 'bgha-ykhlass';
@@ -104,7 +104,7 @@ function renderTableDetail() {
         </div>
       ` : '';
 
-      $('#td-table-name').textContent = `${id} · ${employeeCoverCount(t.covers || t.seats || 0)}`;
+      $('#td-table-name').textContent = `${svTable(id)} · ${employeeCoverCount(t.covers || t.seats || 0)}`;
       $('#td-table-meta').textContent = (t.status === 'khawya' || t.status === 'khlass')
         ? employeeTranslation(statusLabel[t.status])
         : `${employeeTranslation(statusLabel[t.status])} · ${employeeMinuteCount(t.elapsed)}`;
@@ -175,8 +175,6 @@ function renderTableDetail() {
         body.innerHTML = pendingBannerHtml + `
           <div class="td-order-list">${itemsHTML}</div>
           <div class="td-summary">
-            <div class="td-row"><span>Sous-total</span><span class="mono">${fmtMAD(total)}</span></div>
-            <div class="td-row"><span>Service (compris)</span><span class="mono">0 MAD</span></div>
             <div class="td-total-row">
               <span class="lbl">Total</span>
               <span class="val">${fmtMAD(total)}</span>
@@ -270,7 +268,7 @@ function renderTableDetailSplit(id) {
       const remainingAmt = (split.totalCents - Math.round(paidTotal * 100)) / 100;
       const pct = Math.round((split.paidCount / split.parts.length) * 100);
 
-      $('#td-table-name').textContent = `${id} · ${t.covers} couvert${t.covers > 1 ? 's' : ''}`;
+      $('#td-table-name').textContent = `${svTable(id)} · ${employeeCoverCount(t.covers || t.seats || 0)}`;
       $('#td-table-meta').textContent = `Partage en cours · ${split.paidCount}/${split.parts.length} réglées`;
       const pill = $('#td-status-pill');
       pill.dataset.status = 'ka-tkhdam';

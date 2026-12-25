@@ -30,7 +30,7 @@ async function knownIssue(id,label,property,examples=[]){if(process.env.KIWI_PRO
 const text=serveurSource(), paymentSupport=fs.readFileSync('assets/serveur/payment-support.js','utf8');
 function named(name){const m=new RegExp('(?:async\\s+)?function '+name+'\\s*\\(').exec(text);assert.ok(m,name);return declaration(text.slice(m.index),name);}
 const names=['launchSplitFlow','splitArticleAllocation','effectiveTipPct','getTableTotal','reconcileCanonicalServiceBill','svShedReadLines','empPayRefsRead','empPayRefsWrite','empPayRefKey','employeePaymentId','saveSplitFlow','svSavedSplit','loadSplitFlow','markSplitPartPaid','cardReaderArm','closeCardModal','kgSnapshot','kgRecordPayment','paySplitPart','confirmMergeTable','confirmTransferTable','svPostTableMove','svMoveTableVisit','svMergeTableVisit','svReleasePaidTable','svDropTableVisit','svDropReopenedBill','currentPayAmount','keepServiceBillOpen','employeePaymentRefForget','splitItemTotals','svSetTable','svForgetSplit'];
-const functions=names.map(named).join('\n');
+const functions=serveurSource.core('    const svSaleLabel', '\n')+'\n'+names.map(named).join('\n');
 // Preserve the real async wrapper, including its control flow, rather than copying it.
 const wrapperStart=text.search(/markTablePaid = (?:async )?function \(id\)/);
 const wrapper=declaration('const paymentWrapper = '+text.slice(wrapperStart).replace(/^markTablePaid = /,''),'paymentWrapper');

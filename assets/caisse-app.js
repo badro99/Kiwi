@@ -3472,6 +3472,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
            attachOrderProTable can then reject a stale order from an earlier
            visit to the same physical table. */
         const seatsChanged = !sameMap(seats, phoneSeats, (a, b) => a.session === b.session);
+        const paidThere = (m) => (selectedId != null && (m.get(tableKey(selectedId)) || {}).creditCents) || 0, creditMoved = paidThere(seats) !== paidThere(phoneSeats);   // une part prise ou annulée ailleurs
         phoneSeats.clear(); seats.forEach((v, k) => phoneSeats.set(k, v));
         /* Session closure is the durable settlement fact. It wins even when
            the shared floor document is busy and misses its best-effort close. */
@@ -3553,6 +3554,8 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
         phonePending.clear(); pend.forEach((v, k) => phonePending.set(k, v));
 
         if (changed) { storeIsReal() ? renderRealGrid() : renderSalle(); }
+        /* L'addition ouverte suit : la part annulée ici, prise au téléphone, restait déduite (70,25 demandés pour 140,50). */
+        if (creditMoved && mode !== 'vrap' && tables[selectedId]) mode === 'order' ? renderOrderPanel(selectedId) : renderRightPanel(selectedId);
         if (touched) {
           updateKdsCount();
           if (kdsEl.classList.contains('is-open')) kdsPaint();

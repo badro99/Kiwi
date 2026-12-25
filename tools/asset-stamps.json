@@ -320,12 +320,12 @@
     "sha": "ba9f3f4c7cd838c6"
   },
   "assets/caisse-accounting.js": {
-    "v": "109",
-    "sha": "7d34904f2bc0f742"
+    "v": "110",
+    "sha": "c773e44f9b14d87f"
   },
   "assets/caisse-app.js": {
-    "v": "96",
-    "sha": "8a5a8984d7ea4bef"
+    "v": "98",
+    "sha": "c59293cd04a9b96a"
   },
   "assets/caisse-cash-recovery.js": {
     "v": "1",
@@ -588,8 +588,8 @@
     "sha": "73c244f69b2653c6"
   },
   "assets/caisse/till-frame.js": {
-    "v": "79",
-    "sha": "e6ef63bf36cb8ce7"
+    "v": "80",
+    "sha": "8f67bf19b8102937"
   },
   "assets/caisse/two-tills.js": {
     "v": "7",
@@ -3308,12 +3308,12 @@
     "sha": "6d844b117c6d7062"
   },
   "assets/serveur-2027.css": {
-    "v": "2",
-    "sha": "24cbb4a13afe4355"
+    "v": "4",
+    "sha": "59b59af5d960e460"
   },
   "assets/serveur-app.js": {
-    "v": "61",
-    "sha": "e7414df64a92ab8b"
+    "v": "64",
+    "sha": "da870bd307bb1c6f"
   },
   "assets/serveur-courses.js": {
     "v": "1",
@@ -3340,8 +3340,8 @@
     "sha": "2d7214110baf348c"
   },
   "assets/serveur-shell-table.css": {
-    "v": "3",
-    "sha": "de7dd5feb47f26cc"
+    "v": "5",
+    "sha": "003334b85b38009f"
   },
   "assets/serveur-shell.css": {
     "v": "20",
@@ -3360,16 +3360,16 @@
     "sha": "d8e9cb7fea38589b"
   },
   "assets/serveur/open-table-follow.mjs": {
-    "v": "3",
-    "sha": "9091f6f2e6bcb2da"
+    "v": "4",
+    "sha": "4459adb7df47ed82"
   },
   "assets/serveur/sale-post.mjs": {
     "v": "4",
     "sha": "8b9d4169cbf65676"
   },
   "assets/serveur/service.js": {
-    "v": "109",
-    "sha": "451fa363d2e250fc"
+    "v": "114",
+    "sha": "57b6b699a8aa99e6"
   },
   "assets/service-requests.js": {
     "v": "8",

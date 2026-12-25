@@ -11,8 +11,15 @@
     /* ---------- Helpers ---------- */
     const $ = (sel, root = document) => root.querySelector(sel);
     const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
-    const fmtMAD = n => new Intl.NumberFormat('fr-FR', { useGrouping: true }).format(Math.round(n)) + ' MAD';
+    /* 68 MAD, 72,50 MAD : les centimes se montrent quand il y en a. Arrondi, le téléphone annonçait 141 MAD pour une addition de 140,50. */
+    const madFormat = [0, 2].map(d => new Intl.NumberFormat('fr-FR', { useGrouping: true, minimumFractionDigits: d, maximumFractionDigits: d }));
+    const fmtMAD = n => { const v = Math.round((+n || 0) * 100) / 100; return madFormat[Number.isInteger(v) ? 0 : 1].format(v) + ' MAD'; };
     const fmtMADcents = n => n.toFixed(2).replace('.', ',') + ' MAD';
+    /* « Encaisser 2 », « 2 · 4 couverts » : un numéro seul ne dit pas que c'est une table. Un nom (T4, Terrasse 3) se lit tel quel. */
+    const svTable = id => /^\d+$/.test(String(id)) ? employeePick(`Table ${id}`, `Table ${id}`, `الطاولة ${id}`) : String(id);
+    /* Le nom d'une vente dans les livres, celui que la caisse écrit : « Table 2 #11 », « Table 2 #11 · part 1 ». « 11 » tout seul
+       restait introuvable par table dans Annuler une vente, Remboursement et Réimprimer. */
+    const svSaleLabel = (id, ref, part) => `Table ${id}` + (ref && ref !== 'Commande' ? ` #${ref}` : '') + (part ? ` · part ${part}` : '');
 
     /* ---------- Employee language ----------
        The preference lives on the device, scoped to the current venue. It is

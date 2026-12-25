@@ -226,7 +226,11 @@
         const order = tableOrders[selectedId] || [];
         const fresh = order.filter((l) => l && !l.sent && !lineHeld(l, order)).length;   /* « Envoyer · n » compte ce qui part : un plat « À suivre » reste */
         const sentAt = tillKitSentAt(selectedId);
-        const bill = { title, meta, lines: order.map((l, i) => Object.assign(tillKitLine(l, i), l.sent && !l.orderProPending ? { sentAt } : {}, tillKitHold(l, order))), total: order.reduce((s, l) => s + l.price * l.qty, 0), more: tillKitOverflowRows().length > 0, comment: counterCommentView(), pair: tillKitPair(), ...(fresh ? { sendCount: fresh } : order.some((l) => l && l.orderProPending) ? { accept: tr('Accepter · envoyer en cuisine') } : {}), ...loyalty };
+        /* La remise, les parts déjà réglées et ce qu'un autre appareil a pris en sortent, comme devant le plan de salle : cet écran
+           disait « Encaisser 140,50 » pour 126,45 dus (25 déc. 2026). */
+        const gross = order.reduce((s, l) => s + l.price * l.qty, 0), disc = discountAmountFor(selectedId, gross);
+        const bill = tillKitSplitRest({ title, meta, lines: order.map((l, i) => Object.assign(tillKitLine(l, i), l.sent && !l.orderProPending ? { sentAt } : {}, tillKitHold(l, order))), discount: tillKitDiscount((tables[selectedId] || {}).discount, disc), total: Math.max(0, gross - disc), more: tillKitOverflowRows().length > 0, comment: counterCommentView(), pair: tillKitPair(), ...(fresh ? { sendCount: fresh } : order.some((l) => l && l.orderProPending) ? { accept: tr('Accepter · envoyer en cuisine') } : {}), ...loyalty });
+        if (typeof tillKitPaidElsewhere === 'function') tillKitPaidElsewhere(bill, selectedId);
         return typeof courseDecorate === 'function' ? courseDecorate(bill, selectedId) : bill;   /* service par plats (caisse/courses.js) */
       }
       if (selectedId && tables[selectedId]) {

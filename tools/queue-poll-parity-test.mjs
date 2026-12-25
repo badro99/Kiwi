@@ -91,11 +91,25 @@ async function run(handler, setup, seed, caller) {
   } finally { Date.now = realNow; }
 }
 
+/* La seule différence admise (25 déc. 2026) : le téléphone d'un serveur reçoit en plus les ventes annulées de chaque visite
+   ouverte (share-cancelled-elsewhere-test.mjs). Elle n'est dite qu'à lui, et seulement quand il y en a une. */
+function takeCancelled(answers) {
+  const seen = [];
+  for (const answer of answers) {
+    const body = JSON.parse(answer.body);
+    for (const s of body.sessions || []) if ('voided' in s) { seen.push([s.id, s.voided]); delete s.voided; }
+    if (seen.length) answer.body = JSON.stringify(body);
+  }
+  return seen;
+}
+
 let n = 0;
 for (const [label, [setup, seed]] of Object.entries(scenes)) {
   for (const [who, caller] of Object.entries(callers)) {
     const a = await run(before, setup, seed, caller);
     const b = await run(after, setup, seed, caller);
+    assert.deepEqual(takeCancelled(b.answers), label === 'a part already paid on another till' && who === 'waiter on the floor' ? [['visit-1', ['void-1']]] : [],
+      `${label} · ${who}: a cancelled sale is named to the waiter only`);
     assert.deepEqual(b.answers, a.answers, `${label} · ${who}: same answer`);
     assert.deepEqual(b.db, a.db, `${label} · ${who}: same database afterwards`);
     n++;

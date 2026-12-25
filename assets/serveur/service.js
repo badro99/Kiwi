@@ -247,7 +247,7 @@ function ingestServiceOrders(data, asked) {
          already stored in service-events but has no KDS/order counterpart. */
       Object.keys(tableOrders).forEach((table) => svShedReadLines(table, asked));
       Object.keys(tables).forEach((table) => reconcileCanonicalServiceBill(table));
-      svWhenIdle('all', () => { try { renderAll(); } catch (_) {} }); import('./open-table-follow.mjs?v=3').then((m) => m.followOpenTable()).catch(() => {});   // la salle sous le doigt, puis l'écran de table ouvert (fermé ailleurs, addition changée)
+      svWhenIdle('all', () => { try { renderAll(); } catch (_) {} }); import('./open-table-follow.mjs?v=4').then((m) => { m.releaseVoidedShares(data.sessions); m.followOpenTable(); }).catch(() => {});   // la salle sous le doigt, puis l'écran de table ouvert (fermé ailleurs, addition changée)
     }
 
 function reconcileCanonicalServiceBill(table) {
@@ -857,7 +857,7 @@ function tableCardHTML(id, t, opts = {}) {
           ${lockChip}
           <div class="tc-num">${esc(id)}</div>
           <div class="tc-info">
-            <div class="tc-line1">${esc(id)} · ${employeeCoverCount(t.covers || t.seats || 0)} ${orderProBadge} ${serverChip} ${urgentDot}</div>
+            <div class="tc-line1">${esc(svTable(id))} · ${employeeCoverCount(t.covers || t.seats || 0)} ${orderProBadge} ${serverChip} ${urgentDot}</div>
             <div class="tc-line2">${line2}</div>
           </div>
           <div class="tc-right">
@@ -1085,7 +1085,7 @@ function renderTableDetail() {
       const t = tables[id];
       const order = ensureTableOrder(id);
       if (!serviceReopenedBillsAvailable) {
-        $('#td-table-name').textContent = `${id} · ${employeeCoverCount(t.covers || t.seats || 0)}`;
+        $('#td-table-name').textContent = `${svTable(id)} · ${employeeCoverCount(t.covers || t.seats || 0)}`;
         $('#td-table-meta').textContent = 'Vérification des notes indisponible';
         $('#td-body').innerHTML = '<div class="td-pending-banner"><div class="td-pending-copy"><strong>Vérification indisponible</strong><span>La caisse peut encaisser. Le serveur ne peut pas confirmer ici qu’une note rouverte est encore due.</span></div></div>';
         $('#td-footer').innerHTML = '<button class="td-btn ghost" disabled>Vérification en cours · encaisser au comptoir</button>';
@@ -1097,7 +1097,7 @@ function renderTableDetail() {
          * kitchen rows remain paid on the closed visit, so show the due part
          * without offering a misleading zero-MAD employee payment or a second
          * kitchen send. The cashier owns this split until it is settled. */
-        $('#td-table-name').textContent = `${id} · ${employeeCoverCount(t.covers || t.seats || 0)}`;
+        $('#td-table-name').textContent = `${svTable(id)} · ${employeeCoverCount(t.covers || t.seats || 0)}`;
         $('#td-table-meta').textContent = 'Note rouverte · règlement au comptoir';
         const pill = $('#td-status-pill');
         pill.dataset.status = 'bgha-ykhlass';
@@ -1143,7 +1143,7 @@ function renderTableDetail() {
         </div>
       ` : '';
 
-      $('#td-table-name').textContent = `${id} · ${employeeCoverCount(t.covers || t.seats || 0)}`;
+      $('#td-table-name').textContent = `${svTable(id)} · ${employeeCoverCount(t.covers || t.seats || 0)}`;
       $('#td-table-meta').textContent = (t.status === 'khawya' || t.status === 'khlass')
         ? employeeTranslation(statusLabel[t.status])
         : `${employeeTranslation(statusLabel[t.status])} · ${employeeMinuteCount(t.elapsed)}`;
@@ -1214,8 +1214,6 @@ function renderTableDetail() {
         body.innerHTML = pendingBannerHtml + `
           <div class="td-order-list">${itemsHTML}</div>
           <div class="td-summary">
-            <div class="td-row"><span>Sous-total</span><span class="mono">${fmtMAD(total)}</span></div>
-            <div class="td-row"><span>Service (compris)</span><span class="mono">0 MAD</span></div>
             <div class="td-total-row">
               <span class="lbl">Total</span>
               <span class="val">${fmtMAD(total)}</span>
@@ -1309,7 +1307,7 @@ function renderTableDetailSplit(id) {
       const remainingAmt = (split.totalCents - Math.round(paidTotal * 100)) / 100;
       const pct = Math.round((split.paidCount / split.parts.length) * 100);
 
-      $('#td-table-name').textContent = `${id} · ${t.covers} couvert${t.covers > 1 ? 's' : ''}`;
+      $('#td-table-name').textContent = `${svTable(id)} · ${employeeCoverCount(t.covers || t.seats || 0)}`;
       $('#td-table-meta').textContent = `Partage en cours · ${split.paidCount}/${split.parts.length} réglées`;
       const pill = $('#td-status-pill');
       pill.dataset.status = 'ka-tkhdam';
@@ -1965,7 +1963,7 @@ function renderMenu() {
             ${m.subLabel ? `<span class="menu-item-cat">${esc(m.subLabel)}</span>` : ''}
             <span class="menu-item-name">${esc(m.name)}</span>
             <span class="menu-item-foot">
-              <span class="menu-item-price">${(window.KiwiMenuPromos && window.KiwiMenuPromos.deals && window.KiwiMenuPromos.deals.tileHTML(m.id)) || m.price + ' MAD'}</span>
+              <span class="menu-item-price">${(window.KiwiMenuPromos && window.KiwiMenuPromos.deals && window.KiwiMenuPromos.deals.tileHTML(m.id)) || fmtMAD(m.price)}</span>
               ${control}
             </span>
           </div>
@@ -2296,7 +2294,7 @@ function renderFormulaSheet(showMissing) {
           const ch = s.choices[0];
           const chItem = (typeof svFormulaItems !== 'undefined' ? svFormulaItems : menuItems).find(x => x.id === ch.itemId);
           const chName = chItem ? chItem.name : 'Option indisponible';
-          const extraTxt = ch.extra ? `+${ch.extra} MAD` : 'inclus';
+          const extraTxt = ch.extra ? `+${fmtMAD(ch.extra)}` : 'inclus';
           return `
             <div class="fml-slot">
               <div class="fml-slot-head">
@@ -2315,7 +2313,7 @@ function renderFormulaSheet(showMissing) {
           const chName = chItem ? chItem.name : 'Option indisponible';
           const avail = chItem ? (chItem.avail !== false) : false;
           const on = sel.has(ch.itemId);
-          const extraTxt = ch.extra ? `+${ch.extra} MAD` : 'inclus';
+          const extraTxt = ch.extra ? `+${fmtMAD(ch.extra)}` : 'inclus';
           return `
             <button type="button" class="fml-chip ${on ? 'on' : ''} ${!avail ? 'disabled' : ''}"
               data-fml-slot="${esc(s.id)}" data-fml-item="${esc(ch.itemId)}" ${!avail ? 'disabled' : ''}>
@@ -2627,7 +2625,7 @@ function changeMenuQty(tableId, itemId, delta) {
     function openPayChoice(tableId) {
       if (svBrowseGuard()) return;
       payTableId = tableId;
-      $('#pc-table-id').textContent = tableId;
+      $('#pc-table-id').textContent = '· ' + svTable(tableId);
       $('#pc-total').textContent = fmtMAD(getTableTotal(tableId));
       renderPayClient();
       $('#pay-choice-modal').classList.add('is-open');
@@ -2952,7 +2950,7 @@ cashModal.addEventListener('click', (e) => {
           id: paymentId, merchant, table: id, session, surface: 'serveur', amount: paidAmount,
           amountCents: Math.round(paidAmount * 100),
           method: method || 'card', ts: Date.now(),
-          label: orderRef,
+          label: svSaleLabel(id, orderRef),
           ref: orderRef, lines: paidLines,
         }), { signal: payCtl ? payCtl.signal : undefined, timeoutMs: SV_PAY_TIMEOUT_MS, offline: svKnownOffline });
       } catch (err) {
@@ -3091,7 +3089,7 @@ cashModal.addEventListener('click', (e) => {
       // directly on the payment-flow screen (skip setup).
       if (tableSplits.has(tableId) || loadSplitFlow(tableId)) {
         loadSplitFlow(tableId);
-        $('#split-table-label').textContent = tableId;
+        $('#split-table-label').textContent = svTable(tableId);
         $('#split-setup').hidden = true;
         $('#split-flow').hidden  = false;
         $('#split-all-done').hidden = true;
@@ -3117,7 +3115,7 @@ cashModal.addEventListener('click', (e) => {
         numConvives: Math.max(2, t.covers || 2),
         perConvive: {}, activeConvive: 1, flow: null,
       });
-      $('#split-table-label').textContent = tableId;
+      $('#split-table-label').textContent = svTable(tableId);
       $('#split-setup').hidden = false;
       $('#split-flow').hidden = true;
       $('#split-all-done').hidden = true;
@@ -3556,7 +3554,7 @@ cashModal.addEventListener('click', (e) => {
               tipCents: p.tipCents || 0,
               method: payMethod,
               ts: Date.now(),
-              label: (orderRef ? (orderRef + ' · ') : '') + `Part ${partIdx + 1}`,
+              label: svSaleLabel(tableId, orderRef, partIdx + 1),
               ref: (orderRef ? (orderRef + ' · ') : '') + `Part ${partIdx + 1}`,
               lines: (Array.isArray(p.lines) && p.lines.length) ? p.lines : [{
                 name: (tableId ? `Table ${tableId}` : 'Table') + ` · part ${partIdx + 1}`,
@@ -3810,7 +3808,7 @@ function serveurShiftReport() {
       servicePaymentTally = kgRecordPayment;
 
       /* --- helpers --- */
-      const kgNum = n => new Intl.NumberFormat(employeeLocale(), { useGrouping: true }).format(Math.round(n || 0));
+      const kgNum = (n, cents) => new Intl.NumberFormat(employeeLocale(), { useGrouping: true, minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: 2 }).format(cents ? +n || 0 : Math.round(n || 0));
       function kgFmtDur(min) {
         const h = Math.floor(min / 60), m = min % 60;
         if (employeeLanguage === 'ar') return h > 0 ? (h + ' س ' + String(m).padStart(2, '0') + ' د') : (m + ' د');
@@ -4035,7 +4033,7 @@ function serveurShiftReport() {
         const rows = [
           ['Tables servies',          String(snap.served),                            false],
           ['Tables réglées',          String(snap.paid),                              false],
-          ['Revenu encaissé',         kgNum(snap.revenue) + ' MAD',                   true ],
+          ['Revenu encaissé',         kgNum(snap.revenue, Math.round((+snap.revenue || 0) * 100) % 100) + ' MAD', true ],
           ['Ticket moyen',            kgNum(snap.ticket) + ' MAD',                    true ],
           ['Durée du service',        kgFmtDur(snap.durMin),                          false],
           ['Vitesse moyenne / table', (snap.speed != null ? snap.speed + employeePick(' mn', ' min', ' د') : '·'), false],

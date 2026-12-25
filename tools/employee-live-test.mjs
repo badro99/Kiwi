@@ -696,7 +696,8 @@ ok(/function doOpenService\(\)[\s\S]*?shiftOpenedAt = [\s\S]*?startEmployeeSaleJ
   && salePostSource.includes("deadlineFetch('/api/sale'")
   && salePostSource.includes('if (!response.ok || !out || !out.ok) {'),
   "le miroir financier démarre après ouverture/reprise et n'importe que les commandes définitivement payées");
-ok(caisseSource.includes("label: String(sale.orderRef || sale.label || 'Vente')")
+/* « Table 2 #11 · part 1 » se lit tel quel ; « 11 · Part 1 » d'un ancien téléphone garde sa référence. */
+ok(caisseSource.includes("label: String((/^Table /.test(sale.label || '') && sale.label) || sale.orderRef || sale.label || 'Vente')")
   && caisseSource.includes('cashier: String(sale.server || sourceLabel)')
   && caisseSource.includes("origin === 'employee' ? 'App employé'")
   && caisseSource.includes('if (e.origin)          entry.origin   = e.origin')

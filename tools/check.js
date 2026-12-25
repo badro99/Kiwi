@@ -676,7 +676,7 @@ for (const test of [
      du journal… » sans bandeau. */
   'identity-me-timeout-test.mjs',
   'z-alert-copy-test.mjs',
-  'z-reconciliation-client-test.mjs', 'z-cross-cutoff-client-test.mjs', 'queue-closed-visits-test.mjs', 'queue-poll-parity-test.mjs', 'close-declared-paid-test.mjs', 'close-pending-order-test.mjs', 'till-shared-paths-test.mjs', 'till-refused-read-test.mjs', 'till-pay-next-bill-browser-test.mjs', 'till-pay-late-dish-browser-test.mjs', 'till-own-drawer-test.mjs', 'day-report-burst-test.mjs', 'serveur-open-race-test.mjs', 'service-events-stale-close-test.mjs', 'service-events-parity-test.mjs', 'serveur-lancer-nothing-test.mjs', 'serveur-order-ref-test.mjs',
+  'z-reconciliation-client-test.mjs', 'z-cross-cutoff-client-test.mjs', 'queue-closed-visits-test.mjs', 'queue-poll-parity-test.mjs', 'share-cancelled-elsewhere-test.mjs', 'till-bill-due-test.mjs', 'close-declared-paid-test.mjs', 'close-pending-order-test.mjs', 'till-shared-paths-test.mjs', 'till-refused-read-test.mjs', 'till-pay-next-bill-browser-test.mjs', 'till-pay-late-dish-browser-test.mjs', 'till-own-drawer-test.mjs', 'day-report-burst-test.mjs', 'serveur-open-race-test.mjs', 'service-events-stale-close-test.mjs', 'service-events-parity-test.mjs', 'serveur-lancer-nothing-test.mjs', 'serveur-order-ref-test.mjs',
   'retail-z-reconciliation-test.mjs',
   'retail-basket-cents-test.mjs',
   'retail-sale-hold-test.mjs',
@@ -2113,7 +2113,7 @@ section('Whole-project regressions');
     'retail-acompte-browser-test.mjs',
     'z-refund-total-coherence-test.mjs',
     'caisse-boot-restore-guard-test.mjs',
-    'close-register-durability-test.mjs', 'close-followup-test.mjs', 'close-followup-browser-test.mjs', 'boutique-cash-move-browser-test.mjs', 'till-cross-tab-pairing-browser-test.mjs', 'boutique-close-reopen-browser-test.mjs', 'close-hours-browser-test.mjs', 'print-recovery-view-browser-test.mjs', 'boutique-stock-move-browser-test.mjs', 'stock-loss-browser-test.mjs', 'till-money-browser-test.mjs', 'till-printer-off-browser-test.mjs', 'owner-doors-browser-test.mjs', 'owner-team-browser-test.mjs', 'hidden-stays-hidden-browser-test.mjs', 'till-first-minute-browser-test.mjs', 'guest-order-journey-browser-test.mjs', 'boutique-closing-browser-test.mjs', 'two-tills-day-browser-test.mjs',
+    'close-register-durability-test.mjs', 'close-followup-test.mjs', 'close-followup-browser-test.mjs', 'boutique-cash-move-browser-test.mjs', 'till-cross-tab-pairing-browser-test.mjs', 'boutique-close-reopen-browser-test.mjs', 'close-hours-browser-test.mjs', 'print-recovery-view-browser-test.mjs', 'boutique-stock-move-browser-test.mjs', 'stock-loss-browser-test.mjs', 'till-money-browser-test.mjs', 'till-printer-off-browser-test.mjs', 'owner-doors-browser-test.mjs', 'owner-team-browser-test.mjs', 'hidden-stays-hidden-browser-test.mjs', 'till-first-minute-browser-test.mjs', 'guest-order-journey-browser-test.mjs', 'share-cancelled-browser-test.mjs', 'boutique-closing-browser-test.mjs', 'two-tills-day-browser-test.mjs',
     'kitchen-ticket-wrap-test.mjs',
     'escpos-arabic-browser-test.mjs', 'caisse-keys-browser-test.mjs',
     'escpos-unsupported-test.mjs',

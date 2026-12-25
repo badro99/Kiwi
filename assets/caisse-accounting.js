@@ -208,13 +208,13 @@
       }
 
       const voidMapById = new Map();
-      const voidMapByRef = new Map();
+      const voidMapByRef = new Map(), voidIdByRef = new Map();
       if (Array.isArray(voidEvents)) {
         voidEvents.forEach((ev) => {
           if (!ev) return;
           const vts = ev.voidTs != null ? Number(ev.voidTs) : (ev.vts != null ? Number(ev.vts) : null);
           if (ev.id) voidMapById.set(String(ev.id), vts);
-          if (ev.ref) voidMapByRef.set(String(ev.ref), vts);
+          if (ev.ref) { voidMapByRef.set(String(ev.ref), vts); voidIdByRef.set(String(ev.ref), String(ev.id || '')); }
         });
       }
 
@@ -276,6 +276,10 @@
 
           // Bare table numbers or table sales with non-fiscal refs MUST NEVER be matched by ref
           allowRefMatch = !isBareTable && (!isTableSale || (!isTableSeat && isFormattedFiscal(entryRef)));
+          /* Même référence, deux ventes (25 déc. 2026) : une part annulée puis réglée de nouveau garde « 11 · Part 1 ». Réglée dans
+             la minute, elle sortait du journal à son tour et le Z comptait ses espèces en moins. Quand le serveur nomme la vente
+             annulée et que celle-ci a son propre numéro, seul le numéro décide. */
+          if (e.serverSaleId && voidIdByRef.get(entryRef)) allowRefMatch = false;
 
           if (hit(entryRef)) {
             refHitInFeed = true;
@@ -910,7 +914,7 @@
       const entry = {
         id: String(sale.id), serverSaleId: String(sale.id),
         amountCents: sale.amountCents, time: new Date(Number(sale.ts) || Date.now()),
-        label: String(sale.orderRef || sale.label || 'Vente'), amount: money(sale.amount),
+        label: String((/^Table /.test(sale.label || '') && sale.label) || sale.orderRef || sale.label || 'Vente'), amount: money(sale.amount),
         method: String(sale.method || 'cash'), ref: String(sale.receiptRef || sale.ref || sale.id),
         /* /api/feed joint tip_cents (hors montant) : une vente pourboirée sur un
            autre poste gardait 0 de pourboire ici, au Z comme au tiroir. */

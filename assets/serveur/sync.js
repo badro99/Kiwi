@@ -247,7 +247,7 @@ function ingestServiceOrders(data, asked) {
          already stored in service-events but has no KDS/order counterpart. */
       Object.keys(tableOrders).forEach((table) => svShedReadLines(table, asked));
       Object.keys(tables).forEach((table) => reconcileCanonicalServiceBill(table));
-      svWhenIdle('all', () => { try { renderAll(); } catch (_) {} }); import('./open-table-follow.mjs?v=3').then((m) => m.followOpenTable()).catch(() => {});   // la salle sous le doigt, puis l'écran de table ouvert (fermé ailleurs, addition changée)
+      svWhenIdle('all', () => { try { renderAll(); } catch (_) {} }); import('./open-table-follow.mjs?v=4').then((m) => { m.releaseVoidedShares(data.sessions); m.followOpenTable(); }).catch(() => {});   // la salle sous le doigt, puis l'écran de table ouvert (fermé ailleurs, addition changée)
     }
 
 function reconcileCanonicalServiceBill(table) {

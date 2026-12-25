@@ -91,7 +91,7 @@ function renderMenu() {
             ${m.subLabel ? `<span class="menu-item-cat">${esc(m.subLabel)}</span>` : ''}
             <span class="menu-item-name">${esc(m.name)}</span>
             <span class="menu-item-foot">
-              <span class="menu-item-price">${(window.KiwiMenuPromos && window.KiwiMenuPromos.deals && window.KiwiMenuPromos.deals.tileHTML(m.id)) || m.price + ' MAD'}</span>
+              <span class="menu-item-price">${(window.KiwiMenuPromos && window.KiwiMenuPromos.deals && window.KiwiMenuPromos.deals.tileHTML(m.id)) || fmtMAD(m.price)}</span>
               ${control}
             </span>
           </div>
@@ -422,7 +422,7 @@ function renderFormulaSheet(showMissing) {
           const ch = s.choices[0];
           const chItem = (typeof svFormulaItems !== 'undefined' ? svFormulaItems : menuItems).find(x => x.id === ch.itemId);
           const chName = chItem ? chItem.name : 'Option indisponible';
-          const extraTxt = ch.extra ? `+${ch.extra} MAD` : 'inclus';
+          const extraTxt = ch.extra ? `+${fmtMAD(ch.extra)}` : 'inclus';
           return `
             <div class="fml-slot">
               <div class="fml-slot-head">
@@ -441,7 +441,7 @@ function renderFormulaSheet(showMissing) {
           const chName = chItem ? chItem.name : 'Option indisponible';
           const avail = chItem ? (chItem.avail !== false) : false;
           const on = sel.has(ch.itemId);
-          const extraTxt = ch.extra ? `+${ch.extra} MAD` : 'inclus';
+          const extraTxt = ch.extra ? `+${fmtMAD(ch.extra)}` : 'inclus';
           return `
             <button type="button" class="fml-chip ${on ? 'on' : ''} ${!avail ? 'disabled' : ''}"
               data-fml-slot="${esc(s.id)}" data-fml-item="${esc(ch.itemId)}" ${!avail ? 'disabled' : ''}>

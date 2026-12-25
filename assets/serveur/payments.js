@@ -152,7 +152,7 @@
     function openPayChoice(tableId) {
       if (svBrowseGuard()) return;
       payTableId = tableId;
-      $('#pc-table-id').textContent = tableId;
+      $('#pc-table-id').textContent = '· ' + svTable(tableId);
       $('#pc-total').textContent = fmtMAD(getTableTotal(tableId));
       renderPayClient();
       $('#pay-choice-modal').classList.add('is-open');
@@ -477,7 +477,7 @@ cashModal.addEventListener('click', (e) => {
           id: paymentId, merchant, table: id, session, surface: 'serveur', amount: paidAmount,
           amountCents: Math.round(paidAmount * 100),
           method: method || 'card', ts: Date.now(),
-          label: orderRef,
+          label: svSaleLabel(id, orderRef),
           ref: orderRef, lines: paidLines,
         }), { signal: payCtl ? payCtl.signal : undefined, timeoutMs: SV_PAY_TIMEOUT_MS, offline: svKnownOffline });
       } catch (err) {
@@ -616,7 +616,7 @@ cashModal.addEventListener('click', (e) => {
       // directly on the payment-flow screen (skip setup).
       if (tableSplits.has(tableId) || loadSplitFlow(tableId)) {
         loadSplitFlow(tableId);
-        $('#split-table-label').textContent = tableId;
+        $('#split-table-label').textContent = svTable(tableId);
         $('#split-setup').hidden = true;
         $('#split-flow').hidden  = false;
         $('#split-all-done').hidden = true;
@@ -642,7 +642,7 @@ cashModal.addEventListener('click', (e) => {
         numConvives: Math.max(2, t.covers || 2),
         perConvive: {}, activeConvive: 1, flow: null,
       });
-      $('#split-table-label').textContent = tableId;
+      $('#split-table-label').textContent = svTable(tableId);
       $('#split-setup').hidden = false;
       $('#split-flow').hidden = true;
       $('#split-all-done').hidden = true;
@@ -1081,7 +1081,7 @@ cashModal.addEventListener('click', (e) => {
               tipCents: p.tipCents || 0,
               method: payMethod,
               ts: Date.now(),
-              label: (orderRef ? (orderRef + ' · ') : '') + `Part ${partIdx + 1}`,
+              label: svSaleLabel(tableId, orderRef, partIdx + 1),
               ref: (orderRef ? (orderRef + ' · ') : '') + `Part ${partIdx + 1}`,
               lines: (Array.isArray(p.lines) && p.lines.length) ? p.lines : [{
                 name: (tableId ? `Table ${tableId}` : 'Table') + ` · part ${partIdx + 1}`,
