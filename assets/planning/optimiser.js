@@ -1,7 +1,7 @@
 /* Planning optimiser. Exports: fairScheduleCopy, optimizationCopy.
- * Reads injected helpers: esc, handlers, memberFullName, modal, payrollAccess, planningContext, planningCopy, planningHolidaysByDay, planningHoursKey, render, saveCustomTeams, t, toast, trLang.
+ * Reads injected helpers: esc, handlers, memberFullName, modal, payAt, payrollAccess, planningContext, planningCopy, planningHolidaysByDay, planningHoursKey, render, saveCustomTeams, t, toast, trLang.
  * Reads window: KiwiHours, KiwiHoursUI, KiwiNumber, KiwiPlanningCore, __kiwiPlanningFair, __kiwiPlanningOptimize, __kiwiTeamV2. Mutable UI state is private to this factory. */
-export function createOptimiser({ esc, handlers, jobName = (v) => v, memberFullName, modal, payrollAccess, planningContext, planningCopy, planningHolidaysByDay, planningHoursKey, render, saveCustomTeams, t, toast, trLang }) {
+export function createOptimiser({ esc, handlers, jobName = (v) => v, memberFullName, modal, payAt, payrollAccess, planningContext, planningCopy, planningHolidaysByDay, planningHoursKey, render, saveCustomTeams, t, toast, trLang }) {
   /* « Composer le planning » : une feuille de revue, pas un tout ou rien (notes Fable du 30 nov. 2026).
    * Les propositions se rangent par jour, avec heures et coût (coût : propriétaire seulement,
    * comme la grille du planning) ; chaque ligne se coche, change de personne ou d'horaire ;
@@ -17,7 +17,7 @@ export function createOptimiser({ esc, handlers, jobName = (v) => v, memberFullN
   const optHours=(r)=>{const a=optClock(r.start),b=optClock(r.end);if(a==null||b==null||a===b)return null;return((b>a?b:b+1440)-a)/60;};
   const optNum=(n,d)=>window.KiwiNumber?.format?window.KiwiNumber.format(n,{maximumFractionDigits:d}):String(Math.round(n*10**d)/10**d);
   function optFigures(s){
-    const byId=new Map(s.ctx.members.map((m)=>[String(m.id),m])),rows=s.rows.map((r)=>{const h=optHours(r),rate=+(byId.get(r.memberId)?.hourlyRate)||0;return{h,cost:h!=null&&rate>0?h*rate:null,rated:rate>0};});
+    const byId=new Map(s.ctx.members.map((m)=>[String(m.id),m])),rows=s.rows.map((r)=>{const h=optHours(r),m=byId.get(r.memberId),rate=m?+payAt(m,r.day.slice(0,7)).hourlyRate||0:0;return{h,cost:h!=null&&rate>0?h*rate:null,rated:rate>0};});
     const sum=(list)=>({n:list.length,h:list.reduce((x,i)=>x+(rows[i].h||0),0),cost:list.reduce((x,i)=>x+(rows[i].cost||0),0),unrated:list.filter((i)=>!rows[i].rated).length});
     const on=s.rows.map((r,i)=>i).filter((i)=>s.rows[i].on&&rows[i].h!=null);
     return{rows,total:sum(on),day:(d)=>sum(on.filter((i)=>s.rows[i].day===d))};

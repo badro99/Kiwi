@@ -271,6 +271,11 @@
     };
   }
 
+  /* Entre le début et la fin de son contrat, et pas après son dernier jour (assets/team/leaving.js). */
+  function underContract(member, day) {
+    return !(member.startDate && day < isoDay(member.startDate)) && ![member.endDate, member.lastDay].some((end) => end && day > isoDay(end));
+  }
+
   function approvedLeave(planning, memberId, day) {
     return planning.requests.find((request) => request.memberId === memberId && request.type === "leave" && request.status === "approved" && day >= request.startDate && day <= request.endDate);
   }
@@ -453,7 +458,7 @@
           issues.push(Object.assign({}, base, { code: "unknown-member" }));
           return;
         }
-        if ((member.startDate && day < isoDay(member.startDate)) || (member.endDate && day > isoDay(member.endDate))) {
+        if (!underContract(member, day)) {
           issues.push(Object.assign({}, base, { code: "outside-contract" }));
         }
         if (approvedLeave(planning, memberId, day)) {
@@ -752,7 +757,7 @@
     const totalFor = (memberId) => Object.keys(shifts[memberId] || {}).reduce((sum, day) => selectedDays.has(day) ? sum + shiftHours(day, shifts[memberId][day]) : sum, 0);
     const availableFor = (member, day, slot) => {
       const id = String(member.id);
-      if ((member.startDate && day < isoDay(member.startDate)) || (member.endDate && day > isoDay(member.endDate))) return false;
+      if (!underContract(member, day)) return false;
       if (approvedLeave(planning, id, day)) return false;
       const rule = planning.availability[id] && planning.availability[id].weekdays && planning.availability[id].weekdays[String(dayNumber(day))];
       if (rule && rule.available === false) return false;

@@ -1,7 +1,7 @@
 /* Planning shift-editor. Exports: closeShiftPop, planCellHtml, planDaysHtml, shiftCellInner, shiftCellTitle.
- * Reads injected helpers: AVATAR_COLORS, HHMM_RE, addDays, applyLiveTeam, buildPeriod, compactPeriods, dateLocale, esc, fmtDur, fmtHours, fmtPay, fromISO, getMembers, getShifts, handlers, hourlyPayFor, initials, jobName, live, memberFullName, normShift, payCents, saveCustomTeams, shiftHours, shiftIsNextDay, shiftMinutes, t, teamKey, toISO, toast, trLang, visibleDays.
+ * Reads injected helpers: AVATAR_COLORS, HHMM_RE, addDays, applyLiveTeam, buildPeriod, compactPeriods, dateLocale, esc, fmtDur, fmtHours, fmtPay, fromISO, getMembers, getShifts, handlers, hourlyPayFor, initials, isRated, jobName, live, memberFullName, normShift, payCents, saveCustomTeams, shiftHours, shiftIsNextDay, shiftMinutes, t, teamKey, toISO, toast, trLang, visibleDays.
  * Reads window: KiwiVenue, __kiwiTeamV2, addEventListener, innerHeight, innerWidth, matchMedia, removeEventListener. Mutable UI state is private to this factory. */
-export function createShiftEditor({ AVATAR_COLORS, HHMM_RE, addDays, applyLiveTeam, buildPeriod, compactPeriods, dateLocale, esc, fmtDur, fmtHours, fmtPay, fromISO, getMembers, getShifts, handlers, hourlyPayFor, initials, jobName, live, memberFullName, normShift, payCents, saveCustomTeams, shiftHours, shiftIsNextDay, shiftMinutes, t, teamKey, toISO, toast, trLang, visibleDays }) {
+export function createShiftEditor({ AVATAR_COLORS, HHMM_RE, addDays, applyLiveTeam, buildPeriod, compactPeriods, dateLocale, esc, fmtDur, fmtHours, fmtPay, fromISO, getMembers, getShifts, handlers, hourlyPayFor, initials, isRated, jobName, live, memberFullName, normShift, payCents, saveCustomTeams, shiftHours, shiftIsNextDay, shiftMinutes, t, teamKey, toISO, toast, trLang, visibleDays }) {
   let shiftPop = null;
 
   const currentVenueKey = () => teamKey(window.KiwiVenue?.getCurrentVenueData?.() || { type: 'restaurant' });
@@ -247,20 +247,19 @@ export function createShiftEditor({ AVATAR_COLORS, HHMM_RE, addDays, applyLiveTe
     let grandH = 0, grandCC = 0;
     members.forEach((m, idx) => {
       const row = shifts[m.id] || {};
-      let h = 0;
-      period.days.forEach((d) => { h += shiftHours(row[d]); });
-      const cost = hourlyPayFor(m, h, period.days);
+      const plan = Object.fromEntries(period.days.map((d) => [d, shiftHours(row[d])])), h = period.days.reduce((sum, d) => sum + plan[d], 0);
+      const cost = hourlyPayFor(m, h, period.days, plan);
       grandH += h; grandCC += payCents(cost);
       const tr = rows[idx];
       if (!tr) return;
       const tb = tr.querySelector('.kt-h-total b');
       if (tb) tb.textContent = fmtHours(h);
       const pb = tr.querySelector('.kt-h-pay b');
-      if (pb && (+m.hourlyRate || 0) > 0) pb.textContent = fmtPay(cost);
+      if (pb && isRated(m, period.days)) pb.textContent = fmtPay(cost);
     });
     const foot = root.querySelectorAll('tfoot .kt-h-foot-tot b');
     if (foot[0]) foot[0].textContent = fmtHours(grandH);
-    if (foot[1] && members.some((m) => (+m.hourlyRate || 0) > 0)) foot[1].textContent = fmtPay(grandCC / 100);
+    if (foot[1] && members.some((m) => isRated(m, period.days))) foot[1].textContent = fmtPay(grandCC / 100);
   }
 
   function shiftCellInner(T, cur, locked) {

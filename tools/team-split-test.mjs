@@ -48,6 +48,8 @@ const shape = (html) => ({
 });
 /* Sans personne dans l'équipe, la page n'offre plus que l'état vide et son bouton : ni filtres ni tuiles à zéro. Tout ce
  * qu'elle propose alors existait déjà dans l'ancien rendu. */
+/* 25 déc. 2026 (team/leaving.js) : la fiche demande depuis quel mois vaut une paie qui change. Ce champ et sa règle CSS mis à part, les fenêtres sont celles d'avant. */
+const dialogs = (modals) => JSON.stringify(modals).replace(/<label class=\\"kt-ed-f kt-ed-wide\\" data-f=\\"payFrom\\"[\s\S]*?<\/label>/g, '').replace(/\.kt-ed \.kt-ed-f\[hidden\] \{ display: none; \}/g, '').replace(/(\\n|\s)+/g, ' ');
 const within = (a, b) => ({ actions: a.actions.filter((x) => !b.actions.includes(x)), words: a.words.filter((x) => !b.words.includes(x)) });
 function realm(source, lang) {
   const modals = [], notices = [], events = [], nodes = new Map();
@@ -75,21 +77,23 @@ function realm(source, lang) {
 }
 for (const lang of ['fr', 'en', 'ar']) {
   const before = realm(original + '\n' + hours, lang);
-  const after = realm(catalog + '\n' + runtime, lang);
+  const after = realm(read('assets/planning-core.js') + '\n' + catalog + '\n' + runtime, lang);   // la page charge planning-core avant team.js
   assert.ok(Object.isFrozen(after.context.Kiwi.__teamProfileCore));
   /* jobName joined KiwiTeam on purpose (30 Nov 2026): the permissions page shows job titles in the reader's language. */
   assert.deepEqual(Object.keys(after.context.KiwiTeam).filter((k) => k !== 'jobName').sort(), Object.keys(before.context.KiwiTeam).sort());
   assert.equal(typeof after.context.KiwiTeam.jobName, 'function');
-  assert.deepEqual(Object.keys(after.context.Kiwi.handlers).sort(), Object.keys(before.context.Kiwi.handlers).sort());
+  /* 25 déc. 2026 (team/leaving.js) : retirer quelqu'un demande son dernier jour. La fenêtre est neuve (team-leaving-browser-test) et trois actions s'ajoutent. */
+  const LEAVING = ['kt-confirm-erase', 'kt-erase-member', 'kt-stay-member'];
+  assert.deepEqual(Object.keys(after.context.Kiwi.handlers).filter((k) => !LEAVING.includes(k)).sort(), Object.keys(before.context.Kiwi.handlers).sort());
   assert.deepEqual(after.events.filter(name => name !== 'kiwi:request-wake').sort(), [...before.events].sort());
   assert.equal(after.events.filter(name => name === 'kiwi:request-wake').length, 1, 'one push wake listener added by request pacing');
   for (const r of [before, after]) r.context.Kiwi.handlers['nav-equipe']();
   assert.deepEqual(shape(after.root.innerHTML), shape(withPermissions(before.root.innerHTML, lang)), 'roster actions and words ' + lang);
   const id = after.context.__kiwiTeamV2.byVenue.boutique[0].id;
-  for (const action of ['kt-add-member', 'kt-edit-member', 'kt-view-profile', 'kt-delete-member']) {
+  for (const action of ['kt-add-member', 'kt-edit-member', 'kt-view-profile']) {
     before.context.Kiwi.handlers[action](null, id);
     after.context.Kiwi.handlers[action](null, id);
-    assert.equal(hash(JSON.stringify(after.modals)), hash(JSON.stringify(before.modals)), action + ' ' + lang);
+    assert.equal(hash(dialogs(after.modals)), hash(dialogs(before.modals)), action + ' ' + lang);
   }
   const observed = [];
   after.context.Kiwi.__teamProfileCore.onState((active, team) => observed.push([active, team]));

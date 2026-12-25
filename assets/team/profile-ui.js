@@ -36,7 +36,6 @@
   var codeUnresolved = core.codeUnresolved;
   var rosterWriteBlocked = core.rosterWriteBlocked;
   var saveCustomTeams = core.saveCustomTeams;
-  var mergeRemoved = core.mergeRemoved;
   var render = core.render;
   var MODAL_CSS = core.MODAL_CSS;
   var deptForFunction = core.deptForFunction;
@@ -46,6 +45,7 @@
   var fromISO = core.fromISO;
   var dateLocale = core.dateLocale;
   var contractWeekHours = core.contractWeekHours;
+  var leaving = core.leaving;
   var pageActive, liveTeam;
   core.onState(function (active, team) { pageActive = active; liveTeam = team; });
 
@@ -210,14 +210,10 @@
       submitAdd:  'Ajouter le membre',
       submitEdit: 'Enregistrer les modifications',
       cancel: 'Annuler',
-      delTitle: 'Supprimer ce membre ?',
-      delDesc:  'Action irréversible. Le compte Kiwi Caisse sera désactivé immédiatement.',
       delOnDuty: (hm) => `En service depuis ${hm}. Son pointage sera clos à la suppression.`,
-      delConfirm: 'Supprimer',
       tAdded:    (n) => `${n} ajouté·e à l'équipe`,
       tAddedDesc:(e) => `Se connecte à l'app employé avec ${e} et son code personnel, sur sa fiche`,
       tUpdated:  (n) => `${n} · profil mis à jour`,
-      tDeleted:  (n) => `${n} a été retiré·e de l'équipe`,
       tPwdCopied:'Code personnel copié', tPwdCopyFailed:'Copie impossible. Réessayez.',
       tNetRetry:'Le réseau ne répond pas. Réessayez.',
       tPwdGen:   'Nouveau code caisse généré',
@@ -411,14 +407,10 @@
       submitAdd:  'Add member',
       submitEdit: 'Save changes',
       cancel: 'Cancel',
-      delTitle: 'Remove this member?',
-      delDesc:  'Permanent. The Kiwi Caisse account will be disabled immediately.',
       delOnDuty: (hm) => `On duty since ${hm}. Their shift closes when you remove them.`,
-      delConfirm: 'Remove',
       tAdded:    (n) => `${n} added to the team`,
       tAddedDesc:(e) => `Signs in to the employee app with ${e} and the personal code on their profile`,
       tUpdated:  (n) => `${n} · profile updated`,
-      tDeleted:  (n) => `${n} has been removed from the team`,
       tPwdCopied:'Personal code copied', tPwdCopyFailed:'Copy failed. Please retry.',
       tNetRetry:'The network is not responding. Please retry.',
       tPwdGen:   'New till code generated',
@@ -611,14 +603,10 @@
       submitAdd:  'إضافة العضو',
       submitEdit: 'حفظ التعديلات',
       cancel: 'إلغاء',
-      delTitle: 'إزالة هذا العضو؟',
-      delDesc:  'إجراء نهائي. سيتم تعطيل حساب Kiwi Caisse فورًا.',
       delOnDuty: (hm) => `في الخدمة منذ \u2066${hm}\u2069. يُغلق تسجيل دوامه عند الحذف.`,
-      delConfirm: 'إزالة',
       tAdded:    (n) => `تمت إضافة ${n} إلى الفريق`,
       tAddedDesc:(e) => `يدخل إلى تطبيق الموظف بـ \u2068${e}\u2069 والرمز الشخصي المعروض في ملفه`,
       tUpdated:  (n) => `${n} · تم تحديث الملف`,
-      tDeleted:  (n) => `تمت إزالة ${n} من الفريق`,
       tPwdCopied:'تم نسخ الرمز الشخصي', tPwdCopyFailed:'تعذر النسخ. حاول مرة أخرى.',
       tNetRetry:'الشبكة لا تستجيب. حاول مرة أخرى.',
       tPwdGen:   'تم إنشاء رمز صندوق جديد',
@@ -774,6 +762,7 @@
                 <div class="kt-member-name">${esc(memberFullName(m))}</div>
                 <div class="kt-member-sub">${m.email ? esc(m.email) : ''}</div>
                 <div class="kt-member-role">${esc(jobName(m.function))}</div>
+                ${leaving.tag(m)}
               </div>
               <span class="kpg-badge ${liveTone} kt-member-live">${esc(liveText)}</span>
             </div>
@@ -946,6 +935,7 @@
     .kt-ed-wide { grid-column: 1 / -1; }
     /* .kt-ed scope: MODAL_CSS sets « [data-kt-form] label { display: block } », which ran the hint and the error into one line. */
     .kt-ed .kt-ed-f { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; align-content: start; min-width: 0; margin: 0 0 12px; }
+    .kt-ed .kt-ed-f[hidden] { display: none; }
     .kt-ed-l { display: flex; align-items: baseline; gap: 6px; font-size: 12px; font-weight: 600; color: var(--n-600); }
     .kt-ed-tag { font-size: 11px; font-weight: 500; color: var(--n-400, var(--n-500)); }
     .kt-ed-in { box-sizing: border-box; width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--n-200); border-radius: 10px; background: var(--kt-field); color: var(--ink); font: 500 13.5px var(--sans); transition: border-color 140ms, box-shadow 140ms; }
@@ -1118,6 +1108,7 @@
                 ${edField(T, 'hourlyRate', T.edHourly, `<span class="kt-ed-suffix">${edInput('number', 'hourlyRate', m.hourlyRate, '', 'min="0" step="0.5" inputmode="decimal"')}<i>${esc(T.edPerHour)}</i></span>`)}
                 ${edField(T, 'contractHours', T.edContractHours, `<span class="kt-ed-suffix">${edInput('number', 'contractHours', (+m.contractHours || 0) > 0 ? m.contractHours : '', '44', 'min="0" max="80" step="0.5" inputmode="decimal"')}<i>${esc(T.edPerWeek)}</i></span>`)}
                 ${window.KiwiConfig?.features?.sellerCommissions !== true ? '' : edField(T, 'commissionRate', T.edCommission, `<span class="kt-ed-suffix">${edInput('number', 'commissionRate', (+m.commissionRate || 0) > 0 ? m.commissionRate : '', '', 'min="0" max="100" step="0.5" inputmode="decimal"')}<i>${esc(T.edPctSales)}</i></span>`)}
+                ${leaving.payField(m)}
               </div>
             </section>
 
@@ -1172,6 +1163,7 @@
     });
     mdl.el.classList.add('kt-ed-modal');
     mdl.el.addEventListener('click', (e) => { if (e.target.closest('[data-dismiss]')) mdl.close(); });
+    leaving.watchPay(mdl.el, m);
     mdl.el.__ktState = {
       editing,
       memberId: m.id,
@@ -1357,13 +1349,15 @@
       makeCode, memberCode, credentialRules: KiwiStaffCredential, teamSlug, AVATAR_TONES, Date, Math,
     });
     core.accessRules.keepUntouched(member, data, st, prev, members, venueType, { makeCode, memberCode, credentialRules: KiwiStaffCredential, teamSlug, AVATAR_TONES, Date, Math });
+    core.accessRules.keepPast(member, data, st, prev, window.KiwiPayRule);
 
+    const saved = memberState.roster(venueType);   // la liste enregistrée : `members` peut taire quelqu'un dont le dernier jour est passé
     if (st.editing) {
-      const idx = members.findIndex(x => x.id === st.memberId);
-      if (idx >= 0) members[idx] = member; else members.push(member);
+      const idx = saved.findIndex(x => x.id === st.memberId);
+      if (idx >= 0) saved[idx] = member; else saved.push(member);
       Kiwi.toast(T.tUpdated(memberFullName(member)), { type: 'success' });
     } else {
-      members.unshift(member);
+      saved.unshift(member);
       const h = memberState.current().hoursByVenue[venueType] || (memberState.current().hoursByVenue[venueType] = {});
       h[member.id] = {};
       // Ni le code ni le mot de passe dans un toast : il reste à l'écran, souvent
@@ -1453,6 +1447,7 @@
                 ${row(T.contractType, m.contract ? esc(contractLabel(T, m.contract)) : notSet)}
                 ${row(T.startDate, day(m.startDate))}
                 ${isFixed ? row(T.endDate, day(m.endDate)) : ''}
+                ${leaving.lastDay(m, row)}
               </dl>
             </section>
 
@@ -1463,6 +1458,7 @@
                 ${row(T.edHourly, pay(m.hourlyRate, T.edPerHour))}
                 ${(+m.baseSalary || 0) > 0 && (+m.hourlyRate || 0) > 0 ? row(T.edContractHours, `<span class="kt-pv-num">${esc(String(contractWeekHours(m)))} <i>${esc(T.edPerWeek)}</i></span>`) : ''}
                 ${window.KiwiConfig?.features?.sellerCommissions === true && (+m.commissionRate || 0) > 0 ? row(T.edCommission, `<span class="kt-pv-num">${esc(window.KiwiNumber?.format((+m.commissionRate), {}) ?? String(+m.commissionRate))} <i>${esc(T.edPctSales)}</i></span>`) : ''}
+                ${leaving.payPast(m, row)}
               </dl>
             </section>
 
@@ -1528,57 +1524,7 @@
     `;
   }
 
-  handlers['kt-delete-member'] = (_el, id) => {
-    const T = t();
-    const venue = window.KiwiVenue?.getCurrentVenueData?.() || { type: 'restaurant' };
-    const venueType = teamKey(venue);
-    const members = getMembers(venueType);
-    const m = members.find(x => x.id === id); if (!m) return;
-    /* Retirer quelqu'un en plein service clôt son pointage (functions/api/store.js
-       › closeRemovedShifts) : le gérant doit le savoir avant de confirmer. */
-    const live = (liveTeam.members || []).find((x) => x && x.id === id);
-    const since = live && live.status !== 'off-duty' && Number(live.since) ? new Date(Number(live.since)) : null;
-    const onDuty = since
-      ? `<p data-kt-del-onduty style="margin:10px 0 0; color:var(--ink); font-size:13px; line-height:1.55; font-weight:600;">${esc(T.delOnDuty(String(since.getHours()).padStart(2, '0') + ':' + String(since.getMinutes()).padStart(2, '0')))}</p>`
-      : '';
-    const confirmM = modal({
-      title: T.delTitle,
-      width: 460,
-      body: `<p style="margin:0; color:var(--n-600); font-size:13px; line-height:1.55;">${esc(T.delDesc)}</p>${onDuty}
-        <div style="margin-top:14px; padding:12px 14px; background:var(--paper-soft); border:1px solid var(--n-200); border-radius:10px; display:flex; gap:11px; align-items:center;">
-          <span class="eq-av sm" style="background:${AVATAR_COLORS[m.avatarTone] || AVATAR_COLORS.a}">${esc(initials(m.firstName, m.lastName))}</span>
-          <div>
-            <div style="font-weight:600;">${esc(memberFullName(m))}</div>
-            <div style="font-size:11.5px; color:var(--n-500);">${esc(rolePreview(T, m.function, m.department))}</div>
-          </div>
-        </div>`,
-      foot: `
-        <button class="kb ghost" data-dismiss>${esc(T.cancel)}</button>
-        <button data-activation=write class="kb" data-action="kt-confirm-delete" data-arg="${esc(id)}" style="background:var(--danger); color:#fff;">${svgIcon(IC.trash, 13)}${esc(T.delConfirm)}</button>
-      `,
-    });
-    confirmM.el.addEventListener('click', (e) => { if (e.target.closest('[data-dismiss]')) confirmM.close(); });
-    window.__kiwiTeamConfirmModal = confirmM;
-  };
-
-  handlers['kt-confirm-delete'] = (_el, id) => {
-    const T = t();
-    const venue = window.KiwiVenue?.getCurrentVenueData?.() || { type: 'restaurant' };
-    const venueType = teamKey(venue);
-    const members = getMembers(venueType);
-    const idx = members.findIndex(x => x.id === id);
-    if (idx < 0) return;
-    const removed = members.splice(idx, 1)[0];
-    const h = memberState.current().hoursByVenue[venueType] || {};
-    delete h[id];
-    const root = memberState.current();
-    root.removedByVenue[venueType] = mergeRemoved(root.removedByVenue[venueType], [{ id, ts: Date.now() }]);
-    saveCustomTeams();
-    if (window.__kiwiTeamConfirmModal) { try { window.__kiwiTeamConfirmModal.close(); } catch (_) {} window.__kiwiTeamConfirmModal = null; }
-    if (window.__kiwiTeamProfileDrawer) { try { window.__kiwiTeamProfileDrawer.close(); } catch (_) {} window.__kiwiTeamProfileDrawer = null; }
-    Kiwi.toast(T.tDeleted(memberFullName(removed)), { type: 'success' });
-    if (pageActive) render();
-  };
+  /* « Supprimer », « Dernier jour » et « Ajouté par erreur » : team/leaving.js (kt-delete-member, kt-confirm-delete). */
 
   /* /team-part:editor */
 

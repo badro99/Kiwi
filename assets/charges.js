@@ -391,8 +391,8 @@
       return !!(r && r.periods && r.periods.length);
     } catch (_) { return null; }
   }
-  function labour(days) {
-    try { return window.KiwiTeam && window.KiwiTeam.labour ? window.KiwiTeam.labour(days) : null; } catch (_) { return null; }
+  function labour(days, here) {
+    try { return window.KiwiTeam && window.KiwiTeam.labour ? window.KiwiTeam.labour(days, here) : null; } catch (_) { return null; }
   }
   function knownSales() {
     try { const vid = window.KiwiStore.currentVenue && window.KiwiStore.currentVenue(); return (window.KiwiSales && window.KiwiSales.list && window.KiwiSales.list(vid)) || []; } catch (_) { return []; }
@@ -519,11 +519,12 @@
     const last30 = E.days.lastDays(t, 30);
     const r30 = run(dayStart(last30[0]), Date.now());
     const recent = E.result(doc(), { cov: r30.cov, L: r30.L || null, sales: (r30.L && r30.L.sales) || [], days: [], labour: null, netOf: netOfFor(r30.cov && r30.cov.basis) });
-    /* le mois entier : salaires de base complets, heures au rythme des 30
-     * derniers jours (les heures futures ne sont pas encore saisies) */
-    const lab = labour(last30);
-    const monthLabour = lab ? { baseDue: lab.baseMass, variablePay: lab.variablePay } : null;
+    /* le mois entier : salaires de base complets (jusqu'à son dernier jour pour
+     * qui s'en va), heures au rythme des 30 derniers jours (les heures futures
+     * ne sont pas encore saisies) */
     const all = E.days.monthDays(t);
+    const whole = labour(all), pace = labour(last30);
+    const monthLabour = whole || pace ? { baseDue: whole ? whole.monthBase : 0, variablePay: pace ? pace.variablePay : 0 } : null;
     const elapsed = all.filter((d) => d < t);
     const openFlags = all.map(isOpen);
     const hoursKnown = openFlags.every((f) => f !== null);
@@ -567,13 +568,13 @@
     return Object.assign(be, { month, soldSoFar: Math.round(sold(sofar) * 100) / 100, socialSet: doc().social.rate != null, recent, track });
   }
   /* Ce que le commerce doit couvrir chaque mois : pour l'assistant et la
-   * Santé Kiwi. */
+   * Santé Kiwi. L'équipe d'aujourd'hui, sans ceux qui l'ont quittée. */
   function monthly() {
     const d = doc();
     const month = E.days.monthOf(today());
     const byCat = {};
     d.lines.forEach((l) => { const v = E.monthlyOf(l, month); if (v > 0) byCat[l.cat] = (byCat[l.cat] || 0) + v; });
-    const lab = labour(E.days.lastDays(today(), 30));
+    const lab = labour(E.days.lastDays(today(), 30), true);
     const staff = E.staffFor(lab ? { baseDue: lab.baseMass, variablePay: lab.variablePay } : null, d.social.rate);
     return {
       month, fixed: E.monthlyTotal(d, month), byCat, staff,
@@ -1025,7 +1026,7 @@
         <div class="chg-err" data-err hidden></div>
       </div>`;
     };
-    const lab = labour(E.days.lastDays(today(), 30));
+    const lab = labour(E.days.lastDays(today(), 30), true);
     const rateVal = (map, k) => (map[k] == null ? '' : String(map[k]).replace('.', lang() === 'en' ? '.' : ','));
     const rateRow = (kind, key, label, val) => `<div class="chg-rate"><span class="chg-tile">${icon(kind === 'methods' ? (PAY_ICON[key] || 'payments') : 'storefront', 17)}</span><label for="chg-r-${kind}-${esc(key)}">${esc(label)}</label>
       <span class="chg-suf"><input class="kf-input" id="chg-r-${kind}-${esc(key)}" data-rate="${kind}" data-key="${esc(key)}" inputmode="decimal" value="${esc(val)}" placeholder="0" aria-describedby="chg-comm-help"><i aria-hidden="true">%</i></span></div>`;

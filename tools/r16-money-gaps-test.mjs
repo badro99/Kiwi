@@ -11,6 +11,7 @@ import { onRequestGet as bookingGet, onRequestPost as bookingPost } from '../fun
 import { onRequestPost as shopPost, onRequestGet as shopGet } from '../functions/api/shopify/status.js';
 import { enqueueInboundStock, flushInboundStock } from '../functions/api/shopify/_inbound-stock.js';
 import { __test as inbound } from '../functions/api/channel/shopify/[link].js';
+import PayRule from '../assets/team/pay-rule.js';
 const read = f => fs.readFileSync(f, 'utf8');
 const run = async (id, fn) => { if (!process.env.CASE || process.env.CASE === id) { await fn(); console.log('PASS #' + id); } };
 function load(file, names, globals = {}) { const ctx = vm.createContext(globals); vm.runInContext(names.map(n => declaration(read(file).slice(read(file).indexOf('function ' + n + '(')), n)).join('\n'), ctx); return ctx; }
@@ -18,7 +19,7 @@ await run('8', () => {
   globalThis.window = { __kiwiTeamV2: {} }; globalThis.document = { addEventListener() {} };
   for (const [lang, label] of [['fr','Total partiel'],['en','Partial total'],['ar','مجموع جزئي']]) {
     const noop = () => '', hours = { a: { '2026-11-04': 1 }, b: { '2026-11-04': 8 } };
-    const deps = new Proxy({ handlers: {}, live: {}, AVATAR_COLORS: {}, IC: {}, buildPeriod: () => ({ days: ['2026-11-04'] }), getHours: () => hours, memberFullName: m => m.name, trLang: () => lang, hourlyPayFor: (m,h) => m.hourlyRate*h, payCents: v => Math.round(v*100), fmtPay: v => v.toFixed(2), dateLocale: () => 'fr', esc: String, fmtHours: String }, { get: (o,k) => k in o ? o[k] : noop });
+    const deps = new Proxy({ handlers: {}, live: {}, AVATAR_COLORS: {}, IC: {}, buildPeriod: () => ({ days: ['2026-11-04'] }), getHours: () => hours, memberFullName: m => m.name, trLang: () => lang, hourlyPayFor: (m,h) => m.hourlyRate*h, isRated: PayRule.isRated, payCents: v => Math.round(v*100), fmtPay: v => v.toFixed(2), dateLocale: () => 'fr', esc: String, fmtHours: String }, { get: (o,k) => k in o ? o[k] : noop });
     const api = createPayrollView(deps);
     const html = api.renderHoursPane({ hPeriodLabel: noop }, {}, 'restaurant', [{ id:'a',name:'Rated',hourlyRate:12.34 },{ id:'b',name:'Excluded',hourlyRate:0 }]);
     const footer = html.slice(html.indexOf('<tfoot>'));

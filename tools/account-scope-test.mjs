@@ -63,6 +63,7 @@ function counters(ls, win) {
     + scanSrc + '\n' + teamSrc + '\nreturn { scanCount, teamCount };';
   return new Function('localStorage', 'window', code)(ls, win);
 }
+const teams = (byVenue) => ({ Kiwi: { __teamMemberState: { getMembers: (id) => byVenue[id] || [] } } });   // team/member-state.js › getMembers : l'équipe d'aujourd'hui
 const venue = (id, slug) => ({ KiwiVenue: { getVenue: () => id, slugOf: () => slug, tenantOf: () => slug, getCurrentVenueData: () => ({ id, slug }) } });
 
 ok('seul le plan du magasin affiché est compté (pas le plus grand de l’appareil)', () => {
@@ -73,28 +74,27 @@ ok('seul le plan du magasin affiché est compté (pas le plus grand de l’appar
     'kiwiPlanDeSalle:slug:autre-resto': arr(55),     // le compte précédent
     'kiwiPlanDeSalle:own@autre-resto': arr(60),
   });
-  const C = counters(ls, Object.assign({ __kiwiTeamV2: { byVenue: {} } }, venue('v100', 'mon-cafe')));
+  const C = counters(ls, Object.assign(teams({}), venue('v100', 'mon-cafe')));
   assert.equal(C.scanCount('plandesalle', 'tables'), 3);
 });
 ok('une clé sans identifiant de commerce ne compte pas', () => {
   const ls = memStore({ kiwiPlanDeSalle: arr(30), 'kiwiPlanDeSalle:default': arr(30) });
-  const C = counters(ls, Object.assign({ __kiwiTeamV2: { byVenue: {} } }, venue('v100', 'mon-cafe')));
+  const C = counters(ls, Object.assign(teams({}), venue('v100', 'mon-cafe')));
   assert.equal(C.scanCount('plandesalle', 'tables'), 0);
 });
 ok('les clients du carnet courant, pas ceux d’un autre carnet', () => {
   const book = (n) => JSON.stringify(Array.from({ length: n }, (_, i) => ({ id: 'c' + i })));
   const ls = memStore({ 'kiwi:clients:v1:mon-cafe': book(4), 'kiwi:clients:v1:autre-resto': book(90) });
-  const C = counters(ls, Object.assign({ __kiwiTeamV2: { byVenue: {} } }, venue('v100', 'mon-cafe')));
+  const C = counters(ls, Object.assign(teams({}), venue('v100', 'mon-cafe')));
   assert.equal(C.scanCount('client', 'clients'), 4);
 });
 ok('l’équipe du magasin affiché, pas la plus grande de tous', () => {
-  const team = { byVenue: { v100: [{}, {}], v999: new Array(12).fill({}) } };
-  const C = counters(memStore({}), Object.assign({ __kiwiTeamV2: team }, venue('v100', 'mon-cafe')));
+  const C = counters(memStore({}), Object.assign(teams({ v100: [{}, {}], v999: new Array(12).fill({}) }), venue('v100', 'mon-cafe')));
   assert.equal(C.teamCount, 2);
 });
 ok('aucun magasin résolu : tout reste à zéro, jamais le chiffre d’ailleurs', () => {
   const ls = memStore({ 'kiwiPlanDeSalle:v999': arr(40) });
-  const C = counters(ls, Object.assign({ __kiwiTeamV2: { byVenue: { v999: [{}, {}] } } }, venue('', '')));
+  const C = counters(ls, Object.assign(teams({ v999: [{}, {}] }), venue('', '')));
   assert.equal(C.scanCount('plandesalle', 'tables') + C.teamCount, 0);
 });
 

@@ -27,10 +27,10 @@ const prefill = ui.match(/name="password" value="\$\{esc\((.*?)\)\}"/)[1];
 assert.ok(vm.runInNewContext(prefill, { m: member, isCode: v => /^\d{4}$/.test(v), KiwiStaffCredential: browser }) === pin, 'editor prefill preserves canonical value');
 const start = ui.indexOf('    const savedCode =');
 const save = ui.slice(start < 0 ? ui.indexOf('    const member = {', ui.indexOf('const effectiveCode')) : start, ui.indexOf('\n    if (st.editing)', ui.indexOf('const effectiveCode')));
-const accessRules = createRequire(import.meta.url)('../assets/team/access-rules.js');
+const accessRules = createRequire(import.meta.url)('../assets/team/access-rules.js'), KiwiPayRule = createRequire(import.meta.url)('../assets/team/pay-rule.js');
 const openedAs = { data: { firstName: 'Fake', lastName: 'Fixture', function: 'cashier' }, languages: [] };
 for (const [entered, edit] of [['', {}], [pin, {}], ['', { editing: true, opened: openedAs }], [pin, { editing: true, opened: openedAs }]]) {
-  const saved = vm.runInNewContext(save + '\nmember', { code: entered, prev: member, data: { firstName: 'Fake', lastName: 'Fixture', function: 'cashier' }, core: { accessRules }, members: [], AVATAR_TONES: ['fake'], st: { memberId: member.id, languages: [], avatarTone: 'fake', origCreatedAt: 1, ...edit }, venueType: 'fake', teamSlug: () => 'fake-shop', makeCode: () => 'FAKE_GENERATED', memberCode: canonicalCode, KiwiStaffCredential: browser });
+  const saved = vm.runInNewContext(save + '\nmember', { code: entered, prev: member, data: { firstName: 'Fake', lastName: 'Fixture', function: 'cashier' }, core: { accessRules }, window: { KiwiPayRule }, memberState: { roster: () => [] }, members: [], AVATAR_TONES: ['fake'], st: { memberId: member.id, languages: [], avatarTone: 'fake', origCreatedAt: 1, ...edit }, venueType: 'fake', teamSlug: () => 'fake-shop', makeCode: () => 'FAKE_GENERATED', memberCode: canonicalCode, KiwiStaffCredential: browser });
   assert.ok(saved.pinCode === pin && saved.password === pin, 'editor save keeps canonical credential in both fields');
 }
 const f = await fixture(new URL('..', import.meta.url).pathname);

@@ -1152,7 +1152,7 @@
 <!-- La copie serveur de tout ce qu'un commerçant configure (carte, équipe,
      fidélité…) : un deuxième appareil ne doit pas trouver un établissement
      vide. AVANT venue-store.js et team.js, qui s'y branchent. -->
-<script src="assets/cloud-doc.js?v=33" defer fetchpriority="low"></script>
+<script src="assets/cloud-doc.js?v=34" defer fetchpriority="low"></script>
 <!-- Tenant-scoped approval queue and audited inverse operations for Kiwi AI. -->
 <script type="kiwi/later" data-src="assets/agent-action-center.js?v=4"></script>
 <!-- Promotions use the same per-boutique catalogue key. The owner edits them
@@ -1197,7 +1197,7 @@
      pur d'abord, puis le document `charges` et son éditeur. APRÈS cost.js, dont
      ils lisent le registre ; AVANT finance.js, qui affiche le résultat. -->
 <script type="kiwi/later" data-src="assets/charges-engine.js?v=12"></script>
-<script type="kiwi/later" data-src="assets/charges.js?v=21"></script>
+<script type="kiwi/later" data-src="assets/charges.js?v=22"></script>
 <script type="kiwi/later" data-src="assets/inventory-consumption.js?v=31"></script>
 <script type="kiwi/later" data-src="assets/procurement.js?v=10"></script>
 <!-- Fidélité · client book read live into the Clients & Marketing surface (clients-directory.js). -->
@@ -1208,7 +1208,7 @@
 
 <script type="kiwi/later" data-src="assets/clients-directory.js?v=72"></script>
 <script type="kiwi/later" data-src="assets/customer-retention.js?v=28"></script>
-<script src="assets/pages/dashboard-startup.js?v=674" data-startup="menu"></script>
+<script src="assets/pages/dashboard-startup.js?v=675" data-startup="menu"></script>
 <!-- La voie d'entrée : reprendre le fichier d'articles de l'ancienne caisse au
      lieu de le retaper. Sert l'inventaire boutique ET la carte restaurant, donc
      APRÈS boutique-catalog.js et menu-catalog.js dont il écrit les données. -->
@@ -1223,7 +1223,7 @@
      which reads its top-level declarations as globals. -->
 <script type="kiwi/later" data-src="assets/orderpro-publish.js?v=10"></script>
 <script type="kiwi/later" data-src="assets/orderpro-panel.js?v=8"></script>
-<script type="kiwi/later" data-src="assets/team/merge.js?v=3"></script>
+<script type="kiwi/later" data-src="assets/team/merge.js?v=4"></script>
 <script src="assets/field-merge.js?v=15" defer></script>
 <script type="kiwi/later" data-src="assets/floorplan-core.js?v=2062"></script>
 <!-- The till's live room for the Plan de salle (KiwiFloorLive). Read-only
@@ -1235,7 +1235,7 @@
 <!-- Startup owners retain their classic deferred order before DOMContentLoaded.
      The explicit record also preserves critical priorities and offline URLs.
      Optional QR, channel and import/scan tools stay behind the first-use loader. -->
-<script src="assets/pages/dashboard-startup.js?v=674"></script>
+<script src="assets/pages/dashboard-startup.js?v=675"></script>
 <link rel="stylesheet" href="assets/planning-ui.css?v=29">
 <link rel="stylesheet" href="assets/briefing-items.css?v=1">
 <link rel="stylesheet" href="assets/help-centre.css?v=9">

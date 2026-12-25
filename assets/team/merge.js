@@ -16,14 +16,17 @@
     (state.mergeByVenue || (state.mergeByVenue = {}))[venue] = next.fieldEdits;
     remember(state, venue);
   }
+  /* Ceux qui sont partis se fusionnent par personne (former.js), pas champ par champ ; leurs heures restent. */
   function merge(a, b, removed, fillCodes) {
-    const out = root.KiwiFieldMerge.merge(a, b);
+    const { former:left, ...mine } = a, { former:theirs, ...other } = b;
+    const out = root.KiwiFieldMerge.merge(mine, other);
+    out.former = root.KiwiTeamFormer.merge(left, theirs, removed);
     const gone = new Set(removed.map(r => r.id));
     out.removed = removed;
     out.members = (out.members || []).filter(m => !gone.has(m.id));
     if (fillCodes) out.members = fillCodes(fillCodes(out.members, b.members || []), a.members || []);
-    const alive = new Set(out.members.map(m => m.id));
-    ['hours','shifts'].forEach(k => { out[k] = out[k] || {}; Object.keys(out[k]).forEach(id => { if (!alive.has(id)) delete out[k][id]; }); });
+    const alive = new Set(out.members.map(m => m.id)), kept = new Set([...alive, ...out.former.map(m => m.id)]);
+    ['hours','shifts'].forEach(k => { out[k] = out[k] || {}; Object.keys(out[k]).forEach(id => { if (!(k === 'hours' ? kept : alive).has(id)) delete out[k][id]; }); });
     out.planning = root.KiwiPlanningCore?.normalize(out.planning, out.members) || out.planning || {};
     root.KiwiFieldMerge.notice(out, 'team');
     return out;

@@ -152,7 +152,7 @@ function makeEditorEnv(roster, lang) {
     CSS: { escape: (x) => x },
     addEventListener() {}, dispatchEvent() {},
   };
-  win.Kiwi.__teamMemberState = { current: () => win.__kiwiTeamV2, reservedCode: (c) => String(c).trim() === '0001' };
+  win.Kiwi.__teamMemberState = { current: () => win.__kiwiTeamV2, roster: (k) => win.__kiwiTeamV2.byVenue[k] || [], reservedCode: (c) => String(c).trim() === '0001' };
   const core = {
     Kiwi: { toast: (msg) => toasts.push(msg), handlers }, handlers,
     modal() { return {}; }, toast: (msg) => toasts.push(msg), trLang: () => lang || 'fr',
@@ -177,6 +177,7 @@ function makeEditorEnv(roster, lang) {
     FormData: class { constructor(f) { this.f = f; } entries() { return Object.entries(this.f.data)[Symbol.iterator](); } },
     CSS: win.CSS,
   };
+  vm.runInNewContext(read('assets/team/pay-rule.js'), sandbox);
   vm.runInNewContext(read('assets/team/access-rules.js'), sandbox);
   sandbox.window.Kiwi.__teamProfileCore.accessRules = sandbox.window.KiwiTeamParts.accessRules;
   vm.runInNewContext(read('assets/team/profile-ui.js'), sandbox);

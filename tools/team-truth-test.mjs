@@ -19,6 +19,7 @@
  *   node tools/team-truth-test.mjs
  * ═══════════════════════════════════════════════════════════════════════════ */
 import teamTestSource from './team-test-source.cjs';
+import { dashboard } from './payroll-harness.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -91,7 +92,7 @@ ok('le formulaire est branché : nouveau membre cohérent, et changement de post
 ok('real roster keeps salaries out of the list and honest attendance provenance in FR/EN/AR', () => {
   for (const locale of ['fr', 'en', 'ar']) {
     let api, state;
-    const core = { handlers: {}, trLang: () => locale, onState: fn => { state = fn; }, install: value => { api = value; },
+    const core = { handlers: {}, trLang: () => locale, onState: fn => { state = fn; }, install: value => { api = value; }, leaving: { tag: () => '' },
       catalogFor: () => ({ departments: [] }), tradeKey: () => 'restaurant', CONTRACT_TYPES: [],
       AVATAR_COLORS: { a: '' }, initials: () => 'AB', esc: value => String(value ?? ''),
       memberFullName: m => m.firstName, getHours: () => ({ a: { '2026-10-06': 8 } }),
@@ -162,17 +163,32 @@ ok('real roster keeps salaries out of the list and honest attendance provenance 
   assert.equal(c.liveTeamBusy, false, 'poll lock is released');
   passed++; console.log('  ✓ live team poll executes persistence, deduplication and publication');
 }
-ok('« Salaire calculé » sans taux horaire : « · », pas « 0 MAD »', () => {
-  assert.ok(/const rated = \(\+m\.hourlyRate \|\| 0\) > 0;/.test(SRC));
-  assert.ok(/kt-h-pay mono"[^>]*>\$\{rated \?/.test(SRC));
-  assert.ok(/kt-h-foot-tot mono">\$\{anyRated \?/.test(SRC));
+/* Les vrais écrans : une personne au salaire avec un taux (44 h par semaine), une au salaire seul, une à l'heure. */
+const WEEK_HOURS = 5 * 10;
+function screens() {
+  const p = dashboard('fr', '2026-10-07T12:00:00Z'), { core, key, state } = p, days = core.buildPeriod('week').days;
+  assert.equal(days[0], '2026-10-05', 'the bench clock holds');
+  const fill = (n, v) => Object.fromEntries(days.slice(0, n).map((d) => [d, v]));
+  state.byVenue[key] = [{ id: 'a', firstName: 'Aya', baseSalary: 3100, hourlyRate: 20 }, { id: 'b', firstName: 'Badr', baseSalary: 3000 }, { id: 'c', firstName: 'Chama', hourlyRate: 15 }];
+  state.hoursByVenue[key] = { a: fill(5, 10), b: fill(1, 8), c: fill(1, 8) };
+  state.shiftsByVenue[key] = { a: fill(5, { start: '08:00', end: '18:00' }), b: fill(1, { start: '08:00', end: '16:00' }), c: fill(1, { start: '08:00', end: '16:00' }) };
+  const cells = (html, cls) => [...html.matchAll(new RegExp('<td class="' + cls + ' mono"[^>]*>([\\s\\S]*?)</td>', 'g'))].map((m) => m[1].replace(/<span>Total partiel[\s\S]*/, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+  const show = (html) => ({ rows: cells(html, 'kt-h-pay'), foot: cells(html, 'kt-h-foot-tot').at(-1) });
+  return { ...p, grid: () => show(core.hours.renderHoursPane(core.t(), p.venue, key, core.getMembers(key))), plan: () => show(core.hours.renderPayrollBody(core.t(), p.venue, key, core.getMembers(key))) };
+}
+ok('« Salaire calculé » et le coût prévu sans taux horaire : « · », pas « 0 MAD »', () => {
+  const s = screens();
+  assert.equal(s.grid().rows[1], '·'); assert.equal(s.plan().rows[1], '·');
+  s.state.byVenue[s.key] = [s.state.byVenue[s.key][1]];
+  assert.equal(s.grid().foot, '·', 'personne au taux : pas de total non plus'); assert.equal(s.plan().foot, '·');
 });
 
+/* La règle est dans assets/team/pay-rule.js ; team.js y ajoute les heures du magasin. */
 function payCtx(hours) {
   const c = vm.createContext({ getHours: () => hours });
-  vm.runInContext([grabBlock('function periodMonthShare('), grabBlock('function contractWeekHours('),
-    grabBlock('function hourlyPayFor('), grabBlock('const payCents = '), grabBlock('function payrollFigures(')].join('\n')
-    + '\nthis.f = payrollFigures; this.share = periodMonthShare; this.pay = hourlyPayFor;', c);
+  c.window = c;
+  vm.runInContext(readFileSync(path.join(ROOT, 'assets/team/pay-rule.js'), 'utf8') + '\n' + grabBlock('function payrollFigures(')
+    + '\nthis.f = payrollFigures; this.share = KiwiPayRule.periodMonthShare; this.pay = KiwiPayRule.hourlyPayFor;', c);
   return c;
 }
 const WEEK = ['2026-10-05','2026-10-06','2026-10-07','2026-10-08','2026-10-09','2026-10-10','2026-10-11'];
@@ -229,26 +245,22 @@ ok('sans salaire, toutes les heures restent au taux', () => {
   assert.equal(c.pay({ hourlyRate: 20 }, 50, WEEK), 1000);
   assert.equal(c.pay({ baseSalary: 3000 }, 50, WEEK), 0);
 });
-ok('les quatre écrans qui chiffrent des heures passent par hourlyPayFor', () => {
-  assert.ok(!/\* \(\+m\.hourlyRate( \|\| 0)?\)/.test(SRC), 'no raw hours × rate left');
-  assert.ok(/const pay = rated \? hourlyPayFor\(m, total, period\.days\) : 0;/.test(SRC), 'hours grid');
-  assert.ok(/const pay = hourlyPayFor\(m, tot, period\.days\);/.test(SRC), 'live hours entry');
-  assert.equal((SRC.match(/const cost = hourlyPayFor\(m, h, period\.days\);/g) || []).length, 2, 'planning cost, render and live');
-  assert.ok(/split \? '' : \(value \* \(\+member\.hourlyRate \|\| 0\)\)\.toFixed\(2\)/.test(SRC), 'CSV leaves a salaried day without its own cost');
+ok('Paie et le planning : le taux ne paie que les heures au-delà du contrat, et le total est la somme des lignes', () => {
+  const s = screens();
+  assert.deepEqual(s.grid(), { rows: ['120 MAD', '·', '120 MAD'], foot: '240 MAD' }, `${WEEK_HOURS} h, contrat 44 h : 6 h à 20 ; et 8 h à 15`);
+  assert.deepEqual(s.plan(), { rows: ['120 MAD', '·', '120 MAD'], foot: '240 MAD' });
+  /* La saisie en direct : salary-history-browser-test ; l'export CSV : salary-history-screens-test. */
+});
+ok('la fiche garde les heures du contrat, 80 au plus', () => {
   assert.ok(/contractHours: Math\.min\(80, Math\.max\(0, parseFloat\(data\.contractHours\) \|\| 0\)\)/.test(SRC), 'editor saves the contract hours');
 });
-ok('la saisie en direct ne totalise que les jours de la période affichée', () => {
-  assert.ok(!/Object\.values\(row\)\.reduce\(\(a, b\) => a \+ \(\+b \|\| 0\), 0\)/.test(SRC), 'all-time sum gone');
-  assert.ok(/const tot = period\.days\.reduce\(\(a, d\) => a \+ \(\+row\[d\] \|\| 0\), 0\);/.test(SRC));
+ok('la saisie en direct redessine les mêmes tuiles que la page', () => {
   assert.ok(/const pt = payTiles\(t\(\), payrollFigures\(members, vt, period\), period, members\.length, members\);/.test(SRC), 'live tiles share the render (and its period commission, pay-tile-commission-test)');
 });
 ok('une semaine vide se dit « Rien de planifié », pas « 1 conflit à résoudre »', () => {
   assert.ok(/const emptyPlan=blockers\.length===1&&blockers\[0\]\.code==='empty-schedule';/.test(SRC));
   assert.ok(/emptyPlan:'Rien de planifié pour l’instant'/.test(SRC));
   assert.ok(/issue\.code === 'empty-schedule' \? '' : planIssueDay\(issue\.day\)/.test(SRC));
-});
-ok('coût prévu sans taux horaire : « · »', () => {
-  assert.ok(/showCosts \? \(\(\+m\.hourlyRate \|\| 0\) > 0 \?/.test(SRC));
 });
 
 console.log(`\nteam-truth: ${passed} passed, ${failed} failed`);

@@ -84,6 +84,7 @@ const INTERNAL = {
   'functions/api/_team-fields.js': 'rend à une fiche les champs qu’elle n’a pas reçus ; nomme les codes pour ne jamais les toucher',
   'functions/api/_employee-auth.js': 'révisions de connexion de l’app employé, écrites dans le batch de la publication',
   'functions/api/_staff-publication.js': 'LA publication : n’est appelée que derrière la porte (voir callers)',
+  'functions/api/_team-doors.js': 'qui quitte l’équipe perd son code : efface une ligne ou l’ôte de la liste, derrière la porte (voir callers), ne rend jamais un code',
   'functions/api/_wizard-keeps-team.js': 'l’assistant relancé garde l’équipe : appelé par config.js après la porte',
   'functions/api/admin/_pin-change.js': 'voir/changer un code en console : appelé par admin/pins.js après la porte',
   'functions/api/_permissions.js': 'codeHolds compare en SQL, ne rend que des noms',
@@ -102,6 +103,8 @@ const CALLERS = {
   withExistingTeam: ['functions/api/config.js'],
   revealCodes: ['functions/api/admin/pins.js', 'functions/api/admin/_pin-change.js'],
   changeCode: ['functions/api/admin/pins.js'],
+  closeLeavers: ['functions/api/store.js'],
+  dropLeavers: ['functions/api/_staff-publication.js'],
 };
 const MODULE_ONLY = { 'functions/api/admin/_pin-change.js': ['functions/api/admin/pins.js'] };
 

@@ -11,13 +11,14 @@ shrunk policy/unsupported-input witnesses and demands promotion if they hold.
 | Production path | Calculation / storage |
 | --- | --- |
 | assets/team.js normShift / shiftMinutes / shiftHours | Planned wall-clock HH:MM duration, overnight allowed, equal endpoints zero. No dated timezone/DST model. |
-| team.js hourlyPayFor / contractWeekHours | Hourly-only: all hours. Salary plus rate: only period hours above contractHours × period days / 7. Fallback contract = 44 h/week. No legal overtime premium calculation. |
-| team.js periodMonthShare / payrollFigures | Monthly salary prorated by calendar dates, at most one salary per calendar month: a quarter is three. Past 31 days each month is its own pay, extra hours included; a week, a fortnight or a month is one payable period (the payslip). Sum employee hours and per-employee variable pay. functions/api/_payroll-rule.js is the server's copy (tools/overheads-test.mjs compares the two, tools/payroll-months-test.mjs holds several months). |
+| assets/team/pay-rule.js hourlyPayFor / contractWeekHours | Hourly-only: all hours. Salary plus rate: only period hours above contractHours × period days / 7. Fallback contract = 44 h/week. No legal overtime premium calculation. |
+| pay-rule.js periodMonthShare / payrollFigures | Monthly salary prorated by calendar dates, at most one salary per calendar month: a quarter is three. Past 31 days each month is its own pay, extra hours included; a week, a fortnight or a month is one payable period (the payslip). Sum employee hours and per-employee variable pay. One file for the dashboard (team.js) and the server (functions/api/_payroll-rule.js), tools/payroll-months-test.mjs holds several months. |
+| pay-rule.js payAt / setPay / paidPeople | A pay has a past: `payHistory` keeps what applied before a month, `lastDay` stops salary and hours that day, people who left (`former`, assets/team/former.js) count in the periods they were there. A raise inside a week never creates overtime. tools/salary-history-test.mjs. |
 | team.js getHours / payrollFor | Team document hours; same data used in Team, Paie & planning, planning costs and Charges. |
 | assets/charges-engine.js staffFor | Base plus variable pay, plus configurable employer social percentage. No statutory deductions. |
 | functions/api/employee.js pointedHours | Closed punches minus breaks; attendance-view projection. |
 | employee.js clock-in / clock-out / mutateDoc | Attendance and team hours in store_docs; optimistic revision compare-and-swap. Completion also updates employee progress. |
-| functions/api/team/live.js pointedHours / removedAt | Manager live projection includes open punches, capped at removal time. |
+| functions/api/team/live.js pointedHours | Manager live projection includes open punches, capped at the removal, or at the end of the last day (functions/auth/_team-left.js). |
 | assets/employee-planning.js | Published dated schedules and employee requests; not a payroll payout engine. |
 | functions/api/store.js | Generic JSON persistence includes attendance/team/payroll documents; no advance-payment transaction model. |
 

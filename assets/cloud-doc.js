@@ -708,6 +708,8 @@
    * opts.onPushed(doc)   optionnel — appelé quand le serveur a accepté `doc`
    * opts.merge(a, b)    optionnel — a = le nôtre, b = celui du serveur
    * opts.isEmpty(doc)   optionnel
+   * opts.ask            optionnel : à ajouter à l'adresse de lecture, ce que cette page sait
+   *                     lire en plus (`&former=1`, _team-former.js › teamView)
    * opts.onPulled(doc)  optionnel — appelé après une hydratation réussie
    * opts.localKey()     optionnel — SOUS QUEL NOM ce navigateur range la copie
    *                     que read()/write() manipulent. Voir LE SIGNET plus bas :
@@ -946,7 +948,7 @@
       if (dirtyToken(slug) || isRefused(slug)) readBase(slug);
       var readFetch = feature === 'team' ? fetchDeadline : fetch, sentAt = Date.now(), askedLocked = dashboardLocked();
       return readFetch('/api/store?feature=' + encodeURIComponent(feature)
-                   + '&merchant=' + encodeURIComponent(slug),
+                   + '&merchant=' + encodeURIComponent(slug) + (opts.ask || ''),
                    { headers: { Accept: 'application/json' } })
         .then(function (r) {
           /* L'en-tête Date de la lecture sert d'horloge serveur à qui l'écoute (pressing-ops, r22). */

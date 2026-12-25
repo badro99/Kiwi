@@ -1,6 +1,6 @@
 /* Owner: memberState. Exports create() through KiwiTeamParts.memberState.
- * Window reads: Kiwi, KiwiCloudDoc, KiwiConfig, KiwiPlanningCore, KiwiVenue, __kiwiTeamV2, __kiwiTenantPurging, addEventListener, dispatchEvent.
- * Instance exports: isCode, memberCode, codeUnresolved, rosterHasUnresolved, diskMembers, outboundMembers, fillCodes, applyServerCodes, reservedCode, publishPins, teamAccount, rosterWriteBlocked, loadCustomTeams, cleanRemoved, mergeRemoved, cleanLocks, mergeLocks, persistTeams, afterTeamChange, saveCustomTeams, mergeByDay, mergeTeamDoc, teamCloudInit, teamReadTimedOut, hydrateCodes, teamCloudBind, teamCloudPush, ensureVenueData, getMembers, getHours, getShifts, periodOffsets, current, setPageActive, resetReadFailure.
+ * Window reads: Kiwi, KiwiCloudDoc, KiwiConfig, KiwiPlanningCore, KiwiTeamFormer, KiwiVenue, __kiwiTeamV2, __kiwiTenantPurging, addEventListener, dispatchEvent.
+ * Instance exports: isCode, memberCode, codeUnresolved, rosterHasUnresolved, diskMembers, outboundMembers, fillCodes, applyServerCodes, reservedCode, publishPins, teamAccount, rosterWriteBlocked, loadCustomTeams, cleanRemoved, mergeRemoved, cleanLocks, mergeLocks, persistTeams, afterTeamChange, saveCustomTeams, mergeByDay, mergeTeamDoc, teamCloudInit, teamReadTimedOut, hydrateCodes, teamCloudBind, teamCloudPush, ensureVenueData, roster, getMembers, getFormer, leave, getHours, getShifts, periodOffsets, current, setPageActive, resetReadFailure.
  * lexical imports: fetchDeadline, teamKey, teamVenueKey, teamSlug, memberBelongsToStore, scopeTeamDoc, persistableTeamKey, memberFullName, restorePeriodLock, buildPeriod, render, trLang, toast, seedFor, seedHours.
  * Mutable persistence and credential knowledge belong only to memberState. */
 (function () {
@@ -245,6 +245,7 @@
           root.planningByVenue[k] = window.KiwiPlanningCore?.normalize?.((raw.planningByVenue || {})[k], root.byVenue[k]) || (raw.planningByVenue || {})[k] || {};
           root.locksByVenue[k] = cleanLocks((raw.locksByVenue || {})[k]);
           root.removedByVenue[k] = cleanRemoved((raw.removedByVenue || {})[k]);
+          root.formerByVenue[k] = window.KiwiTeamFormer.merge((raw.formerByVenue || {})[k], null, root.removedByVenue[k]);
           window.Kiwi?.__teamMerge?.remember(root, k);
         }
       });
@@ -258,8 +259,8 @@
     (Array.isArray(src) ? src : []).forEach((r) => {
       const id = r && typeof r.id === 'string' ? r.id.slice(0, 96) : '';
       if (!id) return;
-      const ts = Number(r.ts) || 0;
-      if (!byId[id] || ts > byId[id].ts) byId[id] = { id, ts };
+      const seen = byId[id], erased = r.erased === true || !!(seen && seen.erased);   // « Ajouté par erreur » ne se perd jamais
+      byId[id] = { id, ts: Math.max(Number(r.ts) || 0, seen ? seen.ts : 0), ...(erased ? { erased } : {}) };
     });
     return Object.keys(byId).map((id) => byId[id]).sort((a, b) => b.ts - a.ts).slice(0, REMOVED_CAP);
   }
@@ -289,7 +290,7 @@
     if (rosterWriteBlocked()) return;
     try {
       const root = window.__kiwiTeamV2;
-      const out = { mergeByVenue: {}, account: teamAccount() || ROSTER_ACCOUNT, byVenue: {}, hoursByVenue: {}, shiftsByVenue: {}, planningByVenue: {}, locksByVenue: {}, removedByVenue: {} };
+      const out = { mergeByVenue: {}, account: teamAccount() || ROSTER_ACCOUNT, byVenue: {}, hoursByVenue: {}, shiftsByVenue: {}, planningByVenue: {}, locksByVenue: {}, removedByVenue: {}, formerByVenue: {} };
       Object.keys(root.byVenue).forEach((k) => {
         if (persistableTeamKey(k)) {
           out.byVenue[k] = diskMembers(root.byVenue[k], serverCodes);
@@ -299,6 +300,7 @@
           out.planningByVenue[k] = root.planningByVenue[k] || {};
           out.locksByVenue[k] = root.locksByVenue[k] || {};
           out.removedByVenue[k] = root.removedByVenue[k] || [];
+          out.formerByVenue[k] = root.formerByVenue[k] || [];
         }
       });
       localStorage.setItem(LS_TEAM, JSON.stringify(out));
@@ -352,10 +354,13 @@
     const take = (m) => { const id = m && m.id; if (!id || seen[id] || gone[id]) return; seen[id] = 1; members.push(m); };
     ((mine && mine.members) || []).forEach(take);
     ((theirs && theirs.members) || []).forEach(take);
+    const former = window.KiwiTeamFormer.merge(mine.former, theirs.former, removed), paid = { ...seen };
+    former.forEach((m) => { paid[m.id] = 1; });
     return {
       members: fillCodes(members, theirs && theirs.members),
+      former,
       removed,
-      hours: mergeByDay(mine && mine.hours, theirs && theirs.hours, seen),
+      hours: mergeByDay(mine && mine.hours, theirs && theirs.hours, paid),
       shifts: mergeByDay(mine && mine.shifts, theirs && theirs.shifts, seen),
       planning: window.KiwiPlanningCore?.merge?.(mine && mine.planning, theirs && theirs.planning, members) || mine.planning || theirs.planning || {},
       locks: mergeLocks(mine && mine.locks, theirs && theirs.locks),
@@ -368,14 +373,16 @@
     if (teamCloud || !window.KiwiCloudDoc) return teamCloud;
     teamCloud = window.KiwiCloudDoc.attach({
       feature: 'team',
+      ask: '&former=1',         // cette page connaît ceux qui sont partis (functions/api/_team-former.js › teamView)
       slug: () => teamSlug(),
       read: () => {
         const k = teamVenueKey();
         const root = window.__kiwiTeamV2;
-        if (!k) return { members: [], removed: [], hours: {}, shifts: {}, planning: {}, locks: {} };
+        if (!k) return { members: [], former: [], removed: [], hours: {}, shifts: {}, planning: {}, locks: {} };
         return scopeTeamDoc({
           fieldEdits: (root.mergeByVenue || {})[k],
           members: outboundMembers(root.byVenue[k] || []),
+          former: root.formerByVenue[k] || [],
           removed: root.removedByVenue[k] || [],
           hours: root.hoursByVenue[k] || {},
           shifts: root.shiftsByVenue[k] || {},
@@ -391,6 +398,7 @@
         root.byVenue[k] = clean.members;
         (root.mergeByVenue || (root.mergeByVenue = {}))[k] = clean.fieldEdits;
         root.removedByVenue[k] = clean.removed;
+        root.formerByVenue[k] = clean.former;
         root.hoursByVenue[k] = clean.hours;
         root.shiftsByVenue[k] = clean.shifts;
         root.planningByVenue[k] = clean.planning;
@@ -460,15 +468,21 @@
     const slug = teamSlug();
     const k = teamVenueKey();
     if (!c || !slug || !k || !c.enabled()) return Promise.resolve(false);
-    return fetchDeadline('/api/store?feature=team&merchant=' + encodeURIComponent(slug), { headers: { Accept: 'application/json' } })
+    return fetchDeadline('/api/store?feature=team&former=1&merchant=' + encodeURIComponent(slug), { headers: { Accept: 'application/json' } })
       .then((r) => (r && r.ok ? r.json() : null))
       .then((res) => {
         if (!res || slug !== teamSlug() || k !== teamVenueKey()) return false;
         teamReadFailed = false;
-        const root = window.__kiwiTeamV2;
-        const applied = applyServerCodes(root.byVenue[k] || [], res.data && res.data.members, serverCodes);
+        const root = window.__kiwiTeamV2, theirs = res.data || {};
+        const applied = applyServerCodes(root.byVenue[k] || [], theirs.members, serverCodes);
         Object.assign(serverCodes, applied.serverCodes);
-        root.byVenue[k] = applied.members;
+        /* Ceux qui sont partis, et leurs heures : la copie rangée par une version d'avant ne les a pas, et son signet la dit
+           pourtant à jour. Le serveur sort aussi de l'équipe, à l'enregistrement, qui a passé son dernier jour. */
+        const removed = root.removedByVenue[k] = mergeRemoved(root.removedByVenue[k], theirs.removed), gone = new Set(removed.map((r) => r.id));
+        const hours = root.hoursByVenue[k] || (root.hoursByVenue[k] = {});
+        root.formerByVenue[k] = window.KiwiTeamFormer.merge(root.formerByVenue[k], theirs.former, removed);
+        root.formerByVenue[k].forEach(({ id }) => { if (!hours[id] && theirs.hours && theirs.hours[id]) hours[id] = theirs.hours[id]; });
+        root.byVenue[k] = applied.members.filter((m) => !(m && gone.has(m.id)));
         window.Kiwi?.__teamMerge?.remember(root, k);   // rendu par le serveur : pas une saisie d'ici
         persistTeams();                       // ce que le serveur a confirmé quitte le disque
         if (!rosterHasUnresolved(applied.members) && heldPush) { heldPush = false; c.push(0, true); }
@@ -501,8 +515,9 @@
           root.byVenue[key] = kept;
           const alive = Object.create(null);
           kept.forEach((m) => { if (m && m.id) alive[m.id] = 1; });
-          root.hoursByVenue[key] = mergeByDay(root.hoursByVenue[key], null, alive);
           root.shiftsByVenue[key] = mergeByDay(root.shiftsByVenue[key], null, alive);
+          (root.formerByVenue[key] || []).forEach((m) => { alive[m.id] = 1; });
+          root.hoursByVenue[key] = mergeByDay(root.hoursByVenue[key], null, alive);
           persistTeams();
           setTimeout(() => { afterTeamChange(); teamCloudPush(); }, 0);
         }
@@ -523,7 +538,46 @@
     return root;
   }
 
-  function getMembers(venueType) { return window.__kiwiTeamV2.byVenue[venueType] || []; }
+  /* La liste enregistrée, à modifier. */
+  function roster(venueType) { return window.__kiwiTeamV2.byVenue[venueType] || []; }
+
+  const storeToday = () => window.KiwiPlanningCore.storeToday();
+  function over(venueType) {
+    const leaving = roster(venueType).filter((m) => m && m.lastDay);
+    return leaving.length ? leaving.filter((m) => window.KiwiTeamFormer.isOver(m, storeToday())) : leaving;
+  }
+
+  /* L'équipe d'aujourd'hui, à montrer : sans ceux dont le dernier jour est passé. Rien n'est écrit parce qu'une date est
+     passée (team/former.js › isOver). */
+  function getMembers(venueType) {
+    const gone = over(venueType);
+    return gone.length ? roster(venueType).filter((m) => !gone.includes(m)) : roster(venueType);
+  }
+
+  /* Ceux qui l'ont quittée : ils comptent encore dans la paie des jours où ils y étaient (pay-rule.js › paidPeople). */
+  function getFormer(venueType) {
+    const gone = over(venueType).map((m) => window.KiwiTeamFormer.record(m, m.lastDay, 0));
+    return [...gone, ...(window.__kiwiTeamV2.formerByVenue[venueType] || [])];
+  }
+
+  /* Quelqu'un s'en va (team/leaving.js). Un dernier jour à venir : il reste dans l'équipe jusque-là, et '' annule son
+     départ. Aujourd'hui, avant, ou déjà parti : il la quitte, sa paie et ses heures restent. `erased` (« Ajouté par
+     erreur ») : rien ne reste. Rend sa fiche, ou null quand il n'y a rien à faire. */
+  function leave(venueType, id, lastDay, erased) {
+    const root = window.__kiwiTeamV2, Former = window.KiwiTeamFormer, list = roster(venueType), left = root.formerByVenue[venueType] || [];
+    const m = list.find((x) => x.id === id), before = left.find((x) => x.id === id);
+    const past = Former.isDay(lastDay) && lastDay <= storeToday();
+    if (!m && !(before && (past || erased))) return null;
+    if (m && !past && !erased) { m.lastDay = Former.isDay(lastDay) ? lastDay : ''; saveCustomTeams(); return m; }
+    const now = Date.now();
+    if (m) list.splice(list.indexOf(m), 1);
+    if (erased) delete (root.hoursByVenue[venueType] || {})[id];
+    delete (root.shiftsByVenue[venueType] || {})[id];   // ses services à venir partent du planning
+    root.removedByVenue[venueType] = mergeRemoved(root.removedByVenue[venueType], [{ id, ts: now, ...(erased ? { erased } : {}) }]);
+    root.formerByVenue[venueType] = Former.merge(left, erased ? [] : [Former.record(m || before, lastDay, Math.max(now, before ? before.at + 1 : 0))], root.removedByVenue[venueType]);
+    saveCustomTeams();
+    return m || before;
+  }
 
   function getHours(venueType) { return window.__kiwiTeamV2.hoursByVenue[venueType] || {}; }
 
@@ -546,6 +600,7 @@
    * et le serveur, qui refuse un document vide, ne pouvait jamais enregistrer la
    * suppression du dernier salarié : il gardait son accès à l'app employé. */
   if (!window.__kiwiTeamV2.removedByVenue) window.__kiwiTeamV2.removedByVenue = {};
+  if (!window.__kiwiTeamV2.formerByVenue) window.__kiwiTeamV2.formerByVenue = {};
   /* Les codes partent vers la caisse AVANT la remontée de la fiche Équipe (afterTeamChange publie
      d'abord) : si la fiche, elle, ne s'enregistre pas, le patron le voit et peut relancer, au lieu de
      croire l'équipe sauvegardée (cloud-doc.js annonce chaque issue par `kiwi:doc-push`). */
@@ -575,6 +630,6 @@
     toast(copy[0], { type: 'pend', duration: 12000, action: { label: copy[1], onClick: () => { saveFailureShown = false; teamCloudPush(); } } });
   }
 
-  return Object.freeze({ isCode, memberCode, codeUnresolved, rosterHasUnresolved, diskMembers, outboundMembers, fillCodes, applyServerCodes, reservedCode, publishPins, teamAccount, rosterWriteBlocked, loadCustomTeams, cleanRemoved, mergeRemoved, cleanLocks, mergeLocks, persistTeams, afterTeamChange, saveCustomTeams, mergeByDay, mergeTeamDoc, teamCloudInit, teamReadTimedOut, hydrateCodes, teamCloudBind, teamCloudPush, ensureVenueData, getMembers, getHours, getShifts, periodOffsets, current() { return window.__kiwiTeamV2; }, setPageActive(value) { pageActive = value; }, resetReadFailure() { teamReadFailed = false; } });
+  return Object.freeze({ isCode, memberCode, codeUnresolved, rosterHasUnresolved, diskMembers, outboundMembers, fillCodes, applyServerCodes, reservedCode, publishPins, teamAccount, rosterWriteBlocked, loadCustomTeams, cleanRemoved, mergeRemoved, cleanLocks, mergeLocks, persistTeams, afterTeamChange, saveCustomTeams, mergeByDay, mergeTeamDoc, teamCloudInit, teamReadTimedOut, hydrateCodes, teamCloudBind, teamCloudPush, ensureVenueData, roster, getMembers, getFormer, leave, getHours, getShifts, periodOffsets, current() { return window.__kiwiTeamV2; }, setPageActive(value) { pageActive = value; }, resetReadFailure() { teamReadFailed = false; } });
   } });
 })();

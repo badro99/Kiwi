@@ -120,10 +120,10 @@ function roleText(m) { return str([m?.role,m?.function,m?.department].filter(Boo
 function floorMember(m) { return /serveur|server|waiter|service|salle|rang|maitre|barista|barman|accueil|host|manager|proprietaire|owner|staff|equipier/.test(roleText(m)); }
 function teamCoverage(team, startAt, endAt, zone = TZ) {
   const p = dateParts(startAt,zone), day = `${p.year}-${p.month}-${p.day}`, days = [addDays(day,-1),day];
-  const members = team?.members || [], shifts = team?.shifts || {};
-  const configuredToday = members.some((m) => Object.prototype.hasOwnProperty.call(shifts[m?.id] || {},day));
+  const members = team?.members || [], shifts = team?.shifts || {}, here = (m, d) => !m?.lastDay || d <= m.lastDay; // un service prévu après son dernier jour ne compte plus
+  const configuredToday = members.some((m) => here(m,day) && Object.prototype.hasOwnProperty.call(shifts[m?.id] || {},day));
   const active = members.filter(floorMember).filter((m) => days.some((d) => {
-    const s=(shifts[m?.id]||{})[d]; if(!s||s.off||!HHMM.test(s.start)||!HHMM.test(s.end))return false;
+    const s=(shifts[m?.id]||{})[d]; if(!s||!here(m,d)||s.off||!HHMM.test(s.start)||!HHMM.test(s.end))return false;
     const a=zonedEpoch(d,s.start,zone),z=zonedEpoch((timeMin(s.end)??0)>(timeMin(s.start)??0)?d:addDays(d,1),s.end,zone); // HHMM vérifié : timeMin rend un nombre
     return a<=startAt&&z>=endAt;
   }));

@@ -143,8 +143,9 @@ function nearKey(a, b) {
  * près s'il n'y a qu'une fiche aussi proche. Ce qui ne trouve personne reste
  * sous son nom (« name:… »), avec le nom tel qu'il a été tapé.
  * @param {Record<string, {cents:number,count:number,lines:any[]}>} advances
- * @param {any[]} members  les membres du document `team` */
-export function foldToTeam(advances, members) {
+ * @param {any[]} members  les membres du document `team`
+ * @param {any[]} [former]  ceux qui l'ont quittée : ils ne prennent que ce qui n'est à personne de l'équipe */
+export function foldToTeam(advances, members, former) {
   const live = (Array.isArray(members) ? members : []).filter((m) => m && typeof m === 'object' && !m.deleted && MEMBER_ID.test(String(m.id || '')));
   const keysOf = (m) => {
     const full = nameKey(m.name || [m.firstName, m.lastName].filter(Boolean).join(' '));
@@ -170,7 +171,7 @@ export function foldToTeam(advances, members) {
     const typed = (v.lines || []).map((l) => payeeName(l.reason) || bareName(l.reason)).filter(Boolean).pop() || id.slice(5);
     add(id, v, typed);
   }
-  return out;
+  return Array.isArray(former) && former.length ? foldToTeam(out, former) : out;
 }
 
 /* Le mois commercial en cours, pour la caisse : « déjà 400 MAD ce mois ».
@@ -185,11 +186,11 @@ export async function monthAdvanceTotals(env, merchant, now = Date.now(), member
 }
 
 /* Un mois commercial entier (« 2026-12 »), pour la page Équipe. */
-export async function monthAdvances(env, merchant, month, members) {
+export async function monthAdvances(env, merchant, month, members, former) {
   const m = /^(\d{4})-(\d{2})$/.exec(String(month || ''));
   if (!m || +m[2] < 1 || +m[2] > 12) return null;
   const last = new Date(Date.UTC(+m[1], +m[2], 0)).getUTCDate();
-  return foldToTeam(await tillAdvances(env, merchant, `${m[1]}-${m[2]}-01`, `${m[1]}-${m[2]}-${String(last).padStart(2, '0')}`), members);
+  return foldToTeam(await tillAdvances(env, merchant, `${m[1]}-${m[2]}-01`, `${m[1]}-${m[2]}-${String(last).padStart(2, '0')}`), members, former);
 }
 
 /* Les noms tapés à la caisse depuis 60 jours, pas encore dans l'équipe ni

@@ -1,4 +1,6 @@
 // Versioned staff credentials. No schema change; legacy plaintext is read during transition.
+import Catalog from '../../assets/permissions-catalog.js';
+import { teamRemovedIds } from './_team-left.js';
 const enc = new TextEncoder(), dec = new TextDecoder();
 const b64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const un64 = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
@@ -134,7 +136,42 @@ async function lookup(env, merchants, code) {
     }
     delete row.pin;
   }
-  return rows;
+  const over = new Map();
+  for (const merchant of new Set(rows.map((row) => row.merchant))) over.set(merchant, await endedStaff(env, merchant));
+  return rows.filter((row) => !over.get(row.merchant).has(row.id));
+}
+const nameOf = (m) => Catalog.normRole(`${m.firstName || ''} ${m.lastName || ''}`);
+/* Ce que tiennent ces personnes : leurs codes, sous toutes leurs empreintes, et les noms de qui n'en a pas de lisible. */
+async function codesOf(env, merchant, people) {
+  const pins = new Set(), unread = new Set();
+  for (const member of (await codeDocument(env, merchant, 'team', { members: people })).members) {
+    const code = String(member.pinCode || member.password || '').trim();
+    if (valid(code)) [code, ...await pinHashes(env, merchant, code)].forEach((pin) => pins.add(pin)); else unread.add(nameOf(member));
+  }
+  return { pins, unread };
+}
+/* Les lignes staff_pins de ces personnes : celles qui portent leur code, ou leur nom quand ce code n'est plus lisible.
+ * Jamais une ligne de propriétaire (un salarié a pu recevoir les mêmes quatre chiffres, et le patron resterait dehors),
+ * ni celle de quelqu'un qui reste (`staying`) : la même personne réinscrite, un collègue qui a repris le code, un homonyme. */
+export async function staffRowsOf(env, merchant, people, staying) {
+  if (!people.length) return [];
+  const theirs = await codesOf(env, merchant, people);
+  const rows = ((await env.DB.prepare('SELECT id, pin, name, role FROM staff_pins WHERE merchant = ?').bind(merchant).all()).results || [])
+    .map((row) => ({ ...row, name: Catalog.normRole(row.name) }))
+    .filter((row) => !Catalog.ownerTitle(row.role) && (theirs.pins.has(row.pin) || theirs.unread.has(row.name)));
+  const names = new Set(rows.map((row) => row.name)), kept = await codesOf(env, merchant, staying.filter((m) => names.has(nameOf(m))));
+  return rows.filter((row) => !kept.pins.has(row.pin) && (theirs.pins.has(row.pin) || !kept.unread.has(row.name))).map((row) => String(row.id));
+}
+/* Celles de qui a passé son dernier jour (_team-left.js), tant qu'aucun enregistrement ne l'a sorti de l'équipe.
+ * `accessEnds` n'est écrit que si quelqu'un a un départ prévu : pour toutes les autres boutiques, une lecture qui ne
+ * rend rien. Une base muette se dit à l'appelant, qui refuse ; un document illisible ne ferme pas la boutique. */
+export async function endedStaff(env, merchant, now = Date.now()) {
+  const team = await env.DB.prepare(`SELECT data FROM store_docs WHERE merchant = ? AND feature = 'team' AND instr(data, '"accessEnds"') > 0`).bind(merchant).first();
+  let doc = null;
+  try { doc = team && JSON.parse(team.data); } catch (_) { /* illisible */ }
+  const gone = teamRemovedIds(doc, now), here = (doc && Array.isArray(doc.members) ? doc.members : []).filter((m) => m && typeof m === 'object');
+  const over = (m) => gone.has(String(m.id || ''));
+  return new Set(await staffRowsOf(env, merchant, here.filter(over), here.filter((m) => !over(m))));
 }
 export async function matchingStaffCodes(env, merchant, code) {
   return lookup(env, [merchant], code);

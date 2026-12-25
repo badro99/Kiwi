@@ -41,9 +41,10 @@ export function mergeAdvances(cache, fresh) {
  * Commissions, /api/commissions). Elle entre dans le brut ; un remboursement
  * au-delà des ventes ne la rend jamais négative. */
 export function statementRows(core, venue, period, members, advances = {}, commissions = {}) {
-  const key = core.teamKey(venue);
+  const key = core.teamKey(venue), end = period.days.at(-1);
   return members.map(member => {
     const f = core.payrollFigures([member], key, period);
+    const pay = core.payAt(member, (member.lastDay && member.lastDay < end ? member.lastDay : end).slice(0, 7));   // le taux de CETTE période, pas celui d'aujourd'hui
     const raw = commissions[member.id], commission = Number.isSafeInteger(raw) && raw > 0 ? raw : 0;
     const base = core.payCents(f.baseDue), gross = base + core.payCents(f.variablePay) + commission;
     const advance = advances[member.id] || 0;
@@ -52,7 +53,7 @@ export function statementRows(core, venue, period, members, advances = {}, commi
     if (rated && advance > gross) throw Object.assign(new Error('advance-exceeds-gross'), { memberId:member.id, memberName:core.memberFullName(member) });
     return { id:member.id, name:core.memberFullName(member), hours:f.totalHours,
       ref:'RP-' + String(period.days[0]).replace(/\D/g, '') + '-' + String(member.id).replace(/[^A-Za-z0-9]/g, '').slice(0, 24),
-      rate: +member.hourlyRate > 0 ? core.payCents(member.hourlyRate) : null,
+      rate: +pay.hourlyRate > 0 ? core.payCents(pay.hourlyRate) : null,
       base, commission, gross, advance, net:gross - advance, rated };
   });
 }
@@ -96,8 +97,8 @@ export function openPayStatement(core, selected, archiveOverride) {
   if (!core || core.hours.payrollAccess() !== 'full') return;
   const venue = window.KiwiVenue?.getCurrentVenueData?.();
   if (!venue) return core.toast(c.unavailable, { type:'warning' });
-  const members = core.getMembers(core.teamKey(venue));
   const period = core.buildPeriod(window.__kiwiTeamV2.periodKind || 'week');
+  const members = core.paidMembers(core.teamKey(venue), period.days);
   if (!members.length || !period.days.length) return core.toast(c.unavailable, { type:'warning' });
   const esc = core.esc;
   const archive = archiveOverride || createArchive(core.teamSlug?.() || window.Kiwi?.__teamProfileCore?.teamSlug?.());

@@ -901,12 +901,9 @@
   "assets/team/profile-ui.js": {
     "entryPoints": 8,
     "owners": [
-      "__kiwiTeamConfirmModal",
       "__kiwiTeamModal",
       "__kiwiTeamProfileDrawer",
       "kt-add-member",
-      "kt-confirm-delete",
-      "kt-delete-member",
       "kt-edit-member",
       "kt-employee-app",
       "kt-lang-toggle",

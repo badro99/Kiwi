@@ -64,7 +64,7 @@ for (const lang of ['fr', 'en', 'ar']) {
   const inputs = [{value:'12.34', reportValidity:()=>true, getAttribute:()=>member.id}];
   globalThis.window = { KiwiVenue:{ getCurrentVenueData:()=>r.venue }, __kiwiTeamV2:{periodKind:'week'} };
   globalThis.document = { createElement:()=>({ style:{}, setAttribute(){}, contentDocument:{ fonts:{ ready:Promise.resolve() } }, contentWindow:{focus(){},print(){printed++;}} }) };
-  const uiCore = {...core, getMembers:()=>[member,salaried], buildPeriod:()=>period,
+  const uiCore = {...core, paidMembers:()=>[member,salaried], buildPeriod:()=>period,
     modal:options=>{ form=options; return {el:{ querySelector:s=>controls[s], querySelectorAll:s=>s === '[data-pay-advance]' ? inputs : [], appendChild:f=>{appended=f;}, addEventListener:(type, fn)=>{ if (type === 'click') clickHandler = fn; } },close(){}}; } };
   const toasts = [];
   /* The real route on the real schema, reached through the real client module. */

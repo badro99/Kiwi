@@ -229,7 +229,7 @@ function renderMarges(o) {
   const costs = { items: { p1: { cost: 2, at: 1 } }, ingredients: [], recipes: {}, charges: [], targets: {} };
   const charges = { v: 1, lines: [{ id: 'rent', label: 'Loyer', cat: 'rent', freq: 'month', versions: [{ from: '2025-01', amount: 3100 }], until: null }],
     social: { rate: 20 }, commissions: { methods: { card: 2 }, channels: {} } };
-  const labour = (days) => ({ baseDue: 100 * days.length, variablePay: 0, baseMass: 3000, salaried: 1, rated: 0, members: 1 });
+  const labour = (days) => ({ baseDue: 100 * days.length, variablePay: 0, baseMass: 3000, monthBase: 3000, salaried: 1, rated: 0, members: 1 });
   const r = renderMarges({ menu, sales, costs, charges, labour });
   const days = E.days.lastDays(r.iso, 7);
   /* La journée en cours ne porte que sa part écoulée (charges.js › result) :

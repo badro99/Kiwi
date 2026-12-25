@@ -10,6 +10,7 @@
 //                des deux, engine.js › extraCosts).
 // Tout en centimes. Les salaires ne sortent d'ici qu'en un seul total.
 import Engine from '../../assets/charges-engine.js';
+import Former from '../../assets/team/former.js';
 import { CHARGE_CAT, GOODS_CATS, extraCosts, spentRows } from '../../assets/expenses/engine.js';
 import { businessBoundary, businessDate, addBusinessDays, merchantCutoff, merchantZone } from './_business-day.js';
 import { LIVE } from './_ledger.js';
@@ -30,10 +31,10 @@ async function docOf(env, merchant, feature) {
 
 /* Les prénoms de l'équipe, et rien d'autre du document : « Saad » ou « Kawtar
    cuisine » dans le motif d'une sortie, c'est quelqu'un de l'équipe qu'on a
-   payé (engine.js › classifyReason). Jamais un code, jamais un salaire. */
+   payé (engine.js › classifyReason). Jamais un code, jamais un salaire. Ceux
+   qui sont partis aussi : une sortie d'octobre à leur nom reste de la paie. */
 export function staffNames(team) {
-  const members = team && Array.isArray(team.members) ? team.members : [];
-  const names = members.map((m) => String((m && m.firstName) || '').trim()).filter((n) => n.length >= 3 && n.length <= 40);
+  const names = Former.everyone(team).map((m) => String((m && m.firstName) || '').trim()).filter((n) => n.length >= 3 && n.length <= 40);
   return [...new Set(names)].slice(0, 200);
 }
 
@@ -142,7 +143,7 @@ export async function overheadsOf(env, merchant, fromDay, toDay, o = {}) {
   const openOf = (d) => Engine.openOn(hoursDoc, d);
   const weights = Engine.dayWeights(days, openOf, today, share);
 
-  const members = team && Array.isArray(team.members) ? team.members.filter((m) => m && m.id) : [];
+  const members = Former.everyone(team);
   const hours = team && team.hours && typeof team.hours === 'object' ? team.hours : {};
   const opened = o.first === undefined ? '' : firstOf(businessDate(o.first == null ? now : o.first, cutoff, zone));
   const labour = (list) => { const f = payrollFigures(members, hours, { days: list.filter((d) => d >= opened) }); return f.salaried || f.rated ? f : null; };

@@ -5,6 +5,7 @@
  * tableau de bord, et le jour de la semaine est le bon (pas de décalage de
  * fuseau). Le vrai module, des aides injectées minimales. */
 import assert from 'node:assert/strict';
+import PayRule from '../assets/team/pay-rule.js';
 
 globalThis.window = { KiwiPlanningCore: { optimize: () => ({ assignments: [
   { memberId: 'm1', day: '2026-12-01', start: '09:00', end: '17:00' },
@@ -18,7 +19,7 @@ function sheet(lang) {
   const handlers = {};
   let body = '';
   createOptimiser({
-    esc: (s) => String(s), handlers, memberFullName: () => 'Lina TEST', render() {}, saveCustomTeams() {}, toast() {},
+    esc: (s) => String(s), handlers, memberFullName: () => 'Lina TEST', payAt: PayRule.payAt, render() {}, saveCustomTeams() {}, toast() {},
     modal: (o) => { body = o.body; return { el: { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] }, close() {} }; },
     planningContext: () => ({ period: { days: ['2026-12-01', '2026-12-06'] }, planning: {}, shifts: {}, members: [{ id: 'm1' }], key: 'k' }),
     planningCopy: () => ({}), planningHolidaysByDay: () => ({}), planningHoursKey: () => 'h',

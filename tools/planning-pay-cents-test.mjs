@@ -8,12 +8,13 @@
  * le variable et la masse de base en flottants. Les en-têtes de jours de la grille
  * des heures étaient en français même en arabe.
  *
- * Tout passe maintenant par payCents / fmtPay (assets/team.js), additionnés en
+ * Tout passe maintenant par payCents (assets/team/pay-rule.js) et fmtPay (assets/team.js), additionnés en
  * centimes entiers. Ce fichier exécute le vrai payrollFigures (via le banc de
  * paie), la vraie vue de paie (ES module) et les vraies fonctions payCents/fmtPay. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import PayRule from '../assets/team/pay-rule.js';
 import { clients } from './payroll-harness.mjs';
 
 let checks = 0;
@@ -59,8 +60,8 @@ const grabConst = (start) => {
 };
 globalThis.window = { __kiwiTeamV2: { periodKind: 'week', hoursByVenue: {}, shiftsByVenue: {} }, KiwiVenue: { getCurrentVenueData: () => ({ type: 'restaurant' }) } };
 globalThis.document = { addEventListener() {}, documentElement: { lang: 'fr' }, querySelector: () => null, querySelectorAll: () => [] };
-const { payCents, fmtPay } = vm.runInNewContext(`${grabConst('const payCents = ')};\n${grabConst('const fmtPay = ')};\n({ payCents, fmtPay })`,
-  { window: globalThis.window, document: globalThis.document, Math, Number });
+const { payCents, fmtPay } = vm.runInNewContext(`const { payCents } = KiwiPayRule;\n${grabConst('const fmtPay = ')};\n({ payCents, fmtPay })`,
+  { KiwiPayRule: PayRule, window: globalThis.window, document: globalThis.document, Math, Number });
 ok(payCents(4.35) === 435 && payCents(1.005) === 101 && payCents(0.1 + 0.2) === 30 && payCents(-12.9) === -1290, 'payCents : 4,35 → 435, jamais 434 ; 0,1 + 0,2 → 30');
 ok(payCents('abc') === 0 && payCents(undefined) === 0 && payCents(NaN) === 0, 'payCents : une valeur absente ou illisible vaut zéro');
 const flat = (s) => String(s).replace(/[  \s]+/g, ' ');
@@ -79,7 +80,7 @@ function view(lang) {
     buildPeriod: () => ({ days: ['2026-10-05', '2026-10-06'], startFr: '05/10', endFr: '06/10' }),
     correctionsHtml: fn, dateLocale: () => localeOf(lang), deferredMark: fn, esc: (v) => String(v), fmtHours: (v) => String(v), fmtMad: (n) => String(Math.round(n)) + ' MAD', fmtPay, payCents,
     getHours: () => ({ m1: { '2026-10-06': 1 }, m2: { '2026-10-06': 1 }, m3: { '2026-10-06': 1 } }), getMembers: () => members,
-    hourlyPayFor: (m, h) => Math.round(h * m.hourlyRate * 100) / 100,
+    hourlyPayFor: (m, h) => Math.round(h * m.hourlyRate * 100) / 100, isRated: PayRule.isRated,
     initials: () => 'X', jobName: (v) => v, memberFullName: (m) => m.firstName, pad: (n) => String(n).padStart(2, '0'),
     payrollFigures: () => ({}), periodNavigatorHtml: fn, periodPillsHtml: fn, render() {}, renderPlanningPane: fn, saveCustomTeams() {},
     shiftHours: (s) => (minutes(s.end) - minutes(s.start)) / 60, svgIcon: fn,

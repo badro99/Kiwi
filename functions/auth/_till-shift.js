@@ -25,6 +25,7 @@
  */
 import { hmacHex, json, slugMerchant, tillVerification, employeeRoleOpensDashboard, verifyStaffPin } from './_lib.js';
 import { discountByDepartment } from './_dashboard-door.js';
+import { endedStaff } from './_staff-codes.js';
 
 export const SHIFT_PREFIX = 'ks1.';
 const SHIFT_TTL_MS = 12 * 3600000;
@@ -129,7 +130,7 @@ async function readShiftProof(secret, token, now) {
    verifyStaffPin, s'il s'agit d'un gérant ou d'un propriétaire. */
 async function staffOnShift(env, merchant, id) {
   const row = await env.DB.prepare('SELECT id, name, role, merchant FROM staff_pins WHERE id = ?').bind(String(id)).first();
-  if (!row) return null;
+  if (!row || (await endedStaff(env, row.merchant)).has(String(row.id))) return null;   // dernier jour passé : la caisse laissée ouverte ne vaut plus son accord
   if (row.merchant !== merchant) {
     const r = await env.DB.prepare('SELECT merchant, account_id FROM merchant_config WHERE merchant IN (?, ?)')
       .bind(merchant, row.merchant).all();

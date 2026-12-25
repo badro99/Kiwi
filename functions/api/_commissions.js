@@ -44,6 +44,7 @@ export function commissionsReport({ sales = [], refunds = [], members = [] } = {
   const byName = new Map();
   for (const m of roster) {
     const k = nameKey(memberName(m));
+    if (m.left && byName.has(k)) continue; // quelqu'un de l'équipe porte ce nom : c'est le sien
     /* Deux fiches au même nom : aucune ne prend les ventes de l'autre. */
     byName.set(k, byName.has(k) ? null : m);
   }
@@ -64,7 +65,7 @@ export function commissionsReport({ sales = [], refunds = [], members = [] } = {
     }
     return rows.get(key);
   };
-  for (const m of roster) if (memberRate(m) != null) rowFor(m.id, memberName(m));
+  for (const m of roster) if (!m.left && memberRate(m) != null) rowFor(m.id, memberName(m));
   for (const s of sales) {
     const r = rowFor(s && s.seller_id, s && s.seller_name);
     const target = r || unattributed;
