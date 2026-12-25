@@ -25,6 +25,9 @@
  *   saleFields()      { priceListId, priceListApproval } à joindre à la vente
  *   receiptLabel()    « Tarif · Gros » pour le reçu, '' au principal
  *   reset()           retour au principal (ticket suivant)
+ *   held()            le tarif du ticket à garder avec lui (null au principal)
+ *   rehold(x, ask)    le lui rendre ; ask : un accord de plus de quatre heures se redemande
+ *   nameIn(x)         « Tarif · Gros » pour un tarif gardé, '' s'il n'existe plus
  *   subscribe(fn)     appelée à chaque changement de tarif ou de copie
  *   chipHtml()        le bouton du ticket ; open() la feuille de choix
  */
@@ -34,6 +37,7 @@
 
   var MAIN = 'main';
   var REFRESH_MS = 5 * 60000;
+  var PROOF_MS = 4 * 3600000;   // l'accord d'un responsable vaut quatre heures (functions/api/_price-list-sale.js)
   var listeners = [];
   var snap = { lists: [], prices: {}, free: {}, clients: {}, at: 0 };
   var lastP = null;          // la copie du catalogue vue par apply() : pour savoir si un tarif est plus bas
@@ -150,7 +154,7 @@
     ask(L('Tarif', 'Price list', 'التسعيرة') + ' · ' + title, function () {
       var mgr = null;
       try { mgr = window.KiwiCaissePairing && window.KiwiCaissePairing.lastManager(); } catch (_) {}
-      set({ id: id, why: why, approval: (mgr && mgr.approval) || '', approvedBy: (mgr && mgr.name) || '', clientId: sel.clientId });
+      set({ id: id, why: why, approval: (mgr && mgr.approval) || '', approvedBy: (mgr && mgr.name) || '', clientId: sel.clientId, at: Date.now() });
       done(true);
     }, { kind: 'price-list', listId: id }, { onCancel: function () { done(false); } });
   }
@@ -192,6 +196,18 @@
     return c.isMain ? '' : L('Tarif', 'Price list', 'التسعيرة') + ' · ' + c.name;
   }
   function reset() { set({ id: MAIN, why: 'main', approval: '', approvedBy: '', clientId: '' }); }
+  function held() { return sel.id === MAIN ? null : Object.assign({}, sel); }
+  function nameIn(was) { var l = was && byId(was.id); return l ? L('Tarif', 'Price list', 'التسعيرة') + ' · ' + nameOf(l) : ''; }
+  function rehold(was, ask) {
+    var list = was && byId(was.id);
+    if (!list || list.isMain) { reset(); return; }
+    if (ask && was.approval && Date.now() - (+was.at || 0) > PROOF_MS) {
+      set({ id: MAIN, why: 'main', approval: '', approvedBy: '', clientId: was.clientId || '' });
+      approve(was.id, was.why, nameOf(list), function () {});
+      return;
+    }
+    set(Object.assign({}, was));
+  }
 
   /* ── le bouton du ticket et la feuille de choix ── */
   function css() {
@@ -275,7 +291,7 @@
 
   window.KiwiTillPriceList = {
     apply: apply, priceFor: priceFor, current: current, onCustomer: onCustomer, choose: choose,
-    saleFields: saleFields, receiptLabel: receiptLabel, reset: reset, refresh: refresh,
+    saleFields: saleFields, receiptLabel: receiptLabel, reset: reset, held: held, rehold: rehold, nameIn: nameIn, refresh: refresh,
     subscribe: function (fn) { if (typeof fn === 'function' && listeners.indexOf(fn) < 0) listeners.push(fn); },
     lists: function () { return [mainList()].concat(others()).map(function (l) { return Object.assign({}, l, { name: nameOf(l) }); }); },
     freshness: freshness,

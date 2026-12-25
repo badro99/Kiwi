@@ -1,9 +1,9 @@
-import { $, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, pad2, fmtHM, DAYS, icons, renderTicket, looseOf, camSupported, $$, commitEan, openCamScan, renderCats, holdStock, renderGrid, renderExchNote, renderCasse, renderScan, renderSuppliers, renderClientes, fmtDT, esc, updateRegistryContribution, useKiwiCl, fmtDay, wireSellSearch, openClientModal } from './pos-maison/sales.js?v=326';
+import { $, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, pad2, fmtHM, DAYS, icons, renderTicket, looseOf, camSupported, $$, commitEan, openCamScan, renderCats, holdStock, renderGrid, renderExchNote, renderCasse, renderScan, renderSuppliers, renderClientes, fmtDT, esc, updateRegistryContribution, useKiwiCl, fmtDay, wireSellSearch, openClientModal } from './pos-maison/sales.js?v=330';
 import { avoirExpiryBody, localAvoirUntil, avanceExpiresAt, heldLines, askAvoirHolder } from './retail-avance.js?v=8';
-import { rewardDiscount as loyaltyRewardDiscount } from './loyalty-rules.js?v=19'; import { rewardFits, dropEmptyReward } from './retail-reward.js?v=4'; import { giftTicket } from './pos-boutique/gift-ticket.js?v=6';
+import { rewardDiscount as loyaltyRewardDiscount } from './loyalty-rules.js?v=19'; import { rewardFits, dropEmptyReward } from './retail-reward.js?v=4'; import { sayGone } from './retail-open-tickets.js?v=6'; import { giftTicket } from './pos-boutique/gift-ticket.js?v=6';
 import { tillNow } from './pos-boutique/till-clock.js?v=2'; import { repaintCalm } from './pos-boutique/calm-typing.js?v=1'; import { settleBalances } from './retail-settle.js?v=3';
-import { lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay } from './pos-maison/checkout.js?v=326';
-import { intake, renderMovements, renderInventaire } from './pos-maison/inventory.js?v=326';
+import { lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay } from './pos-maison/checkout.js?v=330';
+import { intake, renderMovements, renderInventaire } from './pos-maison/inventory.js?v=330';
 import { zFresh, zElsewhere, zFloorFrom, zWholeDay, zCounted, zIsDelivery, zSplitParts, zSalesFor, zSentParts, zTicketOpts, zPair, zPrintPair, zStoreHead, zDeliveryRows, zCloseTotals } from './pos-boutique/z-split.js?v=12'; import { mzLivraisons } from './pos-maison/delivery.js?v=38'; import { relancesView, openOne } from './pos-boutique/relances.js?v=20'; import { webOrdersWatch } from './pos-boutique/web-orders.js?v=4';
 import { mzKitRail, mzKitRailPaint, mzKitReady, mzKitFloat } from './pos-maison/kit-2027.js?v=28'; import { mzCashMoveFor, mzMoveTotals, mzReportMoves } from './pos-maison/cash-moves.js?v=14'; import { mzSettle } from './pos-maison/catalog-settle.js?v=1'; import { mzSaleDiscount } from './pos-maison/sale-discount.js?v=3'; import { cardCheckHtml, cardCheckWire, cardCheckValue } from './pos-boutique/card-check.js?v=2';
 import { mzOpenDrawerNoSale } from './pos-maison/drawer.js?v=5'; import { outsideWindow } from './pos-boutique/return-window.js?v=12';
@@ -90,8 +90,9 @@ import { mzRegister } from './pos-maison/register.js?v=6';
      variante et la douchette parlent tous l’inventaire en direct. La baisse de
      stock à la vente reste en mémoire (démo) ; la saisie de stock et la création
      de produits se font dans la vue Inventaire et persistent dans la base. */
-  let RAYONS = [], P = {}, BY_EAN = {};
+  let RAYONS = [], P = {}, WAS = {}, BY_EAN = {};   // WAS : P d'avant, pour nommer un article qui vient de disparaître
   function rebuildCatalog() {
+    WAS = P;
     if (!window.KiwiBoutiqueCatalog) { RAYONS = []; P = {}; BY_EAN = {}; return; }
     const c = window.KiwiBoutiqueCatalog.compat();
     RAYONS = c.RAYONS; P = c.P; BY_EAN = c.BY_EAN;
@@ -1222,8 +1223,7 @@ import { mzRegister } from './pos-maison/register.js?v=6';
     return claimTicketNumber().then((n) => {
       /* The ticket object, not merely state.ticket, is captured. A reset while
          the request is in flight cannot put the old response on the new cart. */
-      ticket.num = n;
-      ticket.period = ticketPeriod();
+      if (!ticket.num) { ticket.num = n; ticket.period = ticketPeriod(); }   // un ticket retrouvé après un rechargement garde le sien
       ticket.numbering = false;
       ticket.numError = false;
       if (state.ticket === ticket && root) { renderTicket(); icons(); }
@@ -1783,7 +1783,10 @@ import { mzRegister } from './pos-maison/register.js?v=6';
     picks.forEach((ln) => holdStock(ln.pid, ln.size, ln.qty, ln.isPiece));
   }
   /* Drop ticket lines whose product vanished from the catalogue. */
-  function pruneTicket() { if (state.ticket) state.ticket.lines = state.ticket.lines.filter((ln) => P[ln.pid]); }
+  function pruneTicket() {
+    const gone = state.ticket ? state.ticket.lines.filter((ln) => !P[ln.pid]) : [], tr = (s) => (globalThis.window?.KiwiCaisseLang || { tr: (x) => x }).tr(s); if (!gone.length) return;
+    state.ticket.lines = state.ticket.lines.filter((ln) => P[ln.pid]); sayGone(gone.map((ln) => (WAS[ln.pid] || {}).name || tr('Article')), toast, tr);
+  }
   let settleCatalog = () => refreshAfterCatalog();
   function refreshAfterCatalog() {
     if (!root) return;
@@ -2363,4 +2366,4 @@ import { mzRegister } from './pos-maison/register.js?v=6';
     idle: () => !(state.ticket && ((state.ticket.lines || []).length || (state.ticket.client && state.ticket.client !== 'passage'))) && !state.exchange && !state.ret,
   });
 
-export { AVOIRS, BY_EAN, CL, CLIENTES, IS_DEMO, P, RAYONS, RETAIN_DAYS, SALES, STAFF, _bqKey, activeAvoirs, assignTicketNumber, avoirExpired, bqMoney, bqPaymentMethod, bqPaymentParts, bqPost, bqSaveProvisional, businessDateKey, checkout, closeVeil, creditErrorDetail, creditFromServer, creditIntent, creditRequest, depotOn, ensureOriginalSale, ensureStockJournal, findSale, firstFree, firstName, freshTicket, headSubVente, initials, isConsignedProduct, isOfflineRef, issueAvoir, lineDeal, linePromo, lineUnit, merchantSlug, newSaleId, nextStandaloneTicketNumber, openVeil, originalSalePayload, payExistingBalance, persistAvoirs, persistDay, persistStock, pieceUnitPrice, promoFor, promoForLine, pruneTicket, pvPaired, pvReal, queueIfOffline, rebuildCatalog, recordReturn, refreshOps, refreshRemoteAvoirs, renderAll, renderBadges, root, saleClient, salesToday, shiftDateKey, sizeWord, sizesOf, stableCreditIssueId, stableRefundId, state, stockAdd, stockOf, switchView, ticketClient, ticketCount, ticketTotals, toast, whenLabel };
+export { AVOIRS, BY_EAN, CL, CLIENTES, IS_DEMO, P, RAYONS, RETAIN_DAYS, SALES, STAFF, _bqKey, activeAvoirs, assignTicketNumber, avoirExpired, bqMoney, bqPaymentMethod, bqPaymentParts, bqPost, bqSaveProvisional, businessDateKey, checkout, closeVeil, creditErrorDetail, creditFromServer, creditIntent, creditRequest, depotOn, ensureOriginalSale, ensureStockJournal, findSale, firstFree, firstName, freshTicket, headSubVente, initials, isConsignedProduct, isOfflineRef, isToday, issueAvoir, lineDeal, linePromo, lineUnit, merchantSlug, newSaleId, nextStandaloneTicketNumber, openVeil, originalSalePayload, payExistingBalance, persistAvoirs, persistDay, persistStock, pieceUnitPrice, promoFor, promoForLine, pruneTicket, pvPaired, pvReal, queueIfOffline, rebuildCatalog, recordReturn, refreshOps, refreshRemoteAvoirs, renderAll, renderBadges, root, saleClient, salesToday, shiftDateKey, sizeWord, sizesOf, stableCreditIssueId, stableRefundId, state, stockAdd, stockOf, switchView, ticketClient, ticketCount, ticketTotals, toast, whenLabel };
