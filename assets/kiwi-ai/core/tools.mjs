@@ -54,13 +54,15 @@ export const schemas = () => (made = made || Object.entries(TOOLS).map(([name, t
 /* Un nom inventé (« toString », « __proto__ ») n'est pas un outil. */
 const tool = (name) => (Object.prototype.hasOwnProperty.call(TOOLS, name) ? TOOLS[name] : null);
 /* Ne garde que ce que l'outil connaît, dans la bonne forme : le modèle comme le navigateur peuvent se tromper. */
+/* Une ligne de commande { name, quantity, unit } : des mots courts et des nombres, rien d'emboîté. */
+const flat = (x) => Object.fromEntries(Object.entries(x).filter(([, v]) => typeof v === 'string' || typeof v === 'number').slice(0, 5).map(([k, v]) => [k.slice(0, 20), typeof v === 'string' ? v.slice(0, 60) : v]));
 export function cleanArgs(name, raw) {
   const t = tool(name), out = {}; let a = raw; if (typeof a === 'string') { try { a = JSON.parse(a || '{}'); } catch (_) { a = {}; } } if (!t || !a || typeof a !== 'object') return out;
   for (const [k, f] of Object.entries(t.p)) {
     let v = a[k]; if (v == null || v === '') continue;
     if (f.t === 'number') { v = typeof v === 'number' ? v : Number(String(v).replace(/[\s\u202f\u00a0]/g, '').replace(',', '.').replace(/[^\d.-]/g, '')); if (Number.isFinite(v)) out[k] = v; }
     else if (f.t === 'boolean') out[k] = v === true || v === 'true';
-    else if (f.t === 'array') { const l = (Array.isArray(v) ? v : String(v).split(',')).map((x) => (typeof x === 'object' ? x : String(x).trim().slice(0, 80))).filter(Boolean).slice(0, 12); if (l.length) out[k] = f.of.enum ? l.filter((x) => f.of.enum.includes(x)) : l; }
+    else if (f.t === 'array') { const l = (Array.isArray(v) ? v : String(v).split(',')).map((x) => (x && typeof x === 'object' ? flat(x) : String(x ?? '').trim().slice(0, 80))).filter(Boolean).slice(0, 12); if (l.length) out[k] = f.of.enum ? l.filter((x) => f.of.enum.includes(x)) : l; }
     else { v = String(v).trim().slice(0, k === 'text' ? 700 : 120); if (!f.e || f.e.includes(v)) out[k] = v; }
   }
   return out;

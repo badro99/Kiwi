@@ -10,6 +10,12 @@ import { home } from '../../../assets/kiwi-ai/core/home.mjs';
 
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 export const LANGS = ['fr', 'en', 'ar', 'dj', 'az'];
+/* Le corps d'une demande, borné : une question et six messages tiennent dans quarante mille signes. */
+export async function bodyOf(request, max = 40000) {
+  if (Number(request.headers.get('content-length')) > max * 4) return null;
+  try { const s = await request.text(); if (s.length > max) return null; const b = JSON.parse(s); return b && typeof b === 'object' && !Array.isArray(b) ? b : null; } catch (_) { return null; }
+}
+
 export async function aiDoor(request, env, asked) {
   const merchant = String(asked || '').slice(0, 64);
   if (!SLUG.test(merchant)) return { status: 400, error: 'merchant' };

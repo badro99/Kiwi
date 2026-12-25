@@ -17,7 +17,7 @@ import { makeMask } from './_mask.js';
 import { makeKnown, unsupported, sentences } from './_figures.js';
 
 export const BRAIN = DEEPSEEK_FLASH, SPARE = GEMMA_VISION, MAX_TOKENS = 900;
-const TURNS = 4, LOOKUPS = 8, FACTS = 2600, PAST = 6, CARDS = 2;
+const TURNS = 4, LOOKUPS = 8, FACTS = 2600, PAST = 6, CARDS = 2, SETTINGS = 400;
 /* Neurones par million de jetons : entrée, entrée déjà en mémoire, sortie (page des prix de Workers AI, 23 déc. 2026). */
 const RATES = { [DEEPSEEK_FLASH]: [27273, 545, 109091], [GEMMA_VISION]: [9091, 9091, 27273] };
 export function spent(model, u) { const r = RATES[model]; if (!r || !u) return null; const cached = (u.prompt_tokens_details && u.prompt_tokens_details.cached_tokens) || 0; return Math.ceil((Math.max(0, (u.prompt_tokens || 0) - cached) * r[0] + cached * r[1] + (u.completion_tokens || 0) * r[2]) / 1e6); }
@@ -49,10 +49,14 @@ const KEEP = new Set(['propose', 'message', 'file', 'open']);
 const CLAIM = /\b(?:j['’]ai (?:bien )?(?:chang|modifi|envoy|appliqu|enregistr|suppr|déclar)|i(?:['’]ve| have) (?:changed|updated|sent|applied|saved|removed|filed))/i;
 
 export async function converse({ shop, W, people = {}, owner = true, lang = 'fr', q, history = [], guess = null, notes = [], look, run, settle = () => {}, emit = () => {}, model = BRAIN }) {
-  const mask = makeMask(people), known = makeKnown(), results = [], ask = mask.question(q);
-  const past = history.slice(-PAST).filter((m) => m && m.text).map((m) => ({ role: m.role === 'kiwi' ? 'assistant' : 'user', content: (m.role === 'kiwi' ? mask.facts(String(m.text)) : mask.question(m.text)).slice(0, 700) + (m.calls && m.calls.length ? `\n(looked up: ${m.calls.slice(0, 3).map((c) => c.name + ' ' + JSON.stringify(mask.facts(cleanArgs(c.name, c.args)))).join('; ')})` : '') }));
+  const mask = makeMask(people), known = makeKnown(), results = [];
+  /* Les réglages d'une recherche, écrits pour le modèle : sans un nom, et jamais plus longs que ça. */
+  const sealed = (c) => JSON.stringify(mask.args(cleanArgs(c.name, c.args), (TOOLS[c.name] || {}).p)).slice(0, SETTINGS);
+  /* Ce que l'écran a deviné dit de quel Karim on parle : lu en premier. */
+  if (guess && guess.calls) guess.calls.slice(0, 3).forEach(sealed); const ask = mask.question(q);
+  const past = history.slice(-PAST).filter((m) => m && m.text).map((m) => ({ role: m.role === 'kiwi' ? 'assistant' : 'user', content: (m.role === 'kiwi' ? mask.facts(String(m.text)) : mask.question(m.text)).slice(0, 700) + (m.calls && m.calls.length ? `\n(looked up: ${m.calls.filter((c) => Object.prototype.hasOwnProperty.call(TOOLS, c.name)).slice(0, 3).map((c) => c.name + ' ' + sealed(c)).join('; ')})` : '') }));
   known.owner(q); known.put(shop.today); known.put(shop.hour); for (const m of history.slice(-PAST)) known[m.role === 'kiwi' ? 'put' : 'owner'](String(m.text || '')); for (const n of notes) known.put(n);
-  const messages = [{ role: 'system', content: RULES }, ...past, { role: 'user', content: `${shopNote(shop, W, { lang, owner, notes: notes.map((n) => mask.facts(n)) })}\n\nMESSAGE: ${ask}` }];
+  const messages = [{ role: 'system', content: RULES }, ...past, { role: 'user', content: `${shopNote(shop, W, { lang, owner, notes: notes.map((n) => mask.question(n)) })}\n\nMESSAGE: ${ask}` }];
 
   async function search(calls) {
     const L = calls.filter((c) => Object.prototype.hasOwnProperty.call(TOOLS, c.name)).slice(0, Math.max(0, LOOKUPS - results.length));
@@ -62,7 +66,7 @@ export async function converse({ shop, W, people = {}, owner = true, lang = 'fr'
     }));
     got.forEach((g, i) => { if (!g.again) results.push(g); if (g.name !== 'calc') known.put(g.args); known.put(g.r.facts); known.put(g.r.info); L[i].out = g; });
     if (L.length) {
-      messages.push({ role: 'assistant', content: '', tool_calls: L.map((c, i) => ({ id: c.id || `k${results.length}_${i}`, type: 'function', function: { name: c.name, arguments: JSON.stringify(cleanArgs(c.name, c.args)) } })) });
+      messages.push({ role: 'assistant', content: '', tool_calls: L.map((c, i) => ({ id: c.id || `k${results.length}_${i}`, type: 'function', function: { name: c.name, arguments: sealed(c) } })) });
       L.forEach((c, i) => messages.push({ role: 'tool', tool_call_id: c.id || `k${results.length}_${i}`, name: c.name, content: shorten(mask.facts(c.out.r.ask ? { ask: c.out.r.ask, info: c.out.r.info } : c.out.r.facts || {})) }));
     }
     return L;

@@ -11,7 +11,7 @@
  * clients, debtors, regime, kitchen, shelves, vat, name. Pur : pas d'horloge, pas de réseau. */
 import { norm, tongue, motif } from './read/norm.mjs';
 import { when } from './read/when.mjs';
-import { WORDS, FILLER, PLACE } from './read/words.mjs';
+import { WORDS, FILLER, PLACE, dull, whole } from './read/words.mjs';
 import { findName, tokens, sense } from './read/names.mjs';
 import { dow } from './period.mjs';
 
@@ -48,8 +48,6 @@ const PLANW = M('basic|plus|pro|ultra|ultimate|abonnement\\w*|abonne\\w*|subscri
 const TOOLQ = M('imprim\\w*|printer|print|tpe|terminal|code ?barres?|barcodes?|scan\\w*|hors ligne|offline|sans internet|wifi|tiroir|diviser|partager l addition|split|table|plan de salle|kds|ecran cuisine|kitchen screen|qr|reservation\\w*|booking|fidelite|loyalty|sauvegarde|backup|caisse|till|ticket|connecter|connect|install\\w*|configur\\w*|param\\w*|settings?|logo|z|cloture\\w*|rapport z|importer?|import', 'الطابعه|طابعه|نطبع|الباركود|باركود|بلا انترنت|بدون انترنت|الاوفلاين|نقسم|تقسيم|الطاوله|الطاولات|الحجز|الحجوزات|الولاء|الوفاء|الصندوق|الكيسا|اعدادات|الاعدادات|نضبط|اضبط|اربط|نربط|اوصل|نوصل|شاشه المطبخ|الاغلاق');
 
 /* Un mot de tous les jours : seul, il ne nomme ni un client ni un article. */
-const dullCache = new Map(), whole = (r, w) => { const m = r.exec(w); return !!m && m[0].trim().length >= w.length; };
-const dull = (w) => { if (!dullCache.has(w)) dullCache.set(w, FILLER.has(w) || Object.values(WORDS).some((r) => whole(r, w))); return dullCache.get(w); };
 /* « les plats » n'est pas le rayon « Plats » : c'est tout ce qui se vend. */
 const generic = (x) => x && x.said.every((w) => whole(WORDS.item, w));
 const pad = (s) => ` ${s} `, uniq = (l) => [...new Set(l)];

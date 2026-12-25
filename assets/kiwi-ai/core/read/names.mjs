@@ -2,6 +2,7 @@
  * fournisseur, un ingrédient, un client. « tajin poulé », « القهوة الكحلة » pour Café noir, « سلمى »
  * pour Salma : d'abord le sens (un petit lexique du commerce), puis le son (les consonnes). */
 import { ARABIC, lev } from './norm.mjs';
+import { dull } from './words.mjs';
 
 /* Un sens, toutes ses écritures. À gauche le mot tel qu'il est souvent écrit sur une carte. */
 const SENSE = `poulet:poulet poulets poule chicken djaj dja9 jaj lkefta_no دجاج الدجاج دجاجه جاج فراخ|boeuf:boeuf beef begri lbegri بقري البقري عجل|viande:viande viandes meat l7em lham لحم اللحم لحوم|agneau:agneau lamb غنمي خروف|kefta:kefta kofta lkefta كفته الكفته|poisson:poisson poissons fish 7out lhout حوت الحوت سمك|crevette:crevette crevettes shrimp قمرون|merguez:merguez مرقاز|foie:foie liver kebda كبده|
@@ -15,9 +16,11 @@ const ID = {}; for (const row of SENSE.replace(/\n/g, '').split('|')) { const i 
 /* « robe du soir » n'est pas « ce soir », « le noir » n'est pas « au noir ». */
 const SMALL = new Set('de du des la le les au aux et a en d l the of and with au un une sur grain grains frais fraiche fraiches fermier table'.split(' ')), WEAK = new Set(['cafe', 'plat', 'gros', 'petit', 'soiree', 'blanc', 'noir', 'rouge', 'vert', 'boisson', 'legume', 'viande', 'fruit', 'dessert', 'entree']);
 
-const strip = (w) => (ARABIC.test(w) ? w.replace(/^(?:و?(?:فال|بال|كال|لل|ال)|[وفبلكد](?=[\u0621-\u064a]{3,}))/, '') : w.replace(/^(?:l|el|d|f|b)(?=[a-z0-9]{4,})/, ''));
+export const strip = (w) => (ARABIC.test(w) ? w.replace(/^(?:و?(?:فال|بال|كال|لل|ال)|[وفبلكد](?=[\u0621-\u064a]{3,}))/, '') : w.replace(/^(?:l|el|d|f|b)(?=[a-z0-9]{4,})/, ''));
 const stem = (w) => (ARABIC.test(w) ? w.replace(/(?:ات|ين|ون|ه|ي)$/, '') : w.length > 3 ? w.replace(/(?:es|s|x)$/, '') : w);
 export const sense = (w) => ID[w] || (ARABIC.test(w) || /^(?:l|el|d|f|b)[a-z0-9]{4,}/.test(w) ? ID[strip(w)] : null) || null;
+/* Un mot de tous les jours, même s'il est aussi le nom de quelqu'un : « rose », « café », « grand ». */
+export const ordinary = (w) => dull(w) || !!sense(w);
 const key = (w) => sense(w) || stem(ARABIC.test(w) ? strip(w) : w);
 export const tokens = (s) => String(s).split(/[^a-z0-9\u0621-\u064a]+/).filter(Boolean);
 
@@ -25,6 +28,7 @@ export const tokens = (s) => String(s).split(/[^a-z0-9\u0621-\u064a]+/).filter(B
 const AR = { ب: 'b', ت: 't', ث: 't', ج: 'j', ح: 'h', خ: 'k', د: 'd', ذ: 'd', ر: 'r', ز: 'z', س: 's', ش: 'c', ص: 's', ض: 'd', ط: 't', ظ: 'd', غ: 'k', ف: 'f', ق: 'k', ك: 'k', ل: 'l', م: 'm', ن: 'n', ه: 'h', ا: 'a', و: 'o', ي: 'i', ع: '' };
 const loud = (w) => { let s = w; if (ARABIC.test(w)) s = [...w.replace(/ه$/, 'ا')].map((c) => AR[c] ?? '').join(''); else s = w.replace(/7/g, 'h').replace(/[95]/g, 'k').replace(/[32]/g, '').replace(/tch|sh/g, 'ch').replace(/ch/g, 'c').replace(/c(?=[eiy])/g, 's').replace(/(^|[^h])c(?![h])/g, (m, a) => a + (w.includes('ch') || w.includes('sh') ? 'c' : 'k')).replace(/ph/g, 'f').replace(/gh|kh|q/g, 'k').replace(/th/g, 't').replace(/dj|g(?=[ei])/g, 'j').replace(/g/g, 'k').replace(/p/g, 'b').replace(/v|w(?=[aei])/g, (m) => (m === 'v' ? 'f' : 'o')).replace(/x/g, 'ks').replace(/ou|oo|u|w/g, 'o').replace(/y|ee/g, 'i').replace(/e/g, 'a').replace(/ah$|a$/g, 'a'); return s.replace(/(.)\1+/g, '$1'); };
 const bones = (s) => s.replace(/[aoi]/g, '');
+export const skeleton = (w) => bones(loud(w));
 /* L'arabe n'écrit pas les voyelles courtes : ses lettres doivent se retrouver, dans l'ordre, dans le nom latin (هدى → Houda, mais pas هادي). */
 const within = (x, y) => { let i = 0; for (const c of y) if (c === x[i]) i++; return i >= x.length; };
 export function sounds(a, b) {

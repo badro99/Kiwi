@@ -14,6 +14,8 @@ import { makeMask } from '../../functions/api/agent/_mask.js';
 import { makeKnown, unsupported, sentences } from '../../functions/api/agent/_figures.js';
 import { onRequestPost, race } from '../../functions/api/ai/chat.js';
 import { words } from '../../assets/kiwi-ai/core/known.mjs';
+import { norm } from '../../assets/kiwi-ai/core/read/norm.mjs';
+import { tokens, ordinary } from '../../assets/kiwi-ai/core/read/names.mjs';
 import { makeSession, tillToken, SESS_COOKIE, TILL_COOKIE } from '../../functions/auth/_lib.js';
 
 const L = await localShops(), S = {}, W = {}, P = {}; for (const k of ['atlas', 'nour']) { S[k] = await openShop(L.env, L.shops[k].merchant, { now: NOW }); W[k] = (await words(S[k])).card; P[k] = { clients: [...await S[k].clients(), ...await S[k].debtors()].map((c) => c.name), team: (await S[k].team()).members.map((m) => m.name) }; }
@@ -33,6 +35,8 @@ const fake = (...steps) => { const f = { sent: [], models: [], run: async (model
 const OWNER = { owner: true }, MANAGER = { owner: false, may: async () => true };
 async function say(which, ai, o = {}) { const ev = []; const who = o.who || OWNER; const r = await converse({ shop: S[which], W: W[which], people: P[which], lang: 'fr', q: 'question', owner: who.owner, run: ai.run, look: (name, a) => lookup(S[which], name, a, o.lang || 'fr', who), emit: (e) => ev.push(e), ...o }); return { r, ev, text: ev.reduce((t, e) => (e.reset ? '' : t + (e.text || '')), '') }; }
 const everything = (ai) => JSON.stringify(ai.sent);
+/* Chaque mot de chaque nom, prénoms compris, cherché dans tout ce qui est parti sauf la consigne fixe. Un mot de tous les jours ne compte pas. */
+const leaks = (ai, k) => { const W = new Set([...P[k].clients, ...P[k].team].flatMap((x) => tokens(norm(x))).filter((w) => w.length > 2 && !ordinary(w))), out = new Set(tokens(norm(JSON.stringify(ai.sent.flatMap((p) => p.messages.filter((m) => m.role !== 'system')))))); return [...W].filter((w) => out.has(w)); };
 
 await test('une recherche, puis la réponse : étapes, texte, fiche', async () => {
   const total = (await lookup(S.atlas, 'sales', { period: 'last_month' }, 'fr', OWNER)).facts.total, said = Math.round(total).toLocaleString('fr-FR'); assert.ok(total > 1000);
@@ -63,9 +67,25 @@ await test('les noms des gens et les téléphones ne partent jamais, et revienne
     const ai = fake({ calls: [['customers', { what: k === 'nour' ? 'debts' : 'lost' }], ['team', { period: 'last_month' }], ['customers', { what: 'best' }], ['message', { kind: k === 'nour' ? 'debt' : 'win_back' }], ['cancellations', { period: 'last_month' }], ['shop_info', { what: 'staff' }]] }, { text: `Commencez par [C1]${mate ? ', puis parlez à [E1]' : ''}. [C999] attendra.` });
     const { text } = await say(k, ai, { q: `Que faire avec ${who} ? son numéro est 0661 23 45 67${mate ? `, et ${mate} travaille ?` : ''}`, history: [{ role: 'user', text: `et ${who} ?` }, { role: 'kiwi', text: `${who} est un bon client.`, calls: [{ name: 'customers', args: { name: who } }] }] });
     const out = everything(ai), names = [...new Set([...P[k].clients, ...P[k].team])].filter((x) => x && x.includes(' ')); assert.ok(names.length > 10 && out.length > 12000);
-    for (const x of names) assert.ok(!out.includes(x), 'parti au modèle : ' + x); assert.ok(!/0661|23 45 67/.test(out)); assert.ok(!/\+?212\d{6}|(?<!\d)0[5-7]\d{8}(?!\d)/.test(out), 'un téléphone est parti'); assert.ok(/\[C1\]/.test(out));
+    for (const x of names) assert.ok(!out.includes(x), 'parti au modèle : ' + x); assert.ok(!/0661|23 45 67/.test(out)); assert.deepEqual(leaks(ai, k), []); assert.ok(!/\+?212\d{6}|(?<!\d)0[5-7]\d{8}(?!\d)/.test(out), 'un téléphone est parti'); assert.ok(/\[C1\]/.test(out));
     assert.ok(text.includes(who) && (!mate || text.includes(mate)), text); assert.ok(!/\[[CET]\d/.test(text));
   }
+});
+await test('ni un prénom seul, ni un nom deviné par l’écran, ni une note ne part en clair', async () => {
+  const debt = (await S.nour.debtors())[0].name, first = debt.split(' ')[0], mate = P.atlas.team[0], one = mate.split(' ')[0], reg = P.atlas.clients[3], calls = [['message', { kind: 'win_back' }], ['team', { person: 'zzz' }], ['salary', { person: 'zzz' }], ['file', { kind: 'payslip' }]];
+  /* La devinette du navigateur porte le vrai nom : la recherche le reçoit, le modèle voit un code. */
+  const a = fake({ calls: [['message', { kind: 'debt', to: '[C1]' }], ['message', { kind: 'debt' }]] }, { text: '[C1] doit encore payer.' }), r = await say('nour', a, { q: `combien me doit ${first.toLowerCase()} ?`, guess: { calls: [{ name: 'customers', args: { what: 'debts', name: debt } }] } });
+  assert.equal(r.r.parts[0].args.name, debt); assert.deepEqual(leaks(a, 'nour'), []); assert.match(JSON.stringify(a.sent[0].messages), /\[C1\]/); assert.ok(r.text.includes(debt), r.text);
+  const b = fake({ calls }, { text: 'Voilà.' }); await say('atlas', b, { q: `${one} travaille demain ? et ${reg.toLowerCase()} ?`, notes: [`${one.toLowerCase()} ne travaille pas le lundi`, `${reg} est mon cousin`], history: [{ role: 'user', text: `et ${one.toLowerCase()} ?`, calls: [{ name: 'team', args: { person: one.toLowerCase() } }] }, { role: 'kiwi', text: `${one} a fait 8 heures.` }] }); assert.deepEqual(leaks(b, 'atlas'), []);
+  /* Le message affiché, lui, garde le prénom ; un mot de tous les jours reste un mot, même porté par un client. */
+  assert.match(r.ev.find((e) => e.card && e.card.type === 'message').card.list[0].text, new RegExp(first)); const m = makeMask({ clients: ['Rose Petit', 'Hassan Café', 'Amine Grand'], team: ['Nora Midi'] }); for (const t of ['quel est mon plus grand jour ?', 'un petit café le midi', 'Café crème et salade']) { assert.equal(m.question(t), t); assert.equal(m.facts(t), t); }
+  assert.ok(!/Karim|karim/.test(JSON.stringify(makeMask({ clients: ['Karim Lahlou', 'Karim Tazi'] }).facts({ message: 'Bonjour Karim, à bientôt', team: ['Karim'], Karim: 3 })))); const ar = makeMask({ clients: ['Karim Lahlou', 'سلمى بناني'], team: ['Imane Tazi'] }); assert.equal(ar.question('شحال كيسال ليا كريم؟'), 'شحال كيسال ليا [C1]؟'); assert.equal(ar.question('chhal katsalni salma'), 'chhal katsalni [C2]'); assert.equal(ar.question('واش إيمان خدامة غدا؟'), 'واش [E1] خدامة غدا؟'); for (const t of ['شحال بعت البارح؟', 'ما هو أفضل يوم في الأسبوع؟', 'علاش هبطو المبيعات هاد السيمانة', 'chhal bghit nkhles f chhar']) assert.equal(ar.question(t), t);
+  assert.ok(!/karim|lahlou/i.test(makeMask({ clients: ['Karim Lahlou'] }).question('karim ou lahlou, qui doit le plus ?')));
+});
+await test('un corps ou des réglages énormes ne gonflent pas ce qui part', async () => {
+  const wide = { name: 'x'.repeat(5000), what: 'best', junk: { deep: 'y'.repeat(9000) } }, lines = Array.from({ length: 60 }, () => ({ name: 'z'.repeat(4000), quantity: 2, more: { a: ['w'.repeat(4000)] } })), size = (ai) => JSON.stringify(ai.sent[0]).length;
+  const thin = fake({ text: 'Bonjour, tout va bien ici.' }), fat = fake({ text: 'Bonjour, tout va bien ici.' }); await say('atlas', thin); await say('atlas', fat, { history: Array.from({ length: 40 }, (_, i) => ({ role: i % 2 ? 'kiwi' : 'user', text: 'a'.repeat(9000), calls: [{ name: 'customers', args: wide }, { name: 'message', args: { kind: 'supplier_order', lines } }, { name: 'customers', args: wide }, { name: 'customers', args: wide }] })) });
+  assert.ok(size(fat) - size(thin) < 12000, `${size(fat)} contre ${size(thin)}`); assert.ok(!/yyyy|wwww/.test(everything(fat)));
 });
 await test('un code dans les réglages d’une recherche retrouve la personne', async () => {
   const who = (await S.nour.debtors())[0].name, ai = fake({ calls: [['customers', { name: '[C1]' }]] }, { text: '[C1] est un bon client.' }), { r } = await say('nour', ai, { q: `parle moi de ${who}` }); assert.equal(r.calls[0].args.name, who); assert.ok(!r.parts[0].r.ask, JSON.stringify(r.parts[0].r.info || {}));
@@ -98,7 +118,7 @@ await test('la vraie route : qui entre, le flux, les compteurs rendus, le budget
   const KEY = 'banc-chat-kiwi-ai-secret-0001', shop = L.shops.atlas.merchant, sess = `${SESS_COOKIE}=${await makeSession('acc-atlas', KEY, 0, 'f'.repeat(32))}`, jobs = [];
   const post = (ai, cookie, body = {}) => onRequestPost({ env: { ...L.env, AUTH_SECRET: KEY, ...(ai ? { AI: { run: (m, p) => ai.run(m, p) } } : {}) }, waitUntil: (p) => jobs.push(p), request: new Request('https://kiwi.test/api/ai/chat', { method: 'POST', headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) }, body: JSON.stringify({ merchant: shop, lang: 'fr', q: 'Que faire pour vendre plus ?', ...body }) }) });
   const events = async (r) => (await r.text()).split('\n\n').filter((x) => x.startsWith('data:')).map((x) => JSON.parse(x.slice(5))), used = () => (L.db.prepare("SELECT calls FROM ai_usage_kind WHERE merchant = ? AND kind = 'neurons'").get(shop) || {}).calls || 0;
-  const silent = fake({ text: 'non' }); assert.equal((await post(silent, '')).status, 403); assert.equal((await post(silent, `${TILL_COOKIE}=${await tillToken(KEY, shop)}`)).status, 403); assert.equal((await post(silent, sess, { merchant: L.shops.nour.merchant })).status, 403); assert.equal((await post(silent, sess, { q: '  ' })).status, 400); assert.equal((await post(null, sess)).status, 503); assert.equal(silent.sent.length, 0, 'rien n’est parti');
+  const silent = fake({ text: 'non' }); assert.equal((await post(silent, '')).status, 403); assert.equal((await post(silent, `${TILL_COOKIE}=${await tillToken(KEY, shop)}`)).status, 403); assert.equal((await post(silent, sess, { merchant: L.shops.nour.merchant })).status, 403); assert.equal((await post(silent, sess, { q: '  ' })).status, 400); assert.equal((await post(null, sess)).status, 503); assert.equal((await post(silent, sess, { junk: 'x'.repeat(90000) })).status, 400, 'un corps énorme n’est pas lu'); assert.equal(silent.sent.length, 0, 'rien n’est parti');
   const ai = fake({ calls: [['sales', { period: 'last_30_days' }]] }, { text: 'Vos soirées portent la semaine.' }), r = await post(ai, sess), ev = await events(r); await Promise.all(jobs); assert.equal(r.status, 200); assert.match(r.headers.get('content-type'), /event-stream/); assert.equal(r.headers.get('cache-control'), 'no-store'); assert.ok(ev.some((e) => e.step === 'sales') && ev.some((e) => e.card) && ev.at(-1).done); assert.match(ev.map((e) => e.text || '').join(''), /soirées/);
   const real = 2 * spent(BRAIN, USAGE); assert.equal(used(), real, 'le compteur porte le vrai coût, pas la réserve');
   const busy = fake({ throw: 429, why: 'rate limited' }, { text: 'Bonjour, tout va bien.' }); const before = used(); await (await post(busy, sess)).text(); await Promise.all(jobs); assert.equal(used() - before, spent(SPARE, USAGE), 'un refus ne coûte rien');

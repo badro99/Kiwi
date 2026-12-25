@@ -9,7 +9,7 @@
  * La porte et les droits sont ceux des recherches (../agent/_door.js), les noms des gens partent en
  * codes (../agent/_mask.js), un chiffre qui ne vient de nulle part ne s'affiche pas (../agent/_figures.js). */
 import { json } from '../../auth/_lib.js';
-import { aiDoor, lookup, LANGS } from '../agent/_door.js';
+import { aiDoor, bodyOf, lookup, LANGS } from '../agent/_door.js';
 import { openShop } from '../agent/_shop-data.js';
 import { converse, spent, busy, BRAIN, SPARE, MAX_TOKENS } from '../agent/_brain.js';
 import { words } from '../../../assets/kiwi-ai/core/known.mjs';
@@ -36,8 +36,8 @@ export function race(call, model, slow = SLOW) {
 const history = (l) => (Array.isArray(l) ? l : []).slice(-6).filter((m) => m && typeof m.text === 'string').map((m) => ({ role: m.role === 'kiwi' ? 'kiwi' : 'user', text: m.text.slice(0, 900), calls: (Array.isArray(m.calls) ? m.calls : []).slice(0, 3).filter((c) => c && typeof c.name === 'string').map((c) => ({ name: c.name.slice(0, 40), args: c.args && typeof c.args === 'object' ? c.args : {} })) }));
 
 export async function onRequestPost({ request, env: base, waitUntil }) {
-  let b; try { b = await request.json(); } catch (_) { return json({ error: 'body' }, 400); }
-  const q = String((b && b.q) || '').trim().slice(0, LONG); if (!q) return json({ error: 'q' }, 400);
+  const b = await bodyOf(request); if (!b) return json({ error: 'body' }, 400);
+  const q = String(b.q || '').trim().slice(0, LONG); if (!q) return json({ error: 'q' }, 400);
   const door = await aiDoor(request, base, b.merchant); if (door.error) return json({ error: door.error }, door.status);
   if (!base.AI) return json({ error: 'unbound' }, 503);
   /* Le budget suit la question jusqu'au bout du flux, bien après que la réponse est partie. */
