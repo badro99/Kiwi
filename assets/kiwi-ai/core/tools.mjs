@@ -17,6 +17,7 @@ import { notesFor, TOPICS } from './law-notes.mjs';
 import { change, message, file, calc, FILES } from './do.mjs';
 import { HOW, howTo } from './how.mjs';
 import { brief } from './brief.mjs';
+import { memory } from './memory.mjs';
 
 const S = (d) => ({ t: 'string', d }), N = (d) => ({ t: 'number', d }), B = (d) => ({ t: 'boolean', d }), E = (...e) => ({ t: 'string', e }), P = S('see PERIODS');
 const list = (d, of = { type: 'string' }) => ({ t: 'array', d, of });
@@ -48,6 +49,7 @@ export const TOOLS = {
   file: { d: 'A file to download or send to the accountant.', p: { kind: E(...Object.keys(FILES)), period: P, format: E('pdf', 'xlsx'), person: S() }, need: ['kind'], run: file },
   shop_info: { d: 'The shop itself: staff list, on_shift (who is working now), menu with prices, opening hours, plan, drawer (cash that should be in the till).', p: { what: E(...INFO), day: S('for hours: a day, or week for the whole week') }, need: ['what'], run: shopInfo },
   how_to: { d: 'Where something is in Kiwi, with a button that opens the page.', p: { topic: E(...Object.keys(HOW)) }, need: ['topic'], run: howTo, own: true },
+  memory: { d: 'What the owner asked Kiwi to keep: notes, reminders, goals. Also "forget that …": about = what to forget, day = of a reminder; the owner erases it on the card.', p: { kind: E('note', 'reminder', 'goal'), about: S(), day: P }, run: memory },
   calc: { d: 'Exact arithmetic. Use it for any sum, difference, percentage or conversion that no tool returned.', p: { expression: S('72/1.1'), label: S() }, need: ['expression'], run: calc },
 };
 

@@ -8,6 +8,7 @@ import { TAX } from './cards-tax.mjs';
 import { SHOP } from './cards-shop.mjs';
 import { FILES } from './files.mjs';
 import { OWED } from './cards-owed.mjs';
+import { memoryCard } from './memory.mjs';
 import { act } from './act.mjs';
 import { change, keepGoal, priceList, proposal, undoOf } from './apply.mjs';
 
@@ -89,6 +90,7 @@ const C = {
   voids(c, x) { return box(cap(c.title), { x }, h('div', { class: 'big' }, x.u.n(c.hero), h('span', { class: 'unit' }, x.w('voided'))), h('div', { class: 'under' }, h('span', null, x.u.m(c.amount))), rank(c.rows.map((r) => ({ name: r.name, v: r.value, val: x.u.n(r.value), side: x.u.m(r.amount), sub: r.cash ? x.w('inCash', { n: r.cash }) : null })))); },
   payslip: pay, hire: pay,
   clients(c, x) { return box(c.title ? cap(c.title) : x.w(c.kind === 'lost' ? 'lostTitle' : c.kind === 'one' ? 'client' : c.kind === 'new' ? 'newTitle' : 'bestTitle'), { x }, c.hero != null ? h('div', { class: 'big' }, x.u.n(c.hero), h('span', { class: 'unit' }, x.w('people'))) : null, h('div', { class: 'rows' }, c.rows.slice(0, 6).map((r) => row({ ic: h('span', { class: 'ini' }, initials(r.name)), name: r.name, sub: x.w('visits', { n: x.u.n(r.visits) }) + ' · ' + x.w('ago', { n: x.u.n(r.last_visit_days_ago) }), val: x.u.m(Math.round(r.spent)) }))), c.kind === 'lost' ? btn(x.w('writeThem'), { kind: 'solid', ic: 'chat', onclick: () => x.run('message', { kind: 'win_back' }, x.w('writeThem')) }) : null); },
+  memory: memoryCard,
   debts(c, x) { return c.rows.length ? box(x.w('debtsTitle'), { x }, big(c.total, x), h('div', { class: 'rows' }, c.rows.slice(0, 8).map((r) => row({ ic: h('span', { class: 'ini' }, initials(r.name)), name: r.name, sub: r.since ? x.w('since', { d: x.u.d(r.since) }) : null, val: x.u.m(r.owes), end: btn(x.w('remind'), { cls: 'sm', onclick: () => x.run('message', { kind: 'debt', to: r.name }, x.w('remindWho', { a: r.name })) }) })))) : null; },
   forecast(c, x) { const s = ticks(c, x); return box(cap(c.title), { x, table: s.map((p) => [p.t, x.u.m(p.v)]) }, h('div', { class: 'big' }, h('span', { class: 'approx' }, '\u2248'), x.u.n(c.hero), h('span', { class: 'unit' }, x.cur)), h('div', { class: 'under' }, h('span', null, x.w('between', { a: x.u.m(c.lo), b: x.u.m(c.hi) }))), s.length > 1 ? bars(s, { fmt: x.u.m }) : null, (c.items || []).length ? h('div', { class: 'rows' }, c.items.slice(0, 5).map((i) => row({ name: i.item, val: '\u2248 ' + x.u.n(i.about) }))) : null); },
   goal(c, x) { const part = c.need != null ? c.done / c.goal : c.expected / c.goal, top = Math.max(...c.week.map((d) => d.target)); return box(cap(c.title), { x }, h('div', { class: 'goal' }, ring(part, h('b', null, x.u.p(Math.round(part * 100)))), h('div', null, big(c.goal, x), h('div', { class: 'under' }, h('span', null, c.need != null ? x.w('perDayLeft', { m: x.u.m(c.need) }) : x.w('expectedIs', { m: x.u.m(c.expected) }))))), bars(c.week.map((d) => ({ l: d.weekday.slice(0, x.lang === 'ar' || x.lang === 'dj' ? 9 : 3), t: cap(d.weekday), v: d.target, on: d.target === top })), { fmt: x.u.m, every: 1 }), !c.state && (c.saved || !x.owner()) ? null : keepGoal(c, x)); },

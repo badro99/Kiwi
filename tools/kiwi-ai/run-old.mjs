@@ -7,9 +7,9 @@
  * que la bulle ne bouge plus, on lit la bulle, ses boutons et ses liens. Rien n'est noté ici. */
 import fs from 'node:fs';
 import { openStage } from './stage.mjs';
-import { THREADS } from './questions.mjs';
 
 const arg = (k, d = '') => { const a = process.argv.find((x) => x === '--' + k || x.startsWith('--' + k + '=')); return a ? (a.split('=')[1] ?? '1') : d; };
+const { THREADS } = await import(arg('set') === 'unseen' ? './unseen.mjs' : './questions.mjs');
 const OUT = arg('out', '.kiwi/notes/old.json'), AI = !!arg('ai'), ONLY = arg('only'), JOBS = Number(arg('jobs', 3));
 const done = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : {};
 const save = () => fs.writeFileSync(OUT, JSON.stringify(done, null, 1));

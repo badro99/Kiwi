@@ -67,8 +67,9 @@ export function grade(q, a) {
   out.right = [out.facts, out.figures, out.lang, out.action].every((v) => v !== false);
   return out;
 }
-export function score(answers) {
-  const rows = QUESTIONS.filter((q) => answers[q.id]).map((q) => ({ q, a: answers[q.id], g: grade(q, answers[q.id]) }));
+/* questions : le grand examen, ou une autre série de la même forme (unseen.mjs). */
+export function score(answers, questions = QUESTIONS) {
+  const rows = questions.filter((q) => answers[q.id]).map((q) => ({ q, a: answers[q.id], g: grade(q, answers[q.id]) }));
   const pc = (k, list = rows) => { const has = list.filter((x) => x.g[k] !== undefined); return has.length ? Math.round(has.filter((x) => x.g[k]).length / has.length * 1000) / 10 : null; };
   const time = (k) => { const v = rows.map((x) => x.a[k]).filter((x) => x > 0).sort((a, b) => a - b); return v.length ? { median: v[v.length >> 1], slow: v[Math.floor(v.length * 0.9)] } : null; };
   const lang = {}; for (const l of ['fr', 'en', 'dj', 'az', 'ar']) lang[l] = pc('right', rows.filter((x) => x.q.lang === l));
@@ -76,7 +77,7 @@ export function score(answers) {
 }
 
 if (process.argv[1] && process.argv[1].endsWith('/grade.mjs')) {
-  const file = process.argv[2], answers = JSON.parse(fs.readFileSync(file, 'utf8')), S = score(answers), { rows, ...head } = S;
+  const file = process.argv[2], answers = JSON.parse(fs.readFileSync(file, 'utf8')), S = score(answers, process.argv.includes('--set=unseen') ? (await import('./unseen.mjs')).QUESTIONS : QUESTIONS), { rows, ...head } = S;
   console.log(JSON.stringify(head, null, 1).replace(/\n\s+/g, ' '));
   const id = (process.argv.find((x) => x.startsWith('--id=')) || '').slice(5);
   for (const { q, a, g } of rows) {

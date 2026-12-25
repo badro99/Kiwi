@@ -21,6 +21,7 @@ export function shelf(key) {
   return {
     list: read,
     save(T) { if (!T.turns.length) return; write([{ id: T.id, at: Date.now(), title: T.turns[0].q.slice(0, 80), turns: T.turns.slice(-20).map(light) }, ...read().filter((t) => t.id !== T.id)]); },
+    clear() { write([]); },
     remove(id) { write(read().filter((t) => t.id !== id)); },
   };
 }

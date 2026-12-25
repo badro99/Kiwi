@@ -30,6 +30,8 @@ const TAX = {
 /* Une échéance du calendrier (assets/kiwi-ai/core/tax-ma.mjs › dueDates) : « tva:2026-11 », « ae:2026-T4 », « cm:2026 ». */
 const DUE = /^(?:tva|ae|cnss|ir-salaires|is-acompte|is|ir|cm|cpu|cpu-declaration|etat-salaires):\d{4}(?:-(?:0[1-9]|1[0-2])|-T[1-4])?$/, sum = (v) => (Number.isFinite(v) && v >= 0 && v < 1e9 ? Math.round(v * 100) / 100 : 0);
 const put = (L, id, row, most) => { const at = L.findIndex((x) => x.id === id), next = at < 0 ? [...L, row] : L.map((x, i) => (i === at ? row : x)); return next.slice(-most); };
+/* Une ligne remise après avoir été effacée garde sa date ; jamais une date à venir. */
+const past = (at) => (Number.isFinite(at) && at > 0 && at <= Date.now() ? at : Date.now());
 const MEMO = {
   goal(d, b) {
     if (!MONTH.test(b.month)) throw new No('month'); const goals = { ...obj(d.goals) };
@@ -38,12 +40,12 @@ const MEMO = {
   },
   reminder(d, b) {
     if (!named(b.id)) throw new No('id'); const L = list(d.reminders), was = L.find((x) => x.id === b.id);
-    if (b.off) return { ...d, reminders: L.filter((x) => x.id !== b.id) }; if (b.done != null) { if (!was) throw new No('gone'); return { ...d, reminders: put(L, b.id, { ...was, done: b.done === true }, 80) }; }
+    if (b.off) return { ...d, reminders: L.filter((x) => x.id !== b.id) }; if (b.done != null && b.text == null) { if (!was) throw new No('gone'); return { ...d, reminders: put(L, b.id, { ...was, done: b.done === true }, 80) }; }
     const t = text(b.text, 200); if (!t) throw new No('text'); if (!realDay(String(b.day))) throw new No('day');
     /* Les rappels déjà faits partent les premiers quand la liste est pleine. */
-    const kept = L.length < 80 ? L : L.filter((x) => !x.done); return { ...d, reminders: put(kept, b.id, { id: b.id, text: t, day: b.day, at: Date.now() }, 80) };
+    const kept = L.length < 80 ? L : L.filter((x) => !x.done); return { ...d, reminders: put(kept, b.id, { id: b.id, text: t, day: b.day, at: Date.now(), ...(b.done === true ? { done: true } : {}) }, 80) };
   },
-  note(d, b) { if (!named(b.id)) throw new No('id'); const L = list(d.notes); if (b.off) return { ...d, notes: L.filter((x) => x.id !== b.id) }; const t = text(b.text, 200); if (!t) throw new No('text'); return { ...d, notes: put(L, b.id, { id: b.id, text: t, at: Date.now() }, 40) }; },
+  note(d, b) { if (!named(b.id)) throw new No('id'); const L = list(d.notes); if (b.off) return { ...d, notes: L.filter((x) => x.id !== b.id) }; const t = text(b.text, 200); if (!t) throw new No('text'); return { ...d, notes: put(L, b.id, { id: b.id, text: t, at: past(b.at) }, 40) }; },
   /* Une réponse remplace l'ancienne ; null l'efface ; ce qui n'est pas prévu ici n'entre pas. */
   tax(d, b) {
     const tax = { ...obj(d.tax) }; let n = 0;

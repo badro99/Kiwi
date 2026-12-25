@@ -38,6 +38,18 @@ export const HOW = {
     'في المخزون: ما بقي والتنبيهات والموردون والطلبيات. « مسح وصل الاستلام أو الفاتورة » يدخل السلعة كلها دفعة واحدة.',
     'ف المخزون: شنو بقا، التنبيهات، الموردين والطلبيات. « مسح وصل الاستلام أو الفاتورة » كيدخل السلعة كاملة ف مرة وحدة.',
     'F stock: chno b9a, les alertes, les fournisseurs w les commandes. « Scanner un bon ou une facture » kaydekhel sel3a kamla f merra we7da.'],
+  count_stock: ['{nav-stock|nav-menu}',
+    '{Dans Stock, « Nouvel inventaire » pour recompter, ou « Déclarer une perte » pour ce qui est cassé ou périmé.|Ouvrez le produit, puis « Corriger le stock » : vous écrivez la quantité réelle, taille par taille.} Chaque écart reste noté.',
+    '{In Stock, “New count” to recount, or “Record a loss” for what is broken or expired.|Open the product, then “Correct the stock”: you enter the real quantity, size by size.} Every difference is kept on record.',
+    '{في المخزون، « جرد جديد » لإعادة العد، أو « تسجيل خسارة » لما انكسر أو انتهت صلاحيته.|افتح المنتج، ثم « تصحيح المخزون »: تكتب الكمية الحقيقية، مقاسا بمقاس.} ويبقى كل فرق مسجلا.',
+    '{ف المخزون، « جرد جديد » باش تعاود تحسب، ولا « تسجيل خسارة » للي تهرس ولا سالات المدة ديالو.|حل المنتوج، ومن بعد « تصحيح المخزون »: كتكتب شحال كاين بصح، قياس بقياس.} وكل فرق كيبقى مقيد.',
+    '{F stock, « Nouvel inventaire » bach t3awed te7seb, wla « Déclarer une perte » l li therres wla salat lmodda dyalou.|7ell l produit, men be3d « Corriger le stock »: katekteb ch7al kayn b sse7, taille b taille.} W koul fer9 kayb9a m9eyyed.'],
+  tables: ['nav-tables',
+    'Le plan de salle montre vos tables en direct : libres, occupées, réservées, ou qui attendent l’addition.',
+    'The floor plan shows your tables live: free, occupied, reserved, or waiting for the bill.',
+    'مخطط القاعة يعرض طاولاتك مباشرة: فارغة، مشغولة، محجوزة، أو تنتظر الحساب.',
+    'مخطط القاعة كيبين الطبالي ديالك ديركت: خاويين، عامرين، محجوزين، ولا كيتسناو الحساب.',
+    'Le plan de salle kaybeyyen les tables dyalek direct: khawyin, 3amrin, m7jouzin, wla kaytsnaw l addition.'],
   expiry: ['nav-stock',
     'Dans Stock, « Dates limites proches » montre ce qui va périmer. Pour qu’un produit y apparaisse, remplissez sa date limite quand vous recevez la livraison.',
     'In Stock, “Use-by dates coming up” shows what is about to expire. For a product to appear there, fill in its expiry date when you receive the delivery.',
@@ -74,6 +86,12 @@ export const HOW = {
     'المصاريف، « زيد مصروف ». أو صوّر الفاتورة هنا: أنا أقرؤها وأنت تتحقق.',
     'المصاريف، « زيد مصروف ». ولا صور الفاكتورة هنا: أنا نقراها ونتا تشوف واش صحيحة.',
     'Dépenses, « Ajouter une dépense ». Wla sewwer la facture hna: ana n9raha w nta tchouf wach s7i7a.'],
+  drop_expense: ['nav-expenses',
+    'Dans Dépenses, touchez la ligne, puis « Supprimer ». Rien ne s’efface d’ici.',
+    'In Expenses, tap the line, then “Delete”. Nothing is erased from here.',
+    'في المصاريف، المس السطر، ثم « مسح ». لا يُحذف شيء من هنا.',
+    'ف المصاريف، ورك على السطر، ومن بعد « مسح ». من هنا ما كيتمسح والو.',
+    'F Dépenses, werrek 3la l ligne, men be3d « Supprimer ». Men hna ma kaytmse7 walou.'],
   charges: ['charges-open',
     'Dans « Charges fixes » : le loyer, l’électricité, l’assurance, un crédit. Entrez-les une fois, Kiwi les compte chaque mois.',
     'In “Fixed costs”: rent, electricity, insurance, a loan. Enter them once and Kiwi counts them every month.',
@@ -177,6 +195,6 @@ const pick = (t, retail) => t.replace(/\{([^{}|]*)\|([^{}|]*)\}/g, (_, a, b) => 
 export const isRetail = async (shop) => !(await shop.menu()) && !!(await shop.catalog());
 export async function howTo(shop, a = {}, lang = 'fr') {
   const h = HOW[a.topic]; if (!h) throw new Ask('howto-unknown', { topics: Object.keys(HOW) });
-  const steps = pick(h[1 + Math.max(0, LANG.indexOf(lang))], await isRetail(shop)), page = h[0];
+  const retail = await isRetail(shop), steps = pick(h[1 + Math.max(0, LANG.indexOf(lang))], retail), page = pick(h[0], retail);
   return { facts: { ...(page ? { page: page.replace(/^nav-/, ''), button: 'the card has a button that opens the page' } : {}), steps }, card: page ? { type: 'open', page, topic: a.topic, text: steps } : null };
 }

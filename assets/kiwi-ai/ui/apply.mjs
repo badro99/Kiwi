@@ -67,7 +67,7 @@ const K = {
   },
   expense, pay,
   reminder: (c, x) => box(x.w('reminderT'), { x, cls: 'propose' }, h('p', { class: 'saying', dir: 'auto' }, c.row.text), h('div', { class: 'under tight' }, h('span', { class: 'delta flat' }, icon('schedule'), c.day || x.u.d(c.row.day))), keepIt(c, x, 'reminder', { text: c.row.text, day: c.row.day }, 'keepReminder')),
-  note: (c, x) => box(x.w('noteT'), { x, cls: 'propose' }, h('p', { class: 'saying', dir: 'auto' }, c.row.text), keepIt(c, x, 'note', { text: c.row.text }, 'keepNote')),
+  note: (c, x) => box(x.w('noteT'), { x, cls: 'propose' }, h('p', { class: 'saying', dir: 'auto' }, c.row.text), h('p', { class: 'fine' }, x.w('memNoteUse')), keepIt(c, x, 'note', { text: c.row.text }, 'keepNote')),
 };
 /* Un rappel, une note, un objectif : une ligne dans la mémoire de Kiwi AI. */
 const keepIt = (c, x, op, body, label) => act(c, x, { label: x.w(label), run: () => sent(x, { op, id: 'k_' + c.id, ...body }), undo: () => sent(x, { op, id: 'k_' + c.id, off: true }) });

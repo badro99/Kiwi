@@ -6,6 +6,7 @@ import ar from './say/ar.mjs';
 import { dj, az } from './say/darija.mjs';
 import { SHOP } from './say/shop.mjs';
 import { OWED } from './say/owed.mjs';
+import { MEMORY } from './say/memory.mjs';
 import { nameOf } from './names.mjs';
 import { monthName, dow, span, DAYS } from './period.mjs';
 
@@ -39,7 +40,7 @@ export const of = (lang) => { const l = MAKERS[lang] ? lang : 'fr'; if (made[l])
   /* Les lignes de la liste du matin se lisent aussi en une phrase : celle des dettes les rejoint. */
   Object.assign(A.signal, O.signal); if (A.rows) Object.assign(A.rows, O.row);
   const change = (f, a) => { const x = [].concat(f.proposal || [])[0] || {}; return x.pay || x.bill_to_pay_later != null ? tidy(O.change(x, f)) : A.say.change(f, a); };
-  return (made[l] = { u, ...A, first: O.first, say: { ...A.say, ...B.say, ...neat(O.say), change, customers: (f, a) => B.say.customers(f) || A.say.customers(f, a) }, ask: { ...A.ask, ...B.ask, ...neat(O.ask) } }); };
+  return (made[l] = { u, ...A, first: O.first, say: { ...A.say, ...B.say, ...neat(O.say), ...neat(MEMORY[l](u)), change, customers: (f, a) => B.say.customers(f) || A.say.customers(f, a) }, ask: { ...A.ask, ...B.ask, ...neat(O.ask) } }); };
 /* La phrase d'un outil. r = { facts } ou { ask, info }. */
 export function say(tool, r, lang = 'fr') { const S = of(lang); if (r.ask) return S.ask[r.ask] ? S.ask[r.ask](r.info || {}) : ''; const fn = S.say[tool]; try { return fn ? comma(String(fn(r.facts || {}, r.args || {}) || '').replace(/ +/g, ' ').trim(), lang) : ''; } catch (_) { return ''; } }
 /* Une ligne de la liste du matin : { title, text, button }. */

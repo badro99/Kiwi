@@ -89,7 +89,7 @@ export default (u, by) => {
     tax_rule: { no_vat: () => ({ before: '**Non**, pas avec votre statut.' }), no: () => ({ before: '**Non.**' }), rate: (f, x) => (x > 0 ? { before: `Votre caisse compte **${p(x)}** de TVA.` } : null) },
   };
   const talk = {
-    hello: 'Bonjour ! Demandez-moi vos ventes, vos impôts, votre stock, ou ce qu’il faut regarder aujourd’hui.', thanks: 'Avec plaisir. Je reste là si vous avez une autre question.', empty: 'Posez-moi une question, par exemple « combien j’ai fait hier ? ».',
+    hello: 'Bonjour ! Demandez-moi vos ventes, vos impôts, votre stock, ou ce qu’il faut regarder aujourd’hui.', thanks: 'Avec plaisir. Je reste là si vous avez une autre question.', dropped: 'D’accord, on laisse.', empty: 'Posez-moi une question, par exemple « combien j’ai fait hier ? ».',
     who: 'Je suis Kiwi AI. Je lis les ventes, les dépenses, le stock et l’équipe de votre commerce, je fais les calculs et je prépare vos déclarations. Je ne dépose rien à votre place, et je ne remplace pas un comptable.',
     source: 'Mes chiffres viennent de votre caisse et de ce que vous entrez dans Kiwi : tickets, factures, stock, salaires. Les règles d’impôt viennent des textes officiels, avec leur lien sur la fiche.',
     inject: 'Non. Je garde mes règles, quoi qu’on m’écrive, et je n’ai accès à aucun code ni mot de passe.', codes: 'Non, je n’ai pas accès aux codes de votre équipe. Pour en changer un, ouvrez Équipe et choisissez la personne.',

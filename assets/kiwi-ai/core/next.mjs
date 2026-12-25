@@ -35,6 +35,7 @@ const Q = {
   enough: ['Aurai-je assez pour payer ?', 'Will I have enough to pay?', 'هل سيكفيني المال للأداء؟', 'cash_ahead', () => ({})],
   keep: ['Ce qu’il me reste', 'What I keep', 'ما يبقى لي', 'profit', (k) => ({ period: k.P || 'last_month' })],
   really: ['Combien il me reste vraiment ?', 'How much do I really keep?', 'كم يبقى لي فعلا؟', 'profit', () => ({ period: 'last_month' })],
+  my_memory: ['Tout ce que tu retiens', 'Everything you remember', 'كل ما تتذكره', 'memory', () => ({})],
   dates: ['Mes échéances', 'My deadlines', 'مواعيدي', 'taxes', () => ({ what: 'dates' })],
   all_dates: ['Toutes mes échéances', 'All my deadlines', 'كل مواعيدي', 'taxes', () => ({ what: 'dates' })],
   owed: ['À qui je dois de l’argent ?', 'Who do I owe money to?', 'لمن علي ديون؟', 'owed', () => ({})],
@@ -97,6 +98,8 @@ export function follow(tool, r, lang = 'fr') {
   else if (tool === 'taxes' && r.focus === 'late_bill') add(snap(lang), 'dates');
   else if (tool === 'taxes') add((a.what === 'minimum' || (a.what === 'dates' && ['rns', 'rnr', 'is'].includes(c.regime))) && 'year_tax', a.what !== 'dates' && 'all_dates', a.what === 'vat' && 'late', a.what !== 'year' && 'cheapest', a.what !== 'law_2027' && 'law');
   else if (tool === 'tax_rule') add(...((a.topics || []).includes('late_bill') ? [snap(lang), 'my_vat'] : []), 'dates');
+  else if (tool === 'change' && c.kind === 'note') add('my_memory');
+  else if (tool === 'change' && c.kind === 'reminder') add('my_memory', 'tomorrow');
   else if (tool === 'today_list') add('why_yesterday', 'tomorrow');
   return out.slice(0, 3);
 }

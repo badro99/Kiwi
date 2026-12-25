@@ -48,7 +48,7 @@ try {
     await ar.ask('إلى متى يمكنني خصم ضريبة فاتورة قديمة؟'); assert.match(await a.until(/سنة/), /لا تضيع/); assert.deepEqual([...p.errors, ...ar.errors], []);
   });
   await test('chaque mot de l’écran est écrit une seule fois', async () => {
-    const seen = new Map(), twice = []; for (const f of ['words-tax', 'words-files', 'words-scan', 'words-voice', 'words-owed']) { const M = await import(`../../assets/kiwi-ai/ui/${f}.mjs`); for (const key of Object.keys(Object.values(M)[0])) { if (seen.has(key)) twice.push(`${key} (${seen.get(key)}, ${f})`); seen.set(key, f); } }
+    const seen = new Map(), twice = []; for (const f of ['words-tax', 'words-files', 'words-scan', 'words-voice', 'words-owed', 'words-memory']) { const M = await import(`../../assets/kiwi-ai/ui/${f}.mjs`); for (const key of Object.keys(Object.values(M)[0])) { if (seen.has(key)) twice.push(`${key} (${seen.get(key)}, ${f})`); seen.set(key, f); } }
     /* words.mjs les réunit : une clé écrite là et ailleurs garderait la sienne. */
     const src = fs.readFileSync(new URL('../../assets/kiwi-ai/ui/words.mjs', import.meta.url), 'utf8'); for (const [key, f] of seen) if (new RegExp(`(?:^|[\\s,{])(?:'${key}'|${key}): \\[`, 'm').test(src)) twice.push(`${key} (${f}, words)`); assert.deepEqual(twice, []); assert.ok(Object.keys(MAIN.WORDS).length > seen.size);
   });

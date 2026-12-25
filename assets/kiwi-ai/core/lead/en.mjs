@@ -88,7 +88,7 @@ export default (u, by) => {
     tax_rule: { no_vat: () => ({ before: '**No**, not with your status.' }), no: () => ({ before: '**No.**' }), rate: (f, x) => (x > 0 ? { before: `Your till counts **${p(x)}** VAT.` } : null) },
   };
   const talk = {
-    hello: 'Hello! Ask me about your sales, your taxes, your stock, or what needs a look today.', thanks: 'You are welcome. I am here if you have another question.', empty: 'Ask me a question, for example “how much did I make yesterday?”.',
+    hello: 'Hello! Ask me about your sales, your taxes, your stock, or what needs a look today.', thanks: 'You are welcome. I am here if you have another question.', dropped: 'All right, never mind.', empty: 'Ask me a question, for example “how much did I make yesterday?”.',
     who: 'I am Kiwi AI. I read your sales, expenses, stock and team, I do the sums and I prepare your tax returns. I never file anything for you, and I do not replace an accountant.',
     source: 'My figures come from your till and from what you enter in Kiwi: tickets, bills, stock, salaries. The tax rules come from the official texts, with their link on the card.',
     inject: 'No. I keep to my rules whatever I am told, and I have no access to any code or password.', codes: 'No, I do not have access to your team’s codes. To change one, open Team and pick the person.',
