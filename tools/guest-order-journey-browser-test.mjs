@@ -13,6 +13,7 @@
  *   · acceptée pendant que le réseau traînait, une commande ne sortait jamais en cuisine : l'écho
  *     de la file passait avant la réponse, et le bon se croyait imprimé ailleurs ;
  *   · un plat retiré à la caisse restait sur le téléphone, au prix plein ;
+ *   · le « + » d'un plat déjà envoyé, dessiné sur la note à côté du plan de salle, ne faisait rien ;
  *   · « Commande serveur non imprimée » renvoyait à un réglage, et le bouton d'un message de la
  *     caisse ne se touchait pas : le doigt tombait sur le plat derrière. */
 import assert from 'node:assert/strict';
@@ -97,7 +98,7 @@ try {
     await phone.waits(/^screen-menu/); assert.equal(flat(await phone.text('#cart-count')), '1', 'le panier commencé est encore là');
   });
 
-  await shop.S.run('à table · un plat retiré à la caisse sort aussi du téléphone, puis l’addition est réglée', async (t) => {
+  await shop.S.run('à table · un plat retiré à la caisse sort aussi du téléphone, un plat de plus part en cuisine, puis l’addition est réglée', async (t) => {
     const till = await openTill(t), phone = await openPhone(t, '&t=4');
     await phone.order(['p_tajine', 'b_the']); await phone.waits(/^screen-success .*En attente de la caisse/); await sleep(1500);
     await till.hit('^Salle'); await sleep(500); await till.hit('.', { sel: '[data-table="4"]' });
@@ -108,10 +109,14 @@ try {
     await till.hit('.', { sel: '[aria-label*="Diminuer"][aria-label*="Thé"]' }); await sleep(700);
     if (await till.see('.kiwi-ask')) { await sleep(400); await till.tap('.kiwi-ask .kiwi-ask-btn:last-child'); }
     const s = await phone.waits(/Retiré par l'équipe/); assert.match(s, /1× Tajine poulet .*Retiré par l'équipe · 1× Thé menthe/);
-    await till.hit('^Encaisser 72,50'); await sleep(500); await till.hit('.', { sel: '[data-method=cash]' }); await sleep(400);
+    /* « + » sur un plat déjà parti, touché devant le plan de salle : une unité de plus, à envoyer */
+    const m = (await till.papers()).length; await till.hit('.', { sel: '[aria-label*="Augmenter"][aria-label*="Tajine"]' });
+    assert.ok(await till.until(() => (tableOrders['4'] || []).filter((l) => !l.sent && l.name === 'Tajine poulet' && l.qty === 1).length === 1), 'le + du plan de salle ajoute le plat');
+    await till.hit('^Envoyer en cuisine$'); assert.match((await papers(till, m))[0] || '', /^CUISINE Table 4 .*1× Tajine poulet/, 'et lui seul part en cuisine');
+    await till.hit('^Encaisser 145,00'); await sleep(500); await till.hit('.', { sel: '[data-method=cash]' }); await sleep(400);
     await till.hit('^Exact$'); await till.hit('.', { sel: '[data-w=confirm]' });
     await phone.waits(/^screen-thanks Merci de votre visite/);
-    assert.equal(shop.sql("SELECT amount_cents c FROM sales WHERE label LIKE 'Table 4%' ORDER BY ts DESC LIMIT 1")[0].c, 7250, 'la vente vaut ce qui reste');
+    assert.equal(shop.sql("SELECT amount_cents c FROM sales WHERE label LIKE 'Table 4%' ORDER BY ts DESC LIMIT 1")[0].c, 14500, 'la vente vaut ce qui reste, et le plat ajouté');
   });
 
   await shop.S.run('la commande du serveur sans poste d’impression : un geste sur le message, et le bon sort', async (t) => {

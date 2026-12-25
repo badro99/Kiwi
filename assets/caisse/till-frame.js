@@ -1297,9 +1297,11 @@
         case 'step':
         case 'remove': {
           if (!line) return;
-          const delta = verb === 'remove' ? (value.anchor ? -line.qty : -1) : (value.dir > 0 ? 1 : -1); if (delta > 0 && +line.offered > 0) { if (mode === 'vrap') addToCart(line.id); else if (mode === 'order' && selectedId) addToTableOrder(selectedId, line.id); } /* + sur un article offert : une unité payante, jamais un second cadeau sans accord */
+          const delta = verb === 'remove' ? (value.anchor ? -line.qty : -1) : (value.dir > 0 ? 1 : -1); if (delta > 0 && +line.offered > 0) { if (mode === 'vrap') addToCart(line.id); else if (selectedId) addToTableOrder(selectedId, line.id); } /* + sur un article offert : une unité payante, jamais un second cadeau sans accord */
           else if (mode === 'vrap') changeCartLineQty(line.uid, delta);
-          else if (mode === 'order' && selectedId) changeTableOrderLineQty(selectedId, line.uid, delta);
+          else if (selectedId) changeTableOrderLineQty(selectedId, line.uid, delta);
+          /* Devant le plan de salle aussi : le + y était dessiné et ne faisait rien (25 déc. 2026). */
+          if (mode === 'salle' && selectedId) { renderRightPanel(selectedId); tillKitPaint(); }
           return;
         }
         case 'void':
