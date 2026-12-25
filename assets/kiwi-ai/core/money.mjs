@@ -51,6 +51,15 @@ export async function result(shop, from, to) {
   const total = other.reduce((t, x) => t + x.cents, 0) + staff + extra;
   return { ttc, sales, vat: ttc - sales, cogs, known, staff, extra, other, by, total, profit: sales - cogs - total, extras: o.extras };
 }
+/* « et si le loyer passe à 16 000 ? » : une charge du mois, son nouveau montant, et ce que cela change au résultat et aux ventes qu'il faut. */
+export const MOVABLE = ['rent', 'energy', 'utilities', 'telecom', 'insurance', 'accounting', 'software', 'cleaning', 'marketing', 'financing'];   // un salaire a ses propres charges : c'est l'outil salary
+function imagined(a, r, { days, rate, factor, beHt, big }) {
+  const month = (c) => Math.round(c / days * 30.4 / 100) * 100, TWIN = { energy: 'utilities', utilities: 'energy' }[a.cost], had = (r.other.find((x) => x.cat === a.cost) || r.other.find((x) => x.cat === TWIN) || {}).cents || 0, exact = days >= 28 && days <= 31, now = exact ? had : month(had);
+  /* « monter de 16 000 » un loyer de 14 000 : c'est le nouveau loyer qu'on a dit. */
+  const add = a.new_cost > 0 ? null : a.cost_percent ? now / 100 * a.cost_percent / 100 : a.add_cost, then = Math.round((add == null || add >= now / 100 * 0.9 && now ? (a.new_cost || add) : now / 100 + add) * 100); if (!(then >= 0) || then === now) return null;
+  const d = then - now, own = big.reduce((t, x) => t + x.amount * 100, 0), usual = exact ? r.profit + own : month(r.profit + own), more = rate > 0 ? d / 30.4 / rate * factor : 0;
+  return { cost: a.cost, now: mad(now), then: mad(then), change_per_month: mad(d), kept_per_month_now: mad(usual), kept_per_month_then: mad(usual - d), break_even_per_day_now: mad(beHt * factor), break_even_per_day_then: mad(beHt * factor + more), sales_per_day_to_make_up_for_it: mad(Math.abs(more)), ...(now ? {} : { not_in_the_costs_today: true }) };
+}
 export async function profit(shop, a = {}, lang = 'fr') {
   const p = readPeriod(shop, a.period, 'last_month'), first = await shop.firstDay(); if (!first) throw new Ask('no-sales-yet'); if (p.to < first) throw new Ask('before-first-sale', { first_sale: first }); if (p.from < first) p.from = first;   // un loyer d'avant la première vente n'est pas une perte
   const r = await result(shop, p.from, p.to), days = list(p.from, p.to).length, big = (await shop.spent(p.from, p.to)).filter((e) => ['equipment', 'repairs', 'other'].includes(e.category || e.cat) && (e.cents ?? e.amountCents) > r.sales * 0.05).map((e) => ({ what: e.supplier || e.note || e.category, amount: mad(e.cents ?? e.amountCents) }));
@@ -58,7 +67,8 @@ export async function profit(shop, a = {}, lang = 'fr') {
   const spend = [{ name: 'goods', amount: mad(r.cogs) }, { name: 'staff_pay', amount: mad(r.staff) }, ...(r.extra ? [{ name: 'employer_social_charges_estimate', amount: mad(r.extra) }] : []), ...r.other.map((x) => ({ name: x.cat, amount: mad(x.cents) }))].filter((x) => x.amount > 0).sort((x, y) => y.amount - x.amount);
   const facts = { period: periodName(p, shop.today, lang), in_progress: p.live || undefined, sales_with_vat: mad(r.ttc), ...(r.vat > 1 ? { vat_inside: mad(r.vat) } : {}), sales_without_vat: mad(r.sales), cost_of_goods: mad(r.cogs), gross_margin: mad(r.sales - r.cogs), gross_margin_pct: r1(rate * 100), costs: spend.filter((x) => x.name !== 'goods'), total_costs_besides_goods: mad(r.total), result_before_income_tax: mad(r.profit), result_pct_of_sales: r.sales ? r1(r.profit / r.sales * 100) : null, biggest_cost: spend[0], ...(big.length ? { one_off_purchases_included: big, result_without_one_off: mad(r.profit + big.reduce((t, x) => t + x.amount * 100, 0)) } : {}), break_even_sales_per_day_with_vat: mad(beHt * factor), average_sales_per_day_with_vat: mad(r.ttc / days), ...(r.known < 0.98 ? { cost_known_for_pct_of_sales: r1(r.known * 100) } : {}), missing: [...(r.staff ? [] : ['no salaries entered']), ...(r.other.length ? [] : ['no rent or bills entered']), ...(r.known < 0.5 ? ['most items have no cost price'] : [])] };
   if (!facts.missing.length) delete facts.missing;
-  return { facts, card: { type: 'profit', title: facts.period, hero: facts.result_before_income_tax, rate: facts.result_pct_of_sales, steps: [{ k: 'sales', v: facts.sales_without_vat }, ...spend.map((x) => ({ k: x.name, v: -x.amount }))], breakEven: facts.break_even_sales_per_day_with_vat, perDay: facts.average_sales_per_day_with_vat, oneOff: big, live: p.live } };
+  const what = a.cost && (a.new_cost > 0 || a.add_cost || a.cost_percent) ? imagined(a, r, { days, rate, factor, beHt, big }) : null; if (what) facts.what_if = what;
+  return { facts, card: { type: 'profit', ...(what ? { whatIf: what } : {}), title: facts.period, hero: facts.result_before_income_tax, rate: facts.result_pct_of_sales, steps: [{ k: 'sales', v: facts.sales_without_vat }, ...spend.map((x) => ({ k: x.name, v: -x.amount }))], breakEven: facts.break_even_sales_per_day_with_vat, perDay: facts.average_sales_per_day_with_vat, oneOff: big, live: p.live } };
 }
 
 const amount = (e) => e.cents ?? e.amountCents ?? 0;
@@ -75,6 +85,8 @@ function spentFor(said, year, charges) {
   const named = CATEGORIES.find((k) => k !== 'other' && k !== 'supplier' && label(k)), main = named && ((WORDY[named] && w.every((x) => new RegExp(`^(?:${WORDY[named]})$`).test(x))) || ['fr', 'en', 'ar', 'dj', 'az'].some((l) => tokens(norm(nameOf('cat', named, l))).length === w.length)), cat = named || spentOn(q), key = cat === 'other' ? null : cat, plan = charges.filter((c) => all(`${c.name} ${nameOf('cat', c.cat, 'fr')} ${nameOf('cat', c.cat, 'ar')}`) || named && (CHARGE_CAT[c.cat] || 'other') === key), planned = plan.reduce((t, c) => t + c.cents, 0), box = key && { key, in: (e) => (e.category || e.cat) === key };
   const told = (e) => all(`${e.supplier || ''} ${e.note || ''}`); if (main || (named && w.length > 1)) return { ...box, planned }; if (year.some(told)) return { text: q, in: told, planned }; if (planned) return { text: q, in: told, planned }; return box ? { ...box, ...(named ? {} : { asked: q }) } : null;
 }
+/* « l'électricité » → { in(facture), name } : la même lecture pour la TVA d'une seule chose (vat-part.mjs). */
+export async function picked(shop, said, lang) { const on = spentFor(said, await shop.spent(add(shop.today, -400), shop.today), await shop.charges(shop.today.slice(0, 7))); return on && { in: on.in, key: on.text ? null : on.key, name: on.text || nameOf('cat', on.key, lang) }; }
 /* Des mois entiers se comptent en mois ; le reste, en jours. */
 /* Factures + équipe + charges qu'aucune facture ne dit encore (une facture d'électricité entrée remplace l'électricité prévue). */
 async function everything(shop, from, to, bills) {

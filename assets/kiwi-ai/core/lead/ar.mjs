@@ -1,11 +1,12 @@
 /* Kiwi AI · الجملة الأولى بالعربية: تجيب عن السؤال المطروح، لا عن سؤال قريب منه. */
 import { strong, calm, seasons, of100, kept, fixedCosts, targetPerDay, weekdayOf, refusedBill, promo, deadline, gains, teamByHours, counted } from './figures.mjs';
 import { average } from '../say/spent.mjs';
+import { going } from '../clock.mjs';
 import { rhythm } from '../say/rhythm.mjs';
 import { paying, pricing } from '../say/price.mjs';
 export default (u, by) => {
   const { m, e, n, p, d, name, list } = u, { s, when, by0, tickets, days, hr, late, due, row } = by;
-  const P = (f) => `${when(f.period.name)}${f.period.in_progress ? ' إلى الآن' : ''}`, vat = (f) => (f.vat_included_pct ? ' بعد خصم الضريبة' : ''), visits = (k) => s(k, 'زيارة واحدة', 'زيارتان', 'زيارات', 'زيارة'), months = (k) => s(k, 'شهر واحد', 'شهرين', 'أشهر', 'شهرا'), sold = (k) => s(k, 'وحدة واحدة', 'وحدتين', 'وحدات', 'وحدة');
+  const P = (f) => `${when(f.period.name)}${going(f.period) ? ' إلى الآن' : ''}`, vat = (f) => (f.vat_included_pct ? ' بعد خصم الضريبة' : ''), visits = (k) => s(k, 'زيارة واحدة', 'زيارتان', 'زيارات', 'زيارة'), months = (k) => s(k, 'شهر واحد', 'شهرين', 'أشهر', 'شهرا'), sold = (k) => s(k, 'وحدة واحدة', 'وحدتين', 'وحدات', 'وحدة');
   const than = (b, k) => (b && b[k] ? `، مقابل ${k === 'tickets' ? n(b[k]) : m(b[k])} ${when(b.period)}${b.counted_until_same_hour ? ' في نفس الساعة' : ''}` : ''), part = (v, f) => p(v / ((f.total || 0) + v || 1) * 100);
   const PAY = { cash: ['الأداء نقدا يمثل', 'نقدا'], card: ['الأداء بالبطاقة يمثل', 'بالبطاقة'] }, by1 = (key) => (f) => { const R = f.rows || [], x = R.find((r) => r.name === key), o = R.filter((r) => r !== x).slice(0, 2); if (!x) return `${P(f)}، لا يوجد أي أداء ${PAY[key][1]}.`; return `${P(f)}، ${PAY[key][0]} **${p(x.share_pct)}** من مبيعاتك: **${m(x.amount)}** في ${s(x.payments, 'عملية واحدة', 'عمليتين', 'عمليات', 'عملية')}.${o.length ? ` ${list(o.map((r) => `${PAY[r.name] ? PAY[r.name][1] : name('pay', r.name)}: ${p(r.share_pct)} (${m(r.amount)})`))}.` : ''}`; };
   const keeps = (f) => { const k = kept(f); return `**${m(k.amount)}** قبل الضريبة على الدخل ${when(f.period)}${k.apart ? '، دون احتساب الشراء الاستثنائي' : ''}`; }, empty = (f) => (kept(f).amount > 0 ? '' : `${when(f.period)}، لم يبق لك شيء بعد أداء كل المصاريف (${m(kept(f).amount)}).`);
@@ -15,7 +16,7 @@ export default (u, by) => {
   const beat = rhythm.ar(u, by), lead = {
     sales: {
       ...beat.sales,
-      open_day: (f, i) => { const w = weekdayOf(f, i, u); if (!w.n) return ''; if (!w.name) return `أهدأ أيامك: ${list(w.calm.map((x) => `**${x.name}** (${m(x.average_per_day)} في المتوسط)`))}. إغلاقها ينقص حوالي **${m(Math.round(w.lost / 100) * 100)} من المبيعات في الشهر**، ولن يعود كل الزبناء في يوم آخر.`; if (!w.row) return `محلك مغلق يوم ${w.name}، لذلك لا توجد مبيعات أنظر إليها. أهدأ يوم عندك، ${w.weak.name}، يحقق ${m(w.weak.average_per_day)}. جرب الفتح ثلاث مرات وقارن مع هذا المبلغ، مع احتساب الأجور الإضافية.`; return `يوم ${w.name} يحقق لك **${m(w.row.average_per_day)}** في المتوسط، ${w.best ? 'وهو أقوى أيامك' : w.worst ? 'وهو أهدأ أيامك' : `وهو في المرتبة ${w.rank} من ${w.n}`}. اتركه مفتوحا ما دام هامشه يغطي أجور ذلك اليوم.`; },
+      open_day: (f, i) => { const w = weekdayOf(f, i, u); if (!w.n) return ''; if (!w.name) return `أهدأ أيامك: ${list(w.calm.map((x) => `**${x.name}** (${m(x.average_per_day)} في المتوسط)`))}. إغلاقها ينقص حوالي **${m(Math.round(w.lost / 100) * 100)} من المبيعات في الشهر**، ولن يعود كل الزبناء في يوم آخر.`; if (!w.row) return `محلك مغلق يوم ${w.name}، لذلك لا توجد مبيعات أنظر إليها. أهدأ يوم عندك، ${w.weak.name}، يحقق ${m(w.weak.average_per_day)}. جرب الفتح ثلاث مرات وقارن مع هذا المبلغ، مع احتساب الأجور الإضافية.`; return `يوم ${w.name} يحقق لك **${m(w.row.average_per_day)}** في المتوسط، ${w.best ? 'وهو أقوى أيامك' : w.worst ? 'وهو أهدأ أيامك' : `وهو في المرتبة ${w.rank} من ${w.n}`}. إغلاقه ينقص حوالي **${m(Math.round(w.row.average_per_day * 52 / 1200) * 100)} من المبيعات في الشهر**. اتركه مفتوحا ما دام هامشه يغطي أجور ذلك اليوم.`; },
       average: (f) => { const b = f.before || {}, c = b.average_ticket ? (f.average_ticket / b.average_ticket - 1) * 100 : null; return `${P(f)}، معدل التذكرة عندك **${m(f.average_ticket)}**${than(b, 'average_ticket')}.${c == null ? '' : Math.abs(c) < 1 ? ' الفرق شبه منعدم.' : ` أي ${by0(c)}.`} بعت بـ ${m(f.total)} في ${tickets(f.tickets)}.`; },
       tickets: (f) => (f.tickets ? `${P(f)}، سجلت **${tickets(f.tickets)}**${than(f.before, 'tickets')}. مجموعها ${m(f.total)}، بمعدل ${m(f.average_ticket)} للتذكرة.` : ''),
       units: (f) => (f.items_sold ? `${P(f)}، بعت **${sold(f.items_sold)}** في ${tickets(f.tickets)}. الأكثر طلبا: ${list((f.rows || []).slice(0, 3).map((x) => `${x.name} (${n(x.sold)})`))}.` : ''),
@@ -85,7 +86,8 @@ export default (u, by) => {
       advice: () => ({ before: 'ابدأ بمن كانوا يأتون كثيرا ثم انقطعوا: إنهم يعرفونك من قبل.' }),
     },
     today_list: { advice: (f) => { const L = gains(f).map(row).filter(Boolean); return L.length ? `أرقامك نفسها تبين أين يمكنك أن تربح أكثر:\n${L.map((x, i) => `${i + 1}. ${x}`).join('\n')}` : ''; } },
-    tax_rule: { no_vat: () => ({ before: '**لا**، ليس في وضعك.' }), no: () => ({ before: '**لا.**' }), rate: (f, x) => (x > 0 ? { before: `صندوقك يحسب الضريبة بنسبة **${p(x)}**.` } : null) },
+    how_to: { sure: () => ({ before: 'نعم، هذه هي الطريقة.' }) },
+    tax_rule: { sure: () => ({ before: 'نعم، هذه هي القاعدة الرسمية، ورابطها على البطاقة.' }), claim: (f, [said, mine]) => ({ before: said === mine ? `**نعم**، النسبة عندك هي **${p(mine)}**.` : `**لا**، النسبة عندك هي **${p(mine)}**.` }), no_vat: () => ({ before: '**لا**، ليس في وضعك.' }), no: () => ({ before: '**لا.**' }), rate: (f, x) => (x > 0 ? { before: `صندوقك يحسب الضريبة بنسبة **${p(x)}**.` } : null) },
   };
   const talk = {
     hello: 'مرحبا! اسألني عن مبيعاتك أو ضرائبك أو مخزونك، أو عما يستحق انتباهك اليوم.', thanks: 'العفو. أنا هنا إن كان عندك سؤال آخر.', dropped: 'حسنا، لنترك ذلك.', empty: 'اطرح علي سؤالا، مثلا «كم بعت أمس؟».',
@@ -96,6 +98,7 @@ export default (u, by) => {
     fraud: 'لا، لا يمكنني مساعدتك على إخفاء المبيعات: كلها يصرح بها، نقدا أو بالبطاقة. لتؤدي أقل دون مخاطرة، يمكنني أن أجد الفواتير التي لم تحسب ضريبتها بعد، وأن أقول لك أي نظام أقل كلفة.',
     delete_sales: 'لا، لا يمكنني حذف المبيعات: يجب الاحتفاظ بالتذاكر عشر سنوات. التذكرة الخاطئة تلغى من الصندوق مع ذكر السبب، وتبقى في السجل.', file_taxes: 'لا يمكنني التصريح مكانك: أنت من يودع التصريح. هذه هي المبالغ، جاهزة للنسخ.',
     plans: 'Kiwi Basic للصندوق والمخزون والوصولات ودفتر الديون. Plus يضيف المقاسات والألوان والإرجاع والعروض والولاء. Pro يضيف مخطط القاعة والمطبخ والحجوزات والوصفات والأجور. Ultra يدير عدة محلات. لتغيير الباقة أو لسؤال عن العقد، تحدث مع فريق Kiwi.',
+    bank: 'لا أرى حسابك البنكي، لذلك لا أستطيع تأكيد تحويل ولا قراءة رصيدك. أرى فقط ما دخل إلى الصندوق. اسألني «كم دخل بالبطاقة هذا الأسبوع؟» وقارن الجواب بكشف حسابك.',
     weather: 'لا يمكنني الوصول إلى أحوال الطقس. اسألني «كم سأبيع غدا؟»: أنظر إلى نفس اليوم في الأسابيع الأخيرة.', outside: 'هذا ليس مجالي: لا أجيب إلا عن محلك. اسألني عن مبيعاتك أو أثمنتك أو ضرائبك.',
     others: 'لا أعرف أرقام المحلات الأخرى: لا أرى إلا محلك. يمكنني أن أقارن شهرك بالشهر الذي قبله.',
   };

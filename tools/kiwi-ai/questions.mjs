@@ -173,7 +173,7 @@ export const THREADS = [
   t('nour', 'fr', ['dort', 'Qu’est-ce qui ne se vend plus ?', { s: w('perle', 'malika', 'ivoire', 'pochette') }], ['dort-argent', 'ça fait combien d’argent qui dort ?', { n: [r(11700, 11850)] }], ['dort-promo', 'propose moi un prix soldé pour l’Abaya Perle sans perdre', { n: [r(260, 520)] }]),
   t('nour', 'fr', ['valeur-stock', 'Combien vaut mon stock ?', { n: [any(N.stockValue, N.stockRetail)] }]),
   t('nour', 'fr', ['doivent', 'Qui me doit de l’argent ?', { s: w('houda'), n: [N.debtTotal] }], ['doivent-msg', 'prépare le message pour Houda Tazi', { act: 'wa', s: ['houda'], n: [r(390, 390)] }]),
-  t('nour', 'dj', ['doivent-dj', 'شكون كيسالني الفلوس؟', { s: w('houda'), n: [N.debtTotal] }]),
+  t('nour', 'dj', ['doivent-dj', 'شكون اللي كنسالو الفلوس؟', { s: w('houda'), n: [N.debtTotal] }]),
   t('nour', 'en', ['best-item', 'What sells best this month?', { s: orr('hijab', 'abaya') }]),
   t('nour', 'az', ['jour-az', 'chmen nhar kanbi3 ktar?', { s: w('samedi') }]),
   t('nour', 'fr', ['abaya-nov', 'combien d’Abaya Nour vendues en novembre ?', { n: [r(N.abayaNov, N.abayaNov)] }]),

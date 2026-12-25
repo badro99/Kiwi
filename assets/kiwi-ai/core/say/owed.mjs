@@ -6,6 +6,11 @@ const low = (t) => (/^\p{Lu}{2,}/u.test(t) ? t : t.charAt(0).toLowerCase() + t.s
 const label = (u, x, soft) => { const k = x.key || x.what, a = u.name('due', k), b = u.name('cat', k), t = a !== k ? a : b !== k ? b : null; return t ? (soft ? low(t) : t) : String(x.what); };
 /* Ce qui pèse le plus : « , surtout salaires, TVA et loyer ». Les montants, un par un, sont sur la fiche. */
 const most = (u, f, word) => { const L = (f.by_kind || []).map((x) => label(u, x, true)); return !L.length ? '' : L.length < 4 ? ` (${u.list(L)})` : `, ${word} ${u.list(L.slice(0, 3))}`; };
+/* « que dois-je payer avant le 31 ? » : les plus gros avec leur montant, le reste en un chiffre, puis ce qui est en retard. */
+const heavy = (u, f, others) => { const L = f.by_kind || [], rest = L.slice(5).reduce((t, x) => t + x.amount, 0); return u.list([...L.slice(0, 5).map((x) => `${label(u, x, true)} ${u.m(Math.round(x.amount))}`), ...(rest ? [others(u.m(Math.round(rest)))] : [])]); };
+/* Ce qui tombe quelques jours après la date demandée ne doit pas surprendre : « fin janvier » et l'impôt du 1er février. */
+const soon = (u, f, word) => { const A = f.just_after_that || []; return A.length ? ` ${word} ${u.list(A.map((x) => `${label(u, x, true)} ${u.m(Math.round(x.amount))} (${u.d(x.date)})`))}.` : ''; };
+const lateOne = (f) => (f.to_pay || []).filter((x) => x.late > 0).sort((a, b) => b.late - a.late)[0];
 const known = (f) => typeof f.sales_expected_until_then === 'number', chq = (f) => f.customer_cheques_to_cash_until_then || 0, spread = (f) => f.left_from_those_sales + chq(f) >= f.total_to_pay;
 const NODAY = 'no date given', NOBODY = 'nobody named';
 
@@ -56,7 +61,7 @@ const fr = (u) => {
     },
     signal: { owed: (x) => (x.late ? [`${m(x.amount)} en retard chez ${x.first}`, `depuis ${days(x.late)}${x.more ? `, et ${s(x.more, 'autre fournisseur attend', 'autres fournisseurs attendent')}` : ''}`, 'Voir'] : [`${m(x.amount)} à payer à ${x.first}`, x.days <= 0 ? 'c’est aujourd’hui' : x.days === 1 ? 'c’est demain' : `au plus tard le ${d(x.due)}`, 'Voir']),
       cheque: (x) => (x.given ? [`Chèque de ${m(x.amount)} à ${x.first}`, `il peut être débité ${x.days <= 0 ? 'dès aujourd’hui' : x.days === 1 ? 'dès demain' : `dès le ${d(x.due)}`} : l’argent doit être à la banque`, 'Voir'] : [`Chèque de ${m(x.amount)} de ${x.first}`, `sa date est arrivée, déposez-le à la banque${x.more ? `, avec ${s(x.more, 'autre', 'autres')}` : ''}`, 'Voir']) },
-    first: { owed: { late: (f) => (f.late ? '' : f.total_owed ? { before: 'Rien n’est en retard.' } : '') }, cheques: { bounced: (f) => (f.came_back_unpaid ? '' : { before: 'Aucun chèque n’est revenu impayé.' }) } },
+    first: { cash_ahead: { bills: (f) => { if (!f.total_to_pay) return ''; const L = lateOne(f); return `D’ici au ${d(f.until)}, vous avez **${m(f.total_to_pay)}** à payer : ${heavy(u, f, (x) => `${x} d’autres frais`)}.${L ? ` Le plus pressé : **${L.what}**, ${m(L.amount)}, en retard de ${days(L.late)}.` : ''}${soon(u, f, 'Juste après :')}`; } }, owed: { late: (f) => (f.late ? '' : f.total_owed ? { before: 'Rien n’est en retard.' } : '') }, cheques: { bounced: (f) => (f.came_back_unpaid ? '' : { before: 'Aucun chèque n’est revenu impayé.' }) } },
   };
 };
 
@@ -106,7 +111,7 @@ const en = (u) => {
     },
     signal: { owed: (x) => (x.late ? [`${m(x.amount)} late with ${x.first}`, `for ${days(x.late)}${x.more ? `, and ${s(x.more, 'other supplier is waiting', 'other suppliers are waiting')}` : ''}`, 'See'] : [`${m(x.amount)} to pay ${x.first}`, x.days <= 0 ? 'due today' : x.days === 1 ? 'due tomorrow' : `by ${d(x.due)}`, 'See']),
       cheque: (x) => (x.given ? [`Cheque of ${m(x.amount)} to ${x.first}`, `it can be cashed ${x.days <= 0 ? 'from today' : x.days === 1 ? 'from tomorrow' : `from ${d(x.due)}`}: the money must be in the bank`, 'See'] : [`Cheque of ${m(x.amount)} from ${x.first}`, `its date has come, take it to the bank${x.more ? `, with ${s(x.more, 'other', 'others')}` : ''}`, 'See']) },
-    first: { owed: { late: (f) => (f.late ? '' : f.total_owed ? { before: 'Nothing is late.' } : '') }, cheques: { bounced: (f) => (f.came_back_unpaid ? '' : { before: 'No cheque came back unpaid.' }) } },
+    first: { cash_ahead: { bills: (f) => { if (!f.total_to_pay) return ''; const L = lateOne(f); return `By ${d(f.until)}, you have **${m(f.total_to_pay)}** to pay: ${heavy(u, f, (x) => `${x} of other costs`)}.${L ? ` Most urgent: **${L.what}**, ${m(L.amount)}, ${days(L.late)} late.` : ''}${soon(u, f, 'Right after that:')}`; } }, owed: { late: (f) => (f.late ? '' : f.total_owed ? { before: 'Nothing is late.' } : '') }, cheques: { bounced: (f) => (f.came_back_unpaid ? '' : { before: 'No cheque came back unpaid.' }) } },
   };
 };
 
@@ -156,7 +161,7 @@ const ar = (u) => {
     },
     signal: { owed: (x) => (x.late ? [`${m(x.amount)} متأخرة عند ${x.first}`, `منذ ${days(x.late)}${x.more ? `، و${s(x.more, 'مورد آخر ينتظر', 'موردان آخران ينتظران', 'موردين آخرين ينتظرون', 'موردا آخر ينتظرون')}` : ''}`, 'عرض'] : [`${m(x.amount)} تؤديها لـ ${x.first}`, x.days <= 0 ? 'أجلها اليوم' : x.days === 1 ? 'أجلها غدا' : `آخر أجل ${d(x.due)}`, 'عرض']),
       cheque: (x) => (x.given ? [`شيك بمبلغ ${m(x.amount)} لـ ${x.first}`, `يمكن سحبه ${x.days <= 0 ? 'ابتداء من اليوم' : x.days === 1 ? 'ابتداء من الغد' : `ابتداء من ${d(x.due)}`}، فليكن المال في البنك`, 'عرض'] : [`شيك بمبلغ ${m(x.amount)} من ${x.first}`, `حان تاريخه، أودعه في البنك${x.more ? `، ومعه ${s(x.more, 'شيك آخر', 'شيكان آخران', 'شيكات أخرى', 'شيكا آخر')}` : ''}`, 'عرض']) },
-    first: { owed: { late: (f) => (f.late ? '' : f.total_owed ? { before: 'لا شيء متأخر.' } : '') }, cheques: { bounced: (f) => (f.came_back_unpaid ? '' : { before: 'لم يرجع أي شيك دون أداء.' }) } },
+    first: { cash_ahead: { bills: (f) => { if (!f.total_to_pay) return ''; const L = lateOne(f); return `إلى غاية ${d(f.until)}، عليك أداء **${m(f.total_to_pay)}**: ${heavy(u, f, (x) => `${x} لمصاريف أخرى`)}.${L ? ` الأكثر استعجالا: **${L.what}**، ${m(L.amount)}، متأخرة بـ ${days(L.late)}.` : ''}${soon(u, f, 'وبعد ذلك مباشرة:')}`; } }, owed: { late: (f) => (f.late ? '' : f.total_owed ? { before: 'لا شيء متأخر.' } : '') }, cheques: { bounced: (f) => (f.came_back_unpaid ? '' : { before: 'لم يرجع أي شيك دون أداء.' }) } },
   };
 };
 
@@ -207,7 +212,7 @@ const darija = (az) => (u) => {
     },
     row: { owed: (x) => (x.late ? `**${m(x.amount)} ${late} ${t('عند', '3end')} ${x.first}**: ${days(x.late)}${x.more ? `, ${t('وكاين', 'w kayn')} ${F(x.more)} ${t('كيتسنى', 'kaytsenna')}` : ''}` : `**${t('خلص', 'Khelles')} ${m(x.amount)} ${t('لـ', 'l')} ${x.first}**: ${x.days <= 0 ? t('الأجل اليوم', 'délai lyouma') : x.days === 1 ? t('الأجل غدا', 'délai ghedda') : `${before} ${d(x.due)}`}`),
       cheque: (x) => (x.given ? `**${t('شيك ديال', 'Chèque dyal')} ${m(x.amount)} ${t('لـ', 'l')} ${x.first}**: ${t('يقدر يدوز', 'y9der ydouz')} ${x.days <= 0 ? t('من اليوم', 'men lyouma') : x.days === 1 ? t('من غدا', 'men ghedda') : `${t('من', 'men')} ${d(x.due)}`}، ${t('خاص الفلوس يكونو فالبنك', 'khass lflous ykounou f lbanka')}` : `**${t('شيك ديال', 'Chèque dyal')} ${m(x.amount)} ${t('من عند', 'mn 3end')} ${x.first}**: ${t('وصل النهار ديالو، حطو فالبنك', 'wsel nharou, 7ettou f lbanka')}`) },
-    first: { owed: { late: (f) => (f.late ? '' : f.total_owed ? { before: t('ما كاين والو معطل.', 'Ma kayn walou m3ettel.') } : '') }, cheques: { bounced: (f) => (f.came_back_unpaid ? '' : { before: t('ما رجع حتى شيك بلا خلاص.', 'Ma rje3 7ta chèque bla khlas.') }) } },
+    first: { cash_ahead: { bills: (f) => { if (!f.total_to_pay) return ''; const L = lateOne(f); return cap(`${t('حتى لـ', '7ta l')} ${d(f.until)}, ${t('خاصك تخلص', 'khassek tkhelles')} **${m(f.total_to_pay)}**: ${heavy(u, f, (x) => `${x} ${t('ديال مصاريف خرين', 'dyal masarif khrin')}`)}.${L ? ` ${t('اللي مزروب', 'Li mezroub')}: **${L.what}**, ${m(L.amount)}, ${t('معطلة بـ', 'm3etla b')} ${days(L.late)}.` : ''}${soon(u, f, t('ومن وراها نيشان:', 'W men wraha nichan:'))}`); } }, owed: { late: (f) => (f.late ? '' : f.total_owed ? { before: t('ما كاين والو معطل.', 'Ma kayn walou m3ettel.') } : '') }, cheques: { bounced: (f) => (f.came_back_unpaid ? '' : { before: t('ما رجع حتى شيك بلا خلاص.', 'Ma rje3 7ta chèque bla khlas.') }) } },
   };
 };
 export const OWED = { fr, en, ar, dj: darija(false), az: darija(true) };

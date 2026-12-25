@@ -8,7 +8,7 @@
  * en a la forme, un mot de marchandise à côté d'un plat, ou un mot inconnu entre « chez » et le nom. Sans preuve, rien ne change :
  * « Salma bosse combien d'heures ? » parle toujours de Salma. */
 import { ARABIC, norm } from './norm.mjs';
-import { goodsWord, ordinary, sense, tokens } from './names.mjs';
+import { goodsWord, ordinary, sense, sounds, tokens } from './names.mjs';
 
 const pieces = (raw) => [...String(raw).matchAll(/[^\s,;:!?().«»"“”/|]+/g)].map((m) => { const el = /^(?:[dlnmtscj]|qu)['’](?=.)/i.exec(m[0]), cut = el ? el[0].length : 0, t = m[0].slice(cut).replace(/['’]s$/, ''); return { t, at: m.index + cut, end: m.index + cut + t.length, el: !!el, ks: tokens(norm(t)) }; });
 const LEAD = /^(?:a|au|aux|chez|de|du|des|d|pour|avec|vers|from|at|to|for|with|of|l|li|lil|dyal|dial|mn|men|m3a|3nd|3end|3la|عند|من|ديال|مع|الي|ل|لدي)$/;
@@ -25,7 +25,7 @@ export function named(x, { raw, rest, kind, names, others = [], known, exact }) 
   const latin = R.filter((p) => /^[A-Za-zÀ-ÿ]{2,}/.test(p.t)), shouty = latin.length > 3 && latin.filter((p) => /^[A-ZÀ-Þ]/.test(p.t)).length / latin.length > 0.6;
   const key = (i) => (R[i].ks.length === 1 ? R[i].ks[0] : ''), joined = (i) => i > 0 && !R[i].el && /^[\s-]*$/.test(raw.slice(R[i - 1].end, R[i].at)), odd = (i) => { const k = key(i); return k.length > 1 && !/^\d/.test(k) && left.has(k) && !known(k) && !ordinary(k); };
   const cap = (i) => i > 0 && !shouty && /^[A-ZÀ-Þ][^A-Z]/.test(R[i].t) && !/[.!?:]\s*$/.test(raw.slice(0, R[i].at)) && left.has(key(i)) && !known(key(i)) && !(kind === 'person' && ordinary(key(i)));
-  const lists = [names, ...others].map(partsOf), theirs = (i) => kind !== 'item' && odd(i) && lists.some((l) => l.any.has(key(i))), goods = (i) => kind === 'item' && goodsWord(key(i)) && !x.said.some((w) => sense(w) === sense(key(i)));
+  const lists = [names, ...others].map(partsOf), theirs = (i) => kind !== 'item' && odd(i) && lists.some((l) => l.any.has(key(i)) || kind === 'person' && ARABIC.test(key(i)) && [...l.any].some((w) => !ARABIC.test(w) && w.length > 2 && sounds(key(i), w) > 0)), goods = (i) => kind === 'item' && goodsWord(key(i)) && !x.said.some((w) => sense(w) === sense(key(i)));
   const runs = []; for (let i = 0; i < R.length; i++) if (on[i]) { const last = runs[runs.length - 1]; if (last && last[1] === i - 1 && joined(i)) last[1] = i; else runs.push([i, i]); }
   let grown = false; for (const r of runs) {
     while (joined(r[0]) && !on[r[0] - 1] && (cap(r[0] - 1) || theirs(r[0] - 1) || goods(r[0] - 1) || kind !== 'item' && odd(r[0] - 1) && r[0] > 1 && LEAD.test(key(r[0] - 2)))) { r[0]--; grown = true; }

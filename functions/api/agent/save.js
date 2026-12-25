@@ -2,7 +2,7 @@
  *
  * Ce que le patron a validé dans Kiwi AI, et rien d'autre : l'objectif du mois, un rappel, une note, les
  * réponses de l'entretien fiscal, une déclaration qu'il a déposée, ce que la paie demande sur un salarié, une dépense,
- * une facture qu'il complète ou dont il garde la photo. Aucune IA n'arrive ici : le
+ * une facture qu'il complète ou dont il garde la photo, un message ouvert dans WhatsApp. Aucune IA n'arrive ici : le
  * modèle prépare une fiche, seul un geste du patron appelle cette route (assets/kiwi-ai/ui/apply.mjs).
  *
  * Au patron et à un opérateur nommé (la porte des Dépenses et des fournisseurs) : ni gérant, ni caisse.
@@ -118,6 +118,15 @@ async function link(request, env, merchant, row) {
   try { const r = await statement({ env, request: new Request(new URL('/api/suppliers/expense', request.url), { method: 'POST', headers, body }) }); return r.ok && (await r.json()).linked === true; } catch (_) { return false; }
 }
 
+/* Un message ouvert dans WhatsApp : une ligne au journal des relances de la caisse, qui se taira une semaine pour ce client (assets/pos-boutique/relances.js, « retention »).
+ * L'identifiant seul, jamais le texte ni le numéro. Le journal garde six mois et 3 000 envois, comme la caisse. */
+const WROTE = 3000, HALF = 184 * 864e5;
+async function wrote(env, merchant, b) {
+  if (!named(b.id)) throw new No('id'); const known = await env.DB.prepare('SELECT 1 AS k FROM clients WHERE merchant = ? AND id = ?').bind(merchant, b.id).first(); if (!known) throw new No('gone'); const now = Date.now();
+  const done = await mutateDoc(env, merchant, 'outreach', { sent: {}, offer: null }, (d) => ({ ...obj(d), offer: obj(d).offer || null, sent: Object.fromEntries(Object.entries({ ...obj(obj(d).sent), [`retention:${b.id}:kiwiai`]: now }).filter(([, ts]) => Number(ts) > now - HALF).sort((x, y) => y[1] - x[1]).slice(0, WROTE)) }));
+  if (!done) throw new No('busy'); await poke(env, merchant, 'outreach'); return { wrote: true };
+}
+
 const BOOKS = { expense, bill, photo };
 /* Ce que le commerce doit (_bills.js). Payer une facture notée ici en fait une dépense ; annuler la retire. */
 const DEBTS = {
@@ -133,6 +142,7 @@ export async function onRequestPost({ request, env }) {
   const merchant = String(b.merchant || '').slice(0, 64), op = String(b.op || ''); const actor = await ledgerActor(request, env, merchant, { write: true }); if (!actor) return json({ error: 'forbidden' }, 403);
   try {
     const books = Object.prototype.hasOwnProperty.call(BOOKS, op) && BOOKS[op]; if (books) { const r = await books(env, merchant, b, actor.name); return json({ ok: true, ...r, linked: await link(request, env, merchant, r.row) }); }
+    if (op === 'wrote') return json({ ok: true, ...(await wrote(env, merchant, b)) });
     if (Object.prototype.hasOwnProperty.call(DEBTS, op)) return json({ ok: true, ...(await DEBTS[op](request, env, merchant, b, actor.name)) });
     if (!Object.prototype.hasOwnProperty.call(MEMO, op)) return json({ error: 'op' }, 400);
     const memo = await mutateDoc(env, merchant, 'kiwiai', {}, (d) => MEMO[op](obj(d), b)); if (!memo) return json({ error: 'busy' }, 503);

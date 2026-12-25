@@ -19,6 +19,7 @@ const fr = (u) => {
       shop_info(f) {
         if (f.plan) return `Vous êtes sur **${f.plan}**.`;
         if (f.team) return f.people === 1 ? `Votre équipe, c’est une personne : ${names(f, u, others)}.` : `Votre équipe compte **${n(f.people)} personnes** : ${names(f, u, others)}.`;
+        if (f.planned) { const D = `${u.cap(f.weekday)} ${d(f.day)}`; return f.planned.length ? `**${D}**, ${f.planned.length === 1 ? 'une personne est prévue' : `${n(f.planned.length)} personnes sont prévues`} : ${u.some(f.planned.map((x) => `**${x.name}** (${h(x.from)} à ${h(x.to)})`), 8, others)}.` : /not filled/.test(f.note || '') ? `Le planning n’est pas encore rempli pour ${f.weekday} ${d(f.day)}. Vous le faites dans Équipe.` : `Personne n’est au planning ${f.weekday} ${d(f.day)}.`; }
         if (f.on_shift) {
           const L = f.on_shift, one = (x) => `**${x.name}** depuis ${h(x.since)}${x.on_break ? ' (en pause)' : ''}`, plan = (f.planned_today || []).filter((x) => !L.some((y) => y.name === x.name));
           return `${L.length === 1 ? `Une personne au travail en ce moment : ${one(L[0])}.` : L.length ? `**${n(L.length)} personnes** au travail en ce moment : ${u.some(L.map(one), 8, others)}.` : f.none ? 'Personne ne pointe sur Kiwi, je ne vois donc pas qui est là.' : 'Personne n’a pointé pour l’instant.'}${plan.length ? ` ${L.length ? 'Encore prévus' : 'Prévus'} aujourd’hui : ${u.some(plan.map((x) => `${x.name} (${h(x.from)} à ${h(x.to)})`), 8, others)}.` : ''}`;
@@ -52,6 +53,7 @@ const en = (u) => {
       shop_info(f) {
         if (f.plan) return `You’re on **${f.plan}**.`;
         if (f.team) return f.people === 1 ? `Your team is one person: ${names(f, u, others)}.` : `Your team is **${n(f.people)} people**: ${names(f, u, others)}.`;
+        if (f.planned) { const D = `${f.weekday} ${d(f.day)}`; return f.planned.length ? `**${D}**: ${f.planned.length === 1 ? 'one person is scheduled' : `${n(f.planned.length)} people are scheduled`}, ${u.some(f.planned.map((x) => `**${x.name}** (${h(x.from)} to ${h(x.to)})`), 8, others)}.` : /not filled/.test(f.note || '') ? `The schedule for ${D} is not filled in yet. You do it in Team.` : `Nobody is on the schedule on ${D}.`; }
         if (f.on_shift) {
           const L = f.on_shift, one = (x) => `**${x.name}** since ${h(x.since)}${x.on_break ? ' (on a break)' : ''}`, plan = (f.planned_today || []).filter((x) => !L.some((y) => y.name === x.name));
           return `${L.length === 1 ? `One person is working right now: ${one(L[0])}.` : L.length ? `**${n(L.length)} people** are working right now: ${u.some(L.map(one), 8, others)}.` : f.none ? 'Nobody clocks in with Kiwi, so I can’t see who is there.' : 'Nobody has clocked in yet.'}${plan.length ? ` ${L.length ? 'Still expected' : 'Expected'} today: ${u.some(plan.map((x) => `${x.name} (${h(x.from)} to ${h(x.to)})`), 8, others)}.` : ''}`;
@@ -86,6 +88,7 @@ const ar = (u) => {
       shop_info(f) {
         if (f.plan) return `اشتراكك هو **${f.plan}**.`;
         if (f.team) return `فريقك يضم **${few(f.people, 'شخصا واحدا', 'شخصين', 'أشخاص', 'شخصا')}**: ${names(f, u, others)}.`;
+        if (f.planned) { const D = `${f.weekday} ${d(f.day)}`; return f.planned.length ? `**${D}**: في الجدول ${u.some(f.planned.map((x) => `**${x.name}** (من ${h(x.from)} إلى ${h(x.to)})`), 8, others)}.` : /not filled/.test(f.note || '') ? `جدول العمل ليوم ${D} غير معبأ بعد. تعبئه في صفحة الفريق.` : `لا أحد في جدول العمل يوم ${D}.`; }
         if (f.on_shift) {
           const L = f.on_shift, one = (x) => `**${x.name}** منذ ${h(x.since)}${x.on_break ? ' (في استراحة)' : ''}`, plan = (f.planned_today || []).filter((x) => !L.some((y) => y.name === x.name));
           return `${L.length ? `في العمل الآن **${few(L.length, 'شخص واحد', 'شخصان', 'أشخاص', 'شخصا')}**: ${u.some(L.map(one), 8, others)}.` : f.none ? 'لا أحد يسجل حضوره في Kiwi، لذلك لا أرى من هو حاضر.' : 'لم يسجل أحد حضوره بعد.'}${plan.length ? ` ${L.length ? 'وما زال ينتظر اليوم' : 'المبرمجون اليوم'}: ${u.some(plan.map((x) => `${x.name} (من ${h(x.from)} إلى ${h(x.to)})`), 8, others)}.` : ''}`;
@@ -120,6 +123,7 @@ const darija = (z) => (u) => {
       shop_info(f) {
         if (f.plan) return `${t('الاشتراك ديالك', 'L abonnement dyalek')}: **${f.plan}**.`;
         if (f.team) return `${t('ف الفريق ديالك', 'F l équipe dyalek')} **${nas(f.people)}${f.people > 1 ? t(' د الناس', ' d nas') : ''}**: ${names(f, u, others)}.`;
+        if (f.planned) { const D = `${f.weekday} ${d(f.day)}`; return f.planned.length ? `**${D}**: ${t('خدامين', 'khddamin')} ${u.some(f.planned.map((x) => `**${x.name}** (${t('من', 'men')} ${h(x.from)} ${t('حتى', '7tal')} ${h(x.to)})`), 8, others)}.` : /not filled/.test(f.note || '') ? `${t('البلانينغ ديال', 'Le planning dyal')} ${D} ${t('باقي ما تعمرش. كتعمرو ف الفريق.', 'ba9i ma t3emmerch. Kat3emrou f Équipe.')}` : `${t('حتى واحد ما كاين ف البلانينغ نهار', '7ta wa7ed ma kayn f le planning nhar')} ${D}.`; }
         if (f.on_shift) {
           const L = f.on_shift, one = (x) => `**${x.name}** ${t('من', 'men')} ${h(x.since)}${x.on_break ? t(' (ف الاستراحة)', ' (f la pause)') : ''}`, plan = (f.planned_today || []).filter((x) => !L.some((y) => y.name === x.name));
           return `${L.length ? `${t('خدامين دابا', 'Khdamin daba')} **${nas(L.length)}${L.length > 1 ? t(' د الناس', ' d nas') : ''}**: ${u.some(L.map(one), 8, others)}.` : f.none ? t('حتى واحد ما كيبوانطي ف Kiwi، داكشي علاش ما كنشوفش شكون كاين.', '7ta wa7ed ma kaypointi f Kiwi, dakchi 3lach ma kanchoufch chkoun kayn.') : t('باقي ما بوانطا حتى واحد.', 'Ba9i ma pointa 7ta wa7ed.')}${plan.length ? ` ${L.length ? t('باقي غادي يجيو اليوم', 'Ba9i ghadi yjiw lyouma') : t('اللي مبرمجين اليوم', 'Li f planning lyouma')}: ${u.some(plan.map((x) => `${x.name} (${h(x.from)} ${t('حتى', 'tal')} ${h(x.to)})`), 8, others)}.` : ''}`;

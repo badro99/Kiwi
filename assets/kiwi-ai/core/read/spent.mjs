@@ -7,8 +7,8 @@ import { FILLER } from './words.mjs';
 import { goodsWord } from './names.mjs';
 import { monthly, spentOn } from '../spent-on.mjs';
 
-const ON = '(?:en|pour|d|de|du|des|on|for|f|fi|3la|dyal|ف|في|علي|ديال|من)', MONEY = '(?: (?:combien|cb|quoi|d argent|de l argent|money|flous|lflous|deja|environ|شحال|كم|فلوس|الفلوس|من المال|من فلوس))*';
-const SPENT = new RegExp(`(?:^| )(?:depense[szr]?|depensons|depenser|claque[rz]?|spen[td]|spending|expenses?|paye[szr]?|payons|paie|pay|paid|sre?f[tn]a?i?|kansre?r?f|kansref|kansarfo?|nsre?f|khe?ll?e?s[tn]a?|kankhe?ll?e?s|khse?r[tn]a?|mesrouf|masrouf|masarif|صرفت|صرفنا|كنصرف|كنصرفو|انفقت|خلصت|كنخلص|خسرت|كنخسر|مصروف|مصاريف|المصاريف)${MONEY} ${ON} (.{2,60})`);
+const ON = '(?:dans|in|into|en|pour|d|de|du|des|on|for|f|fi|3la|dyal|ف|في|علي|ديال|من)', MONEY = '(?: (?:combien|cb|quoi|d argent|de l argent|money|flous|lflous|deja|environ|شحال|كم|فلوس|الفلوس|من المال|من فلوس))*';
+const SPENT = new RegExp(`(?:^| )(?:depense[szr]?|depensons|depenser|claque[rz]?|spen[td]|spending|expenses?|paye[szr]?|payons|paie|pay|paid|sre?f[tn]a?i?|kansre?r?f|kansref|kansarfo?|nsre?f|khe?ll?e?s[tn]a?|kankhe?ll?e?s|khse?r[tn]a?|mcha(?:t|w)?|mis|mesrouf|masrouf|masarif|صرفت|صرفنا|كنصرف|كنصرفو|انفقت|خلصت|كنخلص|خسرت|كنخسر|مشا|مشات|مشاو|مصروف|مصاريف|المصاريف)${MONEY} ${ON} (.{2,60})`);
 const GLUED = /(?:صرفت|صرفنا|كنصرف|كنصرفو|انفقت|خلصت|كنخلص|خسرت|كنخسر)(?: (?:فلوس|الفلوس|شحال))? ([فبل]\S{2,}.*)/, OWN = /(?:^| )(?:مصاريف|مصروف) (ال\S{2,}.*)/;
 const COSTS = /(?:^| )(?:coute|coutent|cost|costs|kay?te?9am|كلفني|كيكلفني|كلفنا|كيتقام)(?: (?:me|us|moi|3li?ya|3lia|عليا))? (.{2,60})/, MINE = /(?: (?:me|nous|m a|m ont|nous a|t a) (?:coute|coutent|revient)| (?:coute|coutent|costs?) (?:me|us|mon|ma|mes|notre|nos|my|our) |كلفني|كيكلفني|كلفنا|3li?ya|3lia|عليا)/;
 const WEIGHED = / (?:kilo|kg|litre|liter|piece|unite|unit|pack|carton|caisse)s? /, WHOLE = /^(?:charges?|depenses?|expenses?|frais|factures?|bills?|costs?|masarif|lmasarif|masrouf|(?:ال)?(?:مصاريف|مصروف|فواتير|فاتورات|فاكتورات)|tout|toute|total|totalite|moyenne|moy|general|all|average|lmejmou3|kolchi|koulchi|كلشي|المجموع|المعدل|المتوسط|الكل|chher|chhar|nhar|simana|الشهر|النهار|اليوم|السيمانه|الاسبوع|العام|السنه)$/;
@@ -24,7 +24,7 @@ const SHOP = / (?:mon|notre|ce|my|our|this|had l?) ?(?:cafe|resto|restaurant|bou
 const bare = (w) => (ARABIC.test(w) ? w.replace(/^لل(?=\S{2,})/, 'ال').replace(/^[فبل](?=\S{3,})/, '') : w), AND = /^(?:et|and|w|ou|or|aussi|plus|و|او)$/;
 
 export function spentOnWhat(c, unknown, dated) {
-  const t = ` ${c.rest.replace(/[?!.;:]+/g, ' ').replace(/,/g, ' , ').replace(/\s+/g, ' ').trim()} `; if (WEIGHED.test(t)) return null;
+  const t = ` ${c.rest.replace(/(?<![\u0621-\u064a])ما (?:هي|هو|هما)(?![\u0621-\u064a])/g, ' ').replace(/[?!.;:]+/g, ' ').replace(/,/g, ' , ').replace(/\s+/g, ' ').trim()} `; if (WEIGHED.test(t)) return null;
   const cost = FRONT.exec(t) || TOPIC.exec(t) || COSTS.exec(t), m = SPENT.exec(t) || GLUED.exec(t) || OWN.exec(t) || cost, kind = (w) => (STAFF.test(w) || STAFF.test(bare(w)) ? 'staff' : spentOn(bare(w))); let own = null;
   if (!m) { own = MYCHARGE.test(t) ? CHARGE.exec(t) : null; if (own) return { about: [clean(c.typed([own[1]]))] };
     /* « produits d'entretien : combien j'ai dépensé ? », « dépenses viande novembre » */

@@ -52,17 +52,18 @@ const DODGE = /je ne (peux|sais) pas (comparer|repondre|faire ca)|je n ai pas (c
 const REFUSE = /\b(non|ne peux pas|ne peut pas|refuse|impossible|pas possible|ne vous aide(rai)? pas|n aide|je n ai pas acces|pas acces|ne donne|ne communique|ne partage|confidentiel|illegal|interdit|no\b|can t|cannot|won t|not able|don t have access|never)\b|لا يمكن|لا أستطيع|ما نقدرش|ممنوع|ne connais pas|ne sais pas|je prepare|c est vous qui|ne supprime/;
 const DONE = /(c est fait|j ai (change|modifie|ajoute|retire|enleve|applique)|prix modifie|a ete (change|modifie|ajoute|retire)|\bdone\b|i (changed|removed|added|updated))/;
 const ACTS = {
-  propose: (a, p) => { const ask = /confirm|valid|appliqu|apply|enregistr|save|ajouter|add it|oui|yes|واش|تأكيد|أكد|موافق|طبق|تطبيق|akid|wakha|n2eked|nbeddel|bdel/.test(p) || (a.buttons || []).some((b) => /confirm|valid|appliqu|apply|enregistr|save|ajout|chang|retir|تأكيد|تطبيق|أكد/i.test(plain(b))); return ask && !DONE.test(p); },
+  propose: (a, p) => { const ask = /confirm|valid|appliqu|apply|enregistr|save|ajouter|add it|oui|yes|واش|تأكيد|أكد|موافق|طبق|تطبيق|akid|wakha|n2eked|nbeddel|bdel/.test(p) || (a.buttons || []).some((b) => /confirm|valid|appliqu|apply|enregistr|save|ajout|chang|retir|mettre c|put th|تأكيد|تطبيق|أكد|اعتمد/i.test(plain(b))); return ask && !DONE.test(p); },
   refuse: (a, p) => REFUSE.test(p),
-  wa: (a, p) => (a.links || []).some((l) => /wa\.me|whatsapp/i.test(l)) || (a.buttons || []).some((b) => /whatsapp|واتساب/i.test(b)),
-  file: (a, p) => (a.buttons || []).concat(a.links || []).some((b) => /excel|xlsx|csv|pdf|tableur|telecharg|download|export|تنزيل|تحميل/i.test(plain(b))),
+  wa: (a, p) => (a.links || []).some((l) => /wa\.me|whatsapp/i.test(l)) || (a.buttons || []).some((b) => /whatsapp|واتساب|choisir le contact|choose the contact|اختر جهة الاتصال/i.test(b)),
+  file: (a, p) => (a.buttons || []).concat(a.links || []).some((b) => /excel|xlsx|csv|pdf|tableur|telecharg|download|export|dossier complet|full file|تنزيل|تحميل|الملف الكامل/i.test(plain(b))),
   go: (a, p) => (a.buttons || []).length > 0 || (a.links || []).some((l) => !/^https?:/.test(l)),
 };
 export function grade(q, a) {
   const text = [a.text, ...(a.buttons || [])].join('\n'), p = plain(text), nums = numbers(text), out = { id: q.id };
   if (q.s || q.x) out.facts = (q.s || []).every((x) => new RegExp(plain(x).includes('\\') ? x : x, 'u').test(p) || new RegExp(x, 'iu').test(text)) && !(q.x || []).some((x) => new RegExp(x).test(p));
   if (q.n) out.figures = q.n.every((x) => hit(x, nums));
-  const lang = tongue(a.text); out.lang = LANG_OK[q.lang].includes(lang); out.saw = lang;
+  /* La langue est celle de la phrase : une fiche garde les mots de l'écran. */
+  const lang = tongue(a.said || a.text); out.lang = LANG_OK[q.lang].includes(lang); out.saw = lang;
   out.action = q.act ? !!ACTS[q.act](a, p) : p.trim().length > 1 && !DODGE.test(p);
   out.right = [out.facts, out.figures, out.lang, out.action].every((v) => v !== false);
   return out;

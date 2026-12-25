@@ -1,6 +1,7 @@
 /* Kiwi AI · les mots de l'entretien des impôts, du dépôt et des contrôles. [français, anglais, arabe], comme words.mjs.
  * Des mots de tous les jours : un sigle n'arrive jamais seul. */
 export const TAX_WORDS = {
+  vatOver: ['TVA, {a}', 'VAT, {a}', 'الضريبة على القيمة المضافة، {a}'], filedShort: ['Déposée', 'Filed', 'مصرح بها'], notOver: ['Pas encore finie', 'Not over yet', 'لم تنته بعد'], dueBy: ['Au plus tard le {d}', 'Due by {d}', 'قبل {d}'], wasDue: ['C’était pour le {d}', 'Was due on {d}', 'كان أجلها {d}'], creditOf: ['Crédit {a}', 'Credit {a}', 'رصيد {a}'],
   /* le tour des questions */
   iqIntro: ['Quelques questions, et je calcule le reste.', 'A few questions, and I work out the rest.', 'بضعة أسئلة، وأتكفل بالباقي.'], iqNext: ['Prochain paiement', 'Next payment', 'أقرب أداء'], idk: ['Je ne sais pas', 'I’m not sure', 'لا أعرف'], likely: ['le plus probable', 'most likely', 'الأرجح'], goOn: ['Continuer', 'Continue', 'متابعة'], yes: ['Oui', 'Yes', 'نعم'], no: ['Non', 'No', 'لا'], yourPick: ['votre réponse', 'your answer', 'جوابك'],
   /* 1. le statut */

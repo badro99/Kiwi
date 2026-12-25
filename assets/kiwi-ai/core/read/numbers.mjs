@@ -17,7 +17,7 @@ const LINK = { f: /^et$/, e: /^and$/, z: /^(?:o|w|ou|u|wa)$/, a: /^و$/ }, HALF 
 const MONTHS = 'janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre|january|february|march|april|may|june|july|august|september|october|november|december|يناير|فبراير|مارس|ابريل|ماي|مايو|يونيو|يوليوز|يوليو|غشت|اغسطس|شتنبر|سبتمبر|اكتوبر|نونبر|نوفمبر|دجنبر|ديسمبر';
 const DH = 'dhs?|mads?|dirhams?|derhams?|derhem|drhm|درهما|درهم|دراهم|دهم', RYAL = 'ryals?|riyals?|rials?|ryalat|reyals?|ريالات|ريالا|ريال', CENT = 'centimes?|santimes?|santim|sentim|franks?|francs?|frank|سنتيمات|سنتيما|سنتيم|صنتيم|فرنكات|فرنك|فرانك';
 /* Ce qui fait d'un « deux » tout seul un vrai nombre. */
-const AFTER = new RegExp(`^ ?(?:${DH}|${RYAL}|${CENT}|%|pour ?cents?|pourcents?|percent|per cent|f ?lmya|فالم[يا]يه|فالميه|في الم[اي]يه|في الميه|بالميه|بالم[اي]يه|${MONTHS})(?![a-z0-9${AR}])`);
+const AFTER = new RegExp(`^ ?(?:${DH}|${RYAL}|${CENT}|%|pour ?cents?|pourcents?|percent|per cent|fl? ?l?m[iy]{1,2}a|فالم[يا]يه|فالميه|في الم[اي]يه|في الميه|بالميه|بالم[اي]يه|${MONTHS})(?![a-z0-9${AR}])`);
 
 /* Un mot, avec la petite lettre arabe qui s'y colle (« بخمسين », « وعشرين »). */
 function look(w) { const d = V.get(w); if (d) return { ...d, pre: '' }; if (ISARAB.test(w) && /^[وبلف]/.test(w)) { const r = V.get(w.slice(1)); if (r) return { ...r, pre: w[0] }; } return null; }
@@ -71,7 +71,10 @@ export function digits(s) {
 const NEXT = `(?![a-z0-9${AR}])`, money = (n) => String(Math.round(n * 100) / 100), rx = (t, f = 'g') => new RegExp(`(?<![a-z0-9])(\\d+(?:\\.\\d+)?) ?(?:${t})${NEXT}`, f);
 const RY = rx(RYAL), CT = rx(CENT), BOTH = new RegExp(`(?<![a-z0-9])(\\d+) ?(?:${DH}) ?(?:et |and |و ?|o |w )?(\\d{1,2}) ?(?:${CENT})${NEXT}`, 'g'), TAIL = new RegExp(`(?<![a-z0-9])(\\d+) ?(?:dirhams?|درهما|درهم|dh) (?:et |و ?|o |w )?(\\d{2})(?=[ .!?]*$)`);
 /* Ryals et centimes deviennent des dirhams ; « 5 dirhams 50 » aussi. */
-export const dirhams = (s) => s.replace(BOTH, (_, a, b) => `${money(Number(a) + Number(b) / 100)} dh`).replace(RY, (_, a) => `${money(a / 20)} dh`).replace(CT, (_, a) => `${money(a / 100)} dh`).replace(TAIL, (_, a, b) => `${money(Number(a) + Number(b) / 100)} dh`);
+/* « زيد درهم ف ثمن القهوة », « add a dirham » : un dirham ; « درهمين » : deux. */
+const ONE = new RegExp(`((?:^|[^0-9a-z${AR}])(?:(?:ن|ا|ت)?زيد\\S*|(?:ن|ا|ت)?نقص\\S*|(?:ا|ن)?(?:رفع|ضيف|ضف|خفض)\\S*|بزياده|n?zid\\S*|n?n?(?:9|q)es\\S*|(?:raise|lower|add|cut|drop|increase|reduce)\\S*|(?:augment|baiss|ajout)\\S*)(?: [^0-9\\s]\\S*){0,3}?) ?(?:(?<=[^0-9] )(?:b|ب|de|by|un|a|one) ?)?(?:درهم|derhem|dirham)(?![a-z0-9${AR}])`), TWO = new RegExp(`(?<![a-z0-9${AR}])(?:ب|ل|ف)?درهمين(?![a-z0-9${AR}])`, 'g');
+const alone = (s) => (/درهم|derhem|dirham/.test(s) ? s.replace(TWO, ' 2 dh ').replace(ONE, (_, a) => `${a} 1 dh`) : s);
+export const dirhams = (s0) => { const s = alone(s0); return s.replace(BOTH, (_, a, b) => `${money(Number(a) + Number(b) / 100)} dh`).replace(RY, (_, a) => `${money(a / 20)} dh`).replace(CT, (_, a) => `${money(a / 100)} dh`).replace(TAIL, (_, a, b) => `${money(Number(a) + Number(b) / 100)} dh`); };
 
 /* Les mots d'un montant dans une phrase déjà coupée (« deux cents dirhams d'électricité » → « électricité ») : rend ceux à ôter. */
 const CASHWORD = new RegExp(`^(?:${DH}|${RYAL}|${CENT})$`), num = (k) => V.has(k) || (/^[وبلف]/.test(k) && V.has(k.slice(1))), AND = /^(?:et|and|o|w|ou|و)$/;

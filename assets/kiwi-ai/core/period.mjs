@@ -5,7 +5,7 @@
  * d'horloge, « today » est donné (la journée commerciale en cours de la boutique). */
 const DAY = 86400000;
 export const at = (d) => Date.parse(d + 'T00:00:00Z');
-export const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
+export const iso = (ms) => (Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 10) : '');   // le 31 novembre : Safari dit « Invalid Date », Chrome le 1er décembre
 export const add = (d, n) => iso(at(d) + n * DAY);
 export const span = (a, b) => Math.round((at(b) - at(a)) / DAY) + 1;
 export const dow = (d) => new Date(at(d)).getUTCDay();                       // 0 = dimanche
@@ -74,7 +74,8 @@ export const monthsIn = (from, to) => (from.endsWith('-01') && monthEnd(to.slice
 /* La période juste avant, de même longueur et du même genre : le mois d'avant pour un mois,
  * les mêmes jours de la semaine d'avant pour une journée ou une semaine. `year` : un an plus tôt. */
 export function against(p, today, kind = 'previous') {
-  const n = span(p.from, p.to), whole = p.from.slice(8) === '01' && p.from.slice(0, 7) === p.to.slice(0, 7);
+  /* Un jour se juge contre le même jour de la semaine d'avant, et quelques jours contre les mêmes jours : le 1er décembre contre le mardi d'avant, un week-end contre le week-end d'avant. « Ce mois », le 3, reste un mois. */
+  const n = span(p.from, p.to), few = n <= 7 && !/month/.test(p.key || ''), whole = !few && p.from.slice(8) === '01' && p.from.slice(0, 7) === p.to.slice(0, 7);
   const P = (from, to, days) => ({ from, to, key: kind, ...(days ? { days } : {}), live: false, future: false });
   /* Une année (ou presque) se compare à la même un an plus tôt, un trimestre au trimestre d'avant, à durée égale. */
   if (kind === 'previous' && n > 200 && !p.days) kind = 'last_year';
@@ -87,10 +88,12 @@ export function against(p, today, kind = 'previous') {
   }
   if (p.days) return P(add(p.days[0], -7 * p.days.length), add(p.days[p.days.length - 1], -7 * p.days.length), p.days.map((d) => add(d, -7 * p.days.length)));
   if (whole) { const k = addMonth(p.from.slice(0, 7), -1), end = monthEnd(k); return P(k + '-01', p.to === monthEnd(p.to.slice(0, 7)) || +p.to.slice(8) > +end.slice(8) ? end : k + p.to.slice(7)); }
-  if (n === 1) return P(add(p.from, -7), add(p.from, -7));
-  if (n <= 7 && dow(p.from) === 1) return P(add(p.from, -7), add(p.to, -7));
+  if (few) return P(add(p.from, -7), add(p.to, -7));
   return P(add(p.from, -n), add(p.from, -1));
 }
+
+/* « cette semaine » un jeudi, contre « la semaine dernière » : les mêmes premiers jours. Une semaine commencée perd toujours contre une semaine entière. */
+export const evenly = (p, q, today) => { const n = span(p.from, p.to); return /^(?:this_|\d{4}(?:-\d\d|-?q\d)?$)/.test(p.key || '') && p.to === today && !p.days && !q.days && q.to < p.from && span(q.from, q.to) > n ? { ...q, to: add(q.from, n - 1), key: 'previous' } : q; };
 
 /* Le nom d'une période, comme on le dit. */
 const MONTHS = {

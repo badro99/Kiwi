@@ -30,6 +30,11 @@ export async function shopInfo(shop, a = {}, lang = 'fr') {
   if (what === 'staff' || what === 'on_shift') {
     const T = await shop.team(), M = T.members.filter((m) => live(m, shop.today)); if (!M.length) throw new Ask('no-team-yet');
     if (what === 'staff') { const rows = M.map((m) => ({ name: m.name, job: m.job })); return { facts: { people: M.length, team: rows }, card: card({ hero: M.length, rows: rows.map((r) => ({ name: r.name, sub: r.job })) }) }; }
+    /* Un autre jour qu'aujourd'hui : le planning, s'il est rempli dans Équipe. */
+    const day = a.day ? readPeriod(shop, a.day).from : shop.today; if (day !== shop.today) {
+      const rows = M.map((m) => ({ m, s: (T.shifts[m.id] || {})[day] })).filter(({ s }) => s && !s.off && HM.test(s.start) && HM.test(s.end)).sort((x, y) => (x.s.start < y.s.start ? -1 : 1)).map(({ m, s }) => ({ name: m.name, from: s.start, to: s.end })), filled = M.some((m) => Object.keys(T.shifts[m.id] || {}).some((k) => k >= day));
+      return { facts: { day, weekday: DAYS[lang][dow(day)], planned: rows, ...(rows.length ? {} : { note: filled ? 'nobody is on the schedule that day' : 'the schedule is not filled in for that day' }) }, card: rows.length ? card({ hero: rows.length, rows, day }) : null };
+    }
     const C = await shop.onShift(), who = (id) => M.find((m) => m.id === id), here = C.rows.map((r) => ({ m: who(r.id), r })).filter((x) => x.m).sort((x, y) => x.r.since - y.r.since).map(({ m, r }) => ({ name: m.name, job: m.job, since: shop.hm(r.since), ...(r.paused ? { on_break: true } : {}) }));
     const plan = M.map((m) => ({ m, s: (T.shifts[m.id] || {})[shop.today] })).filter(({ s }) => s && !s.off && HM.test(s.start) && HM.test(s.end)).sort((x, y) => (x.s.start < y.s.start ? -1 : 1)).map(({ m, s }) => ({ name: m.name, from: s.start, to: s.end }));
     if (!C.used && !plan.length) throw new Ask('no-clock-yet');

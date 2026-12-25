@@ -6,7 +6,7 @@ import { norm, motif as M } from './read/norm.mjs';
 
 const MORE = [
   ['taxes', M('tva|vat|tax(?:es)?|cnss|income tax|business tax', 'الضريبه|ضريبه|الضرائب|تي في ا')],
-  ['rent', M('rent|lease|lkra|kra', 'الكرا|كرا|لكرا|ايجار|الايجار')], ['energy', M('electricity|power bill|water(?: bill)?|gas|eau|lma|ddow|do|lbota', 'ماء|الماء|الما|ضو|الضو|كهربا|الكهربا|فاتوره الماء')],
+  ['rent', M('rent|lease|lkra|kra', 'الكرا|كرا|لكرا|ايجار|الايجار')], ['energy', M('electricity|power bill|water(?: bill)?|gas|eau|lma|ddow|dow|daw|do|lbota', 'ماء|الماء|الما|ضو|الضو|كهربا|الكهربا|فاتوره الماء')],
   ['repairs', M('repairs?|repaired|plumb\\w*|electrician|mechanic|technician|fix(?:ed|ing)?|maintenance', 'سباك|السباك|بلومبي|البلومبي|كهربائي|الكهربائي|تقني|التقني|صيانه|الصيانه')],
   ['hygiene', M('clean(?:ing|er)?|soap|bleach|detergents?|napkins?|tissues?|toilet paper|n9a|sabo?un', 'تنظيف|التنظيف|صابون|الصابون|كلينيكس|مناديل')],
   ['packaging', M('bags?|box(?:es)?|cups?|packaging|mikat?|carton', 'اكياس|الاكياس|ميكات|الميكه|علب|العلب|كارطون')],

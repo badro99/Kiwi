@@ -7,6 +7,8 @@ import { add, list, dow, periodName, monthEnd } from './period.mjs';
 import { mad, r1, net, oneOf, roll, readPeriod, fold, Ask } from './sales.mjs';
 import { folk, kin } from './match.mjs';
 import { r2 } from './items.mjs';
+import { clientsIn } from './visits.mjs';
+import { hoursName, hoursOf, within } from './clock.mjs';
 import { wages, result } from './money.mjs';
 import { payslip, grossFor, rule } from './tax-ma.mjs';
 
@@ -26,14 +28,14 @@ export async function team(shop, a = {}, lang = 'fr') {
 }
 
 export async function voids(shop, a = {}, lang = 'fr') {
-  const p = readPeriod(shop, a.period), rows = await shop.voids({ from: p.from, to: p.to }), T = await shop.team(), names = Object.fromEntries(T.members.map((m) => [m.id, m.name])), by = new Map(), all = await shop.tickets({ from: p.from, to: p.to }), tickets = all.reduce((t, r) => t + r.n, 0);
+  const p = readPeriod(shop, a.period), H = hoursOf(a.hours), at = H && within(H, shop.cutoff), rows = await shop.voids({ from: p.from, to: p.to, hours: H ? a.hours : undefined }), T = await shop.team(), names = Object.fromEntries(T.members.map((m) => [m.id, m.name])), by = new Map(), all = (await shop.tickets({ from: p.from, to: p.to })).filter((r) => !at || at(r.hour)), tickets = all.reduce((t, r) => t + r.n, 0);
   for (const r of rows) { const x = by.get(r.id) || { name: names[r.id] || r.name || '?', n: 0, cents: 0, cash: 0, cashN: 0, h: [] }; x.n += r.n; x.cents += r.cents; if (r.method === 'cash') { x.cash += r.cents; x.cashN += r.n; } by.set(r.id, x); }
   const list_ = [...by.values()].sort((x, y) => y.n - x.n), total = list_.reduce((t, x) => t + x.n, 0), top = list_[0];
-  const sold = roll(await shop.tickets({ from: p.from, to: p.to, by: 'seller' }), (r) => r.k), facts = { period: periodName(p, shop.today, lang), cancelled_tickets: total, amount: mad(list_.reduce((t, x) => t + x.cents, 0)), share_of_tickets_pct: r1(total / (tickets + total || 1) * 100), by_person: list_.slice(0, 6).map((x) => ({ name: x.name, cancelled: x.n, amount: mad(x.cents), paid_in_cash: x.cashN, share_pct: r1(x.n / (total || 1) * 100) })) };
+  const sold = roll((await shop.tickets({ from: p.from, to: p.to, by: 'seller' })).filter((r) => !at || at(r.hour)), (r) => r.k), facts = { period: periodName(p, shop.today, lang), ...(H ? { hours: H } : {}), cancelled_tickets: total, amount: mad(list_.reduce((t, x) => t + x.cents, 0)), share_of_tickets_pct: r1(total / (tickets + total || 1) * 100), by_person: list_.slice(0, 6).map((x) => ({ name: x.name, cancelled: x.n, amount: mad(x.cents), paid_in_cash: x.cashN, share_pct: r1(x.n / (total || 1) * 100) })) };
   for (const x of facts.by_person) { const m = T.members.find((y) => y.name === x.name), s = m && sold.get(m.id); if (s) x.tickets_served = s.n; }
   if (top && total >= 5 && top.n / total > 0.5 && list_.length > 1) facts.unusual = { person: top.name, cancelled: top.n, others_average: r1((total - top.n) / (list_.length - 1)), mostly_cash: top.cashN / top.n > 0.7 };
   facts.advice = 'a cancelled ticket can be a typing mistake or a customer who left; check the list and talk with the person before thinking of anything else, never call it theft';
-  return { facts, card: { type: 'voids', title: facts.period, hero: total, amount: facts.amount, rows: facts.by_person.map((x) => ({ name: x.name, value: x.cancelled, amount: x.amount, cash: x.paid_in_cash })) } };
+  return { facts, card: { type: 'voids', title: H ? `${facts.period}, ${hoursName(H, lang)}` : facts.period, hero: total, amount: facts.amount, rows: facts.by_person.map((x) => ({ name: x.name, value: x.cancelled, amount: x.amount, cash: x.paid_in_cash })) } };
 }
 
 /* Le même métier, dit en français, en anglais ou en arabe. */
@@ -67,7 +69,10 @@ export async function clients(shop, a = {}, lang = 'fr') {
       const who = oneOf(a.name, all.map((c) => c.name), 'name', () => stranger(a.name, [...d.map((x) => x.name), ...all.map((c) => c.name)])); return { facts: { client: who, owes: 0, note: 'this customer owes nothing according to Kiwi' }, card: null }; }
     return { facts: { people: d.length, total_owed: mad(total), list: rows.slice(0, 10).map(({ id, ...x }) => x), ...(d.length ? {} : { none: 'nobody owes money according to Kiwi' }) }, card: { type: 'debts', rows, total: mad(total) } };
   }
-  if (a.name) { const who = oneOf(a.name, all.map((c) => c.name), 'name', () => stranger(a.name, all.map((c) => c.name))), c = all.find((x) => x.name === who); const { id, phone, consent, ...x } = row(c); return { facts: { client: { ...x, ...(c.points != null ? { points: Number(c.points) } : {}), phone_known: !!c.phone }, first_visit: shop.businessDay(c.first) }, card: { type: 'clients', kind: 'one', rows: [row(c)] } }; }
+  /* Une période demandée ne se répond pas avec toute la vie du commerce. */
+  const inside = a.period && ['best', 'count'].includes(what) ? readPeriod(shop, a.period) : null;
+  if (a.name) { const who = oneOf(a.name, all.map((c) => c.name), 'name', () => stranger(a.name, all.map((c) => c.name))), c = all.find((x) => x.name === who); if (inside) return clientsIn(shop, inside, { all, row, who: c, lang }); const { id, phone, consent, ...x } = row(c); return { facts: { client: { ...x, ...(c.points != null ? { points: Number(c.points) } : {}), phone_known: !!c.phone }, first_visit: shop.businessDay(c.first) }, card: { type: 'clients', kind: 'one', rows: [row(c)] } }; }
+  if (inside) return clientsIn(shop, inside, { all, row, what, lang });
   if (what === 'count') { const month = shop.today.slice(0, 7); return { facts: { clients: all.length, came_back: all.filter((c) => c.visits > 1).length, active_last_30_days: all.filter((c) => ago(c.last) <= 30).length, new_this_month: all.filter((c) => shop.businessDay(c.first).slice(0, 7) === month).length, with_a_phone: all.filter((c) => c.phone).length }, card: { type: 'clients', kind: 'best', hero: all.length, rows: [...all].sort((x, y) => y.cents - x.cents).slice(0, 5).map(row) } }; }
   if (what === 'today') { const L = all.filter((c) => shop.businessDay(c.last) === shop.today).sort((x, y) => y.last - x.last); return { facts: { today: true, came_today: L.length, list: L.slice(0, 12).map((c) => ({ name: c.name, visits: c.visits, at: shop.hm(c.last) })) }, card: L.length ? { type: 'clients', kind: 'new', title: periodName({ from: shop.today, to: shop.today }, shop.today, lang), hero: L.length, rows: L.slice(0, 6).map(row) } : null }; }
   if (what === 'new') { const p = readPeriod(shop, a.period), L = all.filter((c) => { const d = shop.businessDay(c.first); return d >= p.from && d <= p.to; }); return { facts: { period: periodName(p, shop.today, lang), new_clients: L.length, came_back_already: L.filter((c) => c.visits > 1).length, spent: mad(L.reduce((t, c) => t + c.cents, 0)) }, card: { type: 'clients', kind: 'new', title: periodName(p, shop.today, lang), hero: L.length, rows: L.sort((x, y) => y.cents - x.cents).slice(0, 6).map(row) } }; }

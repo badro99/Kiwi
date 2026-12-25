@@ -26,7 +26,7 @@ export async function turnover(shop, from, to) { const T = (await shop.tickets({
 export async function cardShare(shop, from, to) { const m = await shop.methods({ from, to }), all = m.reduce((t, x) => t + x.cents, 0); return all ? m.filter((x) => /card|tap|qr|wallet|online/.test(x.k)).reduce((t, x) => t + x.cents, 0) / all : 0; }
 /* « C'est déposé » : ce que le patron a marqué fait, par échéance (`tva:2026-11`). */
 export const done = (P, id) => { const f = P.filed[id]; return f && typeof f === 'object' ? { at: Number(f.at) || 0, amount: Number(f.amount) || 0, credit: Number(f.credit) || 0 } : null; };
-export const filedFact = (f, shop) => (f ? { already_filed: { on: shop.businessDay ? shop.businessDay(f.at) : '', amount: f.amount } } : {});
+export const filedFact = (f, shop, day) => (f ? { already_filed: { on: shop.businessDay ? shop.businessDay(f.at) : '', amount: f.amount } } : day && day < shop.today ? { deadline_passed: true } : {});
 const openedHere = (P, first) => !!P.startedOn && P.startedOn.slice(0, 7) >= first.slice(0, 7);
 /* Un zéro y serait faux : une période d'avant les règles lues (tax-ma.mjs), ou d'avant la première vente d'un commerce qui tournait déjà. */
 export const known = (to) => { if (to < MA.FIRST_DAY) throw new Ask('before-rules', { first_year: +MA.FIRST_DAY.slice(0, 4) }); };

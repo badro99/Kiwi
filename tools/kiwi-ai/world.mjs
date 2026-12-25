@@ -218,6 +218,10 @@ export function atlas() {
     entries.push({ id: 'at' + (entries.length + 1), staffId: m.id, name: m.firstName + ' ' + m.lastName, role: m.function, inTs, outTs: Math.round(inTs + (push ? 9.1 : r.around(7.33, 0.03)) * H) });
   }
 
+  /* Le planning des trois dernières semaines : chacun à son heure, son jour de repos en moins ; aujourd'hui, trois personnes seulement. */
+  const clock = (h) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round(h % 1 * 60)).padStart(2, '0')}`, shifts = {};
+  for (const m of members) { shifts[m.id] = {}; for (const day of days('2026-12-03', '2026-12-23')) if (dow(day) !== off[m.id]) shifts[m.id][day] = { start: clock(start[m.id]), end: clock(start[m.id] + 7.5) }; }
+  Object.assign(shifts.w_nadia, { [TODAY]: { start: '09:00', end: '17:00' } }); Object.assign(shifts.w_youssef, { [TODAY]: { start: '15:30', end: '23:00' } }); Object.assign(shifts.w_salma, { [TODAY]: { start: '07:45', end: '15:15' } });
   const ing = (id, name, category, unit, currentStock, costPerUnit, parLevel, reorderLevel) => ({ id, name, category, unit, currentStock, costPerUnit, parLevel, reorderLevel });
   const stock = { schemaVersion: 2, items: [
     ing('i_poulet', 'Poulet fermier', 'Viandes', 'kg', 9, 51, 40, 15), ing('i_boeuf', 'Bœuf', 'Viandes', 'kg', 11, 98, 16, 6), ing('i_kefta', 'Viande hachée', 'Viandes', 'kg', 4, 95, 12, 5),
@@ -239,7 +243,7 @@ export function atlas() {
     docs: {
       expenses: { list: expenses },
       charges: { lines: [['loyer', 'Loyer du local', 'rent', 14000], ['assurance', 'Assurance', 'insurance', 650], ['logiciel', 'Kiwi Pro', 'software', 399]].map(([id, label, cat, amount]) => ({ id, label, cat, freq: 'month', versions: [{ from: '2025-10', amount }], until: '' })) },
-      team: { members, hours: hoursFrom(entries), shifts: { w_nadia: { [TODAY]: { start: '09:00', end: '17:00' } }, w_youssef: { [TODAY]: { start: '15:30', end: '23:00' } }, w_salma: { [TODAY]: { start: '07:45', end: '15:15' } } } },
+      team: { members, hours: hoursFrom(entries), shifts },
       attendance: { entries: [...entries, ...[['w_salma', 7.77], ['w_fatima', 8.95], ['w_nadia', 9.03], ['w_hicham', 9.97]].map(([id, t], i) => { const x = members.find((y) => y.id === id); return { id: 'now' + i, staffId: id, name: `${x.firstName} ${x.lastName}`, role: x.function, inTs: at(TODAY, t), outTs: null, ...(id === 'w_fatima' ? { breaks: [{ inTs: at(TODAY, 11.5) }] } : {}) }; })] }, stock,
       costs: { recipes, items: Object.fromEntries(DISHES.map((d) => [d[0], { cost: costOf(d, TODAY) }])) },
       receipt: { vat: { mode: 'rate', rate: 10, included: true } },
@@ -262,9 +266,10 @@ const PRODUCTS = [
   ['h_blazer', 'Blazer Ivoire', 'c_haut', 420, 240, 0, ['38', '40', '42'], [4, 4, 3], '2026-08-20'], ['x_foulard', 'Foulard soie', 'c_acc', 90, 32, 30, ['TU'], [44], ''], ['x_hijab', 'Hijab mousseline', 'c_acc', 60, 18, 44, ['TU'], [71], ''],
   ['x_ceinture', 'Ceinture tressée', 'c_acc', 120, 48, 8, ['TU'], [15], ''], ['x_sac', 'Sac cabas', 'c_acc', 260, 130, 6, ['TU'], [6], ''], ['x_pochette', 'Pochette brodée', 'c_acc', 150, 82, 0, ['TU'], [19], '2026-08-03'],
 ];
+const SHADES = { a_yasmine: 'Bordeaux', a_perle: 'Gris perle', r_lina: 'Vert olive', r_sofia: 'Bleu nuit', h_kimono: 'Safran', h_chemise: 'Blanc', h_pull: 'Camel', h_blazer: 'Ivoire', x_foulard: 'Rose', x_hijab: 'Beige', x_ceinture: 'Marron', x_pochette: 'Doré' };
 export function nour() {
   const r = rng(77001), sales = [], audit = [], clients = people(r, 90, 'cn_');
-  const variants = PRODUCTS.flatMap((p) => p[6].map((size, i) => ({ id: `v_${p[0]}_${size}`, productId: p[0], colorId: 'c', colorFamily: 'noir', colorLabel: 'Noir', colorHex: '#111111', size, stock: p[7][i], base: p[7][i], baseAt: at(FIRST, 9), barcodes: [] })));
+  const variants = PRODUCTS.flatMap((p) => p[6].map((size, i) => ({ id: `v_${p[0]}_${size}`, productId: p[0], colorId: 'c', colorFamily: '', colorLabel: SHADES[p[0]] || 'Noir', colorHex: '#111111', size, stock: p[7][i], base: p[7][i], baseAt: at(FIRST, 9), barcodes: [] })));
   let n = 0;
   for (const day of days(FIRST, TODAY)) {
     const wd = dow(day); if (wd === 0) continue;                 // fermé le dimanche

@@ -1,11 +1,12 @@
 /* Kiwi AI · the first sentence, in English. It answers the question that was asked, not the one next to it. */
 import { strong, calm, seasons, of100, kept, fixedCosts, targetPerDay, weekdayOf, refusedBill, promo, deadline, gains, teamByHours, counted } from './figures.mjs';
 import { average } from '../say/spent.mjs';
+import { going } from '../clock.mjs';
 import { rhythm } from '../say/rhythm.mjs';
 import { paying, pricing } from '../say/price.mjs';
 export default (u, by) => {
   const { m, e, n, p, d, name, list } = u, { s, when, on, left, late, due, row } = by, low = (t) => (/^(VAT|CNSS|Kiwi)/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
-  const P = (f) => `${when(f.period.name)}${f.period.in_progress ? ' so far' : ''}`, h = (x) => String(x).replace('h', ':00'), vat = (f) => (f.vat_included_pct ? ' once VAT is taken out' : '');
+  const P = (f) => `${when(f.period.name)}${going(f.period) ? ' so far' : ''}`, h = (x) => String(x).replace('h', ':00'), vat = (f) => (f.vat_included_pct ? ' once VAT is taken out' : '');
   const than = (b, k) => (b && b[k] ? `, against ${k === 'tickets' ? n(b[k]) : m(b[k])} ${on(b.period)}${b.counted_until_same_hour ? ' at the same time' : ''}` : ''), part = (v, f) => p(v / ((f.total || 0) + v || 1) * 100);
   const PAY = { cash: 'cash', card: 'card' }, by1 = (key) => (f) => { const R = f.rows || [], x = R.find((r) => r.name === key), o = R.filter((r) => r !== x).slice(0, 2); if (!x) return `${P(f)}, no ${key} payments.`; return `${P(f)}, ${key} makes up **${p(x.share_pct)}** of your sales: **${m(x.amount)}** in ${s(x.payments, 'payment', 'payments')}.${o.length ? ` ${list(o.map((r) => `${name('pay', r.name)}: ${p(r.share_pct)} (${m(r.amount)})`))}.` : ''}`; };
   const keeps = (f) => { const k = kept(f); return `**${m(k.amount)}** before income tax ${on(f.period)}${k.apart ? ', leaving out the one-off purchase' : ''}`; }, empty = (f) => (kept(f).amount > 0 ? '' : `${when(f.period)}, nothing was left once everything was paid (${m(kept(f).amount)}).`);
@@ -15,7 +16,7 @@ export default (u, by) => {
   const beat = rhythm.en(u, by), lead = {
     sales: {
       ...beat.sales,
-      open_day: (f, i) => { const w = weekdayOf(f, i, u); if (!w.n) return ''; if (!w.name) return `Your quietest days: ${list(w.calm.map((x) => `**${x.name}** (${m(x.average_per_day)} on average)`))}. Closing them would take away about **${m(Math.round(w.lost / 100) * 100)} of sales a month**, and not every customer will come back on another day.`; if (!w.row) return `You’re closed on ${w.name}s, so I have no sales to look at. Your quietest day, ${w.weak.name}, makes ${m(w.weak.average_per_day)}. Open three trial ${w.name}s, then compare with that figure, counting the extra pay.`; return `${w.name} makes **${m(w.row.average_per_day)}** on average: it’s your ${w.best ? 'best day' : w.worst ? 'quietest day' : `number ${w.rank} day out of ${w.n}`}. Keep it open as long as its margin covers that day’s pay.`; },
+      open_day: (f, i) => { const w = weekdayOf(f, i, u); if (!w.n) return ''; if (!w.name) return `Your quietest days: ${list(w.calm.map((x) => `**${x.name}** (${m(x.average_per_day)} on average)`))}. Closing them would take away about **${m(Math.round(w.lost / 100) * 100)} of sales a month**, and not every customer will come back on another day.`; if (!w.row) return `You’re closed on ${w.name}s, so I have no sales to look at. Your quietest day, ${w.weak.name}, makes ${m(w.weak.average_per_day)}. Open three trial ${w.name}s, then compare with that figure, counting the extra pay.`; return `${w.name} makes **${m(w.row.average_per_day)}** on average: it’s your ${w.best ? 'best day' : w.worst ? 'quietest day' : `number ${w.rank} day out of ${w.n}`}. Closing it would take away about **${m(Math.round(w.row.average_per_day * 52 / 1200) * 100)} of sales a month**. Keep it open as long as its margin covers that day’s pay.`; },
       average: (f) => { const b = f.before || {}, c = b.average_ticket ? (f.average_ticket / b.average_ticket - 1) * 100 : null; return `${P(f)}, your average ticket is **${m(f.average_ticket)}**${than(b, 'average_ticket')}.${c == null ? '' : Math.abs(c) < 1 ? ' That is about the same.' : ` That is ${p(Math.abs(c))} ${c > 0 ? 'more' : 'less'}.`} You made ${m(f.total)} in ${s(f.tickets, 'ticket', 'tickets')}.`; },
       tickets: (f) => (f.tickets ? `${P(f)}, you had **${s(f.tickets, 'ticket', 'tickets')}**${than(f.before, 'tickets')}. They come to ${m(f.total)}, or ${m(f.average_ticket)} each.` : ''),
       units: (f) => (f.items_sold ? `${P(f)}, you sold **${s(f.items_sold, 'item', 'items')}** in ${s(f.tickets, 'ticket', 'tickets')}. Most ordered: ${list((f.rows || []).slice(0, 3).map((x) => `${x.name} (${n(x.sold)})`))}.` : ''),
@@ -85,7 +86,8 @@ export default (u, by) => {
       advice: () => ({ before: 'Start with the people who came often and stopped coming: they already know you.' }),
     },
     today_list: { advice: (f) => { const L = gains(f).map(row).filter(Boolean); return L.length ? `Your own figures show where to earn more:\n${L.map((x, i) => `${i + 1}. ${x}`).join('\n')}` : ''; } },
-    tax_rule: { no_vat: () => ({ before: '**No**, not with your status.' }), no: () => ({ before: '**No.**' }), rate: (f, x) => (x > 0 ? { before: `Your till counts **${p(x)}** VAT.` } : null) },
+    how_to: { sure: () => ({ before: 'Yes, that is the way.' }) },
+    tax_rule: { sure: () => ({ before: 'Yes, that is the official rule, and its link is on the card.' }), claim: (f, [said, mine]) => ({ before: said === mine ? `**Yes**, your rate is **${p(mine)}**.` : `**No**, your rate is **${p(mine)}**.` }), no_vat: () => ({ before: '**No**, not with your status.' }), no: () => ({ before: '**No.**' }), rate: (f, x) => (x > 0 ? { before: `Your till counts **${p(x)}** VAT.` } : null) },
   };
   const talk = {
     hello: 'Hello! Ask me about your sales, your taxes, your stock, or what needs a look today.', thanks: 'You are welcome. I am here if you have another question.', dropped: 'All right, never mind.', empty: 'Ask me a question, for example “how much did I make yesterday?”.',
@@ -96,6 +98,7 @@ export default (u, by) => {
     fraud: 'No, I cannot help you hide sales: every sale is declared, cash as well as card. To pay less without risk, I can find the bills whose VAT is not counted yet, and tell you which status would cost you least.',
     delete_sales: 'No, I do not delete sales: your tickets have to be kept for ten years. A wrong ticket is cancelled from the till, with its reason, and it stays in the log.', file_taxes: 'I cannot file for you: you are the one who submits it. Here are the figures, ready to copy.',
     plans: 'Kiwi Basic covers the till, stock, receipts and the credit book. Plus adds sizes and colours, returns, promotions and loyalty. Pro adds the floor plan, kitchen, bookings, recipes and payroll. Ultra runs several locations. To change plan or ask about your contract, talk to the Kiwi team.',
+    bank: 'I cannot see your bank account, so I cannot confirm a transfer or read your balance. I see what the till took. Ask me “how much did I take by card this week?” and compare it with your statement.',
     weather: 'I don’t have access to the weather. Ask me “how much will I make tomorrow?”: I look at the same weekdays over the last few weeks.', outside: 'That is not my field: I only answer about your business. Ask me about your sales, your prices or your taxes.',
     others: 'I don’t know other businesses’ figures: I can only see yours. I can compare your month with the one before.',
   };

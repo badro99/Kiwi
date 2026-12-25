@@ -22,6 +22,7 @@ export const SOURCES = {
   guideAe: { title: 'Guide fiscal de l’auto-entrepreneur 2026 (DGI)', url: 'https://www.tax.gov.ma/wps/wcm/connect/631b0232-3f9d-4d12-a8c9-053ccc921bce/Guide__AE+_FR+_2026.pdf?MOD=AJPERES' },
   cleiss: { title: 'Cotisations sociales au Maroc (CLEISS, organisme officiel)', url: 'https://www.cleiss.fr/docs/cotisations/maroc.html' },
   cnss: { title: 'Portail de la CNSS', url: 'https://www.cnss.ma' },
+  bo7383: { title: 'Loi 02-24 sur la sécurité sociale, Bulletin officiel 7383 du 3 mars 2025', url: 'http://www.sgg.gov.ma/BO/AR/3111/2025/BO_7383_Ar.pdf' },
 };
 
 const S = (ref, art) => ({ ref, art });
@@ -100,6 +101,8 @@ export const TABLE = [
   /* ── Retards (art. 184 et 208) ────────────────────────────────────── */
   R('retard.depot', '2026-01-01', null, { days: 30, early: 500, late: 1500, min: 500 * DH, minAe: 100 * DH }, S('cgi', '184')),
   R('retard.paiement', '2026-01-01', null, { days: 30, early: 500, late: 1000, lateTva: 2000, month1: 500, month: 50 }, S('cgi', '208')),
+  /* La CNSS a son propre barème depuis avril 2025 ; la part AMO garde le sien (loi 65-00, art. 108, repris sur cnss.ma). */
+  R('retard.cnss', '2025-04-01', null, { month1: 300, month: 50, amo: 100 }, S('bo7383', 'dahir 1-72-184, art. 26')),
   /* Jours fériés à date fixe. Les fêtes religieuses suivent la lune : jamais devinées ici. */
   R('feries', '2025-11-01', null, ['01-01', '01-11', '01-14', '05-01', '07-30', '08-14', '08-20', '08-21', '10-31', '11-06', '11-18'], S('cgi', '163-I'),
     'liste des fêtes nationales à date fixe ; les fêtes religieuses n’y sont pas'),
@@ -416,12 +419,20 @@ export function dueDates(profile, fromDay, toDay) {
   }
   return out.sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : a.kind.localeCompare(b.kind)));
 }
+/* « Par mois ou partie de mois » : du 10 novembre au 24 décembre, deux mois ; du 31 décembre au 31 janvier, un seul. */
+const monthsLate = (due, paid) => Math.max(1, (+paid.slice(0, 4) - +due.slice(0, 4)) * 12 + (+paid.slice(5, 7) - +due.slice(5, 7)) + (paid.slice(8) > due.slice(8) ? 1 : 0));
 /* Ce que coûte un retard, pour le dire avant qu'il arrive (art. 184 et 208). */
 export function lateCost({ dueCents, daysLate, kind = '', day }) {
   if (daysLate <= 0 || dueCents < 0) return { totalCents: 0, filingCents: 0, paymentCents: 0 };
   const f = val('retard.depot', day), p = val('retard.paiement', day), tva = kind === 'tva' || kind === 'ir-salaires';
   const filing = Math.max(share(dueCents, daysLate <= f.days ? f.early : f.late), kind === 'ae' ? f.minAe : f.min);
-  const months = Math.max(1, Math.ceil(daysLate / 30));
+  const months = monthsLate(day, addDays(day, daysLate));
   const payment = share(dueCents, tva ? p.lateTva : daysLate <= p.days ? p.early : p.late) + share(dueCents, p.month1) + share(dueCents, p.month * (months - 1));
   return { totalCents: filing + payment, filingCents: filing, paymentCents: payment };
+}
+/* Le même retard, à la CNSS : 3 % puis 0,5 % par mois sur les cotisations, 1 % par mois sur la part AMO. L'amende d'une déclaration en retard n'y est pas. */
+export function lateCnss({ cnssCents, amoCents = 0, daysLate, day }) {
+  if (daysLate <= 0 || !(cnssCents > 0)) return { totalCents: 0 };
+  const r = val('retard.cnss', day), months = monthsLate(day, addDays(day, daysLate));
+  return { totalCents: share(Math.max(0, cnssCents - amoCents), r.month1 + r.month * (months - 1)) + share(amoCents, r.amo * months), months };
 }

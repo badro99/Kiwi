@@ -10,6 +10,7 @@ import { FILES } from './files.mjs';
 import { OWED } from './cards-owed.mjs';
 import { memoryCard } from './memory.mjs';
 import { act } from './act.mjs';
+import { message } from './message.mjs';
 import { change, keepGoal, priceList, proposal, undoOf } from './apply.mjs';
 
 
@@ -81,7 +82,8 @@ const C = {
     const seg = (cls, name, v, at, sign) => h('div', { class: ['cas', cls] }, h('span', { class: 'cn' }, name), h('span', { class: 'cb' }, h('b', { style: { 'inset-inline-start': Math.max(0, at) / top * 100 + '%', width: Math.max(0.8, v / top * 100) + '%' } })), h('span', { class: 'cv' }, sign + x.u.n(v)));
     return box(cap(c.title), { x, side: c.live ? h('span', { class: 'live' }, x.w('live')) : null, table: c.steps.map((s) => [x.u.name('cat', s.k), x.u.m(s.v)]) }, big(c.hero, x, c.hero < 0 ? 'neg' : null), h('div', { class: 'under' }, h('span', null, x.w('leftAfter')), c.rate != null ? h('span', { class: 'delta flat' }, x.w('ofSales', { p: x.u.p(c.rate) })) : null),
       h('div', { class: 'cascade' }, seg('in', x.w('salesNoVat'), top, 0, ''), S.map((s) => seg('', s.n, s.v, s.at, '\u2212')), seg('end', x.w('youKeep'), Math.abs(c.hero), 0, c.hero < 0 ? '\u2212' : '')),
-      c.breakEven ? h('div', { class: 'note' }, icon('target'), h('span', null, ...rich(x.w('breakEven', { a: x.u.m(Math.round(c.breakEven)), b: x.u.m(Math.round(c.perDay)) })))) : null);
+      c.whatIf ? h('div', { class: 'note' }, icon('swap_horiz'), h('span', null, ...rich(x.w('whatIfT', { n: x.u.name('cat', c.whatIf.cost), a: x.u.m(Math.round(c.whatIf.then)), m: x.u.m(Math.round(c.whatIf.kept_per_month_then)) })))) : null,
+      c.breakEven && !c.whatIf ? h('div', { class: 'note' }, icon('target'), h('span', null, ...rich(x.w('breakEven', { a: x.u.m(Math.round(c.breakEven)), b: x.u.m(Math.round(c.perDay)) })))) : null);
   },
   trend(c, x) { const s = c.series.map((p) => ({ v: p.v, l: x.mon(p.l), t: cap(x.u.month(p.l)) })), z = s[s.length - 1]; return box(x.w('marginTitle'), { x, table: s.map((p) => [p.t, x.u.p(p.v)]) }, h('div', { class: 'big' }, x.u.n(z.v, 1), h('span', { class: 'unit' }, '%')), line(s, { fmt: x.u.p }), (c.rows || []).length ? h('div', { class: 'rows' }, c.rows.slice(0, 4).map((r) => row({ name: r.item, sub: x.w('costWent', { a: x.u.m(r.cost_before), b: x.u.m(r.cost_now) }), val: x.u.m(-r.effect_this_month, true), side: x.w('thisMonth') }))) : null); },
   spend(c, x) { return box(cap(c.name ? `${c.name} · ${c.title}` : c.title), { x }, big(c.hero, x), h('div', { class: 'under' }, delta(c.change, x, { bad: true, text: x.w('vs', { a: c.against }) })), rank(toRank(c.rows.slice(0, 8), x))); },
@@ -96,7 +98,7 @@ const C = {
   goal(c, x) { const part = c.need != null ? c.done / c.goal : c.expected / c.goal, top = Math.max(...c.week.map((d) => d.target)); return box(cap(c.title), { x }, h('div', { class: 'goal' }, ring(part, h('b', null, x.u.p(Math.round(part * 100)))), h('div', null, big(c.goal, x), h('div', { class: 'under' }, h('span', null, c.need != null ? x.w('perDayLeft', { m: x.u.m(c.need) }) : x.w('expectedIs', { m: x.u.m(c.expected) }))))), bars(c.week.map((d) => ({ l: d.weekday.slice(0, x.lang === 'ar' || x.lang === 'dj' ? 9 : 3), t: cap(d.weekday), v: d.target, on: d.target === top })), { fmt: x.u.m, every: 1 }), !c.state && (c.saved || !x.owner()) ? null : keepGoal(c, x)); },
   /* Un geste à valider : rien ne change avant le bouton. */
   propose(c, x) { return proposal(c, x); },
-  message(c, x) { return h('div', { class: 'msgs' }, c.list.slice(0, 6).map((m) => { const ta = h('textarea', { rows: Math.min(9, m.text.split('\n').length + 2), dir: 'auto', 'aria-label': x.w('message') }); ta.value = m.text; return box(m.name || x.w('message'), { x, cls: 'wa', side: icon('chat') }, ta, h('div', { class: 'acts' }, btn(x.w(m.phone ? 'openWa' : 'openWaPick'), { kind: 'solid', ic: 'send', onclick: () => x.whatsapp(m.phone, ta.value) }), btn(x.w('copy'), { ic: 'content_copy', onclick: (e) => x.copy(ta.value, e.currentTarget) }))); }), c.list.length > 6 ? h('small', { class: 'more' }, x.w('andMore', { n: c.list.length - 6 })) : null); },
+  message,
   open(c, x) { return btn(x.w('openPage'), { kind: 'solid', ic: 'arrow_forward', cls: 'wide', onclick: () => x.openPage(c.page) }); },
   brief(c, x) { return h('section', { class: 'card list' }, c.rows.map((r) => x.signal(r))); },
   rules(c, x) { return null; },

@@ -27,6 +27,8 @@ const leads = (x) => !!x && x.said.length > 0 && norm(x.names[0]).trim().startsW
 
 /* « un plat qui me coûte 25 », « une robe », « شي حاجة » : une autre chose, même juste après la fiche du tajine. « ça », « le » : la même. */
 const ANEW = M('(?:un|une) (?:autre )?(?!prix|tarif|peu|vente|seul)\\S+|quelque chose|autre chose|an? (?:new |other )?(?:dish|item|product|thing|bag|dress)|something|chi (?:7aja|haja|plat|produit)|(?:wa7ed|wahd) l\\S+', '(?:شي|واحد) \\S+|(?:طبق|منتج|صنف|منتوج|سلعه|شيء) (?:يكلف|كيتقام|كيكلف|كلف)\\S*');
+/* « le tajine est assez cher ? », « is my tea too cheap? », « واش غالي بزاف » : le prix est-il bon ? */
+const DEAR = M('(?:assez|trop|pas assez|vraiment) (?:chers?|cheres?|bas|eleves?|donne|bon marche)|(?:too|expensive|cheap|dear|high|low) (?:cheap|expensive|low|high|dear|enough)|(?:underpriced|overpriced|pas cher)|(?:ghali\\w*|rkhis\\w*) (?:bezzaf|bzaf|3la)', '(?:غالي|غاليه|رخيص|رخيصه|مرتفع|منخفض) (?:بزاف|جدا|كثيرا|علي)');
 export const seeksPrice = (c) => c.say(SEEK) || c.say(HOWSELL) || c.say(NOW);
 export const costSaid = (c) => first(COSTS.exec(c.rest)) > 0;
 /* Avant « combien je dépense pour… » : le prix d'un ingrédient se dit au kilo, pas à l'année. */
@@ -38,6 +40,7 @@ export function atSupplier(c, go) {
 export function pricingOf(c, go, { it, cup, before: last, pa = {}, held, other = () => null }) {
   const { has, say, flags, P, pc, dh, any } = c, seek = say(SEEK), now = say(NOW), ing = c.ingredient(), keeps = say(KEEPS);
   const paid = first(COSTS.exec(c.rest)), rest = paid == null ? c.rest : c.rest.replace(COSTS, ' '), price = first(SELLS.exec(rest)), nums = [...new Set([...dh, ...any])].filter((x) => x > 0 && x !== paid && x !== price && !pc.some((y) => y.v === x));
+  if (it && say(DEAR) && (!ing || it.full) && !dh.length && !pc.length && !c.iff && !has('team', 'salary', 'supplier', 'expense', 'bill', 'client', 'sale', 'vat', 'tax')) return go('item', { free: 1, item: it.names[0], advice: true }, 'advice', 0.9);
   const beat = flags.perDay || flags.perWeek || flags.perMonth || flags.perYear, buys = say(BUYS);
   if (!beat && !c.iff && !dh.length && !pc.length && !any.length && (!P || P === 'today') && !has('left', 'missing', 'team', 'client', 'bill', 'debt', 'compare', 'supplier') && !say(MANY) && (buys || !has('sale', 'stock', 'order', 'margin', 'profit'))) {
     if (ing && (buys || leads(ing) && !leads(it) && !(it && it.said.length > ing.said.length) && (has('price', 'cost', 'up', 'down') || seek))) return go('supplier_prices', { item: ing.names[0] }, 'paid', 0.9);

@@ -51,7 +51,8 @@ const Q = {
   next_week: ['La semaine prochaine', 'Next week', 'الأسبوع القادم', 'forecast', () => ({ period: 'next_week' })],
   my_vat: ['Ma TVA', 'My VAT', 'ضريبتي على القيمة المضافة', 'taxes', () => ({ what: 'vat' })],
   year_tax: ['Mon impôt de l’année', 'My tax for the year', 'ضريبتي عن السنة', 'taxes', () => ({ what: 'income' })],
-  late: ['Et si je paie en retard ?', 'What if I pay late?', 'وإن تأخرت في الأداء؟', 'tax_rule', () => ({ topics: ['late'] })],
+  late: ['Et si je paie en retard ?', 'What if I pay late?', 'وإن تأخرت في الأداء؟', 'taxes', ({ a }) => ({ what: a.what || 'vat', period: a.period, paid_on: 'today' }), 'taxes'],
+  late_now: ['Que coûte ce retard ?', 'What does this delay cost?', 'كم يكلف هذا التأخير؟', 'taxes', ({ a }) => ({ what: a.what || 'vat', period: a.period, paid_on: 'today' }), 'taxes'],
   cheapest: ['Quel statut me coûte le moins ?', 'Which status costs me least?', 'أي نظام يكلفني أقل؟', 'taxes', () => ({ what: 'year' })],
   law: ['Ce qui change en 2027', 'What changes in 2027', 'ما الذي يتغير في 2027', 'taxes', () => ({ what: 'law_2027' })],
   ae: ['Auto-entrepreneur : quelles règles ?', 'Auto-entrepreneur: what are the rules?', 'المقاول الذاتي: ما هي القواعد؟', 'tax_rule', () => ({ topics: ['ae_rules'] })],
@@ -89,14 +90,14 @@ export function follow(tool, r, lang = 'fr') {
   else if (tool === 'cash_ahead') add((c.rows || []).some((x) => x.who === 'supplier') && 'owed', a.until !== 'next_month' && 'next_month_too', 'dates', 'debts');
   else if (tool === 'owed') add('enough', 'cheques', 'debts');
   else if (tool === 'cheques') add('enough', 'owed');
-  else if (tool === 'team') add('cnss', 'voids');
+  else if (tool === 'team') add(a.what === 'overtime' && 'overtime', 'cnss', 'voids');
   else if (tool === 'cancellations') add('sales_by_seller');
   else if (tool === 'salary') add(!a.hire && 'afford', 'overtime', 'declare');
   else if (tool === 'customers') add(c.kind !== 'lost' && 'lost', c.kind !== 'best' && 'best', c.type !== 'debts' && 'debts');
   else if (tool === 'forecast') add('order', 'goal');
   else if (tool === 'goal') add('get_there', 'next_week');
   else if (tool === 'taxes' && r.focus === 'late_bill') add(snap(lang), 'dates');
-  else if (tool === 'taxes') add((a.what === 'minimum' || (a.what === 'dates' && ['rns', 'rnr', 'is'].includes(c.regime))) && 'year_tax', a.what !== 'dates' && 'all_dates', a.what === 'vat' && 'late', a.what !== 'year' && 'cheapest', a.what !== 'law_2027' && 'law');
+  else if (tool === 'taxes') add((a.what === 'minimum' || (a.what === 'dates' && ['rns', 'rnr', 'is'].includes(c.regime))) && 'year_tax', a.what !== 'dates' && 'all_dates', /^(?:vat|cnss|auto_entrepreneur)$/.test(a.what || '') && !a.paid_on && !f.already_filed && (f.deadline_passed ? 'late_now' : a.what === 'vat' && 'late'), a.what !== 'year' && 'cheapest', a.what !== 'law_2027' && 'law');
   else if (tool === 'tax_rule') add(...((a.topics || []).includes('late_bill') ? [snap(lang), 'my_vat'] : []), 'dates');
   else if (tool === 'change' && c.kind === 'note') add('my_memory');
   else if (tool === 'change' && c.kind === 'reminder') add('my_memory', 'tomorrow');

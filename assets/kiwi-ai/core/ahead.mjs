@@ -32,7 +32,17 @@ export async function forecast(shop, a = {}, lang = 'fr') {
   const lately = group(await shop.lines({ from: add(shop.today, -28), to: add(shop.today, -1) })), G = tot(lately), rate = G.costed > 0 ? G.cost / G.costed : 0, V = await vatOf(shop); if (rate) facts.goods_to_buy = Math.round(mad(S('v') * rate));
   if (V.known && G.costed > G.net * 0.6) facts.left_after_vat_and_goods = Math.round(mad(v * (lately.reduce((t, x) => t + V.ht(x.net, x.cat, shop.today), 0) / G.net - rate)));
   if (n === 1) { const w = dow(days[0]), it = group((await shop.lines({ from: add(shop.today, -56), to: add(shop.today, -1), time: true })).filter((l) => dow(l.day) === w)).sort((x, y) => y.q - x.q).slice(0, 5), k = new Set(list(add(shop.today, -56), add(shop.today, -1)).filter((d) => dow(d) === w && M.day.get(d))).size || 1; facts.likely_best_sellers = it.map((x) => ({ item: x.k, about: Math.round(x.q / k * M.trend) })); }
+  Object.assign(facts, await hands(shop, days, S('v')));
   return { facts, card: { type: 'forecast', title: facts.for, hero: facts.total, lo: facts.range[0], hi: facts.range[1], done: done ? mad(done) : null, series: n === 1 ? [...like.map((d) => ({ d, v: mad(M.day.get(d)) })), { d: days[0], v: facts.total, next: true }] : [...(p.from < shop.today ? list(p.from, add(shop.today, -1)).map((d) => ({ d, v: mad(M.day.get(d) || 0) })) : []), ...L.map((x) => ({ d: x.d, v: Math.round(mad(x.v)), next: true }))], items: facts.likely_best_sellers || [] } };
+}
+
+/* « combien de clients demain ? », « il me faut combien de serveurs samedi ? » : les tickets que feraient ces ventes, et combien
+ * étaient à la vente les mêmes jours des huit dernières semaines. Kiwi dit l'habitude et le planning ; le choix reste au patron. */
+async function hands(shop, days, cents) {
+  const day = days.length === 1 ? days[0] : null, R = (await shop.tickets({ from: add(shop.today, -56), to: add(shop.today, -1), by: 'seller' })).filter((r) => !day || dow(r.day) === dow(day)), D = roll(R, (r) => r.day), T = [...D.values()].reduce((t, x) => ({ v: t.v + net(x), n: t.n + x.n }), { v: 0, n: 0 }); if (!(T.v > 0) || D.size < 2) return {};
+  const about = Math.round(cents / (T.v / T.n)), crew = Math.round(med([...D.keys()].map((d) => [...roll(R.filter((r) => r.day === d && r.k), (r) => r.k).values()].filter((x) => x.n > 2).length))), out = { tickets_about: about, ...(/restaurant|caf|snack|pizz|burger|taco|glac/i.test(shop.type || '') ? { with_tables: true } : {}) }; if (!about) return {}; if (!day) return out;
+  const Q = await shop.team(), here = (Q.members || []).filter((m) => { const s = (Q.shifts[m.id] || {})[day]; return s && !s.off && /^\d\d:\d\d$/.test(s.start); }), sells = new Set(R.map((r) => r.k)); if (crew > 0) Object.assign(out, { sellers_usual: crew, tickets_each: Math.round(about / crew) });
+  return { ...out, planned: here.filter((m) => sells.has(m.id)).map((m) => m.name), schedule_filled: here.length > 0 };
 }
 
 /* Un objectif qui tient debout : la prévision, plus un effort mesuré. Et le suivi du mois en cours. */

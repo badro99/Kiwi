@@ -1,5 +1,6 @@
 /* Kiwi AI · l'application : un élément <kiwi-ai> plein écran, dans sa propre bulle (shadow root), pour
  * que les peaux du tableau de bord ne puissent pas la repeindre, ni elle les repeindre. */
+import { waNumber } from '../core/phone.mjs';
 import { CSS } from 'kiwi:css';
 import { h, icon, mark, mirror } from './dom.mjs';
 import { words } from './words.mjs';
@@ -49,7 +50,7 @@ class KiwiAi extends HTMLElement {
       owed: (r) => { const k = r.key || r.what, a = nameOf('due', k, lang), b = nameOf('cat', k, lang); return a !== k ? a : b !== k ? b : cap(r.what); },
       call: async (calls, l = lang) => { const r = await (o.call ? o.call(calls, l) : callTools(o, calls, l)); if (self.k) self.k.classList.toggle('staff', o.owner === false); return r; }, run: (name, args, label) => self.asker.direct(name, args, label), go: (v, arg) => self.go(v, arg), done: (r, el) => self.tick(r, el), copy: (t, el) => self.copy(t, el),
       host: this.o.host || null, pace: this.o.pace, lifted: () => self.lifted(), owner: () => self.o.owner !== false, save: (body) => saveOne(o, body), keep: () => { const T = self.mem.talk; if (T && T.turns.length) self.saved(T); }, pending: (el) => { self.mem.act = el; }, redo: (c) => self.redo(c),
-      whatsapp: (phone, text) => window.open('https://wa.me/' + String(phone || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(text), '_blank', 'noopener'), billPhoto: (id) => photoOf(o, id), shot: (c) => self.shots.get(c.id) || null, attach: (id, url) => sendPhoto(o, id, url), view: (url) => self.view_(url), pick: () => self.pick(), write: (t) => { self.input.value = t; self.grow(); self.input.focus(); self.input.setSelectionRange(t.length, t.length); },
+      whatsapp: (phone, text) => window.open('https://wa.me/' + waNumber(phone) + '?text=' + encodeURIComponent(text), '_blank', 'noopener'), billPhoto: (id) => photoOf(o, id), shot: (c) => self.shots.get(c.id) || null, attach: (id, url) => sendPhoto(o, id, url), view: (url) => self.view_(url), pick: () => self.pick(), write: (t) => { self.input.value = t; self.grow(); self.input.focus(); self.input.setSelectionRange(t.length, t.length); },
       talks: { count: () => self.shelf.list().length, clear: () => { self.asker.stop(); self.mem.talk = null; self.shelf.clear(); self.drawPast(); } }, openPage: (page) => { const H = self.o.host; if (H && H.page) { self.close(); H.page(page); } }, fixBill: (b, key, value, el) => self.fixBill(b, key, value, el),
     };
     const { ask, photos } = this.o; delete this.o.ask; delete this.o.photos; /* une question ou des photos arrivent avec l'ouverture : une fois, pas à la suivante */

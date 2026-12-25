@@ -25,6 +25,7 @@ import { LIVE, settleDebts } from '../_ledger.js';
 import { OPEN_STATUSES, effectiveDue } from '../_cheques.js';
 import Charges from '../../../assets/charges-engine.js';
 import { vatShare } from '../../../assets/kiwi-ai/core/settle.mjs';
+import { hoursOf, within as inHours } from '../../../assets/kiwi-ai/core/clock.mjs';
 
 const parse = (s, d = null) => { try { const v = JSON.parse(s); return v == null ? d : v; } catch (_) { return d; } };
 const str = (v, n = 80) => String(v == null ? '' : v).slice(0, n);
@@ -92,8 +93,8 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
       return timed(await query(from, to, ` SELECT ${k}CAST(ts / 3600000 AS INTEGER) AS h, ${CENTS} FROM s WHERE 1 = 1${w.sql} GROUP BY h${k ? ', k' : ''}`, w.args));
     }),
     /* Les plus gros tickets d'une période : { cents, ts, day, nm }. */
-    topTickets: ({ from, to, filter, days }) => once('g' + JSON.stringify([from, to, filter, days]), async () => {
-      const w = where(filter); return (await query(from, to, ` SELECT ts, c, seller_name AS nm FROM s WHERE rf = 0 AND c > 0${w.sql} ORDER BY c DESC, ts DESC LIMIT ${days ? 200 : 5}`, w.args)).map((r) => ({ cents: r.c, ts: r.ts, day: businessDate(r.ts, cutoff, zone), nm: str(r.nm, 60) })).filter((r) => !days || days.includes(r.day)).slice(0, 5);
+    topTickets: ({ from, to, filter, days, hours }) => once('g' + JSON.stringify([from, to, filter, days, hours]), async () => {
+      const w = where(filter); return (await query(from, to, ` SELECT ts, c, seller_name AS nm FROM s WHERE rf = 0 AND c > 0${w.sql} ORDER BY c DESC, ts DESC LIMIT ${days || hours ? 400 : 5}`, w.args)).map((r) => ({ cents: r.c, ts: r.ts, day: businessDate(r.ts, cutoff, zone), nm: str(r.nm, 60) })).filter((r) => (!days || days.includes(r.day)) && (!hours || inHours(hoursOf(hours), cutoff)(clock(Math.floor(r.ts / 3600000)).hour))).slice(0, 5);
     }),
     /* Les articles : { k, cat, q, net, cost, costed, tickets, day?, hour? } ; net et cost en centimes, retours déduits. */
     lines: ({ from: from0, to: to0, by = 'item', time = false, item, cat, filter }) => once('l' + JSON.stringify([from0, to0, by, time, item, cat, filter]), async () => {
@@ -104,35 +105,39 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
         const by_ = new Map(), plus = (x, y) => (x == null ? y : y == null ? x : x + y);
         for (const list of await Promise.all(parts.map(([a, b]) => shop.lines({ from: a, to: b, by, time, item, cat, filter })))) for (const r of list) {
           const key = time ? r.k + '\u0000' + r.day + r.hour : r.k, x = by_.get(key); if (!x) { by_.set(key, { ...r }); continue; }
-          for (const k of ['q', 'net', 'cost', 'costed', 'tickets']) x[k] = plus(x[k], r[k]); x.cat = r.cat || x.cat; x.id = r.id || x.id;
+          for (const k of ['q', 'net', 'cost', 'costed', 'tickets']) x[k] = plus(x[k], r[k]); x.cat = r.cat || x.cat; x.id = r.id || x.id; if (r.nm) x.nm = r.nm;
         }
         return [...by_.values()];
       }
       /* Le filtre vaut pour les ventes et pour les retours : sinon les retours de toute l'équipe se retirent des ventes d'une seule personne. */
       const w = where(filter), args = [...w.args, ...w.args]; let f = w.sql.replace(/ AND /g, ' AND s.'); f = f.replace(/s\.COALESCE\((\w+)/g, 'COALESCE(s.$1');
-      const cte = f ? LINES_CTE.replace('WHERE s.rf = 0', 'WHERE s.rf = 0' + f).replace('WHERE s.rf = 1', 'WHERE s.rf = 1' + f) : LINES_CTE;
+      let cte = f ? LINES_CTE.replace('WHERE s.rf = 0', 'WHERE s.rf = 0' + f).replace('WHERE s.rf = 1', 'WHERE s.rf = 1' + f) : LINES_CTE;
+      /* Par taille : l'article, sa variante et son nom complet, séparés par un signe que personne ne tape (core/sizes.mjs les relit). */
+      if (by === 'variant') cte = cte.replaceAll(' AS ln', " AS ln, CAST(COALESCE(json_extract(j.value, '$.v'), '') AS TEXT) AS vid");
+      /* « qui vend le plus de desserts ? » : la personne ou le canal du ticket, à côté de chaque ligne. */
+      if (by === 'seller' || by === 'channel') cte = cte.replace(/([01]) AS rf,/g, "$1 AS rf, COALESCE(s.seller_id, '') AS sid, COALESCE(s.seller_name, '') AS snm, COALESCE(s.channel, '') AS chan,");
       let tail = '';
       if (item) { tail += ' AND lower(name) = lower(?)'; args.push(String(item)); }
       if (cat) { tail += ' AND lower(cat) = lower(?)'; args.push(String(cat)); }
-      const key = by === 'cat' ? 'cat' : 'name';
-      const r = await query(from, to, `${cte} SELECT ${key} AS k, MAX(cat) AS cat, MAX(iid) AS id, ${time ? 'CAST(ts / 3600000 AS INTEGER) AS h, ' : ''}SUM(qq) AS q, SUM(net) AS net, SUM(cost) AS cost,
+      const key = by === 'cat' ? 'cat' : by === 'seller' ? 'sid' : by === 'channel' ? 'chan' : by === 'variant' ? 'name || char(31) || vid || char(31) || ln' : 'name';
+      const r = await query(from, to, `${cte} SELECT ${key} AS k, MAX(cat) AS cat, MAX(iid) AS id, ${by === 'seller' ? 'MAX(snm) AS nm, ' : ''}${time ? 'CAST(ts / 3600000 AS INTEGER) AS h, ' : ''}SUM(qq) AS q, SUM(net) AS net, SUM(cost) AS cost,
         SUM(CASE WHEN uc IS NOT NULL THEN net ELSE 0 END) AS costed, COUNT(DISTINCT CASE WHEN rf = 0 THEN id END) AS tickets FROM v WHERE 1 = 1${tail} GROUP BY ${key}${time ? ', h' : ''}`, args, true);
       return time ? timed(r) : r;
     }),
     /* Les encaissements par moyen, un ticket partagé compté sur chacun ; `back` : ce qui a été rendu sur ce moyen, la part
      * rendue en avoir sur « credit », comme les Rapports (_reports-sql.js › refundMethods). */
-    methods: ({ from, to, time = false }) => once('m' + from + to + time, async () => { const h = time ? 'CAST(ts / 3600000 AS INTEGER) AS h, ' : '', r = await query(from, to, ` SELECT ${time ? 'h, ' : ''}m AS k, SUM(a) AS cents, SUM(n) AS n, SUM(r) AS back FROM (
-        SELECT ${h}COALESCE(method, '') AS m, c AS a, 1 AS n, 0 AS r FROM s WHERE rf = 0 AND (payment_parts IS NULL OR payment_parts = '' OR payment_parts = '[]')
+    methods: ({ from, to, time = false, filter }) => once('m' + JSON.stringify([from, to, time, filter]), async () => { const w = where(filter), h = time ? 'CAST(ts / 3600000 AS INTEGER) AS h, ' : '', r = await query(from, to, ` SELECT ${time ? 'h, ' : ''}m AS k, SUM(a) AS cents, SUM(n) AS n, SUM(r) AS back FROM (
+        SELECT ${h}COALESCE(method, '') AS m, c AS a, 1 AS n, 0 AS r FROM s WHERE rf = 0${w.sql} AND (payment_parts IS NULL OR payment_parts = '' OR payment_parts = '[]')
         UNION ALL SELECT ${h}COALESCE(json_extract(p.value, '$.method'), '') AS m, CAST(COALESCE(json_extract(p.value, '$.amountCents'), 0) AS INTEGER) AS a, 1 AS n, 0 AS r
-          FROM s, json_each(CASE WHEN json_valid(s.payment_parts) THEN s.payment_parts ELSE '[]' END) p WHERE s.rf = 0 AND s.payment_parts IS NOT NULL AND s.payment_parts <> '' AND s.payment_parts <> '[]'
-        UNION ALL SELECT ${h}COALESCE(method, '') AS m, 0 AS a, 0 AS n, -b AS r FROM s WHERE rf = 1 AND b < 0
-        UNION ALL SELECT ${h}'credit' AS m, 0 AS a, 0 AS n, b - c AS r FROM s WHERE rf = 1 AND b - c > 0) GROUP BY ${time ? 'h, ' : ''}m ORDER BY cents DESC`); return time ? timed(r) : r; }),
+          FROM s, json_each(CASE WHEN json_valid(s.payment_parts) THEN s.payment_parts ELSE '[]' END) p WHERE s.rf = 0${w.sql} AND s.payment_parts IS NOT NULL AND s.payment_parts <> '' AND s.payment_parts <> '[]'
+        UNION ALL SELECT ${h}COALESCE(method, '') AS m, 0 AS a, 0 AS n, -b AS r FROM s WHERE rf = 1${w.sql} AND b < 0
+        UNION ALL SELECT ${h}'credit' AS m, 0 AS a, 0 AS n, b - c AS r FROM s WHERE rf = 1${w.sql} AND b - c > 0) GROUP BY ${time ? 'h, ' : ''}m ORDER BY cents DESC`, [...w.args, ...w.args, ...w.args, ...w.args]); return time ? timed(r) : r; }),
     /* La première vente : avant elle, Kiwi ne sait rien. */
     firstDay: () => once('first', async () => { const r = await rows(`SELECT MIN(ts) AS t FROM sales WHERE merchant IN (${mine.map(() => '?').join(',')}) AND void_ts IS NULL`, ...mine); return r[0] && r[0].t ? businessDate(r[0].t, cutoff, zone) : null; }),
     /* Les tickets annulés, par personne et moyen. */
-    voids: ({ from, to }) => rows(`SELECT COALESCE(NULLIF(void_actor_id, ''), seller_id, '') AS id, MAX(COALESCE(NULLIF(seller_name, ''), void_actor, '')) AS name, COALESCE(method, '') AS method, COUNT(*) AS n,
+    voids: async ({ from, to, hours: within1 }) => { const r = await rows(`SELECT COALESCE(NULLIF(void_actor_id, ''), seller_id, '') AS id, MAX(COALESCE(NULLIF(seller_name, ''), void_actor, '')) AS name, COALESCE(method, '') AS method, COUNT(*) AS n,
         SUM(COALESCE(amount_cents, amount * 100)) AS cents, MIN(CAST(ts / 3600000 AS INTEGER)) AS h0, MAX(CAST(ts / 3600000 AS INTEGER)) AS h1
-      FROM sales WHERE merchant = ? AND void_ts IS NOT NULL AND ts >= ? AND ts < ? GROUP BY id, COALESCE(method, '')`, merchant, start(from), start(addBusinessDays(to, 1))),
+      FROM sales WHERE merchant = ? AND void_ts IS NOT NULL AND ts >= ? AND ts < ? GROUP BY id, COALESCE(method, '')${within1 ? ', CAST(ts / 3600000 AS INTEGER)' : ''}`, merchant, start(from), start(addBusinessDays(to, 1))); return within1 ? r.filter((x) => inHours(hoursOf(within1), cutoff)(clock(x.h0).hour)) : r; },
 
     doc: (feature) => once('d' + feature, async () => parse(((await rows('SELECT data FROM store_docs WHERE merchant = ? AND feature = ?', merchant, feature))[0] || {}).data, null)),
     /* Un plat archivé n'est plus à la carte, mais ses ventes restent lisibles sous son nom (`old`). « Épuisé jusqu'à 18 h » finit à 18 h. */
@@ -157,6 +162,8 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
     payRule: payrollFigures,
     /* Qui a pointé et n'est pas reparti : un nom et une heure, jamais un appareil ni un lieu. */
     onShift: () => once('shift', async () => { const L = ((await shop.doc('attendance')) || {}).entries, E = Array.isArray(L) ? L : []; return { used: E.length > 0, rows: E.filter((e) => e && !e.outTs && num(e.inTs) > now - 20 * 36e5 && num(e.inTs) <= now).map((e) => ({ id: str(e.staffId), since: num(e.inTs), paused: (Array.isArray(e.breaks) ? e.breaks : []).some((b) => b && b.inTs && !b.outTs) })) }; }),
+    /* Le premier pointage de chaque journée, par personne, et ses allées et venues : des heures, jamais un appareil ni un lieu. */
+    punches: () => once('punches', async () => { const L = ((await shop.doc('attendance')) || {}).entries, m = new Map(), all = new Map(); for (const e of Array.isArray(L) ? L : []) { const ts = num(e && e.inTs), out = num(e && e.outTs); if (!(ts > 0) || ts > now) continue; const k = `${str(e.staffId)} ${businessDate(ts, cutoff, zone)}`; if (!m.has(k) || ts < m.get(k)) m.set(k, ts); if (out > ts && out <= now) all.set(k, [...(all.get(k) || []), { in: ts, out, breaks: (Array.isArray(e.breaks) ? e.breaks : []).map((b) => [num(b && b.inTs), num(b && b.outTs)]).filter(([x, y]) => x > 0 && y > x) }]); } return { used: m.size > 0, spans: (id, day) => all.get(`${id} ${day}`) || [], at: (id, day) => { const ts = m.get(`${id} ${day}`); return ts ? shop.hm(ts) : null; } }; }),
     /* La caisse : ses ouvertures, mouvements, passations et clôtures des huit derniers jours. */
     drawer: () => once('drawer', () => soft(() => rows('SELECT terminal_id, session_id, event_type, expected_cents, counted_cents, gap_cents, movement_kind, movement_amount_cents, occurred_ts FROM cash_session_events WHERE merchant = ? AND terminal_id <> \'historique\' AND occurred_ts >= ? ORDER BY occurred_ts', merchant, now - 8 * 864e5), [])),
     /* Les espèces encaissées depuis cette heure, un ticket partagé compté pour sa part en espèces. */
@@ -216,6 +223,8 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
     clients: () => once('cl', () => rows('SELECT id, name, phone, visits, COALESCE(spend_cents, spend * 100) AS cents, first_seen AS first, last_seen AS last, consent, points FROM clients WHERE merchant = ? AND COALESCE(deleted, 0) = 0 LIMIT 20000', merchant)),
     debtors: () => once('debt', async () => [...await soft(() => carnetDebtors(env, merchant, shop.businessDay), []), ...await soft(() => clientDebtors(env, merchant, shop.businessDay), [])].filter((d) => d.owedCents > 0).map((d) => ({ ...d, since: (d.pieces || []).map((p) => p.day).filter(Boolean).sort()[0] })).sort((a, b) => b.owedCents - a.owedCents)),
     /* Ce que le patron a dit à Kiwi AI : son régime d'impôt, son objectif, ses notes. */
+    /* Le journal des messages envoyés, celui des relances de la caisse (assets/pos-boutique/relances.js) : « sorte:client:offre » → l'heure. Rend le dernier envoi de chaque client : { ts, day }. */
+    written: () => once('written', async () => { const out = new Map(); for (const [k, ts] of Object.entries(((await shop.doc('outreach')) || {}).sent || {})) { const id = k.split(':')[1], t = num(ts); if (id && t <= now && t > (out.get(id) || { ts: 0 }).ts) out.set(id, { ts: t, day: businessDate(t, cutoff, zone) }); } return out; }),
     memo: () => once('memo', async () => (await shop.doc('kiwiai')) || {}),
   };
   return shop;

@@ -13,6 +13,7 @@ import { goods, noItem, shelvesOf, vatOf, r2, reachPrice, stock, whatIfIngredien
 import { goal as goalFor } from './ahead.mjs';
 import { wages } from './money.mjs';
 import { countable, profileOf } from './tax-who.mjs';
+import { periodAt, toFile } from './tax.mjs';
 import { owing, payFor } from './owed.mjs';
 import { houses } from './house.mjs';
 
@@ -66,7 +67,7 @@ async function onOff(shop, a, T, whole) {
 async function prices(shop, a, T, whole) {
   const vat = await vatOf(shop), pc = a.kind === 'promo' ? -Math.abs(Number(a.percent) || 0) : a.percent, picked = T.whole ? T.picked.filter((x) => x.price > 0) : T.picked, sold = await month(shop);
   const own = (x) => (T.to && T.to.get(x.name)) ?? null; const aim = Number(a.target_margin_pct) > 0 && Number(a.target_margin_pct) < 95 ? Number(a.target_margin_pct) / 100 : null; if (aim != null) { const blind = picked.filter((x) => x.cost == null); if (blind.length === picked.length) throw new Ask('cost-unknown', { items: blind.slice(0, 4).map((x) => x.name) }); }
-  if (a.new_price == null && !a.add && !pc && aim == null && !picked.some((x) => own(x) != null)) throw new Ask('which-price', { items: picked.slice(0, 6).map((x) => ({ name: x.name, price: x.price })) });
+  if (a.new_price == null && !a.add && !pc && aim == null && !picked.some((x) => own(x) != null)) throw new Ask(a.kind === 'promo' ? 'which-percent' : 'which-price', { items: picked.slice(0, 6).map((x) => ({ name: x.name, price: x.price })) });
   const every = picked.filter((x) => aim == null || x.cost != null).map((x) => {
     const to = r2(own(x) != null ? own(x) : aim != null ? reachPrice(x.cost / (1 - aim) * (1 + vat.at(x.cat, shop.today) / 100)) : a.new_price != null ? Number(a.new_price) : a.add ? x.price + Number(a.add) : coin(x.price * (1 + pc / 100))), k = 1 + vat.at(x.cat, shop.today) / 100, s = sold(x.name), q = s ? s.q : 0, was = x.price / k, will = to / k;
     return { id: x.id, name: x.name, src: x.from, from: x.price, to, cost: x.cost, q, margin_before: x.cost == null || !(was > 0) ? null : r1((was - x.cost) / was * 100), margin_after: x.cost == null || !(to > 0) ? null : r1((will - x.cost) / will * 100), margin_left: x.cost == null ? null : r2(will - x.cost), effect: r2((to - x.price) / k * q) };
@@ -103,7 +104,7 @@ export function futureDay(shop, text) { const t = String(text); if (/^\d{4}-\d{2
 
 /* Un message WhatsApp prêt : la commande au fournisseur, le rappel d'une ardoise, « revenez nous voir ». */
 const HELLO = { fr: 'Bonjour', en: 'Hello', ar: 'السلام عليكم', dj: 'السلام عليكم' };
-const first = (n) => String(n || '').trim().split(/\s+/)[0];
+const first = (n) => String(n || '').trim().split(/\s+/)[0], REST = 14;
 const TXT = {
   order: { fr: (s, l, d) => `Bonjour, c’est ${s}. Pour ${d}, il nous faut :\n${l}\nPouvez-vous me confirmer la livraison et le prix ? Merci.`, en: (s, l, d) => `Hello, this is ${s}. For ${d} we need:\n${l}\nCan you confirm the delivery and the price? Thank you.`, ar: (s, l, d) => `السلام عليكم، معكم ${s}. نحتاج ${d}:\n${l}\nالمرجو تأكيد التوصيل والثمن. شكراً.`, dj: (s, l, d) => `السلام عليكم، معاك ${s}. محتاجين ${d}:\n${l}\nعافاك أكد ليا التوصيل و الثمن. شكرا.` },
   debt: { fr: (s, n, m) => `Bonjour ${n}, c’est ${s}. Petit rappel : il reste ${m} MAD sur votre compte chez nous. Passez quand cela vous arrange. Merci et à bientôt.`, en: (s, n, m) => `Hello ${n}, this is ${s}. A small reminder: ${m} MAD is still open on your account with us. Drop by whenever it suits you. Thank you, see you soon.`, ar: (s, n, m) => `السلام عليكم ${n}، معكم ${s}. تذكير بسيط: بقي ${m} درهم في حسابكم عندنا. مرحباً بكم متى تيسر لكم. شكراً.`, dj: (s, n, m) => `السلام عليكم ${n}، معاك ${s}. غير تذكير صغير: باقي ${m} درهم فالحساب ديالك عندنا. مرحبا بك وقت ما كان مناسب ليك. شكرا.` },
@@ -128,9 +129,12 @@ export async function message(shop, a = {}, lang = 'fr') {
   if (a.kind === 'win_back' || a.kind === 'client') {
     let L2 = all; if (a.to) { const n = oneOf(a.to, all.map((c) => c.name), 'to', () => stranger(a.to, all.map((c) => c.name))); L2 = all.filter((c) => c.name === n).slice(0, 3); }
     else { const { clients } = await import('./people.mjs'), lost = await clients(shop, { what: 'lost' }, lang); L2 = lost.card.rows.map((r) => all.find((c) => c.id === r.id)).filter(Boolean); }
-    const ok = L2.filter((c) => c.phone && c.consent !== 0), list = ok.slice(0, 20).map((c) => ({ id: c.id, name: c.name, phone: c.phone, text: own ? own.replace(/\{(?:prenom|prénom|name|first_name)\}/gi, first(c.name)) : TXT.back[L](shop.name, first(c.name)) }));
-    if (!L2.length) throw new Ask('nobody-to-write-to'); if (!list.length) throw new Ask('no-phone-or-no-consent', { people: L2.length });
-    return { facts: { to: list.map((x) => x.name), people: list.length, left_out_no_phone_or_no_consent: L2.length - ok.length, message: list[0].text, status: 'ready on the card, one tap per person opens WhatsApp; the owner sends' }, card: { type: 'message', kind: 'back', list } };
+    /* Quelqu'un à qui on vient d'écrire, d'ici ou de la caisse, n'est pas relancé : deux semaines de silence. Nommé par le patron, il l'est, et on le dit. */
+    const wrote = await shop.written(), since = shop.now - REST * 864e5, last = (c) => wrote.get(c.id) || { ts: 0 }, said = (d) => dayName(d, L === 'dj' ? 'ar' : L), tired = a.to ? [] : L2.filter((c) => last(c).ts > since), fresh = L2.filter((c) => !tired.includes(c));
+    if (L2.length && !fresh.length) throw new Ask('already-written', { people: tired.length, last: said(tired.map((c) => last(c).day).sort().pop()) });
+    const ok = fresh.filter((c) => c.phone && c.consent !== 0), list = ok.slice(0, 20).map((c) => ({ id: c.id, name: c.name, phone: c.phone, text: own ? own.replace(/\{(?:prenom|prénom|name|first_name)\}/gi, first(c.name)) : TXT.back[L](shop.name, first(c.name)) }));
+    if (!L2.length) throw new Ask('nobody-to-write-to'); if (!list.length) throw new Ask('no-phone-or-no-consent', { people: fresh.length });
+    return { facts: { to: list.map((x) => x.name), people: list.length, left_out_no_phone_or_no_consent: fresh.length - ok.length, ...(tired.length ? { left_out_written_recently: tired.length } : {}), ...(a.to && list.length === 1 && last(ok[0]).ts > since ? { already_written_on: said(last(ok[0]).day) } : {}), message: list[0].text, status: 'ready on the card, one tap per person opens WhatsApp; the owner sends' }, card: { type: 'message', kind: 'back', list } };
   }
   if (!own) throw new Ask('which-message'); return { facts: { message: own, status: 'ready to copy or send by WhatsApp' }, card: { type: 'message', kind: 'free', list: [{ name: String(a.to || ''), phone: '', text: own }] } };
 }
@@ -138,10 +142,10 @@ export async function message(shop, a = {}, lang = 'fr') {
 /* Un fichier pour le patron ou son comptable. Le navigateur le fabrique avec les mêmes chiffres. */
 export const FILES = { sales: ['xlsx'], expenses: ['xlsx'], vat: ['pdf', 'xlsx'], auto_entrepreneur: ['pdf'], payslip: ['pdf'], payroll: ['pdf', 'xlsx'], accountant: ['zip'], stock: ['xlsx'], clients: ['xlsx'] };
 export async function file(shop, a = {}, lang = 'fr') {
-  const kind = FILES[a.kind] ? a.kind : 'sales', p = readPeriod(shop, a.period, kind === 'payslip' && +shop.today.slice(8) > 15 ? 'this_month' : 'last_month'), format = FILES[kind].includes(a.format) ? a.format : FILES[kind][0], facts = {}, more = {};
+  const kind = FILES[a.kind] ? a.kind : 'sales'; let p = readPeriod(shop, a.period, kind === 'payslip' && +shop.today.slice(8) > 15 ? 'this_month' : 'last_month'), format = FILES[kind].includes(a.format) ? a.format : FILES[kind][0], facts = {}, more = {};
   /* Rien encore à y mettre : le dire, au lieu de préparer un fichier vide. */
   if (['sales', 'accountant', 'vat', 'auto_entrepreneur'].includes(kind) && !(await shop.firstDay()) && !(kind === 'accountant' && (await shop.spent(add(shop.today, -400), shop.today)).length)) throw new Ask('no-sales-yet');
-  if (kind === 'vat' || kind === 'auto_entrepreneur') { const P = await profileOf(shop); if (P.done && (kind === 'vat' ? !P.takesVat : P.regime !== 'ae')) throw new Ask(kind === 'vat' ? 'no-vat-here' : 'no-ae-here'); await countable(shop, P, p.to); }
+  if (kind === 'vat' || kind === 'auto_entrepreneur') { const P = await profileOf(shop); if (P.done && (kind === 'vat' ? !P.takesVat : P.regime !== 'ae')) throw new Ask(kind === 'vat' ? 'no-vat-here' : 'no-ae-here'); if (kind === 'vat') { const q = P.vat === 'quarter', last = periodAt((p.to < shop.today ? p.to : shop.today).slice(0, 7), q), due = toFile(shop, {}, q), one = last.from > p.from && due.from >= p.from && due.to <= last.to ? due : last; /* « le fichier TVA du trimestre » : celle qu'il faut déposer maintenant */ p = { ...p, from: one.from, to: one.to }; } await countable(shop, P, p.to); }
   /* Les bulletins : une personne quand elle est nommée, toute l'équipe sinon. Le numéro CNSS et la famille se complètent sur la fiche. */
   if (kind === 'payslip') {
     const T = await shop.team(), n = a.person ? oneOf(a.person, T.members.map((m) => m.name), 'person', () => new Ask('person-unknown', { asked: a.person, team: T.members.map((m) => m.first) })) : null;

@@ -5,7 +5,8 @@
  *   node tools/kiwi-ai/run-new.mjs --id=tva,cnss   ces réponses-là en entier
  *   node tools/kiwi-ai/run-new.mjs --set=unseen    les quarante demandes jamais vues
  *
- * Le texte noté ici est la phrase seule, sans la fiche : c'est plus sévère que ce que voit le patron. */
+ * Le texte noté ici est la phrase seule, sans la fiche : c'est plus sévère que ce que voit le patron.
+ * Une question laissée à l'IA n'a pas de réponse ici : elle compte comme ratée, jamais comme sa propre question. */
 import { grade, score } from './grade.mjs';
 import { localShop } from './shop-local.mjs';
 import { runTool } from '../../assets/kiwi-ai/core/tools.mjs';
@@ -24,7 +25,7 @@ for (const t of THREADS) {
     const t0 = performance.now(), r = await think(q.q, { W, prev, screen: t.lang === 'az' ? 'fr' : t.lang === 'dj' ? 'ar' : t.lang, look: async (calls, lang) => { const out = []; for (const c of calls) out.push(await runTool(shop, c.name, c.args, lang)); return out; } });
     if (r.memory) prev = r.memory; if (r.sure) sure++;
     const cards = (r.parts || []).map((p) => p.r && p.r.card).filter(Boolean), buttons = cards.flatMap((c) => BUTTONS[c.type] || []);
-    done[q.id] = { q: q.q, text: r.text || '', buttons, links: cards.some((c) => /^message/.test(c.type)) ? ['https://wa.me/'] : [], ms: performance.now() - t0, parts: (r.parts || []).map((p) => `${p.name}${JSON.stringify(p.args)}${p.r.ask ? ' ?' + p.r.ask : ''} [${p.r.card ? p.r.card.type : ''}]`), focus: (r.parts || []).map((p) => p.focus).filter(Boolean).join(','), unsure: !r.sure };
+    done[q.id] = { q: q.q, text: (r.sure && r.text) || '', buttons, links: cards.some((c) => /^message/.test(c.type)) ? ['https://wa.me/'] : [], ms: performance.now() - t0, parts: (r.parts || []).map((p) => `${p.name}${JSON.stringify(p.args)}${p.r.ask ? ' ?' + p.r.ask : ''} [${p.r.card ? p.r.card.type : ''}]`), focus: (r.parts || []).map((p) => p.focus).filter(Boolean).join(','), unsure: !r.sure };
   }
 }
 const S = score(done, QUESTIONS), { rows, ...head } = S;
