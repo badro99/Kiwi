@@ -54,8 +54,6 @@ try {
   });
 
   for (const lang of ['fr', 'en', 'ar']) {
-    // coverage: surface=dashboard locale=en viewport=desktop
-    // coverage: surface=dashboard locale=ar viewport=desktop
     await w.S.run('the customers card says its whole sentence · ' + lang, async (t) => {
       const d = await w.dashboard(t, 'desktop', { lang });
       const said = await d.until(() => { const e = document.querySelector('[data-vexel-client-caption]'); return e && e.textContent.trim() && e.offsetWidth ? e.textContent.trim() : ''; });

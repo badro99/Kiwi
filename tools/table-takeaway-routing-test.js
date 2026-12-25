@@ -23,8 +23,13 @@ ok("closeRightPanel calls backToSalle when mode === order",
 const setModeIdx = CAISSE.indexOf("function setMode(newMode)");
 const setModeFn = setModeIdx !== -1 ? CAISSE.slice(setModeIdx, setModeIdx + 4000) : "";
 ok("setMode exists", !!setModeFn);
+/* since 24 Dec 2026 the half-typed takeaway order is set aside (caisse/counter-flow.js) rather than erased: the cart is empty all the same */
+const parkSource = fs.readFileSync(path.join(ROOT, "assets/caisse/counter-flow.js"), "utf8");
 ok("setMode clears cart in order mode",
-  /else if \(newMode === .order.\)\s*\{\s*currentOrder\(\)\.replaceCart\(\[\]\);/.test(setModeFn));
+  /else if \(newMode === .order.\)\s*\{\s*if \(typeof takeawayPark === .function.\) takeawayPark\(\); else currentOrder\(\)\.replaceCart\(\[\]\);/.test(setModeFn));
+ok("setting the takeaway order aside keeps a copy first, then empties the cart",
+  /function takeawayPark\(\) \{[^}]*const was = takeawayCopy\(\);\s*if \(was\) takeawayWaiting\.push\(was\);\s*takeawayEmpty\(\);/.test(parkSource)
+  && /function takeawayEmpty\(\) \{[^}]*own\.replaceCart\(\[\]\)/.test(parkSource));
 ok("setMode releases table lock and clears selectedId in vrap mode",
   /if \(selectedId\) \{\s*setCaisseTableLock\(selectedId, .release.\);\s*selectedId = null;\s*\}/.test(setModeFn));
 

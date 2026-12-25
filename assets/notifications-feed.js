@@ -48,6 +48,8 @@
       'z-gap': ['Clôture du {day} à vérifier', '{n} clôtures à vérifier', 'Compté en caisse : {reported}. Enregistré dans Kiwi : {server}. Différence : {amount}.',
         'Les deux totaux sont égaux ({reported}), mais une vente n’a pas le même montant ou le même moyen de paiement des deux côtés.',
         'Ventes pas encore reçues : {missing}. Ouvrez la caisse avec internet, elle les renvoie toute seule.'],
+      'close-gap': ['Il manque {amount} à la clôture', '{amount} en trop à la clôture', 'Caisse fermée sans compter', 'Attendu {expected}, compté {counted}.', 'Attendu {expected}. Personne n’a compté le tiroir.', 'Clôture faite par {by}.', 'Motif : {reason}.'],
+      'close-why': { counting: 'erreur de comptage', change: 'erreur de monnaie rendue', unrecorded: 'vente ou sortie non saisie', other: 'autre' }, 'close-view': 'Voir le rapport',
       'z-view': 'Voir les ventes du jour', 'z-ok': 'C’est vérifié', 'z-busy': 'Enregistrement…',
       'z-done': 'Clôture du {day} vérifiée', 'z-doneD': 'Cette alerte ne reviendra pas, sauf si l’écart augmente.',
       'z-fail': 'Non enregistré', 'z-failD': 'Le serveur n’a pas répondu. Réessayez dans un instant.',
@@ -86,6 +88,8 @@
       'z-gap': ['Closing of {day} to check', '{n} closings to check', 'Counted at the till: {reported}. Recorded in Kiwi: {server}. Difference: {amount}.',
         'Both totals are equal ({reported}), but one sale has a different amount or payment method on each side.',
         'Sales not received yet: {missing}. Open the till with internet, it sends them again by itself.'],
+      'close-gap': ['Till closed {amount} short', 'Till closed {amount} over', 'Till closed without a count', 'Expected {expected}, counted {counted}.', 'Expected {expected}. Nobody counted the drawer.', 'Closed by {by}.', 'Reason: {reason}.'],
+      'close-why': { counting: 'counting error', change: 'wrong change given', unrecorded: 'sale or cash out not entered', other: 'other' }, 'close-view': 'View the report',
       'z-view': 'View the day’s sales', 'z-ok': 'All checked', 'z-busy': 'Saving…',
       'z-done': 'Closing of {day} checked', 'z-doneD': 'This alert will not come back, unless the gap grows.',
       'z-fail': 'Not saved', 'z-failD': 'The server did not answer. Try again in a moment.',
@@ -124,6 +128,8 @@
       'z-gap': ['إغلاق {day} للتحقق', '{n} إغلاقات للتحقق', 'المحسوب في الصندوق: {reported}. المسجل في Kiwi: {server}. الفرق: {amount}.',
         'المجموعان متساويان ({reported})، لكن مبلغ إحدى المبيعات أو طريقة دفعها مختلفة بين الجهتين.',
         'مبيعات لم تصل بعد: {missing}. افتح الصندوق مع الإنترنت وسيعيد إرسالها تلقائيا.'],
+      'close-gap': ['نقص {amount} عند إقفال الصندوق', 'زيادة {amount} عند إقفال الصندوق', 'أُقفل الصندوق دون عدّ', 'المتوقع {expected}، المعدود {counted}.', 'المتوقع {expected}. لم يَعُدّ أحد نقود الصندوق.', 'أقفله {by}.', 'السبب: {reason}.'],
+      'close-why': { counting: 'خطأ في العدّ', change: 'خطأ في ردّ الباقي', unrecorded: 'بيع أو سحب لم يُسجَّل', other: 'سبب آخر' }, 'close-view': 'عرض التقرير',
       'z-view': 'عرض مبيعات اليوم', 'z-ok': 'تم التحقق', 'z-busy': 'جارٍ الحفظ…',
       'z-done': 'تم التحقق من إغلاق {day}', 'z-doneD': 'لن يعود هذا التنبيه إلا إذا زاد الفرق.',
       'z-fail': 'لم يتم الحفظ', 'z-failD': 'لم يستجب الخادم. أعد المحاولة بعد قليل.',
@@ -144,7 +150,7 @@
   /* lu par un lecteur d'écran, invisible à l'œil (le tableau de bord n'a pas de classe pour ça) */
   const SR = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
   const ICON = { 'print-incident': 'print', 'print-failed': 'print', 'till-offline': 'wifi_off', 'web-orders': 'shopping_bag',
-    'orders-pending': 'receipt_long', approvals: 'gavel', 'z-gap': 'warning', contracts: 'assignment', 'team-check': 'assignment',
+    'orders-pending': 'receipt_long', approvals: 'gavel', 'z-gap': 'warning', 'close-gap': 'payments', contracts: 'assignment', 'team-check': 'assignment',
     bookings: 'event_available', voids: 'block', 'kitchen-voids': 'restaurant', refunds: 'undo', discounts: 'percent',
     'stock-price': 'trending_up', 'stock-orders': 'local_shipping', 'stock-orders-todo': 'shopping_cart' };
   const POLL_MS = 120000;
@@ -156,7 +162,8 @@
     try { const m = window.KiwiLive && window.KiwiLive.merchant && window.KiwiLive.merchant(); if (m) return String(m); } catch (_) {}
     try { return (window.KiwiClients && window.KiwiClients.bookId && window.KiwiClients.bookId()) || ''; } catch (_) { return ''; }
   };
-  const money = (cents) => { try { return (window.KiwiNumber && window.KiwiNumber.money(cents / 100)) || Math.round(cents / 100) + ' MAD'; } catch (_) { return Math.round(cents / 100) + ' MAD'; } };
+  /* Comme sur le ticket : 572,50 reste 572,50, et 300 reste 300. */
+  const money = (cents) => { try { return window.KiwiNumber.amount(cents / 100) + ' MAD'; } catch (_) { return (cents % 100 ? (cents / 100).toFixed(2).replace('.', ',') : cents / 100) + ' MAD'; } };
   const icon = (n) => (window.KiwiIcon && window.KiwiIcon.svg ? window.KiwiIcon.svg(n, 18) : '');
   const real = () => { try { return !!(window.KiwiEnv && window.KiwiEnv.isReal && window.KiwiEnv.isReal()); } catch (_) { return false; } };
   const localeTag = () => (lang() === 'en' ? 'en-GB' : lang() === 'ar' ? 'ar-MA' : 'fr-FR');
@@ -186,6 +193,11 @@
     const s = S(), w = s[it.kind];
     if (!w) return null;
     if (it.kind === 'print-incident') { const p = w[it.sub]; return p ? { title: p[0], desc: p[1] } : null; }
+    if (it.kind === 'close-gap') {
+      const cents = Number(it.cents) || 0, uncounted = it.counted == null, why = s['close-why'][it.reason];
+      const v = { amount: money(Math.abs(cents)), expected: money(it.expected || 0), counted: money(it.counted || 0), by: it.by, reason: why };
+      return { title: fill(uncounted ? w[2] : cents < 0 ? w[0] : w[1], v), desc: [uncounted ? w[4] : w[3], it.by && w[5], why && w[6]].filter(Boolean).map((x) => fill(x, v)).join(' ') };
+    }
     const n = Number(it.n) || 0;
     const v = { n, amount: money(it.cents || 0), day: it.day ? dayLabel(it.day) : '', label: it.label || '' };
     let title = fill(n === 1 ? w[0] : w[1], v), desc = fill(w[2], v);
@@ -210,8 +222,8 @@
     /* « Voir » seulement si la page existe ici (un espace chargé plus tard n'a pas encore son handler). */
     const H = window.Kiwi && window.Kiwi.handlers;
     const go = it.nav && it.nav.action && (!H || typeof H[it.nav.action] === 'function')
-      ? `<button type="button" class="kb ghost" style="margin-top:10px;min-height:44px" data-notif-go="${esc(it.nav.action)}"${it.nav.arg ? ` data-notif-arg="${esc(it.nav.arg)}"` : ''}>${esc(it.kind === 'z-gap' ? S()['z-view'] : it.kind === 'team-check' ? S()['team-view'] : S().open)}</button>` : '';
-    const ok = it.kind === 'z-gap' && it.day ? okHtml(it.day) : it.kind === 'team-check' ? okHtml(it.kind) : '';
+      ? `<button type="button" class="kb ghost" style="margin-top:10px;min-height:44px" data-notif-go="${esc(it.nav.action)}"${it.nav.arg ? ` data-notif-arg="${esc(it.nav.arg)}"` : ''}>${esc(it.kind === 'z-gap' ? S()['z-view'] : it.kind === 'close-gap' ? S()['close-view'] : it.kind === 'team-check' ? S()['team-view'] : S().open)}</button>` : '';
+    const ok = it.kind === 'z-gap' && it.day ? okHtml(it.day) : it.kind === 'close-gap' && it.ref ? okHtml('close:' + it.ref) : it.kind === 'team-check' ? okHtml(it.kind) : '';
     const tone = it.severity === 'action' ? ' style="background:color-mix(in srgb, var(--warn-ink) 14%, var(--surface));color:var(--warn-ink)"' : '';
     return `<div class="notif${unread ? ' unread' : ''}" role="listitem" data-notif-kind="${esc(it.kind)}" data-notif-id="${esc(it.id || it.kind)}">`
       + `<div class="n-ico" aria-hidden="true"${tone}>${icon(ICON[it.kind] || 'notifications')}</div>`
@@ -283,7 +295,7 @@
   async function review(day) {
     try {
       const r = await fetch('/api/notifications', { method: 'POST', credentials: 'same-origin', cache: 'no-store',
-        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ merchant: slug(), ...(day === 'team-check' ? { teamChecked: true } : { reviewed: day }) }) });
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ merchant: slug(), ...(day === 'team-check' ? { teamChecked: true } : day.startsWith('close:') ? { closeChecked: day.slice(6) } : { reviewed: day }) }) });
       const b = r.ok ? await r.json() : null;
       return !!(b && b.ok);
     } catch (_) { return false; }
@@ -345,7 +357,7 @@
      la référence : ouvrir le tableau de bord ne sonne jamais. On demande le son
      par un évènement ; sans kiwi-chime.js, rien ne sonne et rien ne casse. */
   const RING = { 'web-orders': 'order', 'orders-pending': 'order', bookings: 'booking',
-    'print-incident': 'alert', 'print-failed': 'alert', 'till-offline': 'alert', approvals: 'alert', 'z-gap': 'alert', 'stock-orders-todo': 'order' };
+    'print-incident': 'alert', 'print-failed': 'alert', 'till-offline': 'alert', approvals: 'alert', 'z-gap': 'alert', 'close-gap': 'alert', 'stock-orders-todo': 'order' };
   let heardAt = 0, heardFor = '';
   function chime(kind) {
     try { document.dispatchEvent(new CustomEvent('kiwi:chime', { detail: { kind }, cancelable: true })); } catch (_) {}
@@ -386,7 +398,7 @@
   }
   /* Une alerte du téléphone touchée (app/ios, kiwi-push-open) : la page dont elle parle. L'app la
      redit plusieurs fois, la page peut ne pas être prête : le jeton évite d'ouvrir deux fois. */
-  const PUSH_NAV = { 'stock-orders': ['nav-stock', 'orders'] };
+  const PUSH_NAV = { 'stock-orders': ['nav-stock', 'orders'], 'close-gap': ['notif-feed-open'] };
   let pushTok = '';
   document.addEventListener('kiwi-push-open', (e) => {
     const d = (e && e.detail) || {}, nav = PUSH_NAV[d.nav];
@@ -450,8 +462,8 @@
         ok.disabled = true; ok.textContent = s['z-busy'];
         review(day).then((saved) => {
           const toast = window.Kiwi && window.Kiwi.toast;
-          const p = day === 'team-check' ? 'team' : 'z';
-          if (toast) toast(fill(saved ? s[p + '-done'] : s['z-fail'], { day: p === 'z' ? dayLabel(day) : '' }), { type: saved ? 'success' : 'warn', desc: saved ? s[p + '-doneD'] : s['z-failD'] });
+          const close = day.startsWith('close:') && ((last && last.items) || []).find((it) => it.ref === day.slice(6)), p = day === 'team-check' ? 'team' : 'z';
+          if (toast) toast(fill(saved ? s[p + '-done'] : s['z-fail'], { day: p === 'z' ? dayLabel(close ? close.day : day) : '' }), { type: saved ? 'success' : 'warn', desc: saved ? s[(close ? 'team' : p) + '-doneD'] : s['z-failD'] });
           if (!saved) { ok.disabled = false; ok.textContent = label; return; }
           if (o.zNotif && zDayOf(o.zNotif) === day) o.zNotif = '';
           try { window.KiwiZReconciliation.showDashboard(); } catch (_) {}

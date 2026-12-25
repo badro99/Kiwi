@@ -250,7 +250,7 @@
         split_tap_items: "Tapez les articles consommés",
         split_confirm: "Confirmer le partage",
         split_person_pre: "Conv.",
-        toast_split_egal: "À annoncer au serveur ·",
+        toast_split_egal: "À annoncer au serveur",
         toast_added: "ajouté",
         toast_server_coming_pre: "Demande transmise à l’équipe · Table",
         toast_bill_asked_pre: "Addition demandée ·",
@@ -273,6 +273,7 @@
         order_sending: "Envoi…",
         order_failed: "Commande non envoyée · réessayez",
         order_offline: "Pas de connexion · commande non envoyée",
+        request_failed: "Demande non envoyée · faites signe à l’équipe",
         order_unconfirmed: "Envoi non confirmé · réessayez, sans créer une nouvelle commande",
         order_timeout: "Délai dépassé · la commande est peut-être partie · réessayez ici, sans créer une nouvelle commande",
         order_retry_local: "Envoi non confirmé · gardez cette page ouverte et réessayez ici",
@@ -285,6 +286,7 @@
         order_gone: "Plus disponible : {n}",
         order_options_changed: "Options à rechoisir pour {n}",
         order_menu_updated: "La carte a changé · vérifiez votre commande",
+        order_price_new: "Nouveau prix : {n}", order_total_new: "Un prix a changé · le total est maintenant de {n}. Renvoyez si cela vous convient.",
         order_item_fallback: "un article",
         thanks_title_a: "Merci de votre",
         thanks_title_em: "visite.",
@@ -428,7 +430,7 @@
         split_tap_items: "Tap the items they had",
         split_confirm: "Confirm the split",
         split_person_pre: "Pers.",
-        toast_split_egal: "Tell your waiter ·",
+        toast_split_egal: "Tell your waiter",
         toast_added: "added",
         toast_server_coming_pre: "Request sent to the team · Table",
         toast_bill_asked_pre: "Check requested ·",
@@ -449,6 +451,7 @@
         order_sending: "Sending…",
         order_failed: "Order not sent · try again",
         order_offline: "No connection · order not sent",
+        request_failed: "Request not sent · please wave to the staff",
         order_unconfirmed: "Send unconfirmed · retry without creating a new order",
         order_timeout: "Timed out · the order may have been sent · retry here, without creating a new order",
         order_retry_local: "Send unconfirmed · keep this page open and retry here",
@@ -461,6 +464,7 @@
         order_gone: "No longer available: {n}",
         order_options_changed: "Please reselect options for {n}",
         order_menu_updated: "The menu has changed · please review your order",
+        order_price_new: "New price: {n}", order_total_new: "A price has changed · the total is now {n}. Send again if that suits you.",
         order_item_fallback: "an item",
         thanks_title_a: "Thank you for",
         thanks_title_em: "visiting.",
@@ -603,7 +607,7 @@
         split_tap_items: "كبس على الطلبات اللي كلاهم",
         split_confirm: "أكد التقسيم",
         split_person_pre: "ش.",
-        toast_split_egal: "قول للجارسون ·",
+        toast_split_egal: "قول للجارسون",
         toast_added: "تزاد",
         toast_server_coming_pre: "تم إرسال الطلب للطاقم · طاولة",
         toast_bill_asked_pre: "الحساب تطلب ·",
@@ -624,6 +628,7 @@
         order_sending: "كنصيفطو…",
         order_failed: "الطلب ماتصيفطش · عاود جرّب",
         order_offline: "ماكاينش كونيكسيون · الطلب ماتصيفطش",
+        request_failed: "النداء ما وصلش · شيّر للطاقم بيدك",
         order_unconfirmed: "الإرسال ما تأكدش · عاود جرّب بلا ما تنشئ طلب جديد",
         order_timeout: "فات الوقت · ممكن الطلب تصيفط · عاود جرّب هنا بلا ما تنشئ طلب جديد",
         order_retry_local: "الإرسال ما تأكدش · خلي هاد الصفحة محلولة وعاود جرّب هنا",
@@ -636,6 +641,7 @@
         order_gone: "ماكاينش: {n}",
         order_options_changed: "يرجى إعادة اختيار خيارات {n}",
         order_menu_updated: "تبدلات القائمة · عافاك راجع الطلب ديالك",
+        order_price_new: "ثمن جديد: {n}", order_total_new: "تبدّل واحد الثمن · المجموع دابا {n}. عاود صيفط إلا كان مناسبك.",
         order_item_fallback: "أحد الأطباق",
         thanks_title_a: "شكراً على",
         thanks_title_em: "الزيارة.",
@@ -1180,7 +1186,7 @@
 
     /* ============ toast ============ */
     let toastTimer = null;
-    function showToast(text) {
+    function showToast(text, done) {
       let clean = String(text || '').trim();
       if (!clean) return;
       if (clean.includes('{n}')) clean = clean.replace(/\{n\}/g, '').trim();
@@ -1188,9 +1194,16 @@
       if (!clean) clean = t('order_menu_updated') || 'Menu mis à jour';
       const tEl = $('#toast');
       $('#toast-text').textContent = clean;
-      tEl.classList.add('is-visible');
+      tEl.classList.toggle('is-done', !!done); tEl.classList.add('is-visible');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => tEl.classList.remove('is-visible'), Math.max(1400, clean.length * 65));   // le temps de lire la phrase
+    }
+
+    function pickTab(tab) {
+      const sub = tab.classList.contains('menu-subtab');
+      $$(sub ? '.menu-subtab' : '.menu-tabs .menu-tab').forEach(x => { x.classList.toggle('is-active', x === tab); x.setAttribute('aria-selected', String(x === tab)); });
+      if (!sub) renderMenuSubtabs(tab.dataset.tab);
+      renderMenu(tab.dataset.tab);
     }
 
     /* ============ cart sheet ============ */
@@ -1334,6 +1347,7 @@
     function refreshHoursGate() {
       if (!globalThis.KiwiOrderMenu || !STORE.ready || STORE.type === 'boutique') return;
       KiwiOrderMenu.renderClosed(t, currentLang);
+      KiwiOrderMenu.basketLost(t, []);
       refreshCartUI();
     }
     setInterval(refreshHoursGate, 60000);
@@ -1387,6 +1401,45 @@
       icon.innerHTML = window.KiwiIcon ? window.KiwiIcon.svg((opts && opts.icon) || 'nfc', 40) : '';
     }
 
+    /* La carte change pendant que le client la lit : un plat épuisé, un prix, une
+       option, un horaire. La page suit tout et le client ne bouge pas : il reste
+       sur son onglet, la fiche ouverte garde ses choix, son panier prend les prix
+       publiés, et il lit lequel a changé AVANT d'envoyer. */
+    async function takeMenu(res) {
+      if (globalThis.KiwiOrderMenu) await KiwiOrderMenu.configure(res);
+      const at = activeMenuFilter(), names = new Map([...cart.values()].map((l) => [l.id, nameOf(l.id)]));
+      bootRestaurant(res.menu);
+      [at.split('::')[0], at].forEach((id) => { const tab = $$('.menu-tab').find((x) => x.dataset.tab === id); if (tab) pickTab(tab); });
+      followOpenDish();
+      repriceCart(names);
+      refreshCartUI(); refreshHoursGate();
+    }
+    function followOpenDish() {
+      if (!customizerItem) return;
+      const fresh = itemOf(customizerItem.id), kept = customizerSelections;
+      if (!fresh) { closeCustomizer(); showToast(t('dish_out')); return; }
+      if (JSON.stringify(fresh) === JSON.stringify(customizerItem)) return;
+      openCustomizer(fresh, customizerEditingQty, customizerEditingKey, { options: kept, note: $('#custom-note-input').value });
+    }
+    /* Le panier suit la carte. Un plat épuisé en sort et le panier garde écrit lequel (le message
+       est passé quand le client revient à son téléphone) ; un supplément épuisé se dit, et la
+       fiche se rouvre à l'envoi ; un prix qui a bougé se lit avant de payer. */
+    function repriceCart(names) {
+      const moved = [], out = [], again = [];
+      cart.forEach((line, key) => {
+        const item = itemOf(line.id);
+        if (!item) { cart.delete(key); out.push(names.get(line.id) || nameOf(line.id)); return; }
+        const rules = registry.extension('draft', 'create')({ cart, customizerItem: item, customizerSelections: line.options || {} });
+        if (rules.lostChoice(item, line.options)) { again.push(nameOf(line.id)); return; }
+        const price = rules.customizerUnitPrice();
+        if (toCents(price) === toCents(line.unitPrice)) return;
+        line.unitPrice = price;
+        moved.push(`${nameOf(line.id)} · ${money(price)}`);
+      });
+      if (out.length) showToast(KiwiOrderMenu.basketLost(t, out));
+      else if (again.length) showToast(t('order_options_changed').replace('{n}', again.join(', ')));
+      else if (moved.length) showToast(t('order_price_new').replace('{n}', moved.join(', ')));
+    }
     async function reloadMenu() {
       try {
         const res = await NET.catalog();
@@ -1394,9 +1447,9 @@
         if (STORE.type === 'boutique' && res.shop) {
           if (typeof bootBoutique === 'function') bootBoutique(res.shop);
         } else if (res.menu) {
-          bootRestaurant(res.menu);
+          await takeMenu(res);
         }
-        refreshCartUI();
+        refreshCartUI(); refreshHoursGate();
       } catch (_) {}
     }
 
@@ -1474,9 +1527,8 @@
       }
     }
 
-    /* A cashier can sell out a dish while this page is already open. Refresh
-       only when the availability map changes, so browsing is uninterrupted
-       while the unavailable card disappears from the public menu. */
+    /* A cashier can sell out a dish, or the owner change a price, while this page
+       is already open. Refresh only when what is published changes. */
     owner.initialize('availabilitySignature', '');
     // OrderPro menu: availabilityOf is supplied by its private factory.
     setInterval(async () => {
@@ -1487,9 +1539,7 @@
       const next = availabilityOf(data);
       if (!availabilitySignature) { availabilitySignature = next; return; }
       if (next === availabilitySignature) return;
-      availabilitySignature = next;
-      bootRestaurant(data);
-      renderMenu(activeMenuFilter());
+      await takeMenu(res);
     }, 15000);
 
     /* ═══════════════════════════════════════════════════════════════════════
@@ -1657,20 +1707,7 @@
         if (e.target.closest('#split-confirm-btn')) { confirmSplit(); return; }
         // Tabs
         const tab = e.target.closest('.menu-tab');
-        if (tab) {
-          if (tab.classList.contains('menu-subtab')) {
-            $$('.menu-subtab').forEach(t => { t.classList.remove('is-active'); t.setAttribute('aria-selected', 'false'); });
-            tab.classList.add('is-active');
-            tab.setAttribute('aria-selected', 'true');
-          } else {
-            $$('.menu-tabs .menu-tab').forEach(t => { t.classList.remove('is-active'); t.setAttribute('aria-selected', 'false'); });
-            tab.classList.add('is-active');
-            tab.setAttribute('aria-selected', 'true');
-            renderMenuSubtabs(tab.dataset.tab);
-          }
-          renderMenu(tab.dataset.tab);
-          return;
-        }
+        if (tab) { pickTab(tab); return; }
         // Cart pill / sheet
         if (e.target.closest('#cart-pill')) { openCart(); return; }
         if (e.target.closest('[data-close-cart]')) { closeCart(); return; }
@@ -1686,7 +1723,7 @@
 
   }
   }
-  const scripts = ["assets/orderpro/money.js?v=4","assets/orderpro/draft.js?v=7","assets/orderpro/transport.js?v=18","assets/orderpro/session.js?v=6","assets/orderpro/table.js?v=8","assets/orderpro/menu.js?v=14","assets/orderpro/cart.js?v=6","assets/orderpro/payment.js?v=15"];
+  const scripts = ["assets/orderpro/money.js?v=4","assets/orderpro/draft.js?v=8","assets/orderpro/transport.js?v=18","assets/orderpro/session.js?v=6","assets/orderpro/table.js?v=8","assets/orderpro/menu.js?v=18","assets/orderpro/cart.js?v=8","assets/orderpro/payment.js?v=26"];
   for (const src of scripts) {
     const script = document.createElement('script');
     script.async = false;

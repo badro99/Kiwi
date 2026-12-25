@@ -872,8 +872,8 @@
     "sha": "c280918a4865ae88"
   },
   "assets/day-report-dash.js": {
-    "v": "70",
-    "sha": "308700ed3366df6e"
+    "v": "71",
+    "sha": "9f42c40c5425b33f"
   },
   "assets/day-report-export.js": {
     "v": "36",
@@ -1556,8 +1556,8 @@
     "sha": "dbcdb6b39c01e783"
   },
   "assets/kit/ordering.css": {
-    "v": "11",
-    "sha": "0ca0ab25720a1537"
+    "v": "12",
+    "sha": "bd39ed186591c872"
   },
   "assets/kit/overlays.js": {
     "v": "9",
@@ -1952,8 +1952,8 @@
     "sha": "0aa5b16f7d983365"
   },
   "assets/mobile-nav.js": {
-    "v": "12",
-    "sha": "9e7d46488df7d769"
+    "v": "14",
+    "sha": "879bcb3ff6a9eddf"
   },
   "assets/mobile.css": {
     "v": "20",
@@ -1972,8 +1972,8 @@
     "sha": "b1f3397513b77a93"
   },
   "assets/notifications-feed.js": {
-    "v": "18",
-    "sha": "602d1987e9acfd42"
+    "v": "21",
+    "sha": "4d5bb51297799eb7"
   },
   "assets/offline-db.js": {
     "v": "15",
@@ -2024,44 +2024,44 @@
     "sha": "75156420a3488858"
   },
   "assets/orderpro-deals.js": {
-    "v": "2",
-    "sha": "1b7c1dd4715177b3"
+    "v": "3",
+    "sha": "bac527dfe109e035"
   },
   "assets/orderpro-demo.js": {
     "v": "4",
     "sha": "be5feb414701de4e"
   },
   "assets/orderpro-guest.js": {
-    "v": "14",
-    "sha": "f2d3a3a85bed17bd"
+    "v": "15",
+    "sha": "15bd314111107794"
   },
   "assets/orderpro-inbox.js": {
     "v": "64",
     "sha": "437872100049c39e"
   },
   "assets/orderpro-menu.js": {
-    "v": "13",
-    "sha": "7697caa77a03444f"
+    "v": "16",
+    "sha": "f4d9d60afb7f0367"
   },
   "assets/orderpro-page-boot.css": {
-    "v": "3",
-    "sha": "a7a49bc07c54fbbf"
+    "v": "5",
+    "sha": "47ffb4e09fe76da3"
   },
   "assets/orderpro-page-sheets.css": {
-    "v": "6",
-    "sha": "3bc87843822665d1"
+    "v": "11",
+    "sha": "55e553b916acc5ae"
   },
   "assets/orderpro-page-success.css": {
-    "v": "6",
-    "sha": "74de5d9dad68d720"
+    "v": "9",
+    "sha": "83b184a0fdf76a16"
   },
   "assets/orderpro-page.css": {
-    "v": "14",
-    "sha": "d0b36714de17404c"
+    "v": "16",
+    "sha": "244b1ab7740051bb"
   },
   "assets/orderpro-page.js": {
-    "v": "58",
-    "sha": "90898e0cc4012d1f"
+    "v": "72",
+    "sha": "c32aa14cd543967d"
   },
   "assets/orderpro-panel.js": {
     "v": "8",
@@ -2072,24 +2072,24 @@
     "sha": "847df8f03a1d2405"
   },
   "assets/orderpro/cart.js": {
-    "v": "6",
-    "sha": "33f48e19a23de128"
+    "v": "8",
+    "sha": "0a193468ac800965"
   },
   "assets/orderpro/draft.js": {
-    "v": "7",
-    "sha": "08118e0f7ff42bf4"
+    "v": "8",
+    "sha": "e5e13e488978bea9"
   },
   "assets/orderpro/menu.js": {
-    "v": "14",
-    "sha": "dd1e082e292888e4"
+    "v": "18",
+    "sha": "93e36a0a77ea7df4"
   },
   "assets/orderpro/money.js": {
     "v": "4",
     "sha": "7c7d440282cde43e"
   },
   "assets/orderpro/payment.js": {
-    "v": "15",
-    "sha": "4c3de1c0ef0bcf0f"
+    "v": "26",
+    "sha": "cbdf24315008079a"
   },
   "assets/orderpro/session.js": {
     "v": "6",
@@ -2152,12 +2152,12 @@
     "sha": "376785e1aec4822f"
   },
   "assets/pages-pro.js": {
-    "v": "2334",
-    "sha": "97597f8ac36aab44"
+    "v": "2336",
+    "sha": "3e7626e685aeceef"
   },
   "assets/pages-pro/boutique-promos-returns.js": {
-    "v": "36",
-    "sha": "314f42ba7e8272d5"
+    "v": "37",
+    "sha": "11cb676c7b76a570"
   },
   "assets/pages-pro/boutique-web-link.js": {
     "v": "6",
@@ -2216,8 +2216,8 @@
     "sha": "2fdd7c9d0a8ad767"
   },
   "assets/pages-pro/price-lists.js": {
-    "v": "10",
-    "sha": "f285f2dd23c4865d"
+    "v": "11",
+    "sha": "15ca158d3b91d166"
   },
   "assets/pages-pro/product-media.js": {
     "v": "7",
@@ -2280,24 +2280,24 @@
     "sha": "fc36d408e699c390"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "702",
-    "sha": "27a8bd55485c3e83"
+    "v": "712",
+    "sha": "3ecbfee48110e104"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
     "sha": "bff742e3c5ac316b"
   },
   "assets/pages/tables-drawing.js": {
-    "v": "6",
-    "sha": "9315eb06de373742"
+    "v": "7",
+    "sha": "16a75556b8c77d8e"
   },
   "assets/pages/tables-operations.js": {
     "v": "8",
     "sha": "a06b711ace18518d"
   },
   "assets/pages/tables.js": {
-    "v": "10",
-    "sha": "e25a8949c67890bc"
+    "v": "11",
+    "sha": "67edc6dc5c44bb66"
   },
   "assets/pairing-commit.js": {
     "v": "15",
@@ -2384,8 +2384,8 @@
     "sha": "d27c66e4f9572aa9"
   },
   "assets/polish-dashboard.css": {
-    "v": "4",
-    "sha": "0cf58f325682b49b"
+    "v": "5",
+    "sha": "748ac6bae0831a4c"
   },
   "assets/polish.css": {
     "v": "2",
@@ -3468,8 +3468,8 @@
     "sha": "7b5edd7735f50156"
   },
   "assets/sold-insights.js": {
-    "v": "28",
-    "sha": "4e60e897ae614d0d"
+    "v": "29",
+    "sha": "2459262f4f4f70b0"
   },
   "assets/staff-perms-till.js": {
     "v": "21",
@@ -3572,12 +3572,12 @@
     "sha": "3cb977732d0c9fb3"
   },
   "assets/team-hours.js": {
-    "v": "64",
-    "sha": "bed46bc70ddd188d"
+    "v": "67",
+    "sha": "faf43582f33b3676"
   },
   "assets/team.js": {
-    "v": "386",
-    "sha": "8d20a48d494e95ea"
+    "v": "390",
+    "sha": "10d59c42b697c299"
   },
   "assets/team/access-rules.js": {
     "v": "12",
@@ -3620,8 +3620,8 @@
     "sha": "db564454b8a3ff1e"
   },
   "assets/team/styles.js": {
-    "v": "10",
-    "sha": "6a34c8d9758cdbd0"
+    "v": "14",
+    "sha": "aa2b60df012da3ec"
   },
   "assets/team/venue-scope.js": {
     "v": "6",

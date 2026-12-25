@@ -518,20 +518,20 @@
     [dir="rtl"] .mode-card .mode-chev svg { transform: rotate(180deg); }
     [dir="rtl"] .back-affordance svg { transform: rotate(180deg); }
     [dir="rtl"] .continue-btn svg { transform: rotate(180deg); }
-    [dir="rtl"] .success-cta svg,
-    /* keep numbers in their LTR pattern even in RTL pages */
+    /* Un chiffre seul garde son sens. Un montant suit la page : « 80 درهم » se lit
+       le nombre d'abord ; forcé de gauche à droite, il se lisait « درهم 80 ». */
     [dir="rtl"] .table-digit,
     [dir="rtl"] .cashier-number,
+    [dir="rtl"] .cart-row .qty { direction: ltr; unicode-bidi: isolate; }
     [dir="rtl"] .tip-amount,
     [dir="rtl"] .cart-total,
     [dir="rtl"] .bill-subtotal .val,
     [dir="rtl"] .bill-total .val,
     [dir="rtl"] .item-price,
     [dir="rtl"] .row-price,
-    [dir="rtl"] .cart-row .qty,
-    [dir="rtl"] .cashier-recap-total strong,
+    [dir="rtl"] :is(.cashier-recap-total, .recap-total) strong,
     [dir="rtl"] .custom-price-value,
-    [dir="rtl"] #cart-grand { direction: ltr; unicode-bidi: isolate; }
+    [dir="rtl"] #cart-grand { unicode-bidi: isolate; }
     /* Greeting em-clip behaves the same in RTL — just measured by the script */
 
 /* Pinch zoom is allowed (owner, 2026-10-23; WCAG 1.4.4): a customer who needs

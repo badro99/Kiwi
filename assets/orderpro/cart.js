@@ -14,11 +14,11 @@ KiwiOrderMenu.orderProParts.define('cart', ["$","cart","describeOptions","escape
       $('#cart-count').textContent = count;
       $('#cart-total').textContent = `${money(total)}`;
       $('#cart-grand').textContent = `${money(total)}`;
+      $('#cart-grand').setAttribute('data-total', total);   // le total LU par le client, envoyé avec la commande
       pill.classList.toggle('is-visible', count > 0);
       /* Closed hours or no Order Pro: the button says so before the server would. */
       const gate = !!(globalThis.KiwiOrderMenu && KiwiOrderMenu.blocked());
       $('#send-btn').disabled = count === 0 || gate;
-      if (gate) $('#send-btn').setAttribute('title', t('closed_why')); else $('#send-btn').removeAttribute('title');
 
       const itemsEl = $('#cart-items');
       if (count === 0) {
@@ -51,7 +51,7 @@ KiwiOrderMenu.orderProParts.define('cart', ["$","cart","describeOptions","escape
       if (globalThis.KiwiOrderMenu && !KiwiOrderMenu.ordering()) return;
       draft.addDraftLine(line);
       refreshCartUI();
-      showToast(`${nameOf(line.id)} · ${t('toast_added')}`);
+      showToast(`${nameOf(line.id)} · ${t('toast_added')}`, true);
       if (globalThis.KiwiGuest) globalThis.KiwiGuest.onAdded(line);
     }
 

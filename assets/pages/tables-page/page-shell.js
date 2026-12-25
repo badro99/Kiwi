@@ -15,10 +15,10 @@ handlers['nav-tables'] = () => {
   /* L'état vivant, pour que la copie serveur qui arrive pendant qu'on dessine
    * repeigne la salle au lieu de se contenter du localStorage. */
   pdsLive = state;
-  { const c = pdsCloud(); if (c) c.bind(); }
+  const cloud = pdsCloud(), read = cloud && cloud.bind();
   pdsIndexBookings(state);
 
-  if (pdsPhoneWanted()) { pdsOpenPhoneAssign(state, v); return; }
+  if (pdsPhoneWanted()) { pdsOpenPhoneAssign(state, v, read); return; }
 
   /* A page in the dashboard frame like every 3.0 destination (Inventaire,
      Promotions…): sidebar kept, the room under a real h1, no overlay, no

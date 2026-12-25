@@ -105,6 +105,7 @@ const frPush = pushes.find((p) => p.token === TOK.owner).payload, arPush = pushe
 assert.equal(frPush.aps.alert.title, 'Écart à la clôture · il manque 120 MAD');
 assert.match(arPush.aps.alert.title, /^فرق عند إقفال الصندوق/, 'each phone gets its own language');
 assert.equal(frPush.kiwi && frPush.kiwi.kind, 'close-gap');
+assert.match(fs.readFileSync('assets/notifications-feed.js', 'utf8'), new RegExp(`'${frPush.kiwi.nav}': \\['notif-feed-open'\\]`), 'the notice, tapped, opens the bell where that closing is');
 assert.equal(mails.length, 1, 'one email');
 assert.equal(mails[0].to, 'patron@owner.test', 'the contact address wins over the login address');
 assert.match(mails[0].subject, /il manque 120 MAD · Boutique Atlas$/);

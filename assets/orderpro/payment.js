@@ -12,7 +12,7 @@ KiwiOrderMenu.orderProParts.define('payment', ["$","$$","MENU","NET","ORDER_DONE
       serviceRequestPending = false;
       if (res && res.ok) return true;
       if (res && res.error === 'session-closed') SESSION.markClosed('settle');
-      else showToast(res && res.error === 'network' ? t('order_offline') : t('order_failed'));
+      else showToast(t('request_failed'));   // pas « commande non envoyée » : le repas, lui, est bien parti
       return false;
     }
 
@@ -20,14 +20,14 @@ KiwiOrderMenu.orderProParts.define('payment', ["$","$$","MENU","NET","ORDER_DONE
       const pill = document.querySelector('[data-service="call-server"]');
       pill.classList.add('is-pulled');
       if (await sendServiceRequest('call-server')) {
-        showToast(`${t('toast_server_coming_pre')} ${tableNumber}`);
+        showToast(`${t('toast_server_coming_pre')} ${tableNumber}`, true);
       }
       setTimeout(() => pill.classList.remove('is-pulled'), 4000);
     }
 
     function openBill() {
       renderBill();
-      setTipPercent(0);
+      setTipPercent(splitStands() ? tipPercent : 0);
 
       $('#bill-sheet').classList.add('is-open');
       $('#bill-sheet').setAttribute('aria-hidden', 'false');
@@ -127,6 +127,7 @@ KiwiOrderMenu.orderProParts.define('payment', ["$","$$","MENU","NET","ORDER_DONE
 
       // Total
       $('#bill-total-value').textContent = `${money(total)}`;
+      paintSplit();
     }
 
     async function confirmBill() {
@@ -135,14 +136,13 @@ KiwiOrderMenu.orderProParts.define('payment', ["$","$$","MENU","NET","ORDER_DONE
       closeBill();
       // This requests the whole table's bill, not this phone's subtotal or an
       // unsaved tip. A successful write is not a promise that staff has arrived.
-      showToast(`${t('toast_bill_asked_pre')} ${tableNumber}`);
+      showToast(`${t('toast_bill_asked_pre')} ${tableNumber}`, true);
     }
 
     function openSplit() {
       if (sessionTotal === 0) return; // nothing to split
-      // Reset assignments when opening fresh
-      splitState.assignments = {};
-      splitState.selectedPerson = 0;
+      // Reset assignments when opening fresh; a confirmed split reopens as it was left
+      if (!splitStands()) { splitState.assignments = {}; splitState.selectedPerson = 0; }
       refreshSplitUI();
       setSplitMode(splitState.mode);
       $('#split-sheet').classList.add('is-open');
@@ -208,20 +208,19 @@ KiwiOrderMenu.orderProParts.define('payment', ["$","$$","MENU","NET","ORDER_DONE
       if (splitState.mode === 'egal') {
         $('#split-egal-subtotal').textContent = `${money(subtotal)}`;
         $('#split-egal-tip').textContent = `${money(tipAmt)}`;
-        $('#split-egal-per').textContent = amounts.parts.map(c => money(c / 100)).join(' · ');
+        $('#split-egal-per').textContent = shareRows(amounts.parts).join('\n');
       } else {
         renderSplitArticle();
       }
     }
 
+    /* Un article par assiette : deux thés commandés ensemble se partagent entre deux personnes, comme à la caisse. */
+    const splitUnits = () => sentLines.flatMap(line => Number.isInteger(line.qty)
+      ? Array.from({ length: line.qty }, () => ({ line, cents: toCents(line.unitPrice) }))
+      : [{ line, cents: Math.round(line.qty * toCents(line.unitPrice)) }]);
+
     function personSubtotal(personIdx) {
-      let sum = 0;
-      sentLines.forEach((line, idx) => {
-        if (splitState.assignments[idx] === personIdx) {
-          sum += line.qty * toCents(line.unitPrice);
-        }
-      });
-      return sum / 100;
+      return splitUnits().reduce((sum, unit, idx) => splitState.assignments[idx] === personIdx ? sum + unit.cents : sum, 0) / 100;
     }
 
     function renderSplitArticle() {
@@ -250,8 +249,8 @@ KiwiOrderMenu.orderProParts.define('payment', ["$","$$","MENU","NET","ORDER_DONE
         `;
       }).join('');
 
-      poolEl.innerHTML = sentLines.map((line, idx) => {
-        const owner = splitState.assignments[idx];
+      poolEl.innerHTML = splitUnits().map(({ line, cents }, idx) => {
+        const owner = splitState.assignments[idx], opts = describeOptions(line);
         const isMine = owner === splitState.selectedPerson;
         const isOther = owner != null && owner !== splitState.selectedPerson;
         const ownerLabel = isOther ? `${t('split_person_pre')} ${owner + 1}` : '';
@@ -259,10 +258,10 @@ KiwiOrderMenu.orderProParts.define('payment', ["$","$$","MENU","NET","ORDER_DONE
           <div class="split-pool-item ${isMine ? 'is-mine' : ''} ${isOther ? 'is-other' : ''}"
                data-split-item="${idx}" ${isOther ? `data-owner="${escapeHtml(ownerLabel)}"` : ''}>
             <span class="info">
-              <span class="qty">${line.qty}×</span>
               <span class="name">${escapeHtml(nameOf(line.id))}</span>
+              ${opts ? `<small>${escapeHtml(opts)}</small>` : ''}
             </span>
-            <span class="price">${money(line.qty * line.unitPrice)}</span>
+            <span class="price">${money(cents / 100)}</span>
           </div>
         `;
       }).join('');
@@ -270,40 +269,55 @@ KiwiOrderMenu.orderProParts.define('payment', ["$","$$","MENU","NET","ORDER_DONE
       if (back && back.focus) back.focus({ preventScroll: true });
     }
 
-    /* r22 · orderpro#B1. A split assigns lines by their place in sentLines, and a
+    /* r22 · orderpro#B1. A split assigns plates by their place in splitUnits, and a
        status that comes back while the sheet is open (an order refused at the
        till) rebuilds that list: a dish then slid to whoever held the next place,
        and the sheet kept the old amounts. The owners travel with the line itself,
        a refused line leaves the split, and the open sheet is redrawn. */
     function keepSplitAcross(rebuild) {
       const open = $('#split-sheet') && $('#split-sheet').classList.contains('is-open');
-      const owners = open ? sentLines.map((line, idx) => [line, splitState.assignments[idx]]) : null;
+      const owners = open ? splitUnits().map((unit, idx) => [unit.line, splitState.assignments[idx]]) : null;
       rebuild();
       if (!open) return;
       const next = {};
-      sentLines.forEach((line, idx) => {
-        const hit = owners.find(([was]) => was === line);
-        if (hit && hit[1] != null) next[idx] = hit[1];
+      splitUnits().forEach((unit, idx) => {
+        const at = owners.findIndex(([was]) => was === unit.line);   // deux assiettes du même plat : chacune la sienne
+        const who = at < 0 ? null : owners.splice(at, 1)[0][1];
+        if (who != null) next[idx] = who;
       });
       splitState.assignments = next;
       if (sessionTotal === 0) closeSplit();
       else refreshSplitUI();
     }
 
+    /* Des parts égales ne diffèrent que d'un centime : « 4 × 55,28 MAD, 4 × 55,27 MAD », pas huit montants. */
+    function shareRows(parts, counted) {
+      const same = new Map();
+      parts.forEach(c => same.set(c, (same.get(c) || 0) + 1));
+      return [...same].map(([c, n]) => (counted || same.size > 1 ? `${n} × ` : '') + money(c / 100));
+    }
+    /* Ce que chacun doit, ou null tant qu'un article n'est à personne. */
+    function splitParts() {
+      if (splitState.mode === 'egal') return splitMoney(toCents(sessionTotal), tipPercent, splitState.egalCount).parts;
+      const weights = Array.from({ length: splitState.articleCount }, (_, i) => toCents(personSubtotal(i)));
+      return weights.reduce((sum, n) => sum + n, 0) === toCents(sessionTotal) ? splitMoney(toCents(sessionTotal), tipPercent, weights.length, weights).parts : null;
+    }
+    /* Le partage confirmé reste écrit dans l'addition, au-dessus de « Demander l'addition »,
+       tant que les plats n'ont pas changé : un message de trois secondes ne s'annonce pas au serveur. */
+    function splitStands() { return !!splitState.told && splitState.told === `${SESSION.id}|${sessionTotal}`; }
+    function paintSplit() {
+      const note = $('#bill-split'), parts = splitStands() ? splitParts() : null;
+      note.hidden = !parts;
+      note.textContent = !parts ? '' : [t('toast_split_egal')].concat(splitState.mode === 'egal' ? shareRows(parts, true)
+        : parts.map((c, i) => c ? `${t('split_person_pre')} ${i + 1} · ${money(c / 100)}` : '').filter(Boolean)).join('\n');
+    }
+
     function confirmSplit() {
-      const amounts = splitMoney(toCents(sessionTotal), tipPercent, splitState.egalCount);
-      let msg;
-      if (splitState.mode === 'egal') {
-        msg = `${t('toast_split_egal')} ${amounts.parts.map(c => money(c / 100)).join(' · ')}`;
-      } else {
-        const weights = Array.from({ length: splitState.articleCount }, (_, i) => toCents(personSubtotal(i)));
-        if (weights.reduce((sum, n) => sum + n, 0) !== toCents(sessionTotal)) { showToast(t('split_tap_items')); return; }
-        const parts = splitMoney(toCents(sessionTotal), tipPercent, weights.length, weights).parts;
-        msg = `${t('toast_split_egal')} ${parts.map(c => money(c / 100)).join(' · ')}`;
-      }
+      if (!splitParts()) { showToast(t('split_tap_items')); return; }
+      splitState.told = `${SESSION.id}|${sessionTotal}`;
       closeSplit();
-      closeBill();
-      showToast(msg);
+      paintSplit();
+      $('#bill-confirm-btn').scrollIntoView?.({ block: 'center' });   // la suite du geste : demander l'addition
     }
 
     const dishRow = l => `${l.qty}× ${nameOf(l.id)}`;
@@ -346,14 +360,22 @@ KiwiOrderMenu.orderProParts.define('payment', ["$","$$","MENU","NET","ORDER_DONE
       return gone;
     }
 
-    /* Le récapitulatif d'après l'envoi : ce qui arrive, puis, barré, ce que
-       l'équipe a retiré. Une commande refusée est barrée en entier. */
+    /* Le récapitulatif d'après l'envoi : ce qui arrive, un plat par ligne avec
+       ce qui a été choisi (« 1× Kefta · 1× Kefta » ne se vérifie pas), le total
+       calculé par la caisse, puis, barré, ce que l'équipe a retiré. Une commande
+       refusée est barrée en entier. */
     function paintRecap(o) {
       const el = $(orderMode === 'takeout' ? '#cashier-items' : '#success-items');
       const refused = o.status === 'rejected', gone = o.gone || [];
-      const list = ls => ls.map(l => `<bdi>${escapeHtml(dishRow(l))}</bdi>`).join(' · ');   // « 1× » reste devant son plat en arabe
-      el.innerHTML = (refused ? `<s>${list(o.lines.concat(gone))}</s>` : list(o.lines))
-        + (!refused && gone.length ? `<span class="recap-gone">${escapeHtml(t('line_gone'))} · <s>${list(gone)}</s></span>` : '');
+      const how = l => [describeOptions(l), l.note ? `« ${l.note} »` : ''].filter(Boolean).join(' · ');
+      const list = (ls, off) => ls.map(l => {
+        const dish = `<bdi>${escapeHtml(dishRow(l))}</bdi>`, chosen = how(l);   // « 1× » reste devant son plat en arabe
+        return `<span class="recap-line">${off ? `<s>${dish}</s>` : dish}${chosen && !off ? `<small>${escapeHtml(chosen)}</small>` : ''}</span>`;
+      }).join('');
+      /* La liste défile seule : l'écran ne défile pas, et le total reste en vue sur un petit téléphone. */
+      el.innerHTML = `<span class="recap-list" tabindex="0">${list(refused ? o.lines.concat(gone) : o.lines, refused)}${!refused && gone.length
+        ? `<span class="recap-gone">${escapeHtml(t('line_gone'))}${list(gone, true)}</span>` : ''}</span>`
+        + (!refused && orderMode !== 'takeout' && o.total > 0 ? `<span class="recap-total"><span>${escapeHtml(t('cashier_total'))}</span><strong>${escapeHtml(money(o.total))}</strong></span>` : '');
       if (orderMode === 'takeout') $('#cashier-total').textContent = money(o.total);
     }
 
@@ -415,12 +437,18 @@ KiwiOrderMenu.orderProParts.define('payment', ["$","$$","MENU","NET","ORDER_DONE
         ...(line.lineId ? { lineId: (pendingRef + line.lineId).slice(0, 60) } : {}),
       });
 
+      /* Le prix reste celui de la carte publiée. Ceci dit seulement ce que le client a LU,
+         pour qu'un prix monté entre-temps lui soit montré au lieu d'être facturé. */
+      const basket = JSON.stringify(neutralPayload), told = sendOrder.told;
+      const shown = told && told.basket === basket ? told.sum : Number($('#cart-grand')?.dataset?.total) || totalNow;
+
       let res = await NET.placeOrder({
         mode: orderMode,                       // 'table' | 'takeout'
         table: orderMode === 'table' ? tableNumber : '',
         session: SESSION.id || '',
         ref: pendingRef,
         lines: linesPayload,
+        shown,
         ...(globalThis.KiwiGuest ? globalThis.KiwiGuest.orderExtras() : {}),
       });
 
@@ -451,7 +479,15 @@ KiwiOrderMenu.orderProParts.define('payment', ["$","$$","MENU","NET","ORDER_DONE
           SESSION.markClosed('settle');
           return;
         }
-        if (err === 'service-closed') { showToast(t('order_closed')); return; }
+        if (err === 'service-closed') { showToast(t('order_closed')); reloadMenu(); return; }   // les horaires viennent de changer : la page se relit, et dit quand elle rouvre
+        if (err === 'price-changed') {
+          SESSION.clearPendingSend(attempt);
+          pendingRef = '';
+          sendOrder.told = { basket, sum: Number(res.total) || 0 };
+          await reloadMenu();
+          showToast(t('order_total_new').replace('{n}', money(sendOrder.told.sum)));
+          return;
+        }
         /* La caisse a déplacé la table entre deux battements : on suit, et la
            même commande repart sous le bon numéro. */
         if (err === 'session-table-mismatch' && await followVisit(await NET.sessionStatus(SESSION.id))) {
@@ -485,6 +521,7 @@ KiwiOrderMenu.orderProParts.define('payment', ["$","$$","MENU","NET","ORDER_DONE
           const gone = [].concat(res.unavailable || [], res.unknown || []).filter(Boolean);
 
           if (invalidOpts.length) {
+            await reloadMenu();   // la fiche se rouvre sur la carte d'aujourd'hui : celle d'avant proposait encore le choix retiré
             const targetNames = invalidOpts.join(', ');
             showToast(t('order_options_changed').replace('{n}', targetNames || t('order_item_fallback')));
             let reopened = false;
@@ -507,6 +544,7 @@ KiwiOrderMenu.orderProParts.define('payment', ["$","$$","MENU","NET","ORDER_DONE
           if (gone.length) {
             const targetGone = gone.join(', ');
             showToast(t('order_gone').replace('{n}', targetGone || t('order_item_fallback')));
+            await reloadMenu();
             dropUnavailable(res.unknown || [], res.unavailable || []);
             return;
           }
@@ -524,6 +562,8 @@ KiwiOrderMenu.orderProParts.define('payment', ["$","$$","MENU","NET","ORDER_DONE
 
       SESSION.clearPendingSend(attempt);
       pendingRef = '';
+      $('#toast').classList.remove('is-visible');   // « renvoyez » n'a plus cours une fois la commande partie
+      globalThis.KiwiOrderMenu?.basketLost?.(t, null);
       currentOrderId = String(res.id || '');
       lastStatus = '';
       /* Le total qui compte est celui que le SERVEUR a calculé. S'il diffère de
@@ -781,10 +821,18 @@ KiwiOrderMenu.orderProParts.define('payment', ["$","$$","MENU","NET","ORDER_DONE
         const gone = byId.has(m.id) || byName.has(String(m.name || '').toLowerCase());
         if (gone) { m.avail = false; hit = true; }
       }
+      const out = [];
+      let again = null;
       for (const [key, line] of [...cart.entries()]) {
         const m = itemOf(line.id);
-        if (m && m.avail === false) { cart.delete(key); hit = true; }
+        /* Une carte relue ne contient plus le plat épuisé : sans cette ligne, il restait au
+           panier et chaque envoi échouait pareil. */
+        if (!m || m.avail === false) { out.push(nameOf(line.id)); cart.delete(key); hit = true; }
+        else if (!again && draft.create({}).lostChoice(m, line.options)) again = [m, line.qty, key];
       }
+      globalThis.KiwiOrderMenu?.basketLost?.(t, out);
+      /* Le plat est là, c'est un de ses choix qui manque : sa fiche se rouvre pour en prendre un autre. */
+      if (again) openCustomizer(...again);
       if (!hit) return;
       refreshCartUI();
       renderMenu(activeMenuFilter());

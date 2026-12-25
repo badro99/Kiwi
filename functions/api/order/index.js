@@ -203,6 +203,14 @@ export async function onRequestPost(context) {
     } catch (_) { return json({ error: 'idempotency-unavailable' }, 503); }
   }
 
+  /* Le prix vient de la carte, jamais du téléphone. Mais le client a dit oui au
+   * total qu'il LISAIT : si le nôtre est plus haut (prix changé au bureau il y a
+   * dix secondes, offre finie à 19 h), rien ne part, le téléphone montre le
+   * nouveau total et le client renvoie s'il est d'accord. Plus bas, c'est pour
+   * lui, la commande passe. Un téléphone qui ne dit rien passe comme avant. */
+  const shown = Number(b && b.shown);
+  if (shown > 0 && Math.round(total * 100) > Math.round(shown * 100)) return json({ error: 'price-changed', total }, 409);
+
   /* Une file que personne ne pourrait écouler est une attaque, pas un coup de
    * feu. Bornée AU JOUR : le compte portait sur toute l'histoire de la table,
    * si bien que soixante commandes jamais traitées la semaine dernière

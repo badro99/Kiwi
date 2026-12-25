@@ -75,7 +75,6 @@ try {
     assert.deepEqual(p.others, ['Diviser', 'Remise', 'Envoyer en cuisine']);
   });
 
-  // coverage: surface=caisse locale=ar viewport=tablet
   await w.S.run('the same in Arabic', async (t) => {
     const d = await open(t, { lang: 'ar' });
     await go(d, 'glovo', '^\\s*توصيل\\s*$'); await dish(d, a.id);

@@ -17,6 +17,7 @@ import { serviceDay } from '../functions/api/print/_watch.js';
 import { businessDate } from '../functions/api/_business-day.js';
 import { reviewDay } from '../functions/api/_z-review.js';
 import { teamChecked } from '../functions/api/_team-check.js';
+import { closeChecked } from '../functions/api/_close-gap-alert.js';
 
 let n = 0;
 const ok = async (name, fn) => { await fn(); n++; console.log('  ✓ ' + name); };
@@ -150,6 +151,30 @@ await ok('a closing to check rings once, only when closed, and « C’est vérif
   grow(1400); assert.ok(!(await gaps()).some((x) => x.day === '2026-11-28'), 'within 5 MAD: quiet');
   grow(9000); assert.ok((await gaps()).some((x) => x.day === '2026-11-28'), 'a bigger gap is news');
   assert.equal((await notificationsFor(D1, 'other', now)).items.some((x) => x.kind === 'z-gap'), false);
+});
+/* 25 Dec 2026: the bell said closing gaps would appear there, and money missing from a drawer never did. */
+await ok('a drawer closed short, over or uncounted is in the bell for three days, until « C’est vérifié »', async () => {
+  const { D1, db } = full(), who = (id, m, name, role) => db.prepare('INSERT INTO staff_pins (id, merchant, name, role, pin, created_ts) VALUES (?, ?, ?, ?, ?, 1)').run(id, m, name, role, 'sealed-' + id);
+  who('st1', 'shop', 'Sara', 'cashier'); who('own', 'shop', 'Nadia', 'owner');
+  const close = (id, ts, expected, counted, actor = 'st1', reason = null, m = 'shop') => db.prepare(`INSERT INTO cash_session_events (id, merchant, session_id, terminal_id, event_type, expected_cents, counted_cents, gap_cents, gap_reason, actor_id, opened_ts, occurred_ts)
+    VALUES (?, ?, 's', 't', 'close', ?, ?, ?, ?, ?, 1, ?)`).run(id, m, expected, counted, counted == null ? null : counted - expected, reason, actor, ts);
+  close('c1', now - 3600e3, 57250, 52250, 'st1', 'change'); close('c2', now - 7200e3, 40000, 41000); close('c3', now - 60e3, 40000, 40099);
+  close('c4', now - 4 * DAY, 40000, 30000); close('c5', now - 1800e3, 30000, null); close('c6', now - 1700e3, 30000, null, 'own'); close('c7', now - 60e3, 40000, 30000, 'st1', null, 'other');
+  const lines = async () => (await notificationsFor(D1, 'shop', now)).items.filter((x) => x.kind === 'close-gap');
+  const [un, short, over, ...rest] = await lines();
+  assert.deepEqual([un.ref, short.ref, over.ref, rest.length], ['c5', 'c1', 'c2', 0], 'newest first; coins, an old closing, the owner who does not count and another shop stay out');
+  assert.deepEqual([short.cents, short.expected, short.counted, short.by, short.reason, short.nav], [-5000, 57250, 52250, 'Sara', 'change', { action: 'nav-rapport', arg: '2026-12-01' }]);
+  assert.deepEqual([un.cents, un.counted], [null, null], 'an uncounted drawer is not a gap of zero');
+  const said = (l, it) => feed(l).itemHtml(it, now).replace(/<[^>]+>/g, ' ').replace(/[\s\u00a0\u202f]+/g, ' ');
+  assert.match(said('fr', short), /Il manque 50 MAD à la clôture Attendu 572,50 MAD, compté 522,50 MAD\. Clôture faite par Sara\. Motif : erreur de monnaie rendue\./);
+  assert.match(said('en', over), /Till closed 10 MAD over Expected 400 MAD, counted 410 MAD\. Closed by Sara\./);
+  assert.match(said('fr', un), /Caisse fermée sans compter Attendu 300 MAD\. Personne n’a compté le tiroir\./);
+  for (const l of ['fr', 'en', 'ar']) for (const it of [un, short, over]) { const h = feed(l).itemHtml(it, now); assert.ok(h.includes(`data-notif-ok="close:${it.ref}"`) && h.includes('data-notif-arg="2026-12-01"') && !/—|\{\w+\}|undefined|null/.test(h), l + ' ' + it.ref); }
+  await reviewDay(D1, 'shop', '2026-11-30', 'owner', now);
+  assert.equal((await closeChecked(D1, 'shop', 'c7', 'owner', now)).ok, false, 'another shop’s closing'); assert.equal((await closeChecked(D1, 'shop', 'c1") --', 'owner', now)).ok, false);
+  assert.deepEqual(await closeChecked(D1, 'shop', 'c1', 'owner', now), { ok: true, close: 'c1' }); await closeChecked(D1, 'shop', 'c5', 'operator', now);
+  assert.deepEqual((await lines()).map((x) => x.ref), ['c2'], 'checked ones are gone, the other stays');
+  assert.ok(!(await notificationsFor(D1, 'shop', now)).items.some((x) => x.kind === 'z-gap' && x.day === '2026-11-30'), 'and the day checked before stays checked');
 });
 await ok('the incident words match what the print watch writes', () => {
   const src = fs.readFileSync('functions/api/print/_watch.js', 'utf8');

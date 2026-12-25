@@ -108,7 +108,7 @@ try {
     await phone.waits(/Acceptée · en préparation/);
     await till.hit('.', { sel: '[aria-label*="Diminuer"][aria-label*="Thé"]' }); await sleep(700);
     if (await till.see('.kiwi-ask')) { await sleep(400); await till.tap('.kiwi-ask .kiwi-ask-btn:last-child'); }
-    const s = await phone.waits(/Retiré par l'équipe/); assert.match(s, /1× Tajine poulet .*Retiré par l'équipe · 1× Thé menthe/);
+    const s = await phone.waits(/Retiré par l'équipe/); assert.match(s, /1× Tajine poulet .*Retiré par l'équipe 1× Thé menthe Total 72,50 MAD/, 'un plat par ligne, et le total sans le plat retiré');
     /* « + » sur un plat déjà parti, touché devant le plan de salle : une unité de plus, à envoyer */
     const m = (await till.papers()).length; await till.hit('.', { sel: '[aria-label*="Augmenter"][aria-label*="Tajine"]' });
     assert.ok(await till.until(() => (tableOrders['4'] || []).filter((l) => !l.sent && l.name === 'Tajine poulet' && l.qty === 1).length === 1), 'le + du plan de salle ajoute le plat');

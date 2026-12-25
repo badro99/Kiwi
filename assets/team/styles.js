@@ -18,8 +18,8 @@
     /* En largeur fixe, le min-width du profil ferait déborder la ligne. */
     .kt-plan-table .kt-h-member { min-width: 0; gap: 8px; padding-inline-start: 12px; }
     .kt-plan-table .kt-h-member > div { min-width: 0; }
-    .kt-plan-table .kt-h-member .n,
     .kt-plan-table .kt-h-member .r { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kt-plan-table .kt-h-member .n { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.25; text-align: -webkit-match-parent; text-align: match-parent; }
     .kt-plan-table .kt-h-total, .kt-plan-table .kt-h-pay { min-width: 0; padding-inline-end: 10px; }
     .kt-plan-table .kt-day-cell { padding: 5px 3px; }
 
@@ -52,6 +52,7 @@
     .kt-plan-legend { margin: 10px 0 0; font-size: 12px; color: var(--n-500); line-height: 1.5; }
     .kt-plan-legend.is-off { display: none; }
 
+    @media (max-width: 1100px) { .kt-plan-table .kt-h-member { gap: 6px; padding-inline: 10px 4px; } }
     /* Écran étroit : la grille tient toujours (largeurs fixes), mais les heures
        finissaient rognées à mi-chiffre. On rend au jour ce que la colonne
        « membre » et le métier peuvent lui céder, et le +1 passe à la ligne. */
@@ -178,14 +179,17 @@
     .kt-correction-acts { display: flex; gap: 8px; }
     .kt-h-table thead th { padding: 10px 12px; font-size: 12px; font-weight: 500; color: var(--n-500); text-transform: none; letter-spacing: 0; background: transparent; border-bottom: 1px solid var(--n-200); }
     .kt-h-table .kt-day-head { text-align: center; min-width: 54px; }
+    .kt-h-table thead th.kt-day-head { padding-inline: 1px; }
+    .kt-h-table .kt-day-hours bdi { display: block; letter-spacing: -.03em; }
     .kt-h-table .kt-day-head .d { display: block; font-size: 14px; color: var(--ink); font-weight: 600; }
     .kt-h-table .kt-day-head .m { display: block; font-size: 12px; color: var(--n-500); text-transform: lowercase; margin-top: 2px; }
-    .kt-h-table .kt-day-head .kt-day-hours { display: block; overflow: hidden; margin-top: 5px; color: var(--n-700); font: 500 12px/1.25 inherit; letter-spacing: 0; text-overflow: ellipsis; white-space: nowrap; text-transform: none; }
+    .kt-h-table .kt-day-head .kt-day-hours { display: block; margin-top: 5px; color: var(--n-700); font: 500 12px/1.25 inherit; letter-spacing: 0; text-wrap: balance; text-transform: none; }
     .kt-h-table .kt-day-head .kt-day-special { display: block; overflow: hidden; margin-top: 4px; padding: 3px 4px; border-radius: 999px; background: color-mix(in srgb, var(--atlas) 10%, var(--surface)); color: var(--atlas); font: 600 12px/1.2 inherit; letter-spacing: 0; text-overflow: ellipsis; white-space: nowrap; text-transform: none; }
     .kt-h-table .kt-day-head.is-closed { background: color-mix(in srgb, var(--n-200) 45%, var(--paper-soft)); }
     .kt-h-table .kt-day-head.is-closed .kt-day-hours { color: var(--n-500); }
     .kt-h-table tbody td { border-top: 1px solid var(--n-200); padding: 9px 9px; vertical-align: middle; }
-    .kt-h-table .kt-h-member { display: flex; align-items: center; gap: 10px; min-width: 200px; }
+    .kt-h-table .kt-h-member { display: flex; align-items: center; }
+    .kt-h-table:not(.kt-plan-table) .kt-h-member { gap: 10px; min-width: 200px; }
     .kt-h-table .kt-h-member .n { font-weight: 600; font-size: 14px; color: var(--ink); }
     .kt-h-table .kt-h-member .r { font-size: 12px; color: var(--n-500); margin-top: 1px; }
     .kt-h-table .kt-day-cell { text-align: center; padding: 7px 4px; }

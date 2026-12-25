@@ -773,11 +773,13 @@ em, i, cite, dfn, var { font-style: normal; }
       opacity: 0;
       transform: translateY(-8px);
       transition: opacity 260ms ease, transform 260ms cubic-bezier(0.32, 0.72, 0, 1);
-      z-index: 180;
+      z-index: 260;   /* above the sheets (220 to 240): their dark layer greyed the message while a sheet was open */
       pointer-events: none;
     }
     .toast.is-visible { opacity: 1; transform: translateY(0); }
     .toast svg { width: 14px; height: 14px; color: var(--mint); }
+    /* The tick is for what worked; a refusal, a wait or a question takes the « i ». */
+    .toast.is-done [data-icon="info"], .toast:not(.is-done) [data-icon="check"] { display: none; }
 
     /* =========================================================
        CART SHEET

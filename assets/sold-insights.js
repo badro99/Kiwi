@@ -40,9 +40,10 @@
     if (!k) k = 'aujourdhui';                       // le défaut du tableau de bord
     if (k === 'septJours') return 7;
     if (k === 'trenteJours') return 30;
+    if (k === 'aujourdhui') return 1;   // le bouton « Aujourd'hui » s'allume, au lieu d'une date du jour à côté
     var today = parseDateKey(businessToday());
-    if (!today || (k !== 'aujourdhui' && k !== 'hier')) return null;
-    if (k === 'hier') today = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+    if (!today || k !== 'hier') return null;
+    today = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
     return { from: dateKey(today), to: dateKey(today) };
   }
   var tillRange = null;

@@ -286,7 +286,7 @@
   /* The promotion files are listed here, not in the page's template: OrderPro
      holds its script tags at ten (tools/orderpro-split-test.mjs). Their stamps
      move with tools/bump-stamp.js (tools/stamps.js scans this file). */
-  var LAZY = { 'promo-rules': 'assets/promo-rules.js?v=26', 'menu-promos': 'assets/menu-promos.js?v=31', deals: 'assets/orderpro-deals.js?v=2' };
+  var LAZY = { 'promo-rules': 'assets/promo-rules.js?v=26', 'menu-promos': 'assets/menu-promos.js?v=31', deals: 'assets/orderpro-deals.js?v=3' };
   function need(name) {
     if (pending[name]) return pending[name];
     var tpl = doc.getElementById('orderpro-lazy');
@@ -318,7 +318,7 @@
        never waits on them: the menu shows, the prices follow. */
     var deals = !!(menu && ((Array.isArray(menu.promos) && menu.promos.length) || (Array.isArray(menu.deals) && menu.deals.length) ||
       (Array.isArray(menu.items) && menu.items.some(function (it) { return it && it.combo; }))));
-    if (deals) {
+    if (deals || pending.deals) {   // une offre retirée pendant que la page est ouverte quitte aussi le panier
       need('promo-rules').then(function () { return need('menu-promos'); }).then(function () { return need('deals'); }).then(function (ok) {
         if (ok) doc.dispatchEvent(new CustomEvent('kiwi:menu-deals', { detail: menu }));
       });
@@ -348,7 +348,9 @@
      door, "we reopen tomorrow at 12:00" brings them back. */
   function renderClosed(t, lang) {
     var el = doc.getElementById('kh-closed');
-    if (!closed()) { if (el) el.remove(); return false; }
+    var why = doc.getElementById('kh-closed-cart'), send = doc.getElementById('send-btn'), pay = doc.getElementById('cart-note');
+    if (pay) pay.hidden = closed();
+    if (!closed()) { if (el) el.remove(); if (why) why.remove(); return false; }
     if (!el) {
       el = doc.createElement('div');
       el.id = 'kh-closed';
@@ -363,7 +365,30 @@
     var text = hoursText(lang);
     el.innerHTML = '<span class="kh-dot" aria-hidden="true"></span><span><b>' + esc(t('closed_now')) + '</b>' +
       (text ? ' · ' + esc(text) : '') + '</span>';
+    /* The same words above the grey « Envoyer »: the open sheet covers the banner. */
+    if (!why && send) {
+      why = doc.createElement('p'); why.id = 'kh-closed-cart'; why.className = 'cart-note';
+      send.parentNode.insertBefore(why, send);
+    }
+    if (why) why.innerHTML = '<b>' + esc(t('closed_now')) + '</b>' + (text ? ' · ' + esc(text) : '') + '<br>' + esc(t('closed_why'));
     return true;
+  }
+
+  /* A dish that sells out leaves the basket by itself, and the basket says which one
+     until the order is sent: the toast is over when the guest looks back at their phone.
+     names: what just left · [] redraws (another language) · null forgets. */
+  var lost = [];
+  function basketLost(t, names) {
+    lost = names ? lost.concat(names.filter(function (n) { return n && lost.indexOf(n) < 0; })) : [];
+    var el = doc.getElementById('cart-lost'), list = doc.getElementById('cart-items');
+    if (!lost.length) { if (el) el.remove(); return ''; }
+    if (!el && list) {
+      el = doc.createElement('p'); el.id = 'cart-lost'; el.className = 'cart-note is-lost'; el.setAttribute('role', 'status');
+      list.parentNode.insertBefore(el, list.nextSibling);
+    }
+    var text = t('order_gone').replace('{n}', lost.join(', '));
+    if (el) el.textContent = text;
+    return text;
   }
 
   /* ── a menu to browse ────────────────────────────────────────────────── */
@@ -414,7 +439,7 @@
   root.KiwiOrderMenu = {
     strings: strings, configure: configure, need: need,
     langs: function () { return list.slice(); }, pick: pick, asLang: asLang, rtl: rtl, picker: picker, tr: tr,
-    closed: closed, hoursText: hoursText, renderClosed: renderClosed,
+    closed: closed, hoursText: hoursText, renderClosed: renderClosed, basketLost: basketLost,
     setOrdering: setOrdering, ordering: function () { return ordering; },
     blocked: function () { return !ordering || closed(); },
     infoButton: infoButton, nutritionDetail: nutritionDetail,

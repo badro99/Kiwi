@@ -414,8 +414,6 @@ ${real && returnsState === 'ready' && liveReturns.truncated ? `<p role="status" 
           ${pending.length ? `<table class="kpg-rows rx-table"><thead><tr><th>${_rL('Date', 'Date', 'التاريخ')}</th><th>${_rL('Article', 'Item', 'المنتج')}</th><th>${_rL('Client', 'Customer', 'الزبون')}</th><th class="k">${_rL('Montant', 'Amount', 'المبلغ')}</th><th class="rx-state">${_rL('Statut', 'Status', 'الحالة')}</th></tr></thead><tbody>
             ${pending.map(retRow).join('')}
           </tbody></table>` : `<div class="rx-note">${_rL('Aucun retour enregistré pour cette boutique. Les retours faits à la caisse apparaissent ici.', 'No returns recorded for this shop. Returns made at the till appear here.', 'لا توجد مرتجعات مسجّلة لهذا المتجر. تظهر هنا المرتجعات التي تتم في الصندوق.')}</div>`}
-        </div>
-
         </section>
 
         ${real ? `<section class="kpg-card" data-credit-register>
@@ -469,8 +467,7 @@ ${real && returnsState === 'ready' && liveReturns.truncated ? `<p role="status" 
           </div>
         </section>
 `}
-        </div>
-      </div>`,
+        </div>`,
     });
     if (real) import('./returns-policy.js?v=5').then((m) => m.mount());   // le réglage de fenêtre est réel sur un compte réel
     setTimeout(() => {

@@ -515,21 +515,21 @@ const PDS_PHONE_STR = {
   fr: { title: 'Affectation des tables', sub: (n, u) => `${n} table${n > 1 ? 's' : ''} · ${u} sans serveur`,
         note: 'Le plan de salle se dessine sur ordinateur ou tablette. Ici, touchez un serveur, puis ses tables.',
         noStaff: 'Aucun serveur dans l’équipe. Ajoutez-en un depuis Équipe, avec le rôle Serveur.',
-        noTables: 'Aucune table sur le plan. Dessinez la salle depuis un ordinateur.',
+        noTables: 'Aucune table sur le plan. Dessinez la salle depuis un ordinateur.', reading: 'Lecture du plan de salle…',
         count: (n, c) => `${n} table${n > 1 ? 's' : ''} · ${c} couverts`, none: 'Aucune table',
         pick: 'Touchez les tables de ce serveur. Une table peut avoir jusqu’à 3 serveurs.',
         full: 'Cette table a déjà 3 serveurs', unassigned: 'Sans serveur' },
   en: { title: 'Table assignment', sub: (n, u) => `${n} table${n === 1 ? '' : 's'} · ${u} unassigned`,
         note: 'The floor plan is drawn on a computer or tablet. Here, tap a server, then their tables.',
         noStaff: 'No servers in the team yet. Add one from Team with the Server role.',
-        noTables: 'No tables on the plan yet. Draw the room from a computer.',
+        noTables: 'No tables on the plan yet. Draw the room from a computer.', reading: 'Reading the floor plan…',
         count: (n, c) => `${n} table${n === 1 ? '' : 's'} · ${c} covers`, none: 'No tables',
         pick: 'Tap this server’s tables. A table can have up to 3 servers.',
         full: 'This table already has 3 servers', unassigned: 'Unassigned' },
   ar: { title: 'توزيع الطاولات', sub: (n, u) => `${n} طاولة · ${u} بدون نادل`,
         note: 'يُرسم مخطط القاعة من الحاسوب أو اللوحة. هنا اختر نادلاً ثم طاولاته.',
         noStaff: 'لا يوجد نُدُل في الفريق بعد. أضف واحداً من صفحة الفريق بدور نادل.',
-        noTables: 'لا توجد طاولات في المخطط بعد. ارسم القاعة من الحاسوب.',
+        noTables: 'لا توجد طاولات في المخطط بعد. ارسم القاعة من الحاسوب.', reading: 'جارٍ قراءة مخطط القاعة…',
         count: (n, c) => `${n} طاولة · ${c} مقعد`, none: 'لا طاولات',
         pick: 'اختر طاولات هذا النادل. يمكن أن يكون للطاولة حتى 3 نُدُل.',
         full: 'لهذه الطاولة 3 نُدُل بالفعل', unassigned: 'بدون نادل' },
@@ -563,10 +563,13 @@ function pdsPhoneLive(state) {
   </section>`;
 }
 function pdsPhoneBody() { return tableDrawing().pdsPhoneBody.apply(this, arguments); }
-function pdsOpenPhoneAssign(state, v) {
-  const P = PDS_PHONE_STR[trLang()] || PDS_PHONE_STR.fr;
+function pdsOpenPhoneAssign(state, v, read) {
+  const words = PDS_PHONE_STR[trLang()] || PDS_PHONE_STR.fr;
+  /* Un téléphone qui n'a jamais vu ce plan part d'une salle vide : tant que le serveur n'a pas
+     répondu, la page dit qu'elle lit, jamais « 0 table ». */
+  let P = read && !state.tables.length ? { ...words, wait: true, noTables: words.reading } : words;
   const free = () => state.tables.filter(t => !pdsServerIds(t).length).length;
-  const subtitle = () => `${v.name} · ${P.sub(state.tables.length, free())}`;
+  const subtitle = () => P.wait ? v.name : `${v.name} · ${P.sub(state.tables.length, free())}`;
   let openSid = state.staff.length === 1 ? String(state.staff[0].id) : null;
   const dr = window.Kiwi.appPage('tables', {
     title: P.title,
@@ -601,6 +604,9 @@ function pdsOpenPhoneAssign(state, v) {
     window.scrollTo({ top: y });
     restoreFocus();
   };
+  /* Le plan ou l'équipe arrivent du serveur : la page ouverte se repeint, comme sur ordinateur. */
+  state._refresh = () => { if (state.tables.length) P = words; if (dr.el.isConnected) paint(); };
+  if (P.wait) Promise.resolve(read).finally(() => { P = words; state._refresh(); });
   dr.el.addEventListener('click', (e) => {
     const head = e.target.closest('[data-pdsp-srv]');
     if (head) {
@@ -643,10 +649,10 @@ handlers['nav-tables'] = () => {
   /* L'état vivant, pour que la copie serveur qui arrive pendant qu'on dessine
    * repeigne la salle au lieu de se contenter du localStorage. */
   pdsLive = state;
-  { const c = pdsCloud(); if (c) c.bind(); }
+  const cloud = pdsCloud(), read = cloud && cloud.bind();
   pdsIndexBookings(state);
 
-  if (pdsPhoneWanted()) { pdsOpenPhoneAssign(state, v); return; }
+  if (pdsPhoneWanted()) { pdsOpenPhoneAssign(state, v, read); return; }
 
   /* A page in the dashboard frame like every 3.0 destination (Inventaire,
      Promotions…): sidebar kept, the room under a real h1, no overlay, no

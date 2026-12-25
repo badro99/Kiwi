@@ -698,8 +698,8 @@ function pdsPhoneBody(state, P, openSid) {
   const empty = (icon, text) => `<div class="kx-empty"><div class="ico">${pdsIcon(icon)}</div><h3>${pdsEsc(text.split('. ')[0])}</h3><p>${pdsEsc(text.split('. ').slice(1).join('. '))}</p></div>`;
   let html = `<div class="kpg-notice" data-zone="notice"><div>${pdsEsc(P.note)}</div></div>
     <div class="kx-kpi-strip cols-2" data-zone="figures">
-      <div class="kx-kpi"><div class="l">${pdsEsc(T.kpiTables)}</div><div class="v" data-pdsp-tables>${state.tables.length}</div></div>
-      <div class="kx-kpi"><div class="l">${pdsEsc(P.unassigned)}</div><div class="v" data-pdsp-free>${free}</div></div>
+      <div class="kx-kpi"><div class="l">${pdsEsc(T.kpiTables)}</div><div class="v" data-pdsp-tables>${P.wait ? '·' : state.tables.length}</div></div>
+      <div class="kx-kpi"><div class="l">${pdsEsc(P.unassigned)}</div><div class="v" data-pdsp-free>${P.wait ? '·' : free}</div></div>
     </div>
     <div data-zone="content">${pdsPhoneLive(state)}`;
   if (!state.tables.length) return html + empty('table_restaurant', P.noTables) + '</div>';

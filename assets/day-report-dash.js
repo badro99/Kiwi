@@ -1153,10 +1153,10 @@
   function install() {
     var K = window.Kiwi;
     if (!K || !K.handlers) return false;
-    K.handlers['nav-' + NAV] = function () {
+    K.handlers['nav-' + NAV] = function (_el, day) {   /* la cloche ouvre la journée de la clôture dont elle parle */
       var d = DR(), m = /^#\/([^?]*)\?(?:.*&)?r=([^&]*)/.exec(String((window.location && window.location.hash) || ''));
       var r = d && m && m[1] === NAV ? m[2] : '';
-      render(r === 'aujourdhui' ? d.today() : r === 'hier' ? d.lastClosedDay() : null);
+      render(d && /^\d{4}-\d{2}-\d{2}$/.test(day) && day <= d.today() ? day : r === 'aujourdhui' ? d.today() : r === 'hier' ? d.lastClosedDay() : null);
     };
     return true;
   }

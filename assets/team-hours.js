@@ -153,9 +153,9 @@ import { createShiftEditor } from './planning/shift-editor.js?v=7';
     const calendar=window.KiwiMoroccoCalendar,lang=trLang();
     return Object.fromEntries((days||[]).map((day)=>[day,calendar?.info?.(day,lang)?.label||'']).filter((entry)=>entry[1]));
   }
-  function compactPeriods(periods) {
-    const short=(value)=>String(value||'').replace(':00','h').replace(':30','h30');
-    return (periods||[]).map((period)=>`${short(period.from)}–${short(period.to)}`).join(' / ');
+  function compactPeriods(periods, head) {   // head : une ligne par service, dans l'en-tête étroit d'un jour
+    const short=(value)=>String(value||'').replace(':00','h').replace(':','h');
+    return (periods||[]).map((period)=>head?`<bdi dir="ltr">${esc(short(period.from).replace(/h$/,''))}–${esc(short(period.to))}</bdi>`:`${short(period.from)}–${short(period.to)}`).join(head?'':' / ');
   }
 
   handlers['kt-plan-template-save'] = () => {
@@ -670,9 +670,9 @@ import { createShiftEditor } from './planning/shift-editor.js?v=7';
     const headDays = view.map((d) => {
       const dt = fromISO(d);
       const dayLbl = dt.toLocaleDateString(dateLocale(), { weekday: 'short' });
-      const meta=calendarMeta[d],hours=!meta.configured?({fr:'À configurer',en:'Not set',ar:'غير مضبوط'}[trLang()]||'À configurer'):meta.closed?({fr:'Fermé',en:'Closed',ar:'مغلق'}[trLang()]||'Fermé'):compactPeriods(meta.periods);
+      const meta=calendarMeta[d],hours=!meta.configured?''/* le bandeau du dessus le dit une fois */:meta.closed?({fr:'Fermé',en:'Closed',ar:'مغلق'}[trLang()]||'Fermé'):compactPeriods(meta.periods);
       const special=meta.exception?.label||meta.holiday?.label||'';
-      return `<th class="kt-day-head${meta.closed?' is-closed':''}${meta.holiday?' is-holiday':''}" title="${esc([special,hours].filter(Boolean).join(' · '))}"><span class="d">${pad(dt.getDate())}</span><span class="m">${dayLbl}</span><span class="kt-day-hours">${esc(hours)}</span>${special?`<span class="kt-day-special">${esc(special)}</span>`:''}</th>`;
+      return `<th class="kt-day-head${meta.closed?' is-closed':''}${meta.holiday?' is-holiday':''}" title="${esc([special,hours].filter(Boolean).join(' · '))}"><span class="d">${pad(dt.getDate())}</span><span class="m">${dayLbl}</span>${hours?`<span class="kt-day-hours">${meta.closed?esc(hours):compactPeriods(meta.periods,true)}</span>`:''}${special?`<span class="kt-day-special">${esc(special)}</span>`:''}</th>`;
     }).join('');
 
     let anyNextDay = false;
@@ -694,7 +694,7 @@ import { createShiftEditor } from './planning/shift-editor.js?v=7';
           <td class="kt-h-member">
             <span class="kt-av" style="background:${AVATAR_COLORS[tone] || AVATAR_COLORS.a}">${esc(initials(m.firstName, m.lastName))}</span>
             <div>
-              <div class="n">${esc(memberFullName(m))}</div>
+              <div class="n" dir="auto" title="${esc(memberFullName(m))}">${esc(memberFullName(m))}</div>
               <div class="r">${esc(jobName(m.function))}</div>
             </div>
           </td>

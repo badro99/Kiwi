@@ -55,6 +55,7 @@ function guest(storage = new Map(), lang = 'fr') {
     },
     $: (sel) => (sel === '#success-items' ? recap : { classList: { contains: () => sel === '#bill-sheet' } }),
     orderMode: 'table', nameOf: (id) => id, escapeHtml: (s) => s,
+    describeOptions: (l) => (l.options && l.options.cuisson) || '',
     renderBill: () => rendered.push(1), setTipPercent() {}, tipPercent: 0,
     showToast: (m) => toasts.push(m), applyOrderStatus: (s) => applied.push(s), paintOrderPill() {},
     currentOrderId: '', sentOrders: [], sentLines: [], sessionTotal: 0,
@@ -154,7 +155,7 @@ ok('un plat retiré à la caisse sort de l’addition, et le client le lit', () 
   assert.equal(g.ctx.sessionTotal, 145);
   assert.deepEqual(plain(g.ctx.sentLines).map((l) => l.id), ['Tajine']);
   assert.deepEqual(g.toasts, ['line_gone · 1× Harira']);
-  assert.equal(g.recap.innerHTML.replace(/<\/?bdi>/g, ''), '2× Tajine<span class="recap-gone">line_gone · <s>1× Harira</s></span>');
+  assert.equal(g.recap.innerHTML.replace(/<\/?bdi>/g, ''), '<span class="recap-list" tabindex="0"><span class="recap-line">2× Tajine</span><span class="recap-gone">line_gone<span class="recap-line"><s>1× Harira</s></span></span></span><span class="recap-total"><span>cashier_total</span><strong>145 MAD</strong></span>');
   g.api.onOrderStatus('ord-a', 'accepted', [['g-0', 1]]);
   assert.equal(g.ctx.sessionTotal, 72.5, 'une quantité réduite se suit aussi, après l’acceptation');
   assert.equal(g.toasts.length, 2);
@@ -166,8 +167,20 @@ ok('une commande vidée à la caisse est barrée en entier et ne compte plus', (
   g.api.onOrderStatus('ord-a', 'pending', [['g-0', 2]]);
   g.api.onOrderStatus('ord-a', 'rejected', []);
   assert.equal(g.ctx.sessionTotal, 0);
-  assert.equal(g.recap.innerHTML.replace(/<\/?bdi>/g, ''), '<s>2× Tajine · 1× Harira</s>');
+  assert.equal(g.recap.innerHTML.replace(/<\/?bdi>/g, ''), '<span class="recap-list" tabindex="0"><span class="recap-line"><s>2× Tajine</s></span><span class="recap-line"><s>1× Harira</s></span></span>', 'une commande refusée n’affiche plus de total');
   assert.deepEqual(g.applied, ['pending', 'rejected']);
+});
+ok('le récapitulatif dit ce qui a été choisi sous chaque plat, et le total calculé par la caisse', () => {
+  const g = guest();
+  g.ctx.sentOrders.push({ id: 'ord-b', number: '62', status: 'pending', total: 195, lines: [
+    { uid: 'g-0', id: 'Kefta', qty: 1, unitPrice: 100, options: { cuisson: 'À point · fromage' } },
+    { uid: 'g-1', id: 'Kefta', qty: 1, unitPrice: 95, options: { cuisson: 'Bien cuite' }, note: 'sans oignon' }] });
+  g.api.rebuildSent(); g.ctx.currentOrderId = 'ord-b';
+  g.api.onOrderStatus('ord-b', 'pending', [['g-0', 1]]);
+  const said = g.recap.innerHTML.replace(/<\/?bdi>/g, '');
+  assert.match(said, /^<span class="recap-list" tabindex="0"><span class="recap-line">1× Kefta<small>À point · fromage<\/small><\/span>/);
+  assert.match(said, /<strong>100 MAD<\/strong>/, 'le total suit ce que l’équipe a retiré');
+  assert.doesNotMatch(said, /sans oignon/, 'un plat retiré ne garde que son nom, barré');
 });
 ok('sans identité de ligne (commande d’avant, réponse ancienne), rien n’est retiré à tort', () => {
   const g = table();
@@ -219,7 +232,7 @@ function counter({ orders = [], kept = null, server = {}, cart = [], readError =
     localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k), key: (i) => [...store.keys()][i] ?? null, get length() { return store.size; } },
     document: { addEventListener() {} }, readySound() {}, LIVE: { start() {} }, playChime: () => toasts.push('♪'),
     $: el, $$: () => [], gotoScreen: (s) => screens.push(s), renderMenu() {}, renderMenuSubtabs() {},
-    nameOf: (id) => id, escapeHtml: (s) => s, renderBill() {}, setTipPercent() {}, tipPercent: 0,
+    nameOf: (id) => id, describeOptions: (l) => (l.options && l.options.sucre) || '', escapeHtml: (s) => s, renderBill() {}, setTipPercent() {}, tipPercent: 0,
     showToast: (m) => toasts.push(m), currentOrderId: '', lastStatus: '', orderNumber: '', orderMode: 'takeout',
     sentOrders: kept ? [] : orders, sentLines: [], sessionTotal: 0, cart: new Map(cart.map((id) => [id, { id }])),
     PREP_STAGE: { pending: 18, accepted: 62, ready: 100, served: 100 },
@@ -238,6 +251,7 @@ ok('à emporter · la caisse accepte, puis c’est prêt : l’écran suit tout 
   assert.deepEqual(g.screens, ['screen-cashier', 'screen-preparing', 'screen-ready']);
   assert.equal(g.node['#ready-number'].textContent, 'OPD-9');
   assert.deepEqual(g.toasts, ['♪']);
+  assert.equal(g.node['#cashier-items'].innerHTML, '<span class="recap-list" tabindex="0"><span class="recap-line"><bdi>1× jus</bdi></span></span>', 'à emporter, le total a déjà sa ligne : il n’est pas écrit deux fois');
 });
 ok('à emporter · une commande refusée ne reste pas sur « Présentez ce numéro » : c’est l’écran de fin', () => {
   const g = counter({ orders: [togo('9')] });

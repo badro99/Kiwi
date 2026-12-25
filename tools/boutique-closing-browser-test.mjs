@@ -11,7 +11,9 @@
  *     fermé) ; il n'attend plus que ce qu'ELLE a pris, le total du jour reste celui du magasin ;
  *   · une caisse ne lisait les ventes du magasin qu'au chargement : la robe vendue à 15 h sur la
  *     première restait introuvable dans « Échanges » de la seconde ;
- *   · une pièce échangée ne se disait nulle part, et sous le doigt les lignes du comptage sautaient. */
+ *   · une pièce échangée ne se disait nulle part, et sous le doigt les lignes du comptage sautaient.
+ * Et du 25 : la cloche du patron annonçait « les écarts de clôture » et répondait « Rien à signaler »
+ * devant un tiroir où il manquait de l'argent. */
 import assert from 'node:assert/strict';
 import { openShop, sleep } from './shop-world.mjs';
 
@@ -80,6 +82,17 @@ try {
     assert.deepEqual(closings().map((x) => ({ ...x })), [{ e: 42000, c: null, g: null, r: null }, { e: 64950, c: 60000, g: -4950, r: 'change' }], 'le registre garde ce qui a été fait');
     const [day] = shop.sql('SELECT data FROM day_reports ORDER BY updated_ts DESC LIMIT 1'), kept = JSON.parse(day.data);
     assert.deepEqual([kept.net, kept.txns], [269.5, 2], 'la journée n’est comptée qu’une fois');
+
+    const line = '.kiwi-drawer [data-notif-kind="close-gap"]', read = async (d) => { assert.ok(await d.until(() => document.querySelector('.kiwi-drawer [data-notif-feed]') && !document.querySelector('.kiwi-drawer [aria-busy]')), 'la cloche a fini de lire'); return flat(await d.text(line)); };
+    const o = await shop.dashboard(t, 'phone'); await o.tap('[data-mobile-notifications]');
+    assert.match(await read(o), /Il manque 49,50 MAD à la clôture Attendu 649,50 MAD, compté 600 MAD\. Clôture faite par Nadia Test\. Motif : erreur de monnaie rendue\. /, 'une seule ligne : le patron qui ferme sans compter n’est pas dérangé');
+    await o.tap(`${line} [data-notif-go]`);
+    assert.ok(await o.until(() => window.Kiwi.activePage === 'rapport' && /49,50/.test(document.querySelector('.dash-genpage')?.innerText || '')), '« Voir le rapport » ouvre la journée de cette clôture');
+    await o.tap('[data-mobile-notifications]'); await read(o); await o.tap(`${line} [data-notif-ok]`);
+    assert.ok(await o.until((s) => !document.querySelector(s), line), '« C’est vérifié » : la ligne s’en va');
+    const desk = await shop.dashboard(t, 'desktop'); await desk.tap('.topbar button.icon-btn[aria-label^="Notifications"]');
+    assert.equal(await read(desk), '', 'et elle ne revient pas sur un autre appareil');
+    assert.deepEqual([...real(o), ...real(desk)], []);
     assert.deepEqual([...real(a), ...real(b)], []);
   });
 

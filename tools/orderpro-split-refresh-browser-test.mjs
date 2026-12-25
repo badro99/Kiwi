@@ -97,6 +97,14 @@ async function seatAndOrder(tr, api, merchant, table) {
   return { page, orders };
 }
 
+/* The confirmed split, as the guest reads it to the waiter: in the open bill, above « Demander l'addition ». */
+const told = (page) => page.evaluate(() => {
+  const note = document.getElementById('bill-split'), ask = document.getElementById('bill-confirm-btn').getBoundingClientRect();
+  if (!document.getElementById('bill-sheet').classList.contains('is-open')) return '(bill closed)';
+  if (note.hidden || !note.offsetHeight) return '(nothing written)';
+  return note.innerText.trim().replace(/[\u00a0\u202f]/g, ' ').replace(/\s*\n\s*/g, ' / ') + (ask.top >= 0 && ask.bottom <= innerHeight ? '' : ' (the button is off screen)');
+});
+
 async function openSplitByArticle(tr, page) {
   tr.step('open the bill, tip 10 %, split by article between two');
   await new Promise((r) => setTimeout(r, 900)); /* the menu screen slides back in */
@@ -146,8 +154,48 @@ try {
     tr.step('confirm the split');
     await tap(page, '#split-confirm-btn');
     await page.waitForFunction(() => !document.getElementById('split-sheet').classList.contains('is-open'), { timeout: 5000 });
-    const toast = await page.evaluate(() => [...document.querySelectorAll('.toast, #toast, [role="status"]')].map((e) => e.textContent.replace(/\s+/g, ' ').trim()).join(' | '));
-    check(/0 MAD · 22 MAD/.test(toast), 'the confirmed split announces 0 MAD · 22 MAD', toast);
+    check(await told(page) === 'À annoncer au serveur / Conv. 2 · 22 MAD', 'the confirmed split is written in the bill: person 2 owes 22 MAD, nobody is told « 0 MAD »', await told(page));
+    check(page.errors.length === 0, 'no page error', page.errors);
+  });
+
+  /* 25 décembre 2026 : « 2× Thé » ne se partageait pas entre deux personnes, huit parts égales
+     s'écrivaient huit fois, et le résultat passait dans un message de trois secondes, l'addition refermée. */
+  await S.run('phone FR · two teas sent together go to two people; the shares stay written in the bill until it changes', async (tr) => {
+    const api = await orderProRoutes({ root, merchant: 'split-plates-test', carte }); tr.defer(() => api.close());
+    // coverage: surface=orderpro locale=fr viewport=phone
+    const page = await openGuest({ browser, tr, base: api.base, merchant: 'split-plates-test', table: 9, ready: '[data-card="tajine"]' });
+    const teas = async () => { await tap(page, '[data-add="the"]'); await tap(page, '[data-add="the"]'); await sendCart(page);
+      await page.waitForSelector('#restart-btn', { visible: true, timeout: 8000 }); await tap(page, '#restart-btn');
+      await page.waitForSelector('#screen-menu.is-active [data-service="ask-bill"]', { visible: true, timeout: 8000 }); await new Promise((r) => setTimeout(r, 900)); };
+    const openBill = async () => { await tap(page, '[data-service="ask-bill"]'); await page.waitForSelector('#bill-sheet.is-open #open-split-btn', { visible: true, timeout: 5000 }); await settled(page, '#bill-sheet .bill-sheet-panel'); };
+    const openSplit = async () => { await tap(page, '#open-split-btn'); await page.waitForSelector('#split-sheet.is-open', { visible: true, timeout: 5000 }); await settled(page, '#split-sheet .split-sheet-panel'); };
+    const confirm = async () => { await tap(page, '#split-confirm-btn'); await page.waitForFunction(() => !document.getElementById('split-sheet').classList.contains('is-open'), { timeout: 5000 }); await settled(page, '#bill-sheet .bill-sheet-panel'); };
+    await teas();
+
+    tr.step('by dish, between two');
+    await openBill(); await openSplit();
+    await tap(page, '[data-split-mode="article"]'); await tap(page, '[data-article-count="2"]');
+    let v = await splitView(page);
+    check(v.pool.length === 2 && v.pool.every((x) => x.name === 'Thé à la menthe'), 'two teas are two plates to hand out', v.pool);
+    await tap(page, '[data-split-item="0"]'); await tap(page, '[data-split-person="1"]'); await tap(page, '[data-split-item="1"]');
+    v = await splitView(page);
+    check(JSON.stringify(v.people) === '["20 MAD","20 MAD"]', 'one tea each', v.people);
+    await confirm();
+    check(await told(page) === 'À annoncer au serveur / Conv. 1 · 20 MAD / Conv. 2 · 20 MAD', 'both shares stay in the bill, the button that asks for it in view', await told(page));
+
+    tr.step('in seven equal shares');
+    await openSplit(); await tap(page, '[data-split-mode="egal"]'); await tap(page, '[data-egal-count="7"]');
+    const rows = await page.evaluate(() => document.getElementById('split-egal-per').innerText.trim().replace(/[\u00a0\u202f]/g, ' ').split('\n'));
+    check(JSON.stringify(rows) === '["3 × 5,72 MAD","4 × 5,71 MAD"]', 'seven shares of 40 MAD read as two amounts, to the centime', rows);
+    await confirm();
+    await page.evaluate(() => document.querySelector('#bill-sheet [data-close-bill]').click()); await new Promise((r) => setTimeout(r, 600));
+    await openBill();
+    check((await told(page)).startsWith('À annoncer au serveur / 3 × 5,72 MAD / 4 × 5,71 MAD'), 'the waiter arrives, the bill is opened again: still written', await told(page));
+
+    tr.step('two more teas');
+    await page.evaluate(() => document.querySelector('#bill-sheet [data-close-bill]').click()); await new Promise((r) => setTimeout(r, 600));
+    await teas(); await openBill();
+    check(await told(page) === '(nothing written)', 'the bill has changed: the old shares are not announced any more', await told(page));
     check(page.errors.length === 0, 'no page error', page.errors);
   });
 

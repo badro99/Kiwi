@@ -366,7 +366,7 @@ html[data-skin-2027="ordering"] .send-btn {
    middle: margin-left: 0 undid margin-inline-start: auto in French). */
 html[data-skin-2027="ordering"] .custom-add-btn { flex: 1 1 auto; justify-content: center; padding-inline: var(--k-space-6); margin: 0; }
 html[data-skin-2027="ordering"] .custom-footer { gap: var(--k-space-4); padding-top: var(--k-space-4); }
-html[data-skin-2027="ordering"] .custom-add-btn:disabled,
+html[data-skin-2027="ordering"] .custom-add-btn[aria-disabled="true"],
 html[data-skin-2027="ordering"] .send-btn:disabled { background: var(--k-surface-3); color: var(--k-ink-3); opacity: 1; }
 html[data-skin-2027="ordering"] .custom-price-value { font-size: var(--k-fs-heading); font-weight: 600; }
 

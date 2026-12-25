@@ -97,6 +97,7 @@
     style.textContent = `
 .pl-i{width:18px;height:18px;flex:none}
 .pl-sub{margin:0;color:var(--ink-3,#5d6662);font-size:13px;line-height:1.5}
+.kpg-card>.pl-sub{margin-bottom:14px}
 .pl-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .pl-acts .kb{display:inline-flex;align-items:center;gap:6px}
 .pl-form{display:grid;gap:12px}

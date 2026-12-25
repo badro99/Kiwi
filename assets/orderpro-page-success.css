@@ -80,6 +80,13 @@
       backdrop-filter: blur(6px);
     }
     .recap-gone { display: block; margin-top: 6px; opacity: 0.8; }
+    /* Le bas s'efface : une longue commande montre qu'elle continue. Une courte n'y met que sa marge. */
+    .recap-list { display: block; max-height: 27vh; padding-bottom: 16px; margin-bottom: -10px; overflow-y: auto; overscroll-behavior: contain;
+      -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
+    .recap-line { display: block; }
+    .recap-line + .recap-line { margin-top: 6px; }
+    .recap-line small { display: block; font-size: 12px; opacity: 0.8; }
+    .recap-total { display: flex; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.18); }
     .success-recap .recap-title {
       font-family: var(--sans);
       font-size: 12px;

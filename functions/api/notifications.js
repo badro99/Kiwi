@@ -12,6 +12,8 @@
 //       approvals      : a till asked the owner for a decision (owner_approvals);
 //       z-gap          : a closed Z that the server's sales do not match, until
 //                        the owner marks that day checked;
+//       close-gap      : a drawer closed with money missing or left over, or not
+//                        counted, for three days or until checked (_close-gap-alert.js);
 //       contracts      : CDD and internships ending in the next 30 days, or
 //                        ended in the last 14 with the person still on the team;
 //       team-check     : Kiwi lost part of this store's team cards (_team-check.js);
@@ -28,18 +30,20 @@
 // store in store_docs ('notif-seen'), so every device of the store shows the
 // same count. An operator viewing the store (God mode) never moves it.
 // POST {merchant, reviewed: 'YYYY-MM-DD'}: « C'est vérifié » on that day's closing.
+// POST {merchant, closeChecked: '<closing id>'}: the same press on one drawer's gap.
 // POST {merchant, teamChecked: true}: the same press on the team line.
 // A deliberate press, so it counts from God mode too, and says who did it.
 //
 // Every query is its own try: prod D1 can lag schema.sql, and a missing table
-// drops its line instead of the whole answer. Counts, amounts, days and device
-// names only: no guest name, phone or code ever leaves here. Owner, or a
+// drops its line instead of the whole answer. Counts, amounts, days, device
+// names and who closed a drawer: no guest name, phone or code ever leaves here. Owner, or a
 // manager allowed to read revenue (MIN_TIER in functions/auth/_session-tier.js).
 import { json, entitledMerchant, teamRemovedIds, isOperator } from '../auth/_lib.js';
 import { businessDate } from './_business-day.js';
 import { serviceDay } from './print/_watch.js';
 import { closingsToCheck, reviewDay } from './_z-review.js';
 import { teamCheckItem, teamChecked } from './_team-check.js';
+import { closesToCheck, closeChecked } from './_close-gap-alert.js';
 
 const DAY = 86400000;
 const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -137,6 +141,9 @@ export async function notificationsFor(db, merchant, now = Date.now()) {
   for (const z of await closingsToCheck(db, merchant, now)) {
     items.push({ id: 'z-gap:' + z.day + ':' + z.at, kind: 'z-gap', severity: 'action', n: 1, at: z.at || null, day: z.day,
       cents: z.cents, reported: z.reported, server: z.server, missing: z.missing, nav: { action: 'nav-transactions-day', arg: z.day } });
+  }
+  for (const c of await closesToCheck(db, merchant, now)) {
+    items.push({ id: 'close-gap:' + c.ref, kind: 'close-gap', severity: 'action', n: 1, ...c, nav: { action: 'nav-rapport', arg: c.day } });
   }
   const team = await one("SELECT data FROM store_docs WHERE merchant = ? AND feature = 'team'", merchant);
   const due = team && contractsDue(team.data, now);
@@ -269,6 +276,10 @@ export async function onRequestPost({ request, env }) {
   try { operator = !!env.AUTH_SECRET && await isOperator(request, env); } catch (_) {}
   if (body.reviewed !== undefined) {
     try { const done = await reviewDay(env.DB, g.merchant, String(body.reviewed), operator ? 'operator' : 'owner'); return json(done, done.ok ? 200 : 400); }
+    catch (_) { return json({ error: 'unavailable' }, 503); }
+  }
+  if (body.closeChecked !== undefined) {
+    try { const done = await closeChecked(env.DB, g.merchant, String(body.closeChecked), operator ? 'operator' : 'owner'); return json(done, done.ok ? 200 : 400); }
     catch (_) { return json({ error: 'unavailable' }, 503); }
   }
   if (body.teamChecked === true) {

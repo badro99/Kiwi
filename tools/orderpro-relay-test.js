@@ -187,7 +187,7 @@ async function get(fn, qs, headers = {}) {
     /const s = await NET\.sessionStatus\(SESSION\.id\);[\s\S]{0,300}s && s\.ok && s\.status !== 'open'[\s\S]{0,700}SESSION\.markClosed\(s\.closedBy\)/.test(orderProPage));
   ok('le QR ne montre pas un faux succès après un refus serveur',
     /let res = await NET\.placeOrder\(\{[\s\S]{0,1200}if \(!res \|\| !res\.ok\) \{/.test(orderProPage)
-      && /if \(err === 'service-closed'\) \{ showToast\(t\('order_closed'\)\); return; \}/.test(orderProPage));
+      && /if \(err === 'service-closed'\) \{ showToast\(t\('order_closed'\)\); reloadMenu\(\); return; \}/.test(orderProPage));
 
   /* ═══ 3b. TÉLÉPHONE · ni déconnexion fantôme ni rescan empoisonné ════════
    * Un identifiant gardé d'une visite fermée faisait répondre « fermée » à

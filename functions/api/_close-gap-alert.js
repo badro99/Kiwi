@@ -7,7 +7,8 @@
 // Appelé par functions/api/cash-sessions.js quand une clôture ENTRE au registre
 // (première écriture de cet identifiant : une caisse qui renvoie la même
 // clôture depuis sa file ne prévient pas deux fois). Deux canaux, chacun
-// facultatif, aucun ne bloque la clôture (close-never-blocks) :
+// facultatif, aucun ne bloque la clôture (close-never-blocks), plus la cloche
+// du tableau de bord (closesToCheck, en bas) :
 //  - la notification sur le téléphone du patron (app Kiwi Pro, jetons
 //    `push_tokens` rôle `dashboard`, comme le point du matin) ;
 //  - un courriel à l'adresse de contact du compte propriétaire
@@ -15,7 +16,8 @@
 // Un fichier préfixé `_` n'est pas routé.
 import { sendMail, storeOwner } from '../auth/_lib.js';
 import { apnsConfigured, sendApnsToTokens } from './push/_dispatch.js';
-import { merchantZone } from './_business-day.js';
+import { businessDate, merchantCutoff, merchantZone } from './_business-day.js';
+import { OWNER_ACTOR_ID } from './_owner-approvals.js';
 import { DateTimeFormat } from './_cached-clock.js';
 import Catalog from '../../assets/permissions-catalog.js';
 
@@ -126,7 +128,7 @@ export async function alertCloseGap(env, merchant, ev) {
       try {
         const r = await sendApnsToTokens(env, merchant, devices, (d) => ({
           ...gapMessage(d.lang, ev),
-          data: { kiwi: { kind: 'close-gap', ref: String(ev.ref || ''), gapCents: uncounted ? null : gap } },
+          data: { kiwi: { kind: 'close-gap', nav: 'close-gap', ref: String(ev.ref || ''), gapCents: uncounted ? null : gap } },
         }));
         out.sent = r.sent;
       } catch (_) {}
@@ -155,4 +157,45 @@ export async function alertCloseGap(env, merchant, ev) {
     } catch (_) {}
   }
   return out;
+}
+
+/* Le troisième canal (25 déc. 2026) : la cloche du tableau de bord (notifications.js). Son texte annonçait
+   « les écarts de clôture », et seuls les rapports en désaccord avec les ventes y arrivaient : l'argent
+   manquant du tiroir, jamais. Ce qui part au téléphone et par courriel s'y retrouve donc : une ligne par
+   clôture, trois jours, jusqu'au « C'est vérifié » du patron, gardé avec ceux des autres clôtures (_z-review.js). */
+const BELL_MS = 3 * 86400000, CHECKED_FEATURE = 'z-reviewed';
+export async function closesToCheck(db, merchant, now = Date.now()) {
+  const env = { DB: db }, out = [];
+  let rows, checked = {};
+  try {
+    rows = (await db.prepare(`SELECT e.id, e.expected_cents AS expected, e.counted_cents AS counted, e.gap_cents AS gap, e.gap_reason AS reason,
+        e.actor_id AS actor, e.occurred_ts AS at, p.name AS who
+      FROM cash_session_events e LEFT JOIN staff_pins p ON p.id = e.actor_id AND p.merchant = e.merchant
+      WHERE e.merchant = ? AND e.occurred_ts >= ? AND e.event_type = 'close' AND (e.counted_cents IS NULL OR ABS(e.gap_cents) >= ?)
+      ORDER BY e.occurred_ts DESC LIMIT 12`).bind(merchant, now - BELL_MS, GAP_ALERT_MIN_CENTS).all()).results || [];
+  } catch (_) { return out; }
+  if (!rows.length) return out;
+  try { checked = JSON.parse((await db.prepare('SELECT data FROM store_docs WHERE merchant = ? AND feature = ?').bind(merchant, CHECKED_FEATURE).first()).data).closes || {}; } catch (_) {}
+  const zone = await merchantZone(env, merchant), cutoff = await merchantCutoff(env, merchant);
+  for (const row of rows) {
+    if (checked[row.id]) continue;
+    const at = Number(row.at) || 0, uncounted = row.counted == null;
+    if (uncounted && !(await uncountedMatters(env, merchant, { gapCents: null, countedCents: null, expectedCents: row.expected, byId: row.actor, byOwner: row.actor === OWNER_ACTOR_ID, at }))) continue;
+    out.push({ ref: row.id, at, day: businessDate(at, cutoff, zone), cents: uncounted ? null : Number(row.gap) || 0, expected: Number(row.expected) || 0,
+      counted: uncounted ? null : Number(row.counted) || 0, by: String(row.who || '').slice(0, 60), reason: row.reason || '' });
+  }
+  return out;
+}
+
+/* « C'est vérifié » sur une clôture : un vrai identifiant de clôture de ce commerce, rien d'autre. */
+export async function closeChecked(db, merchant, ref, by, now = Date.now()) {
+  if (!/^[A-Za-z0-9._:-]{1,96}$/.test(ref)) return { ok: false, error: 'close' };
+  if (!(await db.prepare("SELECT 1 AS yes FROM cash_session_events WHERE merchant = ? AND id = ? AND event_type = 'close'").bind(merchant, ref).first())) return { ok: false, error: 'close' };
+  const entry = JSON.stringify({ at: now, by: by === 'operator' ? 'operator' : 'owner' });
+  await db.prepare(`INSERT INTO store_docs (merchant, feature, data, rev, updated_ts)
+    VALUES (?, ?, json_object('closes', json_object(?, json(?))), 1, ?)
+    ON CONFLICT (merchant, feature) DO UPDATE SET data = json_set(store_docs.data, '$.closes."' || ? || '"', json(?)),
+      rev = store_docs.rev + 1, updated_ts = excluded.updated_ts`)
+    .bind(merchant, CHECKED_FEATURE, ref, entry, now, ref, entry).run();
+  return { ok: true, close: ref };
 }

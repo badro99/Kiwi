@@ -296,11 +296,13 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
       const btn = document.getElementById('custom-add-btn');
       if (!btn) return;
       const blocked = !!(customizerItem && unansweredRequiredOption(customizerItem, customizerSelections));
-      btn.disabled = blocked;
+      /* Gris, mais il répond : un bouton « disabled » avalait l'appui, et le choix
+         manquant plus haut dans la fiche n'était jamais montré. confirmCustomizer
+         n'ajoute rien, mène au groupe vide et le nomme. */
       btn.setAttribute('aria-disabled', blocked ? 'true' : 'false');
     }
 
-    function openCustomizer(item, qty, editingKey) {
+    function openCustomizer(item, qty, editingKey, kept) {
       customizerItem = item;
       customizerEditingKey = editingKey || null;
       customizerEditingQty = Math.max(1, Number(qty) || 1);
@@ -341,7 +343,7 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
         }
         const showChoiceImages = !!opt.formulaSlotId && opt.choices.some(choice => choice.photo);
         return `
-        <div class="option-group${showChoiceImages ? ' has-choice-images' : ''}${opt.packOf ? ' is-pack-step' : ''}" data-opt="${escapeHtml(opt.key)}"${opt.packOf ? ` data-pack-of="${escapeHtml(opt.packOf)}" hidden` : ''}>
+        <div class="option-group${showChoiceImages ? ' has-choice-images' : ''}${opt.packOf ? ' is-pack-step' : ''}" data-opt="${escapeHtml(opt.key)}"${opt.packOf ? ` data-pack-of="${escapeHtml(opt.packOf)}" hidden` : ''} role="group" aria-label="${escapeHtml(groupLabel(opt.key))}" tabindex="-1">
           <div class="option-group-label">
             <span>${escapeHtml(groupLabel(opt.key))}${opt.price ? ` <span class="delta">+${money(opt.price)}</span>` : ''}</span>
             <span class="opt-type">${(opt.required || (opt.formulaSlotId && Math.max(0, Number(opt.min) || 0) > 0))
@@ -350,7 +352,7 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
           </div>
           <div class="option-chips">
             ${opt.choices.map(c => `
-              <button class="option-chip" type="button"
+              <button class="option-chip" type="button" aria-pressed="false"
                       data-opt="${escapeHtml(opt.key)}" data-choice="${escapeHtml(c.id)}" data-type="${escapeHtml(opt.type)}">
                 ${showChoiceImages ? `<span class="option-choice-media">${c.photo
                   ? `<img src="${escapeHtml(c.photo)}" alt="" loading="lazy" decoding="async" />`
@@ -367,12 +369,17 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
       // Mark defaults as active
       $$('.option-chip', opts).forEach(chip => {
         const k = chip.dataset.opt, c = chip.dataset.choice, t = chip.dataset.type;
-        if (t === 'single' && customizerSelections[k] === c) chip.classList.add('is-active');
+        if (t === 'single' && customizerSelections[k] === c) markChip(chip, true);
       });
       syncPackSteps();
 
-      // Reset note
-      $('#custom-note-input').value = '';
+      /* Une ligne du panier qu'on rouvre, ou la fiche relue pendant qu'on la lit, garde ce qui
+         était choisi, moins ce que la carte ne propose plus. Sinon tout part vide. */
+      const from = kept || (editingKey ? cart.get(editingKey) : null);
+      if (from) (item.options || []).forEach(opt => [].concat(from.options?.[opt.key] || []).forEach(id => {
+        if (opt.choices.some(c => c.id === id)) selectCustomizerChoice(opt.key, id, opt.type);
+      }));
+      $('#custom-note-input').value = from?.note || '';
 
       refreshCustomizerPrice();
       syncCustomizerGate();
@@ -390,6 +397,9 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
       customizerEditingQty = 1;
     }
 
+    /* Le choix pris se voit (is-active) et s'entend (aria-pressed). */
+    function markChip(chip, on) { chip.classList.toggle('is-active', on); chip.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+
     function selectCustomizerChoice(optKey, choiceId, type) {
       draft.selectChoice(optKey, choiceId, type);
       // Update chip visuals
@@ -399,11 +409,11 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
       group.removeAttribute('aria-invalid');
       if (type === 'single') {
         $$('.option-chip', group).forEach(c => {
-          c.classList.toggle('is-active', customizerSelections[optKey] === c.dataset.choice);
+          markChip(c, customizerSelections[optKey] === c.dataset.choice);
         });
       } else {
         $$('.option-chip', group).forEach(c => {
-          c.classList.toggle('is-active', customizerSelections[optKey].includes(c.dataset.choice));
+          markChip(c, customizerSelections[optKey].includes(c.dataset.choice));
         });
       }
       syncPackSteps();
@@ -429,7 +439,7 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
         }
         el.hidden = !on;
         if (!on) { el.classList.remove('is-invalid'); el.removeAttribute('aria-invalid'); }
-        $$('.option-chip', el).forEach(c => c.classList.toggle('is-active', customizerSelections[opt.key] === c.dataset.choice));
+        $$('.option-chip', el).forEach(c => markChip(c, customizerSelections[opt.key] === c.dataset.choice));
       });
     }
 
@@ -456,8 +466,8 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
           group.classList.add('is-invalid');
           group.setAttribute('aria-invalid', 'true');
           group.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          const firstChoice = group.querySelector('.option-chip');
-          if (firstChoice) window.setTimeout(() => firstChoice.focus({ preventScroll: true }), 260);
+          /* Le groupe, pas son premier choix : l'anneau du focus le faisait passer pour déjà pris. */
+          window.setTimeout(() => group.focus({ preventScroll: true }), 260);
         }
         const optGroupName = groupLabel(invalidRequiredOption.key) || '';
         showToast(t('opt_required_missing').replace('{name}', optGroupName));
@@ -480,9 +490,9 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
       closeCustomizer();
     }
 
+    /* L'empreinte de ce que le client voit : plats, prix, options, offres, horaires. */
     function availabilityOf(data) {
-      return ((Array.isArray(data && data.items) ? data.items : []).concat(Array.isArray(data && data.formulaItems) ? data.formulaItems : []))
-        .map((it) => String(it && it.id || '') + ':' + (it && it.avail === false ? '0' : '1')).sort().join('|');
+      return JSON.stringify(data || null);
     }
 
     function bootRestaurant(data) {

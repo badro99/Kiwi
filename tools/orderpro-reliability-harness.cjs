@@ -21,7 +21,7 @@ function guest({ lang = 'fr', fetch = async () => ({ ok: true, json: async () =>
 function payment() {
   const nodes = new Map(), messages = [], extensions = {};
   const scope = { sessionTotal: 0, tipPercent: 0, splitState: { mode: 'egal', egalCount: 2 },
-    escapeHtml: String, nameOf: id => id || 'dish', tableNumber: '7', sentLines: [], toCents: n => Math.round(n * 100),
+    escapeHtml: String, nameOf: id => id || 'dish', describeOptions: () => '', tableNumber: '7', SESSION: { id: 'visite' }, sentLines: [], toCents: n => Math.round(n * 100),
     money: n => n.toFixed(2) + ' MAD', fmtAmount: n => n.toFixed(2), cur: () => 'MAD',
     t: key => key, showToast: msg => messages.push(msg),
     $: key => { if (!nodes.has(key)) nodes.set(key, { textContent: '', classList: { remove() {} }, setAttribute() {} }); return nodes.get(key); },

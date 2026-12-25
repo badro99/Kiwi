@@ -575,12 +575,12 @@ KiwiOrderMenu.orderProParts.run('guest', function (scope) {
         document.body.appendChild(ta); ta.select(); done = document.execCommand('copy'); ta.remove();
       } catch (_) {}
     }
-    showToast(done ? t('gx_wifi_copied') : w.password);
+    showToast(done ? t('gx_wifi_copied') : w.password, done);
   }
   async function request(action, chip) {
     if (chip) chip.classList.add('is-sent');
     if (await sendServiceRequest(action)) {
-      showToast(t('gx_req_sent') + ' ' + tableNumber);
+      showToast(t('gx_req_sent') + ' ' + tableNumber, true);
       setTimeout(closeSheets, 500);
     }
     if (chip) setTimeout(() => chip.classList.remove('is-sent'), 4000);
@@ -644,7 +644,7 @@ KiwiOrderMenu.orderProParts.run('guest', function (scope) {
     refreshCartUI();
     if (!added) { showToast(t('gx_reorder_none')); return; }
     closeBill();
-    showToast(added === 1 ? t('gx_reorder_done_1') : fill(t('gx_reorder_done'), { n: added }));
+    showToast(added === 1 ? t('gx_reorder_done_1') : fill(t('gx_reorder_done'), { n: added }), true);
     gotoScreen('screen-menu');
     openCart();
   }
