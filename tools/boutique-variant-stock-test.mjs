@@ -93,7 +93,8 @@ ok(pos.includes('const st = availableStock(p.id, s, sheet.color, sheet.tk);'),
   'les nombres du modal suivent la couleur sélectionnée (sans les pièces de la ligne rouverte, sheet.tk)');
 ok(!pos.includes('const st = p.sizes[s];'),
   'le modal n’affiche plus le total toutes couleurs');
-ok(/function commitEan\(raw\) \{\s*if \(state\.checkoutBusy/.test(pos),
+/* seul un bon d'avoir passe avant ce refus : il paie la vente en cours, il n'y ajoute rien (till-scan-browser-test le joue) */
+ok(/function commitEan\(raw\) \{\s*(?:const bon = bonCode\(raw\);[^\n]*\n\s*)?if \(state\.checkoutBusy/.test(pos),
   'le champ douchette lui-même refuse un scan derrière le paiement');
 
 if (!process.exitCode) console.log(`✓ stock boutique par déclinaison : ${passed} contrôles`);

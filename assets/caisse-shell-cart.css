@@ -518,6 +518,10 @@
       pointer-events: none;
       width: min(390px, calc(100vw - 32px));
     }
+    /* Une fenêtre ouverte a ses boutons en bas : les messages passent en haut (« Imprimer » du bon d'avoir restait caché, 25 déc. 2026). */
+    @media (min-width: 768px) {
+      html #toast-stack.over, html[data-k-till] body #toast-stack.over { top: max(12px, var(--kiwi-safe-top, env(safe-area-inset-top, 0px))); bottom: auto; inset-inline: auto; inset-inline-start: calc(50vw - min(195px, 50vw - 16px)); transform: none; }
+    }
     .toast {
       position: relative; overflow: hidden;
       display: grid; grid-template-columns: 30px minmax(0,1fr); gap: 11px; align-items: center;

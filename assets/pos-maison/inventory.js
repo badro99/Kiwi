@@ -1,7 +1,7 @@
-import { RAYONS, P, stockOf, root, salesToday, toast, renderBadges, openVeil, closeVeil, _bqKey, BY_EAN, state, IS_DEMO, whenLabel, depotOn, merchantSlug, bqMoney, rebuildCatalog, switchView, pruneTicket, STAFF, promoFor } from '../pos-maison.js?v=397';
-import { fmtDay, fmtHM, $, icons, fmtMAD, esc, $$, renderGrid, lens, pad2, shelf, variantColor, artOf, colorDot, iconPickerHtml, wireIconPicker, KC, camSupported, openCamScan, colorLabel } from './sales.js?v=307';
+import { RAYONS, P, stockOf, root, salesToday, toast, renderBadges, openVeil, closeVeil, _bqKey, BY_EAN, state, IS_DEMO, whenLabel, depotOn, merchantSlug, bqMoney, rebuildCatalog, switchView, pruneTicket, STAFF, promoFor } from '../pos-maison.js?v=399';
+import { fmtDay, fmtHM, $, icons, fmtMAD, esc, $$, renderGrid, lens, pad2, shelf, variantColor, artOf, colorDot, iconPickerHtml, wireIconPicker, KC, camSupported, openCamScan, colorLabel } from './sales.js?v=309';
 import { mzInvSearch, mzSkinOn } from './kit-2027.js?v=26';
-import { catDB, fmtNum, invScanHandle, disarmScanCapture, normScan, openScannerTest, armScanCapture } from './checkout.js?v=307';
+import { catDB, fmtNum, invScanHandle, disarmScanCapture, normScan, openScannerTest, armScanCapture } from './checkout.js?v=309';
 import { tillInventoryAllowed, tillInventoryRefusal } from '../till-inventory-access.js?v=2'; import { shown, stockList } from '../retail-pages.js?v=1';
 import { openMoves } from './inv-moves.js?v=3'; import * as SZG from './new-sizes.js?v=4'; import * as UX from './inv-ux.js?v=4'; import { invProducts, recountPill, gapLabel, stockLabel } from '../pos-boutique/oversell.js?v=5';
 /* Les messages créés ici passent par la langue de la caisse (assets/caisse-lang.js). */
@@ -904,7 +904,7 @@ try { document.addEventListener('click', (e) => { const b = e.target && e.target
     /* Mouvements et casse vivent DANS l'Inventaire (propriétaire, 2026-10-30) : plus de place à eux dans le rail. */
     const mvb = $('#mzi-moves', panel); if (mvb) mvb.onclick = () => openMoves({ setModal: invSetModal, esc, icons, catDB, toast, onNew: openMovementPicker });   // la fenêtre de la boutique (inv-moves.js)
     const csb = $('#mzi-casse', panel); if (csb) csb.onclick = () => switchView('casse');
-    const ib = $('#mzi-intake', panel); if (ib) ib.onclick = () => openIntake(); import('./avance-restock.js?v=163').then((m) => m.mountAvanceButton(panel, () => renderInventaire())).catch(() => {});   /* avances expirées : chaque pièce scannée revient en stock */
+    const ib = $('#mzi-intake', panel); if (ib) ib.onclick = () => openIntake(); import('./avance-restock.js?v=165').then((m) => m.mountAvanceButton(panel, () => renderInventaire())).catch(() => {});   /* avances expirées : chaque pièce scannée revient en stock */
     const nb = $('#mzi-new', panel); if (nb) nb.onclick = openNewProduct;
     const mb = $('#mzi-category', panel); if (mb) mb.onclick = openCategories;
     const pills = $('#mzi-pills', panel);
@@ -1399,9 +1399,9 @@ try { document.addEventListener('click', (e) => { const b = e.target && e.target
   }
 
   /* ─── register an unknown scanned code onto a product (pick / create) ─── */
-  function offerRegister(code) {
+  function offerRegister(code, sell) {   /* `sell` : le code vient d'une vente, l'article y repart une fois rattaché */
     const cat = catDB(); if (!cat) return;
-    if (state.view !== 'inventaire') switchView('inventaire');
+    if (!sell && state.view !== 'inventaire') switchView('inventaire');
     const products = cat.listProducts({});
     /* Gestion complète allumée (God mode) et la bonne personne au pavé : la
        caisse crée l'article ici, code déjà posé (Amira, 2026-11-21). */
@@ -1417,8 +1417,8 @@ try { document.addEventListener('click', (e) => { const b = e.target && e.target
       <button class="mz-modal-x" data-inv-x aria-label="Fermer"><i data-lucide="x"></i></button>
       <div class="mzi-modh"><div><h3>Code existant à enregistrer</h3><span>Code scanné : <b>${esc(code)}</b>, rattachez-le à un article (sans réimprimer).</span></div></div>
       <div class="mzi-form">
-        <div class="mzi-fg"><label>Article</label><select id="mzi-or-prod">${products.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></div>
-        <div class="mzi-fg"><label>Variante (couleur · taille)</label><select id="mzi-or-var">${products.length ? varOptions(products[0].id) : ''}</select></div>
+        <div class="mzi-fg"><label>Article</label><select id="mzi-or-prod"><option value="" selected>Choisir un article</option>${products.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></div>
+        <div class="mzi-fg"><label>Variante (couleur · taille)</label><select id="mzi-or-var" disabled><option value="" selected>Choisir d’abord l’article</option></select></div>
       </div>
       <div class="mzi-modfoot">${canCreate
         ? '<button class="mz-btn secondary" id="mzi-or-new"><i data-icon="add"></i>Créer un article avec ce code</button>'
@@ -1427,14 +1427,14 @@ try { document.addEventListener('click', (e) => { const b = e.target && e.target
       const prodSel = $('#mzi-or-prod', el), varSel = $('#mzi-or-var', el);
       const newBtn = $('#mzi-or-new', el);
       if (newBtn) newBtn.addEventListener('click', () => openNewProduct(code));
-      if (prodSel) prodSel.addEventListener('change', () => { varSel.innerHTML = varOptions(prodSel.value); });
+      if (prodSel) prodSel.addEventListener('change', () => { varSel.disabled = !prodSel.value; varSel.innerHTML = `<option value="" selected>${prodSel.value ? 'Choisir la variante' : 'Choisir d’abord l’article'}</option>${prodSel.value ? varOptions(prodSel.value) : ''}`; });
       $('#mzi-or-save', el).addEventListener('click', () => {
         const vid = varSel && varSel.value;
         if (!vid) { toast('Choisissez une variante (ajoutez-en une d\'abord)'); return; }
         const res = cat.attachBarcode(vid, code);
-        if (res.ok) { toast(`Code ${code} enregistré`); openInvProduct(prodSel.value); }
-        else if (res.reason === 'doublon') toast(`Déjà utilisé par ${res.owner.product.name}`);
-        else toast('Enregistrement impossible');
+        if (res.ok && sell) { closeVeil('#mz-inv-veil'); disarmScanCapture(); sell(code); }
+        else if (res.ok) { toast(`Code ${code} enregistré`); openInvProduct(prodSel.value); }
+        else toast(res.reason === 'doublon' ? `Déjà utilisé par ${res.owner.product.name}` : 'Enregistrement impossible');
       });
     });
   }

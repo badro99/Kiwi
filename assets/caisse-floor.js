@@ -892,7 +892,7 @@
       const title = document.createElement('span'); title.className = 'toast-title'; title.textContent = msg;
       copy.appendChild(title); if (desc) { const detail = document.createElement('span'); detail.className = 'toast-desc'; detail.textContent = desc; copy.appendChild(detail); }
       el.appendChild(copy);
-      $('#toast-stack').appendChild(el);
+      const stack = $('#toast-stack'); stack.appendChild(el); requestAnimationFrame(() => stack.classList.toggle('over', !!document.querySelector('.modal-veil.is-open, .kiwi-ask')));   /* une fenêtre est ouverte : en haut, ses boutons sont en bas */
       setTimeout(() => { el.classList.add('fade'); }, ms);
       setTimeout(() => { el.remove(); }, ms + 280);
       try { window.dispatchEvent(new CustomEvent('kiwi:toast', { detail: { title: String(msg || ''), desc: String(desc || ''), type: kind } })); } catch (_) {}

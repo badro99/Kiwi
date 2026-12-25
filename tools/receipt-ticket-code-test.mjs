@@ -102,6 +102,37 @@ ok('a scanned ticket number is a ticket, unless an article carries that code', (
   assert.equal(scan.isTicketScan(SALES, '', none), false);
 });
 
+/* Le bon d'avoir et la carte cadeau : reconnus par leur code, jamais pris pour un article ni pour un ticket (25 déc. 2026). */
+ok('a credit note or a gift card is recognised, whatever the scanner did to its dash', () => {
+  for (const raw of ['AV-TESTTESTTEST00', 'avtesttesttest00', ' AV-TESTTESTTEST00\n', 'AV6TESTTESTTEST00']) assert.equal(scan.bonCode(raw), 'AV-TESTTESTTEST00', JSON.stringify(raw));
+  assert.equal(scan.bonCode('CC-TESTTEST0000'), 'CC-TESTTEST0000'); assert.equal(scan.bonCode('cc6testtest0000'), 'CC-TESTTEST0000');
+  for (const raw of ['', null, '43015', '2000000000060', 'AV-TEST', 'AV-TESTTESTTEST000', 'CC-TESTTEST00001', 'AVOIR']) assert.equal(scan.bonCode(raw), '', JSON.stringify(raw));
+});
+
+/* Ce que la caisse montre, réduit à ce que useBon regarde : la fenêtre de paiement, son champ, le bouton « Encaisser ». */
+function counter({ pay = false, opt = false, form = false, other = false, go = true, view = 'vente', busy = false } = {}) {
+  const seen = [], input = { value: '', dispatchEvent: () => seen.push('input'), form: { requestSubmit: () => seen.push('submit ' + input.value) } };
+  const $ = (sel) => (/-m=avoir\]/.test(sel) ? (pay && opt ? { click: () => { seen.push('option'); form = true; } } : null) : /av-code/.test(sel) ? (pay && form ? input : null) : (go ? { click: () => seen.push('encaisser') } : null));
+  const state = { view, checkoutBusy: busy };
+  return { seen, state, use: (code) => scan.useBon(code, { p: 'bq', $, $$: () => (pay || other ? [1] : []), root: {}, state, switchView: (v) => { state.view = v; seen.push('vue ' + v); }, toast: () => seen.push('mot'), tr: (x) => x }) };
+}
+/* l'attente de cinq minutes, tenue à la main : la vraie garderait l'épreuve ouverte */
+const later = []; const realTimer = globalThis.setTimeout;
+ok('the payment window takes a scanned credit note, or the sale opens it with the note', () => {
+  const code = 'AV-TESTTESTTEST00'; globalThis.setTimeout = (fn, ms) => { later.push({ fn, ms }); return 0; };
+  let c = counter({ pay: true, form: true }); assert.equal(c.use(code), true); assert.deepEqual(c.seen, ['input', 'submit ' + code], 'the field is on screen: filled and sent');
+  c = counter({ pay: true, opt: true }); assert.equal(c.use(code), true); assert.deepEqual(c.seen, ['option', 'input', 'submit ' + code], 'the list of means: « Code d’avoir » is chosen first');
+  c = counter({ view: 'clients' }); assert.equal(c.use(code), true); assert.deepEqual(c.seen, ['vue vente', 'encaisser']); assert.equal(c.state.useAvoir, code);
+  c = counter({ go: false }); assert.equal(c.use(code), true); assert.deepEqual(c.seen, ['mot'], 'nothing on the ticket yet: the till says it waits'); assert.equal(c.state.useAvoir, code);
+  assert.equal(later.at(-1).ms, 300000); later.at(-1).fn(); assert.equal(c.state.useAvoir, '', 'five minutes later it no longer waits: never for the next customer');
+  c = counter({ other: true }); assert.equal(c.use(code), false, 'another window is open'); assert.deepEqual(c.seen, []); assert.equal(c.state.useAvoir, undefined);
+  c = counter({ busy: true }); assert.equal(c.use(code), false, 'the card terminal is at work');
+});
+ok('an article that carries such a code keeps it', () => {
+  globalThis.window = { KiwiBoutiqueCatalog: { resolveScan: (c) => (c === 'CCTESTTEST0000' ? { pid: 'p' } : null) } };
+  try { const c = counter(); assert.equal(c.use('CC-TESTTEST0000'), false); assert.deepEqual(c.seen, []); assert.equal(counter().use('AV-TESTTESTTEST00'), true); } finally { delete globalThis.window; globalThis.setTimeout = realTimer; }
+});
+
 ok('the exact number finds its day inside the return window, and only there', () => {
   assert.equal(scan.ticketDayIn(SALES, '43015', day, '2026-11-20', '2026-11-26'), '2026-11-24');
   assert.equal(scan.ticketDayIn(SALES, ' 43015 ', day, '2026-11-20', '2026-11-26'), '2026-11-24');

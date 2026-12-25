@@ -1,9 +1,9 @@
-import { saleClient, root, state, businessDateKey, shiftDateKey, RETAIN_DAYS, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, ensureOriginalSale, stableRefundId, IS_DEMO, merchantSlug, recordReturn, refreshOps, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistStock, persistDay, openVeil, closeVeil, lineDeal, pieceUnitPrice, queueIfOffline, renderBadges, nextStandaloneTicketNumber, firstName, newSaleId, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, payExistingBalance, creditIntent, creditRequest, creditFromServer, persistAvoirs, avoirExpired, refreshRemoteAvoirs, BY_EAN , originalSalePayload } from '../pos-maison.js?v=397';
+import { saleClient, root, state, businessDateKey, shiftDateKey, RETAIN_DAYS, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, ensureOriginalSale, stableRefundId, IS_DEMO, merchantSlug, recordReturn, refreshOps, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistStock, persistDay, openVeil, closeVeil, lineDeal, pieceUnitPrice, queueIfOffline, renderBadges, nextStandaloneTicketNumber, firstName, newSaleId, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, payExistingBalance, creditIntent, creditRequest, creditFromServer, persistAvoirs, avoirExpired, refreshRemoteAvoirs, BY_EAN , originalSalePayload } from '../pos-maison.js?v=399';
 import { exchangeQueue, nextExchange, exchStartToast } from '../exchange-queue.js?v=2';
-import { $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, releaseStock, fmtDayY, fmtValidUntil, barcode, $$, colorLabel, holdStock, renderExchNote, renderGrid, canHoldStock, rayonOf, fmtDT, clById, clientList, printDeliveryNoteNow, lookupScan, commitEan } from './sales.js?v=307';
-import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=307';
-import '../refund-split.js?v=2'; import { gxLabel } from './gift-exchange-entry.js?v=138';
-import { paidCents } from '../pos-boutique/paid-share.js?v=2';
+import { $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, releaseStock, fmtDayY, fmtValidUntil, barcode, $$, colorLabel, holdStock, renderExchNote, renderGrid, canHoldStock, rayonOf, fmtDT, clById, clientList, printDeliveryNoteNow, lookupScan, commitEan } from './sales.js?v=309';
+import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=309';
+import '../refund-split.js?v=2'; import { gxLabel } from './gift-exchange-entry.js?v=140';
+import { paidCents } from '../pos-boutique/paid-share.js?v=2'; import { bonCode, useBon } from '../pos-boutique/ticket-scan.js?v=3';
 import '../money-cents.js?v=8';
 import { mzDeliveryCard } from './delivery.js?v=37';
 import { mzKickForCash } from './drawer.js?v=5';
@@ -564,7 +564,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
       </div>`;
     openVeil('#mz-avoir-veil');
     icons();
-    $$('[data-mz-close]', el).forEach((b) => { b.onclick = () => closeVeil('#mz-avoir-veil'); }); const avNow = $('#mz-av-now', el); if (avNow) avNow.onclick = () => { state.useAvoir = av.code; closeVeil('#mz-avoir-veil'); switchView('vente'); const go = $('#mz-validate:not([disabled])', root); if (go) go.click(); else toast(av.code, (globalThis.window?.KiwiCaisseLang || { tr: (x) => x }).tr('Ajoutez les articles, l’avoir se déduit à l’encaissement.')); };   /* « Utiliser maintenant » : le bon sans douchette */
+    $$('[data-mz-close]', el).forEach((b) => { b.onclick = () => closeVeil('#mz-avoir-veil'); }); const avNow = $('#mz-av-now', el); if (avNow) avNow.onclick = () => { closeVeil('#mz-avoir-veil'); mzBon(av.code); };   /* « Utiliser maintenant » : le bon sans douchette */
     $('#mz-av-print', el).onclick = () => {
       /* Le même papier que le reçu (thermique, file durable), plus l'impression
          système qui le transformait en PDF. Code-barres Code 128 scannable. */
@@ -1891,8 +1891,10 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
     }
   }
 
+  const mzBon = (code) => useBon(code, { p: 'mz', $, $$, root, state, switchView, toast, tr: mt });
   function handleWedge(code) {
     if (scanCapture) { try { scanCapture(code); } catch (_) {} return; }  /* saisie inventaire */
+    const bon = bonCode(code); if (bon && mzBon(bon)) return;             /* bon d'avoir, carte cadeau : déduits du ticket */
     if (state.view === 'inventaire') { invScanHandle(code); return; }   /* fiche stock */
     if (state.view === 'scan') { lookupScan(code); return; }            /* vérif prix/stock */
     commitEan(code);                                                    /* vente → ticket */

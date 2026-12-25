@@ -2338,7 +2338,7 @@ section('Whole-project regressions');
     'stock-alert-truth-test.mjs', 'sweep2-invoice-language-test.mjs', 'sweep2-kds-material-test.mjs',
     'caisse-frozen-cost-test.mjs',
     'lock-caisse-link-test.mjs',
-    'lock-caisse-handoff-test.mjs', 'till-direct-open-browser-test.mjs', 'page-stays-left-browser-test.mjs', 'merge-notice-test.mjs', 'stock-shop-browser-test.mjs',
+    'lock-caisse-handoff-test.mjs', 'till-direct-open-browser-test.mjs', 'page-stays-left-browser-test.mjs', 'merge-notice-test.mjs', 'stock-shop-browser-test.mjs', 'till-scan-browser-test.mjs',
     'till-role-parity-test.mjs', 'commis-floor-test.mjs',
     'operator-roster-route-test.mjs',
     'overheads-test.mjs',
