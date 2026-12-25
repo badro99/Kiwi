@@ -415,7 +415,9 @@
         /* payLabel: someone else pays this bill (« Envoyer · Glovo »): nothing to split, discount or take here. */
         (b.plain || (b.payLabel && !b.sendLabel) ? '' : '<div class="sec2">' + (b.payLabel ? '' : C.button.render({ label: t('bill.split'), id: 'sp', attrs: ' data-w="split"', disabled: !lines.length || paying }) +
         C.button.render({ label: t('bill.discount'), id: 'dc', attrs: ' data-w="discount"', disabled: !lines.length || paying })) +
-        (b.accept ? C.button.render({ label: t('bill.take_payment', { amount: money(b.total || 0) }), id: 'py', attrs: ' data-w="pay"', disabled: !lines.length || paying }) : '') +
+        /* « Envoyer » holds the main place while a dish waits: « Encaisser » stays beside it. It vanished from a table
+           until everything was sent (a client's voice note, 25 Dec 2026); paying sends what is left, then asks for the money. */
+        (sendFirst && (b.accept || !b.payLabel) ? C.button.render({ label: t('bill.take_payment', { amount: money(b.total || 0) }), id: 'py', attrs: ' data-w="pay"', disabled: !lines.length || paying }) : '') +
         // The host's own send-to-kitchen, when the bill is paid later (takeaway, next course).
         (b.sendLabel && !sendFirst ? C.button.render({ label: b.sendLabel, icon: 'send', id: 'sk', attrs: ' data-w="send"', disabled: paying }) : '') +
         (b.addLabel ? C.button.render({ label: b.addLabel, icon: 'add', id: 'ai', attrs: ' data-w="add-items"', disabled: paying }) : '') + '</div>') +
