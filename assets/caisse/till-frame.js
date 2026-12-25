@@ -191,7 +191,7 @@
     function tillKitBill() {
       /* Rien d'ouvert : dire quoi toucher ici (une table, une commande), pas « un plat » qui n'est pas à l'écran. */
       const empty = { title: '', meta: '', lines: [], total: 0, emptyKey: mode === 'salle' ? 'bill.empty.table' : mode === 'vrap' && vrapView === 'board' ? 'bill.empty.order' : '' };
-      if ($('#rp-active').hidden) return empty;
+      if ($('#rp-active').hidden) return Object.assign(empty, typeof dlvBill === 'function' ? dlvBill() : null);   // « Envoyer · Glovo » dès l'addition vide
       /* Le volet livré se traduit un instant APRÈS ce rendu (caisse-lang
          observe le DOM) : l'addition du kit restait « À emporter » en arabe.
          On passe donc le texte au traducteur ici. Le total, que l'addition
@@ -220,7 +220,7 @@
         const sentAt = wasSent ? tillKitClock(open.sentAt) : '';
         const vrapLine = (l, i) => Object.assign(tillKitLine(l, i), wasSent && (l.sent || l.kind === 'fee') ? { sent: true, sentAt, sentQty: 0 } : {});
         return tillKitSplitRest({ title, meta, emptyKey: empty.emptyKey, lines: cart.map(vrapLine), discount: tillKitDiscount(vrapDiscount, disc),
-          total: Math.max(0, gross - disc), sendOnPay: true, sendLabel: tillKitShippedSend(), more: tillKitOverflowRows().length > 0, comment: counterCommentView(), pair: tillKitPair(), ...loyalty });
+          total: Math.max(0, gross - disc), sendOnPay: true, sendLabel: tillKitShippedSend(), more: tillKitOverflowRows().length > 0, comment: counterCommentView(), pair: tillKitPair(), ...loyalty, ...(typeof dlvBill === 'function' ? dlvBill() : null) });
       }
       if (mode === 'order' && selectedId) {
         const order = tableOrders[selectedId] || [];

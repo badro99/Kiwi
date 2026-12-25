@@ -1223,7 +1223,7 @@
       const tt = $('#rp-table-tools'); if (tt) tt.hidden = true;
 
       // Header
-      $('#rp-table').textContent = editing ? `À emporter · #${ticketNoOf(vrapEditingNum)}` : (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('À emporter');
+      const own = typeof dlvCur === 'function' && dlvCur(), head = own ? dlvName(own.id) : (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('À emporter'); $('#rp-table').textContent = editing ? `${head} · #${ticketNoOf(vrapEditingNum)}` : head;
       const sub = $('#rp-substatus');
       sub.dataset.flag = 'ka-yaklo';
       sub.textContent = editing

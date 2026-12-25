@@ -393,7 +393,7 @@
              Persist again at the money boundary so closing the success modal,
              refreshing, or a PWA takeover cannot resurrect an unpaid card. */
           try { persistShift(); } catch (_) {}
-          toast(`Commande ${ticketNo(o)} encaissée · ${fmtMAD(o.total)}`);
+          if (!(typeof dlvIsPlatform === 'function' && dlvIsPlatform())) toast(`Commande ${ticketNo(o)} encaissée · ${fmtMAD(o.total)}`);   // la plateforme : delivery.js le dit, avec son nom
         }
         currentOrder().setEditing(null);
         clearCart();
@@ -429,7 +429,7 @@
       const vrapTitle = $('.main-head[data-mode-section="vrap"] .main-title');
       if (vrapTitle) {
         vrapTitle.innerHTML = `Commande <strong style="color:var(--forest)">${ticketNo(o)}</strong>
-          <span class="order-mode-badge"><i data-lucide="package"></i> à emporter</span>`;
+          <span class="order-mode-badge"><i data-lucide="package"></i> ${o.delivery && typeof dlvName === 'function' ? kdsEsc(dlvName(o.delivery.id)) : 'à emporter'}</span>`;
       }
       renderMenu();
       renderCart();

@@ -80,4 +80,21 @@ try {
     await news(page); await sleep(500);
     assert.deepEqual(await where(page), left, 'Team stays on screen');
   });
+
+  await h.S.run('another shop picked while a page is open: its Home, never a page its menu does not have', async (t) => {
+    const { page } = await walk.open(t, 'dashboard-inventory', 'fr', 'desktop');
+    await venue(page, 'maisonMansour');
+    const pages = await page.evaluate(() => [...new Set([...document.querySelectorAll('.sidebar nav a[data-nav]')]
+      .filter((a) => !a.hidden && getComputedStyle(a).display !== 'none').map((a) => a.dataset.nav))].filter((n) => n !== 'accueil'));
+    const lost = [];
+    for (const nav of pages) {
+      t.step('boutique › ' + nav + ', then the café from the switcher');
+      await press(page, nav); await sleep(450);
+      await venue(page, 'cafeAtlas');
+      const now = await where(page);
+      if (now.active !== 'accueil' || now.leftover) lost.push(nav + ' → ' + now.active + (now.leftover ? ' (' + now.shell + ')' : ''));
+      await venue(page, 'maisonMansour');
+    }
+    assert.deepEqual(lost, [], 'the café opens on its Home');
+  });
 } finally { await h.close(); await h.S.finish(); }

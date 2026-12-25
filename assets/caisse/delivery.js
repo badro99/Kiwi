@@ -35,7 +35,8 @@ const DLV_T = {
   feeLess: { fr: 'Baisser les frais de {n}', en: 'Lower the fee by {n}', ar: 'خفض الرسوم بـ {n}' },
   feeMore: { fr: 'Augmenter les frais de {n}', en: 'Raise the fee by {n}', ar: 'رفع الرسوم بـ {n}' },
   leave: { fr: 'Quitter la livraison', en: 'Leave delivery', ar: 'الخروج من التوصيل' },
-  sent: { fr: '{n} · commande envoyée en cuisine', en: '{n} · order sent to the kitchen', ar: '{n} · أُرسل الطلب إلى المطبخ' },
+  sent: { fr: '{n} · commande {o}envoyée en cuisine', en: '{n} · order {o}sent to the kitchen', ar: '{n} · أُرسل الطلب {o}إلى المطبخ' },
+  noPrice: { fr: 'Aucun plat n’a encore de prix {n}. Ils se règlent dans le tableau de bord : Menu › Livraison.', en: 'No dish has a {n} price yet. Set them in the dashboard: Menu › Delivery.', ar: 'لا يوجد أي طبق بسعر {n} بعد. تُضبط الأسعار في لوحة القيادة: القائمة › التوصيل.' },
   check: { fr: 'Encaissement à vérifier dans le journal avant de réessayer', en: 'Check the journal before trying again', ar: 'تحقق من السجل قبل إعادة المحاولة' },
   handover: { fr: 'Remis au livreur', en: 'Handed to rider', ar: 'سُلّم للسائق' },
   platform: { fr: 'Plateforme', en: 'Platform', ar: 'منصة' },
@@ -43,7 +44,7 @@ const DLV_T = {
   paidBy: { fr: 'Payée par {n}', en: 'Paid by {n}', ar: 'دفعت {n}' },
   cash: { fr: 'Espèces', en: 'Cash', ar: 'نقدًا' },
   cashIn: { fr: 'dans le tiroir', en: 'in the drawer', ar: 'في الدرج' },
-  sentCash: { fr: '{n} · espèces au tiroir, commande envoyée en cuisine', en: '{n} · cash in the drawer, order sent to the kitchen', ar: '{n} · نقدًا في الدرج، أُرسل الطلب إلى المطبخ' },
+  sentCash: { fr: '{n} · espèces au tiroir, commande {o}envoyée en cuisine', en: '{n} · cash in the drawer, order {o}sent to the kitchen', ar: '{n} · نقدًا في الدرج، أُرسل الطلب {o}إلى المطبخ' },
 };
 function dlvLang() {
   try { const l = window.KiwiCaisseLang ? window.KiwiCaisseLang.get() : localStorage.getItem('kiwiCaisseLang'); return l === 'en' || l === 'ar' ? l : 'fr'; } catch (_) { return 'fr'; }
@@ -271,7 +272,8 @@ async function dlvSend(pay) {
   dlvCashPay = false;
   if (settled === 'complete') {
     if (cash) { try { if (typeof openCashDrawer === 'function') openCashDrawer(); } catch (_) {} }
-    toast(dlvT(cash ? 'sentCash' : 'sent', { n: name }));
+    const sale = journal.find((s) => s && s.id === lastSaleId);
+    toast(dlvT(cash ? 'sentCash' : 'sent', { n: name, o: sale && sale.ref ? '#' + sale.ref + ' ' : '' }));
   }
   dlvRepaint();
 }
@@ -295,6 +297,24 @@ document.addEventListener('click', (e) => {
   e.stopImmediatePropagation();
   dlvSend();
 }, true);
+/* L'addition du kit 2027 sur une commande de plateforme : son grand bouton dit « Envoyer · Glovo »,
+   sans « Diviser » ni « Remise » (ce n'est pas la caisse qui encaisse). « Envoyer en cuisine »
+   reste quand le livreur peut payer en espèces : la commande part, elle se règle à son arrivée. */
+function dlvBill() {
+  const c = dlvCur(), P = window.KiwiDelivery && window.KiwiDelivery.pay;
+  if (!c || dlvIsHouse(c)) return null;
+  const bill = { payLabel: dlvT('send', { n: dlvName(c.id) }) };
+  if (!(P && P.cashOn && P.cashOn(c.id))) bill.sendLabel = '';
+  return bill;
+}
+/* Le titre de la page : « Livraison · Glovo », pas « À emporter · vente au comptoir ». Une commande rouverte garde le sien. */
+function dlvTitle() {
+  const c = vrapView === 'builder' && !dlvOpenOrder() && dlvCur();
+  const el = c && document.querySelector('.main-head[data-mode-section="vrap"] .main-title');
+  if (!el) return;
+  const words = dlvIsHouse(c) ? [dlvName(c.id), ''] : [dlvT('pill'), '· ' + dlvName(c.id)];
+  if (el.textContent !== words.join('')) el.innerHTML = dlvEsc(words[0]) + (words[1] ? '<em>' + dlvEsc(words[1]) + '</em>' : '');
+}
 /* Le kit 2027 : son « Encaisser » passe par ici. Vrai = c'est réglé. */
 function dlvPay() {
   if (!dlvIsPlatform()) return false;
@@ -355,6 +375,7 @@ function dlvCSS() {
     + '.kdl-fee-u{font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--k-ink-2,#5b635f)}'
     + '.kdl-fee-v:focus-within{box-shadow:0 0 0 2px color-mix(in srgb,var(--kdl-c,#0B6E4F) 45%,transparent)}'
     + '@media (max-width:520px){.kdl-fee-l{display:none}}'
+    + '.kdl-none{margin:0 0 12px;font-size:15px;line-height:1.4;color:var(--k-warning,#9A6700);text-wrap:pretty}'
     + '.kdl-band-dup{font-size:12px;color:var(--k-warning,#9A6700);white-space:nowrap}'
     + '.kdl-band-x{flex:none;width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:inherit;cursor:pointer}.kdl-band-x svg{width:20px;height:20px}'
     + '.menu-item.is-dlv-off{opacity:.38;filter:grayscale(1)}'
@@ -402,6 +423,8 @@ function dlvBand() {
   const builder = document.getElementById('vrap-builder');
   let band = builder && builder.querySelector('.kdl-band');
   const c = dlvCur(), D = dlvApi();
+  const none = builder && builder.querySelector('.kdl-none'), bare = !!c && !!D && !dlvIsHouse(c) && !D.priced(c.id);
+  if (none && !bare) none.remove();
   if (!builder || !c || !D) { if (band) band.remove(); return; }
   const opt = D.option(c.id) || { id: c.id, name: dlvName(c.id), color: '' };
   if (!band) {
@@ -433,6 +456,11 @@ function dlvBand() {
       + (dlvIsHouse(c) ? dlvFeeHTML() : '<input type="text" inputmode="text" autocomplete="off" spellcheck="false" maxlength="16" aria-label="' + dlvEsc(dlvT('ref', { n: opt.name })) + '" placeholder="' + dlvEsc(dlvT('ref', { n: opt.name })) + '">')
       + '<span class="kdl-band-dup" hidden></span>'
       + (dlvOpenOrder() ? '' : '<button type="button" class="kdl-band-x" aria-label="' + dlvEsc(dlvT('leave')) + '" title="' + dlvEsc(dlvT('leave')) + '">' + DLV_X + '</button>');
+  }
+  /* Une plateforme allumée sans aucun prix grise toute la carte : dire où ils se mettent. */
+  if (bare) {
+    const p = none || band.insertAdjacentElement('afterend', Object.assign(document.createElement('p'), { className: 'kdl-none' })), say = dlvT('noPrice', { n: opt.name });
+    if (p.textContent !== say) p.textContent = say;
   }
   const input = band.querySelector('input:not(.kdl-fee-in)');
   if (input && document.activeElement !== input) input.value = c.ref || '';
@@ -508,6 +536,7 @@ function dlvPaint() {
     else if (vrap && mode === 'vrap') vrap.setAttribute('aria-pressed', 'true');
   }
   dlvBand();
+  dlvTitle();
   const platform = dlvIsPlatform();
   document.body.classList.toggle('kdl-platform', platform);
   const lbl = document.querySelector('#pay-charge .pay-charge-lbl');
@@ -550,7 +579,7 @@ function dlvBoot() {
 document.addEventListener('DOMContentLoaded', () => {
   if (dlvApi()) { dlvBoot(); return; }
   const s = document.createElement('script');
-  s.src = 'assets/delivery.js?v=25';
+  s.src = 'assets/delivery.js?v=26';
   s.onload = dlvBoot;
   document.head.appendChild(s);
 });

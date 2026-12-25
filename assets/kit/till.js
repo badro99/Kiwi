@@ -394,7 +394,7 @@
       var sendFirst = !b.plain && (b.accept || (nSend && !b.sendOnPay));
       var primary = sendFirst
         ? C.button.render({ variant: 'primary', size: 'L', full: true, label: b.accept || t('bill.send', { n: nSend }), id: 'pri', attrs: ' data-w="send"', disabled: paying })
-        : C.button.render({ variant: 'primary', size: 'L', full: true, label: t('bill.take_payment', { amount: money(b.total || 0) }), id: 'pri', attrs: ' data-w="pay"', disabled: !lines.length || paying });
+        : C.button.render({ variant: 'primary', size: 'L', full: true, label: b.payLabel || t('bill.take_payment', { amount: money(b.total || 0) }), id: 'pri', attrs: ' data-w="pay"', disabled: !lines.length || paying });
       /* client.act: the loyalty card's own gesture beside the row, 'scan' (read
          the customer's card with the camera) or 'card' (give the attached
          customer their card on their phone). A sibling, never nested. */
@@ -412,8 +412,9 @@
         icon('redeem', 20, 'ci') + '<span class="cn">' + esc(b.reward) + '</span>' + icon('chevron_right', 20, 'k-ink2') + '</button>' : '';
       var foot = '<footer class="ft">' + cl + rw + part(b.promos) + part(b.discount) + part(b.service) + part(b.split) +
         '<div class="tot"><span class="k-body k-ink2">' + th('bill.total') + '</span><span class="k-title k-num" data-k-total>' + numHtml(money(b.total || 0)) + '</span></div>' +
-        (b.plain ? '' : '<div class="sec2">' + C.button.render({ label: t('bill.split'), id: 'sp', attrs: ' data-w="split"', disabled: !lines.length || paying }) +
-        C.button.render({ label: t('bill.discount'), id: 'dc', attrs: ' data-w="discount"', disabled: !lines.length || paying }) +
+        /* payLabel: someone else pays this bill (« Envoyer · Glovo »): nothing to split, discount or take here. */
+        (b.plain || (b.payLabel && !b.sendLabel) ? '' : '<div class="sec2">' + (b.payLabel ? '' : C.button.render({ label: t('bill.split'), id: 'sp', attrs: ' data-w="split"', disabled: !lines.length || paying }) +
+        C.button.render({ label: t('bill.discount'), id: 'dc', attrs: ' data-w="discount"', disabled: !lines.length || paying })) +
         (b.accept ? C.button.render({ label: t('bill.take_payment', { amount: money(b.total || 0) }), id: 'py', attrs: ' data-w="pay"', disabled: !lines.length || paying }) : '') +
         // The host's own send-to-kitchen, when the bill is paid later (takeaway, next course).
         (b.sendLabel && !sendFirst ? C.button.render({ label: b.sendLabel, icon: 'send', id: 'sk', attrs: ' data-w="send"', disabled: paying }) : '') +

@@ -360,8 +360,8 @@
     "sha": "833b9fcb328b1d2a"
   },
   "assets/caisse-kitchen.js": {
-    "v": "96",
-    "sha": "b77371569e292bda"
+    "v": "97",
+    "sha": "a2545286af60a3c0"
   },
   "assets/caisse-lang-words.js": {
     "v": "44",
@@ -488,8 +488,8 @@
     "sha": "d8f34ecf01121e62"
   },
   "assets/caisse/catalogue.js": {
-    "v": "66",
-    "sha": "df9c812f9cdf8cef"
+    "v": "67",
+    "sha": "78ee86a73fc2e1f8"
   },
   "assets/caisse/closing.js": {
     "v": "7",
@@ -508,8 +508,8 @@
     "sha": "82efa04bc1115927"
   },
   "assets/caisse/delivery.js": {
-    "v": "29",
-    "sha": "2f0a8e590599c272"
+    "v": "31",
+    "sha": "fc09206b5457d171"
   },
   "assets/caisse/discounts.js": {
     "v": "19",
@@ -588,8 +588,8 @@
     "sha": "4e87a6fa79ae9f90"
   },
   "assets/caisse/till-frame.js": {
-    "v": "81",
-    "sha": "948321d2f0e86ae1"
+    "v": "83",
+    "sha": "5c5ed695ffaf3820"
   },
   "assets/caisse/two-tills.js": {
     "v": "7",
@@ -900,8 +900,8 @@
     "sha": "588f776036317544"
   },
   "assets/delivery.js": {
-    "v": "25",
-    "sha": "3939e6fb41f48eac"
+    "v": "26",
+    "sha": "764c08b8c5c488ee"
   },
   "assets/demo-banking/blue.css": {
     "v": "1",
@@ -1388,8 +1388,8 @@
     "sha": "5328fd29d491edb4"
   },
   "assets/interactive.js": {
-    "v": "91",
-    "sha": "79777112d3264654"
+    "v": "92",
+    "sha": "52c133f4b1d3c303"
   },
   "assets/interactive/handlers.js": {
     "v": "36",
@@ -1680,8 +1680,8 @@
     "sha": "2db287699b7b92f3"
   },
   "assets/kit/till.js": {
-    "v": "78",
-    "sha": "36e2a2188763426c"
+    "v": "79",
+    "sha": "cb0ae5401965b634"
   },
   "assets/kit/tokens-2027.css": {
     "v": "5",
@@ -2280,8 +2280,8 @@
     "sha": "642cfa4fb5362626"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "700",
-    "sha": "b852d962b29cf787"
+    "v": "701",
+    "sha": "a41c84354820a14f"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3576,8 +3576,8 @@
     "sha": "bed46bc70ddd188d"
   },
   "assets/team.js": {
-    "v": "384",
-    "sha": "0e3d2589dbe259ca"
+    "v": "385",
+    "sha": "56d9e0cffad4e3e1"
   },
   "assets/team/access-rules.js": {
     "v": "12",

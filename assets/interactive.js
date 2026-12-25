@@ -2113,7 +2113,7 @@ ar: {
      * still a class change, and calm-repaint reads a class change on a parent
      * as a NAVIGATION: every repaint of Planning/Équipe replayed the page fade
      * (Jon's Burgers, 26 nov. 2026). */
-    [...b.classList].forEach((c) => { if (c.indexOf('page-') === 0 && c !== want) b.classList.remove(c); });
+    [...b.classList].forEach((c) => { if (c.indexOf('page-') === 0 && c !== want) b.classList.remove(c); }); if (name !== 'genpage') document.querySelector('.dash-genpage')?.remove();   // tout de suite : au changement d'établissement, son module la repeignait avant l'observateur
     if (want && !b.classList.contains(want)) b.classList.add(want);
   }
 

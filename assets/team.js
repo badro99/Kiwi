@@ -764,8 +764,9 @@ import {} from './team/roster-list.js?v=10';
        venue and period on screen (first open, store switch, cloud pull). */
     { const root = memberState.current(); restorePeriodLock(root, root.periodKind || 'week', buildPeriod(root.periodKind || 'week')); }
     if (pageMode === 'payroll') {
-      const payrollNav = document.querySelector('.sidebar nav a[data-nav="payroll"]');
-      if (!payrollNav?.classList.contains('active') && document.body.classList.contains('page-genpage')) {
+      /* Quittée (un autre établissement choisi, par exemple), la page Planning ne se rouvre
+         pas d'elle-même à la prochaine nouvelle de l'équipe. */
+      if (!teamOnScreen()) {
         deactivateTeam();
         return;
       }

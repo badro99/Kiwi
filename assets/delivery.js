@@ -163,6 +163,8 @@
     const e = doc().prices[String(itemId)];
     return e && e.by ? num(e.by[pid]) : null;
   }
+  /* Cette plateforme vend-elle au moins un plat ? Allumée sans aucun prix, la caisse n'y vend rien. */
+  const priced = (pid) => Object.values(doc().prices || {}).some((e) => !!e && !!e.by && num(e.by[pid]) != null);
   function choicePriceOf(choiceId, pid) {
     const e = doc().choices[String(choiceId)];
     return e && e.by ? num(e.by[pid]) : null;
@@ -501,6 +503,7 @@
     save: { fr: 'Enregistrer', en: 'Save', ar: 'حفظ' },
     cancel: { fr: 'Annuler', en: 'Cancel', ar: 'إلغاء' },
     saved: { fr: 'Livraison enregistrée', en: 'Delivery saved', ar: 'تم حفظ التوصيل' },
+    bare: { fr: 'Aucun plat n’a de prix {n} : la caisse ne peut rien y vendre. « Remplir les prix » les calcule depuis la salle.', en: 'No dish has a {n} price: the till cannot sell anything there. « Fill prices » works them out from dine-in.', ar: 'لا يوجد أي طبق بسعر {n}: لا يمكن للصندوق بيع أي شيء هناك. زر «ملء الأسعار» يحسبها من أسعار القاعة.' },
     errRate: { fr: 'Une commission va de 0 à 60 %.', en: 'A commission is between 0 and 60 %.', ar: 'العمولة بين 0 و60 %.' },
     priceRow: { fr: 'Prix par plateforme', en: 'Price per platform', ar: 'السعر حسب المنصة' },
     notSold: { fr: 'pas vendu', en: 'not sold', ar: 'غير معروض' },
@@ -787,7 +790,8 @@
       Object.keys(pending).forEach((k) => delete pending[k]);
       save(next);
       setCommissions(com);
-      if (final) { try { K.toast(tr(S.saved), { type: 'success' }); } catch (_) {} }
+      const bare = platforms().filter((p) => p.on && !priced(p.id)).map((p) => p.name).join(', ');
+      if (final) { try { K.toast(tr(S.saved), bare ? { type: 'warn', desc: tr(S.bare).split('{n}').join(bare) } : { type: 'success' }); } catch (_) {} }
       return true;
     }
   }
@@ -1070,7 +1074,7 @@
     HOUSE, PRESETS, COLORS,
     doc, store, merge, blank,
     options, option, enabled, platforms, house, labelOf, isChannel,
-    priceOf, choicePriceOf, slotKey, formulaExtraOf, setItemPrices, setChoicePrices, bulkFill,
+    priceOf, priced, choicePriceOf, slotKey, formulaExtraOf, setItemPrices, setChoicePrices, bulkFill,
     logoHTML, badgeHTML, ensureCSS,
     commissionOf, setCommissions, openSettings,
     pay: window.KiwiDeliveryPay,   /* versements et espèces par plateforme (plus haut), lus par la caisse à travers KiwiDelivery */
