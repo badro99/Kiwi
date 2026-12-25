@@ -3,19 +3,17 @@
  * Chaque recherche rend { facts, card } : `facts` est ce que le modèle lit (peu de mots, des
  * montants en dirhams déjà calculés), `card` ce que l'écran dessine. Le modèle n'additionne rien. */
 import { period, against, periodName, list, dow, span, add, DAYS, monthEnd } from './period.mjs';
-import { sense as senseOf } from './read/names.mjs';
-import { letters } from './read/norm.mjs';
-
-const sense = (w) => senseOf(letters(w));
+import { alike, fold, folk, kin, match } from './match.mjs';
+import { houses } from './house.mjs';
+export { fold, match };
 
 export const mad = (cents) => Math.round(cents) / 100;
 export const pct = (a, b) => (b ? Math.round((a - b) / b * 1000) / 10 : null);
 export const r1 = (x) => Math.round(x * 10) / 10;
-export const fold = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’'`]/g, ' ').replace(/\s+/g, ' ').trim();
 export class Ask extends Error { constructor(code, info = {}) { super(code); this.code = code; this.info = info; } }
 
-export function readPeriod(shop, text, dflt = 'this_month') {
-  const p = period(text || dflt, shop.today);
+export function readPeriod(shop, text, dflt = 'this_month', o) {
+  const p = period(text || dflt, shop.today, o);
   if (!p) throw new Ask('period-unknown', { got: String(text).slice(0, 40), examples: ['yesterday', 'last_month', '2026-11', 'last_3_saturdays', '2026-12-01..2026-12-15'] });
   return p;
 }
@@ -32,23 +30,11 @@ export async function vatOf(shop) {
   return { known: none || base != null || v.periods.length > 0, none, rate: none ? 0 : base, at, ht: (ttc, cat, day = shop.today) => ttc / (1 + at(cat, day) / 100) };
 }
 
-/* Retrouver un article, un rayon, un vendeur, un client comme on le dit : « tajine poulet », « the menthe ». */
-export function match(name, names) {
-  const q = fold(name); if (!q) return [];
-  const all = [...new Set(names.filter(Boolean))], ex = all.filter((n) => fold(n) === q);
-  if (ex.length) return ex;
-  const inc = all.filter((n) => fold(n).includes(q)); if (inc.length) return inc;
-  const words = q.split(' ').filter((w) => w.length > 2).map((w) => w.replace(/s$/, ''));
-  const hits = all.map((n) => ({ n, k: words.filter((w) => fold(n).includes(w)).length })).filter((x) => x.k);
-  const best = Math.max(0, ...hits.map((x) => x.k));
-  if (best) return hits.filter((x) => x.k === best).map((x) => x.n);
-  /* le même mot dans une autre langue : « chicken », « قهوة » ; un mot connu qui n'y est pas n'est pas une faute de frappe. */
-  const ids = q.split(' ').map(sense).filter(Boolean); if (ids.length) { const S = all.map((n) => { const has = fold(n).split(' ').map(sense); return { n, k: ids.filter((x) => has.includes(x)).length }; }), top = Math.max(...S.map((x) => x.k), 0); return top ? S.filter((x) => x.k === top).map((x) => x.n) : []; }
-  /* une ou deux lettres d'écart : « tajin poulé » */
-  const near = all.map((n) => ({ n, d: Math.min(...fold(n).split(' ').map((w) => lev(w, q.split(' ')[0]))) })).filter((x) => x.d <= (q.length > 5 ? 2 : 1));
-  return near.sort((a, b) => a.d - b.d).slice(0, 3).map((x) => x.n);
-}
-function lev(a, b) { const d = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { let p = i - 1; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } } return d[b.length]; }
+/* Une seule personne : celle qu'on a nommée. Plusieurs du même nom : on demande laquelle. Aucune : `none` dit quoi répondre. */
+export function oneOf(said, names, slot, none) { const n = folk(said, names); if (!n.length) throw none(); if (n.length > 1) throw new Ask('several-items-match', { which_one: n.slice(0, 8), slot }); return n[0]; }
+/* « La boucherie » ne choisit pas entre deux maisons : on demande laquelle. Aucune : null, et `noHouse` le dit, les plus proches d'abord. */
+export function oneHouse(said, names) { const n = houses(said, names); if (n.length > 1) throw new Ask('which-supplier', { suppliers: n.slice(0, 8) }); return n[0] || null; }
+export const noHouse = (said, names) => new Ask('supplier-unknown', { asked: String(said).slice(0, 60), suppliers: [...new Set([...kin(said, names), ...names])].slice(0, 8) });
 export async function soldNames(shop) {
   const m = await shop.menu(), c = m ? null : await shop.catalog(), out = [];
   if (m) for (const n of [...m.items.map((i) => i.name), ...(m.old || [])]) out.push(n); if (c) for (const p of c.products || []) out.push(p.name);
@@ -73,9 +59,9 @@ const BY = { day: 1, week: 1, month: 1, hour: 1, weekday: 1, item: 1, category: 
 export async function sales(shop, a, lang = 'fr') {
   const p = readPeriod(shop, a.period), first = await known(shop, p), facts = { period: { from: p.from, to: p.to, name: periodName(p, shop.today, lang), in_progress: p.live || undefined } };
   const filter = {}; let item = null, cat = null, who = null;
-  if (a.item) { const m = match(a.item, await soldNames(shop)); if (!m.length) throw new Ask('item-not-sold', { asked: a.item }); item = m; }
-  if (a.category) { const cats = [...new Set((await shop.lines({ from: add(shop.today, -120), to: shop.today })).map((l) => l.cat))], m = match(a.category, cats); if (!m.length) throw new Ask('category-unknown', { categories: cats }); cat = m[0]; }
-  if (a.seller) { const t = await shop.team(), m = match(a.seller, t.members.map((x) => x.name)); who = t.members.find((x) => x.name === m[0]); if (!who) throw new Ask('person-unknown', { asked: a.seller, team: t.members.map((x) => x.first) }); filter.seller = who.id; }
+  if (a.item) { const all = await soldNames(shop), m = match(a.item, all); if (!m.length) throw new Ask('item-not-sold', { asked: String(a.item).slice(0, 60), near: alike(a.item, all) }); item = m; }
+  if (a.category) { const cats = [...new Set((await shop.lines({ from: add(shop.today, -120), to: shop.today })).map((l) => l.cat))], m = match(a.category, cats, { strict: true }); if (!m.length) throw new Ask('category-unknown', { asked: String(a.category).slice(0, 60), categories: cats }); cat = m[0]; }
+  if (a.seller) { const t = await shop.team(); who = t.members.find((x) => x.name === oneOf(a.seller, t.members.map((y) => y.name), 'seller', () => new Ask('person-unknown', { asked: String(a.seller).slice(0, 60), slot: 'seller', team: t.members.map((y) => y.first) }))); filter.seller = who.id; }
   if (a.channel) filter.channel = a.channel === 'dine_in' ? 'dine-in' : a.channel;
   const cmp = a.compare === 'last_year' || a.compare === 'previous' || !a.compare ? against(p, shop.today, a.compare || 'previous') : readPeriod(shop, a.compare);
   /* On ne compare qu'à une période entière : la boutique ouverte en novembre ferait « 585 % de plus » que « l'année d'avant ». */

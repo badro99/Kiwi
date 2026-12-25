@@ -13,11 +13,11 @@ import { starters } from '../core/next.mjs';
 import { gesture, nod } from '../core/read/gesture.mjs';
 
 /* Une question en retour qui porte une liste : chaque réponse devient un bouton. */
-const LIST = { 'several-items-match': 'which_one', 'which-person': 'team', 'person-unknown': 'team', 'which-supplier': 'suppliers', 'supplier-unknown': 'suppliers', 'nothing-to-order-from-them': 'others', 'client-unknown': 'who_owes', 'category-unknown': 'categories', 'item-unknown': 'categories', 'too-many-items': 'categories', 'which-item': 'some_items' };
+const LIST = { 'several-items-match': 'which_one', 'which-person': 'team', 'person-unknown': 'team', 'which-supplier': 'suppliers', 'supplier-unknown': 'suppliers', 'nothing-to-order-from-them': 'others', 'client-unknown': ['near', 'who_owes'], 'category-unknown': 'categories', 'item-unknown': ['near', 'categories'], 'item-not-sold': 'near', 'expense-unknown': 'suppliers', 'too-many-items': 'categories', 'which-item': 'some_items' };
 const SLOT = { change: 'items', message: 'to', customers: 'name', team: 'person', salary: 'person', file: 'person' }, FIELD = { suppliers: 'supplier', categories: 'category' };
 /* Le choix touché, à sa place dans la demande : un rayon remplace les articles ; un article de la carte se lit dans sa fiche. */
 function pickOne(one, field, v) {
-  if (field !== 'categories') { const slot = SLOT[one.name] || FIELD[field] || 'item'; return [one.name, { ...one.args, [slot]: slot === 'items' ? [v] : v }]; }
+  if (field !== 'categories') { const slot = one.r.info.slot || (field === 'suppliers' && one.name !== 'message' ? 'supplier' : SLOT[one.name] || FIELD[field] || 'item'); return [one.name, { ...one.args, [slot]: slot === 'items' ? [v] : v }]; }
   if (one.name === 'change') return ['change', { ...one.args, items: undefined, category: v }]; if (one.name === 'item' && !['price', 'percent', 'add', 'ingredient'].some((k) => one.args[k] != null)) return ['sales', { by: 'item', category: v, period: 'last_30_days' }]; if (one.name === 'item') return ['item', { ...one.args, item: 'all', category: v }];
   return [one.name, { ...one.args, item: undefined, category: v }];
 }
@@ -34,8 +34,8 @@ export function asker(app) {
   /* Les fiches, la suite, et ce que la conversation retient. */
   function show(run, parts, text, turn) {
     const { a, T } = run; if (text) a.say(text); const good = parts.filter((p) => p.r.card); good.forEach((p) => a.card(p.r.card));
-    const one = parts.length === 1 && parts[0], list = one && one.r.ask && one.r.info && one.r.info[LIST[one.r.ask]];
-    if (Array.isArray(list) && list.length) a.chips(list.slice(0, 8).map((v) => (typeof v === 'object' ? v.name : v)).filter(Boolean).map((v) => ({ label: v, go: () => direct(...pickOne(one, LIST[one.r.ask], v), v) })));
+    const one = parts.length === 1 && parts[0], key = one && one.r.ask && one.r.info && [].concat(LIST[one.r.ask] || []).find((k) => Array.isArray(one.r.info[k]) && one.r.info[k].length), list = key && one.r.info[key];
+    if (list) a.chips(list.slice(0, 8).map((v) => (typeof v === 'object' ? v.name : v)).filter(Boolean).map((v) => ({ label: v, go: () => direct(...pickOne(one, key, v), v) })));
     else if (one && one.r.info && one.r.info.empty) a.chips([{ label: w('addGoods'), go: () => app.x.openPage('menu') }]);
     else if (one && one.r.ask === 'tax-profile-missing') a.chips([{ label: w('start'), go: () => app.go('tax') }]);
     const main = good[good.length - 1] || parts[0]; a.done(main && { ...main.r, args: main.args }, main && main.name);

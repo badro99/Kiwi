@@ -1,6 +1,8 @@
 /* Kiwi AI · les pièces communes des fiches et des écrans : le grand chiffre, la fiche, la ligne, le bouton, les onglets. */
 import { h, icon } from './dom.mjs';
 
+/* Un prix ou un paiement à approuver : au centime près. */
+export const exact = (v, x, cls) => h('div', { class: ['big', cls] }, x.u.nx(v), h('span', { class: 'unit' }, x.cur));
 export const big = (v, x, cls) => h('div', { class: ['big', cls] }, x.u.n(v), h('span', { class: 'unit' }, x.cur));
 /* Ce que ça change dans la poche : toujours avec son signe. */
 export const gain = (v, x) => h('div', { class: ['big', v < 0 && 'neg'] }, h('span', { dir: 'ltr' }, (v < 0 ? '−' : '+') + x.u.n(Math.abs(v))), h('span', { class: 'unit' }, x.cur));
@@ -16,6 +18,8 @@ export function box(title, { table, side, cls, x } = {}, ...kids) {
   el.append(body); if (table && table.length > 1) el.append(h('table', { class: 'tbl' }, h('tbody', null, table.map((r) => h('tr', null, r.map((c, i) => h(i ? 'td' : 'th', i ? null : { scope: 'row' }, c)))))));
   return el;
 }
+/* La fiche a été corrigée à la main : la phrase au-dessus se redit (talk.mjs). sig : ce que la phrase raconte ; rien ne part tant qu'il n'a pas bougé. */
+export const retell = (el, c, sig, text) => { if (c.told === undefined) c.told = sig; else if (c.told !== sig) { c.told = sig; el.dispatchEvent(new CustomEvent('retold', { detail: text })); } };
 export const row = ({ ic, name, sub, val, side, cls, end, onclick }) => h(onclick ? 'button' : 'div', { class: ['row', cls], type: onclick ? 'button' : null, onclick }, ic ? h('span', { class: 'ri' }, typeof ic === 'string' ? icon(ic) : ic) : null, h('span', { class: 'rn' }, h('b', null, name), sub ? h('small', null, sub) : null), val != null || side ? h('span', { class: 'rv' }, val != null ? h('b', null, val) : null, side ? h('small', null, side) : null) : null, end || null);
 export const btn = (label, { ic, kind = 'soft', onclick, cls } = {}) => h('button', { type: 'button', class: ['btn', kind, cls], onclick }, ic ? icon(ic) : null, label);
 /* Des onglets : la lentille glisse d'un choix à l'autre. */

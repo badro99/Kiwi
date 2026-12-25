@@ -15,8 +15,9 @@ export function d1(sqlite) {
   return { prepare: (sql) => st(sql), batch: async (l) => l.map((s) => s.__all()), exec: async (s) => { sqlite.exec(s); } };
 }
 let made = null;
-export async function localShops() {
-  if (made) return made;
+/* fresh : une base neuve, pour un essai qui écrit. */
+export async function localShops({ fresh = false } = {}) {
+  if (made && !fresh) return made;
   const db = new DatabaseSync(':memory:'), out = {};
   db.exec(fs.readFileSync(path.join(ROOT, 'schema.sql'), 'utf8'));
   for (const make of [atlas, nour]) {
@@ -24,6 +25,6 @@ export async function localShops() {
     db.prepare("INSERT INTO accounts(id,email,business,salt,hash,created_ts,status) VALUES(?,?,?,'s','h',?,'active')").run(id, s.key + '@kiwi-ai.test', s.name, NOW);
     seed(db, s, id, NOW); out[s.key] = s;
   }
-  return (made = { db, env: { DB: d1(db) }, shops: out });
+  const all = { db, env: { DB: d1(db) }, shops: out }; if (!fresh) made = all; return all;
 }
 export async function localShop(key) { const L = await localShops(); return { env: L.env, db: L.db, shop: await openShop(L.env, L.shops[key].merchant, { now: NOW }) }; }

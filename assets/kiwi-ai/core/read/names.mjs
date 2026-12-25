@@ -26,9 +26,11 @@ export const tokens = (s) => String(s).split(/[^a-z0-9\u0621-\u064a]+/).filter(B
 
 /* Le son d'un mot : ses consonnes, les mêmes pour « Salma » et « سلمى », « spaghetti » et « سباغيتي ». */
 const AR = { ب: 'b', ت: 't', ث: 't', ج: 'j', ح: 'h', خ: 'k', د: 'd', ذ: 'd', ر: 'r', ز: 'z', س: 's', ش: 'c', ص: 's', ض: 'd', ط: 't', ظ: 'd', غ: 'k', ف: 'f', ق: 'k', ك: 'k', ل: 'l', م: 'm', ن: 'n', ه: 'h', ا: 'a', و: 'o', ي: 'i', ع: '' };
-const loud = (w) => { let s = w; if (ARABIC.test(w)) s = [...w.replace(/ه$/, 'ا')].map((c) => AR[c] ?? '').join(''); else s = w.replace(/7/g, 'h').replace(/[95]/g, 'k').replace(/[32]/g, '').replace(/tch|sh/g, 'ch').replace(/ch/g, 'c').replace(/c(?=[eiy])/g, 's').replace(/(^|[^h])c(?![h])/g, (m, a) => a + (w.includes('ch') || w.includes('sh') ? 'c' : 'k')).replace(/ph/g, 'f').replace(/gh|kh|q/g, 'k').replace(/th/g, 't').replace(/dj|g(?=[ei])/g, 'j').replace(/g/g, 'k').replace(/p/g, 'b').replace(/v|w(?=[aei])/g, (m) => (m === 'v' ? 'f' : 'o')).replace(/x/g, 'ks').replace(/ou|oo|u|w/g, 'o').replace(/y|ee/g, 'i').replace(/e/g, 'a').replace(/ah$|a$/g, 'a'); return s.replace(/(.)\1+/g, '$1'); };
-const bones = (s) => s.replace(/[aoi]/g, '');
+export const loud = (w) => { let s = w; if (ARABIC.test(w)) s = [...w.replace(/ه$/, 'ا')].map((c) => AR[c] ?? '').join(''); else s = w.replace(/7/g, 'h').replace(/[95]/g, 'k').replace(/[32]/g, '').replace(/tch|sh/g, 'ch').replace(/ch/g, 'c').replace(/c(?=[eiy])/g, 's').replace(/(^|[^h])c(?![h])/g, (m, a) => a + (w.includes('ch') || w.includes('sh') ? 'c' : 'k')).replace(/ph/g, 'f').replace(/gh|kh|q/g, 'k').replace(/th/g, 't').replace(/dj|g(?=[ei])/g, 'j').replace(/g/g, 'k').replace(/p/g, 'b').replace(/v|w(?=[aei])/g, (m) => (m === 'v' ? 'f' : 'o')).replace(/x/g, 'ks').replace(/ou|oo|u|w/g, 'o').replace(/y|ee/g, 'i').replace(/e/g, 'a').replace(/ah$|a$/g, 'a'); return s.replace(/(.)\1+/g, '$1'); };
+export const bones = (s) => s.replace(/[aoi]/g, '');
 export const skeleton = (w) => bones(loud(w));
+/* Karim et Karima, Rachid et « رشيدة » : une lettre, et c'est quelqu'un d'autre. */
+export const other = (a, b) => { const A = ARABIC.test(a), B = ARABIC.test(b); if (A === B) { const f = (w) => (A ? /[اه]$/ : /ah?$/).test(w); return f(a) !== f(b); } const [ar, la] = A ? [a, b] : [b, a]; return /ah?$/.test(la) ? !/[اهيء]$/.test(ar) : /[اه]$/.test(ar) && !/[aeiy]h?$/.test(la); };
 /* L'arabe n'écrit pas les voyelles courtes : ses lettres doivent se retrouver, dans l'ordre, dans le nom latin (هدى → Houda, mais pas هادي). */
 const within = (x, y) => { let i = 0; for (const c of y) if (c === x[i]) i++; return i >= x.length; };
 export function sounds(a, b) {
@@ -45,15 +47,15 @@ const cache = new Map();
 const keysOf = (n, norm, person) => { const id = person ? '@' + n : n; let k = cache.get(id); if (!k) { if (cache.size > 6000) cache.clear(); const all = tokens(norm(n).replace(/^the(?= |$)/, 'thes')), t = all.filter((w) => !SMALL.has(w) && (w.length > 1 || all.length === 1)); cache.set(id, k = (t.length ? t : all).map((w) => ({ w, k: person ? stem(w) : key(w) }))); } return k; };
 
 /* Le meilleur nom, ou les meilleurs à égalité (« les tajines » : tous). `said` : les mots de la phrase qui l'ont dit. */
-export function findName(text, names, norm, { person = false, loose = true, weak = false, common = () => false } = {}) {
+export function findName(text, names, norm, { person = false, human = false, loose = true, weak = false, common = () => false } = {}) {
   /* « le thé » est une boisson, « the best » est de l'anglais. */
   const T = tokens(String(text).replace(/(?<![a-z0-9])(le|un|du|de|mon|d|les|au|des|ton|tes|mes) the(?![a-z0-9])/g, '$1 thes').replace(/(?<![a-z0-9])the (?=a la|menthe|vert|noir|marocain)/g, 'thes ')), K = T.map((t) => (t === 'the' ? '' : person ? stem(ARABIC.test(t) ? strip(t) : t) : key(t))), dull = T.map(common); let best = 0, out = [];
   for (const name of names) {
     const ks = keysOf(name, norm, person); if (!ks.length) continue; let hit = 0, sure = 0; const said = new Set();
     for (const { w, k } of ks) {
       let i = K.findIndex((x, j) => (x === k || ALSO[x] === k && ALSOSAID.test(T[j])) && !said.has(j)), v = 1;
-      if (i < 0 && loose && w.length > 4) { i = T.findIndex((t, j) => !said.has(j) && !dull[j] && !ARABIC.test(t) && t.length > 3 && !sense(t) && (stem(t) === stem(w) || (t[0] === w[0] && lev(stem(t), stem(w)) <= (w.length > 7 ? 2 : 1)))); v = 0.8; }
-      if (i < 0) { i = T.findIndex((t, j) => !said.has(j) && !dull[j] && ARABIC.test(t) !== ARABIC.test(w) && !sense(t) && t.length > 2 && (sounds(t, w) || sounds(strip(t), w)) >= (person ? 1 : 2)); v = 0.7; }
+      if (i < 0 && loose && w.length > 4) { i = T.findIndex((t, j) => !said.has(j) && !dull[j] && !ARABIC.test(t) && t.length > 3 && !sense(t) && !(human && other(t, w)) && (stem(t) === stem(w) || (t[0] === w[0] && lev(stem(t), stem(w)) <= (w.length > 7 ? 2 : 1)))); v = 0.8; }
+      if (i < 0) { i = T.findIndex((t, j) => !said.has(j) && !dull[j] && ARABIC.test(t) !== ARABIC.test(w) && !sense(t) && t.length > 2 && !(human && other(t, w)) && (sounds(t, w) || sounds(strip(t), w)) >= (person ? 1 : 2)); v = 0.7; }
       if (i >= 0) { said.add(i); hit += v; if (weak || !WEAK.has(k)) sure++; }
     }
     if (!hit || (!sure && (hit < ks.length || (ks.length === 1 && person)))) continue;

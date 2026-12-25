@@ -15,7 +15,7 @@ const on = (lang) => { const l = MAKERS[lang] ? lang : 'fr', S = of(l); return m
 const clean = (t) => String(t || '').replace(/ +/g, ' ').replace(/…\./g, '…').trim();
 
 export function lead(name, r, focus, lang, about) {
-  const L = on(lang), f = r.facts || {}, T = L.lead[name] || {};
+  const L = on(lang), f = r.facts || {}, T = { ...L.lead[name], ...of(lang).first[name] };
   /* « un résumé » : le total d'abord, puis le classement. */
   if (focus === 'summary') return f.split === 'item' && f.tickets ? { text: say(name, { facts: { ...f, split: undefined, sorted_by: undefined, rows: undefined } }, lang) } : null;
   const fn = focus === 'sure' ? T.sure || L.sure : T[focus]; if (!fn) return null;

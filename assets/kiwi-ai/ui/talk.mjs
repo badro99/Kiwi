@@ -6,7 +6,7 @@ import { btn } from './parts.mjs';
 import { shotButton } from './scan.mjs';
 import { follow, starters } from '../core/next.mjs';
 
-const STEP = { sales: 's_sales', why_changed: 's_why', item: 's_item', menu_review: 's_menu', stock: 's_stock', profit: 's_money', margin_trend: 's_money', expenses: 's_money', supplier_prices: 's_money', cash_ahead: 's_money', calc: 's_money', team: 's_team', cancellations: 's_team', salary: 's_team', shop_info: 's_shop', customers: 's_people', forecast: 's_ahead', goal: 's_ahead', taxes: 's_tax', tax_rule: 's_tax', today_list: 's_sales' };
+const STEP = { sales: 's_sales', why_changed: 's_why', item: 's_item', menu_review: 's_menu', stock: 's_stock', profit: 's_money', margin_trend: 's_money', expenses: 's_money', supplier_prices: 's_money', cash_ahead: 's_money', owed: 's_money', cheques: 's_money', calc: 's_money', team: 's_team', cancellations: 's_team', salary: 's_team', shop_info: 's_shop', customers: 's_people', forecast: 's_ahead', goal: 's_ahead', taxes: 's_tax', tax_rule: 's_tax', today_list: 's_sales' };
 export const stepName = (tool, x) => x.w(STEP[tool] || 's_do');
 export function talkView(x, old = null, shop = null) {
   const list = h('div', { class: 'thread', role: 'log', 'aria-live': 'polite' }), el = h('div', { class: 'talk' }, list);
@@ -27,7 +27,8 @@ export function talkView(x, old = null, shop = null) {
     const me = {
       box, step(name) { me.tell(stepName(name, x)); }, tell(t) { if (box.classList.contains('ok')) return; step.replaceChildren(h('span', null, t)); },
       say(t) { if (!text) { if (!t) return; text = h('div', { class: 'say', dir: 'auto' }); body.prepend(text); } text.hidden = !t; text.replaceChildren(...rich(t)); },
-      card(c) { const k = cardFor(c, x); if (k) { k.classList.add('in'); body.append(k); } return k; },
+      card(c) { const k = cardFor(c, x); if (k) { k.classList.add('in'); body.append(k); /* Un montant corrigé sur la fiche : la phrase au-dessus ne dit plus l'ancien. */
+        k.addEventListener('retold', (e) => { const t = T.turns.find((z) => (z.cards || []).includes(c)); if (t && t.cards.length > 1) return; me.say(e.detail); if (t) { t.text = e.detail; x.keep(); } }); } return k; },
       note(n) { body.append(n); }, chips,
       /* Kiwi attend une réponse : le K se repose, puis reprend. */
       rest(on) { M.classList.toggle('work', !on); step.replaceChildren(...(on ? [] : [h('span', null, x.w('s_think'))])); },

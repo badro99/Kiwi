@@ -16,10 +16,11 @@ export function bars(items, { fmt, usual, every, cls, tip } = {}) {
   return h('div', { class: ['bars', cls] }, hover(plot, items.length, (i) => { const x = items[i]; return tip ? tip(x) : [x.t || x.l, fmt(x.v || 0) + (x.u && usual ? ' · ' + usual + ' ' + fmt(x.u) : '')]; }), h('div', { class: 'axis' }, items.map((x, i) => h('span', null, i % step === 0 ? x.l : ''))));
 }
 /* items : [{ l, v }] ; une courbe et son dernier point. */
-export function line(items, { fmt, step = false, every, floor } = {}) {
+/* zero : la ligne du zéro, quand la courbe passe dessous. */
+export function line(items, { fmt, step = false, every, floor, zero } = {}) {
   const V = items.map((x) => x.v), hi = Math.max(...V), lo0 = Math.min(...V), pad = (hi - lo0 || hi || 1) * 0.25, lo = floor != null ? floor : lo0 - pad, top = hi + pad, X = (i) => (items.length < 2 ? 50 : i / (items.length - 1) * 100), Y = (v) => 100 - (v - lo) / (top - lo || 1) * 100, k = every || Math.ceil(items.length / 6);
-  const d = items.map((x, i) => (i ? (step ? `H${X(i)}V${Y(x.v)}` : `L${X(i)} ${Y(x.v)}`) : `M${X(0)} ${Y(x.v)}`)).join(''), last = items.length - 1;
-  const box = h('div', { class: 'plot curve' }, h('svg', { viewBox: '0 0 100 100', preserveAspectRatio: 'none' }, h('path', { class: 'area', d: d + `L${X(last)} 100L0 100Z` }), h('path', { class: 'stroke', d, 'vector-effect': 'non-scaling-stroke' })), h('u', { class: 'dot', style: { left: X(last) + '%', top: Y(V[last]) + '%' } }));
+  const d = items.map((x, i) => (i ? (step ? `H${X(i)}V${Y(x.v)}` : `L${X(i)} ${Y(x.v)}`) : `M${X(0)} ${Y(x.v)}`)).join(''), last = items.length - 1, base = zero ? Math.max(0, Math.min(100, Y(0))) : 100, cross = zero && lo < 0 && top > 0;
+  const box = h('div', { class: 'plot curve' }, h('svg', { viewBox: '0 0 100 100', preserveAspectRatio: 'none' }, h('path', { class: 'area', d: d + `L${X(last)} ${base}L0 ${base}Z` }), cross ? h('path', { class: 'zero', d: `M0 ${Y(0)}H100`, 'vector-effect': 'non-scaling-stroke' }) : null, h('path', { class: 'stroke', d, 'vector-effect': 'non-scaling-stroke' })), h('u', { class: 'dot', style: { left: X(last) + '%', top: Y(V[last]) + '%' } }), cross ? h('small', { class: 'z0', style: { top: Y(0) + '%' } }, '0') : null);
   return h('div', { class: 'bars line' }, hover(box, items.length, (i) => [items[i].t || items[i].l, fmt(items[i].v)]), h('div', { class: 'axis' }, items.map((x, i) => h('span', null, i % k === 0 || (i === last && last % k > k / 2) ? x.l : ''))));
 }
 /* Des lignes classées : le nom, une barre, le montant. */

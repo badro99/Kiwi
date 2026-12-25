@@ -21,6 +21,10 @@ import { carnetDebtors, clientDebtors } from '../_credit-accounts.js';
 import { calendarFeatures, nextRamadan } from '../_forecast-calendar.js';
 import { loadParts } from '../_catalog-parts.js';
 import { Countries } from '../_country.js';
+import { LIVE, settleDebts } from '../_ledger.js';
+import { OPEN_STATUSES, effectiveDue } from '../_cheques.js';
+import Charges from '../../../assets/charges-engine.js';
+import { vatShare } from '../../../assets/kiwi-ai/core/settle.mjs';
 
 const parse = (s, d = null) => { try { const v = JSON.parse(s); return v == null ? d : v; } catch (_) { return d; } };
 const str = (v, n = 80) => String(v == null ? '' : v).slice(0, n);
@@ -170,8 +174,40 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
       return { list: [...by].map(([cat, cents]) => ({ cat, cents })).sort((a, b) => b.cents - a.cents), total: sum('total'), goods: sum('goods'), fixed: sum('fixed'), staff: sum('staff'), extras: { total: all.reduce((t, o) => t + num((o.extras || {}).total), 0) } };
     }),
     /* Les factures saisies, avec leur TVA : la liste de la page Dépenses, sans les supprimées ni un retrait compté deux fois. Un retrait nu et un paiement de Stock n'ont pas de facture. */
-    bills: async (from, to) => (await shop.spent(from, to)).filter((e) => !/^(?:cash|sup):/.test(e.id)),
+    bills: async (from, to) => [...(await shop.spent(from, to)).filter((e) => !/^(?:cash|sup):/.test(e.id)), ...(await shop.byCheque()).filter((e) => e.date >= from && e.date <= to)],
+    /* Une facture notée dans Kiwi AI et payée par chèque (_bills.js) : la dépense est le chèque, sur la page Fournisseurs ; sa TVA vit ici,
+     * au jour du chèque. Annulé ou revenu impayé, il ne paie rien. */
+    byCheque: () => once('bychq', async () => {
+      const m = await shop.memo(), L = Object.entries(m.bills || {}).flatMap(([k, b]) => (b.pays || []).map((p, i) => ({ k, b, p, i })).filter((x) => x.p.chq)); if (!L.length) return [];
+      const st = new Map((await soft(() => rows("SELECT idem_key, status FROM cheques WHERE merchant = ? AND idem_key LIKE 'kiwi-%' LIMIT 2000", merchant), [])).map((c) => [/^kiwi-(.+)-[a-z0-9]+$/.exec(c.idem_key)?.[1], c.status]));
+      return L.filter(({ p }) => st.has(p.id) && !['cancelled', 'rejected', 'in_litigation'].includes(st.get(p.id))).map(({ k, b, p, i }) => ({ id: `${p.id}_${k}_${i + 1}`, date: p.date, amountCents: num(p.cents), vatCents: num(p.vatCents), supplier: str(b.supplier), category: str(b.category, 24), method: 'cheque', note: [str(b.note, 200), p.cents < b.cents ? 'Acompte' : ''].filter(Boolean).join(' · '), source: b.scan ? 'scan' : 'manual' }));
+    }),
     suppliers: () => once('sup', () => soft(() => rows('SELECT id, name, phone, ice, terms_days FROM suppliers WHERE merchant = ? AND archived = 0 LIMIT 400', merchant), [])),
+    /* Ce qu'on doit à chaque fournisseur : les lignes vivantes du grand livre, réglées par la même règle que la page Fournisseurs
+     * (_ledger.js › settleDebts). Une facture notée dans Kiwi AI (`bill`) apporte sa date limite et sa TVA. Un chèque donné depuis Kiwi AI
+     * règle d'abord les factures de son plan ; annulé dans Chèques, elles redeviennent dues, comme une dette ordinaire. Sans grand livre : rien. */
+    owed: () => once('owed', () => soft(async () => {
+      const [L, S, m, wait] = await Promise.all([rows(`SELECT id, idem_key, party_id, entry_date, created_at, direction, kind, amount_cents, purchase_order_id, expense_id, ref, note FROM money_ledger WHERE merchant = ? AND party_type = 'supplier' AND ${LIVE} ORDER BY party_id, entry_date, created_at, rowid LIMIT 20000`, merchant), shop.suppliers(), shop.memo(),
+        rows("SELECT COUNT(*) AS n FROM money_ledger WHERE merchant = ? AND party_type = 'supplier' AND status = 'pending' AND archived = 0 AND deleted_ts IS NULL", merchant)]);
+      const by = new Map(), B = m.bills || {}, P = m.paid || {}, has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), plan = (r) => { const k = /^chqi:kiwi-(.+)-[a-z0-9]+$/.exec(r.idem_key); return k && has(P, k[1]) ? k[1] : null; }, sum = (A, f) => A.reduce((t, x) => t + num(f(x)), 0); for (const r of L) { const k = String(r.party_id); if (by.has(k)) by.get(k).push(r); else by.set(k, [r]); }
+      const list = S.flatMap((s) => {
+        const all = by.get(String(s.id)); if (!all) return []; const cents = sum(all, (r) => (r.direction === 'in' ? 1 : -1) * num(r.amount_cents)); if (!cents) return [];
+        const live = new Set(all.map(plan).filter(Boolean)), billOf = (r) => { const k = r.direction === 'in' && /^kiwi:([A-Za-z0-9_-]+):/.exec(r.idem_key); return k && has(B, k[1]) ? { k: k[1], b: B[k[1]] } : null; };
+        const mine = all.map((r) => { const p = r.direction === 'out' && plan(r), x = billOf(r), less = p ? sum(P[p].parts || [], (y) => y.cents) : x ? sum((x.b.pays || []).filter((y) => y.chq && live.has(y.id)), (y) => y.cents) : 0; return less ? { ...r, amount_cents: Math.max(0, num(r.amount_cents) - less) } : r; });
+        const src = [...mine].sort((a, b) => String(a.entry_date).localeCompare(String(b.entry_date)) || a.created_at - b.created_at).filter((r) => r.direction === 'in');
+        const debts = settleDebts(mine, 'supplier').map((d, i) => { const r = src[i], x = billOf(r), b = x && x.b, dead = b && (b.pays || []).some((y) => y.chq && !live.has(y.id)); return { id: str(r.id), date: d.date, cents: d.left, total: b ? num(b.cents) : d.amount, kind: str(r.kind, 20), ref: str(r.ref, 60), note: str(r.note, 120), ...(b && !dead ? { bill: x.k, due: b.due || null, vatCents: num(b.vatCents), category: str(b.category, 20), vat: (c) => vatShare(b, c) } : { ...(b ? { due: b.due || null } : {}), vat: () => 0 }) }; }).filter((d) => d.cents > 0);
+        return [{ id: String(s.id), name: str(s.name), phone: str(s.phone, 30), terms: num(s.terms_days), cents, debts }];
+      });
+      return { list, waiting: num((wait[0] || {}).n) };
+    }, { list: [], waiting: 0 })),
+    /* Les chèques et les effets encore en route : donnés à un fournisseur et pas encore débités, reçus d'un client et pas encore
+     * encaissés. Sans échéance, un chèque se présente à vue (_cheques.js › effectiveDue). */
+    cheques: () => once('chq', () => soft(async () => {
+      const L = await rows(`SELECT id, kind, direction, amount_cents, number, bank, drawer_name, drawer_bank, party_type, party_id, party_name, reception_date, due_date, status FROM cheques WHERE merchant = ? AND status IN (${OPEN_STATUSES.map(() => '?').join(',')}) LIMIT 1000`, merchant, ...OPEN_STATUSES), S = L.length ? new Map((await shop.suppliers()).map((s) => [String(s.id), s.name])) : null;
+      return L.map((c) => ({ id: str(c.id), given: c.direction === 'issued', cents: num(c.amount_cents), date: str(effectiveDue(c), 10), status: str(c.status, 20), lcn: c.kind === 'lcn', number: str(c.number, 30), bank: str(c.direction === 'issued' ? c.bank : c.drawer_bank, 40), name: str(c.party_name || (c.party_type === 'supplier' && S.get(String(c.party_id))) || c.drawer_name) })).filter((c) => c.cents > 0 && c.date).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : b.cents - a.cents));
+    }, [])),
+    /* Les charges fixes d'un mois, par la règle de la page Charges : la version en vigueur ce mois-là ; un trimestre ou une année, ramenés au mois. */
+    charges: async (month) => { const d = await once('charges', async () => Charges.normalize(await shop.doc('charges'))); return d.lines.map((l) => ({ name: str(l.label), cat: str(l.cat, 24), freq: l.freq, cents: Math.round(Charges.monthlyOf(l, month) * 100) })).filter((l) => l.cents > 0); },
     /* Ce qu'on a payé chaque chose, livraison par livraison. */
     purchases: (from, to) => once('p' + from + to, () => soft(async () => (await rows(`SELECT o.supplier, o.supplier_id, o.created_ts AS ts, l.label, l.item_id, l.unit, l.unit_cents, COALESCE(NULLIF(l.received_qty, 0), l.qty) AS qty
         FROM purchase_orders o JOIN purchase_order_lines l ON l.merchant = o.merchant AND l.number = o.number

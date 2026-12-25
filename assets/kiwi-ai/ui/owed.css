@@ -1,0 +1,9 @@
+/* Kiwi AI · l'argent à payer (cards-owed.mjs) : les titres avec leur total, et le champ « combien avez-vous ? ». */
+.k .part h4.split { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; } .k .part h4.split b { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.k .down { color: var(--down); }
+.k .unitin { position: relative; display: block; } .k .unitin input { height: 54px; padding-inline: 16px 62px; border-radius: 16px; font-size: 22px; font-weight: 600; letter-spacing: -.03em; text-align: start; } .k .unitin i { position: absolute; inset-block: 0; inset-inline-end: 16px; display: grid; place-items: center; font-size: 15px; color: var(--ink3); pointer-events: none; } [dir="rtl"] .unitin input { padding-inline: 62px 16px; text-align: right; }
+.k .fld.have > span:first-child { font-size: 15px; font-weight: 500; color: var(--ink); }
+.k .plot .zero { stroke: var(--ink3); stroke-width: 1; stroke-dasharray: 3 4; fill: none; opacity: .8; } .k .plot .z0 { position: absolute; left: 0; transform: translateY(3px); font-size: 12px; line-height: 1; color: var(--ink3); }
+.k .spend > .wide { grid-column: 1 / -1; }
+.k .quiets { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 4px; }
+.k .part > .fine { margin-bottom: 2px; }

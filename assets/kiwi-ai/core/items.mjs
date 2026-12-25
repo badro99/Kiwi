@@ -2,6 +2,7 @@
  * ce qu'on retire de la carte, ce qui dort en rayon, ce qui manque et ce qu'il faut commander. */
 import { add, list, dow, periodName, DAYS } from './period.mjs';
 import { mad, r1, pct, match, group, tot, fold, Ask, readPeriod, vatOf } from './sales.mjs';
+import { alike } from './match.mjs';
 
 const r2 = (x) => Math.round(x * 100) / 100;
 /* La carte ou le catalogue, dans une seule forme. `off` : avec ce qui est archivé au catalogue, pour le remettre en vente. */
@@ -17,7 +18,7 @@ export async function goods(shop, off = false) {
 }
 /* « smoothies » n'est pas à la carte : la réponse montre les rayons, pas quatre plats pris au hasard. */
 export const shelvesOf = (all) => [...new Set(all.map((x) => x.cat).filter(Boolean))].slice(0, 12);
-export const noItem = (name, all) => new Ask('item-unknown', { asked: String(name).slice(0, 60), ...(all.length ? {} : { empty: true }), categories: shelvesOf(all), some_items: all.slice(0, 12).map((x) => x.name) });
+export const noItem = (name, all) => new Ask('item-unknown', { asked: String(name).slice(0, 60), near: alike(name, all.map((x) => x.name)), ...(all.length ? {} : { empty: true }), categories: shelvesOf(all), some_items: all.slice(0, 12).map((x) => x.name) });
 export async function findItem(shop, name) {
   const all = await goods(shop), hit = match(name, all.map((x) => x.name));
   if (!hit.length) throw noItem(name, all);

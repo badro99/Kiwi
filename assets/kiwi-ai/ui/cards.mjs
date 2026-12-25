@@ -2,11 +2,12 @@
  * c : la fiche rendue par un outil ; x : { w (mots), u (écriture), run (lancer un outil), … }. */
 import { h, icon, rich } from './dom.mjs';
 import { bars, line, rank, ring } from './charts.mjs';
-import { big, box, btn, cap, delta, evenNote, gain, initials, row, tabs } from './parts.mjs';
+import { big, box, btn, cap, delta, evenNote, exact, gain, initials, row, tabs } from './parts.mjs';
 import { keyed } from '../core/names.mjs';
 import { TAX } from './cards-tax.mjs';
 import { SHOP } from './cards-shop.mjs';
 import { FILES } from './files.mjs';
+import { OWED } from './cards-owed.mjs';
 import { act } from './act.mjs';
 import { change, keepGoal, priceList, proposal, undoOf } from './apply.mjs';
 
@@ -45,7 +46,7 @@ const C = {
     const go = act(c, x, { label: x.w('applyPrice'), done: 'onTill', run: (on) => change(x, 'price', [{ id: c.id, name: c.name, src: c.src, from: c.price, to: +slider.value }], on), undo: undoOf('price', x), again: () => x.redo(c), onstate: () => { slider.disabled = held(); draw(+slider.value); } });
     function draw(p) {
       const m = known ? p / r - c.cost : null, gain = (p - c.price) / r * q, moved = Math.abs(p - c.price) > 0.001, vat = p - p / r; slider.style.setProperty('--p', (p - lo) / (hi - lo) * 100 + '%'); go.hidden = !moved && !c.state;
-      out.replaceChildren(h('div', { class: 'simtop' }, big(p, x), moved ? h('span', { class: 'was' }, x.u.m(c.price)) : null),
+      out.replaceChildren(h('div', { class: 'simtop' }, exact(p, x), moved ? h('span', { class: 'was' }, x.u.mx(c.price)) : null),
         known ? h('div', { class: 'stack' }, h('b', { class: 's1', style: { flex: Math.max(0.02, c.cost / p) } }, h('span', null, x.w('cost')), x.u.m(c.cost)), vat > 0.01 ? h('b', { class: 's2', style: { flex: vat / p } }) : null, h('b', { class: ['s3', m < 0 && 'loss'], style: { flex: Math.max(0.02, m / p) } }, h('span', null, x.w(m < 0 ? 'loss' : 'yours')), x.u.m(m))) : null,
         h('div', { class: 'facts' }, known ? h('div', null, h('b', null, x.u.p(m / (p / r) * 100)), h('small', null, x.w('margin'))) : null, h('div', null, h('b', { class: moved ? (gain >= 0 ? 'up' : 'down') : null }, moved ? x.u.m(gain, true) : x.u.n(q)), h('small', null, moved ? x.w('perMonthSame') : x.w('sold30'))), known && moved && m > 0 && m0 > 0 ? h('div', null, h('b', null, x.u.p(Math.abs(p > c.price ? 1 - m0 / m : m0 / m - 1) * 100)), h('small', null, x.w(p > c.price ? 'canLose' : 'mustGain'))) : h('div', null, h('b', null, x.u.m(c.sales)), h('small', null, x.w('sales30')))));
     }
@@ -60,7 +61,7 @@ const C = {
   menu(c, x) {
     const T = [['remove', c.remove, x.w('mRemove')], ['reprice', c.reprice, x.w('mPrice')], ['push', c.push, x.w('mPush')], ['stars', c.stars, x.w('mStars')]].filter((t) => (t[1] || []).length), list = h('div', { class: 'rows' });
     if (!T.length) return null;
-    const show = (i) => { const [k, L] = T[i]; list.replaceChildren(...L.map((r) => row({ name: r.name, sub: x.w('perWeek', { n: x.u.n(r.sold_per_week) }) + (r.margin_pct != null ? ' · ' + x.w('marginIs', { p: x.u.p(r.margin_pct) }) : ''), val: k === 'reprice' ? h('span', { class: 'chg' }, h('s', null, x.u.n(r.price)), ' ', x.u.m(r.price_idea)) : r.margin_per_month != null ? x.u.m(r.margin_per_month) : x.u.m(r.sales), side: k === 'reprice' ? x.w('gainMonth', { m: x.u.m(r.gain_per_month_if_same_quantity, true) }) : r.margin_per_month != null ? x.w('perMonth') : null, onclick: () => x.run('item', { item: r.name, ...(k === 'reprice' ? { price: r.price_idea } : {}) }, r.name), end: icon('chevron_right', 'go') }))); };
+    const show = (i) => { const [k, L] = T[i]; list.replaceChildren(...L.map((r) => row({ name: r.name, sub: x.w('perWeek', { n: x.u.n(r.sold_per_week) }) + (r.margin_pct != null ? ' · ' + x.w('marginIs', { p: x.u.p(r.margin_pct) }) : ''), val: k === 'reprice' ? h('span', { class: 'chg' }, h('s', null, x.u.nx(r.price)), ' ', x.u.mx(r.price_idea)) : r.margin_per_month != null ? x.u.m(r.margin_per_month) : x.u.m(r.sales), side: k === 'reprice' ? x.w('gainMonth', { m: x.u.m(r.gain_per_month_if_same_quantity, true) }) : r.margin_per_month != null ? x.w('perMonth') : null, onclick: () => x.run('item', { item: r.name, ...(k === 'reprice' ? { price: r.price_idea } : {}) }, r.name), end: icon('chevron_right', 'go') }))); };
     show(0); return box(x.w('menuTitle'), { x, side: h('small', null, x.w('days', { n: c.days })) }, T.length > 1 ? tabs(T.map((t) => t[2]), show) : null, list);
   },
   stock(c, x) { const s = c.rows[0]; return box(s.name, { x }, h('div', { class: 'big' }, x.u.n(s.have), h('span', { class: 'unit' }, s.unit)), s.days_left != null ? h('div', { class: 'under' }, h('span', { class: ['delta', s.days_left < 2 ? 'down' : 'flat'] }, icon('schedule'), x.w('daysLeft', { n: x.u.n(s.days_left) })), s.need != null ? h('span', null, x.w('needUntil', { n: `${x.u.n(s.need)} ${s.unit}`, d: x.u.d(c.until) })) : null) : null, s.order ? btn(x.w('orderIt', { n: `${x.u.n(s.order)} ${s.unit}` }), { kind: 'solid', ic: 'send', onclick: () => x.run('message', { kind: 'supplier_order', to: s.supplier || '' }, x.w('prepareOrder')) }) : null); },
@@ -83,11 +84,7 @@ const C = {
   },
   trend(c, x) { const s = c.series.map((p) => ({ v: p.v, l: x.mon(p.l), t: cap(x.u.month(p.l)) })), z = s[s.length - 1]; return box(x.w('marginTitle'), { x, table: s.map((p) => [p.t, x.u.p(p.v)]) }, h('div', { class: 'big' }, x.u.n(z.v, 1), h('span', { class: 'unit' }, '%')), line(s, { fmt: x.u.p }), (c.rows || []).length ? h('div', { class: 'rows' }, c.rows.slice(0, 4).map((r) => row({ name: r.item, sub: x.w('costWent', { a: x.u.m(r.cost_before), b: x.u.m(r.cost_now) }), val: x.u.m(-r.effect_this_month, true), side: x.w('thisMonth') }))) : null); },
   spend(c, x) { return box(cap(c.name ? `${c.name} · ${c.title}` : c.title), { x }, big(c.hero, x), h('div', { class: 'under' }, delta(c.change, x, { bad: true, text: x.w('vs', { a: c.against }) })), rank(toRank(c.rows.slice(0, 8), x))); },
-  prices(c, x) { return box(x.w('pricesTitle'), { x }, c.rows.slice(0, 3).map((r) => h('div', { class: 'price' }, h('div', { class: 'gh' }, h('span', { class: 'rn' }, h('b', null, r.item), h('small', null, r.supplier)), h('span', { class: 'rv' }, h('b', null, `${x.u.m(r.price_before)} \u2192 ${x.u.m(r.price_now)}`), h('small', { class: r.change_pct > 0 ? 'down' : 'up' }, (r.change_pct > 0 ? '+' : '\u2212') + x.u.p(Math.abs(r.change_pct))))), r.series && r.series.length > 3 ? line(r.series.map((p) => ({ v: p.v, l: x.mon(p.d.slice(0, 7)), t: x.day(p.d) })), { fmt: x.u.m, step: true }) : null, r.extra_cost_per_month > 0 ? h('div', { class: 'under' }, h('span', null, x.w('extraMonth', { m: x.u.m(Math.round(r.extra_cost_per_month)) }))) : null))); },
-  cash(c, x) {
-    const L = [c.have != null ? [x.w('haveNow'), c.have, 1] : null, [x.w('salesUntil', { d: x.u.d(c.until) }), c.inn, 1], [x.w('goodsToBuy'), c.buy, -1], [x.w('toPay'), c.total, -1]].filter(Boolean), end = c.left != null ? c.left : c.need;
-    return box(x.w('cashTitle', { d: x.u.d(c.until) }), { x }, big(Math.abs(end), x, c.left < 0 || (c.left == null && c.need > 0) ? 'neg' : null), h('div', { class: 'under' }, h('span', null, x.w(c.left == null ? 'needNow' : c.left < 0 ? 'short' : 'leftOver'))), h('div', { class: 'sum' }, L.map(([n, v, s]) => h('div', null, h('i', null, s > 0 ? '+' : '\u2212'), h('span', null, n), h('b', null, x.u.m(v))))), h('details', null, h('summary', null, x.w('whatToPay', { n: c.rows.length }), icon('expand_more')), h('div', { class: 'rows' }, c.rows.map((r) => row({ name: x.owed(r), sub: r.date ? x.u.d(r.date) : null, val: x.u.m(r.amount) })))));
-  },
+  prices(c, x) { return box(x.w('pricesTitle'), { x }, c.rows.slice(0, 3).map((r) => h('div', { class: 'price' }, h('div', { class: 'gh' }, h('span', { class: 'rn' }, h('b', null, r.item), h('small', null, r.supplier)), h('span', { class: 'rv' }, h('b', null, `${x.u.mx(r.price_before)} \u2192 ${x.u.mx(r.price_now)}`), h('small', { class: r.change_pct > 0 ? 'down' : 'up' }, (r.change_pct > 0 ? '+' : '\u2212') + x.u.p(Math.abs(r.change_pct))))), r.series && r.series.length > 3 ? line(r.series.map((p) => ({ v: p.v, l: x.mon(p.d.slice(0, 7)), t: x.day(p.d) })), { fmt: x.u.m, step: true }) : null, r.extra_cost_per_month > 0 ? h('div', { class: 'under' }, h('span', null, x.w('extraMonth', { m: x.u.m(Math.round(r.extra_cost_per_month)) }))) : null))); },
   team(c, x) { const top = Math.max(c.limit || 0, ...c.rows.map((r) => r.hours)); return box(cap(c.title), { x, table: c.rows.map((r) => [r.name, x.u.n(r.hours) + ' h', x.u.m(r.sales || 0)]) }, h('div', { class: 'big' }, x.u.n(c.total), h('span', { class: 'unit' }, 'h')), c.cost ? h('div', { class: 'under' }, h('span', null, x.w('teamCost', { m: x.u.m(c.cost) }))) : null, rank(c.rows.map((r) => ({ name: r.name, sub: r.job, v: r.hours, val: x.u.n(r.hours) + ' h', side: r.sales ? x.u.m(Math.round(r.sales)) : null, mark: c.limit, cls: c.limit && r.hours > c.limit ? 'hot' : null })), { max: top * 1.02 }), c.limit ? h('div', { class: 'key' }, h('span', { class: 'k3' }, x.w('limit44'))) : null); },
   voids(c, x) { return box(cap(c.title), { x }, h('div', { class: 'big' }, x.u.n(c.hero), h('span', { class: 'unit' }, x.w('voided'))), h('div', { class: 'under' }, h('span', null, x.u.m(c.amount))), rank(c.rows.map((r) => ({ name: r.name, v: r.value, val: x.u.n(r.value), side: x.u.m(r.amount), sub: r.cash ? x.w('inCash', { n: r.cash }) : null })))); },
   payslip: pay, hire: pay,
@@ -101,7 +98,7 @@ const C = {
   open(c, x) { return btn(x.w('openPage'), { kind: 'solid', ic: 'arrow_forward', cls: 'wide', onclick: () => x.openPage(c.page) }); },
   brief(c, x) { return h('section', { class: 'card list' }, c.rows.map((r) => x.signal(r))); },
   rules(c, x) { return null; },
-  ...TAX, ...SHOP, ...FILES,
+  ...TAX, ...SHOP, ...FILES, ...OWED,
 };
 function sizes(list, x) { const many = new Set(list.map((s) => s.color)).size > 1; return h('div', { class: 'sizes' }, list.map((s) => h('span', { class: s.stock <= 0 ? 'out' : s.stock <= 1 ? 'low' : null }, h('b', null, [many ? s.color : '', s.size].filter(Boolean).join(' ') || '\u2013'), s.stock <= 0 ? x.w('none') : x.u.n(s.stock)))); }
 /* Du coût pour la boutique à ce que la personne reçoit. */

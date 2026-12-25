@@ -189,6 +189,17 @@ export function atlas() {
   spend('2026-11-24', 'Cuisine Pro Équipement', 'equipment', 24000, 20, 'transfer', 'Facture CP-0981 four professionnel');
   spend('2026-11-13', 'Print Express', 'marketing', 960, 20, 'card', 'Facture PE-4410 impression des cartes');
   spend('2026-06-19', 'Froid Service Maroc', 'repairs', 2400, 20, 'transfer', 'Facture FS-1875 entretien climatisation');
+  /* Ce que le café doit encore (page Fournisseurs) : une livraison en retard de dix jours moins des caisses rendues, une qui tombe dans
+   * trois jours, une dans onze, une sans délai convenu ; et Emballages Plus, qui lui doit 150 MAD. Total dû : 13 120 MAD. */
+  const ledger = [
+    ['s_boisson', '2026-11-14', 3240, 'in', 'purchase', 'BC-9001'], ['s_boisson', '2026-12-02', 240, 'out', 'return', 'BC-9001'], ['s_boisson', '2026-12-05', 4860, 'in', 'purchase', 'BC-9004'], ['s_cafe', '2026-12-12', 2880, 'in', 'purchase', 'BC-9006'],
+    ['s_volaille', '2026-12-21', 2380, 'in', 'purchase', 'BC-9009'], ['s_emball', '2026-12-16', 150, 'out', 'return', ''], ['s_cafe', '2026-12-10', 4200, 'in', 'purchase', 'BC-9005'], ['s_cafe', '2026-12-10', 4200, 'out', 'payment', '4471208', 'cheque'],
+  ].map(([party, date, dh, direction, kind, ref, method = 'other'], i) => ({ n: i + 1, party, date, cents: cents(dh), direction, kind, ref, method }));
+  /* Des chèques en route : un donné, à débiter le 29 ; un effet pour le 20 janvier ; un d'un client, à encaisser le 30 ; un revenu impayé. */
+  const cheques = [
+    ['issued', 'cheque', 4200, '4471208', 's_cafe', 'Torréfaction Médina', '2026-12-10', '2026-12-29', 'issued'], ['issued', 'lcn', 2500, 'LCN-338', '', 'Froid Service Maroc', '2026-12-11', '2027-01-20', 'issued'],
+    ['received', 'cheque', 3600, '0091845', '', 'Hôtel Al Boustane', '2026-12-19', '2026-12-30', 'received'], ['received', 'cheque', 900, '7710032', '', 'Karim Lahlou', '2026-12-08', '2026-12-09', 'rejected'],
+  ].map(([direction, kind, dh, number, party, name, date, due, status], i) => ({ n: i + 1, direction, kind, cents: cents(dh), number, party, name, date, due, status }));
 
   const staff = [
     ['w_nadia', 'Nadia', 'Berrada', 'gérante', 7500, '2024-03-01'], ['w_salma', 'Salma', 'Idrissi', 'serveuse', 3600, '2024-09-02'], ['w_youssef', 'Youssef', 'Amrani', 'serveur', 3600, '2025-02-10'],
@@ -223,7 +234,7 @@ export function atlas() {
   return {
     key: 'atlas', merchant: 'cafe-atlas', name: 'Café Atlas', type: 'restaurant', city: 'Casablanca', plan: 'pro',
     menu: { cats: CATS.map(([id, name]) => ({ id, name })), items: DISHES.map((d) => ({ id: d[0], name: d[1], price: d[3], catId: d[2], avail: true })) },
-    catalog: null, sales: kept, audit, clients: clients.filter((c) => c.visits), suppliers, orders, balances: [],
+    catalog: null, sales: kept, audit, clients: clients.filter((c) => c.visits), suppliers, orders, ledger, cheques, balances: [],
     drawer: drawerOf('w_nadia', 'till-atlas', kept, [...days('2026-12-18', '2026-12-23').map((day) => ({ day, open: 7.8, close: 23.4, float: 500, gap: { '2026-12-19': -20, '2026-12-22': 10 }[day] || 0 })), { day: TODAY, open: 7.8, float: 500, moves: [{ kind: 'out', mad: 120, why: 'Pain', h: 9.6 }, { kind: 'in', mad: 200, why: 'Monnaie', h: 10.5 }] }]),
     docs: {
       expenses: { list: expenses },
@@ -329,6 +340,10 @@ export function seed(db, shop, accountId, now = NOW) {
     const p = db.prepare("INSERT INTO purchase_orders(id,merchant,seq,number,supplier,supplier_id,status,total_cents,created_ts,updated_ts) VALUES(?,?,?,?,?,?,'received',?,?,?)");
     const l = db.prepare('INSERT INTO purchase_order_lines(id,merchant,number,line_no,sku,label,item_id,unit,qty,unit_cents,received_qty,created_ts) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)');
     for (const o of shop.orders) { const num = 'BC-' + String(o.n).padStart(4, '0'), ts = at(o.day, 9); p.run(m + '-po-' + o.n, m, o.n, num, o.supplier, o.supplier_id, o.lines.reduce((t, x) => t + x.qty * x.unit_cents, 0), ts, ts); o.lines.forEach((x, i) => l.run(`${m}-pol-${o.n}-${i}`, m, num, i + 1, x.item_id, x.label, x.item_id, x.unit, x.qty, x.unit_cents, x.qty, ts)); }
+    const g = db.prepare("INSERT INTO money_ledger(id,merchant,idem_key,entry_date,amount_cents,direction,party_type,party_id,kind,method,ref,created_by,created_at) VALUES(?,?,?,?,?,?,'supplier',?,?,?,?,'Propriétaire',?)");
+    for (const x of shop.ledger || []) g.run(`ml_${m}_${x.n}`, m, `test:${m}:${x.n}`, x.date, x.cents, x.direction, x.party, x.kind, x.method, x.ref, at(x.date, 11));
+    const q = db.prepare("INSERT INTO cheques(merchant,id,idem_key,kind,direction,amount_cents,number,drawer_name,reception_date,due_date,status,party_type,party_id,party_name,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+    for (const x of shop.cheques || []) q.run(m, 'chq_' + String(x.n).padStart(18, '0'), `test:${m}:chq:${x.n}`, x.kind, x.direction, x.cents, x.number, x.direction === 'received' ? x.name : '', x.date, x.due, x.status, x.party ? 'supplier' : '', x.party, x.name, at(x.date, 11), at(x.date, 11));
     const z = db.prepare('INSERT INTO cash_session_events(id,merchant,session_id,terminal_id,event_type,expected_cents,counted_cents,gap_cents,movement_kind,movement_amount_cents,movement_reason,actor_id,opened_ts,occurred_ts) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
     for (const x of shop.drawer || []) z.run(`${m}-${x.id}`, m, x.session_id, x.terminal_id, x.event_type, x.expected_cents ?? null, x.counted_cents ?? null, x.gap_cents ?? null, x.movement_kind ?? null, x.movement_amount_cents ?? null, x.movement_reason ?? null, x.actor_id, x.opened_ts, x.occurred_ts);
     const b = db.prepare('INSERT INTO retail_balances(merchant,id,customer_id,ticket_ref,total_cents,created_ts) VALUES(?,?,?,?,?,?)');

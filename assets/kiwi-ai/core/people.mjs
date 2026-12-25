@@ -4,7 +4,8 @@
  * Un soupçon n'est jamais une accusation : les annulations se comptent, elles ne se jugent pas.
  * Un code du personnel n'arrive pas jusqu'ici (functions/api/agent/_shop-data.js). */
 import { add, list, dow, periodName, monthEnd } from './period.mjs';
-import { mad, r1, match, net, roll, readPeriod, fold, Ask } from './sales.mjs';
+import { mad, r1, net, oneOf, roll, readPeriod, fold, Ask } from './sales.mjs';
+import { folk, kin } from './match.mjs';
 import { r2 } from './items.mjs';
 import { wages, result } from './money.mjs';
 import { payslip, grossFor, rule } from './tax-ma.mjs';
@@ -14,7 +15,7 @@ export async function team(shop, a = {}, lang = 'fr') {
   const T = await shop.team(); if (!T.members.length) throw new Ask('no-team-yet', { hint: 'the owner has not added anyone in Equipe' });
   const p = readPeriod(shop, a.period, 'last_week'), days = p.days || list(p.from, p.to > shop.today ? shop.today : p.to), S = roll((await shop.tickets({ from: p.from, to: p.to, by: 'seller' })), (r) => r.k), weeks = Math.max(1, days.length / 7);
   let people = T.members.filter((m) => !m.until || m.until >= p.from);
-  if (a.person) { const n = match(a.person, people.map((m) => m.name)); if (!n.length) throw new Ask('person-unknown', { asked: a.person, team: people.map((m) => m.first) }); people = people.filter((m) => n.includes(m.name)); }
+  if (a.person) { const n = folk(a.person, people.map((m) => m.name)); if (!n.length) throw new Ask('person-unknown', { asked: a.person, team: people.map((m) => m.first) }); people = people.filter((m) => n.includes(m.name)); }
   const w = await wages(shop, p.to.slice(0, 7)), rows = people.map((m) => {
     const h = T.hours[m.id] || {}, worked = days.filter((d) => Number(h[d]) > 0), hours = worked.reduce((t, d) => t + Number(h[d]), 0), s = S.get(m.id), cost = w.rows.find((x) => x.id === m.id);
     const byWeek = new Map(); for (const d of worked) { const k = add(d, -((dow(d) + 6) % 7)); byWeek.set(k, (byWeek.get(k) || 0) + Number(h[d])); } const over = [...byWeek.values()].reduce((t, x) => t + Math.max(0, x - LAW_WEEK), 0);
@@ -40,7 +41,7 @@ const JOBS = [/serv|waiter|waitress|نادل|سيرفور|سرباي/, /cuisin|c
 /* Le vrai coût d'une personne, dans un sens ou dans l'autre, et si la boutique le porte. */
 export async function pay(shop, a = {}, lang = 'fr') {
   const day = (a.month ? monthEnd(a.month) : shop.today) < '2026-01-01' ? '2026-01-31' : a.month ? monthEnd(a.month) : shop.today; let who = null, net_ = a.net, gross = a.gross;
-  if (a.person) { const T = await shop.team(), n = match(a.person, T.members.map((m) => m.name)); who = T.members.find((m) => m.name === n[0]); if (!who) throw new Ask('person-unknown', { asked: a.person, team: T.members.map((m) => m.first) }); if (net_ == null && gross == null) { if (!who.pay) throw new Ask('no-salary-entered', { person: who.name }); if ((((await shop.memo()).tax || {}).salaryKind || 'net') === 'gross') gross = who.pay; else net_ = who.pay; } }
+  if (a.person) { const T = await shop.team(); who = T.members.find((m) => m.name === oneOf(a.person, T.members.map((y) => y.name), 'person', () => new Ask('person-unknown', { asked: a.person, team: T.members.map((y) => y.first) }))); if (net_ == null && gross == null) { if (!who.pay) throw new Ask('no-salary-entered', { person: who.name }); if ((((await shop.memo()).tax || {}).salaryKind || 'net') === 'gross') gross = who.pay; else net_ = who.pay; } }
   let assumed = null; if (net_ == null && gross == null && a.hire) { const job = JOBS.find((x) => x.test(fold(a.job || ''))), kind = ((await shop.memo()).tax || {}).salaryKind || 'net', like = job && (await shop.team()).members.filter((m) => m.pay > 0 && job.test(fold(m.job))).sort((x, y) => x.pay - y.pay)[0]; if (like) { if (kind === 'gross') gross = like.pay; else net_ = like.pay; assumed = { same_pay_as: like.name }; } else { gross = r2(rule('smig.heure', day).value * rule('smig.heuresMois', day).value / 100); assumed = { minimum_wage: true }; } }
   if (net_ == null && gross == null) throw new Ask('need-salary', { hint: 'net (what the person receives) or gross, per month' });
   const g = gross != null ? Math.round(gross * 100) : grossFor({ netCents: Math.round(net_ * 100), dependents: a.dependents || 0, day }), s = payslip({ grossCents: g, dependents: a.dependents || 0, day }), smig = r2(rule('smig.heure', day).value * rule('smig.heuresMois', day).value / 100);
@@ -54,16 +55,20 @@ export async function pay(shop, a = {}, lang = 'fr') {
 }
 
 const DAYS_ = 86400000;
+/* Personne de ce nom : on le dit, avec ceux qui s'en approchent. */
+export const stranger = (said, names) => new Ask('client-unknown', { asked: String(said).slice(0, 60), near: kin(said, names) });
 export async function clients(shop, a = {}, lang = 'fr') {
   const what = a.what || 'best', all = await shop.clients(); if (!all.length && what !== 'debts') throw new Ask('no-clients-yet');
   const ago = (ts) => Math.floor((shop.now - ts) / DAYS_), row = (c) => ({ id: c.id, name: c.name, visits: c.visits, spent: mad(c.cents), last_visit_days_ago: ago(c.last), phone: !!c.phone, consent: c.consent !== 0 });
   if (what === 'debts') {
     const d = await shop.debtors(), total = d.reduce((t, x) => t + x.owedCents, 0), rows = d.slice(0, 20).map((x) => ({ name: x.name || '?', owes: mad(x.owedCents), since: x.since || x.oldestDay || undefined, id: x.key }));
-    if (a.name) { const n = match(a.name, rows.map((x) => x.name)); if (n.length) { const x = rows.find((y) => y.name === n[0]); return { facts: { client: x.name, owes: x.owes, since: x.since }, card: { type: 'debts', rows: [x], total: x.owes } }; } }
+    /* « Combien me doit Karim ? » : lui, ou rien. Jamais la liste des autres. */
+    if (a.name) { const n = folk(a.name, d.map((x) => x.name || '?')); if (n.length > 1) throw new Ask('several-items-match', { which_one: n.slice(0, 8), slot: 'name' }); if (n.length) { const y = d.find((x) => x.name === n[0]), x = { name: y.name, owes: mad(y.owedCents), since: y.since || y.oldestDay || undefined, id: y.key }; return { facts: { client: x.name, owes: x.owes, since: x.since }, card: { type: 'debts', rows: [x], total: x.owes } }; }
+      const who = oneOf(a.name, all.map((c) => c.name), 'name', () => stranger(a.name, [...d.map((x) => x.name), ...all.map((c) => c.name)])); return { facts: { client: who, owes: 0, note: 'this customer owes nothing according to Kiwi' }, card: null }; }
     return { facts: { people: d.length, total_owed: mad(total), list: rows.slice(0, 10).map(({ id, ...x }) => x), ...(d.length ? {} : { none: 'nobody owes money according to Kiwi' }) }, card: { type: 'debts', rows, total: mad(total) } };
   }
-  if (a.name) { const n = match(a.name, all.map((c) => c.name)); if (!n.length) throw new Ask('client-unknown', { asked: a.name }); const c = all.find((x) => x.name === n[0]); const { id, phone, consent, ...x } = row(c); return { facts: { client: { ...x, ...(c.points != null ? { points: Number(c.points) } : {}), phone_known: !!c.phone }, first_visit: shop.businessDay(c.first) }, card: { type: 'clients', kind: 'one', rows: [row(c)] } }; }
-  if (what === 'count') { const month = shop.today.slice(0, 7); return { facts: { clients: all.length, active_last_30_days: all.filter((c) => ago(c.last) <= 30).length, new_this_month: all.filter((c) => shop.businessDay(c.first).slice(0, 7) === month).length, with_a_phone: all.filter((c) => c.phone).length }, card: { type: 'clients', kind: 'best', hero: all.length, rows: [...all].sort((x, y) => y.cents - x.cents).slice(0, 5).map(row) } }; }
+  if (a.name) { const who = oneOf(a.name, all.map((c) => c.name), 'name', () => stranger(a.name, all.map((c) => c.name))), c = all.find((x) => x.name === who); const { id, phone, consent, ...x } = row(c); return { facts: { client: { ...x, ...(c.points != null ? { points: Number(c.points) } : {}), phone_known: !!c.phone }, first_visit: shop.businessDay(c.first) }, card: { type: 'clients', kind: 'one', rows: [row(c)] } }; }
+  if (what === 'count') { const month = shop.today.slice(0, 7); return { facts: { clients: all.length, came_back: all.filter((c) => c.visits > 1).length, active_last_30_days: all.filter((c) => ago(c.last) <= 30).length, new_this_month: all.filter((c) => shop.businessDay(c.first).slice(0, 7) === month).length, with_a_phone: all.filter((c) => c.phone).length }, card: { type: 'clients', kind: 'best', hero: all.length, rows: [...all].sort((x, y) => y.cents - x.cents).slice(0, 5).map(row) } }; }
   if (what === 'today') { const L = all.filter((c) => shop.businessDay(c.last) === shop.today).sort((x, y) => y.last - x.last); return { facts: { today: true, came_today: L.length, list: L.slice(0, 12).map((c) => ({ name: c.name, visits: c.visits, at: shop.hm(c.last) })) }, card: L.length ? { type: 'clients', kind: 'new', title: periodName({ from: shop.today, to: shop.today }, shop.today, lang), hero: L.length, rows: L.slice(0, 6).map(row) } : null }; }
   if (what === 'new') { const p = readPeriod(shop, a.period), L = all.filter((c) => { const d = shop.businessDay(c.first); return d >= p.from && d <= p.to; }); return { facts: { period: periodName(p, shop.today, lang), new_clients: L.length, came_back_already: L.filter((c) => c.visits > 1).length, spent: mad(L.reduce((t, c) => t + c.cents, 0)) }, card: { type: 'clients', kind: 'new', title: periodName(p, shop.today, lang), hero: L.length, rows: L.sort((x, y) => y.cents - x.cents).slice(0, 6).map(row) } }; }
   if (what === 'lost') {

@@ -1,5 +1,6 @@
 /* Kiwi AI · la première phrase, en français. Elle répond à la question posée, pas à une question voisine. */
 import { strong, calm, seasons, of100, kept, fixedCosts, targetPerDay, weekdayOf, refusedBill, promo, deadline, gains, teamByHours, counted } from './figures.mjs';
+import { average } from '../say/spent.mjs';
 export default (u, by) => {
   const { m, e, n, p, d, name, list } = u, { s, when, ref, left, late, due, row } = by, low = (t) => (/^(TVA|CNSS|Kiwi)/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
   const at = (x) => { const w = when(x); return /^(En|Au|Sur) /.test(w) ? low(w) : ref(x); }, P = (f) => `${when(f.period.name)}${f.period.in_progress ? ' jusqu’ici' : ''}`, h = (x) => String(x).replace('h', ' h'), vat = (f) => (f.vat_included_pct ? ' une fois la TVA retirée' : '');
@@ -43,7 +44,7 @@ export default (u, by) => {
       loan: (f) => empty(f) || `C’est à vous et à la banque de décider. Ce qu’elle regardera : il vous reste ${keeps(f)}. La mensualité doit tenir dedans, impôt et mois calmes compris.`,
       afford: (f, x) => { const k = kept(f).amount; if (!(x > 0)) return ''; if (!(k > 0)) return empty(f); const j = Math.round(x / k * 30); return `**${m(x)}**, c’est ${x > k * 1.5 ? `environ ${s(Math.round(x / k * 10) / 10, 'mois', 'mois')} de ce qui vous reste` : `${p(x / k * 100)} de ce qui vous reste en un mois, soit ${s(Math.max(1, j), 'jour', 'jours')}`}. Il vous reste ${keeps(f)}. Regardez d’abord ce qui est à payer d’ici la fin du mois.`; },
     },
-    expenses: { biggest: (f) => { const B = f.biggest_bills || [], C = f.by_category || []; return B.length ? `${when(f.period)}, votre plus grosse dépense est **${B[0].to}** : **${m(B[0].amount)}** le ${d(B[0].date)}.${B.length > 1 ? ` Ensuite ${list(B.slice(1, 3).map((x) => `${x.to} (${m(x.amount)})`))}.` : ''}${C.length > 1 ? ` Par type : ${list(C.slice(0, 3).map((x) => `${low(name('cat', x.name))} ${m(x.amount)}`))}.` : ''}` : ''; } },
+    expenses: { ...average.fr(u, name), biggest: (f) => { const B = f.biggest_bills || [], C = f.by_category || []; return B.length ? `${when(f.period)}, votre plus grosse dépense est **${B[0].to}** : **${m(B[0].amount)}** le ${d(B[0].date)}.${B.length > 1 ? ` Ensuite ${list(B.slice(1, 3).map((x) => `${x.to} (${m(x.amount)})`))}.` : ''}${C.length > 1 ? ` Par type : ${list(C.slice(0, 3).map((x) => `${low(name('cat', x.name))} ${m(x.amount)}`))}.` : ''}` : ''; } },
     supplier_prices: { cost: (f) => { const x = (f.went_up || [])[0]; return x ? `Cette hausse vous coûte **${m(x.extra_cost_per_month)} de plus par mois** : vous achetez environ ${n(x.bought_per_month, 0)} ${x.unit} de ${low(x.item)} par mois, et ${x.unit === 'kg' ? 'chaque kilo' : 'chaque unité'} coûte ${m(x.price_now - x.price_before)} de plus.` : ''; } },
     file: { bilan: () => ({ before: 'Un bilan se fait et se signe avec un comptable. Je rassemble tout ce qu’il vous demandera.' }) },
     goal: { per_day: (f) => `Visez **${m(f.needed_per_day ?? f.per_open_day)} par jour** en moyenne.${(f.per_weekday || []).length ? ` Selon le jour : ${list(f.per_weekday.map((x) => `${x.weekday} ${n(x.target)}`))} MAD.` : ''}` },
@@ -71,6 +72,7 @@ export default (u, by) => {
       loss: (f) => { const x = (f.missing_sizes || [])[0]; return x ? `Environ **${m(f.missing_sizes.reduce((t, y) => t + y.sales_missed_per_month_estimate, 0))} de ventes par mois**. **${x.item}** n’a plus de taille ${list(x.empty_sizes)}, et vous en vendiez ${n(x.sold_per_week)} par semaine.` : ''; },
     },
     customers: {
+      loyal: (f) => (f.clients && f.came_back != null ? `Sur vos **${s(f.clients, 'client enregistré', 'clients enregistrés')}**, **${n(f.came_back)}** ${f.came_back > 1 ? 'sont revenus' : 'est revenu'} au moins une fois, et ${n(f.active_last_30_days)} ${f.active_last_30_days > 1 ? 'sont passés' : 'est passé'} ces 30 derniers jours.` : ''),
       points: (f) => (f.client ? (f.client.points != null ? `**${f.client.name}** a **${s(f.client.points, 'point', 'points')}**, après ${s(f.client.visits, 'visite', 'visites')}.` : `Je ne vois pas de points pour **${f.client.name}**.`) : ''),
       phone: (f) => (f.client ? `Le numéro de **${f.client.name}** ${f.client.phone_known ? 'est dans sa fiche, page Clients.' : 'n’est pas dans Kiwi.'}` : ''),
       visit: (f) => (f.client ? `Dernière visite de **${f.client.name}** : ${f.client.last_visit_days_ago < 1 ? '**aujourd’hui**' : `il y a **${s(f.client.last_visit_days_ago, 'jour', 'jours')}**`}. ${s(f.client.visits, 'visite', 'visites')} en tout, pour ${m(f.client.spent)}.` : ''),

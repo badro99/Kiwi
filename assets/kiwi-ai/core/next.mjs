@@ -37,6 +37,9 @@ const Q = {
   really: ['Combien il me reste vraiment ?', 'How much do I really keep?', 'كم يبقى لي فعلا؟', 'profit', () => ({ period: 'last_month' })],
   dates: ['Mes échéances', 'My deadlines', 'مواعيدي', 'taxes', () => ({ what: 'dates' })],
   all_dates: ['Toutes mes échéances', 'All my deadlines', 'كل مواعيدي', 'taxes', () => ({ what: 'dates' })],
+  owed: ['À qui je dois de l’argent ?', 'Who do I owe money to?', 'لمن علي ديون؟', 'owed', () => ({})],
+  cheques: ['Mes chèques en cours', 'My cheques on their way', 'شيكاتي الجارية', 'cheques', () => ({})],
+  next_month_too: ['Assez pour tout payer le mois prochain ?', 'Enough to pay everything next month?', 'هل يكفي لأداء كل شيء الشهر القادم؟', 'cash_ahead', (k) => ({ until: 'next_month', cash_now: k.a.cash_now }), 'cash_ahead'],
   debts: ['Qui me doit de l’argent ?', 'Who owes me money?', 'من يدين لي؟', 'customers', () => ({ what: 'debts' })],
   lost: ['Qui ne vient plus ?', 'Who stopped coming?', 'من لم يعد يأتي؟', 'customers', () => ({ what: 'lost' })],
   best: ['Mes meilleurs clients', 'My best customers', 'أفضل زبائني', 'customers', () => ({ what: 'best' })],
@@ -79,7 +82,9 @@ export function follow(tool, r, lang = 'fr') {
   else if (tool === 'stock') add(...(c.type === 'order' ? ['messages', 'how_much_tomorrow'] : [a.what !== 'dead' && 'asleep', a.what !== 'value' && 'worth']));
   else if (tool === 'profit') add('money', 'hire', 'enough');
   else if (SPENDING.has(tool)) add(tool !== 'supplier_prices' && 'supplier', tool !== 'margin_trend' && 'margin', 'keep');
-  else if (tool === 'cash_ahead') add('dates', 'debts');
+  else if (tool === 'cash_ahead') add((c.rows || []).some((x) => x.who === 'supplier') && 'owed', a.until !== 'next_month' && 'next_month_too', 'dates', 'debts');
+  else if (tool === 'owed') add('enough', 'cheques', 'debts');
+  else if (tool === 'cheques') add('enough', 'owed');
   else if (tool === 'team') add('cnss', 'voids');
   else if (tool === 'cancellations') add('sales_by_seller');
   else if (tool === 'salary') add(!a.hire && 'afford', 'overtime', 'declare');

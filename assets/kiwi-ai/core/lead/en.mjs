@@ -1,5 +1,6 @@
 /* Kiwi AI · the first sentence, in English. It answers the question that was asked, not the one next to it. */
 import { strong, calm, seasons, of100, kept, fixedCosts, targetPerDay, weekdayOf, refusedBill, promo, deadline, gains, teamByHours, counted } from './figures.mjs';
+import { average } from '../say/spent.mjs';
 export default (u, by) => {
   const { m, e, n, p, d, name, list } = u, { s, when, on, left, late, due, row } = by, low = (t) => (/^(VAT|CNSS|Kiwi)/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
   const P = (f) => `${when(f.period.name)}${f.period.in_progress ? ' so far' : ''}`, h = (x) => String(x).replace('h', ':00'), vat = (f) => (f.vat_included_pct ? ' once VAT is taken out' : '');
@@ -43,7 +44,7 @@ export default (u, by) => {
       loan: (f) => empty(f) || `That is for you and the bank to decide. What the bank will look at: you keep ${keeps(f)}. The monthly payment has to fit inside that, with income tax and quiet months counted.`,
       afford: (f, x) => { const k = kept(f).amount; if (!(x > 0)) return ''; if (!(k > 0)) return empty(f); const j = Math.round(x / k * 30); return `**${m(x)}** is ${x > k * 1.5 ? `about ${s(Math.round(x / k * 10) / 10, 'month', 'months')} of what you keep` : `${p(x / k * 100)} of what you keep in a month, or ${s(Math.max(1, j), 'day', 'days')}`}. You keep ${keeps(f)}. First check what has to be paid by the end of the month.`; },
     },
-    expenses: { biggest: (f) => { const B = f.biggest_bills || [], C = f.by_category || []; return B.length ? `${when(f.period)}, your biggest expense was **${B[0].to}**: **${m(B[0].amount)}** on ${d(B[0].date)}.${B.length > 1 ? ` Then ${list(B.slice(1, 3).map((x) => `${x.to} (${m(x.amount)})`))}.` : ''}${C.length > 1 ? ` By type: ${list(C.slice(0, 3).map((x) => `${low(name('cat', x.name))} ${m(x.amount)}`))}.` : ''}` : ''; } },
+    expenses: { ...average.en(u, name), biggest: (f) => { const B = f.biggest_bills || [], C = f.by_category || []; return B.length ? `${when(f.period)}, your biggest expense was **${B[0].to}**: **${m(B[0].amount)}** on ${d(B[0].date)}.${B.length > 1 ? ` Then ${list(B.slice(1, 3).map((x) => `${x.to} (${m(x.amount)})`))}.` : ''}${C.length > 1 ? ` By type: ${list(C.slice(0, 3).map((x) => `${low(name('cat', x.name))} ${m(x.amount)}`))}.` : ''}` : ''; } },
     supplier_prices: { cost: (f) => { const x = (f.went_up || [])[0]; return x ? `This rise costs you **${m(x.extra_cost_per_month)} more a month**: you buy about ${n(x.bought_per_month, 0)} ${x.unit} of ${low(x.item)} a month, and ${x.unit === 'kg' ? 'each kilo' : 'each one'} costs ${m(x.price_now - x.price_before)} more.` : ''; } },
     file: { bilan: () => ({ before: 'A balance sheet is made and signed with an accountant. I’m gathering everything they will ask for.' }) },
     goal: { per_day: (f) => `Aim for **${m(f.needed_per_day ?? f.per_open_day)} a day** on average.${(f.per_weekday || []).length ? ` By day: ${list(f.per_weekday.map((x) => `${x.weekday} ${n(x.target)}`))} MAD.` : ''}` },
@@ -71,6 +72,7 @@ export default (u, by) => {
       loss: (f) => { const x = (f.missing_sizes || [])[0]; return x ? `About **${m(f.missing_sizes.reduce((t, y) => t + y.sales_missed_per_month_estimate, 0))} of sales a month**. **${x.item}** is out of size ${list(x.empty_sizes)}, and you were selling ${n(x.sold_per_week)} a week.` : ''; },
     },
     customers: {
+      loyal: (f) => (f.clients && f.came_back != null ? `Of your **${s(f.clients, 'customer', 'customers')}** on record, **${n(f.came_back)}** came back at least once, and ${n(f.active_last_30_days)} came in the last 30 days.` : ''),
       points: (f) => (f.client ? (f.client.points != null ? `**${f.client.name}** has **${s(f.client.points, 'point', 'points')}**, after ${s(f.client.visits, 'visit', 'visits')}.` : `I see no points for **${f.client.name}**.`) : ''),
       phone: (f) => (f.client ? `**${f.client.name}**’s number ${f.client.phone_known ? 'is on their record, on the Clients page.' : 'is not in Kiwi.'}` : ''),
       visit: (f) => (f.client ? `Last visit of **${f.client.name}**: ${f.client.last_visit_days_ago < 1 ? '**today**' : `**${s(f.client.last_visit_days_ago, 'day', 'days')} ago**`}. ${s(f.client.visits, 'visit', 'visits')} in all, for ${m(f.client.spent)}.` : ''),

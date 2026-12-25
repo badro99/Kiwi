@@ -1,5 +1,6 @@
 /* Kiwi AI · الجملة الأولى بالعربية: تجيب عن السؤال المطروح، لا عن سؤال قريب منه. */
 import { strong, calm, seasons, of100, kept, fixedCosts, targetPerDay, weekdayOf, refusedBill, promo, deadline, gains, teamByHours, counted } from './figures.mjs';
+import { average } from '../say/spent.mjs';
 export default (u, by) => {
   const { m, e, n, p, d, name, list } = u, { s, when, by0, tickets, days, hr, late, due, row } = by;
   const P = (f) => `${when(f.period.name)}${f.period.in_progress ? ' إلى الآن' : ''}`, vat = (f) => (f.vat_included_pct ? ' بعد خصم الضريبة' : ''), visits = (k) => s(k, 'زيارة واحدة', 'زيارتان', 'زيارات', 'زيارة'), months = (k) => s(k, 'شهر واحد', 'شهرين', 'أشهر', 'شهرا'), sold = (k) => s(k, 'وحدة واحدة', 'وحدتين', 'وحدات', 'وحدة');
@@ -43,7 +44,7 @@ export default (u, by) => {
       loan: (f) => empty(f) || `القرار لك وللبنك. ما سينظر إليه البنك: يبقى لك ${keeps(f)}. يجب أن يدخل القسط الشهري ضمن هذا المبلغ، مع احتساب الضريبة والشهور الهادئة.`,
       afford: (f, x) => { const k = kept(f).amount; if (!(x > 0)) return ''; if (!(k > 0)) return empty(f); const j = Math.round(x / k * 30); return `**${m(x)}** تعادل ${x > k * 1.5 ? `حوالي ${months(Math.round(x / k))} مما يبقى لك` : `${p(x / k * 100)} مما يبقى لك في الشهر، أي ${days(Math.max(1, j))}`}. يبقى لك ${keeps(f)}. انظر أولا إلى ما يجب أداؤه قبل نهاية الشهر.`; },
     },
-    expenses: { biggest: (f) => { const B = f.biggest_bills || [], C = f.by_category || []; return B.length ? `${when(f.period)}، أكبر مصروف عندك هو **${B[0].to}**: **${m(B[0].amount)}** يوم ${d(B[0].date)}.${B.length > 1 ? ` بعده ${list(B.slice(1, 3).map((x) => `${x.to} (${m(x.amount)})`))}.` : ''}${C.length > 1 ? ` وحسب النوع: ${list(C.slice(0, 3).map((x) => `${name('cat', x.name)} ${m(x.amount)}`))}.` : ''}` : ''; } },
+    expenses: { ...average.ar(u, name), biggest: (f) => { const B = f.biggest_bills || [], C = f.by_category || []; return B.length ? `${when(f.period)}، أكبر مصروف عندك هو **${B[0].to}**: **${m(B[0].amount)}** يوم ${d(B[0].date)}.${B.length > 1 ? ` بعده ${list(B.slice(1, 3).map((x) => `${x.to} (${m(x.amount)})`))}.` : ''}${C.length > 1 ? ` وحسب النوع: ${list(C.slice(0, 3).map((x) => `${name('cat', x.name)} ${m(x.amount)}`))}.` : ''}` : ''; } },
     supplier_prices: { cost: (f) => { const x = (f.went_up || [])[0]; return x ? `هذه الزيادة تكلفك **${m(x.extra_cost_per_month)} إضافية في الشهر**: تشتري حوالي ${n(x.bought_per_month, 0)} ${x.unit} من ${x.item} في الشهر، و${x.unit === 'kg' ? 'كل كيلو' : 'كل وحدة'} زاد ثمنها بـ ${m(x.price_now - x.price_before)}.`.replace('كل كيلو زاد ثمنها', 'كل كيلو زاد ثمنه') : ''; } },
     file: { bilan: () => ({ before: 'الميزانية المحاسبية يعدها ويوقعها محاسب. أجمع لك كل ما سيطلبه منك.' }) },
     goal: { per_day: (f) => `استهدف **${m(f.needed_per_day ?? f.per_open_day)} في اليوم** كمعدل.${(f.per_weekday || []).length ? ` وحسب الأيام بالدرهم: ${list(f.per_weekday.map((x) => `${x.weekday} ${n(x.target)}`))}.` : ''}` },
@@ -71,6 +72,7 @@ export default (u, by) => {
       loss: (f) => { const x = (f.missing_sizes || [])[0]; return x ? `حوالي **${m(f.missing_sizes.reduce((t, y) => t + y.sales_missed_per_month_estimate, 0))} من المبيعات في الشهر**. **${x.item}** نفد منه مقاس ${list(x.empty_sizes)}، وكنت تبيع منه ${n(x.sold_per_week)} في الأسبوع.` : ''; },
     },
     customers: {
+      loyal: (f) => (f.clients && f.came_back != null ? `من بين **${n(f.clients)}** من زبنائك المسجلين، عاد **${n(f.came_back)}** مرة واحدة على الأقل، و${n(f.active_last_30_days)} زاروك في آخر 30 يوما.` : ''),
       points: (f) => (f.client ? (f.client.points != null ? `رصيد **${f.client.name}**: **${s(f.client.points, 'نقطة واحدة', 'نقطتان', 'نقاط', 'نقطة')}**، بعد ${visits(f.client.visits)}.` : `لا أرى أي نقاط لـ **${f.client.name}**.`) : ''),
       phone: (f) => (f.client ? (f.client.phone_known ? `رقم **${f.client.name}** موجود في ملفه، في صفحة الزبائن.` : `رقم **${f.client.name}** غير موجود في Kiwi.`) : ''),
       visit: (f) => (f.client ? `آخر زيارة لـ **${f.client.name}**: ${f.client.last_visit_days_ago < 1 ? '**اليوم**' : `قبل **${days(f.client.last_visit_days_ago)}**`}. المجموع ${visits(f.client.visits)} بقيمة ${m(f.client.spent)}.` : ''),

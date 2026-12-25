@@ -5,6 +5,7 @@ import en from './say/en.mjs';
 import ar from './say/ar.mjs';
 import { dj, az } from './say/darija.mjs';
 import { SHOP } from './say/shop.mjs';
+import { OWED } from './say/owed.mjs';
 import { nameOf } from './names.mjs';
 import { monthName, dow, span, DAYS } from './period.mjs';
 
@@ -16,6 +17,8 @@ export function writer(lang = 'fr') {
   const n = (v, digits) => { const x = Number(v) || 0, k = digits != null ? digits : Math.abs(x) >= 100 || Number.isInteger(x) ? 0 : 2, [i, f] = Math.abs(x).toFixed(k).split('.'), z = f && digits == null && /^0+$/.test(f) ? '' : f; return (x < 0 && Number(Math.abs(x).toFixed(k)) ? '\u2212' : '') + i.replace(/\B(?=(\d{3})+$)/g, sep) + (z ? dec + (digits == null && z.length === 2 && z[1] === '0' && k === 2 && Math.abs(x) < 20 ? z[0] : z) : ''); };
   const e = (v) => n(v, Math.abs(Number(v) || 0) >= 1000 || Number.isInteger(Math.round((Number(v) || 0) * 100) / 100) ? 0 : 2) + '\u00a0' + CUR[lang];
   const m = (v, sign) => (sign && Number(v) > 0 ? '+' : '') + n(v) + '\u00a0' + CUR[lang], p = (v) => n(Math.round((Number(v) || 0) * 10) / 10, Number.isInteger(Math.round((Number(v) || 0) * 10) / 10) ? 0 : 1) + tight + '%';
+  /* Ce qui va s'écrire ou s'envoyer garde ses centimes : on n'approuve pas « 1 201 MAD » pour en payer 1 200,50. */
+  const nx = (v) => { const r = Math.round((Number(v) || 0) * 100) / 100; return n(r, Number.isInteger(r) ? 0 : 2); }, mx = (v) => nx(v) + '\u00a0' + CUR[lang];
   const L = lang === 'dj' ? 'ar' : lang === 'az' ? 'fr' : lang;
   const d = (iso) => { const [y, mo, da] = String(iso || '').split('-').map(Number); if (!da) return String(iso || ''); const name = monthName(`${y}-${String(mo).padStart(2, '0')}`, L).replace(/\s*\d{4}\s*$/, ''); return en ? `${da} ${name}` : `${da === 1 && L === 'fr' ? '1er' : da} ${name}`; };
   const AND = { fr: ' et ', en: ' and ', ar: ' و', dj: ' و', az: ' w ' }[lang], OR = { fr: ' ou ', en: ' or ', ar: ' أو ', dj: ' ولا ', az: ' wla ' }[lang];
@@ -26,11 +29,15 @@ export function writer(lang = 'fr') {
   const dy = (iso) => `${d(iso)} ${String(iso || '').slice(0, 4)}`, some = (a, k, rest, more = 0) => list(a.length + more > k + 1 ? [...a.slice(0, k), rest(a.length + more - Math.min(k, a.length))] : a);
   /* « +5 % », « −2 MAD » : un écart, son signe et son unité dans la langue. */
   const chg = (t) => { const v = parseFloat(t) || 0, x = /%/.test(t) ? p(Math.abs(v)) : m(Math.abs(v)); return (v < 0 ? '\u2212' : '+') + x; };
-  return { lang, chg, qty, wd, gap, sunday, dy, some, m, e, n, p, d, list, cap: (s) => { const t = String(s || ''); return t.charAt(0).toUpperCase() + t.slice(1); }, month: (x) => monthName(x, L), name: (g, k) => nameOf(g, k, lang) };
+  return { lang, chg, qty, wd, gap, sunday, dy, some, m, mx, nx, e, n, p, d, list, cap: (s) => String(s || '').replace(/^(\**)(\p{L})/u, (_, a, b) => a + b.toUpperCase()), month: (x) => monthName(x, L), name: (g, k) => nameOf(g, k, lang) };
 }
 /* En lettres arabes, la virgule est « ، » ; celle d'un nombre (1,5) reste. */
 export const comma = (t, lang) => (lang === 'ar' || lang === 'dj' ? t.replace(/,(?=\s|$)/g, '،') : t);
-export const of = (lang) => { const l = MAKERS[lang] ? lang : 'fr'; if (made[l]) return made[l]; const u = writer(l), A = MAKERS[l](u), B = SHOP[l](u); return (made[l] = { u, ...A, say: { ...A.say, ...B.say, customers: (f, a) => B.say.customers(f) || A.say.customers(f, a) }, ask: { ...A.ask, ...B.ask } }); };
+export const of = (lang) => { const l = MAKERS[lang] ? lang : 'fr'; if (made[l]) return made[l]; const u = writer(l), A = MAKERS[l](u), B = SHOP[l](u), O = OWED[l](u), tidy = A.by.tidy || String, neat = (o) => Object.fromEntries(Object.entries(o).map(([k, fn]) => [k, (...x) => tidy(fn(...x) || '')]));
+  /* Les lignes de la liste du matin se lisent aussi en une phrase : celle des dettes les rejoint. */
+  Object.assign(A.signal, O.signal); if (A.rows) Object.assign(A.rows, O.row);
+  const change = (f, a) => { const x = [].concat(f.proposal || [])[0] || {}; return x.pay || x.bill_to_pay_later != null ? tidy(O.change(x, f)) : A.say.change(f, a); };
+  return (made[l] = { u, ...A, first: O.first, say: { ...A.say, ...B.say, ...neat(O.say), change, customers: (f, a) => B.say.customers(f) || A.say.customers(f, a) }, ask: { ...A.ask, ...B.ask, ...neat(O.ask) } }); };
 /* La phrase d'un outil. r = { facts } ou { ask, info }. */
 export function say(tool, r, lang = 'fr') { const S = of(lang); if (r.ask) return S.ask[r.ask] ? S.ask[r.ask](r.info || {}) : ''; const fn = S.say[tool]; try { return fn ? comma(String(fn(r.facts || {}, r.args || {}) || '').replace(/ +/g, ' ').trim(), lang) : ''; } catch (_) { return ''; } }
 /* Une ligne de la liste du matin : { title, text, button }. */

@@ -5,7 +5,7 @@ import { ring } from './charts.mjs';
 import { DAYS } from '../core/period.mjs';
 import { starters } from '../core/next.mjs';
 
-const IC = { order: { ic: 'local_shipping' }, sizes: { ic: 'checkroom' }, sleeping: { ic: 'inventory_2' }, bills: { ic: 'receipt_long' }, tax: { ic: 'account_balance' }, ceiling: { ic: 'monitoring' }, supplier: { ic: 'trending_up' }, voids: { ic: 'receipt' }, lost: { ic: 'group' }, debts: { ic: 'account_balance_wallet' }, menu: { ic: 'menu_book' }, yesterday: { ic: 'bar_chart' }, goal: { ic: 'flag' }, reminder: { ic: 'notifications' }, month: { ic: 'calendar_month' }, tomorrow: { ic: 'today' } };
+const IC = { order: { ic: 'local_shipping' }, sizes: { ic: 'checkroom' }, sleeping: { ic: 'inventory_2' }, bills: { ic: 'receipt_long' }, tax: { ic: 'account_balance' }, ceiling: { ic: 'monitoring' }, supplier: { ic: 'trending_up' }, voids: { ic: 'receipt' }, lost: { ic: 'group' }, debts: { ic: 'account_balance_wallet' }, menu: { ic: 'menu_book' }, yesterday: { ic: 'bar_chart' }, goal: { ic: 'flag' }, reminder: { ic: 'notifications' }, month: { ic: 'calendar_month' }, tomorrow: { ic: 'today' }, owed: { ic: 'local_shipping' }, cheque: { ic: 'account_balance' } };
 /* Un signal : ce qui se passe, pourquoi ça compte, et le geste. */
 export function signalRow(r, x, first) {
   const s = x.signalText(r); if (!s) return null;

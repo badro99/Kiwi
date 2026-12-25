@@ -4,7 +4,8 @@
  * (assets/kiwi-ai/ui/apply.mjs), par les mêmes fonctions que les pages du tableau de bord. Un
  * numéro de téléphone va sur la fiche, jamais dans les faits que lit le modèle. */
 import { add, monthName, periodName, dayName } from './period.mjs';
-import { mad, r1, match, group, readPeriod, Ask, fold } from './sales.mjs';
+import { mad, r1, match, group, noHouse, oneHouse, oneOf, readPeriod, Ask, fold } from './sales.mjs';
+import { stranger } from './people.mjs';
 import { isCategory } from '../../expenses/engine.js';
 import { spentOn } from './spent-on.mjs';
 import { breakEven } from './even.mjs';
@@ -12,6 +13,8 @@ import { goods, noItem, shelvesOf, vatOf, r2, stock, roundPrice, whatIfIngredien
 import { goal as goalFor } from './ahead.mjs';
 import { wages } from './money.mjs';
 import { profileOf } from './tax-who.mjs';
+import { owing, payFor } from './owed.mjs';
+import { houses } from './house.mjs';
 
 const WAIT = 'prepared, nothing is changed yet: the owner confirms with the button on the card';
 export const idOf = (s) => { let h = 5381; for (const c of s) h = ((h * 33) ^ c.codePointAt(0)) >>> 0; return 'p' + h.toString(36); };
@@ -36,7 +39,9 @@ function aimed(all, a) {
 }
 /* Changer un prix, retirer ou remettre un plat, une promo : les lignes à valider, et ce que ça fait. */
 export async function change(shop, a = {}, lang = 'fr') {
-  if (a.kind === 'expense') return expense(shop, a, lang);
+  /* « J'ai payé 5 000 à Distrib Boissons » : un compte ouvert à ce nom se règle ; sinon c'est une dépense comme une autre. */
+  if (a.kind === 'pay' || (a.kind === 'expense' && a.supplier && !a.new_bill)) { const p = await payFor(shop, { ...a, due: a.method === 'cheque' && a.due ? futureDay(shop, a.due) : null }, lang); if (p) { p.card.id = idOf(JSON.stringify(p.card.row)); return p; } }
+  if (a.kind === 'expense' || a.kind === 'pay' || a.kind === 'owe') return expense(shop, a, lang);
   if (a.kind === 'goal') return goalSet(shop, a, lang);
   if (a.kind === 'reminder' || a.kind === 'note') return remember(shop, a, lang);
   let why = null; if (a.ingredient && a.kind === 'price') { const k = await keepMargin(shop, a); a = { kind: 'price', items: k.items }; why = k.why; }
@@ -80,13 +85,14 @@ export async function now(shop, ids) {
 }
 
 async function expense(shop, a, lang) {
-  const amount = Number(a.amount); if (!(amount > 0) || amount > 1e7) throw new Ask('which-amount'); const day = a.date ? readPeriod(shop, a.date).from : shop.today; if (day > shop.today) throw new Ask('date-in-the-future', { date: day }); const what = String(a.text || a.note || '').replace(/\s+/g, ' ').trim().slice(0, 120);
-  const known = [...new Set([...(await shop.suppliers()).map((s) => s.name), ...(await shop.spent(add(shop.today, -200), shop.today)).map((e) => e.supplier)].filter(Boolean))], hit = a.supplier ? match(a.supplier, known) : [], supplier = hit[0] && (fold(hit[0]).includes(fold(a.supplier)) || fold(a.supplier).includes(fold(hit[0])) || hit.length === 1) ? hit[0] : String(a.supplier || '').slice(0, 60);
-  const past = supplier ? (await shop.spent(add(shop.today, -200), shop.today)).filter((e) => e.supplier === supplier) : [], cat = a.category && isCategory(a.category) ? a.category : past.length ? past[past.length - 1].category || past[past.length - 1].cat : spentOn(`${a.category || ''} ${what} ${supplier}`, { staff: ((await shop.team()).members || []).map((m) => m.first) }),
+  const amount = Number(a.amount); if (!(amount > 0) || amount > 1e7) throw new Ask('which-amount', { to: String(a.supplier || a.text || '').replace(/\s+/g, ' ').trim().slice(0, 60) || undefined }); const later = a.kind === 'owe', day = a.date ? readPeriod(shop, a.date).from : shop.today; if (day > shop.today) throw new Ask('date-in-the-future', { date: day }); const what = String(a.text || a.note || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  const known = [...new Set([...(await shop.suppliers()).map((s) => s.name), ...(await shop.spent(add(shop.today, -200), shop.today)).map((e) => e.supplier)].filter(Boolean))], bought = await shop.spent(add(shop.today, -200), shop.today), times = (n) => bought.filter((e) => e.supplier === n).length, supplier = (a.supplier ? houses(a.supplier, known) : []).sort((x, y) => times(y) - times(x))[0] || String(a.supplier || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  const past = supplier ? bought.filter((e) => e.supplier === supplier) : [], cat = a.category && isCategory(a.category) ? a.category : past.length ? past[past.length - 1].category || past[past.length - 1].cat : spentOn(`${a.category || ''} ${what} ${supplier}`, { staff: ((await shop.team()).members || []).map((m) => m.first) }),
     /* Au-delà de 5 000 MAD, payer en espèces fait perdre la TVA : Kiwi demande au lieu de supposer. */
-    said = ['cash', 'card', 'transfer', 'cheque'].includes(a.method) ? a.method : null, method = said || (amount >= 5000 ? '' : 'cash'), vatCents = a.vat > 0 && a.vat < amount ? Math.round(a.vat * 100) : 0;
-  const twin = past.find((e) => e.date === day && Math.round(e.cents ?? e.amountCents) === Math.round(amount * 100)), row = { date: day, amountCents: Math.round(amount * 100), supplier, category: cat, method, note: what.charAt(0).toUpperCase() + what.slice(1), vatCents };
-  return { facts: { proposal: { expense: mad(row.amountCents), to: supplier || 'nobody named', ...(what ? { for: what } : {}), date: day, category: cat, paid_by: said || 'not said', vat: vatCents ? mad(vatCents) : 'not given' }, ...(twin ? { warning: 'the same amount to the same supplier that day is already entered: ask whether it is a second bill' } : {}), status: WAIT }, card: { type: 'propose', kind: 'expense', id: idOf(JSON.stringify(row)), row, twin: !!twin, day: dayName(day, lang) } };
+    said = later ? 'later' : ['cash', 'card', 'transfer', 'cheque'].includes(a.method) ? a.method : null, method = said || (amount >= 5000 ? '' : 'cash'), cents = Math.round(amount * 100), vatCents = a.vat > 0 && a.vat < amount ? Math.round(a.vat * 100) : 0, due = later && a.due ? futureDay(shop, a.due) : null;
+  /* La même somme, au même nom : déjà payée ce jour-là, ou déjà notée comme due. */
+  const twin = later ? (await owing(shop)).some((s) => s.name === supplier && s.debts.some((d) => d.total === cents)) : past.some((e) => e.date === day && Math.round(e.cents ?? e.amountCents) === cents), row = { date: day, amountCents: cents, supplier, category: cat, method, note: what.charAt(0).toUpperCase() + what.slice(1), vatCents, ...(due ? { due } : {}) };
+  return { facts: { proposal: { [later ? 'bill_to_pay_later' : 'expense']: mad(cents), to: supplier || 'nobody named', ...(what ? { for: what } : {}), date: day, category: cat, ...(later ? { pay_before: due || 'no date given' } : { paid_by: said || 'not said' }), vat: vatCents ? mad(vatCents) : 'not given' }, ...(twin ? { warning: later ? 'the same amount is already owed to this supplier: ask whether it is a second bill' : 'the same amount to the same supplier that day is already entered: ask whether it is a second bill' } : {}), status: WAIT }, card: { type: 'propose', kind: 'expense', id: idOf(JSON.stringify(row)), row, twin: !!twin, day: dayName(day, lang), ...(said ? {} : { guess: true }) } };
 }
 async function goalSet(shop, a, lang) { const g = await goalFor(shop, a, lang); return { facts: { ...g.facts, status: WAIT }, card: { ...g.card, propose: true, id: idOf('goal' + g.card.month + g.card.goal) } }; }
 async function remember(shop, a, lang) {
@@ -106,21 +112,21 @@ const TXT = {
 export async function message(shop, a = {}, lang = 'fr') {
   const L = TXT.order[a.language] ? a.language : lang, own = String(a.text || '').trim().slice(0, 700);
   if (a.kind === 'supplier_order') {
-    const sup = await shop.suppliers(), O = await stock(shop, { what: 'order' }, lang).catch(() => null), groups = O && O.card.type === 'order' ? O.card.groups : [], who = a.to ? match(a.to, [...new Set([...groups.map((g) => g.supplier), ...sup.map((s) => s.name)])])[0] : (groups[0] || {}).supplier;
+    const sup = await shop.suppliers(), O = await stock(shop, { what: 'order' }, lang).catch(() => null), groups = O && O.card.type === 'order' ? O.card.groups : [], all_ = [...new Set([...groups.map((g) => g.supplier), ...sup.map((s) => s.name)].filter((x) => x && x !== '?'))], who = a.to ? oneHouse(a.to, all_) : (groups[0] || {}).supplier; if (a.to && !who) throw noHouse(a.to, all_);
     if (!who) throw new Ask('which-supplier', { suppliers: sup.slice(0, 12).map((s) => s.name) }); const g = groups.find((x) => x.supplier === who), lines = (Array.isArray(a.lines) && a.lines.length ? a.lines.slice(0, 20).map((x) => ({ name: String(x.name || x.item || '').slice(0, 60), order: Number(x.quantity ?? x.qty) || 1, unit: String(x.unit || '').slice(0, 12) })) : (g ? g.rows : [])).filter((x) => x.name); if (!lines.length) throw new Ask('nothing-to-order-from-them', { supplier: who, others: groups.map((x) => x.supplier) });
     const s = sup.find((x) => x.name === who) || {}, d = dayName(add(shop.today, 1), L === 'dj' ? 'ar' : L), text = own || TXT.order[L](shop.name, lines.map((x) => `- ${x.name} : ${x.order} ${x.unit || ''}`.trim()).join('\n'), d);
     return { facts: { to: who, message: text, lines: lines.map((x) => ({ item: x.name, quantity: x.order, unit: x.unit })), phone_known: !!s.phone, status: 'ready on the card; the owner taps to open WhatsApp and sends it' }, card: { type: 'message', kind: 'order', list: [{ name: who, phone: s.phone || '', text }] } };
   }
   const all = await shop.clients();
   if (a.kind === 'debt') {
-    const D = await shop.debtors(); if (!D.length) throw new Ask('nobody-owes'); const n = a.to ? match(a.to, D.map((x) => x.name))[0] : null; if (a.to && !n) throw new Ask('client-unknown', { who_owes: D.slice(0, 8).map((x) => x.name) });
+    const D = await shop.debtors(); if (!D.length) throw new Ask('nobody-owes'); const n = a.to ? oneOf(a.to, D.map((x) => x.name), 'to', () => new Ask('client-unknown', { asked: String(a.to).slice(0, 60), who_owes: D.slice(0, 8).map((x) => x.name) })) : null;
     /* Le numéro vient de la fiche de cette dette. À défaut, d'un client du même nom, s'il est seul à le porter, et la fiche demande de vérifier. */
     const phoneOf = (x) => { if (x.phone) return { phone: x.phone }; const own_ = x.source === 'client' && all.find((y) => y.id === x.key); if (own_) return { phone: own_.phone || '' }; const same = fold(x.name) ? all.filter((y) => fold(y.name) === fold(x.name)) : []; return same.length === 1 && same[0].phone ? { phone: same[0].phone, check: true } : { phone: '' }; };
     const list = D.filter((x) => !n || x.name === n).slice(0, 12).map((x) => ({ name: x.name, owes: mad(x.owedCents), ...phoneOf(x), text: own && n ? own : TXT.debt[L](shop.name, first(x.name), String(mad(x.owedCents))) }));
     return { facts: { to: list.map((x) => ({ name: x.name, owes: x.owes, phone_known: !!x.phone })), message: list[0].text, status: 'ready on the card; the owner taps to open WhatsApp and sends it' }, card: { type: 'message', kind: 'debt', list } };
   }
   if (a.kind === 'win_back' || a.kind === 'client') {
-    let L2 = all; if (a.to) { const n = match(a.to, all.map((c) => c.name)); if (!n.length) throw new Ask('client-unknown', { asked: a.to }); L2 = all.filter((c) => n.includes(c.name)).slice(0, 3); }
+    let L2 = all; if (a.to) { const n = oneOf(a.to, all.map((c) => c.name), 'to', () => stranger(a.to, all.map((c) => c.name))); L2 = all.filter((c) => c.name === n).slice(0, 3); }
     else { const { clients } = await import('./people.mjs'), lost = await clients(shop, { what: 'lost' }, lang); L2 = lost.card.rows.map((r) => all.find((c) => c.id === r.id)).filter(Boolean); }
     const ok = L2.filter((c) => c.phone && c.consent !== 0), list = ok.slice(0, 20).map((c) => ({ id: c.id, name: c.name, phone: c.phone, text: own ? own.replace(/\{(?:prenom|prénom|name|first_name)\}/gi, first(c.name)) : TXT.back[L](shop.name, first(c.name)) }));
     if (!L2.length) throw new Ask('nobody-to-write-to'); if (!list.length) throw new Ask('no-phone-or-no-consent', { people: L2.length });
@@ -137,9 +143,9 @@ export async function file(shop, a = {}, lang = 'fr') {
   if (['sales', 'accountant', 'vat', 'auto_entrepreneur'].includes(kind) && !(await shop.firstDay()) && !(kind === 'accountant' && (await shop.spent(add(shop.today, -400), shop.today)).length)) throw new Ask('no-sales-yet');
   /* Les bulletins : une personne quand elle est nommée, toute l'équipe sinon. Le numéro CNSS et la famille se complètent sur la fiche. */
   if (kind === 'payslip') {
-    const T = await shop.team(), n = a.person ? match(a.person, T.members.map((m) => m.name)) : []; if (a.person && !n.length) throw new Ask('person-unknown', { asked: a.person, team: T.members.map((m) => m.first) });
+    const T = await shop.team(), n = a.person ? oneOf(a.person, T.members.map((m) => m.name), 'person', () => new Ask('person-unknown', { asked: a.person, team: T.members.map((m) => m.first) })) : null;
     const W = (await wages(shop, p.to.slice(0, 7))).rows, known = (await shop.memo()).people || {}, one = (r) => ({ id: r.id, name: r.name, net: mad(r.netCents), gross: mad(r.grossCents), cnss: (known[r.id] || {}).cnss || '', family: r.dependents });
-    if (n.length) { const who = T.members.find((m) => m.name === n[0]), r = W.find((x) => x.id === who.id); if (!r) throw new Ask('no-salary-entered', { person: who.name }); more.person = one(r); Object.assign(facts, { person: r.name, net_to_pay: mad(r.netCents), gross: mad(r.grossCents) }); }
+    if (n) { const who = T.members.find((m) => m.name === n), r = W.find((x) => x.id === who.id); if (!r) throw new Ask('no-salary-entered', { person: who.name }); more.person = one(r); Object.assign(facts, { person: r.name, net_to_pay: mad(r.netCents), gross: mad(r.grossCents) }); }
     else { if (!W.length) throw new Ask('no-salaries-entered'); more.people = W.map(one); Object.assign(facts, { people: W.length, net_to_pay_in_all: mad(W.reduce((t, r) => t + r.netCents, 0)) }); }
   }
   if (kind === 'accountant') { const n = (await shop.spent(p.from, p.to)).filter((x) => x.receiptKey).length; more.photos = n; if (n) facts.bill_photos_inside = n; if ((await profileOf(shop)).takesVat) facts.vat_inside = true; }

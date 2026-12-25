@@ -23,7 +23,7 @@ export function when(text, today, { future = false } = {}) {
   const day = (d, k, year) => { const n = Number(d); let mo = month(k, year), v = `${mo}-${String(n).padStart(2, '0')}`; if (!year && !future && v > today) v = `${+mo.slice(0, 4) - 1}${v.slice(4)}`; return n >= 1 && iso(at(v)) === v ? v : null; };
   /* « par mois », « chaque jour » : un rythme, pas une date. */
   const beat = (r, k) => { s = s.replace(r, (a) => { flags[k] = true; return '\u0001'.repeat(a.length); }); };
-  beat(re(`par mois|chaque mois|tous les mois|mensuel(?:le)?s?|mensuellement|per month|a month|each month|every month|monthly|kol chher|koll chher|kola chher|fch?h?er(?= *\\?)|f chh?[ae]r(?! *(?:li|lli|ja|lj|dyal|d ))|شهريا|شهري|الشهريه?|كل شهر|فالشهر(?! *(?:اللي|لي|الجاي|الماضي|ديال|الف))|في الشهر(?! *(?:ال|اللي))`), 'perMonth');
+  beat(re(`par mois|chaque mois|tous les mois|mensuel(?:le)?s?|mensuellement|per month|a month|each month|every month|monthly|kol chher|koll chher|kola chher|fch?h?er(?= *\\?)|f chh?[ae]r(?! *(?:li|lli|ja|lj|dyal|d ))|شهريا|شهري|الشهريه?|كل شهر|ف ?الشهر(?! *(?:اللي|لي|الجاي|الماضي|ديال|الف|هادا|هذا))|في الشهر(?! *(?:ال|اللي))`), 'perMonth');
   beat(re(`par jour|chaque jour|tous les jours|quotidien(?:ne)?(?:ment)?|per day|a day|each day|every day|daily|kol nhar|koll nhar|f nhar|يوميا|كل يوم|فاليوم|فالنهار|في اليوم(?! *ال)`), 'perDay');
   beat(re(`par an|chaque annee|annuel(?:le)?(?:ment)?|a l annee|per year|a year|yearly|annual(?:ly)?|f l ?3am|f 3am|فالعام(?! *(?:اللي|لي|ال))|سنويا|في السنه(?! *ال)`), 'perYear');
   beat(re(`par semaine|chaque semaine|toutes les semaines|hebdomadaire|per week|a week|weekly|f simana|kol simana|اسبوعيا|كل اسبوع|فالسيمانه(?! *(?:اللي|لي|الجا))`), 'perWeek');
@@ -75,7 +75,9 @@ export function when(text, today, { future = false } = {}) {
   /* Semaine et week-end. */
   take(re('(?:the )?week before(?: last| that)?|la semaine d avant|il y a deux semaines|two weeks ago|السيمانه اللي قبل|simana li 9bel'), () => ({ key: `${add(today, -((dow(today) + 6) % 7) - 14)}..${add(today, -((dow(today) + 6) % 7) - 8)}`, earlier: true }));
   take(re(`(?:la |cette )?semaine (?:${LASTF})|(?:last|previous|past) week|(?:had )?(?:l|s)?s?(?:imana|emana) ${LASTZ}|(?:السيمانه|الاسبوع|سيمانه) ${LASTA}|derniere semaine`), () => 'last_week');
-  take(re(`(?:la )?semaine (?:${NEXTF})|(?:next|coming|the coming) week|(?:l|s)?s?(?:imana|emana) ${NEXTZ}|(?:السيمانه|الاسبوع|سيمانه) ${NEXTA}`), () => 'next_week');
+  take(re(`(?:(?:la )?fin de )?(?:la )?semaine (?:${NEXTF})|(?:(?:the )?end of )?(?:next|coming|the coming) week|(?:l|s)?s?(?:imana|emana) ${NEXTZ}|(?:السيمانه|الاسبوع|سيمانه) ${NEXTA}`), () => 'next_week');
+  /* « la fin de la semaine », pas « fin de semaine » ni « نهاية الأسبوع », qui disent le week-end. */
+  take(re('(?:la )?fin de (?:la|cette) semaine|(?:the )?end of (?:the |this )?week|(?:l)?(?:akher|lkher d) (?:had )?s?simana|(?:ل)?(?:اخر|لاخر) (?:هاد )?(?:ال)?سيمانه'), () => ({ key: 'this_week', end: true }));
   take(re('(?:cette |la |ma )?semaine(?: la| en cours| ci)?|this week|the week|had (?:l|s)?s?(?:imana|emana)|هاد السيمانه|(?:هذا|هاد|هدا) الاسبوعي?|السيمانه هادي'), (g) => (/^(?:la |ma )?semaine$|^the week$/.test(g.trim()) && !future ? { key: 'this_week', soft: true } : 'this_week'));
   take(re(`(?:le |ce )?week ?end (?:${LASTF})|(?:last|previous|past) week ?end|weekend ${LASTZ}|(?:نهايه الاسبوع|الويكاند|ويكاند) ${LASTA}`), () => 'last_weekend');
   take(re(`(?:le |ce )?week ?end (?:${NEXTF})|next week ?end|(?:نهايه الاسبوع|الويكاند) ${NEXTA}`), () => 'next_weekend');

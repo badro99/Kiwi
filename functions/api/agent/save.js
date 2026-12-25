@@ -15,11 +15,10 @@ import { mutateDoc } from '../_doc-cas.js';
 import { poke } from '../_live.js';
 import { normalize, nextStamp } from '../../../assets/expenses/engine.js';
 import { bodyOf } from './_door.js';
+import { No, owe, pay, realDay } from './_bills.js';
 
-const DAY = /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/, MONTH = /^\d{4}-(?:0[1-9]|1[0-2])$/, ID = /^[A-Za-z0-9_-]{3,64}$/, named = (v) => typeof v === 'string' && ID.test(v) && !(v in {});
+const MONTH = /^\d{4}-(?:0[1-9]|1[0-2])$/, ID = /^[A-Za-z0-9_-]{3,64}$/, named = (v) => typeof v === 'string' && ID.test(v) && !(v in {});
 const text = (v, n) => String(v == null ? '' : v).replace(/[\s\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, n), obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
-const realDay = (d) => DAY.test(d) && new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d;
-class No extends Error { constructor(code) { super(code); this.code = code; } }
 
 /* ── la mémoire : le document `kiwiai`, que lui seul lit ── */
 const yes = (v) => (typeof v === 'boolean' ? v : undefined), one = (...ok) => (v) => (ok.includes(v) ? v : undefined);
@@ -79,7 +78,7 @@ async function expense(env, merchant, b) {
     if (b.off) { if (!was) { row = { id: b.id, deleted: true }; return d; } row = { ...was, deleted: true, updatedAt: nextStamp(was.updatedAt) }; }
     else {
       const r = obj(b.row), cents = Number(r.amountCents); if (!Number.isSafeInteger(cents) || cents <= 0) throw new No('amount'); if (!realDay(String(r.date))) throw new No('day');
-      const now = Date.now(); row = normalize({ list: [{ ...r, id: b.id, note: text(r.note, 200), supplier: text(r.supplier, 80), source: r.source === 'scan' ? 'scan' : 'manual', receiptKey: was && was.receiptKey, cashEventId: undefined, deleted: false, createdAt: (was && was.createdAt) || now, updatedAt: nextStamp(was && was.updatedAt, now) }] }).list[0]; if (!row) throw new No('row'); if (row.vatCents >= row.amountCents) throw new No('vat');
+      const now = Date.now(); row = normalize({ list: [{ ...r, id: b.id, note: text(r.note, 200), supplier: text(r.supplier, 80), source: r.source === 'scan' ? 'scan' : 'manual', receiptKey: b.photo ? photoKey(merchant, b.photo) : was && was.receiptKey, cashEventId: undefined, deleted: false, createdAt: (was && was.createdAt) || now, updatedAt: nextStamp(was && was.updatedAt, now) }] }).list[0]; if (!row) throw new No('row'); if (row.vatCents >= row.amountCents) throw new No('vat');
     }
     return light({ ...d, list: at < 0 ? [...L, row] : L.map((x, i) => (i === at ? row : x)) });
   });
@@ -90,6 +89,8 @@ async function expense(env, merchant, b) {
 /* La photo est arrivée (functions/api/expenses/receipt.js) : la dépense la montre, ici, sur la page Dépenses et dans le dossier du comptable. */
 async function photo(env, merchant, b) {
   if (!named(b.id)) throw new No('id'); const key = photoKey(merchant, b.id); if (!env.MEDIA || !(await env.MEDIA.head(key).catch(() => null))) throw new No('photo'); let row = null;
+  /* Une facture pas encore payée n'est pas une dépense : sa photo l'attend, et la suivra quand elle le deviendra (_bills.js). */
+  const kept = await mutateDoc(env, merchant, 'kiwiai', {}, (d) => { const B = obj(obj(d).bills); if (!Object.prototype.hasOwnProperty.call(B, b.id)) return null; return { ...d, bills: { ...B, [b.id]: { ...B[b.id], photo: true } } }; }); if (kept) return { row: null };
   const done = await mutateDoc(env, merchant, 'expenses', { list: [] }, (d) => { const L = Array.isArray(d && d.list) ? d.list : [], at = L.findIndex((x) => x && x.id === b.id && !x.deleted); if (at < 0) throw new No('gone'); row = L[at].receiptKey === key ? L[at] : { ...L[at], receiptKey: key, updatedAt: nextStamp(L[at].updatedAt) }; return light({ ...d, list: L.map((x, i) => (i === at ? row : x)) }); });
   if (!done) throw new No('busy'); await poke(env, merchant, 'expenses'); return { row };
 }
@@ -116,11 +117,21 @@ async function link(request, env, merchant, row) {
 }
 
 const BOOKS = { expense, bill, photo };
+/* Ce que le commerce doit (_bills.js). Payer une facture notée ici en fait une dépense ; annuler la retire. */
+const DEBTS = {
+  owe: (request, env, merchant, b, by) => owe(env, merchant, b, by),
+  async pay(request, env, merchant, b, by) {
+    const r = await pay(env, merchant, b, by); let linked = true;
+    for (const x of r.rows) { const { row } = await expense(env, merchant, r.off ? { id: x.id, off: true } : { id: x.id, row: x.row, photo: x.photo }); if (!(await link(request, env, merchant, row))) linked = r.off; }
+    return { linked, paid: r.off ? null : { cents: r.plan.cents, supplier: r.plan.supplier, ...(r.plan.cheque ? { cheque: r.plan.cheque } : {}) } };
+  },
+};
 export async function onRequestPost({ request, env }) {
   const b = await bodyOf(request, 12000); if (!b) return json({ error: 'body' }, 400); if (!env || !env.DB) return json({ error: 'db' }, 503);
-  const merchant = String(b.merchant || '').slice(0, 64), op = String(b.op || ''); if (!(await ledgerActor(request, env, merchant, { write: true }))) return json({ error: 'forbidden' }, 403);
+  const merchant = String(b.merchant || '').slice(0, 64), op = String(b.op || ''); const actor = await ledgerActor(request, env, merchant, { write: true }); if (!actor) return json({ error: 'forbidden' }, 403);
   try {
     const books = Object.prototype.hasOwnProperty.call(BOOKS, op) && BOOKS[op]; if (books) { const r = await books(env, merchant, b); return json({ ok: true, ...r, linked: await link(request, env, merchant, r.row) }); }
+    if (Object.prototype.hasOwnProperty.call(DEBTS, op)) return json({ ok: true, ...(await DEBTS[op](request, env, merchant, b, actor.name)) });
     if (!Object.prototype.hasOwnProperty.call(MEMO, op)) return json({ error: 'op' }, 400);
     const memo = await mutateDoc(env, merchant, 'kiwiai', {}, (d) => MEMO[op](obj(d), b)); if (!memo) return json({ error: 'busy' }, 503);
     return json({ ok: true, tax: obj(memo.tax), filed: obj(memo.filed), goals: obj(memo.goals), reminders: list(memo.reminders), notes: list(memo.notes), people: obj(memo.people) });

@@ -21,25 +21,26 @@ export const quarterOf = (d) => [+d.slice(0, 4), Math.ceil(+d.slice(5, 7) / 3)];
 
 /* → { from, to, days?, key } ; days : une liste de journées non contiguës (les trois derniers samedis). */
 export function period(text, today, o) { const p = read(text, today, o); return p && (p.from < '2015-01-01' || span(p.from, p.to) > 4800) ? null : p; }   // Kiwi n'existait pas avant
-function read(text, today, { ramadan = RAMADAN } = {}) {
+/* `whole` : la période jusqu'à son terme, pour ce qui regarde devant (une prévision, une échéance) : « cette semaine » va alors jusqu'à dimanche. */
+function read(text, today, { ramadan = RAMADAN, whole = false } = {}) {
   const s = String(text || '').trim().toLowerCase().replace(/[\s-]*(?:to|→|\.\.\.?)[\s-]*(?=\d{4})/, '..').replace(/ /g, '_'), m = today.slice(0, 7), y = +today.slice(0, 4);
   const P = (from, to, key = s, days) => ({ from, to, key, ...(days ? { days } : {}), live: to >= today && from <= today, future: from > today });
-  let x;
+  const till = (end) => (whole ? end : today), clip = ([a, b]) => (!whole && a <= today && b > today ? [a, today] : [a, b]); let x;   // une période en cours s'arrête aujourd'hui, une période future reste entière
   if (s === 'today') return P(today, today);
   if (s === 'yesterday') return P(add(today, -1), add(today, -1));
   if (s === 'tomorrow') return P(add(today, 1), add(today, 1));
-  if (s === 'this_week') return P(monday(today), today);
+  if (s === 'this_week') return P(monday(today), till(add(monday(today), 6)));
   if (s === 'last_week') return P(add(monday(today), -7), add(monday(today), -1));
   if (s === 'next_week') return P(add(monday(today), 7), add(monday(today), 13));
   if (s === 'this_weekend' || s === 'next_weekend') { const sat = add(monday(today), 5); return P(sat, add(sat, 1)); }
   if (s === 'last_weekend') { const sat = add(monday(today), -2); return P(sat, add(sat, 1)); }
-  if (s === 'this_month') return P(m + '-01', today);
+  if (s === 'this_month') return P(m + '-01', till(monthEnd(m)));
   if (s === 'last_month') { const k = addMonth(m, -1); return P(k + '-01', monthEnd(k)); }
   if (s === 'next_month') { const k = addMonth(m, 1); return P(k + '-01', monthEnd(k)); }
   if (s === 'rest_of_month') return P(today, monthEnd(m));
-  if (s === 'this_quarter') { const [a] = quarter(...quarterOf(today)); return P(a, today); }
+  if (s === 'this_quarter') { const [a, b] = quarter(...quarterOf(today)); return P(a, till(b)); }
   if (s === 'last_quarter') { const [yy, q] = quarterOf(today); return P(...quarter(q === 1 ? yy - 1 : yy, q === 1 ? 4 : q - 1)); }
-  if (s === 'this_year') return P(y + '-01-01', today);
+  if (s === 'this_year') return P(y + '-01-01', till(y + '-12-31'));
   if (s === 'last_year') return P(y - 1 + '-01-01', y - 1 + '-12-31');
   if (s === 'all' || s === 'all_time') return P('2020-01-01', today);
   if ((x = /^(before_)?ramadan(?:_(\d{4}))?$/.exec(s))) {
@@ -56,19 +57,17 @@ function read(text, today, { ramadan = RAMADAN } = {}) {
     return P(out[0], out[out.length - 1], s, out.length > 1 ? out : undefined);
   }
   const ok = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isFinite(at(d)) && iso(at(d)) === d;
-  if ((x = /^(\d{4})-?q([1-4])$/.exec(s))) return P(...clip(quarter(+x[1], +x[2]), today));
-  if (/^\d{4}$/.test(s)) return P(...clip([s + '-01-01', s + '-12-31'], today));
-  if (/^\d{4}-(0[1-9]|1[0-2])$/.test(s)) return P(...clip([s + '-01', monthEnd(s)], today));
+  if ((x = /^(\d{4})-?q([1-4])$/.exec(s))) return P(...clip(quarter(+x[1], +x[2])));
+  if (/^\d{4}$/.test(s)) return P(...clip([s + '-01-01', s + '-12-31']));
+  if (/^\d{4}-(0[1-9]|1[0-2])$/.test(s)) return P(...clip([s + '-01', monthEnd(s)]));
   if (ok(s)) return P(s, s);
   if ((x = /^(\d{4}-\d{2}(?:-\d{2})?)\.\.(\d{4}-\d{2}(?:-\d{2})?)$/.exec(s))) {
     const a = x[1].length === 7 ? x[1] + '-01' : x[1], b = x[2].length === 7 ? monthEnd(x[2]) : x[2];
-    if (ok(a) && ok(b)) return P(...clip(a <= b ? [a, b] : [b, a], today));
+    if (ok(a) && ok(b)) return P(...clip(a <= b ? [a, b] : [b, a]));
   }
   if (s.includes(',')) { const d = s.split(',').map((v) => v.replace(/_/g, '')).filter(ok).sort(); if (d.length) return P(d[0], d[d.length - 1], s, d); }
   return null;
 }
-/* Une période en cours s'arrête aujourd'hui ; une période future reste entière. */
-const clip = ([a, b], today) => (a <= today && b > today ? [a, today] : [a, b]);
 
 /* La période juste avant, de même longueur et du même genre : le mois d'avant pour un mois,
  * les mêmes jours de la semaine d'avant pour une journée ou une semaine. `year` : un an plus tôt. */

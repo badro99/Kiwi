@@ -8,13 +8,7 @@ import { profileOf } from './tax-who.mjs';
 import { validIce } from './tax-ma.mjs';
 import { noteFor, readPaper, refOf } from './bill.mjs';
 import { idOf } from './do.mjs';
-
-/* Deux façons d'écrire le même fournisseur : « SAHEL BOISSONS SARL » et « Sahel ». Un mot de métier seul ne suffit pas :
- * « Boucherie » n'est pas forcément « Boucherie Najib », et deux « Al Baraka » ne sont pas la même maison. */
-const FORM = new Set('sarl sarlau s.a.r.l sa sas snc au gie ste societe ets etablissement etablissements entreprise maroc morocco de du des la le les al el et and the d l'.split(' '));
-const TRADE = new Set('boucherie boulangerie patisserie epicerie supermarche supermarket hypermarche marche grossiste station pharmacie quincaillerie droguerie restaurant cafe distribution distributions boissons electricite eau regie transport transports service services commerce trading import export magasin librairie papeterie imprimerie fournisseur مخبزة جزارة بقالة سوق محطة صيدلية'.split(' '));
-const words = (n) => fold(n).split(/[^\p{L}\d.]+/u).filter((w) => w && !FORM.has(w));
-export function sameName(a, b) { const A = words(a), B = words(b); if (!A.length || !B.length) return false; const [s, l] = A.length <= B.length ? [A, new Set(B)] : [B, new Set(A)]; return s.every((w) => l.has(w)) && (s.some((w) => !TRADE.has(w)) || s.length === l.size); }
+import { sameName } from './house.mjs';
 
 const most = (L) => { const m = new Map(); L.forEach((v) => v && m.set(v, (m.get(v) || 0) + 1)); return [...m].sort((a, b) => b[1] - a[1])[0] || null; };
 export async function paperCard(shop, raw, lang) {
