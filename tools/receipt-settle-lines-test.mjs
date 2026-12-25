@@ -30,7 +30,7 @@ const tranche = txt({ ...base, total: 500, acompte: { total: 1650, paid: 500, re
 ok(/Total de la note/.test(tranche) && /Reste à régler\s+1 150 MAD/.test(tranche), 'versement : détail complet (ancien figé compris)');
 const bottom = K.build({ ...base, total: 360 }, { config: { ...config, msg: { ...config.msg, socialAt: '' } } });
 ok(bottom.foot.socialAt === '' && K.normalizeConfig({ msg: { socialAt: 'top' } }).msg.socialAt === 'top', 'socialAt normalisé');
-const src = fs.readFileSync('assets/pos-maison/checkout.js', 'utf8');
+const src = fs.readFileSync('assets/pos-boutique/receipt-doc.js', 'utf8');   // maisonDocInput
 ok(/'Règlement par avoir '/.test(src) && /'Réglé par avoir '/.test(src) && /'Règlement par acompte'/.test(src), 'maison : libellés de règlement');
 ok(/opts\.acompte && !opts\.balanceExisting \? opts\.acompte\.total : opts\.amount/.test(src), 'maison : TOTAL de la vente');
 console.log(`✓ receipt-settle-lines-test · ${n} checks`);

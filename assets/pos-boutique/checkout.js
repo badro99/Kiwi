@@ -1,8 +1,8 @@
-import { tr, $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, fmtDayY, fmtValidUntil, barcode, $$, shelf, colorLabel, renderExchNote, renderGrid, rayonOf, fmtDT, clById, clientList, lookupScan, commitEan, openClientModal, openSheet } from './sales.js?v=475';
+import { tr, $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, fmtDayY, fmtValidUntil, barcode, $$, shelf, colorLabel, renderExchNote, renderGrid, rayonOf, fmtDT, clById, clientList, lookupScan, commitEan, openClientModal, openSheet } from './sales.js?v=478';
 import { exchangeQueue, nextExchange, exchStartToast, sameArticle } from '../exchange-queue.js?v=2'; import { mountExchCut, cutFields } from './exch-cut.js?v=7'; import { mzSaleDiscount } from '../pos-maison/sale-discount.js?v=3';
-import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=475';
+import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=478';
 import { ticketDayIn, isTicketScan, bonCode, useBon } from './ticket-scan.js?v=3';
-import { _bqKey, bqActorId, syncReturnSales, freshSales, saleClient, root, state, retDayKey, retShiftDay, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistAvoirs, recordReturn, refreshOps, persistStock, stockAdd, persistDay, openVeil, closeVeil, newSaleId, variantStock, IS_DEMO, colorKey, showStockIssue, queueIfOffline, renderBadges, nextStandaloneTicketNumber, releaseTicketNumber, firstName, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, merchantSlug, payExistingBalance, renderAll, creditIntent, creditRequest, creditFromServer, avoirExpired, refreshRemoteAvoirs, BY_EAN, lineUnit } from '../pos-boutique.js?v=586';
+import { _bqKey, bqActorId, syncReturnSales, freshSales, saleClient, root, state, retDayKey, retShiftDay, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistAvoirs, recordReturn, refreshOps, persistStock, stockAdd, persistDay, openVeil, closeVeil, newSaleId, variantStock, IS_DEMO, colorKey, showStockIssue, queueIfOffline, renderBadges, nextStandaloneTicketNumber, releaseTicketNumber, firstName, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, merchantSlug, payExistingBalance, renderAll, creditIntent, creditRequest, creditFromServer, avoirExpired, refreshRemoteAvoirs, BY_EAN, lineUnit } from '../pos-boutique.js?v=589';
 import { retainDays, outsideWindow, windowSentence, reachDays, askLateExchange } from './return-window.js?v=12';
 import { ticketOwner } from './ticket-owner.js?v=10';
 import { windowHits, showMoreHits, moreHitsButton } from './ret-window.js?v=2';
@@ -11,11 +11,11 @@ import { tillNow, tillDate } from './till-clock.js?v=2';
 import '../money-cents.js?v=8';
 import { ozonOffer, ozonConnected, ozonCities, ozonLabel } from './ozon.js?v=16'; import { mzKickForCash } from '../pos-maison/drawer.js?v=5';
 import { bqDeliveryCard } from './delivery-card.js?v=12';
-import { receiptPrinterReady, receiptDocInput, waReceiptTotals, isGiftCode, creditWord, creditLeft, waPayLine } from './receipt-doc.js?v=7';
+import { receiptPrinterReady, receiptDocInput, isGiftCode, creditWord, creditLeft } from './receipt-doc.js?v=10';
 import { retailModes, heldUntilText, accountOptionHtml, accountStep, avanceOptionHtml, avanceStep, dropOffMethods } from '../retail-avance.js?v=8'; import { walletCard } from '../wallet-link.js?v=1';
 const M = globalThis.KiwiMoney;
 let CX = null, CQ = null;   /* chargés à part (ils importent la caisse, pas l'inverse) : l'échange groupé (essai Amira Boutique) et le chèque reçu, qui rejoint le portefeuille (cheque-sheet.js ; absent, il s'encaisse comme avant) */
-import('./exch-combined.js?v=237').then((m) => { CX = m; }).catch(() => {});
+import('./exch-combined.js?v=240').then((m) => { CX = m; }).catch(() => {});
 import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
 
 
@@ -1251,10 +1251,14 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
            reste à un geste ; le ticket se réimprime depuis l'historique. */
         const printed = printReceiptNow(opts, parts, { auto: true });
         closeVeil('#bq-pay-veil');
-        if (printed === false) toast(tr("checkout.no.printer", "Ticket non imprimé · aucune imprimante"), 4000, 'warn'); const cash = parts.find((x) => x.m === 'espèces' && x.rendu > 0); try { if (cash) window.dispatchEvent(new CustomEvent('kiwi:sale-change', { detail: { change: cash.rendu } })); } catch (_) {}   /* vente, échange ou solde : la monnaie reste affichée (caisse-phone.js) */
+        const unprinted = printed === false ? tr("checkout.no.printer", "Ticket non imprimé · aucune imprimante") : '';
+        /* La cliente a laissé son numéro : son reçu par WhatsApp, en un geste (le site le promet, la caisse ne l'offrait qu'aux livraisons). */
+        if (!waReceipt('offer', parts, unprinted) && unprinted) toast(unprinted, 4000, 'warn');
+        const cash = parts.find((x) => x.m === 'espèces' && x.rendu > 0); try { if (cash) window.dispatchEvent(new CustomEvent('kiwi:sale-change', { detail: { change: cash.rendu } })); } catch (_) {}   /* vente, échange ou solde : la monnaie reste affichée (caisse-phone.js) */
       }
     };
 
+    const waReceipt = (how, parts, note) => window.KiwiReceipt?.ext?.wa?.sale(how, opts, parts, receiptDocInput(opts, parts), note);
     const stepSuccess = (parts, res) => {
       const cash = parts.find((x) => x.m === 'espèces');
       const delivery = parts.some((x) => x.m === 'livraison');
@@ -1281,31 +1285,8 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
       if (delivery && card.cityId) toast(tr("checkout.ozon.sent", "Le colis part chez Ozon, suivi dans Livraisons"));
       else if (delivery && res.sale && res.sale.syncId) ozonOffer(el, { slug: merchantSlug(), saleId: res.sale.syncId, title: opts.ref ? tr("checkout.ticket", "Ticket ") + opts.ref : '', receiver: card.name || '', phone: card.phone || '', address: card.address || '', cityHint: card.city || '', note: card.note || '', dueCents: M.sumCents(parts.map((x) => (x.m === 'livraison' ? +x.amount || 0 : 0))), toast });
       $('#bq-pay-print', el).onclick = () => printReceiptNow(opts, parts);
-      /* Same problem as the 80 mm button: this claimed "Reçu envoyé sur WhatsApp"
-         while sending nothing at all. WhatsApp cannot be sent silently from a web
-         page, and it shouldn't be — the merchant should see what goes to their
-         client. So we open a real pre-filled WhatsApp draft; they press send. */
-      $('#bq-pay-wa', el).onclick = () => {
-        if (!opts.waPhone) { toast(tr("checkout.cliente.de.passage.pas.de.numero.whatsapp.sur.le.ticket", "Cliente de passage, pas de numéro WhatsApp sur le ticket")); return; }
-        const pv = pvPaired();
-        const body = [
-          (pv && pv.name) || 'Kiwi',
-          opts.ref ? (tr("checkout.recu", "Reçu") + ' ' + opts.ref) : tr("checkout.recu", "Reçu"),
-          '',
-          ...(opts.lines || []).map((l) => `${l.qty ? l.qty + '× ' : ''}${l.name} · ${fmtMAD(l.amount)}`),
-          '',
-          ...waReceiptTotals(opts, fmtMAD, tr),
-          `${tr("checkout.total", "TOTAL")} ${fmtMAD(opts.amount)}`,
-          waPayLine(parts, fmtMAD, tr, (m) => (m === 'livraison' ? tr("checkout.livraison.a.recevoir", "Livraison · à recevoir") : mLabel(m))),
-          '',
-          tr("checkout.merci", "Merci !"),
-        ].filter((x) => x !== undefined).join('\n');
-        const num = String(opts.waPhone).replace(/\D/g, '');
-        try {
-          window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(body), '_blank', 'noopener');
-          toast(`${tr("checkout.whatsapp.ouvert.pour", "WhatsApp ouvert pour")} ${opts.waName || tr("checkout.la.cliente", "la cliente")}${tr("checkout.appuyez.sur.envoyer", ", appuyez sur envoyer")}`);
-        } catch (_) { toast(tr("checkout.impossible.d.ouvrir.whatsapp", "Impossible d'ouvrir WhatsApp")); }
-      };
+      /* Un vrai brouillon WhatsApp (assets/receipt-whatsapp.js) : la caisse voit ce qui part et appuie sur envoyer. */
+      $('#bq-pay-wa', el).onclick = () => { if (waReceipt('send', parts) == null) toast(tr("checkout.impossible.d.ouvrir.whatsapp", "Impossible d'ouvrir WhatsApp")); };
       $('#bq-pay-done', el).onclick = () => closeVeil('#bq-pay-veil');
     };
 

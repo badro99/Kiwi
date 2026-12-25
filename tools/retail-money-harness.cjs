@@ -81,10 +81,10 @@ function world(vertical) {
   if(vertical==='boutique')load(c,core,['pvPaired','pvReal','canonicalPid']);
   if(vertical==='boutique')vm.runInContext(source('assets/pos-boutique/pack-out.js').replace('export function','function')+'\nglobalThis.packOut=packOut;',c);   // the import the harness strips
   if(vertical==='boutique'||vertical==='maison')load(c,'assets/pos-boutique/z-split.js',['zElsewhere','zFloorFrom','zCounted','zFresh','zIsDelivery','zSplitParts','zSalesFor','zSentParts','zHoldsStock','zIsCollection','zRowKind','zAway','zCollected','zDrawerCash','zDrawerMoves','zDrawerRows']);
-  load(c,core,['lineBase','lineUnit','lineTotal','rewardDiscount',...(vertical==='maison'?['isConsigned','consignedOf']:[]),'ticketTotals',
+  load(c,core,['lineBase','lineUnit','lineTotal','rewardDiscount',...(vertical==='maison'?['isConsigned','consignedOf','lineShelf']:[]),'ticketTotals',
     'RETAIN_DAYS','srvMethod','remoteLine',...(vertical==='boutique'?['retDayKey','retShiftDay','remoteMoney']:[]),'syncReturnSales','bqLineTotals','bqFoldBasket','BQ_SRV_METHOD','bqPaymentParts','bqPaymentMethod','originalSalePayload',
     'businessDayKey','isToday','bqClosedFloor','inService','salesToday','notCashedOf',...(vertical==='maison'?['cashedOf']:[]),'caToday','bqMoneyParts','bqDayTotals','bqZJournal']);
-  load(c,'assets/pos-boutique/receipt-doc.js',['isGiftCode','creditWord','creditLeft','waPayLine']); vm.runInContext('(()=>{'+source('assets/pos-boutique/ticket-scan.js').replace(/^export /gm,'')+'\nglobalThis.bonCode=bonCode;})();',c);   // a voucher or a gift card: same register, its own word
+  load(c,'assets/pos-boutique/receipt-doc.js',['isGiftCode','creditWord','creditLeft']); vm.runInContext('(()=>{'+source('assets/pos-boutique/ticket-scan.js').replace(/^export /gm,'')+'\nglobalThis.bonCode=bonCode;})();',c);   // a voucher or a gift card: same register, its own word
   load(c,checkout,['lineReturnedQty','lineAvailableQty','pickedQty','markLineReturned','paidAmount','paidUnit','doAvoir','openExchSummary','openPay',...(vertical==='boutique'?['recordDeliveryCash']:[])]);
   const api={c,prefix,nodes,storage,timers,events,panel,exchange,$,$$};
   api.start=(amount,extra={})=>{api.receipts=[];timers.length=0;c.openPay({title:'Test',subtitle:'Test',amount,customerId:'customer',sale:{id:'sale'},

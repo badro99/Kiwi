@@ -165,22 +165,12 @@
         if (H && H.openDrawer) Promise.resolve(H.openDrawer()).catch(() => {});
       } catch (_) {}
     }
-    /* Envoyer le ticket au client. « Envoyé · SMS / WhatsApp » n'envoyait rien.
-       On ouvre un vrai brouillon WhatsApp, que le caissier valide · même geste
-       que la boutique. Sans numéro connu, wa.me ouvre le sélecteur de contact. */
+    /* Envoyer le ticket au client : un vrai brouillon WhatsApp, que la caisse valide, le même texte
+       que la boutique (assets/receipt-whatsapp.js). Sans numéro connu, WhatsApp demande à qui. */
     function sendSaleTicket(entry) {
-      if (!entry) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Aucun ticket à envoyer')); return; }
-      const doc = receiptDocFor(entry, {});
-      let txt = '';
-      try { txt = (doc && window.KiwiReceipt && window.KiwiReceipt.text) ? window.KiwiReceipt.text(doc) : ''; } catch (_) {}
-      if (!txt) {
-        txt = [storeName(), '', 'Ticket ' + (entry.ref || ''), fmtMAD(Math.abs(entry.amount)), 'Merci !']
-          .filter(Boolean).join('\n');
-      }
-      try {
-        window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener');
-        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Brouillon WhatsApp ouvert'));
-      } catch (_) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Envoi indisponible sur cet appareil')); }
+      const wa = window.KiwiReceipt?.ext?.wa, doc = entry && receiptDocFor(entry, {});
+      if (!wa || !doc) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Aucun ticket à envoyer')); return; }
+      wa.send(doc, { phone: entry.phone || entry.customerPhone });
     }
 
     /* Patch the static header labels (top bar, clock-in card, floor-plan) so a real
@@ -383,6 +373,7 @@
       if (!entry) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ticket introuvable')); return; }
       receiptEntry = entry;
       renderReceipt(entry);
+      const wa = $('#receipt-wa'); if (wa) wa.onclick = () => { closeReceipt(); sendSaleTicket(entry); };
       $('#receipt-modal').classList.add('is-open');
       $('#receipt-body').scrollTop = 0;
     }

@@ -200,9 +200,10 @@
     .jr-search input::-webkit-search-decoration, .jr-search input::-webkit-search-cancel-button { -webkit-appearance: none; }
     .jr-filters { display: flex; gap: 6px; }
     .jr-search[hidden], .jr-filters[hidden] { display: none; } /* sinon display:flex l'emporte sur [hidden] */
+    /* 25 px de haut sur la tablette : le doigt visait à côté (audit du 25 déc. 2026). */
     .jr-chip {
-      padding: 5px 13px; border-radius: 999px;
-      font-size: 12px; font-weight: 500;
+      display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px;
+      font-size: 14px; font-weight: 500;
       background: var(--paper-mute); color: var(--ink-3);
       transition: background 150ms, color 150ms;
     }
@@ -324,19 +325,17 @@
       font-size: 14px; font-weight: 700; color: var(--ink);
       font-feature-settings: "tnum" 1; flex: 0 0 auto;
     }
-    .jr-entry-reprint {
-      flex: 0 0 auto; width: 22px;
+    /* Facture et réimpression : deux gestes voisins, la même main. L'une était un gros trait noir
+       sans style, l'autre un petit gris caché jusqu'au survol, qu'une tablette n'a pas. */
+    .jr-entry-invoice, .jr-entry-reprint {
+      flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%;
       display: inline-flex; align-items: center; justify-content: center;
-      color: var(--ink-4); opacity: 0;
-      transition: opacity 140ms;
+      color: var(--ink-3); transition: background 140ms, color 140ms;
     }
-    .jr-entry:hover .jr-entry-reprint, .jr-entry-reprint:focus-visible { opacity: 1; }
-    /* A touch screen has no hover: the reprint control was invisible on every
-       tablet and phone till. Show it, with a finger-sized target. */
-    @media (hover: none) {
-      .jr-entry-reprint { opacity: 1; width: 36px; min-height: 36px; margin-inline-end: -7px; }
-    }
-    .jr-entry-reprint svg { width: 14px; height: 14px; }
+    .jr-entry-invoice { margin-inline-end: -10px; }
+    .jr-entry-reprint { margin-inline-end: -7px; }
+    .jr-entry-invoice:hover, .jr-entry-reprint:hover, .jr-entry-invoice:focus-visible, .jr-entry-reprint:focus-visible { background: var(--paper-mute); color: var(--ink); }
+    .jr-entry-invoice svg, .jr-entry-reprint svg { width: 18px; height: 18px; }
     .jr-entry--fresh { animation: jr-fresh 1700ms ease; }
     @keyframes jr-fresh {
       0%   { background: rgba(125,242,176,0.5); }

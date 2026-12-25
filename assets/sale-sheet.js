@@ -41,7 +41,7 @@
         missing: 'Vente introuvable sur le serveur. Elle n’est peut-être pas encore synchronisée.',
         already: 'Cette vente est déjà annulée.',
         refunded: 'Cette vente a déjà été remboursée ou transformée en avoir : elle ne s’annule plus.',
-        gift: 'Cette carte cadeau a déjà servi : sa vente ne s’annule plus.',
+        gift: 'Cette carte cadeau a déjà servi : sa vente ne s’annule plus.', cardFirst: 'Carte cadeau non reconnue. Annulez d’abord la carte dans « Avoirs », puis sa vente.',
         collected: 'Cette livraison a déjà des encaissements. Corrigez d’abord les reçus liés.',
         busy: 'Le service est momentanément indisponible. Réessayez dans un instant.',
         offline: 'Pas de connexion. Réessayez quand le réseau revient.', generic: 'L’annulation n’a pas abouti. Réessayez.',
@@ -67,7 +67,7 @@
         missing: 'Sale not found on the server. It may not be synced yet.',
         already: 'This sale is already cancelled.',
         refunded: 'This sale has already been refunded or turned into a store credit, so it can no longer be cancelled.',
-        gift: 'This gift card has already been used, so its sale can no longer be cancelled.',
+        gift: 'This gift card has already been used, so its sale can no longer be cancelled.', cardFirst: 'Gift card not recognised. Cancel the card first under « Store credits », then its sale.',
         collected: 'This delivery already has collections. Correct the linked receipts first.',
         busy: 'The service is briefly unavailable. Try again in a moment.',
         offline: 'No connection. Try again when the network is back.', generic: 'The cancellation did not go through. Try again.',
@@ -93,7 +93,7 @@
         missing: 'البيعة غير موجودة على الخادم. ربما لم تتم مزامنتها بعد.',
         already: 'هذه البيعة ملغاة أصلًا.',
         refunded: 'سبق استرجاع هذه البيعة أو تحويلها إلى رصيد، فلم يعد إلغاؤها ممكنًا.',
-        gift: 'سبق استعمال بطاقة الهدية هذه، فلم يعد إلغاء بيعها ممكنًا.',
+        gift: 'سبق استعمال بطاقة الهدية هذه، فلم يعد إلغاء بيعها ممكنًا.', cardFirst: 'لم يُتعرَّف على بطاقة الهدية. ألغِ البطاقة أولًا من «الأرصدة»، ثم ألغِ بيعها.',
         collected: 'لهذا التوصيل تحصيلات مسجلة. صحّح الإيصالات المرتبطة أولًا.',
         busy: 'الخدمة غير متاحة مؤقتًا. حاول بعد لحظة.',
         offline: 'لا يوجد اتصال. حاول عند عودة الشبكة.', generic: 'لم يتم الإلغاء. حاول مرة أخرى.',
@@ -102,12 +102,12 @@
   };
   const ERR = {
     'forbidden-dashboard': 'forbidden', 'forbidden-merchant': 'forbidden', 'permission-denied': 'forbidden', 'manager-required': 'forbidden', 'owner-approval-required': 'owner',
-    'sale-required': 'missing', 'sale-not-found': 'missing', 'already-cancelled': 'already', 'sale-has-refunds': 'refunded', 'gift-card-used': 'gift',
+    'sale-required': 'missing', 'sale-not-found': 'missing', 'already-cancelled': 'already', 'sale-has-refunds': 'refunded', 'gift-card-used': 'gift', 'gift-card-unresolved': 'cardFirst',
     'sale-has-collections': 'collected', 'permissions-unavailable': 'busy', 'approval-unavailable': 'busy', 'store-credit-unavailable': 'busy',
     'migration-needed': 'busy', 'no-db': 'busy', 'atomic-cancel-unavailable': 'busy', offline: 'offline',
   };
   /* Les refus qui ne changeront pas en réessayant. */
-  const FINAL = /^(forbidden|owner|already|refunded|gift|collected)$/;
+  const FINAL = /^(forbidden|owner|already|refunded|gift|cardFirst|collected)$/;
   /* Ce qui n'est pas encore de l'argent. Un « crédit » est un avoir qui paie en boutique, à la maison et
      au restaurant ; dans les commerces à carnet (épicerie, pharmacie…) c'est une dette du client. */
   const CREDIT_PAYS = /^(boutique|maison|restaurant|cafe|café)$/;

@@ -1839,7 +1839,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
     });
     $('#cl-cancel').addEventListener('click', () => { if (clNewMode) { clNewMode = false; clPaint(); } else closeClientModal(); });
     $('#cl-confirm').addEventListener('click', () => {
-      if (!clNewMode) { clNewMode = true; clPaint(); setTimeout(() => { try { $('#cl-new-name').focus(); } catch (_) {} }, 80); return; }
+      if (!clNewMode) { clNewMode = true; clPaint(); setTimeout(() => { try { $($('#cl-new-name').value ? '#cl-new-phone' : '#cl-new-name').focus(); } catch (_) {} }, 80); return; }
       const name = ($('#cl-new-name').value || '').trim();
       const phone = ($('#cl-new-phone').value || '').trim();
       /* Un carnet de noms sans numéro ne sert à rien le jour où le patron veut

@@ -37,7 +37,7 @@
     'assets/boutique-categories-view.js?v=5',
     'assets/pages-pro-spa-starter.js?v=28',
     'assets/sale-method-fix.js?v=2',
-    'assets/sale-sheet.js?v=7',
+    'assets/sale-sheet.js?v=8',
     'assets/restaurant-units.js?v=2',
     'assets/stock-identity.js?v=4',
     'assets/menu-nutrition.js?v=4',

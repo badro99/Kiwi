@@ -1,7 +1,7 @@
-import { $, colorLabel, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, fmtHM, DAYS, icons, renderTicket, camSupported, $$, commitEan, openCamScan, wireSellSearch, renderCats, renderClientes, renderGrid, renderExchNote, renderScan, fmtDT, esc, useKiwiCl, pad2, fmtDay, openClientModal } from './pos-boutique/sales.js?v=475';
-import { openDrawerNoSale, tillOperatorView } from './pos-boutique/drawer.js?v=392';
-import { printReceiptNow, lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay, armScanCapture, disarmScanCapture, normScan } from './pos-boutique/checkout.js?v=475';
-import { intake, invUnseen, openGros, renderInventaire } from './pos-boutique/inventory.js?v=475';
+import { $, colorLabel, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, fmtHM, DAYS, icons, renderTicket, camSupported, $$, commitEan, openCamScan, wireSellSearch, renderCats, renderClientes, renderGrid, renderExchNote, renderScan, fmtDT, esc, useKiwiCl, pad2, fmtDay, openClientModal } from './pos-boutique/sales.js?v=478';
+import { openDrawerNoSale, tillOperatorView } from './pos-boutique/drawer.js?v=395';
+import { printReceiptNow, lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay, armScanCapture, disarmScanCapture, normScan } from './pos-boutique/checkout.js?v=478';
+import { intake, invUnseen, openGros, renderInventaire } from './pos-boutique/inventory.js?v=478';
 import { ticketOwner } from './pos-boutique/ticket-owner.js?v=10'; import { isOddPid, oddInject, mountOddBox } from './pos-boutique/odd-box.js?v=6';
 import { tillNow, tillDate } from './pos-boutique/till-clock.js?v=2'; import { repaintCalm } from './pos-boutique/calm-typing.js?v=1'; import { settleBalances } from './retail-settle.js?v=3'; import { undoCancelledReturns } from './pos-boutique/avoir-undo.js?v=1';
 import { avoirExpiryBody, localAvoirUntil, avanceExpiresAt, heldLines, askAvoirHolder } from './retail-avance.js?v=8';
@@ -1916,7 +1916,7 @@ import { bqRegister } from './pos-boutique/register.js?v=11'; import { packOut }
       lines: frozen.lines.map((ln) => ({
         qty: ln.qty,
         name: [ln.name + (ln.size ? ' ' + ln.size : ''), ln.color ? colorLabel(ln.color).split(' · ')[0] : ''].filter(Boolean).join(' · '),   // la teinte (« 05 Fuchsia », sans sa moitié arabe que la thermique dessinerait en image) : deux châles du même modèle ne s'impriment plus pareil
-        amount: ln.unit * ln.qty,
+        amount: ln.unit * ln.qty, full: Math.round(ln.price * 100) * ln.qty / 100,
         ref: ln.pid,
         barcode: ln.barcode,
       })),
@@ -1973,7 +1973,7 @@ import { bqRegister } from './pos-boutique/register.js?v=11'; import { packOut }
              trois jours plus tard a besoin de SAVOIR pourquoi le prix était bas —
              sinon la caissière voit un caftan à 700 sur un ticket, 1 000 en rayon,
              et n'a aucun moyen de trancher. */
-          lines: frozen.lines.map((ln) => ({ pid: ln.pid, size: ln.size, color: ln.color, qty: ln.qty, remise: ln.remise, agreed: ln.agreed, promo: ln.promo, unit: ln.unit, name: ln.name, ...(ln.odd ? { odd: ln.odd } : {}), returned: false, note: '' })),
+          lines: frozen.lines.map((ln) => ({ pid: ln.pid, size: ln.size, color: ln.color, qty: ln.qty, remise: ln.remise, agreed: ln.agreed, promo: ln.promo, unit: ln.unit, ...(ln.price > ln.unit ? { was: ln.price } : {}), name: ln.name, ...(ln.odd ? { odd: ln.odd } : {}), returned: false, note: '' })),
           reward: rewardUsed ? frozen.reward.label : null,
           total: receivedNow,
           balanceTotal: isAcompte ? total : null,
@@ -2295,14 +2295,14 @@ import { bqRegister } from './pos-boutique/register.js?v=11'; import { packOut }
         const lines = (s.lines || []).map((ln) => ({
           name: lineName(ln),
           qty: ln.qty,
-          total: Math.round((+ln.unit || 0) * ln.qty * 100) / 100,
+          total: Math.round(((s.kind !== 'acompte' && +ln.was) || +ln.unit || 0) * ln.qty * 100) / 100,   // le prix du rayon, la remise suit
         }));
         const pieces = lines.reduce((n, l) => n + l.qty, 0);
-        const head = lines[0]; if (s.kind === 'carte-cadeau') lines.push({ name: 'Carte cadeau', qty: 1, total: s.total });   // aucun article n'est sorti : le duplicata nomme la carte
+        const who = saleClient(s) || s.delivery || {}, head = lines[0]; if (s.kind === 'carte-cadeau') lines.push({ name: 'Carte cadeau', qty: 1, total: s.total });   // aucun article n'est sorti : le duplicata nomme la carte
         return {
           ts: (s.at instanceof Date ? s.at : new Date(s.at)).getTime(),
           total: s.total,
-          ref: s.id, saleId: reprintSaleId(s),   // l'id serveur : pos-reprint.js fusionne sur lui, jamais sur un numéro court qu'il prendrait pour une table
+          ref: s.id, saleId: reprintSaleId(s), phone: who.phone || '', who: who.name || '',   // l'id serveur : pos-reprint.js fusionne sur lui, jamais sur un numéro court qu'il prendrait pour une table
           label: !head ? ({ 'carte-cadeau': 'Carte cadeau', 'acompte-reglement': 'Règlement acompte' }[s.kind] || 'Vente')
             : (lines.length > 1 ? head.name + ' +' + (pieces - head.qty) + ' art.' : head.name),
           raw: s.methods,

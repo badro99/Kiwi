@@ -24,12 +24,16 @@ function receiptDocInput(opts, parts, cashier, owed) {   /* owed : { merchant, c
     label: (opts.priceList && opts.priceList.label) || '',
     ts: (opts.sale && opts.sale.at) || Date.now(),
     cashier,
-    lines: (opts.lines || []).map((l) => ({ qty: l.qty, name: l.name, total: l.amount, ref: l.ref, barcode: l.barcode })),
+    /* `full`, le prix du rayon : la ligne disait déjà le prix remisé, et la remise se lisait une
+       seconde fois sous un sous-total que les lignes n'atteignaient pas (25 déc. 2026). */
+    lines: (opts.lines || []).map((l) => ({ qty: l.qty, name: l.name, total: l.full != null ? l.full : l.amount, ref: l.ref, barcode: l.barcode })),
     subtotal: opts.subtotal,
     promo: opts.promo || null,
     discount: opts.discount,
-    total: opts.amount,
-    acompte: opts.acompte || null,
+    /* TOTAL : celui de la vente, comme à la maison. Une robe à 450 avec 100 d'acompte disait « TOTAL 100 »,
+       un achat sur le compte client « TOTAL 0 ». Ce qui est payé et ce qui reste suivent. */
+    total: opts.acompte && !opts.balanceExisting ? opts.acompte.total : opts.amount,
+    acompte: opts.acompte ? Object.assign({}, opts.acompte, { brief: opts.balanceExisting ? 0 : (parts || []).some((x) => x.m === 'compte') ? 2 : 1 }) : null,
     customer: withLoyalty((owed && globalThis.window?.KiwiRetailBalances?.receiptCustomer?.(opts, owed)) || opts.customer || null, opts.rcLoyalty),
     pay: (parts || []).map((x) => (x.m === 'avoir' ? { m: 'avoir', code: x.code || '', amount: x.amount, left: x.left } : { label: x.m, amount: x.amount })),
     /* Le « reçu » du ticket, c'est ce que la main du client a posé sur le
@@ -60,29 +64,18 @@ function withLoyalty(customer, l) {
   return out;
 }
 
-/* Les lignes que le reçu WhatsApp place entre les articles et le TOTAL :
-   sous-total, promotion nommée, remise. Sans elles, les articles dépassaient
-   le total et la cliente ne lisait que le mode de paiement. Rien quand la
-   vente n'a ni remise ni promotion. */
-function waReceiptTotals(opts, fmt, tr) {
-  const promo = Math.abs(+(opts.promo && opts.promo.amount) || 0);
-  const off = Math.abs(+opts.discount || 0);
-  if (!(promo > 0) && !(off > 0)) return [];
-  const rows = [];
-  if (opts.subtotal != null) rows.push(`${tr('checkout.sous.total', 'Sous-total')} ${fmt(opts.subtotal)}`);
-  if (promo > 0) rows.push(`${(opts.promo && opts.promo.label) || tr('checkout.promotion', 'Promotion')} −${fmt(promo)}`);
-  if (off > 0) rows.push(`${tr('checkout.remise', 'Remise')} −${fmt(off)}`);
-  return rows;
-}
-
 /* Un avoir et une carte cadeau se paient pareil : un code, un solde, le même
    registre. La caissière et la cliente, elles, ne les appellent pas pareil. */
 const isGiftCode = (code) => /^CC/i.test(String(code || ''));
 const creditWord = (code, tr) => (isGiftCode(code) ? tr('checkout.carte.cadeau', 'Carte cadeau') : tr('checkout.avoir', 'Avoir'));
 /* Ce qui reste dessus après la vente (checkout.js › commit le pose sur la part). */
 const creditLeft = (part, fmt, tr) => (part && part.left != null ? tr('checkout.credit.left', 'reste {n}', { n: fmt(part.left) }) : '');
-/* La ligne du paiement, sur le reçu WhatsApp : « Carte cadeau (reste 50,50 MAD) + Espèces ». */
-const waPayLine = (parts, fmt, tr, word) => (parts || []).map((x) => (x.m !== 'avoir' ? word(x.m)
-  : creditWord(x.code, tr) + (x.left != null ? ` (${creditLeft(x, fmt, tr)})` : ''))).join(' + ');
 
-export { receiptPrinterReady, receiptDocInput, waReceiptTotals, withLoyalty, isGiftCode, creditWord, creditLeft, waPayLine };
+/* La maison : le même ticket, avec les mots de règlement choisis par Vogue Home (4 déc. 2026). */
+function maisonDocInput(opts, parts, cashier, owed) {
+  return Object.assign(receiptDocInput(opts, parts, cashier, owed), {
+      pay: (parts || []).map((x, _i, all) => ({ label: x.m === 'avoir' ? ((all.length === 1 ? 'Règlement par avoir ' : 'Réglé par avoir ') + (x.code || '')).trim() : x.m === 'compte' ? 'Règlement par acompte' : x.m, amount: x.amount })),   /* « Règlement par acompte » quand c'est en compte, « Règlement par avoir » quand l'avoir paie tout, sinon chaque part */
+  });
+}
+
+export { receiptPrinterReady, receiptDocInput, maisonDocInput, withLoyalty, isGiftCode, creditWord, creditLeft };

@@ -287,7 +287,7 @@
 
     /* footer action bar · sits below the paper */
     .rct-actions {
-      display: flex; gap: 10px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;   /* « Facture A4 » se coupait en deux lignes, à trois de front */
       width: 322px; max-width: calc(100vw - 48px);
       margin-top: 14px;
     }
@@ -702,9 +702,9 @@
     .cl-row .who b { display: block; font-size: 13.5px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .cl-row .who span { font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
     .cl-row .pts { font-family: var(--mono); font-size: 11.5px; color: var(--atlas); white-space: nowrap; }
-    .cl-empty { padding: 26px 8px; text-align: center; color: var(--ink-3); font-size: 12.5px; line-height: 1.55; }
-    .cl-consent { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
-    .cl-consent input { width: 16px; height: 16px; accent-color: var(--atlas); }
+    .cl-empty { padding: 26px 8px; text-align: center; color: var(--ink-3); font-size: 14px; line-height: 1.55; }
+    .cl-consent { display: flex; align-items: center; gap: 10px; min-height: 48px; margin: 4px 0 8px; font-size: 14px; color: var(--ink-2); cursor: pointer; }
+    .cl-consent input { width: 20px; height: 20px; accent-color: var(--atlas); }
     .pay-btn.pay-kitchen { background: var(--forest); color: var(--on-atlas, #fff); }
     .pay-btn.pay-kitchen:hover { background: var(--forest-deep); }
 

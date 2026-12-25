@@ -277,18 +277,18 @@
    *
    * Rien n'est écrit nulle part : ni record(), ni nextRef(), ni le stock. Le
    * seul effet est le papier. */
+  /* La boutique a figé le VRAI ticket remis. Le ressortir bat toute
+   * recomposition : c'est le document que la cliente a eu en main, remise
+   * comprise, et non une approximation reconstruite depuis les totaux. */
+  function ticketDoc(entry, o) {
+    var K = window.KiwiReceipt;
+    try { return entry && entry.rc && K.fromSnapshot ? K.fromSnapshot(entry.rc, o) : K.build(docFrom(entry), o); } catch (_) { return null; }
+  }
   function reprint(vertical, entry) {
     var K = window.KiwiReceipt;
     if (!K || !K.print) { toast(tr("Impression indisponible sur cet appareil")); return Promise.resolve(null); }
 
-    var doc;
-    try {
-      /* La boutique a figé le VRAI ticket remis. Le ressortir bat toute
-       * recomposition : c'est le document que la cliente a eu en main, remise
-       * comprise, et non une approximation reconstruite depuis les totaux. */
-      if (entry && entry.rc && K.fromSnapshot) doc = K.fromSnapshot(entry.rc, { copy: true });
-      else doc = K.build(docFrom(entry), { copy: true });
-    } catch (_) { doc = null; }
+    var doc = ticketDoc(entry, { copy: true });
     if (!doc) { toast(tr('Ticket introuvable')); return Promise.resolve(null); }
 
     toast(tr('Impression du reçu…'));
@@ -391,8 +391,9 @@
       '  border-bottom:1px solid var(--kx-rp-line, rgba(128,128,128,.13));font-size:15px; }',
       '.kx-rp-ticket-line b { font-weight:650;font-variant-numeric:tabular-nums; }',
       '.kx-rp-tip { color:var(--kx-rp-ink-3); }',
-      '.kx-rp-ticket-actions { display:flex;gap:8px;flex-wrap:wrap; }',
-      '.kx-rp-ticket-actions .ma-btn { flex:1;justify-content:center;min-height:48px;border-radius:12px;font-weight:600;',
+      '.kx-rp-ticket-actions { display:grid;grid-template-columns:1fr 1fr;gap:8px; }',
+      '.kx-rp-ticket-actions .ma-btn:last-child:nth-child(odd) { grid-column:1 / -1; }',
+      '.kx-rp-ticket-actions .ma-btn { justify-content:center;min-height:48px;border-radius:12px;font-weight:600;',
       '  background:var(--kx-rp-sunk);color:var(--kx-rp-ink); }',
       '.kx-rp-ticket-actions .kx-rp-cancel { background:color-mix(in srgb, var(--k-danger, #B42318) 10%, transparent); }',
       '.kx-rp-cancel { color:#b53b31!important;border-color:rgba(181,59,49,.35)!important; }',
@@ -410,7 +411,6 @@
       '.kx-rp-mchip:disabled { opacity:.42;cursor:default; }',
       '.kx-rp-label { margin:0 0 8px;font-size:13px;font-weight:600;color:var(--kx-rp-ink-3); }',
       '.kx-rp-ticket-actions .kx-rp-go-fix { background:var(--kx-rp-accent);color:var(--k-on-accent, #fff); }',
-      '.kx-rp-ticket-actions [data-kx-rp-method] { flex:1 1 100%;order:9; }',
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -517,6 +517,9 @@
    * leurs caisses importent receipt-gift.js (pos-boutique/gift-ticket.js, pos-maison.js).
    * Comme le duplicata, rien n'est écrit : le seul effet est le papier. */
   function giftApi() { var K = window.KiwiReceipt; return (K && K.ext && K.ext.gift) || null; }
+  /* Le reçu par WhatsApp (assets/receipt-whatsapp.js) : le même ticket, sur la conversation du client si on connaît son numéro. */
+  function waApi() { var K = window.KiwiReceipt; return (K && K.ext && K.ext.wa) || null; }
+  try { if (document.head) { var waTag = document.createElement('script'); waTag.src = 'assets/receipt-whatsapp.js?v=1'; waTag.async = true; document.head.appendChild(waTag); } } catch (_) {}   // chargé d'ici : la coquille est au plafond de balises
   function giftOk(vertical) {
     var G = giftApi();
     return (vertical === 'boutique' || vertical === 'maison') && !!G && G.enabled();
@@ -554,7 +557,15 @@
     }).join('');
     /* Le total d'un ticket de salle compte le pourboire : sans sa ligne, le
        détail ne tombait pas juste (18 MAD d'articles pour un ticket à 23). */
-    if (lines && Number(entry.tip) > 0) lines += '<div class="kx-rp-ticket-line kx-rp-tip"><span>' + tr('Pourboire') + '</span><b>' + esc(mad(entry.tip)) + '</b></div>';
+    var row = function (word, amount, sum) { lines += '<div class="kx-rp-ticket-line' + (sum ? '' : ' kx-rp-tip') + '"><span>' + word + '</span><b>' + esc(amount) + '</b></div>'; };
+    /* La remise aussi, quand les lignes disent le prix du rayon : 149,50 + 120 pour un ticket à 242,55. Une vente
+       d'avant le 25 déc. 2026 garde ses lignes déjà remisées, elles tombent juste sans rien ajouter. */
+    var cents = function (n) { return Math.round(Math.abs(+n || 0) * 100); }, off = cents(entry.discount), promo = cents(entry.promo), tip = cents(entry.tip);
+    var sum = (entry.lines || []).reduce(function (s, l) { return s + cents(l.total); }, 0), cut = off + promo > 0 && Math.abs(sum - off - promo + tip - cents(entry.total)) < 2;
+    if (lines && cut && promo) row(esc(entry.promoLabel || tr('Promo')), '−' + mad(promo / 100));
+    if (lines && cut && off) row(tr('Remise'), '−' + mad(off / 100));
+    if (lines && tip) row(tr('Pourboire'), mad(tip / 100));
+    if (lines && (cut || tip)) row(tr('Total'), mad(entry.total), true);
     var cancelling = mode === 'cancel';
     var reopenBtn = canReopen(vertical, entry)
         ? '<button type="button" class="ma-btn" data-kx-rp-reopen>' + tr('Annuler et rouvrir la note') + '</button>' : '';
@@ -566,6 +577,7 @@
       ? '<button type="button" class="ma-btn" data-kx-rp-back>' + tr('Retour') + '</button>' + cancelBtn + reopenBtn
       : '<button type="button" class="ma-btn" data-kx-rp-back>' + tr('Retour') + '</button>'
         + '<button type="button" class="ma-btn" data-kx-rp-print>' + tr('Réimprimer') + '</button>'
+        + (waApi() ? '<button type="button" class="ma-btn" data-kx-rp-wa>' + tr('Reçu WhatsApp') + '</button>' : '')
         + (giftOk(vertical) ? '<button type="button" class="ma-btn" data-kx-rp-gift>' + tr('Ticket cadeau') + '</button>' : '')
         + '<button type="button" class="ma-btn" data-kx-rp-invoice>' + tr('Facture PDF') + '</button>' + methodBtn + cancelBtn + reopenBtn;
     box.innerHTML = '<div class="kx-rp-head"><h3>' + esc(entry.label || entry.ref || tr('Ticket')) + '</h3>'
@@ -577,6 +589,8 @@
     box.querySelector('[data-kx-rp-back]').addEventListener('click', function () { open(vertical, { noFetch: true }); });
     var printBtn = box.querySelector('[data-kx-rp-print]');
     if (printBtn) printBtn.addEventListener('click', function () { close(); reprint(vertical, entry); });
+    var waBtn = box.querySelector('[data-kx-rp-wa]');
+    if (waBtn) waBtn.addEventListener('click', function () { close(); waApi().send(ticketDoc(entry), { phone: entry.phone, name: entry.who }); });
     var giftBtn = box.querySelector('[data-kx-rp-gift]');
     if (giftBtn) giftBtn.addEventListener('click', function () { close(); giftPrint(entry); });
     var invBtn = box.querySelector('[data-kx-rp-invoice]');
@@ -706,7 +720,7 @@
           : err && err.code === 'already-cancelled' ? 'Cette vente est déjà annulée.'
           : err && err.code === 'sale-has-collections' ? 'Cette livraison a déjà des encaissements. Remboursez les reçus concernés avant de demander une correction au gérant.'
           : err && err.code === 'sale-has-refunds' ? 'Cette vente a déjà été remboursée ou transformée en avoir : l’annuler retirerait cet argent deux fois.'
-          : err && err.code === 'gift-card-used' ? 'Cette carte cadeau a déjà servi : sa vente ne s’annule plus.'
+          : err && err.code === 'gift-card-used' ? 'Cette carte cadeau a déjà servi : sa vente ne s’annule plus.' : err && err.code === 'gift-card-unresolved' ? 'Carte cadeau non reconnue. Annulez d’abord la carte dans « Avoirs », puis sa vente.'
           : err && err.code === 'visit-still-open' ? 'Cette table sert encore. Rouvrez la note sur la même table, ou annulez seulement la vente.'
           : err && err.code === 'floor-table-required' ? 'Cette table n’est plus dans la salle. Choisissez-en une autre.'
           : err && /^(table-visit-required|visit-not-payment-closed)$/.test(err.code || '') ? 'La table de cette vente ne peut pas être rouverte. Annulez la vente, puis refaites la note.'

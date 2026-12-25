@@ -1,9 +1,9 @@
-import { $, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, pad2, fmtHM, DAYS, icons, renderTicket, looseOf, camSupported, $$, commitEan, openCamScan, renderCats, holdStock, renderGrid, renderExchNote, renderCasse, renderScan, renderSuppliers, renderClientes, fmtDT, esc, updateRegistryContribution, useKiwiCl, fmtDay, wireSellSearch, openClientModal } from './pos-maison/sales.js?v=315';
+import { $, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, pad2, fmtHM, DAYS, icons, renderTicket, looseOf, camSupported, $$, commitEan, openCamScan, renderCats, holdStock, renderGrid, renderExchNote, renderCasse, renderScan, renderSuppliers, renderClientes, fmtDT, esc, updateRegistryContribution, useKiwiCl, fmtDay, wireSellSearch, openClientModal } from './pos-maison/sales.js?v=318';
 import { avoirExpiryBody, localAvoirUntil, avanceExpiresAt, heldLines, askAvoirHolder } from './retail-avance.js?v=8';
 import { rewardDiscount as loyaltyRewardDiscount } from './loyalty-rules.js?v=18'; import { giftTicket } from './pos-boutique/gift-ticket.js?v=6';
 import { tillNow } from './pos-boutique/till-clock.js?v=2'; import { repaintCalm } from './pos-boutique/calm-typing.js?v=1'; import { settleBalances } from './retail-settle.js?v=3';
-import { lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay } from './pos-maison/checkout.js?v=315';
-import { intake, renderMovements, renderInventaire } from './pos-maison/inventory.js?v=315';
+import { lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay } from './pos-maison/checkout.js?v=318';
+import { intake, renderMovements, renderInventaire } from './pos-maison/inventory.js?v=318';
 import { zFresh, zElsewhere, zFloorFrom, zWholeDay, zCounted, zIsDelivery, zSplitParts, zSalesFor, zSentParts, zTicketOpts, zPair, zPrintPair, zStoreHead, zDeliveryRows, zCloseTotals } from './pos-boutique/z-split.js?v=12'; import { mzLivraisons } from './pos-maison/delivery.js?v=37'; import { relancesView, openOne } from './pos-boutique/relances.js?v=20'; import { webOrdersWatch } from './pos-boutique/web-orders.js?v=4';
 import { mzKitRail, mzKitRailPaint, mzKitReady, mzKitFloat } from './pos-maison/kit-2027.js?v=28'; import { mzCashMoveFor, mzMoveTotals, mzReportMoves } from './pos-maison/cash-moves.js?v=14'; import { mzSettle } from './pos-maison/catalog-settle.js?v=1'; import { mzSaleDiscount } from './pos-maison/sale-discount.js?v=3'; import { cardCheckHtml, cardCheckWire, cardCheckValue } from './pos-boutique/card-check.js?v=2';
 import { mzOpenDrawerNoSale } from './pos-maison/drawer.js?v=5'; import { outsideWindow } from './pos-boutique/return-window.js?v=12';
@@ -1400,14 +1400,11 @@ import { mzRegister } from './pos-maison/register.js?v=6';
   const isConsigned = (ln) => { const p = P[ln.pid]; return depotOn() && !!p && p.ownership === 'consignment'; };
   const isConsignedProduct = (p) => depotOn() && !!p && p.ownership === 'consignment';
   const consignedOf = (lines) => (lines || []).reduce((s, ln) => s + (isConsigned(ln) ? Math.round(lineTotal(ln) * 100) : 0), 0) / 100;
+  const lineShelf = (ln) => shelf(ln.customPrice != null ? ln.customPrice : (P[ln.pid] ? P[ln.pid].price : 0));   // le prix du rayon, avant toute baisse
   function ticketTotals(t) {
     /* Tout en centimes entiers, puis redivisé : 249,90 + 0,10 fait 250, pas 249,99999. */
     const c = (v) => Math.round(v * 100);
-    const sub = t.lines.reduce((s, ln) => {
-      const p = P[ln.pid];
-      const orig = shelf((ln.customPrice != null) ? ln.customPrice : (p ? p.price : 0));
-      return s + c(orig) * ln.qty;
-    }, 0) / 100;
+    const sub = t.lines.reduce((s, ln) => s + c(lineShelf(ln)) * ln.qty, 0) / 100;
     const afterPromo = t.lines.reduce((s, ln) => s + c(lineBase(ln)) * ln.qty, 0) / 100;
     const afterLines = t.lines.reduce((s, ln) => s + c(lineTotal(ln)), 0) / 100;
     const reward = c(rewardDiscount(t, afterLines)) / 100;
@@ -1971,7 +1968,7 @@ import { mzRegister } from './pos-maison/register.js?v=6';
       lines: t.lines.map((ln) => ({
         qty: ln.qty,
         name: (P[ln.pid] ? P[ln.pid].name : 'Article') + (ln.size && ln.size !== 'TU' ? ' ' + ln.size : '') + (ln.isPiece ? ' (À la pièce)' : ''),
-        amount: lineUnit(ln) * ln.qty,
+        amount: lineUnit(ln) * ln.qty, full: Math.round(lineShelf(ln) * 100) * ln.qty / 100,
         ref: ln.pid,
         barcode: (P[ln.pid] && P[ln.pid].barcode) || '',
         marque: ln.marque || (P[ln.pid] && P[ln.pid].marque) || '',
@@ -2016,7 +2013,7 @@ import { mzRegister } from './pos-maison/register.js?v=6';
           delivery: t.delivery ? Object.assign({}, t.delivery) : null,
           lines: t.lines.map((ln) => ({
             pid: ln.pid, size: ln.size, color: ln.color, qty: ln.qty, remise: ln.remise, agreed: +ln.agreed > 0 ? +ln.agreed : null, promo: linePromo(ln),
-            unit: lineUnit(ln), returned: false, note: '', format: ln.format, isPiece: ln.isPiece,
+            unit: lineUnit(ln), ...(lineShelf(ln) > lineUnit(ln) ? { was: lineShelf(ln) } : {}), returned: false, note: '', format: ln.format, isPiece: ln.isPiece,
             marque: ln.marque, motif: ln.motif, fragile: ln.fragile, registryId: ln.registryId,
             name: (P[ln.pid] && P[ln.pid].name) || ln.name || 'Article',
             category: rayonOf(ln.pid) || '',
@@ -2334,18 +2331,18 @@ import { mzRegister } from './pos-maison/register.js?v=6';
         const lines = (s.lines || []).map((ln) => ({
           name: lineName(ln),
           qty: ln.qty,
-          total: Math.round((+ln.unit || 0) * ln.qty * 100) / 100,
+          total: Math.round(((s.kind !== 'acompte' && +ln.was) || +ln.unit || 0) * ln.qty * 100) / 100,   // le prix du rayon, la remise suit
         }));
         const pieces = lines.reduce((n, l) => n + l.qty, 0);
-        const head = lines[0];
+        const head = lines[0], who = saleClient(s) || s.delivery || {};
         return {
           ts: (s.at instanceof Date ? s.at : new Date(s.at)).getTime(),
           total: s.total,
-          ref: s.id, saleId: reprintSaleId(s),   // l'id serveur : pos-reprint.js fusionne sur lui, jamais sur un numéro court qu'il prendrait pour une table
+          ref: s.id, saleId: reprintSaleId(s), phone: who.phone || '', who: who.name || '',   // l'id serveur : pos-reprint.js fusionne sur lui, jamais sur un numéro court qu'il prendrait pour une table
           label: !head ? 'Vente'
             : (lines.length > 1 ? head.name + ' +' + (pieces - head.qty) + ' art.' : head.name),
           raw: s.methods,
-          rc: s.rc || null,
+          discount: s.kind === 'acompte' ? 0 : s.discount, promo: s.kind === 'acompte' ? 0 : s.promoOff, rc: s.rc || null,
           lines: lines,
         };
       }));

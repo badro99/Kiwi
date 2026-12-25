@@ -115,6 +115,8 @@
       const nw = $('#cl-new'); if (nw) nw.hidden = !clNewMode;
       const ls = $('#cl-list'); if (ls) ls.hidden = clNewMode;
       const sr = $('#cl-search'); if (sr) sr.hidden = clNewMode;
+      /* « Salma » cherchée, personne trouvé, « Nouveau client » : le nom ou le numéro tapé passe dans la fiche (la boutique le fait déjà). */
+      const typed = sr ? sr.value.trim() : ''; ['#cl-new-name', '#cl-new-phone'].forEach((s, i) => { const b = $(s); if (!b) return; if (!clNewMode) b.value = ''; else if (typed && !b.value && +/^[+\d][\d\s().-]*$/.test(typed) === i) b.value = typed; });
       const cl = $('#cl-confirm-label'); if (cl) cl.textContent = clNewMode ? (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Enregistrer') : (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Nouveau client');
     }
     function openClientModal() {

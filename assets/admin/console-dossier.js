@@ -650,6 +650,9 @@
           code === 'operator-code-required' ? 'Il faut un code opérateur personnel pour ce geste.' :
           code === 'foreign-sale' ? 'Ces ventes n’appartiennent pas à cet établissement. Rien n’a été touché.' :
           code === 'already-void' ? 'Déjà sortie des livres.' :
+          code === 'gift-card-used' ? 'Une carte cadeau de cette sélection a déjà servi : sa vente reste dans les livres. Rien n’a été touché.' :
+          code === 'gift-card-unresolved' ? 'Une carte cadeau n’a pas été reconnue. Annulez d’abord la carte dans « Avoirs ». Rien n’a été touché.' :
+          code === 'credit-restore-unsupported' ? 'Cette vente a rendu un avoir ou retiré une carte cadeau en sortant des livres : elle ne se remet pas. Refaites-la à la caisse.' :
           code === 'migration-needed' ? 'Base pas encore migrée : relancez schema.sql.' :
           code === 'blocked' ? 'Bloqué : relisez les avertissements.' : 'Échec, rien n’a été touché.';
       }

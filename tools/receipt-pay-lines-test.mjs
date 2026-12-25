@@ -54,4 +54,22 @@ ok('merged amounts add in centimes, not floats', () => {
   assert.equal(doc.pay[0].amount, 0.3);
 });
 
+/* Une vente Glovo imprimait « platform · 120 MAD », une vente offerte « complimentary » (25 déc. 2026). */
+ok('every payment the server stores has a name on the ticket, in each language', () => {
+  const codes = ['cash', 'card', 'tap', 'qr', 'wallet', 'transfer', 'cheque', 'link', 'platform', 'complimentary', 'compte', 'debt', 'credit', 'delivery', 'room', 'split'];
+  for (const lang of ['fr', 'en', 'ar']) for (const code of codes) {
+    window.KiwiCaisseLang = { get: () => lang };
+    const said = R.build(sale([{ label: code, amount: 200 }])).pay[0].label;
+    assert.ok(said && said !== code, `${lang} · ${code} → ${said}`);
+    if (lang === 'ar' && code !== 'qr') assert.match(said, /[\u0600-\u06FF]/, `ar · ${code} → ${said}`);
+  }
+});
+
+ok('a ticket frozen with the raw word is named when it is shown again, a written label stays', () => {
+  window.KiwiCaisseLang = { get: () => 'fr' };
+  const doc = R.build(sale([{ label: 'espèces', amount: 80 }, { label: 'platform', amount: 120 }]));
+  const old = R.snapshot(doc); old.pay[1].label = 'platform'; old.pay.push({ label: 'Carte cadeau CC-1234', amount: 1 });
+  assert.equal(JSON.stringify(R.fromSnapshot(old).pay.map((p) => p.label)), JSON.stringify(['Espèces', 'Plateforme de livraison', 'Carte cadeau CC-1234']));
+});
+
 console.log(`receipt-pay-lines: ${n} checks passed`);

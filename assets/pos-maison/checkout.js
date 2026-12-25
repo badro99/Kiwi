@@ -1,9 +1,9 @@
-import { saleClient, root, state, businessDateKey, shiftDateKey, RETAIN_DAYS, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, ensureOriginalSale, stableRefundId, IS_DEMO, merchantSlug, recordReturn, refreshOps, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistStock, persistDay, openVeil, closeVeil, lineDeal, pieceUnitPrice, queueIfOffline, renderBadges, nextStandaloneTicketNumber, firstName, newSaleId, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, payExistingBalance, creditIntent, creditRequest, creditFromServer, persistAvoirs, avoirExpired, refreshRemoteAvoirs, BY_EAN , originalSalePayload } from '../pos-maison.js?v=405';
+import { saleClient, root, state, businessDateKey, shiftDateKey, RETAIN_DAYS, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, ensureOriginalSale, stableRefundId, IS_DEMO, merchantSlug, recordReturn, refreshOps, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistStock, persistDay, openVeil, closeVeil, lineDeal, pieceUnitPrice, queueIfOffline, renderBadges, nextStandaloneTicketNumber, firstName, newSaleId, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, payExistingBalance, creditIntent, creditRequest, creditFromServer, persistAvoirs, avoirExpired, refreshRemoteAvoirs, BY_EAN , originalSalePayload } from '../pos-maison.js?v=408';
 import { exchangeQueue, nextExchange, exchStartToast } from '../exchange-queue.js?v=2';
-import { $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, releaseStock, fmtDayY, fmtValidUntil, barcode, $$, colorLabel, holdStock, renderExchNote, renderGrid, canHoldStock, rayonOf, fmtDT, clById, clientList, printDeliveryNoteNow, lookupScan, commitEan } from './sales.js?v=315';
-import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=315';
-import '../refund-split.js?v=2'; import { gxLabel } from './gift-exchange-entry.js?v=146';
-import { paidCents } from '../pos-boutique/paid-share.js?v=2'; import { bonCode, useBon } from '../pos-boutique/ticket-scan.js?v=3';
+import { $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, releaseStock, fmtDayY, fmtValidUntil, barcode, $$, colorLabel, holdStock, renderExchNote, renderGrid, canHoldStock, rayonOf, fmtDT, clById, clientList, printDeliveryNoteNow, lookupScan, commitEan } from './sales.js?v=318';
+import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=318';
+import '../refund-split.js?v=2'; import { gxLabel } from './gift-exchange-entry.js?v=149';
+import { paidCents } from '../pos-boutique/paid-share.js?v=2'; import { bonCode, useBon } from '../pos-boutique/ticket-scan.js?v=3'; import { maisonDocInput } from '../pos-boutique/receipt-doc.js?v=10';
 import '../money-cents.js?v=8';
 import { mzDeliveryCard } from './delivery.js?v=37';
 import { mzKickForCash } from './drawer.js?v=5';
@@ -791,6 +791,8 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
     } catch (_) { return false; }
   }
 
+  /* Ce que KiwiReceipt.build reçoit pour une vente de la maison : le ticket imprimé et le reçu WhatsApp. */
+  const docInput = (opts, parts) => maisonDocInput(opts, parts, (STAFF && STAFF.caissiere && STAFF.caissiere.name) || '', { merchant: merchantSlug(), clById });   // le ticket, sur papier et sur WhatsApp
   function printReceiptNow(opts, parts, printOpts) {
     printOpts = printOpts || {};
     const isGift = !!printOpts.gift;
@@ -876,24 +878,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
 
     const K = window.KiwiReceipt;
     if (K) {
-      const doc = K.build({
-        ref: opts.ref || '',
-        ts: (opts.sale && opts.sale.at) || Date.now(),
-        cashier: (STAFF && STAFF.caissiere && STAFF.caissiere.name) || '',
-        lines: (opts.lines || []).map((l) => ({ qty: l.qty, name: l.name, total: l.amount, ref: l.ref, barcode: l.barcode })),
-        subtotal: opts.subtotal,
-        promo: opts.promo || null,
-        discount: opts.discount,
-        total: opts.acompte && !opts.balanceExisting ? opts.acompte.total : opts.amount,   /* le TOTAL est celui de la vente, jamais 0 : un ticket en compte client ou en acompte porte ce que la cliente a acheté (Vogue Home, 4 déc.) */
-        acompte: opts.acompte ? Object.assign({}, opts.acompte, { brief: opts.balanceExisting ? 0 : (parts || []).some((x) => x.m === 'compte') ? 2 : 1 }) : null,
-        customer: (window.KiwiRetailBalances?.receiptCustomer?.(opts, { merchant: merchantSlug(), clById })) || opts.customer || null,   /* « Total dû » sous le nom (retail-balances.js) */
-        pay: (parts || []).map((x, _i, all) => ({ label: x.m === 'avoir' ? ((all.length === 1 ? 'Règlement par avoir ' : 'Réglé par avoir ') + (x.code || '')).trim() : x.m === 'compte' ? 'Règlement par acompte' : x.m, amount: x.amount })),   /* « Règlement par acompte » quand c'est en compte, « Règlement par avoir » quand l'avoir paie tout, sinon chaque part */
-        received: (function () {
-          const c = (parts || []).find((x) => x.m === 'espèces' && x.rendu > 0);
-          return c ? (+c.amount || 0) + (+c.rendu || 0) : null;
-        })(),
-        change: (parts || []).reduce((r, x) => r || x.rendu || 0, 0) || null,
-      }, walletCard(opts.sale));   /* le QR de la carte Wallet si personne n'est sur la vente */
+      const doc = K.build(docInput(opts, parts), walletCard(opts.sale));   /* le QR de la carte Wallet si personne n'est sur la vente */
       try {
         if (opts.sale) { opts.sale.rc = K.snapshot(doc); persistDay(); }
       } catch (_) {}
@@ -1399,9 +1384,10 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
         opts.title = onAccount ? mt('Compte client') : partial ? mt('Acompte') : mt('Solde de l’acompte');
       }
       if (opts.gift) opts.gift.print(opts); if (res.delivery || parts.some((x) => x.m === 'livraison')) stepSuccess(parts, res);
-      else { closeVeil('#mz-pay-veil'); const go = () => printReceiptNow(opts, parts, { auto: true }), RB = window.KiwiRetailBalances; (opts.customerId && !IS_DEMO && RB && RB.listWithStatus ? Promise.race([RB.listWithStatus(merchantSlug(), '').catch(() => null), new Promise((r) => setTimeout(r, 2500))]) : Promise.resolve()).then(go, go); }   /* le « Total dû » sur TOUS les tickets de la cliente : on relit ce qu'elle doit avant d'imprimer (2,5 s au plus) */
+      else { closeVeil('#mz-pay-veil'); const go = () => { printReceiptNow(opts, parts, { auto: true }); waReceipt('offer', parts); }, RB = window.KiwiRetailBalances; (opts.customerId && !IS_DEMO && RB && RB.listWithStatus ? Promise.race([RB.listWithStatus(merchantSlug(), '').catch(() => null), new Promise((r) => setTimeout(r, 2500))]) : Promise.resolve()).then(go, go); }   /* le « Total dû » sur TOUS les tickets de la cliente : on relit ce qu'elle doit avant d'imprimer (2,5 s au plus) */
     };
 
+    const waReceipt = (how, parts) => window.KiwiReceipt?.ext?.wa?.sale(how, opts, parts, docInput(opts, parts));
     const stepSuccess = (parts, res) => {
       const cash = parts.find((x) => x.m === 'espèces');
       const delivery = parts.some((x) => x.m === 'livraison') || (opts.sale && !!opts.sale.delivery);
@@ -1430,26 +1416,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
       $('#mz-pay-gift', el).onclick = () => printReceiptNow(opts, parts, { gift: true });
       const delNoteBtn = $('#mz-pay-del-note', el);
       if (delNoteBtn) delNoteBtn.onclick = () => printDeliveryNoteNow(opts, parts);
-      $('#mz-pay-wa', el).onclick = () => {
-        if (!opts.waPhone) { toast('Cliente de passage, pas de numéro WhatsApp sur le ticket'); return; }
-        const pv = pvPaired();
-        const body = [
-          (pv && pv.name) || 'Vogue Home',
-          opts.ref ? ('Reçu ' + opts.ref) : 'Reçu',
-          '',
-          ...(opts.lines || []).map((l) => `${l.qty ? l.qty + '× ' : ''}${l.name} · ${fmtMAD(l.amount)}`),
-          '',
-          `TOTAL ${fmtMAD(opts.amount)}`,
-          (parts || []).map((x) => x.m === 'avoir' ? 'Avoir' : x.m === 'livraison' ? 'Livraison · à recevoir' : mLabel(x.m)).join(' + '),
-          '',
-          'Merci !',
-        ].filter((x) => x !== undefined).join('\n');
-        const num = String(opts.waPhone).replace(/\D/g, '');
-        try {
-          window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(body), '_blank', 'noopener');
-          toast(`WhatsApp ouvert pour ${opts.waName || 'la cliente'}, appuyez sur envoyer`);
-        } catch (_) { toast('Impossible d\'ouvrir WhatsApp'); }
-      };
+      $('#mz-pay-wa', el).onclick = () => { if (waReceipt('send', parts) == null) toast('Impossible d\'ouvrir WhatsApp'); };
       $('#mz-pay-done', el).onclick = () => closeVeil('#mz-pay-veil');
     };
 
