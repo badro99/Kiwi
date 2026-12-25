@@ -11,6 +11,7 @@
  *                                   where it lives; true when the floor is up
  *   KiwiTillOnline.active()          true once mounted: orderpro-inbox.js then
  *                                   draws here and no chip
+ *     api.onPay()                   « Encaisser » on a card, its bill now open: open the payment
  *     api.due(order)                what is left to take when a split of this
  *                                   order has begun, else null
  *   KiwiTillOnline.paint()           redraw from KiwiOrderInbox.groups()
@@ -91,8 +92,12 @@
     else if (group === 'accepted') acts.push(btn('ready', t('kds.mark_ready')));
     else acts.push(btn('served', o.mode === 'table' ? t('kds.mark_served') : t('online.hand_over')));
     if (!o.paid) acts.push(btn('pay', t('bill.take_payment', { amount: money(due != null ? due : Number(o.total) || 0) })));
-    return '<article class="k-oc" data-order="' + id + '">' +
-      '<header class="k-oc__hd"><span class="k-heading k-num">' + esc(ref) + '</span>' +
+    /* An unpaid order opens wherever its card is touched, like the counter's own cards below;
+       the number is the same gesture for a keyboard. */
+    var opens = !o.paid && o.mode !== 'table';
+    return '<article class="k-oc" data-order="' + id + '"' + (o.paid ? '' : ' data-open') + '>' +
+      '<header class="k-oc__hd">' + (opens ? '<button type="button" class="k-oc__rf k-heading k-num" data-a="table" data-id="' + id + '" aria-label="' + esc(t('action.view') + ' ' + ref) + '">' + esc(ref) + '</button>'
+        : '<span class="k-heading k-num">' + esc(ref) + '</span>') +
       (o.mode === 'table' ? '<button type="button" class="k-oc__tb k-callout" data-a="table" data-id="' + id + '">' + esc(kind) + '</button>' : '<span class="k-callout k-ink2">' + esc(kind) + '</span>') +
       (channel ? '<span class="k-foot k-ink2">' + esc(channel) + '</span>' : '') +
       (o.mode === 'table' && o.server ? '<span class="k-foot k-ink2">' + esc(o.server) + '</span>' : '') +
@@ -132,7 +137,7 @@
     var I = inbox(), Kk = kitchen();
     if (!I || !id || busy[id]) return;
     var o = (I.orders && I.orders()[id]) || null;
-    if (a === 'pay' || a === 'table') { try { if (Kk && Kk.checkoutOrder) Kk.checkoutOrder(id); } catch (_) {} return; }
+    if (a === 'pay' || a === 'table') { try { if (Kk && Kk.checkoutOrder && Kk.checkoutOrder(id) && a === 'pay' && api.onPay) api.onPay(); } catch (_) {} return; }
     if (a === 'print') { try { if (Kk && Kk.printOrder) Kk.printOrder(id); } catch (_) {} return; }
     var status = { accept: 'accepted', reject: 'rejected', cancel: 'rejected', ready: 'ready', served: 'served' }[a];
     if (!status) return;
@@ -212,8 +217,10 @@
       if (el) act(el.getAttribute('data-a'), el.getAttribute('data-id'));
     });
     box.addEventListener('click', function (e) {
-      var el = e.target && e.target.closest ? e.target.closest('button[data-a="table"]') : null;
-      if (el) act('table', el.getAttribute('data-id'));
+      var at = e.target && e.target.closest ? e.target : null;
+      if (!at || at.closest('k-button, a, input, select, label, button:not([data-a="table"])')) return;
+      var el = at.closest('button[data-a="table"], .k-oc[data-open]');
+      if (el) act('table', el.getAttribute('data-id') || el.getAttribute('data-order'));
     });
     paint();
     return true;

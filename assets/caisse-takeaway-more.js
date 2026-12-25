@@ -291,10 +291,12 @@
       if (mode === 'vrap' && vrapView === 'board') renderVrapBoard();
     }
 
-    /* Les boutons d'une carte du tableau : prête, envoyer en cuisine (ou la mise
-       à jour), remettre, retirer du suivi. Rend vrai quand le geste est pris
-       (caisse-app.js · clic sur #vrap-board). */
+    /* Les boutons d'une carte du tableau : encaisser, prête, envoyer en cuisine
+       (ou la mise à jour), remettre, retirer du suivi. Rend vrai quand le geste
+       est pris (caisse-app.js · clic sur #vrap-board). */
     function takeawayCardTap(e) {
+      const pay = e.target.closest('.vrap-act-pay');
+      if (pay) { openVrapOrder(Number(pay.closest('.vrap-order').dataset.vrapNum)); tillKitPayCard(); return true; }
       const rdy = e.target.closest('[data-vrap-ready]');
       if (rdy) { vrapMarkReady(Number(rdy.dataset.vrapReady)); return true; }
       const send = e.target.closest('[data-vrap-send]');

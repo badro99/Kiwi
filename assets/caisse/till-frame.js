@@ -73,7 +73,7 @@
           online.hidden = true;
           vrapBoard.insertBefore(online, vrapBoard.firstChild);
           window.KiwiTillOnline.mount(online, { onPaint: () => { if (tillKitOn()) window.KiwiTillFrame.paint({ rail: tillKitRail() }); tillOnlineMoved(); },
-            due: (o) => { const s = savedTakeawaySplitFor(opTickets.get(o.id)); return s ? splitRemainingTotal(s) : null; },
+            onPay: tillKitPayCard, due: (o) => { const s = savedTakeawaySplitFor(opTickets.get(o.id)); return s ? splitRemainingTotal(s) : null; },
             /* « Voir » sur l'annonce d'une commande : le plan pour une table (vrai : la caisse y est), sinon l'onglet À emporter. Une commande en cours de saisie garde son garde-fou. */
             seen: (o) => { const table = o.mode === 'table' ? caisseTableId(o.table) : ''; return mode === 'vrap' ? !table && vrapView === 'board' : !!selectedId && table === selectedId; }, onSee: (o) => { const floor = o.mode === 'table' && !!caisseTableId(o.table); tillKitRailSelect(floor ? 'floor' : 'takeaway'); if (!floor && mode === 'vrap') setVrapView('board'); return floor && mode === 'salle'; } });
           const oldChip = document.getElementById('kop-chip');
@@ -527,6 +527,13 @@
        so after one share was paid and another table visited, the paid share
        was forgotten and the next one was refused (« Répartition différente du
        solde »). The saved split is the truth, as on the shipped window. */
+    /* « Encaisser » sur la carte d'une commande à emporter ouvre la commande et
+       son paiement : il fallait toucher « Encaisser » deux fois, sur la carte
+       puis sous la note. Toucher la carte l'ouvre seulement. Un partage
+       commencé s'ouvre de lui-même (openVrapOrder). */
+    function tillKitPayCard() {
+      if (tillKitOn() && mode === 'vrap' && vrapEditingNum != null && cart.length && !tillKitSplitStarted()) tillKitAct('pay');
+    }
     function tillKitSplitStarted() {
       const saved = tillKitSavedSplit();   /* synced with the bill first: it may reset the flow */
       if (tillKitFlowHere() && (splitState.flow.paidCount > 0 || saved)) return splitState.flow.paidCount < splitState.flow.parts.length;

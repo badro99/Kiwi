@@ -324,7 +324,7 @@
     "sha": "7d34904f2bc0f742"
   },
   "assets/caisse-app.js": {
-    "v": "93",
+    "v": "95",
     "sha": "36bd5426c715358b"
   },
   "assets/caisse-cash-recovery.js": {
@@ -480,8 +480,8 @@
     "sha": "f188ce6f46889c14"
   },
   "assets/caisse-takeaway-more.js": {
-    "v": "4",
-    "sha": "db6d7d32c10ab907"
+    "v": "6",
+    "sha": "65b9ffe028b376fe"
   },
   "assets/caisse-waitlist-sync.js": {
     "v": "2",
@@ -588,8 +588,8 @@
     "sha": "73c244f69b2653c6"
   },
   "assets/caisse/till-frame.js": {
-    "v": "76",
-    "sha": "16c3f77a97085320"
+    "v": "77",
+    "sha": "9c7f34dd4a73a2f0"
   },
   "assets/caisse/two-tills.js": {
     "v": "7",
@@ -1520,8 +1520,8 @@
     "sha": "ec33fe5f2f881340"
   },
   "assets/kit/kit.css": {
-    "v": "80",
-    "sha": "8592eef0c3865b14"
+    "v": "81",
+    "sha": "7637eef68bfee847"
   },
   "assets/kit/layout.js": {
     "v": "1",
@@ -1660,8 +1660,8 @@
     "sha": "4f2d736d730819b1"
   },
   "assets/kit/till-online.js": {
-    "v": "7",
-    "sha": "9d09012eae0d2fd3"
+    "v": "9",
+    "sha": "2a394065f22bff8e"
   },
   "assets/kit/till-pin.js": {
     "v": "12",

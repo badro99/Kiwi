@@ -158,7 +158,8 @@ sql.prepare('INSERT INTO store_docs (merchant, feature, data, rev, updated_ts) V
 const teamRes = await getStore({ request: request('/api/store?merchant=till-shop&feature=team', { cookie: fresh }), env });
 const teamText = await teamRes.text();
 check(teamRes.status === 200 && teamText.includes('Sara') && teamText.includes('Caissier'), 'names and roles, which the caisse uses', String(teamRes.status) + ' ' + teamText.slice(0, 120));
-check(!/4200|hourlyRate|baseSalary|AB123|MA64|Rue 1|0600|1234/.test(teamText), 'no codes, pay or personal details');
+/* sans les heures en millisecondes : « 1798…4200… » y tombe de temps en temps, et rougissait le test au hasard */
+check(!/4200|hourlyRate|baseSalary|AB123|MA64|Rue 1|0600|1234/.test(teamText.replace(/\b\d{13}\b/g, '')), 'no codes, pay or personal details');
 
 console.log('\nEvery API the gate opens to tills checks the till itself');
 const TILL_AWARE = /isTillFor|tillVerification|tenantFor\(|allowTill|requireTill/;
