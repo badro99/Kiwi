@@ -28,8 +28,9 @@ try {
     assert.ok(seen.some((x) => /^send:Envoyer en cuisine/.test(x)), 'le plat attend son envoi : ' + seen);
     assert.ok(seen.some((x) => /^pay:Encaisser 72,50 MAD/.test(x)), '« Encaisser » reste à côté d’« Envoyer » : ' + seen);
     const n = P.all().length;
-    await d.hit('^Encaisser 72,50'); await d.hit('^Espèces');
+    await d.hit('^Encaisser 72,50');
     assert.match(flat(await d.page.evaluate(() => document.querySelector('k-pay').shadowRoot.querySelector('.ord').innerText)), /Tajine poulet[^]*72,50 MAD/, 'l’écran de paiement montre la commande');
+    await d.hit('^Espèces');
     let kitchen = ''; for (let i = 0; i < 40 && !kitchen; i++) { kitchen = (P.all().slice(n).find((p) => /Tajine/i.test(p.text)) || {}).text || ''; await sleep(200); }
     assert.match(kitchen, /Tajine/i, 'payer envoie d’abord le plat en cuisine');
     await d.hit('^100,00 MAD$'); await d.hit('^Valider en espèces');

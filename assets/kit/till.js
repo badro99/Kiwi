@@ -570,8 +570,9 @@
      offer: a fourth method, « Offert » (a manager's code, 0 MAD, the stock still
      counted), for a till that records it (pos-autre.js, pos-sale.js).
      form: 'caps' (iPad pane) | 'flush' (phone sheet).
-     order {label, meta, lines, cuts, total}: what is being paid, drawn beside the
-     methods in the compact form, whose left side was blank (owner, 25 Dec 2026).
+     order {label, meta, lines, cuts, total}: what is being paid. The compact form goes
+     by steps (owner, 26 Dec 2026): the methods, with the order in the right column;
+     cash puts the keypad in its place, any other method keeps it over the confirm.
      Words come from the host; lines are the bill's own (name, qty, mods, price,
      was, offer, tag); cuts are its discount, promotion and service rows. */
   function orderCard(o) {
@@ -711,14 +712,16 @@
         lower = '<div class="cash"><div class="disp" aria-live="polite"></div>' + chips + (cmp ? chg + pad : pad + chg) +
           (this.__tipEntry ? C.button.render({ variant: 'primary', size: 'L', full: true, id: 'td', attrs: ' data-w="tip-done"', label: t('action.done') }) : '<div class="pri"></div>') + '</div>';
       } else if (p.method) {
-        lower = '<div class="card"><p class="k-body">' + (p.method === 'offer' ? th('pay.offer.body') : th(p.method === 'other' ? 'pay.other.body' : 'pay.card.body', { amount: money(owed) })) + '</p>' +
+        /* Beside the menu the methods stay in view, so no Back here: another method is one tap away. */
+        lower = (cmp ? orderCard(p.order) : '') + '<div class="card"><p class="k-body">' + (p.method === 'offer' ? th('pay.offer.body') : th(p.method === 'other' ? 'pay.other.body' : 'pay.card.body', { amount: money(owed) })) + '</p>' +
           C.button.render({ variant: 'primary', size: 'L', full: true, id: 'cf', attrs: ' data-w="confirm"', label: t(p.method === 'card' ? 'pay.card.confirm' : p.method === 'offer' ? 'pay.offer.confirm' : p.method === 'other' ? 'pay.other.confirm' : 'pay.cash.confirm'),
             error: st === 'not-recorded' ? t('pay.not_recorded') : '' }) +
-          C.button.render({ label: t('action.back'), full: true, id: 'bk', attrs: ' data-w="back"' }) + '</div>';
+          (cmp ? '' : C.button.render({ label: t('action.back'), full: true, id: 'bk', attrs: ' data-w="back"' })) + '</div>';
       } else if (cmp) {
         /* Compact, no method yet: the keys column said nothing at all, half the
            screen blank (owner, 2026-10-24). It says what comes next. */
-        lower = '<div class="pick">' + icon('payments', 32) + '<p class="k-callout k-ink2">' + th('pay.pick') + '</p></div>';
+        var ord = orderCard(p.order);
+        lower = ord + '<div class="pick' + (ord ? ' hint' : '') + '">' + (ord ? '' : icon('payments', 32)) + '<p class="k-callout k-ink2">' + th('pay.pick') + '</p></div>';
       }
       var summary =
         '<div class="hd">' + C.button.render({ variant: 'icon', icon: 'chevron_left', label: t('action.back'), id: 'lv', attrs: ' data-w="leave"', disabled: st === 'paid' }) +
@@ -738,7 +741,7 @@
          summary first (§18.3). */
       this.shadowRoot.innerHTML = cmp
         ? '<div class="pay cmp' + (st === 'paid' ? ' done' : '') + '" role="group" aria-label="' + esc(t('pay.title', { bill: p.bill || '' })) + '">' +
-          '<div class="main"><div class="two"><div class="sum">' + summary + paid + '</div>' + orderCard(p.order) + '</div></div><div class="keys">' + lower + '</div></div>'
+          '<div class="main"><div class="sum">' + summary + paid + '</div></div><div class="keys">' + lower + '</div></div>'
         : '<div class="pay' + (st === 'paid' ? ' done' : '') + '">' + summary + lower + paid + '</div>';
       this.paint();
       [['[data-w=confirm]','↵']].forEach(function (x) { var b = this.shadowRoot.querySelector(x[0]); if (b && !b.querySelector('.keyhint')) b.insertAdjacentHTML('beforeend', '<kbd class="keyhint" aria-hidden="true">' + x[1] + '</kbd>'); }, this);
@@ -778,21 +781,17 @@
       /* and what scrolls into view (a focused key, a chip) stops above it:
          the button, its hint line and the pane's 24 below (2026-10-25) */
       ':host(:not([layout])){scroll-padding-block-end:calc(96px + var(--k-pane-pad-end,0px))}' +
-      '.cmp{display:grid;grid-template-columns:minmax(0,1fr) min(var(--k-pay-keys,432px),376px);gap:0;height:100%;min-height:0}' +
-      /* The room left of the keys: the amount and the methods, then the order
-         that is being paid, down to the foot. Gone when the screen is short. */
-      '.cmp .main{container-type:size;min-width:0;min-height:0}.cmp .two{box-sizing:border-box;height:100%;padding:24px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:16px;width:100%;max-width:1088px;margin-inline:auto}' +
-      '.cmp .sum,.cmp .ord{background-color:var(--k-surface-1);border-radius:var(--k-r-3);min-width:0}' +
-      '.cmp .sum{align-self:start;padding:12px 24px 24px;gap:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.cmp .sum>:not(.row),.cmp .sum>.row:last-of-type:nth-of-type(odd){grid-column:1/-1}' +
-      '.cmp .ms{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.cmp .mt{flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;min-height:88px;padding-block:12px}.cmp .mt .keyhint{position:absolute;inset-block-start:12px;inset-inline-end:12px}' +
-      '.ord{display:flex;flex-direction:column;min-height:0;overflow:hidden}.oh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:20px 24px 8px}.oh h3{margin:0}' +
-      '.os{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0;padding:0 24px;list-style:none}.os:focus-visible{outline:none;box-shadow:inset 0 0 0 var(--k-focus-w) var(--k-focus)}' +
+      '.cmp{display:grid;grid-template-columns:minmax(0,1fr) min(var(--k-pay-keys,432px),400px);gap:0;height:100%;min-height:0}' +
+      /* The step's own card, in the middle of the room beside the column. */
+      '.cmp .main{min-width:0;min-height:0;overflow-y:auto;display:grid;align-items:safe center;justify-items:center;padding:24px;box-sizing:border-box}' +
+      '.cmp .sum{box-sizing:border-box;width:100%;max-width:640px;padding:16px 24px 24px;display:flex;flex-direction:column;gap:12px;background-color:var(--k-surface-1);border-radius:var(--k-r-3)}' +
+      '.ord{flex:1;display:flex;flex-direction:column;min-height:0}.oh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-block-end:8px}.oh h3{margin:0}' +
+      '.os{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0;padding:0;list-style:none}.os:focus-visible{outline:none;box-shadow:inset 0 0 0 var(--k-focus-w) var(--k-focus)}' +
       '.ol{display:flex;align-items:baseline;gap:12px;padding-block:12px}.ol+.ol{border-block-start:1px solid var(--k-line)}.oq{min-width:28px;color:var(--k-ink-2)}.on{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}.op{white-space:nowrap}' +
-      '.of{padding:12px 24px 20px;border-block-start:1px solid var(--k-line);display:flex;flex-direction:column;gap:6px}.ot{display:flex;align-items:baseline;justify-content:space-between;gap:12px}' +
-      '@container (max-height:639.98px){.cmp .ord{display:none}}' +
+      '.of{padding-block:12px 16px;border-block-start:1px solid var(--k-line);display:flex;flex-direction:column;gap:6px}.ot{display:flex;align-items:baseline;justify-content:space-between;gap:12px}' +
       '.cmp .sum .row,.cmp .sum .mt{background-color:var(--k-bg)}' +
       '.cmp .keys{display:flex;flex-direction:column;min-height:0;padding:24px 24px 52px;background-color:var(--k-surface-1);border-inline-start:1px solid var(--k-line)}' +
-      '.cmp .card{flex:1}.cmp .k-kp{margin-block-start:auto}.cmp .pri{margin-block-start:0}' +
+      '.cmp .card:first-child{flex:1}.cmp .pick.hint{flex:none;min-height:56px;padding:0}.cmp .k-kp{margin-block-start:auto}.cmp .pri{margin-block-start:0}' +
       '.cmp .chg{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;box-sizing:border-box;padding-inline:16px;border-radius:var(--k-r-2);background-color:var(--k-bg);color:var(--k-ink-2)}.cmp .chg:empty{visibility:hidden}' +
       '.cmp .chg.due{color:var(--k-accent-ink);background-color:color-mix(in srgb,var(--k-accent) 12%,var(--k-surface-1));}.cmp .chg.due .cv{font-size:28px;letter-spacing:-.02em}' +
       '.cmp .k-chip{flex:1 1 auto;padding-inline:10px;white-space:nowrap}:host([layout="compact"]) .cmp .k-chips:has(>:nth-child(4)){display:grid;grid-template-columns:1fr 1fr}:host([layout="compact-short"]) .cmp .chg{min-height:26px;padding:0;background:none}:host([layout="compact-short"]) .cmp .cash{gap:8px}:host([layout="compact-short"]) .cmp .chg.due .cv{font-size:inherit}' +
